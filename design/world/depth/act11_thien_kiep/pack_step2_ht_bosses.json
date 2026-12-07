@@ -1,0 +1,1317 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_step2_ht_bosses",
+  "owner": "@tk-xianxia-expert",
+  "step": {
+    "id": "nguyen_anh_to_hoa_than",
+    "from_realm": "nguyen_anh",
+    "to_realm": "hoa_than",
+    "name_vi": "Hóa Thần Đại Thiên Kiếp",
+    "name_en": "Grand Deity-Transformation Tribulation",
+    "lore_vi": "Đoạt nguyên khí thiên địa hợp thành Nguyên Thần là vượt ngưỡng phàm trần. Ba đợt thiên kiếp nối tiếp không ngừng nghỉ, kẻ sơ hở tất hóa tro bụi.",
+    "lore_en": "Seizing Heaven and Earth's primal qi to forge the Deity Soul crosses mortal bounds. Three consecutive waves descend without respite, reducing every flawed cultivator to ash.",
+    "wave_count": 3,
+    "pool_ramp": 1.5,
+    "bm_max": 1.5,
+    "rest_pulses": 8,
+    "pool_target": 6,
+    "baseline_ref": {
+      "off": 1500.0,
+      "ehp": 9400.0
+    },
+    "tempered_buff_w": 60.0,
+    "targets": {
+      "p_t_edge": 0.9,
+      "p_t_edge_tol": 0.03,
+      "p_t_edge_floor": 0.8,
+      "p_t_base": 0.5,
+      "p_t_base_tol": 0.05,
+      "harness_n": 4000
+    },
+    "tempered_buff": {
+      "source": "tribulation_tempered",
+      "label_vi": "Thiên Kiếp Tôi Luyện",
+      "label_en": "Tribulation-Tempered",
+      "mods": [
+        {
+          "stat": "attack_pct",
+          "value": 30.0
+        },
+        {
+          "stat": "defense_pct",
+          "value": 30.0
+        }
+      ]
+    }
+  },
+  "bosses": [
+    {
+      "id": "tk_kim_loi_ton",
+      "name_vi": "Tử Kim Lôi Tôn",
+      "name_en": "Purple-Gold Thunder Sovereign",
+      "lore_vi": "Mây kiếp ép đặc thành khối sát khí tử kim, giáng từng đòn sấm sét nặng nề thử xem cân cốt và hộ thuẫn có đủ gánh lấy thiên uy.",
+      "lore_en": "Tribulation clouds condense into a heavy purple-gold thunderbolt, striking down to test whether sinew, bone, and ward can bear Heaven's weight.",
+      "tactical_note_vi": "Đòn vật lý và Lôi kèm phản kích khi bị đánh; kháng Lôi, đỡ đòn và hồi linh lực giúp trụ vững.",
+      "tactical_note_en": "Physical and Lightning strikes retort when struck; Lightning resistance, block, and Spiritual Power sustain hold.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 219.1,
+      "ehp_estimate": 9010.2,
+      "off_shares": {
+        "body": 0.62,
+        "qi": 0.28,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 25.0,
+        "lightning": 40.0
+      },
+      "build": {
+        "layers": [
+          50,
+          35,
+          25,
+          10,
+          5
+        ],
+        "n_body": 0.18,
+        "n_qi": 0.2,
+        "ward": {
+          "ws_base": 84.0,
+          "block": 4.0
+        },
+        "body": {
+          "block": 1.9,
+          "resistance": 24.0,
+          "shield": 0.25,
+          "layers": [
+            10,
+            10,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "thunder": 85.0,
+          "metal": 65.0
+        },
+        "divine_sense": 1.6,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:kim_loi_sovereign",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pierce": 15.0,
+                  "crit": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:kim_loi_thunder_retort",
+            "on": "was_hit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.65,
+                  "dtype": "lightning"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "metal",
+                  "kind": "buff",
+                  "n": 1,
+                  "for": 8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "iron-spark"
+          },
+          {
+            "lib": "anchor-drop"
+          },
+          {
+            "lib": "bone-turning-palm"
+          },
+          {
+            "lib": "static-veil"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thien_loi_dao_tuy",
+        "qty": 1,
+        "rarity": 5,
+        "label_vi": "Thiên Lôi Đạo Tủy",
+        "label_en": "Heaven-Thunder Dao Marrow"
+      }
+    },
+    {
+      "id": "tk_cuu_tieu_hinh",
+      "name_vi": "Cửu Tiêu Thiết Hình",
+      "name_en": "Nine-Heavens Iron Verdict",
+      "lore_vi": "Tầng mây cao nhất mở khe sáng lạnh, thả xuống lưỡi lôi kim thiết cắt thẳng vào sơ hở, chuyên trừng trị kẻ khí huyết đã hao hụt.",
+      "lore_en": "The highest cloud tier parts with a cold flash, unleashing iron-thunder blades that carve into open flaws and punish spent Vitality.",
+      "tactical_note_vi": "Gây xuất huyết, phá giáp kèm xuyên đỡ và kết liễu khi huyết thấp; tẩy giải sớm và giữ khí huyết cao.",
+      "tactical_note_en": "Inflicts bleed, sunder-triggered block bypass, and low-Vitality execution; cleanse early and stay high.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 244.5,
+      "ehp_estimate": 8073.0,
+      "off_shares": {
+        "body": 0.68,
+        "qi": 0.22,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 35.0,
+        "lightning": 30.0
+      },
+      "build": {
+        "layers": [
+          56,
+          39,
+          27,
+          12,
+          6
+        ],
+        "n_body": 0.22,
+        "n_qi": 0.22,
+        "ward": {
+          "ws_base": 82.0,
+          "block": 4.4
+        },
+        "purity": {
+          "metal": 85.0,
+          "thunder": 70.0
+        },
+        "divine_sense": 1.55,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:hinh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "evade": 8.0,
+                  "art_speed": 10.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hinh_verdict_mark",
+            "on": "hit_landed",
+            "if": [
+              {
+                "read": "foe.status.sundered",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "pressed",
+                  "stacks": 1,
+                  "chance": 0.85
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hinh_execution",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.hp_share",
+                "op": "<=",
+                "value": 0.55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "L5": 30.0,
+                  "pen": 18.0
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "metal-splitting-chop"
+          },
+          {
+            "lib": "binding-thrust"
+          },
+          {
+            "lib": "ring-the-flaw"
+          },
+          {
+            "lib": "shatter-edge-cleave"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "talisman",
+        "template": "kim_cuong",
+        "qty": 3,
+        "tier": 4,
+        "rarity": 5,
+        "label_vi": "Kim Cương Phù ×3",
+        "label_en": "Diamond-Body Talisman ×3"
+      }
+    },
+    {
+      "id": "tk_huyen_nhac_loi",
+      "name_vi": "Huyền Nhạc Trấn Kiếp",
+      "name_en": "Dark-Peak Crushing Tribulation",
+      "lore_vi": "Thổ lôi đen đặc ngưng tụ thành thế núi trấn đỉnh, mỗi nhịp rung làm gân mạch trĩu nặng, nghiền nát kẻ đánh cầm chừng.",
+      "lore_en": "Dense black earth-thunder gathers with a mountain's dead weight, loading every meridian until slow, timid fighters collapse.",
+      "tactical_note_vi": "Hộ thể cương khí rất dày và càng đánh càng nặng; dùng xuyên kháng hoặc sát thương thần hồn và dứt điểm sớm.",
+      "tactical_note_en": "Thick body shield that grows heavier each cycle; bring resistance penetration or Soul damage and finish swiftly.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.25,
+      "off_estimate": 183.4,
+      "ehp_estimate": 10760.6,
+      "off_shares": {
+        "body": 0.66,
+        "qi": 0.24,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 35.0,
+        "fire": 20.0
+      },
+      "build": {
+        "layers": [
+          48,
+          34,
+          24,
+          10,
+          5
+        ],
+        "n_body": 0.194,
+        "n_qi": 0.206,
+        "ward": {
+          "ws_base": 52.0,
+          "block": 2.2
+        },
+        "body": {
+          "block": 3.4,
+          "resistance": 40.0,
+          "shield": 0.5,
+          "layers": [
+            25,
+            20,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "earth": 90.0,
+          "thunder": 60.0
+        },
+        "divine_sense": 1.5,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "mountain_weight",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:nhac_settle",
+            "on": "pulse",
+            "if": [
+              {
+                "read": "cycle.4",
+                "op": "==",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "mountain_weight",
+                  "add": 1
+                }
+              },
+              {
+                "stacks": {
+                  "el": "earth",
+                  "kind": "buff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nhac_gravity",
+            "on": "always",
+            "scale": {
+              "read": "own.counter.mountain_weight",
+              "per": 1,
+              "cap": 5
+            },
+            "do": [
+              {
+                "mod": {
+                  "L4": 6.0,
+                  "pen": 4.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nhac_press",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "weighed",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "strata-hammer"
+          },
+          {
+            "lib": "sinking-weight"
+          },
+          {
+            "lib": "bastion-reprisal"
+          },
+          {
+            "lib": "earth-mooring-drop"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "bat_tu_thanh_moc_tam",
+        "qty": 1,
+        "rarity": 6,
+        "label_vi": "Bất Tử Thanh Mộc Tâm",
+        "label_en": "Undying Verdant-Wood Heart"
+      }
+    },
+    {
+      "id": "tk_thien_hoa_kiem",
+      "name_vi": "Thiên Hỏa Lô Kiếp",
+      "name_en": "Skyfire Furnace Tribulation",
+      "lore_vi": "Hỏa lôi đỏ rực khép vòng bốn phía thành lò luyện vô hình, nung nứt hộ thuẫn và đốt cháy từng lớp linh quang chống cự.",
+      "lore_en": "Scarlet fire-lightning closes in an unseen kiln, cracking protective wards and charring every layer of spiritual defense.",
+      "tactical_note_vi": "Chồng thiêu đốt Hỏa và Lôi xuyên kháng; kháng Hỏa, kháng Lôi và tẩy giải sớm cắt mạch đốt.",
+      "tactical_note_en": "Stacks penetrating Fire burns and Lightning; Fire and Lightning resistance plus early cleanse cut the blaze.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.1,
+      "off_estimate": 210.2,
+      "ehp_estimate": 9390.6,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.7,
+        "soul": 0.12
+      },
+      "resist": {
+        "fire": 40.0,
+        "lightning": 40.0
+      },
+      "build": {
+        "layers": [
+          54,
+          37,
+          26,
+          12,
+          6
+        ],
+        "n_body": 0.236,
+        "n_qi": 0.265,
+        "ward": {
+          "ws_base": 88.0,
+          "block": 3.9
+        },
+        "purity": {
+          "fire": 85.0,
+          "thunder": 85.0
+        },
+        "divine_sense": 1.7,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:hoa_lo_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pen": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hoa_lo_cinder",
+            "on": "hit_landed",
+            "filter": {
+              "element": "fire"
+            },
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hoa_lo_scorch",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "foe.debuff.fire",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 1.0,
+                  "dtype": "fire"
+                }
+              },
+              {
+                "status": {
+                  "id": "withering",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "cloud-splitting-bolt"
+          },
+          {
+            "lib": "furnace-heart"
+          },
+          {
+            "lib": "heat-haze"
+          },
+          {
+            "lib": "cut-the-horse"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "pill",
+        "template": "thai_thanh_hoa_dan",
+        "qty": 1,
+        "quality": 0,
+        "rarity": 6,
+        "label_vi": "Thái Thanh Hóa Đan",
+        "label_en": "Grand-Purity Transformation Pill"
+      }
+    },
+    {
+      "id": "tk_huyen_bang_loi",
+      "name_vi": "Huyền Âm Băng Lôi",
+      "name_en": "Yin-Frost Calamity Lightning",
+      "lore_vi": "Tia âm lôi xanh thẫm kéo theo hơi hàn buốt tủy, đóng băng dòng linh lực luân chuyển để rồi bẻ gãy hộ thuẫn vừa cạn kiệt.",
+      "lore_en": "Deep-blue yin lightning drags bone-numbing frost, freezing circulating Spiritual Power before shattering a depleted ward.",
+      "tactical_note_vi": "Làm hao linh lực mạnh và phạt nặng khi cạn hộ thuẫn; kháng Hàn, kháng Lôi cùng hồi linh lực khắc chế.",
+      "tactical_note_en": "Drains Spiritual Power and punishes dry wards; Cold and Lightning resistance plus Spiritual Power recovery answer it.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 197.7,
+      "ehp_estimate": 9985.7,
+      "off_shares": {
+        "body": 0.16,
+        "qi": 0.74,
+        "soul": 0.1
+      },
+      "resist": {
+        "cold": 40.0,
+        "lightning": 35.0
+      },
+      "build": {
+        "layers": [
+          50,
+          35,
+          25,
+          11,
+          5
+        ],
+        "n_body": 0.168,
+        "n_qi": 0.208,
+        "ward": {
+          "ws_base": 89.0,
+          "block": 3.6
+        },
+        "purity": {
+          "ice": 85.0,
+          "water": 75.0,
+          "thunder": 80.0
+        },
+        "divine_sense": 1.7,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:bang_loi_frost_toll",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "cold"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "ice",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:bang_loi_dry_punish",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.qi_share",
+                "op": "<=",
+                "value": 0.3
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "L5": 28.0,
+                  "bypass": 0.18
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "rolling-peal"
+          },
+          {
+            "lib": "drowning-palm"
+          },
+          {
+            "lib": "leaking-seal"
+          },
+          {
+            "lib": "rime-lock-seal"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "han_bang_linh_phach",
+        "qty": 1,
+        "rarity": 5,
+        "label_vi": "Hàn Băng Linh Phách",
+        "label_en": "Glacial-Ice Spirit Amber"
+      }
+    },
+    {
+      "id": "tk_ngu_hanh_loi",
+      "name_vi": "Ngũ Hành Hợp Lôi",
+      "name_en": "Five-Element Convergence Bolt",
+      "lore_vi": "Năm luồng thiên lôi Kim, Mộc, Thủy, Hỏa, Thổ xoắn chặt thành một đạo, ăn mòn mọi lớp kháng hệ để lộ kẽ hở yếu nhất.",
+      "lore_en": "Five strands of Metal, Wood, Water, Fire, and Earth lightning braid together, eroding every resistance to expose the weakest seam.",
+      "tactical_note_vi": "Đánh đa hệ kèm ăn mòn kháng và lôi Hỗn Độn; kháng đều, tẩy giải và công vật lý khắc chế tốt.",
+      "tactical_note_en": "Multi-element strikes erode resistances with Chaos bolts; balanced resistances, cleanse, and Physical strikes win.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 185.4,
+      "ehp_estimate": 10647.2,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.72,
+        "soul": 0.1
+      },
+      "resist": {
+        "lightning": 30.0,
+        "chaos": 30.0,
+        "fire": 20.0,
+        "cold": 20.0
+      },
+      "build": {
+        "layers": [
+          52,
+          35,
+          25,
+          11,
+          5
+        ],
+        "n_body": 0.142,
+        "n_qi": 0.175,
+        "ward": {
+          "ws_base": 79.0,
+          "block": 3.4
+        },
+        "purity": {
+          "thunder": 80.0,
+          "wood": 75.0,
+          "dark": 75.0,
+          "water": 65.0,
+          "fire": 60.0
+        },
+        "divine_sense": 1.75,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "five_cycle",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:ngu_hanh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "status_chance": 15.0,
+                  "art_speed": 10.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ngu_hanh_spin",
+            "on": "art_fired",
+            "do": [
+              {
+                "counter": {
+                  "id": "five_cycle",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ngu_hanh_converge",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.five_cycle",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "five_cycle",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.4,
+                  "dtype": "chaos"
+                }
+              },
+              {
+                "status": {
+                  "id": "eroded",
+                  "stacks": 2,
+                  "chance": 0.9
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "tribulation-seal"
+          },
+          {
+            "lib": "blight-canker"
+          },
+          {
+            "lib": "eclipse-heaven-light-slash"
+          },
+          {
+            "lib": "drag-of-the-deep"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thai_at_tinh_can_lien",
+        "qty": 1,
+        "rarity": 6,
+        "label_vi": "Thái Ất Tịnh Căn Liên",
+        "label_en": "Grand-Unity Root-Purifying Lotus"
+      }
+    },
+    {
+      "id": "tk_tam_ma_loi_anh",
+      "name_vi": "Tâm Ma Kính Ảnh",
+      "name_en": "Heart-Demon Mirror Shade",
+      "lore_vi": "Màn lôi quang phẳng lặng phản chiếu từng vết rạn trong chấp niệm trăm năm, đánh thẳng vào Nguyên Anh qua lớp phòng hộ ngoài.",
+      "lore_en": "A still mirror of lightning reflects every crack in a century's obsessions, striking past outer guards straight at the Nascent Soul.",
+      "tactical_note_vi": "Đòn thần hồn mạnh hơn khi tâm ma cao; Đạo tâm vững, kháng thần hồn và dứt điểm nhanh giúp phá ảo ảnh.",
+      "tactical_note_en": "Soul strikes surge against high Heart Demon; a steady Dao Heart, Soul resistance, and fast offense shatter the shade.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.05,
+      "off_estimate": 679.7,
+      "ehp_estimate": 6638.6,
+      "off_shares": {
+        "body": 0.2,
+        "qi": 0.32,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 35.0,
+        "lightning": 35.0
+      },
+      "build": {
+        "layers": [
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "n_body": 0.044,
+        "n_qi": 0.09,
+        "ward": {
+          "ws_base": 71.0,
+          "block": 1.35
+        },
+        "purity": {
+          "thunder": 80.0,
+          "dark": 70.0
+        },
+        "divine_sense": 2.38,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "effects": [
+          {
+            "id": "tk:ht_tam_ma_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 25.0,
+                  "x_soul": 15.0,
+                  "opening_haste": 40.0,
+                  "max_hit_hp_share": 0.06
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_dao_heart_refract",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 70
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -35.0,
+                  "L5": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_dao_heart_crack",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">",
+                "value": 0
+              },
+              {
+                "read": "foe.life.dao_tam",
+                "op": "<",
+                "value": 45
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0,
+                  "L5": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_tam_ma_resonance",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 22.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_mirror_dread",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "afraid",
+                  "stacks": 1,
+                  "chance": 0.75
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "heart-lamp-lance"
+          },
+          {
+            "lib": "lamp-oil-lance"
+          },
+          {
+            "lib": "forked-light"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "cuu_chuyen_dinh_hon_chau",
+        "qty": 1,
+        "rarity": 5,
+        "label_vi": "Cửu Chuyển Định Hồn Châu",
+        "label_en": "Nine-Turn Soul-Anchoring Pearl"
+      }
+    },
+    {
+      "id": "tk_u_minh_than_kiep",
+      "name_vi": "U Minh Đoạn Hồn Lôi",
+      "name_en": "Nether-Soul Severing Thunder",
+      "lore_vi": "Sấm xám không tiếng động rơi xuống từ cõi u minh, gieo quỷ hỏa thiêu đốt thần thức và chặt đứt mạch liên kết thân hồn.",
+      "lore_en": "Soundless ash-gray thunder falls from the Nether verge, seeding ghost fire across Divine Sense to sever soul from flesh.",
+      "tactical_note_vi": "Gieo quỷ hỏa và phong ấn chiêu thức; cần Đạo tâm cao, kháng thần hồn, tẩy giải và công vật lý hoặc Hỏa.",
+      "tactical_note_en": "Seeds ghost fire and silences arts; high Dao Heart, Soul resistance, cleanse, and Physical or Fire strikes counter it.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 668.4,
+      "ehp_estimate": 6655.6,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 40.0,
+        "lightning": 35.0,
+        "chaos": 25.0
+      },
+      "build": {
+        "layers": [
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "n_body": 0.039,
+        "n_qi": 0.086,
+        "ward": {
+          "ws_base": 73.0,
+          "block": 1.35
+        },
+        "purity": {
+          "thunder": 85.0,
+          "dark": 80.0
+        },
+        "divine_sense": 2.3,
+        "stage_mult": 1.0,
+        "tags": [
+          "ghost"
+        ],
+        "effects": [
+          {
+            "id": "tk:u_minh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 25.0,
+                  "timer_resist": 20.0,
+                  "opening_haste": 35.0,
+                  "max_hit_hp_share": 0.061
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:u_minh_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 75
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -32.0,
+                  "status_chance": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:u_minh_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 22.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:u_minh_ghost_fire",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "ghost_fire",
+                  "stacks": 2,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "mountain-splitting-thought"
+          },
+          {
+            "lib": "lamp-threading-needle"
+          },
+          {
+            "lib": "rolling-thunder"
+          },
+          {
+            "lib": "silencing-seal"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thai_hu_khong_tinh",
+        "qty": 1,
+        "rarity": 6,
+        "label_vi": "Thái Hư Không Tinh",
+        "label_en": "Grand-Void Astral Crystal"
+      }
+    },
+    {
+      "id": "tk_nghiep_hoa_loi_kiep",
+      "name_vi": "Nghiệp Quả Thiên Lôi",
+      "name_en": "Karmic-Debt Heaven Thunder",
+      "lore_vi": "Lôi quang đỏ đen mang theo sổ nghiệp trăm năm sát phạt, mỗi chiêu tung ra đều bị thiên đạo ghi sổ rồi giáng ngược vào thần hồn.",
+      "lore_en": "Crimson-black thunder carries a century's karmic ledger, tallying every art cast before driving retribution back into the soul.",
+      "tactical_note_vi": "Ghi sổ chiêu thức phạt thần hồn và chặn mỗi đòn đơn; đánh đều tay, giữ Đạo tâm vững và kháng thần hồn, Lôi.",
+      "tactical_note_en": "Tallies casts for Soul retribution and caps each hit; steady hits, firm Dao Heart, and Soul and Lightning resistance.",
+      "provisional": false,
+      "steps": [
+        "nguyen_anh_to_hoa_than"
+      ],
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.1,
+      "off_estimate": 499.2,
+      "ehp_estimate": 6354.9,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 30.0,
+        "lightning": 40.0,
+        "phys": 20.0
+      },
+      "build": {
+        "layers": [
+          12,
+          5,
+          0,
+          0,
+          0
+        ],
+        "n_body": 0.05,
+        "n_qi": 0.1,
+        "ward": {
+          "ws_base": 75.0,
+          "block": 1.45
+        },
+        "purity": {
+          "thunder": 85.0,
+          "metal": 70.0
+        },
+        "divine_sense": 2.52,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "counters": [
+          {
+            "id": "karma_tally",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:nghiep_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 20.0,
+                  "x_soul": 12.0,
+                  "opening_haste": 40.0,
+                  "max_hit_hp_share": 0.06
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 70
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -30.0,
+                  "L5": -15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_tally",
+            "on": "foe_art_fired",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "karma_tally",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_reckoning",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.karma_tally",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "karma_tally",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.1,
+                  "dtype": "soul"
+                }
+              },
+              {
+                "status": {
+                  "id": "slackened_soul",
+                  "stacks": 1,
+                  "chance": 0.9
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "soul-ledger-chime"
+          },
+          {
+            "lib": "deaf-verdict"
+          },
+          {
+            "lib": "thunder-ninth-verdict"
+          },
+          {
+            "lib": "blood-ink-writ"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "pill",
+        "template": "thanh_hu_tinh_tran_dan",
+        "qty": 1,
+        "quality": 1,
+        "rarity": 6,
+        "label_vi": "Thanh Hư Tịnh Trần Đan",
+        "label_en": "Clear-Void Dust-Washing Pill"
+      }
+    }
+  ]
+}

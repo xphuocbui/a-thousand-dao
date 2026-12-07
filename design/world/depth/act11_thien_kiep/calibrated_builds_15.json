@@ -1,0 +1,2169 @@
+{
+  "schema_version": 1,
+  "owner": "@tk-build-smith",
+  "calibration_engine": "native C++17 FightCore via tools/design/combat_sim/engine.py + fight.py",
+  "steps": {
+    "ket_dan_to_nguyen_anh": {
+      "pool_ramp": 1.4,
+      "bm_max": 1.4,
+      "baseline_ref": {
+        "off": 4650.0,
+        "ehp": 38800.0
+      },
+      "targets": {
+        "p_t_edge": 0.93,
+        "p_t_edge_tol": 0.03,
+        "p_t_edge_floor": 0.85,
+        "p_t_base": 0.6,
+        "p_t_base_tol": 0.05,
+        "harness_n": 4000
+      }
+    },
+    "nguyen_anh_to_hoa_than": {
+      "pool_ramp": 1.5,
+      "bm_max": 1.5,
+      "baseline_ref": {
+        "off": 1500.0,
+        "ehp": 9400.0
+      },
+      "targets": {
+        "p_t_edge": 0.9,
+        "p_t_edge_tol": 0.03,
+        "p_t_edge_floor": 0.8,
+        "p_t_base": 0.5,
+        "p_t_base_tol": 0.05,
+        "harness_n": 4000
+      }
+    }
+  },
+  "calibration_summary": {
+    "ket_dan_to_nguyen_anh": {
+      "n_per_fighter": 4000,
+      "edge_mean": 0.936,
+      "edge_min": 0.936,
+      "base_mean": 0.62,
+      "roll_target": 0.2137,
+      "timeouts": 0,
+      "fighters": {
+        "typical": {
+          "p_t": 0.62,
+          "se": 0.0077,
+          "max_t_s": 64.8,
+          "failures_by_kind": {
+            "body": 766,
+            "qi": 442,
+            "soul": 312
+          },
+          "failures_by_wave": {
+            "2": 1520
+          },
+          "failures_by_boss": {
+            "tk_na_canh_loi_chuy": 504,
+            "tk_na_xich_phong_tuy": 262,
+            "tk_na_thanh_loi_kiet": 158,
+            "tk_na_am_phong_hon": 54,
+            "tk_na_tam_ma_dao_anh": 258,
+            "tk_na_cuu_viem_hoa": 284
+          }
+        },
+        "top_end": {
+          "p_t": 0.936,
+          "se": 0.0039,
+          "max_t_s": 12.0,
+          "failures_by_kind": {
+            "soul": 256
+          },
+          "failures_by_wave": {
+            "2": 256
+          },
+          "failures_by_boss": {
+            "tk_na_am_phong_hon": 126,
+            "tk_na_tam_ma_dao_anh": 130
+          }
+        },
+        "top_end_the_tu": {
+          "p_t": 0.936,
+          "se": 0.0039,
+          "max_t_s": 14.0,
+          "failures_by_kind": {
+            "soul": 256
+          },
+          "failures_by_wave": {
+            "2": 256
+          },
+          "failures_by_boss": {
+            "tk_na_am_phong_hon": 126,
+            "tk_na_tam_ma_dao_anh": 130
+          }
+        }
+      }
+    },
+    "nguyen_anh_to_hoa_than": {
+      "n_per_fighter": 4000,
+      "edge_mean": 0.8925,
+      "edge_min": 0.878,
+      "base_mean": 0.4828,
+      "roll_target": 0.2241,
+      "timeouts": 0,
+      "fighters": {
+        "typical": {
+          "p_t": 0.4828,
+          "se": 0.0079,
+          "max_t_s": 64.0,
+          "failures_by_kind": {
+            "qi": 472,
+            "soul": 1238,
+            "body": 359
+          },
+          "failures_by_wave": {
+            "2": 238,
+            "3": 1831
+          },
+          "failures_by_boss": {
+            "tk_ngu_hanh_loi": 294,
+            "tk_u_minh_than_kiep": 471,
+            "tk_nghiep_hoa_loi_kiep": 285,
+            "tk_tam_ma_loi_anh": 482,
+            "tk_huyen_bang_loi": 143,
+            "tk_thien_hoa_kiem": 35,
+            "tk_cuu_tieu_hinh": 155,
+            "tk_kim_loi_ton": 135,
+            "tk_huyen_nhac_loi": 69
+          }
+        },
+        "top_end": {
+          "p_t": 0.878,
+          "se": 0.0052,
+          "max_t_s": 27.0,
+          "failures_by_kind": {
+            "soul": 385,
+            "qi": 42,
+            "body": 61
+          },
+          "failures_by_wave": {
+            "2": 111,
+            "3": 377
+          },
+          "failures_by_boss": {
+            "tk_u_minh_than_kiep": 265,
+            "tk_huyen_bang_loi": 41,
+            "tk_kim_loi_ton": 59,
+            "tk_nghiep_hoa_loi_kiep": 20,
+            "tk_tam_ma_loi_anh": 100,
+            "tk_cuu_tieu_hinh": 2,
+            "tk_ngu_hanh_loi": 1
+          }
+        },
+        "top_end_the_tu": {
+          "p_t": 0.907,
+          "se": 0.0046,
+          "max_t_s": 57.0,
+          "failures_by_kind": {
+            "soul": 263,
+            "body": 109
+          },
+          "failures_by_wave": {
+            "2": 66,
+            "3": 306
+          },
+          "failures_by_boss": {
+            "tk_u_minh_than_kiep": 162,
+            "tk_nghiep_hoa_loi_kiep": 12,
+            "tk_tam_ma_loi_anh": 89,
+            "tk_cuu_tieu_hinh": 109
+          }
+        }
+      }
+    }
+  },
+  "oq6_dao_tam_verification": {
+    "tk_na_tam_ma_dao_anh": {
+      "tainted_tm35_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.0885
+      },
+      "shaky_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.2084
+      },
+      "neutral_ref_dt0": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.3284
+      },
+      "steadfast_dt75": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.5323
+      },
+      "steadfast_dt75_sr30": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.7232
+      }
+    },
+    "tk_na_am_phong_hon": {
+      "tainted_tm35_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.3947
+      },
+      "shaky_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.4759
+      },
+      "neutral_ref_dt0": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.4759
+      },
+      "steadfast_dt75": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.6209
+      },
+      "steadfast_dt75_sr30": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.7736
+      }
+    },
+    "tk_tam_ma_loi_anh": {
+      "tainted_tm35_dt25": {
+        "win_rate": 0.18,
+        "mean_hp_share_on_win": 0.2535
+      },
+      "shaky_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.1118
+      },
+      "neutral_ref_dt0": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.2072
+      },
+      "steadfast_dt75": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.4348
+      },
+      "steadfast_dt75_sr30": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.6656
+      }
+    },
+    "tk_u_minh_than_kiep": {
+      "tainted_tm35_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.1519
+      },
+      "shaky_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.3025
+      },
+      "neutral_ref_dt0": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.3025
+      },
+      "steadfast_dt75": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.5124
+      },
+      "steadfast_dt75_sr30": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.7097
+      }
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "tainted_tm35_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.5813
+      },
+      "shaky_dt25": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.6256
+      },
+      "neutral_ref_dt0": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.6256
+      },
+      "steadfast_dt75": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.7045
+      },
+      "steadfast_dt75_sr30": {
+        "win_rate": 1.0,
+        "mean_hp_share_on_win": 0.8155
+      }
+    }
+  },
+  "bosses": {
+    "tk_na_canh_loi_chuy": {
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 744.4,
+      "ehp_estimate": 37302.0,
+      "off_shares": {
+        "body": 0.64,
+        "qi": 0.28,
+        "soul": 0.08
+      },
+      "resist": {
+        "phys": 30.0,
+        "lightning": 25.0
+      },
+      "build": {
+        "layers": [
+          84,
+          53,
+          33,
+          17,
+          9
+        ],
+        "n_body": 1.21,
+        "n_qi": 1.19,
+        "ward": {
+          "ws_base": 54.0,
+          "block": 7.8
+        },
+        "body": {
+          "block": 7.2,
+          "resistance": 27.0,
+          "shield": 0.25,
+          "layers": [
+            12,
+            8,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "metal": 70.0,
+          "thunder": 65.0
+        },
+        "divine_sense": 1.2,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "anvil_charge",
+            "cap": 4
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:canh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pierce": 15.0,
+                  "crit": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:canh_anvil_build",
+            "on": "was_hit",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "anvil_charge",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:canh_anvil_drop",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.anvil_charge",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "anvil_charge",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.35,
+                  "dtype": "lightning"
+                }
+              },
+              {
+                "status": {
+                  "id": "sundered",
+                  "stacks": 1,
+                  "chance": 1.0
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "iron-spark"
+          },
+          {
+            "lib": "metal-splitting-chop"
+          },
+          {
+            "lib": "sundering-wedge"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.1539,
+        "kill_t_last_wave_s": 13.48,
+        "sim_w1_avg_t_s": 28.23,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_na_xich_phong_tuy": {
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 883.2,
+      "ehp_estimate": 35739.1,
+      "off_shares": {
+        "body": 0.66,
+        "qi": 0.26,
+        "soul": 0.08
+      },
+      "resist": {
+        "phys": 20.0,
+        "force": 30.0
+      },
+      "build": {
+        "layers": [
+          96,
+          59,
+          37,
+          19,
+          10
+        ],
+        "n_body": 1.525,
+        "n_qi": 1.45,
+        "ward": {
+          "ws_base": 48.0,
+          "block": 6.8
+        },
+        "purity": {
+          "wind": 70.0,
+          "fire": 45.0
+        },
+        "divine_sense": 1.25,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:xich_gale_tempo",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "evade": 14.0,
+                  "art_speed": 16.0,
+                  "acc": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:xich_bone_scour",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "if": [
+              {
+                "read": "foe.status.bleed",
+                "op": ">=",
+                "value": 2
+              }
+            ],
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 1.05,
+                  "dtype": "force"
+                }
+              },
+              {
+                "status": {
+                  "id": "pressed",
+                  "stacks": 1,
+                  "chance": 0.75
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "bleeding-slash"
+          },
+          {
+            "lib": "bone-turning-palm"
+          },
+          {
+            "lib": "crane-descends"
+          },
+          {
+            "lib": "reckless-gale"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.175,
+        "kill_t_last_wave_s": 12.37,
+        "sim_w1_avg_t_s": 25.91,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_na_thanh_loi_kiet": {
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 647.7,
+      "ehp_estimate": 39000.4,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.72,
+        "soul": 0.1
+      },
+      "resist": {
+        "lightning": 40.0,
+        "cold": 20.0
+      },
+      "build": {
+        "layers": [
+          102,
+          63,
+          39,
+          21,
+          11
+        ],
+        "n_body": 1.59,
+        "n_qi": 1.7,
+        "ward": {
+          "ws_base": 68.5,
+          "block": 9.0
+        },
+        "purity": {
+          "thunder": 80.0,
+          "wood": 45.0
+        },
+        "divine_sense": 1.35,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:thanh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "crit": 15.0,
+                  "pen": 13.5
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:thanh_static_surge",
+            "on": "crit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "thunder",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              },
+              {
+                "burn_qi": {
+                  "share": 0.07
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "forked-light"
+          },
+          {
+            "lib": "thunder-needle"
+          },
+          {
+            "lib": "static-charge"
+          },
+          {
+            "lib": "chain-arc"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 13.5,
+        "sim_w1_avg_t_s": 27.05,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_na_cuu_viem_hoa": {
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 619.6,
+      "ehp_estimate": 40763.6,
+      "off_shares": {
+        "body": 0.2,
+        "qi": 0.7,
+        "soul": 0.1
+      },
+      "resist": {
+        "fire": 40.0,
+        "lightning": 20.0
+      },
+      "build": {
+        "layers": [
+          95,
+          59,
+          37,
+          19,
+          10
+        ],
+        "n_body": 1.45,
+        "n_qi": 1.545,
+        "ward": {
+          "ws_base": 68.0,
+          "block": 8.8
+        },
+        "purity": {
+          "fire": 80.0,
+          "thunder": 55.0
+        },
+        "divine_sense": 1.35,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "kiln_heat",
+            "cap": 6
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:viem_stoke",
+            "on": "tick_dealt",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "kiln_heat",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:viem_overheat",
+            "on": "always",
+            "scale": {
+              "read": "own.counter.kiln_heat",
+              "per": 1,
+              "cap": 6
+            },
+            "do": [
+              {
+                "mod": {
+                  "L5": 7.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:viem_cinder_burst",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.kiln_heat",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "kind": "debuff",
+                  "n": 3,
+                  "for": 8
+                }
+              },
+              {
+                "status": {
+                  "id": "withering",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "furnace-heart"
+          },
+          {
+            "lib": "heat-haze"
+          },
+          {
+            "lib": "ash-rebirth"
+          },
+          {
+            "lib": "crescent-of-red-sand"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 14.73,
+        "sim_w1_avg_t_s": 30.02,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_na_tam_ma_dao_anh": {
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.1,
+      "off_estimate": 1831.0,
+      "ehp_estimate": 20613.9,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 30.0,
+        "chaos": 25.0
+      },
+      "build": {
+        "layers": [
+          20,
+          11,
+          7,
+          4,
+          0
+        ],
+        "n_body": 1.1,
+        "n_qi": 1.3,
+        "no_ward": true,
+        "purity": {
+          "dark": 65.0,
+          "thunder": 55.0
+        },
+        "divine_sense": 1.91,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "effects": [
+          {
+            "id": "tk:na_tam_ma_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 20.0,
+                  "x_soul": 12.0,
+                  "max_hit_hp_share": 0.065
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_dao_heart_refract",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -34.0,
+                  "L5": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_dao_heart_crack",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">",
+                "value": 0
+              },
+              {
+                "read": "foe.life.dao_tam",
+                "op": "<",
+                "value": 35
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0,
+                  "L5": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_tam_ma_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_tam_ma_echo",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "afraid",
+                  "stacks": 1,
+                  "chance": 0.7
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "lamp-oil-lance"
+          },
+          {
+            "lib": "mind-thorn"
+          },
+          {
+            "lib": "shadow-erosion-cut"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.2092,
+        "kill_t_last_wave_s": 6.83,
+        "sim_w1_avg_t_s": 8.62,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_na_am_phong_hon": {
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 1836.7,
+      "ehp_estimate": 21593.5,
+      "off_shares": {
+        "body": 0.16,
+        "qi": 0.36,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 25.0,
+        "cold": 30.0
+      },
+      "build": {
+        "layers": [
+          22,
+          13,
+          7,
+          4,
+          0
+        ],
+        "n_body": 1.2,
+        "n_qi": 1.36,
+        "no_ward": true,
+        "purity": {
+          "ice": 65.0,
+          "wind": 60.0
+        },
+        "divine_sense": 2.12,
+        "stage_mult": 1.0,
+        "tags": [
+          "ghost"
+        ],
+        "effects": [
+          {
+            "id": "tk:am_phong_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 15.0,
+                  "x_soul": 15.0,
+                  "curse_effect": 15.0,
+                  "max_hit_hp_share": 0.065
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:am_phong_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -32.0,
+                  "status_chance": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:am_phong_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 18.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:am_phong_gnaw",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "ghost_fire",
+                  "stacks": 2,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "tolling-bell-requiem"
+          },
+          {
+            "lib": "song-of-heavens-pipes"
+          },
+          {
+            "lib": "trailing-gale"
+          },
+          {
+            "lib": "rime-lock-seal"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.2198,
+        "kill_t_last_wave_s": 7.48,
+        "sim_w1_avg_t_s": 9.46,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_kim_loi_ton": {
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 219.1,
+      "ehp_estimate": 9010.2,
+      "off_shares": {
+        "body": 0.62,
+        "qi": 0.28,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 25.0,
+        "lightning": 40.0
+      },
+      "build": {
+        "layers": [
+          50,
+          35,
+          25,
+          10,
+          5
+        ],
+        "n_body": 0.18,
+        "n_qi": 0.2,
+        "ward": {
+          "ws_base": 84.0,
+          "block": 4.0
+        },
+        "body": {
+          "block": 1.9,
+          "resistance": 24.0,
+          "shield": 0.25,
+          "layers": [
+            10,
+            10,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "thunder": 85.0,
+          "metal": 65.0
+        },
+        "divine_sense": 1.6,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:kim_loi_sovereign",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pierce": 15.0,
+                  "crit": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:kim_loi_thunder_retort",
+            "on": "was_hit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.65,
+                  "dtype": "lightning"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "metal",
+                  "kind": "buff",
+                  "n": 1,
+                  "for": 8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "iron-spark"
+          },
+          {
+            "lib": "anchor-drop"
+          },
+          {
+            "lib": "bone-turning-palm"
+          },
+          {
+            "lib": "static-veil"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 15.54,
+        "sim_w1_avg_t_s": 13.08,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_cuu_tieu_hinh": {
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 244.5,
+      "ehp_estimate": 8073.0,
+      "off_shares": {
+        "body": 0.68,
+        "qi": 0.22,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 35.0,
+        "lightning": 30.0
+      },
+      "build": {
+        "layers": [
+          56,
+          39,
+          27,
+          12,
+          6
+        ],
+        "n_body": 0.22,
+        "n_qi": 0.22,
+        "ward": {
+          "ws_base": 82.0,
+          "block": 4.4
+        },
+        "purity": {
+          "metal": 85.0,
+          "thunder": 70.0
+        },
+        "divine_sense": 1.55,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:hinh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "evade": 8.0,
+                  "art_speed": 10.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hinh_verdict_mark",
+            "on": "hit_landed",
+            "if": [
+              {
+                "read": "foe.status.sundered",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "pressed",
+                  "stacks": 1,
+                  "chance": 0.85
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hinh_execution",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.hp_share",
+                "op": "<=",
+                "value": 0.55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "L5": 30.0,
+                  "pen": 18.0
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "metal-splitting-chop"
+          },
+          {
+            "lib": "binding-thrust"
+          },
+          {
+            "lib": "ring-the-flaw"
+          },
+          {
+            "lib": "shatter-edge-cleave"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 14.53,
+        "sim_w1_avg_t_s": 13.17,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_huyen_nhac_loi": {
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.25,
+      "off_estimate": 183.4,
+      "ehp_estimate": 10760.6,
+      "off_shares": {
+        "body": 0.66,
+        "qi": 0.24,
+        "soul": 0.1
+      },
+      "resist": {
+        "phys": 35.0,
+        "fire": 20.0
+      },
+      "build": {
+        "layers": [
+          48,
+          34,
+          24,
+          10,
+          5
+        ],
+        "n_body": 0.194,
+        "n_qi": 0.206,
+        "ward": {
+          "ws_base": 52.0,
+          "block": 2.2
+        },
+        "body": {
+          "block": 3.4,
+          "resistance": 40.0,
+          "shield": 0.5,
+          "layers": [
+            25,
+            20,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "earth": 90.0,
+          "thunder": 60.0
+        },
+        "divine_sense": 1.5,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "mountain_weight",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:nhac_settle",
+            "on": "pulse",
+            "if": [
+              {
+                "read": "cycle.4",
+                "op": "==",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "mountain_weight",
+                  "add": 1
+                }
+              },
+              {
+                "stacks": {
+                  "el": "earth",
+                  "kind": "buff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nhac_gravity",
+            "on": "always",
+            "scale": {
+              "read": "own.counter.mountain_weight",
+              "per": 1,
+              "cap": 5
+            },
+            "do": [
+              {
+                "mod": {
+                  "L4": 6.0,
+                  "pen": 4.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nhac_press",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "weighed",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "strata-hammer"
+          },
+          {
+            "lib": "sinking-weight"
+          },
+          {
+            "lib": "bastion-reprisal"
+          },
+          {
+            "lib": "earth-mooring-drop"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 20.18,
+        "sim_w1_avg_t_s": 14.78,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_thien_hoa_kiem": {
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.1,
+      "off_estimate": 210.2,
+      "ehp_estimate": 9390.6,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.7,
+        "soul": 0.12
+      },
+      "resist": {
+        "fire": 40.0,
+        "lightning": 40.0
+      },
+      "build": {
+        "layers": [
+          54,
+          37,
+          26,
+          12,
+          6
+        ],
+        "n_body": 0.236,
+        "n_qi": 0.265,
+        "ward": {
+          "ws_base": 88.0,
+          "block": 3.9
+        },
+        "purity": {
+          "fire": 85.0,
+          "thunder": 85.0
+        },
+        "divine_sense": 1.7,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:hoa_lo_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pen": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hoa_lo_cinder",
+            "on": "hit_landed",
+            "filter": {
+              "element": "fire"
+            },
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:hoa_lo_scorch",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "foe.debuff.fire",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 1.0,
+                  "dtype": "fire"
+                }
+              },
+              {
+                "status": {
+                  "id": "withering",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "cloud-splitting-bolt"
+          },
+          {
+            "lib": "furnace-heart"
+          },
+          {
+            "lib": "heat-haze"
+          },
+          {
+            "lib": "cut-the-horse"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 15.49,
+        "sim_w1_avg_t_s": 13.39,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_huyen_bang_loi": {
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 197.7,
+      "ehp_estimate": 9985.7,
+      "off_shares": {
+        "body": 0.16,
+        "qi": 0.74,
+        "soul": 0.1
+      },
+      "resist": {
+        "cold": 40.0,
+        "lightning": 35.0
+      },
+      "build": {
+        "layers": [
+          50,
+          35,
+          25,
+          11,
+          5
+        ],
+        "n_body": 0.168,
+        "n_qi": 0.208,
+        "ward": {
+          "ws_base": 89.0,
+          "block": 3.6
+        },
+        "purity": {
+          "ice": 85.0,
+          "water": 75.0,
+          "thunder": 80.0
+        },
+        "divine_sense": 1.7,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:bang_loi_frost_toll",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "cold"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "ice",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:bang_loi_dry_punish",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.qi_share",
+                "op": "<=",
+                "value": 0.3
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "L5": 28.0,
+                  "bypass": 0.18
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "rolling-peal"
+          },
+          {
+            "lib": "drowning-palm"
+          },
+          {
+            "lib": "leaking-seal"
+          },
+          {
+            "lib": "rime-lock-seal"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 17.97,
+        "sim_w1_avg_t_s": 16.2,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_ngu_hanh_loi": {
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 185.4,
+      "ehp_estimate": 10647.2,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.72,
+        "soul": 0.1
+      },
+      "resist": {
+        "lightning": 30.0,
+        "chaos": 30.0,
+        "fire": 20.0,
+        "cold": 20.0
+      },
+      "build": {
+        "layers": [
+          52,
+          35,
+          25,
+          11,
+          5
+        ],
+        "n_body": 0.142,
+        "n_qi": 0.175,
+        "ward": {
+          "ws_base": 79.0,
+          "block": 3.4
+        },
+        "purity": {
+          "thunder": 80.0,
+          "wood": 75.0,
+          "dark": 75.0,
+          "water": 65.0,
+          "fire": 60.0
+        },
+        "divine_sense": 1.75,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "five_cycle",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:ngu_hanh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "status_chance": 15.0,
+                  "art_speed": 10.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ngu_hanh_spin",
+            "on": "art_fired",
+            "do": [
+              {
+                "counter": {
+                  "id": "five_cycle",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ngu_hanh_converge",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.five_cycle",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "five_cycle",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.4,
+                  "dtype": "chaos"
+                }
+              },
+              {
+                "status": {
+                  "id": "eroded",
+                  "stacks": 2,
+                  "chance": 0.9
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "tribulation-seal"
+          },
+          {
+            "lib": "blight-canker"
+          },
+          {
+            "lib": "eclipse-heaven-light-slash"
+          },
+          {
+            "lib": "drag-of-the-deep"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.14,
+        "kill_t_last_wave_s": 18.37,
+        "sim_w1_avg_t_s": 17.17,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_tam_ma_loi_anh": {
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.05,
+      "off_estimate": 679.7,
+      "ehp_estimate": 6638.6,
+      "off_shares": {
+        "body": 0.2,
+        "qi": 0.32,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 35.0,
+        "lightning": 35.0
+      },
+      "build": {
+        "layers": [
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "n_body": 0.044,
+        "n_qi": 0.09,
+        "ward": {
+          "ws_base": 71.0,
+          "block": 1.35
+        },
+        "purity": {
+          "thunder": 80.0,
+          "dark": 70.0
+        },
+        "divine_sense": 2.38,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "effects": [
+          {
+            "id": "tk:ht_tam_ma_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 25.0,
+                  "x_soul": 15.0,
+                  "opening_haste": 40.0,
+                  "max_hit_hp_share": 0.06
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_dao_heart_refract",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 70
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -35.0,
+                  "L5": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_dao_heart_crack",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">",
+                "value": 0
+              },
+              {
+                "read": "foe.life.dao_tam",
+                "op": "<",
+                "value": 45
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0,
+                  "L5": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_tam_ma_resonance",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 22.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:ht_mirror_dread",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "afraid",
+                  "stacks": 1,
+                  "chance": 0.75
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "heart-lamp-lance"
+          },
+          {
+            "lib": "lamp-oil-lance"
+          },
+          {
+            "lib": "forked-light"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.32,
+        "kill_t_last_wave_s": 10.46,
+        "sim_w1_avg_t_s": 9.0,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_u_minh_than_kiep": {
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 668.4,
+      "ehp_estimate": 6655.6,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 40.0,
+        "lightning": 35.0,
+        "chaos": 25.0
+      },
+      "build": {
+        "layers": [
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "n_body": 0.039,
+        "n_qi": 0.086,
+        "ward": {
+          "ws_base": 73.0,
+          "block": 1.35
+        },
+        "purity": {
+          "thunder": 85.0,
+          "dark": 80.0
+        },
+        "divine_sense": 2.3,
+        "stage_mult": 1.0,
+        "tags": [
+          "ghost"
+        ],
+        "effects": [
+          {
+            "id": "tk:u_minh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 25.0,
+                  "timer_resist": 20.0,
+                  "opening_haste": 35.0,
+                  "max_hit_hp_share": 0.061
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:u_minh_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 75
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -32.0,
+                  "status_chance": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:u_minh_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 22.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:u_minh_ghost_fire",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "ghost_fire",
+                  "stacks": 2,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "mountain-splitting-thought"
+          },
+          {
+            "lib": "lamp-threading-needle"
+          },
+          {
+            "lib": "rolling-thunder"
+          },
+          {
+            "lib": "silencing-seal"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.3155,
+        "kill_t_last_wave_s": 11.48,
+        "sim_w1_avg_t_s": 9.0,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.1,
+      "off_estimate": 499.2,
+      "ehp_estimate": 6354.9,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 30.0,
+        "lightning": 40.0,
+        "phys": 20.0
+      },
+      "build": {
+        "layers": [
+          12,
+          5,
+          0,
+          0,
+          0
+        ],
+        "n_body": 0.05,
+        "n_qi": 0.1,
+        "ward": {
+          "ws_base": 75.0,
+          "block": 1.45
+        },
+        "purity": {
+          "thunder": 85.0,
+          "metal": 70.0
+        },
+        "divine_sense": 2.52,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "counters": [
+          {
+            "id": "karma_tally",
+            "cap": 5
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:nghiep_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 20.0,
+                  "x_soul": 12.0,
+                  "opening_haste": 40.0,
+                  "max_hit_hp_share": 0.06
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 70
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -30.0,
+                  "L5": -15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_tally",
+            "on": "foe_art_fired",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "karma_tally",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:nghiep_reckoning",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.karma_tally",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "karma_tally",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.1,
+                  "dtype": "soul"
+                }
+              },
+              {
+                "status": {
+                  "id": "slackened_soul",
+                  "stacks": 1,
+                  "chance": 0.9
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "soul-ledger-chime"
+          },
+          {
+            "lib": "deaf-verdict"
+          },
+          {
+            "lib": "thunder-ninth-verdict"
+          },
+          {
+            "lib": "blood-ink-writ"
+          }
+        ]
+      },
+      "telemetry": {
+        "r_b": 0.225,
+        "kill_t_last_wave_s": 10.49,
+        "sim_w1_avg_t_s": 8.21,
+        "sim_w1_typical_win_rate": 1.0
+      }
+    }
+  }
+}

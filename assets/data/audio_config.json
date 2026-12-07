@@ -92,7 +92,7 @@
       {
         "id": "crown_of_the_immortal_sea",
         "title": "Crown of the Immortal Sea",
-        "file": "res://assets/audio/music/menu/crown_of_the_immortal_sea.mp3",
+        "file": "res://assets/audio/music/menu/crown_of_the_immortal_sea.ogg",
         "pools": [
           "menu"
         ],
@@ -103,7 +103,7 @@
       {
         "id": "flight_over_the_nine_heavens",
         "title": "Flight Over the Nine Heavens",
-        "file": "res://assets/audio/music/menu/flight_over_the_nine_heavens.mp3",
+        "file": "res://assets/audio/music/menu/flight_over_the_nine_heavens.ogg",
         "pools": [
           "menu"
         ],
@@ -114,7 +114,7 @@
       {
         "id": "no_ordinary_mortal",
         "title": "No Ordinary Mortal",
-        "file": "res://assets/audio/music/menu/no_ordinary_mortal.mp3",
+        "file": "res://assets/audio/music/menu/no_ordinary_mortal.ogg",
         "pools": [
           "menu"
         ],
@@ -125,7 +125,7 @@
       {
         "id": "road_to_the_immortal_gate",
         "title": "Road to the Immortal Gate",
-        "file": "res://assets/audio/music/menu/road_to_the_immortal_gate.mp3",
+        "file": "res://assets/audio/music/menu/road_to_the_immortal_gate.ogg",
         "pools": [
           "menu"
         ],
@@ -136,7 +136,7 @@
       {
         "id": "after_the_tribulation_rain",
         "title": "After the Tribulation Rain",
-        "file": "res://assets/audio/music/event_special/after_the_tribulation_rain.mp3",
+        "file": "res://assets/audio/music/event_special/after_the_tribulation_rain.ogg",
         "pools": [
           "event_special"
         ],
@@ -147,7 +147,7 @@
       {
         "id": "breaking_the_mortal_shell",
         "title": "Breaking the Mortal Shell",
-        "file": "res://assets/audio/music/tribulation/breaking_the_mortal_shell.mp3",
+        "file": "res://assets/audio/music/tribulation/breaking_the_mortal_shell.ogg",
         "pools": [
           "tribulation"
         ],
@@ -158,7 +158,7 @@
       {
         "id": "edge_of_the_shattering_blade",
         "title": "Edge of the Shattering Blade",
-        "file": "res://assets/audio/music/tribulation/edge_of_the_shattering_blade.mp3",
+        "file": "res://assets/audio/music/tribulation/edge_of_the_shattering_blade.ogg",
         "pools": [
           "tribulation"
         ],
@@ -169,7 +169,7 @@
       {
         "id": "beneath_the_shifting_heavens",
         "title": "Beneath the Shifting Heavens",
-        "file": "res://assets/audio/music/calamity/beneath_the_shifting_heavens.mp3",
+        "file": "res://assets/audio/music/calamity/beneath_the_shifting_heavens.ogg",
         "pools": [
           "calamity"
         ],
@@ -180,7 +180,7 @@
       {
         "id": "buried_in_the_ancient_abyss",
         "title": "Buried in the Ancient Abyss",
-        "file": "res://assets/audio/music/calamity/buried_in_the_ancient_abyss.mp3",
+        "file": "res://assets/audio/music/calamity/buried_in_the_ancient_abyss.ogg",
         "pools": [
           "calamity"
         ],
@@ -191,7 +191,7 @@
       {
         "id": "the_ninth_bell",
         "title": "The Ninth Bell",
-        "file": "res://assets/audio/music/calamity/the_ninth_bell.mp3",
+        "file": "res://assets/audio/music/calamity/the_ninth_bell.ogg",
         "pools": [
           "calamity"
         ],
@@ -202,7 +202,7 @@
       {
         "id": "alone_across_ten_thousand_ages",
         "title": "Alone Across Ten Thousand Ages",
-        "file": "res://assets/audio/music/war/alone_across_ten_thousand_ages.mp3",
+        "file": "res://assets/audio/music/war/alone_across_ten_thousand_ages.ogg",
         "pools": [
           "war"
         ],
@@ -213,7 +213,7 @@
       {
         "id": "blade_over_the_bamboo_sea",
         "title": "Blade Over the Bamboo Sea",
-        "file": "res://assets/audio/music/war/blade_over_the_bamboo_sea.mp3",
+        "file": "res://assets/audio/music/war/blade_over_the_bamboo_sea.ogg",
         "pools": [
           "war"
         ],
@@ -224,7 +224,7 @@
       {
         "id": "defying_the_heavenly_dao",
         "title": "Defying the Heavenly Dao",
-        "file": "res://assets/audio/music/war/defying_the_heavenly_dao.mp3",
+        "file": "res://assets/audio/music/war/defying_the_heavenly_dao.ogg",
         "pools": [
           "war"
         ],
@@ -235,7 +235,7 @@
       {
         "id": "duel_at_the_cloud_bridge",
         "title": "Duel at the Cloud Bridge",
-        "file": "res://assets/audio/music/war/duel_at_the_cloud_bridge.mp3",
+        "file": "res://assets/audio/music/war/duel_at_the_cloud_bridge.ogg",
         "pools": [
           "war"
         ],
@@ -246,7 +246,7 @@
       {
         "id": "storm_on_the_crimson_bridge",
         "title": "Storm on the Crimson Bridge",
-        "file": "res://assets/audio/music/war/storm_on_the_crimson_bridge.mp3",
+        "file": "res://assets/audio/music/war/storm_on_the_crimson_bridge.ogg",
         "pools": [
           "war"
         ],
@@ -257,7 +257,7 @@
       {
         "id": "war_council_at_the_sect_gates",
         "title": "War Council at the Sect Gates",
-        "file": "res://assets/audio/music/war/war_council_at_the_sect_gates.mp3",
+        "file": "res://assets/audio/music/war/war_council_at_the_sect_gates.ogg",
         "pools": [
           "war",
           "map_peace"
@@ -269,7 +269,7 @@
       {
         "id": "when_the_war_drums_rise",
         "title": "When the War Drums Rise",
-        "file": "res://assets/audio/music/war/when_the_war_drums_rise.mp3",
+        "file": "res://assets/audio/music/war/when_the_war_drums_rise.ogg",
         "pools": [
           "war"
         ],
@@ -280,7 +280,7 @@
       {
         "id": "ascension_road",
         "title": "Ascension Road",
-        "file": "res://assets/audio/music/map_peace/ascension_road.mp3",
+        "file": "res://assets/audio/music/map_peace/ascension_road.ogg",
         "pools": [
           "map_peace"
         ],
@@ -291,7 +291,7 @@
       {
         "id": "becoming_mortal_again",
         "title": "Becoming Mortal Again",
-        "file": "res://assets/audio/music/map_peace/becoming_mortal_again.mp3",
+        "file": "res://assets/audio/music/map_peace/becoming_mortal_again.ogg",
         "pools": [
           "map_peace"
         ],
@@ -302,7 +302,7 @@
       {
         "id": "beyond_the_starry_sea",
         "title": "Beyond the Starry Sea",
-        "file": "res://assets/audio/music/map_peace/beyond_the_starry_sea.mp3",
+        "file": "res://assets/audio/music/map_peace/beyond_the_starry_sea.ogg",
         "pools": [
           "map_peace"
         ],
@@ -313,7 +313,7 @@
       {
         "id": "borderland_magistrate",
         "title": "Borderland Magistrate",
-        "file": "res://assets/audio/music/map_peace/borderland_magistrate.mp3",
+        "file": "res://assets/audio/music/map_peace/borderland_magistrate.ogg",
         "pools": [
           "map_peace"
         ],
@@ -324,7 +324,7 @@
       {
         "id": "council_at_the_mountain_gates",
         "title": "Council at the Mountain Gates",
-        "file": "res://assets/audio/music/map_peace/council_at_the_mountain_gates.mp3",
+        "file": "res://assets/audio/music/map_peace/council_at_the_mountain_gates.ogg",
         "pools": [
           "map_peace"
         ],
@@ -335,7 +335,7 @@
       {
         "id": "dust_of_a_thousand_years",
         "title": "Dust of a Thousand Years",
-        "file": "res://assets/audio/music/map_peace/dust_of_a_thousand_years.mp3",
+        "file": "res://assets/audio/music/map_peace/dust_of_a_thousand_years.ogg",
         "pools": [
           "map_peace"
         ],
@@ -346,7 +346,7 @@
       {
         "id": "embers_of_the_old_empire",
         "title": "Embers of the Old Empire",
-        "file": "res://assets/audio/music/map_peace/embers_of_the_old_empire.mp3",
+        "file": "res://assets/audio/music/map_peace/embers_of_the_old_empire.ogg",
         "pools": [
           "map_peace"
         ],
@@ -357,7 +357,7 @@
       {
         "id": "fierce_chamber_march",
         "title": "Fierce Chamber March",
-        "file": "res://assets/audio/music/map_peace/fierce_chamber_march.mp3",
+        "file": "res://assets/audio/music/map_peace/fierce_chamber_march.ogg",
         "pools": [
           "map_peace"
         ],
@@ -368,7 +368,7 @@
       {
         "id": "lanterns_along_the_sword_ridge",
         "title": "Lanterns Along the Sword Ridge",
-        "file": "res://assets/audio/music/map_peace/lanterns_along_the_sword_ridge.mp3",
+        "file": "res://assets/audio/music/map_peace/lanterns_along_the_sword_ridge.ogg",
         "pools": [
           "map_peace"
         ],
@@ -379,7 +379,7 @@
       {
         "id": "rain_against_the_bamboo",
         "title": "Rain Against the Bamboo",
-        "file": "res://assets/audio/music/map_peace/rain_against_the_bamboo.mp3",
+        "file": "res://assets/audio/music/map_peace/rain_against_the_bamboo.ogg",
         "pools": [
           "map_peace"
         ],
@@ -390,7 +390,7 @@
       {
         "id": "silk_road_caravan",
         "title": "Silk Road Caravan",
-        "file": "res://assets/audio/music/map_peace/silk_road_caravan.mp3",
+        "file": "res://assets/audio/music/map_peace/silk_road_caravan.ogg",
         "pools": [
           "map_peace"
         ],
@@ -401,7 +401,7 @@
       {
         "id": "song_of_green_bamboo",
         "title": "Song of Green Bamboo",
-        "file": "res://assets/audio/music/map_peace/song_of_green_bamboo.mp3",
+        "file": "res://assets/audio/music/map_peace/song_of_green_bamboo.ogg",
         "pools": [
           "map_peace"
         ],
@@ -412,7 +412,7 @@
       {
         "id": "sword_light_over_cloud_sea",
         "title": "Sword Light Over Cloud Sea",
-        "file": "res://assets/audio/music/map_peace/sword_light_over_cloud_sea.mp3",
+        "file": "res://assets/audio/music/map_peace/sword_light_over_cloud_sea.ogg",
         "pools": [
           "map_peace"
         ],
@@ -423,7 +423,7 @@
       {
         "id": "swordsman_of_the_misty_gorge",
         "title": "Swordsman of the Misty Gorge",
-        "file": "res://assets/audio/music/map_peace/swordsman_of_the_misty_gorge.mp3",
+        "file": "res://assets/audio/music/map_peace/swordsman_of_the_misty_gorge.ogg",
         "pools": [
           "map_peace"
         ],
@@ -434,7 +434,7 @@
       {
         "id": "tempering_the_dao_heart",
         "title": "Tempering the Dao Heart",
-        "file": "res://assets/audio/music/map_peace/tempering_the_dao_heart.mp3",
+        "file": "res://assets/audio/music/map_peace/tempering_the_dao_heart.ogg",
         "pools": [
           "map_peace"
         ],
@@ -445,7 +445,7 @@
       {
         "id": "the_path_is_not_alone",
         "title": "The Path Is Not Alone",
-        "file": "res://assets/audio/music/map_peace/the_path_is_not_alone.mp3",
+        "file": "res://assets/audio/music/map_peace/the_path_is_not_alone.ogg",
         "pools": [
           "map_peace"
         ],
@@ -456,7 +456,7 @@
       {
         "id": "valley_of_lingering_snow",
         "title": "Valley of Lingering Snow",
-        "file": "res://assets/audio/music/map_peace/valley_of_lingering_snow.mp3",
+        "file": "res://assets/audio/music/map_peace/valley_of_lingering_snow.ogg",
         "pools": [
           "map_peace"
         ],
@@ -467,7 +467,7 @@
       {
         "id": "dorian_lute_solitude",
         "title": "Dorian Lute Solitude",
-        "file": "res://assets/audio/music/map_peace_solo/dorian_lute_solitude.mp3",
+        "file": "res://assets/audio/music/map_peace_solo/dorian_lute_solitude.ogg",
         "pools": [
           "map_peace_solo"
         ],
@@ -478,7 +478,7 @@
       {
         "id": "two_swords_at_dusk",
         "title": "Two Swords at Dusk",
-        "file": "res://assets/audio/music/map_peace_solo/two_swords_at_dusk.mp3",
+        "file": "res://assets/audio/music/map_peace_solo/two_swords_at_dusk.ogg",
         "pools": [
           "map_peace_solo"
         ],
@@ -489,7 +489,7 @@
       {
         "id": "caravan_at_dawn",
         "title": "Caravan at Dawn",
-        "file": "res://assets/audio/music/map_peace_medieval/caravan_at_dawn.mp3",
+        "file": "res://assets/audio/music/map_peace_medieval/caravan_at_dawn.ogg",
         "pools": [
           "map_peace_medieval"
         ],

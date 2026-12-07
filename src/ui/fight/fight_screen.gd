@@ -1998,6 +1998,31 @@ func _snap_hp_lags() -> void:
 			(_cols[side].hp as FightStatBar).snap_lag()
 
 
+## Returns the active Heavenly Tribulation visual portrait phase (1 = stormy-sky vortex, 2 = manifested avatar)
+## for fighter [param side] ("A" or "B"). Non-tribulation fighters return 1.
+func side_portrait_phase(side: String) -> int:
+	if not _cols.has(side):
+		return 1
+	return int((_cols[side] as Dictionary).get("portrait_phase", 1))
+
+
+## Returns the currently rendered portrait texture for fighter [param side] ("A" or "B"), or null.
+func side_portrait_texture(side: String) -> Texture2D:
+	if not _cols.has(side):
+		return null
+	var p: Variant = (_cols[side] as Dictionary).get("portrait", null)
+	var tex: Texture2D = null
+	if p is TextureRect:
+		tex = (p as TextureRect).texture
+	elif p is Control:
+		var art: Node = (p as Control).get_node_or_null("Art")
+		if art is TextureRect:
+			tex = (art as TextureRect).texture
+	if tex is AtlasTexture and (tex as AtlasTexture).atlas != null:
+		return (tex as AtlasTexture).atlas
+	return tex
+
+
 ## The bottom Companions Strip container for [param side] ("A" or "B"), or null.
 func companion_strip(side: String) -> Control:
 	return _cols.get(side, {}).get("comp_strip", null) as Control
@@ -3441,6 +3466,7 @@ func _render_column(side: String) -> void:
 	var st: Dictionary = _state.sides[side]
 	var info: Dictionary = _fight.a if side == "A" else _fight.b
 	col.hp.set_reading(float(st.hp), float(_pb.max_hp[side]))
+	_sync_tribulation_portrait_phase(side, float(st.hp), float(_pb.max_hp[side]), _playing)
 	col.qi.set_reading(float(st.qi), float(_pb.max_qi[side]), _reserved_amount(info, float(_pb.max_qi[side])))
 	var flash_ms: float = float(_cfg.get("flash_ms", 350))
 	var now_wall: int = Time.get_ticks_msec()
@@ -6302,8 +6328,13 @@ func _build_column(side: String, info: Dictionary) -> void:
 	portrait_stage.custom_minimum_size = psz
 	col.header_row = fighter_bay
 	col.sidekick_anchor = sidekick_anchor
+	var prev_tw: Variant = col.get("_phase_tween", null)
+	if prev_tw is Tween and (prev_tw as Tween).is_valid():
+		(prev_tw as Tween).kill()
+	col.erase("_phase_tween")
 
-	var ptex: Texture2D = PortraitPicker.texture_for(info.get("portrait", {}))
+	var p_info: Dictionary = Dictionary(info.get("portrait", {})).duplicate()
+	var ptex: Texture2D = PortraitPicker.texture_for(p_info)
 	var portrait_wrap := Control.new()
 	portrait_wrap.name = "PortraitWrap"
 	portrait_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -6318,17 +6349,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 			"a11y": "%s — %s" % [str(info.name), _tr("ui.fight.fighter_dossier")]
 		}
 	)
-	var portrait: PanelContainer = Illustrated.portrait_frame(ptex, psz, str(info.name), _loc())
-	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for pc in portrait.get_children():
-		if pc is Control:
-			(pc as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Subtle side-colour interior accent on the brass portrait border
-	var p_sb: StyleBoxFlat = portrait.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	if p_sb != null:
-		p_sb.border_color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
-		portrait.add_theme_stylebox_override(&"panel", p_sb)
+	var portrait: PanelContainer = _make_portrait_frame(side, ptex, psz, str(info.name))
 	portrait_wrap.add_child(portrait)
 
 	var ring_overlay := Control.new()
@@ -6453,6 +6474,9 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.callout_lane = callout_lane
 	col.portrait_wrap = portrait_wrap
 	col.portrait = portrait
+	col.ring_overlay = ring_overlay
+	col.portrait_info = p_info
+	col.portrait_phase = int(p_info.get("phase", 1))
 	col.name_lbl = nm
 	col.subtitle_lbl = subtitle_lbl
 	col.unit_info = unit_info
@@ -7031,6 +7055,86 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		col.comp_overflow = ov
 
 
+## Builds a styled Duel Scroll vertical bust portrait frame for [param side].
+func _make_portrait_frame(side: String, tex: Texture2D, psz: Vector2, fallback_name: String) -> PanelContainer:
+	var portrait: PanelContainer = Illustrated.portrait_frame(tex, psz, fallback_name, _loc())
+	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for pc in portrait.get_children():
+		if pc is Control:
+			(pc as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Subtle side-colour interior accent on the brass portrait border
+	var p_sb: StyleBoxFlat = portrait.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
+	if p_sb != null:
+		p_sb.border_color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
+		portrait.add_theme_stylebox_override(&"panel", p_sb)
+	return portrait
+
+
+## Swaps a Heavenly Tribulation boss portrait between Phase 1 (stormy-sky vortex, HP > 50%) and Phase 2
+## (manifested avatar, HP <= 50%) during playback and timeline scrubbing, preserving z-order behind overlays.
+func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float, animate: bool) -> void:
+	if not _cols.has(side):
+		return
+	var col: Dictionary = _cols[side]
+	var p_info_v: Variant = col.get("portrait_info", {})
+	if not (p_info_v is Dictionary):
+		return
+	var p_info: Dictionary = p_info_v as Dictionary
+	var boss_id: String = str(p_info.get("tribulation", ""))
+	if boss_id == "":
+		return
+	var want_phase: int = 2 if (hp_max > 0.0 and (hp_cur / hp_max) <= 0.50) else 1
+	var prev_phase: int = int(col.get("portrait_phase", 1))
+	if want_phase == prev_phase:
+		return
+	col.portrait_phase = want_phase
+	p_info["phase"] = want_phase
+	var new_tex: Texture2D = PortraitPicker.tribulation_texture(boss_id, want_phase)
+	var wrap: Control = col.get("portrait_wrap", null) as Control
+	if new_tex != null and wrap != null and is_instance_valid(wrap):
+		var psz: Vector2 = (
+			wrap.custom_minimum_size
+			if (wrap.custom_minimum_size.x > 0.0 and wrap.custom_minimum_size.y > 0.0)
+			else _portrait_size()
+		)
+		var info_side: Dictionary = {}
+		if _fight.has("a") and side == "A" and _fight.a is Dictionary:
+			info_side = _fight.a
+		elif _fight.has("b") and side == "B" and _fight.b is Dictionary:
+			info_side = _fight.b
+		var new_frame: PanelContainer = _make_portrait_frame(side, new_tex, psz, str(info_side.get("name", "")))
+		var old_frame: Variant = col.get("portrait", null)
+		if old_frame is Control and is_instance_valid(old_frame as Control):
+			if (old_frame as Control).get_parent() == wrap:
+				wrap.remove_child(old_frame as Control)
+			(old_frame as Control).queue_free()
+		wrap.add_child(new_frame)
+		wrap.move_child(new_frame, 0)
+		col.portrait = new_frame
+	var ov: Control = col.get("ring_overlay", null) as Control
+	if ov != null and is_instance_valid(ov):
+		ov.queue_redraw()
+	var prev_tw: Variant = col.get("_phase_tween", null)
+	if prev_tw is Tween and (prev_tw as Tween).is_valid():
+		(prev_tw as Tween).kill()
+	col.erase("_phase_tween")
+	if wrap != null and is_instance_valid(wrap):
+		wrap.scale = Vector2.ONE
+		wrap.modulate = Color.WHITE
+		if animate and prev_phase == 1 and want_phase == 2 and not _effective_reduced_motion() and wrap.is_inside_tree():
+			wrap.pivot_offset = wrap.size * 0.5
+			var tw: Tween = wrap.create_tween()
+			if tw != null:
+				col["_phase_tween"] = tw
+				tw.set_parallel(true)
+				tw.tween_property(wrap, "scale", Vector2(1.08, 1.08), 0.10).from(Vector2.ONE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw.tween_property(wrap, "modulate", Color(1.35, 1.25, 1.05, 1.0), 0.10).from(Color.WHITE)
+				tw.chain().set_parallel(true)
+				tw.tween_property(wrap, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+				tw.tween_property(wrap, "modulate", Color.WHITE, 0.15)
+
+
 ## Draws a subtle warm antique-brass hover glow or Rosewood double focus ring around the vertical bust portrait frame.
 func _draw_portrait_ring(wrap: Control, ov: Control) -> void:
 	if ov.size.x <= 2.0 or ov.size.y <= 2.0:
@@ -7113,6 +7217,12 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	var fact: String = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
 	if str(sh.get("power", "")) != "":
 		fact += " · " + str(sh.power)
+	var col_tip: Dictionary = _cols.get(side, {})
+	var tip_portrait: Dictionary = (
+		(col_tip["portrait_info"] as Dictionary).duplicate()
+		if (col_tip.has("portrait_info") and col_tip["portrait_info"] is Dictionary)
+		else Dictionary(info.get("portrait", {})).duplicate()
+	)
 	var sect_name: String = str(info.get("sect_name", ""))
 	return {
 		"id": "fighter:" + side,
@@ -7133,7 +7243,7 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 			"realm": str(info.get("realm", "")),
 			"sect_name": sect_name,
 			"power": str(sh.get("power", "")),
-			"portrait": info.get("portrait", {}),
+			"portrait": tip_portrait,
 			"roots": str(info.get("roots", "")),
 			"roots_grade": str(info.get("roots_grade", "")),
 			"roots_list": Array(info.get("roots_list", [])).duplicate(true),

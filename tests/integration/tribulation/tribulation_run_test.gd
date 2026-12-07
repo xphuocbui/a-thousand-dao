@@ -346,8 +346,90 @@ func test_tribulation_preview_pure_and_shows_pool_without_draw_ac80_81() -> void
 	assert_eq(JSON.stringify(s.to_dict(), "", false, true), before, "AC-TK-80: preview is strictly read-only and never moves RNG")
 	assert_true(bool(pv.enabled) and bool(pv.active), "active at Nascent Soul gate")
 	assert_eq(int(pv.wave_count), 3, "wave_count == 3")
-	assert_eq(Array(pv.pool).size(), 6, "all 6 starter pool bosses shown with weights")
+	assert_eq(Array(pv.pool).size(), 9, "all 9 Deity-Transformation pool bosses shown with weights")
 	assert_false(pv.has("drawn"), "AC-TK-80: preview never reveals the drawn waves")
+	s.shutdown()
+
+
+func test_two_step_tribulation_stacking_save_reload_and_all_15_rewards() -> void:
+	var gd := _gd_tk(true, [], true)
+	var s := _session(gd, 7105)
+	# 1. Step 1: Core Formation -> Nascent Soul (2 waves, 40 W tribulation_tempered_na)
+	var c: Character = s.player
+	c.realm_index = 2
+	c.level = Ladder.band(gd, 2)[1]
+	c.level_peak = c.level
+	c.stage = Ladder.stage_of_level(gd, c.level)
+	c.tu_vi = Ladder.bar_cost(gd, 2)
+	c.tam_ma = 0.0
+	c.vitality = 1.0
+	c.age = 220.0
+	s.alchemy.add_pills(c, str(gd.realm(3).entry_requirement.item_tag), 2, 2)
+	s.sync_player()
+
+	var pv1: Dictionary = GameQuery.tribulation_preview(s)
+	assert_true(bool(pv1.active), "Step 1 active at Core Formation gate")
+	assert_eq(str(pv1.step_id), "ket_dan_to_nguyen_anh", "Step 1 id")
+	assert_eq(int(pv1.wave_count), 2, "Step 1 has 2 waves")
+	assert_eq(Array(pv1.pool).size(), 6, "Step 1 has 6 hand-crafted bosses")
+	assert_false(pv1.has("drawn"), "Step 1 preview never leaks draw")
+
+	s.tribulation_fight_fn = func(_req: FightRequest, _wctx: Dictionary) -> FightResult:
+		return _stub_result(FightResult.Winner.A, FightResult.Ending.KNOCKOUT, 3600.0, 5000.0, 1500.0, 3000.0, 11.0)
+	var r1: Dictionary = s.run(s.breakthrough)
+	assert_true(bool(r1.ok), "Step 1 breakthrough ok")
+	assert_eq(s.player.realm_index, 3, "Step 1 survival enters Nascent Soul")
+	assert_eq(int(s.last_tribulation.get("waves_cleared", 0)), 2, "Step 1 cleared 2 waves")
+	assert_near(float(s.last_tribulation.get("tempered_buff_w", 0.0)), 40.0, 1e-6, "Step 1 budget_w == 40")
+	assert_eq(s.player.tribulation_buffs.size(), 1, "1 tribulation buff after Step 1")
+	assert_true(bool(s.claim_tribulation_reward(0).ok), "Step 1 reward claimed ok")
+
+	# 2. Step 2: Nascent Soul -> Deity Transformation (3 waves, 60 W tribulation_tempered)
+	s.pending_event = {}
+	_prep_ns_gate(s)
+	var r2: Dictionary = s.run(s.breakthrough)
+	assert_true(bool(r2.ok), "Step 2 breakthrough ok")
+	assert_eq(s.player.realm_index, 4, "Step 2 survival enters Deity Transformation")
+	assert_eq(int(s.last_tribulation.get("waves_cleared", 0)), 3, "Step 2 cleared 3 waves")
+	assert_eq(s.player.tribulation_buffs.size(), 2, "both Step 1 and Step 2 buffs retained")
+
+	# Verify additive stacking across StatSheet.build(), build_numeric(), build_combat(), and save/reload
+	var sh_full: StatSheet = StatSheet.build(s.player, gd, s.db, s.tree)
+	var sh_num: StatSheet = StatSheet.build_numeric(s.player, gd, s.db, s.tree)
+	var sh_cmb: StatSheet = StatSheet.build_combat(s.player, gd, s.db, s.tree)
+	assert_true(sh_full.sources("attack_pct").any(func(m): return str(m.source) == "tribulation_tempered_na" and is_equal_approx(float(m.value), 14.0)), "Step 1 +14% attack_pct present")
+	assert_true(sh_full.sources("attack_pct").any(func(m): return str(m.source) == "tribulation_tempered" and is_equal_approx(float(m.value), 30.0)), "Step 2 +30% attack_pct present")
+	assert_true(sh_full.sources("tam_ma_resist_pct").any(func(m): return str(m.source) == "tribulation_tempered_na" and is_equal_approx(float(m.value), 8.0)), "Step 1 +8% tam_ma_resist_pct present")
+	assert_near(sh_num.total("attack_pct"), sh_full.total("attack_pct"), 1e-6, "build_numeric matches full stacked attack_pct")
+	assert_near(sh_cmb.total("attack_pct"), sh_full.total("attack_pct"), 1e-6, "build_combat matches full stacked attack_pct")
+	assert_near(sh_num.total("defense_pct"), sh_full.total("defense_pct"), 1e-6, "build_numeric matches full stacked defense_pct")
+
+	var saved_json: String = JSON.stringify(s.to_dict())
+	var s_rel := _empty_session(gd)
+	assert_true(bool(s_rel.load_dict(JSON.parse_string(saved_json)).ok), "save/reload with 2 buffs ok")
+	assert_eq(s_rel.player.tribulation_buffs.size(), 2, "both tribulation buffs persist across save/reload")
+	assert_near(s_rel.sheet().total("attack_pct"), sh_full.total("attack_pct"), 1e-6, "stacked attack_pct preserved on reload")
+	s_rel.shutdown()
+
+	# 3. Verify _create_tribulation_reward_item() materializes ALL 15/15 live boss rewards cleanly
+	var all_bosses: Array = Array(gd.file("tribulation_bosses").get("bosses", []))
+	assert_eq(all_bosses.size(), 15, "15 live tribulation bosses")
+	for raw_b in all_bosses:
+		var b: Dictionary = raw_b as Dictionary
+		var bid: String = str(b.get("id", ""))
+		var rew: Dictionary = Dictionary(b.get("reward", {}))
+		var item: Dictionary = s._create_tribulation_reward_item(rew)
+		assert_false(item.is_empty(), "boss %s reward (%s:%s) materialized cleanly" % [bid, str(rew.kind), str(rew.template)])
+		assert_eq(str(item.get("kind", "")), str(rew.kind), "boss %s reward kind matches" % bid)
+		assert_eq(str(item.get("template", "")), str(rew.template), "boss %s reward template matches" % bid)
+		assert_eq(int(item.get("qty", 1)), int(rew.get("qty", 1)), "boss %s reward qty matches" % bid)
+		if bid == "tk_cuu_tieu_hinh":
+			assert_eq(int(item.get("tier", -1)), 4, "tk_cuu_tieu_hinh kim_cuong talisman honors tier: 4 (not Tier 0!)")
+			assert_true(int(item.get("value", 0)) >= 1000, "Tier 4 kim_cuong talisman has proper high-tier value")
+	# Unknown template fails cleanly with {} instead of fabricating a dummy item
+	assert_true(s._create_tribulation_reward_item({"kind": "material", "template": "nonexistent_mat", "qty": 1}).is_empty(), "unknown material returns {}")
+	assert_true(s._create_tribulation_reward_item({"kind": "talisman", "template": "nonexistent_tal", "qty": 1}).is_empty(), "unknown talisman returns {}")
+	assert_true(s._create_tribulation_reward_item({"kind": "cong_phap", "template": "nonexistent_cp", "qty": 1}).is_empty(), "unknown cong_phap returns {}")
 	s.shutdown()
 
 

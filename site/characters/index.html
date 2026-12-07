@@ -87,6 +87,130 @@
   gap: 4px;
   pointer-events: none;
 }
+.card-overlay-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.portrait-count-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1.5px 5.5px;
+  border-radius: 5px;
+  background: rgba(16, 12, 9, 0.86);
+  color: #f0ca82;
+  border: 1px solid rgba(217, 168, 90, 0.52);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1.25;
+}
+.card-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.card-flags .badge {
+  font-size: 9.5px;
+  padding: 1px 5.5px;
+}
+
+/* Heroine & Romanceable Badges */
+.badge-heroine {
+  background: rgba(214, 108, 130, 0.20);
+  color: #f6b6c4;
+  border-color: rgba(219, 152, 124, 0.55);
+}
+[data-theme="light"] .badge-heroine {
+  background: #fbe6eb;
+  color: #8f2640;
+  border-color: #d994a5;
+}
+.badge-romance {
+  background: rgba(94, 169, 135, 0.20);
+  color: #93dec0;
+  border-color: rgba(94, 169, 135, 0.48);
+}
+[data-theme="light"] .badge-romance {
+  background: #ddf2e8;
+  color: #1f6345;
+  border-color: #7bbfa0;
+}
+.badge-paired {
+  background: rgba(199, 134, 88, 0.20);
+  color: #ecc09a;
+  border-color: rgba(199, 134, 88, 0.46);
+}
+[data-theme="light"] .badge-paired {
+  background: #f8eadc;
+  color: #7d4418;
+  border-color: #d4a27b;
+}
+.badge-deceased {
+  background: rgba(140, 126, 114, 0.22);
+  color: #c7bbb0;
+  border-color: rgba(140, 126, 114, 0.42);
+}
+[data-theme="light"] .badge-deceased {
+  background: #e8e2da;
+  color: #574e45;
+  border-color: #bfb5a8;
+}
+.badge-portraits {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border-color: var(--brass-border);
+}
+
+/* Flag Filter Toggle Pills */
+.char-flag-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.char-flag-pills .filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.char-flag-pills .pill-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.78;
+}
+.filter-pill-heroine.active {
+  background: rgba(214, 108, 130, 0.22);
+  border-color: rgba(219, 152, 124, 0.60);
+  color: #f6b6c4;
+}
+[data-theme="light"] .filter-pill-heroine.active {
+  background: #fbe6eb;
+  border-color: #d994a5;
+  color: #8f2640;
+}
+.filter-pill-romance.active {
+  background: rgba(94, 169, 135, 0.22);
+  border-color: rgba(94, 169, 135, 0.56);
+  color: #93dec0;
+}
+[data-theme="light"] .filter-pill-romance.active {
+  background: #ddf2e8;
+  border-color: #7bbfa0;
+  color: #1f6345;
+}
+.filter-pill-portraits.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
 .rank-badge {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -209,10 +333,21 @@
 }
 
 /* Dossier specifics */
-.dossier-hero { display: flex; gap: 14px; margin-bottom: 14px; }
-.dossier-portrait-box {
+.dossier-hero { display: flex; gap: 14px; margin-bottom: 14px; align-items: flex-start; }
+.dossier-portrait-col {
   flex: 0 0 124px;
   width: 124px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dossier-portrait-col.multi {
+  flex: 0 0 144px;
+  width: 144px;
+}
+.dossier-portrait-box {
+  position: relative;
+  width: 100%;
   aspect-ratio: 2 / 3;
   border-radius: 7px;
   overflow: hidden;
@@ -227,6 +362,153 @@
   object-fit: cover;
   object-position: top;
   display: block;
+}
+.portrait-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 24px;
+  height: 30px;
+  border-radius: 5px;
+  border: 1px solid rgba(217, 168, 90, 0.50);
+  background: rgba(16, 12, 9, 0.78);
+  color: #f3e8d6;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.portrait-nav:hover {
+  background: rgba(38, 28, 18, 0.94);
+  border-color: var(--brass);
+  color: #f0ca82;
+}
+.portrait-nav-prev { left: 4px; }
+.portrait-nav-next { right: 4px; }
+.portrait-phase-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 16px 6px 5px;
+  background: linear-gradient(to top, rgba(12, 9, 7, 0.92), transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: none;
+}
+.portrait-phase-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f2e9db;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.portrait-phase-counter {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #f0ca82;
+  flex-shrink: 0;
+}
+.portrait-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.portrait-thumbs.count-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.portrait-thumb-btn {
+  position: relative;
+  padding: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+  background: #100d0a;
+  aspect-ratio: 2 / 3;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.1s;
+}
+.portrait-thumb-btn:hover {
+  opacity: 0.96;
+  border-color: var(--border-strong);
+}
+.portrait-thumb-btn.active {
+  opacity: 1;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1.5px var(--brass-soft);
+}
+.portrait-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.portrait-thumb-tag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1px 2px;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(12, 9, 7, 0.82);
+  color: #f2e9db;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.portrait-thumb-btn.active .portrait-thumb-tag {
+  color: #f0ca82;
+}
+.lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 96vw;
+}
+.lightbox-nav {
+  width: 40px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--brass-border);
+  background: rgba(24, 18, 13, 0.86);
+  color: #f3e8d6;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.lightbox-nav.visible { display: inline-flex; }
+.lightbox-nav:hover {
+  background: rgba(45, 34, 22, 0.96);
+  border-color: var(--brass);
+  color: #f0ca82;
+}
+@media (max-width: 600px) {
+  .dossier-hero { flex-direction: column; }
+  .dossier-portrait-col, .dossier-portrait-col.multi { width: 156px; flex: 0 0 auto; }
 }
 .dossier-head-info { flex: 1 1 auto; min-width: 0; }
 .dossier-title { margin: 0; font-family: var(--font-serif); font-size: 19px; line-height: 1.2; }
@@ -414,6 +696,11 @@
     <select id="filterTrait" class="filter-select" aria-label="Filter by trait"></select>
     <select id="sortSelect" class="filter-select" aria-label="Sort by"></select>
     <select id="pageSizeSelect" class="filter-select" aria-label="Page size"></select>
+    <div class="filter-pills char-flag-pills" id="flagFilterPills" role="group" aria-label="Special filters">
+      <button type="button" class="filter-pill filter-pill-heroine" id="toggleHeroine" aria-pressed="false"></button>
+      <button type="button" class="filter-pill filter-pill-romance" id="toggleRomanceable" aria-pressed="false"></button>
+      <button type="button" class="filter-pill filter-pill-portraits" id="toggleMultiPortrait" aria-pressed="false"></button>
+    </div>
     <button id="btnReset" class="btn" type="button">Reset</button>
   </div>
 </div>
@@ -439,7 +726,11 @@
 </div>
 
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
-  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-stage">
+    <button id="lightboxPrev" class="lightbox-nav" type="button" aria-label="Previous portrait">&lsaquo;</button>
+    <img id="lightboxImg" src="" alt="">
+    <button id="lightboxNext" class="lightbox-nav" type="button" aria-label="Next portrait">&rsaquo;</button>
+  </div>
   <div id="lightboxCaption" class="lightbox-caption"></div>
   <button id="lightboxClose" class="btn" type="button">Close (Esc)</button>
 </div>
@@ -530,12 +821,16 @@
     element: "",
     archetype: "",
     trait: "",
+    heroineOnly: false,
+    romanceableOnly: false,
+    multiPortraitOnly: false,
     sort: "rank",
     sortDir: "asc",
     tableSortCol: "rank",
     pageSize: 48,
     page: 1,
     selectedId: null,
+    portraitIdx: 0,
     dossierTab: "build",
     secretOpen: false,
     eventLang: "auto"
@@ -688,6 +983,9 @@
       c.realm.name, c.realm.name_en, c.realm.label, c.realm.label_en,
       c.location.home_name, c.location.region_name
     ];
+    if (c.heroine) parts.push("heroine", "hồng nhan");
+    if (c.romanceable) parts.push("romanceable", "đạo lữ", "dao lu");
+    if (c.portraits && c.portraits.length > 1) parts.push("multi portrait", "nhiều chân dung");
     if (c.build) {
       parts.push(c.build.archetype);
       if (c.build.canonical_dao) {
@@ -725,12 +1023,72 @@
     return norm(parts.join(" "));
   }
 
+  function getCharPortraits(c) {
+    if (c && Array.isArray(c.portraits) && c.portraits.length) return c.portraits;
+    if (c && c.portrait && c.portrait.has_file && c.portrait.path) {
+      return [{ path: c.portrait.path, phase: "p0", label_en: "Portrait", label_vi: "Chân Dung" }];
+    }
+    return [];
+  }
+
+  function portraitPhaseLabel(p) {
+    if (!p) return "";
+    return S.lang() === "vi" ? (p.label_vi || p.label_en || p.phase) : (p.label_en || p.label_vi || p.phase);
+  }
+
+  function romanceBadgeHtml(c) {
+    if (!c || c.status === "beast" || c.romance_status === "beast") return "";
+    if (c.romance_status === "eligible" || c.romanceable) {
+      return `<span class="badge badge-romance">♥ ${esc(t("Romanceable", "Có thể kết Đạo Lữ"))}</span>`;
+    }
+    if (c.romance_status === "paired") {
+      return `<span class="badge badge-paired">${esc(t("Already Paired", "Đã có Đạo Lữ"))}</span>`;
+    }
+    if (c.romance_status === "deceased") {
+      return `<span class="badge badge-deceased">${esc(t("Deceased", "Đã viên tịch"))}</span>`;
+    }
+    return "";
+  }
+
+  function findLivingDaoLuPartner(c) {
+    if (!c || !Array.isArray(c.ties)) return null;
+    for (const ti of c.ties) {
+      if (ti.kind === "dao_lu") {
+        const other = BY_ID.get(ti.other_id);
+        if (other && other.alive) return { id: ti.other_id, name: ti.other_name };
+      }
+    }
+    return null;
+  }
+
+  function updateFlagToggleButtons() {
+    const ct = (DATA && DATA.counts) || {};
+    const bHer = document.getElementById("toggleHeroine");
+    const bRom = document.getElementById("toggleRomanceable");
+    const bMp = document.getElementById("toggleMultiPortrait");
+    if (bHer) {
+      bHer.classList.toggle("active", state.heroineOnly);
+      bHer.setAttribute("aria-pressed", String(state.heroineOnly));
+      bHer.innerHTML = `✦ ${esc(t("Heroine", "Hồng Nhan"))} <span class="pill-cnt">${fmtNum(ct.heroines || 0)}</span>`;
+    }
+    if (bRom) {
+      bRom.classList.toggle("active", state.romanceableOnly);
+      bRom.setAttribute("aria-pressed", String(state.romanceableOnly));
+      bRom.innerHTML = `♥ ${esc(t("Romanceable", "Có thể kết Đạo Lữ"))} <span class="pill-cnt">${fmtNum(ct.romanceable || 0)}</span>`;
+    }
+    if (bMp) {
+      bMp.classList.toggle("active", state.multiPortraitOnly);
+      bMp.setAttribute("aria-pressed", String(state.multiPortraitOnly));
+      bMp.innerHTML = `▣ ${esc(t("Multiple Portraits", "Nhiều chân dung"))} <span class="pill-cnt">${fmtNum(ct.multi_portrait || 0)}</span>`;
+    }
+  }
+
   function updateStaticChromeText() {
     const ct = DATA.counts;
     document.getElementById("pageHeading").textContent = t("Cast & Spirit Beasts", "Nhân Vật & Linh Thú");
     document.getElementById("headerMeta").textContent = S.lang() === "vi"
-      ? `${fmtNum(ct.total)} tổng · ${fmtNum(ct.living_cast)} hiện thế · ${fmtNum(ct.beasts)} linh thú · ${fmtNum(ct.dead_cast)} lịch sử · ${fmtNum(ct.with_portrait)} chân dung · v${DATA.generated_from.world_history_version}`
-      : `${fmtNum(ct.total)} total · ${fmtNum(ct.living_cast)} living · ${fmtNum(ct.beasts)} beasts · ${fmtNum(ct.dead_cast)} historical · ${fmtNum(ct.with_portrait)} portraits · v${DATA.generated_from.world_history_version}`;
+      ? `${fmtNum(ct.total)} tổng · ${fmtNum(ct.living_cast)} hiện thế · ${fmtNum(ct.heroines || 0)} hồng nhan · ${fmtNum(ct.beasts)} linh thú · ${fmtNum(ct.dead_cast)} lịch sử · ${fmtNum(ct.with_portrait)} chân dung · v${DATA.generated_from.world_history_version}`
+      : `${fmtNum(ct.total)} total · ${fmtNum(ct.living_cast)} living · ${fmtNum(ct.heroines || 0)} heroines · ${fmtNum(ct.beasts)} beasts · ${fmtNum(ct.dead_cast)} historical · ${fmtNum(ct.with_portrait)} portraits · v${DATA.generated_from.world_history_version}`;
     document.getElementById("btnViewGrid").textContent = t("Portrait Grid", "Lưới Chân Dung");
     document.getElementById("btnViewTable").textContent = t("Leaderboard Table", "Bảng Xếp Hạng");
     document.getElementById("searchInput").placeholder = t(
@@ -742,6 +1100,9 @@
     document.getElementById("btnNext").innerHTML = `${esc(t("Next", "Sau"))} &rarr;`;
     document.getElementById("btnCloseMobile").innerHTML = `&larr; ${esc(t("Close Dossier", "Đóng Hồ Sơ"))}`;
     document.getElementById("lightboxClose").textContent = t("Close (Esc)", "Đóng (Esc)");
+    document.getElementById("lightboxPrev").setAttribute("aria-label", t("Previous portrait", "Chân dung trước"));
+    document.getElementById("lightboxNext").setAttribute("aria-label", t("Next portrait", "Chân dung tiếp"));
+    updateFlagToggleButtons();
   }
 
   function buildTabs() {
@@ -916,8 +1277,27 @@
       state.page = 1;
       renderContent();
     });
+    document.getElementById("toggleHeroine").addEventListener("click", () => {
+      state.heroineOnly = !state.heroineOnly;
+      state.page = 1;
+      updateFlagToggleButtons();
+      applyFilters();
+    });
+    document.getElementById("toggleRomanceable").addEventListener("click", () => {
+      state.romanceableOnly = !state.romanceableOnly;
+      state.page = 1;
+      updateFlagToggleButtons();
+      applyFilters();
+    });
+    document.getElementById("toggleMultiPortrait").addEventListener("click", () => {
+      state.multiPortraitOnly = !state.multiPortraitOnly;
+      state.page = 1;
+      updateFlagToggleButtons();
+      applyFilters();
+    });
     document.getElementById("btnReset").addEventListener("click", () => {
       state.search = ""; state.sect = ""; state.tier = ""; state.element = ""; state.archetype = ""; state.trait = "";
+      state.heroineOnly = false; state.romanceableOnly = false; state.multiPortraitOnly = false;
       state.sort = "rank"; state.tableSortCol = "rank"; state.sortDir = "asc"; state.page = 1;
       sInput.value = ""; sClear.classList.remove("visible");
       document.getElementById("filterSect").value = "";
@@ -926,6 +1306,7 @@
       document.getElementById("filterArchetype").value = "";
       document.getElementById("filterTrait").value = "";
       document.getElementById("sortSelect").value = "rank";
+      updateFlagToggleButtons();
       applyFilters();
       renderDossier();
     });
@@ -944,6 +1325,12 @@
     document.getElementById("dossierBackdrop").addEventListener("click", closeMobileDossier);
 
     document.getElementById("dossierBody").addEventListener("click", (e) => {
+      const pPrev = e.target.closest("#btnPortraitPrev");
+      if (pPrev) { e.stopPropagation(); stepSelectedPortrait(-1); return; }
+      const pNext = e.target.closest("#btnPortraitNext");
+      if (pNext) { e.stopPropagation(); stepSelectedPortrait(1); return; }
+      const pThumb = e.target.closest("[data-pidx]");
+      if (pThumb) { setSelectedPortrait(parseInt(pThumb.dataset.pidx, 10) || 0); return; }
       const tf = e.target.closest("[data-trait-filter]");
       if (tf) { activateTraitFilter(tf.dataset.traitFilter); return; }
       const jump = e.target.closest("[data-jump]");
@@ -956,8 +1343,20 @@
 
     const lb = document.getElementById("lightbox");
     document.getElementById("lightboxClose").addEventListener("click", () => lb.classList.remove("open"));
+    document.getElementById("lightboxPrev").addEventListener("click", (e) => { e.stopPropagation(); stepSelectedPortrait(-1); });
+    document.getElementById("lightboxNext").addEventListener("click", (e) => { e.stopPropagation(); stepSelectedPortrait(1); });
     lb.addEventListener("click", (e) => { if (e.target === lb) lb.classList.remove("open"); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") lb.classList.remove("open"); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { lb.classList.remove("open"); return; }
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable)) return;
+      if (document.querySelector(".site-search-modal.open, .modal-backdrop.open")) return;
+      const cur = state.selectedId ? BY_ID.get(state.selectedId) : null;
+      if (!cur || getCharPortraits(cur).length <= 1) return;
+      e.preventDefault();
+      stepSelectedPortrait(e.key === "ArrowLeft" ? -1 : 1);
+    });
     window.addEventListener("hashchange", handleHash);
     window.addEventListener("resize", syncSubbarHeight);
 
@@ -1007,6 +1406,9 @@
       if (state.trait) {
         if (!hasTraitId(c, state.trait)) return false;
       }
+      if (state.heroineOnly && !c.heroine) return false;
+      if (state.romanceableOnly && !c.romanceable) return false;
+      if (state.multiPortraitOnly && getCharPortraits(c).length <= 1) return false;
       if (qTokens.length) {
         const hay = SEARCH_INDEX.get(c.id) || "";
         for (const tok of qTokens) {
@@ -1126,6 +1528,19 @@
     const tierBadge = c.tier
       ? `<span class="badge tier-${esc(c.tier)}">${c.tier === "beast" ? esc(t("Beast", "Thú")) : esc(t("Tier " + c.tier, "Hạng " + c.tier))}</span>`
       : "";
+    const portraits = getCharPortraits(c);
+    const multiPortPill = portraits.length > 1
+      ? `<span class="portrait-count-pill" title="${esc(portraits.length + " " + t("portraits", "chân dung"))}">▣ ${portraits.length}</span>`
+      : "";
+    const cardFlags = [];
+    if (c.heroine) {
+      cardFlags.push(`<span class="badge badge-heroine">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>`);
+    }
+    if (state.romanceableOnly && c.romanceable) {
+      cardFlags.push(`<span class="badge badge-romance">♥ ${esc(t("Romanceable", "Đạo Lữ"))}</span>`);
+    } else if (c.romance_status === "paired") {
+      cardFlags.push(`<span class="badge badge-paired">${esc(t("Paired", "Có Đạo Lữ"))}</span>`);
+    }
     const subLine = c.kind === "beast" && c.owner
       ? `${t("Owner", "Chủ nhân")}: ${c.owner.name}`
       : (c.sect.fallen ? `${c.sect.name} (${t("Fallen", "Đã diệt")})` : c.sect.name);
@@ -1133,7 +1548,7 @@
     return `<article class="char-card${sel}" data-id="${esc(c.id)}">
       <div class="portrait-wrap">
         ${mediaHtml}
-        <div class="card-overlay-top">${rankHtml}${powerHtml}</div>
+        <div class="card-overlay-top">${rankHtml}<div class="card-overlay-top-right">${powerHtml}${multiPortPill}</div></div>
         <div class="card-overlay-bot">
           <span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span>
           ${tierBadge}
@@ -1145,6 +1560,7 @@
           <span class="card-han">${esc(c.name_han)}</span>
         </div>
         <div class="card-sub" title="${esc(subLine)}">${esc(subLine)}</div>
+        ${cardFlags.length ? `<div class="card-flags">${cardFlags.join("")}</div>` : ""}
         ${traitStrip ? `<div class="card-traits">${traitStrip}</div>` : ""}
       </div>
     </article>`;
@@ -1179,10 +1595,14 @@
         ? `${t("Owner", "Chủ")}: ${c.owner.name}`
         : (c.sect.fallen ? `${c.sect.name} (${t("Fallen", "Đã diệt")})` : c.sect.name);
       const traitPills = renderCompactTraitPills(c, 3);
+      const nameFlags = [
+        c.heroine ? `<span class="badge badge-heroine" style="font-size:9.5px;padding:0.5px 5px">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>` : "",
+        getCharPortraits(c).length > 1 ? `<span class="badge badge-portraits" style="font-size:9.5px;padding:0.5px 5px">▣ ${getCharPortraits(c).length}</span>` : ""
+      ].filter(Boolean).join(" ");
       return `<tr data-id="${esc(c.id)}"${sel}>
         <td class="num">${c.rating ? "#" + c.rating.global_rank : "—"}</td>
         <td class="num">${c.rating ? "#" + c.rating.sub_rank : "—"}</td>
-        <td><div class="tbl-name-cell">${thumb}<div><strong>${esc(c.name)}</strong> <span style="color:var(--text-muted);font-family:var(--font-han)">${esc(c.name_han)}</span></div></div></td>
+        <td><div class="tbl-name-cell">${thumb}<div><strong>${esc(c.name)}</strong> <span style="color:var(--text-muted);font-family:var(--font-han)">${esc(c.name_han)}</span>${nameFlags ? `<div style="margin-top:2px;display:flex;gap:3px;flex-wrap:wrap">${nameFlags}</div>` : ""}</div></div></td>
         <td>${esc(sectOrOwner)}</td>
         <td><span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span></td>
         <td>${c.tier ? `<span class="badge tier-${esc(c.tier)}">${c.tier === "beast" ? esc(t("Beast", "Thú")) : esc(c.tier)}</span>` : "—"}</td>
@@ -1199,6 +1619,9 @@
   function selectChar(id, updateHash) {
     if (!BY_ID.has(id)) return;
     etHide();
+    if (state.selectedId !== id) {
+      state.portraitIdx = 0;
+    }
     state.selectedId = id;
     state.secretOpen = false;
     if (updateHash) {
@@ -1241,6 +1664,21 @@
       if (sel) sel.value = state.trait;
       filterChanged = true;
     }
+    if (params.heroine !== undefined) {
+      const want = params.heroine === "1" || params.heroine === "true";
+      if (want !== state.heroineOnly) { state.heroineOnly = want; filterChanged = true; }
+    }
+    if (params.romanceable !== undefined) {
+      const want = params.romanceable === "1" || params.romanceable === "true";
+      if (want !== state.romanceableOnly) { state.romanceableOnly = want; filterChanged = true; }
+    }
+    if (params.portraits !== undefined) {
+      const want = params.portraits === "multi" || params.portraits === "1" || params.portraits === "true";
+      if (want !== state.multiPortraitOnly) { state.multiPortraitOnly = want; filterChanged = true; }
+    }
+    if (filterChanged) {
+      updateFlagToggleButtons();
+    }
     if (filterChanged && DATA) {
       applyFilters();
     }
@@ -1250,11 +1688,59 @@
     }
   }
 
+  function syncLightboxToSelected() {
+    const lb = document.getElementById("lightbox");
+    if (!lb || !lb.classList.contains("open")) return;
+    const c = state.selectedId ? BY_ID.get(state.selectedId) : null;
+    if (!c) return;
+    const portraits = getCharPortraits(c);
+    if (!portraits.length) return;
+    const idx = Math.max(0, Math.min(portraits.length - 1, state.portraitIdx));
+    const active = portraits[idx];
+    document.getElementById("lightboxImg").src = S.mediaUrl(active.path);
+    const phasePart = portraits.length > 1
+      ? ` · ${portraitPhaseLabel(active)} (${idx + 1} / ${portraits.length})`
+      : "";
+    document.getElementById("lightboxCaption").textContent = `${c.name} ${c.name_han} — ${realmLabel(c.realm)}${phasePart}`;
+    const showNav = portraits.length > 1;
+    document.getElementById("lightboxPrev").classList.toggle("visible", showNav);
+    document.getElementById("lightboxNext").classList.toggle("visible", showNav);
+  }
+
   function openLightbox(c) {
-    if (!c.portrait.has_file) return;
-    document.getElementById("lightboxImg").src = S.mediaUrl(c.portrait.path);
-    document.getElementById("lightboxCaption").textContent = `${c.name} ${c.name_han} — ${realmLabel(c.realm)}`;
+    const portraits = getCharPortraits(c);
+    if (!portraits.length) return;
     document.getElementById("lightbox").classList.add("open");
+    syncLightboxToSelected();
+  }
+
+  function setSelectedPortrait(idx) {
+    const c = state.selectedId ? BY_ID.get(state.selectedId) : null;
+    if (!c) return;
+    const portraits = getCharPortraits(c);
+    if (!portraits.length) return;
+    const nextIdx = ((idx % portraits.length) + portraits.length) % portraits.length;
+    state.portraitIdx = nextIdx;
+    const active = portraits[nextIdx];
+    const img = document.getElementById("dossierPortraitImg");
+    if (img) {
+      img.src = S.mediaUrl(active.path);
+      img.alt = `${c.name} — ${portraitPhaseLabel(active)}`;
+    }
+    const lbl = document.getElementById("dossierPortraitLabel");
+    if (lbl) lbl.textContent = portraitPhaseLabel(active);
+    const cnt = document.getElementById("dossierPortraitCounter");
+    if (cnt) cnt.textContent = `${nextIdx + 1} / ${portraits.length}`;
+    for (const btn of document.querySelectorAll("#dossierBody .portrait-thumb-btn")) {
+      const activeBtn = parseInt(btn.dataset.pidx, 10) === nextIdx;
+      btn.classList.toggle("active", activeBtn);
+      btn.setAttribute("aria-pressed", String(activeBtn));
+    }
+    syncLightboxToSelected();
+  }
+
+  function stepSelectedPortrait(delta) {
+    setSelectedPortrait(state.portraitIdx + delta);
   }
 
   function renderDossier() {
@@ -1267,9 +1753,42 @@
     }
     box.className = "";
 
-    const portraitHtml = c.portrait.has_file
-      ? `<div class="dossier-portrait-box" id="dossierPortrait" title="${esc(t("Click to zoom", "Nhấn để phóng to"))}"><img src="${esc(S.mediaUrl(c.portrait.path))}" alt="${esc(c.name)}"></div>`
-      : `<div class="dossier-portrait-box no-zoom"><div class="sigil-card"><div class="sigil-han">${esc(c.name_han || c.name.slice(0, 2))}</div><div class="sigil-pending">${esc(t("Pending", "Chưa có"))}</div></div></div>`;
+    const portraits = getCharPortraits(c);
+    const hasMulti = portraits.length > 1;
+    if (state.portraitIdx >= portraits.length) state.portraitIdx = 0;
+    const activePort = portraits[state.portraitIdx] || null;
+    const activePhaseLbl = activePort ? portraitPhaseLabel(activePort) : "";
+
+    let portraitHtml = "";
+    if (activePort) {
+      const navControls = hasMulti
+        ? `<button type="button" class="portrait-nav portrait-nav-prev" id="btnPortraitPrev" aria-label="${esc(t("Previous portrait", "Chân dung trước"))}">&lsaquo;</button>
+           <button type="button" class="portrait-nav portrait-nav-next" id="btnPortraitNext" aria-label="${esc(t("Next portrait", "Chân dung tiếp"))}">&rsaquo;</button>
+           <div class="portrait-phase-bar">
+             <span class="portrait-phase-label" id="dossierPortraitLabel">${esc(activePhaseLbl)}</span>
+             <span class="portrait-phase-counter" id="dossierPortraitCounter">${state.portraitIdx + 1} / ${portraits.length}</span>
+           </div>`
+        : "";
+      const thumbsHtml = hasMulti
+        ? `<div class="portrait-thumbs${portraits.length === 2 ? " count-2" : ""}" role="group" aria-label="${esc(t("Life-phase portraits", "Chân dung theo giai đoạn"))}">${portraits.map((p, idx) => {
+            const pLbl = portraitPhaseLabel(p);
+            const isAct = idx === state.portraitIdx;
+            return `<button type="button" class="portrait-thumb-btn${isAct ? " active" : ""}" data-pidx="${idx}" aria-label="${esc(pLbl)} (${idx + 1}/${portraits.length})" aria-pressed="${isAct}" title="${esc(pLbl)}">
+              <img src="${esc(S.mediaUrl(p.path))}" alt="${esc(pLbl)}" loading="lazy">
+              <span class="portrait-thumb-tag">${esc(pLbl)}</span>
+            </button>`;
+          }).join("")}</div>`
+        : "";
+      portraitHtml = `<div class="dossier-portrait-col${hasMulti ? " multi" : ""}">
+        <div class="dossier-portrait-box" id="dossierPortrait" title="${esc(t("Click to zoom", "Nhấn để phóng to"))}">
+          <img id="dossierPortraitImg" src="${esc(S.mediaUrl(activePort.path))}" alt="${esc(c.name)}${hasMulti ? " — " + esc(activePhaseLbl) : ""}">
+          ${navControls}
+        </div>
+        ${thumbsHtml}
+      </div>`;
+    } else {
+      portraitHtml = `<div class="dossier-portrait-col"><div class="dossier-portrait-box no-zoom"><div class="sigil-card"><div class="sigil-han">${esc(c.name_han || c.name.slice(0, 2))}</div><div class="sigil-pending">${esc(t("Pending", "Chưa có"))}</div></div></div></div>`;
+    }
 
     const statusBadge = c.status === "dead"
       ? `<span class="badge status-dead">${esc(t("Historical (Dead)", "Lịch Sử (Đã Khuất)"))}</span>`
@@ -1278,6 +1797,13 @@
           : `<span class="badge" style="background:var(--brass-soft);color:var(--brass);border-color:var(--brass-border)">${esc(t("Living Cast", "Nhân Vật Hiện Thế"))}</span>`);
     const tierBadge = c.tier && c.tier !== "beast"
       ? `<span class="badge tier-${esc(c.tier)}">${esc(t("Tier " + c.tier, "Hạng " + c.tier))}</span>`
+      : "";
+    const heroineBadge = c.heroine
+      ? `<span class="badge badge-heroine">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>`
+      : "";
+    const romBadge = romanceBadgeHtml(c);
+    const multiPortBadge = hasMulti
+      ? `<span class="badge badge-portraits">▣ ${esc(portraits.length + " " + t("Portraits", "Chân Dung"))}</span>`
       : "";
 
     const statStrip = c.rating
@@ -1325,6 +1851,22 @@
         ? `<a class="cross-link" href="${esc(S.placeUrl(c.location.birthplace_id))}" ${etAttrs("place", c.location.birthplace_id)}>${esc(c.location.birthplace_name)} &nearr;</a>`
         : esc(c.location.birthplace_name);
       metaRows.push(`<div class="meta-item full"><span class="meta-k">${esc(t("Birthplace", "Nguyên Quán"))}</span><span class="meta-v">${bpHtml}</span></div>`);
+    }
+    if (c.status !== "beast") {
+      const daoLuPartner = findLivingDaoLuPartner(c);
+      let romMetaHtml = "";
+      if (c.romance_status === "eligible" || c.romanceable) {
+        romMetaHtml = `<span style="color:var(--jade);font-weight:600">♥ ${esc(t("Romanceable", "Có thể kết Đạo Lữ"))}</span>`;
+      } else if (c.romance_status === "paired") {
+        romMetaHtml = esc(t("Already Paired", "Đã có Đạo Lữ")) + (daoLuPartner
+          ? ` — <button type="button" class="jump-link" data-jump="${esc(daoLuPartner.id)}" ${etAttrs("char", daoLuPartner.id, { link: true, hint: t("Click to inspect Đạo Lữ →", "Nhấn để xem Đạo Lữ →") })}>${esc(daoLuPartner.name)} &rarr;</button>`
+          : "");
+      } else if (c.romance_status === "deceased") {
+        romMetaHtml = `<span style="color:var(--text-muted)">${esc(t("Deceased", "Đã viên tịch"))}</span>`;
+      }
+      if (romMetaHtml) {
+        metaRows.push(`<div class="meta-item full"><span class="meta-k">${esc(t("Đạo Lữ Status", "Trạng Thái Đạo Lữ"))}</span><span class="meta-v">${romMetaHtml}</span></div>`);
+      }
     }
     if (c.cause_of_death) {
       metaRows.push(`<div class="meta-item full"><span class="meta-k">${esc(t("Cause of Death", "Nguyên Nhân Qua Đời"))}</span><span class="meta-v">${esc(c.cause_of_death)}</span></div>`);
@@ -1406,6 +1948,9 @@
             <span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span>
             ${statusBadge}
             ${tierBadge}
+            ${heroineBadge}
+            ${romBadge}
+            ${multiPortBadge}
           </div>
           <div class="dossier-actions">
             ${plannerBtn}
@@ -1427,7 +1972,12 @@
     `;
 
     const dp = document.getElementById("dossierPortrait");
-    if (dp) dp.addEventListener("click", () => openLightbox(c));
+    if (dp) {
+      dp.addEventListener("click", (e) => {
+        if (e.target.closest(".portrait-nav")) return;
+        openLightbox(c);
+      });
+    }
 
     document.getElementById("btnCopyJson").addEventListener("click", (e) => {
       S.copyText(JSON.stringify(c, null, 2), e.currentTarget, t("Copied JSON!", "Đã chép JSON!"));

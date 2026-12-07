@@ -3306,7 +3306,7 @@ msgid "ui.char.empty_the_slot"
 msgstr "Empty the slot"
 
 msgid "ui.char.escape_arts_cannot_flee_a_heavenly_tribulati"
-msgstr "Escape arts cannot flee a Thiên Kiếp — fleeing fails the tribulation."
+msgstr "Công pháp độn tẩu không thể thoát khỏi Thiên Kiếp — bỏ chạy đồng nghĩa với độ kiếp thất bại."
 
 msgid "ui.char.exceeds_current_limits"
 msgstr "exceeds current limits"
@@ -6016,7 +6016,7 @@ msgid "ui.focus.applied_in_order_suc_ia_phu_first_then_an_th"
 msgstr "Applied in order: Súc Địa Phù first, then An Thần Phù."
 
 msgid "ui.focus.breakthrough_pill"
-msgstr "Đột phá pill"
+msgstr "Đan đột phá"
 
 msgid "ui.focus.cap_truncation_route_seasons_exceeds_the_sea"
 msgstr "[!] Cap truncation: route ({p0} mùa) exceeds the {p1}-mùa Súc Địa Phù cap; only the capped portion shortens."
@@ -9528,331 +9528,478 @@ msgid "ui.tooltip.opens_in_the_wiki"
 msgstr "mở trong Bách khoa"
 
 msgid "ui.trib.a_successful_flight_fails_the_heavenly_tribu"
-msgstr "A successful flight fails the Thiên Kiếp and kills the character. Replace the escape art before confirming."
+msgstr "Bỏ chạy thành công đồng nghĩa với thất bại Thiên Kiếp và đạo tiêu thân tử. Hãy thay công pháp độn tẩu trước khi xác nhận."
 
 msgid "ui.trib.adjust_your_formation_arts_and_equipment_bef"
-msgstr "Adjust your trận pháp, arts, and equipment before committing."
+msgstr "Điều chỉnh trận pháp, công pháp và trang bị trước khi bước vào kiếp."
 
 msgid "ui.trib.advance_to_the_next_tribulation_wave"
-msgstr "Advance to the next tribulation wave."
+msgstr "Bước sang đợt Thiên Kiếp tiếp theo."
 
 msgid "ui.trib.all_waves_cleared_you_cross_into_the_next_re"
-msgstr "✦ Tất cả {p0} waves cleared! You cross into the next realm with full khí huyết."
+msgstr "✦ Đã vượt toàn bộ {p0} đợt kiếp! Bạn bước sang cảnh giới mới với khí huyết tràn đầy."
 
 msgid "ui.trib.arts"
-msgstr "Arts ({p0}): {p1}"
+msgstr "Công pháp ({p0}): {p1}"
 
 msgid "ui.trib.arts_2"
-msgstr "Arts: {p0}"
+msgstr "Công pháp: {p0}"
 
 msgid "ui.trib.attempt_odds"
-msgstr "Attempt & Odds"
+msgstr "Tỷ lệ đột phá"
 
 msgid "ui.trib.back_out"
-msgstr "Quay lại out"
+msgstr "Quay lại"
 
 msgid "ui.trib.back_out_of_attempt_confirmation"
-msgstr "Quay lại out of attempt confirmation"
+msgstr "Hủy bước xác nhận độ kiếp"
 
 msgid "ui.trib.base_pool_mult"
-msgstr "Base pool mult: ×{p0}"
+msgstr "Hệ số bể gốc: ×{p0}"
 
 msgid "ui.trib.boss_draw_is_sealed_until_each_wave_starts_n"
-msgstr "Boss draw is sealed until each wave starts — no boss is pre-rolled here."
+msgstr "Kiếp chủ mỗi đợt được niêm phong cho tới khi vào trận — không rút trước tại đây."
 
 msgid "ui.trib.breakthrough_talisman"
-msgstr "Đột phá phù lục"
+msgstr "Phù lục đột phá"
 
 msgid "ui.trib.cancel_without_attempting_the_breakthrough"
-msgstr "Hủy without attempting the đột phá."
+msgstr "Hủy bỏ mà không tiến hành đột phá."
 
 msgid "ui.trib.carry_over_stock_after_wave"
-msgstr "Carry-over stock after wave: {p0}"
+msgstr "Lượng vật phẩm mang sang đợt sau: {p0}"
 
 msgid "ui.trib.cause_tribulation_ending_s_deciding_layer_s"
-msgstr "Cause: tribulation · Ending: {p0} · Deciding layer: {p1} · Waves cleared: {p2} / {p3}. No lasting buff or reward is granted."
+msgstr "Nguyên nhân: Thiên Kiếp · Kết cục: {p0} · Tầng quyết định: {p1} · Số đợt vượt qua: {p2} / {p3}. Không nhận hiệu quả vĩnh viễn hay phần thưởng."
 
 msgid "ui.trib.choose_one_tribulation_reward"
-msgstr "CHOOSE ONE TRIBULATION REWARD"
+msgstr "CHỌN MỘT PHẦN THƯỞNG ĐỘ KIẾP"
 
 msgid "ui.trib.choose_reward"
-msgstr "Choose Phần thưởng"
+msgstr "Chọn phần thưởng"
 
 msgid "ui.trib.choose_reward_rarity"
-msgstr "Choose reward {p0}: {p1} ({p2}, rarity {p3})"
+msgstr "Chọn phần thưởng {p0}: {p1} ({p2}, phẩm cấp {p3})"
 
 msgid "ui.trib.claims_this_reward_into_your_inventory_you_m"
-msgstr "Claims this reward into your inventory. You may choose only one."
+msgstr "Nhận phần thưởng này vào túi đồ. Chỉ được chọn duy nhất một món."
 
 msgid "ui.trib.cleared"
-msgstr "CLEARED"
+msgstr "ĐÃ VƯỢT"
 
 msgid "ui.trib.commits_your_current_setup"
-msgstr "Commits your current setup"
+msgstr "Chốt cấu hình hiện tại"
 
 msgid "ui.trib.confirm_attempt"
-msgstr "Xác nhận Attempt"
+msgstr "Xác nhận độ kiếp"
 
 msgid "ui.trib.confirm_heavenly_tribulation_breakthrough_at"
-msgstr "Xác nhận Thiên Kiếp đột phá attempt ({p0} waves)"
+msgstr "Xác nhận đột phá vượt Thiên Kiếp ({p0} đợt)"
 
 msgid "ui.trib.consecutive_boss_waves"
-msgstr "{p0} consecutive boss waves"
+msgstr "{p0} đợt kiếp chủ liên tiếp"
 
 msgid "ui.trib.continue_after_heavenly_tribulation"
-msgstr "Continue after Thiên Kiếp"
+msgstr "Tiếp tục sau Thiên Kiếp"
 
 msgid "ui.trib.current_character_build_and_equipment"
-msgstr "Current character build and equipment."
+msgstr "Cấu hình công pháp và trang bị hiện tại."
 
 msgid "ui.trib.defeat_reward_offer"
-msgstr "Defeat reward offer: {p0}"
+msgstr "Phần thưởng khi hạ: {p0}"
 
 msgid "ui.trib.distinct_bosses_drawn_weighted_without_repla"
-msgstr "Distinct bosses drawn weighted without replacement. Each wave's boss pool scales up."
+msgstr "Các kiếp chủ khác nhau được rút theo trọng số không hoàn lại. Mỗi đợt sau sức mạnh bể kiếp lại tăng dần."
 
 msgid "ui.trib.draw_weight_of_pool"
-msgstr "Draw weight: {p0} ({p1} of pool)"
+msgstr "Trọng số rút: {p0} ({p1} toàn bể)"
 
 msgid "ui.trib.ending_s_time_1f_s_hp_left_0f_0f_s_qi_left_0"
-msgstr "Ending: {p0} · Time: {p1} s · HP left: {p2} / {p3} ({p4}) · Qi left: {p5} / {p6} ({p7}) · Deciding layer: {p8}"
+msgstr "Kết cục: {p0} · Thời gian: {p1} giây · Khí huyết còn: {p2} / {p3} ({p4}) · Linh lực còn: {p5} / {p6} ({p7}) · Tầng quyết định: {p8}"
 
 msgid "ui.trib.estimates_off_ehp"
-msgstr "Estimates: Off {p0} · eHP {p1}"
+msgstr "Ước lượng: Công {p0} · Độ bền {p1}"
 
 msgid "ui.trib.failed"
-msgstr "FAILED"
+msgstr "THẤT BẠI"
 
 msgid "ui.trib.fallen_under_heavenly_tribulation_on_wave_ag"
-msgstr "✗ Fallen under Thiên Kiếp on Wave {p0} against {p1}"
+msgstr "✗ Ngã xuống dưới Thiên Kiếp tại Đợt {p0} trước {p1}"
 
 msgid "ui.trib.fighting_as"
-msgstr "Fighting as"
+msgstr "Cảnh giới ứng kiếp"
 
 msgid "ui.trib.foreseen_no_healing_between_waves_boss_draw"
-msgstr "Foreseen · No healing between waves · Boss draw hidden until each wave begins"
+msgstr "Báo trước · Không hồi khí huyết giữa các đợt · Kiếp chủ ẩn cho tới lúc khai chiến"
 
 msgid "ui.trib.formation"
 msgstr "Trận pháp"
 
 msgid "ui.trib.ground_tags"
-msgstr "Ground tags"
+msgstr "Thế trận trường đấu"
 
 msgid "ui.trib.heavenly_tribulation_failed_waves_cleared"
-msgstr "Thiên Kiếp Thất bại — {p0} / {p1} Waves Cleared"
+msgstr "Thiên Kiếp Thất Bại — Vượt {p0} / {p1} Đợt"
 
 msgid "ui.trib.heavenly_tribulation_rules"
-msgstr "Thiên Kiếp Rules"
+msgstr "Quy tắc Thiên Kiếp"
 
 msgid "ui.trib.heavenly_tribulation_survived_waves_cleared"
-msgstr "Thiên Kiếp Survived — {p0} / {p1} Waves Cleared"
+msgstr "Vượt Qua Thiên Kiếp — Hoàn Thành {p0} / {p1} Đợt"
 
 msgid "ui.trib.heavenly_tribulation_thien_kiep_attempt_conf"
-msgstr "Thiên Kiếp (Thiên Kiếp) — Attempt Confirmation"
+msgstr "Thiên Kiếp — Xác Nhận Độ Kiếp"
 
 msgid "ui.trib.heavenly_tribulation_thien_kiep_result"
-msgstr "Thiên Kiếp (Thiên Kiếp) — Result"
+msgstr "Thiên Kiếp — Kết Quả"
 
 msgid "ui.trib.heavenly_tribulation_thien_kiep_survived"
-msgstr "Thiên Kiếp (Thiên Kiếp) — Survived"
+msgstr "Thiên Kiếp — Độ Kiếp Thành Công"
 
 msgid "ui.trib.heavenly_tribulation_thien_kiep_waves"
-msgstr "Thiên Kiếp (Thiên Kiếp) — {p0} Waves"
+msgstr "Thiên Kiếp — {p0} Đợt"
 
 msgid "ui.trib.heavenly_tribulation_wave_of"
-msgstr "Thiên Kiếp — Wave {p0} of {p1}"
+msgstr "Thiên Kiếp — Đợt {p0} / {p1}"
 
 msgid "ui.trib.high_stakes_warning_heavenly_tribulation"
-msgstr "[!] HIGH-STAKES WARNING — HEAVENLY TRIBULATION"
+msgstr "[!] CẢNH BÁO SINH TỬ — THIÊN KIẾP"
 
 msgid "ui.trib.if_your_breakthrough_roll_succeeds_you_immed"
-msgstr "If your đột phá roll succeeds, you immediately face {p0} consecutive boss waves drawn from the pool below. Health carries exactly with no healing; linh lực recovers briefly between waves; build and preparation are locked once confirmed. Clearing all {p1} waves enters the next realm with full khí huyết, a lasting buff, and a chosen reward. Losing ANY wave is death."
+msgstr "Nếu đột phá thành công, bạn lập tức đối mặt {p0} đợt kiếp chủ liên tiếp rút từ bể bên dưới. Khí huyết giữ nguyên không hồi giữa các đợt; linh lực chỉ hồi nhẹ một nhịp; cấu hình và chuẩn bị sẽ khóa cứng khi xác nhận. Vượt trọn {p1} đợt sẽ tiến vào cảnh giới mới với khí huyết đầy đủ, hiệu quả tôi luyện vĩnh viễn và một phần thưởng tự chọn. Thất bại BẤT KỲ đợt nào đều dẫn tới tử vong."
 
 msgid "ui.trib.lasting_buff_60_w"
-msgstr "Lasting Buff: {p0} [{p1} · 60 W]"
+msgstr "Hiệu quả vĩnh viễn: {p0} [{p1} · 60 W]"
+
+msgid "ui.trib.lasting_buff_w"
+msgstr "Hiệu quả vĩnh viễn: {p0} [{p1} · {p2} W]"
+
+msgid "ui.trib.buff_budget_fact"
+msgstr "{p0} (mức {p1} W)"
+
+msgid "ui.trib.effects"
+msgstr "Hiệu ứng: {p0}"
+
+msgid "ui.trib.step_header_waves"
+msgstr "{p0} — {p1} Đợt"
+
+msgid "ui.trib.tactical_cue"
+msgstr "Khắc chế: {p0}"
 
 msgid "ui.trib.losing_any_heavenly_tribulation_wave_kills_t"
-msgstr "Losing any Thiên Kiếp wave kills the cultivator. Review the fatal wave's Fight Screen to see what your build lacked."
+msgstr "Thất bại ở bất kỳ đợt Thiên Kiếp nào đều khiến tu sĩ vẫn lạc. Hãy xem lại Màn Hình Chiến Đấu của đợt tử trận để rõ điểm yếu của lối đánh."
 
 msgid "ui.trib.main_threat"
-msgstr "Main threat: {p0}"
+msgstr "Mối đe dọa chính: {p0}"
 
 msgid "ui.trib.next_wave"
-msgstr "Next Wave ({p0} / {p1}) ›"
+msgstr "Đợt tiếp theo ({p0} / {p1}) ›"
 
 msgid "ui.trib.no_bosses_configured_for_this_tribulation_st"
-msgstr "No bosses configured for this tribulation step."
+msgstr "Chưa thiết lập kiếp chủ cho bậc Thiên Kiếp này."
 
 msgid "ui.trib.no_heavenly_tribulation_data_to_show"
-msgstr "No Thiên Kiếp data to show."
+msgstr "Không có dữ liệu Thiên Kiếp để hiển thị."
 
 msgid "ui.trib.no_reward_choices_pending"
-msgstr "No reward choices pending."
+msgstr "Không có phần thưởng nào đang chờ chọn."
 
 msgid "ui.trib.no_waves_recorded"
-msgstr "No waves recorded."
+msgstr "Chưa ghi nhận đợt kiếp nào."
 
 msgid "ui.trib.none_held_bare_attempt"
-msgstr "none held (bare attempt)"
+msgstr "không mang theo (đột phá tay không)"
 
 msgid "ui.trib.offence_shares_body_s_qi_s_soul_s"
-msgstr "Offence shares: Body {p0} · Qi {p1} · Soul {p2}"
+msgstr "Tỷ trọng công kích: Thể {p0} · Khí {p1} · Hồn {p2}"
 
 msgid "ui.trib.only_a_knockout_win_clears_a_wave_draw_time"
-msgstr "Only a knockout win clears a wave. Draw, time/fatigue defeat, or fleeing all fail the tribulation."
+msgstr "Chỉ đánh bại hoàn toàn mới tính vượt đợt. Hòa, hết giờ hay bỏ chạy đều tính thất bại Thiên Kiếp."
 
 msgid "ui.trib.opens_this_wave_s_recorded_combat_in_the_fig"
-msgstr "Opens this wave's recorded combat in the Fight Screen to inspect every pulse and Breakdown."
+msgstr "Mở lại trận chiến đã ghi của đợt này trong Màn Hình Chiến Đấu để xem từng nhịp và bảng phân tích."
 
 msgid "ui.trib.part_of_the_step_s_visible_boss_pool_may_app"
-msgstr "Part of the step's visible boss pool. May appear in any wave with pool scaling."
+msgstr "Thuộc bể kiếp chủ công khai của bậc này. Có thể xuất hiện ở bất kỳ đợt nào với hệ số tăng dần."
 
 msgid "ui.trib.permanent_sheet_modifier_line_carried_for_th"
-msgstr "Permanent sheet modifier line carried for the rest of this life and across save/reload."
+msgstr "Chỉ số cộng thêm vĩnh viễn theo nhân vật trọn đời và được lưu qua tải lại."
 
 msgid "ui.trib.phu_bao"
 msgstr "Phù Bảo: {p0}/{p1}"
 
 msgid "ui.trib.phu_bao_carry_over"
-msgstr "Phù Bảo (carry-over)"
+msgstr "Phù Bảo (dùng liên đợt)"
 
 msgid "ui.trib.phu_bao_charges_and_combat_talisman_per_figh"
-msgstr "Phù Bảo charges and combat phù lục per-fight stock carry across consecutive Thiên Kiếp waves without refilling."
+msgstr "Lần dùng Phù Bảo và số lượng phù lục chiến đấu được mang tiếp qua các đợt Thiên Kiếp liên tiếp mà không tự nạp lại."
 
 msgid "ui.trib.pill_roll_chance"
-msgstr "Pill roll chance"
+msgstr "Tỷ lệ thành công"
 
 msgid "ui.trib.pre_breakthrough_realm"
-msgstr "Pre-đột phá realm"
+msgstr "Cảnh giới trước đột phá"
 
 msgid "ui.trib.prepare_combat"
-msgstr "Prepare (Combat)"
+msgstr "Chuẩn bị (Chiến đấu)"
 
 msgid "ui.trib.prepared_talismans"
-msgstr "Prepared talismans"
+msgstr "Phù lục chuẩn bị"
 
 msgid "ui.trib.proceed_to_the_life_ended_succession_view"
-msgstr "Proceed to the life-ended / succession view."
+msgstr "Chuyển sang màn hình kết thúc kiếp sống và kế thừa."
 
 msgid "ui.trib.qi_deviation_if_roll_fails"
-msgstr "Qi deviation if roll fails"
+msgstr "Tẩu hỏa nhập ma nếu hỏng"
 
 msgid "ui.trib.qty_rarity"
-msgstr "{p0} · qty {p1} · rarity {p2}"
+msgstr "{p0} · SL {p1} · phẩm {p2}"
 
 msgid "ui.trib.resist"
-msgstr "Resist: {p0}"
+msgstr "Kháng: {p0}"
 
 msgid "ui.trib.resistances"
-msgstr "Resistances: {p0}"
+msgstr "Kháng tính: {p0}"
 
 msgid "ui.trib.return_to_the_map"
-msgstr "Return to the map."
+msgstr "Quay lại bản đồ."
 
 msgid "ui.trib.reveal_all_waves_and_the_final_result"
-msgstr "Reveal all waves and the final result"
+msgstr "Hiện toàn bộ các đợt và kết quả cuối"
 
 msgid "ui.trib.reveal_wave_of"
-msgstr "Reveal wave {p0} of {p1}"
+msgstr "Mở đợt {p0} / {p1}"
 
 msgid "ui.trib.reward_if_beaten"
-msgstr "Phần thưởng if beaten: {p0}"
+msgstr "Phần thưởng khi hạ: {p0}"
 
 msgid "ui.trib.rolls_the_breakthrough_and_on_success_runs_a"
-msgstr "Rolls the đột phá and, on success, runs all {p0} Thiên Kiếp waves atomically."
+msgstr "Tiến hành đột phá; nếu thành công sẽ lập tức diễn ra trọn vẹn {p0} đợt Thiên Kiếp."
 
 msgid "ui.trib.s_log_rows"
-msgstr "{p0} · {p1} s · {p2} log rows"
+msgstr "{p0} · {p1} giây · {p2} dòng nhật ký"
 
 msgid "ui.trib.see_bottleneck_sheet"
-msgstr "See bình cảnh sheet"
+msgstr "Xem bảng bình cảnh"
 
 msgid "ui.trib.show_every_wave_and_the_final_result_at_once"
-msgstr "Show every wave and the final result at once."
+msgstr "Hiển thị ngay toàn bộ các đợt và kết quả sau cùng."
 
 msgid "ui.trib.show_the_survival_buff_reward_choice_or_fail"
-msgstr "Show the survival buff, reward choice, or failure summary."
+msgstr "Hiển thị hiệu quả tôi luyện, chọn phần thưởng hoặc tóm tắt thất bại."
 
 msgid "ui.trib.slotted_arts"
-msgstr "Slotted arts ({p0})"
+msgstr "Công pháp đang lắp ({p0})"
 
 msgid "ui.trib.slotted_escape_art_warning"
-msgstr "Slotted Escape Art Cảnh báo"
+msgstr "Cảnh báo đang lắp công pháp độn tẩu"
 
 msgid "ui.trib.starting_vitality"
-msgstr "Starting khí huyết"
+msgstr "Khí huyết khởi đầu"
 
 msgid "ui.trib.threat_pool_mult"
-msgstr "Threat: {p0} · Pool mult ×{p1}{p2}"
+msgstr "Mối đe dọa: {p0} · Hệ số bể ×{p1}{p2}"
 
 msgid "ui.trib.threat_pool_off_ehp"
-msgstr "Threat: {p0} · Pool ×{p1} · Off {p2} · eHP {p3}"
+msgstr "Đe dọa: {p0} · Bể ×{p1} · Công {p2} · Độ bền {p3}"
 
 msgid "ui.trib.tribulation_boss_pool_bosses_drawn_without_r"
-msgstr "Tribulation Boss Pool ({p0} Bosses · {p1} Drawn Without Replacement)"
+msgstr "Bể Kiếp Chủ ({p0} Kiếp Chủ · Rút {p1} Không Trùng)"
 
 msgid "ui.trib.tribulation_failed"
-msgstr "Tribulation Thất bại"
+msgstr "Độ Kiếp Thất Bại"
 
 msgid "ui.trib.tribulation_failure"
-msgstr "Tribulation Failure"
+msgstr "Thất Bại Dưới Thiên Kiếp"
 
 msgid "ui.trib.tribulation_log_notes"
-msgstr "Tribulation Log Notes"
+msgstr "Ghi chú diễn biến Thiên Kiếp"
 
 msgid "ui.trib.tribulation_phu_bao_carry_over"
-msgstr "Tribulation Phù Bảo Carry-Over"
+msgstr "Phù Bảo dùng liên đợt Thiên Kiếp"
 
 msgid "ui.trib.tribulation_reward_claimed"
-msgstr "Tribulation reward claimed."
+msgstr "Đã nhận phần thưởng độ kiếp."
 
 msgid "ui.trib.tribulation_survived_ascension_spoils"
-msgstr "Tribulation Survived — Ascension & Spoils"
+msgstr "Độ Kiếp Thành Công — Phi Thăng & Chiến Lợi Phẩm"
 
 msgid "ui.trib.tribulation_tempered_active_for_the_rest_of"
-msgstr "tribulation_tempered active for the rest of this life"
+msgstr "Hiệu quả tôi luyện sau kiếp duy trì suốt đời này"
 
 msgid "ui.trib.tribulation_waves"
-msgstr "Tribulation waves"
+msgstr "Số đợt Thiên Kiếp"
 
 msgid "ui.trib.tribulation_waves_2"
-msgstr "Tribulation Waves ({p0} / {p1})"
+msgstr "Các Đợt Thiên Kiếp ({p0} / {p1})"
 
 msgid "ui.trib.view_final_heavenly_tribulation_outcome"
-msgstr "View final Thiên Kiếp outcome"
+msgstr "Xem kết quả cuối của Thiên Kiếp"
 
 msgid "ui.trib.view_final_result"
-msgstr "View Final Result ›"
+msgstr "Xem kết quả cuối ›"
 
 msgid "ui.trib.wasted_slot_in_tribulation"
-msgstr "Wasted slot in Tribulation"
+msgstr "Lãng phí ô công pháp trong Thiên Kiếp"
 
 msgid "ui.trib.watch_fight"
-msgstr "Watch Fight"
+msgstr "Xem trận đấu"
 
 msgid "ui.trib.watch_fight_wave"
-msgstr "Watch Fight (Wave {p0})"
+msgstr "Xem trận đấu (Đợt {p0})"
 
 msgid "ui.trib.watch_fight_wave_of_against"
-msgstr "Watch Fight — Wave {p0} of {p1} against {p2}"
+msgstr "Xem trận đấu — Đợt {p0} / {p1} đối đầu {p2}"
 
 msgid "ui.trib.wave"
-msgstr "Wave {p0} · {p1}"
+msgstr "Đợt {p0} · {p1}"
 
 msgid "ui.trib.wave_count"
-msgstr "Wave count"
+msgstr "Số đợt kiếp"
 
 msgid "ui.trib.waves_foreseen_death_on_failure"
-msgstr "{p0} waves · Foreseen · Death on failure"
+msgstr "{p0} đợt · Báo trước · Thất bại tất tử"
 
 msgid "ui.trib.weight"
-msgstr "Trọng lượng {p0} ({p1})"
+msgstr "Trọng số {p0} ({p1})"
 
 msgid "ui.trib.you_fight_every_wave_at_your_pre_breakthroug"
-msgstr "You fight every wave at your pre-đột phá realm against destination-realm bosses."
+msgstr "Bạn phải ứng chiến mọi đợt ở cảnh giới trước đột phá trước các kiếp chủ mang thực lực cảnh giới đích."
 
 msgid "ui.trib.your_setup_locked_on_confirm"
-msgstr "Your Setup (Đã khóa on Xác nhận)"
+msgstr "Cấu hình của bạn (Khóa khi xác nhận)"
+
+msgid "ui.trib.boss_tip_fact"
+msgstr "{p0} · Trọng số {p1}"
+
+msgid "ui.trib.capped_tag"
+msgstr "[TỐI ĐA]"
+
+msgid "ui.trib.dtype_chaos"
+msgstr "Hỗn Độn"
+
+msgid "ui.trib.dtype_cold"
+msgstr "Hàn"
+
+msgid "ui.trib.dtype_earth"
+msgstr "Thổ"
+
+msgid "ui.trib.dtype_fire"
+msgstr "Hỏa"
+
+msgid "ui.trib.dtype_force"
+msgstr "Kình lực"
+
+msgid "ui.trib.dtype_lightning"
+msgstr "Lôi"
+
+msgid "ui.trib.dtype_metal"
+msgstr "Kim"
+
+msgid "ui.trib.dtype_phys"
+msgstr "Vật lý"
+
+msgid "ui.trib.dtype_poison"
+msgstr "Độc"
+
+msgid "ui.trib.dtype_soul"
+msgstr "Thần hồn"
+
+msgid "ui.trib.dtype_water"
+msgstr "Thủy"
+
+msgid "ui.trib.dtype_wind"
+msgstr "Phong"
+
+msgid "ui.trib.dtype_wood"
+msgstr "Mộc"
+
+msgid "ui.trib.ending_draw"
+msgstr "Hòa"
+
+msgid "ui.trib.ending_error"
+msgstr "Lỗi"
+
+msgid "ui.trib.ending_flight"
+msgstr "Độn tẩu"
+
+msgid "ui.trib.ending_knockout"
+msgstr "Hạ gục"
+
+msgid "ui.trib.ending_time"
+msgstr "Hết giờ / Kiệt sức"
+
+msgid "ui.trib.estimates_rel_power"
+msgstr "Thực lực tương đối: {p0} chuẩn cảnh giới (Công {p1} · Độ bền {p2})"
+
+msgid "ui.trib.layer_body"
+msgstr "Thể (Vật lý)"
+
+msgid "ui.trib.layer_fatigue"
+msgstr "Kiệt sức"
+
+msgid "ui.trib.layer_none"
+msgstr "Không / Hòa"
+
+msgid "ui.trib.layer_num"
+msgstr "Tầng {p0}"
+
+msgid "ui.trib.layer_qi"
+msgstr "Khí (Ngũ hành)"
+
+msgid "ui.trib.layer_soul"
+msgstr "Thần hồn"
+
+msgid "ui.trib.pill_with_quality"
+msgstr "{p0} (phẩm chất {p1})"
+
+msgid "ui.trib.provisional_tag"
+msgstr "[tạm thời]"
+
+msgid "ui.trib.reward_kind_artifact"
+msgstr "Pháp bảo"
+
+msgid "ui.trib.reward_kind_cong_phap"
+msgstr "Công pháp"
+
+msgid "ui.trib.reward_kind_herb"
+msgstr "Linh thảo"
+
+msgid "ui.trib.reward_kind_material"
+msgstr "Nguyên liệu"
+
+msgid "ui.trib.reward_kind_pill"
+msgstr "Đan dược"
+
+msgid "ui.trib.reward_kind_talisman"
+msgstr "Phù lục"
+
+msgid "ui.trib.reward_kind_treasure"
+msgstr "Chí bảo"
+
+msgid "ui.trib.talisman_held"
+msgstr "đang mang"
+
+msgid "ui.trib.talisman_none"
+msgstr "không có"
+
+msgid "ui.trib.talisman_used"
+msgstr "đã dùng"
+
+msgid "ui.trib.threat_body"
+msgstr "Thể (Vật lý)"
+
+msgid "ui.trib.threat_pool_power"
+msgstr "Đe dọa: {p0} · Bể ×{p1} · Thực lực {p2}"
+
+msgid "ui.trib.threat_qi"
+msgstr "Khí (Ngũ hành)"
+
+msgid "ui.trib.threat_soul"
+msgstr "Thần hồn"
+
+msgid "ui.trib.wave_header"
+msgstr "Đợt {p0} / {p1} — {p2} | Khởi đầu Khí huyết {p3} · Linh lực {p4}"
 
 msgid "ui.wiki.back_to_the_index"
 msgstr "{p0}: back to the index"

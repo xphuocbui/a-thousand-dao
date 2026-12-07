@@ -5,51 +5,173 @@
   "records": {
     "tu_khi_dan": {
       "name": "Qi-Gathering Pill",
-      "desc": "Accelerates Qi Refining cultivation base."
+      "desc": "Basic Qi Refining cultivation pill; gently gathers qi with light Pill Toxicity.",
+      "lore": "Outer halls ration two pills wrapped in coarse oiled paper to Qi Refining disciples each month. Their grassy bite and sweet straw-smoke tang define the first lean years of every cultivator's road."
     },
     "thanh_doc_dan": {
       "name": "Detoxifying Pill",
-      "desc": "Purges accumulated Pill Toxicity."
+      "desc": "Washes away accumulated Pill Toxicity from the meridians without adding toxicity.",
+      "lore": "Lễ Tuyền Phái brews wide batches every early spring from green lotus hearts and clear spring water. Apprentice alchemists prove their hand on this forgiving recipe before touching hotter fires."
     },
     "hoi_xuan_dan": {
       "name": "Spring-Returning Pill",
-      "desc": "Restores lost Vitality and heals wounds."
+      "desc": "Restores 50% lost Vitality and eases bodily wounds after combat.",
+      "lore": "Young grass sap and cool lotus petals simmer down to a pale green paste before being rolled by hand. Traveling wanderers tuck two pills inside a belt bamboo tube against roving spirit beasts."
     },
     "hoang_long_dan": {
       "name": "Yellow Dragon Pill",
-      "desc": "Aids late Qi Refining cultivation."
+      "desc": "Foundation Establishment cultivation pill; steadily advances cultivation base with moderate Pill Toxicity.",
+      "lore": "Fire mushroom heat wraps mature Yellow-Essence Ginseng until the pill coat turns deep turmeric near harvest. Seasoned alchemists watch the lid vapor shift pale ochre to know the batch is done."
     },
     "tinh_tam_dan": {
       "name": "Calm-Mind Pill",
-      "desc": "Soothes Heart Demons and stabilizes the Dao Heart."
+      "desc": "Calms the Dao Heart and eases accumulated Heart Demons with minimal Pill Toxicity.",
+      "lore": "Held beneath the tongue, a sharp frost-mint chill rises behind the nose and cools the brow. On wind-lashed nights in isolated caves, cultivators keep a small jar beside their pillow to break restless dreams."
     },
     "truc_co_dan": {
       "name": "Foundation Pill",
-      "desc": "Crucial breakthrough pill for Foundation Establishment."
+      "desc": "Essential breakthrough pill required to cross the bottleneck into Foundation Establishment.",
+      "lore": "Each pill swallows forty years of patient tending across two aged Yellow-Essence Ginseng roots. Outer disciples contend for every slot into secret grounds simply to touch this jade bottle once."
     },
     "huyet_khi_dan": {
       "name": "Blood-Qi Pill",
-      "desc": "Nourishes Vitality and strengthens Physique."
+      "desc": "Permanently strengthens Physique scaled by pill quality (3 uses per life).",
+      "lore": "Concentrated crimson vine forms a rust-dark pill smelling of warm iron when unstoppered. Within a quarter-hour joints pop softly and skin flushes red for half a day until the essence settles into marrow."
     },
     "ngung_nguyen_dan": {
       "name": "Core-Condensing Pill",
-      "desc": "Crucial breakthrough pill for Core Formation."
+      "desc": "Essential breakthrough pill required to condense Spiritual Power into Core Formation.",
+      "lore": "Two forty-two-year Golden-Marrow Fruits fill the hall with a crisp metallic scent on harvest day. Even Úy Thanh Diễm at Thanh Lô orders the furnace doors barred whenever this cauldron is lit."
     },
     "tay_tuy_dan": {
       "name": "Marrow-Cleansing Pill",
-      "desc": "Tempers bone marrow and refines bodily impurities."
+      "desc": "Washes the marrow to raise your weakest Spiritual Root's purity (+6 base, 3 uses per life).",
+      "lore": "Forcing hot crimson vine to bind with frost-heart herb cracks more cauldrons than it spares. Finished pills twist red and white together, aching deep in the bone as they scour root impurities clean."
     },
     "dien_tho_dan": {
       "name": "Longevity Pill",
-      "desc": "Extends a cultivator's natural lifespan."
+      "desc": "Extends natural Lifespan by 15 years scaled by pill quality (2 uses per life).",
+      "lore": "Ordinary stalls never display this olive-gold pill on wooden counters. Foundation Establishment elders past their hundred-seventieth year empty half a lifetime's coffers just to buy a handful of winters."
     },
     "hoa_anh_dan": {
       "name": "Nascent-Soul Pill",
-      "desc": "Crucial breakthrough pill for Nascent Soul."
+      "desc": "Essential breakthrough pill required to cross the bottleneck into Nascent Soul.",
+      "lore": "Four sixty-year Soul-Heart Lotuses fill a single furnace that decides a Core Formation elder's fate. Cao Đan Hà left one margin note on it: let the flame drift half a breath, and sixty years turn to ash."
     },
     "hoa_than_dan": {
       "name": "Deity-Transformation Pill",
-      "desc": "Crucial breakthrough pill for Deity Transformation."
+      "desc": "Apex breakthrough pill required to cross the bottleneck into Deity Transformation.",
+      "lore": "Four century-old Deity-Transformation Fruits fuse with ancient wood spirit inside a sealed furnace for forty-nine days. The finished pill shows no dazzling glare, holding only a quiet warmth that never cools."
+    },
+    "xich_diem_dan": {
+      "name": "Crimson-Flame Pill",
+      "desc": "Fierce Qi Refining cultivation pill; accelerates cultivation base sharply at heavy Pill Toxicity cost.",
+      "lore": "Crimson cracks web the pill shell from a final surge of furnace heat. Poor wanderers at Lam Yên Thị swallow it in winter to force an early climb, bearing a parched throat and charred bitterness for half a month."
+    },
+    "lieu_nguyen_dan": {
+      "name": "Prairie-Fire Pill",
+      "desc": "Fierce Foundation Establishment cultivation pill; surges cultivation base rapidly with steep Pill Toxicity.",
+      "lore": "Hồng Lô Cốc alchemists cast metal petals into boiling vine sap to trap sharp heat inside the shell. Unsealing the cauldron sends rust-tinted smoke straight to the rafters, stinging every eye nearby."
+    },
+    "ngoc_tuy_dan": {
+      "name": "Jade-Marrow Pill",
+      "desc": "Mild Core Formation cultivation pill; steadily advances cultivation base with low Pill Toxicity.",
+      "lore": "Thúy Vi Tông's furnace halls hold slow pine-charcoal embers for three double-hours to skim bitter foam from jade-marrow resin. Smooth celadon pills slide down cool without scorching the meridians."
+    },
+    "huyet_sat_dan": {
+      "name": "Blood-Fiend Pill",
+      "desc": "Fierce Core Formation cultivation pill; drives rapid cultivation gains at severe Pill Toxicity cost.",
+      "lore": "Hồng Đậu Trang sells single pills inside plain black-wax tubes bearing no sect mark. Buyers at Hạnh Hoa Thị routinely purchase detox draughts at the next stall before stepping off the street."
+    },
+    "thanh_lo_nguyen_dan": {
+      "name": "Azure-Dew Origin Pill",
+      "desc": "Clean Nascent Soul cultivation pill; builds cultivation base steadily with mild Pill Toxicity.",
+      "lore": "Night-orchid nectar and century heartwood steep inside unglazed white clay so turbid fumes bleed through the walls. Pulling the wax plug releases brief forest-rain scent over one translucent azure pill."
+    },
+    "thien_hoa_nguyen_dan": {
+      "name": "Heaven-Fire Origin Pill",
+      "desc": "Fierce Nascent Soul cultivation pill; delivers massive cultivation surge with heavy Pill Toxicity.",
+      "lore": "Swallowing one heats a quiet chamber until water in the side cup breathes pale steam. Cultivators in seclusion lay a cold stone slab beneath their mat to endure three straight nights of burning meridians."
+    },
+    "thai_thanh_hoa_dan": {
+      "name": "Grand-Purity Transformation Pill",
+      "desc": "Clean Deity Transformation cultivation pill; yields high cultivation base with restrained Pill Toxicity.",
+      "lore": "Old Thanh Lô notebooks specify two full autumn-winter seasons on the hearth, doused only when firebox ash turns fine pale powder. Even a master alchemist seldom unseals this vessel three times in a life."
+    },
+    "phan_thien_dao_dan": {
+      "name": "Sky-Scorching Dao Pill",
+      "desc": "Fierce Deity Transformation cultivation pill; massive cultivation surge at brutal Pill Toxicity cost.",
+      "lore": "Deity-Transformation Fruit meeting Primordial-Origin Spirit Mushroom shakes a heavy bronze lid with a low hum before coalescing. Its scorched rim marks the jade jar, touched only by elders nearing the end of their years."
+    },
+    "khai_ngo_dan": {
+      "name": "Enlightenment-Opening Pill",
+      "desc": "Permanently raises Comprehension scaled by pill quality (3 uses per life).",
+      "lore": "Dried wind leaves and frost dew are ground dry in a bluestone mortar without plain water. Peppercorn-sized green pills carry bitter tea fragrance and leave the mind crisp and awake for an entire day."
+    },
+    "duong_hon_dan": {
+      "name": "Soul-Nourishing Pill",
+      "desc": "Permanently raises Soul Strength scaled by pill quality (3 uses per life).",
+      "lore": "Yên Quang Các alchemists light the hearth for this slate-blue pill only after dusk settles river fog across Ngư Ca Xuyên. Bright oil lamps in the room split the glaze and bleed its quiet essence away."
+    },
+    "kien_tam_dan": {
+      "name": "Steadfast-Heart Pill",
+      "desc": "Permanently raises Dao Heart scaled by pill quality (3 uses per life).",
+      "lore": "Vân Khởi Quán preserved this pairing of earth-vein root and thunder bamboo for winter seclusion when snow shuts the passes. Bronze-brown pills resist the teeth before leaving a calm, faintly sweet finish."
+    },
+    "tu_van_dan": {
+      "name": "Fortune-Gathering Pill",
+      "desc": "Permanently raises Fortune scaled by pill quality (3 uses per life).",
+      "lore": "Merchants at Vật Hoa Thị bid fiercely whenever pale veined pills appear outside private vaults. Lạc Đan Thanh reminds buyers that meeting one at the right hour proves harder than gathering spirit stones."
+    },
+    "tuyet_lien_giai_doc_dan": {
+      "name": "Snow-Lotus Detox Pill",
+      "desc": "Strongly purges deeply accumulated Pill Toxicity from the meridians without adding toxicity.",
+      "lore": "Giả Hồi Xuân at Hạnh Hoa Thị prescribes this snow-white pill to Core Formation cultivators scarred by fierce fire elixirs. Taken with warm water, it draws ash-scented dark sweat through an entire morning."
+    },
+    "bang_tam_ngung_than_dan": {
+      "name": "Frost-Heart Spirit-Stilling Pill",
+      "desc": "Dispels severe Heart Demons and steadies the Dao Heart without leaving Pill Toxicity.",
+      "lore": "Solar-Radiance Fruit burns off yin Heart Demon fog while Cold-Frost Lotus seals the heart in balanced water-and-fire alchemy. Each pill splits cleanly into warm amber and pale frost without bleeding colors."
+    },
+    "thanh_hu_tinh_tran_dan": {
+      "name": "Clear-Void Dust-Washing Pill",
+      "desc": "Simultaneously purges heavy Pill Toxicity and Heart Demons in one draught with zero toxicity.",
+      "lore": "Colorless and odorless, the pill drops straight to the bottom of a rainwater cup without raising a bubble. Swallowing it empties dregs and stray thought alike, leaving a dry, cool stillness for two full days."
+    },
+    "sinh_co_tao_hoa_dan": {
+      "name": "Life-Weaving Creation Pill",
+      "desc": "Fully restores lost Vitality and mends severe meridian wounds after fierce combat.",
+      "lore": "Celadon mushroom resin wraps a core of blood-fruit sap so living vitality survives furnace fire. Halving one with a jade knife reveals concentric green and crimson rings still supple along the cut."
+    },
+    "canh_kim_tinh_can_dan": {
+      "name": "Keen-Metal Root-Purifying Pill",
+      "desc": "Purifies and raises the purity of an owned Metal Spiritual Root (2 uses per life).",
+      "lore": "Heavy earth qi from Earth-Marrow Ginseng feeds Golden-Marrow Fruit along the Earth-begets-Metal cycle. Moments before harvest, a cast-iron cauldron wall rings once with a crisp hum and falls silent."
+    },
+    "thanh_moc_tinh_can_dan": {
+      "name": "Verdant-Wood Root-Purifying Pill",
+      "desc": "Purifies and raises the purity of an owned Wood Spiritual Root (2 uses per life).",
+      "lore": "Following Water-begets-Wood, Tùng Đào Cung alchemists steep jade-marrow resin in frost-herb essence through a single moonlit night. Deep verdant pills smell of wet pine bark after the first spring rain."
+    },
+    "huyen_thuy_tinh_can_dan": {
+      "name": "Profound-Water Root-Purifying Pill",
+      "desc": "Purifies and raises the purity of an owned Water Spiritual Root (2 uses per life).",
+      "lore": "Sharp metal essence from Purple-Thunder Bamboo condenses night-orchid nectar into one dark-blue sphere by Metal-begets-Water. Set on white porcelain, its skin always beads with a cool mist."
+    },
+    "xich_diem_tinh_can_dan": {
+      "name": "Scarlet-Flame Root-Purifying Pill",
+      "desc": "Purifies and raises the purity of an owned Fire Spiritual Root (2 uses per life).",
+      "lore": "Azure-Gale Leaf fans Wood-begets-Fire until Blood-Jade sap condenses into a bright scarlet bead. Cultivators chew raw licorice root afterward to cool the dry fever running down their spine."
+    },
+    "hau_tho_tinh_can_dan": {
+      "name": "Deep-Earth Root-Purifying Pill",
+      "desc": "Purifies and raises the purity of an owned Earth Spiritual Root (2 uses per life).",
+      "lore": "Hoa Cái Đường records the Fire-begets-Earth method: charring crimson vine to warm ash and steeping Deep-Earth root inside it for seven days. Matte ochre pills sit far heavier in the palm than their size suggests."
+    },
+    "thien_nguyen_tho_dan": {
+      "name": "Heaven-Origin Longevity Pill",
+      "desc": "Extends natural Lifespan by 35 years scaled by pill quality (once per life).",
+      "lore": "Thirty years may pass before a great-seat auction unseals a single jade jar holding this olive-amber pill. Before the steward strikes the bronze mallet, Nascent Soul elders in the back rows quietly lift their jade tallies."
     }
   }
 }

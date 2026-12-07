@@ -1,26 +1,22 @@
 # Heavenly Tribulation (Thiên Kiếp)
 
-> **Status**: Approved for rules (lean design re-review 2026-11-06); numbers provisional until the Balance Harness measures `p_t` (Open Question 2)
+> **Status**: Approved & Built (Act XI content, two-step expansion, live calibration, L10n, and visual QA complete 2026-12-07; all Open Questions #1–#9 closed — see `production/qa/act11-thien-kiep-2026-12-07.md`)
 > **Author**: user + agents
-> **Last Updated**: 2026-11-30 (Locked Ruling A4 Option B Calibration: recalibrated starter 6-boss builds in `tribulation_bosses.json` for post-Đạo-Đồ NS builds under `U[4] = 1758.33` / `BLOCK_UNIT[4] = 48.181` — `N = 2,000` `TribulationHarness.evaluate_targets()` **PASS** [`edge_mean = 0.8908`, `edge_min = 0.8655`, `base_mean = 0.4845`, `roll_target = 0.2245`]; confirmed `r_b` `[0.10, 0.35]`, `m_eff` `pool_ramp = 1.5` / `m_cap = 10.0`, and `tempered_buff_w = 60.0` [`4.11%` of `~1,460 W` DT tree] within target bands with `0` lint errors; evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`. Earlier 2026-11-29 Holistic Fix Pass: removed retired `vein`/place ground tags, reconciled `#44` `regen_base = 0.035` & `health_max = 6,400`, specified non-blocking `claim_tribulation_reward` [B4])
-> **Last Verified**: 2026-11-06
-> **Build status**: On hold with the full fight (Combat). Until `tribulation_enabled` is true, no tribulation runs and Realms' fallback stands: the roll's success stands
+> **Last Updated**: 2026-12-07 (Act XI Heavenly Tribulation Pass: expanded `tribulation_steps` to 2 steps — Step 1 `ket_dan_to_nguyen_anh` [*Nguyên Anh Tiểu Thiên Kiếp*, 2 waves, 6 hand-crafted bosses `2/2/2`, `pool_ramp = 1.40`, `bm_max = 1.40`, `baseline_ref = {off: 4650, ehp: 38800}`, `40.0 W` `tribulation_tempered_na`] and Step 2 `nguyen_anh_to_hoa_than` [*Hóa Thần Đại Thiên Kiếp*, 3 waves, 9 hand-crafted bosses `3/3/3`, `pool_ramp = 1.50`, `bm_max = 1.50`, `baseline_ref = {off: 1500, ehp: 9400}`, `60.0 W` `tribulation_tempered`]; all 15 bosses `provisional: false` with `22/22` & `35/35` unique library arts, bespoke FightCore effects, live OQ #6 `foe.life.dao_tam`/`foe.tam_ma` Soul counterplay, 15/15 globally distinct rewards, and Tier-2 VI/EN overlays; calibrated at `N = 4,000` Python C++17 & verified live headless Godot `N = 2,000` **PASS** on both steps [Step 1: `edge_mean = 0.9330`, `edge_min = 0.9295`, `base_mean = 0.6185`; Step 2: `edge_mean = 0.8895`, `edge_min = 0.8710`, `base_mean = 0.4910`, `roll_target = 0.2248`] + 24-cast Seed-101 spot-check [`4,800` trials, `0` crashes] + `150/150` GdUnit4 + `run_l10n_ci.py` `0` violations + 5 retained `1280×720` screenshots; closed OQs #2, #3, #6, #7, #8, #9; evidence `production/qa/act11-thien-kiep-2026-12-07.md`. Earlier 2026-11-30 A4 Option B baseline `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`)
+> **Last Verified**: 2026-12-07
+> **Build status**: Built & verified (`tribulation_enabled: true`; `TribulationRules`, `TribulationRunner`, `TribulationHarness`, `TribulationScreen`, Tier-2 VI/EN overlays, 15 hand-crafted bosses across 2 steps)
 > **Implements Pillar**: Power Is Built, Not Given (3); Every Number Is Bounded and Visible (2)
 
 ## Summary
 
-Heavenly Tribulation is the last test before Deity Transformation: after a successful breakthrough roll the player
-fights a run of three boss waves, drawn at random from a pool, with health carried between them and no changes to
-the build. Clearing every wave crosses the realm with full vitality, a lasting buff and a chosen reward, and losing
-any wave is death. It gives the ladder its final, build-testing climax and sets the survival chance Realms needs
-for its last roll target.
+Heavenly Tribulation answers the player's last two great breakthroughs: **Core Formation → Nascent Soul** (*Nguyên Anh Tiểu Thiên Kiếp*, 2 boss waves drawn from 6 hand-crafted bosses) and **Nascent Soul → Deity Transformation** (*Hóa Thần Đại Thiên Kiếp*, 3 boss waves drawn from 9 hand-crafted bosses). After a successful breakthrough roll the player fights the wave sequence drawn at random without replacement from that step's pool, with health carried between waves and no changes to the build. Clearing every wave crosses the realm with full vitality, an additive lasting tempered buff (`tribulation_tempered_na` 40 W at Nascent Soul; `tribulation_tempered` 60 W at Deity Transformation), and a chosen boss reward, and losing any wave is death. It gives the upper ladder its build-testing climaxes and sets the calibrated survival chances Realms needs (`p_t_edge = 0.9330` at CF→NS; `p_t_edge = 0.8895`, `roll_target = 0.2248` at NS→DT).
 
 > **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Combat, Realms, Event Engine`
 
 ## Overview
 
-Heavenly Tribulation is the last test of the last great breakthrough. When the player's pill roll for the
-Deity Transformation step succeeds, the heavens answer: the character faces a short run of boss fights, each a
+Heavenly Tribulation is the crucible of the upper great breakthroughs. When the player's pill roll for a
+listed tribulation step (Core Formation → Nascent Soul, or Nascent Soul → Deity Transformation) succeeds, the heavens answer: the character faces a short run of boss fights, each a
 full Combat fight (Combat GDD) against a tribulation boss drawn at random from an authored pool. Health carries
 from one wave to the next, nothing about the build can change between them, and a character that clears every
 wave crosses into the new realm, comes out whole, and gains a lasting buff and a special reward. A character that loses any wave dies. The player's choices are all made before
@@ -30,11 +26,8 @@ Combat's Breakdown (Pillar 2).
 
 This system owns the step table (which breakthroughs bring a tribulation), the boss pool and its draw, what
 carries between waves, how a result becomes survival or death, and the survival chance `p_t` that Realms &
-Bottlenecks needs to set the Deity Transformation roll target. It owns no fight rules: Combat resolves every wave.
-Today the table holds one row, Nascent Soul to Deity Transformation. Lightning tribulations for other realms
-are planned (user decision 2026-11-06) and are a new row plus new bosses, with no new rule. The boss content
-itself comes later; the engine must run with any pool that passes lint. It applies to the player only: an NPC's
-fate roll at the gate already contains the tribulation (Realms rule 12).
+Bottlenecks needs to verify its upper-gate targets. It owns no fight rules: Combat resolves every wave.
+As of Act XI (2026-12-07), `tribulation_steps` holds **two** calibrated steps — **`ket_dan_to_nguyen_anh`** (2 waves, 6 hand-crafted bosses `2/2/2`, `40.0 W` `tribulation_tempered_na`) and **`nguyen_anh_to_hoa_than`** (3 waves, 9 hand-crafted bosses `3/3/3`, `60.0 W` `tribulation_tempered`) — with per-step `pool_ramp`, `bm_max`, `baseline_ref`, `tempered_buff_w`, and `targets` (falling back to top-level keys when omitted), additive 2-step `StatSheet` buff stacking, and bilingual Tier-2 L10n overlays (`assets/data/l10n/{vi,en}/tribulation_{rules,bosses}.json`). It applies to the player only: an NPC's fate roll at the gate already contains the tribulation (Realms rule 12).
 
 ## Detailed Design
 
@@ -44,7 +37,7 @@ Named values are defined in Formulas and live in `tribulation_rules.json` (rules
 (the pool). Rules marked **(assumption)** are the author's reading and wait for confirmation (Open Questions).
 
 1. **A tribulation answers a great breakthrough, and only the player's.** `tribulation_steps` is a data table of
-   breakthrough steps. Today it holds one row: Nascent Soul to Deity Transformation. When the pill roll of a
+   breakthrough steps. It holds two calibrated rows: Core Formation to Nascent Soul (`ket_dan_to_nguyen_anh`, 2 waves) and Nascent Soul to Deity Transformation (`nguyen_anh_to_hoa_than`, 3 waves). When the pill roll of a
    listed step succeeds (Realms rules 7 and 9), Realms hands off to this system in the same season. A step not
    in the table has no tribulation and its success stands. NPCs never run a tribulation: their fate roll at the
    gate is calibrated to include it (Realms rule 12 and Formulas C2).
@@ -149,8 +142,12 @@ Formations (`#17`, `formations.md`), Spirit Beasts (`#19`, `spirit-beasts.md`), 
 
 ## Formulas
 
-All values are guesses until the Balance Harness runs real tribulations. Combat's own win rates are provisional
-(Combat Open Questions 6 and 20). **Locked Ruling A4 Option B Calibration (2026-11-30, `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`):** Measured via `TribulationHarness.measure()` (`N = 2,000`) against post-Đạo-Đồ Nascent Soul reference builds (`typical-r3`, `top_end-r3`, `top_end_the_tu-r3`) under the Option B Hóa Thần combat scaling (`U[4] = 1758.33`, `BLOCK_UNIT[4] = 48.181`). The dimensionless lint bands (`r_b in [0.10, 0.35]`, `pool_ramp = 1.5`, `bm_max = 1.5`, `m_cap = 10.0`, `stall_time = 60.0 s`) and `tempered_buff_w = 60.0` (`4.11%` of live `~1,460 W` Đạo Đồ v5 DT tree; full reward pass deferred to OQ 9) were confirmed within target bands (`0` lint errors); scaling the 6 starter boss `build` blocks in `assets/data/tribulation_bosses.json` cleanly by `1/7` in effective layers, pools, and block achieved **PASS** (`edge_mean = 0.8908`, `edge_min = 0.8655`, `base_mean = 0.4845`, `roll_target = 0.2245`, failures across `soul`/`body`/`qi`; see Open Question 2).
+**Act XI Final Two-Step Calibration (2026-12-07, `production/qa/act11-thien-kiep-2026-12-07.md`):** Calibrated at `N = 4,000` trials per reference build in native C++17 (`60,000` fights) and independently verified in live headless Godot `TribulationHarness.measure()` (`N = 2,000` per reference build) with `0` `TribulationRules.validate(gd)` errors and `0` timeouts:
+- **Step 1 (`ket_dan_to_nguyen_anh`, 2 waves, `dest_realm = 3`, `U[3] = 100.0`, `BLOCK_UNIT[3] = 2.254`, `pool_ramp = 1.40`, `bm_max = 1.40`, `baseline_ref = {off: 4650.0, ehp: 38800.0}`, `tempered_buff_w = 40.0`):** `6` hand-crafted bosses (`2/2/2`, `22/22` unique arts, `r_b ∈ [0.1400, 0.2198]`, `kill_t ∈ [6.83, 14.73] s`). Live Godot `N = 2,000` **PASS**: `edge_mean = 0.9330` (`[0.90, 0.96]`), `edge_min = 0.9295` (`>= 0.85`), `base_mean = 0.6185` (`[0.55, 0.65]`), `0%` edge Wave-1 wipes, failures across all 3 kinds (`body 373 / qi 244 / soul 146`). Combined R2→R3 edge crossing `0.31 × 0.9330 = 0.289` sits on `difficulty-targets.md` `0.30` with zero `cultivation_realms.json` edits.
+- **Step 2 (`nguyen_anh_to_hoa_than`, 3 waves, `dest_realm = 4`, `U[4] = 1758.33`, `BLOCK_UNIT[4] = 48.181`, `pool_ramp = 1.50`, `bm_max = 1.50`, `baseline_ref = {off: 1500.0, ehp: 9400.0}`, `tempered_buff_w = 60.0`):** `9` hand-crafted bosses (`3/3/3`, `35/35` unique arts, `r_b ∈ [0.1400, 0.3200]`, `kill_t ∈ [10.46, 20.18] s`). Live Godot `N = 2,000` **PASS**: `edge_mean = 0.8895` (`[0.87, 0.93]`), `edge_min = 0.8710` (`>= 0.80`), `base_mean = 0.4910` (`[0.45, 0.55]`), `roll_target = 0.2248` (`∈ [0.215, 0.230]`), `0%` edge Wave-1 wipes, failures across all 3 kinds (`soul 631 / qi 225 / body 162`).
+- **Heart Demon / Đạo Tâm (OQ #6):** All 5 Soul bosses (`2` Step 1 + `3` Step 2) read live `foe.life.dao_tam` & `foe.tam_ma` in C++17 `FightCore`: steadfast Đạo Tâm (`>= 55` Step 1 / `>= 70–75` Step 2) slashes boss `x_soul` (`-30..-35`) and `L5`/`status_chance`, while unsteady Đạo Tâm or unresolved `tam_ma >= 25` amplifies Soul pressure (`+18..+22 x_soul`), with `foe.life.dao_tam == 0` preserving reference-fighter calibration cleanly.
+
+*(Earlier 2026-11-30 A4 Option B baseline preserved for history in `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`.)*
 
 **Reference builds (pre-Đạo-Đồ provisional baseline; recalibrated in Phase C Milestone 0).** "Edge" means the Combat Formulas B top-end anchors and "baseline" means the typical anchors,
 both at the end of Nascent Soul. Combat's anchor table gives ehp in fight units (94 typical and 315 top-end), and
@@ -551,7 +548,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-64** C. Given those, then the sum 1.07801 reads as failing; equal bosses at 0.21 sum 0.9975, not failing.
 - **AC-TK-65** [Integration, Bot: Balance Harness] C. Given FX-STUB losing only to S1, N 4,000, then `p_t_hat` is 0.37381 (±0.005; the exact value is 1 − 0.62619 from the draw odds of AC-TK-15, so the tolerance is sampling noise on the fixed seed list only).
 - **AC-TK-66** [Bot: Balance Harness] C. Given 3,600 of 4,000 survived, then `p_t_hat` is 0.90, standard error 0.00474, with failures split by ending, wave, boss kind.
-- **AC-TK-67** [Integration, Bot: Balance Harness] **Provisional**, OQ1, Open Questions 2, 3. Given the real pool, then edge mean is 0.90 ±0.03, baseline 0.50 ±0.05, each edge build at least 0.80.
+- **AC-TK-67** [Integration, Bot: Balance Harness] **Verified 2026-12-07 (Act XI).** Given the live pools, Step 1 (`ket_dan_to_nguyen_anh`) meets edge mean `0.93 ± 0.03` (`0.9330`), baseline `0.60 ± 0.05` (`0.6185`), edge min `>= 0.85` (`0.9295`); Step 2 (`nguyen_anh_to_hoa_than`) meets edge mean `0.90 ± 0.03` (`0.8895`), baseline `0.50 ± 0.05` (`0.4910`), edge min `>= 0.80` (`0.8710`), `roll_target = 0.2248`.
 
 **Lint** [Config]. Given FX-POOL with the named change, when lint runs at load, then:
 
@@ -580,11 +577,11 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 | # | Question | Owner | Blocks |
 |---|---|---|---|
 | 1 | **Closed 2026-11-06:** Combat rule 3 and Formulas A now accept starting shares for health and linh lực with no floor (AC-CB-78) | — | — |
-| 2 | **Phase C Milestone 0 A4 Option B Calibration Completed (2026-11-30; evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`):** Measured via `TribulationHarness.measure()` (`N = 2,000`) against post-Đạo-Đồ NS builds (`typical-r3`, `top_end-r3`, `top_end_the_tu-r3`) under Option B `U[4] = 1758.33` / `BLOCK_UNIT[4] = 48.181`. Confirmed lint bands (`r_b in [0.10, 0.35]`, `pool_ramp = 1.5`, `bm_max = 1.5`, `m_cap = 10.0`, `rest_pulses = 8`, `tempered_buff_w = 60.0` at `4.11%` of `~1,460 W` DT tree) with `0` lint errors, and recalibrated the 6 starter boss `build` blocks in `assets/data/tribulation_bosses.json` so `evaluate_targets()` passes (`edge_mean = 0.8908`, `edge_min = 0.8655`, `base_mean = 0.4845`, `roll_target = 0.2245`). Re-verify once final boss content (OQ 3) and reward content (OQ 9) land | systems-designer, Balance Harness | Starter pool calibrated; re-check after OQ 3/OQ 9 content pass |
-| 3 | Boss content: the pool, 6 or more bosses for the first step, each with a threat identity | game-designer | Content pass |
+| 2 | **Closed 2026-12-07 (Act XI; `production/qa/act11-thien-kiep-2026-12-07.md`):** Calibrated all 15 hand-crafted bosses at `N = 4,000` (Python C++17) and verified live headless Godot `TribulationHarness.measure()` (`N = 2,000`/fighter) + 24-cast Seed-101 spot-check (`4,800` trials, `0` crashes, `0` timeouts). Both steps **PASS** `evaluate_targets()` (`0` lint errors): Step 1 `edge_mean = 0.9330`, `edge_min = 0.9295`, `base_mean = 0.6185`; Step 2 `edge_mean = 0.8895`, `edge_min = 0.8710`, `base_mean = 0.4910`, `roll_target = 0.2248` | — | — |
+| 3 | **Closed 2026-12-07 (Act XI):** Shipped **15 hand-crafted `provisional: false` bosses** in `assets/data/tribulation_bosses.json` + Tier-2 VI/EN overlays (`assets/data/l10n/{vi,en}/tribulation_bosses.json`): **6** for `ket_dan_to_nguyen_anh` (`2/2/2`, `22/22` unique library arts) and **9** for `nguyen_anh_to_hoa_than` (`3/3/3`, `35/35` unique library arts), each with bespoke FightCore `effects`/`counters`, clear counterplay `tactical_note`, and 1:1 VI/EN `lore` | — | — |
 | 4 | **Closed 2026-11-06:** the player sees every pool boss's full profile and draw weight, but not the draw (rule 5). This follows Combat Open Question 4's working default | — | — |
 | 5 | **Closed 2026-11-06:** pill effects taken in preparation last through all waves (rule 7). Alchemy must honour this when its GDD is written | — | — |
-| 6 | The concept says Dao heart (đạo tâm) resists heart demons at tribulations. Should a boss be able to use the character's heart demon or Dao heart, such as a heart demon wave? Nothing here uses them yet | user | Content pass |
-| 7 | Lightning tribulations for other realms (user, 2026-11-06): which steps, and how they change those gates' targets | user | `tribulation_steps` |
-| 8 | Realms' NPC fate at the last gate (`base_g` 0.032, `max_g` 0.20) is calibrated to include the tribulation. Confirm it still matches once `p_t` is measured | systems-designer | Realms Formulas C2 |
-| 9 | The form of the survivor's reward (rule 9, assumption): a lasting buff plus a choice of one boss reward. What are the buff's keys and the rewards themselves? This pass waits on more items, rewards for other systems, and Quests and Missions (user decision 2026-11-06) | user, game-designer | Content pass |
+| 6 | **Closed 2026-12-07 (Act XI):** All 5 Soul tribulation bosses (`tk_na_tam_ma_dao_anh`, `tk_na_am_phong_hon`, `tk_tam_ma_loi_anh`, `tk_u_minh_than_kiep`, `tk_nghiep_hoa_loi_kiep`) use live `foe.life.dao_tam` & `foe.tam_ma` in C++17 `FightCore` effects: steadfast Đạo Tâm (`>= 55` Step 1 / `>= 70–75` Step 2) refracts Soul lethality (`-30..-35 x_soul`, `-15..-20 L5`/`status_chance`), while neglected Đạo Tâm or `tam_ma >= 25` amplifies Heart-Demon backlash (`+18..+22 x_soul`), verified both in C++17 sweeps and on live Seed-101 world cast | — | — |
+| 7 | **Closed 2026-12-07 (Act XI):** Added **`ket_dan_to_nguyen_anh`** (*Nguyên Anh Tiểu Thiên Kiếp*, 2 waves, `pool_ramp = 1.40`, `bm_max = 1.40`, `baseline_ref = {off: 4650, ehp: 38800}`, `targets = {p_t_edge: 0.93 ± 0.03, edge_floor: 0.85, p_t_base: 0.60 ± 0.05}`) alongside **`nguyen_anh_to_hoa_than`** (3 waves). Per-step `TribulationRules` & `TribulationHarness` helpers keep `cultivation_realms.json` untouched (`0.31 × 0.9330 = 0.289` vs `0.30` target) | — | — |
+| 8 | **Closed 2026-12-07 (Act XI):** Confirmed live `nguyen_anh_to_hoa_than` `p_t_edge = 0.8895` yields `roll_target = 0.2248 ∈ [0.215, 0.230]` and `ket_dan_to_nguyen_anh` combined edge crossing `0.289` aligns with `difficulty-targets.md` (`0.30` / `0.20`); NPC `character_edges.json` `npc.gate_steps` (`1 in 8 / 12 / 15 / 20`) already account for tribulation and require zero edits | — | — |
+| 9 | **Closed 2026-12-07 (Act XI):** Locked additive two-step tempered buffs (`tribulation_tempered_na` `40.0 W`: `+14% attack_pct`, `+14% defense_pct`, `+8% tam_ma_resist_pct`; `tribulation_tempered` `60.0 W`: `+30% attack_pct`, `+30% defense_pct`, stacking to `100 W` on `StatSheet` across save/reload) and **15/15 globally distinct boss rewards** (`6` Step 1 `R3–R5` across 4 kinds incl. relocated `pha_canh ×2` + 3 Act X items; `9` Step 2 `R5–R6` across 3 kinds incl. 8 Act X apex treasures/pills + Tier-4 `kim_cuong ×3`), all 15 materialization-verified in `_create_tribulation_reward_item()` | — | — |

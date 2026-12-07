@@ -294,7 +294,9 @@
       "tree_point_max": 1,
       "treasures": [
         "linh_can_qua",
-        "dao_slip"
+        "dao_slip",
+        "ngu_sac_linh_lo",
+        "thien_cong_dao_tinh"
       ]
     },
     "ket_dan": {
@@ -316,7 +318,15 @@
       "tree_point_max": 2,
       "treasures": [
         "linh_can_qua",
-        "dao_slip"
+        "dao_slip",
+        "ngu_sac_linh_lo",
+        "thien_cong_dao_tinh",
+        "dia_mach_linh_tam",
+        "han_bang_linh_phach",
+        "tay_tran_linh_tuyen",
+        "thien_loi_dao_tuy",
+        "cuu_chuyen_dinh_hon_chau",
+        "ngo_dao_co_tra"
       ]
     },
     "nguyen_anh": {
@@ -338,7 +348,18 @@
       "tree_point_max": 2,
       "treasures": [
         "linh_can_qua",
-        "dao_slip"
+        "dao_slip",
+        "ngu_sac_linh_lo",
+        "thien_cong_dao_tinh",
+        "dia_mach_linh_tam",
+        "han_bang_linh_phach",
+        "tay_tran_linh_tuyen",
+        "thien_loi_dao_tuy",
+        "cuu_chuyen_dinh_hon_chau",
+        "ngo_dao_co_tra",
+        "thai_hu_khong_tinh",
+        "thai_at_tinh_can_lien",
+        "bat_tu_thanh_moc_tam"
       ]
     },
     "hoa_than": {
@@ -360,7 +381,18 @@
       "tree_point_max": 3,
       "treasures": [
         "linh_can_qua",
-        "dao_slip"
+        "dao_slip",
+        "ngu_sac_linh_lo",
+        "thien_cong_dao_tinh",
+        "dia_mach_linh_tam",
+        "han_bang_linh_phach",
+        "tay_tran_linh_tuyen",
+        "thien_loi_dao_tuy",
+        "cuu_chuyen_dinh_hon_chau",
+        "ngo_dao_co_tra",
+        "thai_hu_khong_tinh",
+        "thai_at_tinh_can_lien",
+        "bat_tu_thanh_moc_tam"
       ]
     }
   },

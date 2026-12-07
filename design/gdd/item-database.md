@@ -540,7 +540,7 @@ The herb_value formula is defined as:
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | age | float | ≥ 0 | record | Years grown |
-| mature_years | float | 1–100 | data file (`items_herbs.json`) | Age of full value: the harvest age |
+| mature_years | float | 1–120 | data file (`items_herbs.json`) | Age of full value: the harvest age |
 | E | float | 0 – ∞ | calculated | How many mature herbs of its type this herb counts as |
 | s | float | 0.1 (safe 0–0.5) | data file *(guess)* | Slope of the plateau; below 1, harvesting at maturity and replanting beats waiting |
 | x_k | float | 3 (safe 2–5) | data file *(guess)* | The knee, in mature-ages, where old herbs start to compound |
@@ -1377,7 +1377,7 @@ unless a criterion fills them first.
 | 7 | ~~Where is a timed pill effect held?~~ **Closed 2026-11-12:** on the character, with an end time (rule 12). Which pill effects are timed stays with Character Stats rule 12 | — | — |
 | 8 | ~~New equippables and roles beyond the 9 built bases~~ **Closed 2026-11-13:** 22 bases in `design/items/bases.json` (13 new, with the ring, necklace and robe) | — | — |
 | 9 | All Formulas H thresholds, `weapon_min` and `ward_max` are guesses | economy-designer | Formulas E, H |
-| 10 | **To do (user 2026-11-06):** add more items by hand. **Artifacts done 2026-11-12/13** (168 named items, `design/items/`). Still the built handful: 10 herbs, 12 recipes, 8 materials, 4 talismans and 2 treasures | user, game-designer | Content pass |
+| 10 | ~~**To do (user 2026-11-06):** add more items by hand.~~ **Resolved 2026-12-06 (Act X):** Artifacts (`666` named), Herbs **`28`** (`11 -> 28`, all 8 variants paired with base parents), Alchemy Recipes **`34`** (`12 -> 34`, repeatable `T0–T4` + Clean/Fierce `tu_vi` + `element_purity` + `dual_cleanse` + `thien_phu` pills), Cave Abode Formations **`12`** (`3 -> 12`), and Heavenly Treasures **`14`** (`3 -> 14`, `7` capped `TreasureEffects` handlers: `variant_catalyst`, `targeted_purity`, `cleanse_tolerance`, `dao_tea`, `abode_vein_core`, `soul_longevity`, `craft_catalyst`, persisted via `c.pill_uses` with `events_budgets.json` + Auction `"treasure": 4` hooks), all with VI/EN `desc` + `lore` overlays wired through `Loc.resolve_optional_data`. | user, game-designer | Done |
 | 11 | The action interface's exact signature. **Behaviour closed 2026-11-06:** a `caller` argument (`player` / `auto`), refusals logged to the world event log. The signature may need an ADR | gameplay-programmer | Implementation only |
 | 12 | ~~What counts as a "risk"~~ **Closed 2026-11-06:** a preview shows only for a choice or an irreversible effect (rule 12) | — | — |
 | 13 | ~~The six rarity rank names~~ **Closed 2026-11-12:** Phàm, Hạ, Trung, Thượng, Cực, Thánh (Formulas A). Still open: which rank is announced on finding an item | writer, game-designer | AC-ID-82, Game Feel |

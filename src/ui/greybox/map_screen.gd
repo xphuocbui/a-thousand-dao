@@ -6670,6 +6670,16 @@ func _on_tribulation_watch_fight(wave_index: int, fight_data: Dictionary) -> voi
 			replay["place_continent_id"] = int(here_pl.get("continent_id", -1))
 		if not replay.has("region_id"):
 			replay["region_id"] = str(here_pl.get("region_id", ""))
+	var boss_id: String = str(fight_data.get("boss_id", ""))
+	if boss_id != "" and replay.get("b") is Dictionary:
+		var side_b: Dictionary = replay["b"] as Dictionary
+		var cur_p: Variant = side_b.get("portrait", {})
+		if not (cur_p is Dictionary) or (cur_p as Dictionary).is_empty():
+			side_b["portrait"] = {"tribulation": boss_id, "phase": 1}
+		elif str((cur_p as Dictionary).get("tribulation", "")) != "":
+			var p_dict: Dictionary = (cur_p as Dictionary).duplicate()
+			p_dict["phase"] = 1
+			side_b["portrait"] = p_dict
 	_tips.close_all()
 	_return_to_tribulation = true
 	_fight.open_fight(
@@ -6736,6 +6746,7 @@ func _build_tribulation_replay(w: Dictionary) -> Dictionary:
 			}
 		}
 	var here_pl: Dictionary = GameQuery.here(session)
+	var boss_id: String = str(w.get("boss_id", ""))
 	return {
 		"ok": true,
 		"rows": rows,
@@ -6747,7 +6758,7 @@ func _build_tribulation_replay(w: Dictionary) -> Dictionary:
 		empty_side.call(
 			str(w.get("boss_name", w.get("boss_id", _t("ui.map.tribulation_boss")))),
 			_t("ui.map.heavenly_tribulation_2"),
-			{}
+			{"tribulation": boss_id, "phase": 1} if boss_id != "" else {}
 		),
 		"winner": str(w.get("winner", "A")),
 		"ending": str(w.get("ending", "knockout")),
@@ -6771,18 +6782,26 @@ func _on_tribulation_continue(survived: bool) -> void:
 # --- Display-only Fixtures for Run-and-Observe Screenshots (AC-TK-80..83, AC-CK-18..19) ------------------------------
 
 
-func _tribulation_confirm_fixture() -> Dictionary:
+func _tribulation_confirm_fixture(step_id: String = "nguyen_anh_to_hoa_than") -> Dictionary:
+	var cfg: Dictionary = TribulationRules.config(gd)
+	var step: Dictionary = TribulationRules.step_by_id(gd, step_id)
 	var pool: Array = []
-	for b in TribulationRules.bosses_for_step(gd, "nguyen_anh_to_hoa_than"):
+	for b in TribulationRules.bosses_for_step(gd, step_id):
 		var rew: Dictionary = b.get("reward", {}) if b.get("reward") is Dictionary else {}
 		var art_names: Array = []
 		for ra in Array(b.get("build", {}).get("arts", [])):
 			if ra is Dictionary:
 				art_names.append(str((ra as Dictionary).get("lib", (ra as Dictionary).get("id", ""))))
+		var eff_names: Array = []
+		for raw_ef in Array(b.get("build", {}).get("effects", [])):
+			if raw_ef is String and not (raw_ef as String).is_empty():
+				eff_names.append(raw_ef as String)
 		pool.append(
 			{
 				"id": str(b.get("id", "")),
 				"name": str(b.get("name", "")),
+				"lore": str(b.get("lore", "")),
+				"tactical_note": str(b.get("tactical_note", "")),
 				"main_kind": str(b.get("main_kind", "")),
 				"weight": float(b.get("weight", 1.0)),
 				"boss_pool_mult": float(b.get("boss_pool_mult", 1.0)),
@@ -6791,17 +6810,21 @@ func _tribulation_confirm_fixture() -> Dictionary:
 				"off_shares": Dictionary(b.get("off_shares", {})).duplicate(true),
 				"resist": Dictionary(b.get("resist", {})).duplicate(true),
 				"arts": art_names,
+				"effects": eff_names,
 				"reward_label": str(rew.get("label", str(rew.get("template", "")))),
+				"reward_boss_id": str(b.get("id", "")),
 				"provisional": bool(b.get("provisional", false))
 			}
 		)
+	var is_na: bool = step_id == "ket_dan_to_nguyen_anh"
+	var wcnt: int = int(step.get("wave_count", 2 if is_na else 3))
 	return {
 		"mode": "confirm",
-		"chance": 0.222,
+		"chance": 0.310 if is_na else 0.222,
 		"backlash": 12.0,
-		"pill": "Hóa Thần Đan",
+		"pill": "Hóa Anh Đan" if is_na else "Hóa Thần Đan",
 		"pill_quality": 3,
-		"talisman": "Phá Cảnh Phù (held)",
+		"talisman": "held",
 		"confirm_bare": false,
 		"use_talisman": true,
 		"burn_life": false,
@@ -6809,17 +6832,21 @@ func _tribulation_confirm_fixture() -> Dictionary:
 		{
 			"enabled": true,
 			"active": true,
-			"step_id": "nguyen_anh_to_hoa_than",
-			"from_realm": "nguyen_anh",
-			"to_realm": "hoa_than",
-			"wave_count": 3,
+			"step_id": step_id,
+			"step_name": str(step.get("name", "")),
+			"step_lore": str(step.get("lore", "")),
+			"baseline_ref": TribulationRules.step_baseline_ref(cfg, step).duplicate(true),
+			"tempered_buff_w": TribulationRules.step_tempered_buff_w(cfg, step),
+			"from_realm": str(step.get("from_realm", "ket_dan" if is_na else "nguyen_anh")),
+			"to_realm": str(step.get("to_realm", "nguyen_anh" if is_na else "hoa_than")),
+			"wave_count": wcnt,
 			"pool": pool,
 			"has_escape_art": true,
 			"escape_warning": "Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation.",
 			"setup":
 			{
-				"realm_index": 3,
-				"realm_label": "Nguyên Anh Đại viên mãn",
+				"realm_index": 2 if is_na else 3,
+				"realm_label": "Kết Đan Đại viên mãn" if is_na else "Nguyên Anh Đại viên mãn",
 				"vitality": 0.96,
 				"diagram_id": "ngu_hanh_tran",
 				"place_id": "pl_1",
@@ -6831,41 +6858,44 @@ func _tribulation_confirm_fixture() -> Dictionary:
 	}
 
 
-func _tribulation_result_fixture() -> Dictionary:
-	var buff: Dictionary = (
-		Dictionary(TribulationRules.step_by_id(gd, "nguyen_anh_to_hoa_than").get("tempered_buff", {})).duplicate(true)
-	)
-	var bosses: Array = TribulationRules.bosses_for_step(gd, "nguyen_anh_to_hoa_than")
-	var b0: Dictionary = (
-		bosses[0]
-		if bosses.size() > 0
-		else {
+func _tribulation_result_fixture(step_id: String = "nguyen_anh_to_hoa_than") -> Dictionary:
+	var cfg: Dictionary = TribulationRules.config(gd)
+	var step: Dictionary = TribulationRules.step_by_id(gd, step_id)
+	var step_w: float = TribulationRules.step_tempered_buff_w(cfg, step)
+	var buff: Dictionary = Dictionary(step.get("tempered_buff", {})).duplicate(true)
+	buff["step_id"] = step_id
+	buff["budget_w"] = step_w
+	var bosses: Array = TribulationRules.bosses_for_step(gd, step_id)
+	var pick_kind := func(kind: String, fallback: Dictionary) -> Dictionary:
+		for b in bosses:
+			if b is Dictionary and str((b as Dictionary).get("main_kind", "")) == kind:
+				return b as Dictionary
+		return fallback
+	var b0: Dictionary = pick_kind.call(
+		"body",
+		{
 			"id": "tk_kim_loi_ton",
-			"name": "Kim Lôi Tôn (Golden Thunder Sovereign)",
+			"name": "Kim Lôi Tôn",
 			"main_kind": "body",
 			"boss_pool_mult": 1.15,
-			"reward":
-			{"kind": "material", "template": "loi_kich_moc", "qty": 3, "rarity": 4, "label": "Lôi Kích Mộc ×3"}
+			"reward": {"kind": "material", "template": "loi_kich_moc", "qty": 3, "rarity": 4, "label": "Lôi Kích Mộc ×3"}
 		}
 	)
-	var b1: Dictionary = (
-		bosses[2]
-		if bosses.size() > 2
-		else {
+	var b1: Dictionary = pick_kind.call(
+		"qi",
+		{
 			"id": "tk_thien_hoa_kiem",
-			"name": "Thiên Hỏa Kiếp (Skyfire Tribulation)",
+			"name": "Thiên Hỏa Kiếp",
 			"main_kind": "qi",
 			"boss_pool_mult": 1.10,
-			"reward":
-			{"kind": "material", "template": "dia_hoa_tinh", "qty": 4, "rarity": 4, "label": "Địa Hỏa Tinh ×4"}
+			"reward": {"kind": "material", "template": "dia_hoa_tinh", "qty": 4, "rarity": 4, "label": "Địa Hỏa Tinh ×4"}
 		}
 	)
-	var b2: Dictionary = (
-		bosses[4]
-		if bosses.size() > 4
-		else {
+	var b2: Dictionary = pick_kind.call(
+		"soul",
+		{
 			"id": "tk_tam_ma_loi_anh",
-			"name": "Tâm Ma Lôi Ảnh (Heart-Demon Thunder Shade)",
+			"name": "Tâm Ma Lôi Ảnh",
 			"main_kind": "soul",
 			"boss_pool_mult": 1.05,
 			"reward": {"kind": "pill", "template": "dinh_than_dan", "qty": 2, "rarity": 4, "label": "Định Thần Đan ×2"}
@@ -6936,24 +6966,30 @@ func _tribulation_result_fixture() -> Dictionary:
 			"cleared": true
 		},
 	]
-	var choices := [
-		Dictionary(b0.get("reward", {})).duplicate(true),
-		Dictionary(b1.get("reward", {})).duplicate(true),
-		Dictionary(b2.get("reward", {})).duplicate(true)
-	]
+	var wcnt: int = int(step.get("wave_count", 2 if step_id == "ket_dan_to_nguyen_anh" else 3))
+	if wcnt < waves.size():
+		waves = waves.slice(0, wcnt)
+	var picked_bosses: Array = [b0, b1, b2].slice(0, waves.size())
+	var choices: Array = []
+	for pb in picked_bosses:
+		var rew_c: Dictionary = Dictionary(pb.get("reward", {})).duplicate(true)
+		rew_c["boss_id"] = str(pb.get("id", ""))
+		choices.append(rew_c)
 	return {
 		"mode": "result",
 		"tribulation_id": 77421,
-		"step_id": "nguyen_anh_to_hoa_than",
-		"wave_count": 3,
-		"waves_cleared": 3,
+		"step_id": step_id,
+		"step_name": str(step.get("name", "")),
+		"tempered_buff_w": step_w,
+		"wave_count": waves.size(),
+		"waves_cleared": waves.size(),
 		"survived": true,
 		"waves": waves,
 		"tempered_buff": buff,
-		"pending_reward": {"step_id": "nguyen_anh_to_hoa_than", "choices": choices, "buff": buff},
+		"pending_reward": {"step_id": step_id, "choices": choices, "buff": buff},
 		"reward_choices": choices,
 		"reward_claimed": false,
-		"notes": ["All 3 waves cleared under Foreseen no-heal rules; full vitality restored on ascension."]
+		"notes": ["All %d waves cleared under Foreseen no-heal rules; full vitality restored on ascension." % waves.size()]
 	}
 
 

@@ -5,6 +5,7 @@ extends RefCounted
 const RULES_FILE := "tribulation_rules"
 const BOSSES_FILE := "tribulation_bosses"
 const THREAT_KINDS := ["body", "qi", "soul"]
+const NON_STACKABLE_REWARD_KINDS := ["treasure", "herb", "artifact", "cong_phap"]
 const EPS := 1e-9
 
 
@@ -37,6 +38,89 @@ static func step_by_id(gd: GameData, step_id: String) -> Dictionary:
 		if step is Dictionary and str(step.get("id", "")) == step_id:
 			return step
 	return {}
+
+
+## Resolves the effective [code]pool_ramp[/code] for [param step] with precedence:
+## [param rules_override] > [param step] > top-level [param rules] > 1.5.
+static func step_pool_ramp(rules: Dictionary, step: Dictionary, rules_override: Dictionary = {}) -> float:
+	if rules_override.has("pool_ramp"):
+		return float(rules_override["pool_ramp"])
+	if step.has("pool_ramp"):
+		return float(step["pool_ramp"])
+	return float(rules.get("pool_ramp", 1.5))
+
+
+## Resolves the effective [code]bm_max[/code] for [param step] with precedence:
+## [param rules_override] > [param step] > top-level [param rules] > 1.5.
+static func step_bm_max(rules: Dictionary, step: Dictionary, rules_override: Dictionary = {}) -> float:
+	if rules_override.has("bm_max"):
+		return float(rules_override["bm_max"])
+	if step.has("bm_max"):
+		return float(step["bm_max"])
+	return float(rules.get("bm_max", 1.5))
+
+
+## Resolves the effective [code]tempered_buff_w[/code] budget for [param step] with precedence:
+## [param rules_override] > [param step] > top-level [param rules] > 60.0.
+static func step_tempered_buff_w(rules: Dictionary, step: Dictionary, rules_override: Dictionary = {}) -> float:
+	if rules_override.has("tempered_buff_w"):
+		return float(rules_override["tempered_buff_w"])
+	if step.has("tempered_buff_w"):
+		return float(step["tempered_buff_w"])
+	return float(rules.get("tempered_buff_w", 60.0))
+
+
+## Resolves the effective [code]baseline_ref[/code] ({off, ehp}) for [param step] with precedence:
+## [param rules_override] > [param step] > top-level [param rules] > {off: 1500.0, ehp: 9400.0}.
+static func step_baseline_ref(rules: Dictionary, step: Dictionary, rules_override: Dictionary = {}) -> Dictionary:
+	var fallback := {"off": 1500.0, "ehp": 9400.0}
+	if rules_override.get("baseline_ref") is Dictionary and not (rules_override["baseline_ref"] as Dictionary).is_empty():
+		return rules_override["baseline_ref"] as Dictionary
+	if step.get("baseline_ref") is Dictionary and not (step["baseline_ref"] as Dictionary).is_empty():
+		return step["baseline_ref"] as Dictionary
+	if rules.get("baseline_ref") is Dictionary and not (rules["baseline_ref"] as Dictionary).is_empty():
+		return rules["baseline_ref"] as Dictionary
+	return fallback
+
+
+## Resolves the effective [code]pool_target[/code] for [param step] with precedence:
+## [param rules_override] > [param step] > top-level [param rules] > 6.
+static func step_pool_target(rules: Dictionary, step: Dictionary, rules_override: Dictionary = {}) -> int:
+	if rules_override.has("pool_target"):
+		return int(rules_override["pool_target"])
+	if step.has("pool_target"):
+		return int(step["pool_target"])
+	return int(rules.get("pool_target", 6))
+
+
+## Resolves the effective [code]rest_pulses[/code] for [param step] with precedence:
+## [param params] > [param rules_override] > [param step] > top-level [param rules] > 8.
+static func step_rest_pulses(
+	rules: Dictionary, step: Dictionary, rules_override: Dictionary = {}, params: Dictionary = {}
+) -> int:
+	if params.has("rest_pulses"):
+		return int(params["rest_pulses"])
+	if rules_override.has("rest_pulses"):
+		return int(rules_override["rest_pulses"])
+	if step.has("rest_pulses"):
+		return int(step["rest_pulses"])
+	return int(rules.get("rest_pulses", 8))
+
+
+## Resolves the effective [code]targets[/code] dictionary for [param step_id], shallow-merging
+## top-level [code]targets[/code] -> per-step [code]targets[/code] -> [param rules_override.targets].
+static func step_targets(gd: GameData, step_id: String = "", rules_override: Dictionary = {}) -> Dictionary:
+	var cfg: Dictionary = config(gd)
+	var out: Dictionary = (cfg.get("targets", {}) as Dictionary).duplicate(true) if cfg.get("targets") is Dictionary else {}
+	if step_id != "":
+		var step: Dictionary = step_by_id(gd, step_id)
+		if step.get("targets") is Dictionary:
+			for tk in (step["targets"] as Dictionary):
+				out[tk] = (step["targets"] as Dictionary)[tk]
+	if rules_override.get("targets") is Dictionary:
+		for ok in (rules_override["targets"] as Dictionary):
+			out[ok] = (rules_override["targets"] as Dictionary)[ok]
+	return out
 
 
 ## True when a successful breakthrough roll leaving [param from_realm_idx] must hand off to a tribulation
@@ -90,9 +174,11 @@ static func carry_over_shares(
 	return {"h_next": h_next, "q_next": q_next}
 
 
-## Formulas C (AC-TK-62): Deity Transformation breakthrough roll target from measured edge survival p_t_ref.
-static func roll_target(p_t_ref: float) -> float:
-	return 0.20 / maxf(p_t_ref, 0.20)
+## Formulas C (AC-TK-62): breakthrough roll target from measured edge survival [param p_t_ref]
+## and overall step crossing target [param overall_target] (default 0.20 for Deity Transformation).
+static func roll_target(p_t_ref: float, overall_target: float = 0.20) -> float:
+	var tgt: float = maxf(0.0, overall_target)
+	return tgt / maxf(p_t_ref, tgt) if tgt > 0.0 else 0.0
 
 
 ## Formulas C (AC-TK-63, AC-TK-64): wave_loss pre-check estimate.
@@ -277,12 +363,6 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 	var stall_time: float = float(rules.get("stall_time", 60.0))
 	var soul_share_max: float = float(rules.get("soul_share_max", 0.50))
 	var kind_share_max: float = float(rules.get("kind_share_max", 0.50))
-	var pool_target: int = int(rules.get("pool_target", 6))
-	var tempered_buff_w: float = float(rules.get("tempered_buff_w", 60.0))
-	var ref: Dictionary = rules.get("baseline_ref", {})
-	var ref_off: float = float(ref.get("off", 1500.0))
-	var ref_ehp: float = float(ref.get("ehp", 9400.0))
-	var ref_f: float = ref_off * ref_ehp
 	var weights: Dictionary = rules.get("stat_power_weights", {})
 	var steps: Array = Array(rules.get("tribulation_steps", []))
 	# Global ramp & multiplier bounds (AC-TK-68, AC-TK-69)
@@ -305,23 +385,42 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 	var rarity_cfg: Dictionary = gd.file("items_rarity")
 	var rarity_max: int = int(rarity_cfg.get("rarity_max", 6))
 	var kind_offset: Dictionary = rarity_cfg.get("kind_offset", {})
+	var max_realm_idx: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
 	for step in steps:
 		if not (step is Dictionary):
 			errors.append("step: entry is not a Dictionary")
 			continue
 		var step_id: String = str(step.get("id", ""))
+		var s_ramp: float = step_pool_ramp(rules, step, rules_override)
+		var s_bm_max: float = step_bm_max(rules, step, rules_override)
+		var s_buff_w: float = step_tempered_buff_w(rules, step, rules_override)
+		var s_pool_target: int = step_pool_target(rules, step, rules_override)
+		var s_ref: Dictionary = step_baseline_ref(rules, step, rules_override)
+		var s_ref_off: float = float(s_ref.get("off", 1500.0))
+		var s_ref_ehp: float = float(s_ref.get("ehp", 9400.0))
+		var s_ref_f: float = s_ref_off * s_ref_ehp
 		var step_waves: int = (
 			int(rules_override["wave_count"])
 			if rules_override.has("wave_count")
 			else int(step.get("wave_count", wave_count))
 		)
+		if s_ramp < 1.0 - EPS:
+			errors.append("step %s ramp: pool_ramp %.4f must be >= 1.0" % [step_id, s_ramp])
+		if s_bm_max < 1.0 - EPS:
+			errors.append("step %s multiplier: bm_max %.4f must be >= 1.0" % [step_id, s_bm_max])
+		if s_bm_max > s_ramp + EPS:
+			errors.append("step %s multiplier: bm_max %.4f exceeds pool_ramp %.4f" % [step_id, s_bm_max, s_ramp])
+		if s_ref_off <= 0.0 or s_ref_ehp <= 0.0:
+			errors.append("step %s baseline_ref: off %.4f and ehp %.4f must be > 0" % [step_id, s_ref_off, s_ref_ehp])
+		if s_buff_w <= 0.0:
+			errors.append("step %s tempered_buff_w: %.4f must be > 0" % [step_id, s_buff_w])
 		if step_waves < 1:
 			errors.append("step %s: wave_count %d must be >= 1" % [step_id, step_waves])
-		elif bm_max * wave_multiplier(pool_ramp, step_waves) > m_cap + EPS:
+		elif s_bm_max * wave_multiplier(s_ramp, step_waves) > m_cap + EPS:
 			errors.append(
 				(
 					"step %s ramp: bm_max * pool_ramp^(%d-1) = %.6f exceeds m_cap %.4f"
-					% [step_id, step_waves, bm_max * wave_multiplier(pool_ramp, step_waves), m_cap]
+					% [step_id, step_waves, s_bm_max * wave_multiplier(s_ramp, step_waves), m_cap]
 				)
 			)
 		# Tempered buff W budget (Formulas E, AC-TK-79)
@@ -332,11 +431,11 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 			errors.append("step %s tempered_buff: unknown stat weight for '%s'" % [step_id, uk])
 		for nk in cost.negative_keys:
 			errors.append("step %s tempered_buff: negative amount for '%s'" % [step_id, nk])
-		if float(cost.total_w) > tempered_buff_w + EPS:
+		if float(cost.total_w) > s_buff_w + EPS:
 			errors.append(
 				(
 					"step %s tempered_buff: total %.4f W exceeds budget %.4f W"
-					% [step_id, float(cost.total_w), tempered_buff_w]
+					% [step_id, float(cost.total_w), s_buff_w]
 				)
 			)
 		# Step pool coverage (Rule 12, AC-TK-76, AC-TK-77)
@@ -353,7 +452,7 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 		var total_weight: float = 0.0
 		var dest_realm: int = gd.realm_index(str(step.get("to_realm", "hoa_than")))
 		if dest_realm < 0:
-			dest_realm = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+			dest_realm = max_realm_idx
 		for b in step_pool:
 			var bid: String = str(b.get("id", "<unnamed>"))
 			# Realm check (Rule 3 & 6, AC-TK-74): equiv_realm key forbidden with ANY value
@@ -366,17 +465,17 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 			total_weight += maxf(0.0, w)
 			# Multiplier check (AC-TK-68)
 			var mult: float = float(b.get("boss_pool_mult", 1.0))
-			if mult < 1.0 - EPS or mult > bm_max + EPS:
-				errors.append("boss %s: boss_pool_mult %.4f outside [1.0, %.4f]" % [bid, mult, bm_max])
+			if mult < 1.0 - EPS or mult > s_bm_max + EPS:
+				errors.append("boss %s: boss_pool_mult %.4f outside [1.0, %.4f]" % [bid, mult, s_bm_max])
 			# Power band check (AC-TK-70)
 			var off_est: float = float(b.get("off_estimate", 0.0))
 			var ehp_est: float = float(b.get("ehp_estimate", 0.0))
-			var r_b: float = (off_est * ehp_est) / ref_f if ref_f > 0.0 else 0.0
+			var r_b: float = (off_est * ehp_est) / s_ref_f if s_ref_f > 0.0 else 0.0
 			if r_b < band_min - EPS or r_b > band_max + EPS:
 				errors.append("boss %s: power band r_b=%.5f outside [%.4f, %.4f]" % [bid, r_b, band_min, band_max])
 			# Kill time check (AC-TK-71)
-			var m_eff_last: float = float(effective_pool_mult(mult, pool_ramp, step_waves, m_cap).m_eff)
-			var kill_t: float = (ehp_est * m_eff_last) / ref_off if ref_off > 0.0 else INF
+			var m_eff_last: float = float(effective_pool_mult(mult, s_ramp, step_waves, m_cap).m_eff)
+			var kill_t: float = (ehp_est * m_eff_last) / s_ref_off if s_ref_off > 0.0 else INF
 			if kill_t > stall_time + EPS:
 				errors.append(
 					"boss %s: last-wave kill time %.2f s exceeds stall_time %.2f s" % [bid, kill_t, stall_time]
@@ -410,11 +509,11 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 			# Arts lint (AC-TK-73)
 			_lint_boss_arts(b, bid, dest_realm, gd, k_const, errors)
 			# Reward bounds (AC-TK-78)
-			_lint_boss_reward(b, bid, gd, rarity_max, kind_offset, errors)
+			_lint_boss_reward(b, bid, gd, rarity_max, kind_offset, max_realm_idx, errors)
 		for tk in THREAT_KINDS:
 			if int(kind_counts[tk]) < 1:
 				errors.append("step %s coverage: missing boss with main_kind '%s'" % [step_id, tk])
-		if step_pool.size() >= pool_target and total_weight > 0.0:
+		if step_pool.size() >= s_pool_target and total_weight > 0.0:
 			for tk in THREAT_KINDS:
 				var share: float = float(kind_weights[tk]) / total_weight
 				if share > kind_share_max + EPS:
@@ -490,7 +589,13 @@ static func _lint_boss_arts(
 
 
 static func _lint_boss_reward(
-	b: Dictionary, bid: String, gd: GameData, rarity_max: int, kind_offset: Dictionary, errors: PackedStringArray
+	b: Dictionary,
+	bid: String,
+	gd: GameData,
+	rarity_max: int,
+	kind_offset: Dictionary,
+	max_realm_idx: int,
+	errors: PackedStringArray
 ) -> void:
 	if not b.has("reward") or not (b.reward is Dictionary) or (b.reward as Dictionary).is_empty():
 		errors.append("boss %s: missing reward" % bid)
@@ -502,8 +607,15 @@ static func _lint_boss_reward(
 	var rarity: int = int(rew.get("rarity", 0))
 	if rarity < 1 or rarity > rarity_max:
 		errors.append("boss %s reward: rarity %d outside 1..%d" % [bid, rarity, rarity_max])
-	if int(rew.get("qty", 1)) < 1:
+	var qty: int = int(rew.get("qty", 1))
+	if qty < 1:
 		errors.append("boss %s reward: qty must be >= 1" % bid)
+	elif (kind in NON_STACKABLE_REWARD_KINDS) and qty != 1:
+		errors.append("boss %s reward: non-stackable kind '%s' must have qty == 1 (got %d)" % [bid, kind, qty])
+	if rew.has("tier"):
+		var t_val: int = int(rew.get("tier", -1))
+		if t_val < 0 or t_val > max_realm_idx:
+			errors.append("boss %s reward: tier %d outside 0..%d" % [bid, t_val, max_realm_idx])
 	var tpl: String = str(rew.get("template", ""))
 	if tpl == "":
 		errors.append("boss %s reward: missing template" % bid)
@@ -530,8 +642,12 @@ static func _template_exists(gd: GameData, kind: String, tpl: String) -> bool:
 					return true
 			return false
 		"cong_phap":
-			for cp in gd.file("items_cong_phap").get("techniques", []):
-				if str(cp.get("id", "")) == tpl or str(cp.get("tech_id", "")) == tpl:
+			var cp_doc: Dictionary = gd.file("items_cong_phap")
+			var cp_list: Array = Array(cp_doc.get("templates", []))
+			if cp_list.is_empty():
+				cp_list = Array(cp_doc.get("techniques", []))
+			for cp in cp_list:
+				if cp is Dictionary and (str(cp.get("id", "")) == tpl or str(cp.get("tech_id", "")) == tpl):
 					return true
 			return false
 	return false

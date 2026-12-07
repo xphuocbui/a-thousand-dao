@@ -9675,6 +9675,21 @@ msgstr "If your breakthrough roll succeeds, you immediately face {p0} consecutiv
 msgid "ui.trib.lasting_buff_60_w"
 msgstr "Lasting Buff: {p0} [{p1} · 60 W]"
 
+msgid "ui.trib.lasting_buff_w"
+msgstr "Lasting Buff: {p0} [{p1} · {p2} W]"
+
+msgid "ui.trib.buff_budget_fact"
+msgstr "{p0} ({p1} W)"
+
+msgid "ui.trib.effects"
+msgstr "Effects: {p0}"
+
+msgid "ui.trib.step_header_waves"
+msgstr "{p0} — {p1} Waves"
+
+msgid "ui.trib.tactical_cue"
+msgstr "Counter: {p0}"
+
 msgid "ui.trib.losing_any_heavenly_tribulation_wave_kills_t"
 msgstr "Losing any Heavenly Tribulation wave kills the cultivator. Review the fatal wave's Fight Screen to see what your build lacked."
 
@@ -9857,6 +9872,138 @@ msgstr "You fight every wave at your pre-breakthrough realm against destination-
 
 msgid "ui.trib.your_setup_locked_on_confirm"
 msgstr "Your Setup (Locked on Confirm)"
+
+msgid "ui.trib.boss_tip_fact"
+msgstr "{p0} · Weight {p1}"
+
+msgid "ui.trib.capped_tag"
+msgstr "[CAPPED]"
+
+msgid "ui.trib.dtype_chaos"
+msgstr "Chaos"
+
+msgid "ui.trib.dtype_cold"
+msgstr "Cold"
+
+msgid "ui.trib.dtype_earth"
+msgstr "Earth"
+
+msgid "ui.trib.dtype_fire"
+msgstr "Fire"
+
+msgid "ui.trib.dtype_force"
+msgstr "Force"
+
+msgid "ui.trib.dtype_lightning"
+msgstr "Lightning"
+
+msgid "ui.trib.dtype_metal"
+msgstr "Metal"
+
+msgid "ui.trib.dtype_phys"
+msgstr "Physical"
+
+msgid "ui.trib.dtype_poison"
+msgstr "Poison"
+
+msgid "ui.trib.dtype_soul"
+msgstr "Soul"
+
+msgid "ui.trib.dtype_water"
+msgstr "Water"
+
+msgid "ui.trib.dtype_wind"
+msgstr "Wind"
+
+msgid "ui.trib.dtype_wood"
+msgstr "Wood"
+
+msgid "ui.trib.ending_draw"
+msgstr "Draw"
+
+msgid "ui.trib.ending_error"
+msgstr "Error"
+
+msgid "ui.trib.ending_flight"
+msgstr "Flight"
+
+msgid "ui.trib.ending_knockout"
+msgstr "Knockout"
+
+msgid "ui.trib.ending_time"
+msgstr "Time / Fatigue"
+
+msgid "ui.trib.estimates_rel_power"
+msgstr "Relative power: {p0} of realm baseline (Off {p1} · eHP {p2})"
+
+msgid "ui.trib.layer_body"
+msgstr "Body (Physical)"
+
+msgid "ui.trib.layer_fatigue"
+msgstr "Fatigue"
+
+msgid "ui.trib.layer_none"
+msgstr "None / Draw"
+
+msgid "ui.trib.layer_num"
+msgstr "Layer {p0}"
+
+msgid "ui.trib.layer_qi"
+msgstr "Qi (Elemental)"
+
+msgid "ui.trib.layer_soul"
+msgstr "Soul"
+
+msgid "ui.trib.pill_with_quality"
+msgstr "{p0} (quality {p1})"
+
+msgid "ui.trib.provisional_tag"
+msgstr "[provisional]"
+
+msgid "ui.trib.reward_kind_artifact"
+msgstr "Artifact"
+
+msgid "ui.trib.reward_kind_cong_phap"
+msgstr "Technique"
+
+msgid "ui.trib.reward_kind_herb"
+msgstr "Herb"
+
+msgid "ui.trib.reward_kind_material"
+msgstr "Material"
+
+msgid "ui.trib.reward_kind_pill"
+msgstr "Pill"
+
+msgid "ui.trib.reward_kind_talisman"
+msgstr "Talisman"
+
+msgid "ui.trib.reward_kind_treasure"
+msgstr "Treasure"
+
+msgid "ui.trib.talisman_held"
+msgstr "held"
+
+msgid "ui.trib.talisman_none"
+msgstr "none"
+
+msgid "ui.trib.talisman_used"
+msgstr "used"
+
+msgid "ui.trib.threat_body"
+msgstr "Body (Physical)"
+
+msgid "ui.trib.threat_pool_power"
+msgstr "Threat: {p0} · Pool ×{p1} · Power {p2}"
+
+msgid "ui.trib.threat_qi"
+msgstr "Qi (Elemental)"
+
+msgid "ui.trib.threat_soul"
+msgstr "Soul"
+
+msgid "ui.trib.wave_header"
+msgstr "Wave {p0} / {p1} — {p2} | Start HP {p3} · Qi {p4}"
 
 msgid "ui.wiki.back_to_the_index"
 msgstr "{p0}: back to the index"

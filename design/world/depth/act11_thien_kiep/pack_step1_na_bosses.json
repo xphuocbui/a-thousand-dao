@@ -1,0 +1,858 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_step1_na_bosses",
+  "owner": "@tk-lore-advisor",
+  "step": {
+    "id": "ket_dan_to_nguyen_anh",
+    "from_realm": "ket_dan",
+    "to_realm": "nguyen_anh",
+    "name_vi": "Nguyên Anh Tiểu Thiên Kiếp",
+    "name_en": "Minor Nascent-Soul Tribulation",
+    "lore_vi": "Phá đan thành anh tất chiêu hai đợt tiểu kiếp khảo nghiệm nhục thân, linh lực và đạo tâm. Vượt qua thì Nguyên Anh vững gốc; bại giữa chừng tất bỏ mạng tại chỗ.",
+    "lore_en": "Shattering the core to birth a Nascent Soul draws two tribulation waves testing flesh, Spiritual Power, and Dao Heart. Survival seals the infant soul; any defeat ends the life.",
+    "wave_count": 2,
+    "pool_ramp": 1.4,
+    "bm_max": 1.4,
+    "baseline_ref": {
+      "off": 4650.0,
+      "ehp": 38800.0
+    },
+    "tempered_buff_w": 40.0,
+    "targets": {
+      "p_t_edge": 0.93,
+      "p_t_edge_tol": 0.03,
+      "p_t_edge_floor": 0.85,
+      "p_t_base": 0.6,
+      "p_t_base_tol": 0.05,
+      "harness_n": 4000
+    },
+    "tempered_buff": {
+      "source": "tribulation_tempered_na",
+      "label_vi": "Tiểu Kiếp Tôi Luyện",
+      "label_en": "Minor Tribulation-Tempered",
+      "mods": [
+        {
+          "stat": "attack_pct",
+          "value": 14.0
+        },
+        {
+          "stat": "defense_pct",
+          "value": 14.0
+        },
+        {
+          "stat": "tam_ma_resist_pct",
+          "value": 8.0
+        }
+      ]
+    }
+  },
+  "bosses": [
+    {
+      "id": "tk_na_canh_loi_chuy",
+      "name_vi": "Canh Kim Lôi Chùy",
+      "name_en": "Keen-Metal Thunder Hammer",
+      "lore_vi": "Sát khí bạch kim nén chặt trong mây kiếp rồi nện thẳng xuống đỉnh đầu kẻ vừa phá đan. Tiếng rền dội sâu vào xương cốt, làm đá núi dưới chân rạn thành mảnh vụn.",
+      "lore_en": "White-gold killing qi compresses inside the tribulation clouds and slams straight onto the crown as the core shatters. Each peal jars deep into bone, splitting stone underfoot into shards.",
+      "tactical_note_vi": "Đòn vật lý và Lôi nặng, tích phản kích khi bị đánh; hãy dựa vào đỡ đòn, hộ thể cương khí và kháng Lôi.",
+      "tactical_note_en": "Heavy Physical and Lightning strikes, charging retorts when hit; use block, body shield, and Lightning resistance.",
+      "provisional": false,
+      "steps": [
+        "ket_dan_to_nguyen_anh"
+      ],
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 744.4,
+      "ehp_estimate": 37302.0,
+      "off_shares": {
+        "body": 0.64,
+        "qi": 0.28,
+        "soul": 0.08
+      },
+      "resist": {
+        "phys": 30.0,
+        "lightning": 25.0
+      },
+      "build": {
+        "layers": [
+          84,
+          53,
+          33,
+          17,
+          9
+        ],
+        "n_body": 1.21,
+        "n_qi": 1.19,
+        "ward": {
+          "ws_base": 54.0,
+          "block": 7.8
+        },
+        "body": {
+          "block": 7.2,
+          "resistance": 27.0,
+          "shield": 0.25,
+          "layers": [
+            12,
+            8,
+            0,
+            0
+          ]
+        },
+        "purity": {
+          "metal": 70.0,
+          "thunder": 65.0
+        },
+        "divine_sense": 1.2,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "anvil_charge",
+            "cap": 4
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:canh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "pierce": 15.0,
+                  "crit": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:canh_anvil_build",
+            "on": "was_hit",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "anvil_charge",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:canh_anvil_drop",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.anvil_charge",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "anvil_charge",
+                  "set": 0
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 1.35,
+                  "dtype": "lightning"
+                }
+              },
+              {
+                "status": {
+                  "id": "sundered",
+                  "stacks": 1,
+                  "chance": 1.0
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "iron-spark"
+          },
+          {
+            "lib": "metal-splitting-chop"
+          },
+          {
+            "lib": "sundering-wedge"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "thien_cong_dao_tinh",
+        "qty": 1,
+        "rarity": 4,
+        "label_vi": "Thiên Công Đạo Tinh",
+        "label_en": "Heavenly-Artisan Dao Crystal"
+      }
+    },
+    {
+      "id": "tk_na_xich_phong_tuy",
+      "name_vi": "Xích Phong Đoán Cốt",
+      "name_en": "Crimson-Gale Bone Scour",
+      "lore_vi": "Gió đỏ mang cát sắt rít qua hộ thuẫn, bào mòn kinh mạch và để lại từng đường cắt rỉ máu không ngớt. Da thịt chưa tôi đủ bền sẽ nứt toác trước khi đợt kiếp thứ hai kịp tụ.",
+      "lore_en": "Red wind carrying iron grit scours past outer wards, flaying meridians and leaving open cuts that bleed without pause. Untempered flesh splits wide before the second wave gathers.",
+      "tactical_note_vi": "Đòn nhanh, né tránh cao và gây xuất huyết liên tiếp; cần chính xác, tẩy giải và khí huyết dày.",
+      "tactical_note_en": "Swift evasive blows stack relentless bleed; answer with accuracy, cleanse, and deep Vitality.",
+      "provisional": false,
+      "steps": [
+        "ket_dan_to_nguyen_anh"
+      ],
+      "weight": 1.0,
+      "main_kind": "body",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 883.2,
+      "ehp_estimate": 35739.1,
+      "off_shares": {
+        "body": 0.66,
+        "qi": 0.26,
+        "soul": 0.08
+      },
+      "resist": {
+        "phys": 20.0,
+        "force": 30.0
+      },
+      "build": {
+        "layers": [
+          96,
+          59,
+          37,
+          19,
+          10
+        ],
+        "n_body": 1.525,
+        "n_qi": 1.45,
+        "ward": {
+          "ws_base": 48.0,
+          "block": 6.8
+        },
+        "purity": {
+          "wind": 70.0,
+          "fire": 45.0
+        },
+        "divine_sense": 1.25,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:xich_gale_tempo",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "evade": 14.0,
+                  "art_speed": 16.0,
+                  "acc": 12.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:xich_bone_scour",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "if": [
+              {
+                "read": "foe.status.bleed",
+                "op": ">=",
+                "value": 2
+              }
+            ],
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 1.05,
+                  "dtype": "force"
+                }
+              },
+              {
+                "status": {
+                  "id": "pressed",
+                  "stacks": 1,
+                  "chance": 0.75
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "bleeding-slash"
+          },
+          {
+            "lib": "bone-turning-palm"
+          },
+          {
+            "lib": "crane-descends"
+          },
+          {
+            "lib": "reckless-gale"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "material",
+        "template": "tu_kim_sa",
+        "qty": 6,
+        "rarity": 5,
+        "label_vi": "Tử Kim Sa ×6",
+        "label_en": "Purple Gold Sand ×6"
+      }
+    },
+    {
+      "id": "tk_na_thanh_loi_kiet",
+      "name_vi": "Thanh Lôi Tẩy Tủy",
+      "name_en": "Azure-Thunder Marrow Wash",
+      "lore_vi": "Từng chùm sét xanh chia nhánh giáng liên hồi không ngớt, rửa sạch tạp khí nhưng cũng rút cạn linh lực hộ thân. Chỉ người giữ mạch khí vững vàng mới còn sức bước sang đợt sau.",
+      "lore_en": "Forked clusters of blue-green lightning rain down in brisk volleys, scouring impurities while draining protective Spiritual Power dry. Only steady circulation leaves strength for the next wave.",
+      "tactical_note_vi": "Sét liên hoàn rút linh lực và làm rò hộ thuẫn; hãy mang kháng Lôi, hồi linh lực và công vật lý hoặc Hỏa.",
+      "tactical_note_en": "Lightning leaks wards and drains power; bring Lightning resistance, Spiritual Power recovery, and Physical or Fire.",
+      "provisional": false,
+      "steps": [
+        "ket_dan_to_nguyen_anh"
+      ],
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 647.7,
+      "ehp_estimate": 39000.4,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.72,
+        "soul": 0.1
+      },
+      "resist": {
+        "lightning": 40.0,
+        "cold": 20.0
+      },
+      "build": {
+        "layers": [
+          102,
+          63,
+          39,
+          21,
+          11
+        ],
+        "n_body": 1.59,
+        "n_qi": 1.7,
+        "ward": {
+          "ws_base": 68.5,
+          "block": 9.0
+        },
+        "purity": {
+          "thunder": 80.0,
+          "wood": 45.0
+        },
+        "divine_sense": 1.35,
+        "stage_mult": 1.0,
+        "effects": [
+          {
+            "id": "tk:thanh_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "crit": 15.0,
+                  "pen": 13.5
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:thanh_static_surge",
+            "on": "crit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "thunder",
+                  "kind": "debuff",
+                  "n": 2,
+                  "for": 8
+                }
+              },
+              {
+                "burn_qi": {
+                  "share": 0.07
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "forked-light"
+          },
+          {
+            "lib": "thunder-needle"
+          },
+          {
+            "lib": "static-charge"
+          },
+          {
+            "lib": "chain-arc"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "ngu_sac_linh_lo",
+        "qty": 1,
+        "rarity": 4,
+        "label_vi": "Ngũ Sắc Linh Lộ",
+        "label_en": "Five-Hue Spirit Dew"
+      }
+    },
+    {
+      "id": "tk_na_cuu_viem_hoa",
+      "name_vi": "Cửu Viêm Hỏa Kiếp",
+      "name_en": "Nine-Blaze Fire Tribulation",
+      "lore_vi": "Chín màn lửa đỏ sẫm đổ xuống khóa kín khí tức, hong khô hộ thuẫn rồi nhóm lửa thiêu đốt âm ỉ suốt trận. Càng kéo dài giao tranh, nhiệt hỏa càng bốc cao đến mức đốt cháy cả khí mạch.",
+      "lore_en": "Nine curtains of crimson flame descend to seal the air, baking wards dry and kindling lingering burns across the clash. The longer the exchange drags on, the hotter the blaze grows until meridians char.",
+      "tactical_note_vi": "Thiêu đốt chồng chất tăng uy lực theo trận, kháng Hỏa cao; cần kháng Hỏa, tẩy giải và chiêu Thủy hoặc Hàn.",
+      "tactical_note_en": "Compounding burns escalate over time with high Fire resistance; use Fire resistance, cleanse, and Water or Cold.",
+      "provisional": false,
+      "steps": [
+        "ket_dan_to_nguyen_anh"
+      ],
+      "weight": 1.0,
+      "main_kind": "qi",
+      "boss_pool_mult": 1.2,
+      "off_estimate": 619.6,
+      "ehp_estimate": 40763.6,
+      "off_shares": {
+        "body": 0.2,
+        "qi": 0.7,
+        "soul": 0.1
+      },
+      "resist": {
+        "fire": 40.0,
+        "lightning": 20.0
+      },
+      "build": {
+        "layers": [
+          95,
+          59,
+          37,
+          19,
+          10
+        ],
+        "n_body": 1.45,
+        "n_qi": 1.545,
+        "ward": {
+          "ws_base": 68.0,
+          "block": 8.8
+        },
+        "purity": {
+          "fire": 80.0,
+          "thunder": 55.0
+        },
+        "divine_sense": 1.35,
+        "stage_mult": 1.0,
+        "counters": [
+          {
+            "id": "kiln_heat",
+            "cap": 6
+          }
+        ],
+        "effects": [
+          {
+            "id": "tk:viem_stoke",
+            "on": "tick_dealt",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "kiln_heat",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:viem_overheat",
+            "on": "always",
+            "scale": {
+              "read": "own.counter.kiln_heat",
+              "per": 1,
+              "cap": 6
+            },
+            "do": [
+              {
+                "mod": {
+                  "L5": 7.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:viem_cinder_burst",
+            "on": "art_fired",
+            "if": [
+              {
+                "read": "own.counter.kiln_heat",
+                "op": ">=",
+                "value": 4
+              }
+            ],
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "kind": "debuff",
+                  "n": 3,
+                  "for": 8
+                }
+              },
+              {
+                "status": {
+                  "id": "withering",
+                  "stacks": 1,
+                  "chance": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "furnace-heart"
+          },
+          {
+            "lib": "heat-haze"
+          },
+          {
+            "lib": "ash-rebirth"
+          },
+          {
+            "lib": "crescent-of-red-sand"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "pill",
+        "template": "thanh_lo_nguyen_dan",
+        "qty": 1,
+        "quality": 0,
+        "rarity": 5,
+        "label_vi": "Thanh Lộ Nguyên Đan",
+        "label_en": "Azure-Dew Origin Pill"
+      }
+    },
+    {
+      "id": "tk_na_tam_ma_dao_anh",
+      "name_vi": "Tâm Ma Đạo Ảnh",
+      "name_en": "Heart-Demon Dao Shade",
+      "lore_vi": "Khi đan vỡ, tâm niệm cũ mượn tia sét tái nhợt hiện hình ngay trước thần thức. Từng hồi vọng âm rỗng lạnh dội vào đạo tâm, khuấy đục căn cơ vừa chớm định hình.",
+      "lore_en": "As the core splits, old regrets borrow pale lightning to take form before Divine Sense. Hollow echoes strike into the Dao Heart, muddying a foundation barely begun.",
+      "tactical_note_vi": "Đòn thần hồn phạt nặng Đạo tâm yếu và tâm ma cao; hãy giữ Đạo tâm vững, kháng thần hồn và dứt điểm nhanh.",
+      "tactical_note_en": "Soul strikes punish weak Dao Heart and high Heart Demon; steady your Dao Heart, raise Soul resistance, and finish fast.",
+      "provisional": false,
+      "steps": [
+        "ket_dan_to_nguyen_anh"
+      ],
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.1,
+      "off_estimate": 1831.0,
+      "ehp_estimate": 20613.9,
+      "off_shares": {
+        "body": 0.18,
+        "qi": 0.34,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 30.0,
+        "chaos": 25.0
+      },
+      "build": {
+        "layers": [
+          20,
+          11,
+          7,
+          4,
+          0
+        ],
+        "n_body": 1.1,
+        "n_qi": 1.3,
+        "no_ward": true,
+        "purity": {
+          "dark": 65.0,
+          "thunder": 55.0
+        },
+        "divine_sense": 1.91,
+        "stage_mult": 1.0,
+        "tags": [
+          "demonic"
+        ],
+        "effects": [
+          {
+            "id": "tk:na_tam_ma_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 20.0,
+                  "x_soul": 12.0,
+                  "max_hit_hp_share": 0.065
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_dao_heart_refract",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -34.0,
+                  "L5": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_dao_heart_crack",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">",
+                "value": 0
+              },
+              {
+                "read": "foe.life.dao_tam",
+                "op": "<",
+                "value": 35
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0,
+                  "L5": 15.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_tam_ma_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:na_tam_ma_echo",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 5.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "afraid",
+                  "stacks": 1,
+                  "chance": 0.7
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "lamp-oil-lance"
+          },
+          {
+            "lib": "mind-thorn"
+          },
+          {
+            "lib": "shadow-erosion-cut"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "treasure",
+        "template": "dao_an",
+        "qty": 1,
+        "rarity": 4,
+        "label_vi": "Đạo Ấn",
+        "label_en": "Dao Seal"
+      }
+    },
+    {
+      "id": "tk_na_am_phong_hon",
+      "name_vi": "Âm Phong Thực Hồn",
+      "name_en": "Yin-Wind Soul Gnaw",
+      "lore_vi": "Luồng gió lạnh không sắc không hình thấm thẳng qua đạo bào, phủ quỷ hỏa lên thần thức và kéo chậm từng nhịp vận khí. Lời chú lạnh ngắt ăn mòn khí thế cho tới khi tâm thần rời rạc.",
+      "lore_en": "A colorless chill draft slips untouched through robes, coating Divine Sense in ghost fire and slowing every breath of circulation. Cold curses gnaw resolve from within until focus unravels.",
+      "tactical_note_vi": "Chú thuật, quỷ hỏa và hàn khí làm chậm nhịp đánh; cần Đạo tâm vững, kháng thần hồn, kháng Hàn và tẩy giải.",
+      "tactical_note_en": "Curses, ghost fire, and chill slow your cadence; answer with a steady Dao Heart, Soul and Cold resistance, and cleanse.",
+      "provisional": false,
+      "steps": [
+        "ket_dan_to_nguyen_anh"
+      ],
+      "weight": 1.0,
+      "main_kind": "soul",
+      "boss_pool_mult": 1.15,
+      "off_estimate": 1836.7,
+      "ehp_estimate": 21593.5,
+      "off_shares": {
+        "body": 0.16,
+        "qi": 0.36,
+        "soul": 0.48
+      },
+      "resist": {
+        "soul": 25.0,
+        "cold": 30.0
+      },
+      "build": {
+        "layers": [
+          22,
+          13,
+          7,
+          4,
+          0
+        ],
+        "n_body": 1.2,
+        "n_qi": 1.36,
+        "no_ward": true,
+        "purity": {
+          "ice": 65.0,
+          "wind": 60.0
+        },
+        "divine_sense": 2.12,
+        "stage_mult": 1.0,
+        "tags": [
+          "ghost"
+        ],
+        "effects": [
+          {
+            "id": "tk:am_phong_passive",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "soul_res": 15.0,
+                  "x_soul": 15.0,
+                  "curse_effect": 15.0,
+                  "max_hit_hp_share": 0.065
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:am_phong_dao_heart",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.life.dao_tam",
+                "op": ">=",
+                "value": 55
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": -32.0,
+                  "status_chance": -20.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:am_phong_tam_ma",
+            "on": "always",
+            "if": [
+              {
+                "read": "foe.tam_ma",
+                "op": ">=",
+                "value": 25
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "x_soul": 18.0
+                }
+              }
+            ]
+          },
+          {
+            "id": "tk:am_phong_gnaw",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "ghost_fire",
+                  "stacks": 2,
+                  "chance": 0.85
+                }
+              }
+            ]
+          }
+        ],
+        "arts": [
+          {
+            "lib": "tolling-bell-requiem"
+          },
+          {
+            "lib": "song-of-heavens-pipes"
+          },
+          {
+            "lib": "trailing-gale"
+          },
+          {
+            "lib": "rime-lock-seal"
+          }
+        ]
+      },
+      "reward": {
+        "kind": "talisman",
+        "template": "pha_canh",
+        "qty": 2,
+        "rarity": 3,
+        "label_vi": "Phá Cảnh Phù ×2",
+        "label_en": "Realm-Breaking Talisman ×2"
+      }
+    }
+  ]
+}

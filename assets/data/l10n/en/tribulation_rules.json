@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "tribulation_rules",
+  "records": {
+    "ket_dan_to_nguyen_anh": {
+      "name": "Minor Nascent-Soul Tribulation",
+      "lore": "Shattering the core to birth a Nascent Soul draws two tribulation waves testing flesh, Spiritual Power, and Dao Heart. Survival seals the infant soul; any defeat ends the life.",
+      "tempered_buff_label": "Minor Tribulation-Tempered"
+    },
+    "nguyen_anh_to_hoa_than": {
+      "name": "Grand Deity-Transformation Tribulation",
+      "lore": "Seizing Heaven and Earth's primal qi to forge the Deity Soul crosses mortal bounds. Three consecutive waves descend without respite, reducing every flawed cultivator to ash.",
+      "tempered_buff_label": "Tribulation-Tempered"
+    }
+  }
+}

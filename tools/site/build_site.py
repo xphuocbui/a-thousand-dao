@@ -217,6 +217,9 @@ def build_site_meta() -> dict[str, Any]:
         "dead_cast": int(char_counts.get("dead_cast", 0)),
         "beasts": int(char_counts.get("beasts", 0)),
         "portraits": int(char_counts.get("with_portrait", 0)),
+        "heroines": int(char_counts.get("heroines", 0)),
+        "romanceable": int(char_counts.get("romanceable", 0)),
+        "multi_portrait": int(char_counts.get("multi_portrait", 0)),
         "places": int(place_counts.get("places_total", len(places_data.get("places", [])))),
         "places_illustrated": int(place_counts.get("places_illustrated", 0)),
         "regions": int(place_counts.get("regions", len(places_data.get("regions", [])))),
@@ -894,6 +897,13 @@ def load_fullres_portrait_paths() -> set[str]:
                 rel = rel[len("assets/"):]
             if rel:
                 fullres.add(rel)
+            for p_entry in c.get("portraits") or []:
+                if isinstance(p_entry, dict):
+                    prel = str(p_entry.get("path") or "").strip().replace("\\", "/").lstrip("/")
+                    if prel.startswith("assets/"):
+                        prel = prel[len("assets/"):]
+                    if prel:
+                        fullres.add(prel)
     return fullres
 
 

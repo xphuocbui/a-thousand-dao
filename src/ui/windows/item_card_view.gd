@@ -343,7 +343,8 @@ static func build_compare(
 
 
 ## Resolves localized provenance lore for [param card] from the lazy Tier-2 L10n overlays
-## ([code]items_named[/code] or [code]items_cong_phap[/code]). Returns [code]""[/code] cleanly
+## ([code]items_named[/code], [code]items_cong_phap[/code], [code]items_herbs[/code],
+## [code]items_recipes[/code], or [code]items_treasures[/code]). Returns [code]""[/code] cleanly
 ## for procedural items or records without provenance lore.
 static func resolve_card_lore(card: Dictionary, loc_override: Loc = null) -> String:
 	var explicit_lore: String = str(card.get("lore", "")).strip_edges()
@@ -362,6 +363,15 @@ static func resolve_card_lore(card: Dictionary, loc_override: Loc = null) -> Str
 	var tech_id: String = str(hdr.get("tech_id", "")).strip_edges()
 	if tech_id != "":
 		return l.resolve_optional_data("items_cong_phap", tech_id, "lore")
+	var tpl_id: String = str(hdr.get("template", "")).strip_edges()
+	if tpl_id != "":
+		match str(card.get("kind", "")):
+			"herb":
+				return l.resolve_optional_data("items_herbs", tpl_id, "lore")
+			"pill":
+				return l.resolve_optional_data("items_recipes", tpl_id, "lore")
+			"treasure":
+				return l.resolve_optional_data("items_treasures", tpl_id, "lore")
 	return ""
 
 
@@ -389,6 +399,15 @@ static func resolve_item_lore(it: Dictionary, loc_override: Loc = null) -> Strin
 		var bp_id: String = str(it.get("template", inner.get("template", ""))).strip_edges()
 		if bp_id != "":
 			return l.resolve_optional_data("items_named", bp_id, "lore")
+	elif kind in ["herb", "pill", "treasure"]:
+		var tpl_id: String = str(it.get("template", inner.get("template", ""))).strip_edges()
+		if tpl_id != "":
+			var dom: String = (
+				"items_herbs"
+				if kind == "herb"
+				else ("items_recipes" if kind == "pill" else "items_treasures")
+			)
+			return l.resolve_optional_data(dom, tpl_id, "lore")
 	return ""
 
 

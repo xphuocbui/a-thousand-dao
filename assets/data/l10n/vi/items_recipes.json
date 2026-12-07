@@ -5,51 +5,173 @@
   "records": {
     "tu_khi_dan": {
       "name": "Tụ Khí Đan",
-      "desc": "Gathers qi; small tu vi."
+      "desc": "Đan tu luyện cơ bản cảnh giới Luyện Khí; tụ linh khí nhẹ nhàng với ít đan độc.",
+      "lore": "Tháng nào ngoại môn các tông cũng phát hai viên bọc giấy dầu thô cho đệ tử Luyện Khí. Mùi cỏ ngái lẫn chút vị ngọt gắt của khói rơm là thứ quen thuộc nhất trong những năm đầu tu đạo."
     },
     "thanh_doc_dan": {
       "name": "Thanh Độc Đan",
-      "desc": "Washes out đan độc."
+      "desc": "Rửa sạch một phần đan độc tích tụ trong kinh mạch, không tạo thêm đan độc.",
+      "lore": "Lễ Tuyền Phái luyện mẻ lớn mỗi đầu xuân bằng tim sen xanh và nước suối trong. Người mới bước vào đan đạo thường thử tay bằng đơn thuốc này trước khi dám chạm tới lò hỏa mạnh."
     },
     "hoi_xuan_dan": {
       "name": "Hồi Xuân Đan",
-      "desc": "Restores khí huyết."
+      "desc": "Phục hồi 50% khí huyết đã mất và làm dịu ngoại thương sau giao đấu.",
+      "lore": "Nấu nhựa cỏ non cùng cánh sen mát cho tới khi nước thuốc sánh màu lục non mới vê thành viên. Tán tu đi đường xa luôn giắt sẵn hai viên trong ống trúc đeo thắt lưng phòng lúc gặp yêu thú."
     },
     "hoang_long_dan": {
       "name": "Hoàng Long Đan",
-      "desc": "Trúc Cơ-grade cultivation pill."
+      "desc": "Đan tu luyện cảnh giới Trúc Cơ; tăng tu vi ổn định với lượng đan độc vừa phải.",
+      "lore": "Lửa nấm hỏa ôm lấy củ Hoàng Tinh Sâm già khiến mặt đan ngả sắc vàng nghệ khi gần thu lò. Đan sư lành nghề chỉ nhìn vòng khói ngả màu vàng nhạt trên nắp vạc là biết thuốc đã chín tới độ."
     },
     "tinh_tam_dan": {
       "name": "Tĩnh Tâm Đan",
-      "desc": "Stills the heart; reduces tâm ma."
+      "desc": "Làm dịu đạo tâm và giảm lượng tâm ma tích tụ với rất ít đan độc.",
+      "lore": "Ngậm một viên dưới lưỡi, hơi lạnh bạc hà thấm ngược lên sống mũi rồi lan khắp trán. Những đêm gió hú ngoài động phủ, nhiều tu sĩ giữ sẵn một hũ nhỏ bên gối để dứt cơn mộng loạn."
     },
     "truc_co_dan": {
       "name": "Trúc Cơ Đan",
-      "desc": "Foundation pill: needed to break into Trúc Cơ."
+      "desc": "Đan đột phá thiết yếu để phá bình cảnh từ Luyện Khí bước vào cảnh giới Trúc Cơ.",
+      "lore": "Mỗi hạt đan nuốt trọn bốn mươi năm chờ đợi của hai gốc Hoàng Tinh Sâm già. Đệ tử ngoại môn tranh giành nhau từng suất vào bí địa cũng chỉ mong đổi lấy một lần chạm tay vào bình ngọc này."
     },
     "huyet_khi_dan": {
       "name": "Huyết Khí Đan",
-      "desc": "Permanently strengthens căn cốt (3 uses per life)."
+      "desc": "Tăng vĩnh viễn Căn cốt theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "lore": "Huyết đằng cô đặc thành viên màu gỉ đồng có mùi sắt ấm nồng khi mở nút. Nuốt vào một khắc, khớp xương kêu răng rắc và da thịt ửng đỏ suốt nửa ngày cho tới khi dược lực lắng xuống tủy."
     },
     "ngung_nguyen_dan": {
       "name": "Ngưng Nguyên Đan",
-      "desc": "Core-condensing pill: needed to break into Kết Đan."
+      "desc": "Đan đột phá thiết yếu để ngưng tụ linh lực, bước từ Trúc Cơ sang cảnh giới Kết Đan.",
+      "lore": "Hai trái Kim Tủy Quả tròn bốn mươi hai năm khiến cả lò thuốc tỏa mùi kim thạch sắc lạnh suốt ngày thu đan. Ngay cả Úy Thanh Diễm tại Thanh Lô cũng phải dặn đóng kín cửa điện mỗi lần khai lò."
     },
     "tay_tuy_dan": {
       "name": "Tẩy Tủy Đan",
-      "desc": "Marrow-washing pill: purifies the weakest spiritual root (+purity), three times a life."
+      "desc": "Tẩy luyện kinh mạch, nâng độ tinh khiết cho hệ linh căn yếu nhất (+6 cơ bản, tối đa 3 lần mỗi đời).",
+      "lore": "Đan sư ép huyết đằng nóng rực giao hòa với băng thảo lạnh buốt nên tỷ lệ nứt lò vốn rất cao. Đan thành có hai vệt đỏ trắng xoắn nhau, uống vào đau buốt tận cốt nhưng rửa sạch cặn tạp trong căn cơ."
     },
     "dien_tho_dan": {
       "name": "Diên Thọ Đan",
-      "desc": "Extends thọ nguyên by 15 years (2 uses per life)."
+      "desc": "Kéo dài thêm 15 năm thọ nguyên theo phẩm chất đan (tối đa 2 lần mỗi đời).",
+      "lore": "Phường chợ thường không bao giờ trưng viên đan xanh vàng này trên sạp gỗ. Tu sĩ Trúc Cơ bước sang tuổi một trăm bảy mươi sẵn sàng dốc cạn gia tài tích cóp nửa đời chỉ để đổi lấy thêm vài mùa đông."
     },
     "hoa_anh_dan": {
       "name": "Hóa Anh Đan",
-      "desc": "Infant-forming pill: needed to break into Nguyên Anh."
+      "desc": "Đan đột phá thiết yếu giúp tu sĩ Kết Đan phá bình cảnh, bước vào cảnh giới Nguyên Anh.",
+      "lore": "Bốn đóa Anh Tâm Liên tròn sáu mươi năm mới gom đủ một lò đan định đoạt sinh tử của bậc đại tu Kết Đan. Cao Đan Hà thuở sinh thời từng viết lời dặn: lửa lệch nửa hơi, sáu chục năm công sức hóa tro."
     },
     "hoa_than_dan": {
       "name": "Hóa Thần Đan",
-      "desc": "Spirit-changing pill: needed to break into Hóa Thần."
+      "desc": "Đan đột phá chí cao giúp tu sĩ Nguyên Anh phá bình cảnh, bước vào cảnh giới Hóa Thần.",
+      "lore": "Bốn trái Hóa Thần Quả trăm năm hòa cùng mộc linh cổ thụ trong lò luyện kín suốt bảy bảy bốn chín ngày. Viên đan ra lò trầm mặc không ánh sáng chói lòa, chỉ toát hơi ấm dịu giữ mãi không tan."
+    },
+    "xich_diem_dan": {
+      "name": "Xích Diễm Đan",
+      "desc": "Đan tu luyện cảnh giới Luyện Khí hệ hỏa liệt; tăng tu vi nhanh nhưng để lại nhiều đan độc.",
+      "lore": "Vỏ đan nứt vân đỏ thẫm do ép lửa mạnh vào phút cuối. Tán tu nghèo ở Lam Yên Thị nuốt vội giữa mùa đông để kịp đột phá, chấp nhận cổ họng rát khô và vị khét đắng suốt nửa tháng."
+    },
+    "lieu_nguyen_dan": {
+      "name": "Liêu Nguyên Đan",
+      "desc": "Đan tu luyện cảnh giới Trúc Cơ dược tính mãnh liệt; tăng mạnh tu vi nhưng tích tụ đan độc cao.",
+      "lore": "Đan sư Hồng Lô Cốc ném vụn kim thảo vào lò khi nhựa huyết đằng đang sôi gắt để khóa luồng nhiệt sắc bén bên trong. Mở nắp lò là khói gỉ sắt cuộn thẳng lên xà nhà, khiến ai đứng gần cũng cay mắt."
+    },
+    "ngoc_tuy_dan": {
+      "name": "Ngọc Tủy Đan",
+      "desc": "Đan tu luyện cảnh giới Kết Đan dược tính ôn hòa; tăng tu vi ổn định và lưu lại ít đan độc.",
+      "lore": "Đan phòng Thúy Vi Tông dùng lửa than tùng âm ỉ suốt ba canh giờ để tách sạch lớp bọt đắng của linh chi ngọc. Viên đan ra lò màu xanh nhạt mịn vỏ, trôi xuống cổ họng êm mát mà không gắt mạch."
+    },
+    "huyet_sat_dan": {
+      "name": "Huyết Sát Đan",
+      "desc": "Đan tu luyện cảnh giới Kết Đan bá liệt; thúc đẩy tu vi dữ dội nhưng tích tụ đan độc rất nặng.",
+      "lore": "Hồng Đậu Trang chỉ bán từng viên lẻ đựng trong ống sáp đen không đóng ấn tông môn. Người mua ở Hạnh Hoa Thị thường sắm sẵn thuốc giải độc ngay quầy bên cạnh trước khi dám rời phố."
+    },
+    "thanh_lo_nguyen_dan": {
+      "name": "Thanh Lộ Nguyên Đan",
+      "desc": "Đan tu luyện cảnh giới Nguyên Anh thanh thuần; bồi đắp tu vi bền vững với lượng đan độc thấp.",
+      "lore": "Hòa dịch lan nở đêm cùng nhựa mộc trăm năm trong bình gốm trắng không tráng men để khí đục thấm qua thành đất. Khi mở nút sáp, mùi mưa rừng thoảng qua rồi tan biến, chỉ còn viên đan trong ngọc."
+    },
+    "thien_hoa_nguyen_dan": {
+      "name": "Thiên Hỏa Nguyên Đan",
+      "desc": "Đan tu luyện cảnh giới Nguyên Anh cực liệt; tăng vọt tu vi nhưng để lại đan độc nặng nề.",
+      "lore": "Nuốt vào bụng là cả tĩnh thất nóng hầm lên khiến nước trong chén bên cạnh bốc khói mỏng. Tu sĩ bế quan thường trải phiến đá lạnh dưới bồ đoàn mới chịu nổi cơn hỏa khí kéo dài ba đêm liền."
+    },
+    "thai_thanh_hoa_dan": {
+      "name": "Thái Thanh Hóa Đan",
+      "desc": "Đan tu luyện cảnh giới Hóa Thần thanh hòa; tăng tu vi lớn và giữ mức đan độc thấp.",
+      "lore": "Bản chép tay cũ ở Thanh Lô ghi rõ một lò luyện trọn hai mùa thu đông, chỉ tắt lửa khi tro bếp chuyển trắng mịn không vón cục. Cả đời một đại đan sư cũng hiếm khi mở nắp đan này quá ba lần."
+    },
+    "phan_thien_dao_dan": {
+      "name": "Phần Thiên Đạo Đan",
+      "desc": "Đan tu luyện cảnh giới Hóa Thần cực bá; đẩy tu vi rất mạnh nhưng tích tụ đan độc cực lớn.",
+      "lore": "Hóa Thần Quả gặp Hỗn Nguyên Đạo Chi trong lò đồng đỏ khiến nắp vạc rung trầm trước lúc kết hạt. Thuốc vừa thành đã để lại vệt cháy đen quanh miệng hũ ngọc, chỉ bậc lão tổ sắp cạn thọ mới dám dùng."
+    },
+    "khai_ngo_dan": {
+      "name": "Khai Ngộ Đan",
+      "desc": "Tăng vĩnh viễn Ngộ tính theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "lore": "Bột lá phong khô nghiền cùng sương băng trên cối đá xanh không dùng nước lã. Viên đan nhỏ bằng hạt tiêu xanh có mùi trà đắng thoảng nhẹ, khiến đầu óc tỉnh ráo suốt một ngày sau khi ngậm tan."
+    },
+    "duong_hon_dan": {
+      "name": "Dưỡng Hồn Đan",
+      "desc": "Tăng vĩnh viễn Thần hồn theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "lore": "Đan sư Yên Quang Các chỉ mở lò luyện thứ thuốc xám lam này sau hoàng hôn, khi sương sông Ngư Ca Xuyên phủ kín sân vườn. Ánh đèn dầu quá sáng trong phòng dễ làm mặt đan nứt vụn mất khí."
+    },
+    "kien_tam_dan": {
+      "name": "Kiên Tâm Đan",
+      "desc": "Tăng vĩnh viễn Đạo tâm theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "lore": "Vân Khởi Quán từng chép đơn thuốc kết hợp sâm địa mạch và trúc sét để giúp đạo sĩ giữ lòng vững giữa mùa đông tuyết đóng cửa núi. Viên đan màu nâu đồng, cắn vào cứng chắc mà hậu vị ngọt dịu."
+    },
+    "tu_van_dan": {
+      "name": "Tụ Vận Đan",
+      "desc": "Tăng vĩnh viễn Khí vận theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "lore": "Thương nhân tại Vật Hoa Thị trả giá cao cho những hạt đan vân bạc hiếm khi xuất hiện trên sạp công khai. Lạc Đan Thanh vẫn thường nhắc khách rằng gặp được đúng lúc lại khó hơn góp đủ linh thạch."
+    },
+    "tuyet_lien_giai_doc_dan": {
+      "name": "Tuyết Liên Giải Độc Đan",
+      "desc": "Tẩy rửa mạnh lượng đan độc tích tụ sâu trong kinh mạch, không tạo thêm đan độc.",
+      "lore": "Giả Hồi Xuân tại Hạnh Hoa Thị thường kê loại đan trắng muốt này cho tu sĩ Kết Đan lạm dụng đan hỏa liệt. Uống xong với nước ấm, người bệnh đổ mồ hôi đục mùi tro thuốc suốt một buổi sáng."
+    },
+    "bang_tam_ngung_than_dan": {
+      "name": "Băng Tâm Ngưng Thần Đan",
+      "desc": "Xua tan mạnh tâm ma tích tụ nặng và làm dịu đạo tâm, không để lại đan độc.",
+      "lore": "Dùng Thái Dương Quả hun tan âm khí của tâm ma rồi khóa bằng hàn dịch Hàn Sương Liên theo phép thủy hỏa ký tế. Viên đan một nửa ánh vàng ấm, một nửa trắng lạnh, đặt trong lòng bàn tay chẳng hề lẫn sắc."
+    },
+    "thanh_hu_tinh_tran_dan": {
+      "name": "Thanh Hư Tịnh Trần Đan",
+      "desc": "Song tẩy đồng thời cả đan độc lẫn tâm ma ở mức cao, không lưu lại đan độc.",
+      "lore": "Hạt đan trong suốt không mùi vị, thả vào chén nước mưa thì chìm thẳng xuống đáy mà chẳng nổi tăm bọt. Sau khi uống, mọi tạp niệm và cặn thuốc lắng rỗng, để lại khoảng lặng khô lạnh kéo dài hai ngày."
+    },
+    "sinh_co_tao_hoa_dan": {
+      "name": "Sinh Cơ Tạo Hóa Đan",
+      "desc": "Khôi phục hoàn toàn khí huyết đã mất và hàn gắn trọng thương sau chiến đấu.",
+      "lore": "Nhựa ngọc tủy bọc quanh nhân dịch huyết quả để giữ dược lực sống tươi không chết lửa trong lò. Cắt đôi hạt đan vẫn thấy hai vòng xanh đỏ đồng tâm còn mềm dẻo dưới lưỡi dao ngọc."
+    },
+    "canh_kim_tinh_can_dan": {
+      "name": "Canh Kim Tịnh Căn Đan",
+      "desc": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Kim đang sở hữu (tối đa 2 lần mỗi đời).",
+      "lore": "Mượn thổ khí dày nặng của Địa Nhũ Sâm nuôi sắc bén cho Kim Tủy Quả đúng lẽ thổ sinh kim. Trước khi thu đan, thành lò bằng gang nguội ngân lên tiếng rung gọn rồi tắt lịm."
+    },
+    "thanh_moc_tinh_can_dan": {
+      "name": "Thanh Mộc Tịnh Căn Đan",
+      "desc": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Mộc đang sở hữu (tối đa 2 lần mỗi đời).",
+      "lore": "Theo lẽ thủy sinh mộc, đan sư Tùng Đào Cung dùng nước băng lạnh kìm nhựa linh chi ngọc suốt một đêm trăng. Viên đan màu lục sẫm có mùi vỏ tùng ẩm sau cơn mưa đầu xuân."
+    },
+    "huyen_thuy_tinh_can_dan": {
+      "name": "Huyền Thủy Tịnh Căn Đan",
+      "desc": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Thủy đang sở hữu (tối đa 2 lần mỗi đời).",
+      "lore": "Kim khí sắc gọn từ Tử Lôi Trúc gom dịch lan đêm tụ thành một giọt đặc xanh thẫm theo phép kim sinh thủy. Khi đặt lên đĩa sứ trắng, mặt ngoài đan lúc nào cũng đọng lớp sương mỏng mát lạnh."
+    },
+    "xich_diem_tinh_can_dan": {
+      "name": "Xích Diễm Tịnh Căn Đan",
+      "desc": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Hỏa đang sở hữu (tối đa 2 lần mỗi đời).",
+      "lore": "Thanh Phong Diệp tiếp gió nuôi mộc sinh hỏa, thổi nhựa Huyết Ngọc Quả gom thành hạt đỏ rực. Người nuốt phải ngậm thêm lát cam thảo sống mới dịu bớt cơn khô nóng chạy dọc sống lưng."
+    },
+    "hau_tho_tinh_can_dan": {
+      "name": "Hậu Thổ Tịnh Căn Đan",
+      "desc": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Thổ đang sở hữu (tối đa 2 lần mỗi đời).",
+      "lore": "Hoa Cái Đường ghi lại phép hỏa sinh thổ: đốt dây xích huyết thành tro ấm rồi ủ cùng củ Hậu Thổ Linh Sâm bảy ngày liền. Viên đan sắc hoàng thổ lì mặt, nặng tay hơn hẳn các loại đan đồng cỡ."
+    },
+    "thien_nguyen_tho_dan": {
+      "name": "Thiên Nguyên Thọ Đan",
+      "desc": "Kéo dài thêm 35 năm thọ nguyên theo phẩm chất đan (chỉ dùng 1 lần mỗi đời).",
+      "lore": "Hội đấu giá đại tông có khi ba mươi năm mới thấy một hũ ngọc đựng viên đan nâu xanh này. Chủ trì chưa kịp gõ chùy đồng, hàng ghế sau của các lão tổ Nguyên Anh đã lặng lẽ giơ bài ngọc."
     }
   }
 }

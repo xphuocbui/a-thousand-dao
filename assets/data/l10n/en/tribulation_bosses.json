@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "tribulation_bosses",
+  "records": {
+    "tk_na_canh_loi_chuy": {
+      "name": "Keen-Metal Thunder Hammer",
+      "lore": "White-gold killing qi compresses inside the tribulation clouds and slams straight onto the crown as the core shatters. Each peal jars deep into bone, splitting stone underfoot into shards.",
+      "tactical_note": "Heavy Physical and Lightning strikes, charging retorts when hit; use block, body shield, and Lightning resistance.",
+      "reward_label": "Heavenly-Artisan Dao Crystal"
+    },
+    "tk_na_xich_phong_tuy": {
+      "name": "Crimson-Gale Bone Scour",
+      "lore": "Red wind carrying iron grit scours past outer wards, flaying meridians and leaving open cuts that bleed without pause. Untempered flesh splits wide before the second wave gathers.",
+      "tactical_note": "Swift evasive blows stack relentless bleed; answer with accuracy, cleanse, and deep Vitality.",
+      "reward_label": "Purple Gold Sand ×6"
+    },
+    "tk_na_thanh_loi_kiet": {
+      "name": "Azure-Thunder Marrow Wash",
+      "lore": "Forked clusters of blue-green lightning rain down in brisk volleys, scouring impurities while draining protective Spiritual Power dry. Only steady circulation leaves strength for the next wave.",
+      "tactical_note": "Lightning leaks wards and drains power; bring Lightning resistance, Spiritual Power recovery, and Physical or Fire.",
+      "reward_label": "Five-Hue Spirit Dew"
+    },
+    "tk_na_cuu_viem_hoa": {
+      "name": "Nine-Blaze Fire Tribulation",
+      "lore": "Nine curtains of crimson flame descend to seal the air, baking wards dry and kindling lingering burns across the clash. The longer the exchange drags on, the hotter the blaze grows until meridians char.",
+      "tactical_note": "Compounding burns escalate over time with high Fire resistance; use Fire resistance, cleanse, and Water or Cold.",
+      "reward_label": "Azure-Dew Origin Pill"
+    },
+    "tk_na_tam_ma_dao_anh": {
+      "name": "Heart-Demon Dao Shade",
+      "lore": "As the core splits, old regrets borrow pale lightning to take form before Divine Sense. Hollow echoes strike into the Dao Heart, muddying a foundation barely begun.",
+      "tactical_note": "Soul strikes punish weak Dao Heart and high Heart Demon; steady your Dao Heart, raise Soul resistance, and finish fast.",
+      "reward_label": "Dao Seal"
+    },
+    "tk_na_am_phong_hon": {
+      "name": "Yin-Wind Soul Gnaw",
+      "lore": "A colorless chill draft slips untouched through robes, coating Divine Sense in ghost fire and slowing every breath of circulation. Cold curses gnaw resolve from within until focus unravels.",
+      "tactical_note": "Curses, ghost fire, and chill slow your cadence; answer with a steady Dao Heart, Soul and Cold resistance, and cleanse.",
+      "reward_label": "Realm-Breaking Talisman ×2"
+    },
+    "tk_kim_loi_ton": {
+      "name": "Purple-Gold Thunder Sovereign",
+      "lore": "Tribulation clouds condense into a heavy purple-gold thunderbolt, striking down to test whether sinew, bone, and ward can bear Heaven's weight.",
+      "tactical_note": "Physical and Lightning strikes retort when struck; Lightning resistance, block, and Spiritual Power sustain hold.",
+      "reward_label": "Heaven-Thunder Dao Marrow"
+    },
+    "tk_cuu_tieu_hinh": {
+      "name": "Nine-Heavens Iron Verdict",
+      "lore": "The highest cloud tier parts with a cold flash, unleashing iron-thunder blades that carve into open flaws and punish spent Vitality.",
+      "tactical_note": "Inflicts bleed, sunder-triggered block bypass, and low-Vitality execution; cleanse early and stay high.",
+      "reward_label": "Diamond-Body Talisman ×3"
+    },
+    "tk_huyen_nhac_loi": {
+      "name": "Dark-Peak Crushing Tribulation",
+      "lore": "Dense black earth-thunder gathers with a mountain's dead weight, loading every meridian until slow, timid fighters collapse.",
+      "tactical_note": "Thick body shield that grows heavier each cycle; bring resistance penetration or Soul damage and finish swiftly.",
+      "reward_label": "Undying Verdant-Wood Heart"
+    },
+    "tk_thien_hoa_kiem": {
+      "name": "Skyfire Furnace Tribulation",
+      "lore": "Scarlet fire-lightning closes in an unseen kiln, cracking protective wards and charring every layer of spiritual defense.",
+      "tactical_note": "Stacks penetrating Fire burns and Lightning; Fire and Lightning resistance plus early cleanse cut the blaze.",
+      "reward_label": "Grand-Purity Transformation Pill"
+    },
+    "tk_huyen_bang_loi": {
+      "name": "Yin-Frost Calamity Lightning",
+      "lore": "Deep-blue yin lightning drags bone-numbing frost, freezing circulating Spiritual Power before shattering a depleted ward.",
+      "tactical_note": "Drains Spiritual Power and punishes dry wards; Cold and Lightning resistance plus Spiritual Power recovery answer it.",
+      "reward_label": "Glacial-Ice Spirit Amber"
+    },
+    "tk_ngu_hanh_loi": {
+      "name": "Five-Element Convergence Bolt",
+      "lore": "Five strands of Metal, Wood, Water, Fire, and Earth lightning braid together, eroding every resistance to expose the weakest seam.",
+      "tactical_note": "Multi-element strikes erode resistances with Chaos bolts; balanced resistances, cleanse, and Physical strikes win.",
+      "reward_label": "Grand-Unity Root-Purifying Lotus"
+    },
+    "tk_tam_ma_loi_anh": {
+      "name": "Heart-Demon Mirror Shade",
+      "lore": "A still mirror of lightning reflects every crack in a century's obsessions, striking past outer guards straight at the Nascent Soul.",
+      "tactical_note": "Soul strikes surge against high Heart Demon; a steady Dao Heart, Soul resistance, and fast offense shatter the shade.",
+      "reward_label": "Nine-Turn Soul-Anchoring Pearl"
+    },
+    "tk_u_minh_than_kiep": {
+      "name": "Nether-Soul Severing Thunder",
+      "lore": "Soundless ash-gray thunder falls from the Nether verge, seeding ghost fire across Divine Sense to sever soul from flesh.",
+      "tactical_note": "Seeds ghost fire and silences arts; high Dao Heart, Soul resistance, cleanse, and Physical or Fire strikes counter it.",
+      "reward_label": "Grand-Void Astral Crystal"
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "name": "Karmic-Debt Heaven Thunder",
+      "lore": "Crimson-black thunder carries a century's karmic ledger, tallying every art cast before driving retribution back into the soul.",
+      "tactical_note": "Tallies casts for Soul retribution and caps each hit; steady hits, firm Dao Heart, and Soul and Lightning resistance.",
+      "reward_label": "Clear-Void Dust-Washing Pill"
+    }
+  }
+}

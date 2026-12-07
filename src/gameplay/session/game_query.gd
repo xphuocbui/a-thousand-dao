@@ -2500,6 +2500,18 @@ static func abode(s: GameSession) -> Dictionary:
 			var wmax: int = int(d.get("max", 0)) if is_w else s.formations.max_level(c, id)
 			var eff: int = CaveAbode.eff_level(gd, qi, c.id, str(k), lv, wmax)
 			var stat: String = str(d.get("stat", ""))
+			var w_next_cost: Dictionary = {}
+			if is_w:
+				w_next_cost = _abode_price(gd, id, lv + 1, g)
+			else:
+				w_next_cost = s.formations.build_cost(id, lv + 1)
+				w_next_cost["lt"] = int(roundf(float(w_next_cost.get("lt", 0)) * CaveAbode.price_mult(gd, g, lv + 1)))
+				w_next_cost["seasons"] = 1
+			var w_upkeep: int = (
+				(int(d.get("upkeep", 0)) if str(d.get("kind", "")) == "upkept" else 0)
+				if is_w
+				else int(d.get("upkeep_lt_per_level", 0)) * eff
+			)
 			(
 				out
 				. works
@@ -2509,6 +2521,8 @@ static func abode(s: GameSession) -> Dictionary:
 						"id": id,
 						"kind": "work" if is_w else "array",
 						"name": str(d.get("name", id)),
+						"desc": str(d.get("desc", "")),
+						"applies": str(d.get("applies", "home")),
 						"level": lv,
 						"max": wmax,
 						"eff": eff,
@@ -2523,11 +2537,12 @@ static func abode(s: GameSession) -> Dictionary:
 							if eff > 0 and stat != ""
 							else ""
 						),
-						"upkeep": int(d.get("upkeep", 0)) if str(d.get("kind", "")) == "upkept" else 0,
+						"upkeep": w_upkeep,
+						"upkeep_unit": "season" if is_w else "year",
 						"element": str(my_l1.get(id, {}).get("element", "")),
 						"free_level": free_lv,
 						"surcharge": CaveAbode.price_mult(gd, g, lv + 1),
-						"next_cost": _abode_price(gd, id, lv + 1, g) if is_w else {},
+						"next_cost": w_next_cost,
 						"gp_upkeep_cut":
 						_gp_tu_linh_upkeep_cut(s, c.home_id) if (not is_w and id == "tu_linh") else null,
 					}
@@ -2554,12 +2569,14 @@ static func abode(s: GameSession) -> Dictionary:
 				{
 					"id": str(id),
 					"name": str(w.get("name", id)),
+					"desc": str(w.get("desc", "")),
 					"stat": str(w.stat),
 					"per_level": float(w.per_level),
 					"gain":
 					gd.format_mod("density_bonus" if str(w.stat) == "density" else str(w.stat), float(w.per_level)),
 					"next_cost": MapWorks.cost(gd, str(id), 1),
 					"upkeep": int(w.get("upkeep", 0)) if str(w.kind) == "upkept" else 0,
+					"upkeep_unit": "season",
 					"kind": str(w.kind),
 					"max": 0,
 					"ceiling": free_lv,
@@ -2567,6 +2584,40 @@ static func abode(s: GameSession) -> Dictionary:
 					"ok": bool(ok.ok),
 					"reason": str(ok.reason),
 					"share": str(w.stat) == "share"
+				}
+			)
+		for raw_f in Array(s.formations.config().get("formations", [])):
+			if not (raw_f is Dictionary):
+				continue
+			var f: Dictionary = raw_f as Dictionary
+			var fid: String = str(f.get("id", ""))
+			if fid == "" or held.has("f:%s" % fid):
+				continue
+			var f_ok: Dictionary = s.formations.can_build(c, fid)
+			var f_cost: Dictionary = s.formations.build_cost(fid, 1)
+			f_cost["lt"] = int(roundf(float(f_cost.get("lt", 0)) * CaveAbode.price_mult(gd, g, 1)))
+			f_cost["seasons"] = 1
+			var f_stat: String = str(f.get("stat", ""))
+			var f_per: float = float(f.get("per_level", 0.0))
+			out.catalogue.append(
+				{
+					"id": fid,
+					"name": str(f.get("name", fid)),
+					"desc": str(f.get("desc", "")),
+					"applies": str(f.get("applies", "home")),
+					"stat": f_stat,
+					"per_level": f_per,
+					"gain": gd.format_mod(f_stat, f_per) if f_stat != "" else "",
+					"next_cost": f_cost,
+					"upkeep": int(f.get("upkeep_lt_per_level", 0)),
+					"upkeep_unit": "year",
+					"kind": "array",
+					"max": s.formations.max_level(c, fid),
+					"ceiling": free_lv,
+					"free_level": free_lv,
+					"ok": bool(f_ok.ok),
+					"reason": str(f_ok.reason),
+					"share": false,
 				}
 			)
 	# residences for rent here (Travel & Map rule 34) and a claimable abode here (rule 11)
@@ -4272,19 +4323,97 @@ static func _place_view(s: GameSession, p: Dictionary) -> Dictionary:
 # --- Heavenly Tribulation (#22) & Codex / Succession (#12) Read-Only Views -----------
 
 
+static func _trib_l10n_opt(provider: Object, domain: String, rec_id: String, field: String, fallback: String) -> String:
+	if provider == null or rec_id == "" or not provider.has_method(&"resolve_optional_data"):
+		return fallback
+	var hit: String = str(provider.call(&"resolve_optional_data", domain, rec_id, field))
+	return hit if not hit.is_empty() else fallback
+
+
 ## Read-only. Previews the active Heavenly Tribulation step, boss pool with draw weights, player setup,
-## and escape-art warning as a deep copy. Never calls the wave draw or mutates session state (AC-TK-80, 81).
-static func tribulation_preview(s: GameSession) -> Dictionary:
-	return {} if s == null else s.tribulation_preview().duplicate(true)
+## and escape-art warning as a deep copy. Applies optional Tier-2 L10n overlays (`tribulation_rules` /
+## `tribulation_bosses`) when a localization provider is active. Never calls the wave draw or mutates
+## session state (AC-TK-80, 81).
+static func tribulation_preview(s: GameSession, loc: Variant = null) -> Dictionary:
+	if s == null:
+		return {}
+	var out: Dictionary = s.tribulation_preview().duplicate(true)
+	var provider: Object = _active_l10n_provider(loc)
+	if provider == null:
+		return out
+	var sid: String = str(out.get("step_id", ""))
+	if sid != "":
+		out["step_name"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "name", str(out.get("step_name", "")))
+		out["step_lore"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "lore", str(out.get("step_lore", "")))
+	for raw_b in Array(out.get("pool", [])):
+		if not (raw_b is Dictionary):
+			continue
+		var b: Dictionary = raw_b as Dictionary
+		var bid: String = str(b.get("id", ""))
+		if bid == "":
+			continue
+		b["name"] = _trib_l10n_opt(provider, "tribulation_bosses", bid, "name", str(b.get("name", bid)))
+		b["lore"] = _trib_l10n_opt(provider, "tribulation_bosses", bid, "lore", str(b.get("lore", "")))
+		b["tactical_note"] = _trib_l10n_opt(
+			provider, "tribulation_bosses", bid, "tactical_note", str(b.get("tactical_note", ""))
+		)
+		b["reward_label"] = _trib_l10n_opt(
+			provider, "tribulation_bosses", bid, "reward_label", str(b.get("reward_label", ""))
+		)
+	return out
 
 
 ## Read-only. Deep copy of the last tribulation result (per-wave summaries, FightLogRows, tempered buff,
-## and pending reward choices). Never mutates session state (AC-TK-58, 59, 82, 83).
-static func tribulation_result(s: GameSession) -> Dictionary:
+## and pending reward choices). Applies optional Tier-2 L10n overlays when a localization provider is active.
+## Never mutates session state (AC-TK-58, 59, 82, 83).
+static func tribulation_result(s: GameSession, loc: Variant = null) -> Dictionary:
 	if s == null:
 		return {}
 	var out: Dictionary = s.last_tribulation.duplicate(true) if not s.last_tribulation.is_empty() else {}
 	out["pending_reward"] = s.pending_tribulation_reward.duplicate(true)
+	var provider: Object = _active_l10n_provider(loc)
+	if provider == null:
+		return out
+	var sid: String = str(out.get("step_id", ""))
+	if sid != "":
+		out["step_name"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "name", str(out.get("step_name", "")))
+	for raw_w in Array(out.get("waves", [])):
+		if raw_w is Dictionary:
+			var w: Dictionary = raw_w as Dictionary
+			var bid: String = str(w.get("boss_id", ""))
+			if bid != "":
+				w["boss_name"] = _trib_l10n_opt(
+					provider, "tribulation_bosses", bid, "name", str(w.get("boss_name", bid))
+				)
+	if out.get("fatal_boss") is Dictionary and not (out["fatal_boss"] as Dictionary).is_empty():
+		var fb: Dictionary = out["fatal_boss"] as Dictionary
+		var fbid: String = str(fb.get("id", ""))
+		if fbid != "":
+			fb["name"] = _trib_l10n_opt(provider, "tribulation_bosses", fbid, "name", str(fb.get("name", fbid)))
+	if out.get("tempered_buff") is Dictionary and not (out["tempered_buff"] as Dictionary).is_empty():
+		var tb: Dictionary = out["tempered_buff"] as Dictionary
+		var tb_sid: String = str(tb.get("step_id", sid))
+		if tb_sid != "":
+			tb["label"] = _trib_l10n_opt(
+				provider, "tribulation_rules", tb_sid, "tempered_buff_label", str(tb.get("label", ""))
+			)
+	var pend: Dictionary = out.get("pending_reward", {}) as Dictionary
+	if pend.get("buff") is Dictionary and not (pend["buff"] as Dictionary).is_empty():
+		var pb: Dictionary = pend["buff"] as Dictionary
+		var pb_sid: String = str(pb.get("step_id", pend.get("step_id", sid)))
+		if pb_sid != "":
+			pb["label"] = _trib_l10n_opt(
+				provider, "tribulation_rules", pb_sid, "tempered_buff_label", str(pb.get("label", ""))
+			)
+	for ch_list in [Array(out.get("reward_choices", [])), Array(pend.get("choices", []))]:
+		for raw_ch in ch_list:
+			if raw_ch is Dictionary:
+				var ch: Dictionary = raw_ch as Dictionary
+				var cbid: String = str(ch.get("boss_id", ""))
+				if cbid != "":
+					ch["label"] = _trib_l10n_opt(
+						provider, "tribulation_bosses", cbid, "reward_label", str(ch.get("label", ""))
+					)
 	return out
 
 

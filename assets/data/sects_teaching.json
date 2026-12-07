@@ -107,6 +107,14 @@
   ],
   "thinh_vu": [
    {
+    "id": "thanh_phong_kiem",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "loi_dinh",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "nguyet_anh",
     "rank": "noi_mon"
    },
@@ -176,6 +184,14 @@
    }
   ],
   "phuong_minh": [
+   {
+    "id": "luong_nghi",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "hoi_xuan",
+    "rank": "ngoai_mon"
+   },
    {
     "id": "hoa_long_quyen",
     "rank": "noi_mon"
@@ -303,6 +319,10 @@
   ],
   "binh_thuy": [
    {
+    "id": "luong_nghi",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "thuy_liem",
     "rank": "noi_mon"
    },
@@ -369,6 +389,10 @@
   ],
   "hong_dau": [
    {
+    "id": "hoi_xuan",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "hac_sat",
     "rank": "noi_mon"
    },
@@ -397,6 +421,14 @@
   ],
   "trac_anh": [
    {
+    "id": "tho_bich",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "quy_giap",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "kim_chung",
     "rank": "noi_mon"
    },
@@ -406,6 +438,10 @@
    }
   ],
   "da_quang": [
+   {
+    "id": "thanh_phong_kiem",
+    "rank": "ngoai_mon"
+   },
    {
     "id": "nguyet_anh",
     "rank": "noi_mon"
@@ -465,6 +501,10 @@
   ],
   "phan_vu": [
    {
+    "id": "tho_bich",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "hoa_long_quyen",
     "rank": "noi_mon"
    },
@@ -474,6 +514,14 @@
    }
   ],
   "thu_phan": [
+   {
+    "id": "luong_nghi",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "quy_giap",
+    "rank": "ngoai_mon"
+   },
    {
     "id": "me_hon",
     "rank": "noi_mon"
@@ -509,6 +557,14 @@
   ],
   "vong_trieu": [
    {
+    "id": "luong_nghi",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "quy_giap",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "thuy_liem",
     "rank": "noi_mon"
    },
@@ -537,6 +593,10 @@
   ],
   "lanh_giang": [
    {
+    "id": "luong_nghi",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "thuy_liem",
     "rank": "noi_mon"
    },
@@ -556,6 +616,14 @@
    }
   ],
   "nhan_tran": [
+   {
+    "id": "tho_bich",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "quy_giap",
+    "rank": "ngoai_mon"
+   },
    {
     "id": "tu_mon",
     "rank": "noi_mon"
@@ -637,6 +705,14 @@
   ],
   "minh_loan": [
    {
+    "id": "tho_bich",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "quy_giap",
+    "rank": "ngoai_mon"
+   },
+   {
     "id": "cam_am",
     "rank": "noi_mon"
    },
@@ -714,6 +790,14 @@
    }
   ],
   "hoa_tinh": [
+   {
+    "id": "luong_nghi",
+    "rank": "ngoai_mon"
+   },
+   {
+    "id": "hoi_xuan",
+    "rank": "ngoai_mon"
+   },
    {
     "id": "tinh_ha",
     "rank": "truong_lao"

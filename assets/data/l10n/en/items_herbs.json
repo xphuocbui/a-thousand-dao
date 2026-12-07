@@ -4,37 +4,144 @@
   "domain": "items_herbs",
   "records": {
     "ngung_khi_thao": {
-      "name": "Qi-Condensing Grass"
+      "name": "Qi-Condensing Grass",
+      "desc": "Common Wood-natured grass maturing in 1 year; staple base herb for Qi Refining pills.",
+      "lore": "Low tufts crowd every outer-court ditch bank, dried three days in the sun and hauled to market by the shoulder-load. New disciples learn the smell of spiritual qi from its sharp green sap."
     },
     "thiet_tuyen_thao": {
-      "name": "Iron-Wire Grass"
+      "name": "Iron-Wire Grass",
+      "desc": "Common Metal-natured grass maturing in 1 year; wiry stalks thriving on bare upland gravel.",
+      "lore": "Wiry stalks dry tough and sharp, slicing careless bare palms. Wandering cultivators in stony hills braid dried bundles to tie medicine packets until enough accumulate for a cauldron."
     },
     "thanh_tam_lien": {
-      "name": "Clear-Heart Lotus"
+      "name": "Clear-Heart Lotus",
+      "desc": "Common Water-natured lotus maturing in 3 years; cooling bloom brewed for detox and vitality pills.",
+      "lore": "Small pale-green pads cover muddy ponds around Hàm Nguyệt Trang each summer. Apothecaries peel the bitter green lotus heart and toast it lightly over clay tiles to preserve its cool clarity."
     },
     "hoa_linh_chi": {
-      "name": "Fire Spirit Mushroom"
+      "name": "Fire Spirit Mushroom",
+      "desc": "Common Fire-natured spirit mushroom maturing in 5 years; warming backbone of most cultivation recipes.",
+      "lore": "Rust-red brackets ring warm rocks beside earth-fire fissures. Furnace boys toast one sliver over red embers before brewing; a straight thread of white smoke proves the batch never soured."
     },
     "hoang_tinh_sam": {
-      "name": "Yellow-Essence Ginseng"
+      "name": "Yellow-Essence Ginseng",
+      "desc": "Earth-natured ginseng maturing in 10 years; roots aged 40 years serve as the main herb for Foundation Pills.",
+      "lore": "Ten-year roots trade cheaply at town stalls, yet forty-year roots stay locked in damp earth cellars. Small clans measure a generation's hopes by how many old ginseng beds survive undisturbed."
     },
     "xich_huyet_dang": {
-      "name": "Crimson-Blood Vine"
+      "name": "Crimson-Blood Vine",
+      "desc": "Fire- and Wood-natured vine maturing in 20 years; rich crimson sap brewed to temper Physique and Vitality.",
+      "lore": "Dark red vines coil tightly around old trunks, weeping warm ginger-sharp sap when severed. Gatherers who forget to wash their hands before sleep wake with stinging, fever-hot palms."
     },
     "bang_tam_thao": {
-      "name": "Frost-Heart Herb"
+      "name": "Frost-Heart Herb",
+      "desc": "Water- and Metal-natured herb maturing in 30 years; frost-steeped stalks brewed to soothe Heart Demons.",
+      "lore": "Rime across Ngọc Hồ Sơn rims every leaf vein pale white through thirty winters. Disciples of Băng Tâm Các press dried stalks inside their collars to keep a clear head on mountain patrols."
     },
     "kim_tuy_qua": {
-      "name": "Golden-Marrow Fruit"
+      "name": "Golden-Marrow Fruit",
+      "desc": "Metal- and Earth-natured fruit maturing in 50 years; aged 42 years it anchors Core-Condensing Pills for Core Formation.",
+      "lore": "Dull gold skin hides a marrow seed that rattles faintly when shaken by the ear. Markets seldom stock forty-two-year fruit, for great sects buy up whole orchards while the crop is still green."
     },
     "van_nien_moc_linh": {
-      "name": "Ten-Thousand-Year Wood Spirit"
+      "name": "Ten-Thousand-Year Wood Spirit",
+      "desc": "Wood- and Earth-natured spirit wood maturing in 100 years; dense life-essence brewed into Longevity Pills.",
+      "lore": "A century beneath ancient roots condenses into green heartwood weeping old pine resin. Sliced thin, its grain stays cool and damp even after hanging in dry wind for an entire season."
     },
     "anh_tam_lien": {
-      "name": "Soul-Heart Lotus"
+      "name": "Soul-Heart Lotus",
+      "desc": "Water- and Wood-natured lotus maturing in 60 years; aged 60 years it anchors Nascent-Soul Pills for Nascent Soul.",
+      "lore": "Sixty years form one seedpod whose pale stamen curls into the shape of a sleeping infant. Before cutting the stem, alchemists burn a stick of dry incense to still pond mist lest the petals wilt."
     },
     "hoa_than_qua": {
-      "name": "Deity-Transformation Fruit"
+      "name": "Deity-Transformation Fruit",
+      "desc": "Fire- and Metal-natured apex fruit maturing in 100 years; aged 100 years it anchors Deity-Transformation Pills.",
+      "lore": "A century of parched cliff-heat condenses into a single burnished copper fruit. Great-sect chronicles record only the harvest year, leaving the soil bed deliberately unnamed."
+    },
+    "bach_kim_hoa": {
+      "name": "Pale-Gold Blossom",
+      "desc": "Metal- and Earth-natured blossom maturing in 6 years; brewed to condense metallic qi and steady formulas.",
+      "lore": "Silver-pale petals root among cold iron gravel across Cô Yên Mạc. Pickers pinch the buds before sunrise, for morning light turns every petal brittle enough to shatter."
+    },
+    "thanh_lo_truc": {
+      "name": "Azure-Dew Bamboo",
+      "desc": "Wood- and Water-natured bamboo maturing in 8 years; traps cool inner dew for clean cultivation and detox pills.",
+      "lore": "Hollow culm joints fill with pale azure dew through wet seasons. Cutters slice each joint obliquely with a jade-edged sickle and plug the rim with beeswax before the dew sours within half a day."
+    },
+    "tu_loi_truc": {
+      "name": "Purple-Thunder Bamboo",
+      "desc": "Thunder- and Metal-natured variant bamboo maturing in 25 years; lightning-tempered grain used in steadfast pills.",
+      "lore": "Monsoon strikes along Kinh Trập Sơn seam these bamboo stalks with pale violet grain. Disciples of Cốc Vũ Quán fell only culms that have weathered three thunder seasons before storing them."
+    },
+    "thanh_phong_diep": {
+      "name": "Azure-Gale Leaf",
+      "desc": "Wind- and Wood-natured variant leaf maturing in 20 years; light volatile essence prized for comprehension pills.",
+      "lore": "Slender blades rustle even inside a shuttered room. Merchants at Thiên Quyền Thị test true stalks over a basin of cold ash; fakes lie flat while real leaves sweep a faint ring in the dust."
+    },
+    "u_minh_chi": {
+      "name": "Nether-Shade Spirit Mushroom",
+      "desc": "Darkness- and Earth-natured variant spirit mushroom maturing in 30 years; anchors yin stillness for soul pills.",
+      "lore": "Ink-gray caps cling to sunless limestone ledges inside U Lan Cốc. A quarter-hour of noon sunlight reduces the cap to black dust, while its cold damp-earth scent lingers on bare fingers for three days."
+    },
+    "dia_nhu_sam": {
+      "name": "Earth-Marrow Ginseng",
+      "desc": "Earth- and Metal-natured ginseng maturing in 25 years; mineral-rich taproot used in Metal root-purifying pills.",
+      "lore": "Chalk-crusted taproots sink deep beneath slow limestone seeps. Diggers pare back dry clay with bone spades, for snapping a single hair-root drains its pale milky sap before morning."
+    },
+    "han_suong_lien": {
+      "name": "Cold-Frost Lotus",
+      "desc": "Ice- and Water-natured variant lotus maturing in 50 years; icy essence tempers fierce brews and washes toxicity.",
+      "lore": "Translucent petals float over glacial tarns beneath Băng Bích Nhai and chime with the ring of cold glass when tapped. Traders at Tống Khách Thị pack each bloom in salt-snow pine boxes to keep every petal whole."
+    },
+    "huyet_ngoc_qua": {
+      "name": "Blood-Jade Fruit",
+      "desc": "Blood- and Fire-natured variant fruit maturing in 45 years; potent crimson flesh brewed into fierce cultivation and healing pills.",
+      "lore": "Deep crimson drupes cluster above cinnabar fissures along Đan Sơn Mạch. Gatherers sever the stems with horn knives; an iron blade blackens the sap before it can be wrapped in dried banana leaf."
+    },
+    "ngoc_tuy_chi": {
+      "name": "Jade-Marrow Spirit Mushroom",
+      "desc": "Wood- and Water-natured spirit mushroom maturing in 50 years; mild celadon resin for clean Core Formation pills.",
+      "lore": "Thải Chi Cốc ledgers record celadon caps thriving on fallen ancient pines in Thâm Tùng Hải. Nghiêm Linh Chi set a rule to trim only half each cap, leaving the stump intact for autumn mist."
+    },
+    "hau_tho_linh_sam": {
+      "name": "Deep-Earth Spirit Ginseng",
+      "desc": "Earth- and Fire-natured ginseng maturing in 55 years; warm, enduring root brewed for Dao Heart and Earth purity.",
+      "lore": "Lifted from cracked red steppe clay, the knotted root stays warm in the palm all afternoon. Chewing a thin shaving leaves a dry, sweet-mineral numbness across the tongue until the second watch."
+    },
+    "thuy_nguyet_lan": {
+      "name": "Water-Moon Orchid",
+      "desc": "Water- and Wood-natured orchid maturing in 45 years; night-blooming cliff flora for mild Nascent Soul brews.",
+      "lore": "Blue-edged white orchids cling to mist-soaked waterfall cliffs in Đan Huyệt Châu, parting petals only after moonrise. By dawn every calyx folds shut, sealing its cool droplet inside."
+    },
+    "thai_duong_qua": {
+      "name": "Solar-Radiance Fruit",
+      "desc": "Light- and Fire-natured variant fruit maturing in 80 years; pure yang radiance prized for high Heart Demon pills.",
+      "lore": "Along the snowbound slopes of Hỏa Ngọc Mạch in Tuyết Hỏa Giác, bare dry gravel rings every trunk for more than a foot. Even sealed inside a dark clay jar, the golden rind casts a pale, steady sheen against the lid."
+    },
+    "hu_khong_hoa": {
+      "name": "Void-Rift Blossom",
+      "desc": "Void- and Metal-natured variant blossom maturing in 80 years; fragile spatial bloom brewed into Fortune elixirs.",
+      "lore": "Brokers at Tùng Hạ Thị buy these silver petals only while sealed in wax-lined pewter caddies. Assayers drop one iron-sand grain onto the calyx; only when it passes through the box onto the table do they sign the ledger."
+    },
+    "huyen_hoang_qua": {
+      "name": "Dark-Yellow Earth Fruit",
+      "desc": "Earth- and Metal-natured fruit maturing in 90 years; dense earth-vein essence for Nascent Soul and longevity pills.",
+      "lore": "No larger than a child's fist, the dark fruit weighs as much as a solid iron ingot on bronze scales. Cracking its slate-brown rind reveals thick amber pulp that sheds not a single stray drop."
+    },
+    "xich_tinh_linh_chi": {
+      "name": "Crimson-Star Spirit Mushroom",
+      "desc": "Fire- and Earth-natured spirit mushroom maturing in 75 years; blazing earth-fire fungus for fierce Nascent Soul pills.",
+      "lore": "Cinnabar veins web each cap along the warm stone slopes of Đan Sơn Mạch in Thê Ngô Lĩnh. Dropped into a cauldron, charcoal flames flare harsh orange and crackle steadily for half a double-hour."
+    },
+    "hon_nguyen_dao_chi": {
+      "name": "Primordial-Origin Spirit Mushroom",
+      "desc": "Primordial Chaos, Earth, and Wood spirit mushroom maturing in 120 years; apex herb for Deity Transformation and longevity pills.",
+      "lore": "Five rings of ash and pale jade close only after one hundred twenty years where opposing veins meet in silence. Old alchemists kept it alone in dry stone chests, never beside lesser flora."
+    },
+    "thien_ha_ngoc_lien": {
+      "name": "Star-River Jade Lotus",
+      "desc": "Water-, Metal-, and Ice-natured apex lotus maturing in 110 years; silver-frost bloom for Deity Transformation and dual-cleanse pills.",
+      "lore": "Once in one hundred ten years a single silver lotus opens above cold mountain springs in Ngọc Hồ Sơn. When all nine petals unfold, fog clears from the pool and faint starlight rests on still water."
     }
   }
 }

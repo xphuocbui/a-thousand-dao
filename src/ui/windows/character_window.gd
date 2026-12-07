@@ -2027,9 +2027,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			var wcnt: int = int(tk.get("wave_count", 3))
 			var warn_txt: String = _t("ui.char.on_success_heavenly_tribulation_begins_immed", {"p0": wcnt})
 			if bool(tk.get("has_escape_art", false)):
-				warn_txt += (
-					" " + str(tk.get("escape_warning", _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati")))
-				)
+				warn_txt += " " + _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati")
 			tk_warn.text = warn_txt
 			tk_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tk_warn.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -2100,7 +2098,7 @@ func _build_tribulation_bottleneck(tk: Dictionary, block: Control) -> void:
 	if bool(tk.get("has_escape_art", false)):
 		_UI.wlbl(
 			scol,
-			"[!] " + str(tk.get("escape_warning", _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati"))),
+			"[!] " + _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati"),
 			0,
 			Color("#FFD98A"),
 			&"",
@@ -2134,20 +2132,35 @@ func _build_tribulation_bottleneck(tk: Dictionary, block: Control) -> void:
 		for raw_b in pool:
 			if raw_b is Dictionary:
 				total_w += maxf(0.0, float((raw_b as Dictionary).get("weight", 0.0)))
+		var l_cw: Loc = _loc()
 		for raw_b in pool:
 			if not (raw_b is Dictionary):
 				continue
 			var b: Dictionary = raw_b as Dictionary
+			var bid: String = str(b.get("id", ""))
+			var bname: String = str(b.get("name", bid if bid != "" else "?"))
+			if l_cw != null and bid != "":
+				var loc_bn: String = l_cw.resolve_optional_data("tribulation_bosses", bid, "name")
+				if not loc_bn.is_empty():
+					bname = loc_bn
 			var bw: float = float(b.get("weight", 1.0))
 			var share_s: String = TribulationScreen.format_pct(bw / total_w) if total_w > 0.0 else "—"
-			var arts_s: String = ", ".join(Array(b.get("arts", [])).map(func(a): return str(a)))
+			var art_labels: PackedStringArray = []
+			for raw_a in Array(b.get("arts", [])):
+				var aid: String = str(raw_a)
+				var albl: String = (
+					l_cw.resolve_optional_data("combat_library", aid, "name") if (l_cw != null and aid != "") else ""
+				)
+				art_labels.append(albl if not albl.is_empty() else aid)
+			var arts_s: String = ", ".join(art_labels) if not art_labels.is_empty() else _t("ui.fight.none")
+			var mk_lbl: String = TribulationScreen.threat_label(str(b.get("main_kind", "")), l_cw)
 			_UI.wlbl(
 				pbox,
 				(
 					"• %s [%s · w=%.1f (%s) · ×%.2f] — %s"
 					% [
-						str(b.get("name", b.get("id", "?"))),
-						str(b.get("main_kind", "")),
+						bname,
+						mk_lbl,
 						bw,
 						share_s,
 						float(b.get("boss_pool_mult", 1.0)),
@@ -2196,15 +2209,21 @@ func _build_tribulation_buff_badge(v: Dictionary, parent: Control) -> void:
 	badge.focus_mode = Control.FOCUS_ALL
 	var col := _UI.vbox(badge, 2)
 	var all_lines: Array = []
+	var l_tb: Loc = _loc()
 	for raw_b in buffs:
 		if not (raw_b is Dictionary):
 			continue
 		var b: Dictionary = raw_b as Dictionary
+		var b_sid: String = str(b.get("step_id", ""))
 		var lbl: String = str(b.get("label", _t("ui.char.thien_kiep_toi_luyen_tribulation_tempered")))
+		if l_tb != null and b_sid != "":
+			var loc_lbl: String = l_tb.resolve_optional_data("tribulation_rules", b_sid, "tempered_buff_label")
+			if not loc_lbl.is_empty():
+				lbl = loc_lbl
 		var parts: Array = []
 		for raw_m in Array(b.get("mods", [])):
 			if raw_m is Dictionary:
-				parts.append(TribulationScreen.format_mod_line(raw_m as Dictionary))
+				parts.append(TribulationScreen.format_mod_line(raw_m as Dictionary, l_tb))
 		for ln in Array(b.get("lines", [])):
 			parts.append(str(ln))
 		all_lines.append_array(parts)
@@ -4918,24 +4937,30 @@ func _build_fate(v: Dictionary, parent: Control) -> void:
 				box
 			)
 			cd_row.name = "FateCoDuyenRow"
+	var l_fate_tk: Loc = _loc()
+	var tk_buff_idx: int = 0
 	for raw_b in _tribulation_buffs_of(v):
 		if raw_b is Dictionary:
 			var b: Dictionary = raw_b as Dictionary
+			var b_sid: String = str(b.get("step_id", ""))
+			var b_lbl: String = str(b.get("label", _t("ui.char.thien_kiep_toi_luyen_tribulation_tempered")))
+			if l_fate_tk != null and b_sid != "":
+				var loc_bl: String = l_fate_tk.resolve_optional_data("tribulation_rules", b_sid, "tempered_buff_label")
+				if not loc_bl.is_empty():
+					b_lbl = loc_bl
 			var bparts: Array = []
 			for raw_m in Array(b.get("mods", [])):
 				if raw_m is Dictionary:
-					bparts.append(TribulationScreen.format_mod_line(raw_m as Dictionary))
-			var btext: String = (
-				str(b.get("label", _t("ui.char.thien_kiep_toi_luyen_tribulation_tempered")))
-				+ ((" · " + ", ".join(bparts)) if not bparts.is_empty() else "")
-			)
+					bparts.append(TribulationScreen.format_mod_line(raw_m as Dictionary, l_fate_tk))
+			var btext: String = b_lbl + ((" · " + ", ".join(bparts)) if not bparts.is_empty() else "")
 			var r_tk: HBoxContainer = row(
 				_t("ui.char.thien_kiep"),
 				btext,
-				{"title": str(b.get("label", "tribulation_tempered")), "lines": bparts},
+				{"title": b_lbl, "lines": bparts},
 				box
 			)
-			r_tk.name = "FateTribulationBuff"
+			r_tk.name = "FateTribulationBuff" if tk_buff_idx == 0 else ("FateTribulationBuff_%d" % tk_buff_idx)
+			tk_buff_idx += 1
 	row(_t("ui.map.renown_danh_vong"), _t("ui.char.not_tracked_yet"), null, box)
 
 

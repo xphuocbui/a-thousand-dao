@@ -3,7 +3,7 @@ extends DaoTestSuite
 ## design/gdd/formations.md rules 1, 3, 7 amended): every record is well formed (node and link indices, unlock levels
 ## within its max_level, a link opening no earlier than its nodes), fits its realm's art slots at level 1, keeps its
 ## reservation under the cap, uses only rule types, art tags and gate reads the engine runs; levels open nodes and
-## links (rule 7); the starter exists; NPCs stay on the default line while npc_use is false.
+## links (rule 7); the starter exists; NPC combat diagram flag npc_use is enabled after #17 OQ #6 calibration.
 
 
 func _cat() -> Array:
@@ -97,8 +97,8 @@ func test_levels_open_nodes_and_links() -> void:
 	assert_eq(str(p.arts[2].id), "c", "the art placed in the closed node 3 stays a plain slot")
 
 
-func test_the_starter_exists_and_npcs_stay_on_the_default_line() -> void:
+func test_the_starter_exists_and_npc_use_is_enabled() -> void:
 	var gd := game_data()
 	var c: Dictionary = Diagrams.cfg(gd)
 	assert_false(Diagrams.record_of(gd, str(c.starter)).is_empty(), "the starter is in the catalogue")
-	assert_false(bool(c.get("npc_use", true)), "NPCs keep the default line (user 2026-11-24)")
+	assert_true(bool(c.get("npc_use", false)), "NPC combat diagrams enabled (#17 OQ #6 diversity gate passed)")

@@ -5,15 +5,73 @@
   "records": {
     "linh_can_qua": {
       "name": "Linh Căn Quả",
-      "desc": "Kỳ quả ngàn năm mới chín một lần; dùng vào có thể kết thêm linh căn mới."
+      "desc": "Kỳ quả ngàn năm mới chín một lần; dùng vào có thể kết thêm linh căn mới.",
+      "lore": "Ngàn năm gió lửa từ Đan Huyệt Châu mới nuôi lớn một trái quả năm múi treo trên cành cây khô không lá. Bóc vỏ ăn vội khi còn nóng sẽ thấy đầu lưỡi tê buốt trước khi luồng khí lạ chạy dọc sống lưng."
     },
     "dao_an": {
       "name": "Đạo Ấn",
-      "desc": "Chìa khóa Đạo Ấn: dùng một lần để khai mở một cụm đạo văn ẩn trên Đạo Đồ."
+      "desc": "Chìa khóa Đạo Ấn: dùng một lần để khai mở một cụm đạo văn ẩn trên Đạo Đồ.",
+      "lore": "Khối ấn đá cổ khắc đạo văn mờ nhạt thường lẫn trong tro tàn của các tông môn thất truyền từ thời Khai Môn Kỷ. Cầm ấn ngồi tĩnh tâm nửa đêm sẽ thấy vân đá ấm dần rồi nứt vụn thành tro trắng."
     },
     "dao_slip": {
       "name": "Đạo Giản",
-      "desc": "Ngọc giản khắc tàn ý của một Đại Đạo; lĩnh ngộ để định hướng lần Ngộ Đạo trong cảnh giới này hoặc khắc sâu Đại Đạo đã nắm giữ."
+      "desc": "Ngọc giản khắc tàn ý của một Đại Đạo; lĩnh ngộ để định hướng lần Ngộ Đạo trong cảnh giới này hoặc khắc sâu Đại Đạo đã nắm giữ.",
+      "lore": "Thẻ đá xanh khắc nét đao sâu từng qua tay nhiều tán tu lão luyện, mỗi người lại mài mờ đi phần tên họ của chủ cũ. Đặt trên sạp chợ Vật Hoa Thị, kẻ mua chẳng hỏi giá mà chỉ áp thần thức thử một lần."
+    },
+    "han_bang_linh_phach": {
+      "name": "Hàn Băng Linh Phách",
+      "desc": "Chí bảo thức tỉnh dị linh căn hệ Băng cho tu sĩ hệ Thủy, hoặc tăng 10 độ tinh khiết nếu đã có (tối đa 1 lần mỗi đời).",
+      "lore": "Nhựa thông cổ rơi vào khe băng vĩnh cửu trên Băng Bích Nhai ở Ngọc Hồ Sơn, đóng thành khối phách xanh nhạt suốt ngàn đông. Người cầm tay trần quá nửa khắc sẽ thấy đầu ngón tê cóng không gập nổi."
+    },
+    "thien_loi_dao_tuy": {
+      "name": "Thiên Lôi Đạo Tủy",
+      "desc": "Chí bảo dung hợp Hỏa và Kim để kết dị linh căn hệ Lôi, hoặc tăng 10 độ tinh khiết căn yếu hơn (tối đa 1 lần mỗi đời).",
+      "lore": "Tủy tinh tím đen kết trong hốc đá sét đánh xuyên ở Kinh Lôi Mạch từ thuở Khải Lôi Môn sụp đổ năm 480. Cất trong hộp gỗ ngô đồng vẫn nghe tiếng lách tách nhỏ mỗi khi ngoài trời chuyển gió đông nam."
+    },
+    "thai_hu_khong_tinh": {
+      "name": "Thái Hư Không Tinh",
+      "desc": "Kỳ tinh giúp tu sĩ đơn hoặc song linh căn thức tỉnh hệ Hư Không, hoặc tăng 12 độ tinh khiết (tối đa 1 lần mỗi đời).",
+      "lore": "Khối tinh thể trong mờ đào từ đáy Cửu U Động nhẹ bẫng trên bàn cân nhưng đè cong khay gỗ tùng. Đặt cạnh ngọn nến, bóng của viên đá luôn lệch sang trái nửa đốt ngón tay và chẳng chịu yên."
+    },
+    "ngu_sac_linh_lo": {
+      "name": "Ngũ Sắc Linh Lộ",
+      "desc": "Linh lộ quý: nâng 12 độ tinh khiết cho một hệ linh căn cơ bản đã chọn, tối đa tới mức 100 (dùng tối đa 2 lần mỗi đời).",
+      "lore": "Sáu mươi năm sương núi đọng trong hốc thạch anh kín gió mới gom nổi một giọt lộ ánh năm sắc nhạt. Mở nút bầu ngọc vào đêm lặng, người cầm vẫn nghe tiếng giọt nước gõ khe khẽ vào vách bình."
+    },
+    "thai_at_tinh_can_lien": {
+      "name": "Thái Ất Tịnh Căn Liên",
+      "desc": "Tiên liên cực hiếm: nâng 18 độ tinh khiết cho một linh căn cơ bản đã chọn, vượt cả giới hạn 100 (tối đa 1 lần mỗi đời).",
+      "lore": "Hơn hai trăm năm mới thấy một đài sen trắng chín cánh lên sạp đấu giá của Thiên Bảo Trai. Chủ sạp hạ thấp đèn lớn, chỉ mở hé hộp tuyết ngọc ba nhịp thở cho khách nhìn cuống sen còn ướt."
+    },
+    "tay_tran_linh_tuyen": {
+      "name": "Tẩy Trần Linh Tuyền",
+      "desc": "Xả sạch đan độc về 0, giảm 30 tâm ma và khôi phục 1 lượt dùng cho mọi đan dược giới hạn (tối đa 1 lần mỗi đời).",
+      "lore": "Giả Hồi Xuân ở Hạnh Hoa Thị dặn khách uống ngụm nước suối đá này khi bụng đói rồi ngồi quay mặt về hướng bắc. Sau một canh giờ, mồ hôi rỉ ra mang mùi khét cũ của mọi viên đan nuốt suốt nửa đời."
+    },
+    "ngo_dao_co_tra": {
+      "name": "Ngộ Đạo Cổ Trà",
+      "desc": "Cổ trà khai ngộ: nhận 1 điểm Đạo Đồ, tăng 3 Ngộ tính, giảm 15 tâm ma và cộng 15% tu vi cảnh giới hiện tại (tối đa 1 lần mỗi đời).",
+      "lore": "Cây trà già mọc trên vách đá cao của Thanh Loan Lĩnh chỉ trổ bảy lá non sau mỗi mùa tuyết muộn. Pha bằng nước mưa đun lửa than tùng, chén trà đắng gắt đầu lưỡi rồi để lại dư vị ngọt lạnh tận cổ."
+    },
+    "dia_mach_linh_tam": {
+      "name": "Địa Mạch Linh Tâm",
+      "desc": "Chôn dưới động phủ: tăng vĩnh viễn 0,25 nồng độ linh khí và đẩy thêm 20 khí một hệ tự chọn cho động phủ (tối đa 2 lần mỗi đời).",
+      "lore": "Lõi đá ấm bằng nắm tay kết tụ nơi hai nhánh mạch đất giao nhau dưới độ sâu trăm trượng. Khi chôn xuống nền hang rồi lấp đất sét vàng, vách đá xung quanh rịn ra lớp sương ẩm mịn suốt bốn mùa."
+    },
+    "bat_tu_thanh_moc_tam": {
+      "name": "Bất Tử Thanh Mộc Tâm",
+      "desc": "Lõi mộc diên thọ: tăng 45 năm thọ nguyên, tăng 4 Căn cốt và hồi đầy khí huyết (tối đa 1 lần mỗi đời).",
+      "lore": "Lõi gỗ hóa ngọc lấy từ thân tùng cổ gãy đổ trong Thâm Tùng Hải vẫn còn ấm tay và rỉ nhựa xanh nhạt. Nhiều trưởng lão tuổi xế chiều cất kín trong rương tuyết tùng, chờ ngày thọ nguyên cạn mới mở."
+    },
+    "cuu_chuyen_dinh_hon_chau": {
+      "name": "Cửu Chuyển Định Hồn Châu",
+      "desc": "Minh châu định hồn: tăng 6 Thần hồn, giảm 35 tâm ma và hồi đầy khí huyết (tối đa 1 lần mỗi đời).",
+      "lore": "Hạt châu xám bạc vớt từ đáy hàn đàm Hạo Nguyệt Hồ có chín vòng vân xoắn mờ dưới lớp vỏ lạnh. Áp lên mi tâm một khắc, mọi tiếng ù tai và ảo ảnh trong đêm tĩnh đều rút xuống thành khoảng lặng sâu."
+    },
+    "thien_cong_dao_tinh": {
+      "name": "Thiên Công Đạo Tinh",
+      "desc": "Đạo tinh trợ luyện bảo: cộng 220 kinh nghiệm Luyện Bảo và tăng 25% tỷ lệ luyện bảo thành công trong 8 mùa (tối đa 2 lần mỗi đời).",
+      "lore": "Thợ luyện bảo vùng Ngọc Hành Sơn săn lùng mảnh tinh thể ánh thép này ở phiên chợ cuối đông, sẵn lòng đổi ngang hai thanh bảo kiếm tốt. Nghiền rắc vào lò nung, hoa lửa bỗng thu gọn thành tia trắng sắc."
     }
   }
 }

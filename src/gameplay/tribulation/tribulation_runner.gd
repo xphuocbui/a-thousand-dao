@@ -59,9 +59,10 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 			)
 		)
 	)
-	var pool_ramp: float = float(rules.get("pool_ramp", 1.5))
+	var pool_ramp: float = TribulationRules.step_pool_ramp(rules, step, overrides)
 	var m_cap: float = float(rules.get("m_cap", 10.0))
-	var rest_pulses: int = int(params.get("rest_pulses", rules.get("rest_pulses", 8)))
+	var rest_pulses: int = TribulationRules.step_rest_pulses(rules, step, overrides, params)
+	var step_buff_w: float = TribulationRules.step_tempered_buff_w(rules, step, overrides)
 	var pool: Array = Array(params.get("pool", []))
 	if pool.is_empty() and step_id != "":
 		pool = TribulationRules.bosses_for_step(gd, step_id)
@@ -340,6 +341,8 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 		reward_choices = _dedup_rewards(drawn)
 		if step.get("tempered_buff") is Dictionary:
 			tempered_buff = (step.tempered_buff as Dictionary).duplicate(true)
+			if not tempered_buff.is_empty() and not tempered_buff.has("budget_w"):
+				tempered_buff["budget_w"] = step_buff_w
 	var slotted_usages: Array = slotted_fired.values()
 	slotted_usages.sort_custom(
 		func(u1, u2):
@@ -355,6 +358,8 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 		"tribulation_id": tk_id,
 		"setup_hash": setup_h,
 		"step_id": step_id,
+		"step_name": str(step.get("name", "")),
+		"tempered_buff_w": step_buff_w,
 		"survived": survived,
 		"final_ending": "survived" if survived else "failed",
 		"fail_reason": fail_reason,
@@ -816,7 +821,11 @@ static func _dedup_rewards(beaten_bosses: Array) -> Array:
 			)
 		if not seen.has(key):
 			seen[key] = true
-			out.append(rew.duplicate(true))
+			var rew_copy: Dictionary = rew.duplicate(true)
+			var bid: String = str(b.get("id", ""))
+			if bid != "" and not rew_copy.has("boss_id"):
+				rew_copy["boss_id"] = bid
+			out.append(rew_copy)
 	return out
 
 

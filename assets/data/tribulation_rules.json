@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "_doc": "Heavenly Tribulation (Thiên Kiếp) rules and tuning knobs. Design: design/gdd/thien-kiep.md.",
+  "_doc": "Heavenly Tribulation (Thiên Kiếp) rules, per-step tuning knobs, and tempered buffs (Act XI: Core Formation -> Nascent Soul & Nascent Soul -> Deity Transformation). Design: design/gdd/thien-kiep.md.",
   "tribulation_enabled": true,
   "wave_count": 3,
   "pool_ramp": 1.5,
   "bm_max": 1.5,
   "m_cap": 10.0,
   "rest_pulses": 8,
-  "band_min": 0.10,
+  "band_min": 0.1,
   "band_max": 0.35,
   "stall_time": 60.0,
-  "soul_share_max": 0.50,
-  "kind_share_max": 0.50,
+  "soul_share_max": 0.5,
+  "kind_share_max": 0.5,
   "pool_target": 6,
   "tempered_buff_w": 60.0,
   "targets": {
-    "p_t_edge": 0.90,
+    "p_t_edge": 0.9,
     "p_t_edge_tol": 0.03,
-    "p_t_edge_floor": 0.80,
-    "p_t_base": 0.50,
+    "p_t_edge_floor": 0.8,
+    "p_t_base": 0.5,
     "p_t_base_tol": 0.05,
     "harness_n": 4000
   },
@@ -69,13 +69,73 @@
   },
   "tribulation_steps": [
     {
+      "id": "ket_dan_to_nguyen_anh",
+      "from_realm": "ket_dan",
+      "to_realm": "nguyen_anh",
+      "name": "Minor Nascent-Soul Tribulation",
+      "lore": "Shattering the core to birth a Nascent Soul draws two tribulation waves testing flesh, Spiritual Power, and Dao Heart. Survival seals the infant soul; any defeat ends the life.",
+      "wave_count": 2,
+      "pool_ramp": 1.4,
+      "bm_max": 1.4,
+      "baseline_ref": {
+        "off": 4650.0,
+        "ehp": 38800.0
+      },
+      "tempered_buff_w": 40.0,
+      "targets": {
+        "p_t_edge": 0.93,
+        "p_t_edge_tol": 0.03,
+        "p_t_edge_floor": 0.85,
+        "p_t_base": 0.6,
+        "p_t_base_tol": 0.05,
+        "harness_n": 4000
+      },
+      "tempered_buff": {
+        "source": "tribulation_tempered_na",
+        "label": "Minor Tribulation-Tempered",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 14.0
+          },
+          {
+            "stat": "defense_pct",
+            "value": 14.0
+          },
+          {
+            "stat": "tam_ma_resist_pct",
+            "value": 8.0
+          }
+        ]
+      }
+    },
+    {
       "id": "nguyen_anh_to_hoa_than",
       "from_realm": "nguyen_anh",
       "to_realm": "hoa_than",
+      "name": "Grand Deity-Transformation Tribulation",
+      "lore": "Seizing Heaven and Earth's primal qi to forge the Deity Soul crosses mortal bounds. Three consecutive waves descend without respite, reducing every flawed cultivator to ash.",
       "wave_count": 3,
+      "pool_ramp": 1.5,
+      "bm_max": 1.5,
+      "rest_pulses": 8,
+      "pool_target": 6,
+      "baseline_ref": {
+        "off": 1500.0,
+        "ehp": 9400.0
+      },
+      "tempered_buff_w": 60.0,
+      "targets": {
+        "p_t_edge": 0.9,
+        "p_t_edge_tol": 0.03,
+        "p_t_edge_floor": 0.8,
+        "p_t_base": 0.5,
+        "p_t_base_tol": 0.05,
+        "harness_n": 4000
+      },
       "tempered_buff": {
         "source": "tribulation_tempered",
-        "label": "Thiên Kiếp tôi luyện (Tribulation-Tempered)",
+        "label": "Tribulation-Tempered",
         "mods": [
           {
             "stat": "attack_pct",

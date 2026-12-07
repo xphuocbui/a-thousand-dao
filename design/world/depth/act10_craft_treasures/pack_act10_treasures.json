@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act10_treasures",
+  "owner": "@a10-lore-advisor",
+  "domain": "items_treasures",
+  "entries": [
+    {
+      "id": "han_bang_linh_phach",
+      "angle": "continent_origin",
+      "name_vi": "Hàn Băng Linh Phách",
+      "name_en": "Glacial-Ice Spirit Amber",
+      "desc_vi": "Chí bảo thức tỉnh dị linh căn hệ Băng cho tu sĩ hệ Thủy, hoặc tăng 10 độ tinh khiết nếu đã có (tối đa 1 lần mỗi đời).",
+      "desc_en": "Awakens an Ice variant Spiritual Root for Water cultivators, or raises purity by 10 if already owned (once per life).",
+      "lore_vi": "Nhựa thông cổ rơi vào khe băng vĩnh cửu trên Băng Bích Nhai ở Ngọc Hồ Sơn, đóng thành khối phách xanh nhạt suốt ngàn đông. Người cầm tay trần quá nửa khắc sẽ thấy đầu ngón tê cóng không gập nổi.",
+      "lore_en": "Ancient pine resin sank into perennial crevasses on Băng Bích Nhai in Ngọc Hồ Sơn, freezing pale blue over a thousand winters. Held barehanded past half a quarter-hour, fingers stiffen too numb to curl.",
+      "icon_prompt": "Centered translucent pale-blue glacial amber shard encasing frozen silver needles, frosty mist wisps, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 5500,
+        "rarity": 5,
+        "effect": {
+          "type": "variant_catalyst",
+          "variant": "bang",
+          "purity": [25, 45],
+          "raise": 10,
+          "require_parents": true,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "thien_loi_dao_tuy",
+      "angle": "historical_trace",
+      "name_vi": "Thiên Lôi Đạo Tủy",
+      "name_en": "Heaven-Thunder Dao Marrow",
+      "desc_vi": "Chí bảo dung hợp Hỏa và Kim để kết dị linh căn hệ Lôi, hoặc tăng 10 độ tinh khiết căn yếu hơn (tối đa 1 lần mỗi đời).",
+      "desc_en": "Converges Fire and Metal into a Thunder variant Spiritual Root, or raises the weaker parent by 10 purity (once per life).",
+      "lore_vi": "Tủy tinh tím đen kết trong hốc đá sét đánh xuyên ở Kinh Lôi Mạch từ thuở Khải Lôi Môn sụp đổ năm 480. Cất trong hộp gỗ ngô đồng vẫn nghe tiếng lách tách nhỏ mỗi khi ngoài trời chuyển gió đông nam.",
+      "lore_en": "Violet-black marrow crystallized inside lightning-split stone along Kinh Lôi Mạch after Khải Lôi Môn fell in year 480. Kept in a wutong box, it still crackles faintly whenever southeast storm winds rise.",
+      "icon_prompt": "Centered dark violet crystallized thunder-marrow core laced with fine silver lightning veins inside a rough stone hollow, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 6500,
+        "rarity": 5,
+        "effect": {
+          "type": "variant_catalyst",
+          "variant": "loi",
+          "purity": [25, 45],
+          "raise": 10,
+          "require_parents": true,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "thai_hu_khong_tinh",
+      "angle": "sensory_price",
+      "name_vi": "Thái Hư Không Tinh",
+      "name_en": "Grand-Void Astral Crystal",
+      "desc_vi": "Kỳ tinh giúp tu sĩ đơn hoặc song linh căn thức tỉnh hệ Hư Không, hoặc tăng 12 độ tinh khiết (tối đa 1 lần mỗi đời).",
+      "desc_en": "Awakens a Void variant Spiritual Root for pure single- or dual-root cultivators, or raises Void purity by 12 (once per life).",
+      "lore_vi": "Khối tinh thể trong mờ đào từ đáy Cửu U Động nhẹ bẫng trên bàn cân nhưng đè cong khay gỗ tùng. Đặt cạnh ngọn nến, bóng của viên đá luôn lệch sang trái nửa đốt ngón tay và chẳng chịu yên.",
+      "lore_en": "Translucent crystal pried from the depths of Cửu U Động weighs nothing on brass scales yet bows a pine tray. Beside a candle, its shadow drifts half a finger-joint to the left and never settles.",
+      "icon_prompt": "Centered weightless translucent pale-silver faceted crystal hovering with faint warped ink-mist rings around its edges, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 22000,
+        "rarity": 6,
+        "effect": {
+          "type": "variant_catalyst",
+          "variant": "hu_khong",
+          "purity": [30, 50],
+          "raise": 12,
+          "require_parents": true,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "ngu_sac_linh_lo",
+      "angle": "material_craft",
+      "name_vi": "Ngũ Sắc Linh Lộ",
+      "name_en": "Five-Hue Spirit Dew",
+      "desc_vi": "Linh lộ quý: nâng 12 độ tinh khiết cho một hệ linh căn cơ bản đã chọn, tối đa tới mức 100 (dùng tối đa 2 lần mỗi đời).",
+      "desc_en": "Rare spirit dew: raises a chosen owned base Spiritual Root by 12 purity up to 100 (2 uses per life).",
+      "lore_vi": "Sáu mươi năm sương núi đọng trong hốc thạch anh kín gió mới gom nổi một giọt lộ ánh năm sắc nhạt. Mở nút bầu ngọc vào đêm lặng, người cầm vẫn nghe tiếng giọt nước gõ khe khẽ vào vách bình.",
+      "lore_en": "Sixty years of mountain mist sealed inside a quartz hollow condense into one faintly five-hued drop. Unstoppering the jade gourd on a still night yields a crisp tap of liquid ringing against the wall.",
+      "icon_prompt": "Centered small pale-jade gourd vessel unstoppered to reveal a single luminous five-hued dewdrop hovering at its rim, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 2400,
+        "rarity": 4,
+        "effect": {
+          "type": "targeted_purity",
+          "raise": 12,
+          "cap": 100,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "thai_at_tinh_can_lien",
+      "angle": "trade_ledger",
+      "name_vi": "Thái Ất Tịnh Căn Liên",
+      "name_en": "Grand-Unity Root-Purifying Lotus",
+      "desc_vi": "Tiên liên cực hiếm: nâng 18 độ tinh khiết cho một linh căn cơ bản đã chọn, vượt cả giới hạn 100 (tối đa 1 lần mỗi đời).",
+      "desc_en": "Apex purifying lotus: raises a chosen owned base Spiritual Root by 18 purity, breaking past the 100 ceiling (once per life).",
+      "lore_vi": "Hơn hai trăm năm mới thấy một đài sen trắng chín cánh lên sạp đấu giá của Thiên Bảo Trai. Chủ sạp hạ thấp đèn lớn, chỉ mở hé hộp tuyết ngọc ba nhịp thở cho khách nhìn cuống sen còn ướt.",
+      "lore_en": "Barely once in two centuries does a nine-petaled white lotus cross Thiên Bảo Trai's auction block. Stewards dim the hall lamps and crack the snow-jade box for three breaths so bidders see the wet stem.",
+      "icon_prompt": "Centered nine-petaled pale ivory-white luminous lotus blossom resting on a dark snow-jade dish with fine silver dew beads, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 24000,
+        "rarity": 6,
+        "effect": {
+          "type": "targeted_purity",
+          "raise": 18,
+          "cap": -1,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "tay_tran_linh_tuyen",
+      "angle": "process_tell",
+      "name_vi": "Tẩy Trần Linh Tuyền",
+      "name_en": "Dust-Washing Spirit Spring",
+      "desc_vi": "Xả sạch đan độc về 0, giảm 30 tâm ma và khôi phục 1 lượt dùng cho mọi đan dược giới hạn (tối đa 1 lần mỗi đời).",
+      "desc_en": "Flushes all Pill Toxicity to 0, eases Heart Demon by 30, and restores 1 use on every permanent pill recipe (once per life).",
+      "lore_vi": "Giả Hồi Xuân ở Hạnh Hoa Thị dặn khách uống ngụm nước suối đá này khi bụng đói rồi ngồi quay mặt về hướng bắc. Sau một canh giờ, mồ hôi rỉ ra mang mùi khét cũ của mọi viên đan nuốt suốt nửa đời.",
+      "lore_en": "Giả Hồi Xuân of Hạnh Hoa Thị tells callers to drink this stone-spring draught fasting while facing north. Within a double-hour, sweat carries the stale scorch of every pill swallowed half a lifetime ago.",
+      "icon_prompt": "Centered celadon ceramic bottle with waxed cloth stopper and clear silver spring water swirling cleanly at its mouth, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 6000,
+        "rarity": 5,
+        "effect": {
+          "type": "cleanse_tolerance",
+          "dan_doc_clear": true,
+          "tam_ma_delta": -30,
+          "reset_pill_uses": 1,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "ngo_dao_co_tra",
+      "angle": "continent_origin",
+      "name_vi": "Ngộ Đạo Cổ Trà",
+      "name_en": "Ancient Dao-Comprehension Tea",
+      "desc_vi": "Cổ trà khai ngộ: nhận 1 điểm Đạo Đồ, tăng 3 Ngộ tính, giảm 15 tâm ma và cộng 15% tu vi cảnh giới hiện tại (tối đa 1 lần mỗi đời).",
+      "desc_en": "Ancient tea: grants 1 Đạo Đồ point, 3 Comprehension, -15 Heart Demon, and 15% stage cultivation base (once per life).",
+      "lore_vi": "Cây trà già mọc trên vách đá cao của Thanh Loan Lĩnh chỉ trổ bảy lá non sau mỗi mùa tuyết muộn. Pha bằng nước mưa đun lửa than tùng, chén trà đắng gắt đầu lưỡi rồi để lại dư vị ngọt lạnh tận cổ.",
+      "lore_en": "An ancient cliffside tea tree on Thanh Loan Lĩnh buds seven leaves only after a late snow. Steeped in rainwater over pine charcoal, the cup bites bitter on the tongue before leaving a cold sweet finish.",
+      "icon_prompt": "Centered curled dark-jade ancient tea leaves beside a small rough stoneware teacup rising with thin pale-white steam, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 7500,
+        "rarity": 5,
+        "effect": {
+          "type": "dao_tea",
+          "tree_points": 1,
+          "stat": "ngo_tinh",
+          "stat_value": 3,
+          "tam_ma_delta": -15,
+          "tu_vi_frac": 0.15,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "dia_mach_linh_tam",
+      "angle": "material_craft",
+      "name_vi": "Địa Mạch Linh Tâm",
+      "name_en": "Earth-Vein Spirit Core",
+      "desc_vi": "Chôn dưới động phủ: tăng vĩnh viễn 0,25 nồng độ linh khí và đẩy thêm 20 khí một hệ tự chọn cho động phủ (tối đa 2 lần mỗi đời).",
+      "desc_en": "Buried beneath your cave abode: permanently adds 0.25 qi density and 20 chosen-element qi push (2 uses per life).",
+      "lore_vi": "Lõi đá ấm bằng nắm tay kết tụ nơi hai nhánh mạch đất giao nhau dưới độ sâu trăm trượng. Khi chôn xuống nền hang rồi lấp đất sét vàng, vách đá xung quanh rịn ra lớp sương ẩm mịn suốt bốn mùa.",
+      "lore_en": "A fist-sized warm mineral core forms where two earth veins cross a hundred zhang underground. Buried under yellow clay beneath an abode floor, surrounding rock sweats fine spirit dew through all four seasons.",
+      "icon_prompt": "Centered fist-sized earthen-amber mineral heart stone veined with glowing warm ochre and jade spiritual lines, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 5000,
+        "rarity": 5,
+        "effect": {
+          "type": "abode_vein_core",
+          "density": 0.25,
+          "element": "pick",
+          "push_amount": 20,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "bat_tu_thanh_moc_tam",
+      "angle": "historical_trace",
+      "name_vi": "Bất Tử Thanh Mộc Tâm",
+      "name_en": "Undying Verdant-Wood Heart",
+      "desc_vi": "Lõi mộc diên thọ: tăng 45 năm thọ nguyên, tăng 4 Căn cốt và hồi đầy khí huyết (tối đa 1 lần mỗi đời).",
+      "desc_en": "Petrified heartwood: grants 45 years of Lifespan, 4 Physique, and restores full Vitality (once per life).",
+      "lore_vi": "Lõi gỗ hóa ngọc lấy từ thân tùng cổ gãy đổ trong Thâm Tùng Hải vẫn còn ấm tay và rỉ nhựa xanh nhạt. Nhiều trưởng lão tuổi xế chiều cất kín trong rương tuyết tùng, chờ ngày thọ nguyên cạn mới mở.",
+      "lore_en": "Jade-hard heartwood cut from a fallen giant pine in Thâm Tùng Hải stays warm to the palm and weeps pale green sap. Aging elders lock it in cedar chests, leaving the seal untouched until their years run dry.",
+      "icon_prompt": "Centered carved piece of petrified emerald-jade heartwood ringed with ancient growth grain and one drop of living green sap, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 28000,
+        "rarity": 6,
+        "effect": {
+          "type": "soul_longevity",
+          "stat": "can_cot",
+          "stat_value": 4,
+          "lifespan_years": 45,
+          "tam_ma_delta": 0,
+          "vitality_full": true,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "cuu_chuyen_dinh_hon_chau",
+      "angle": "sensory_price",
+      "name_vi": "Cửu Chuyển Định Hồn Châu",
+      "name_en": "Nine-Turn Soul-Anchoring Pearl",
+      "desc_vi": "Minh châu định hồn: tăng 6 Thần hồn, giảm 35 tâm ma và hồi đầy khí huyết (tối đa 1 lần mỗi đời).",
+      "desc_en": "Soul-anchoring pearl: grants 6 Soul Strength, eases Heart Demon by 35, and restores full Vitality (once per life).",
+      "lore_vi": "Hạt châu xám bạc vớt từ đáy hàn đàm Hạo Nguyệt Hồ có chín vòng vân xoắn mờ dưới lớp vỏ lạnh. Áp lên mi tâm một khắc, mọi tiếng ù tai và ảo ảnh trong đêm tĩnh đều rút xuống thành khoảng lặng sâu.",
+      "lore_en": "Dredged from Hạo Nguyệt Hồ's cold pool, this silver-gray pearl bears nine faint spiral rings beneath its chilled shell. Pressed to the brow for a quarter-hour, ringing ears and night phantoms sink into quiet depth.",
+      "icon_prompt": "Centered chilled silver-gray pearl etched with nine faint concentric spiral rings emitting a quiet pale moon-mist halo, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 6800,
+        "rarity": 5,
+        "effect": {
+          "type": "soul_longevity",
+          "stat": "than_hon",
+          "stat_value": 6,
+          "lifespan_years": 0,
+          "tam_ma_delta": -35,
+          "vitality_full": true,
+          "max_uses": 1
+        }
+      }
+    },
+    {
+      "id": "thien_cong_dao_tinh",
+      "angle": "trade_ledger",
+      "name_vi": "Thiên Công Đạo Tinh",
+      "name_en": "Heavenly-Artisan Dao Crystal",
+      "desc_vi": "Đạo tinh trợ luyện bảo: cộng 220 kinh nghiệm Luyện Bảo và tăng 25% tỷ lệ luyện bảo thành công trong 8 mùa (tối đa 2 lần mỗi đời).",
+      "desc_en": "Artisan crystal: grants 220 Artifact Refining experience and 25% refining success for 8 seasons (2 uses per life).",
+      "lore_vi": "Thợ luyện bảo vùng Ngọc Hành Sơn săn lùng mảnh tinh thể ánh thép này ở phiên chợ cuối đông, sẵn lòng đổi ngang hai thanh bảo kiếm tốt. Nghiền rắc vào lò nung, hoa lửa bỗng thu gọn thành tia trắng sắc.",
+      "lore_en": "Ngọc Hành Sơn artifact refiners hunt these steel-glinted crystals at late-winter fairs, trading two fine swords apiece. Crushed into a furnace bed, wild forge sparks tighten into sharp white needles.",
+      "icon_prompt": "Centered angular steel-blue and tarnished-gold faceted forge crystal with tiny white metallic inclusions, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border",
+      "data": {
+        "base_value": 2000,
+        "rarity": 4,
+        "effect": {
+          "type": "craft_catalyst",
+          "skill": "luyen_khi",
+          "xp": 220,
+          "bonus_stat": "refining_success",
+          "bonus_value": 25.0,
+          "duration_seasons": 8,
+          "max_uses": 2
+        }
+      }
+    }
+  ],
+  "existing_polish": [
+    {
+      "id": "linh_can_qua",
+      "angle": "continent_origin",
+      "desc_vi": "Kỳ quả ngàn năm mới chín một lần; dùng vào có thể kết thêm linh căn mới.",
+      "desc_en": "A fruit that ripens once a millennium; eating it awakens a new Spiritual Root.",
+      "lore_vi": "Ngàn năm gió lửa từ Đan Huyệt Châu mới nuôi lớn một trái quả năm múi treo trên cành cây khô không lá. Bóc vỏ ăn vội khi còn nóng sẽ thấy đầu lưỡi tê buốt trước khi luồng khí lạ chạy dọc sống lưng.",
+      "lore_en": "A thousand years of hot wind off Đan Huyệt Châu swell one five-lobed fruit on a leafless gray branch. Tearing the rind while still warm numbs the tongue before an unfamiliar current runs down the spine."
+    },
+    {
+      "id": "dao_an",
+      "angle": "historical_trace",
+      "desc_vi": "Chìa khóa Đạo Ấn: dùng một lần để khai mở một cụm đạo văn ẩn trên Đạo Đồ.",
+      "desc_en": "A Dao Seal key: spent once to unlock a hidden cluster on the Đạo Đồ.",
+      "lore_vi": "Khối ấn đá cổ khắc đạo văn mờ nhạt thường lẫn trong tro tàn của các tông môn thất truyền từ thời Khai Môn Kỷ. Cầm ấn ngồi tĩnh tâm nửa đêm sẽ thấy vân đá ấm dần rồi nứt vụn thành tro trắng.",
+      "lore_en": "Weathered stone seals etched with faded Dao marks turn up in the ash of sects lost since the Age of First Gates. Held through a quiet midnight meditation, the carved lines warm before crumbling to white dust."
+    },
+    {
+      "id": "dao_slip",
+      "angle": "trade_ledger",
+      "lore_vi": "Thẻ đá xanh khắc nét đao sâu từng qua tay nhiều tán tu lão luyện, mỗi người lại mài mờ đi phần tên họ của chủ cũ. Đặt trên sạp chợ Vật Hoa Thị, kẻ mua chẳng hỏi giá mà chỉ áp thần thức thử một lần.",
+      "lore_en": "Deeply scored greenstone tablets pass through veteran rogue hands, each owner grinding away the prior master's mark. On a Vật Hoa Thị stall, buyers never haggle aloud, testing it once with Divine Sense.",
+      "icon_prompt": "Centered slender antique pale-green carved stone comprehension tablet etched with faint glowing golden dao inscriptions and silk cord, muted dark xianxia painterly ink-and-mineral icon style on dark slate background, isolated silhouette, no text, no border"
+    }
+  ]
+}

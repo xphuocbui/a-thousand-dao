@@ -27,10 +27,27 @@ func _gd_with_enabled(enabled: bool) -> GameData:
 
 func test_listed_step_triggers_and_defers_realm_entry_ac01() -> void:
 	var gd := _gd_with_enabled(true)
+	# Step 1: Core Formation great perfection -> Nascent Soul (2 waves)
+	var c_na := _gate_char(2)
+	assert_true(TribulationRules.should_trigger(gd, c_na.realm_index), "Step 1 listed step triggers when enabled")
+	var step1: Dictionary = TribulationRules.step_for(gd, c_na.realm_index)
+	assert_eq(str(step1.id), "ket_dan_to_nguyen_anh", "Step 1 id")
+	assert_eq(int(step1.get("wave_count", 0)), 2, "Step 1 wave_count == 2")
+	var sh_na := StatSheet.build(c_na, gd, null, null)
+	var res_na: Dictionary = CultivationRules.resolve_attempt(c_na, gd, sh_na, ScriptedRng.new(["U", 0.0]), 0.5, true, true)
+	assert_true(res_na.success and res_na.deferred, "Step 1 roll succeeded and deferred realm advance")
+	assert_eq(c_na.realm_index, 2, "character stays at Core Formation during Step 1 tribulation")
+	assert_eq(res_na.points, 0, "Step 1 points not paid before surviving")
+	var pts_na: int = CultivationRules.enter_next_realm(c_na, gd)
+	assert_eq(c_na.realm_index, 3, "enters Nascent Soul on Step 1 survival")
+	assert_true(pts_na > 0, "Step 1 breakthrough points paid after survival")
+
+	# Step 2: Nascent Soul great perfection -> Deity Transformation (3 waves)
 	var c := _gate_char(3)   # Nascent Soul great perfection -> Deity Transformation
-	assert_true(TribulationRules.should_trigger(gd, c.realm_index), "listed step triggers when enabled")
+	assert_true(TribulationRules.should_trigger(gd, c.realm_index), "Step 2 listed step triggers when enabled")
 	var step: Dictionary = TribulationRules.step_for(gd, c.realm_index)
-	assert_eq(str(step.id), "nguyen_anh_to_hoa_than", "step id")
+	assert_eq(str(step.id), "nguyen_anh_to_hoa_than", "Step 2 id")
+	assert_eq(int(step.get("wave_count", 0)), 3, "Step 2 wave_count == 3")
 	var sheet := StatSheet.build(c, gd, null, null)
 	var res: Dictionary = CultivationRules.resolve_attempt(c, gd, sheet, ScriptedRng.new(["U", 0.0]), 0.5, true, true)
 	assert_true(res.success and res.deferred, "roll succeeded and deferred realm advance")
@@ -48,14 +65,14 @@ func test_listed_step_triggers_and_defers_realm_entry_ac01() -> void:
 
 func test_unlisted_step_skips_tribulation_and_advances_ac02() -> void:
 	var gd := _gd_with_enabled(true)
-	for realm_idx in [0, 1, 2]:
+	for realm_idx in [0, 1]:
 		assert_false(TribulationRules.should_trigger(gd, realm_idx), "realm %d is unlisted" % realm_idx)
 		assert_true(TribulationRules.step_for(gd, realm_idx).is_empty(), "no step row for realm %d" % realm_idx)
-	var c := _gate_char(2)   # Core Formation -> Nascent Soul (unlisted)
+	var c := _gate_char(1)   # Foundation Establishment -> Core Formation (unlisted)
 	var sheet := StatSheet.build(c, gd, null, null)
 	var res: Dictionary = CultivationRules.resolve_attempt(c, gd, sheet, ScriptedRng.new(["U", 0.0]), 0.5, true, false)
 	assert_true(res.success and not res.deferred, "unlisted step advances immediately")
-	assert_eq(c.realm_index, 3, "entered Nascent Soul")
+	assert_eq(c.realm_index, 2, "entered Core Formation")
 
 
 func test_capability_23_extra_roll_triggers_one_tribulation_ac03() -> void:

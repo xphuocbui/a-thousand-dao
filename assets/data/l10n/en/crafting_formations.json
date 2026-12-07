@@ -4,13 +4,64 @@
   "domain": "crafting_formations",
   "records": {
     "tu_linh": {
-      "name": "Spirit-Gathering Array"
+      "name": "Spirit-Gathering Array",
+      "desc": "Core abode array: raises ambient spiritual qi density per level while cultivating at home.",
+      "lore": "Its array eye sits three chi deep beneath the chamber floor, packed with spent spirit-stone grit to draw hillside veins inward. On winter nights, pale mist hangs knee-high inside without scattering."
     },
     "thanh_moc": {
-      "name": "Verdant-Wood Array"
+      "name": "Verdant-Wood Array",
+      "desc": "Spirit-field abode array: accelerates herb maturation per level; remains active even while away.",
+      "lore": "Spring-soaked pine stakes line the field ridges after Thải Chi Cốc's habit in Cửu Khúc Xuyên. Steady moisture hangs over the loam year-round, letting spirit herbs mature while the owner travels."
     },
     "ho_son": {
-      "name": "Mountain-Guarding Array"
+      "name": "Mountain-Guarding Array",
+      "desc": "Protective abode array: raises combat defense per level when fighting to defend your cave abode.",
+      "lore": "Nhạn Trận Môn trimmed this four-flag layout after the Chiết Kích Nguyên war so small camps could hold a ridge. Standing near the lintel, a dull stone thrum answers every strike against the outer veil."
+    },
+    "dia_hoa_dan": {
+      "name": "Earth-Fire Alchemy Array",
+      "desc": "Alchemy-chamber abode array: raises Alchemy success per level while working at home.",
+      "lore": "Hồng Lô Cốc alchemists sink three Tuyết Hỏa Giác basalt blocks beneath the cauldron pit to steady earth fire. The hearth holds a low dark-orange glow all night, never spiking as the pill sets."
+    },
+    "linh_cham_bao": {
+      "name": "Spirit-Anvil Refining Array",
+      "desc": "Forge-hearth abode array: raises Artifact Refining success per level while working at home.",
+      "lore": "Wedges of ironwood and dark bronze ring the anvil base after Chân Kim Các's habit in Ngọc Hành Sơn. Red-hot ore cools half an incense-stick slower on its face, buying time to hammer seams shut."
+    },
+    "thanh_mac_phu": {
+      "name": "Clear-Ink Talisman Array",
+      "desc": "Scribe-desk abode array: raises Talisman drawing success per level while working at home.",
+      "lore": "Six brass pins buried beneath the ink-table legs block cave drafts from brushing the talisman sheet. Rabbit-hair bristles dipped in cinnabar pull the final stroke clean, drying evenly without bleed."
+    },
+    "tinh_tam_tran": {
+      "name": "Heart-Stilling Array",
+      "desc": "Seclusion-chamber abode array: raises Heart Demon resistance per level while cultivating at home.",
+      "lore": "Vân Khởi Quán Daoists set four bluestone slabs half an inch off-axis around the meditation mat to break crevice wind. While storm rain hammers the cliff outside, tea in the cup rests unrippled."
+    },
+    "thanh_tuyen_tran": {
+      "name": "Clear-Spring Detox Array",
+      "desc": "Spring-channel abode array: accelerates seasonal Pill Toxicity decay per level while at home.",
+      "lore": "Shallow stone channels cut around the chamber floor draw cold seep-mist upward to rinse away medicinal dregs. Each morning, thin white crust along the rim tastes faintly of last season's bitter pills."
+    },
+    "an_vu_tran": {
+      "name": "Mist-Veil Concealment Array",
+      "desc": "Cave-mouth abode array: raises stealth per level, masking spiritual traces while at home.",
+      "lore": "This gray-stone flag pattern came from Vụ Ẩn Môn's 1050 pass-warden posts in Tuyết Hỏa Giác. Hearth smoke and furnace vapor meet the cave-mouth fog, sink along the rock trench, and vanish."
+    },
+    "ngu_thu_vien": {
+      "name": "Spirit-Beast Sanctuary Array",
+      "desc": "Beast-pen abode array: raises bonded spirit-beast and insect power per level; remains active while traveling.",
+      "lore": "Cửu Cao Phái crane-keepers trade pine-stake blood-qi diagrams for spirit grain each autumn. With eight stakes driven around the pen, bonded beasts keep steady vigor even a thousand li afield."
+    },
+    "dan_van_tran": {
+      "name": "Elixir-Resonance Array",
+      "desc": "Elixir-sealing abode array: increases pill potency per level when consuming pills at home.",
+      "lore": "Twelve white-jade inlaid flagstones form a tight dome that traps escaping medicinal vapor inside the room. Cultivators hoarding scarce elixirs wait until they bolt the stone door at home before swallowing."
+    },
+    "ngu_hanh_dinh": {
+      "name": "Five-Element Stabilizing Array",
+      "desc": "Vein-balancing abode array: sharply reduces qi-deviation risk per level while cultivating at home.",
+      "lore": "Five corner anchor-stones hold Metal, Wood, Water, Fire, and Earth ore cores cut to Thiên Xu Tông rules. Whenever chamber qi clashes during seclusion, the stone faces warm to bleed off the recoil."
     }
   }
 }

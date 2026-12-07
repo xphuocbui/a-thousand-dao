@@ -1121,10 +1121,18 @@
     const ty = eff.type || "";
     if (ty === "tu_vi") return `+${fmtNum(eff.value)} ${t("Cultivation Base (Tu Vi)", "Tu Vi")}${eff.realm_scale ? ` (${S.realmName(eff.realm_scale)})` : ""}`;
     if (ty === "dan_doc") return `${eff.value > 0 ? "+" : ""}${eff.value} ${t("Pill Toxicity", "Đan Độc")}`;
-    if (ty === "heal" || ty === "khi_huyet") return `+${eff.value}% ${t("Vitality Restore", "Hồi Phục Khí Huyết")}`;
+    if (ty === "heal" || ty === "heal_pct" || ty === "khi_huyet") return `+${eff.value}% ${t("Vitality Restore", "Hồi Phục Khí Huyết")}`;
     if (ty === "breakthrough") return `${t("Breakthrough Aid", "Hỗ Trợ Đột Phá")} (${S.realmName(eff.realm || eff.realm_scale || "")})`;
     if (ty === "lifespan") return `+${eff.value} ${t("Years Lifespan", "Năm Thọ Nguyên")}`;
     if (ty === "tam_ma") return `${eff.value > 0 ? "+" : ""}${eff.value} ${t("Heart-Demon (Tâm Ma)", "Tâm Ma")}`;
+    if (ty === "stat") return `+${eff.value} ${formatStatKey(eff.stat || "")}${eff.max_uses ? ` (${t("max", "tối đa")} ${eff.max_uses})` : ""}`;
+    if (ty === "purity") return `+${eff.value} ${t("Weakest Root Purity", "Thuần Độ Linh Căn Yếu Nhất")}${eff.max_uses ? ` (${t("max", "tối đa")} ${eff.max_uses})` : ""}`;
+    if (ty === "element_purity") {
+      const em = S.ELEMENT_META[eff.element || ""];
+      const elLbl = em ? (S.lang() === "vi" ? em.vi : em.en) : (eff.element || "");
+      return `+${eff.value} ${elLbl} ${t("Root Purity", "Thuần Độ Linh Căn")}${eff.max_uses ? ` (${t("max", "tối đa")} ${eff.max_uses})` : ""}`;
+    }
+    if (ty === "dual_cleanse") return `${eff.dan_doc} ${t("Pill Toxicity", "Đan Độc")} · ${eff.tam_ma} ${t("Heart-Demon", "Tâm Ma")}`;
     if (ty === "add_element") return `${t("Awakens new Spiritual Root", "Khai mở Linh Căn mới")} (${(eff.purity || []).join("–")} ${t("purity", "thuần độ")})`;
     if (ty === "unseal_item") return t("Unseals a hidden Đạo Seal cluster", "Giải phong Đạo Ấn ẩn");
     if (ty === "dao_glimpse_slip") return t("Focused Dao Glimpse (Way pinned as Card #1) or once-per-Way +1 Đạo Đồ resonance point", "Ngộ Đạo Định Hướng (cố định Thẻ #1) hoặc +1 điểm Đạo Đồ cộng minh (một lần mỗi Đại Đạo)");
@@ -1480,7 +1488,7 @@
     } else if (tab === "alchemy") {
       extraHtml = makeSelectHtml("flt1", state.f1, "All Elements", "Mọi Nguyên Tố", elementFilterOptions());
       if (sub === "materials" || sub === "herbs") {
-        extraHtml += makeSelectHtml("flt2", state.f2, "All Rarities", "Mọi Độ Hiếm", [1, 2, 3, 4, 5].map(r => ({ v: String(r), l: `${t("Rarity", "Phẩm")} ${r}` })));
+        extraHtml += makeSelectHtml("flt2", state.f2, "All Rarities", "Mọi Độ Hiếm", [1, 2, 3, 4, 5, 6].map(r => ({ v: String(r), l: `${t("Rarity", "Phẩm")} ${r}` })));
       }
     } else if (tab === "creatures" && sub === "authored_beasts") {
       extraHtml =
@@ -1895,6 +1903,7 @@
         typeof tr.name === "object" ? tr.name.en : tr.name,
         typeof tr.name === "object" ? tr.name.vi : "",
         bText(tr.desc), bAlt(tr.desc),
+        bText(tr.lore), bAlt(tr.lore),
         bText(tr.mechanics), bAlt(tr.mechanics),
         bText(tr.sources)
       ]));
@@ -2262,7 +2271,12 @@
           ${(pm.trigger_frac * 100).toFixed(1)}% ${esc(t("realm budget fuel per trigger", "linh thạch ngân sách mỗi lần kích hoạt"))} ·
           ${esc(t("Earth purity cuts upkeep by", "Thổ linh căn giảm bảo trì"))} ${(pm.tho_upkeep_cut_per_purity * 100).toFixed(1)}%/${esc(t("pt", "điểm"))}.
         </div>
-        <div class="codex-grid wide">${DATA.tabs.formations.protective.map(pf => `<article class="cx-card grade-frame-2">
+        <div class="codex-grid wide">${DATA.tabs.formations.protective.map(pf => {
+          const pv = Number(pf.per_level || 0);
+          const sign = pv < 0 ? "" : "+";
+          const isPct = String(pf.stat || "").endsWith("_pct") || String(pf.stat || "").endsWith("_success");
+          const valStr = pf.stat === "density_bonus" ? `${sign}${pv}` : (isPct ? `${sign}${pv}%` : `${sign}${pv}`);
+          return `<article class="cx-card grade-frame-2">
           <div class="cx-head">
             ${iconBoxHtml("", "陣", "frame-2")}
             <div class="cx-title-col">
@@ -2275,11 +2289,13 @@
             </div>
           </div>
           <p style="margin:0;font-size:12.5px;color:var(--text)">${esc(bText(pf.desc))}</p>
+          ${bText(pf.lore) ? `<div class="lore-block" style="margin:0"><p style="margin:0;font-style:italic;font-size:12px">${esc(bText(pf.lore))}</p></div>` : ""}
           <ul class="mod-list">
-            <li class="mod-line pos"><span>${esc(formatStatKey(pf.stat))}</span><span class="mod-val">+${pf.per_level > 0 && pf.per_level < 1 ? Math.round(pf.per_level * 100) + "%" : pf.per_level + "%"} / Lv</span></li>
+            <li class="mod-line pos"><span>${esc(formatStatKey(pf.stat))}</span><span class="mod-val">${valStr} / Lv</span></li>
             <li class="mod-line neu"><span>${esc(t("Build Cost / Upkeep", "Chi Phí Xây / Bảo Trì"))}</span><span class="mod-val">${fmtNum(pf.cost_lt)} LT (×${pf.cost_growth}) · ${pf.upkeep_lt_per_level}/Lv</span></li>
           </ul>
-        </article>`).join("")}</div>`;
+        </article>`;
+        }).join("")}</div>`;
       return;
     }
 
@@ -2376,7 +2392,7 @@
       const list = DATA.tabs.alchemy.herbs.filter(h => {
         if (state.f1 && h.element !== state.f1) return false;
         if (state.f2 && String(h.rarity) !== state.f2) return false;
-        return matchesQuery(qNorm, [h.id, bText(h.name), bAlt(h.name), bText(h.desc)]);
+        return matchesQuery(qNorm, [h.id, bText(h.name), bAlt(h.name), bText(h.desc), bText(h.lore), bAlt(h.lore)]);
       });
       hidePager(`${fmtNum(list.length)} ${t("Spirit Herbs", "Linh Thảo")}`);
       host.innerHTML = `
@@ -2448,7 +2464,7 @@
     // Default sub === "recipes"
     const list = DATA.tabs.alchemy.recipes.filter(rc => {
       if (state.f1 && !(rc.ingredients || []).some(i => i.element === state.f1)) return false;
-      return matchesQuery(qNorm, [rc.id, bText(rc.name), bAlt(rc.name), bText(rc.desc), (rc.ingredients || []).map(i => bText(i.usual_name)).join(" ")]);
+      return matchesQuery(qNorm, [rc.id, bText(rc.name), bAlt(rc.name), bText(rc.desc), bText(rc.lore), bAlt(rc.lore), (rc.ingredients || []).map(i => bText(i.usual_name)).join(" ")]);
     });
     hidePager(`${fmtNum(list.length)} ${t("Alchemy Pill Recipes", "Đan Phương Luyện Đan")}`);
     host.innerHTML = `<div class="codex-grid wide">${list.map(rc => {
@@ -3517,6 +3533,7 @@
           <div class="meta-item"><span class="meta-k">${esc(t("Pill Toxicity", "Đan Độc"))}</span><span class="meta-v">${rc.toxicity}</span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Market Price", "Giá Bán"))}</span><span class="meta-v">${fmtNum(rc.price)} LT</span></div>
         </div>
+        ${bText(rc.lore) ? `<div class="lore-block" style="margin-top:10px"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(bText(rc.lore))}</p></div>` : ""}
       `;
     } else if (kind === "herb") {
       const h = HERB_BY_ID[id];
@@ -3537,6 +3554,7 @@
           <div class="meta-item"><span class="meta-k">${esc(t("Ideal Temp", "Nhiệt Độ Thích Hợp"))}</span><span class="meta-v">${h.temp_ideal} (±${h.temp_tol})</span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Ideal Rainfall", "Lượng Mưa"))}</span><span class="meta-v">${h.rain_ideal} (±${h.rain_tol})</span></div>
         </div>
+        ${bText(h.lore) ? `<div class="lore-block" style="margin-top:10px"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(bText(h.lore))}</p></div>` : ""}
       `;
     } else if (kind === "material") {
       const m = MAT_BY_ID[id];
@@ -3714,6 +3732,7 @@
           </div>
         </div>
         <div class="lore-block" style="margin-bottom:10px"><h4>${esc(t("Description", "Mô Tả"))}</h4><p>${esc(bText(tr.desc))}</p></div>
+        ${bText(tr.lore) ? `<div class="lore-block" style="margin-bottom:10px"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(bText(tr.lore))}</p></div>` : ""}
         <div class="effect-box">
           <div class="effect-box-head"><span class="effect-box-title">${esc(t("Usage & Mechanics", "Cơ Chế Sử Dụng"))}</span></div>
           <p class="effect-box-rule">${esc(mechText)}</p>

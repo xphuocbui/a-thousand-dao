@@ -71,7 +71,7 @@ SITE_META_MAX_BYTES: int = 1_500_000  # 1.5 MB ceiling
 WASM_MAX_BYTES: int = 1_200_000  # 1.2 MB ceiling for fight_core.wasm
 
 ALLOWED_HASH_PARAMS: dict[str, set[str]] = {
-    "characters/index.html": {"id", "char", "tab", "sect", "trait"},
+    "characters/index.html": {"id", "char", "tab", "sect", "trait", "heroine", "romanceable", "portraits"},
     "places/index.html": {"id", "region", "project", "view"},
     "history/index.html": {"event", "sect", "region", "year", "tab"},
     "dao/index.html": {"id", "el", "node", "tab"},
@@ -350,6 +350,37 @@ def check_media_paths(v: Verifier) -> None:
             f"All {len(existing):,} referenced media files exist on disk under assets/ "
             f"(incl. {len(BUNDLED_FONT_FILES)} bundled fonts, {len(paper_hi_tiles)} paper_hi tiles, "
             f"{len(symbol_icons)} map symbols & 6K overview/relief layers)"
+        )
+
+    # Verify character flags (heroine, romanceable, zero Tier S) & multi-portrait media coverage
+    chars_bundle = load_data_bundle("characters.data.js")
+    c_counts = chars_bundle.get("counts") or {}
+    chars_list = chars_bundle.get("characters") or []
+    tier_s_ids = [str(c.get("id")) for c in chars_list if str(c.get("tier") or "").upper() == "S"]
+    uncollected_variants: list[str] = []
+    variant_count = 0
+    for c in chars_list:
+        plist = c.get("portraits") or []
+        if len(plist) > 1:
+            for p_entry in plist:
+                prel = str(p_entry.get("path") or "")
+                variant_count += 1
+                if prel not in existing_set or not (ASSETS_DIR / prel).is_file():
+                    uncollected_variants.append(prel)
+    if tier_s_ids:
+        v.fail(f"Legacy Tier S characters remain in characters.data.js: {tier_s_ids}")
+    elif int(c_counts.get("heroines", 0)) <= 0 or int(c_counts.get("romanceable", 0)) <= 0 or int(c_counts.get("multi_portrait", 0)) < 30:
+        v.fail(
+            f"Character flag counts out of bounds: heroines={c_counts.get('heroines')}, "
+            f"romanceable={c_counts.get('romanceable')}, multi_portrait={c_counts.get('multi_portrait')}"
+        )
+    elif uncollected_variants:
+        v.fail(f"{len(uncollected_variants)} multi-portrait file(s) missing or uncollected: {uncollected_variants[:8]}")
+    else:
+        v.ok(
+            f"Character flags & multi-portraits verified (0 Tier S, {c_counts['heroines']} heroines, "
+            f"{c_counts['romanceable']} romanceable, {c_counts['multi_portrait']} multi-portrait cast / "
+            f"{variant_count} phase images collected)"
         )
 
 

@@ -637,22 +637,59 @@ static func format_clamp_line(raw: String) -> Dictionary:
 	return {"text": txt, "ref": ref}
 
 
+func _array_display_fields(rec: Dictionary) -> Dictionary:
+	var aid: String = str(rec.get("id", ""))
+	var l: Loc = _loc()
+	var loc_name: String = l.resolve_optional_data("crafting_formations", aid, "name") if l != null else ""
+	var loc_desc: String = l.resolve_optional_data("crafting_formations", aid, "desc") if l != null else ""
+	var loc_lore: String = l.resolve_optional_data("crafting_formations", aid, "lore") if l != null else ""
+	return {
+		"name": loc_name if loc_name != "" else str(rec.get("name", aid)),
+		"desc": loc_desc if loc_desc != "" else str(rec.get("desc", "")),
+		"lore": loc_lore,
+	}
+
+
+func _array_scope_tag(rec: Dictionary) -> String:
+	if str(rec.get("applies", "home")) == "always":
+		return "[Always]"  # No standalone "Always" key in en.po/vi.po yet
+	return "[%s]" % _t("ui.refining.home_tag")
+
+
+func _upkeep_value(rec: Dictionary) -> Variant:
+	var up: int = int(rec.get("upkeep", 0))
+	if str(rec.get("upkeep_unit", "season")) == "year":
+		return "%d/%s" % [up, _t("ui.refining.unit.year")]
+	return up
+
+
 func _work_row(w: Dictionary) -> void:
 	var compact_h: bool = is_compact_height()
 	var card := _UI.panel(
 		_into, Illustrated.box(Color("#D9C9A3"), Illustrated.BRASS_DIM, 1, 5.0 if compact_h else 8.0, 2)
 	)
+	var is_array: bool = str(w.get("kind", "")) == "array"
+	var disp_name: String = str(w.name)
+	if is_array:
+		var af: Dictionary = _array_display_fields(w)
+		disp_name = str(af.name)
+		var tip: Dictionary = {"title": disp_name, "summary": str(af.desc)}
+		if str(af.lore) != "":
+			tip["lore"] = str(af.lore)
+		TooltipLayer.set_tip(card, tip)
 	var box := _UI.vbox(card, 2 if compact_h else 4, "Work_" + str(w.id))
 	var state: String = _t("ui.abode.dormant_gives_nothing") if bool(w.dormant) else ""
 	var gain_str: String = str(w.gain)
 	var parts: PackedStringArray = [
-		str(w.name),
+		disp_name,
 		(
 			_t("ui.abode.level", {"p0": int(w.level)})
 			if int(w.max) == 0
 			else _t("ui.abode.level_2", {"p0": int(w.level), "p1": int(w.max)})
 		)
 	]
+	if is_array:
+		parts.append(_array_scope_tag(w))
 	if gain_str != "":
 		parts.append(gain_str)
 	elif state == "":
@@ -660,7 +697,7 @@ func _work_row(w: Dictionary) -> void:
 	if state != "":
 		parts.append(state)
 	if int(w.get("upkeep", 0)) > 0:
-		parts.append(_t("ui.abode.upkeep_2", {"p0": int(w.upkeep)}))
+		parts.append(_t("ui.abode.upkeep_2", {"p0": _upkeep_value(w)}))
 	var l := _UI.wlbl(box, "  ·  ".join(parts))
 	l.accessibility_name = l.text.strip_edges()
 	var row2 := _UI.hbox(box, 6)
@@ -673,7 +710,7 @@ func _work_row(w: Dictionary) -> void:
 		if str(_armed.get("key", "")) == "raise:" + str(w.id):
 			_confirm_rows(box)
 		else:
-			_act(_t("ui.abode.raise_to_level", {"p0": int(w.level) + 1}), row2, why, {"action": action, "args": args, "key": "raise:" + str(w.id), "text": _t("ui.abode.raise_to_level_2", {"p0": str(w.name), "p1": int(w.level) + 1, "p2": cost_text})}).name = (
+			_act(_t("ui.abode.raise_to_level", {"p0": int(w.level) + 1}), row2, why, {"action": action, "args": args, "key": "raise:" + str(w.id), "text": _t("ui.abode.raise_to_level_2", {"p0": disp_name, "p1": int(w.level) + 1, "p2": cost_text})}).name = (
 				"Raise_" + str(w.id)
 			)
 	var sleep := _UI.btn(null, "", Callable(), ("Wake_" if bool(w.dormant) else "Sleep_") + str(w.id))
@@ -782,19 +819,33 @@ static func _cost_summary(nc: Dictionary, loc_override: Loc = null) -> String:
 
 func _catalogue_row(c: Dictionary) -> void:
 	var compact_h: bool = is_compact_height()
+	var is_array: bool = str(c.get("kind", "")) == "array"
 	var card := _UI.panel(
 		_into,
 		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 5.0 if compact_h else 7.0, 2),
 		"CatCard_" + str(c.id)
 	)
+	var disp_name: String = str(c.name)
+	if is_array:
+		var af: Dictionary = _array_display_fields(c)
+		disp_name = str(af.name)
+		var tip: Dictionary = {"title": disp_name, "summary": str(af.desc)}
+		if str(af.lore) != "":
+			tip["lore"] = str(af.lore)
+		TooltipLayer.set_tip(card, tip)
 	var box := _UI.vbox(card, 2 if compact_h else 4, "Cat_" + str(c.id))
 	var nc: Dictionary = c.get("next_cost", {})
+	var scope_tag: String = ("  ·  " + _array_scope_tag(c)) if is_array else ""
+	var up_suffix: String = ""
+	if int(c.get("upkeep", 0)) > 0:
+		up_suffix = " · " + _t("ui.abode.upkeep_2", {"p0": _upkeep_value(c)})
 	var l := Label.new()
 	l.text = (
 		(
-			"%s  ·  %s %s  ·  %s  ·  %s"
+			"%s%s  ·  %s %s  ·  %s  ·  %s"
 			% [
-				str(c.name),
+				disp_name,
+				scope_tag,
 				str(c.gain),
 				_t("ui.abode.per_level"),
 				_cost_summary(nc),
@@ -807,7 +858,7 @@ func _catalogue_row(c: Dictionary) -> void:
 				)
 			]
 		)
-		+ ((" · " + _t("ui.abode.upkeep_2", {"p0": int(c.upkeep)})) if int(c.get("upkeep", 0)) > 0 else "")
+		+ up_suffix
 	)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(l)
@@ -827,7 +878,7 @@ func _catalogue_row(c: Dictionary) -> void:
 						"text":
 						_t(
 							"ui.abode.build_pushing_linh_thach",
-							{"p0": str(c.name), "p1": str(e[1]), "p2": HudReadouts.stones_text(float(nc.get("lt", 0)))}
+							{"p0": disp_name, "p1": str(e[1]), "p2": HudReadouts.stones_text(float(nc.get("lt", 0)))}
 						)
 					}
 				)
@@ -839,18 +890,20 @@ func _catalogue_row(c: Dictionary) -> void:
 		var row2 := _UI.hbox(box)
 		var mats: int = int(nc.get("materials", 0))
 		var m_word: String = _t("ui.abode.material_2") if mats == 1 else _t("ui.abode.materials")
+		var act_name: String = "formation_build" if is_array else "build_work"
+		var act_args: Array = [str(c.id)] if is_array else [str(c.id), ""]
 		var b := _act(
 			_t("ui.abode.build"),
 			row2,
 			why,
 			{
-				"action": "build_work",
-				"args": [str(c.id), ""],
+				"action": act_name,
+				"args": act_args,
 				"key": "build:" + str(c.id),
 				"text":
 				_t(
 					"ui.abode.build_linh_thach",
-					{"p0": str(c.name), "p1": HudReadouts.stones_text(float(nc.get("lt", 0))), "p2": mats, "p3": m_word}
+					{"p0": disp_name, "p1": HudReadouts.stones_text(float(nc.get("lt", 0))), "p2": mats, "p3": m_word}
 				)
 			}
 		)

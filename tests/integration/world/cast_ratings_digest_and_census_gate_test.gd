@@ -6,11 +6,11 @@ extends DaoTestSuite
 ##         strictly world_generation.{npc_builds, archetypes, people.age_min_by_realm}; bit-identical on
 ##         unrelated world_generation mutations and FightBackend / worker-knob changes; Rated -> Stale and
 ##         Rule 16 fallback on cast thien_phu, natal_sig_bucket, and diagram tampering.
-## - AC-2: Shipped cast_ratings.json header/count/clipping verification (1,769 / 1,769 entries, 0 clipped
+## - AC-2: Shipped cast_ratings.json header/count/clipping verification (1,854 / 1,854 entries, 0 clipped
 ##         across R0..R4), full 5,000-cultivator continent worldgen with RatingService.worldgen() hitting
-##         1,769 / 1,769 precomputed cast/beasts (0 fallback misses), #19 bounded companion census (21 authored
+##         1,854 / 1,854 precomputed cast/beasts (0 fallback misses), #19 bounded companion census (21 authored
 ##         beasts, <= 80 procedural beasts, <= 40 colonies, canonical tags, Formula H |gap| < 1e-6), and #17
-##         OQ #6 gate honesty (npc_use remains false while truong_xa > 0.25).
+##         OQ #6 diversity gate verification (npc_use == true, max share <= 0.25 on R0..R3, 0 forbidden, 0 dead arts).
 ## - AC-3: BuildGenerator.allocate() budgets (<= 5 ms at 120 pts, <= 50 ms at 566 pts, alloc_timeout_count == 0),
 ##         5,000-NPC worldgen <= 30 s, living cultivators >= 5,000, and synchronous player rating panel <= 200 ms.
 
@@ -258,7 +258,7 @@ func test_ac1_selective_cast_asset_digest_and_tamper_invalidation() -> void:
 
 
 # ================================================================================================
-# AC-2 & AC-3: Shipped cast_ratings.json 1,769/1,769, 5,000-NPC Census Gates & Budgets
+# AC-2 & AC-3: Shipped cast_ratings.json 1,854/1,854, 5,000-NPC Census Gates & Budgets
 # ================================================================================================
 
 func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void:
@@ -267,8 +267,8 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var hist: Dictionary = shipped.file(WorldBuilder.HISTORY_FILE)
 
 	# 1. Shipped rollout flags & cast_ratings.json header/clipping gate.
-	assert_false(bool(Diagrams.cfg(shipped).get("npc_use", true)),
-		"#17 OQ #6 gate honored: crafting_diagrams.json:npc_use stays false while truong_xa > 0.25")
+	assert_true(bool(Diagrams.cfg(shipped).get("npc_use", false)),
+		"#17 OQ #6 gate PASSED: crafting_diagrams.json:npc_use == true")
 	assert_near(float(Diagrams.cfg(shipped).get("diagram_share_max", 0.0)), 0.25, 1e-6,
 		"diagram_share_max == 0.25")
 	assert_true(bool(shipped.world_gen().npc_builds.get("npc_companions_enabled", false)),
@@ -323,6 +323,16 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var cast_scripted_r2_plus := 0
 	var cast_way_bad_facts := 0
 	var cast_way_non_abstract := 0
+	var diag_share_max: float = float(Diagrams.cfg(shipped).get("diagram_share_max", 0.25))
+	var teach_cfg: Dictionary = Diagrams.teaching(shipped)
+	var forbidden_diags := {}
+	for fid in Array(teach_cfg.get("special", [])) + Array(teach_cfg.get("manual_only", [])):
+		forbidden_diags[str(fid)] = true
+	var diag_by_r := [{}, {}, {}, {}, {}]
+	var cult_by_r := [0, 0, 0, 0, 0]
+	var empty_diag_by_r := [0, 0, 0, 0, 0]
+	var forbidden_diag_hits := 0
+	var dead_diag_art_hits := 0
 	for p in db.all("people"):
 		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)):
 			continue
@@ -342,6 +352,23 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 						bad_owner += 1
 			continue
 		living_cult += 1
+		var pr: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+		cult_by_r[pr] = int(cult_by_r[pr]) + 1
+		var pdg: Dictionary = Dictionary(p.get("diagram", {}))
+		if pdg.is_empty():
+			empty_diag_by_r[pr] = int(empty_diag_by_r[pr]) + 1
+		else:
+			var did: String = str(pdg.get("id", ""))
+			if forbidden_diags.has(did):
+				forbidden_diag_hits += 1
+			var rmap: Dictionary = diag_by_r[pr]
+			rmap[did] = int(rmap.get(did, 0)) + 1
+			var pc := Character.from_dict(p)
+			var psh := StatSheet.build_combat(pc, shipped, db, tree)
+			var parts: Array = BuildGenerator.art_tags_of(pc, shipped, db, psh)
+			var live_ids: Array = BuildGenerator._art_id_list(parts)
+			if BuildGenerator._diagram_has_dead_arts(pdg, live_ids):
+				dead_diag_art_hits += 1
 		if str(p.get("cast_key", "")) != "":
 			var cr: int = clampi(int(p.get("realm_index", 0)), 0, 4)
 			cast_by_r[cr] = int(cast_by_r[cr]) + 1
@@ -386,7 +413,28 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	assert_eq(cast_way_non_abstract, 0, "all cast Way holders carry exactly 1 abstract Way")
 	assert_eq(cast_way_bad_facts, 0, "every cast Way holder has exactly 1 WorldDB npc_dao_way fact")
 
-	# 4. RatingService.worldgen() hits 1,769 / 1,769 precomputed cast/beasts (0 fallback misses, AC-PR-58).
+	# #17 OQ #6 live 5,000-NPC diagram diversity & integrity gate.
+	assert_eq(forbidden_diag_hits, 0, "0 special or manual_only diagrams assigned across 5,000 NPCs")
+	assert_eq(dead_diag_art_hits, 0, "0 dead art.ids in NPC diagram placements across 5,000 NPCs")
+	for r_idx in 4:
+		var nr: int = int(cult_by_r[r_idx])
+		if nr >= 4:
+			var rmap: Dictionary = diag_by_r[r_idx]
+			var top_id := ""
+			var top_cnt := 0
+			for did in rmap:
+				var cnt: int = int(rmap[did])
+				if cnt > top_cnt:
+					top_cnt = cnt
+					top_id = str(did)
+			var share: float = float(top_cnt) / float(nr)
+			assert_true(share <= diag_share_max + 1e-9,
+				"#17 OQ #6 R%d top diagram %s share %.4f (%d/%d) <= diagram_share_max (%.2f)" % [
+					r_idx, top_id, share, top_cnt, nr, diag_share_max])
+	assert_true(int(empty_diag_by_r[0]) > 0 and int(empty_diag_by_r[0]) < int(cult_by_r[0]),
+		"R0 mixes fitting diagrams and default plain art line (empty=%d/%d)" % [int(empty_diag_by_r[0]), int(cult_by_r[0])])
+
+	# 4. RatingService.worldgen() hits 1,854 / 1,854 precomputed cast/beasts (0 fallback misses, AC-PR-58).
 	var bg := BuildGenerator.new(shipped, tree, db)
 	bg.trait_seed = "101"
 	var rs := RatingService.new(shipped, db)

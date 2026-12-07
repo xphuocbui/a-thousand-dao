@@ -394,6 +394,115 @@ def build_treasure_mechanics(tid: str, eff: dict[str, Any]) -> tuple[dict[str, s
             "10 Chuỗi Truyền Thừa Đại Đạo & 301 Khảo Nghiệm Ngộ Đạo",
         )
         return mech, src
+    max_u = int(eff.get("max_uses", 0))
+    cap_en = f" (limit {max_u} per life)" if max_u > 0 else ""
+    cap_vi = f" (tối đa {max_u} lần mỗi đời)" if max_u > 0 else ""
+    if ety == "variant_catalyst":
+        vid = str(eff.get("variant") or "")
+        raise_v = eff.get("raise", 10)
+        purity = eff.get("purity") or [25, 45]
+        p_lo = purity[0] if len(purity) >= 1 else 25
+        p_hi = purity[1] if len(purity) >= 2 else p_lo
+        mech = bilingual(
+            f"Awakens the {vid.replace('_', ' ').title()} Variant Root (requires parent root or root-count gate; innate rolls {p_lo}–{p_hi} purity), or deepens it by +{raise_v} if already held{cap_en}.",
+            f"Khai mở Biến Dị Linh Căn {vid} (cần đủ linh căn gốc hoặc giới hạn số căn; bẩm sinh gieo thuần độ {p_lo}–{p_hi}), hoặc tăng +{raise_v} nếu đã sở hữu{cap_vi}.",
+        )
+        src = bilingual(
+            "Periodic Great-Seat / Trade-City auctions & high-realm world encounters",
+            "Đấu giá hội Đại Trấn / Thương Thành & kỳ ngộ cảnh giới cao",
+        )
+        return mech, src
+    if ety == "targeted_purity":
+        raise_v = eff.get("raise", 12)
+        cap_v = int(eff.get("cap", 100))
+        cap_txt_en = "past the 100 ceiling" if cap_v < 0 else f"up to {cap_v}"
+        cap_txt_vi = "vượt ngưỡng thuần độ 100" if cap_v < 0 else f"tối đa đến {cap_v}"
+        mech = bilingual(
+            f"Choose one owned base Spiritual Root and refine its purity by +{raise_v} ({cap_txt_en}), recomputing derived Variant Roots{cap_en}.",
+            f"Chọn một Ngũ Hành Linh Căn đang sở hữu để tăng +{raise_v} thuần độ ({cap_txt_vi}), đồng thời cập nhật Biến Dị Linh Căn tổ hợp{cap_vi}.",
+        )
+        src = bilingual(
+            "Periodic auctions & mid-to-high realm world encounters",
+            "Đấu giá hội & cơ duyên trung đến cao cảnh giới",
+        )
+        return mech, src
+    if ety == "cleanse_tolerance":
+        tm = eff.get("tam_ma_delta", 0)
+        rst = int(eff.get("reset_pill_uses", 1))
+        mech = bilingual(
+            f"Flushes all accumulated Pill Toxicity to 0, eases Heart-Demon by {tm}, and reduces lifetime consumption count by {rst} on every pill recipe (never resets treasures){cap_en}.",
+            f"Tẩy sạch toàn bộ Đan Độc về 0, giảm {abs(tm)} Tâm Ma và giảm {rst} lần giới hạn tích lũy cho mọi đan phương (không đặt lại chí bảo){cap_vi}.",
+        )
+        src = bilingual(
+            "Periodic auctions & Core Formation+ world encounters",
+            "Đấu giá hội & kỳ ngộ từ Kết Đan trở lên",
+        )
+        return mech, src
+    if ety == "dao_tea":
+        tp = int(eff.get("tree_points", 1))
+        st = str(eff.get("stat") or "")
+        sv = int(eff.get("stat_value", 0))
+        tm = eff.get("tam_ma_delta", 0)
+        mech = bilingual(
+            f"Grants +{tp} Đạo Đồ point(s), +{sv} permanent {st.replace('_', ' ')} talent, and {tm} Heart-Demon relief{cap_en}.",
+            f"Ban +{tp} điểm Đạo Đồ, +{sv} thiên phú {st} vĩnh viễn và giảm {abs(tm)} Tâm Ma{cap_vi}.",
+        )
+        src = bilingual(
+            "Periodic auctions & Core Formation+ ancient tea-grove encounters",
+            "Đấu giá hội & cơ duyên cổ trà từ Kết Đan trở lên",
+        )
+        return mech, src
+    if ety == "abode_vein_core":
+        dens = eff.get("density", 0.25)
+        push_amt = eff.get("push_amount", 20)
+        mech = bilingual(
+            f"Anchored permanently into your Cave Abode's spirit vein while at home: +{dens} qi density and +{push_amt} share to a chosen base element (subject to Layer-3 vein caps){cap_en}.",
+            f"Chôn vĩnh viễn vào linh mạch Động Phủ khi ở nhà: tăng +{dens} mật độ linh khí và +{push_amt} tỷ trọng cho một hành ngũ hành tự chọn (theo trần tầng 3){cap_vi}.",
+        )
+        src = bilingual(
+            "Periodic auctions & Core Formation+ spirit-vein ruins",
+            "Đấu giá hội & di tích linh mạch từ Kết Đan trở lên",
+        )
+        return mech, src
+    if ety == "soul_longevity":
+        parts_en: list[str] = []
+        parts_vi: list[str] = []
+        if eff.get("stat") and int(eff.get("stat_value", 0)) > 0:
+            parts_en.append(f"+{eff['stat_value']} permanent {str(eff['stat']).replace('_', ' ')}")
+            parts_vi.append(f"+{eff['stat_value']} {eff['stat']} vĩnh viễn")
+        if eff.get("lifespan_years"):
+            parts_en.append(f"+{eff['lifespan_years']} years lifespan")
+            parts_vi.append(f"+{eff['lifespan_years']} năm thọ nguyên")
+        if eff.get("tam_ma_delta"):
+            parts_en.append(f"{eff['tam_ma_delta']} Heart-Demon")
+            parts_vi.append(f"giảm {abs(eff['tam_ma_delta'])} Tâm Ma")
+        if eff.get("vitality_full"):
+            parts_en.append("restores Vitality to 100%")
+            parts_vi.append("hồi đầy 100% Khí Huyết")
+        mech = bilingual(
+            f"Grants {', '.join(parts_en)}{cap_en}.",
+            f"Ban {', '.join(parts_vi)}{cap_vi}.",
+        )
+        src = bilingual(
+            "Great-Seat auctions & high-realm ancient ruins",
+            "Đấu giá Đại Trấn & cổ tích cảnh giới cao",
+        )
+        return mech, src
+    if ety == "craft_catalyst":
+        sk = str(eff.get("skill") or "")
+        xp = int(eff.get("xp", 0))
+        bstat = str(eff.get("bonus_stat") or "")
+        bval = eff.get("bonus_value", 0)
+        dur = int(eff.get("duration_seasons", 8))
+        mech = bilingual(
+            f"Grants +{xp} {sk} craft XP and +{bval} {bstat.replace('_', ' ')} for {dur} seasons{cap_en}.",
+            f"Ban +{xp} kinh nghiệm {sk} và +{bval} {bstat} trong {dur} mùa{cap_vi}.",
+        )
+        src = bilingual(
+            "Periodic auctions & Foundation Establishment+ artisan encounters",
+            "Đấu giá hội & cơ duyên luyện khí từ Trúc Cơ trở lên",
+        )
+        return mech, src
     return bilingual("", ""), bilingual("", "")
 
 _PAREN_SPLIT_RE = re.compile(r"^(.*?)\s*\(([^()]+)\)\s*$")
@@ -768,9 +877,10 @@ def build_codex_data() -> dict[str, Any]:
         tid = str(tre["id"])
         en_n, vi_n = l10n_pair(tre_en, tre_vi, tid, "name", fallback=tre["name"])
         en_d, vi_d = l10n_pair(tre_en, tre_vi, tid, "desc", fallback=tre.get("desc") or "")
+        en_l, vi_l = l10n_pair(tre_en, tre_vi, tid, "lore", fallback="")
         eff = tre.get("effect") or {}
         mech, src = build_treasure_mechanics(tid, eff)
-        treasures_out.append({
+        tr_rec: dict[str, Any] = {
             "id": tid,
             "name": bilingual(cap_first(en_n), cap_first(vi_n)),
             "rarity": int(tre.get("rarity", 4)),
@@ -780,7 +890,10 @@ def build_codex_data() -> dict[str, Any]:
             "mechanics": mech,
             "sources": src,
             "icon": verify_icon(f"icons/items/treasure_{slug_u(tid)}.png"),
-        })
+        }
+        if en_l or vi_l:
+            tr_rec["lore"] = bilingual(en_l, vi_l)
+        treasures_out.append(tr_rec)
 
     cl_items = cl.get("items", {})
     named_out: list[dict[str, Any]] = []
@@ -1133,7 +1246,8 @@ def build_codex_data() -> dict[str, Any]:
         fid = str(pf["id"])
         en_n, vi_n = l10n_pair(fm_en, fm_vi, fid, "name", fallback=pf["name"])
         en_d, vi_d = l10n_pair(fm_en, fm_vi, fid, "desc", fallback=pf.get("desc") or "")
-        protective_out.append({
+        en_l, vi_l = l10n_pair(fm_en, fm_vi, fid, "lore", fallback="")
+        pf_rec: dict[str, Any] = {
             "id": fid,
             "name": bilingual(en_n, vi_n),
             "stat": str(pf.get("stat") or ""),
@@ -1146,7 +1260,10 @@ def build_codex_data() -> dict[str, Any]:
             "material_rarity": int(pf.get("material_rarity", 1)),
             "upkeep_lt_per_level": int(pf.get("upkeep_lt_per_level", 0)),
             "desc": bilingual(en_d, vi_d),
-        })
+        }
+        if en_l or vi_l:
+            pf_rec["lore"] = bilingual(en_l, vi_l)
+        protective_out.append(pf_rec)
 
     protective_meta = {
         "skill": str(fm.get("skill") or "tran_phap"),
@@ -1213,14 +1330,17 @@ def build_codex_data() -> dict[str, Any]:
         hid = str(h["id"])
         en_n, vi_n = l10n_pair(herbs_en, herbs_vi, hid, "name", fallback=h["name"])
         en_d, vi_d = l10n_pair(herbs_en, herbs_vi, hid, "desc", fallback=h.get("desc") or "")
+        en_l, vi_l = l10n_pair(herbs_en, herbs_vi, hid, "lore", fallback="")
         h_name = bilingual(en_n, vi_n)
         icon = verify_icon(f"icons/items/herb_{slug_u(hid)}.png")
         herb_name_by_id[hid] = h_name
         herb_icon_by_id[hid] = icon
-        herbs_out.append({
+        h_els = [norm_elem(e) for e in (h.get("elements") or [h.get("element")]) if norm_elem(e)]
+        h_rec: dict[str, Any] = {
             "id": hid,
             "name": h_name,
             "element": norm_elem(h.get("element")),
+            "elements": h_els,
             "mature_years": int(h.get("mature_years", 1)),
             "base_value": int(h.get("base_value", 0)),
             "seed_price": int(h.get("seed_price", 0)),
@@ -1231,7 +1351,10 @@ def build_codex_data() -> dict[str, Any]:
             "rain_tol": h.get("rain_tol"),
             "desc": bilingual(en_d, vi_d),
             "icon": icon,
-        })
+        }
+        if en_l or vi_l:
+            h_rec["lore"] = bilingual(en_l, vi_l)
+        herbs_out.append(h_rec)
 
     herb_eq = herbs_raw.get("equivalent", {})
     herb_potency = {
@@ -1268,6 +1391,7 @@ def build_codex_data() -> dict[str, Any]:
         rid = str(rc["id"])
         en_n, vi_n = l10n_pair(recs_en, recs_vi, rid, "name", fallback=rc["name"])
         en_d, vi_d = l10n_pair(recs_en, recs_vi, rid, "desc", fallback=rc.get("desc") or "")
+        en_l, vi_l = l10n_pair(recs_en, recs_vi, rid, "lore", fallback="")
         ings: list[dict[str, Any]] = []
         for ing in rc.get("ingredients") or []:
             usual = str(ing.get("usual") or "")
@@ -1280,7 +1404,7 @@ def build_codex_data() -> dict[str, Any]:
             })
         eff = rc.get("effect") or {}
         realm_scale = str(eff.get("realm_scale") or eff.get("realm") or "")
-        recipes_out.append({
+        rc_rec: dict[str, Any] = {
             "id": rid,
             "name": bilingual(en_n, vi_n),
             "ingredients": ings,
@@ -1294,7 +1418,10 @@ def build_codex_data() -> dict[str, Any]:
             "effect": eff,
             "desc": bilingual(en_d, vi_d),
             "icon": verify_icon(f"icons/items/pill_{slug_u(rid)}.png"),
-        })
+        }
+        if en_l or vi_l:
+            rc_rec["lore"] = bilingual(en_l, vi_l)
+        recipes_out.append(rc_rec)
 
     # ------------------------------------------------------------------
     # TAB 7: SPIRIT BEASTS & SPIRIT INSECTS
@@ -1942,15 +2069,15 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "items": 666,
         "bases": 22,
         "affixes": 10,
-        "treasures": 3,
+        "treasures": 14,
         "sets": 166,
         "cong_phap": 269,
         "tech_effects": 33,
         "diagrams": 50,
-        "protective": 3,
+        "protective": 12,
         "talismans": 12,
-        "recipes": 12,
-        "herbs": 11,
+        "recipes": 34,
+        "herbs": 28,
         "materials": 25,
         "beast_families": 8,
         "beasts": 21,
@@ -2103,11 +2230,15 @@ def run_selftest(payload: dict[str, Any]) -> int:
                 if "_" in str(s_val or ""):
                     errors.append(f"Underscore leaked in dao_lineage.{map_k}[{lk!r}]: {lv!r}")
 
-    # Verify Act IX bilingual provenance lore coverage (666 items, 269 Công Pháp, 634 Combat Arts = 1,569)
+    # Verify Act IX + Act X bilingual provenance lore coverage (1,569 + 88 = 1,657)
     lore_buckets = (
         ("named_items", tabs["items"]["named"], 666),
         ("cong_phap", tabs["cong_phap"]["templates"], 269),
         ("arts", tabs["arts"], 634),
+        ("herbs", tabs["alchemy"]["herbs"], 28),
+        ("recipes", tabs["alchemy"]["recipes"], 34),
+        ("formations", tabs["formations"]["protective"], 12),
+        ("treasures", tabs["items"]["treasures"], 14),
     )
     total_bilingual_lore = 0
     for bucket_name, records, min_cnt in lore_buckets:

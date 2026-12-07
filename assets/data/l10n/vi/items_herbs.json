@@ -4,37 +4,144 @@
   "domain": "items_herbs",
   "records": {
     "ngung_khi_thao": {
-      "name": "Ngưng Khí Thảo"
+      "name": "Ngưng Khí Thảo",
+      "desc": "Linh thảo hệ Mộc phổ biến, chín sau 1 năm; nguyên liệu cơ bản cho đan Luyện Khí.",
+      "lore": "Bờ ruộng ngoại môn nào cũng mọc thành từng bụi thấp, phơi ba nắng là bó thành từng gánh chở ra chợ. Đệ tử mới nhập môn học nhận biết linh khí từ chính mùi cỏ ngái trên ngón tay này."
     },
     "thiet_tuyen_thao": {
-      "name": "Thiết Tuyến Thảo"
+      "name": "Thiết Tuyến Thảo",
+      "desc": "Linh thảo hệ Kim phổ biến, chín sau 1 năm; sợi cỏ dai cứng mọc ở vùng cao cằn đá.",
+      "lore": "Thân cỏ mảnh mà sắc cứng, cắt sơ ý dễ cứa đứt tay trần. Tán tu vùng núi đá thường phơi khô rồi bện thành dây buộc gói thuốc cho tới khi gom đủ mang vào lò."
     },
     "thanh_tam_lien": {
-      "name": "Thanh Tâm Liên"
+      "name": "Thanh Tâm Liên",
+      "desc": "Linh liên hệ Thủy phổ biến, chín sau 3 năm; mát dịu, dùng luyện đan giải độc và hồi xuân.",
+      "lore": "Ao bùn quanh Hàm Nguyệt Trang mùa hạ nào cũng phủ kín lá sen nhỏ màu lục nhạt. Bóc bỏ vỏ hạt lấy tim sen xanh đắng đem sao nhẹ trên ngói đất mới giữ được vị thanh."
     },
     "hoa_linh_chi": {
-      "name": "Hỏa Linh Chi"
+      "name": "Hỏa Linh Chi",
+      "desc": "Linh chi hệ Hỏa phổ biến, chín sau 5 năm; dược liệu nền của phần lớn đan phương tu luyện.",
+      "lore": "Mọc thành từng vành đỏ nâu trên đá ấm quanh khe địa hỏa. Đan đồng trước khi nổi lửa luôn nướng sơ một lát nấm trên than hồng; thấy khói trắng cuộn thẳng mới biết thuốc chưa mốc."
     },
     "hoang_tinh_sam": {
-      "name": "Hoàng Tinh Sâm"
+      "name": "Hoàng Tinh Sâm",
+      "desc": "Linh sâm hệ Thổ, chín sau 10 năm; sâm đủ 40 năm là chủ dược luyện Trúc Cơ Đan.",
+      "lore": "Sâm non mười năm chỉ bán giá thường nơi chợ thị, nhưng củ trồng tròn bốn mươi năm lại được giữ kín trong hầm đất ẩm. Nhiều gia tộc nhỏ truyền đời chỉ trông vào vài luống sâm già này."
     },
     "xich_huyet_dang": {
-      "name": "Xích Huyết Đằng"
+      "name": "Xích Huyết Đằng",
+      "desc": "Linh đằng hệ Hỏa và Mộc, chín sau 20 năm; bổ khí huyết mạnh, dùng luyện đan tôi luyện căn cốt.",
+      "lore": "Dây leo vỏ đỏ thẫm quấn chặt gốc cổ thụ, cắt ngang thân thấy nhựa ấm rỉ ra có mùi gừng cay. Người hái quên rửa tay trước khi ngủ thường bị nóng rát lòng bàn tay suốt đêm."
     },
     "bang_tam_thao": {
-      "name": "Băng Tâm Thảo"
+      "name": "Băng Tâm Thảo",
+      "desc": "Linh thảo hệ Thủy và Kim, chín sau 30 năm; hàn khí thanh tỉnh giúp trấn áp tâm ma.",
+      "lore": "Sương muối vùng Ngọc Hồ Sơn đóng viền trắng lạnh quanh gân lá suốt ba mươi mùa đông. Đệ tử Băng Tâm Các thường ép khô vài cọng trong cổ áo để giữ đầu óc tỉnh táo khi tuần sơn."
     },
     "kim_tuy_qua": {
-      "name": "Kim Tủy Quả"
+      "name": "Kim Tủy Quả",
+      "desc": "Linh quả hệ Kim và Thổ, chín sau 50 năm; quả đủ 42 năm là chủ dược luyện Ngưng Nguyên Đan đột phá Kết Đan.",
+      "lore": "Quả chín vỏ vàng xỉn, lắc sát tai nghe tiếng hạt tủy gõ lạch cạch bên trong. Phường chợ hiếm khi bày bán quả đủ bốn mươi hai năm, bởi đại tông môn đã đặt cọc gom sạch từ khi còn xanh."
     },
     "van_nien_moc_linh": {
-      "name": "Vạn Niên Mộc Linh"
+      "name": "Vạn Niên Mộc Linh",
+      "desc": "Linh mộc hệ Mộc và Thổ, chín sau 100 năm; tụ sinh cơ bền bỉ dùng luyện đan diên thọ.",
+      "lore": "Trăm năm nằm im dưới rễ cổ thụ mới kết thành khối mộc xanh rỉ nhựa thơm mùi nhựa thông cũ. Khi xẻ thành phiến mỏng, đường vân vẫn còn ẩm mát dù đã phơi gió suốt một mùa."
     },
     "anh_tam_lien": {
-      "name": "Anh Tâm Liên"
+      "name": "Anh Tâm Liên",
+      "desc": "Linh liên hệ Thủy và Mộc, chín sau 60 năm; sen đủ 60 năm là chủ dược luyện Hóa Anh Đan đột phá Nguyên Anh.",
+      "lore": "Sáu mươi năm mới kết một đài sen với nhụy trắng uốn cong thành dáng hài đồng khép mắt. Trước lúc hạ đao cắt cuống, đan sư thường thắp một nén trầm để lắng bớt hơi nước quanh ao kẻo hoa úa cánh."
     },
     "hoa_than_qua": {
-      "name": "Hóa Thần Quả"
+      "name": "Hóa Thần Quả",
+      "desc": "Kỳ quả hệ Hỏa và Kim, chín sau 100 năm; quả đủ 100 năm là chủ dược luyện Hóa Thần Đan đột phá Hóa Thần.",
+      "lore": "Trăm năm tụ hỏa khí khô khốc trên vách đá cháy mới kết nổi một trái sắc đồng đỏ. Sổ sách các đại tông chỉ ghi chép năm thu hoạch, tuyệt không ghi địa điểm ruộng trồng."
+    },
+    "bach_kim_hoa": {
+      "name": "Bạch Kim Hoa",
+      "desc": "Linh hoa hệ Kim và Thổ, chín sau 6 năm; dùng luyện đan tụ kim khí và hòa dược tính.",
+      "lore": "Cánh hoa ánh bạc mọc chen giữa sỏi sắt lạnh vùng Cô Yên Mạc. Người hái phải ngắt nụ trước lúc mặt trời lên, vì nắng sớm chiếu xuống là cánh giòn rụng sạch."
+    },
+    "thanh_lo_truc": {
+      "name": "Thanh Lộ Trúc",
+      "desc": "Linh trúc hệ Mộc và Thủy, chín sau 8 năm; giàu sương mát để luyện đan giải độc và dưỡng khí.",
+      "lore": "Đốt trúc rỗng tích đầy nước sương xanh nhạt qua mùa mưa ẩm. Thợ chặt trúc dùng liềm nạm ngọc cắt xéo đốt, giữ kín miệng bằng sáp ong kẻo sương hóa chua chỉ sau nửa ngày."
+    },
+    "tu_loi_truc": {
+      "name": "Tử Lôi Trúc",
+      "desc": "Linh trúc biến dị hệ Lôi và Kim, chín sau 25 năm; thớ trúc cứng bén, dùng luyện đan tôi luyện đạo tâm.",
+      "lore": "Mùa mưa Kinh Trập Sơn giáng sét xuống rừng trúc đá, để lại những vệt tím chạy dọc thớ gỗ. Đệ tử Cốc Vũ Quán chỉ đốn những thân đã chịu qua ba mùa sấm mới đem vào kho."
+    },
+    "thanh_phong_diep": {
+      "name": "Thanh Phong Diệp",
+      "desc": "Linh diệp biến dị hệ Phong và Mộc, chín sau 20 năm; dược tính thanh nhẹ, hợp luyện đan khai ngộ.",
+      "lore": "Lá mảnh rung khe khẽ ngay cả trong phòng đóng kín cửa. Thương nhân Thiên Quyền Thị thử hàng thật bằng cách thả lá lên chậu tro nguội; lá giả nằm im, lá thật đẩy tro dạt vòng tròn."
+    },
+    "u_minh_chi": {
+      "name": "U Minh Chi",
+      "desc": "Linh chi biến dị hệ Ám và Thổ, chín sau 30 năm; tụ âm khí tĩnh lặng để luyện đan dưỡng thần hồn.",
+      "lore": "Tán nấm màu tro mực chỉ bám trên vách đá ẩm khuất nắng vùng U Lan Cốc. Phơi dưới nắng trưa một khắc là tán rã thành bụi đen, còn mùi đất lạnh vương trên tay suốt ba ngày."
+    },
+    "dia_nhu_sam": {
+      "name": "Địa Nhũ Sâm",
+      "desc": "Linh sâm hệ Thổ và Kim, chín sau 25 năm; củ nặng đậm khoáng khí, dùng luyện đan tịnh hóa kim căn.",
+      "lore": "Củ sâm bọc lớp vỏ trắng đá vôi, cắm sâu dưới khe nước khoáng đọng lâu năm. Thợ đào dùng thuổng xương bới từng thớ đất khô, bởi đứt một rễ tơ là dịch trắng chảy cạn trong đêm."
+    },
+    "han_suong_lien": {
+      "name": "Hàn Sương Liên",
+      "desc": "Linh liên biến dị hệ Băng và Thủy, chín sau 50 năm; dược tính hàn lạnh giúp rửa đan độc và trấn tâm ma.",
+      "lore": "Cánh sen trong mờ nổi giữa đầm băng Băng Bích Nhai, gõ nhẹ nghe tiếng vang lanh canh của thủy tinh lạnh. Chợ Tống Khách Thị đóng hộp gỗ tùng lót tuyết muối mới giữ được trọn cánh."
+    },
+    "huyet_ngoc_qua": {
+      "name": "Huyết Ngọc Quả",
+      "desc": "Linh quả biến dị hệ Huyết và Hỏa, chín sau 45 năm; dược lực mãnh liệt dùng luyện đan khí huyết và tu vi.",
+      "lore": "Trái đỏ sẫm kết chùm trên khe đá chu sa dọc Đan Sơn Mạch. Người hái phải dùng dao sừng cắt cuống, bởi lưỡi sắt chạm vào làm nhựa đỏ đông đen ngay trước khi kịp gói lá chuối khô."
+    },
+    "ngoc_tuy_chi": {
+      "name": "Ngọc Tủy Chi",
+      "desc": "Linh chi hệ Mộc và Thủy, chín sau 50 năm; dược tính ôn nhu, là chủ dược cho đan tu luyện Kết Đan sạch độc.",
+      "lore": "Sổ dược Thải Chi Cốc ghi lại tán nấm xanh ngọc mọc ven gốc tùng đổ lâu năm vùng Thâm Tùng Hải. Nghiêm Linh Chi từng đặt lệ chỉ cắt nửa tán, chừa gốc đón sương thu mùa sau."
+    },
+    "hau_tho_linh_sam": {
+      "name": "Hậu Thổ Linh Sâm",
+      "desc": "Linh sâm hệ Thổ và Hỏa, chín sau 55 năm; củ ấm bền bỉ, dùng luyện đan kiên định đạo tâm và tịnh thổ căn.",
+      "lore": "Moi lên khỏi tầng đất đỏ nứt nẻ, củ sâm vẫn ấm nóng trong lòng bàn tay suốt cả buổi chiều. Ai nhấm thử một lát mỏng sẽ thấy vị đất ngọt chát làm tê đầu lưỡi đến tận canh hai."
+    },
+    "thuy_nguyet_lan": {
+      "name": "Thủy Nguyệt Lan",
+      "desc": "Linh lan hệ Thủy và Mộc, chín sau 45 năm; nở đêm bên thác ẩm, dùng luyện đan Nguyên Anh ôn hòa.",
+      "lore": "Bông lan trắng viền lam bám vách thác mù sương Đan Huyệt Châu, chỉ hé cánh khi trăng lên qua đỉnh rừng. Đến rạng đông đài hoa khép chặt, giữ trọn giọt dịch mát bên trong."
+    },
+    "thai_duong_qua": {
+      "name": "Thái Dương Quả",
+      "desc": "Linh quả biến dị hệ Quang và Hỏa, chín sau 80 năm; thuần dương quang minh, khắc chế âm tà và tâm ma nặng.",
+      "lore": "Trên dải tuyết ven Hỏa Ngọc Mạch ở Tuyết Hỏa Giác, quanh gốc cây quả vàng luôn trơ một vòng đất đá khô ráo rộng hơn một thước. Vỏ quả đặt trong hũ tối vẫn hắt ra quầng sáng dịu."
+    },
+    "hu_khong_hoa": {
+      "name": "Hư Không Hoa",
+      "desc": "Kỳ hoa biến dị hệ Hư Không và Kim, chín sau 80 năm; tụ không linh khí mỏng manh, dùng luyện đan tụ vận.",
+      "lore": "Lái thuốc ở Tùng Hạ Thị chỉ thu cánh hoa bạc này khi còn cất kín trong hộp thiếc lót sáp. Thợ kiểm hàng rắc một hạt cát sắt lên mép đài; hạt cát lọt qua đáy hộp rơi xuống mặt bàn mới chịu ghi sổ nhận."
+    },
+    "huyen_hoang_qua": {
+      "name": "Huyền Hoàng Quả",
+      "desc": "Linh quả hệ Thổ và Kim, chín sau 90 năm; nặng trĩu địa mạch tinh hoa, dùng luyện đan Nguyên Anh và diên thọ.",
+      "lore": "Quả nhỏ bằng nắm tay trẻ con nhưng đặt lên cân đồng lại nặng ngang thỏi sắt đặc. Cắn vỡ lớp vỏ nâu thẫm, thịt quả hổ phách sánh đặc không rỉ một giọt nước thừa ra ngoài."
+    },
+    "xich_tinh_linh_chi": {
+      "name": "Xích Tinh Linh Chi",
+      "desc": "Linh chi hệ Hỏa và Thổ, chín sau 75 năm; cháy bùng địa hỏa trong lò, là chủ dược đan Nguyên Anh mãnh liệt.",
+      "lore": "Gân chu sa đan kín mặt tán nấm mọc trên sườn đá nóng dọc Đan Sơn Mạch ở Thê Ngô Lĩnh. Khi thả vào lò đan, lửa than lập tức chuyển sắc cam gắt và phát tiếng nổ lách tách kéo dài suốt nửa canh giờ."
+    },
+    "hon_nguyen_dao_chi": {
+      "name": "Hỗn Nguyên Đạo Chi",
+      "desc": "Kỳ chi biến dị hệ Hỗn Độn, Thổ và Mộc, chín sau 120 năm; chủ dược đỉnh cấp cho đan Hóa Thần và diên thọ.",
+      "lore": "Năm vòng vân tro và ngọc chỉ khép trọn sau một trăm hai mươi năm tại nơi hai mạch linh khí đối nghịch giao nhau. Đan sư đời trước cất riêng nó trong rương đá khô, không bao giờ xếp chung thảo khác."
+    },
+    "thien_ha_ngoc_lien": {
+      "name": "Thiên Hà Ngọc Liên",
+      "desc": "Kỳ liên hệ Thủy, Kim và Băng, chín sau 110 năm; tinh hoa hàn thủy cực thanh cho đan Hóa Thần và song tẩy.",
+      "lore": "Một trăm mười năm mới trổ một đóa sen bạc trên suối đá lạnh vùng núi cao Ngọc Hồ Sơn. Khi hoa nở hết chín cánh, mặt nước quanh hồ lặng hẳn sương mù và nổi lên ánh sao lạnh."
     }
   }
 }

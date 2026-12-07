@@ -1,0 +1,904 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act10_pills",
+  "owner": "@a10-pills",
+  "domain": "items_recipes",
+  "entries": [
+    {
+      "id": "xich_diem_dan",
+      "angle": "sensory_price",
+      "name_vi": "Xích Diễm Đan",
+      "name_en": "Crimson-Flame Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Luyện Khí hệ hỏa liệt; tăng tu vi nhanh nhưng để lại nhiều đan độc.",
+      "desc_en": "Fierce Qi Refining cultivation pill; accelerates cultivation base sharply at heavy Pill Toxicity cost.",
+      "lore_vi": "Vỏ đan nứt vân đỏ thẫm do ép lửa mạnh vào phút cuối. Tán tu nghèo ở Lam Yên Thị nuốt vội giữa mùa đông để kịp đột phá, chấp nhận cổ họng rát khô và vị khét đắng suốt nửa tháng.",
+      "lore_en": "Crimson cracks web the pill shell from a final surge of furnace heat. Poor wanderers at Lam Yên Thị swallow it in winter to force an early climb, bearing a parched throat and charred bitterness for half a month.",
+      "icon_prompt": "Isolated rough vermilion-red alchemy pill with fine glowing ember fissures resting on dark scorched clay, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 10,
+            "usual": "hoa_linh_chi"
+          },
+          {
+            "element": "moc",
+            "value": 2,
+            "usual": "ngung_khi_thao"
+          }
+        ],
+        "difficulty": 46,
+        "min_level": 2,
+        "yield": 2,
+        "xp": 35,
+        "toxicity": 15,
+        "price": 20,
+        "effect": {
+          "type": "tu_vi",
+          "value": 48,
+          "realm_scale": "luyen_khi"
+        }
+      }
+    },
+    {
+      "id": "lieu_nguyen_dan",
+      "angle": "process_tell",
+      "name_vi": "Liêu Nguyên Đan",
+      "name_en": "Prairie-Fire Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Trúc Cơ dược tính mãnh liệt; tăng mạnh tu vi nhưng tích tụ đan độc cao.",
+      "desc_en": "Fierce Foundation Establishment cultivation pill; surges cultivation base rapidly with steep Pill Toxicity.",
+      "lore_vi": "Đan sư Hồng Lô Cốc ném vụn kim thảo vào lò khi nhựa huyết đằng đang sôi gắt để khóa luồng nhiệt sắc bén bên trong. Mở nắp lò là khói gỉ sắt cuộn thẳng lên xà nhà, khiến ai đứng gần cũng cay mắt.",
+      "lore_en": "Hồng Lô Cốc alchemists cast metal petals into boiling vine sap to trap sharp heat inside the shell. Unsealing the cauldron sends rust-tinted smoke straight to the rafters, stinging every eye nearby.",
+      "icon_prompt": "Isolated burnt-orange and iron-flecked alchemy pill radiating subtle dry heat haze above a small bronze dish, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 50,
+            "usual": "xich_huyet_dang"
+          },
+          {
+            "element": "kim",
+            "value": 28,
+            "usual": "bach_kim_hoa"
+          }
+        ],
+        "difficulty": 64,
+        "min_level": 4,
+        "yield": 2,
+        "xp": 80,
+        "toxicity": 22,
+        "price": 135,
+        "effect": {
+          "type": "tu_vi",
+          "value": 280,
+          "realm_scale": "truc_co"
+        }
+      }
+    },
+    {
+      "id": "ngoc_tuy_dan",
+      "angle": "continent_origin",
+      "name_vi": "Ngọc Tủy Đan",
+      "name_en": "Jade-Marrow Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Kết Đan dược tính ôn hòa; tăng tu vi ổn định và lưu lại ít đan độc.",
+      "desc_en": "Mild Core Formation cultivation pill; steadily advances cultivation base with low Pill Toxicity.",
+      "lore_vi": "Đan phòng Thúy Vi Tông dùng lửa than tùng âm ỉ suốt ba canh giờ để tách sạch lớp bọt đắng của linh chi ngọc. Viên đan ra lò màu xanh nhạt mịn vỏ, trôi xuống cổ họng êm mát mà không gắt mạch.",
+      "lore_en": "Thúy Vi Tông's furnace halls hold slow pine-charcoal embers for three double-hours to skim bitter foam from jade-marrow resin. Smooth celadon pills slide down cool without scorching the meridians.",
+      "icon_prompt": "Isolated smooth pale-celadon jade-luster alchemy pill with faint milky swirl and cool mist sheen, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "moc",
+            "value": 170,
+            "usual": "ngoc_tuy_chi"
+          },
+          {
+            "element": "thuy",
+            "value": 18,
+            "usual": "thanh_lo_truc"
+          }
+        ],
+        "difficulty": 65,
+        "min_level": 4,
+        "yield": 1,
+        "xp": 120,
+        "toxicity": 8,
+        "price": 640,
+        "effect": {
+          "type": "tu_vi",
+          "value": 800,
+          "realm_scale": "ket_dan"
+        }
+      }
+    },
+    {
+      "id": "huyet_sat_dan",
+      "angle": "trade_ledger",
+      "name_vi": "Huyết Sát Đan",
+      "name_en": "Blood-Fiend Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Kết Đan bá liệt; thúc đẩy tu vi dữ dội nhưng tích tụ đan độc rất nặng.",
+      "desc_en": "Fierce Core Formation cultivation pill; drives rapid cultivation gains at severe Pill Toxicity cost.",
+      "lore_vi": "Hồng Đậu Trang chỉ bán từng viên lẻ đựng trong ống sáp đen không đóng ấn tông môn. Người mua ở Hạnh Hoa Thị thường sắm sẵn thuốc giải độc ngay quầy bên cạnh trước khi dám rời phố.",
+      "lore_en": "Hồng Đậu Trang sells single pills inside plain black-wax tubes bearing no sect mark. Buyers at Hạnh Hoa Thị routinely purchase detox draughts at the next stall before stepping off the street.",
+      "icon_prompt": "Isolated dark blood-crimson glossy alchemy pill veined with tarnished brass streaks inside a cracked wax seal ring, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 160,
+            "usual": "huyet_ngoc_qua"
+          },
+          {
+            "element": "kim",
+            "value": 180,
+            "usual": "kim_tuy_qua"
+          }
+        ],
+        "difficulty": 72,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 165,
+        "toxicity": 24,
+        "price": 1220,
+        "effect": {
+          "type": "tu_vi",
+          "value": 1650,
+          "realm_scale": "ket_dan"
+        }
+      }
+    },
+    {
+      "id": "thanh_lo_nguyen_dan",
+      "angle": "material_craft",
+      "name_vi": "Thanh Lộ Nguyên Đan",
+      "name_en": "Azure-Dew Origin Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Nguyên Anh thanh thuần; bồi đắp tu vi bền vững với lượng đan độc thấp.",
+      "desc_en": "Clean Nascent Soul cultivation pill; builds cultivation base steadily with mild Pill Toxicity.",
+      "lore_vi": "Hòa dịch lan nở đêm cùng nhựa mộc trăm năm trong bình gốm trắng không tráng men để khí đục thấm qua thành đất. Khi mở nút sáp, mùi mưa rừng thoảng qua rồi tan biến, chỉ còn viên đan trong ngọc.",
+      "lore_en": "Night-orchid nectar and century heartwood steep inside unglazed white clay so turbid fumes bleed through the walls. Pulling the wax plug releases brief forest-rain scent over one translucent azure pill.",
+      "icon_prompt": "Isolated luminous translucent azure-teal spherical elixir pill holding a pale dewdrop gleam at its core, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "moc",
+            "value": 420,
+            "usual": "van_nien_moc_linh"
+          },
+          {
+            "element": "thuy",
+            "value": 550,
+            "usual": "thuy_nguyet_lan"
+          }
+        ],
+        "difficulty": 74,
+        "min_level": 6,
+        "yield": 1,
+        "xp": 240,
+        "toxicity": 10,
+        "price": 3450,
+        "effect": {
+          "type": "tu_vi",
+          "value": 4200,
+          "realm_scale": "nguyen_anh"
+        }
+      }
+    },
+    {
+      "id": "thien_hoa_nguyen_dan",
+      "angle": "sensory_price",
+      "name_vi": "Thiên Hỏa Nguyên Đan",
+      "name_en": "Heaven-Fire Origin Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Nguyên Anh cực liệt; tăng vọt tu vi nhưng để lại đan độc nặng nề.",
+      "desc_en": "Fierce Nascent Soul cultivation pill; delivers massive cultivation surge with heavy Pill Toxicity.",
+      "lore_vi": "Nuốt vào bụng là cả tĩnh thất nóng hầm lên khiến nước trong chén bên cạnh bốc khói mỏng. Tu sĩ bế quan thường trải phiến đá lạnh dưới bồ đoàn mới chịu nổi cơn hỏa khí kéo dài ba đêm liền.",
+      "lore_en": "Swallowing one heats a quiet chamber until water in the side cup breathes pale steam. Cultivators in seclusion lay a cold stone slab beneath their mat to endure three straight nights of burning meridians.",
+      "icon_prompt": "Isolated intense scarlet-gold alchemy pill banded with glowing charred lava cracks and drifting soot embers, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 1100,
+            "usual": "xich_tinh_linh_chi"
+          },
+          {
+            "element": "tho",
+            "value": 760,
+            "usual": "huyen_hoang_qua"
+          }
+        ],
+        "difficulty": 80,
+        "min_level": 7,
+        "yield": 1,
+        "xp": 310,
+        "toxicity": 26,
+        "price": 6500,
+        "effect": {
+          "type": "tu_vi",
+          "value": 8500,
+          "realm_scale": "nguyen_anh"
+        }
+      }
+    },
+    {
+      "id": "thai_thanh_hoa_dan",
+      "angle": "historical_trace",
+      "name_vi": "Thái Thanh Hóa Đan",
+      "name_en": "Grand-Purity Transformation Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Hóa Thần thanh hòa; tăng tu vi lớn và giữ mức đan độc thấp.",
+      "desc_en": "Clean Deity Transformation cultivation pill; yields high cultivation base with restrained Pill Toxicity.",
+      "lore_vi": "Bản chép tay cũ ở Thanh Lô ghi rõ một lò luyện trọn hai mùa thu đông, chỉ tắt lửa khi tro bếp chuyển trắng mịn không vón cục. Cả đời một đại đan sư cũng hiếm khi mở nắp đan này quá ba lần.",
+      "lore_en": "Old Thanh Lô notebooks specify two full autumn-winter seasons on the hearth, doused only when firebox ash turns fine pale powder. Even a master alchemist seldom unseals this vessel three times in a life.",
+      "icon_prompt": "Isolated serene pearlescent moon-white and soft-jade apex alchemy pill ringed by faint misty halos, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "thuy",
+            "value": 3200,
+            "usual": "thien_ha_ngoc_lien"
+          },
+          {
+            "element": "moc",
+            "value": 3000,
+            "usual": "hon_nguyen_dao_chi"
+          }
+        ],
+        "difficulty": 82,
+        "min_level": 8,
+        "yield": 1,
+        "xp": 400,
+        "toxicity": 12,
+        "price": 22000,
+        "effect": {
+          "type": "tu_vi",
+          "value": 24000,
+          "realm_scale": "hoa_than"
+        }
+      }
+    },
+    {
+      "id": "phan_thien_dao_dan",
+      "angle": "process_tell",
+      "name_vi": "Phần Thiên Đạo Đan",
+      "name_en": "Sky-Scorching Dao Pill",
+      "desc_vi": "Đan tu luyện cảnh giới Hóa Thần cực bá; đẩy tu vi rất mạnh nhưng tích tụ đan độc cực lớn.",
+      "desc_en": "Fierce Deity Transformation cultivation pill; massive cultivation surge at brutal Pill Toxicity cost.",
+      "lore_vi": "Hóa Thần Quả gặp Hỗn Nguyên Đạo Chi trong lò đồng đỏ khiến nắp vạc rung trầm trước lúc kết hạt. Thuốc vừa thành đã để lại vệt cháy đen quanh miệng hũ ngọc, chỉ bậc lão tổ sắp cạn thọ mới dám dùng.",
+      "lore_en": "Deity-Transformation Fruit meeting Primordial-Origin Spirit Mushroom shakes a heavy bronze lid with a low hum before coalescing. Its scorched rim marks the jade jar, touched only by elders nearing the end of their years.",
+      "icon_prompt": "Isolated deep obsidian-and-crimson apex alchemy pill crowned with molten gold-ember veins and dark ash wisps, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 6000,
+            "usual": "hoa_than_qua"
+          },
+          {
+            "element": "tho",
+            "value": 4800,
+            "usual": "hon_nguyen_dao_chi"
+          }
+        ],
+        "difficulty": 86,
+        "min_level": 9,
+        "yield": 1,
+        "xp": 480,
+        "toxicity": 30,
+        "price": 38000,
+        "effect": {
+          "type": "tu_vi",
+          "value": 46000,
+          "realm_scale": "hoa_than"
+        }
+      }
+    },
+    {
+      "id": "khai_ngo_dan",
+      "angle": "material_craft",
+      "name_vi": "Khai Ngộ Đan",
+      "name_en": "Enlightenment-Opening Pill",
+      "desc_vi": "Tăng vĩnh viễn Ngộ tính theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "desc_en": "Permanently raises Comprehension scaled by pill quality (3 uses per life).",
+      "lore_vi": "Bột lá phong khô nghiền cùng sương băng trên cối đá xanh không dùng nước lã. Viên đan nhỏ bằng hạt tiêu xanh có mùi trà đắng thoảng nhẹ, khiến đầu óc tỉnh ráo suốt một ngày sau khi ngậm tan.",
+      "lore_en": "Dried wind leaves and frost dew are ground dry in a bluestone mortar without plain water. Peppercorn-sized green pills carry bitter tea fragrance and leave the mind crisp and awake for an entire day.",
+      "icon_prompt": "Isolated crisp pale-emerald faceted alchemy pill wrapped in subtle swirling teal wind-mist lines, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "moc",
+            "value": 50,
+            "usual": "thanh_phong_diep"
+          },
+          {
+            "element": "thuy",
+            "value": 60,
+            "usual": "bang_tam_thao"
+          }
+        ],
+        "difficulty": 62,
+        "min_level": 4,
+        "yield": 1,
+        "xp": 110,
+        "toxicity": 8,
+        "price": 380,
+        "effect": {
+          "type": "stat",
+          "stat": "ngo_tinh",
+          "value": 2,
+          "max_uses": 3
+        }
+      }
+    },
+    {
+      "id": "duong_hon_dan",
+      "angle": "continent_origin",
+      "name_vi": "Dưỡng Hồn Đan",
+      "name_en": "Soul-Nourishing Pill",
+      "desc_vi": "Tăng vĩnh viễn Thần hồn theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "desc_en": "Permanently raises Soul Strength scaled by pill quality (3 uses per life).",
+      "lore_vi": "Đan sư Yên Quang Các chỉ mở lò luyện thứ thuốc xám lam này sau hoàng hôn, khi sương sông Ngư Ca Xuyên phủ kín sân vườn. Ánh đèn dầu quá sáng trong phòng dễ làm mặt đan nứt vụn mất khí.",
+      "lore_en": "Yên Quang Các alchemists light the hearth for this slate-blue pill only after dusk settles river fog across Ngư Ca Xuyên. Bright oil lamps in the room split the glaze and bleed its quiet essence away.",
+      "icon_prompt": "Isolated deep indigo-slate matte alchemy pill inlaid with a serene pale frost-blue crescent gleam, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "tho",
+            "value": 70,
+            "usual": "u_minh_chi"
+          },
+          {
+            "element": "thuy",
+            "value": 165,
+            "usual": "han_suong_lien"
+          }
+        ],
+        "difficulty": 68,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 150,
+        "toxicity": 8,
+        "price": 820,
+        "effect": {
+          "type": "stat",
+          "stat": "than_hon",
+          "value": 2,
+          "max_uses": 3
+        }
+      }
+    },
+    {
+      "id": "kien_tam_dan",
+      "angle": "historical_trace",
+      "name_vi": "Kiên Tâm Đan",
+      "name_en": "Steadfast-Heart Pill",
+      "desc_vi": "Tăng vĩnh viễn Đạo tâm theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "desc_en": "Permanently raises Dao Heart scaled by pill quality (3 uses per life).",
+      "lore_vi": "Vân Khởi Quán từng chép đơn thuốc kết hợp sâm địa mạch và trúc sét để giúp đạo sĩ giữ lòng vững giữa mùa đông tuyết đóng cửa núi. Viên đan màu nâu đồng, cắn vào cứng chắc mà hậu vị ngọt dịu.",
+      "lore_en": "Vân Khởi Quán preserved this pairing of earth-vein root and thunder bamboo for winter seclusion when snow shuts the passes. Bronze-brown pills resist the teeth before leaving a calm, faintly sweet finish.",
+      "icon_prompt": "Isolated heavy ochre-bronze alchemy pill etched with subtle violet-gold hairline veins and warm stone luster, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "tho",
+            "value": 185,
+            "usual": "hau_tho_linh_sam"
+          },
+          {
+            "element": "kim",
+            "value": 65,
+            "usual": "tu_loi_truc"
+          }
+        ],
+        "difficulty": 66,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 145,
+        "toxicity": 6,
+        "price": 880,
+        "effect": {
+          "type": "stat",
+          "stat": "dao_tam",
+          "value": 2,
+          "max_uses": 3
+        }
+      }
+    },
+    {
+      "id": "tu_van_dan",
+      "angle": "trade_ledger",
+      "name_vi": "Tụ Vận Đan",
+      "name_en": "Fortune-Gathering Pill",
+      "desc_vi": "Tăng vĩnh viễn Khí vận theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "desc_en": "Permanently raises Fortune scaled by pill quality (3 uses per life).",
+      "lore_vi": "Thương nhân tại Vật Hoa Thị trả giá cao cho những hạt đan vân bạc hiếm khi xuất hiện trên sạp công khai. Lạc Đan Thanh vẫn thường nhắc khách rằng gặp được đúng lúc lại khó hơn góp đủ linh thạch.",
+      "lore_en": "Merchants at Vật Hoa Thị bid fiercely whenever pale veined pills appear outside private vaults. Lạc Đan Thanh reminds buyers that meeting one at the right hour proves harder than gathering spirit stones.",
+      "icon_prompt": "Isolated pale champagne-gold and pearl-violet swirled alchemy pill resting on a dark lacquered tray, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "kim",
+            "value": 720,
+            "usual": "hu_khong_hoa"
+          },
+          {
+            "element": "moc",
+            "value": 180,
+            "usual": "ngoc_tuy_chi"
+          }
+        ],
+        "difficulty": 74,
+        "min_level": 6,
+        "yield": 1,
+        "xp": 240,
+        "toxicity": 10,
+        "price": 3200,
+        "effect": {
+          "type": "stat",
+          "stat": "khi_van",
+          "value": 2,
+          "max_uses": 3
+        }
+      }
+    },
+    {
+      "id": "tuyet_lien_giai_doc_dan",
+      "angle": "continent_origin",
+      "name_vi": "Tuyết Liên Giải Độc Đan",
+      "name_en": "Snow-Lotus Detox Pill",
+      "desc_vi": "Tẩy rửa mạnh lượng đan độc tích tụ sâu trong kinh mạch, không tạo thêm đan độc.",
+      "desc_en": "Strongly purges deeply accumulated Pill Toxicity from the meridians without adding toxicity.",
+      "lore_vi": "Giả Hồi Xuân tại Hạnh Hoa Thị thường kê loại đan trắng muốt này cho tu sĩ Kết Đan lạm dụng đan hỏa liệt. Uống xong với nước ấm, người bệnh đổ mồ hôi đục mùi tro thuốc suốt một buổi sáng.",
+      "lore_en": "Giả Hồi Xuân at Hạnh Hoa Thị prescribes this snow-white pill to Core Formation cultivators scarred by fierce fire elixirs. Taken with warm water, it draws ash-scented dark sweat through an entire morning.",
+      "icon_prompt": "Isolated frost-white translucent alchemy pill patterned with delicate pale-cyan lotus petal reliefs, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "thuy",
+            "value": 165,
+            "usual": "han_suong_lien"
+          },
+          {
+            "element": "moc",
+            "value": 20,
+            "usual": "thanh_lo_truc"
+          }
+        ],
+        "difficulty": 62,
+        "min_level": 4,
+        "yield": 1,
+        "xp": 115,
+        "toxicity": 0,
+        "price": 660,
+        "effect": {
+          "type": "dan_doc",
+          "value": -60
+        }
+      }
+    },
+    {
+      "id": "bang_tam_ngung_than_dan",
+      "angle": "process_tell",
+      "name_vi": "Băng Tâm Ngưng Thần Đan",
+      "name_en": "Frost-Heart Spirit-Stilling Pill",
+      "desc_vi": "Xua tan mạnh tâm ma tích tụ nặng và làm dịu đạo tâm, không để lại đan độc.",
+      "desc_en": "Dispels severe Heart Demons and steadies the Dao Heart without leaving Pill Toxicity.",
+      "lore_vi": "Dùng Thái Dương Quả hun tan âm khí của tâm ma rồi khóa bằng hàn dịch Hàn Sương Liên theo phép thủy hỏa ký tế. Viên đan một nửa ánh vàng ấm, một nửa trắng lạnh, đặt trong lòng bàn tay chẳng hề lẫn sắc.",
+      "lore_en": "Solar-Radiance Fruit burns off yin Heart Demon fog while Cold-Frost Lotus seals the heart in balanced water-and-fire alchemy. Each pill splits cleanly into warm amber and pale frost without bleeding colors.",
+      "icon_prompt": "Isolated split-toned alchemy pill half warm translucent gold and half crystalline glacier-blue meeting in a crisp seam, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 680,
+            "usual": "thai_duong_qua"
+          },
+          {
+            "element": "thuy",
+            "value": 165,
+            "usual": "han_suong_lien"
+          }
+        ],
+        "difficulty": 72,
+        "min_level": 6,
+        "yield": 1,
+        "xp": 210,
+        "toxicity": 0,
+        "price": 2900,
+        "effect": {
+          "type": "tam_ma",
+          "value": -60
+        }
+      }
+    },
+    {
+      "id": "thanh_hu_tinh_tran_dan",
+      "angle": "sensory_price",
+      "name_vi": "Thanh Hư Tịnh Trần Đan",
+      "name_en": "Clear-Void Dust-Washing Pill",
+      "desc_vi": "Song tẩy đồng thời cả đan độc lẫn tâm ma ở mức cao, không lưu lại đan độc.",
+      "desc_en": "Simultaneously purges heavy Pill Toxicity and Heart Demons in one draught with zero toxicity.",
+      "lore_vi": "Hạt đan trong suốt không mùi vị, thả vào chén nước mưa thì chìm thẳng xuống đáy mà chẳng nổi tăm bọt. Sau khi uống, mọi tạp niệm và cặn thuốc lắng rỗng, để lại khoảng lặng khô lạnh kéo dài hai ngày.",
+      "lore_en": "Colorless and odorless, the pill drops straight to the bottom of a rainwater cup without raising a bubble. Swallowing it empties dregs and stray thought alike, leaving a dry, cool stillness for two full days.",
+      "icon_prompt": "Isolated crystal-clear glasslike alchemy pill with a faint silver-white core and delicate frost ring on dark slate, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "thuy",
+            "value": 2600,
+            "usual": "thien_ha_ngoc_lien"
+          },
+          {
+            "element": "kim",
+            "value": 150,
+            "usual": "kim_tuy_qua"
+          }
+        ],
+        "difficulty": 78,
+        "min_level": 7,
+        "yield": 1,
+        "xp": 320,
+        "toxicity": 0,
+        "price": 9600,
+        "effect": {
+          "type": "dual_cleanse",
+          "dan_doc": -50,
+          "tam_ma": -40
+        }
+      }
+    },
+    {
+      "id": "sinh_co_tao_hoa_dan",
+      "angle": "material_craft",
+      "name_vi": "Sinh Cơ Tạo Hóa Đan",
+      "name_en": "Life-Weaving Creation Pill",
+      "desc_vi": "Khôi phục hoàn toàn khí huyết đã mất và hàn gắn trọng thương sau chiến đấu.",
+      "desc_en": "Fully restores lost Vitality and mends severe meridian wounds after fierce combat.",
+      "lore_vi": "Nhựa ngọc tủy bọc quanh nhân dịch huyết quả để giữ dược lực sống tươi không chết lửa trong lò. Cắt đôi hạt đan vẫn thấy hai vòng xanh đỏ đồng tâm còn mềm dẻo dưới lưỡi dao ngọc.",
+      "lore_en": "Celadon mushroom resin wraps a core of blood-fruit sap so living vitality survives furnace fire. Halving one with a jade knife reveals concentric green and crimson rings still supple along the cut.",
+      "icon_prompt": "Isolated emerald-green alchemy pill marbled with vivid vermilion life-veins and a subtle warm sheen, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "moc",
+            "value": 170,
+            "usual": "ngoc_tuy_chi"
+          },
+          {
+            "element": "hoa",
+            "value": 160,
+            "usual": "huyet_ngoc_qua"
+          }
+        ],
+        "difficulty": 66,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 160,
+        "toxicity": 4,
+        "price": 1150,
+        "effect": {
+          "type": "heal_pct",
+          "value": 100
+        }
+      }
+    },
+    {
+      "id": "canh_kim_tinh_can_dan",
+      "angle": "process_tell",
+      "name_vi": "Canh Kim Tịnh Căn Đan",
+      "name_en": "Keen-Metal Root-Purifying Pill",
+      "desc_vi": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Kim đang sở hữu (tối đa 2 lần mỗi đời).",
+      "desc_en": "Purifies and raises the purity of an owned Metal Spiritual Root (2 uses per life).",
+      "lore_vi": "Mượn thổ khí dày nặng của Địa Nhũ Sâm nuôi sắc bén cho Kim Tủy Quả đúng lẽ thổ sinh kim. Trước khi thu đan, thành lò bằng gang nguội ngân lên tiếng rung gọn rồi tắt lịm.",
+      "lore_en": "Heavy earth qi from Earth-Marrow Ginseng feeds Golden-Marrow Fruit along the Earth-begets-Metal cycle. Moments before harvest, a cast-iron cauldron wall rings once with a crisp hum and falls silent.",
+      "icon_prompt": "Isolated brushed burnished-steel and pale-gold alchemy pill banded with fine metallic earth ridges, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "kim",
+            "value": 150,
+            "usual": "kim_tuy_qua"
+          },
+          {
+            "element": "tho",
+            "value": 60,
+            "usual": "dia_nhu_sam"
+          }
+        ],
+        "difficulty": 70,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 175,
+        "toxicity": 18,
+        "price": 750,
+        "effect": {
+          "type": "element_purity",
+          "element": "kim",
+          "value": 6,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "thanh_moc_tinh_can_dan",
+      "angle": "continent_origin",
+      "name_vi": "Thanh Mộc Tịnh Căn Đan",
+      "name_en": "Verdant-Wood Root-Purifying Pill",
+      "desc_vi": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Mộc đang sở hữu (tối đa 2 lần mỗi đời).",
+      "desc_en": "Purifies and raises the purity of an owned Wood Spiritual Root (2 uses per life).",
+      "lore_vi": "Theo lẽ thủy sinh mộc, đan sư Tùng Đào Cung dùng nước băng lạnh kìm nhựa linh chi ngọc suốt một đêm trăng. Viên đan màu lục sẫm có mùi vỏ tùng ẩm sau cơn mưa đầu xuân.",
+      "lore_en": "Following Water-begets-Wood, Tùng Đào Cung alchemists steep jade-marrow resin in frost-herb essence through a single moonlit night. Deep verdant pills smell of wet pine bark after the first spring rain.",
+      "icon_prompt": "Isolated deep forest-jade alchemy pill veined with fine mossy leaf-grain lines and soft dew sheen, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "moc",
+            "value": 170,
+            "usual": "ngoc_tuy_chi"
+          },
+          {
+            "element": "thuy",
+            "value": 60,
+            "usual": "bang_tam_thao"
+          }
+        ],
+        "difficulty": 70,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 175,
+        "toxicity": 18,
+        "price": 820,
+        "effect": {
+          "type": "element_purity",
+          "element": "moc",
+          "value": 6,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "huyen_thuy_tinh_can_dan",
+      "angle": "material_craft",
+      "name_vi": "Huyền Thủy Tịnh Căn Đan",
+      "name_en": "Profound-Water Root-Purifying Pill",
+      "desc_vi": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Thủy đang sở hữu (tối đa 2 lần mỗi đời).",
+      "desc_en": "Purifies and raises the purity of an owned Water Spiritual Root (2 uses per life).",
+      "lore_vi": "Kim khí sắc gọn từ Tử Lôi Trúc gom dịch lan đêm tụ thành một giọt đặc xanh thẫm theo phép kim sinh thủy. Khi đặt lên đĩa sứ trắng, mặt ngoài đan lúc nào cũng đọng lớp sương mỏng mát lạnh.",
+      "lore_en": "Sharp metal essence from Purple-Thunder Bamboo condenses night-orchid nectar into one dark-blue sphere by Metal-begets-Water. Set on white porcelain, its skin always beads with a cool mist.",
+      "icon_prompt": "Isolated deep sapphire-indigo glossy alchemy pill speckled with tiny cool condensation droplets, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "thuy",
+            "value": 160,
+            "usual": "thuy_nguyet_lan"
+          },
+          {
+            "element": "kim",
+            "value": 55,
+            "usual": "tu_loi_truc"
+          }
+        ],
+        "difficulty": 70,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 175,
+        "toxicity": 18,
+        "price": 770,
+        "effect": {
+          "type": "element_purity",
+          "element": "thuy",
+          "value": 6,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "xich_diem_tinh_can_dan",
+      "angle": "sensory_price",
+      "name_vi": "Xích Diễm Tịnh Căn Đan",
+      "name_en": "Scarlet-Flame Root-Purifying Pill",
+      "desc_vi": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Hỏa đang sở hữu (tối đa 2 lần mỗi đời).",
+      "desc_en": "Purifies and raises the purity of an owned Fire Spiritual Root (2 uses per life).",
+      "lore_vi": "Thanh Phong Diệp tiếp gió nuôi mộc sinh hỏa, thổi nhựa Huyết Ngọc Quả gom thành hạt đỏ rực. Người nuốt phải ngậm thêm lát cam thảo sống mới dịu bớt cơn khô nóng chạy dọc sống lưng.",
+      "lore_en": "Azure-Gale Leaf fans Wood-begets-Fire until Blood-Jade sap condenses into a bright scarlet bead. Cultivators chew raw licorice root afterward to cool the dry fever running down their spine.",
+      "icon_prompt": "Isolated vivid scarlet-cinnabar alchemy pill with subtle swirling flame-grain highlights on dark slate, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "hoa",
+            "value": 160,
+            "usual": "huyet_ngoc_qua"
+          },
+          {
+            "element": "moc",
+            "value": 50,
+            "usual": "thanh_phong_diep"
+          }
+        ],
+        "difficulty": 70,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 175,
+        "toxicity": 18,
+        "price": 750,
+        "effect": {
+          "type": "element_purity",
+          "element": "hoa",
+          "value": 6,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "hau_tho_tinh_can_dan",
+      "angle": "historical_trace",
+      "name_vi": "Hậu Thổ Tịnh Căn Đan",
+      "name_en": "Deep-Earth Root-Purifying Pill",
+      "desc_vi": "Tịnh hóa và nâng độ tinh khiết cho linh căn hệ Thổ đang sở hữu (tối đa 2 lần mỗi đời).",
+      "desc_en": "Purifies and raises the purity of an owned Earth Spiritual Root (2 uses per life).",
+      "lore_vi": "Hoa Cái Đường ghi lại phép hỏa sinh thổ: đốt dây xích huyết thành tro ấm rồi ủ cùng củ Hậu Thổ Linh Sâm bảy ngày liền. Viên đan sắc hoàng thổ lì mặt, nặng tay hơn hẳn các loại đan đồng cỡ.",
+      "lore_en": "Hoa Cái Đường records the Fire-begets-Earth method: charring crimson vine to warm ash and steeping Deep-Earth root inside it for seven days. Matte ochre pills sit far heavier in the palm than their size suggests.",
+      "icon_prompt": "Isolated dense matte ochre-yellow earthen alchemy pill inlaid with subtle terracotta and ember mineral flecks, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "tho",
+            "value": 185,
+            "usual": "hau_tho_linh_sam"
+          },
+          {
+            "element": "hoa",
+            "value": 45,
+            "usual": "xich_huyet_dang"
+          }
+        ],
+        "difficulty": 70,
+        "min_level": 5,
+        "yield": 1,
+        "xp": 175,
+        "toxicity": 18,
+        "price": 820,
+        "effect": {
+          "type": "element_purity",
+          "element": "tho",
+          "value": 6,
+          "max_uses": 2
+        }
+      }
+    },
+    {
+      "id": "thien_nguyen_tho_dan",
+      "angle": "trade_ledger",
+      "name_vi": "Thiên Nguyên Thọ Đan",
+      "name_en": "Heaven-Origin Longevity Pill",
+      "desc_vi": "Kéo dài thêm 35 năm thọ nguyên theo phẩm chất đan (chỉ dùng 1 lần mỗi đời).",
+      "desc_en": "Extends natural Lifespan by 35 years scaled by pill quality (once per life).",
+      "lore_vi": "Hội đấu giá đại tông có khi ba mươi năm mới thấy một hũ ngọc đựng viên đan nâu xanh này. Chủ trì chưa kịp gõ chùy đồng, hàng ghế sau của các lão tổ Nguyên Anh đã lặng lẽ giơ bài ngọc.",
+      "lore_en": "Thirty years may pass before a great-seat auction unseals a single jade jar holding this olive-amber pill. Before the steward strikes the bronze mallet, Nascent Soul elders in the back rows quietly lift their jade tallies.",
+      "icon_prompt": "Isolated dignified antique olive-jade and warm amber apex longevity pill banded with subtle golden-brown wood rings, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "ingredients": [
+          {
+            "element": "moc",
+            "value": 2800,
+            "usual": "hon_nguyen_dao_chi"
+          },
+          {
+            "element": "tho",
+            "value": 760,
+            "usual": "huyen_hoang_qua"
+          }
+        ],
+        "difficulty": 84,
+        "min_level": 8,
+        "yield": 1,
+        "xp": 420,
+        "toxicity": 8,
+        "price": 12500,
+        "effect": {
+          "type": "lifespan",
+          "value": 35,
+          "max_uses": 1
+        }
+      }
+    }
+  ],
+  "existing_polish": [
+    {
+      "id": "tu_khi_dan",
+      "angle": "trade_ledger",
+      "desc_vi": "Đan tu luyện cơ bản cảnh giới Luyện Khí; tụ linh khí nhẹ nhàng với ít đan độc.",
+      "desc_en": "Basic Qi Refining cultivation pill; gently gathers qi with light Pill Toxicity.",
+      "lore_vi": "Tháng nào ngoại môn các tông cũng phát hai viên bọc giấy dầu thô cho đệ tử Luyện Khí. Mùi cỏ ngái lẫn chút vị ngọt gắt của khói rơm là thứ quen thuộc nhất trong những năm đầu tu đạo.",
+      "lore_en": "Outer halls ration two pills wrapped in coarse oiled paper to Qi Refining disciples each month. Their grassy bite and sweet straw-smoke tang define the first lean years of every cultivator's road."
+    },
+    {
+      "id": "thanh_doc_dan",
+      "angle": "continent_origin",
+      "desc_vi": "Rửa sạch một phần đan độc tích tụ trong kinh mạch, không tạo thêm đan độc.",
+      "desc_en": "Washes away accumulated Pill Toxicity from the meridians without adding toxicity.",
+      "lore_vi": "Lễ Tuyền Phái luyện mẻ lớn mỗi đầu xuân bằng tim sen xanh và nước suối trong. Người mới bước vào đan đạo thường thử tay bằng đơn thuốc này trước khi dám chạm tới lò hỏa mạnh.",
+      "lore_en": "Lễ Tuyền Phái brews wide batches every early spring from green lotus hearts and clear spring water. Apprentice alchemists prove their hand on this forgiving recipe before touching hotter fires."
+    },
+    {
+      "id": "hoi_xuan_dan",
+      "angle": "material_craft",
+      "desc_vi": "Phục hồi 50% khí huyết đã mất và làm dịu ngoại thương sau giao đấu.",
+      "desc_en": "Restores 50% lost Vitality and eases bodily wounds after combat.",
+      "lore_vi": "Nấu nhựa cỏ non cùng cánh sen mát cho tới khi nước thuốc sánh màu lục non mới vê thành viên. Tán tu đi đường xa luôn giắt sẵn hai viên trong ống trúc đeo thắt lưng phòng lúc gặp yêu thú.",
+      "lore_en": "Young grass sap and cool lotus petals simmer down to a pale green paste before being rolled by hand. Traveling wanderers tuck two pills inside a belt bamboo tube against roving spirit beasts."
+    },
+    {
+      "id": "hoang_long_dan",
+      "angle": "process_tell",
+      "desc_vi": "Đan tu luyện cảnh giới Trúc Cơ; tăng tu vi ổn định với lượng đan độc vừa phải.",
+      "desc_en": "Foundation Establishment cultivation pill; steadily advances cultivation base with moderate Pill Toxicity.",
+      "lore_vi": "Lửa nấm hỏa ôm lấy củ Hoàng Tinh Sâm già khiến mặt đan ngả sắc vàng nghệ khi gần thu lò. Đan sư lành nghề chỉ nhìn vòng khói ngả màu vàng nhạt trên nắp vạc là biết thuốc đã chín tới độ.",
+      "lore_en": "Fire mushroom heat wraps mature Yellow-Essence Ginseng until the pill coat turns deep turmeric near harvest. Seasoned alchemists watch the lid vapor shift pale ochre to know the batch is done."
+    },
+    {
+      "id": "tinh_tam_dan",
+      "angle": "sensory_price",
+      "desc_vi": "Làm dịu đạo tâm và giảm lượng tâm ma tích tụ với rất ít đan độc.",
+      "desc_en": "Calms the Dao Heart and eases accumulated Heart Demons with minimal Pill Toxicity.",
+      "lore_vi": "Ngậm một viên dưới lưỡi, hơi lạnh bạc hà thấm ngược lên sống mũi rồi lan khắp trán. Những đêm gió hú ngoài động phủ, nhiều tu sĩ giữ sẵn một hũ nhỏ bên gối để dứt cơn mộng loạn.",
+      "lore_en": "Held beneath the tongue, a sharp frost-mint chill rises behind the nose and cools the brow. On wind-lashed nights in isolated caves, cultivators keep a small jar beside their pillow to break restless dreams."
+    },
+    {
+      "id": "truc_co_dan",
+      "angle": "historical_trace",
+      "desc_vi": "Đan đột phá thiết yếu để phá bình cảnh từ Luyện Khí bước vào cảnh giới Trúc Cơ.",
+      "desc_en": "Essential breakthrough pill required to cross the bottleneck into Foundation Establishment.",
+      "lore_vi": "Mỗi hạt đan nuốt trọn bốn mươi năm chờ đợi của hai gốc Hoàng Tinh Sâm già. Đệ tử ngoại môn tranh giành nhau từng suất vào bí địa cũng chỉ mong đổi lấy một lần chạm tay vào bình ngọc này.",
+      "lore_en": "Each pill swallows forty years of patient tending across two aged Yellow-Essence Ginseng roots. Outer disciples contend for every slot into secret grounds simply to touch this jade bottle once."
+    },
+    {
+      "id": "huyet_khi_dan",
+      "angle": "sensory_price",
+      "desc_vi": "Tăng vĩnh viễn Căn cốt theo phẩm chất đan (tối đa 3 lần mỗi đời).",
+      "desc_en": "Permanently strengthens Physique scaled by pill quality (3 uses per life).",
+      "lore_vi": "Huyết đằng cô đặc thành viên màu gỉ đồng có mùi sắt ấm nồng khi mở nút. Nuốt vào một khắc, khớp xương kêu răng rắc và da thịt ửng đỏ suốt nửa ngày cho tới khi dược lực lắng xuống tủy.",
+      "lore_en": "Concentrated crimson vine forms a rust-dark pill smelling of warm iron when unstoppered. Within a quarter-hour joints pop softly and skin flushes red for half a day until the essence settles into marrow."
+    },
+    {
+      "id": "ngung_nguyen_dan",
+      "angle": "continent_origin",
+      "desc_vi": "Đan đột phá thiết yếu để ngưng tụ linh lực, bước từ Trúc Cơ sang cảnh giới Kết Đan.",
+      "desc_en": "Essential breakthrough pill required to condense Spiritual Power into Core Formation.",
+      "lore_vi": "Hai trái Kim Tủy Quả tròn bốn mươi hai năm khiến cả lò thuốc tỏa mùi kim thạch sắc lạnh suốt ngày thu đan. Ngay cả Úy Thanh Diễm tại Thanh Lô cũng phải dặn đóng kín cửa điện mỗi lần khai lò.",
+      "lore_en": "Two forty-two-year Golden-Marrow Fruits fill the hall with a crisp metallic scent on harvest day. Even Úy Thanh Diễm at Thanh Lô orders the furnace doors barred whenever this cauldron is lit."
+    },
+    {
+      "id": "tay_tuy_dan",
+      "angle": "process_tell",
+      "desc_vi": "Tẩy luyện kinh mạch, nâng độ tinh khiết cho hệ linh căn yếu nhất (+6 cơ bản, tối đa 3 lần mỗi đời).",
+      "desc_en": "Washes the marrow to raise your weakest Spiritual Root's purity (+6 base, 3 uses per life).",
+      "lore_vi": "Đan sư ép huyết đằng nóng rực giao hòa với băng thảo lạnh buốt nên tỷ lệ nứt lò vốn rất cao. Đan thành có hai vệt đỏ trắng xoắn nhau, uống vào đau buốt tận cốt nhưng rửa sạch cặn tạp trong căn cơ.",
+      "lore_en": "Forcing hot crimson vine to bind with frost-heart herb cracks more cauldrons than it spares. Finished pills twist red and white together, aching deep in the bone as they scour root impurities clean."
+    },
+    {
+      "id": "dien_tho_dan",
+      "angle": "trade_ledger",
+      "desc_vi": "Kéo dài thêm 15 năm thọ nguyên theo phẩm chất đan (tối đa 2 lần mỗi đời).",
+      "desc_en": "Extends natural Lifespan by 15 years scaled by pill quality (2 uses per life).",
+      "lore_vi": "Phường chợ thường không bao giờ trưng viên đan xanh vàng này trên sạp gỗ. Tu sĩ Trúc Cơ bước sang tuổi một trăm bảy mươi sẵn sàng dốc cạn gia tài tích cóp nửa đời chỉ để đổi lấy thêm vài mùa đông.",
+      "lore_en": "Ordinary stalls never display this olive-gold pill on wooden counters. Foundation Establishment elders past their hundred-seventieth year empty half a lifetime's coffers just to buy a handful of winters."
+    },
+    {
+      "id": "hoa_anh_dan",
+      "angle": "historical_trace",
+      "desc_vi": "Đan đột phá thiết yếu giúp tu sĩ Kết Đan phá bình cảnh, bước vào cảnh giới Nguyên Anh.",
+      "desc_en": "Essential breakthrough pill required to cross the bottleneck into Nascent Soul.",
+      "lore_vi": "Bốn đóa Anh Tâm Liên tròn sáu mươi năm mới gom đủ một lò đan định đoạt sinh tử của bậc đại tu Kết Đan. Cao Đan Hà thuở sinh thời từng viết lời dặn: lửa lệch nửa hơi, sáu chục năm công sức hóa tro.",
+      "lore_en": "Four sixty-year Soul-Heart Lotuses fill a single furnace that decides a Core Formation elder's fate. Cao Đan Hà left one margin note on it: let the flame drift half a breath, and sixty years turn to ash."
+    },
+    {
+      "id": "hoa_than_dan",
+      "angle": "material_craft",
+      "desc_vi": "Đan đột phá chí cao giúp tu sĩ Nguyên Anh phá bình cảnh, bước vào cảnh giới Hóa Thần.",
+      "desc_en": "Apex breakthrough pill required to cross the bottleneck into Deity Transformation.",
+      "lore_vi": "Bốn trái Hóa Thần Quả trăm năm hòa cùng mộc linh cổ thụ trong lò luyện kín suốt bảy bảy bốn chín ngày. Viên đan ra lò trầm mặc không ánh sáng chói lòa, chỉ toát hơi ấm dịu giữ mãi không tan.",
+      "lore_en": "Four century-old Deity-Transformation Fruits fuse with ancient wood spirit inside a sealed furnace for forty-nine days. The finished pill shows no dazzling glare, holding only a quiet warmth that never cools."
+    }
+  ]
+}

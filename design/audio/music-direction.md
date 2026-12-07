@@ -1,128 +1,154 @@
 # Music Direction — Paradox-style Dynamic Soundtrack
 
-> **Status**: Draft v0.1 (2026-11-28) — proposal for review, not a GDD.
-> **Relates to**: system #38 Audio (`design/gdd/systems-index.md`, Full Vision / Polish, owner `audio-director`).
-> **Scope**: music only. SFX, UI sounds and voice are out of scope for this document.
-> **Why a separate doc**: the Audio GDD (#38) is designed late; this records the soundtrack
-> direction and the generation workflow now, so test tracks have a target.
+> **Status**: v1.0 (2026-12-06) — approved direction & 37 tracks installed (normalized to -18 LUFS OGG).
+> **Relates to**: system #38 Audio (`design/gdd/systems-index.md`, ADR-0012, owner `audio-director`).
+> **Scope**: music direction, pools, prompt recipes, and soundtrack asset pipeline. SFX, UI sounds, and voice have their folder layout in `assets/audio/README.md` and `assets/data/audio_config.json` but are not designed here.
+> **Companion doc**: `design/audio/music-generation-process.md` (Direct Compose workflow, browser automation, quotas, and `ffmpeg` installation).
 
 ## 1. Intent
 
-A long grand-strategy session (seasons are turns, map-centric UI) needs music that is
-**calm, non-fatiguing and varied**, in the manner of Europa Universalis / Crusader Kings:
+A long xianxia grand-strategy session (seasons are turns, map-centric UI) needs music that balances **vast immortal atmosphere** with **defiant heroic stakes**, delivered through a Paradox-style dynamic soundtrack:
 
-- Many standalone tracks, each with its own start and end (no loops), shuffled and cycled.
-- Silence between tracks. Music is atmosphere, never a wall of sound.
-- Condition-driven pools: war, calamity, tribulation and so on switch the pool, as the
-  "at war" and "plague" playlists do in Paradox games.
-- One consistent sonic identity: **acoustic Chinese chamber ensemble** (guqin, guzheng,
-  xiao, dizi, erhu, pipa, frame drum, temple bells). No modern synths, no cinematic
-  trailer brass hits, no choir, no vocals.
+- Many standalone tracks, each with its own natural start and end (no artificial loops), shuffled and cycled.
+- Silence between tracks (`4–12 s`). Music breathes and frames the session rather than forming an unbroken wall of sound.
+- Condition-driven pools: war, calamity, tribulation, special story beats, and menus switch the active pool automatically.
+- **Validated dual-layer sonic aesthetic** (replacing the v0.1 "strictly acoustic chamber / no synths / no brass / no choir" draft, which capped early batches at 24% keep and felt too flat over long sessions):
+  1. **Layer 1 — Widescreen Symphonic Hybrid Xianxia (`C01–C10`, 10/10 keep [100%]):** Lush Western film orchestra (sweeping strings, warm French horns and low brass), subtle modern ambient synth pads and sub-bass for immortal/cosmic scale, intimate emotional piano, and soaring Chinese soloists (`erhu`, `dizi`, `xiao`, `xun`, `guzheng`, `pipa`). Ideal for `map_peace`, `calamity`, and atmospheric `menu`.
+  2. **Layer 2 — Guofeng Symphonic Rock Anthem (`D01–D10`, 8/10 keep [80%]):** Cold intimate piano/guzheng/xiao opening that erupts into an explosive, defiant chorus of distorted electric guitar power chords/riffs, punchy rock drums, full symphonic orchestra, and a singable anthem melody on soaring `erhu`, `dizi`, and lead guitar (plus optional wordless epic choir, strictly zero spoken lyrics). Ideal for `war`, `tribulation`, `menu`, `event_special`, and high-spirit heroic `map_peace`.
+  3. **Supporting textures kept:** Lean focused chamber duets (`map_peace_solo`, e.g., `Two Swords at Dusk`, `Dorian Lute Solitude`), classic wuxia virtuosity (`Blade Over the Bamboo Sea`, `Duel at the Cloud Bridge`, `Swordsman of the Misty Gorge`), pastoral/frontier folk (`Caravan at Dawn` in `map_peace_medieval`), and select acoustic council & indie-RPG chamber keeps (`War Council at the Sect Gates`, `Council at the Mountain Gates`, `Embers of the Old Empire`, `Ascension Road`, `The Ninth Bell`).
 
-Reference tone for the baseline: `prototypes/audio/gemini/main-map-preview-01.mp3`
-("Where the Mist Lingers", 68 BPM, D minor pentatonic) — accepted as "pretty good" by the
-user on 2026-11-28.
+## 2. Pools (Live in `assets/data/audio_config.json`)
 
-## 2. Pools
+The runtime ships with **9 configured pools** and **37 installed tracks across 8 of 9 pools** (`sect_theme` is wired and ready, currently empty). Priority `0` pools share the peaceful world-map slot and are chosen by pool weight.
 
-| Pool | Trigger (proposed) | Palette / mood | Priority |
-|---|---|---|---|
-| `map_peace` | Default on the world map | Guqin, xiao, guzheng, soft erhu; 60-72 BPM; warm, contemplative. Also takes the **War Council sound without war** (pipa ostinato, low guqin drones, dizi, soft taiko; user liked `War Council at the Sect Gates`, 2026-11-29) | 0 |
-| `map_peace_solo` (proposed) | Default on the world map, mixed into `map_peace` | One instrument, simple melody, little mixing: guqin, xiao, erhu, guzheng, plus lute and harp | 0 |
-| `map_peace_medieval` (proposed) | Default on the world map, or for foreign / frontier regions | Gentle medieval-fantasy folk: lute, harp, flute, recorder, strings; nostalgic (user idea 2026-11-29) | 0 |
-| `war` | Player's sect at war, or a battle/siege in progress | Low frame drum, muted taiko, pipa ostinato, dizi; 80-90 BPM; grave, not frantic | 20 |
-| `calamity` | Plague, demonic incursion, qi disaster affecting the player's lands | Sparse guqin, temple bells, low breathy xiao, erhu drone; 48-56 BPM; uneasy, mournful | 30 |
-| `tribulation` | A Heavenly Tribulation (Thiên Kiếp) in progress (system #22) | Gongs, thunder-like taiko, rising strings; builds over the track | 40 (interrupts) |
-| `sect_<id>` | Player's sect or the viewed region's sect (CK3 "culture" analogue) | One instrument colour per major sect | 5 |
-| `event_special` | Ascension, death, major story beats | Short one-off pieces | 50 (interrupts) |
-| `menu` | Main menu / loading | Calm, short theme | n/a |
+| Pool | Priority | Interrupts | Condition | Weight | `min_repeat_gap` | Installed | Palette / mood |
+|---|---:|:---:|---|---:|---:|---:|---|
+| `menu` | 100 | **Yes** | `in_menu` | — | 2 | **4** | Grand symphonic hybrid & guofeng symphonic rock main themes (`Crown of the Immortal Sea`, `Flight Over the Nine Heavens`, `No Ordinary Mortal`, `Road to the Immortal Gate`) |
+| `event_special` | 50 | **Yes** | `special_event` | — | 2 | **1** | Cathartic ascension, breakthrough, and major story-beat climaxes (`After the Tribulation Rain`) |
+| `tribulation` | 40 | **Yes** | `in_tribulation` | — | 1 | **2** | High-stakes Heavenly Tribulation (*Thiên Kiếp*, system #22) symphonic action & rock climaxes (`Breaking the Mortal Shell`, `Edge of the Shattering Blade`) |
+| `calamity` | 30 | No | `in_calamity` | — | 3 | **3** | Dark xianxia thriller & ominous hybrid scores (sub-bass drones, `xun`/`xiao`, sparse `guqin`, low brass, temple bells: `Beneath the Shifting Heavens`, `Buried in the Ancient Abyss`, `The Ninth Bell`) |
+| `war` | 20 | No | `at_war` | — | 3 | **7** | Defiant guofeng symphonic rock, epic hybrid battle orchestra, classic wuxia duels, and grave war-council pieces (`Alone Across Ten Thousand Ages`, `Blade Over the Bamboo Sea`, `Defying the Heavenly Dao`, `Duel at the Cloud Bridge`, `Storm on the Crimson Bridge`, `War Council at the Sect Gates`\*, `When the War Drums Rise`) |
+| `sect_theme` | 5 | No | `sect_has_tracks` | — | 3 | **0** | Per-sect colour themes under `assets/audio/music/sects/<sect_key>/` (empty; reserved for future expansion) |
+| `map_peace` | 0 | No | `always` | `1.0` | 5 | **17** (+1\*) | Core world-map rotation: widescreen symphonic hybrid xianxia (`C01, C03–C06`), heroic/poignant guofeng rock (`D04, D06`), modern chamber (`A12a, A12b, B03`), council & wuxia keeps |
+| `map_peace_solo` | 0 | No | `always` | `0.45` | 5 | **2** | Quiet, uncluttered solo & 2-instrument chamber spotlights (`Dorian Lute Solitude`, `Two Swords at Dusk`) |
+| `map_peace_medieval` | 0 | No | `always` | `0.35` | 5 | **1** | Spirited medieval-fantasy folk colour (`Caravan at Dawn`) |
 
-Seasons or cultivation realm may later bias pool weights (spring brighter, winter sparser)
-without adding new pools.
+*\*`War Council at the Sect Gates` lives in `assets/audio/music/war/` and is cross-listed in both `["war", "map_peace"]` in `assets/data/audio_config.json`, giving `map_peace` 18 effective tracks while keeping 37 unique files on disk.*
 
-## 3. Playback rules
+Seasons or cultivation realm may later bias pool weights (spring brighter, winter sparser, higher realms grander) without adding new pools.
 
-1. **Highest-priority active pool wins.** If several conditions hold, the highest
-   priority pool is chosen; ties are broken by weight.
-2. **Do not cut a track mid-phrase.** When the pool changes, the current track finishes
-   (or, if over 60 s remain, fades over 4 s), unless the new pool is flagged `interrupts`.
-3. **Shuffle with memory.** No track repeats until at least `min_repeat_gap` (default 5)
-   other tracks of the pool have played; a track from the previous pool is excluded for
-   the first pick after a switch.
-4. **Silence gap.** 4-12 s random silence between tracks (`gap_min` / `gap_max`).
-5. **Track display.** Show the track title in a small toast and a "now playing" entry in
-   the UI, as Paradox does; the title comes from the generator.
-6. **Player controls.** Volume, skip, pause, and per-pool enable toggles in settings.
-7. **Everything above is data.** Pools, triggers, weights and timings are read from
-   config, never hardcoded in the director.
+## 3. Playback rules & implemented runtime
 
-## 4. Data shape (proposal)
+The runtime audio stack is implemented (ADR-0012) and consists of `AudioManager`, `MusicDirector`, `AudioCatalog`, `AudioBusController`, `AudioCueRouter`, and the HUD `MusicPlayerWidget`:
 
-`assets/data/music_pools.json` — one entry per track; pools carry the conditions.
+1. **Highest-priority active pool wins.** If several conditions hold, the highest-priority non-empty pool is chosen; ties at priority `0` (`map_peace`, `map_peace_solo`, `map_peace_medieval`) are broken by pool weight.
+2. **Do not cut a track mid-phrase.** When the pool changes, the current track finishes naturally (or, if more than `long_remaining_sec` = `60.0 s` remain, fades out over `fade_sec` = `4.0 s`), unless the new pool has `interrupts: true` (`menu`, `event_special`, `tribulation`).
+3. **Shuffle with memory.** No track repeats until at least `min_repeat_gap` (default `5`, per-pool overrides in config) other tracks have played; tracks from the previous pool are deprioritized immediately after a switch.
+4. **Silence gap.** Random `4.0–12.0 s` silence between tracks (`gap_min_sec` / `gap_max_sec`).
+5. **HUD Music Player (`MusicPlayerWidget`).** Displays the live **Now Playing** track title, with **Pause/Resume**, **Skip**, **Volume `-/+` / slider / mute**, and a **collapse toggle**. Audio bus sliders (`Master`, `Music`, `Ambience`, `SFX`, `UI`) are also wired through `AudioBusController` in Settings.
+6. **Data-driven & drop-in.** Pools, priorities, timings, track metadata, and cue definitions live in `assets/data/audio_config.json`. `AudioCatalog` also auto-discovers any `.ogg`, `.mp3`, or `.wav` files dropped into the configured folders (supporting both editor runs and exported `.pck` `.import` entries) and derives clean titles from filenames when no override entry exists.
+
+## 4. Data shape (`assets/data/audio_config.json`)
+
+Runtime audio is driven by **`assets/data/audio_config.json`** (superseding the early `music_pools.json` proposal). It covers all five buses (`Master`, `Music`, `Ambience`, `SFX`, `UI`), pool rules, and optional per-track overrides (`title`, multi-pool membership, `weight`, provenance):
 
 ```json
 {
-  "pools": {
-    "war": { "priority": 20, "interrupts": false, "condition": "player.sect_at_war", "min_repeat_gap": 3 },
-    "map_peace": { "priority": 0, "condition": "always" }
-  },
-  "tracks": [
-    {
-      "id": "map_peace_01",
-      "title": "Where the Mist Lingers",
-      "file": "res://assets/audio/music/map_peace/map_peace_01.ogg",
-      "pools": ["map_peace"],
-      "weight": 1.0,
-      "source": "gemini-lyria-3",
-      "generated": "2026-11-28"
-    }
-  ]
+  "schema_version": 1,
+  "buses": ["Master", "Music", "Ambience", "SFX", "UI"],
+  "supported_extensions": [".ogg", ".mp3", ".wav"],
+  "music": {
+    "gap_min_sec": 4.0,
+    "gap_max_sec": 12.0,
+    "fade_sec": 4.0,
+    "long_remaining_sec": 60.0,
+    "default_min_repeat_gap": 5,
+    "sect_folder_root": "res://assets/audio/music/sects",
+    "pools": {
+      "war": {
+        "priority": 20,
+        "interrupts": false,
+        "condition": "at_war",
+        "min_repeat_gap": 3,
+        "folder": "res://assets/audio/music/war"
+      },
+      "map_peace": {
+        "priority": 0,
+        "interrupts": false,
+        "condition": "always",
+        "weight": 1.0,
+        "min_repeat_gap": 5,
+        "folder": "res://assets/audio/music/map_peace"
+      }
+    },
+    "tracks": [
+      {
+        "id": "beyond_the_starry_sea",
+        "title": "Beyond the Starry Sea",
+        "file": "res://assets/audio/music/map_peace/beyond_the_starry_sea.ogg",
+        "pools": ["map_peace"],
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-06"
+      }
+    ]
+  }
 }
 ```
 
-Condition keys are read through the existing read-only query layer (proposed:
-`GameQuery`); the music director never mutates game state. Conditions must stay free of
-spatial/environment logic (project rules: no environment conditions, no spatial fight).
+Condition keys are evaluated through read-only state queries; `MusicDirector` never mutates game state and stays free of spatial/environment logic.
 
-## 5. Style prompt kit (for generation)
+## 5. Style prompt kit (validated Direct Compose recipes)
 
-All tracks use the same acoustic palette and avoid fatiguing peaks. Each pool then swaps
-the mood sentence, tempo and instrument focus. Always end with:
-`No modern synths, no cinematic trailer brass hits, no choir. Instrumental only, no vocals, no humming.`
+All production prompts target **Flow Music Direct Compose** (`Model: Lyria 3.5`, native `Toggle instrumental mode`, direct `Sound description` textarea, `Details -> Add title (optional)`).
 
-- **Baseline (`map_peace`)**: see `prototypes/audio/gemini/main-map-preview-01.mp3` prompt in the
-  session log; D minor pentatonic, 68 BPM.
-- **War test**: grave sect-war council, low frame drum and muted taiko at 84 BPM, pipa
-  ostinato, low guqin drones, firm dizi melody, low erhu in the middle, controlled dynamics.
-- **Calamity test**: plague / qi calamity, sparse and mournful, long guqin notes with slow
-  dissonant slides, temple bells with long decay, low breathy xiao, bowed erhu drone,
-  heartbeat-like soft frame drum at 52 BPM, generous silence.
+**Core prompt principles (proven across Batches 4–8):**
+- **45–55 words of positive musical craft:** state the genre/scale, explicit tempo and key (plus chorus modulation where desired), opening texture → dynamic arc, lead/supporting instrument roles, and mix/emotional finish.
+- **No negative-prompt bloat:** drop the v0.1 boilerplate (`"even dynamics"`, `"non-fatiguing background music"`, `"no modern synths, no brass, no choir"`). Those phrases flattened dynamics and caused Lyria to ignore or leak excluded elements.
+- **Zero named IP, composers, shows, or artists:** describe orchestration, harmonic lift, and production qualities instead (avoids safety filters and IP/resemblance risk).
+- **Stay cohesive to one sonic world per track:** Batch 5 (`B01–B10`, 30% keep) proved that blending Western felt-piano indie-RPG (`A12`) with martial-opera wooden clappers and dramatic dead-stop pauses (`A11`) creates jarring stylistic collisions. Keep each track committed to one clear recipe.
 
-Generation settings: Gemini app, Create music, Vocals = Instrumental, Length = Short (~1:09)
-for tests; Standard (longer) for final pieces once the pool sound is approved.
+### Recipe 1 — Widescreen Symphonic Hybrid Xianxia (`C01–C10`, 10/10 keep)
+
+Use with **`Toggle instrumental mode` = ON**.
+
+**Template (~50 words):**
+> `[Mood/scale] modern Chinese xianxia symphonic hybrid film score, [74–124] BPM, [key (optional: rising to relative major)]. Opens with [intimate opener: ethereal shimmering ambient synth pad / delicate piano / airy xiao or xun], then swells into sweeping lush orchestral strings, [warm noble French horns / low brass / sub-bass], flowing [guzheng / pipa], and a soaring [heroic / melancholic] [erhu / dizi] melody. [3–5 word scale & mix closer].`
+
+**Pool tuning:**
+- `map_peace` / `menu`: `74–96 BPM`, minor lifting to relative major (e.g., `D minor rising to F major`, `E minor lifting to G major`), shimmering ambient pads, delicate piano, warm French horns, soaring `erhu`/`dizi`.
+- `calamity`: `78–86 BPM`, `C# minor` / `F minor`, pulsing sub-bass drones, moody ambient synths, `xun` ocarina or sparse `guqin` bends, tense low strings, ominous brass swells.
+- `war` / `tribulation`: `114–124 BPM`, `D minor` / `E minor`, hybrid cinematic drums + deep taiko, aggressive orchestral string ostinatos, bold brass, blazing `pipa`/`guzheng` runs, fierce `erhu`/`dizi`.
+
+### Recipe 2 — Guofeng Symphonic Rock Anthem (`D01–D10`, 8/10 keep)
+
+**Default (`D01–D08`):** **`Toggle instrumental mode` = ON** (pure instrumental).
+
+**Template (~50–55 words):**
+> `[Epic / Heroic / Poignant / High-octane] modern Chinese guofeng symphonic rock instrumental [anthem / theme], [82–136] BPM, [key (optional: lifting a whole step in the final chorus)]. Opens [cold / intimate / spacious] with [solo piano / guzheng / breathy xiao / tense strings], then erupts into an explosive, defiant chorus of distorted electric guitar [power chords / riffs], punchy rock drums, full symphonic orchestra, and a soaring, singable melody on [piercing erhu / bright dizi / lead guitar]. [3–5 word emotional & mix closer].`
+
+**Optional wordless epic choir variant (`D09`, keep):**
+- Set **`Toggle instrumental mode` = OFF**, place **bracket-only section tags** (e.g., `[Intro]`, `[Verse]`, `[Chorus]`, `[Outro]`) in the Lyrics field with zero words, add `with dramatic wordless epic choir` to the opening line, and end `Sound description` with: `Strictly no spoken lyrics, wordless vocalise only.`
 
 ## 6. Asset pipeline
 
-How tests are generated, step by step (both tools, automation notes, failure modes): `design/audio/music-generation-process.md`.
-Test tracks live in `prototypes/audio/gemini/` and `prototypes/audio/flow/`; the index and verdicts are in `prototypes/audio/README.md`.
+Step-by-step generation, browser automation, and download caveats live in `design/audio/music-generation-process.md`. Prototype MP3s live in `prototypes/audio/flow/` and `prototypes/audio/gemini/`; exact prompts and costs live in `prototypes/audio/SOURCE-LOG.md`; listening verdicts live in `prototypes/audio/review/data/verdicts.json` (served locally via `prototypes/audio/review/start-review.cmd`).
 
-1. Generate and download the MP3 (Audio only).
-2. Review in `prototypes/audio/` as `<pool>-test-NN.mp3`; approved tracks are renamed
-   `<pool>_NN` and moved to `assets/audio/music/<pool>/`.
-3. Normalise loudness to a common target (about -18 LUFS integrated) and trim silence;
-   export OGG for shipping. ffmpeg is the proposed tool.
-4. Register the track in `music_pools.json` with its generated title.
-5. Keep a source log (prompt, date, settings) next to the files for provenance.
+1. **Generate & stage raw MP3s** via Flow Music Direct Compose (`Lyria 3.5`), copying files into `prototypes/audio/flow/` before closing the preview tab and logging exact prompts in `prototypes/audio/SOURCE-LOG.md`.
+2. **Review & select keeps** in the local review web app (`prototypes/audio/review/start-review.cmd` → `verdicts.json`).
+3. **Normalize & install as shipping `.ogg`** using **`tools/audio/install_audio.py`** (`ffmpeg` `loudnorm` to **`-18 LUFS` integrated**, **`-1.5 dBTP` true peak**, `LRA=11`, Ogg Vorbis `-c:a libvorbis -q:a 5`):
+   ```powershell
+   python -I tools/audio/install_audio.py status
+   python -I tools/audio/install_audio.py install --kind music --target map_peace --src path\to\track.mp3
+   ```
+4. **Register metadata** (custom title, multi-pool membership, `source`, `generated`) in `assets/data/audio_config.json` (while `AudioCatalog` also auto-discovers any drop-in file in `assets/audio/music/<pool>/`).
+5. **Verify coverage** with `python -I tools/audio/install_audio.py status` and in-game playback via `MusicPlayerWidget`.
 
 ## 7. Size and budget
 
-- First full set (proposed): about 12 `map_peace`, 6 `war`, 4 `calamity`, 2 `tribulation`,
-  6 `sect_*`, a few `event_special` and one `menu`; about 30 tracks, roughly 35 minutes at Short length.
-- Cost on the user's plan (Google AI Ultra 20x): the usage meter read 1% after the first
-  Short track and still 1% after three Short tracks in total (2026-11-28), so a Short track
-  costs well under 1%. Weekly limit was 0% used. Re-measure on Standard-length tracks.
-- Variation comes from prompt changes (tempo, lead instrument, mood), not from rerolling
-  an identical prompt.
+- **Installed soundtrack (v1.0):** **37 tracks** across 8 of 9 pools (~95 minutes of music; 34 full ~2:40–3:00 Flow Music tracks plus 3 early ~1:03 Gemini Short keeps). Normalized `-18 LUFS` OGG Vorbis (`-q:a 5`) keeps shipping size compact.
+- **Observed Flow Music cost (Google AI Ultra 20x / Flow Music Member plan):** 5 credits per generation from a separate 30,000+ credit monthly pool (plus 30 free daily credits). Across Batches 4–8 (**64 tracks generated**, 320 gross credits), the observed balance moved from `30,535` to `30,310` (net `-225` credits).
+- **Variation discipline:** Vary tempo, key, modulation, opener texture, and lead pairing across prompts rather than rerolling identical text.
 
 ## 8. Licensing and disclosure (checked 2026-11-28; not legal advice)
 
@@ -149,46 +175,33 @@ Findings from Google's current Terms of Service (effective 2026-07-30) and secon
 - **Before release**: re-read the Terms at ship time (they change), keep the source log,
   and get a legal opinion if the soundtrack becomes a selling point.
 
-## 9. Open questions
+## 9. Decisions & open questions
 
-1. Final shipping format and loudness target (OGG, -18 LUFS proposed).
-2. Whether sect themes are per sect (50) or per sect family.
-3. Whether seasons or realms bias pool weights in v1.
-4. Should `calamity` be one pool for all disasters or split (plague vs demonic incursion)?
-5. Hook points: which events the Event Engine exposes as music conditions.
-6. Medieval-fantasy palette inside an East Asian xianxia game: global default, foreign / frontier regions only, or a separate
-   playlist the player can toggle? (Not decided; user asked for it as a mood reference, 2026-11-29.)
-7. Solo-instrument pieces: share the `map_peace` pool, or play as a quiet pool of their own?
-8. Tool choice: Flow Music gives about 3-minute tracks and 5 credits each from a separate 30,000-credit monthly pool;
-   the Gemini app gives about 1 minute. Likely Flow Music for the real set.
+### Resolved decisions (since v0.1)
+- **Shipping format & loudness:** Decided — OGG Vorbis (`-q:a 5`), `-18 LUFS` integrated / `-1.5 dBTP` true peak via `tools/audio/install_audio.py`.
+- **Generation tool & workflow:** Decided — **Flow Music Direct Compose** (`Lyria 3.5`), ~2:40–3:00 tracks, 5 credits each.
+- **Runtime audio, HUD & pool hooks:** Built — `AudioManager`, `MusicDirector`, `AudioCatalog`, `AudioBusController`, `AudioCueRouter`, and `MusicPlayerWidget` driven by `assets/data/audio_config.json`.
+- **Solo & medieval-folk pools:** Decided — kept as weighted priority-0 pools (`map_peace_solo` `0.45`, `map_peace_medieval` `0.35`) mixed alongside `map_peace` (`1.0`).
 
-## 10. Test results
+### Remaining open items
+1. **`sect_theme` pool strategy:** Populate per major sect (50 sects) or per sect archetype/family under `assets/audio/music/sects/<sect_key>/`? (Currently 0 tracks.)
+2. **Non-music audio assets:** Production plan for Ambience (`map_default`), Gameplay SFX (23 configured cues), and UI feedback (9 configured cues).
+3. **Seasonal / realm weight bias:** Whether seasons (spring/winter) or player cultivation realm bias pool or track weights in a future pass.
+4. **Targeted pool depth:** Whether to add 1–2 more tracks to `event_special` (1), `tribulation` (2), `map_peace_medieval` (1), or split `calamity` (plague vs. demonic incursion).
 
-| Test | File | Verdict |
-|---|---|---|
-| Baseline `map_peace` | `prototypes/audio/gemini/main-map-preview-01.mp3` ("Where the Mist Lingers", 1:09) | Accepted by user ("pretty good") |
-| `map_peace` 02, dawn / guzheng lead, 64 BPM G major pent. | `prototypes/audio/gemini/main-map-preview-02.mp3` ("Where the Mist Clears", 0:59) | Generated 2026-11-29; awaiting user listen |
-| `map_peace` 03, autumn rain / erhu lead, 60 BPM A minor pent. | `prototypes/audio/gemini/main-map-preview-03.mp3` ("Rain Against the Bamboo", 1:03) | Generated 2026-11-29; awaiting user listen |
-| `map_peace` 04, winter snow / guqin + xiao, 58 BPM D major pent. | `prototypes/audio/gemini/main-map-preview-04.mp3` ("Valley of Lingering Snow", 1:04) | Generated 2026-11-29; awaiting user listen |
-| `map_peace` 05, spring river / dizi + pipa, 72 BPM E minor pent. | `prototypes/audio/gemini/main-map-preview-05.mp3` ("Beneath the Green Hills", 1:06) | Generated 2026-11-29; awaiting user listen |
-| `map_peace` 06, moonlit courtyard / guqin + erhu, 62 BPM C minor pent. | `prototypes/audio/gemini/main-map-preview-06.mp3` ("Moonlight in the Courtyard", 1:02) | Generated 2026-11-29; awaiting user listen |
-| `war` test | `prototypes/audio/gemini/war-test-01.mp3` ("Before the First Banner", 1:00) | Generated 2026-11-28; awaiting user listen |
-| `calamity` test | `prototypes/audio/gemini/calamity-test-01.mp3` ("The Ninth Bell", 1:03) | Generated 2026-11-28; awaiting user listen |
-| `map_peace` (Flow Music, same prompt as 01) | `prototypes/audio/flow/flow-main-map-01.mp3` ("Misty Peaks & Golden Hour", 2:48) | Generated 2026-11-29; awaiting comparison vs 01 |
-| `war` (Flow Music, same prompt) | `prototypes/audio/flow/flow-war-test-01.mp3` ("War Council at the Sect Gates", 3:00) | Generated 2026-11-29; awaiting comparison vs `war-test-01` |
-| `calamity` (Flow Music, same prompt) | `prototypes/audio/flow/flow-calamity-test-01.mp3` ("Qi Calamity (Plague Motif)", 2:54) | Generated 2026-11-29; awaiting comparison vs `calamity-test-01` |
+## 10. Generation results & hit-rate progression (Batches 1–8)
 
-Flow Music findings (2026-11-29): same prompts yield about 3-minute tracks (Gemini Short is about 1 minute); 5 credits per
-generation from a separate 30,000-credit monthly pool; MP3, WAV, M4A and stem downloads available. Quality comparison pending
-the user's listen. Source details: `prototypes/audio/SOURCE-LOG.md`.
+Switching from Flow Music Producer chat (which rewrote prompts into generic filler) to Direct Compose, then discovering the dual-layer Symphonic Hybrid + Guofeng Symphonic Rock recipes, lifted keep rates from **24%** to **80–100%**. All **37 keeps** are installed.
 
-User feedback 2026-11-29: the Flow Music tracks are good; `War Council at the Sect Gates` is the favourite and should also serve
-as main-map music without war.
+| Batch | Date | Workflow & focus | Generated / Rated | Keep | Maybe | Drop | Keep rate | Key takeaway |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| **Batches 1–3** | 2026-11-28 – 11-30 | Gemini Short (8) + Flow Producer chat (22: baseline, council, medieval, solo, exciting) | 30 / 29\* | **7** | 15 | 7 | **24%** | Flow's 3-min tracks beat Gemini's 1-min clips, but Producer chat flattened prompts; strict acoustic-only rule lacked punch (`War Council at the Sect Gates` stood out) |
+| **Batch 4** | 2026-12-05 | **Prompt Lab** — 12 distinct approaches × 2 (Direct Compose) | 24 / 24 | **8** | 8 | 8 | **33%** | Bypassing Producer chat unlocked separation; top winners were `A08` (focused duet), `A11` (wuxia virtuosity), `A12` (modern studio clarity), plus `A03b`, `A06a`, `A10a` |
+| **Batch 5** | 2026-12-06 | **Fusion B** — `A08 + A11 + A12` combined (Direct Compose) | 10 / 10 | **3** | 4 | 3 | **30%** | Combining felt-piano indie-RPG with martial-opera clappers & dead-stops clashed stylistically; prompts must stay cohesive |
+| **Batch 6** | 2026-12-06 | **Pure Wuxia Virtuosity** `W01–W10` (Direct Compose) | 10 / 2\*\* | **1** | 0 | 1 | 50% (2 rated) | Pivoted mid-listen to test widescreen symphonic hybrid (`W01` kept; 8 tracks parked unrated) |
+| **Batch 7** | 2026-12-06 | **Symphonic Hybrid Xianxia** `C01–C10` (Direct Compose) | 10 / 10 | **10** | 0 | 0 | **100%** | Breakthrough **Layer 1** aesthetic — lush film orchestra + subtle ambient synth/sub-bass + soaring Chinese soloists |
+| **Batch 8** | 2026-12-06 | **Guofeng Symphonic Rock** `D01–D10` (Direct Compose) | 10 / 10 | **8** | 1 | 1 | **80%** | Breakthrough **Layer 2** aesthetic — intimate opening → distorted rock guitar + drums + symphonic chorus (`D09` validated wordless choir) |
+| **Total** | | **All batches** | **94 / 85** | **37** | **28** | **20** | — | **37 keeps installed** across 8/9 pools (`assets/data/audio_config.json`) |
 
-Batch 2 (Flow Music, 2026-11-29, 13 tracks, all awaiting the user's listen; titles, prompts and sizes in `prototypes/audio/SOURCE-LOG.md`):
-
-| Group | Files | Idea |
-|---|---|---|
-| Council, no war (3) | `flow-council-01..03.mp3` | War Council palette, calm: gates, first light, lantern-lit night |
-| Medieval fantasy (4) | `flow-medieval-01..04.mp3` | Lute/flute/harp countryside; harp and cello evening; recorder and fiddle roadside; string quartet |
-| Solo instrument (6) | `flow-solo-guqin-01`, `-xiao-01`, `-erhu-01`, `-lute-01`, `-harp-01`, `-guzheng-01` | One instrument, simple melody, no accompaniment |
+*\*1 Batch 3 track (`Celestial Peaks`) was dropped immediately without downloading (counted under Drop above; 29 tracks downloaded and rated in `verdicts.json`).*
+*\*\*8 Batch 6 tracks (`W02, W03, W05–W10`) remain parked unrated in `prototypes/audio/flow/` after the Batch 7/8 breakthrough.*

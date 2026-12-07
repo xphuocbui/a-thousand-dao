@@ -4,13 +4,64 @@
   "domain": "crafting_formations",
   "records": {
     "tu_linh": {
-      "name": "Tụ Linh Trận"
+      "name": "Tụ Linh Trận",
+      "desc": "Trận pháp tụ linh cơ bản trong động phủ: tăng nồng độ linh khí mỗi cấp khi tu luyện tại động phủ.",
+      "lore": "Mắt trận đào sâu ba thước ngay giữa sàn hang, chêm vụn linh thạch cũ để kéo khí mạch quanh đồi hội về. Đêm đông đứng trong hang vẫn thấy sương mỏng lơ lửng ngang đầu gối chứ không tan."
     },
     "thanh_moc": {
-      "name": "Thanh Mộc Trận"
+      "name": "Thanh Mộc Trận",
+      "desc": "Trận pháp linh điền trong động phủ: tăng tốc độ sinh trưởng linh thảo mỗi cấp, luôn hiệu lực kể cả khi vắng nhà.",
+      "lore": "Cọc gỗ tùng ngâm nước suối đóng dọc bờ ruộng theo lối trồng thuốc của Thải Chi Cốc ở Cửu Khúc Xuyên. Nhờ trận khí giữ ẩm đều quanh năm, mầm thảo mọc khỏe mà người trồng không phải túc trực."
     },
     "ho_son": {
-      "name": "Hộ Sơn Trận"
+      "name": "Hộ Sơn Trận",
+      "desc": "Trận pháp phòng hộ trong động phủ: tăng phòng ngự mỗi cấp khi giao chiến bảo vệ động phủ.",
+      "lore": "Tu sĩ Nhạn Trận Môn giản lược sơ đồ cờ trận bốn góc này sau trận Chiết Kích Nguyên để giữ trại nhỏ. Đứng sát vách cửa, tiếng đá kêu trầm báo trước mỗi lần trận màn chịu đòn."
+    },
+    "dia_hoa_dan": {
+      "name": "Địa Hỏa Tụ Đan Trận",
+      "desc": "Trận pháp đan thất trong động phủ: tăng tỷ lệ thành công luyện đan mỗi cấp khi ở động phủ.",
+      "lore": "Đan sư Hồng Lô Cốc chôn ba khối đá huyền vũ lấy từ Tuyết Hỏa Giác dưới hố lò để dẫn địa hỏa lên đều. Đáy lò giữ màu cam sẫm suốt canh đêm, không bùng đột ngột lúc thu đan."
+    },
+    "linh_cham_bao": {
+      "name": "Linh Châm Luyện Bảo Trận",
+      "desc": "Trận pháp lò rèn trong động phủ: tăng tỷ lệ thành công luyện bảo mỗi cấp khi ở động phủ.",
+      "lore": "Vòng nêm gỗ thiết mộc và đồng đen đóng quanh bệ đe theo lối Chân Kim Các ở Ngọc Hành Sơn. Quặng nóng đỏ đặt lên mặt đe nguội chậm hơn nửa nén nhang, đủ nhịp cho thợ gõ liền vết nứt."
+    },
+    "thanh_mac_phu": {
+      "name": "Thanh Mặc Phù Án Trận",
+      "desc": "Trận pháp phù án trong động phủ: tăng tỷ lệ thành công vẽ phù lục mỗi cấp khi ở động phủ.",
+      "lore": "Sáu đinh đồng thau chôn dưới chân bàn mực chặn luồng gió hang không chạm tới tờ giấy phù. Đầu bút lông thỏ nhúng chu sa đi nét cuối vẫn mượt, mực khô đều mà không nhòe mép."
+    },
+    "tinh_tam_tran": {
+      "name": "Tĩnh Tâm Ngưng Thần Trận",
+      "desc": "Trận pháp tĩnh thất trong động phủ: tăng kháng tâm ma mỗi cấp khi bế quan tại động phủ.",
+      "lore": "Đạo sĩ Vân Khởi Quán dựng bốn phiến đá xanh chôn lệch nửa tấc quanh bồ đoàn để triệt tiếng gió khe núi. Ngoài hang mưa tạt ầm ầm, mặt nước trong chén trà vẫn phẳng lặng không gợn."
+    },
+    "thanh_tuyen_tran": {
+      "name": "Thanh Tuyền Tẩy Độc Trận",
+      "desc": "Trận pháp mạch nước trong động phủ: tăng tốc độ tiêu tán đan độc mỗi cấp khi ở động phủ.",
+      "lore": "Rãnh đá cạn khắc quanh sàn tĩnh thất hút hơi nước lạnh từ mạch ngầm lên rửa sạch cặn dược. Sáng ra, lớp cặn trắng đóng mỏng dọc mép đá có vị đắng chát của viên đan mùa trước."
+    },
+    "an_vu_tran": {
+      "name": "Ẩn Vụ Mê Tung Trận",
+      "desc": "Trận pháp cửa hang trong động phủ: tăng độ ẩn tung mỗi cấp, giúp che giấu khí tức khi ở động phủ.",
+      "lore": "Lối bày cờ đá xám này xuất phát từ trạm gác đường đèo của Vụ Ẩn Môn năm 1050 ở Tuyết Hỏa Giác. Khói bếp và hơi lửa lò gặp màn sương ngoài cửa hang đều chìm xuống rãnh đá rồi tan mất."
+    },
+    "ngu_thu_vien": {
+      "name": "Ngự Thú Linh Uẩn Trận",
+      "desc": "Trận pháp thú lan trong động phủ: tăng sức mạnh linh thú và linh trùng mỗi cấp, luôn hiệu lực kể cả khi xuất hành.",
+      "lore": "Người nuôi hạc ở Cửu Cao Phái đổi bản vẽ cọc tùng khắc ấn huyết khí lấy linh cốc mỗi vụ thu. Đóng đủ tám cọc quanh chuồng, linh thú theo chủ đi xa ngàn dặm vẫn giữ vững khí lực dẻo dai."
+    },
+    "dan_van_tran": {
+      "name": "Đan Vận Hồi Nguyên Trận",
+      "desc": "Trận pháp tụ dược trong động phủ: tăng hiệu quả khi dùng đan dược mỗi cấp nếu đang ở động phủ.",
+      "lore": "Mười hai phiến đá lát nạm ngọc trắng ghép khít thành vòm kín giữ hương đan không thoát ra khe cửa. Tu sĩ tiếc viên đan hiếm thường chờ về tới động phủ, đóng cửa đá mới dám nuốt."
+    },
+    "ngu_hanh_dinh": {
+      "name": "Ngũ Hành Định Mạch Trận",
+      "desc": "Trận pháp ổn mạch trong động phủ: giảm mạnh nguy cơ tẩu hỏa nhập ma mỗi cấp khi tu luyện tại động phủ.",
+      "lore": "Năm hòn đá trấn góc đục lỗ đặt mảnh quặng Kim, Mộc, Thủy, Hỏa, Thổ theo quy chuẩn trận sư Thiên Xu Tông. Hễ linh khí trong hang xung nghịch, mặt đá liền ấm rực lên để hãm bớt xung lực."
     }
   }
 }

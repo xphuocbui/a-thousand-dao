@@ -40,6 +40,7 @@ from common import (  # noqa: E402
     cap_tiers,
     l10n_pair,
     load_data,
+    load_json,
     load_l10n,
     power_number,
     write_data_bundle,
@@ -219,6 +220,96 @@ GRADE_L10N_KEYS: tuple[str, ...] = (
     "grade.thuong",
     "grade.cuc",
 )
+
+PACK_HEROINES_REL: str = "design/world/depth/overnight_2026_12_05/pack_heroines.json"
+
+VALID_ROMANCE_STATUSES: frozenset[str] = frozenset({"eligible", "paired", "deceased", "beast"})
+
+PORTRAIT_PHASE_LABELS: dict[str, tuple[str, str]] = {
+    "p0": ("Youth", "Thiếu Niên"),
+    "p1": ("Prime", "Tráng Niên"),
+    "p2": ("Transcendent", "Siêu Phàm"),
+}
+PORTRAIT_SINGLE_LABEL: tuple[str, str] = ("Portrait", "Chân Dung")
+
+
+def _portrait_phase_sort_key(item: tuple[str, str]) -> tuple[int, int, str]:
+    phase = item[0]
+    if phase == "p0":
+        return (0, 0, "")
+    m = re.fullmatch(r"p(\d+)", phase)
+    if m:
+        return (1, int(m.group(1)), phase)
+    return (2, 0, phase)
+
+
+def _portrait_phase_labels(phase: str, is_multi: bool) -> tuple[str, str]:
+    if not is_multi and phase == "p0":
+        return PORTRAIT_SINGLE_LABEL
+    if phase in PORTRAIT_PHASE_LABELS:
+        return PORTRAIT_PHASE_LABELS[phase]
+    m = re.fullmatch(r"p(\d+)", phase)
+    if m:
+        stage_num = int(m.group(1)) + 1
+        return f"Stage {stage_num}", f"Giai Đoạn {stage_num}"
+    h = _humanize_slug(phase)
+    return h, h
+
+
+def _compute_heroine_ids(
+    repo_root: Path,
+    people_by_id: dict[str, dict[str, Any]],
+) -> set[str]:
+    """Derive canonical Heroine (Hồng Nhan) cast IDs from authoritative game sources."""
+    candidates: set[str] = set()
+
+    # 1. Act I Flagship Heroines pack (16 heroines)
+    pack_path = repo_root / PACK_HEROINES_REL
+    if pack_path.is_file():
+        pack_data = load_json(pack_path)
+        for entry in pack_data.get("heroines") or []:
+            if not isinstance(entry, dict):
+                continue
+            person_obj = entry.get("person") if isinstance(entry.get("person"), dict) else entry
+            ck = str(person_obj.get("key") or person_obj.get("id") or "").strip()
+            if ck:
+                candidates.add(ck)
+
+    # 2. Heroine story arcs & Post-dao_lu companion chapters from assets/data/events_stories.json
+    stories_path = repo_root / "assets" / "data" / "events_stories.json"
+    if stories_path.is_file():
+        stories_data = load_json(stories_path)
+        for story in stories_data.get("stories") or []:
+            if not isinstance(story, dict):
+                continue
+            sid = str(story.get("id") or "")
+            if not (sid.startswith("story_dl_") or sid.startswith("story_her_") or sid.startswith("story_her2_")):
+                continue
+            scopes = story.get("scopes") or {}
+            if isinstance(scopes, dict):
+                for sdef in scopes.values():
+                    if isinstance(sdef, dict) and sdef.get("mode") == "cast_key" and sdef.get("key"):
+                        candidates.add(str(sdef["key"]).strip())
+
+    # 3. Female romanceable timed_arrivals from assets/data/cast_life_events.json (if exported in world_history)
+    life_events_path = repo_root / "assets" / "data" / "cast_life_events.json"
+    if life_events_path.is_file():
+        life_events = load_json(life_events_path)
+        for ta in life_events.get("timed_arrivals") or []:
+            if not isinstance(ta, dict):
+                continue
+            gender = str(ta.get("gender") or ta.get("sex") or "").strip().upper()
+            if ta.get("romanceable") is True and gender == "F":
+                ck = str(ta.get("cast_key") or ta.get("key") or "").strip()
+                if ck:
+                    candidates.add(ck)
+
+    # Restrict strictly to female cast members present in world_history.json
+    return {
+        cid
+        for cid in candidates
+        if cid in people_by_id and str(people_by_id[cid].get("sex") or "").strip().upper() == "F"
+    }
 
 
 def format_bond(bond: Any) -> str:
@@ -778,12 +869,58 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 
     cast_builds: dict[str, dict[str, Any]] = wh.get("cast_builds", {})
 
+    # Authoritative Heroine (Hồng Nhan) IDs and living Đạo Lữ paired IDs
+    heroine_ids: set[str] = _compute_heroine_ids(repo_root, people_by_id)
+    paired_living_ids: set[str] = set()
+    for t in wh.get("ties", []):
+        if str(t.get("kind") or "") != "dao_lu":
+            continue
+        a_id = str(t.get("a") or "")
+        b_id = str(t.get("b") or "")
+        pa = people_by_id.get(a_id)
+        pb = people_by_id.get(b_id)
+        if pa and pb and bool(pa.get("alive", False)) and bool(pb.get("alive", False)):
+            paired_living_ids.add(a_id)
+            paired_living_ids.add(b_id)
+
+    # Pre-scan assets/portraits/cast/ for base and multi-phase portrait variants (<cid>.webp, <cid>__p1.webp, ...)
+    portraits_dir = repo_root / "assets" / "portraits" / "cast"
+    portrait_variants_by_cid: dict[str, list[tuple[str, str]]] = {}
+    if portraits_dir.is_dir():
+        for fp in sorted(portraits_dir.glob("*.webp")):
+            stem = fp.stem
+            if "__" in stem:
+                base_cid, phase = stem.split("__", 1)
+                portrait_variants_by_cid.setdefault(base_cid, []).append((phase, f"portraits/cast/{fp.name}"))
+            else:
+                portrait_variants_by_cid.setdefault(stem, []).append(("p0", f"portraits/cast/{fp.name}"))
+    for plist in portrait_variants_by_cid.values():
+        plist.sort(key=_portrait_phase_sort_key)
+
     def resolve_portrait(cid: str) -> dict[str, Any]:
         exists, rel = asset_rel(f"portraits/cast/{cid}.webp", repo_root)
         return {
             "has_file": exists,
             "path": rel,
         }
+
+    def resolve_portraits(cid: str) -> list[dict[str, str]]:
+        variants = portrait_variants_by_cid.get(cid, [])
+        if not variants:
+            return []
+        is_multi = len(variants) > 1
+        out: list[dict[str, str]] = []
+        for phase, rel in variants:
+            lbl_en, lbl_vi = _portrait_phase_labels(phase, is_multi)
+            out.append(
+                {
+                    "path": rel,
+                    "phase": phase,
+                    "label_en": lbl_en,
+                    "label_vi": lbl_vi,
+                }
+            )
+        return out
 
     def resolve_location(home_id: int | None, birthplace_id: int | None) -> dict[str, Any]:
         h_place = places_by_id.get(home_id) if home_id is not None else None
@@ -1109,6 +1246,16 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         if back_vi != back_en:
             narrative_obj["backstory_vi"] = back_vi
 
+        if not alive:
+            romanceable = False
+            romance_status = "deceased"
+        elif cid in paired_living_ids:
+            romanceable = False
+            romance_status = "paired"
+        else:
+            romanceable = True
+            romance_status = "eligible"
+
         characters.append(
             {
                 "id": cid,
@@ -1116,6 +1263,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 "alive": alive,
                 "status": "living" if alive else "dead",
                 "tier": str(p.get("tier") or ""),
+                "heroine": cid in heroine_ids,
+                "romanceable": romanceable,
+                "romance_status": romance_status,
                 "name": str(p["name"]),
                 "name_han": str(p.get("name_han") or ""),
                 "gloss": gloss_en,
@@ -1135,6 +1285,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 "realm": realm_obj,
                 "rating": resolve_rating(cid),
                 "portrait": resolve_portrait(cid),
+                "portraits": resolve_portraits(cid),
                 "location": resolve_location(
                     int(p["home"]) if p.get("home") is not None else None,
                     int(p["birthplace"]) if p.get("birthplace") is not None else None,
@@ -1205,6 +1356,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 "alive": alive,
                 "status": "beast",
                 "tier": "beast",
+                "heroine": False,
+                "romanceable": False,
+                "romance_status": "beast",
                 "name": str(b["name_hv"]),
                 "name_han": str(b.get("name_han") or ""),
                 "gloss": str(b.get("gloss") or ""),
@@ -1224,6 +1378,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 "realm": realm_obj,
                 "rating": resolve_rating(cid),
                 "portrait": resolve_portrait(cid),
+                "portraits": resolve_portraits(cid),
                 "location": resolve_location(home_id, None),
                 "master": None,
                 "beasts": [],
@@ -1258,6 +1413,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 
     rated_count = sum(1 for c in characters if c["rating"] is not None)
     portrait_count = sum(1 for c in characters if c["portrait"]["has_file"])
+    heroine_count = sum(1 for c in characters if c["heroine"])
+    romanceable_count = sum(1 for c in characters if c["romanceable"])
+    multi_portrait_count = sum(1 for c in characters if len(c["portraits"]) > 1)
 
     return {
         "schema_version": 2,
@@ -1276,6 +1434,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "beasts": beast_count,
             "rated": rated_count,
             "with_portrait": portrait_count,
+            "heroines": heroine_count,
+            "romanceable": romanceable_count,
+            "multi_portrait": multi_portrait_count,
         },
         "lookups": {
             "realms": realms_list,
@@ -1312,6 +1473,12 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
             errors.append(f"counts.{k} = {counts.get(k)}, expected {exp}")
     if int(counts.get("with_portrait", 0)) < 1993:
         errors.append(f"counts.with_portrait = {counts.get('with_portrait')}, expected >= 1993")
+    if int(counts.get("heroines", 0)) <= 0:
+        errors.append(f"counts.heroines = {counts.get('heroines')}, expected > 0")
+    if int(counts.get("romanceable", 0)) <= 0:
+        errors.append(f"counts.romanceable = {counts.get('romanceable')}, expected > 0")
+    if int(counts.get("multi_portrait", 0)) < 30:
+        errors.append(f"counts.multi_portrait = {counts.get('multi_portrait')}, expected >= 30")
 
     chars = dataset["characters"]
     if len(chars) != 2015:
@@ -1368,11 +1535,31 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
     expected_char_keys = tuple(chars[0].keys())
     rated_seen = 0
     portrait_on_disk = 0
+    heroines_seen = 0
+    romanceable_seen = 0
+    multi_portrait_seen = 0
 
     for c in chars:
         cid = c["id"]
         if tuple(c.keys()) != expected_char_keys:
             errors.append(f"{cid}: character top-level keys differ from uniform schema")
+        if str(c.get("tier") or "").upper() == "S":
+            errors.append(f"{cid}: legacy tier 'S' must be normalized to 'A'")
+        if not isinstance(c.get("heroine"), bool):
+            errors.append(f"{cid}: heroine must be bool, got {c.get('heroine')!r}")
+        elif c["heroine"]:
+            heroines_seen += 1
+            if c.get("kind") != "cast" or str(c.get("sex") or "").upper() != "F":
+                errors.append(f"{cid}: heroine must be female cast member, got kind={c.get('kind')!r} sex={c.get('sex')!r}")
+        if not isinstance(c.get("romanceable"), bool):
+            errors.append(f"{cid}: romanceable must be bool, got {c.get('romanceable')!r}")
+        elif c["romanceable"]:
+            romanceable_seen += 1
+        r_status = c.get("romance_status")
+        if r_status not in VALID_ROMANCE_STATUSES:
+            errors.append(f"{cid}: invalid romance_status {r_status!r}")
+        elif c.get("romanceable") != (r_status == "eligible"):
+            errors.append(f"{cid}: romanceable={c.get('romanceable')!r} inconsistent with romance_status={r_status!r}")
         if tuple(c["traits"].keys()) != TRAIT_BUCKET_KEYS:
             errors.append(f"{cid}: traits keys mismatch")
         for items in c["traits"].values():
@@ -1411,6 +1598,28 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
                 errors.append(f"{cid}: portrait missing on disk at assets/{rel}")
         elif c["portrait"]["path"] != "":
             errors.append(f"{cid}: portrait has_file=False must have empty path")
+
+        plist = c.get("portraits")
+        if not isinstance(plist, list):
+            errors.append(f"{cid}: portraits must be a list")
+        else:
+            if len(plist) > 1:
+                multi_portrait_seen += 1
+            if c["portrait"]["has_file"]:
+                if not plist or plist[0].get("path") != c["portrait"]["path"]:
+                    errors.append(f"{cid}: portraits[0].path must match portrait.path")
+            for p_idx, p_entry in enumerate(plist):
+                if not isinstance(p_entry, dict):
+                    errors.append(f"{cid}: portraits[{p_idx}] must be a dict")
+                    continue
+                for req_k in ("path", "phase", "label_en", "label_vi"):
+                    if not isinstance(p_entry.get(req_k), str) or not p_entry[req_k]:
+                        errors.append(f"{cid}: portraits[{p_idx}].{req_k} must be non-empty str")
+                prel = str(p_entry.get("path") or "")
+                if prel.startswith("assets/") or not prel.startswith("portraits/cast/"):
+                    errors.append(f"{cid}: portraits[{p_idx}].path must be relative to assets/ (portraits/cast/...), got {prel}")
+                elif not (repo_root / "assets" / prel).is_file():
+                    errors.append(f"{cid}: portraits[{p_idx}] missing on disk at assets/{prel}")
 
         if c["rating"] is not None:
             rated_seen += 1
@@ -1458,6 +1667,12 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
         errors.append(f"portrait_on_disk = {portrait_on_disk}, expected counts.with_portrait ({counts.get('with_portrait')})")
     if portrait_on_disk < 1993:
         errors.append(f"portrait_on_disk = {portrait_on_disk}, expected >= 1993")
+    if heroines_seen != int(counts.get("heroines", -1)):
+        errors.append(f"heroines_seen = {heroines_seen}, expected counts.heroines ({counts.get('heroines')})")
+    if romanceable_seen != int(counts.get("romanceable", -1)):
+        errors.append(f"romanceable_seen = {romanceable_seen}, expected counts.romanceable ({counts.get('romanceable')})")
+    if multi_portrait_seen != int(counts.get("multi_portrait", -1)):
+        errors.append(f"multi_portrait_seen = {multi_portrait_seen}, expected counts.multi_portrait ({counts.get('multi_portrait')})")
 
     ranks = [c["rating"]["global_rank"] for c in chars if c["rating"] is not None]
     if ranks != list(range(1, 1855)):
@@ -1504,7 +1719,9 @@ def export(write_json: bool = False, check: bool = False, selftest: bool = False
             a_total = len(dataset["lookups"]["arts"])
             print(
                 f"SELFTEST OK: {ct['total']} total ({ct['living_cast']} living + {ct['dead_cast']} dead + "
-                f"{ct['beasts']} beasts), {ct['rated']} rated, {ct['with_portrait']} portraits, "
+                f"{ct['beasts']} beasts), {ct['rated']} rated, {ct['with_portrait']} portraits "
+                f"({ct['multi_portrait']} multi-portrait), {ct['heroines']} heroines, "
+                f"{ct['romanceable']} romanceable, "
                 f"{t_total} traits ({t_icons} icons), {d_total} Đạo ways, {a_total} unlocked arts verified."
             )
 
