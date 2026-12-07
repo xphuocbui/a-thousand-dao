@@ -415,3 +415,271 @@ func test_bilingual_en_vi_l10n_keys_resolve_cleanly() -> void:
 		for k in keys:
 			var resolved: String = loc.t(k, {"p0": "120", "caster": "Vô Danh", "art": "Cửu Tiêu Lôi Vực"})
 			assert_true(resolved != "" and resolved != k and not resolved.begins_with("⟦"), "Key '%s' resolves cleanly in locale '%s' (got '%s')" % [k, locale, resolved])
+
+
+func test_slow_motion_05x_speed_button_hotkeys_and_playback_pacing() -> void:
+	var fs: FightScreen = _make_screen(Vector2(1920, 1080))
+	fs.open_fight(_sample_fight(), "Foreseen")
+	await get_tree().process_frame
+
+	var btn_05: Button = fs.find_child("SpeedBtn_05x", true, false) as Button
+	var btn_1: Button = fs.find_child("SpeedBtn_1x", true, false) as Button
+	var btn_2: Button = fs.find_child("SpeedBtn_2x", true, false) as Button
+	var btn_4: Button = fs.find_child("SpeedBtn_4x", true, false) as Button
+	assert_true(btn_05 != null and btn_1 != null and btn_2 != null and btn_4 != null, "PlaybackStrip mounts 0.5x, 1x, 2x, 4x speed buttons")
+	assert_eq(btn_05.text, "0.5×", "SpeedBtn_05x displays '0.5×'")
+	assert_eq(btn_1.text, "1×", "SpeedBtn_1x displays '1×'")
+	assert_eq(btn_2.text, "2×", "SpeedBtn_2x displays '2×'")
+	assert_eq(btn_4.text, "4×", "SpeedBtn_4x displays '4×'")
+
+	# Default speed remains 1.0x (1x selected on open)
+	assert_near(fs._speed, 1.0, 0.001, "FightScreen defaults to 1.0x playback speed")
+	assert_true(btn_1.button_pressed and not btn_05.button_pressed, "1x speed button selected by default")
+
+	# Pressing KEY_1 switches cleanly to 0.5x slow-motion and propagates to VFX & SFX layers
+	var ev1 := InputEventKey.new()
+	ev1.physical_keycode = KEY_1
+	ev1.pressed = true
+	fs._input(ev1)
+	assert_near(fs._speed, 0.5, 0.001, "KEY_1 activates 0.5x slow-motion speed")
+	assert_true(btn_05.button_pressed and not btn_1.button_pressed, "SpeedBtn_05x highlighted when 0.5x active")
+	assert_near(fs.sfx_mixer().speed_multiplier(), 0.5, 0.001, "0.5x propagates to CombatSfxMixer")
+
+	# 0.5x playback steps timeline at half real-time speed
+	fs._seek(0.0)
+	fs._toggle()
+	fs._process(0.4)  # 400 ms real time * 0.5 = 200 ms fight time
+	assert_near(fs._t, 200.0, 1.0, "0.5x playback advances fight clock at 0.5x real time (got %.1f ms)" % fs._t)
+	fs._toggle()
+
+	# KEY_2 -> 1x, KEY_3 -> 2x, KEY_4 -> 4x
+	for spec in [[KEY_2, 1.0, btn_1], [KEY_3, 2.0, btn_2], [KEY_4, 4.0, btn_4]]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = int(spec[0])
+		ev.pressed = true
+		fs._input(ev)
+		assert_near(fs._speed, float(spec[1]), 0.001, "hotkey selects %.1fx speed" % float(spec[1]))
+		assert_true((spec[2] as Button).button_pressed, "hotkey highlights matching speed button for %.1fx" % float(spec[1]))
+
+
+func test_green_floating_heal_popups_from_art_hp_deltas_and_colourblind_remap() -> void:
+	var fs: FightScreen = _make_screen(Vector2(1920, 1080))
+	var heal_fight := {
+		"winner": "A",
+		"ending": "practice",
+		"seconds": 5.0,
+		"a": {
+			"name": "Healer A",
+			"realm": "Hóa Thần",
+			"roots": "Mộc",
+			"arts": [
+				{"id": "apricot-second-spring", "name": "Apricot Second Spring", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "wood", "dtype": "phys"},
+				{"id": "bend-not-break", "name": "Bend, Not Break", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "water", "dtype": "phys"},
+			],
+			"diagram": {},
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [],
+			"effect_info": {},
+		},
+		"b": {
+			"name": "Dummy B",
+			"realm": "Hóa Thần",
+			"roots": "Mộc",
+			"arts": [],
+			"diagram": {},
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [],
+			"effect_info": {},
+		},
+		"rows": [
+			_row("pulse", 0, "A", "", [500.0, 200.0]),
+			_row("pulse", 0, "B", "", [1000.0, 200.0]),
+			_row("art", 1000, "A", "apricot-second-spring", [10.0, 920.0, 190.0]),
+			_row("art", 2400, "A", "bend-not-break", [10.0, 1270.0, 180.0]),
+			_row("pulse", 5000, "A", "", [1270.0, 200.0]),
+		],
+	}
+	fs.open_fight(heal_fight, "Heal Float Test")
+	await get_tree().process_frame
+
+	# At t = 1100 ms: +420 green popup on Side A from art HP delta (500 -> 920)
+	fs._seek(1100.0)
+	var items_1: Array[Dictionary] = fs.compute_float_numbers().filter(func(x): return bool(x.is_heal))
+	assert_eq(items_1.size(), 1, "art HP recovery emits 1 floating heal popup at t=1100")
+	assert_eq(str(items_1[0].side), "A", "heal popup floats over Side A")
+	assert_eq(str(items_1[0].text), "+420", "heal popup displays exact '+420' text")
+	assert_eq((items_1[0].color as Color).to_html(false), Color("#5EE37B").to_html(false), "normal mode heal popup uses #5EE37B jade-green")
+	assert_true(float(items_1[0].dy) < 0.0, "heal popup rises smoothly upward")
+
+	# Colourblind mode switches heal popup to Okabe-Ito sky-blue #56B4E9
+	fs.set_colourblind(true)
+	var items_cb: Array[Dictionary] = fs.compute_float_numbers().filter(func(x): return bool(x.is_heal))
+	assert_eq(items_cb.size(), 1, "colourblind mode keeps heal popup active")
+	assert_eq((items_cb[0].color as Color).to_html(false), Color("#56B4E9").to_html(false), "colourblind mode heal popup uses #56B4E9")
+	fs.set_colourblind(false)
+
+	# Scrubbing forward to t = 2500 ms shows the second heal (+350 from 920 -> 1270)
+	fs._seek(2500.0)
+	var items_2: Array[Dictionary] = fs.compute_float_numbers().filter(func(x): return bool(x.is_heal))
+	assert_eq(items_2.size(), 1, "second self_heal emits +350 popup at t=2500")
+	assert_eq(str(items_2[0].text), "+350", "second heal popup shows '+350'")
+
+	# Scrubbing back to t = 0 shows 0 heal popups
+	fs._seek(0.0)
+	assert_eq(fs.compute_float_numbers().size(), 0, "scrubbing back to t=0 clears heal popups cleanly")
+
+
+func test_lingering_self_buff_and_stance_status_chips_and_sword_halo() -> void:
+	var gd: GameData = game_data()
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.apply_theme(built.theme, "", "")
+	fs.configure(hud.get("fight_screen", {}), gd)
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+
+	var fight := {
+		"winner": "A",
+		"ending": "practice",
+		"seconds": 30.0,
+		"a": {
+			"name": "Cultivator A",
+			"realm": "Hóa Thần",
+			"roots": "Mộc",
+			"arts": [
+				{"id": "apricot-second-spring", "name": "Apricot Second Spring", "cd": 6.0, "cost": 10.0, "pool": "qi", "element": "wood", "dtype": "phys"},
+				{"id": "bark-mantle", "name": "Bark Mantle", "cd": 5.0, "cost": 10.0, "pool": "qi", "element": "wood", "dtype": "phys"},
+				{"id": "bank-the-kiln-stance", "name": "Bank the Kiln Stance", "cd": 8.0, "cost": 10.0, "pool": "qi", "element": "fire", "dtype": "fire"},
+				{"id": "bark-closes", "name": "Bark Closes", "cd": 8.0, "cost": 10.0, "pool": "qi", "element": "wood", "dtype": "phys"},
+				{"id": "crucible-guard", "name": "Crucible Guard", "cd": 8.0, "cost": 10.0, "pool": "qi", "element": "earth", "dtype": "phys"},
+				{"id": "bind-the-flame", "name": "Bind the Flame", "cd": 8.0, "cost": 10.0, "pool": "qi", "element": "fire", "dtype": "fire"},
+			],
+			"diagram": {},
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [],
+			"effect_info": {},
+		},
+		"b": {
+			"name": "Dummy B",
+			"realm": "Hóa Thần",
+			"roots": "Thổ",
+			"arts": [],
+			"diagram": {},
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [],
+			"effect_info": {},
+		},
+		"rows": [
+			_row("pulse", 0, "A", "", [500.0, 200.0]),
+			_row("pulse", 0, "B", "", [500.0, 200.0]),
+			# HoT heal (5.0s -> active 800..5800ms)
+			_row("art", 800, "A", "apricot-second-spring", [10.0, 620.0, 190.0]),
+			# Pure self_buff cast (bark-mantle = 10.0s -> active 1000..11000ms) with ZERO "stacks" rows emitted!
+			_row("art", 1000, "A", "bark-mantle", [10.0, 620.0, 180.0]),
+			# Held/toggleable self_stance cast (bank-the-kiln-stance = -1.0 -> "Held" until toggled off at 13000ms)
+			_row("art", 2000, "A", "bank-the-kiln-stance", [10.0, 620.0, 170.0]),
+			# Toggling same held stance off at 13000ms
+			_row("art", 13000, "A", "bank-the-kiln-stance", [10.0, 620.0, 160.0]),
+			# Timed stance bark-closes (4.0s -> active 15000..19000ms)
+			_row("art", 15000, "A", "bark-closes", [10.0, 620.0, 150.0]),
+			# Timed stance crucible-guard (5.0s -> active 20000..25000ms) + Held self_buff bind-the-flame (-1.0)
+			_row("art", 20000, "A", "crucible-guard", [10.0, 620.0, 140.0]),
+			_row("art", 20200, "A", "bind-the-flame", [10.0, 620.0, 130.0]),
+			_row("pulse", 30000, "A", "", [620.0, 200.0]),
+		],
+	}
+	fs.open_fight(fight, "Lingering Status Chips Test")
+	await get_tree().process_frame
+
+	var status_flow_a: Control = fs._cols["A"].status as Control
+	var back_a: Control = fs.vfx_layer().back_rig_host("A")
+	var find_chip := func(key_name: String) -> FightChip:
+		for ch in status_flow_a.get_children():
+			if ch is FightChip and str(ch.get_meta("key", "")) == key_name:
+				return ch as FightChip
+		return null
+
+	# 1. At t = 1500 ms: apricot-second-spring HoT (4.3s left) + bark-mantle self_buff (9.5s left) active simultaneously!
+	fs._seek(1500.0)
+	var sum_buff_hot: Dictionary = fs.vfx_layer().persistent_effect_summary("A")
+	assert_true(float(sum_buff_hot["buff"]) >= 0.65, "self_buff without stacks drives buff_strength >= 0.65 (got %.2f)" % float(sum_buff_hot["buff"]))
+	assert_true(float(sum_buff_hot["regen"]) > 0.0, "active HoT drives regen persistent VFX > 0.0 (got %.2f)" % float(sum_buff_hot["regen"]))
+	var fan_a: Control = back_a.find_child("SwordIntentFan_A", false, false) as Control
+	assert_true(fan_a != null, "self_buff without stacks mounts Floating Spirit Swords Halo (SwordIntentFan_A)")
+	var vis_blades: int = 0
+	for ch in fan_a.get_children():
+		if ch is CanvasItem and (ch as CanvasItem).visible:
+			vis_blades += 1
+	assert_eq(vis_blades, 5, "self_buff mounts full 5-Sword Halo")
+
+	var hot_chip: FightChip = find_chip.call("lingering_hot:A:apricot-second-spring")
+	assert_true(hot_chip != null, "Status tray shows live lingering_hot:A:apricot-second-spring FightChip")
+	assert_true(hot_chip.icon != null, "lingering_hot chip carries non-null painted art icon")
+	assert_eq(hot_chip.polarity, "buff", "lingering_hot chip uses buff polarity")
+	assert_eq(hot_chip.count, "4.3s", "lingering_hot chip displays exact 4.3s countdown (got '%s')" % hot_chip.count)
+
+	var buff_chip: FightChip = find_chip.call("lingering_buff:A:bark-mantle")
+	assert_true(buff_chip != null, "Status tray shows live lingering_buff:A:bark-mantle FightChip")
+	assert_true(buff_chip.icon != null, "lingering_buff chip carries non-null painted art icon")
+	assert_eq(buff_chip.polarity, "buff", "lingering_buff chip uses buff polarity")
+	assert_eq(buff_chip.count, "9.5s", "lingering_buff chip displays exact 9.5s data-driven countdown (got '%s')" % buff_chip.count)
+
+	# 2. At t = 3500 ms: HoT + bark-mantle + HELD bank-the-kiln-stance all live simultaneously!
+	fs._seek(3500.0)
+	var held_stance_chip: FightChip = find_chip.call("lingering_stance:A:bank-the-kiln-stance")
+	assert_true(held_stance_chip != null, "Status tray shows live lingering_stance:A:bank-the-kiln-stance FightChip")
+	assert_true(held_stance_chip.icon != null, "lingering_stance chip carries non-null painted art icon")
+	assert_eq(held_stance_chip.polarity, "buff", "lingering_stance chip uses buff polarity")
+	assert_eq(held_stance_chip.count, "Held", "Held stance chip displays 'Held' instead of fake countdown (got '%s')" % held_stance_chip.count)
+	assert_true(find_chip.call("lingering_buff:A:bark-mantle") != null, "Status tray keeps lingering_buff chip alive alongside stance chip")
+	assert_true(find_chip.call("lingering_hot:A:apricot-second-spring") != null, "Status tray keeps lingering_hot chip alive alongside stance chip")
+
+	# 3. At t = 11500 ms: apricot-second-spring (expired 5800ms) & bark-mantle (expired 11000ms) gone, HELD stance still active!
+	fs._seek(11500.0)
+	var sum_post_buff: Dictionary = fs.vfx_layer().persistent_effect_summary("A")
+	assert_near(float(sum_post_buff["buff"]), 0.0, 0.001, "bark-mantle buff expires cleanly past its 10s window")
+	assert_near(float(sum_post_buff["regen"]), 0.0, 0.001, "apricot-second-spring HoT expires cleanly past its 5s window")
+	assert_true(bool(sum_post_buff["stance"]), "bank-the-kiln-stance Held stance remains active without timing out")
+	assert_true(find_chip.call("lingering_buff:A:bark-mantle") == null, "Expired lingering_buff chip disappears cleanly")
+	assert_true(find_chip.call("lingering_hot:A:apricot-second-spring") == null, "Expired lingering_hot chip disappears cleanly")
+	var held_still: FightChip = find_chip.call("lingering_stance:A:bank-the-kiln-stance")
+	assert_true(held_still != null and held_still.count == "Held", "Held stance chip persists at t=11.5s")
+
+	# 4. At t = 13500 ms: recasting bank-the-kiln-stance at 13000 ms toggles it OFF cleanly!
+	fs._seek(13500.0)
+	assert_false(bool(fs.vfx_layer().persistent_effect_summary("A")["stance"]), "Recasting toggleable stance turns it off")
+	assert_true(find_chip.call("lingering_stance:A:bank-the-kiln-stance") == null, "Toggled-off stance chip disappears cleanly")
+
+	# 5. Timed stance bark-closes (4.0s at 15000ms -> "4.0s" at 15000ms, expired at 19500ms)
+	fs._seek(15000.0)
+	var bark_chip: FightChip = find_chip.call("lingering_stance:A:bark-closes")
+	assert_true(bark_chip != null, "Timed stance bark-closes appears in Status tray")
+	assert_eq(bark_chip.count, "4.0s", "bark-closes shows exact 4.0s duration at cast time")
+	fs._seek(19500.0)
+	assert_true(find_chip.call("lingering_stance:A:bark-closes") == null, "bark-closes expires cleanly past 4.0s")
+
+	# 6. Timed stance crucible-guard (5.0s at 20000ms -> "5.0s") + Held buff bind-the-flame ("Held" at 20500ms)
+	fs._seek(20000.0)
+	var cruc_chip: FightChip = find_chip.call("lingering_stance:A:crucible-guard")
+	assert_true(cruc_chip != null and cruc_chip.count == "5.0s", "crucible-guard shows exact 5.0s duration at cast time")
+	fs._seek(20500.0)
+	var held_buff_chip: FightChip = find_chip.call("lingering_buff:A:bind-the-flame")
+	assert_true(held_buff_chip != null and held_buff_chip.count == "Held", "Persistent self_buff bind-the-flame displays 'Held'")
+	fs._seek(25500.0)
+	assert_true(find_chip.call("lingering_stance:A:crucible-guard") == null, "crucible-guard expires cleanly past 5.0s")
+	assert_true(find_chip.call("lingering_buff:A:bind-the-flame") != null, "Held self_buff remains active past 25.5s")
+
+	# 7. Scrubbing back to t = 500 ms clears all chips and lingering visuals cleanly
+	fs._seek(500.0)
+	assert_eq(status_flow_a.get_child_count(), 0, "Scrubbing before casts clears lingering chips cleanly")
+	assert_eq(int(fs.vfx_layer().persistent_effect_summary("A")["node_count"]), 0, "Scrubbing before casts leaves 0 lingering VFX nodes")

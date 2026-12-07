@@ -155,6 +155,9 @@ func test_cue_router_pools_and_action_event_mapping() -> void:
 		{"kind": "combat", "won": false},
 		{"kind": "achievement"},
 	]), ["tribulation_pass", "combat_loss", "achievement_unlock"])
-	# Empty folders stay completely silent with false return and 0 errors
-	assert_false(mgr.play_ui("window_open"), "empty UI cue folder safely returns false")
-	assert_false(mgr.play_sfx("turn_settle"), "empty SFX cue folder safely returns false")
+	# Populated UI & SFX cue folders resolve and play cleanly with 0 errors
+	assert_true(mgr.play_ui("window_open"), "populated UI cue folder returns true")
+	assert_true(mgr.play_sfx("turn_settle"), "populated SFX cue folder returns true")
+	# Missing / empty cue folders stay completely silent with false return and 0 errors
+	assert_false(mgr.play_ui("__missing_ui_cue__"), "empty/missing UI cue folder safely returns false")
+	assert_false(mgr.play_sfx("__missing_sfx_cue__"), "empty/missing SFX cue folder safely returns false")

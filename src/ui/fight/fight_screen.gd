@@ -10,7 +10,7 @@ extends ColorRect
 ## Every slot, chip and bar has a tooltip. The outcome is fixed before playback; the screen computes no combat
 ## ([FightPlayback] only adds up recorded events).
 ##
-## Keys: Space play / pause, . and , next and previous event, 1 / 2 / 3 speed, S skip to the end, L toggle Fight Log
+## Keys: Space play / pause, . and , next and previous event, 1 / 2 / 3 / 4 speed, S skip to the end, L toggle Fight Log
 ## drawer, M or Shift+L toggle Summary / Full log mode, Esc closes HitBreakdown -> LogDrawer -> screen (when ended) -> settings.
 
 ## Esc mid-fight: the map screen opens the settings-only game menu (design/ux/game-menu.md).
@@ -43,7 +43,7 @@ signal fight_prep_confirmed
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader")
-const SPEEDS := [1.0, 2.0, 4.0]
+const SPEEDS := [0.5, 1.0, 2.0, 4.0]
 const PORTRAIT_SIZE_1080 := Vector2(200, 250)
 const PORTRAIT_SIZE_720 := Vector2(145, 180)
 const DUEL_MARGIN_H_1080: int = 40
@@ -94,7 +94,7 @@ const LOG_ACCENT_A := Color("#284177")
 const LOG_ACCENT_B := Color("#8C3318")
 const FLOAT_OUTLINE := Color("#140D08")
 const FLOAT_SHADOW := Color("#0B0604")
-const FLOAT_HEAL_COLOR := Color("#5BD66B")
+const FLOAT_HEAL_COLOR := Color("#5EE37B")
 const ART_FILTER_BANNER_BG := Color("#E6DCC2")
 const ART_FILTER_BANNER_BORDER := Color("#6E4B2A")
 const BREAKDOWN_HEADER_BG := Color("#1E140D")
@@ -551,11 +551,13 @@ func _init() -> void:
 	var spd_on_hover := _W.sb_dup(spd_on, spd_on.bg_color.lightened(0.08), Color("#F2DC9B"))
 	for i in SPEEDS.size():
 		var sp: float = SPEEDS[i]
+		var sp_label: String = ("%.1f×" % sp) if sp < 1.0 else ("%d×" % int(sp))
+		var sp_name: String = "SpeedBtn_05x" if is_equal_approx(sp, 0.5) else ("SpeedBtn_%dx" % int(sp))
 		var sp_btn := _W.btn(
 			bar,
-			"%d×" % int(sp),
+			sp_label,
 			func(): _set_speed(sp),
-			"SpeedBtn_%dx" % int(sp),
+			sp_name,
 			&"",
 			Vector2.ZERO,
 			_tr("ui.fight.speed", {"p0": i + 1})
@@ -1806,14 +1808,17 @@ func chips(side: String, row: String) -> Array:
 
 
 ## Returns the named VFX and UI anchor controls inside the Duel Scroll and full-screen overlays for Phase 2
-## [FightVfxLayer] binding. Keys: vfx_stage, domain_backdrop, portrait_a, portrait_b, ward_ring_a, ward_ring_b,
-## sidekick_a, sidekick_b, ribbon_layer, cutin_layer, link_overlay, float_overlay.
+## [FightVfxLayer] binding. Keys: vfx_stage, domain_backdrop, portrait_a, portrait_b, portrait_stage_a,
+## portrait_stage_b, ward_ring_a, ward_ring_b, sidekick_a, sidekick_b, ribbon_layer, cutin_layer, link_overlay,
+## float_overlay.
 func vfx_anchors() -> Dictionary:
 	return {
 		"vfx_stage": _vfx_stage,
 		"domain_backdrop": _domain_layer,
 		"portrait_a": _portrait_a,
 		"portrait_b": _portrait_b,
+		"portrait_stage_a": _portrait_stage_a,
+		"portrait_stage_b": _portrait_stage_b,
 		"ward_ring_a": _ward_ring_a,
 		"ward_ring_b": _ward_ring_b,
 		"sidekick_a": _sidekick_a,
@@ -1849,6 +1854,8 @@ func set_log_open(open: bool) -> void:
 	_vfx_layer.set_suppressed(open)
 	if open:
 		_layout_log_drawer()
+	else:
+		_sync_persistent_vfx()
 	_sync_log_drawer_btn()
 	_render_result_overlay()
 
@@ -2089,6 +2096,8 @@ func _input(event: InputEvent) -> void:
 			_set_speed(SPEEDS[1])
 		KEY_3:
 			_set_speed(SPEEDS[2])
+		KEY_4:
+			_set_speed(SPEEDS[3])
 		KEY_S:
 			_skip()
 		KEY_L:
@@ -2189,6 +2198,7 @@ func _reset_vfx_sfx_for_scrub(reset_to_start: bool) -> void:
 	_vfx_layer.clear_transient()
 	_sfx_mixer.stop_all()
 	_snapshot_ward_prev_state()
+	_sync_persistent_vfx()
 
 
 func _snapshot_ward_prev_state() -> void:
@@ -2211,6 +2221,392 @@ func _sync_ward_mandalas() -> void:
 			float(ws.get("ratio", 0.0)),
 			bool(ws.get("active", false))
 		)
+
+
+static func _classify_lingering_affliction(raw_key: String) -> String:
+	var k: String = raw_key.strip_edges().to_lower()
+	if (
+		k.contains("burn") or k.contains("fire") or k == "hoa"
+		or k.contains("scorch") or k.contains("ember") or k.contains("ignite") or k.contains("flame")
+	):
+		return "burn"
+	if (
+		k.contains("frost") or k.contains("cold") or k.contains("chill") or k.contains("ice")
+		or k == "bang" or k.contains("freez") or k.contains("slow") or k == "water" or k == "thuy"
+	):
+		return "frost"
+	if (
+		k.contains("bound") or k.contains("bind") or k.contains("sunder") or k.contains("stagnat")
+		or k.contains("root") or k.contains("lock") or k.contains("seal") or k.contains("off_guard")
+		or k == "earth" or k == "tho" or k == "metal" or k == "kim"
+	):
+		return "bind"
+	return "curse"
+
+
+func _art_has_flipbook_override(side: String, art_id: String, row: Dictionary = {}) -> bool:
+	var row_fb: Variant = row.get("flipbook_override", null)
+	if row_fb is Dictionary and str((row_fb as Dictionary).get("path", "")).strip_edges() != "":
+		return true
+	var info: Dictionary = _fight.get("a" if side == "A" else "b", {}) as Dictionary
+	for raw_a in Array(info.get("arts", [])):
+		if raw_a is Dictionary and str((raw_a as Dictionary).get("id", "")) == art_id:
+			var ad_fb: Variant = (raw_a as Dictionary).get("flipbook_override", null)
+			if ad_fb is Dictionary and str((ad_fb as Dictionary).get("path", "")).strip_edges() != "":
+				return true
+			break
+	return false
+
+
+func _art_icon_for(side: String, art_id: String) -> Texture2D:
+	if art_id == "":
+		return null
+	if _cols.has(side):
+		var info: Dictionary = _fight.get("a" if side == "A" else "b", {}) as Dictionary
+		var arts_arr: Array = Array(info.get("arts", []))
+		var slots: Array = Array((_cols[side] as Dictionary).get("slots", []))
+		for i in mini(arts_arr.size(), slots.size()):
+			var a_dict: Variant = arts_arr[i]
+			if a_dict is Dictionary and str((a_dict as Dictionary).get("id", "")) == art_id:
+				if slots[i] is FightSlot and (slots[i] as FightSlot).icon != null:
+					return (slots[i] as FightSlot).icon
+				break
+	var tex: Texture2D = _icon("arts/art_%s.png" % _file_id(art_id))
+	if tex != null:
+		return tex
+	var vfx_arts: Variant = _vfx_recipes.get("arts", {})
+	if vfx_arts is Dictionary and (vfx_arts as Dictionary).has(art_id):
+		var ip: String = str(((vfx_arts as Dictionary)[art_id] as Dictionary).get("icon_path", "")).strip_edges()
+		if ip != "":
+			return _icon(ip)
+	return null
+
+
+func _find_active_stance_for_side(side: String) -> Dictionary:
+	if _pb == null:
+		return {"active": false}
+	var vfx_arts: Variant = _vfx_recipes.get("arts", {})
+	if not (vfx_arts is Dictionary):
+		return {"active": false}
+	var arts_dict: Dictionary = vfx_arts as Dictionary
+	var last_art: String = ""
+	var last_t: float = -1.0
+	var last_elem: String = ""
+	var last_dur_s: float = 10.0
+	for raw_r in _pb.rows:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var tm: float = float(r.get("t_ms", 0.0))
+		if tm > _t:
+			break
+		if str(r.get("kind", "")).to_lower() != "art" or str(r.get("side", "")) != side:
+			continue
+		var aid: String = str(r.get("art", ""))
+		if aid == "" or not arts_dict.has(aid):
+			continue
+		var vrec: Dictionary = arts_dict[aid] as Dictionary
+		var is_stance: bool = (
+			str(vrec.get("linger_kind", "")) == "stance"
+			or str(vrec.get("cast_role", "")) == "self_stance"
+		)
+		if is_stance:
+			if _art_has_flipbook_override(side, aid, r):
+				last_art = ""
+				last_t = -1.0
+				last_elem = ""
+				last_dur_s = 0.0
+				continue
+			var dur_s: float = float(vrec.get("linger_duration_s", 10.0))
+			if dur_s < 0.0 and last_art == aid:
+				# Firing the same held/toggleable stance again toggles it off.
+				last_art = ""
+				last_t = -1.0
+				last_elem = ""
+				last_dur_s = 0.0
+				continue
+			last_art = aid
+			last_t = tm
+			last_elem = str(vrec.get("element", ""))
+			last_dur_s = dur_s
+	if last_art == "":
+		return {"active": false}
+	var is_held: bool = last_dur_s < 0.0
+	var until_ms: float = -1.0
+	var rem_s: float = -1.0
+	if not is_held:
+		until_ms = last_t + last_dur_s * 1000.0
+		if _t > until_ms:
+			return {"active": false}
+		rem_s = maxf(0.0, (until_ms - _t) / 1000.0)
+	var pal: Dictionary = _vfx_layer.resolved_art_palette(last_art, {"element": last_elem})
+	return {
+		"active": true,
+		"held": is_held,
+		"art_id": last_art,
+		"name": _art_name(side, last_art),
+		"element": last_elem,
+		"t_ms": last_t,
+		"until_ms": until_ms,
+		"rem_s": rem_s,
+		"tint": pal.get("primary", Color.WHITE),
+		"core": pal.get("highlight", Color.WHITE),
+	}
+
+
+func _find_active_hots_for_side(side: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _pb == null:
+		return out
+	var vfx_arts: Variant = _vfx_recipes.get("arts", {})
+	if not (vfx_arts is Dictionary):
+		return out
+	var arts_dict: Dictionary = vfx_arts as Dictionary
+	var latest: Dictionary = {}
+	var order: Array[String] = []
+	for raw_r in _pb.rows:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var tm: float = float(r.get("t_ms", 0.0))
+		if tm > _t:
+			break
+		if str(r.get("kind", "")).to_lower() != "art" or str(r.get("side", "")) != side:
+			continue
+		var aid: String = str(r.get("art", ""))
+		if aid == "" or not arts_dict.has(aid):
+			continue
+		var vrec: Dictionary = arts_dict[aid] as Dictionary
+		if str(vrec.get("linger_kind", "")) != "hot":
+			continue
+		var dur_s: float = float(vrec.get("linger_duration_s", 5.0))
+		var is_held: bool = dur_s < 0.0
+		var elem: String = str(vrec.get("element", ""))
+		if not latest.has(aid):
+			order.append(aid)
+		latest[aid] = {
+			"art_id": aid,
+			"element": elem,
+			"held": is_held,
+			"t_ms": tm,
+			"until_ms": -1.0 if is_held else (tm + dur_s * 1000.0),
+		}
+	for aid in order:
+		var rec: Dictionary = latest[aid] as Dictionary
+		var is_held: bool = bool(rec.get("held", false))
+		var until_ms: float = float(rec.get("until_ms", 0.0))
+		if not is_held and _t > until_ms:
+			continue
+		var elem: String = str(rec.get("element", ""))
+		var pal: Dictionary = _vfx_layer.resolved_art_palette(aid, {"element": elem})
+		out.append({
+			"art_id": aid,
+			"name": _art_name(side, aid),
+			"element": elem,
+			"held": is_held,
+			"t_ms": float(rec.get("t_ms", 0.0)),
+			"until_ms": until_ms,
+			"rem_s": -1.0 if is_held else maxf(0.0, (until_ms - _t) / 1000.0),
+			"tint": pal.get("primary", Color("#5EE37B")),
+			"core": pal.get("highlight", Color("#DDFCE5")),
+		})
+	return out
+
+
+func _find_active_self_buffs_for_side(side: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _pb == null:
+		return out
+	var vfx_arts: Variant = _vfx_recipes.get("arts", {})
+	if not (vfx_arts is Dictionary):
+		return out
+	var arts_dict: Dictionary = vfx_arts as Dictionary
+	var side_cds: Dictionary = _pb.cooldowns.get(side, {}) as Dictionary
+	var latest: Dictionary = {}
+	var order: Array[String] = []
+	for raw_r in _pb.rows:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var tm: float = float(r.get("t_ms", 0.0))
+		if tm > _t:
+			break
+		if str(r.get("kind", "")).to_lower() != "art" or str(r.get("side", "")) != side:
+			continue
+		var aid: String = str(r.get("art", ""))
+		if aid == "" or not arts_dict.has(aid):
+			continue
+		var vrec: Dictionary = arts_dict[aid] as Dictionary
+		var is_buff: bool = (
+			str(vrec.get("linger_kind", "")) == "buff"
+			or str(vrec.get("cast_role", "")) == "self_buff"
+		)
+		if not is_buff:
+			continue
+		var is_held: bool = false
+		var dur_ms: float = 8000.0
+		if vrec.has("linger_duration_s"):
+			var cfg_dur_s: float = float(vrec.get("linger_duration_s", 8.0))
+			if cfg_dur_s < 0.0:
+				is_held = true
+				dur_ms = -1.0
+			else:
+				dur_ms = cfg_dur_s * 1000.0
+		elif side_cds.has(aid):
+			var cd_s: float = float(side_cds[aid])
+			if cd_s > 0.0:
+				dur_ms = clampf(cd_s * 1000.0, 6000.0, 9000.0)
+		var elem: String = str(vrec.get("element", ""))
+		if not latest.has(aid):
+			order.append(aid)
+		latest[aid] = {
+			"art_id": aid,
+			"element": elem,
+			"held": is_held,
+			"t_ms": tm,
+			"until_ms": -1.0 if is_held else (tm + dur_ms),
+		}
+	for aid in order:
+		var rec: Dictionary = latest[aid] as Dictionary
+		var is_held: bool = bool(rec.get("held", false))
+		var until_ms: float = float(rec.get("until_ms", 0.0))
+		if not is_held and _t > until_ms:
+			continue
+		var elem: String = str(rec.get("element", ""))
+		var pal: Dictionary = _vfx_layer.resolved_art_palette(aid, {"element": elem})
+		out.append({
+			"art_id": aid,
+			"name": _art_name(side, aid),
+			"element": elem,
+			"held": is_held,
+			"t_ms": float(rec.get("t_ms", 0.0)),
+			"until_ms": until_ms,
+			"rem_s": -1.0 if is_held else maxf(0.0, (until_ms - _t) / 1000.0),
+			"tint": pal.get("primary", Color.WHITE),
+			"core": pal.get("highlight", Color.WHITE),
+		})
+	return out
+
+
+func _sync_persistent_vfx() -> void:
+	if _pb == null or _state.is_empty() or _log_open or ended():
+		var empty_fx := {
+			"buff_strength": 0.0,
+			"buff_element": "",
+			"regen": 0.0,
+			"regen_tint": Color("#5EE37B"),
+			"burn": 0.0,
+			"frost": 0.0,
+			"bind": 0.0,
+			"curse": 0.0,
+			"stance_active": false,
+			"silent": true,
+		}
+		for side in ["A", "B"]:
+			_vfx_layer.sync_persistent_effects(side, empty_fx)
+		return
+
+	var sides_dict: Dictionary = _state.get("sides", {}) as Dictionary
+	for side in ["A", "B"]:
+		var st_side: Dictionary = sides_dict.get(side, {}) as Dictionary
+		var buff_n: float = 0.0
+		var buff_el: String = ""
+		var best_buff_n: float = 0.0
+
+		var buff_totals: Variant = st_side.get("buff_totals", {})
+		if buff_totals is Dictionary:
+			for raw_el in (buff_totals as Dictionary):
+				var entry: Dictionary = (buff_totals as Dictionary)[raw_el] as Dictionary
+				var until_v: float = float(entry.get("until", -1.0))
+				var n_v: float = float(entry.get("n", 0.0))
+				if n_v > 0.0 and (until_v < 0.0 or until_v > _t):
+					buff_n += n_v
+					if n_v > best_buff_n:
+						best_buff_n = n_v
+						buff_el = str(raw_el)
+
+		var arts_state: Variant = st_side.get("arts", {})
+		if arts_state is Dictionary:
+			for raw_aid in (arts_state as Dictionary):
+				var a_st: Dictionary = (arts_state as Dictionary)[raw_aid] as Dictionary
+				if bool(a_st.get("empowered", false)):
+					buff_n += 1.5
+					if buff_el == "":
+						buff_el = _element_of_art(str(raw_aid))
+
+		var active_self_buffs: Array[Dictionary] = _find_active_self_buffs_for_side(side)
+		for sb in active_self_buffs:
+			buff_n += 1.25
+			var sb_el: String = str(sb.get("element", ""))
+			if sb_el != "" and (buff_el == "" or best_buff_n < 1.25):
+				buff_el = sb_el
+
+		var burn_n: float = 0.0
+		var frost_n: float = 0.0
+		var bind_n: float = 0.0
+		var curse_n: float = 0.0
+
+		var debuff_totals: Variant = st_side.get("debuff_totals", {})
+		if debuff_totals is Dictionary:
+			for raw_del in (debuff_totals as Dictionary):
+				var dentry: Dictionary = (debuff_totals as Dictionary)[raw_del] as Dictionary
+				var d_until: float = float(dentry.get("until", -1.0))
+				var d_n: float = float(dentry.get("n", 0.0))
+				if d_n > 0.0 and (d_until < 0.0 or d_until > _t):
+					match _classify_lingering_affliction(str(raw_del)):
+						"burn":
+							burn_n += d_n
+						"frost":
+							frost_n += d_n
+						"bind":
+							bind_n += d_n
+						_:
+							curse_n += d_n
+
+		var statuses: Variant = st_side.get("statuses", {})
+		if statuses is Dictionary:
+			for raw_sid in (statuses as Dictionary):
+				var srec: Dictionary = (statuses as Dictionary)[raw_sid] as Dictionary
+				var s_until: float = float(srec.get("until", -1.0))
+				var s_n: float = maxf(1.0, float(srec.get("stacks", 1.0)))
+				if s_until < 0.0 or s_until > _t:
+					match _classify_lingering_affliction(str(raw_sid)):
+						"burn":
+							burn_n += s_n
+						"frost":
+							frost_n += s_n
+						"bind":
+							bind_n += s_n
+						_:
+							curse_n += s_n
+
+		var stance_info: Dictionary = _find_active_stance_for_side(side)
+		var active_hots: Array[Dictionary] = _find_active_hots_for_side(side)
+		var regen_str: float = 0.0 if active_hots.is_empty() else clampf(0.55 + float(active_hots.size()) * 0.20, 0.55, 1.0)
+		var regen_tint: Color = (
+			active_hots[active_hots.size() - 1].get("tint", Color("#5EE37B")) as Color
+			if not active_hots.is_empty()
+			else Color("#5EE37B")
+		)
+		var buff_str: float = 0.0
+		if buff_n > 0.0:
+			var min_buff_str: float = 0.65 if not active_self_buffs.is_empty() else 0.45
+			buff_str = clampf(0.42 + buff_n * 0.22, min_buff_str, 1.0)
+		var payload := {
+			"buff_strength": buff_str,
+			"buff_element": buff_el,
+			"regen": regen_str,
+			"regen_tint": regen_tint,
+			"burn": 0.0 if burn_n <= 0.0 else clampf(0.44 + burn_n * 0.22, 0.46, 1.0),
+			"frost": 0.0 if frost_n <= 0.0 else clampf(0.44 + frost_n * 0.22, 0.46, 1.0),
+			"bind": 0.0 if bind_n <= 0.0 else clampf(0.44 + bind_n * 0.22, 0.46, 1.0),
+			"curse": 0.0 if curse_n <= 0.0 else clampf(0.44 + curse_n * 0.22, 0.46, 1.0),
+			"stance_active": bool(stance_info.get("active", false)),
+			"stance_element": str(stance_info.get("element", "")),
+			"stance_tint": stance_info.get("tint", Color.WHITE),
+			"stance_core": stance_info.get("core", Color.WHITE),
+		}
+		_vfx_layer.sync_persistent_effects(side, payload)
 
 
 func _active_ward_id(side: String) -> String:
@@ -2326,13 +2722,16 @@ func _is_tribulation_strike_row(r: Dictionary) -> bool:
 	var kind: String = str(r.get("kind", "")).to_lower()
 	if kind in ["tribulation", "tribulation_strike"]:
 		return true
-	var aid: String = str(r.get("art", "")).to_lower()
-	if aid.contains("tribulation") or str(r.get("hit_kind", "")).to_lower() == "tribulation":
+	if str(r.get("hit_kind", "")).to_lower() == "tribulation":
 		return true
-	if _is_tribulation_fight() and str(r.get("side", "")) == "B":
-		var arts_tbl: Variant = _vfx_recipes.get("arts", {})
-		if aid == "" or not (arts_tbl is Dictionary and (arts_tbl as Dictionary).has(str(r.get("art", "")))):
-			return true
+	var raw_aid: String = str(r.get("art", ""))
+	var aid: String = raw_aid.to_lower()
+	var arts_tbl: Variant = _vfx_recipes.get("arts", {})
+	var is_known_art: bool = raw_aid != "" and arts_tbl is Dictionary and (arts_tbl as Dictionary).has(raw_aid)
+	if aid.contains("tribulation") and not is_known_art:
+		return true
+	if _is_tribulation_fight() and str(r.get("side", "")) == "B" and not is_known_art:
+		return true
 	return false
 
 
@@ -2353,12 +2752,13 @@ func _tribulation_meta(r: Dictionary) -> Dictionary:
 	}
 
 
-func _build_art_vfx_meta(caster_side: String, art_id: String) -> Dictionary:
+func _build_art_vfx_meta(caster_side: String, art_id: String, row: Dictionary = {}) -> Dictionary:
 	var info: Dictionary = _fight.get("a" if caster_side == "A" else "b", {}) as Dictionary
 	var arts: Array = Array(info.get("arts", []))
 	var art_name: String = ""
 	var element: String = "phys"
 	var slot_idx: int = -1
+	var fb_override: Dictionary = {}
 	for i in arts.size():
 		if arts[i] is Dictionary and str((arts[i] as Dictionary).get("id", "")) == art_id:
 			var ad: Dictionary = arts[i] as Dictionary
@@ -2366,8 +2766,14 @@ func _build_art_vfx_meta(caster_side: String, art_id: String) -> Dictionary:
 			element = str(ad.get("element", ad.get("dtype", "phys")))
 			if element == "":
 				element = str(ad.get("dtype", "phys"))
+			var raw_fb: Variant = ad.get("flipbook_override", null)
+			if raw_fb is Dictionary and not (raw_fb as Dictionary).is_empty():
+				fb_override = (raw_fb as Dictionary).duplicate(true)
 			slot_idx = i
 			break
+	var row_fb: Variant = row.get("flipbook_override", null)
+	if row_fb is Dictionary and not (row_fb as Dictionary).is_empty():
+		fb_override = (row_fb as Dictionary).duplicate(true)
 	if art_name == "":
 		art_name = FightLog.humanize_id(art_id) if art_id != "" else "Basic Attack"
 	if element == "":
@@ -2377,21 +2783,57 @@ func _build_art_vfx_meta(caster_side: String, art_id: String) -> Dictionary:
 		"caster_name": str(info.get("name", "")),
 		"element": element,
 	}
+	if not fb_override.is_empty():
+		meta["flipbook_override"] = fb_override
+	var art_icon: Texture2D = null
 	if slot_idx >= 0 and _cols.has(caster_side):
 		var slots: Array = Array(_cols[caster_side].get("slots", []))
 		if slot_idx < slots.size() and slots[slot_idx] is Control:
 			var slot_ctl: Control = slots[slot_idx] as Control
+			if slot_ctl is FightSlot and (slot_ctl as FightSlot).icon != null:
+				art_icon = (slot_ctl as FightSlot).icon
 			if is_instance_valid(slot_ctl) and slot_ctl.is_inside_tree():
 				var srect: Rect2 = slot_ctl.get_global_rect()
 				if srect.size.x > 0.0 and srect.size.y > 0.0:
 					meta["slot_global_center"] = srect.get_center()
+	if art_icon == null and art_id != "":
+		art_icon = _icon("arts/art_%s.png" % _file_id(art_id))
+	if art_icon != null:
+		meta["art_icon"] = art_icon
 	return meta
+
+
+func _element_of_art(art_id: String) -> String:
+	var clean_id: String = art_id.strip_edges()
+	if clean_id != "":
+		var arts_tbl: Variant = _vfx_recipes.get("arts", {})
+		if arts_tbl is Dictionary and (arts_tbl as Dictionary).has(clean_id):
+			var rec: Variant = (arts_tbl as Dictionary)[clean_id]
+			if rec is Dictionary:
+				var rel: String = str((rec as Dictionary).get("element", "")).strip_edges().to_lower()
+				if rel != "":
+					return rel
+		for side_k in ["a", "b"]:
+			var info: Dictionary = _fight.get(side_k, {}) as Dictionary
+			for raw_a in Array(info.get("arts", [])):
+				if raw_a is Dictionary and str((raw_a as Dictionary).get("id", "")) == clean_id:
+					var el: String = str((raw_a as Dictionary).get("element", (raw_a as Dictionary).get("dtype", ""))).strip_edges().to_lower()
+					if el != "":
+						return el
+		var low: String = clean_id.to_lower()
+		if low in ["metal", "wood", "water", "fire", "earth", "ice", "cold", "lightning", "thunder", "wind", "light", "dark", "chaos", "soul", "phys", "blood", "heal"]:
+			return low
+	return "metal"
 
 
 func _companion_vfx_info(caster_side: String, comp_id: String) -> Dictionary:
 	var info: Dictionary = _fight.get("a" if caster_side == "A" else "b", {}) as Dictionary
 	var comps: Array = Array(info.get("companions", []))
-	var is_swarm: bool = comp_id.to_lower().contains("swarm") or comp_id.to_lower().contains("insect")
+	var is_swarm: bool = (
+		comp_id.to_lower().contains("swarm")
+		or comp_id.to_lower().contains("insect")
+		or comp_id.to_lower().contains("colony")
+	)
 	var cname: String = FightLog.humanize_id(comp_id) if comp_id != "" else "Companion"
 	var elem: String = "phys"
 	for raw_c in comps:
@@ -2409,6 +2851,7 @@ func _companion_vfx_info(caster_side: String, comp_id: String) -> Dictionary:
 	var arch: String = "insect_swarm_cloud" if is_swarm else "spirit_beast_swoop"
 	return {
 		"archetype": arch,
+		"is_swarm": is_swarm,
 		"meta": {
 			"art_name": cname,
 			"caster_name": str(info.get("name", "")),
@@ -2461,7 +2904,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					_sfx_mixer.play_tribulation_strike()
 					dispatched_tribs["%s|%d" % [target_side, tm_key]] = true
 				else:
-					var meta: Dictionary = _build_art_vfx_meta(side, art_id)
+					var meta: Dictionary = _build_art_vfx_meta(side, art_id, r)
 					if _art_absorbed_by_ward_at(_pb.rows, i, tm_key, side, art_id, target_side, cur_wards[target_side] as Dictionary):
 						meta["absorbed_by_ward"] = true
 					_vfx_layer.play_art(art_id, side, target_side, meta)
@@ -2473,11 +2916,12 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				if hit_kind == "companion":
 					var cinfo: Dictionary = _companion_vfx_info(side, art_id)
 					var c_arch: String = str(cinfo["archetype"])
+					var c_is_swarm: bool = bool(cinfo.get("is_swarm", c_arch == "insect_swarm_cloud"))
 					var c_meta: Dictionary = (cinfo["meta"] as Dictionary).duplicate()
 					if hit_absorbed:
 						c_meta["absorbed_by_ward"] = true
 					_vfx_layer.play_art(c_arch, side, target_side, c_meta)
-					_sfx_mixer.play_art(c_arch, c_meta)
+					_sfx_mixer.play_companion_strike(art_id, c_is_swarm)
 				elif _is_tribulation_strike_row(r):
 					var tk: String = "%s|%d" % [target_side, tm_key]
 					if not dispatched_tribs.has(tk):
@@ -2488,7 +2932,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					var ak: String = "%s|%s|%d" % [side, art_id, tm_key]
 					if not dispatched_arts.has(ak):
 						if art_id != "":
-							var meta_h: Dictionary = _build_art_vfx_meta(side, art_id)
+							var meta_h: Dictionary = _build_art_vfx_meta(side, art_id, r)
 							if hit_absorbed:
 								meta_h["absorbed_by_ward"] = true
 							_vfx_layer.play_art(art_id, side, target_side, meta_h)
@@ -2527,6 +2971,24 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					_vfx_layer.trigger_ward_raise(side, wid_r)
 					_sfx_mixer.play_ward_event(wid_r, "raise")
 					_ward_prev_active[side] = true
+			"stacks":
+				var v_st: Array = Array(r.get("values", []))
+				var is_buff: bool = v_st.size() >= 3 and float(v_st[2]) >= 0.5
+				var tgt_st: String = other if other in ["A", "B"] else (side if is_buff else FightPlayback.foe_of(side))
+				_vfx_layer.play_status_pulse(tgt_st, "stacks", art_id, is_buff, side)
+			"status":
+				var tgt_su: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
+				_vfx_layer.play_status_pulse(tgt_su, "status", art_id, false, side)
+			"cleanse":
+				_vfx_layer.play_status_pulse(side, "cleanse", art_id, true, side)
+			"empower":
+				_vfx_layer.play_status_pulse(side, "empower", art_id, true, side)
+			"tick", "qi_tick", "soul":
+				var tgt_tk: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
+				_vfx_layer.play_status_pulse(tgt_tk, kind, art_id, false, side)
+			"reflect", "return":
+				var tgt_rf: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
+				_vfx_layer.play_reflect_counter(side, tgt_rf, _element_of_art(art_id))
 
 	_vfx_last_t = cur_t
 	for s in ["A", "B"]:
@@ -2631,6 +3093,7 @@ func _render() -> void:
 	_update_tribulation_badge()
 	_render_talismans_used()
 	_sync_ward_mandalas()
+	_sync_persistent_vfx()
 	_overlay.queue_redraw()
 	_float_overlay.queue_redraw()
 
@@ -2705,6 +3168,73 @@ func _render_column(side: String) -> void:
 					"fact": "%.0f%% · %.1f s left" % [prog * 100.0, rem_s],
 					"summary": _tr("ui.fight.channeling_a_higher_tier_phu_bao_seal"),
 					"lines": wu_lines
+				}
+			}
+		)
+	var stance_info: Dictionary = _find_active_stance_for_side(side)
+	if bool(stance_info.get("active", false)):
+		var st_aid: String = str(stance_info.get("art_id", ""))
+		var st_name: String = str(stance_info.get("name", _art_name(side, st_aid)))
+		var st_held: bool = bool(stance_info.get("held", false))
+		var st_rem_s: float = maxf(0.0, float(stance_info.get("rem_s", 0.0)))
+		var st_tint: Color = stance_info.get("tint", Color("#C9A25A")) as Color
+		status.append(
+			{
+				"key": "lingering_stance:%s:%s" % [side, st_aid],
+				"icon": _art_icon_for(side, st_aid),
+				"count": "Held" if st_held else ("%.1fs" % st_rem_s),
+				"polarity": "buff",
+				"short": st_name,
+				"tint": st_tint,
+				"tip":
+				{
+					"title": st_name,
+					"fact": "Held Stance · Active" if st_held else ("Active Stance · %.1f s left" % st_rem_s),
+					"summary": "Lingering combat stance active on this cultivator.",
+				}
+			}
+		)
+	for hot in _find_active_hots_for_side(side):
+		var h_aid: String = str(hot.get("art_id", ""))
+		var h_name: String = str(hot.get("name", _art_name(side, h_aid)))
+		var h_held: bool = bool(hot.get("held", false))
+		var h_rem_s: float = maxf(0.0, float(hot.get("rem_s", 0.0)))
+		var h_tint: Color = hot.get("tint", Color("#5EE37B")) as Color
+		status.append(
+			{
+				"key": "lingering_hot:%s:%s" % [side, h_aid],
+				"icon": _art_icon_for(side, h_aid),
+				"count": "Held" if h_held else ("%.1fs" % h_rem_s),
+				"polarity": "buff",
+				"short": h_name,
+				"tint": h_tint,
+				"tip":
+				{
+					"title": h_name,
+					"fact": "Active Regeneration · Active" if h_held else ("Active Regeneration · %.1f s left" % h_rem_s),
+					"summary": "Lingering vitality regeneration active on this cultivator.",
+				}
+			}
+		)
+	for sb in _find_active_self_buffs_for_side(side):
+		var sb_aid: String = str(sb.get("art_id", ""))
+		var sb_name: String = str(sb.get("name", _art_name(side, sb_aid)))
+		var sb_held: bool = bool(sb.get("held", false))
+		var sb_rem_s: float = maxf(0.0, float(sb.get("rem_s", 0.0)))
+		var sb_tint: Color = sb.get("tint", Color("#C9A25A")) as Color
+		status.append(
+			{
+				"key": "lingering_buff:%s:%s" % [side, sb_aid],
+				"icon": _art_icon_for(side, sb_aid),
+				"count": "Held" if sb_held else ("%.1fs" % sb_rem_s),
+				"polarity": "buff",
+				"short": sb_name,
+				"tint": sb_tint,
+				"tip":
+				{
+					"title": sb_name,
+					"fact": "Held Self-Buff · Active" if sb_held else ("Active Self-Buff · %.1f s left" % sb_rem_s),
+					"summary": "Lingering self-buff active on this cultivator.",
 				}
 			}
 		)
@@ -3448,7 +3978,7 @@ func _render_result_overlay() -> void:
 		var col := _W.vbox(_result_overlay, 6 if short else 8, "ResultOverlayBody")
 		var title := _W.lbl(
 			col,
-			"★  %s  ★" % str(parts.head),
+			"✦  %s  ✦" % str(parts.head),
 			16 if short else 19,
 			Color("#F4E5C0"),
 			false,
@@ -4610,9 +5140,9 @@ func _row_dtype(r: Dictionary) -> String:
 func _float_color(dtype: String, is_heal: bool) -> Color:
 	if is_heal:
 		return (
-			CB_BUFF
+			CB_WARD
 			if _colourblind
-			else Color.from_string(str(_cfg.get("dtype_colors", {}).get("heal", "#5BD66B")), FLOAT_HEAL_COLOR)
+			else Color.from_string(str(_cfg.get("dtype_colors", {}).get("heal", "#5EE37B")), FLOAT_HEAL_COLOR)
 		)
 	var dt: String = dtype.to_lower()
 	if _colourblind:
@@ -4648,6 +5178,7 @@ func compute_float_numbers() -> Array[Dictionary]:
 	var dmg_groups: Dictionary = {}
 	var heal_groups: Dictionary = {}
 	var rows: Array = Array(_state.get("log", []))
+	var seen_explicit_heal := {}
 	for i in range(rows.size() - 1, -1, -1):
 		var r: Dictionary = rows[i]
 		var ev_t: float = float(r.get("t_ms", r.get("t", 0.0)))
@@ -4700,6 +5231,7 @@ func compute_float_numbers() -> Array[Dictionary]:
 			if amt < 0.5 or not (htarget in ["A", "B"]):
 				continue
 			var hkey: String = "%s|%d" % [htarget, int(floor(ev_t / 100.0))]
+			seen_explicit_heal[hkey] = true
 			if not heal_groups.has(hkey):
 				heal_groups[hkey] = {
 					"side": htarget, "dtype": "heal", "amount": amt, "big": amt, "event_t": ev_t, "is_heal": true
@@ -4708,6 +5240,34 @@ func compute_float_numbers() -> Array[Dictionary]:
 				var hg: Dictionary = heal_groups[hkey]
 				hg.amount = float(hg.amount) + amt
 				hg.event_t = maxf(float(hg.event_t), ev_t)
+
+	# Also emit crisp green +NNN heal popups for positive HP deltas on "art"/"pulse" rows & self_heal heal_amt.
+	for raw_he in Array(_state.get("heal_events", [])):
+		if not (raw_he is Dictionary):
+			continue
+		var he: Dictionary = raw_he as Dictionary
+		var he_t: float = float(he.get("t_ms", 0.0))
+		var he_age: float = _t - he_t
+		if he_age < -0.001 or he_age > float_ms:
+			continue
+		var he_kind: String = str(he.get("kind", ""))
+		if he_kind in ["heal", "heal_restored"]:
+			continue
+		var he_side: String = str(he.get("side", ""))
+		var he_amt: float = float(he.get("amount", 0.0))
+		if he_amt < 1.0 or not (he_side in ["A", "B"]):
+			continue
+		var he_key: String = "%s|%d" % [he_side, int(floor(he_t / 100.0))]
+		if seen_explicit_heal.has(he_key):
+			continue
+		if not heal_groups.has(he_key):
+			heal_groups[he_key] = {
+				"side": he_side, "dtype": "heal", "amount": he_amt, "big": he_amt, "event_t": he_t, "is_heal": true
+			}
+		else:
+			var hg2: Dictionary = heal_groups[he_key]
+			hg2.amount = float(hg2.amount) + he_amt
+			hg2.event_t = maxf(float(hg2.event_t), he_t)
 	var all_groups: Array = dmg_groups.values() + heal_groups.values()
 	all_groups.sort_custom(
 		func(a, b):
@@ -4730,7 +5290,7 @@ func compute_float_numbers() -> Array[Dictionary]:
 		out.append(
 			{
 				"side": side_s,
-				"text": ("+" if is_h else "−") + HudReadouts.stones_text(amt_val),
+				"text": ("+%d" % int(round(amt_val))) if is_h else ("−" + HudReadouts.stones_text(amt_val)),
 				"color": _float_color(dt_s, is_h),
 				"dtype": dt_s,
 				"is_heal": is_h,
@@ -6143,6 +6703,10 @@ func _ward_icon(w: Dictionary) -> Texture2D:
 		candidates.append(mapped)
 	if wid != "":
 		candidates.append("wards/ward_%s.png" % _file_id(wid))
+		var paren_idx: int = wid.find(" (")
+		if paren_idx > 0:
+			var base_slug: String = _file_id(wid.substr(0, paren_idx).strip_edges().replace(" ", "_"))
+			candidates.append("wards/ward_%s.png" % base_slug)
 	var model: String = str(w.get("model", "")).to_lower()
 	if model.contains("shield"):
 		candidates.append("wards/ward_shield.png")

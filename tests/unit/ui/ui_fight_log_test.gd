@@ -722,14 +722,20 @@ func test_p0_p1_ux_polish_regressions_pip_zorder_focus_targets_zero_shift_down_a
 	var lower: Control = col_box.find_child("LowerTrays", false, false) as Control
 	assert_true(spacer != null and lower != null and spacer.get_index() < lower.get_index(), "ClassicModeSpacer sits above LowerTrays in Diagram: Off")
 
-	# P2-1: Speed buttons track active pressed state on click and hotkeys
-	assert_true(fs._speed_buttons[0].button_pressed, "1x speed active by default")
-	assert_false(fs._speed_buttons[1].button_pressed, "2x speed inactive initially")
-	var ev2 := InputEventKey.new()
-	ev2.physical_keycode = KEY_2
-	ev2.pressed = true
-	fs._input(ev2)
-	assert_true(fs._speed_buttons[1].button_pressed and not fs._speed_buttons[0].button_pressed, "KEY_2 highlights 2x speed button")
+	# P2-1: Speed buttons track active pressed state on click and hotkeys (0.5x, 1x default, 2x, 4x)
+	assert_true(fs._speed_buttons[1].button_pressed, "1x speed active by default")
+	assert_false(fs._speed_buttons[0].button_pressed, "0.5x speed inactive initially")
+	assert_false(fs._speed_buttons[2].button_pressed, "2x speed inactive initially")
+	var ev1 := InputEventKey.new()
+	ev1.physical_keycode = KEY_1
+	ev1.pressed = true
+	fs._input(ev1)
+	assert_true(fs._speed_buttons[0].button_pressed and not fs._speed_buttons[1].button_pressed, "KEY_1 highlights 0.5x speed button")
+	var ev3 := InputEventKey.new()
+	ev3.physical_keycode = KEY_3
+	ev3.pressed = true
+	fs._input(ev3)
+	assert_true(fs._speed_buttons[2].button_pressed and not fs._speed_buttons[0].button_pressed, "KEY_3 highlights 2x speed button")
 
 
 func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman_draw() -> void:
@@ -1024,7 +1030,7 @@ func test_floating_damage_and_heal_numbers_ease_fade_budget_and_reduced_motion()
 	assert_true(float(dmg_0.x_frac) >= 0.25 and float(dmg_0.x_frac) <= 0.75, "deterministic x_frac inside 25%..75%")
 	assert_eq(str(heal_0.side), "A", "heal floats above healed side A")
 	assert_eq(str(heal_0.text), "+22", "heal float shows plus amount")
-	assert_eq((heal_0.color as Color).to_html(false), Color("#5BD66B").to_html(false), "heal float uses #5BD66B")
+	assert_eq((heal_0.color as Color).to_html(false), Color("#5EE37B").to_html(false), "heal float uses #5EE37B")
 
 	# Mid-rise at t = 1375 ms (p = 0.5 for t=1000 event): ease-out rise = -34 * 0.75 = -25.5 px, deterministic x_frac unchanged
 	fs._seek(1375.0)
@@ -1047,10 +1053,10 @@ func test_floating_damage_and_heal_numbers_ease_fade_budget_and_reduced_motion()
 	assert_eq(items_4x.size(), 1, "at 4x speed two hits in same second budget into 1 damage float for B")
 	assert_eq(str(items_4x[0].text), "−78", "budgeted 4x float sums both hits (48 + 30 = 78)")
 
-	# Colourblind mode switches heal to Okabe-Ito sky-blue #2B7BBA
+	# Colourblind mode switches heal to Okabe-Ito sky-blue #56B4E9
 	fs.set_colourblind(true)
 	var heal_cb: Dictionary = fs.compute_float_numbers().filter(func(x): return bool(x.is_heal))[0]
-	assert_eq((heal_cb.color as Color).to_html(false), FightScreen.CB_BUFF.to_html(false), "CB heal float uses #2B7BBA")
+	assert_eq((heal_cb.color as Color).to_html(false), FightScreen.CB_WARD.to_html(false), "CB heal float uses #56B4E9")
 
 	# After float_ms (t = 2100 ms), old floats expire
 	fs._seek(2100.0)

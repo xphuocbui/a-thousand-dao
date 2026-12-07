@@ -52,6 +52,134 @@ func music_player_widget() -> MusicPlayerWidget:
 	return _music_player
 
 
+## Returns the developer [DebugConsole] overlay mounted on this screen (`z_index = 100`).
+func debug_console() -> _DebugConsole:
+	return _debug_console
+
+
+## Returns the [FightScreen] overlay owned by this screen (for [DebugConsole] VFX/ward inspection).
+func debug_fight_screen() -> FightScreen:
+	return _fight
+
+
+## Opens [FightScreen] directly with a recorded or showcase fight DTO from [DebugConsole].
+func debug_open_fight(dto: Dictionary, situation: String) -> void:
+	if _tips != null:
+		_tips.close_all()
+	if _win != null and _win.visible:
+		_win.close_panel()
+	if _full != null and _full.visible:
+		_close_full()
+	_fight.open_fight(dto, situation)
+
+
+## Opens the live Event Card UI for the current `session.pending_event` from [DebugConsole].
+func debug_show_pending_event() -> void:
+	if session == null:
+		return
+	if _fight != null and _fight.visible:
+		_fight.close_screen()
+	if _full != null and _full.visible:
+		_close_full()
+	_show_event()
+
+
+## Moves the map camera to [param place_id] after a [DebugConsole] teleport.
+func debug_focus_place(place_id: String) -> void:
+	if _map != null and place_id != "" and _map.has_method(&"jump_to_place"):
+		_map.jump_to_place(place_id)
+
+
+## Opens a game window or full screen by [DebugConsole] target name.
+func debug_open_screen(screen_name: String) -> Dictionary:
+	if _busy():
+		return {"ok": false, "output": "Cannot open screen while a background job is running."}
+	if session == null:
+		return {"ok": false, "output": "No active GameSession."}
+	var target: String = screen_name.strip_edges().to_lower()
+	if _fight != null and _fight.visible:
+		_fight.close_screen()
+	match target:
+		"character":
+			_close_full()
+			_open_window("character")
+			return {"ok": true, "output": "Opened Character window."}
+		"combat":
+			_close_full()
+			_open_window("character", "", "combat")
+			return {"ok": true, "output": "Opened Character window (Combat tab)."}
+		"dao_do":
+			_open_full("dao_do")
+			return {"ok": true, "output": "Opened Đạo Đồ full screen."}
+		"sect":
+			_close_full()
+			_open_window("sect")
+			return {"ok": true, "output": "Opened Sect window."}
+		"inventory":
+			_close_full()
+			_open_window("inventory")
+			return {"ok": true, "output": "Opened Inventory window."}
+		"market":
+			_close_full()
+			_open_market(_here_id())
+			return {"ok": true, "output": "Opened Market window."}
+		"beasts":
+			_close_full()
+			_open_window("beasts")
+			return {"ok": true, "output": "Opened Spirit Beasts window."}
+		"talismans":
+			_open_full("talismans")
+			return {"ok": true, "output": "Opened Talismans workshop."}
+		"refining":
+			_open_full("refining")
+			return {"ok": true, "output": "Opened Artifact Refining workshop."}
+		"alchemy":
+			_open_full("abode", "", "alchemy")
+			return {"ok": true, "output": "Opened Cave Abode (Alchemy / Herb Field)."}
+		"abode":
+			_open_full("abode")
+			return {"ok": true, "output": "Opened Cave Abode."}
+		"rankings":
+			_close_full()
+			_open_window("rankings")
+			return {"ok": true, "output": "Opened Power Rankings window."}
+		"chronicle", "news":
+			_close_full()
+			_open_window("news")
+			return {"ok": true, "output": "Opened Chronicle / News window."}
+		"encyclopedia", "wiki":
+			_close_full()
+			_open_wiki("")
+			return {"ok": true, "output": "Opened Encyclopedia (Wiki)."}
+		"codex":
+			_close_full()
+			_open_window("codex")
+			return {"ok": true, "output": "Opened Thiên Thư Codex."}
+		"great_projects":
+			_jump_to_abode_monument()
+			return {"ok": true, "output": "Opened Great Projects / Abode Monument."}
+		"travel", "places":
+			_close_full()
+			if not _places.visible:
+				_toggle_places(_places_button)
+			return {"ok": true, "output": "Opened Travel / Places panel."}
+		"tribulation":
+			var preview_ok: bool = bool(GameQuery.tribulation_preview(session).get("active", false))
+			if preview_ok or not GameQuery.tribulation_result(session).is_empty():
+				_open_full("tribulation", "confirm" if preview_ok else "result")
+			else:
+				_open_full_fixture("tribulation", _tribulation_confirm_fixture())
+			return {"ok": true, "output": "Opened Heavenly Tribulation screen."}
+		"settings":
+			_open_menu("settings", null, false)
+			return {"ok": true, "output": "Opened Settings menu."}
+		"relationships", "quests", "provinces", "economy":
+			_close_full()
+			_open_window(target)
+			return {"ok": true, "output": "Opened %s window." % target}
+	return {"ok": false, "output": "Unknown screen '%s'. Use `open list`." % screen_name}
+
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
@@ -90,6 +218,7 @@ const _OnboardingHintBanner := preload("res://src/ui/hud/onboarding_hint_banner.
 const _SaveCoord := preload("res://src/ui/greybox/map_save_coordinator.gd")
 const _WindowRouter := preload("res://src/ui/greybox/map_window_router.gd")
 const _ShotHarness := preload("res://src/ui/greybox/map_shot_harness.gd")
+const _DebugConsole := preload("res://src/ui/debug/debug_console.gd")
 
 var gd: GameData
 var session: GameSession
@@ -164,6 +293,7 @@ var _win_action: String = ""  # the window action whose job runs
 var _win_args: Array = []
 var _last_action_line: String = ""  # the last window action's first answer line (the actions smoke)
 var _menu := GameMenu.new()  # design/ux/game-menu.md
+var _debug_console := _DebugConsole.new()  # Paradox/CK3-style Backtick (`) Developer Debug Console (z_index = 100)
 var _audio := AudioManager.new()  # System #38 Audio (src/ui/audio/, ADR-0006)
 var _music_player := MusicPlayerWidget.new()  # HUD music player beside Z2 (System #38 Audio)
 var _full := FullScreenHost.new()  # full screens (hud.md Layout Zones): the abode, Đạo Đồ, tribulation, succession
@@ -335,6 +465,7 @@ func _ready() -> void:
 	fight_cfg["engine_rules"] = GameQuery.combat_engine_rules(gd)
 	_fight.set_audio_manager(_audio)
 	_fight.configure(fight_cfg, gd)
+	_debug_console.configure(self, func() -> GameSession: return session, gd)
 	# the Rosewood theme (art bible 7.10-7.12): wood for the HUD, parchment for the windows, tooltips and the fight
 	var tcfg: Dictionary = _cfg.get("theme", {})
 	var paper: Dictionary = RosewoodTheme.build(tcfg, {}, "paper")
@@ -1468,13 +1599,29 @@ func _build_layout() -> void:
 				_settings.set_value("fight_formation_diagram", shown)
 	)
 	_fight.modal_open_check = func() -> bool:
-		return (_menu != null and _menu.visible) or (_tips != null and _tips.is_open())
+		return _is_any_modal_open()
 	_tips_canvas = TooltipLayer.host_in_canvas_layer(self, _tips)
 	_tips.fallback_focus = func() -> Control: return _end_turn
 	_tips.busy = _busy
 	_tips.wiki_requested.connect(_open_wiki)
 	_tips.tooltip_opened.connect(_on_tooltip_opened)
 	_tips.tooltip_locked.connect(_on_tooltip_locked)
+	_debug_console.z_index = 100
+	var dbg_enabled: bool = (
+		OS.is_debug_build()
+		or _args.has("--debug-console")
+		or OS.get_cmdline_args().has("--debug-console")
+	)
+	_debug_console.set_enabled(dbg_enabled)
+	add_child(_debug_console)
+
+
+func _is_any_modal_open() -> bool:
+	return (
+		(_debug_console != null and _debug_console.is_open())
+		or (_menu != null and _menu.visible)
+		or (_tips != null and _tips.is_open())
+	)
 
 
 func _open_modal_menu(modal: Control) -> void:
@@ -5040,7 +5187,16 @@ func _on_quit_requested(save_first: bool) -> void:
 		get_tree().quit()
 
 
+func _input(event: InputEvent) -> void:
+	if _debug_console != null and _debug_console.handle_key_event(event):
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _debug_console != null and _debug_console.is_open():
+		return
 	if not (event is InputEventJoypadButton) or not event.is_pressed():
 		return
 	var jb_idx: int = (event as InputEventJoypadButton).button_index
@@ -5095,6 +5251,8 @@ static func route_full_screen_key(
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if _debug_console != null and _debug_console.is_open():
+		return
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var ke := event as InputEventKey
@@ -5550,6 +5708,8 @@ func _free_unparented_member_nodes() -> void:
 		_win,
 		_menu,
 		_audio,
+		_music_player,
+		_debug_console,
 		_full,
 		_dao_do_screen,
 		_tribulation_screen,

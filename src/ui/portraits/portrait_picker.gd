@@ -54,13 +54,36 @@ static func key_for(f: Dictionary) -> String:
 
 ## The portrait texture for [param f], or null when no painting is installed.
 static func texture_for(f: Dictionary) -> Texture2D:
+	if f.is_empty():
+		return null
+	var direct_path: String = str(f.get("path", "")).strip_edges()
+	if direct_path.begins_with(DIR):
+		if not _cache.has(direct_path):
+			_cache[direct_path] = _load_portrait_texture(direct_path)
+		return _cache[direct_path]
 	var key: String = key_for(f)
 	if key == "":
 		return null
 	if not _cache.has(key):
 		var path: String = DIR + key + ".webp"
-		_cache[key] = load(path) if ResourceLoader.exists(path) else null
+		_cache[key] = _load_portrait_texture(path)
 	return _cache[key]
+
+
+static func _load_portrait_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var loaded: Resource = load(path)
+		if loaded is Texture2D:
+			return loaded as Texture2D
+	if FileAccess.file_exists(path):
+		var abs_p: String = ProjectSettings.globalize_path(path)
+		if abs_p != "":
+			var img := Image.load_from_file(abs_p)
+			if img != null and not img.is_empty():
+				if not img.has_mipmaps():
+					img.generate_mipmaps()
+				return ImageTexture.create_from_image(img)
+	return null
 
 
 ## The banner painting of a place by its continent id (assets/art/places/<id>.webp), or null.

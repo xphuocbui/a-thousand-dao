@@ -111,6 +111,8 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			"statuses": {}, "effects": {}, "bank": {}}
 	var log_rows: Array = []
 	var recent: Array = []
+	var heal_events: Array = []
+	var has_hp_reading := {"A": false, "B": false}
 	var pulses: int = 0
 	for r in rows:
 		var tm: float = float(r.t_ms)
@@ -119,10 +121,54 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 		var kind: String = str(r.kind)
 		var side: String = str(r.side)
 		var v: Array = Array(r.values)
+		var prev_hp := {"A": float(sides["A"].hp), "B": float(sides["B"].hp)}
+		var row_heal_recorded := {"A": false, "B": false}
 		for reading in hp_qi(r):
-			sides[reading[0]].hp = maxf(0.0, float(reading[1]))
-			sides[reading[0]].qi = maxf(0.0, float(reading[2]))
+			var r_side: String = str(reading[0])
+			var new_hp: float = maxf(0.0, float(reading[1]))
+			var new_qi: float = maxf(0.0, float(reading[2]))
+			if has_hp_reading.get(r_side, false) and kind in ["art", "pulse", "heal", "heal_restored"]:
+				var hp_delta: float = new_hp - float(prev_hp.get(r_side, new_hp))
+				if hp_delta >= 1.0:
+					row_heal_recorded[r_side] = true
+					if t - tm <= recent_ms:
+						heal_events.append({
+							"side": r_side,
+							"amount": hp_delta,
+							"t_ms": tm,
+							"kind": kind,
+							"art": str(r.get("art", "")),
+						})
+			sides[r_side].hp = new_hp
+			sides[r_side].qi = new_qi
+			has_hp_reading[r_side] = true
 		var target: String = str(r.other) if str(r.other) in ["A", "B"] else foe_of(side)
+		# Explicit heal rows or self_heal art rows carrying heal_amt (without double-counting HP delta).
+		if kind in ["heal", "heal_restored"]:
+			var htarget: String = target if str(r.other) in ["A", "B"] else side
+			var hamt: float = float(r.get("amount", float(v[0]) if v.size() > 0 else 0.0))
+			if hamt >= 0.5 and htarget in ["A", "B"] and not bool(row_heal_recorded.get(htarget, false)):
+				row_heal_recorded[htarget] = true
+				if t - tm <= recent_ms:
+					heal_events.append({
+						"side": htarget,
+						"amount": hamt,
+						"t_ms": tm,
+						"kind": kind,
+						"art": str(r.get("art", "")),
+					})
+		elif kind == "art" and side in ["A", "B"] and not bool(row_heal_recorded.get(side, false)):
+			var expl_heal: float = float(r.get("heal_amt", r.get("heal_delta", 0.0)))
+			if expl_heal >= 1.0:
+				row_heal_recorded[side] = true
+				if t - tm <= recent_ms:
+					heal_events.append({
+						"side": side,
+						"amount": expl_heal,
+						"t_ms": tm,
+						"kind": kind,
+						"art": str(r.get("art", "")),
+					})
 		match kind:
 			"pulse":
 				if side == "A":
@@ -157,6 +203,23 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 					var take: float = minf(left, float(b.n))
 					b.n = float(b.n) - take
 					left -= take
+				if left > 0.0:
+					var rem_keys: Array[String] = []
+					for sid in sides[side].statuses:
+						if left <= 0.0:
+							break
+						var st_d: Dictionary = sides[side].statuses[sid] as Dictionary
+						var st_until: float = float(st_d.get("until", -1.0))
+						if st_until >= 0.0 and st_until <= tm:
+							continue
+						var cur_s: float = maxf(0.0, float(st_d.get("stacks", 0.0)))
+						var take_s: float = minf(left, cur_s)
+						st_d["stacks"] = cur_s - take_s
+						left -= take_s
+						if float(st_d["stacks"]) <= 0.001:
+							rem_keys.append(str(sid))
+					for rk in rem_keys:
+						sides[side].statuses.erase(rk)
 			"effect":
 				sides[side].effects[str(r.art)] = int(sides[side].effects.get(str(r.art), 0)) + 1
 			"bank":
@@ -164,8 +227,17 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			"down":
 				sides[side].down = true
 		log_rows.append(r)
-		if t - tm <= recent_ms and kind in ["hit", "tick", "feed", "art"]:
-			recent.append(r)
+		if t - tm <= recent_ms and kind in ["hit", "tick", "feed", "art", "heal", "heal_restored"]:
+			if bool(row_heal_recorded.get("A", false)) or bool(row_heal_recorded.get("B", false)):
+				var r_copy: Dictionary = r.duplicate()
+				var h_side: String = "A" if bool(row_heal_recorded.get("A", false)) else "B"
+				for he in heal_events:
+					if is_equal_approx(float(he.t_ms), tm) and str(he.side) == h_side:
+						r_copy["heal_delta"] = float(he.amount)
+						break
+				recent.append(r_copy)
+			else:
+				recent.append(r)
 	for side in ["A", "B"]:
 		sides[side].buff_totals = _totals(sides[side].buffs, t)
 		sides[side].debuff_totals = _totals(sides[side].debuffs, t)
@@ -175,7 +247,7 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			if float(st.until) < 0.0 or float(st.until) > t:
 				live[sid] = st
 		sides[side].statuses = live
-	return {"sides": sides, "pulses": pulses, "log": log_rows, "recent": recent}
+	return {"sides": sides, "pulses": pulses, "log": log_rows, "recent": recent, "heal_events": heal_events}
 
 
 static func _art(side_state: Dictionary, id: String) -> Dictionary:

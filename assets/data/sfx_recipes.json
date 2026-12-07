@@ -5,7 +5,7 @@
       "tier": 2,
       "group": "canon-of-longing",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/a-branch-in-spring",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -73,7 +73,7 @@
       "tier": 2,
       "group": "brushed-sleeve-step",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/a-thousand-sleeves",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -115,7 +115,7 @@
       "tier": 2,
       "group": "washing-waves-canon",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/a-thousand-washings",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -157,7 +157,7 @@
       "tier": 2,
       "group": "jade-of-resentment-ward",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/a-thousand-years",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -471,7 +471,7 @@
       "tier": 2,
       "group": "anvil-thunder-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/anvil-blow",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -623,7 +623,7 @@
       "tier": 2,
       "group": "ashen-phoenix-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/ash-rebirth",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -759,7 +759,7 @@
       "tier": 2,
       "group": "heaven-treasure-refining-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/assay-the-ore",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -1493,7 +1493,7 @@
       "tier": 2,
       "group": "black-ice-method",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/black-frost-seal",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -1603,7 +1603,7 @@
       "tier": 2,
       "group": "afterimage-sword-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/blade-sword-rain",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -1781,7 +1781,7 @@
       "tier": 2,
       "group": "rotting-canopy-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/blight-canker",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -1823,7 +1823,7 @@
       "tier": 2,
       "group": "ashen-phoenix-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/blood-fed-pyre",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -1951,7 +1951,7 @@
       "tier": 2,
       "group": "rotting-canopy-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/bloodroot-pact",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -2087,7 +2087,7 @@
       "tier": 2,
       "group": "unbroken-flesh-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/body-flesh-seal-slam",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -2129,7 +2129,7 @@
       "tier": 2,
       "group": "unbroken-flesh-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/body-pledge-drop",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -2375,7 +2375,7 @@
       "tier": 2,
       "group": "still-moon-tide-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/brimming-cup",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -2485,7 +2485,7 @@
       "tier": 2,
       "group": "thunder-in-the-rain-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/bronze-answers",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -2553,7 +2553,7 @@
       "tier": 2,
       "group": "brushed-sleeve-step",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/brush-the-sleeve",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -2749,7 +2749,7 @@
       "tier": 2,
       "group": "rite-of-the-grain-rain",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/call-the-grain-rain",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -3117,7 +3117,7 @@
       "tier": 2,
       "group": "jade-vessel-ice-heart-canon",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/clear-heart-mirror",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -3373,7 +3373,7 @@
       "tier": 2,
       "group": "sitting-cloud-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/clouds-rise",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -3493,7 +3493,7 @@
       "tier": 2,
       "group": "north-wind-cold-light-sword",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/cold-light-on-iron-mail",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -3747,7 +3747,7 @@
       "tier": 2,
       "group": "nhat_nguyet_phan_hanh_kinh",
       "element": "chaos",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/crescent-corona-arc",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -3789,7 +3789,7 @@
       "tier": 2,
       "group": "night-glow-blood-sabre-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/crescent-of-red-sand",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -3831,7 +3831,7 @@
       "tier": 2,
       "group": "heaven-treasure-refining-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/crucible-guard",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -4027,7 +4027,7 @@
       "tier": 2,
       "group": "painted-beams-dawn-flight",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/dawn-flight",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -4155,7 +4155,7 @@
       "tier": 2,
       "group": "still-moon-tide-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/deep-lake-stance",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -4487,7 +4487,7 @@
       "tier": 2,
       "group": "painted-beams-dawn-flight",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/dusk-curtain",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -4589,7 +4589,7 @@
       "tier": 2,
       "group": "mountain-heart-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/earth-mooring-drop",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -4775,7 +4775,7 @@
       "tier": 2,
       "group": "slow-hour-scripture",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/echo-of-the-dodge",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -4817,7 +4817,7 @@
       "tier": 2,
       "group": "ten-thousand-ravines-zither-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/echo-wall",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -5037,7 +5037,7 @@
       "tier": 2,
       "group": "emerald-haze-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/empty-green-wets-the-robe",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -5661,7 +5661,7 @@
       "tier": 2,
       "group": "five-virtue-phoenix-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/five-colour-plumage",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -5771,7 +5771,7 @@
       "tier": 2,
       "group": "bowing-stars-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/fixed-pole",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -5907,7 +5907,7 @@
       "tier": 2,
       "group": "afterimage-sword-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/flurry-stance",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -5983,7 +5983,7 @@
       "tier": 2,
       "group": "afterimage-sword-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/flying-sword",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6127,7 +6127,7 @@
       "tier": 2,
       "group": "hollow-tide-scripture",
       "element": "chaos",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/force-chaos-resonant-shockwave",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6169,7 +6169,7 @@
       "tier": 2,
       "group": "ruin-ledger-scripture",
       "element": "chaos",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/force-chaos-settle-the-account",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6561,7 +6561,7 @@
       "tier": 2,
       "group": "moon-holding-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/full-pool",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6697,7 +6697,7 @@
       "tier": 2,
       "group": "slow-hour-scripture",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/gale-sprite",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6799,7 +6799,7 @@
       "tier": 2,
       "group": "canon-of-longing",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/gather-more",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6875,7 +6875,7 @@
       "tier": 2,
       "group": "still-moon-tide-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/gathering-wave",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -6951,7 +6951,7 @@
       "tier": 2,
       "group": "long-sky-one-colour",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/geese-startled-by-the-cold",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7137,7 +7137,7 @@
       "tier": 2,
       "group": "frost-lotus-array-canon",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/glacier-bastion",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7179,7 +7179,7 @@
       "tier": 2,
       "group": "buried-vault-coin-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/gold-buys-the-blow",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7281,7 +7281,7 @@
       "tier": 2,
       "group": "grain-rain-canon",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/grain-rain",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7349,7 +7349,7 @@
       "tier": 2,
       "group": "green-furnace-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/green-fire-eats-dead-wood",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7459,7 +7459,7 @@
       "tier": 2,
       "group": "heaven-treasure-refining-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/hammer-price",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7739,7 +7739,7 @@
       "tier": 2,
       "group": "jade-vessel-ice-heart-canon",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/heart-in-the-jade-vessel",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -7909,7 +7909,7 @@
       "tier": 2,
       "group": "ashen-phoenix-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/heat-haze",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -8053,7 +8053,7 @@
       "tier": 2,
       "group": "jade-of-resentment-ward",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/hold-it-down",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -8181,7 +8181,7 @@
       "tier": 2,
       "group": "hollow-tide-scripture",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/hollow-husk-stance",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -8291,7 +8291,7 @@
       "tier": 2,
       "group": "hollow-tide-scripture",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/hollowing-strike",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -8639,7 +8639,7 @@
       "tier": 2,
       "group": "winter-toll-canon",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/ice-toll-stamp",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -8749,7 +8749,7 @@
       "tier": 2,
       "group": "old-reflection-art",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/ink-sediment",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -8979,7 +8979,7 @@
       "tier": 2,
       "group": "listening-bell-seal",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/it-rings-for-you",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -9439,7 +9439,7 @@
       "tier": 2,
       "group": "sealed-cold-sutra",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/lay-the-seal",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -9797,7 +9797,7 @@
       "tier": 2,
       "group": "shang-mountain-lingzhi-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/lingzhi-spores",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -9967,7 +9967,7 @@
       "tier": 2,
       "group": "frost-lotus-array-canon",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/lotus-seal-ground",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -10111,7 +10111,7 @@
       "tier": 2,
       "group": "hollow-tide-scripture",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/marrow-siphon-palm",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -10307,7 +10307,7 @@
       "tier": 2,
       "group": "",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/metal-earthbind-drop",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -10391,7 +10391,7 @@
       "tier": 2,
       "group": "hundred-blades-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/metal-hundred-edge-flight",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -10655,7 +10655,7 @@
       "tier": 2,
       "group": "emerald-haze-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/moss-in-the-returning-light",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -11359,7 +11359,7 @@
       "tier": 2,
       "group": "red-wall-rebirth",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/nirvana-of-the-red-wall",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -11401,7 +11401,7 @@
       "tier": 2,
       "group": "boundary-stele-array-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/no-crossing-the-line",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -11725,7 +11725,7 @@
       "tier": 2,
       "group": "walking-out-of-the-grey",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/one-breath-down-the-file",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -11767,7 +11767,7 @@
       "tier": 2,
       "group": "long-sky-one-colour",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/one-colour",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -11903,7 +11903,7 @@
       "tier": 2,
       "group": "opening-thunder-canon",
       "element": "thunder",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/open-the-sky",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12219,7 +12219,7 @@
       "tier": 2,
       "group": "warm-nurtured-treasure-sutra",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/pawn-the-pearl",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12261,7 +12261,7 @@
       "tier": 2,
       "group": "night-glow-blood-sabre-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/pay-in-blood",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12329,7 +12329,7 @@
       "tier": 2,
       "group": "nhat_nguyet_phan_hanh_kinh",
       "element": "chaos",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/penumbra-eclipse-stride",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12413,7 +12413,7 @@
       "tier": 2,
       "group": "five-virtue-phoenix-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/perch-on-the-wutong",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12455,7 +12455,7 @@
       "tier": 2,
       "group": "afterimage-sword-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/phantom-sword",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12497,7 +12497,7 @@
       "tier": 2,
       "group": "five-virtue-phoenix-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/phoenix-sings-high-ridge",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12565,7 +12565,7 @@
       "tier": 2,
       "group": "green-furnace-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/pill-smoke-ward",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12771,7 +12771,7 @@
       "tier": 2,
       "group": "boundary-stele-array-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/plant-the-stele",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -12839,7 +12839,7 @@
       "tier": 2,
       "group": "falling-plum-flute-canon",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/plum-falls-between-notes",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13171,7 +13171,7 @@
       "tier": 2,
       "group": "thunder-in-the-rain-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/rain-before-the-peal",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13255,7 +13255,7 @@
       "tier": 2,
       "group": "pine-rain-canon",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/rain-through-the-needles",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13365,7 +13365,7 @@
       "tier": 2,
       "group": "star-lake-mirror",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/read-the-water",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13441,7 +13441,7 @@
       "tier": 2,
       "group": "slow-hour-scripture",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/reckless-gale",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13517,7 +13517,7 @@
       "tier": 2,
       "group": "red-sun-scripture",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/red-sun-descends",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13679,7 +13679,7 @@
       "tier": 2,
       "group": "loom-of-letters-array",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/relay-the-grid",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -13891,7 +13891,7 @@
       "tier": 2,
       "group": "jade-vessel-ice-heart-canon",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/rime-lotus",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -14429,7 +14429,7 @@
       "tier": 2,
       "group": "purple-smoke-furnace-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/second-brewing",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -15267,7 +15267,7 @@
       "tier": 2,
       "group": "sealed-cold-sutra",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/sit-against-the-door",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -15369,7 +15369,7 @@
       "tier": 2,
       "group": "old-reflection-art",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/sky-of-a-moment-ago",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -15479,7 +15479,7 @@
       "tier": 2,
       "group": "purple-smoke-furnace-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/smoke-over-the-burner",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -15521,7 +15521,7 @@
       "tier": 2,
       "group": "nhat_nguyet_phan_hanh_kinh",
       "element": "chaos",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/solstice-shadow-seal",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -15597,7 +15597,7 @@
       "tier": 2,
       "group": "copper-mountain-bell-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/soul-ledger-chime",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -16159,7 +16159,7 @@
       "tier": 2,
       "group": "water-over-fire-canon",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/steam-from-the-jacket",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -16525,7 +16525,7 @@
       "tier": 2,
       "group": "sixty-year-flower",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/store-the-culm",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -16737,7 +16737,7 @@
       "tier": 2,
       "group": "unstruck-bell-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/struck-it-answers",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -16975,7 +16975,7 @@
       "tier": 2,
       "group": "still-moon-tide-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/swelling-tide-palm",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17127,7 +17127,7 @@
       "tier": 2,
       "group": "ten-thousand-ravines-zither-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/ten-thousand-ravines",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17169,7 +17169,7 @@
       "tier": 2,
       "group": "unstruck-bell-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-bell-that-rings-itself",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17245,7 +17245,7 @@
       "tier": 2,
       "group": "thunder-in-the-rain-canon",
       "element": "thunder",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-chain-carries-it-down",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17287,7 +17287,7 @@
       "tier": 2,
       "group": "falling-plum-flute-canon",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-fifth-month-tune",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17363,7 +17363,7 @@
       "tier": 2,
       "group": "sixty-year-flower",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-flowering",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17507,7 +17507,7 @@
       "tier": 2,
       "group": "startled-goose-step",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-goose-rises-from-the-reeds",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17617,7 +17617,7 @@
       "tier": 2,
       "group": "gathered-haze-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-haze-gathers",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17905,7 +17905,7 @@
       "tier": 2,
       "group": "fallen-star-forging-rite",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-makers-fold",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -17947,7 +17947,7 @@
       "tier": 2,
       "group": "moon-holding-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-moon-in-the-water",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18107,7 +18107,7 @@
       "tier": 2,
       "group": "water-over-fire-canon",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-pot-is-finished",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18183,7 +18183,7 @@
       "tier": 2,
       "group": "walking-out-of-the-grey",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-rear-guard-faces-back",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18225,7 +18225,7 @@
       "tier": 2,
       "group": "pine-rain-canon",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-road-in-a-dream",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18267,7 +18267,7 @@
       "tier": 2,
       "group": "canon-of-longing",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-second-cup",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18309,7 +18309,7 @@
       "tier": 2,
       "group": "army-breaker-spear",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-seventh-star-falls",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18385,7 +18385,7 @@
       "tier": 2,
       "group": "star-lake-mirror",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-star-goes-out",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18427,7 +18427,7 @@
       "tier": 2,
       "group": "bowing-stars-canon",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-stars-bow",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18511,7 +18511,7 @@
       "tier": 2,
       "group": "warm-nurtured-treasure-sutra",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-treasure-answers",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18553,7 +18553,7 @@
       "tier": 2,
       "group": "sitting-cloud-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-water-has-ended",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18637,7 +18637,7 @@
       "tier": 2,
       "group": "startled-goose-step",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/the-white-wolf-falls",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18773,7 +18773,7 @@
       "tier": 2,
       "group": "rotting-canopy-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/thorn-rain",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -18815,7 +18815,7 @@
       "tier": 2,
       "group": "rotting-canopy-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/thornling-grove",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -19163,7 +19163,7 @@
       "tier": 2,
       "group": "anvil-thunder-canon",
       "element": "thunder",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/thunder-quench",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -19401,7 +19401,7 @@
       "tier": 2,
       "group": "slow-hour-scripture",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/trailing-gale",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -19511,7 +19511,7 @@
       "tier": 2,
       "group": "afterimage-sword-canon",
       "element": "phys",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/triple-draw",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -20005,7 +20005,7 @@
       "tier": 2,
       "group": "buried-vault-coin-canon",
       "element": "metal",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/vault-coin-toss",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -20251,7 +20251,7 @@
       "tier": 2,
       "group": "loom-of-letters-array",
       "element": "earth",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/walking-ward",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -20293,7 +20293,7 @@
       "tier": 2,
       "group": "red-wall-rebirth",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/wall-of-red-rock",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -20549,7 +20549,7 @@
       "tier": 2,
       "group": "north-wind-cold-light-sword",
       "element": "ice",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/watchmans-gong",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -20633,7 +20633,7 @@
       "tier": 2,
       "group": "still-moon-tide-scripture",
       "element": "water",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/water-anchor-falls-on-the-tide",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -21171,7 +21171,7 @@
       "tier": 2,
       "group": "fallen-star-forging-rite",
       "element": "fire",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/white-heat",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -21323,7 +21323,7 @@
       "tier": 2,
       "group": "slow-hour-scripture",
       "element": "wind",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/wind-stitch-the-hour",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -21561,7 +21561,7 @@
       "tier": 2,
       "group": "rotting-canopy-canon",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/wood-fell-the-rotting",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -21603,7 +21603,7 @@
       "tier": 2,
       "group": "verdant-cycle-scripture",
       "element": "wood",
-      "hero_clip": "",
+      "hero_clip": "combat/t2/wood-seal-of-turning-seasons",
       "music_duck_db": 0.0,
       "music_duck_ms": 0,
       "layers": [
@@ -21713,353 +21713,353 @@
   "wards": {
     "Black Tortoise Shell (Huyền Quy Giáp)": {
       "element": "phys",
-      "raise_stem": "combat/ward/raise_shell_phys",
+      "raise_stem": "combat/ward_unique/black-tortoise-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_phys",
-      "shatter_stem": "combat/ward/shatter_shell_phys",
+      "shatter_stem": "combat/ward_unique/black-tortoise-shell_shatter",
       "pitch_scale": 0.98,
       "gain_db": -2.0
     },
     "Golden Bell (Kim Chung Tráo)": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_bell_metal",
+      "raise_stem": "combat/ward_unique/golden-bell_raise",
       "absorb_stem": "combat/ward/absorb_bell_metal",
-      "shatter_stem": "combat/ward/shatter_bell_metal",
+      "shatter_stem": "combat/ward_unique/golden-bell_shatter",
       "pitch_scale": 1.004,
       "gain_db": -1.5
     },
     "Golden Light Shield (Kim Quang Thuẫn)": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_shell_metal",
+      "raise_stem": "combat/ward_unique/golden-light-shield_raise",
       "absorb_stem": "combat/ward/absorb_shell_metal",
-      "shatter_stem": "combat/ward/shatter_shell_metal",
+      "shatter_stem": "combat/ward_unique/golden-light-shield_shatter",
       "pitch_scale": 1.076,
       "gain_db": -2.0
     },
     "Qi-Scattering Robe (Tán Khí Bào)": {
       "element": "phys",
-      "raise_stem": "combat/ward/raise_veil_phys",
+      "raise_stem": "combat/ward_unique/qi-scattering-robe_raise",
       "absorb_stem": "combat/ward/absorb_veil_phys",
-      "shatter_stem": "combat/ward/shatter_veil_phys",
+      "shatter_stem": "combat/ward_unique/qi-scattering-robe_shatter",
       "pitch_scale": 0.98,
       "gain_db": -2.0
     },
     "blade-edge-hiding-veil": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_veil_metal",
+      "raise_stem": "combat/ward_unique/blade-edge-hiding-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_metal",
-      "shatter_stem": "combat/ward/shatter_veil_metal",
+      "shatter_stem": "combat/ward_unique/blade-edge-hiding-veil_shatter",
       "pitch_scale": 1.016,
       "gain_db": -2.0
     },
     "blade-tortoise-edge-shell": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_shell_metal",
+      "raise_stem": "combat/ward_unique/blade-tortoise-edge-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_metal",
-      "shatter_stem": "combat/ward/shatter_shell_metal",
+      "shatter_stem": "combat/ward_unique/blade-tortoise-edge-shell_shatter",
       "pitch_scale": 0.992,
       "gain_db": -2.0
     },
     "body-iron-gate-ward": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_shell_metal",
+      "raise_stem": "combat/ward_unique/body-iron-gate-ward_raise",
       "absorb_stem": "combat/ward/absorb_shell_metal",
-      "shatter_stem": "combat/ward/shatter_shell_metal",
+      "shatter_stem": "combat/ward_unique/body-iron-gate-ward_shatter",
       "pitch_scale": 0.92,
       "gain_db": -2.0
     },
     "body-mountain-gate-ward": {
       "element": "earth",
-      "raise_stem": "combat/ward/raise_shell_earth",
+      "raise_stem": "combat/ward_unique/body-mountain-gate-ward_raise",
       "absorb_stem": "combat/ward/absorb_shell_earth",
-      "shatter_stem": "combat/ward/shatter_shell_earth",
+      "shatter_stem": "combat/ward_unique/body-mountain-gate-ward_shatter",
       "pitch_scale": 1.04,
       "gain_db": -2.0
     },
     "body-mountain-hide-shell": {
       "element": "earth",
-      "raise_stem": "combat/ward/raise_shell_earth",
+      "raise_stem": "combat/ward_unique/body-mountain-hide-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_earth",
-      "shatter_stem": "combat/ward/shatter_shell_earth",
+      "shatter_stem": "combat/ward_unique/body-mountain-hide-shell_shatter",
       "pitch_scale": 1.064,
       "gain_db": -2.0
     },
     "body-vajra-shell": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_shell_metal",
+      "raise_stem": "combat/ward_unique/body-vajra-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_metal",
-      "shatter_stem": "combat/ward/shatter_shell_metal",
+      "shatter_stem": "combat/ward_unique/body-vajra-shell_shatter",
       "pitch_scale": 1.04,
       "gain_db": -2.0
     },
     "boulder-shell": {
       "element": "earth",
-      "raise_stem": "combat/ward/raise_shell_earth",
+      "raise_stem": "combat/ward_unique/boulder-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_earth",
-      "shatter_stem": "combat/ward/shatter_shell_earth",
+      "shatter_stem": "combat/ward_unique/boulder-shell_shatter",
       "pitch_scale": 0.92,
       "gain_db": -2.0
     },
     "bulwark-light": {
       "element": "phys",
-      "raise_stem": "combat/ward/raise_shell_phys",
+      "raise_stem": "combat/ward_unique/bulwark-light_raise",
       "absorb_stem": "combat/ward/absorb_shell_phys",
-      "shatter_stem": "combat/ward/shatter_shell_phys",
+      "shatter_stem": "combat/ward_unique/bulwark-light_shatter",
       "pitch_scale": 0.944,
       "gain_db": -2.0
     },
     "cinder-veil": {
       "element": "fire",
-      "raise_stem": "combat/ward/raise_veil_fire",
+      "raise_stem": "combat/ward_unique/cinder-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_fire",
-      "shatter_stem": "combat/ward/shatter_veil_fire",
+      "shatter_stem": "combat/ward_unique/cinder-veil_shatter",
       "pitch_scale": 1.004,
       "gain_db": -2.0
     },
     "cloud-veil": {
       "element": "wind",
-      "raise_stem": "combat/ward/raise_veil_wind",
+      "raise_stem": "combat/ward_unique/cloud-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_wind",
-      "shatter_stem": "combat/ward/shatter_veil_wind",
+      "shatter_stem": "combat/ward_unique/cloud-veil_shatter",
       "pitch_scale": 0.92,
       "gain_db": -2.0
     },
     "cloud-walkers-veil": {
       "element": "wind",
-      "raise_stem": "combat/ward/raise_veil_wind",
+      "raise_stem": "combat/ward_unique/cloud-walkers-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_wind",
-      "shatter_stem": "combat/ward/shatter_veil_wind",
+      "shatter_stem": "combat/ward_unique/cloud-walkers-veil_shatter",
       "pitch_scale": 0.98,
       "gain_db": -2.0
     },
     "cloudflash-shell": {
       "element": "thunder",
-      "raise_stem": "combat/ward/raise_shell_thunder",
+      "raise_stem": "combat/ward_unique/cloudflash-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_thunder",
-      "shatter_stem": "combat/ward/shatter_shell_thunder",
+      "shatter_stem": "combat/ward_unique/cloudflash-shell_shatter",
       "pitch_scale": 0.956,
       "gain_db": -2.0
     },
     "force-chaos-hollow-bell-ward": {
       "element": "chaos",
-      "raise_stem": "combat/ward/raise_bell_chaos",
+      "raise_stem": "combat/ward_unique/force-chaos-hollow-bell-ward_raise",
       "absorb_stem": "combat/ward/absorb_bell_chaos",
-      "shatter_stem": "combat/ward/shatter_bell_chaos",
+      "shatter_stem": "combat/ward_unique/force-chaos-hollow-bell-ward_shatter",
       "pitch_scale": 1.016,
       "gain_db": -1.5
     },
     "force-chaos-hollow-veil": {
       "element": "chaos",
-      "raise_stem": "combat/ward/raise_veil_chaos",
+      "raise_stem": "combat/ward_unique/force-chaos-hollow-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_chaos",
-      "shatter_stem": "combat/ward/shatter_veil_chaos",
+      "shatter_stem": "combat/ward_unique/force-chaos-hollow-veil_shatter",
       "pitch_scale": 0.968,
       "gain_db": -2.0
     },
     "force-chaos-null-plate-ward": {
       "element": "chaos",
-      "raise_stem": "combat/ward/raise_shell_chaos",
+      "raise_stem": "combat/ward_unique/force-chaos-null-plate-ward_raise",
       "absorb_stem": "combat/ward/absorb_shell_chaos",
-      "shatter_stem": "combat/ward/shatter_shell_chaos",
+      "shatter_stem": "combat/ward_unique/force-chaos-null-plate-ward_shatter",
       "pitch_scale": 1.052,
       "gain_db": -2.0
     },
     "gate-screen": {
       "element": "earth",
-      "raise_stem": "combat/ward/raise_shell_earth",
+      "raise_stem": "combat/ward_unique/gate-screen_raise",
       "absorb_stem": "combat/ward/absorb_shell_earth",
-      "shatter_stem": "combat/ward/shatter_shell_earth",
+      "shatter_stem": "combat/ward_unique/gate-screen_shatter",
       "pitch_scale": 1.004,
       "gain_db": -2.0
     },
     "hundred-patch-ward": {
       "element": "phys",
-      "raise_stem": "combat/ward/raise_veil_phys",
+      "raise_stem": "combat/ward_unique/hundred-patch-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_phys",
-      "shatter_stem": "combat/ward/shatter_veil_phys",
+      "shatter_stem": "combat/ward_unique/hundred-patch-ward_shatter",
       "pitch_scale": 1.064,
       "gain_db": -2.0
     },
     "ice-glacier-shell": {
       "element": "ice",
-      "raise_stem": "combat/ward/raise_shell_ice",
+      "raise_stem": "combat/ward_unique/ice-glacier-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_ice",
-      "shatter_stem": "combat/ward/shatter_shell_ice",
+      "shatter_stem": "combat/ward_unique/ice-glacier-shell_shatter",
       "pitch_scale": 0.98,
       "gain_db": -2.0
     },
     "ice-tide-frost-ward": {
       "element": "ice",
-      "raise_stem": "combat/ward/raise_veil_ice",
+      "raise_stem": "combat/ward_unique/ice-tide-frost-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_ice",
-      "shatter_stem": "combat/ward/shatter_veil_ice",
+      "shatter_stem": "combat/ward_unique/ice-tide-frost-ward_shatter",
       "pitch_scale": 1.052,
       "gain_db": -2.0
     },
     "long-road-ward": {
       "element": "phys",
-      "raise_stem": "combat/ward/raise_veil_phys",
+      "raise_stem": "combat/ward_unique/long-road-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_phys",
-      "shatter_stem": "combat/ward/shatter_veil_phys",
+      "shatter_stem": "combat/ward_unique/long-road-ward_shatter",
       "pitch_scale": 0.992,
       "gain_db": -2.0
     },
     "metal-bronze-peal": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_bell_metal",
+      "raise_stem": "combat/ward_unique/metal-bronze-peal_raise",
       "absorb_stem": "combat/ward/absorb_bell_metal",
-      "shatter_stem": "combat/ward/shatter_bell_metal",
+      "shatter_stem": "combat/ward_unique/metal-bronze-peal_shatter",
       "pitch_scale": 1.052,
       "gain_db": -1.5
     },
     "metal-ironwall-drain": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_shell_metal",
+      "raise_stem": "combat/ward_unique/metal-ironwall-drain_raise",
       "absorb_stem": "combat/ward/absorb_shell_metal",
-      "shatter_stem": "combat/ward/shatter_shell_metal",
+      "shatter_stem": "combat/ward_unique/metal-ironwall-drain_shatter",
       "pitch_scale": 0.968,
       "gain_db": -2.0
     },
     "metal-tortoise-scale-shell": {
       "element": "metal",
-      "raise_stem": "combat/ward/raise_shell_metal",
+      "raise_stem": "combat/ward_unique/metal-tortoise-scale-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_metal",
-      "shatter_stem": "combat/ward/shatter_shell_metal",
+      "shatter_stem": "combat/ward_unique/metal-tortoise-scale-shell_shatter",
       "pitch_scale": 0.968,
       "gain_db": -2.0
     },
     "phoenix-shell": {
       "element": "fire",
-      "raise_stem": "combat/ward/raise_shell_fire",
+      "raise_stem": "combat/ward_unique/phoenix-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_fire",
-      "shatter_stem": "combat/ward/shatter_shell_fire",
+      "shatter_stem": "combat/ward_unique/phoenix-shell_shatter",
       "pitch_scale": 1.064,
       "gain_db": -2.0
     },
     "settling-dust-shirt": {
       "element": "earth",
-      "raise_stem": "combat/ward/raise_veil_earth",
+      "raise_stem": "combat/ward_unique/settling-dust-shirt_raise",
       "absorb_stem": "combat/ward/absorb_veil_earth",
-      "shatter_stem": "combat/ward/shatter_veil_earth",
+      "shatter_stem": "combat/ward_unique/settling-dust-shirt_shatter",
       "pitch_scale": 0.968,
       "gain_db": -2.0
     },
     "smouldering-veil": {
       "element": "fire",
-      "raise_stem": "combat/ward/raise_veil_fire",
+      "raise_stem": "combat/ward_unique/smouldering-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_fire",
-      "shatter_stem": "combat/ward/shatter_veil_fire",
+      "shatter_stem": "combat/ward_unique/smouldering-veil_shatter",
       "pitch_scale": 0.98,
       "gain_db": -2.0
     },
     "soul-song-seal-clear-mind-ward": {
       "element": "soul",
-      "raise_stem": "combat/ward/raise_veil_soul",
+      "raise_stem": "combat/ward_unique/soul-song-seal-clear-mind-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_soul",
-      "shatter_stem": "combat/ward/shatter_veil_soul",
+      "shatter_stem": "combat/ward_unique/soul-song-seal-clear-mind-ward_shatter",
       "pitch_scale": 0.932,
       "gain_db": -2.0
     },
     "soul-song-seal-hushed-vigil-ward": {
       "element": "soul",
-      "raise_stem": "combat/ward/raise_veil_soul",
+      "raise_stem": "combat/ward_unique/soul-song-seal-hushed-vigil-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_soul",
-      "shatter_stem": "combat/ward/shatter_veil_soul",
+      "shatter_stem": "combat/ward_unique/soul-song-seal-hushed-vigil-ward_shatter",
       "pitch_scale": 1.088,
       "gain_db": -2.0
     },
     "soul-song-seal-mourning-veil": {
       "element": "soul",
-      "raise_stem": "combat/ward/raise_veil_soul",
+      "raise_stem": "combat/ward_unique/soul-song-seal-mourning-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_soul",
-      "shatter_stem": "combat/ward/shatter_veil_soul",
+      "shatter_stem": "combat/ward_unique/soul-song-seal-mourning-veil_shatter",
       "pitch_scale": 1.076,
       "gain_db": -2.0
     },
     "soul-song-seal-muffled-bell-ward": {
       "element": "soul",
-      "raise_stem": "combat/ward/raise_bell_soul",
+      "raise_stem": "combat/ward_unique/soul-song-seal-muffled-bell-ward_raise",
       "absorb_stem": "combat/ward/absorb_bell_soul",
-      "shatter_stem": "combat/ward/shatter_bell_soul",
+      "shatter_stem": "combat/ward_unique/soul-song-seal-muffled-bell-ward_shatter",
       "pitch_scale": 1.028,
       "gain_db": -1.5
     },
     "stormveil-drain": {
       "element": "thunder",
-      "raise_stem": "combat/ward/raise_veil_thunder",
+      "raise_stem": "combat/ward_unique/stormveil-drain_raise",
       "absorb_stem": "combat/ward/absorb_veil_thunder",
-      "shatter_stem": "combat/ward/shatter_veil_thunder",
+      "shatter_stem": "combat/ward_unique/stormveil-drain_shatter",
       "pitch_scale": 0.968,
       "gain_db": -2.0
     },
     "thunderclap-toll": {
       "element": "thunder",
-      "raise_stem": "combat/ward/raise_bell_thunder",
+      "raise_stem": "combat/ward_unique/thunderclap-toll_raise",
       "absorb_stem": "combat/ward/absorb_bell_thunder",
-      "shatter_stem": "combat/ward/shatter_bell_thunder",
+      "shatter_stem": "combat/ward_unique/thunderclap-toll_shatter",
       "pitch_scale": 1.088,
       "gain_db": -1.5
     },
     "water-layered-cloud": {
       "element": "water",
-      "raise_stem": "combat/ward/raise_veil_water",
+      "raise_stem": "combat/ward_unique/water-layered-cloud_raise",
       "absorb_stem": "combat/ward/absorb_veil_water",
-      "shatter_stem": "combat/ward/shatter_veil_water",
+      "shatter_stem": "combat/ward_unique/water-layered-cloud_shatter",
       "pitch_scale": 1.028,
       "gain_db": -2.0
     },
     "water-rolling-tide-ward": {
       "element": "water",
-      "raise_stem": "combat/ward/raise_veil_water",
+      "raise_stem": "combat/ward_unique/water-rolling-tide-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_water",
-      "shatter_stem": "combat/ward/shatter_veil_water",
+      "shatter_stem": "combat/ward_unique/water-rolling-tide-ward_shatter",
       "pitch_scale": 0.98,
       "gain_db": -2.0
     },
     "water-undertow-ward": {
       "element": "water",
-      "raise_stem": "combat/ward/raise_veil_water",
+      "raise_stem": "combat/ward_unique/water-undertow-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_water",
-      "shatter_stem": "combat/ward/shatter_veil_water",
+      "shatter_stem": "combat/ward_unique/water-undertow-ward_shatter",
       "pitch_scale": 1.016,
       "gain_db": -2.0
     },
     "windbreak-screen": {
       "element": "wind",
-      "raise_stem": "combat/ward/raise_shell_wind",
+      "raise_stem": "combat/ward_unique/windbreak-screen_raise",
       "absorb_stem": "combat/ward/absorb_shell_wind",
-      "shatter_stem": "combat/ward/shatter_shell_wind",
+      "shatter_stem": "combat/ward_unique/windbreak-screen_shatter",
       "pitch_scale": 0.992,
       "gain_db": -2.0
     },
     "wood-grave-silk-veil": {
       "element": "wood",
-      "raise_stem": "combat/ward/raise_veil_wood",
+      "raise_stem": "combat/ward_unique/wood-grave-silk-veil_raise",
       "absorb_stem": "combat/ward/absorb_veil_wood",
-      "shatter_stem": "combat/ward/shatter_veil_wood",
+      "shatter_stem": "combat/ward_unique/wood-grave-silk-veil_shatter",
       "pitch_scale": 1.016,
       "gain_db": -2.0
     },
     "wood-heartwood-ward": {
       "element": "wood",
-      "raise_stem": "combat/ward/raise_veil_wood",
+      "raise_stem": "combat/ward_unique/wood-heartwood-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_wood",
-      "shatter_stem": "combat/ward/shatter_veil_wood",
+      "shatter_stem": "combat/ward_unique/wood-heartwood-ward_shatter",
       "pitch_scale": 1.088,
       "gain_db": -2.0
     },
     "wood-ironbark-shell": {
       "element": "wood",
-      "raise_stem": "combat/ward/raise_shell_wood",
+      "raise_stem": "combat/ward_unique/wood-ironbark-shell_raise",
       "absorb_stem": "combat/ward/absorb_shell_wood",
-      "shatter_stem": "combat/ward/shatter_shell_wood",
+      "shatter_stem": "combat/ward_unique/wood-ironbark-shell_shatter",
       "pitch_scale": 0.992,
       "gain_db": -2.0
     },
     "wood-moss-ledger-ward": {
       "element": "wood",
-      "raise_stem": "combat/ward/raise_veil_wood",
+      "raise_stem": "combat/ward_unique/wood-moss-ledger-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_wood",
-      "shatter_stem": "combat/ward/shatter_veil_wood",
+      "shatter_stem": "combat/ward_unique/wood-moss-ledger-ward_shatter",
       "pitch_scale": 0.92,
       "gain_db": -2.0
     }
@@ -22106,6 +22106,138 @@
           "lowpass_hz": 18000
         }
       ]
+    }
+  },
+  "companions": {
+    "beast_generic": {
+      "stem": "combat/companions/beast_generic",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "bich_doc": {
+      "stem": "combat/companions/bich_doc",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "cattle_turtle": {
+      "stem": "combat/companions/cattle_turtle",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "crane_raptor": {
+      "stem": "combat/companions/crane_raptor",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "eagle_raptor": {
+      "stem": "combat/companions/eagle_raptor",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "frost_wolf": {
+      "stem": "combat/companions/frost_wolf",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "han_tam": {
+      "stem": "combat/companions/han_tam",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "huyet_sat": {
+      "stem": "combat/companions/huyet_sat",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "iron_tortoise": {
+      "stem": "combat/companions/iron_tortoise",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "jade_tiger": {
+      "stem": "combat/companions/jade_tiger",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "loi_cham": {
+      "stem": "combat/companions/loi_cham",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "lynx_tiger": {
+      "stem": "combat/companions/lynx_tiger",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "phoenix_luan": {
+      "stem": "combat/companions/phoenix_luan",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "sable_marten": {
+      "stem": "combat/companions/sable_marten",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "seal_aquatic": {
+      "stem": "combat/companions/seal_aquatic",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "spirit_bird": {
+      "stem": "combat/companions/spirit_bird",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "spirit_steed": {
+      "stem": "combat/companions/spirit_steed",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "stone_warden": {
+      "stem": "combat/companions/stone_warden",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "stormcloud_spirit": {
+      "stem": "combat/companions/stormcloud_spirit",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "swarm_generic": {
+      "stem": "combat/companions/swarm_generic",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "thiet_khai": {
+      "stem": "combat/companions/thiet_khai",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "thon_linh": {
+      "stem": "combat/companions/thon_linh",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "u_anh": {
+      "stem": "combat/companions/u_anh",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "water_dragon_seal": {
+      "stem": "combat/companions/water_dragon_seal",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "wolf_hound": {
+      "stem": "combat/companions/wolf_hound",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
+    },
+    "xich_diem": {
+      "stem": "combat/companions/xich_diem",
+      "pitch_scale": 1.0,
+      "gain_db": -1.5
     }
   }
 }

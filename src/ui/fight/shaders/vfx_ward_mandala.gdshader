@@ -113,21 +113,21 @@ void fragment() {
 	// Smooth outer envelope fading before the rect boundary so no hard quad border ever clips.
 	float outer_clip = 1.0 - smoothstep(0.84, 1.0, u_raw);
 
-	// 1. Crisp luminous inner rim hugging the brass portrait frame + delicate outer hairline + soft aura.
-	float core_line = exp(-sq((d - 1.55) / 1.12));
-	float outer_hairline = exp(-sq((u_band - 0.42) / 0.095)) * 0.62;
-	float aura_t = max(u_band - 0.06, 0.0) / 0.40;
-	float aura_glow = exp(-pow(max(aura_t, 0.0001), 1.75)) * 0.50;
+	// 1. Crisp luminous inner rim hugging the brass portrait frame + delicate outer hairline + soft porcelain aura.
+	float core_line = exp(-sq((d - 1.55) / 1.10));
+	float outer_hairline = exp(-sq((u_band - 0.42) / 0.090)) * 0.54;
+	float aura_t = max(u_band - 0.06, 0.0) / 0.38;
+	float aura_glow = exp(-pow(max(aura_t, 0.0001), 1.85)) * 0.36;
 
 	// 2. Flowing directional qi wisps traveling smoothly around the rectangular perimeter.
 	float motion_on = 1.0 - step(0.5, reduced_motion);
 	float flow = angle_rad * motion_on;
-	float s_a = 0.5 + 0.5 * sin(perim_u * TWO_PI * 2.0 - flow * 2.4);
+	float s_a = 0.5 + 0.5 * sin(perim_u * TWO_PI * 2.0 - flow * 2.1);
 	float wisp_a = s_a * s_a * s_a;
-	float s_b = 0.5 + 0.5 * sin(perim_u * TWO_PI * 5.0 + flow * 1.5 + u_band * 3.2);
+	float s_b = 0.5 + 0.5 * sin(perim_u * TWO_PI * 5.0 + flow * 1.3 + u_band * 3.0);
 	float wisp_b = sq(sq(s_b));
-	float qi_wisp = (wisp_a * 0.68 + wisp_b * 0.32)
-			* exp(-sq((u_band - 0.28) / 0.27)) * 0.72;
+	float qi_wisp = (wisp_a * 0.66 + wisp_b * 0.34)
+			* exp(-sq((u_band - 0.28) / 0.26)) * 0.56;
 
 	// 3. Subtle glowing corner talisman brackets + corner diamond pips at all 4 corners.
 	float arm_dist = max(inner_half.x - abs(p_eval.x), inner_half.y - abs(p_eval.y));
@@ -159,40 +159,44 @@ void fragment() {
 	base_frame = max(base_frame, cb_mask * colourblind_dashed);
 	base_frame *= shatter_gap_cut;
 
-	// 5. Low-shield (ratio <= 0.30, crack_amount > 0): unmistakable glowing amber/gold diagonal
-	//    fracture cracks slicing across the rectangular barrier edges + perimeter stress notches.
+	// 5. Low-shield (ratio <= 0.30, crack_amount > 0): unmistakable dark-void fissures framed by
+	//    high-contrast glowing amber/gold diagonal fracture lips + perimeter stress notches.
 	float crack_glow = 0.0;
 	float crack_hot = 0.0;
+	float crack_void = 0.0;
 	if (crack_amount > 0.001) {
 		// 10 diagonal jagged fissures spaced around the perimeter (skewed diagonally across u_band).
 		float crack_count = 10.0;
-		float jag = sin(u_band * 20.0 + perim_u * TWO_PI * 3.0) * 0.085;
-		float diag_phase = fract(perim_u * crack_count + u_band * 0.42 + jag);
+		float jag = sin(u_band * 22.0 + perim_u * TWO_PI * 3.0) * 0.095;
+		float diag_phase = fract(perim_u * crack_count + u_band * 0.44 + jag);
 		float crack_dist = abs(diag_phase - 0.5) * 2.0;
 
-		// Primary fissure cut where the barrier energy physically fractures apart.
-		float fissure_w = mix(0.06, 0.18, crack_amount);
-		float fissure_cut = (1.0 - smoothstep(fissure_w * 0.35, fissure_w * 0.95, crack_dist))
-				* smoothstep(0.02, 0.12, u_raw) * (1.0 - smoothstep(0.76, 0.94, u_raw));
-		base_frame *= (1.0 - fissure_cut * 0.88 * crack_amount);
+		// Primary fissure cut: sharp dark trench splitting the barrier ribbon cleanly apart.
+		float fissure_w = mix(0.075, 0.19, crack_amount);
+		float fissure_cut = (1.0 - smoothstep(fissure_w * 0.30, fissure_w * 0.82, crack_dist))
+				* smoothstep(0.01, 0.10, u_raw) * (1.0 - smoothstep(0.76, 0.94, u_raw));
+		base_frame *= (1.0 - fissure_cut * 0.94 * crack_amount);
+		crack_void = fissure_cut * crack_amount;
 
-		// Blazing amber/gold fracture edges flanking both sides of every diagonal crack.
-		float rim_band = smoothstep(fissure_w * 0.30, fissure_w * 0.90, crack_dist)
-				* (1.0 - smoothstep(fissure_w * 0.90, fissure_w * 2.55, crack_dist))
+		// Incandescent gold fracture lips hugging both sides of the dark fissure trench (never filling the gap).
+		float crack_lip = smoothstep(fissure_w * 0.48, fissure_w * 0.92, crack_dist)
+				* (1.0 - smoothstep(fissure_w * 0.92, fissure_w * 1.65, crack_dist))
+				* (1.0 - smoothstep(0.78, 0.95, u_raw));
+		// Warm blazing amber stress halo extending slightly beyond the hot fracture lips.
+		float rim_band = smoothstep(fissure_w * 0.72, fissure_w * 1.30, crack_dist)
+				* (1.0 - smoothstep(fissure_w * 1.30, fissure_w * 2.85, crack_dist))
 				* (1.0 - smoothstep(0.78, 0.96, u_raw));
-		float crack_core = (1.0 - smoothstep(0.0, fissure_w * 0.65, crack_dist))
-				* exp(-sq((u_band - 0.36) / 0.28));
 
 		// Secondary diagonal branch spur for unmistakable hand-cracked silhouette.
-		float spur_phase = fract(perim_u * crack_count - u_band * 0.36 + 0.18);
+		float spur_phase = fract(perim_u * crack_count - u_band * 0.38 + 0.18);
 		float spur_dist = abs(spur_phase - 0.5) * 2.0;
 		float spur_glow = (1.0 - smoothstep(0.02, fissure_w * 1.15, spur_dist))
-				* smoothstep(0.22, 0.40, u_raw) * (1.0 - smoothstep(0.72, 0.92, u_raw)) * 0.78;
+				* smoothstep(0.20, 0.38, u_raw) * (1.0 - smoothstep(0.74, 0.94, u_raw)) * 0.88;
 
 		// Warning amber aura pulsing gently along the whole strained perimeter.
-		float stress_pulse = 0.86 + 0.14 * sin(flow * 4.5 + perim_u * TWO_PI * 4.0) * motion_on;
-		crack_glow = clamp((rim_band * 1.35 + spur_glow) * crack_amount * stress_pulse, 0.0, 1.35);
-		crack_hot = clamp(crack_core * crack_amount * 1.15, 0.0, 1.0);
+		float stress_pulse = 0.88 + 0.12 * sin(flow * 4.5 + perim_u * TWO_PI * 4.0) * motion_on;
+		crack_glow = clamp((rim_band * 1.45 + spur_glow) * crack_amount * stress_pulse, 0.0, 1.45);
+		crack_hot = clamp(crack_lip * crack_amount * 1.35, 0.0, 1.15);
 	}
 
 	// 6. Absorb pulse: crisp luminous outward ripple flash around the rectangular barrier frame.
@@ -202,32 +206,34 @@ void fragment() {
 		pulse_ripple = exp(-sq((u_raw - ripple_u) / 0.14)) * absorb_pulse;
 	}
 
-	// Color composition: elemental tint + hot ivory filament + warning amber/gold fractures.
-	vec3 core_ivory = vec3(0.992, 0.968, 0.912);
-	vec3 stress_amber = vec3(1.0, 0.560, 0.110);
-	vec3 fracture_gold = vec3(1.0, 0.880, 0.420);
+	// Color composition: restrained mineral porcelain/jade/brass barrier + warm ivory filament + amber/gold fractures.
+	vec3 core_ivory = vec3(0.957, 0.918, 0.824);
+	vec3 stress_amber = vec3(0.920, 0.520, 0.145);
+	vec3 fracture_gold = vec3(0.975, 0.840, 0.430);
 
-	float hot_fil = clamp(core_line * 0.68 + corner_gem * 0.72 + qi_wisp * 0.35, 0.0, 1.0);
-	vec3 rgb = mix(tint_color.rgb, core_ivory, hot_fil * 0.56);
+	float hot_fil = clamp(core_line * 0.62 + corner_gem * 0.68 + qi_wisp * 0.30, 0.0, 1.0);
+	vec3 rgb = mix(tint_color.rgb * 0.94, core_ivory, hot_fil * 0.48);
 
 	if (crack_amount > 0.001) {
-		// Noticeable warm amber-gold shift on low-shield barrier + incandescent crack rims.
-		rgb = mix(rgb, stress_amber * 1.22, clamp(crack_amount * 0.52 + crack_glow * 0.68, 0.0, 0.94));
-		rgb = mix(rgb, fracture_gold * 1.35, clamp(crack_hot * 0.88 + crack_glow * 0.30, 0.0, 0.96));
+		// High-contrast warm amber-gold shift on low-shield barrier + incandescent lips around dark fracture voids.
+		vec3 charred_ink = vec3(0.08, 0.038, 0.018);
+		rgb = mix(rgb, stress_amber * 1.15, clamp(crack_amount * 0.54 + crack_glow * 0.70, 0.0, 0.94));
+		rgb = mix(rgb, fracture_gold * 1.24, clamp(crack_hot * 0.88 + crack_glow * 0.26, 0.0, 0.96));
+		rgb = mix(rgb, charred_ink, clamp(crack_void * 0.92, 0.0, 0.92));
 	}
 
 	rgb = mix(
 		rgb,
-		core_ivory * 1.28,
-		clamp(pulse_ripple * 0.85 + absorb_pulse * 0.42 + shatter_seam * 0.85, 0.0, 0.95)
+		core_ivory * 1.14,
+		clamp(pulse_ripple * 0.80 + absorb_pulse * 0.38 + shatter_seam * 0.80, 0.0, 0.92)
 	);
-	rgb *= (1.18 + absorb_pulse * 0.44 + shatter_seam * 0.38 + crack_glow * 0.18);
+	rgb *= (1.04 + absorb_pulse * 0.32 + shatter_seam * 0.30 + crack_glow * 0.18);
 
 	float alpha = clamp(
-		(base_frame + crack_glow * 0.82 + crack_hot * 0.55 + pulse_ripple * 0.85 + shatter_seam * 0.65)
+		(base_frame * 0.92 + crack_glow * 0.84 + crack_hot * 0.70 + crack_void * 0.85 + pulse_ripple * 0.78 + shatter_seam * 0.62)
 		* inside_cut * outer_clip * opacity * shatter_fade,
 		0.0,
-		1.0
+		0.94
 	);
 	COLOR = vec4(rgb, alpha * COLOR.a);
 }

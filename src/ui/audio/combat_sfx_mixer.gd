@@ -2,10 +2,11 @@ class_name CombatSfxMixer
 extends Node
 ## Pure Presentation layered combat SFX mixer (System #38 Audio, ADR-0006, ADR-0012).
 ## Reads `assets/data/sfx_recipes.json`, schedules multi-layer combat stems (`cast`, `elem`,
-## `impact`, `resonance`) or bespoke Tier-3 hero clips with millisecond offsets, pitch curves,
-## `±3%` micro-pitch jitter, anti-spam cooldowns (`40–60 ms`), hard polyphony capping (`<= 6`
-## simultaneous voices), speed compression (`1×`/`2×`/`4×`), scrub-safety silence, and temporary
-## Tier-3 music bus ducking via [AudioManager].
+## `impact`, `resonance`), bespoke Tier-2 and Tier-3 hero clips, unique ward cues, and
+## companion beast/swarm strikes with millisecond offsets, pitch curves, `±3%` micro-pitch
+## jitter, anti-spam cooldowns (`40–60 ms`), hard polyphony capping (`<= 6` simultaneous
+## voices), speed compression (`1×`/`2×`/`4×`), scrub-safety silence, and temporary Tier-3
+## music bus ducking via [AudioManager].
 ##
 ## Strictly zero simulation imports, zero game-state mutation, and zero global/simulation RNG
 ## draws (uses a dedicated private [RandomNumberGenerator] for pitch jitter only). Gracefully
@@ -224,6 +225,79 @@ func play_ward_event(ward_id: String, event_kind: String) -> Dictionary:
 	return out
 
 
+## Schedules a signature strike SFX for a Spirit Beast or Spirit Insect Swarm companion using
+## `recipes.companions[resolved_key]` (falling back to `"swarm_generic"` or `"beast_generic"`).
+## Accepts exact family/species IDs (e.g. `"wolf_hound"`, `"thiet_khai"`), prefixed combat IDs
+## (`"beast:..."`, `"colony:..."`), or sub-species identifiers. Returns a structured telemetry
+## dictionary `{played, tier, layers_scheduled, active_voices, duck_db, reason, used_hero_clip,
+## companion_id, resolved_key, stem, is_swarm}`.
+func play_companion_strike(companion_id: String, is_swarm: bool = false) -> Dictionary:
+	var clean_id: String = companion_id.strip_edges()
+	var low_id: String = clean_id.to_lower()
+	var effective_swarm: bool = (
+		is_swarm or low_id.contains("swarm") or low_id.contains("insect") or low_id.contains("colony")
+	)
+	if _scrubbing:
+		var t_sc: Dictionary = _telemetry(false, 1, 0, 0.0, "scrubbing", false)
+		t_sc["companion_id"] = clean_id
+		t_sc["resolved_key"] = ""
+		t_sc["stem"] = ""
+		t_sc["is_swarm"] = effective_swarm
+		return t_sc
+	if _muted:
+		var t_mu: Dictionary = _telemetry(false, 1, 0, 0.0, "muted", false)
+		t_mu["companion_id"] = clean_id
+		t_mu["resolved_key"] = ""
+		t_mu["stem"] = ""
+		t_mu["is_swarm"] = effective_swarm
+		return t_mu
+
+	var resolved_key: String = _resolve_companion_key(clean_id, effective_swarm)
+	var trigger_key: String = "companion:" + (clean_id if clean_id != "" else resolved_key)
+	if _is_on_cooldown(trigger_key):
+		var t_cd: Dictionary = _telemetry(false, 1, 0, 0.0, "cooldown", false)
+		t_cd["companion_id"] = clean_id
+		t_cd["resolved_key"] = resolved_key
+		t_cd["stem"] = ""
+		t_cd["is_swarm"] = effective_swarm
+		return t_cd
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var comps_raw: Variant = _recipes.get("companions", {})
+	var comp_def: Dictionary = {}
+	if comps_raw is Dictionary and (comps_raw as Dictionary).has(resolved_key):
+		var raw_entry: Variant = (comps_raw as Dictionary)[resolved_key]
+		if raw_entry is Dictionary:
+			comp_def = raw_entry as Dictionary
+
+	var stem: String = str(comp_def.get("stem", "")).strip_edges()
+	if stem == "":
+		stem = "combat/companions/" + resolved_key
+	var base_pitch: float = _safe_pitch(float(comp_def.get("pitch_scale", 1.0)))
+	var gain_db: float = _safe_gain_db(float(comp_def.get("gain_db", -1.5)))
+
+	var layer_entry: Dictionary = {
+		"remaining_sec": 0.0,
+		"art_id": clean_id if clean_id != "" else resolved_key,
+		"role": "companion",
+		"stem": stem,
+		"pitch_scale": _apply_pitch_jitter(base_pitch),
+		"gain_db": gain_db,
+		"lowpass_hz": 0.0,
+		"priority": _layer_priority(1, "companion"),
+	}
+	_fire_layer(layer_entry)
+	_update_process_state()
+	var out: Dictionary = _telemetry(true, 1, 1, 0.0, "ok", false)
+	out["companion_id"] = clean_id
+	out["resolved_key"] = resolved_key
+	out["stem"] = stem
+	out["is_swarm"] = effective_swarm
+	return out
+
+
 ## Schedules the Heavenly Tribulation lightning strike recipe (`recipes.special.tribulation_strike`
 ## or a Tier-3 lightning fallback) with Tier-3 music ducking.
 func play_tribulation_strike() -> Dictionary:
@@ -313,7 +387,7 @@ func _play_art_recipe(art_id: String, trigger_key: String, recipe: Dictionary, m
 	var scheduled_layers: Array[Dictionary] = []
 
 	var hero_clip: String = str(recipe.get("hero_clip", "")).strip_edges()
-	if tier >= 3 and hero_clip != "" and _stem_exists(hero_clip):
+	if tier >= 2 and hero_clip != "" and _stem_exists(hero_clip):
 		used_hero = true
 		scheduled_layers.append(
 			{
@@ -685,6 +759,76 @@ static func _safe_gain_db(val: float) -> float:
 	return clampf(val, AudioBusController.MIN_DB, 6.0)
 
 
+func _resolve_companion_key(companion_id: String, is_swarm: bool) -> String:
+	var comps_raw: Variant = _recipes.get("companions", {})
+	var comps: Dictionary = comps_raw as Dictionary if comps_raw is Dictionary else {}
+	var clean: String = companion_id.strip_edges()
+	var low: String = clean.to_lower()
+	if clean != "" and comps.has(clean):
+		return clean
+	if low != "" and comps.has(low):
+		return low
+
+	var stripped: String = low
+	for prefix in ["beast:", "colony:", "swarm:", "companion:"]:
+		if stripped.begins_with(prefix):
+			stripped = stripped.substr(prefix.length()).strip_edges()
+			break
+	if stripped != "" and comps.has(stripped):
+		return stripped
+
+	# Direct substring match against configured species/family keys (excluding generics).
+	if stripped != "":
+		for raw_k in comps:
+			var k: String = str(raw_k)
+			if k == "beast_generic" or k == "swarm_generic":
+				continue
+			if stripped.contains(k):
+				return k
+
+	# Curated sub-species and summon alias resolution.
+	if stripped != "":
+		var alias_pairs: Array = [
+			["eagle", "eagle_raptor"],
+			["crane", "crane_raptor"],
+			["luan", "phoenix_luan"],
+			["phoenix", "phoenix_luan"],
+			["bird", "spirit_bird"],
+			["frost_wolf", "frost_wolf"],
+			["han_tich", "frost_wolf"],
+			["wolf", "wolf_hound"],
+			["hound", "wolf_hound"],
+			["horse", "spirit_steed"],
+			["steed", "spirit_steed"],
+			["sable", "sable_marten"],
+			["marten", "sable_marten"],
+			["tiger", "jade_tiger"],
+			["lynx", "lynx_tiger"],
+			["turtle", "iron_tortoise"],
+			["tortoise", "iron_tortoise"],
+			["cattle", "cattle_turtle"],
+			["ox", "cattle_turtle"],
+			["dragon", "water_dragon_seal"],
+			["seal", "seal_aquatic"],
+			["aquatic", "seal_aquatic"],
+			["warden", "stone_warden"],
+			["golem", "stone_warden"],
+			["stormcloud", "stormcloud_spirit"],
+		]
+		for pair in alias_pairs:
+			var token: String = str(pair[0])
+			var target_k: String = str(pair[1])
+			if stripped.contains(token) and (comps.is_empty() or comps.has(target_k)):
+				return target_k
+
+	var fallback: String = "swarm_generic" if is_swarm else "beast_generic"
+	if not comps.is_empty() and not comps.has(fallback):
+		var alt: String = "beast_generic" if is_swarm else "swarm_generic"
+		if comps.has(alt):
+			return alt
+	return fallback
+
+
 static func _layer_priority(tier: int, role: String) -> int:
 	var role_bonus: int = 2
 	match role:
@@ -692,7 +836,7 @@ static func _layer_priority(tier: int, role: String) -> int:
 			role_bonus = 9
 		"shatter":
 			role_bonus = 8
-		"impact":
+		"impact", "companion":
 			role_bonus = 6
 		"resonance":
 			role_bonus = 4

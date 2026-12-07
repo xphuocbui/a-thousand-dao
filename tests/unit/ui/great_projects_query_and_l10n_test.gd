@@ -495,6 +495,7 @@ func test_audio_config_registers_three_great_project_sfx_cues() -> void:
 		var cue: Dictionary = Dictionary(cues[cue_id])
 		assert_true(cue.has("volume_db") and typeof(cue["volume_db"]) in [TYPE_INT, TYPE_FLOAT], "%s has numeric volume_db" % cue_id)
 		assert_true(cue.has("pitch_jitter") and typeof(cue["pitch_jitter"]) in [TYPE_INT, TYPE_FLOAT], "%s has numeric pitch_jitter" % cue_id)
-	# Verify AudioCatalog accepts the updated config cleanly with zero errors
+	# Verify AudioCatalog resolves installed drop-in waveforms and stays silent for missing cue IDs
 	var cat := AudioCatalog.new(cfg)
-	assert_eq(cat.sfx_cue_files("sfx_gp_pledge").size(), 0, "Missing drop-in waveform file returns empty silently")
+	assert_true(cat.sfx_cue_files("sfx_gp_pledge").size() >= 1, "Installed sfx_gp_pledge drop-in waveform resolves cleanly")
+	assert_eq(cat.sfx_cue_files("__missing_gp_cue__").size(), 0, "Missing drop-in waveform cue returns empty silently")
