@@ -230,9 +230,9 @@ func test_ac_tk_80_tribulation_screen_confirm_shows_odds_warning_pool_setup_and_
 	var txt: String = _all_label_text(sc)
 	assert_true(txt.contains("22.2 %"), "shows pill roll chance")
 	assert_true(txt.contains("3 consecutive boss waves"), "shows wave_count")
-	assert_true(txt.contains("Kim Lôi Tôn"), "pool boss 1 shown")
-	assert_true(txt.contains("Thiên Hỏa Kiếp"), "pool boss 2 shown")
-	assert_true(txt.contains("Tâm Ma Lôi Ảnh"), "pool boss 3 shown")
+	assert_true(txt.contains("Purple-Gold Thunder Sovereign") or txt.contains("Kim Lôi Tôn"), "pool boss 1 shown")
+	assert_true(txt.contains("Skyfire Furnace Tribulation") or txt.contains("Thiên Hỏa"), "pool boss 2 shown")
+	assert_true(txt.contains("Heart-Demon Mirror Shade") or txt.contains("Tâm Ma"), "pool boss 3 shown")
 	assert_true(txt.contains("Weight 2.0 (40%)"), "shows boss draw weight and share")
 	assert_true(txt.contains("ngu_hanh_tran"), "shows player setup formation")
 	assert_true(txt.contains("vein, tribulation"), "shows ground tags including tribulation")
@@ -267,7 +267,7 @@ func test_ac_tk_82_tribulation_screen_wave_headers_summary_step_mode_and_watch_f
 	assert_true(_find(sc, "NextWave") is Button)
 
 	var h1: Label = _find(sc, "WaveHeader_1") as Label
-	assert_eq(h1.text, "Wave 1 / 3 — Kim Lôi Tôn (Golden Thunder Sovereign) | Start HP 100% · Qi 100%")
+	assert_eq(h1.text, "Wave 1 / 3 — Purple-Gold Thunder Sovereign | Start HP 100% · Qi 100%")
 	var s1: Label = _find(sc, "WaveSummary_1") as Label
 	assert_true(s1.text.contains("Knockout") and s1.text.contains("21.5 s") and s1.text.contains("Body (Physical)"),
 		"wave 1 summary names ending, time, HP/Qi, and deciding layer: %s" % s1.text)
@@ -287,7 +287,7 @@ func test_ac_tk_82_tribulation_screen_wave_headers_summary_step_mode_and_watch_f
 	(_find(sc, "NextWave") as Button).pressed.emit()
 	assert_eq(sc.revealed_count(), 2)
 	var h2: Label = _find(sc, "WaveHeader_2") as Label
-	assert_true(h2 != null and h2.text.begins_with("Wave 2 / 3 — Thiên Hỏa Kiếp") and h2.text.contains("Start HP 65.6%") and h2.text.contains("Qi 74.2%"),
+	assert_true(h2 != null and h2.text.begins_with("Wave 2 / 3 — Skyfire Furnace Tribulation") and h2.text.contains("Start HP 65.6%") and h2.text.contains("Qi 74.2%"),
 		"wave 2 header matches AC-TK-82: %s" % (h2.text if h2 != null else "null"))
 	(_find(sc, "NextWave") as Button).pressed.emit()
 	assert_eq(sc.revealed_count(), 3)
@@ -324,7 +324,7 @@ func test_tribulation_screen_failure_summary_names_fatal_wave_boss_and_layer() -
 	assert_true(_find(sc, "RewardPicker") == null, "no reward picker on failure")
 	var head: Label = _find(sc, "FailureHeadline") as Label
 	var det: Label = _find(sc, "FailureDetail") as Label
-	assert_true(head.text.contains("Wave 2") and head.text.contains("Thiên Hỏa Kiếp"), "names fatal wave and boss")
+	assert_true(head.text.contains("Wave 2") and (head.text.contains("Skyfire Furnace Tribulation") or head.text.contains("Thiên Hỏa")), "names fatal wave and boss")
 	assert_true(det.text.contains("Qi (Elemental)") and det.text.contains("1 / 3"), "names deciding layer and waves cleared")
 
 
@@ -422,7 +422,8 @@ func test_character_window_surfaces_tribulation_bottleneck_pool_escape_warning_a
 	# Expand pool preview
 	(_find(w, "ToggleTribulationPool") as Button).pressed.emit()
 	assert_true(_find(w, "TribulationPoolPreview") != null, "pool preview expands on toggle")
-	assert_true(_all_label_text(_find(w, "TribulationPoolPreview")).contains("Kim Lôi Tôn"), "expanded pool lists bosses")
+	var pool_txt: String = _all_label_text(_find(w, "TribulationPoolPreview"))
+	assert_true(pool_txt.contains("Purple-Gold Thunder Sovereign") or pool_txt.contains("Kim Lôi Tôn"), "expanded pool lists bosses")
 
 	# Arm breakthrough -> shows tribulation armed warning while keeping standard ask line
 	(_find(w, "AttemptBreakthrough") as Button).pressed.emit()
@@ -466,13 +467,438 @@ func test_live_game_query_preview_and_result_roundtrip_into_screen_and_terminal(
 	var preview: Dictionary = GameQuery.tribulation_preview(s)
 	assert_true(bool(preview.get("active", false)), "GameQuery.tribulation_preview active at NS GP")
 	assert_eq(int(preview.get("wave_count", 0)), 3)
-	assert_true(Array(preview.get("pool", [])).size() >= 6, "full 6-boss pool exposed")
+	assert_eq(Array(preview.get("pool", [])).size(), 9, "full 9-boss Step 2 pool exposed")
+	for pb in Array(preview.get("pool", [])):
+		for ef in Array((pb as Dictionary).get("effects", [])):
+			var efs: String = str(ef)
+			assert_false(efs.begins_with("tk:") or efs.begins_with("tk_"), "internal FightCore effect ID must not leak into preview: %s" % efs)
 
 	var sc: TribulationScreen = _screen(preview)
 	assert_eq(sc.active_mode(), TribulationScreen.MODE_CONFIRM)
 	assert_true(_find(sc, "BossCard_tk_kim_loi_ton") != null, "renders real boss pool record from GameQuery")
+	assert_true(_find(sc, "BossTactical_tk_kim_loi_ton") != null, "renders visible tactical note on boss card")
 
 	var io := TerminalIO.new()
 	io.color = false
 	var t_lines: Array = TerminalViews.tribulation_preview_for(s, io)
-	assert_true("\n".join(t_lines).contains("Kim Lôi Tôn"), "TerminalViews.tribulation_preview_for formats live GameQuery preview")
+	var t_joined: String = "\n".join(t_lines)
+	assert_true(t_joined.contains("Kim Lôi Tôn") or t_joined.contains("Purple-Gold Thunder Sovereign"), "TerminalViews.tribulation_preview_for formats live GameQuery preview")
+
+
+func test_act11_live_l10n_refresh_tactical_note_lore_tip_and_step1_40w_buff() -> void:
+	var gd := game_data()
+	var l10n_cfg: Dictionary = gd.file("l10n_config")
+	var loc_iso := Loc.new(l10n_cfg, TranslationDomain.new())
+	loc_iso.set_locale("en")
+
+	var step1: Dictionary = TribulationRules.step_by_id(gd, "ket_dan_to_nguyen_anh")
+	var pool1: Array = []
+	for b in TribulationRules.bosses_for_step(gd, "ket_dan_to_nguyen_anh"):
+		var rew: Dictionary = Dictionary(b.get("reward", {}))
+		pool1.append({
+			"id": str(b.id), "name": str(b.name), "lore": str(b.get("lore", "")),
+			"tactical_note": str(b.get("tactical_note", "")), "main_kind": str(b.main_kind),
+			"weight": float(b.weight), "boss_pool_mult": float(b.boss_pool_mult),
+			"off_estimate": float(b.off_estimate), "ehp_estimate": float(b.ehp_estimate),
+			"off_shares": Dictionary(b.off_shares).duplicate(true), "resist": Dictionary(b.resist).duplicate(true),
+			"arts": Array(b.build.arts).map(func(a): return str(a.get("lib", ""))),
+			"reward_label": str(rew.get("label", "")), "provisional": bool(b.get("provisional", false)),
+		})
+	var confirm_s1 := {
+		"mode": "confirm", "chance": 0.31, "backlash": 5.0, "pill": "Hóa Anh Đan", "pill_quality": 2,
+		"preview": {
+			"enabled": true, "active": true, "step_id": "ket_dan_to_nguyen_anh",
+			"step_name": str(step1.name), "step_lore": str(step1.lore), "tempered_buff_w": 40.0,
+			"from_realm": "ket_dan", "to_realm": "nguyen_anh", "wave_count": 2,
+			"pool": pool1, "setup": {"realm_index": 2, "realm_label": "Kết Đan Đại viên mãn", "vitality": 1.0, "arts": [], "talismans": {}},
+			"has_escape_art": false, "escape_warning": "",
+		},
+	}
+
+	var sc: TribulationScreen = auto_free(TribulationScreen.new())
+	sc.loc = loc_iso
+	add_child(sc)
+	sc.show_view(confirm_s1, "", false)
+
+	# 1. EN confirm shows Step 1 title, lore, visible tactical note, and lore inside TooltipLayer.set_tip (zero tooltip_text)
+	var en_txt: String = _all_label_text(sc)
+	assert_true(en_txt.contains("Minor Nascent-Soul Tribulation"), "EN Step 1 title rendered")
+	assert_true(_find(sc, "StepLoreLabel") != null, "Step lore rendered in header")
+	assert_true(_find(sc, "BossTactical_tk_na_canh_loi_chuy") != null, "Step 1 boss tactical note rendered on card")
+	var card_en: Control = _find(sc, "BossCard_tk_na_canh_loi_chuy") as Control
+	assert_true(card_en != null and card_en.tooltip_text == "", "zero built-in tooltip_text on boss card")
+	var tip_en: Variant = card_en.get_meta(TooltipLayer.META, null)
+	assert_true(tip_en is Dictionary and str((tip_en as Dictionary).get("summary", "")).contains("White-gold killing qi"), "boss lore rendered inside TooltipLayer.set_tip")
+
+	# 2. Live switch to VI via refresh_locale()
+	loc_iso.set_locale("vi")
+	sc.refresh_locale()
+	var vi_txt: String = _all_label_text(sc)
+	assert_true(vi_txt.contains("Nguyên Anh Tiểu Thiên Kiếp"), "VI Step 1 title live-updated via refresh_locale()")
+	assert_true(vi_txt.contains("Canh Kim Lôi Chùy"), "VI boss name live-updated")
+	var card_vi: Control = _find(sc, "BossCard_tk_na_canh_loi_chuy") as Control
+	var tip_vi: Variant = card_vi.get_meta(TooltipLayer.META, null)
+	assert_true(tip_vi is Dictionary and str((tip_vi as Dictionary).get("summary", "")).contains("Sát khí bạch kim"), "VI boss lore live-updated in TooltipLayer")
+
+	# 3. Live switch to en_PSEUDO via refresh_locale()
+	loc_iso.set_locale(Loc.PSEUDO_LOCALE)
+	sc.refresh_locale()
+	assert_true(_all_label_text(sc).contains("««"), "en_PSEUDO wraps localized strings cleanly")
+
+	# 4. Step 1 result renders dynamic 40 W buff + localized reward label
+	loc_iso.set_locale("en")
+	var res_s1 := {
+		"mode": "result", "tribulation_id": 88001, "step_id": "ket_dan_to_nguyen_anh",
+		"tempered_buff_w": 40.0, "wave_count": 2, "waves_cleared": 2, "survived": true,
+		"waves": [
+			{"wave": 1, "boss_id": "tk_na_canh_loi_chuy", "boss_name": "Canh Kim Lôi Chùy", "main_kind": "body", "m_eff": 1.15, "start_h": 1.0, "start_q": 1.0, "ending": "knockout", "seconds": 14.0, "health_end": 3000.0, "health_max": 4000.0, "qi_end": 1200.0, "qi_max": 2000.0, "deciding_layer": 0, "cleared": true, "log_rows": []},
+			{"wave": 2, "boss_id": "tk_na_tam_ma_dao_anh", "boss_name": "Tâm Ma Đạo Ảnh", "main_kind": "soul", "m_eff": 1.54, "start_h": 0.75, "start_q": 0.85, "ending": "knockout", "seconds": 18.0, "health_end": 1900.0, "health_max": 4000.0, "qi_end": 800.0, "qi_max": 2000.0, "deciding_layer": 2, "cleared": true, "log_rows": []},
+		],
+		"tempered_buff": {"step_id": "ket_dan_to_nguyen_anh", "source": "tribulation_tempered_na", "budget_w": 40.0, "label": "Minor Tribulation-Tempered", "mods": [{"stat": "attack_pct", "value": 14.0}, {"stat": "defense_pct", "value": 14.0}, {"stat": "tam_ma_resist_pct", "value": 8.0}]},
+		"reward_choices": [{"boss_id": "tk_na_canh_loi_chuy", "kind": "treasure", "template": "thien_cong_dao_tinh", "qty": 1, "rarity": 4, "label": "Thiên Công Đạo Tinh"}],
+		"pending_reward": {"step_id": "ket_dan_to_nguyen_anh", "choices": [{"boss_id": "tk_na_canh_loi_chuy", "kind": "treasure", "template": "thien_cong_dao_tinh", "qty": 1, "rarity": 4, "label": "Thiên Công Đạo Tinh"}]},
+	}
+	sc.show_view(res_s1, "", false)
+	var r_en_txt: String = _all_label_text(sc)
+	assert_true(r_en_txt.contains("Minor Tribulation-Tempered") and r_en_txt.contains("tribulation_tempered_na") and r_en_txt.contains("40 W"), "Step 1 result shows dynamic 40 W buff")
+	assert_true(r_en_txt.contains("Heavenly-Artisan Dao Crystal"), "Step 1 reward card live-localizes via boss_id")
+	for ctrl in sc.find_children("*", "Control", true, false):
+		assert_eq((ctrl as Control).tooltip_text, "", "zero built-in tooltip_text on Step 1 result %s" % ctrl.name)
+
+
+func test_act11_vi_zero_english_leaks_in_confirm_result_and_tooltips() -> void:
+	var gd := game_data()
+	var l10n_cfg: Dictionary = gd.file("l10n_config")
+	var loc_vi := Loc.new(l10n_cfg, TranslationDomain.new())
+	loc_vi.set_locale("vi")
+
+	var sc: TribulationScreen = auto_free(TribulationScreen.new())
+	sc.loc = loc_vi
+	add_child(sc)
+
+	# 1. Confirm mode with has_escape_art: true + pill_quality + baseline_ref
+	var cf: Dictionary = _sample_confirm_view(true)
+	(cf["preview"] as Dictionary)["baseline_ref"] = {"off": 1500.0, "ehp": 9400.0}
+	sc.show_view(cf, "", false)
+	var all_vi_parts: PackedStringArray = [_all_label_text(sc)]
+	for ctrl in sc.find_children("*", "Control", true, false):
+		var tv: Variant = (ctrl as Control).get_meta(TooltipLayer.META, null)
+		if tv is Dictionary:
+			var td: Dictionary = tv as Dictionary
+			for fk in ["title", "fact", "summary"]:
+				all_vi_parts.append(str(td.get(fk, "")))
+			for ln in Array(td.get("lines", [])):
+				all_vi_parts.append(str(ln))
+		elif tv is String:
+			all_vi_parts.append(tv as String)
+	var vi_cf_txt: String = "\n".join(all_vi_parts)
+	assert_true(vi_cf_txt.contains("Công pháp độn tẩu không thể thoát khỏi Thiên Kiếp"), "VI escape warning localized")
+	assert_true(vi_cf_txt.contains("(phẩm chất 3)"), "VI pill quality localized")
+	assert_true(vi_cf_txt.contains("Thể (Vật lý)"), "VI threat label localized")
+	assert_true(vi_cf_txt.contains("Vật lý +25"), "VI resistance dtype localized")
+	for banned in [
+		"Escape arts cannot flee",
+		"Weight ",
+		"Body (Physical)",
+		"Qi (Elemental)",
+		"(quality ",
+		"Đột phá pill",
+		"tung xúc xắc",
+		"ngân sách",
+		"tk:",
+	]:
+		assert_false(vi_cf_txt.contains(banned), "VI confirm mode must not leak '%s'" % banned)
+
+	# 2. Result mode (survived) in VI
+	var rs: Dictionary = _sample_result(true, false)
+	(rs["tempered_buff"] as Dictionary)["budget_w"] = 60.0
+	sc.show_view(rs, "", false)
+	var all_rs_parts: PackedStringArray = [_all_label_text(sc)]
+	for ctrl in sc.find_children("*", "Control", true, false):
+		var tv2: Variant = (ctrl as Control).get_meta(TooltipLayer.META, null)
+		if tv2 is Dictionary:
+			var td2: Dictionary = tv2 as Dictionary
+			for fk2 in ["title", "fact", "summary"]:
+				all_rs_parts.append(str(td2.get(fk2, "")))
+			for ln2 in Array(td2.get("lines", [])):
+				all_rs_parts.append(str(ln2))
+	var vi_rs_txt: String = "\n".join(all_rs_parts)
+	assert_true(vi_rs_txt.contains("Hạ gục"), "VI ending localized")
+	assert_true(vi_rs_txt.contains("Thể (Vật lý)") and vi_rs_txt.contains("Khí (Ngũ hành)"), "VI deciding layers localized")
+	assert_true(vi_rs_txt.contains("Công kích") and vi_rs_txt.contains("Phòng ngự"), "VI tempered buff stats localized")
+	assert_true(vi_rs_txt.contains("Chí bảo") and vi_rs_txt.contains("Nguyên liệu"), "VI reward kinds localized")
+	assert_true(vi_rs_txt.contains("Đợt 1 / 3"), "VI wave header localized")
+	for banned_r in [
+		"Knockout",
+		"Body (Physical)",
+		"Qi (Elemental)",
+		"Treasure",
+		"Material",
+		"Wave 1 / 3",
+		"attack_pct",
+		"defense_pct",
+		"ngân sách",
+	]:
+		assert_false(vi_rs_txt.contains(banned_r), "VI result mode must not leak '%s'" % banned_r)
+
+
+func test_portrait_picker_tribulation_never_leaks_generic_human_face() -> void:
+	PortraitPicker.reset()
+	assert_eq(
+		PortraitPicker.key_for({"tribulation": "unknown_boss_xyz"}),
+		"",
+		"missing tribulation boss returns empty key"
+	)
+	assert_eq(
+		PortraitPicker.key_for({
+			"tribulation": "unknown_boss_xyz",
+			"sex": "m",
+			"look": "prime",
+			"dress": "loose",
+			"tier": "low",
+			"id": "p1",
+		}),
+		"",
+		"tribulation boss never falls back to a generic human type/... face"
+	)
+	assert_true(PortraitPicker.tribulation_texture("") == null, "empty boss_id returns null texture")
+	assert_true(PortraitPicker.tribulation_texture("unknown_boss_xyz") == null, "unknown boss_id returns null texture")
+
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#C9A25A"))
+	var fake_tex := ImageTexture.create_from_image(img)
+	var img_p2 := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img_p2.fill(Color("#84191B"))
+	var fake_tex_p2 := ImageTexture.create_from_image(img_p2)
+	PortraitPicker._index["tribulation"] = ["tk_kim_loi_ton", "tk_kim_loi_ton__p2", "tk_thien_hoa_kiem"]
+	PortraitPicker._cache["tribulation/tk_kim_loi_ton"] = fake_tex
+	PortraitPicker._cache["tribulation/tk_kim_loi_ton__p2"] = fake_tex_p2
+	PortraitPicker._cache["tribulation/tk_thien_hoa_kiem"] = fake_tex
+	assert_eq(
+		PortraitPicker.key_for({"tribulation": "tk_kim_loi_ton"}),
+		"tribulation/tk_kim_loi_ton",
+		"installed tribulation boss defaults to Phase 1 tribulation/<boss_id>"
+	)
+	assert_eq(
+		PortraitPicker.key_for({"tribulation": "tk_kim_loi_ton", "phase": 1}),
+		"tribulation/tk_kim_loi_ton",
+		"phase 1 resolves to stormy-sky vortex tribulation/<boss_id>"
+	)
+	assert_eq(
+		PortraitPicker.key_for({"tribulation": "tk_kim_loi_ton", "phase": 2}),
+		"tribulation/tk_kim_loi_ton__p2",
+		"phase 2 resolves to manifested avatar tribulation/<boss_id>__p2 when installed"
+	)
+	assert_eq(
+		PortraitPicker.key_for({"tribulation": "tk_thien_hoa_kiem", "phase": 2}),
+		"tribulation/tk_thien_hoa_kiem",
+		"phase 2 gracefully falls back to base tribulation/<boss_id> when __p2 is absent"
+	)
+	assert_eq(
+		PortraitPicker.key_for({
+			"tribulation": "unknown_boss_xyz",
+			"phase": 2,
+			"sex": "m",
+			"look": "prime",
+			"dress": "loose",
+			"tier": "low",
+			"id": "p1",
+		}),
+		"",
+		"phase 2 missing tribulation boss still never falls back to a generic human type/... face"
+	)
+	assert_eq(
+		PortraitPicker.tribulation_texture("tk_kim_loi_ton", 1),
+		fake_tex,
+		"tribulation_texture(id, 1) returns Phase 1 stormy-sky texture"
+	)
+	assert_eq(
+		PortraitPicker.tribulation_texture("tk_kim_loi_ton", 2),
+		fake_tex_p2,
+		"tribulation_texture(id, 2) returns Phase 2 manifested avatar texture"
+	)
+	assert_eq(
+		PortraitPicker.tribulation_texture("tk_thien_hoa_kiem", 2),
+		fake_tex,
+		"tribulation_texture(id, 2) falls back to Phase 1 texture when __p2 is absent"
+	)
+	PortraitPicker.reset()
+
+
+func test_tribulation_two_phase_portraits_in_tribulation_screen_and_fight_screen() -> void:
+	PortraitPicker.reset()
+	PortraitPicker._load_index()
+	var img_p1 := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img_p1.fill(Color("#2B4C7E"))
+	var tex_p1 := ImageTexture.create_from_image(img_p1)
+	var img_p2 := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img_p2.fill(Color("#B83227"))
+	var tex_p2 := ImageTexture.create_from_image(img_p2)
+	PortraitPicker._index["tribulation"] = [
+		"tk_kim_loi_ton",
+		"tk_kim_loi_ton__p2",
+		"tk_thien_hoa_kiem",
+		"tk_thien_hoa_kiem__p2",
+	]
+	PortraitPicker._cache["tribulation/tk_kim_loi_ton"] = tex_p1
+	PortraitPicker._cache["tribulation/tk_kim_loi_ton__p2"] = tex_p2
+	PortraitPicker._cache["tribulation/tk_thien_hoa_kiem"] = tex_p1
+	PortraitPicker._cache["tribulation/tk_thien_hoa_kiem__p2"] = tex_p2
+
+	# 1. TribulationScreen Confirm mode always uses Phase 1 (stormy-sky vortex).
+	var sc_cf: TribulationScreen = _screen(_sample_confirm_view(false))
+	var bp1: TextureRect = _find(sc_cf, "BossPortrait_tk_kim_loi_ton") as TextureRect
+	assert_true(bp1 != null and bp1.texture == tex_p1, "Confirm boss pool card uses Phase 1 vortex texture")
+
+	# 2. TribulationScreen Wave Result (survived / boss defeated) uses Phase 2 (manifested avatar).
+	var sc_surv: TribulationScreen = _screen(_sample_result(true, false))
+	var wp1: TextureRect = _find(sc_surv, "WaveBossPortrait_1") as TextureRect
+	var wp2: TextureRect = _find(sc_surv, "WaveBossPortrait_2") as TextureRect
+	assert_true(wp1 != null and wp1.texture == tex_p2, "Defeated Wave 1 boss card uses Phase 2 avatar texture")
+	assert_true(wp2 != null and wp2.texture == tex_p2, "Defeated Wave 2 boss card uses Phase 2 avatar texture")
+
+	# 3. TribulationScreen Failure result respects boss manifestation threshold (<= 50% HP) & fallback.
+	var fail_unmanifested: Dictionary = _sample_result(false, false)
+	((fail_unmanifested["waves"] as Array)[1] as Dictionary)["b_end_h"] = 0.72
+	var sc_fail_p1: TribulationScreen = _screen(fail_unmanifested)
+	var wp2_p1: TextureRect = _find(sc_fail_p1, "WaveBossPortrait_2") as TextureRect
+	var fp_p1: TextureRect = _find(sc_fail_p1, "FatalBossPortrait") as TextureRect
+	assert_true(wp2_p1 != null and wp2_p1.texture == tex_p1, "Lost wave with boss > 50% HP keeps Phase 1 vortex")
+	assert_true(fp_p1 != null and fp_p1.texture == tex_p1, "Fatal banner uses Phase 1 when boss stayed > 50% HP")
+
+	var fail_manifested: Dictionary = _sample_result(false, false)
+	((fail_manifested["waves"] as Array)[1] as Dictionary)["b_end_h"] = 0.35
+	var sc_fail_p2: TribulationScreen = _screen(fail_manifested)
+	var wp2_p2: TextureRect = _find(sc_fail_p2, "WaveBossPortrait_2") as TextureRect
+	var fp_p2: TextureRect = _find(sc_fail_p2, "FatalBossPortrait") as TextureRect
+	assert_true(wp2_p2 != null and wp2_p2.texture == tex_p2, "Lost wave with boss <= 50% HP shows Phase 2 avatar")
+	assert_true(fp_p2 != null and fp_p2.texture == tex_p2, "Fatal banner shows Phase 2 when boss manifested <= 50% HP")
+
+	var fail_no_hp: Dictionary = _sample_result(false, false)
+	var sc_fail_fb: TribulationScreen = _screen(fail_no_hp)
+	var wp2_fb: TextureRect = _find(sc_fail_fb, "WaveBossPortrait_2") as TextureRect
+	var fp_fb: TextureRect = _find(sc_fail_fb, "FatalBossPortrait") as TextureRect
+	assert_true(wp2_fb != null and wp2_fb.texture == tex_p1, "Lost wave without boss HP data defaults to Phase 1")
+	assert_true(fp_fb != null and fp_fb.texture == tex_p2, "Fatal banner falls back to Phase 2 when boss HP unavailable")
+
+	# 4. FightScreen transitions Side B Phase 1 (100% HP) -> Phase 2 (<= 50% HP) and reverts cleanly on scrub back.
+	var fs: FightScreen = auto_free(FightScreen.new())
+	add_child(fs)
+	var replay := {
+		"ok": true,
+		"winner": "A",
+		"ending": "knockout",
+		"seconds": 3.0,
+		"a": {"name": "Hàn Lập", "realm": "Nguyên Anh", "arts": [], "sheet": {}},
+		"b": {
+			"name": "Kim Lôi Tôn",
+			"realm": "Heavenly Tribulation",
+			"portrait": {"tribulation": "tk_kim_loi_ton", "phase": 1},
+			"arts": [],
+			"sheet": {},
+		},
+		"rows": [
+			{"kind": "pulse", "t_ms": 0, "side": "A", "other": "", "art": "", "hit_kind": "", "values": [1000.0, 500.0]},
+			{"kind": "pulse", "t_ms": 0, "side": "B", "other": "", "art": "", "hit_kind": "", "values": [1000.0, 500.0]},
+			{"kind": "hit", "t_ms": 1000, "side": "A", "other": "B", "art": "", "hit_kind": "basic", "values": [400.0, 400.0, 600.0, 500.0, 1000.0, 500.0]},
+			{"kind": "hit", "t_ms": 2000, "side": "A", "other": "B", "art": "", "hit_kind": "basic", "values": [150.0, 150.0, 450.0, 500.0, 1000.0, 500.0]},
+			{"kind": "hit", "t_ms": 3000, "side": "A", "other": "B", "art": "", "hit_kind": "basic", "values": [450.0, 450.0, 0.0, 500.0, 1000.0, 500.0]},
+		],
+	}
+	fs.open_fight(replay, "Heavenly Tribulation")
+	assert_eq(fs.side_portrait_phase("B"), 1, "FightScreen starts Side B in Phase 1 at 100% HP")
+	assert_eq(fs.side_portrait_texture("B"), tex_p1, "FightScreen renders Phase 1 vortex at 100% HP")
+
+	fs._seek(1000.0)
+	assert_eq(fs.side_portrait_phase("B"), 1, "Side B stays Phase 1 at 60% HP")
+	assert_eq(fs.side_portrait_texture("B"), tex_p1, "Side B keeps Phase 1 texture at 60% HP")
+
+	fs._seek(2000.0)
+	assert_eq(fs.side_portrait_phase("B"), 2, "Side B manifests Phase 2 at 45% HP (<= 50%)")
+	assert_eq(fs.side_portrait_texture("B"), tex_p2, "Side B swaps to Phase 2 avatar texture at 45% HP")
+	var tip_p2: Dictionary = fs._sheet_tip("B", replay.b)
+	assert_eq(int(Dictionary(Dictionary(tip_p2.get("fighter_card", {})).get("portrait", {})).get("phase", 0)), 2, "Hover dossier reflects Phase 2")
+	var wrap_b: Control = (fs._cols["B"] as Dictionary).portrait_wrap as Control
+	assert_eq(wrap_b.get_child(0), (fs._cols["B"] as Dictionary).portrait, "Manifested medallion stays at z-index 0 behind overlays")
+
+	fs._seek(1000.0)
+	assert_eq(fs.side_portrait_phase("B"), 1, "Scrubbing back above 50% HP cleanly restores Phase 1")
+	assert_eq(fs.side_portrait_texture("B"), tex_p1, "Scrubbing back restores Phase 1 vortex texture")
+	var tip_p1: Dictionary = fs._sheet_tip("B", replay.b)
+	assert_eq(int(Dictionary(Dictionary(tip_p1.get("fighter_card", {})).get("portrait", {})).get("phase", 0)), 1, "Hover dossier reverts to Phase 1")
+
+	# Live playback crossing <= 50% HP triggers manifestation cleanly inside scene tree.
+	fs._playing = true
+	fs._process(1.0)
+	assert_eq(fs.side_portrait_phase("B"), 2, "Live playback crossing <= 50% HP manifests Phase 2")
+	assert_eq(fs.side_portrait_texture("B"), tex_p2, "Live playback swaps to Phase 2 avatar texture")
+	PortraitPicker.reset()
+
+
+func test_tribulation_screen_boss_portraits_render_cleanly_with_and_without_textures() -> void:
+	# 1. Without installed tribulation textures: medallions are cleanly omitted (no placeholder stripes).
+	PortraitPicker.reset()
+	PortraitPicker._load_index()
+	PortraitPicker._index["tribulation"] = []
+	for is_compact in [false, true]:
+		for v in [_sample_confirm_view(false), _sample_result(true, false), _sample_result(false, false)]:
+			var sc: TribulationScreen = auto_free(TribulationScreen.new())
+			sc.compact = is_compact
+			add_child(sc)
+			sc.show_view(v, "", false)
+			assert_true(_find(sc, "BossPortrait_tk_kim_loi_ton") == null, "omits pool portrait when texture is null")
+			assert_true(_find(sc, "WaveBossPortrait_1") == null, "omits wave portrait when texture is null")
+			assert_true(_find(sc, "FatalBossPortrait") == null, "omits fatal portrait when texture is null")
+			for ctrl in sc.find_children("*", "Control", true, false):
+				assert_eq((ctrl as Control).tooltip_text, "", "zero built-in tooltip_text on %s" % ctrl.name)
+			sc.queue_free()
+
+	# 2. With installed tribulation textures for 2 of 3 bosses: medallions render at expected sizes and omit missing ones.
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#84191B"))
+	var fake_tex := ImageTexture.create_from_image(img)
+	PortraitPicker._index["tribulation"] = ["tk_kim_loi_ton", "tk_thien_hoa_kiem"]
+	PortraitPicker._cache["tribulation/tk_kim_loi_ton"] = fake_tex
+	PortraitPicker._cache["tribulation/tk_thien_hoa_kiem"] = fake_tex
+
+	for is_compact in [false, true]:
+		var sc_cf: TribulationScreen = auto_free(TribulationScreen.new())
+		sc_cf.compact = is_compact
+		add_child(sc_cf)
+		sc_cf.show_view(_sample_confirm_view(false), "", false)
+		var bp1: Control = _find(sc_cf, "BossPortrait_tk_kim_loi_ton") as Control
+		var bp2: Control = _find(sc_cf, "BossPortrait_tk_thien_hoa_kiem") as Control
+		assert_true(bp1 is TextureRect and bp2 is TextureRect, "confirm pool boss portraits rendered when textures exist")
+		var exp_pool_sz: float = 48.0 if is_compact else 52.0
+		assert_eq(bp1.custom_minimum_size, Vector2(exp_pool_sz, exp_pool_sz))
+		assert_true(_find(sc_cf, "BossPortrait_tk_tam_ma_loi_anh") == null, "boss without texture cleanly omits medallion")
+		for ctrl in sc_cf.find_children("*", "Control", true, false):
+			assert_eq((ctrl as Control).tooltip_text, "", "zero built-in tooltip_text in confirm mode")
+		sc_cf.queue_free()
+
+		var sc_surv: TribulationScreen = auto_free(TribulationScreen.new())
+		sc_surv.compact = is_compact
+		add_child(sc_surv)
+		sc_surv.show_view(_sample_result(true, false), "", false)
+		var wp1: Control = _find(sc_surv, "WaveBossPortrait_1") as Control
+		var wp2: Control = _find(sc_surv, "WaveBossPortrait_2") as Control
+		assert_true(wp1 is TextureRect and wp2 is TextureRect, "wave boss portraits rendered when textures exist")
+		var exp_wave_sz: float = 56.0 if is_compact else 64.0
+		assert_eq(wp1.custom_minimum_size, Vector2(exp_wave_sz, exp_wave_sz))
+		assert_true(_find(sc_surv, "WaveBossPortrait_3") == null, "wave 3 boss without texture cleanly omits medallion")
+		for ctrl in sc_surv.find_children("*", "Control", true, false):
+			assert_eq((ctrl as Control).tooltip_text, "", "zero built-in tooltip_text in survived result mode")
+		sc_surv.queue_free()
+
+		var sc_fail: TribulationScreen = auto_free(TribulationScreen.new())
+		sc_fail.compact = is_compact
+		add_child(sc_fail)
+		sc_fail.show_view(_sample_result(false, false), "", false)
+		var fp: Control = _find(sc_fail, "FatalBossPortrait") as Control
+		assert_true(fp is TextureRect, "fatal boss portrait rendered in failure summary when texture exists")
+		assert_eq(fp.custom_minimum_size, Vector2(exp_wave_sz, exp_wave_sz))
+		for ctrl in sc_fail.find_children("*", "Control", true, false):
+			assert_eq((ctrl as Control).tooltip_text, "", "zero built-in tooltip_text in failure result mode")
+		sc_fail.queue_free()
+
+	PortraitPicker.reset()

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "tribulation_rules",
+  "records": {
+    "ket_dan_to_nguyen_anh": {
+      "name": "Nguyên Anh Tiểu Thiên Kiếp",
+      "lore": "Phá đan thành anh tất chiêu hai đợt tiểu kiếp khảo nghiệm nhục thân, linh lực và đạo tâm. Vượt qua thì Nguyên Anh vững gốc; bại giữa chừng tất bỏ mạng tại chỗ.",
+      "tempered_buff_label": "Tiểu Kiếp Tôi Luyện"
+    },
+    "nguyen_anh_to_hoa_than": {
+      "name": "Hóa Thần Đại Thiên Kiếp",
+      "lore": "Đoạt nguyên khí thiên địa hợp thành Nguyên Thần là vượt ngưỡng phàm trần. Ba đợt thiên kiếp nối tiếp không ngừng nghỉ, kẻ sơ hở tất hóa tro bụi.",
+      "tempered_buff_label": "Thiên Kiếp Tôi Luyện"
+    }
+  }
+}

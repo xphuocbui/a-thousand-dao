@@ -161,6 +161,52 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 
 
+## Resolves the Heavenly Tribulation boss visual portrait phase for recorded wave [param w]:
+## Phase 2 (manifested avatar) when the boss was defeated or dropped to <= 50% HP; Phase 1 (stormy-sky vortex)
+## when the boss remained above 50% HP; or [param fallback_phase] when boss HP data is unavailable.
+static func wave_portrait_phase(w: Dictionary, fallback_phase: int = 1) -> int:
+	if str(w.get("winner", "")) == "A" or bool(w.get("cleared", false)):
+		return 2
+	var b_hp: float = _wave_boss_hp_share(w)
+	if b_hp >= 0.0:
+		return 2 if b_hp <= 0.50 else 1
+	return fallback_phase
+
+
+static func _wave_boss_hp_share(w: Dictionary) -> float:
+	if w.has("b_end_h"):
+		return clampf(float(w.get("b_end_h", 1.0)), 0.0, 1.0)
+	var rows: Array = Array(w.get("log_rows", []))
+	if rows.is_empty() and w.get("fight") is Dictionary:
+		rows = Array((w.fight as Dictionary).get("rows", []))
+	if rows.is_empty():
+		return -1.0
+	var b_max: float = 0.0
+	var b_min: float = INF
+	for raw_r in rows:
+		var r_dict: Dictionary = {}
+		if raw_r is FightLogRow:
+			var r_obj: FightLogRow = raw_r as FightLogRow
+			r_dict = {
+				"kind": FightLogRow.Kind.keys()[r_obj.kind].to_lower(),
+				"side": r_obj.side,
+				"other": r_obj.other,
+				"values": Array(r_obj.values),
+			}
+		elif raw_r is Dictionary:
+			r_dict = raw_r as Dictionary
+		else:
+			continue
+		for reading in FightPlayback.hp_qi(r_dict):
+			if str(reading[0]) == "B":
+				var hp_val: float = maxf(0.0, float(reading[1]))
+				b_max = maxf(b_max, hp_val)
+				b_min = minf(b_min, hp_val)
+	if b_max > 0.0 and b_min < INF:
+		return clampf(b_min / b_max, 0.0, 1.0)
+	return -1.0
+
+
 ## Formats a share (0..1) cleanly: whole percentages as "100%", fractional as "43.8%".
 static func format_pct(share: float) -> String:
 	var pct: float = clampf(share, 0.0, 1.0) * 100.0
@@ -170,33 +216,134 @@ static func format_pct(share: float) -> String:
 
 
 ## Canonical wave header (AC-TK-82): "Wave k / N — <Boss> | Start HP X% · Qi Y%".
-static func format_wave_header(w: Dictionary, wave_count: int) -> String:
+static func format_wave_header(w: Dictionary, wave_count: int, loc: Loc = null) -> String:
 	var k: int = int(w.get("wave", 1))
 	var n: int = maxi(wave_count, k)
 	var bname: String = str(w.get("boss_name", w.get("boss_id", "?")))
 	var hp_s: String = format_pct(float(w.get("start_h", 1.0)))
 	var qi_s: String = format_pct(float(w.get("start_q", 1.0)))
+	if loc != null:
+		return loc.t("ui.trib.wave_header", {"p0": k, "p1": n, "p2": bname, "p3": hp_s, "p4": qi_s})
 	return "Wave %d / %d — %s | Start HP %s · Qi %s" % [k, n, bname, hp_s, qi_s]
 
 
+## Human-readable main threat kind name ("body", "qi", "soul").
+static func threat_label(mk: String, loc: Loc = null) -> String:
+	if loc != null:
+		match mk:
+			"body":
+				return loc.t("ui.trib.threat_body")
+			"qi":
+				return loc.t("ui.trib.threat_qi")
+			"soul":
+				return loc.t("ui.trib.threat_soul")
+	return str(THREAT_LABELS.get(mk, mk.capitalize()))
+
+
 ## Human-readable deciding layer name for [member FightResult.deciding_layer].
-static func deciding_layer_label(layer: int) -> String:
+static func deciding_layer_label(layer: int, loc: Loc = null) -> String:
+	if loc != null:
+		match layer:
+			0:
+				return loc.t("ui.trib.layer_body")
+			1:
+				return loc.t("ui.trib.layer_qi")
+			2:
+				return loc.t("ui.trib.layer_soul")
+			3:
+				return loc.t("ui.trib.layer_fatigue")
+			-1:
+				return loc.t("ui.trib.layer_none")
+			_:
+				return loc.t("ui.trib.layer_num", {"p0": layer})
 	return str(DECIDING_LAYER_LABELS.get(layer, "Layer %d" % layer))
 
 
 ## Human-readable ending name.
-static func ending_label(ending: String) -> String:
+static func ending_label(ending: String, loc: Loc = null) -> String:
+	if loc != null:
+		match ending:
+			"knockout":
+				return loc.t("ui.trib.ending_knockout")
+			"draw":
+				return loc.t("ui.trib.ending_draw")
+			"flight":
+				return loc.t("ui.trib.ending_flight")
+			"time":
+				return loc.t("ui.trib.ending_time")
+			"error":
+				return loc.t("ui.trib.ending_error")
 	return str(ENDING_LABELS.get(ending, ending.capitalize()))
 
 
+## Human-readable damage / resistance type name.
+static func dtype_label(dtype: String, loc: Loc = null) -> String:
+	if loc != null:
+		match dtype:
+			"phys":
+				return loc.t("ui.trib.dtype_phys")
+			"lightning":
+				return loc.t("ui.trib.dtype_lightning")
+			"fire":
+				return loc.t("ui.trib.dtype_fire")
+			"cold":
+				return loc.t("ui.trib.dtype_cold")
+			"poison":
+				return loc.t("ui.trib.dtype_poison")
+			"wind":
+				return loc.t("ui.trib.dtype_wind")
+			"water":
+				return loc.t("ui.trib.dtype_water")
+			"wood":
+				return loc.t("ui.trib.dtype_wood")
+			"earth":
+				return loc.t("ui.trib.dtype_earth")
+			"metal":
+				return loc.t("ui.trib.dtype_metal")
+			"soul":
+				return loc.t("ui.trib.dtype_soul")
+			"chaos":
+				return loc.t("ui.trib.dtype_chaos")
+			"force":
+				return loc.t("ui.trib.dtype_force")
+	return dtype
+
+
+## Human-readable reward item kind name.
+static func reward_kind_label(rkind: String, loc: Loc = null) -> String:
+	if loc != null:
+		match rkind:
+			"material":
+				return loc.t("ui.trib.reward_kind_material")
+			"treasure":
+				return loc.t("ui.trib.reward_kind_treasure")
+			"pill":
+				return loc.t("ui.trib.reward_kind_pill")
+			"talisman":
+				return loc.t("ui.trib.reward_kind_talisman")
+			"herb":
+				return loc.t("ui.trib.reward_kind_herb")
+			"artifact":
+				return loc.t("ui.trib.reward_kind_artifact")
+			"cong_phap":
+				return loc.t("ui.trib.reward_kind_cong_phap")
+	return rkind.capitalize()
+
+
 ## Formats one tempered-buff stat modifier dictionary ({stat, value}) for display.
-static func format_mod_line(m: Dictionary) -> String:
+static func format_mod_line(m: Dictionary, loc: Loc = null) -> String:
 	var stat: String = str(m.get("stat", ""))
 	var val: float = float(m.get("value", 0.0))
 	var is_pct: bool = stat.ends_with("_pct")
 	var num_s: String = ("%+d" % int(roundf(val))) if absf(val - roundf(val)) < 0.01 else ("%+.1f" % val)
 	var suffix: String = "%" if is_pct else ""
-	var label: String = stat.trim_suffix("_pct").replace("_", " ").capitalize()
+	var label: String = ""
+	if loc != null and stat != "":
+		label = loc.resolve_optional_data("character_stat_labels", stat, "name")
+	if label.is_empty():
+		label = stat.trim_suffix("_pct").replace("_", " ").capitalize()
+	if loc != null and not loc.active_locale().begins_with("en"):
+		return "%s%s %s" % [num_s, suffix, label]
 	return "%s%s %s (%s)" % [num_s, suffix, label, stat]
 
 
@@ -225,20 +372,39 @@ static func _detect_mode(v: Dictionary) -> String:
 # --- Attempt Confirmation View (AC-TK-80, AC-TK-81) -------------------------------------------------------------
 
 
+func _l10n_opt(domain: String, rec_id: String, field: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	if l != null and rec_id != "":
+		var hit: String = l.resolve_optional_data(domain, rec_id, field)
+		if not hit.is_empty():
+			return hit
+	return fallback
+
+
 func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	var prev: Dictionary = v.get("preview", v) if v.get("preview") is Dictionary else v
+	var step_id: String = str(prev.get("step_id", v.get("step_id", "")))
 	var wave_count: int = int(prev.get("wave_count", v.get("wave_count", 3)))
 	var from_realm: String = str(prev.get("from_realm", ""))
 	var to_realm: String = str(prev.get("to_realm", ""))
+	var step_name: String = _l10n_opt("tribulation_rules", step_id, "name", str(prev.get("step_name", "")))
+	var step_lore: String = _l10n_opt("tribulation_rules", step_id, "lore", str(prev.get("step_lore", "")))
 	var has_escape: bool = bool(prev.get("has_escape_art", false))
-	var escape_warn: String = str(prev.get("escape_warning", ""))
-	if has_escape and escape_warn == "":
+	var escape_warn: String = ""
+	if has_escape:
 		escape_warn = _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati")
+		if escape_warn == "ui.char.escape_arts_cannot_flee_a_heavenly_tribulati":
+			escape_warn = str(prev.get("escape_warning", escape_warn))
 
 	# Sticky header
+	var confirm_title_txt: String = (
+		_t("ui.trib.step_header_waves", {"p0": step_name, "p1": wave_count})
+		if step_name != ""
+		else _t("ui.trib.heavenly_tribulation_thien_kiep_waves", {"p0": wave_count})
+	)
 	_UI.lbl(
 		header,
-		_t("ui.trib.heavenly_tribulation_thien_kiep_waves", {"p0": wave_count}),
+		confirm_title_txt,
 		0,
 		null,
 		false,
@@ -246,14 +412,23 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		"ConfirmTitle"
 	)
 	var hsub := Label.new()
-	var step_text: String = (
-		"%s → %s · " % [from_realm.replace("_", " ").capitalize(), to_realm.replace("_", " ").capitalize()]
-		if (from_realm != "" and to_realm != "")
+	var from_lbl: String = (
+		_l10n_opt("cultivation_realms", from_realm, "name", from_realm.replace("_", " ").capitalize())
+		if from_realm != ""
 		else ""
 	)
+	var to_lbl: String = (
+		_l10n_opt("cultivation_realms", to_realm, "name", to_realm.replace("_", " ").capitalize())
+		if to_realm != ""
+		else ""
+	)
+	var step_text: String = "%s → %s · " % [from_lbl, to_lbl] if (from_lbl != "" and to_lbl != "") else ""
 	hsub.text = step_text + _t("ui.trib.foreseen_no_healing_between_waves_boss_draw")
 	hsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(hsub)
+	if step_lore != "":
+		var sl_lbl := _UI.wlbl(header, step_lore, 13, Color(Illustrated.INK, 0.85), &"", "StepLoreLabel")
+		sl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	# High-stakes warning banner
 	var warn_box := _UI.panel(
@@ -302,7 +477,10 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	_build_setup_inset(Dictionary(prev.get("setup", {})), top_grid)
 
 	# Full Boss Pool (AC-TK-80: full profile & draw weight, NEVER any pre-rolled draw)
-	_build_boss_pool_inset(Array(prev.get("pool", [])), wave_count, g)
+	var baseline_ref: Dictionary = (
+		prev.get("baseline_ref", {}) if prev.get("baseline_ref") is Dictionary else {}
+	)
+	_build_boss_pool_inset(Array(prev.get("pool", [])), wave_count, g, baseline_ref)
 
 	# Action bar
 	var confirm_bare: bool = bool(v.get("confirm_bare", false))
@@ -361,12 +539,24 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 	if pill_name != "":
 		var pq: int = int(v.get("pill_quality", -1))
 		row(
-			_t("ui.focus.breakthrough_pill"), ("%s (quality %d)" % [pill_name, pq]) if pq >= 0 else pill_name, null, box
+			_t("ui.focus.breakthrough_pill"),
+			_t("ui.trib.pill_with_quality", {"p0": pill_name, "p1": pq}) if pq >= 0 else pill_name,
+			null,
+			box
 		)
 	elif v.has("pill"):
 		row(_t("ui.focus.breakthrough_pill"), _t("ui.trib.none_held_bare_attempt"), null, box)
 	if v.has("talisman"):
-		row(_t("ui.trib.breakthrough_talisman"), str(v.get("talisman", "none")), null, box)
+		var tal_raw: String = str(v.get("talisman", "none"))
+		var tal_disp: String = tal_raw
+		match tal_raw:
+			"held":
+				tal_disp = _t("ui.trib.talisman_held")
+			"used":
+				tal_disp = _t("ui.trib.talisman_used")
+			"none":
+				tal_disp = _t("ui.trib.talisman_none")
+		row(_t("ui.trib.breakthrough_talisman"), tal_disp, null, box)
 	row(
 		_t("ui.trib.tribulation_waves"),
 		_t("ui.trib.consecutive_boss_waves", {"p0": wave_count}),
@@ -442,7 +632,9 @@ func _build_setup_inset(setup: Dictionary, parent: Control) -> void:
 		)
 
 
-func _build_boss_pool_inset(pool: Array, wave_count: int, parent: Control) -> void:
+func _build_boss_pool_inset(
+	pool: Array, wave_count: int, parent: Control, baseline_ref: Dictionary = {}
+) -> void:
 	var box: VBoxContainer = section_in(
 		parent,
 		"pool",
@@ -460,32 +652,46 @@ func _build_boss_pool_inset(pool: Array, wave_count: int, parent: Control) -> vo
 	for raw_b in pool:
 		if not (raw_b is Dictionary):
 			continue
-		grid.add_child(_boss_pool_card(raw_b as Dictionary, total_weight))
+		grid.add_child(_boss_pool_card(raw_b as Dictionary, total_weight, baseline_ref))
 
 
-func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
+func _boss_pool_card(b: Dictionary, total_weight: float, baseline_ref: Dictionary = {}) -> PanelContainer:
 	var bid: String = str(b.get("id", "boss"))
-	var bname: String = str(b.get("name", bid))
+	var bname: String = _l10n_opt("tribulation_bosses", bid, "name", str(b.get("name", bid)))
+	var blore: String = _l10n_opt("tribulation_bosses", bid, "lore", str(b.get("lore", "")))
+	var btact: String = _l10n_opt("tribulation_bosses", bid, "tactical_note", str(b.get("tactical_note", "")))
 	var mk: String = str(b.get("main_kind", ""))
-	var mk_label: String = str(THREAT_LABELS.get(mk, mk.capitalize()))
+	var l_card: Loc = _loc()
+	var mk_label: String = threat_label(mk, l_card)
 	var w: float = float(b.get("weight", 1.0))
 	var w_share: float = (w / total_weight) if total_weight > 0.0 else 0.0
 	var mult: float = float(b.get("boss_pool_mult", 1.0))
 	var off_est: float = float(b.get("off_estimate", 0.0))
 	var ehp_est: float = float(b.get("ehp_estimate", 0.0))
+	var ref_f: float = float(baseline_ref.get("off", 0.0)) * float(baseline_ref.get("ehp", 0.0))
+	var r_b: float = (off_est * ehp_est) / ref_f if (ref_f > 0.0 and off_est > 0.0 and ehp_est > 0.0) else -1.0
 	var arts: Array = Array(b.get("arts", []))
+	var effects: Array = Array(b.get("effects", []))
 	var shares: Dictionary = b.get("off_shares", {}) if b.get("off_shares") is Dictionary else {}
 	var resist: Dictionary = b.get("resist", {}) if b.get("resist") is Dictionary else {}
-	var reward_lbl: String = str(b.get("reward_label", ""))
+	var reward_lbl: String = _l10n_opt("tribulation_bosses", bid, "reward_label", str(b.get("reward_label", "")))
 	var card := _UI.panel(
 		null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 8.0, 2), "BossCard_" + bid, true
 	)
 	card.focus_mode = Control.FOCUS_ALL
 	var col := _UI.vbox(card, 3)
-	var top := _UI.hbox(col, 6)
-	_UI.wlbl(
-		top, bname + (" [provisional]" if bool(b.get("provisional", false)) else ""), 0, null, &"HeadingLabel", "", true
-	)
+	var boss_tex: Texture2D = PortraitPicker.tribulation_texture(bid, 1)
+	var head_col: VBoxContainer = col
+	if boss_tex != null:
+		var head_row := _UI.hbox(col, 8, "", true)
+		var med: Control = Illustrated.medallion(boss_tex, 48.0 if compact else 52.0, false, l_card)
+		med.name = "BossPortrait_" + bid
+		_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		head_row.add_child(med)
+		head_col = _UI.vbox(head_row, 2, "", true)
+	var top := _UI.hbox(head_col, 6)
+	var prov_tag: String = (" " + _t("ui.trib.provisional_tag")) if bool(b.get("provisional", false)) else ""
+	_UI.wlbl(top, bname + prov_tag, 0, null, &"HeadingLabel", "", true)
 	_UI.lbl(
 		top,
 		_t("ui.trib.weight", {"p0": "%.1f" % (w), "p1": format_pct(w_share)}),
@@ -495,13 +701,22 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 		&"RowLabel",
 		"BossWeight_" + bid
 	)
-	_UI.wlbl(
-		col,
-		_t(
-			"ui.trib.threat_pool_off_ehp",
-			{"p0": mk_label, "p1": "%.2f" % (mult), "p2": "%.0f" % (off_est), "p3": "%.0f" % (ehp_est)}
+	if r_b > 0.0:
+		_UI.wlbl(
+			head_col,
+			_t(
+				"ui.trib.threat_pool_power",
+				{"p0": mk_label, "p1": "%.2f" % (mult), "p2": format_pct(r_b)}
+			)
 		)
-	)
+	else:
+		_UI.wlbl(
+			head_col,
+			_t(
+				"ui.trib.threat_pool_off_ehp",
+				{"p0": mk_label, "p1": "%.2f" % (mult), "p2": "%.0f" % (off_est), "p3": "%.0f" % (ehp_est)}
+			)
+		)
 	if not shares.is_empty():
 		_UI.wlbl(
 			col,
@@ -516,11 +731,17 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 			0,
 			Color(Illustrated.INK, 0.8)
 		)
-	var arts_text: String = ", ".join(arts.map(func(a): return str(a))) if not arts.is_empty() else _t("ui.fight.none")
+	if btact != "":
+		_UI.wlbl(col, _t("ui.trib.tactical_cue", {"p0": btact}), 12, Color("#5C4018"), &"", "BossTactical_" + bid)
+	var art_labels: PackedStringArray = []
+	for raw_a in arts:
+		var aid: String = str(raw_a)
+		art_labels.append(_l10n_opt("combat_library", aid, "name", aid))
+	var arts_text: String = ", ".join(art_labels) if not art_labels.is_empty() else _t("ui.fight.none")
 	_UI.wlbl(col, _t("ui.trib.arts", {"p0": arts.size(), "p1": arts_text}))
 	var res_parts: PackedStringArray = []
 	for rk in resist.keys():
-		res_parts.append("%s %+.0f" % [str(rk), float(resist[rk])])
+		res_parts.append("%s %+.0f" % [dtype_label(str(rk), l_card), float(resist[rk])])
 	if not res_parts.is_empty():
 		_UI.wlbl(col, _t("ui.trib.resistances", {"p0": ", ".join(res_parts)}), 0, Color(Illustrated.INK, 0.82))
 	if reward_lbl != "":
@@ -528,13 +749,34 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 	card.accessibility_name = (
 		"%s, %s, weight %.1f (%s), pool mult %.2f, arts %s" % [bname, mk_label, w, format_pct(w_share), mult, arts_text]
 	)
-	var tip_lines: Array = [
-		_t("ui.trib.main_threat", {"p0": mk_label}),
-		_t("ui.trib.draw_weight_of_pool", {"p0": "%.1f" % (w), "p1": format_pct(w_share)}),
-		_t("ui.trib.base_pool_mult", {"p0": "%.2f" % (mult)}),
-		_t("ui.trib.estimates_off_ehp", {"p0": "%.0f" % (off_est), "p1": "%.0f" % (ehp_est)}),
-		_t("ui.trib.arts_2", {"p0": arts_text}),
-	]
+	var tip_lines: Array = []
+	if btact != "":
+		tip_lines.append(_t("ui.trib.tactical_cue", {"p0": btact}))
+	var est_tip_line: String = (
+		_t(
+			"ui.trib.estimates_rel_power",
+			{"p0": format_pct(r_b), "p1": "%.0f" % (off_est), "p2": "%.0f" % (ehp_est)}
+		)
+		if r_b > 0.0
+		else _t("ui.trib.estimates_off_ehp", {"p0": "%.0f" % (off_est), "p1": "%.0f" % (ehp_est)})
+	)
+	tip_lines.append_array(
+		[
+			_t("ui.trib.main_threat", {"p0": mk_label}),
+			_t("ui.trib.draw_weight_of_pool", {"p0": "%.1f" % (w), "p1": format_pct(w_share)}),
+			_t("ui.trib.base_pool_mult", {"p0": "%.2f" % (mult)}),
+			est_tip_line,
+			_t("ui.trib.arts_2", {"p0": arts_text}),
+		]
+	)
+	if not effects.is_empty():
+		var eff_labels: PackedStringArray = []
+		for raw_e in effects:
+			var eid: String = str(raw_e)
+			if eid != "":
+				eff_labels.append(_l10n_opt("combat_effects", eid, "name", eid))
+		if not eff_labels.is_empty():
+			tip_lines.append(_t("ui.trib.effects", {"p0": ", ".join(eff_labels)}))
 	if not res_parts.is_empty():
 		tip_lines.append(_t("ui.trib.resist", {"p0": ", ".join(res_parts)}))
 	if reward_lbl != "":
@@ -544,8 +786,8 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 		{
 			"id": "tk_boss:" + bid,
 			"title": bname,
-			"fact": "%s · Weight %.1f" % [mk_label, w],
-			"summary": _t("ui.trib.part_of_the_step_s_visible_boss_pool_may_app"),
+			"fact": _t("ui.trib.boss_tip_fact", {"p0": mk_label, "p1": "%.1f" % (w)}),
+			"summary": blore if blore != "" else _t("ui.trib.part_of_the_step_s_visible_boss_pool_may_app"),
 			"lines": tip_lines
 		}
 	)
@@ -656,7 +898,8 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 
 func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	var k: int = int(w.get("wave", idx + 1))
-	var bname: String = str(w.get("boss_name", w.get("boss_id", "?")))
+	var bid: String = str(w.get("boss_id", ""))
+	var bname: String = _l10n_opt("tribulation_bosses", bid, "name", str(w.get("boss_name", bid if bid != "" else "?")))
 	var mk: String = str(w.get("main_kind", ""))
 	var cleared: bool = bool(w.get("cleared", false))
 	var ending: String = str(w.get("ending", ""))
@@ -668,11 +911,24 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	var layer: int = int(w.get("deciding_layer", -1))
 	var m_eff: float = float(w.get("m_eff", 1.0))
 	var m_capped: bool = bool(w.get("m_capped", false))
-	var header_text: String = format_wave_header(w, wave_count)
+	var l_wave: Loc = _loc()
+	var w_disp: Dictionary = w.duplicate()
+	w_disp["boss_name"] = bname
+	var header_text: String = format_wave_header(w_disp, wave_count, l_wave)
 	var card := _UI.panel(null, null, "WaveCard_%d" % k)
 	var edge: Color = Color("#2C6E49") if cleared else Illustrated.CINNABAR
 	_UI.ctl(card, {"sb": Illustrated.box(Illustrated.PAPER_TILE, edge, 2, 6.0, 2), "sfh": Control.SIZE_EXPAND_FILL})
-	var col := _UI.vbox(card, 2)
+	var boss_tex: Texture2D = PortraitPicker.tribulation_texture(bid, wave_portrait_phase(w, 1))
+	var col: VBoxContainer
+	if boss_tex != null:
+		var outer := _UI.hbox(card, 10, "", true)
+		var med: Control = Illustrated.medallion(boss_tex, 56.0 if compact else 64.0, false, l_wave)
+		med.name = "WaveBossPortrait_%d" % k
+		_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		outer.add_child(med)
+		col = _UI.vbox(outer, 2, "", true)
+	else:
+		col = _UI.vbox(card, 2)
 	var top := _UI.hbox(col, 8)
 	_UI.wlbl(top, header_text, 0, null, &"HeadingLabel", "WaveHeader_%d" % k, true)
 	_UI.lbl(
@@ -693,7 +949,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		_t(
 			"ui.trib.ending_s_time_1f_s_hp_left_0f_0f_s_qi_left_0",
 			{
-				"p0": ending_label(ending),
+				"p0": ending_label(ending, l_wave),
 				"p1": "%.1f" % (secs),
 				"p2": "%.0f" % (hp_end),
 				"p3": "%.0f" % (hp_max),
@@ -701,7 +957,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 				"p5": "%.0f" % (qi_end),
 				"p6": "%.0f" % (qi_max),
 				"p7": qi_pct,
-				"p8": deciding_layer_label(layer)
+				"p8": deciding_layer_label(layer, l_wave)
 			}
 		),
 		0,
@@ -728,10 +984,9 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		)
 	var meta_row := _UI.hbox(col, 10)
 	var meta_lbl := Label.new()
-	var mk_txt: String = str(THREAT_LABELS.get(mk, mk.capitalize())) if mk != "" else _t("ui.text_panel.unknown")
-	meta_lbl.text = _t(
-		"ui.trib.threat_pool_mult", {"p0": mk_txt, "p1": "%.2f" % (m_eff), "p2": " [CAPPED]" if m_capped else ""}
-	)
+	var mk_txt: String = threat_label(mk, l_wave) if mk != "" else _t("ui.text_panel.unknown")
+	var cap_txt: String = (" " + _t("ui.trib.capped_tag")) if m_capped else ""
+	meta_lbl.text = _t("ui.trib.threat_pool_mult", {"p0": mk_txt, "p1": "%.2f" % (m_eff), "p2": cap_txt})
 	_UI.ctl(meta_lbl, {"fc": Color(Illustrated.INK, 0.78), "sfh": Control.SIZE_EXPAND_FILL})
 	meta_row.add_child(meta_lbl)
 	var watch := _UI.btn(meta_row, _t("ui.trib.watch_fight"), Callable(), "WatchFight_%d" % k)
@@ -745,17 +1000,17 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 			"summary": _t("ui.trib.opens_this_wave_s_recorded_combat_in_the_fig")
 		}
 	)
-	var payload: Dictionary = _wave_replay_payload(idx, w, wave_count)
+	var payload: Dictionary = _wave_replay_payload(idx, w_disp, wave_count, l_wave)
 	watch.pressed.connect(func(): watch_fight_requested.emit(idx, payload))
 	return card
 
 
-static func _wave_replay_payload(idx: int, w: Dictionary, wave_count: int) -> Dictionary:
+static func _wave_replay_payload(idx: int, w: Dictionary, wave_count: int, loc: Loc = null) -> Dictionary:
 	var out: Dictionary = {
 		"wave_index": idx,
 		"wave": int(w.get("wave", idx + 1)),
 		"wave_count": wave_count,
-		"header": format_wave_header(w, wave_count),
+		"header": format_wave_header(w, wave_count, loc),
 		"boss_id": str(w.get("boss_id", "")),
 		"boss_name": str(w.get("boss_name", "")),
 		"main_kind": str(w.get("main_kind", "")),
@@ -803,7 +1058,7 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 		&"TitleLabel"
 	)
 
-	# Lasting Buff (tribulation_tempered, 60 W budget)
+	# Lasting Buff (per-step W budget, e.g. 40 W Step 1 / 60 W Step 2)
 	var pend: Dictionary = v.get("pending_reward", {}) if v.get("pending_reward") is Dictionary else {}
 	var buff: Dictionary = v.get("tempered_buff", {}) if v.get("tempered_buff") is Dictionary else {}
 	if buff.is_empty() and pend.get("buff") is Dictionary:
@@ -814,17 +1069,25 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	buff_panel.focus_mode = Control.FOCUS_ALL
 	var bcol := _UI.vbox(buff_panel, 2)
 	var btitle := Label.new()
+	var buff_step_id: String = str(buff.get("step_id", pend.get("step_id", v.get("step_id", ""))))
 	var buff_src: String = str(buff.get("source", "tribulation_tempered"))
-	var buff_label: String = str(buff.get("label", _t("ui.char.thien_kiep_toi_luyen_tribulation_tempered")))
+	var buff_label: String = _l10n_opt(
+		"tribulation_rules",
+		buff_step_id,
+		"tempered_buff_label",
+		str(buff.get("label", _t("ui.char.thien_kiep_toi_luyen_tribulation_tempered")))
+	)
+	var budget_w: int = int(roundf(float(buff.get("budget_w", v.get("tempered_buff_w", 60.0)))))
 	btitle.name = "TemperedBuffTitle"
-	btitle.text = _t("ui.trib.lasting_buff_60_w", {"p0": buff_label, "p1": buff_src})
+	btitle.text = _t("ui.trib.lasting_buff_w", {"p0": buff_label, "p1": buff_src, "p2": budget_w})
 	btitle.theme_type_variation = &"HeadingLabel"
 	btitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bcol.add_child(btitle)
+	var l_buff: Loc = _loc()
 	var mod_lines: Array = []
 	for raw_m in Array(buff.get("mods", [])):
 		if raw_m is Dictionary:
-			mod_lines.append(format_mod_line(raw_m as Dictionary))
+			mod_lines.append(format_mod_line(raw_m as Dictionary, l_buff))
 	var m_lbl := _UI.wlbl(bcol, "")
 	m_lbl.text = (
 		"  • " + _t("ui.trib.tribulation_tempered_active_for_the_rest_of")
@@ -839,7 +1102,7 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 			{
 				"id": "tk_buff:" + buff_src,
 				"title": buff_label,
-				"fact": "%s (60 W budget)" % buff_src,
+				"fact": _t("ui.trib.buff_budget_fact", {"p0": buff_src, "p1": budget_w}),
 				"summary": _t("ui.trib.permanent_sheet_modifier_line_carried_for_th"),
 				"lines": mod_lines
 			}
@@ -867,8 +1130,15 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 
 
 func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
-	var label: String = str(ch.get("label", ch.get("template", "Reward %d" % (idx + 1))))
+	var ch_boss_id: String = str(ch.get("boss_id", ""))
+	var label: String = _l10n_opt(
+		"tribulation_bosses",
+		ch_boss_id,
+		"reward_label",
+		str(ch.get("label", ch.get("template", "Reward %d" % (idx + 1))))
+	)
 	var rkind: String = str(ch.get("kind", "item"))
+	var rkind_lbl: String = reward_kind_label(rkind, _loc())
 	var qty: int = int(ch.get("qty", 1))
 	var rarity: int = int(ch.get("rarity", 1))
 	var card := _UI.panel(
@@ -878,7 +1148,7 @@ func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
 	_UI.wlbl(col, "%d) %s" % [idx + 1, label], 0, null, &"HeadingLabel")
 	_UI.lbl(
 		col,
-		_t("ui.trib.qty_rarity", {"p0": rkind.capitalize(), "p1": qty, "p2": rarity}),
+		_t("ui.trib.qty_rarity", {"p0": rkind_lbl, "p1": qty, "p2": rarity}),
 		0,
 		Color(Illustrated.INK, 0.78)
 	)
@@ -888,12 +1158,12 @@ func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
 	_UI.ctl(
 		pick,
 		{
-			"a11y": _t("ui.trib.choose_reward_rarity", {"p0": idx + 1, "p1": label, "p2": rkind, "p3": rarity}),
+			"a11y": _t("ui.trib.choose_reward_rarity", {"p0": idx + 1, "p1": label, "p2": rkind_lbl, "p3": rarity}),
 			"tip":
 			{
 				"id": "tk_reward:%d" % idx,
 				"title": label,
-				"fact": _t("ui.trib.qty_rarity", {"p0": rkind.capitalize(), "p1": qty, "p2": rarity}),
+				"fact": _t("ui.trib.qty_rarity", {"p0": rkind_lbl, "p1": qty, "p2": rarity}),
 				"summary": _t("ui.trib.claims_this_reward_into_your_inventory_you_m")
 			}
 		}
@@ -907,15 +1177,29 @@ func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	var box: VBoxContainer = section_in(g, "outcome", _t("ui.trib.tribulation_failed"))
 	box.name = "TribulationOutcome"
 	var panel := _UI.panel(box, Illustrated.box(Illustrated.CINNABAR, Illustrated.BRASS, 2, 10.0, 3), "FailureSummary")
-	var col := _UI.vbox(panel, 4)
 	var fatal_wave: int = int(v.get("fatal_wave", int(v.get("waves_cleared", 0)) + 1))
 	var fb: Dictionary = v.get("fatal_boss", {}) if v.get("fatal_boss") is Dictionary else {}
-	var fb_name: String = str(fb.get("name", fb.get("id", "?")))
-	var fail_reason: String = str(v.get("fail_reason", "failed"))
+	var fb_id: String = str(fb.get("id", ""))
 	var waves: Array = Array(v.get("waves", []))
-	var last_layer: int = -1
-	if not waves.is_empty() and waves[-1] is Dictionary:
-		last_layer = int((waves[-1] as Dictionary).get("deciding_layer", -1))
+	var last_wave: Dictionary = (
+		waves[-1] as Dictionary if (not waves.is_empty() and waves[-1] is Dictionary) else {}
+	)
+	var fb_tex: Texture2D = PortraitPicker.tribulation_texture(fb_id, wave_portrait_phase(last_wave, 2))
+	var col: VBoxContainer
+	if fb_tex != null:
+		var frow := _UI.hbox(panel, 10, "", true)
+		var fmed: Control = Illustrated.medallion(fb_tex, 56.0 if compact else 64.0, false, _loc())
+		fmed.name = "FatalBossPortrait"
+		_UI.ctl(fmed, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		frow.add_child(fmed)
+		col = _UI.vbox(frow, 4, "", true)
+	else:
+		col = _UI.vbox(panel, 4)
+	var fb_name: String = _l10n_opt(
+		"tribulation_bosses", fb_id, "name", str(fb.get("name", fb_id if fb_id != "" else "?"))
+	)
+	var fail_reason: String = str(v.get("fail_reason", "failed"))
+	var last_layer: int = int(last_wave.get("deciding_layer", -1))
 	var title := _UI.wlbl(
 		col,
 		_t("ui.trib.fallen_under_heavenly_tribulation_on_wave_ag", {"p0": fatal_wave, "p1": fb_name}),
@@ -924,13 +1208,14 @@ func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
 		&"TitleLabel",
 		"FailureHeadline"
 	)
+	var l_fail: Loc = _loc()
 	_UI.wlbl(
 		col,
 		_t(
 			"ui.trib.cause_tribulation_ending_s_deciding_layer_s",
 			{
-				"p0": ending_label(fail_reason),
-				"p1": deciding_layer_label(last_layer),
+				"p0": ending_label(fail_reason, l_fail),
+				"p1": deciding_layer_label(last_layer, l_fail),
 				"p2": int(v.get("waves_cleared", 0)),
 				"p3": int(v.get("wave_count", waves.size()))
 			}

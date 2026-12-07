@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "tribulation_bosses",
+  "records": {
+    "tk_na_canh_loi_chuy": {
+      "name": "Canh Kim Lôi Chùy",
+      "lore": "Sát khí bạch kim nén chặt trong mây kiếp rồi nện thẳng xuống đỉnh đầu kẻ vừa phá đan. Tiếng rền dội sâu vào xương cốt, làm đá núi dưới chân rạn thành mảnh vụn.",
+      "tactical_note": "Đòn vật lý và Lôi nặng, tích phản kích khi bị đánh; hãy dựa vào đỡ đòn, hộ thể cương khí và kháng Lôi.",
+      "reward_label": "Thiên Công Đạo Tinh"
+    },
+    "tk_na_xich_phong_tuy": {
+      "name": "Xích Phong Đoán Cốt",
+      "lore": "Gió đỏ mang cát sắt rít qua hộ thuẫn, bào mòn kinh mạch và để lại từng đường cắt rỉ máu không ngớt. Da thịt chưa tôi đủ bền sẽ nứt toác trước khi đợt kiếp thứ hai kịp tụ.",
+      "tactical_note": "Đòn nhanh, né tránh cao và gây xuất huyết liên tiếp; cần chính xác, tẩy giải và khí huyết dày.",
+      "reward_label": "Tử Kim Sa ×6"
+    },
+    "tk_na_thanh_loi_kiet": {
+      "name": "Thanh Lôi Tẩy Tủy",
+      "lore": "Từng chùm sét xanh chia nhánh giáng liên hồi không ngớt, rửa sạch tạp khí nhưng cũng rút cạn linh lực hộ thân. Chỉ người giữ mạch khí vững vàng mới còn sức bước sang đợt sau.",
+      "tactical_note": "Sét liên hoàn rút linh lực và làm rò hộ thuẫn; hãy mang kháng Lôi, hồi linh lực và công vật lý hoặc Hỏa.",
+      "reward_label": "Ngũ Sắc Linh Lộ"
+    },
+    "tk_na_cuu_viem_hoa": {
+      "name": "Cửu Viêm Hỏa Kiếp",
+      "lore": "Chín màn lửa đỏ sẫm đổ xuống khóa kín khí tức, hong khô hộ thuẫn rồi nhóm lửa thiêu đốt âm ỉ suốt trận. Càng kéo dài giao tranh, nhiệt hỏa càng bốc cao đến mức đốt cháy cả khí mạch.",
+      "tactical_note": "Thiêu đốt chồng chất tăng uy lực theo trận, kháng Hỏa cao; cần kháng Hỏa, tẩy giải và chiêu Thủy hoặc Hàn.",
+      "reward_label": "Thanh Lộ Nguyên Đan"
+    },
+    "tk_na_tam_ma_dao_anh": {
+      "name": "Tâm Ma Đạo Ảnh",
+      "lore": "Khi đan vỡ, tâm niệm cũ mượn tia sét tái nhợt hiện hình ngay trước thần thức. Từng hồi vọng âm rỗng lạnh dội vào đạo tâm, khuấy đục căn cơ vừa chớm định hình.",
+      "tactical_note": "Đòn thần hồn phạt nặng Đạo tâm yếu và tâm ma cao; hãy giữ Đạo tâm vững, kháng thần hồn và dứt điểm nhanh.",
+      "reward_label": "Đạo Ấn"
+    },
+    "tk_na_am_phong_hon": {
+      "name": "Âm Phong Thực Hồn",
+      "lore": "Luồng gió lạnh không sắc không hình thấm thẳng qua đạo bào, phủ quỷ hỏa lên thần thức và kéo chậm từng nhịp vận khí. Lời chú lạnh ngắt ăn mòn khí thế cho tới khi tâm thần rời rạc.",
+      "tactical_note": "Chú thuật, quỷ hỏa và hàn khí làm chậm nhịp đánh; cần Đạo tâm vững, kháng thần hồn, kháng Hàn và tẩy giải.",
+      "reward_label": "Phá Cảnh Phù ×2"
+    },
+    "tk_kim_loi_ton": {
+      "name": "Tử Kim Lôi Tôn",
+      "lore": "Mây kiếp ép đặc thành khối sát khí tử kim, giáng từng đòn sấm sét nặng nề thử xem cân cốt và hộ thuẫn có đủ gánh lấy thiên uy.",
+      "tactical_note": "Đòn vật lý và Lôi kèm phản kích khi bị đánh; kháng Lôi, đỡ đòn và hồi linh lực giúp trụ vững.",
+      "reward_label": "Thiên Lôi Đạo Tủy"
+    },
+    "tk_cuu_tieu_hinh": {
+      "name": "Cửu Tiêu Thiết Hình",
+      "lore": "Tầng mây cao nhất mở khe sáng lạnh, thả xuống lưỡi lôi kim thiết cắt thẳng vào sơ hở, chuyên trừng trị kẻ khí huyết đã hao hụt.",
+      "tactical_note": "Gây xuất huyết, phá giáp kèm xuyên đỡ và kết liễu khi huyết thấp; tẩy giải sớm và giữ khí huyết cao.",
+      "reward_label": "Kim Cương Phù ×3"
+    },
+    "tk_huyen_nhac_loi": {
+      "name": "Huyền Nhạc Trấn Kiếp",
+      "lore": "Thổ lôi đen đặc ngưng tụ thành thế núi trấn đỉnh, mỗi nhịp rung làm gân mạch trĩu nặng, nghiền nát kẻ đánh cầm chừng.",
+      "tactical_note": "Hộ thể cương khí rất dày và càng đánh càng nặng; dùng xuyên kháng hoặc sát thương thần hồn và dứt điểm sớm.",
+      "reward_label": "Bất Tử Thanh Mộc Tâm"
+    },
+    "tk_thien_hoa_kiem": {
+      "name": "Thiên Hỏa Lô Kiếp",
+      "lore": "Hỏa lôi đỏ rực khép vòng bốn phía thành lò luyện vô hình, nung nứt hộ thuẫn và đốt cháy từng lớp linh quang chống cự.",
+      "tactical_note": "Chồng thiêu đốt Hỏa và Lôi xuyên kháng; kháng Hỏa, kháng Lôi và tẩy giải sớm cắt mạch đốt.",
+      "reward_label": "Thái Thanh Hóa Đan"
+    },
+    "tk_huyen_bang_loi": {
+      "name": "Huyền Âm Băng Lôi",
+      "lore": "Tia âm lôi xanh thẫm kéo theo hơi hàn buốt tủy, đóng băng dòng linh lực luân chuyển để rồi bẻ gãy hộ thuẫn vừa cạn kiệt.",
+      "tactical_note": "Làm hao linh lực mạnh và phạt nặng khi cạn hộ thuẫn; kháng Hàn, kháng Lôi cùng hồi linh lực khắc chế.",
+      "reward_label": "Hàn Băng Linh Phách"
+    },
+    "tk_ngu_hanh_loi": {
+      "name": "Ngũ Hành Hợp Lôi",
+      "lore": "Năm luồng thiên lôi Kim, Mộc, Thủy, Hỏa, Thổ xoắn chặt thành một đạo, ăn mòn mọi lớp kháng hệ để lộ kẽ hở yếu nhất.",
+      "tactical_note": "Đánh đa hệ kèm ăn mòn kháng và lôi Hỗn Độn; kháng đều, tẩy giải và công vật lý khắc chế tốt.",
+      "reward_label": "Thái Ất Tịnh Căn Liên"
+    },
+    "tk_tam_ma_loi_anh": {
+      "name": "Tâm Ma Kính Ảnh",
+      "lore": "Màn lôi quang phẳng lặng phản chiếu từng vết rạn trong chấp niệm trăm năm, đánh thẳng vào Nguyên Anh qua lớp phòng hộ ngoài.",
+      "tactical_note": "Đòn thần hồn mạnh hơn khi tâm ma cao; Đạo tâm vững, kháng thần hồn và dứt điểm nhanh giúp phá ảo ảnh.",
+      "reward_label": "Cửu Chuyển Định Hồn Châu"
+    },
+    "tk_u_minh_than_kiep": {
+      "name": "U Minh Đoạn Hồn Lôi",
+      "lore": "Sấm xám không tiếng động rơi xuống từ cõi u minh, gieo quỷ hỏa thiêu đốt thần thức và chặt đứt mạch liên kết thân hồn.",
+      "tactical_note": "Gieo quỷ hỏa và phong ấn chiêu thức; cần Đạo tâm cao, kháng thần hồn, tẩy giải và công vật lý hoặc Hỏa.",
+      "reward_label": "Thái Hư Không Tinh"
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "name": "Nghiệp Quả Thiên Lôi",
+      "lore": "Lôi quang đỏ đen mang theo sổ nghiệp trăm năm sát phạt, mỗi chiêu tung ra đều bị thiên đạo ghi sổ rồi giáng ngược vào thần hồn.",
+      "tactical_note": "Ghi sổ chiêu thức phạt thần hồn và chặn mỗi đòn đơn; đánh đều tay, giữ Đạo tâm vững và kháng thần hồn, Lôi.",
+      "reward_label": "Thanh Hư Tịnh Trần Đan"
+    }
+  }
+}

@@ -568,6 +568,45 @@ static func _run_batch_fixtures(ms: Variant, batch_spec: String) -> void:
 				ms._open_full_fixture("tribulation", ms._tribulation_confirm_fixture())
 			"tribulation_result":
 				ms._open_full_fixture("tribulation", ms._tribulation_result_fixture())
+			"tk_step1_confirm_vi", "tk_step1_confirm_en", "tk_step2_confirm_vi", "tk_step2_confirm_en":
+				var tk_loc: String = "vi" if tag_k.ends_with("_vi") else "en"
+				var tk_sid: String = "ket_dan_to_nguyen_anh" if tag_k.contains("step1") else "nguyen_anh_to_hoa_than"
+				ms._settings.set_value("locale", tk_loc)
+				await ms._frames(2)
+				ms._open_full_fixture("tribulation", ms._tribulation_confirm_fixture(tk_sid))
+				await ms._frames(4)
+				ms._hint_banner.clear_hint()
+				if tag_k == "tk_step1_confirm_en" or tag_k == "tk_step2_confirm_vi":
+					var bpool: Control = ms._tribulation_screen.find_child("BossPool", true, false) as Control
+					if bpool != null:
+						var rel_y: float = (
+							bpool.global_position.y
+							- ms._tribulation_screen.scroll.global_position.y
+							+ float(ms._tribulation_screen.scroll.scroll_vertical)
+						)
+						ms._tribulation_screen.scroll.scroll_vertical = maxi(0, int(rel_y) - 8)
+					else:
+						ms._tribulation_screen.scroll.scroll_vertical = 760
+					await ms._frames(3)
+					var card_id: String = (
+						"BossCard_tk_na_canh_loi_chuy"
+						if tk_sid == "ket_dan_to_nguyen_anh"
+						else "BossCard_tk_kim_loi_ton"
+					)
+					var bcard: Control = ms._tribulation_screen.find_child(card_id, true, false) as Control
+					if bcard != null:
+						var tip_v: Variant = bcard.get_meta(TooltipLayer.META, {})
+						if tip_v is Dictionary and not (tip_v as Dictionary).is_empty():
+							_open_kb_tip(ms, bcard, tip_v as Dictionary)
+			"tk_step1_result_vi", "tk_step2_result_en":
+				var r_loc: String = "vi" if tag_k.ends_with("_vi") else "en"
+				var r_sid: String = "ket_dan_to_nguyen_anh" if tag_k.contains("step1") else "nguyen_anh_to_hoa_than"
+				ms._settings.set_value("locale", r_loc)
+				await ms._frames(2)
+				ms._open_full_fixture("tribulation", ms._tribulation_result_fixture(r_sid))
+				await ms._frames(4)
+				ms._hint_banner.clear_hint()
+				ms._tribulation_screen.scroll.scroll_vertical = 220
 			"codex_books":
 				await _open_win_fx(ms, "codex", "secrets", "", ms._codex_fixture("secrets"))
 			"achievements_codex":

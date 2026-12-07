@@ -77,8 +77,11 @@ static func measure(
 
 
 ## Evaluates measured edge and baseline survival results against tribulation_rules.json targets (AC-TK-67).
-static func evaluate_targets(gd: GameData, edge_results: Array, base_results: Array) -> Dictionary:
-	var targets: Dictionary = TribulationRules.config(gd).get("targets", {})
+## When [param step_id] is non-empty, merges per-step [code]targets[/code] over top-level defaults.
+static func evaluate_targets(
+	gd: GameData, edge_results: Array, base_results: Array, step_id: String = ""
+) -> Dictionary:
+	var targets: Dictionary = TribulationRules.step_targets(gd, step_id)
 	var p_edge: float = float(targets.get("p_t_edge", 0.90))
 	var edge_tol: float = float(targets.get("p_t_edge_tol", 0.03))
 	var edge_floor: float = float(targets.get("p_t_edge_floor", 0.80))

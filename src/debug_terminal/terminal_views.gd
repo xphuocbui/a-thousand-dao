@@ -1904,7 +1904,13 @@ static func tribulation_preview(preview: Dictionary, io: TerminalIO = null, odds
 		return ["No Heavenly Tribulation preview available."]
 	var lines: Array = []
 	var wave_count: int = int(preview.get("wave_count", 3))
-	lines.append(rule(io, "HEAVENLY TRIBULATION (THIÊN KIẾP) — CONFIRMATION", "━"))
+	var step_name: String = str(preview.get("step_name", ""))
+	var hdr_title: String = (
+		"%s — CONFIRMATION" % step_name.to_upper()
+		if step_name != ""
+		else "HEAVENLY TRIBULATION (THIÊN KIẾP) — CONFIRMATION"
+	)
+	lines.append(rule(io, hdr_title, "━"))
 	lines.append(
 		io.paint(
 			" WARNING: Clearing all %d waves enters the next realm; losing any wave is DEATH." % wave_count, "1;31"
@@ -2025,6 +2031,9 @@ static func tribulation_preview(preview: Dictionary, io: TerminalIO = null, odds
 				]
 			)
 		)
+		var btact: String = str(b.get("tactical_note", ""))
+		if btact != "":
+			lines.append("       Counter: %s" % btact)
 		var rew_lbl: String = str(b.get("reward_label", ""))
 		if rew_lbl != "":
 			lines.append("       Reward offer: %s" % rew_lbl)

@@ -1381,6 +1381,22 @@ func _snap_hp_lags() -> void:
 			(_cols[side].hp as FightStatBar).snap_lag()
 
 
+## Returns the active Heavenly Tribulation visual portrait phase (1 = stormy-sky vortex, 2 = manifested avatar)
+## for fighter [param side] ("A" or "B"). Non-tribulation fighters return 1.
+func side_portrait_phase(side: String) -> int:
+	if not _cols.has(side):
+		return 1
+	return int((_cols[side] as Dictionary).get("portrait_phase", 1))
+
+
+## Returns the currently rendered portrait medallion texture for fighter [param side] ("A" or "B"), or null.
+func side_portrait_texture(side: String) -> Texture2D:
+	if not _cols.has(side):
+		return null
+	var p: Variant = (_cols[side] as Dictionary).get("portrait", null)
+	return (p as TextureRect).texture if p is TextureRect else null
+
+
 ## The bottom Companions Strip container for [param side] ("A" or "B"), or null.
 func companion_strip(side: String) -> Control:
 	return _cols.get(side, {}).get("comp_strip", null) as Control
@@ -1659,6 +1675,7 @@ func _render_column(side: String) -> void:
 	var st: Dictionary = _state.sides[side]
 	var info: Dictionary = _fight.a if side == "A" else _fight.b
 	col.hp.set_reading(float(st.hp), float(_pb.max_hp[side]))
+	_sync_tribulation_portrait_phase(side, float(st.hp), float(_pb.max_hp[side]), _playing)
 	col.qi.set_reading(float(st.qi), float(_pb.max_qi[side]), _reserved_amount(info, float(_pb.max_qi[side])))
 	var flash_ms: float = float(_cfg.get("flash_ms", 350))
 	var now_wall: int = Time.get_ticks_msec()
@@ -3815,8 +3832,13 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var top := _W.hbox(box, 8 if short else 10, "FighterHeaderRow")
 	top.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
 	col.header_row = top
+	var prev_tw: Variant = col.get("_phase_tween", null)
+	if prev_tw is Tween and (prev_tw as Tween).is_valid():
+		(prev_tw as Tween).kill()
+	col.erase("_phase_tween")
 	var px: int = int(_cfg.get("portrait_px", 120)) if not short else 92
-	var ptex: Texture2D = PortraitPicker.texture_for(info.get("portrait", {}))
+	var p_info: Dictionary = Dictionary(info.get("portrait", {})).duplicate()
+	var ptex: Texture2D = PortraitPicker.texture_for(p_info)
 	var portrait_wrap := Control.new()
 	portrait_wrap.name = "PortraitWrap"
 	_W.ctl(
@@ -3907,6 +3929,9 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.callout_lane = callout_lane
 	col.portrait_wrap = portrait_wrap
 	col.portrait = portrait
+	col.ring_overlay = ring_overlay
+	col.portrait_info = p_info
+	col.portrait_phase = int(p_info.get("phase", 1))
 	col.name_lbl = nm
 	col.unit_info = unit_info
 	var dossier_tip := func(_at: Vector2) -> Dictionary: return _sheet_tip(side, info)
@@ -4297,6 +4322,66 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		col.comp_overflow = ov
 
 
+## Swaps a Heavenly Tribulation boss medallion between Phase 1 (stormy-sky vortex, HP > 50%) and Phase 2
+## (manifested avatar, HP <= 50%) during playback and timeline scrubbing, preserving z-order behind overlays.
+func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float, animate: bool) -> void:
+	if not _cols.has(side):
+		return
+	var col: Dictionary = _cols[side]
+	var p_info_v: Variant = col.get("portrait_info", {})
+	if not (p_info_v is Dictionary):
+		return
+	var p_info: Dictionary = p_info_v as Dictionary
+	var boss_id: String = str(p_info.get("tribulation", ""))
+	if boss_id == "":
+		return
+	var want_phase: int = 2 if (hp_max > 0.0 and (hp_cur / hp_max) <= 0.50) else 1
+	var prev_phase: int = int(col.get("portrait_phase", 1))
+	if want_phase == prev_phase:
+		return
+	col.portrait_phase = want_phase
+	p_info["phase"] = want_phase
+	var new_tex: Texture2D = PortraitPicker.tribulation_texture(boss_id, want_phase)
+	var wrap: Control = col.get("portrait_wrap", null) as Control
+	if new_tex != null and wrap != null and is_instance_valid(wrap):
+		var px: float = maxf(
+			wrap.custom_minimum_size.x,
+			float(int(_cfg.get("portrait_px", 120)) if not _is_short_screen() else 92)
+		)
+		var new_med: Control = Illustrated.medallion(new_tex, px)
+		new_med.set_anchors_preset(Control.PRESET_FULL_RECT)
+		new_med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var old_med: Variant = col.get("portrait", null)
+		if old_med is Control and is_instance_valid(old_med as Control):
+			if (old_med as Control).get_parent() == wrap:
+				wrap.remove_child(old_med as Control)
+			(old_med as Control).queue_free()
+		wrap.add_child(new_med)
+		wrap.move_child(new_med, 0)
+		col.portrait = new_med
+	var ov: Control = col.get("ring_overlay", null) as Control
+	if ov != null and is_instance_valid(ov):
+		ov.queue_redraw()
+	var prev_tw: Variant = col.get("_phase_tween", null)
+	if prev_tw is Tween and (prev_tw as Tween).is_valid():
+		(prev_tw as Tween).kill()
+	col.erase("_phase_tween")
+	if wrap != null and is_instance_valid(wrap):
+		wrap.scale = Vector2.ONE
+		wrap.modulate = Color.WHITE
+		if animate and prev_phase == 1 and want_phase == 2 and not _effective_reduced_motion() and wrap.is_inside_tree():
+			wrap.pivot_offset = wrap.size * 0.5
+			var tw: Tween = wrap.create_tween()
+			if tw != null:
+				col["_phase_tween"] = tw
+				tw.set_parallel(true)
+				tw.tween_property(wrap, "scale", Vector2(1.08, 1.08), 0.10).from(Vector2.ONE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw.tween_property(wrap, "modulate", Color(1.35, 1.25, 1.05, 1.0), 0.10).from(Color.WHITE)
+				tw.chain().set_parallel(true)
+				tw.tween_property(wrap, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+				tw.tween_property(wrap, "modulate", Color.WHITE, 0.15)
+
+
 ## Draws a subtle warm antique-brass hover glow or Rosewood double focus ring around the fighter portrait medallion.
 func _draw_portrait_ring(wrap: Control, ov: Control) -> void:
 	var c: Vector2 = ov.size * 0.5
@@ -4379,6 +4464,12 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	var fact: String = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
 	if str(sh.get("power", "")) != "":
 		fact += " · " + str(sh.power)
+	var col_tip: Dictionary = _cols.get(side, {})
+	var tip_portrait: Dictionary = (
+		(col_tip["portrait_info"] as Dictionary).duplicate()
+		if (col_tip.has("portrait_info") and col_tip["portrait_info"] is Dictionary)
+		else Dictionary(info.get("portrait", {})).duplicate()
+	)
 	var sect_name: String = str(info.get("sect_name", ""))
 	return {
 		"id": "fighter:" + side,
@@ -4399,7 +4490,7 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 			"realm": str(info.get("realm", "")),
 			"sect_name": sect_name,
 			"power": str(sh.get("power", "")),
-			"portrait": info.get("portrait", {}),
+			"portrait": tip_portrait,
 			"roots": str(info.get("roots", "")),
 			"roots_grade": str(info.get("roots_grade", "")),
 			"roots_list": Array(info.get("roots_list", [])).duplicate(true),

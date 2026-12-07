@@ -174,10 +174,19 @@ func test_harness_measure_accuracy_and_breakdowns_ac65() -> void:
 	var gd := game_data()
 	var prof := FighterProfile.new()
 	prof.realm = 3
-	# Pool has 6 bosses with weights [2, 1, 2, 1, 2, 1] (sum = 9).
+	# Explicit 6-boss fixture with weights [2, 1, 2, 1, 2, 1] (sum = 9) keeps AC-TK-65's exact analytical check
+	# independent of live pool growth (live Step 2 now has 9 bosses).
 	# Stub loses ONLY to tk_tam_ma_loi_anh (weight 2, main_kind = "soul").
 	# Analytical inclusion probability for a weight-2 boss in 3 draws without replacement is 0.62619,
 	# so analytical survival rate is 1 - 0.62619 = 0.37381.
+	var fx_pool: Array = [
+		{"id": "tk_b1", "name": "B1", "main_kind": "body", "weight": 2.0, "boss_pool_mult": 1.0, "reward": {"kind": "material", "template": "loi_kich_moc", "qty": 1, "rarity": 5}},
+		{"id": "tk_b2", "name": "B2", "main_kind": "body", "weight": 1.0, "boss_pool_mult": 1.0, "reward": {"kind": "material", "template": "tu_kim_sa", "qty": 1, "rarity": 5}},
+		{"id": "tk_q1", "name": "Q1", "main_kind": "qi", "weight": 2.0, "boss_pool_mult": 1.0, "reward": {"kind": "material", "template": "dia_hoa_tinh", "qty": 1, "rarity": 4}},
+		{"id": "tk_q2", "name": "Q2", "main_kind": "qi", "weight": 1.0, "boss_pool_mult": 1.0, "reward": {"kind": "treasure", "template": "dao_an", "qty": 1, "rarity": 4}},
+		{"id": "tk_tam_ma_loi_anh", "name": "S1", "main_kind": "soul", "weight": 2.0, "boss_pool_mult": 1.0, "reward": {"kind": "treasure", "template": "linh_can_qua", "qty": 1, "rarity": 5}},
+		{"id": "tk_s2", "name": "S2", "main_kind": "soul", "weight": 1.0, "boss_pool_mult": 1.0, "reward": {"kind": "talisman", "template": "pha_canh", "qty": 1, "rarity": 4}},
+	]
 	var stub := func(_req: FightRequest, wctx: Dictionary) -> FightResult:
 		var r := FightResult.new()
 		var ae := FighterEnd.new()
@@ -198,7 +207,7 @@ func test_harness_measure_accuracy_and_breakdowns_ac65() -> void:
 		r.seconds = 10.0
 		return r
 
-	var stats: Dictionary = TribulationHarness.measure(gd, prof, "nguyen_anh_to_hoa_than", 4000, 10000, stub)
+	var stats: Dictionary = TribulationHarness.measure(gd, prof, "nguyen_anh_to_hoa_than", 4000, 10000, stub, {"pool": fx_pool})
 	assert_eq(int(stats.n), 4000, "AC-TK-65: N = 4000 runs")
 	assert_near(float(stats.p_t_hat), 0.37381, 0.025, "AC-TK-65: measured p_t_hat near analytical 0.37381 (got %.5f)" % float(stats.p_t_hat))
 	var expected_se: float = sqrt(float(stats.p_t_hat) * (1.0 - float(stats.p_t_hat)) / 4000.0)
@@ -207,3 +216,40 @@ func test_harness_measure_accuracy_and_breakdowns_ac65() -> void:
 	assert_eq(int(stats.by_ending.get("knockout", 0)), int(stats.failed), "all failures attributed to knockout ending")
 	var wave_sum: int = int(stats.by_wave.get(1, 0)) + int(stats.by_wave.get(2, 0)) + int(stats.by_wave.get(3, 0))
 	assert_eq(wave_sum, int(stats.failed), "failure wave breakdown sums to total failures")
+
+
+func test_per_step_harness_targets_and_step1_two_wave_live_combat() -> void:
+	var gd := game_data()
+	# Step 1 targets (0.93 edge, 0.60 base) vs Step 2 targets (0.90 edge, 0.50 base)
+	var ev_step1: Dictionary = TribulationHarness.evaluate_targets(
+		gd, [{"p_t_hat": 0.93}, {"p_t_hat": 0.92}], [{"p_t_hat": 0.61}], "ket_dan_to_nguyen_anh"
+	)
+	assert_true(bool(ev_step1.pass), "Step 1 evaluate_targets passes with per-step targets (0.93 / 0.60)")
+	var ev_step1_fail_as_step2: Dictionary = TribulationHarness.evaluate_targets(
+		gd, [{"p_t_hat": 0.93}, {"p_t_hat": 0.92}], [{"p_t_hat": 0.61}], "nguyen_anh_to_hoa_than"
+	)
+	assert_false(bool(ev_step1_fail_as_step2.pass), "0.61 base fails Step 2's [0.45, 0.55] base target")
+
+	# Real Combat 2-wave run on live ket_dan_to_nguyen_anh pool with top_end R2 reference fighter
+	var prof_r2 := FighterCompiler.from_data("top_end", 2, gd)
+	prof_r2.stage_mult = Ladder.stage_mult(gd, 3)
+	var out: Dictionary = TribulationRunner.run({
+		"world_seed": 2027,
+		"char_id": "cf_gp",
+		"step_id": "ket_dan_to_nguyen_anh",
+		"player_profile": prof_r2,
+		"abs_season": 12,
+		"log_enabled": true,
+	}, gd)
+	assert_true(bool(out.ok), "Step 1 live Combat run ok: %s" % str(out.get("error", "")))
+	assert_eq(int(out.wave_count), 2, "Step 1 runs 2 waves")
+	assert_true(Array(out.waves).size() >= 1 and Array(out.waves).size() <= 2, "1..2 waves resolved")
+	if Array(out.waves).size() == 2:
+		# Verify per-step pool_ramp = 1.40 applied on wave 2
+		var b2_id: String = str(out.waves[1].boss_id)
+		var b2_rec: Dictionary = {}
+		for b in TribulationRules.bosses_for_step(gd, "ket_dan_to_nguyen_anh"):
+			if str(b.id) == b2_id:
+				b2_rec = b
+				break
+		assert_near(float(out.waves[1].m_eff), float(b2_rec.boss_pool_mult) * 1.4, 1e-4, "Step 1 wave 2 applies per-step pool_ramp 1.40")

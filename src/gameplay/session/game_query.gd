@@ -4313,19 +4313,97 @@ static func _place_view(s: GameSession, p: Dictionary) -> Dictionary:
 # --- Heavenly Tribulation (#22) & Codex / Succession (#12) Read-Only Views -----------
 
 
+static func _trib_l10n_opt(provider: Object, domain: String, rec_id: String, field: String, fallback: String) -> String:
+	if provider == null or rec_id == "" or not provider.has_method(&"resolve_optional_data"):
+		return fallback
+	var hit: String = str(provider.call(&"resolve_optional_data", domain, rec_id, field))
+	return hit if not hit.is_empty() else fallback
+
+
 ## Read-only. Previews the active Heavenly Tribulation step, boss pool with draw weights, player setup,
-## and escape-art warning as a deep copy. Never calls the wave draw or mutates session state (AC-TK-80, 81).
-static func tribulation_preview(s: GameSession) -> Dictionary:
-	return {} if s == null else s.tribulation_preview().duplicate(true)
+## and escape-art warning as a deep copy. Applies optional Tier-2 L10n overlays (`tribulation_rules` /
+## `tribulation_bosses`) when a localization provider is active. Never calls the wave draw or mutates
+## session state (AC-TK-80, 81).
+static func tribulation_preview(s: GameSession, loc: Variant = null) -> Dictionary:
+	if s == null:
+		return {}
+	var out: Dictionary = s.tribulation_preview().duplicate(true)
+	var provider: Object = _active_l10n_provider(loc)
+	if provider == null:
+		return out
+	var sid: String = str(out.get("step_id", ""))
+	if sid != "":
+		out["step_name"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "name", str(out.get("step_name", "")))
+		out["step_lore"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "lore", str(out.get("step_lore", "")))
+	for raw_b in Array(out.get("pool", [])):
+		if not (raw_b is Dictionary):
+			continue
+		var b: Dictionary = raw_b as Dictionary
+		var bid: String = str(b.get("id", ""))
+		if bid == "":
+			continue
+		b["name"] = _trib_l10n_opt(provider, "tribulation_bosses", bid, "name", str(b.get("name", bid)))
+		b["lore"] = _trib_l10n_opt(provider, "tribulation_bosses", bid, "lore", str(b.get("lore", "")))
+		b["tactical_note"] = _trib_l10n_opt(
+			provider, "tribulation_bosses", bid, "tactical_note", str(b.get("tactical_note", ""))
+		)
+		b["reward_label"] = _trib_l10n_opt(
+			provider, "tribulation_bosses", bid, "reward_label", str(b.get("reward_label", ""))
+		)
+	return out
 
 
 ## Read-only. Deep copy of the last tribulation result (per-wave summaries, FightLogRows, tempered buff,
-## and pending reward choices). Never mutates session state (AC-TK-58, 59, 82, 83).
-static func tribulation_result(s: GameSession) -> Dictionary:
+## and pending reward choices). Applies optional Tier-2 L10n overlays when a localization provider is active.
+## Never mutates session state (AC-TK-58, 59, 82, 83).
+static func tribulation_result(s: GameSession, loc: Variant = null) -> Dictionary:
 	if s == null:
 		return {}
 	var out: Dictionary = s.last_tribulation.duplicate(true) if not s.last_tribulation.is_empty() else {}
 	out["pending_reward"] = s.pending_tribulation_reward.duplicate(true)
+	var provider: Object = _active_l10n_provider(loc)
+	if provider == null:
+		return out
+	var sid: String = str(out.get("step_id", ""))
+	if sid != "":
+		out["step_name"] = _trib_l10n_opt(provider, "tribulation_rules", sid, "name", str(out.get("step_name", "")))
+	for raw_w in Array(out.get("waves", [])):
+		if raw_w is Dictionary:
+			var w: Dictionary = raw_w as Dictionary
+			var bid: String = str(w.get("boss_id", ""))
+			if bid != "":
+				w["boss_name"] = _trib_l10n_opt(
+					provider, "tribulation_bosses", bid, "name", str(w.get("boss_name", bid))
+				)
+	if out.get("fatal_boss") is Dictionary and not (out["fatal_boss"] as Dictionary).is_empty():
+		var fb: Dictionary = out["fatal_boss"] as Dictionary
+		var fbid: String = str(fb.get("id", ""))
+		if fbid != "":
+			fb["name"] = _trib_l10n_opt(provider, "tribulation_bosses", fbid, "name", str(fb.get("name", fbid)))
+	if out.get("tempered_buff") is Dictionary and not (out["tempered_buff"] as Dictionary).is_empty():
+		var tb: Dictionary = out["tempered_buff"] as Dictionary
+		var tb_sid: String = str(tb.get("step_id", sid))
+		if tb_sid != "":
+			tb["label"] = _trib_l10n_opt(
+				provider, "tribulation_rules", tb_sid, "tempered_buff_label", str(tb.get("label", ""))
+			)
+	var pend: Dictionary = out.get("pending_reward", {}) as Dictionary
+	if pend.get("buff") is Dictionary and not (pend["buff"] as Dictionary).is_empty():
+		var pb: Dictionary = pend["buff"] as Dictionary
+		var pb_sid: String = str(pb.get("step_id", pend.get("step_id", sid)))
+		if pb_sid != "":
+			pb["label"] = _trib_l10n_opt(
+				provider, "tribulation_rules", pb_sid, "tempered_buff_label", str(pb.get("label", ""))
+			)
+	for ch_list in [Array(out.get("reward_choices", [])), Array(pend.get("choices", []))]:
+		for raw_ch in ch_list:
+			if raw_ch is Dictionary:
+				var ch: Dictionary = raw_ch as Dictionary
+				var cbid: String = str(ch.get("boss_id", ""))
+				if cbid != "":
+					ch["label"] = _trib_l10n_opt(
+						provider, "tribulation_bosses", cbid, "reward_label", str(ch.get("label", ""))
+					)
 	return out
 
 

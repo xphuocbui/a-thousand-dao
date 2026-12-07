@@ -28,11 +28,18 @@ static func phase_for(f: Dictionary) -> int:
 	return 0
 
 
-## The portrait key ("cast/<key>" or "type/<key>") for [param f] (GameQuery.portrait_of), or "" when none is installed.
+## The portrait key ("tribulation/<key>", "cast/<key>", or "type/<key>") for [param f] (GameQuery.portrait_of), or "" when none is installed.
 static func key_for(f: Dictionary) -> String:
 	_load_index()
 	if f.is_empty():
 		return ""
+	var trib: String = str(f.get("tribulation", ""))
+	if trib != "":   # a Heavenly Tribulation boss never wears a generic cultivator face
+		var trib_arr: Array = Array(_index.get("tribulation", []))
+		var ph: int = int(f.get("phase", 1))
+		if ph >= 2 and trib_arr.has(trib + "__p2"):
+			return "tribulation/" + trib + "__p2"
+		return ("tribulation/" + trib) if trib_arr.has(trib) else ""
 	var cast: String = str(f.get("cast", ""))
 	if cast != "":   # a named character never wears a generic face: no painting yet means the placeholder (ui-code.md)
 		var cast_arr: Array = Array(_index.get("cast", []))
@@ -63,6 +70,12 @@ static func texture_for(f: Dictionary) -> Texture2D:
 	return _cache[key]
 
 
+## The painted portrait texture for a Heavenly Tribulation boss by [param boss_id] and visual [param phase]
+## (1 = stormy-sky vortex, 2 = manifested boss avatar), or null when none is installed.
+static func tribulation_texture(boss_id: String, phase: int = 1) -> Texture2D:
+	return texture_for({"tribulation": boss_id, "phase": phase}) if boss_id != "" else null
+
+
 ## The banner painting of a place by its continent id (assets/art/places/<id>.webp), or null.
 static func place_painting(continent_id: int) -> Texture2D:
 	var path: String = "res://assets/art/places/%d.webp" % continent_id
@@ -78,10 +91,10 @@ static func _load_index() -> void:
 		return
 	var f := FileAccess.open(INDEX, FileAccess.READ)
 	if f == null:
-		_index = {"type": [], "cast": []}
+		_index = {"type": [], "cast": [], "tribulation": []}
 		return
 	var d: Variant = JSON.parse_string(f.get_as_text())
-	_index = d if d is Dictionary else {"type": [], "cast": []}
+	_index = d if d is Dictionary else {"type": [], "cast": [], "tribulation": []}
 
 
 ## Forgets the index and cache (tests, or after the set is re-installed).

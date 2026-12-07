@@ -556,6 +556,8 @@ def _expected_p0_record_ids(data_dir: pathlib.Path) -> dict[str, set[str]]:
         ("events_hooks", "templates"),
         ("events_templates", "templates"),
         ("quest_templates", "templates"),
+        ("tribulation_rules", "tribulation_steps"),
+        ("tribulation_bosses", "bosses"),
     ):
         d = _load(dom)
         if d:

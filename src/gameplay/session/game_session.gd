@@ -6428,12 +6428,25 @@ func tribulation_preview() -> Dictionary:
 			for ra in Array(b.get("build", {}).get("arts", [])):
 				if ra is Dictionary:
 					art_names.append(str((ra as Dictionary).get("lib", (ra as Dictionary).get("id", ""))))
+			var eff_names: Array = []
+			for raw_ef in Array(b.get("build", {}).get("effects", [])):
+				if raw_ef is String and not (raw_ef as String).is_empty():
+					var s_ef: String = (raw_ef as String).strip_edges()
+					if not s_ef.begins_with("tk_") and not s_ef.begins_with("tk:"):
+						eff_names.append(s_ef)
+				elif raw_ef is Dictionary:
+					var ed: Dictionary = raw_ef as Dictionary
+					var ename: String = str(ed.get("name", ed.get("id", ""))).strip_edges()
+					if ename != "" and not ename.begins_with("tk_") and not ename.begins_with("tk:"):
+						eff_names.append(ename)
 			(
 				pool_views
 				. append(
 					{
 						"id": str(b.get("id", "")),
 						"name": str(b.get("name", "")),
+						"lore": str(b.get("lore", "")),
+						"tactical_note": str(b.get("tactical_note", "")),
 						"main_kind": str(b.get("main_kind", "")),
 						"weight": float(b.get("weight", 1.0)),
 						"boss_pool_mult": float(b.get("boss_pool_mult", 1.0)),
@@ -6442,7 +6455,9 @@ func tribulation_preview() -> Dictionary:
 						"off_shares": Dictionary(b.get("off_shares", {})).duplicate(true),
 						"resist": Dictionary(b.get("resist", {})).duplicate(true),
 						"arts": art_names,
+						"effects": eff_names,
 						"reward_label": str(rew.get("label", str(rew.get("template", "")))),
+						"reward_boss_id": str(b.get("id", "")),
 						"provisional": bool(b.get("provisional", false)),
 					}
 				)
@@ -6456,6 +6471,10 @@ func tribulation_preview() -> Dictionary:
 		"enabled": enabled,
 		"active": enabled and not step.is_empty(),
 		"step_id": step_id,
+		"step_name": str(step.get("name", "")),
+		"step_lore": str(step.get("lore", "")),
+		"baseline_ref": TribulationRules.step_baseline_ref(cfg, step).duplicate(true) if not step.is_empty() else {},
+		"tempered_buff_w": TribulationRules.step_tempered_buff_w(cfg, step) if not step.is_empty() else 0.0,
 		"from_realm": str(step.get("from_realm", "")),
 		"to_realm": str(step.get("to_realm", "")),
 		"wave_count": int(step.get("wave_count", cfg.get("wave_count", 3))) if not step.is_empty() else 0,
@@ -8740,32 +8759,68 @@ func _tribulation_pb_charges() -> int:
 
 func _create_tribulation_reward_item(choice: Dictionary) -> Dictionary:
 	var tpl: String = str(choice.get("template", ""))
+	if tpl == "":
+		return {}
 	var qty: int = maxi(1, int(choice.get("qty", 1)))
+	var max_r: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
+	var default_tier: int = clampi(player.realm_index if player != null else 0, 0, max_r)
 	match str(choice.get("kind", "")):
 		"material":
+			if gd.material(tpl).is_empty():
+				return {}
 			return items.material(tpl, qty)
 		"treasure":
-			var tr: Dictionary = items.treasure(tpl)
-			if qty > 1:
-				tr["qty"] = qty
-			return tr
+			if gd.treasure(tpl).is_empty():
+				return {}
+			var tr_opts: Dictionary = {}
+			var way_id: String = str(choice.get("way_id", "")).strip_edges()
+			if way_id != "":
+				tr_opts["way_id"] = way_id
+			return items.treasure(tpl, tr_opts)
 		"talisman":
-			return items.talisman(tpl, qty)
+			if Talismans.def_of(gd, tpl).is_empty():
+				return {}
+			var tal_tier: int = clampi(int(choice.get("tier", default_tier)), 0, max_r)
+			return items.talisman(tpl, qty, tal_tier)
 		"pill":
-			return items.pill(tpl, int(choice.get("quality", 1)), qty)
+			if gd.recipe(tpl).is_empty():
+				return {}
+			return items.pill(tpl, clampi(int(choice.get("quality", 1)), 0, 3), qty)
 		"herb":
-			return items.herb(tpl, float(choice.get("age", 10.0)))
+			var hdef: Dictionary = gd.herb(tpl)
+			if hdef.is_empty():
+				return {}
+			var default_age: float = float(hdef.get("mature_years", 10.0))
+			return items.herb(tpl, float(choice.get("age", default_age)))
 		"artifact":
-			if not gd.named_item(tpl).is_empty():
-				var na: Dictionary = items.named_artifact(tpl, player.realm_index, db, year)
+			var art_tier: int = clampi(int(choice.get("tier", default_tier)), 0, max_r)
+			var named_tpl: Dictionary = gd.named_item(tpl)
+			if not named_tpl.is_empty():
+				var na: Dictionary = items.named_artifact(tpl, art_tier, db, year)
 				if not na.is_empty():
 					return na
-			return items.artifact(rng, player.realm_index, int(choice.get("grade", 3)), "", tpl)
+				var base_id: String = str(named_tpl.get("base", ""))
+				if not gd.artifact_base(base_id).is_empty():
+					return items.artifact(
+						rng,
+						art_tier,
+						int(named_tpl.get("grade", choice.get("grade", 3))),
+						str(named_tpl.get("element", choice.get("element", ""))),
+						base_id
+					)
+				return {}
+			if gd.artifact_base(tpl).is_empty():
+				return {}
+			return items.artifact(rng, art_tier, int(choice.get("grade", 3)), str(choice.get("element", "")), tpl)
 		"cong_phap":
-			for cp in gd.file("items_cong_phap").get("templates", []):
-				if str(cp.get("id", "")) == tpl:
-					return items.manual_from_template(cp)
-			return items.cong_phap(rng, 2)
+			var cp_doc: Dictionary = gd.file("items_cong_phap")
+			var cp_list: Array = Array(cp_doc.get("templates", []))
+			if cp_list.is_empty():
+				cp_list = Array(cp_doc.get("techniques", []))
+			for cp in cp_list:
+				if cp is Dictionary and (str(cp.get("id", "")) == tpl or str(cp.get("tech_id", "")) == tpl):
+					return items.manual_from_template(cp as Dictionary)
+			return {}
 	return {}
 
 
