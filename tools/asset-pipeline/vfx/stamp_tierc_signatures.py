@@ -1413,6 +1413,52 @@ def _brighten_for_additive(hex_str: str, fallback: str = "#D8B062") -> str:
     return _rgb_to_hex((r, g, b))
 
 
+T3_STAGE3_IDS = frozenset(
+    {
+        "tribulation-seal",
+        "thunder-ninth-verdict",
+        "frozen-hour-seal",
+        "twin-orb-convergence",
+        "north-star-writ",
+        "water-abyss-seal-descends",
+    }
+)
+T3_STAGE2_IDS = frozenset(
+    {
+        "corona-lance-of-totality",
+        "through-the-mountain",
+        "eclipse-mirror-reflection",
+        "penumbra-mirror-ward",
+        "stilled-instant",
+        "soul-song-seal-ledger-stamp",
+        "force-chaos-foreclose",
+        "the-pivot-does-not-turn",
+        "umbral-eclipse-shroud",
+        "earth-mountain-presses-sky",
+        "the-night-is-long",
+    }
+)
+T3_STAGE0_IDS = frozenset(
+    {
+        "aftershock-slam",
+        "body-splitting-the-mountain",
+        "millstone-palm",
+        "crane-edge-draw",
+        "broken-sleeve-stroke",
+        "ash-feather-gale",
+        "wind-heron-takes-wing",
+        "general-last-coin-flick",
+        "the-wave-comes-back",
+        "sleet-volley",
+        "quarry-offering",
+        "stone-warden-call",
+        "blade-thousand-cut-return",
+        "nine-shao-fifth-movement",
+    }
+)
+NON_COMBAT_TALISMAN_IDS = frozenset({"than_hanh", "an_than", "suc_dia", "pha_canh"})
+
+
 def pick_mandala_stages(
     art_id: str,
     vr: Dict[str, Any],
@@ -1422,15 +1468,11 @@ def pick_mandala_stages(
 ) -> int:
     tier = int(vr.get("tier", 0))
     kind = str(vr.get("kind", ""))
-    # Crafted talismans and Phu Bao seals always project casting arrays scaled to their grade
+    # Phu Bao & Talismans: only phu_bao_t4 gets 2 stages; utility talismans get 0
     if kind == "phu_bao":
-        if pb_tier >= 3:
-            return 3
-        if pb_tier == 2 or tier >= 2:
-            return 2
-        return 1
+        return 2 if (art_id == "phu_bao_t4" or pb_tier >= 4) else 1
     if kind == "talisman":
-        return 2 if tier >= 2 else 1
+        return 0 if art_id in NON_COMBAT_TALISMAN_IDS else 1
 
     if tier <= 0:
         return 0
@@ -1439,88 +1481,74 @@ def pick_mandala_stages(
     arch = str(vr.get("archetype", ""))
     role = str(vr.get("cast_role", "attack"))
     elem = str(vr.get("element", "phys")).lower()
-    id_name = f"{art_id} {cl.get('name', '')}".lower()
 
     if tier == 1:
-        # ~25-35% of T1: ONLY true spell/array/seal/talisman/formation/song/bell/curse arts (NOT physical slams/slashes)
-        if bool(tags & (RAW_PHYS_MANDALA_TAGS | {"sword", "saber", "sabre", "spear", "needle", "bleed", "poison"})) and not bool(
-            tags & {"formation", "seal", "talisman", "song", "bell", "shao"}
-        ):
-            return 0
-        if (
-            bool(tags & TRUE_SPELL_MANDALA_TAGS)
-            or arch in {"bagua_array_lock", "calligraphy_talisman_stamp", "guqin_acoustic_ripples", "bell_shockwave_toll"}
-            or has_word(id_name, ("seal", "talisman", "formation", "array", "bagua", "guqin", "bell", "curse", "hex", "writ", "verdict"))
-        ):
+        # ~25-35 arts: ONLY dedicated formation/array/talisman/bagua_array_lock/mirror_reflect_prism spells
+        if bool(tags & {"formation", "array", "talisman"}) or arch == "mirror_reflect_prism":
+            return 1
+        if arch == "bagua_array_lock" and not bool(tags & {"physical", "staff", "stance", "movement"}):
             return 1
         return 0
 
     if tier == 2:
-        # 2: beams, formations, arrays, seals, talismans, constellations, mirrors, thunder, acoustic mandalas
-        is_spell_2 = (
-            bool(tags & {"formation", "seal", "talisman", "song", "bell", "shao", "mirror", "lightning"})
-            or path_style == "qi_beam"
-            or elem == "thunder"
+        # Rare (10-14): flagship Tier-2 formations/arrays with beam/constellation/mirror/bagua/lightning_pillar
+        if bool(tags & {"formation", "array"}) and (
+            path_style == "qi_beam"
             or arch
             in {
                 "bagua_array_lock",
-                "calligraphy_talisman_stamp",
-                "guqin_acoustic_ripples",
-                "bell_shockwave_toll",
-                "starlight_constellation_drop",
                 "mirror_reflect_prism",
+                "starlight_constellation_drop",
                 "lightning_pillar",
-                "chain_lightning_fork",
             }
-            or has_word(
-                id_name,
-                ("seal", "talisman", "formation", "array", "bagua", "constellation", "mirror", "prism", "corona", "verdict", "writ", "ledger"),
-            )
-        )
-        # 0: raw physical/body/quick slash/palm strikes without spell/seal/formation/talisman/song/bell
-        is_raw_phys = (
-            (
-                bool(tags & RAW_PHYS_MANDALA_TAGS)
-                or ("quick" in tags and elem in ("phys", "metal", "earth", "wind", "wood"))
-                or (elem == "phys" and role == "attack")
-                or (
-                    arch in {"single_slash", "cross_x_cleave", "triple_flurry", "palm_imprint_slam"}
-                    and bool(tags & {"sword", "palm", "fist", "body", "quick", "physical"})
-                )
-            )
-            and not is_spell_2
-            and not bool(tags & {"curse", "eclipse"})
-        )
-        if is_raw_phys:
-            return 0
-        if is_spell_2:
+        ):
             return 2
-        return 1
+        spell_lock = {
+            "formation",
+            "array",
+            "seal",
+            "talisman",
+            "song",
+            "bell",
+            "shao",
+            "curse",
+            "stance",
+            "eclipse",
+            "mirror",
+        }
+        is_raw_martial = (
+            (bool(tags & (RAW_PHYS_MANDALA_TAGS | {"beast"})) and not bool(tags & {"formation", "array", "talisman"}))
+            or ("quick" in tags and not bool(tags & {"seal", "talisman", "song", "bell", "shao"}))
+            or (elem == "phys" and role == "attack" and not bool(tags & {"seal", "talisman", "song", "bell", "shao", "curse", "stance"}))
+            or (bool(tags & {"sword", "poison"}) and role == "attack" and not bool(tags & spell_lock))
+            or (
+                arch
+                in {
+                    "single_slash",
+                    "cross_x_cleave",
+                    "triple_flurry",
+                    "palm_imprint_slam",
+                    "spirit_beast_swoop",
+                    "giant_descending_blade",
+                    "sword_rain_barrage",
+                    "tidal_surge",
+                    "gale_vortex",
+                    "crescent_wave",
+                    "meteor_stone_drop",
+                    "spear_pierce",
+                }
+                and not bool(tags & spell_lock)
+            )
+        )
+        return 0 if is_raw_martial else 1
 
-    # Tier 3: thematic split across 0 (raw martial bursts), 1 (sovereign seal), 2 (focused beam/barrage/song), 3 (grand arrays/seals)
-    if (
-        bool(tags & GRAND_T3_MANDALA_TAGS)
-        or has_word(
-            id_name,
-            ("tribulation", "verdict", "writ", "ledger", "foreclose", "talisman", "pivot", "twin-orb", "penumbra-mirror", "eclipse-mirror"),
-        )
-        or arch in {"bagua_array_lock", "calligraphy_talisman_stamp"}
-        or (arch == "mirror_reflect_prism" and "eclipse" in tags)
-        or (arch == "starlight_constellation_drop" and "eclipse" in tags)
-    ):
+    # Tier 3: ultra-rare 6 ultimates (3), rare 11 focused beams/mirrors/grand seals (2), 26 sovereign (1), 14 raw martial (0)
+    if art_id in T3_STAGE3_IDS:
         return 3
-    if bool(tags & {"body", "palm", "slam"}) and not bool(tags & TRUE_SPELL_MANDALA_TAGS):
-        return 0
-    if (
-        (path_style == "qi_beam" and art_id not in {"general-last-coin-flick", "shattering-mantle"})
-        or arch in {"sword_rain_barrage", "guqin_acoustic_ripples", "chain_lightning_fork", "mirror_reflect_prism", "starlight_constellation_drop"}
-        or bool(tags & {"song", "shao", "mirror", "pierce", "lightning", "pact"})
-        or has_word(
-            id_name,
-            ("shao", "dirge", "sleet", "volley", "coin-rain", "thousand-cut", "corona", "storm", "through-the-mountain"),
-        )
-    ):
+    if art_id in T3_STAGE2_IDS:
         return 2
+    if art_id in T3_STAGE0_IDS:
+        return 0
     return 1
 
 

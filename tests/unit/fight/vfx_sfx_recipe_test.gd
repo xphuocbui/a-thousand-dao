@@ -2779,7 +2779,7 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 			or tout < 0 or tout > 5
 			or trng < 2 or trng > 4
 			or tspd < 0.45 or tspd > 1.85
-			or tstg < 1 or tstg > 3
+			or tstg < 0 or tstg > 3
 		):
 			bad_mandalas.append("tal:%s: invalid mandala %s" % [tid, JSON.stringify(tm)])
 			continue
@@ -2797,11 +2797,15 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	assert_true(school_mandala_dups.is_empty(), "0 same-school mandala collisions across all 634 arts (dups: %s)" % ", ".join(school_mandala_dups.slice(0, 5)))
 	assert_true(tal_mandala_dups.is_empty(), "0 mandala collisions across all 27 talismans/Phu Bao (dups: %s)" % ", ".join(tal_mandala_dups.slice(0, 5)))
 
-	# Selective thematic stage distribution checks (NOT all T2 == 2, NOT all T3 == 3!)
+	# Rare & iconic mandala stage distribution checks (2- and 3-ring telescoping mandalas are rare)
+	var total_stage2: int = int(t2_stages.get(2, 0)) + int(t3_stages.get(2, 0))
+	var total_stage3: int = int(t3_stages.get(3, 0))
 	assert_eq(int(t0_stages.get(0, 0)), 164, "Tier-0 arts are 100% stages == 0")
-	assert_true(int(t1_stages.get(0, 0)) > 150 and int(t1_stages.get(1, 0)) >= 65 and int(t1_stages.get(1, 0)) <= 105, "Tier-1 selective stages (~25-35% get 1): %s" % JSON.stringify(t1_stages))
-	assert_true(int(t2_stages.get(0, 0)) >= 5 and int(t2_stages.get(1, 0)) >= 30 and int(t2_stages.get(2, 0)) >= 30, "Tier-2 distributed across 0/1/2 stages: %s" % JSON.stringify(t2_stages))
-	assert_true(int(t3_stages.get(0, 0)) >= 2 and int(t3_stages.get(1, 0)) >= 10 and int(t3_stages.get(2, 0)) >= 10 and int(t3_stages.get(3, 0)) >= 12, "Tier-3 distributed across 0/1/2/3 stages: %s" % JSON.stringify(t3_stages))
+	assert_true(int(t1_stages.get(0, 0)) >= 245 and int(t1_stages.get(1, 0)) >= 20 and int(t1_stages.get(1, 0)) <= 40, "Tier-1 selective stages (20-40 get 1): %s" % JSON.stringify(t1_stages))
+	assert_true(int(t2_stages.get(0, 0)) >= 40 and int(t2_stages.get(1, 0)) >= 50 and int(t2_stages.get(2, 0)) >= 8 and int(t2_stages.get(2, 0)) <= 16, "Tier-2 rare stages==2 (8-16) across 0/1/2: %s" % JSON.stringify(t2_stages))
+	assert_true(int(t3_stages.get(0, 0)) >= 10 and int(t3_stages.get(1, 0)) >= 20 and int(t3_stages.get(2, 0)) >= 8 and int(t3_stages.get(2, 0)) <= 14 and int(t3_stages.get(3, 0)) == 6, "Tier-3 ultra-rare stages==3 (exactly 6) across 0/1/2/3: %s" % JSON.stringify(t3_stages))
+	assert_true(total_stage2 <= 28, "2-stage telescoping mandalas are rare (<= 28, got %d)" % total_stage2)
+	assert_true(total_stage3 <= 8, "3-stage telescoping mandalas are ultra-rare (<= 8, got %d)" % total_stage3)
 	assert_true(
 		t0_sample != "" and t1_light_sample != "" and t1_strong_sample != ""
 		and t2_zero_sample != "" and t2_one_sample != "" and t2_two_sample != ""
@@ -2906,7 +2910,7 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	assert_eq(stage.get_child_count(), 0, "3-stage clear_transient leaves 0 leaks")
 
 	# 3-stage sky-drop Tier-3 -> 3 telescoping descending sky rings
-	layer.play_art("earth-mountain-presses-sky", "A", "B", {"art_name": "Mountain Presses Sky"})
+	layer.play_art("tribulation-seal", "A", "B", {"art_name": "Tribulation Seal"})
 	assert_eq(layer.active_dao_array_count(), 3, "Overhead 3-stage Tier-3 spawns 3 telescoping sky Dao arrays")
 	var sky0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
 	var sky1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect

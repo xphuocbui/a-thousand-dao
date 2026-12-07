@@ -102,7 +102,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.05,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#34CC8B",
@@ -246,7 +246,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.26,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#97E3CD",
@@ -326,7 +326,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.92,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#3670E4",
@@ -479,7 +479,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.85,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#D0BC8F",
@@ -730,50 +730,12 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 1.16,
-          "stages": 3,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#AF94DC",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#AF94DC",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 2,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E0543A",
-              "core_hex": "#FFF9EA"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 6,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.48,
-              "complexity": 0.78,
-              "color_mode": "sovereign_ivory",
-              "primary_hex": "#FFF5D4",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFFDF4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -1114,7 +1076,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.69,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#9AA6CC",
@@ -1277,7 +1239,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.47,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#E48B34",
@@ -1348,7 +1310,7 @@
           "outer_band_style": 1,
           "ring_count": 2,
           "spin_speed": 1.06,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CCB490",
@@ -1428,38 +1390,12 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.19,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#E48C34",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 1,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48C34",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 7,
-              "outer_band_style": 2,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -1809,7 +1745,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.16,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#B57FD9",
@@ -1942,7 +1878,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.98,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#D7D8DB",
@@ -2766,7 +2702,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.06,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#BC99E3",
@@ -2963,7 +2899,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.08,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CCB282",
@@ -3034,7 +2970,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.96,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#A686D6",
@@ -3176,7 +3112,7 @@
           "outer_band_style": 2,
           "ring_count": 2,
           "spin_speed": 0.97,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#2DCC94",
@@ -3327,38 +3263,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.13,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#6CC5D5",
           "accent_hex": "#DFBA62",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#6CC5D5",
-              "accent_hex": "#DFBA62",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05842",
-              "accent_hex": "#9AE8FA",
-              "core_hex": "#FFF5EE"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -3424,7 +3334,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.83,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#4DA8C6",
@@ -3665,38 +3575,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.24,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#BEC2CA",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 10,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#BEC2CA",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05238",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -4330,7 +4214,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 0.52,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#3BCC9E",
@@ -4616,38 +4500,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.73,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#C5463A",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#C5463A",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 1,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E0543A",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -5026,50 +4884,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.64,
-          "stages": 3,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#B397E4",
           "accent_hex": "#54D8A8",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#B397E4",
-              "accent_hex": "#54D8A8",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 5,
-              "outer_band_style": 2,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4B858",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FAF2FF"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "incandescent_gold",
-              "primary_hex": "#FFF3CC",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FFFDF4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -5288,7 +5108,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.75,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#3D76E4",
@@ -5440,7 +5260,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.52,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#A1AECC",
@@ -5520,38 +5340,12 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.22,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#A6B5CC",
           "accent_hex": "#E4BA5A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 5,
-              "inner_motif": 3,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#A6B5CC",
-              "accent_hex": "#E4BA5A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 4,
-              "outer_band_style": 0,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#E8BC52",
-              "accent_hex": "#78C8F5",
-              "core_hex": "#FFF8E4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -5690,7 +5484,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 1.43,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#71CCAF",
@@ -6240,7 +6034,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.99,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C7CBCF",
@@ -6920,38 +6714,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.94,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#62CCD8",
           "accent_hex": "#DFBA62",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#62CCD8",
-              "accent_hex": "#DFBA62",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 1,
-              "outer_band_style": 4,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A874F4",
-              "accent_hex": "#86E8FA",
-              "core_hex": "#F4F0FF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -7276,7 +7044,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.99,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#D4C19E",
@@ -7349,7 +7117,7 @@
           "outer_band_style": 1,
           "ring_count": 2,
           "spin_speed": 1.0,
-          "stages": 0,
+          "stages": 1,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#3C7AE4",
@@ -7768,7 +7536,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.61,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#4BB1C4",
@@ -7914,7 +7682,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.94,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#2FCC96",
@@ -8253,7 +8021,7 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.8,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#A7B5CC",
@@ -8333,38 +8101,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.86,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#E4BE45",
           "accent_hex": "#4FD6B0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E4BE45",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 6,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E6563E",
-              "core_hex": "#FFF5FA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -8439,7 +8181,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.27,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#E47C34",
@@ -8521,38 +8263,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.62,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#D88F39",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#D88F39",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 0,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#F2FFF4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -8751,7 +8467,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.09,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C08CE4",
@@ -8886,7 +8602,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.82,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#53C79C",
@@ -9127,7 +8843,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.6,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#B197DF",
@@ -9415,7 +9131,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.11,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#BD9CE4",
@@ -9488,7 +9204,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.93,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#2FCCA9",
@@ -9976,38 +9692,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 0.85,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#3467E4",
           "accent_hex": "#DFB65C",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 2,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#3467E4",
-              "accent_hex": "#DFB65C",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 4,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4B854",
-              "accent_hex": "#6CE0F5",
-              "core_hex": "#F0FBFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -10215,7 +9905,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.57,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#C9812E",
@@ -10305,7 +9995,7 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.57,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#C4762D",
@@ -10335,18 +10025,6 @@
               "primary_hex": "#DCE8F8",
               "accent_hex": "#E4B254",
               "core_hex": "#FFF9EA"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 4,
-              "ring_count": 2,
-              "sub_circles": 0.48,
-              "complexity": 0.78,
-              "color_mode": "amber_ivory",
-              "primary_hex": "#FFF0C0",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFFDF4"
             }
           ]
         }
@@ -10636,38 +10314,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.5,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#8FCDBA",
           "accent_hex": "#DFBC64",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#8FCDBA",
-              "accent_hex": "#DFBC64",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 0,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A46CF0",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#F4EEFF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -10742,38 +10394,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.58,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#61D97E",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 10,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#61D97E",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 6,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E0543A",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -10858,38 +10484,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.47,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#B651CC",
           "accent_hex": "#EAC058",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#B651CC",
-              "accent_hex": "#EAC058",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 6,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E6563E",
-              "core_hex": "#FFF5FA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -10974,7 +10574,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.81,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#C630CC",
@@ -11004,18 +10604,6 @@
               "primary_hex": "#DCE8F8",
               "accent_hex": "#E6563E",
               "core_hex": "#FFF5FA"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 1,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "void_gold",
-              "primary_hex": "#FFF4CC",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFFDF4"
             }
           ]
         }
@@ -11495,7 +11083,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.02,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#E27190",
@@ -11922,7 +11510,7 @@
           "outer_band_style": 0,
           "ring_count": 2,
           "spin_speed": 1.72,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#8F4BD4",
@@ -12895,7 +12483,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.54,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#CC8630",
@@ -13179,7 +12767,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.69,
-          "stages": 0,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#C2AF92",
@@ -13555,7 +13143,7 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.92,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#CC2DA2",
@@ -13585,18 +13173,6 @@
               "primary_hex": "#DCE8F8",
               "accent_hex": "#E6563E",
               "core_hex": "#FFF5FA"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 6,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "void_gold",
-              "primary_hex": "#FFF4CC",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFFDF4"
             }
           ]
         }
@@ -13673,38 +13249,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.56,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#E46C8E",
           "accent_hex": "#4FD6B0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E46C8E",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#ECC25A",
-              "accent_hex": "#D656B8",
-              "core_hex": "#FFF2FA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -13779,38 +13329,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.16,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#DB3B98",
           "accent_hex": "#EAC058",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#DB3B98",
-              "accent_hex": "#EAC058",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#ECC25A",
-              "accent_hex": "#D656B8",
-              "core_hex": "#FFF2FA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -14000,7 +13524,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 1.61,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#A149D8",
@@ -14071,7 +13595,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 1.14,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CC3974",
@@ -14619,38 +14143,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 0.58,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#7CD0E4",
           "accent_hex": "#DFBA62",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#7CD0E4",
-              "accent_hex": "#DFBA62",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 2,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A874F4",
-              "accent_hex": "#86E8FA",
-              "core_hex": "#F4F0FF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -14727,7 +14225,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.16,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#5F8AE4",
@@ -14798,7 +14296,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 1.45,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#E48634",
@@ -15011,7 +14509,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.21,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#9BD8C5",
@@ -15226,7 +14724,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.69,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#2FCC84",
@@ -15297,7 +14795,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 0.82,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C84689",
@@ -15377,7 +14875,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.59,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#5087E4",
@@ -15648,7 +15146,7 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.2,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#CCB392",
@@ -15861,7 +15359,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 0.99,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#B384E5",
@@ -16049,38 +15547,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.72,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#C6832C",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#C6832C",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 5,
-              "outer_band_style": 5,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E4B254",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -16290,7 +15762,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.62,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#3875DD",
@@ -16432,7 +15904,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.14,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#31CC87",
@@ -16654,7 +16126,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.68,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#A2B4CC",
@@ -16942,7 +16414,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.41,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#DB7232",
@@ -17239,38 +16711,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.66,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#88DBE4",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#88DBE4",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4BA5A",
-              "accent_hex": "#72E4FA",
-              "core_hex": "#F2FCFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -17620,38 +17066,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 1.31,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#E49234",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 7,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E49234",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 5,
-              "outer_band_style": 2,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -17939,38 +17359,12 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 1.02,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#CCB78C",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#CCB78C",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E0543A",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -19199,38 +18593,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.71,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#75D0E4",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 3,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#75D0E4",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4BA5A",
-              "accent_hex": "#72E4FA",
-              "core_hex": "#F2FCFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -19449,38 +18817,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.69,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#3474E4",
           "accent_hex": "#DFB65C",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#3474E4",
-              "accent_hex": "#DFB65C",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 1,
-              "outer_band_style": 5,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4B854",
-              "accent_hex": "#6CE0F5",
-              "core_hex": "#F0FBFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -19814,7 +19156,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.52,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C5B494",
@@ -19967,38 +19309,12 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 1.08,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#41CC8C",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 3,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#41CC8C",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 1,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E2583E",
-              "accent_hex": "#E6BE58",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -20263,7 +19579,7 @@
           "outer_band_style": 4,
           "ring_count": 2,
           "spin_speed": 1.07,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#9776CA",
@@ -20746,7 +20062,7 @@
           "outer_band_style": 5,
           "ring_count": 2,
           "spin_speed": 0.98,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#5F97E4",
@@ -20987,38 +20303,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.18,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#5EBBD6",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#5EBBD6",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05842",
-              "accent_hex": "#9AE8FA",
-              "core_hex": "#FFF5EE"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -21208,7 +20498,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.12,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#70CBE4",
@@ -21629,7 +20919,7 @@
           "outer_band_style": 5,
           "ring_count": 2,
           "spin_speed": 1.09,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#3378E4",
@@ -22236,7 +21526,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.91,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C6C9D4",
@@ -22307,7 +21597,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 1.09,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#9B78C8",
@@ -22380,7 +21670,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.53,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#AA91DF",
@@ -22877,38 +22167,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.55,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#D2D0D2",
           "accent_hex": "#E4BA5A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#D2D0D2",
-              "accent_hex": "#E4BA5A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "glacial_azure",
-              "primary_hex": "#6EC4F5",
-              "accent_hex": "#E4B856",
-              "core_hex": "#EEF9FF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -22993,38 +22257,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 1.39,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#A2B2D3",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 10,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#A2B2D3",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#E8BC52",
-              "accent_hex": "#78C8F5",
-              "core_hex": "#FFF8E4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -23803,7 +23041,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.51,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CC7F32",
@@ -24000,7 +23238,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.66,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C8823A",
@@ -24142,7 +23380,7 @@
           "outer_band_style": 3,
           "ring_count": 2,
           "spin_speed": 0.94,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#A1B2CC",
@@ -24355,7 +23593,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 1.16,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CCB38F",
@@ -24445,38 +23683,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.36,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#E48034",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48034",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 7,
-              "outer_band_style": 2,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -24561,38 +23773,12 @@
           "outer_band_style": 2,
           "ring_count": 4,
           "spin_speed": 1.49,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48B34",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 2,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -24677,38 +23863,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 1.14,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#E48834",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48834",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 2,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -24793,38 +23953,12 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 1.06,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#E48334",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48334",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 0,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -24909,38 +24043,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.38,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#E47E34",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E47E34",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 0,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -26010,7 +25118,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.91,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#2CC1A9",
@@ -26503,7 +25611,7 @@
           "outer_band_style": 3,
           "ring_count": 2,
           "spin_speed": 0.86,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#3469E4",
@@ -26583,38 +25691,12 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 1.69,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#973BC5",
           "accent_hex": "#ECC25A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#973BC5",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 1,
-              "outer_band_style": 1,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E6543C",
-              "accent_hex": "#C292FF",
-              "core_hex": "#FFF2EE"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -27298,38 +26380,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.16,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#D1D5DD",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#D1D5DD",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 2,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#E8BC52",
-              "accent_hex": "#78C8F5",
-              "core_hex": "#FFF8E4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -27640,7 +26696,7 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.6,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#922FCC",
@@ -27670,18 +26726,6 @@
               "primary_hex": "#ECC25A",
               "accent_hex": "#D656B8",
               "core_hex": "#FFF2FA"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 6,
-              "outer_band_style": 5,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "eclipse_ivory",
-              "primary_hex": "#FFF2FA",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFFDF8"
             }
           ]
         }
@@ -27920,38 +26964,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.06,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48B34",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -28723,38 +27741,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.53,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#71CCB5",
           "accent_hex": "#DCE8F8",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_celestial_silver",
-              "primary_hex": "#71CCB5",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 1,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A46CF0",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#F4EEFF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -29105,7 +28097,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.59,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#CC7E35",
@@ -29460,7 +28452,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.54,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A3ADCC",
@@ -29634,7 +28626,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.63,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#3477E4",
@@ -29860,38 +28852,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.7,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#C2782F",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 7,
-              "inner_motif": 5,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#C2782F",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E4B254",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -30037,7 +29003,7 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 0.6,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#78C8AD",
@@ -30108,7 +29074,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.12,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#E49D34",
@@ -30188,38 +29154,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.6,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#E48534",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 7,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48534",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 7,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -30659,7 +29599,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 1.17,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#30CCA3",
@@ -30751,38 +29691,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.54,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#2DC48C",
           "accent_hex": "#E2B858",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 7,
-              "inner_motif": 1,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#2DC48C",
-              "accent_hex": "#E2B858",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 4,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#E6BC56",
-              "accent_hex": "#4ED89E",
-              "core_hex": "#F8FFE8"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -30981,7 +29895,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.06,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#7AC1E1",
@@ -31061,38 +29975,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.0,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#6ECFE4",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#6ECFE4",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 6,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A874F4",
-              "accent_hex": "#86E8FA",
-              "core_hex": "#F4F0FF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -31366,7 +30254,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.88,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#A1B1CC",
@@ -31437,7 +30325,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.85,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CC367C",
@@ -32669,7 +31557,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.04,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C9B583",
@@ -34022,7 +32910,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.59,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CC8635",
@@ -34104,38 +32992,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.67,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#67CFE4",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#67CFE4",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 2,
-              "outer_band_style": 0,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05842",
-              "accent_hex": "#9AE8FA",
-              "core_hex": "#FFF5EE"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -34345,7 +33207,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.62,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#4379E4",
@@ -34435,38 +33297,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 0.69,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#5FBFE4",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 5,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#5FBFE4",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 1,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A874F4",
-              "accent_hex": "#86E8FA",
-              "core_hex": "#F4F0FF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -34683,38 +33519,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.85,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A252CC",
           "accent_hex": "#4FD6B0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#A252CC",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 0,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E6563E",
-              "core_hex": "#FFF5FA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -34780,7 +33590,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.91,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#B885E4",
@@ -34860,38 +33670,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.72,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#A2B1D1",
           "accent_hex": "#E4BA5A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#A2B1D1",
-              "accent_hex": "#E4BA5A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05238",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -34976,7 +33760,7 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.52,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#CCB488",
@@ -35006,18 +33790,6 @@
               "primary_hex": "#E0543E",
               "accent_hex": "#DCE8F8",
               "core_hex": "#FFF2F0"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 2,
-              "outer_band_style": 4,
-              "ring_count": 2,
-              "sub_circles": 0.48,
-              "complexity": 0.78,
-              "color_mode": "incandescent_gold",
-              "primary_hex": "#FFF3CC",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FFFDF4"
             }
           ]
         }
@@ -35085,7 +33857,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.24,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#B686E4",
@@ -35175,38 +33947,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.07,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#C28BE4",
           "accent_hex": "#E0B65A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 10,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#C28BE4",
-              "accent_hex": "#E0B65A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E0543E",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#FFF2F0"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -35272,7 +34018,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.37,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C191E4",
@@ -36165,38 +34911,12 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.05,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#396DE4",
           "accent_hex": "#DCE8F8",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 5,
-              "inner_motif": 5,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_celestial_silver",
-              "primary_hex": "#396DE4",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 2,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "jade_teal",
-              "primary_hex": "#4AD8A8",
-              "accent_hex": "#E6BE5C",
-              "core_hex": "#EAFFF8"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -36613,7 +35333,7 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.73,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#64C3E4",
@@ -36643,18 +35363,6 @@
               "primary_hex": "#E4BA5A",
               "accent_hex": "#72E4FA",
               "core_hex": "#F2FCFF"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 0,
-              "outer_band_style": 2,
-              "ring_count": 2,
-              "sub_circles": 0.48,
-              "complexity": 0.78,
-              "color_mode": "crystal_ivory",
-              "primary_hex": "#F0FAFF",
-              "accent_hex": "#E4BA5A",
-              "core_hex": "#FFFFFF"
             }
           ]
         }
@@ -36861,7 +35569,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.62,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CC8435",
@@ -36951,7 +35659,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.56,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#CC8438",
@@ -37123,38 +35831,12 @@
           "outer_band_style": 0,
           "ring_count": 4,
           "spin_speed": 1.61,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#9D60D3",
           "accent_hex": "#6ADCF5",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_frost_cyan",
-              "primary_hex": "#9D60D3",
-              "accent_hex": "#6ADCF5",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 5,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#F0C454",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FAF0FF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -37239,38 +35921,12 @@
           "outer_band_style": 2,
           "ring_count": 4,
           "spin_speed": 1.44,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#AC63E4",
           "accent_hex": "#ECC25A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 6,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#AC63E4",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 1,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#F0C454",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FAF0FF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -37542,38 +36198,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.04,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#9EB3CC",
           "accent_hex": "#E4BA5A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 5,
-              "inner_motif": 3,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#9EB3CC",
-              "accent_hex": "#E4BA5A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 4,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05238",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -37710,7 +36340,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.12,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#BFC4CC",
@@ -38383,38 +37013,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.51,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#E57190",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 10,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E57190",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 7,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E4BA58",
-              "core_hex": "#F2FFF6"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -38489,38 +37093,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.86,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A5B7CC",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 5,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#A5B7CC",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 0,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05238",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -38666,38 +37244,12 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.42,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#A23DE2",
           "accent_hex": "#ECC25A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 6,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#A23DE2",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E6543C",
-              "accent_hex": "#C292FF",
-              "core_hex": "#FFF2EE"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -38772,38 +37324,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.72,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#97D4B9",
           "accent_hex": "#DFBC64",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#97D4B9",
-              "accent_hex": "#DFBC64",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 1,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A46CF0",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#F4EEFF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -39022,7 +37548,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 1.06,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#2DCC8F",
@@ -39093,7 +37619,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.89,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C4AE84",
@@ -39164,7 +37690,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.31,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#3ECC99",
@@ -39246,7 +37772,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.37,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#38CC98",
@@ -39541,7 +38067,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.97,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CCB98C",
@@ -39614,7 +38140,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.12,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C2B08C",
@@ -39706,38 +38232,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.7,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#357FE5",
           "accent_hex": "#DFB65C",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#357FE5",
-              "accent_hex": "#DFB65C",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E0563C",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#FFF5E4"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -39805,7 +38305,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.86,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CCB688",
@@ -40100,7 +38600,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.73,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A5B1CC",
@@ -40182,38 +38682,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 1.11,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#316FD6",
           "accent_hex": "#DCE8F8",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_celestial_silver",
-              "primary_hex": "#316FD6",
-              "accent_hex": "#DCE8F8",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 0,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4B854",
-              "accent_hex": "#6CE0F5",
-              "core_hex": "#F0FBFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -40300,7 +38774,7 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 0.6,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#2F59CE",
@@ -40330,18 +38804,6 @@
               "primary_hex": "#E0563C",
               "accent_hex": "#DCE8F8",
               "core_hex": "#FFF5E4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "glacial_ivory",
-              "primary_hex": "#E4F8FF",
-              "accent_hex": "#E4B854",
-              "core_hex": "#F8FEFF"
             }
           ]
         }
@@ -40411,7 +38873,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.87,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#2DCC9B",
@@ -40503,7 +38965,7 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 0.56,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#C97E2E",
@@ -40533,18 +38995,6 @@
               "primary_hex": "#4FD6A0",
               "accent_hex": "#E8BE5A",
               "core_hex": "#F2FFF4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "imperial_ivory",
-              "primary_hex": "#FFF3CC",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFFDF4"
             }
           ]
         }
@@ -40623,38 +39073,12 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.69,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#E48834",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 7,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#E48834",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 4,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF7DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -40908,7 +39332,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.9,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#4A7FE4",
@@ -41068,38 +39492,12 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.67,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A6B5CC",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 7,
-              "inner_motif": 4,
-              "outer_band_style": 1,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#A6B5CC",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 6,
-              "outer_band_style": 0,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#E8BC52",
-              "accent_hex": "#78C8F5",
-              "core_hex": "#FFF8E4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -41167,7 +39565,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.87,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CCB183",
@@ -41247,38 +39645,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 1.08,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#9FB1CC",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 7,
-              "inner_motif": 5,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#9FB1CC",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 6,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05238",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -41473,50 +39845,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 0.74,
-          "stages": 3,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#C17A2C",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#C17A2C",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 6,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E4B254",
-              "core_hex": "#FFF9EA"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 0,
-              "outer_band_style": 1,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "amber_ivory",
-              "primary_hex": "#FFF0C0",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFFDF4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -41593,7 +39927,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.92,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A7B5CC",
@@ -41673,7 +40007,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 0.98,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#CCBA92",
@@ -41765,7 +40099,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.09,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#3577E4",
@@ -41845,7 +40179,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.71,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#31CC8D",
@@ -42211,7 +40545,7 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.97,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#50CD94",
@@ -43014,38 +41348,12 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.7,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#C356E4",
           "accent_hex": "#ECC25A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#C356E4",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 2,
-              "outer_band_style": 2,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "frost_cyan",
-              "primary_hex": "#68DCF5",
-              "accent_hex": "#E8BE54",
-              "core_hex": "#EEFAFF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -43201,50 +41509,12 @@
           "outer_band_style": 3,
           "ring_count": 4,
           "spin_speed": 1.37,
-          "stages": 3,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#A666E1",
           "accent_hex": "#ECC25A",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 7,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#A666E1",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 6,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#F0C454",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FAF0FF"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 1,
-              "outer_band_style": 1,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "tribulation_gold",
-              "primary_hex": "#FFF4CC",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FFFDF4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -43585,38 +41855,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 1.58,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#85CCBC",
           "accent_hex": "#DFBC64",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#85CCBC",
-              "accent_hex": "#DFBC64",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05A40",
-              "accent_hex": "#76E2C4",
-              "core_hex": "#FFF6E8"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -44365,12 +42609,38 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.91,
-          "stages": 1,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#9140CC",
           "accent_hex": "#4FD6B0",
-          "core_hex": "#FFF4D4"
+          "core_hex": "#FFF4D4",
+          "stage_variants": [
+            {
+              "symmetry_n": 3,
+              "inner_motif": 2,
+              "outer_band_style": 1,
+              "ring_count": 3,
+              "sub_circles": 0.88,
+              "complexity": 0.92,
+              "color_mode": "sovereign_mineral_jade",
+              "primary_hex": "#9140CC",
+              "accent_hex": "#4FD6B0",
+              "core_hex": "#FFF4D4"
+            },
+            {
+              "symmetry_n": 9,
+              "inner_motif": 4,
+              "outer_band_style": 3,
+              "ring_count": 4,
+              "sub_circles": 0.74,
+              "complexity": 0.84,
+              "color_mode": "celestial_silver",
+              "primary_hex": "#DCE8F8",
+              "accent_hex": "#E6563E",
+              "core_hex": "#FFF5FA"
+            }
+          ]
         }
       }
     },
@@ -44773,7 +43043,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.13,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#CF3B7C",
@@ -44844,7 +43114,7 @@
           "outer_band_style": 1,
           "ring_count": 2,
           "spin_speed": 0.94,
-          "stages": 0,
+          "stages": 1,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#3E7FE5",
@@ -44986,7 +43256,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.15,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#A5B6CC",
@@ -45271,38 +43541,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.6,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#DE9131",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 3,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.88,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#DE9131",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 0,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.84,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E4B254",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -45751,7 +43995,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.12,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#A3B3CC",
@@ -46236,38 +44480,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 1.56,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#72D5E4",
           "accent_hex": "#A46CF0",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 3,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_spectral_violet",
-              "primary_hex": "#72D5E4",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 6,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "spectral_violet",
-              "primary_hex": "#A874F4",
-              "accent_hex": "#86E8FA",
-              "core_hex": "#F4F0FF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -46470,7 +44688,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.61,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#3488E4",
@@ -47493,7 +45711,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.87,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#4BCC70",
@@ -47566,7 +45784,7 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.88,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#C1B093",
@@ -47878,7 +46096,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.48,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.92,
           "sub_circles": 0.88,
           "primary_hex": "#74D2B3",
@@ -47958,7 +46176,7 @@
           "outer_band_style": 5,
           "ring_count": 3,
           "spin_speed": 1.35,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#66CFB7",
@@ -48457,38 +46675,12 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 0.66,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#2FCC93",
           "accent_hex": "#E2B858",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 1,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#2FCC93",
-              "accent_hex": "#E2B858",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 0,
-              "outer_band_style": 4,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E2583E",
-              "accent_hex": "#E6BE58",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -48563,38 +46755,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.71,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#48C381",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 12,
-              "inner_motif": 1,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#48C381",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 7,
-              "outer_band_style": 0,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#50D6A0",
-              "core_hex": "#F2FFF9"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -48733,7 +46899,7 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.94,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#BDC0C6",
@@ -50184,7 +48350,7 @@
           "outer_band_style": 2,
           "ring_count": 3,
           "spin_speed": 1.37,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#7AD9B8",
@@ -50261,7 +48427,7 @@
           "outer_band_style": 1,
           "ring_count": 3,
           "spin_speed": 0.55,
-          "stages": 1,
+          "stages": 0,
           "complexity": 0.78,
           "sub_circles": 0.56,
           "primary_hex": "#3B7BE8",
@@ -50338,38 +48504,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.58,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#CC8A49",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#CC8A49",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 2,
-              "outer_band_style": 5,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E4B254",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -50441,38 +48581,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.99,
-          "stages": 2,
+          "stages": 0,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#C02CA8",
           "accent_hex": "#EAC058",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 7,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_imperial_gold",
-              "primary_hex": "#C02CA8",
-              "accent_hex": "#EAC058",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "imperial_gold",
-              "primary_hex": "#ECC25A",
-              "accent_hex": "#D656B8",
-              "core_hex": "#FFF2FA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -50540,38 +48654,12 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 0.94,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#D8B982",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#D8B982",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 6,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E4BA58",
-              "core_hex": "#F2FFF6"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -50639,38 +48727,12 @@
           "outer_band_style": 4,
           "ring_count": 4,
           "spin_speed": 0.91,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#C02CA8",
           "accent_hex": "#4FD6B0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 2,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#C02CA8",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 4,
-              "outer_band_style": 5,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6B0",
-              "accent_hex": "#D656B8",
-              "core_hex": "#EEFFF8"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -50738,38 +48800,12 @@
           "outer_band_style": 4,
           "ring_count": 3,
           "spin_speed": 0.52,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#CC8A49",
           "accent_hex": "#4FD6A0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 4,
-              "inner_motif": 7,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#CC8A49",
-              "accent_hex": "#4FD6A0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 5,
-              "inner_motif": 4,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6A0",
-              "accent_hex": "#E8BE5A",
-              "core_hex": "#F2FFF4"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -50837,38 +48873,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 1.15,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#FF7A1A",
           "accent_hex": "#E0B454",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 9,
-              "inner_motif": 0,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#FF7A1A",
-              "accent_hex": "#E0B454",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E85438",
-              "core_hex": "#FFF9E8"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -50936,38 +48946,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.95,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#7CE3F5",
           "accent_hex": "#DFBA62",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 5,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#7CE3F5",
-              "accent_hex": "#DFBA62",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 7,
-              "outer_band_style": 2,
-              "ring_count": 2,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4BA5A",
-              "accent_hex": "#72E4FA",
-              "core_hex": "#F2FCFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -51035,38 +49019,12 @@
           "outer_band_style": 3,
           "ring_count": 3,
           "spin_speed": 0.81,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#D4DCE6",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 5,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#D4DCE6",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 8,
-              "inner_motif": 2,
-              "outer_band_style": 4,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "glacial_azure",
-              "primary_hex": "#6EC4F5",
-              "accent_hex": "#E4B856",
-              "core_hex": "#EEF9FF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -51134,38 +49092,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 1.07,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#D8B982",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 7,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#D8B982",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 4,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E0543A",
-              "accent_hex": "#E4BA58",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -51233,38 +49165,12 @@
           "outer_band_style": 2,
           "ring_count": 4,
           "spin_speed": 1.06,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#9B7BFF",
           "accent_hex": "#54D8A8",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 2,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#9B7BFF",
-              "accent_hex": "#54D8A8",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4B858",
-              "accent_hex": "#A46CF0",
-              "core_hex": "#FAF2FF"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -51332,38 +49238,12 @@
           "outer_band_style": 0,
           "ring_count": 3,
           "spin_speed": 1.33,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#A45BFF",
           "accent_hex": "#6ADCF5",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_frost_cyan",
-              "primary_hex": "#A45BFF",
-              "accent_hex": "#6ADCF5",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 7,
-              "outer_band_style": 3,
-              "ring_count": 4,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E6543C",
-              "accent_hex": "#C292FF",
-              "core_hex": "#FFF2EE"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -51431,38 +49311,12 @@
           "outer_band_style": 5,
           "ring_count": 4,
           "spin_speed": 0.82,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#3B7BE8",
           "accent_hex": "#DFB65C",
-          "core_hex": "#ECF9FF",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 6,
-              "outer_band_style": 5,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#3B7BE8",
-              "accent_hex": "#DFB65C",
-              "core_hex": "#ECF9FF"
-            },
-            {
-              "symmetry_n": 4,
-              "inner_motif": 0,
-              "outer_band_style": 0,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "antique_gold",
-              "primary_hex": "#E4B854",
-              "accent_hex": "#6CE0F5",
-              "core_hex": "#F0FBFF"
-            }
-          ]
+          "core_hex": "#ECF9FF"
         }
       }
     },
@@ -51530,38 +49384,12 @@
           "outer_band_style": 2,
           "ring_count": 4,
           "spin_speed": 1.76,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#7AD9B8",
           "accent_hex": "#DFBC64",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 6,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_antique_gold",
-              "primary_hex": "#7AD9B8",
-              "accent_hex": "#DFBC64",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 1,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E05A40",
-              "accent_hex": "#76E2C4",
-              "core_hex": "#FFF6E8"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -51629,38 +49457,12 @@
           "outer_band_style": 2,
           "ring_count": 4,
           "spin_speed": 0.9,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.62,
           "primary_hex": "#27CC8D",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 6,
-              "inner_motif": 1,
-              "outer_band_style": 2,
-              "ring_count": 4,
-              "sub_circles": 0.62,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#27CC8D",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 12,
-              "inner_motif": 2,
-              "outer_band_style": 3,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.8,
-              "color_mode": "cinnabar_seal",
-              "primary_hex": "#E2583E",
-              "accent_hex": "#E6BE58",
-              "core_hex": "#FFF4DC"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       }
     },
@@ -51728,38 +49530,12 @@
           "outer_band_style": 0,
           "ring_count": 4,
           "spin_speed": 0.8,
-          "stages": 2,
+          "stages": 1,
           "complexity": 0.86,
           "sub_circles": 0.78,
           "primary_hex": "#D8B982",
           "accent_hex": "#E05238",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 8,
-              "inner_motif": 7,
-              "outer_band_style": 0,
-              "ring_count": 4,
-              "sub_circles": 0.78,
-              "complexity": 0.86,
-              "color_mode": "sovereign_cinnabar_seal",
-              "primary_hex": "#D8B982",
-              "accent_hex": "#E05238",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 10,
-              "inner_motif": 2,
-              "outer_band_style": 2,
-              "ring_count": 3,
-              "sub_circles": 0.62,
-              "complexity": 0.8,
-              "color_mode": "celestial_silver",
-              "primary_hex": "#DCE8F8",
-              "accent_hex": "#E0543A",
-              "core_hex": "#FFF9EA"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       },
       "phu_bao_tier": 2
@@ -51828,50 +49604,12 @@
           "outer_band_style": 1,
           "ring_count": 4,
           "spin_speed": 0.85,
-          "stages": 3,
+          "stages": 1,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#C02CA8",
           "accent_hex": "#4FD6B0",
-          "core_hex": "#FFF4D4",
-          "stage_variants": [
-            {
-              "symmetry_n": 3,
-              "inner_motif": 2,
-              "outer_band_style": 1,
-              "ring_count": 4,
-              "sub_circles": 0.72,
-              "complexity": 0.92,
-              "color_mode": "sovereign_mineral_jade",
-              "primary_hex": "#C02CA8",
-              "accent_hex": "#4FD6B0",
-              "core_hex": "#FFF4D4"
-            },
-            {
-              "symmetry_n": 9,
-              "inner_motif": 1,
-              "outer_band_style": 4,
-              "ring_count": 3,
-              "sub_circles": 0.74,
-              "complexity": 0.84,
-              "color_mode": "mineral_jade",
-              "primary_hex": "#4FD6B0",
-              "accent_hex": "#D656B8",
-              "core_hex": "#EEFFF8"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 4,
-              "outer_band_style": 2,
-              "ring_count": 2,
-              "sub_circles": 0.48,
-              "complexity": 0.78,
-              "color_mode": "eclipse_ivory",
-              "primary_hex": "#FFF2FA",
-              "accent_hex": "#ECC25A",
-              "core_hex": "#FFFDF8"
-            }
-          ]
+          "core_hex": "#FFF4D4"
         }
       },
       "phu_bao_tier": 3
@@ -51940,7 +49678,7 @@
           "outer_band_style": 0,
           "ring_count": 4,
           "spin_speed": 1.68,
-          "stages": 3,
+          "stages": 2,
           "complexity": 0.92,
           "sub_circles": 0.72,
           "primary_hex": "#A45BFF",
@@ -51970,18 +49708,6 @@
               "primary_hex": "#F0C454",
               "accent_hex": "#A46CF0",
               "core_hex": "#FAF0FF"
-            },
-            {
-              "symmetry_n": 6,
-              "inner_motif": 1,
-              "outer_band_style": 1,
-              "ring_count": 2,
-              "sub_circles": 0.38,
-              "complexity": 0.78,
-              "color_mode": "lightning_ivory",
-              "primary_hex": "#F8EEFF",
-              "accent_hex": "#F0C454",
-              "core_hex": "#FDF8FF"
             }
           ]
         }
