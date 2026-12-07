@@ -212,9 +212,133 @@ MANDALA_SYMMETRIES: Tuple[int, ...] = (3, 4, 5, 6, 7, 8, 9, 10, 12)
 MANDALA_INNER_MOTIFS: Tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6, 7)
 MANDALA_OUTER_STYLES: Tuple[int, ...] = (0, 1, 2, 3, 4, 5)
 MANDALA_RING_COUNTS: Tuple[int, ...] = (2, 3, 4)
-STRONG_T1_MANDALA_TAGS = frozenset(
-    {"heavy", "formation", "seal", "talisman", "bell", "song", "curse", "stance"}
+TRUE_SPELL_MANDALA_TAGS = frozenset(
+    {"formation", "seal", "talisman", "bell", "song", "curse", "shao"}
 )
+RAW_PHYS_MANDALA_TAGS = frozenset(
+    {"physical", "body", "palm", "fist", "slam", "axe"}
+)
+GRAND_T3_MANDALA_TAGS = frozenset(
+    {"formation", "seal", "talisman", "tribulation"}
+)
+
+# Harmonic geometric progressions so multi-stage telescoping rings use contrasting patterns per stage.
+MANDALA_SYM_CONTRAST: Dict[int, Tuple[int, ...]] = {
+    3: (6, 9, 12, 4, 8),
+    4: (8, 12, 6, 5, 9),
+    5: (10, 8, 6, 4, 12),
+    6: (12, 4, 8, 9, 5),
+    7: (12, 6, 8, 4, 9),
+    8: (6, 12, 4, 10, 9),
+    9: (6, 12, 4, 8, 5),
+    10: (5, 8, 6, 12, 4),
+    12: (8, 6, 4, 9, 10),
+}
+MANDALA_MOTIF_CONTRAST: Dict[int, Tuple[int, ...]] = {
+    0: (7, 1, 4, 2, 5, 6),
+    1: (0, 6, 5, 2, 4, 7),
+    2: (0, 5, 4, 7, 1, 6),
+    3: (1, 0, 6, 2, 4, 7),
+    4: (0, 5, 7, 2, 6, 1),
+    5: (2, 4, 0, 1, 7, 6),
+    6: (1, 0, 2, 3, 4, 5),
+    7: (0, 4, 2, 5, 1, 6),
+}
+MANDALA_OUTER_CONTRAST: Dict[int, Tuple[int, ...]] = {
+    0: (1, 3, 4, 2, 5),
+    1: (3, 0, 2, 4, 5),
+    2: (1, 5, 0, 3, 4),
+    3: (4, 1, 0, 5, 2),
+    4: (1, 3, 0, 2, 5),
+    5: (2, 1, 3, 0, 4),
+}
+
+# Element-aware Xianxia mineral-pigment contrasting triads: (color_mode, primary_hex, accent_hex, core_hex)
+STAGE0_ACCENT_CANDIDATES: Dict[str, Tuple[Tuple[str, str], ...]] = {
+    "fire": (("antique_gold", "#E0B454"), ("mineral_jade", "#4FD6A0")),
+    "water": (("antique_gold", "#DFB65C"), ("celestial_silver", "#DCE8F8")),
+    "wood": (("antique_gold", "#E2B858"), ("cinnabar_seal", "#E05238")),
+    "metal": (("antique_gold", "#E4BA5A"), ("cinnabar_seal", "#E05238")),
+    "earth": (("mineral_jade", "#4FD6A0"), ("cinnabar_seal", "#E05238")),
+    "wind": (("antique_gold", "#DFBC64"), ("celestial_silver", "#DCE8F8")),
+    "thunder": (("imperial_gold", "#ECC25A"), ("frost_cyan", "#6ADCF5")),
+    "ice": (("antique_gold", "#DFBA62"), ("spectral_violet", "#A46CF0")),
+    "chaos": (("imperial_gold", "#EAC058"), ("mineral_jade", "#4FD6B0")),
+    "soul": (("mineral_jade", "#54D8A8"), ("antique_gold", "#E0B65A")),
+    "phys": (("cinnabar_seal", "#E05238"), ("mineral_jade", "#4FD6A0")),
+}
+
+STAGE1_CONTRAST_PALETTES: Dict[str, Tuple[Tuple[str, str, str, str], ...]] = {
+    "fire": (
+        ("mineral_jade", "#4FD6A0", "#E8BE5A", "#FFF7DC"),
+        ("celestial_silver", "#DCE8F8", "#E85438", "#FFF9E8"),
+        ("imperial_gold", "#E8BE52", "#4FD6A0", "#FFF8DF"),
+    ),
+    "water": (
+        ("antique_gold", "#E4B854", "#6CE0F5", "#F0FBFF"),
+        ("cinnabar_seal", "#E0563C", "#DCE8F8", "#FFF5E4"),
+        ("jade_teal", "#4AD8A8", "#E6BE5C", "#EAFFF8"),
+    ),
+    "wood": (
+        ("cinnabar_seal", "#E2583E", "#E6BE58", "#FFF4DC"),
+        ("imperial_gold", "#E6BC56", "#4ED89E", "#F8FFE8"),
+        ("celestial_silver", "#DCE8F8", "#50D6A0", "#F2FFF9"),
+    ),
+    "metal": (
+        ("cinnabar_seal", "#E05238", "#E8BE5A", "#FFF4DC"),
+        ("imperial_gold", "#E8BC52", "#78C8F5", "#FFF8E4"),
+        ("glacial_azure", "#6EC4F5", "#E4B856", "#EEF9FF"),
+    ),
+    "earth": (
+        ("mineral_jade", "#4FD6A0", "#E8BE5A", "#F2FFF4"),
+        ("cinnabar_seal", "#E2543A", "#E6BE58", "#FFF3DC"),
+        ("celestial_silver", "#DCE8F8", "#E4B254", "#FFF9EA"),
+    ),
+    "wind": (
+        ("imperial_gold", "#E6BC58", "#52D8B2", "#F6FFFA"),
+        ("spectral_violet", "#A46CF0", "#DCE8F8", "#F4EEFF"),
+        ("cinnabar_seal", "#E05A40", "#76E2C4", "#FFF6E8"),
+    ),
+    "thunder": (
+        ("imperial_gold", "#F0C454", "#A46CF0", "#FAF0FF"),
+        ("frost_cyan", "#68DCF5", "#E8BE54", "#EEFAFF"),
+        ("cinnabar_seal", "#E6543C", "#C292FF", "#FFF2EE"),
+    ),
+    "ice": (
+        ("antique_gold", "#E4BA5A", "#72E4FA", "#F2FCFF"),
+        ("spectral_violet", "#A874F4", "#86E8FA", "#F4F0FF"),
+        ("cinnabar_seal", "#E05842", "#9AE8FA", "#FFF5EE"),
+    ),
+    "chaos": (
+        ("imperial_gold", "#ECC25A", "#D656B8", "#FFF2FA"),
+        ("mineral_jade", "#4FD6B0", "#D656B8", "#EEFFF8"),
+        ("celestial_silver", "#DCE8F8", "#E6563E", "#FFF5FA"),
+    ),
+    "soul": (
+        ("mineral_jade", "#52D8A6", "#A46CF0", "#F4EEFF"),
+        ("antique_gold", "#E4B858", "#A46CF0", "#FAF2FF"),
+        ("cinnabar_seal", "#E0543E", "#DCE8F8", "#FFF2F0"),
+    ),
+    "phys": (
+        ("cinnabar_seal", "#E0543A", "#E4BA58", "#FFF4DC"),
+        ("mineral_jade", "#4FD6A0", "#E4BA58", "#F2FFF6"),
+        ("celestial_silver", "#DCE8F8", "#E0543A", "#FFF9EA"),
+    ),
+}
+
+STAGE2_APERTURE_PALETTES: Dict[str, Tuple[Tuple[str, str, str, str], ...]] = {
+    "fire": (("incandescent_gold", "#FFF2C6", "#E64E35", "#FFFDF4"), ("solar_ivory", "#FFF6DC", "#4FD6A0", "#FFFDF6")),
+    "water": (("glacial_ivory", "#E4F8FF", "#E4B854", "#F8FEFF"), ("lunar_silver", "#ECF4FF", "#A46CF0", "#FAFDFF")),
+    "wood": (("emerald_ivory", "#EEFFE8", "#E2563C", "#FAFFF6"), ("incandescent_gold", "#FFF2C8", "#48D89A", "#FFFDF4")),
+    "metal": (("blade_ivory", "#F6FAFF", "#E05238", "#FFFFFF"), ("incandescent_gold", "#FFF2C4", "#70C4F5", "#FFFDF4")),
+    "earth": (("imperial_ivory", "#FFF3CC", "#4FD6A0", "#FFFDF4"), ("amber_ivory", "#FFF0C0", "#E05238", "#FFFDF4")),
+    "wind": (("celestial_ivory", "#EEFFF9", "#E6BC58", "#FAFFFD"), ("gale_silver", "#ECF6FF", "#A46CF0", "#FAFDFF")),
+    "thunder": (("lightning_ivory", "#F8EEFF", "#F0C454", "#FDF8FF"), ("tribulation_gold", "#FFF4CC", "#A46CF0", "#FFFDF4")),
+    "ice": (("frost_aperture", "#E8FBFF", "#A874F4", "#F8FEFF"), ("crystal_ivory", "#F0FAFF", "#E4BA5A", "#FFFFFF")),
+    "chaos": (("eclipse_ivory", "#FFF2FA", "#ECC25A", "#FFFDF8"), ("void_gold", "#FFF4CC", "#4FD6B0", "#FFFDF4")),
+    "soul": (("astral_ivory", "#F4EEFF", "#52D8A6", "#FCF8FF"), ("incandescent_gold", "#FFF3CC", "#A46CF0", "#FFFDF4")),
+    "phys": (("sovereign_ivory", "#FFF5D4", "#E05238", "#FFFDF4"), ("jade_ivory", "#F0FFF6", "#E4B854", "#FAFFFC")),
+}
 
 # Mapping from support_rig logical ID -> underlying xianxia rig texture stem (for coverage checks)
 SUPPORT_RIG_TO_XIANXIA_FILE: Dict[str, str] = {
@@ -1251,27 +1375,157 @@ def pick_mandala_spin_speed(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any])
     return round(max(0.45, min(1.85, val)), 2)
 
 
-def pick_mandala_stages(vr: Dict[str, Any], cl: Dict[str, Any], pb_tier: int = 0) -> int:
+def _hex_to_rgb(hex_str: str) -> Tuple[int, int, int]:
+    s = hex_str.strip().lstrip("#")
+    if len(s) != 6:
+        return (216, 176, 98)
+    try:
+        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+    except ValueError:
+        return (216, 176, 98)
+
+
+def _rgb_to_hex(rgb: Tuple[int, int, int]) -> str:
+    r, g, b = (max(0, min(255, int(round(c)))) for c in rgb)
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def _rgb_dist(hex_a: str, hex_b: str) -> float:
+    ra, ga, ba = _hex_to_rgb(hex_a)
+    rb, gb, bb = _hex_to_rgb(hex_b)
+    return ((ra - rb) ** 2 + (ga - gb) ** 2 + (ba - bb) ** 2) ** 0.5
+
+
+def _brighten_for_additive(hex_str: str, fallback: str = "#D8B062") -> str:
+    """Lift dark icon primary hues so additive casting arrays remain luminous while keeping hue."""
+    s = hex_str.strip()
+    if len(s) != 7 or not s.startswith("#"):
+        return fallback
+    r, g, b = _hex_to_rgb(s)
+    hi = max(r, g, b)
+    if hi < 18:
+        return fallback
+    if hi < 192:
+        scale = 204.0 / float(hi)
+        r = min(245, int(round(r * scale)))
+        g = min(245, int(round(g * scale)))
+        b = min(245, int(round(b * scale)))
+    return _rgb_to_hex((r, g, b))
+
+
+def pick_mandala_stages(
+    art_id: str,
+    vr: Dict[str, Any],
+    cl: Dict[str, Any],
+    path_style: str = "",
+    pb_tier: int = 0,
+) -> int:
     tier = int(vr.get("tier", 0))
     kind = str(vr.get("kind", ""))
-    if pb_tier >= 3 or tier >= 3:
-        return 3
-    if tier == 2:
-        return 2
+    # Crafted talismans and Phu Bao seals always project casting arrays scaled to their grade
+    if kind == "phu_bao":
+        if pb_tier >= 3:
+            return 3
+        if pb_tier == 2 or tier >= 2:
+            return 2
+        return 1
+    if kind == "talisman":
+        return 2 if tier >= 2 else 1
+
+    if tier <= 0:
+        return 0
+
+    tags = {str(t).lower() for t in (cl.get("tags") or [])}
+    arch = str(vr.get("archetype", ""))
+    role = str(vr.get("cast_role", "attack"))
+    elem = str(vr.get("element", "phys")).lower()
+    id_name = f"{art_id} {cl.get('name', '')}".lower()
+
     if tier == 1:
-        if kind == "talisman":
-            return 1
-        tags = {str(t).lower() for t in (cl.get("tags") or [])}
-        c_art = float(cl.get("c_art", 0.0) or 0.0)
-        cooldown = float(cl.get("cooldown", 0.0) or 0.0)
-        if (tags & STRONG_T1_MANDALA_TAGS) or c_art >= 2.2 or cooldown >= 6.0:
+        # ~25-35% of T1: ONLY true spell/array/seal/talisman/formation/song/bell/curse arts (NOT physical slams/slashes)
+        if bool(tags & (RAW_PHYS_MANDALA_TAGS | {"sword", "saber", "sabre", "spear", "needle", "bleed", "poison"})) and not bool(
+            tags & {"formation", "seal", "talisman", "song", "bell", "shao"}
+        ):
+            return 0
+        if (
+            bool(tags & TRUE_SPELL_MANDALA_TAGS)
+            or arch in {"bagua_array_lock", "calligraphy_talisman_stamp", "guqin_acoustic_ripples", "bell_shockwave_toll"}
+            or has_word(id_name, ("seal", "talisman", "formation", "array", "bagua", "guqin", "bell", "curse", "hex", "writ", "verdict"))
+        ):
             return 1
         return 0
-    return 0
+
+    if tier == 2:
+        # 2: beams, formations, arrays, seals, talismans, constellations, mirrors, thunder, acoustic mandalas
+        is_spell_2 = (
+            bool(tags & {"formation", "seal", "talisman", "song", "bell", "shao", "mirror", "lightning"})
+            or path_style == "qi_beam"
+            or elem == "thunder"
+            or arch
+            in {
+                "bagua_array_lock",
+                "calligraphy_talisman_stamp",
+                "guqin_acoustic_ripples",
+                "bell_shockwave_toll",
+                "starlight_constellation_drop",
+                "mirror_reflect_prism",
+                "lightning_pillar",
+                "chain_lightning_fork",
+            }
+            or has_word(
+                id_name,
+                ("seal", "talisman", "formation", "array", "bagua", "constellation", "mirror", "prism", "corona", "verdict", "writ", "ledger"),
+            )
+        )
+        # 0: raw physical/body/quick slash/palm strikes without spell/seal/formation/talisman/song/bell
+        is_raw_phys = (
+            (
+                bool(tags & RAW_PHYS_MANDALA_TAGS)
+                or ("quick" in tags and elem in ("phys", "metal", "earth", "wind", "wood"))
+                or (elem == "phys" and role == "attack")
+                or (
+                    arch in {"single_slash", "cross_x_cleave", "triple_flurry", "palm_imprint_slam"}
+                    and bool(tags & {"sword", "palm", "fist", "body", "quick", "physical"})
+                )
+            )
+            and not is_spell_2
+            and not bool(tags & {"curse", "eclipse"})
+        )
+        if is_raw_phys:
+            return 0
+        if is_spell_2:
+            return 2
+        return 1
+
+    # Tier 3: thematic split across 0 (raw martial bursts), 1 (sovereign seal), 2 (focused beam/barrage/song), 3 (grand arrays/seals)
+    if (
+        bool(tags & GRAND_T3_MANDALA_TAGS)
+        or has_word(
+            id_name,
+            ("tribulation", "verdict", "writ", "ledger", "foreclose", "talisman", "pivot", "twin-orb", "penumbra-mirror", "eclipse-mirror"),
+        )
+        or arch in {"bagua_array_lock", "calligraphy_talisman_stamp"}
+        or (arch == "mirror_reflect_prism" and "eclipse" in tags)
+        or (arch == "starlight_constellation_drop" and "eclipse" in tags)
+    ):
+        return 3
+    if bool(tags & {"body", "palm", "slam"}) and not bool(tags & TRUE_SPELL_MANDALA_TAGS):
+        return 0
+    if (
+        (path_style == "qi_beam" and art_id not in {"general-last-coin-flick", "shattering-mantle"})
+        or arch in {"sword_rain_barrage", "guqin_acoustic_ripples", "chain_lightning_fork", "mirror_reflect_prism", "starlight_constellation_drop"}
+        or bool(tags & {"song", "shao", "mirror", "pierce", "lightning", "pact"})
+        or has_word(
+            id_name,
+            ("shao", "dirge", "sleet", "volley", "coin-rain", "thousand-cut", "corona", "storm", "through-the-mountain"),
+        )
+    ):
+        return 2
+    return 1
 
 
 def build_initial_mandala(
-    art_id: str, vr: Dict[str, Any], cl: Dict[str, Any], pb_tier: int = 0
+    art_id: str, vr: Dict[str, Any], cl: Dict[str, Any], path_style: str = "", pb_tier: int = 0
 ) -> Dict[str, Any]:
     tier = int(vr.get("tier", 0))
     return {
@@ -1280,8 +1534,175 @@ def build_initial_mandala(
         "outer_band_style": pick_mandala_outer_band(art_id, vr, cl),
         "ring_count": pick_mandala_ring_count(art_id, vr, cl, tier, pb_tier),
         "spin_speed": pick_mandala_spin_speed(art_id, vr, cl),
-        "stages": pick_mandala_stages(vr, cl, pb_tier),
+        "stages": pick_mandala_stages(art_id, vr, cl, path_style=path_style, pb_tier=pb_tier),
     }
+
+
+def _pick_distinct(
+    candidates: Sequence[int], used: Sequence[int], fallback_pool: Sequence[int], salt_key: str
+) -> int:
+    filtered = [c for c in candidates if c not in used]
+    if filtered:
+        return filtered[stable_int(salt_key) % len(filtered)]
+    rem = [c for c in fallback_pool if c not in used]
+    return rem[stable_int(salt_key + ":fb") % len(rem)] if rem else fallback_pool[0]
+
+
+def enrich_mandala_palettes_and_variants(
+    art_id: str, vr: Dict[str, Any], mandala: Dict[str, Any]
+) -> None:
+    """Stamp complexity, sub_circles, contrasting 3-tone base palette, and per-stage contrasting stage_variants."""
+    tier = int(vr.get("tier", 0))
+    elem = str(vr.get("element", "phys")).lower()
+    stages = int(mandala.get("stages", 0))
+    h = stable_int(art_id + ":mvar")
+
+    # Stage 0 / base colors: art's luminous icon_primary_hex + contrasting Xianxia mineral accent + warm ivory core
+    raw_pri = str(vr.get("icon_primary_hex", "")).strip()
+    if not raw_pri:
+        raw_pri = ELEMENT_PALETTE.get(elem, ("#D8B062", "#FFF2CC", "#3E2F1A"))[0]
+    s0_pri = _brighten_for_additive(raw_pri, ELEMENT_PALETTE.get(elem, ("#D8B062", "#FFF2CC", "#3E2F1A"))[0])
+
+    s0_acc_pool = STAGE0_ACCENT_CANDIDATES.get(elem, STAGE0_ACCENT_CANDIDATES["phys"])
+    s0_mode, s0_acc = s0_acc_pool[h % len(s0_acc_pool)]
+    if _rgb_dist(s0_pri, s0_acc) < 72.0:
+        for alt_mode, alt_acc in s0_acc_pool:
+            if _rgb_dist(s0_pri, alt_acc) >= 72.0:
+                s0_mode, s0_acc = alt_mode, alt_acc
+                break
+        else:
+            s0_mode, s0_acc = ("cinnabar_seal", "#E05238") if _rgb_dist(s0_pri, "#E05238") >= 72.0 else ("mineral_jade", "#4FD6A0")
+    s0_core = "#FFF4D4" if elem not in ("ice", "water") else "#ECF9FF"
+
+    base_complexity = round(0.92 if tier >= 3 else (0.86 if tier == 2 else 0.78), 2)
+    base_sub_circles = round(
+        (0.88 if (h % 3 != 0) else 0.72) if tier >= 3 else ((0.78 if (h % 2 == 0) else 0.62) if tier == 2 else 0.56),
+        2,
+    )
+
+    mandala["complexity"] = base_complexity
+    mandala["sub_circles"] = base_sub_circles
+    mandala["primary_hex"] = s0_pri
+    mandala["accent_hex"] = s0_acc
+    mandala["core_hex"] = s0_core
+
+    if stages < 2:
+        mandala.pop("stage_variants", None)
+        return
+
+    sym0 = int(mandala["symmetry_n"])
+    mot0 = int(mandala["inner_motif"])
+    out0 = int(mandala["outer_band_style"])
+    rng0 = int(mandala["ring_count"])
+
+    variants: List[Dict[str, Any]] = [
+        {
+            "symmetry_n": sym0,
+            "inner_motif": mot0,
+            "outer_band_style": out0,
+            "ring_count": rng0,
+            "sub_circles": base_sub_circles,
+            "complexity": base_complexity,
+            "color_mode": f"sovereign_{s0_mode}",
+            "primary_hex": s0_pri,
+            "accent_hex": s0_acc,
+            "core_hex": s0_core,
+        }
+    ]
+
+    # Stage 1: strictly different symmetry, inner_motif, outer_band_style, AND genuinely contrasting color palette
+    sym1 = _pick_distinct(MANDALA_SYM_CONTRAST.get(sym0, MANDALA_SYMMETRIES), (sym0,), MANDALA_SYMMETRIES, f"{art_id}:s1:sym")
+    mot1 = _pick_distinct(MANDALA_MOTIF_CONTRAST.get(mot0, MANDALA_INNER_MOTIFS), (mot0,), MANDALA_INNER_MOTIFS, f"{art_id}:s1:mot")
+    out1 = _pick_distinct(MANDALA_OUTER_CONTRAST.get(out0, MANDALA_OUTER_STYLES), (out0,), MANDALA_OUTER_STYLES, f"{art_id}:s1:out")
+    rng1 = 3 if rng0 == 4 else (2 if rng0 == 3 and (h % 2 == 0) else (4 if rng0 == 3 else 3))
+
+    s1_pool = STAGE1_CONTRAST_PALETTES.get(elem, STAGE1_CONTRAST_PALETTES["phys"])
+    s1_start = (h >> 3) % len(s1_pool)
+    s1_pick = s1_pool[s1_start]
+    best_dist = _rgb_dist(s0_pri, s1_pick[1])
+    if best_dist < 78.0:
+        for offset in range(len(s1_pool)):
+            cand = s1_pool[(s1_start + offset) % len(s1_pool)]
+            d = _rgb_dist(s0_pri, cand[1])
+            if d > best_dist:
+                best_dist = d
+                s1_pick = cand
+            if d >= 78.0:
+                break
+        if best_dist < 78.0:
+            # Guaranteed contrasting fallback if art's icon_primary_hex closely matches all element stage-1 primaries
+            for fb in (
+                ("mineral_jade", "#4FD6A0", "#E6BE58", "#F2FFF6"),
+                ("cinnabar_seal", "#E05238", "#DCE8F8", "#FFF4E4"),
+                ("spectral_violet", "#A46CF0", "#E8BE5A", "#F6EEFF"),
+            ):
+                if _rgb_dist(s0_pri, fb[1]) >= 85.0:
+                    s1_pick = fb
+                    break
+
+    variants.append(
+        {
+            "symmetry_n": sym1,
+            "inner_motif": mot1,
+            "outer_band_style": out1,
+            "ring_count": rng1,
+            "sub_circles": round(0.62 if (h % 2 == 0) else 0.74, 2),
+            "complexity": round(0.84 if tier >= 3 else 0.80, 2),
+            "color_mode": s1_pick[0],
+            "primary_hex": s1_pick[1],
+            "accent_hex": s1_pick[2],
+            "core_hex": s1_pick[3],
+        }
+    )
+
+    if stages >= 3:
+        # Stage 2: blazing incandescent focusing aperture — distinct pattern & color from BOTH Stage 0 and Stage 1
+        sym2 = _pick_distinct(
+            MANDALA_SYM_CONTRAST.get(sym1, MANDALA_SYMMETRIES),
+            (sym0, sym1),
+            MANDALA_SYMMETRIES,
+            f"{art_id}:s2:sym",
+        )
+        mot2 = _pick_distinct(
+            MANDALA_MOTIF_CONTRAST.get(mot1, MANDALA_INNER_MOTIFS),
+            (mot0, mot1),
+            MANDALA_INNER_MOTIFS,
+            f"{art_id}:s2:mot",
+        )
+        out2 = _pick_distinct(
+            MANDALA_OUTER_CONTRAST.get(out1, MANDALA_OUTER_STYLES),
+            (out0, out1),
+            MANDALA_OUTER_STYLES,
+            f"{art_id}:s2:out",
+        )
+        rng2 = 2 if rng1 >= 3 else 3
+
+        s2_pool = STAGE2_APERTURE_PALETTES.get(elem, STAGE2_APERTURE_PALETTES["phys"])
+        s2_start = (h >> 5) % len(s2_pool)
+        s2_pick = s2_pool[s2_start]
+        if _rgb_dist(s1_pick[1], s2_pick[1]) < 65.0 or _rgb_dist(s0_pri, s2_pick[1]) < 65.0:
+            alt2 = s2_pool[(s2_start + 1) % len(s2_pool)]
+            if min(_rgb_dist(s1_pick[1], alt2[1]), _rgb_dist(s0_pri, alt2[1])) > min(
+                _rgb_dist(s1_pick[1], s2_pick[1]), _rgb_dist(s0_pri, s2_pick[1])
+            ):
+                s2_pick = alt2
+
+        variants.append(
+            {
+                "symmetry_n": sym2,
+                "inner_motif": mot2,
+                "outer_band_style": out2,
+                "ring_count": rng2,
+                "sub_circles": round(0.38 if (h % 2 == 0) else 0.48, 2),
+                "complexity": 0.78,
+                "color_mode": s2_pick[0],
+                "primary_hex": s2_pick[1],
+                "accent_hex": s2_pick[2],
+                "core_hex": s2_pick[3],
+            }
+        )
+
+    mandala["stage_variants"] = variants
 
 
 def mandala_geom_tuple(m: Dict[str, Any]) -> Tuple[int, int, int, int]:
@@ -2614,16 +3035,28 @@ def main() -> int:
     # 3b. Build per-art semantic sacred-geometry mandalas & break same-school collisions
     art_mandalas: Dict[str, Dict[str, Any]] = {}
     for aid in sorted(vfx_arts.keys()):
-        art_mandalas[aid] = build_initial_mandala(aid, vfx_arts[aid], cl_arts[aid])
+        art_mandalas[aid] = build_initial_mandala(
+            aid, vfx_arts[aid], cl_arts[aid], path_style=signatures[aid]["path_style"]
+        )
     mandala_stats = break_mandala_collisions(vfx_arts, art_mandalas)
 
-    # Stamp signatures (including signature.mandala) onto vfx_doc["arts"] preserving all existing keys
+    # Enrich base palettes, complexity, sub_circles, and contrasting per-stage variants AFTER collision breaking
     for aid in sorted(vfx_arts.keys()):
+        enrich_mandala_palettes_and_variants(aid, vfx_arts[aid], art_mandalas[aid])
         signatures[aid]["mandala"] = art_mandalas[aid]
         vfx_arts[aid]["signature"] = signatures[aid]
 
     # Also stamp signature onto existing special recipes (tribulation_strike, basic_attack)
     if "tribulation_strike" in vfx_doc.get("special", {}):
+        trib_mandala: Dict[str, Any] = {
+            "symmetry_n": 9,
+            "inner_motif": 0,
+            "outer_band_style": 0,
+            "ring_count": 4,
+            "spin_speed": 1.65,
+            "stages": 3,
+        }
+        enrich_mandala_palettes_and_variants("tribulation_strike", vfx_doc["special"]["tribulation_strike"], trib_mandala)
         vfx_doc["special"]["tribulation_strike"]["signature"] = {
             "path_style": "qi_beam",
             "volley_pattern": "sustained_beam",
@@ -2634,16 +3067,18 @@ def main() -> int:
             "support_rig": "",
             "impact_flipbook": "res://assets/vfx/flipbooks/imp_thunder_cloud.webp",
             "heal_flipbook": "",
-            "mandala": {
-                "symmetry_n": 9,
-                "inner_motif": 0,
-                "outer_band_style": 0,
-                "ring_count": 4,
-                "spin_speed": 1.65,
-                "stages": 3,
-            },
+            "mandala": trib_mandala,
         }
     if "basic_attack" in vfx_doc.get("special", {}):
+        basic_mandala: Dict[str, Any] = {
+            "symmetry_n": 8,
+            "inner_motif": 4,
+            "outer_band_style": 3,
+            "ring_count": 2,
+            "spin_speed": 1.0,
+            "stages": 0,
+        }
+        enrich_mandala_palettes_and_variants("basic_attack", vfx_doc["special"]["basic_attack"], basic_mandala)
         vfx_doc["special"]["basic_attack"]["signature"] = {
             "path_style": "low_sweep",
             "volley_pattern": "single_heavy",
@@ -2654,14 +3089,7 @@ def main() -> int:
             "support_rig": "",
             "impact_flipbook": "",
             "heal_flipbook": "",
-            "mandala": {
-                "symmetry_n": 8,
-                "inner_motif": 4,
-                "outer_band_style": 3,
-                "ring_count": 2,
-                "spin_speed": 1.0,
-                "stages": 0,
-            },
+            "mandala": basic_mandala,
         }
 
     # 4. Build Talismans + Phu Bao + pb_start / pb_interrupt
@@ -2679,14 +3107,19 @@ def main() -> int:
             "rule": "",
         }
         tal_mandalas[tid] = build_initial_mandala(
-            tid, trec, pseudo_cl, pb_tier=int(trec.get("phu_bao_tier", 0))
+            tid,
+            trec,
+            pseudo_cl,
+            path_style=str(trec.get("signature", {}).get("path_style", "")),
+            pb_tier=int(trec.get("phu_bao_tier", 0)),
         )
     tal_mandala_stats = break_mandala_collisions(vfx_tals, tal_mandalas)
     for tid in sorted(vfx_tals.keys()):
+        enrich_mandala_palettes_and_variants(tid, vfx_tals[tid], tal_mandalas[tid])
         vfx_tals[tid]["signature"]["mandala"] = tal_mandalas[tid]
 
     # Stamp mandalas on pb_start / pb_interrupt special entries
-    vfx_special_pb["pb_start"]["signature"]["mandala"] = {
+    pb_start_m: Dict[str, Any] = {
         "symmetry_n": 8,
         "inner_motif": 0,
         "outer_band_style": 0,
@@ -2694,7 +3127,10 @@ def main() -> int:
         "spin_speed": 1.15,
         "stages": 2,
     }
-    vfx_special_pb["pb_interrupt"]["signature"]["mandala"] = {
+    enrich_mandala_palettes_and_variants("pb_start", vfx_special_pb["pb_start"], pb_start_m)
+    vfx_special_pb["pb_start"]["signature"]["mandala"] = pb_start_m
+
+    pb_int_m: Dict[str, Any] = {
         "symmetry_n": 6,
         "inner_motif": 5,
         "outer_band_style": 3,
@@ -2702,6 +3138,8 @@ def main() -> int:
         "spin_speed": 1.45,
         "stages": 2,
     }
+    enrich_mandala_palettes_and_variants("pb_interrupt", vfx_special_pb["pb_interrupt"], pb_int_m)
+    vfx_special_pb["pb_interrupt"]["signature"]["mandala"] = pb_int_m
 
     # Verify every new SFX stem exists on disk
     new_stems: List[str] = []
@@ -2800,6 +3238,9 @@ def main() -> int:
     m_outer_dist = Counter(m["outer_band_style"] for m in art_mandalas.values())
     m_ring_dist = Counter(m["ring_count"] for m in art_mandalas.values())
     m_stage_dist = Counter(m["stages"] for m in art_mandalas.values())
+    tier_stage_dist: Dict[int, Counter] = defaultdict(Counter)
+    for aid, m in art_mandalas.items():
+        tier_stage_dist[int(vfx_arts[aid].get("tier", 0))][m["stages"]] += 1
     print("\n=== 6. Per-Art Sacred-Geometry Mandala Report ===")
     print(f"  Same-school mandala collisions (named 235) : {mandala_stats['before_dups_named']} -> {mandala_stats['after_dups_named']}")
     print(f"  Same-school mandala collisions (all 236)   : {mandala_stats['before_dups_all']} -> {mandala_stats['after_dups_all']}")
@@ -2809,7 +3250,9 @@ def main() -> int:
     print(f"  inner_motif ({len(m_inner_dist)}/8)           : {dict(sorted(m_inner_dist.items()))}")
     print(f"  outer_band_style ({len(m_outer_dist)}/6)      : {dict(sorted(m_outer_dist.items()))}")
     print(f"  ring_count ({len(m_ring_dist)}/3)            : {dict(sorted(m_ring_dist.items()))}")
-    print(f"  stages ({len(m_stage_dist)}/4)                : {dict(sorted(m_stage_dist.items()))}")
+    print(f"  stages overall ({len(m_stage_dist)}/4)       : {dict(sorted(m_stage_dist.items()))}")
+    for t_idx in (0, 1, 2, 3):
+        print(f"    Tier {t_idx} stages                           : {dict(sorted(tier_stage_dist[t_idx].items()))}")
 
     # Hard assertions before writing
     assert stats["after_school_dups_all"] == 0, f"Expected 0 same-school collisions, got {stats['after_school_dups_all']}"
@@ -2818,20 +3261,33 @@ def main() -> int:
     assert len(m_sym_dist) == len(MANDALA_SYMMETRIES), f"Unused symmetry_n values: {set(MANDALA_SYMMETRIES) - set(m_sym_dist)}"
     assert len(m_inner_dist) == len(MANDALA_INNER_MOTIFS), f"Unused inner_motif values: {set(MANDALA_INNER_MOTIFS) - set(m_inner_dist)}"
     assert len(m_outer_dist) == len(MANDALA_OUTER_STYLES), f"Unused outer_band_style values: {set(MANDALA_OUTER_STYLES) - set(m_outer_dist)}"
+
+    def _assert_valid_mandala(label: str, m: Dict[str, Any]) -> None:
+        assert m["symmetry_n"] in MANDALA_SYMMETRIES, f"{label}: bad symmetry_n {m}"
+        assert 0 <= m["inner_motif"] <= 7, f"{label}: bad inner_motif {m}"
+        assert 0 <= m["outer_band_style"] <= 5, f"{label}: bad outer_band_style {m}"
+        assert 2 <= m["ring_count"] <= 4, f"{label}: bad ring_count {m}"
+        assert 0.45 <= m["spin_speed"] <= 1.85, f"{label}: bad spin_speed {m}"
+        assert 0 <= m["stages"] <= 3, f"{label}: bad stages {m}"
+        assert 0.0 <= float(m["complexity"]) <= 1.0, f"{label}: bad complexity"
+        assert 0.0 <= float(m["sub_circles"]) <= 1.0, f"{label}: bad sub_circles"
+        if m["stages"] >= 2:
+            sv = m.get("stage_variants", [])
+            assert len(sv) == m["stages"], f"{label}: stage_variants len {len(sv)} != {m['stages']}"
+            assert sv[0]["symmetry_n"] != sv[1]["symmetry_n"], f"{label}: S0/S1 same symmetry_n"
+            assert sv[0]["inner_motif"] != sv[1]["inner_motif"], f"{label}: S0/S1 same inner_motif"
+            assert sv[0]["outer_band_style"] != sv[1]["outer_band_style"], f"{label}: S0/S1 same outer_band_style"
+            assert sv[0]["primary_hex"] != sv[1]["primary_hex"], f"{label}: S0/S1 same primary_hex"
+            if m["stages"] == 3:
+                assert sv[2]["symmetry_n"] not in (sv[0]["symmetry_n"], sv[1]["symmetry_n"]), f"{label}: S2 dup symmetry_n"
+                assert sv[2]["inner_motif"] not in (sv[0]["inner_motif"], sv[1]["inner_motif"]), f"{label}: S2 dup inner_motif"
+                assert sv[2]["outer_band_style"] not in (sv[0]["outer_band_style"], sv[1]["outer_band_style"]), f"{label}: S2 dup outer_band_style"
+                assert sv[2]["primary_hex"] not in (sv[0]["primary_hex"], sv[1]["primary_hex"]), f"{label}: S2 dup primary_hex"
+
     for aid, m in art_mandalas.items():
-        assert m["symmetry_n"] in MANDALA_SYMMETRIES, f"{aid}: bad symmetry_n {m}"
-        assert 0 <= m["inner_motif"] <= 7, f"{aid}: bad inner_motif {m}"
-        assert 0 <= m["outer_band_style"] <= 5, f"{aid}: bad outer_band_style {m}"
-        assert 2 <= m["ring_count"] <= 4, f"{aid}: bad ring_count {m}"
-        assert 0.45 <= m["spin_speed"] <= 1.85, f"{aid}: bad spin_speed {m}"
-        assert 0 <= m["stages"] <= 3, f"{aid}: bad stages {m}"
+        _assert_valid_mandala(aid, m)
     for tid, m in tal_mandalas.items():
-        assert m["symmetry_n"] in MANDALA_SYMMETRIES, f"tal:{tid}: bad symmetry_n {m}"
-        assert 0 <= m["inner_motif"] <= 7, f"tal:{tid}: bad inner_motif {m}"
-        assert 0 <= m["outer_band_style"] <= 5, f"tal:{tid}: bad outer_band_style {m}"
-        assert 2 <= m["ring_count"] <= 4, f"tal:{tid}: bad ring_count {m}"
-        assert 0.45 <= m["spin_speed"] <= 1.85, f"tal:{tid}: bad spin_speed {m}"
-        assert 0 <= m["stages"] <= 3, f"tal:{tid}: bad stages {m}"
+        _assert_valid_mandala(f"tal:{tid}", m)
     assert stats["after_unique_7"] / stats["total_arts"] >= 0.90, "Global signature uniqueness below 90%"
     assert len(prop_dist) == len(EXPECTED_PROPS), f"Unused props: {set(EXPECTED_PROPS) - set(prop_dist)}"
     assert len(xianxia_file_dist) == len(EXPECTED_XIANXIA_RIGS), f"Unused rigs: {set(EXPECTED_XIANXIA_RIGS) - set(xianxia_file_dist)}"

@@ -3523,7 +3523,9 @@ func _spawn_dao_array(
 	outer_band_style: float = 0.0,
 	ring_count: float = 2.0,
 	counter_spin: float = 1.0,
-	node_name: String = "VfxDaoArray"
+	node_name: String = "VfxDaoArray",
+	complexity: float = 0.85,
+	sub_circles: float = 0.75
 ) -> void:
 	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
 	var stage: Control = _anchor_control("vfx_stage")
@@ -3556,6 +3558,8 @@ func _spawn_dao_array(
 		mat.set_shader_parameter("inner_motif", clampf(inner_motif, 0.0, 7.0))
 		mat.set_shader_parameter("outer_band_style", clampf(outer_band_style, 0.0, 5.0))
 		mat.set_shader_parameter("ring_count", clampf(ring_count, 2.0, 4.0))
+		mat.set_shader_parameter("complexity", clampf(complexity, 0.0, 1.0))
+		mat.set_shader_parameter("sub_circles", clampf(sub_circles, 0.0, 1.0))
 		mat.set_shader_parameter("primary_color", primary_col)
 		mat.set_shader_parameter("accent_color", accent_col)
 		mat.set_shader_parameter("core_color", core_col)
@@ -3666,13 +3670,17 @@ func _spawn_dao_casting_array(
 	var inner_m: float = clampf(float(mandala.get("inner_motif", 0.0)), 0.0, 7.0)
 	var outer_s: float = clampf(float(mandala.get("outer_band_style", 0.0)), 0.0, 5.0)
 	var ring_cnt: float = clampf(float(mandala.get("ring_count", 3.0 if tier >= 2 else 2.0)), 2.0, 4.0)
+	var base_complexity: float = clampf(float(mandala.get("complexity", 0.90 if tier >= 3 else (0.85 if tier == 2 else 0.78))), 0.0, 1.0)
+	var base_sub_circles: float = clampf(float(mandala.get("sub_circles", 0.85 if tier >= 3 else (0.72 if tier == 2 else 0.56))), 0.0, 1.0)
 	var base_spin: float = clampf(float(mandala.get("spin_speed", 1.15 if tier >= 3 else (1.0 if tier == 2 else 0.90))), 0.45, 1.85)
 	var spin_dir: float = 1.0 if caster_side == "A" else -1.0
-	var accent_col: Color = (
+	var fallback_accent: Color = (
 		tint.lerp(bright_core, 0.45)
 		if _colourblind
 		else _apply_hue_shift(tint, 28.0 if int(round(inner_m)) % 2 == 0 else -28.0).lerp(_COLOR_BRASS_INNER, 0.38)
 	)
+	var stage_variants_v: Variant = mandala.get("stage_variants", [])
+	var stage_variants: Array = stage_variants_v as Array if stage_variants_v is Array else []
 	var prop_id: String = str(sig.get("prop_id", "")).strip_edges()
 
 	var arr_ms: int = _scale_beat_ms(960 if tier >= 3 else (580 if tier == 2 else 440))
@@ -3692,6 +3700,43 @@ func _spawn_dao_casting_array(
 	var count: int = 0
 	var min_ms: int = arr_ms
 	for stage_idx in range(stages):
+		var sv: Dictionary = (
+			stage_variants[stage_idx] as Dictionary
+			if stage_idx < stage_variants.size() and stage_variants[stage_idx] is Dictionary
+			else {}
+		)
+		var st_sym_n: float = clampf(float(sv.get("symmetry_n", sym_n)), 3.0, 12.0)
+		var st_inner_m: float = clampf(float(sv.get("inner_motif", inner_m)), 0.0, 7.0)
+		var st_outer_s: float = clampf(float(sv.get("outer_band_style", outer_s)), 0.0, 5.0)
+		var st_ring_cnt: float = clampf(float(sv.get("ring_count", ring_cnt)), 2.0, 4.0)
+		var st_complexity: float = clampf(float(sv.get("complexity", base_complexity)), 0.0, 1.0)
+		var st_sub_circles: float = clampf(float(sv.get("sub_circles", base_sub_circles)), 0.0, 1.0)
+
+		var st_primary: Color
+		var st_accent: Color
+		var st_core: Color
+		if _colourblind:
+			# Colourblind-safe per-stage luminance & contrast stepping within Okabe-Ito palette
+			if stage_idx == 0:
+				st_primary = tint
+				st_accent = tint.lerp(bright_core, 0.50)
+				st_core = bright_core.lerp(_COLOR_IVORY, 0.35)
+			elif stage_idx == 1:
+				st_primary = tint.lerp(bright_core, 0.34)
+				st_accent = bright_core
+				st_core = Color.WHITE
+			else:
+				st_primary = bright_core
+				st_accent = tint.lerp(Color.WHITE, 0.60)
+				st_core = Color.WHITE
+		else:
+			var p_hex: String = str(sv.get("primary_hex", mandala.get("primary_hex", ""))).strip_edges()
+			var a_hex: String = str(sv.get("accent_hex", mandala.get("accent_hex", ""))).strip_edges()
+			var c_hex: String = str(sv.get("core_hex", mandala.get("core_hex", ""))).strip_edges()
+			st_primary = Color.from_string(p_hex, gold_tint) if p_hex != "" else gold_tint
+			st_accent = Color.from_string(a_hex, fallback_accent) if a_hex != "" else fallback_accent
+			st_core = Color.from_string(c_hex, gold_core) if c_hex != "" else gold_core
+
 		var pos: Vector2
 		var diam: float
 		var scl: Vector2
@@ -3755,20 +3800,22 @@ func _spawn_dao_casting_array(
 			pos,
 			diam,
 			scl,
-			gold_tint,
-			gold_core,
+			st_primary,
+			st_core,
 			st_delay,
 			st_dur,
 			spin_dir * base_spin,
 			op,
 			z_i,
-			accent_col,
-			sym_n,
-			inner_m,
-			outer_s,
-			ring_cnt,
+			st_accent,
+			st_sym_n,
+			st_inner_m,
+			st_outer_s,
+			st_ring_cnt,
 			counter_spins[stage_idx],
-			names[stage_idx]
+			names[stage_idx],
+			st_complexity,
+			st_sub_circles
 		)
 		count += 1
 		min_ms = mini(min_ms, st_dur)
@@ -3776,7 +3823,7 @@ func _spawn_dao_casting_array(
 		# Focal Painted Prop Emblem (T2 & T3) softly ghost-pulses inside the final magnifier lens!
 		if stage_idx == stages - 1 and tier >= 2 and prop_id != "" and not reduced:
 			var emb_sz: float = (68.0 if tier >= 3 else 52.0) * scale_r
-			count += _spawn_dao_focal_emblem(pos, emb_sz, prop_id, gold_tint, gold_core, st_delay, st_dur)
+			count += _spawn_dao_focal_emblem(pos, emb_sz, prop_id, st_primary, st_core, st_delay, st_dur)
 
 	return {"count": count, "min_ms": min_ms, "sky_pt": sky_pt, "is_sky": is_sky}
 

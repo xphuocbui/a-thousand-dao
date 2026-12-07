@@ -2606,14 +2606,16 @@ func test_grandioso_cinematography_dao_array_colossal_flipbook_shockwave_and_red
 
 
 func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
-	# 1. Verify upgraded vfx_dao_array.gdshader compiles cleanly with all 6 new uniforms, 0 loops, 0 texture reads
+	# 1. Verify upgraded vfx_dao_array.gdshader compiles cleanly with all uniforms (incl. complexity & sub_circles),
+	#    0 texture reads, 0 loops, 0 dynamic branches
 	var sh: Shader = FightVfxLayer.SHADER_DAO_ARRAY
 	assert_true(sh != null, "vfx_dao_array.gdshader loads cleanly on Godot 4.7")
 	var sh_code: String = sh.get_code()
-	for uname in ["symmetry_n", "inner_motif", "outer_band_style", "ring_count", "counter_spin", "accent_color"]:
+	for uname in ["symmetry_n", "inner_motif", "outer_band_style", "ring_count", "counter_spin", "accent_color", "complexity", "sub_circles"]:
 		assert_true(sh_code.contains(uname), "vfx_dao_array.gdshader declares uniform '%s'" % uname)
 	assert_false(sh_code.contains("texture("), "vfx_dao_array.gdshader has 0 texture reads")
 	assert_false(sh_code.contains("for (") or sh_code.contains("for(") or sh_code.contains("while (") or sh_code.contains("while("), "vfx_dao_array.gdshader has 0 loops")
+	assert_false(sh_code.contains("if (") or sh_code.contains("if("), "vfx_dao_array.gdshader has 0 dynamic branches")
 
 	var gd: GameData = game_data()
 	var vfx_doc: Dictionary = gd.file("vfx_recipes")
@@ -2626,11 +2628,53 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	var bad_mandalas: Array[String] = []
 	var school_mandala_seen: Dictionary = {}
 	var school_mandala_dups: Array[String] = []
+	var t0_stages: Dictionary = {}
+	var t1_stages: Dictionary = {}
+	var t2_stages: Dictionary = {}
+	var t3_stages: Dictionary = {}
 	var t0_sample: String = ""
 	var t1_light_sample: String = ""
 	var t1_strong_sample: String = ""
-	var t2_sample: String = ""
-	var t3_sample: String = ""
+	var t2_zero_sample: String = ""
+	var t2_one_sample: String = ""
+	var t2_two_sample: String = ""
+	var t3_zero_sample: String = ""
+	var t3_one_sample: String = ""
+	var t3_two_sample: String = ""
+	var t3_three_sample: String = ""
+
+	var validate_variants := func(label: String, m: Dictionary, stages: int) -> void:
+		if stages < 2:
+			return
+		var sv_v: Variant = m.get("stage_variants", null)
+		if not (sv_v is Array):
+			bad_mandalas.append("%s: stages=%d missing stage_variants array" % [label, stages])
+			return
+		var sv: Array = sv_v as Array
+		if sv.size() != stages:
+			bad_mandalas.append("%s: stage_variants size %d != stages %d" % [label, sv.size(), stages])
+			return
+		var v0: Dictionary = sv[0] as Dictionary
+		var v1: Dictionary = sv[1] as Dictionary
+		if int(v0.get("symmetry_n", -1)) == int(v1.get("symmetry_n", -1)):
+			bad_mandalas.append("%s: stage_variants[0] and [1] share symmetry_n" % label)
+		if int(v0.get("inner_motif", -1)) == int(v1.get("inner_motif", -1)):
+			bad_mandalas.append("%s: stage_variants[0] and [1] share inner_motif" % label)
+		if int(v0.get("outer_band_style", -1)) == int(v1.get("outer_band_style", -1)):
+			bad_mandalas.append("%s: stage_variants[0] and [1] share outer_band_style" % label)
+		var p0: String = str(v0.get("primary_hex", ""))
+		var p1: String = str(v1.get("primary_hex", ""))
+		if not _is_valid_hex_color(p0) or not _is_valid_hex_color(p1) or p0 == p1:
+			bad_mandalas.append("%s: stage_variants[0]/[1] invalid or identical primary_hex (%s vs %s)" % [label, p0, p1])
+		if stages == 3:
+			var v2: Dictionary = sv[2] as Dictionary
+			var p2: String = str(v2.get("primary_hex", ""))
+			if int(v2.get("symmetry_n", -1)) == int(v0.get("symmetry_n", -1)) or int(v2.get("symmetry_n", -1)) == int(v1.get("symmetry_n", -1)):
+				bad_mandalas.append("%s: stage_variants[2] duplicates symmetry_n" % label)
+			if int(v2.get("inner_motif", -1)) == int(v0.get("inner_motif", -1)) or int(v2.get("inner_motif", -1)) == int(v1.get("inner_motif", -1)):
+				bad_mandalas.append("%s: stage_variants[2] duplicates inner_motif" % label)
+			if not _is_valid_hex_color(p2) or p2 == p0 or p2 == p1:
+				bad_mandalas.append("%s: stage_variants[2] invalid or duplicate primary_hex (%s)" % [label, p2])
 
 	for raw_aid in vfx_arts:
 		var aid: String = str(raw_aid)
@@ -2647,6 +2691,8 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 		var ring_c: int = int(m.get("ring_count", -1))
 		var sp_spd: float = float(m.get("spin_speed", -1.0))
 		var stages: int = int(m.get("stages", -1))
+		var cpx: float = float(m.get("complexity", -1.0))
+		var sub_c: float = float(m.get("sub_circles", -1.0))
 		if (
 			not valid_syms.has(sym_n)
 			or inner_m < 0 or inner_m > 7
@@ -2654,20 +2700,30 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 			or ring_c < 2 or ring_c > 4
 			or sp_spd < 0.45 or sp_spd > 1.85
 			or stages < 0 or stages > 3
+			or cpx < 0.0 or cpx > 1.0
+			or sub_c < 0.0 or sub_c > 1.0
 		):
 			bad_mandalas.append("%s: invalid mandala %s" % [aid, JSON.stringify(m)])
 			continue
 
 		var tier: int = int(vr.get("tier", 0))
 		var role: String = str(vr.get("cast_role", "attack"))
-		if tier == 0 and stages != 0:
-			bad_mandalas.append("%s: T0 art has stages=%d (expected 0)" % [aid, stages])
-		elif tier == 1 and stages > 1:
-			bad_mandalas.append("%s: T1 art has stages=%d (expected 0 or 1)" % [aid, stages])
-		elif tier == 2 and stages != 2:
-			bad_mandalas.append("%s: T2 art has stages=%d (expected 2)" % [aid, stages])
-		elif tier == 3 and stages != 3:
-			bad_mandalas.append("%s: T3 art has stages=%d (expected 3)" % [aid, stages])
+		if tier == 0:
+			t0_stages[stages] = int(t0_stages.get(stages, 0)) + 1
+			if stages != 0:
+				bad_mandalas.append("%s: T0 art has stages=%d (expected 0)" % [aid, stages])
+		elif tier == 1:
+			t1_stages[stages] = int(t1_stages.get(stages, 0)) + 1
+			if stages > 1:
+				bad_mandalas.append("%s: T1 art has stages=%d (expected 0 or 1)" % [aid, stages])
+		elif tier == 2:
+			t2_stages[stages] = int(t2_stages.get(stages, 0)) + 1
+			if stages > 2:
+				bad_mandalas.append("%s: T2 art has stages=%d (expected 0..2)" % [aid, stages])
+		elif tier == 3:
+			t3_stages[stages] = int(t3_stages.get(stages, 0)) + 1
+
+		validate_variants.call(aid, m, stages)
 
 		if role == "attack":
 			if tier == 0 and t0_sample == "":
@@ -2676,10 +2732,20 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 				t1_light_sample = aid
 			elif tier == 1 and stages == 1 and t1_strong_sample == "":
 				t1_strong_sample = aid
-			elif tier == 2 and t2_sample == "":
-				t2_sample = aid
-			elif tier == 3 and t3_sample == "":
-				t3_sample = aid
+			elif tier == 2 and stages == 0 and t2_zero_sample == "":
+				t2_zero_sample = aid
+			elif tier == 2 and stages == 1 and t2_one_sample == "":
+				t2_one_sample = aid
+			elif tier == 2 and stages == 2 and t2_two_sample == "":
+				t2_two_sample = aid
+			elif tier == 3 and stages == 0 and t3_zero_sample == "":
+				t3_zero_sample = aid
+			elif tier == 3 and stages == 1 and t3_one_sample == "":
+				t3_one_sample = aid
+			elif tier == 3 and stages == 2 and t3_two_sample == "":
+				t3_two_sample = aid
+			elif tier == 3 and stages == 3 and t3_three_sample == "":
+				t3_three_sample = aid
 
 		var grp: String = str(vr.get("group", ""))
 		if not school_mandala_seen.has(grp):
@@ -2717,6 +2783,7 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 		):
 			bad_mandalas.append("tal:%s: invalid mandala %s" % [tid, JSON.stringify(tm)])
 			continue
+		validate_variants.call("tal:" + tid, tm, tstg)
 		var tgrp: String = str(tr.get("group", ""))
 		if not tal_mandala_seen.has(tgrp):
 			tal_mandala_seen[tgrp] = {}
@@ -2726,80 +2793,121 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 		else:
 			(tal_mandala_seen[tgrp] as Dictionary)[tgkey] = tid
 
-	assert_true(bad_mandalas.is_empty(), "All 634 arts + 27 talismans have valid signature.mandala (bad: %s)" % ", ".join(bad_mandalas.slice(0, 5)))
+	assert_true(bad_mandalas.is_empty(), "All 634 arts + 27 talismans have valid signature.mandala & contrasting stage_variants (bad: %s)" % ", ".join(bad_mandalas.slice(0, 5)))
 	assert_true(school_mandala_dups.is_empty(), "0 same-school mandala collisions across all 634 arts (dups: %s)" % ", ".join(school_mandala_dups.slice(0, 5)))
 	assert_true(tal_mandala_dups.is_empty(), "0 mandala collisions across all 27 talismans/Phu Bao (dups: %s)" % ", ".join(tal_mandala_dups.slice(0, 5)))
-	assert_true(t0_sample != "" and t1_light_sample != "" and t1_strong_sample != "" and t2_sample != "" and t3_sample != "", "Found sample T0/light-T1/strong-T1/T2/T3 arts")
 
-	# 2. Runtime Telescoping Magnifier Ring counts & uniform bindings across T0, light T1, strong T1, T2, T3, Sky T3, reduced_motion
+	# Selective thematic stage distribution checks (NOT all T2 == 2, NOT all T3 == 3!)
+	assert_eq(int(t0_stages.get(0, 0)), 164, "Tier-0 arts are 100% stages == 0")
+	assert_true(int(t1_stages.get(0, 0)) > 150 and int(t1_stages.get(1, 0)) >= 65 and int(t1_stages.get(1, 0)) <= 105, "Tier-1 selective stages (~25-35% get 1): %s" % JSON.stringify(t1_stages))
+	assert_true(int(t2_stages.get(0, 0)) >= 5 and int(t2_stages.get(1, 0)) >= 30 and int(t2_stages.get(2, 0)) >= 30, "Tier-2 distributed across 0/1/2 stages: %s" % JSON.stringify(t2_stages))
+	assert_true(int(t3_stages.get(0, 0)) >= 2 and int(t3_stages.get(1, 0)) >= 10 and int(t3_stages.get(2, 0)) >= 10 and int(t3_stages.get(3, 0)) >= 12, "Tier-3 distributed across 0/1/2/3 stages: %s" % JSON.stringify(t3_stages))
+	assert_true(
+		t0_sample != "" and t1_light_sample != "" and t1_strong_sample != ""
+		and t2_zero_sample != "" and t2_one_sample != "" and t2_two_sample != ""
+		and t3_zero_sample != "" and t3_one_sample != "" and t3_two_sample != "" and t3_three_sample != "",
+		"Found runtime sample arts across every tier and stage count (0..3)"
+	)
+
+	# 2. Runtime Telescoping Magnifier Ring counts & contrasting per-stage shader parameters
 	var anchors: Dictionary = _make_stage_anchors()
 	var stage: Control = anchors["vfx_stage"] as Control
 	var layer: FightVfxLayer = auto_free(FightVfxLayer.new())
 	add_child(layer)
 	layer.configure(anchors, vfx_doc)
 
-	# T0 -> 0 rings
-	layer.play_art(t0_sample, "A", "B", {"art_name": t0_sample})
-	assert_eq(layer.active_dao_array_count(), 0, "Tier-0 art '%s' spawns 0 Dao casting arrays" % t0_sample)
-	layer.clear_transient()
-	assert_eq(stage.get_child_count(), 0, "T0 clear_transient leaves 0 leaks")
+	# 0-stage arts (T0, light T1, raw physical T2, raw martial T3) -> 0 Dao arrays
+	for z_id in [t0_sample, t1_light_sample, t2_zero_sample, t3_zero_sample]:
+		layer.play_art(z_id, "A", "B", {"art_name": z_id})
+		assert_eq(layer.active_dao_array_count(), 0, "0-stage art '%s' spawns 0 Dao casting arrays" % z_id)
+		layer.clear_transient()
+		assert_eq(stage.get_child_count(), 0, "0-stage '%s' clear_transient leaves 0 leaks" % z_id)
 
-	# Light T1 -> 0 rings
-	layer.play_art(t1_light_sample, "A", "B", {"art_name": t1_light_sample})
-	assert_eq(layer.active_dao_array_count(), 0, "Light Tier-1 art '%s' spawns 0 Dao casting arrays" % t1_light_sample)
-	layer.clear_transient()
-	assert_eq(stage.get_child_count(), 0, "Light T1 clear_transient leaves 0 leaks")
-
-	# Strong T1 -> 1 ring
+	# 1-stage arts (strong T1 & sovereign single-seal T3) -> 1 Dao array
 	layer.play_art(t1_strong_sample, "A", "B", {"art_name": t1_strong_sample})
 	assert_eq(layer.active_dao_array_count(), 1, "Strong Tier-1 art '%s' spawns 1 Dao casting array" % t1_strong_sample)
 	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) == null, "Tier-1 spawns 0 focal prop emblems (T2/T3 only)")
 	layer.clear_transient()
-	assert_eq(layer.active_dao_array_count(), 0, "Strong T1 clear_transient drops active_dao_array_count to 0")
 	assert_eq(stage.get_child_count(), 0, "Strong T1 clear_transient leaves 0 leaks")
 
-	# T2 -> 2 telescoping rings + focal prop emblem
-	layer.play_art(t2_sample, "A", "B", {"art_name": t2_sample})
-	assert_eq(layer.active_dao_array_count(), 2, "Tier-2 art '%s' spawns 2 telescoping Dao casting arrays" % t2_sample)
-	var t2_s0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
-	var t2_s1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
-	assert_true(t2_s0 != null and t2_s1 != null, "Tier-2 mounts VfxDaoArray and VfxDaoArray_S1")
-	assert_true(t2_s0.size.x > t2_s1.size.x, "Tier-2 telescoping magnifier shrinks from Stage 0 (%.1f) to Stage 1 (%.1f)" % [t2_s0.size.x, t2_s1.size.x])
-	assert_near(float((t2_s0.material as ShaderMaterial).get_shader_parameter("counter_spin")), 1.0, 0.01, "Stage 0 counter_spin == +1.0")
-	assert_near(float((t2_s1.material as ShaderMaterial).get_shader_parameter("counter_spin")), -1.40, 0.01, "Stage 1 counter_spin == -1.40")
-	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) != null, "Tier-2 mounts focal painted prop emblem VfxDaoFocalEmblem")
+	layer.play_art(t3_one_sample, "A", "B", {"art_name": t3_one_sample})
+	assert_eq(layer.active_dao_array_count(), 1, "1-stage Tier-3 art '%s' spawns 1 sovereign Dao casting array" % t3_one_sample)
 	layer.clear_transient()
-	assert_eq(layer.active_dao_array_count(), 0, "T2 clear_transient drops active_dao_array_count to 0")
-	assert_eq(stage.get_child_count(), 0, "T2 clear_transient leaves 0 leaks")
+	assert_eq(stage.get_child_count(), 0, "1-stage T3 clear_transient leaves 0 leaks")
 
-	# T3 forward -> 3 telescoping rings + exact mandala uniforms + focal emblem
-	var t3_m: Dictionary = ((vfx_arts["corona-lance-of-totality"] as Dictionary)["signature"] as Dictionary)["mandala"] as Dictionary
-	layer.play_art("corona-lance-of-totality", "A", "B", {"art_name": "Corona Lance"})
-	assert_eq(layer.active_dao_array_count(), 3, "Tier-3 forward art spawns 3 telescoping Dao casting arrays")
+	# 2-stage arts (T2 2-stage + corona-lance-of-totality T3 2-stage) -> 2 contrasting telescoping rings
+	for two_id in [t2_two_sample, "corona-lance-of-totality"]:
+		layer.play_art(two_id, "A", "B", {"art_name": two_id})
+		assert_eq(layer.active_dao_array_count(), 2, "2-stage art '%s' spawns 2 telescoping Dao casting arrays" % two_id)
+		var d2_s0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
+		var d2_s1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
+		assert_true(d2_s0 != null and d2_s1 != null, "2-stage '%s' mounts VfxDaoArray and VfxDaoArray_S1" % two_id)
+		assert_true(d2_s0.size.x > d2_s1.size.x, "2-stage '%s' magnifier shrinks from S0 (%.1f) to S1 (%.1f)" % [two_id, d2_s0.size.x, d2_s1.size.x])
+		var m2_0: ShaderMaterial = d2_s0.material as ShaderMaterial
+		var m2_1: ShaderMaterial = d2_s1.material as ShaderMaterial
+		assert_near(float(m2_0.get_shader_parameter("counter_spin")), 1.0, 0.01, "Stage 0 counter_spin == +1.0")
+		assert_near(float(m2_1.get_shader_parameter("counter_spin")), -1.40, 0.01, "Stage 1 counter_spin == -1.40")
+		assert_true(
+			absf(float(m2_0.get_shader_parameter("symmetry_n")) - float(m2_1.get_shader_parameter("symmetry_n"))) >= 0.5,
+			"2-stage '%s' S0 & S1 use DIFFERENT symmetry_n" % two_id
+		)
+		assert_true(
+			absf(float(m2_0.get_shader_parameter("inner_motif")) - float(m2_1.get_shader_parameter("inner_motif"))) >= 0.5,
+			"2-stage '%s' S0 & S1 use DIFFERENT inner_motif" % two_id
+		)
+		assert_true(
+			not (m2_0.get_shader_parameter("primary_color") as Color).is_equal_approx(m2_1.get_shader_parameter("primary_color") as Color),
+			"2-stage '%s' S0 & S1 use DIFFERENT primary_color" % two_id
+		)
+		assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) != null, "2-stage '%s' mounts VfxDaoFocalEmblem" % two_id)
+		layer.clear_transient()
+		assert_eq(layer.active_dao_array_count(), 0, "2-stage '%s' clear_transient drops count to 0" % two_id)
+		assert_eq(stage.get_child_count(), 0, "2-stage '%s' clear_transient leaves 0 leaks" % two_id)
+
+	# 3-stage forward Tier-3 art -> 3 contrasting telescoping rings + exact per-stage variant bindings
+	var t3_m: Dictionary = ((vfx_arts["thunder-ninth-verdict"] as Dictionary)["signature"] as Dictionary)["mandala"] as Dictionary
+	var t3_sv: Array = t3_m["stage_variants"] as Array
+	layer.play_art("thunder-ninth-verdict", "A", "B", {"art_name": "Ninth Verdict"})
+	assert_eq(layer.active_dao_array_count(), 3, "3-stage Tier-3 art spawns 3 telescoping Dao casting arrays")
 	var s0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
 	var s1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
 	var s2: ColorRect = stage.find_child("VfxDaoArray_S2", false, false) as ColorRect
-	assert_true(s0 != null and s1 != null and s2 != null, "Tier-3 mounts VfxDaoArray, VfxDaoArray_S1, VfxDaoArray_S2")
-	assert_true(s0.size.x > s1.size.x and s1.size.x > s2.size.x, "Tier-3 magnifier narrows across 3 stages (%.1f > %.1f > %.1f)" % [s0.size.x, s1.size.x, s2.size.x])
+	assert_true(s0 != null and s1 != null and s2 != null, "3-stage Tier-3 mounts VfxDaoArray, VfxDaoArray_S1, VfxDaoArray_S2")
+	assert_true(s0.size.x > s1.size.x and s1.size.x > s2.size.x, "3-stage magnifier narrows across 3 stages (%.1f > %.1f > %.1f)" % [s0.size.x, s1.size.x, s2.size.x])
 	var s0_mat: ShaderMaterial = s0.material as ShaderMaterial
 	var s1_mat: ShaderMaterial = s1.material as ShaderMaterial
 	var s2_mat: ShaderMaterial = s2.material as ShaderMaterial
-	assert_near(float(s0_mat.get_shader_parameter("symmetry_n")), float(t3_m["symmetry_n"]), 0.01, "symmetry_n bound from signature.mandala")
-	assert_near(float(s0_mat.get_shader_parameter("inner_motif")), float(t3_m["inner_motif"]), 0.01, "inner_motif bound from signature.mandala")
-	assert_near(float(s0_mat.get_shader_parameter("outer_band_style")), float(t3_m["outer_band_style"]), 0.01, "outer_band_style bound from signature.mandala")
-	assert_near(float(s0_mat.get_shader_parameter("ring_count")), float(t3_m["ring_count"]), 0.01, "ring_count bound from signature.mandala")
+	for si in range(3):
+		var smat: ShaderMaterial = [s0_mat, s1_mat, s2_mat][si] as ShaderMaterial
+		var sv_i: Dictionary = t3_sv[si] as Dictionary
+		assert_near(float(smat.get_shader_parameter("symmetry_n")), float(sv_i["symmetry_n"]), 0.01, "S%d symmetry_n bound from stage_variants" % si)
+		assert_near(float(smat.get_shader_parameter("inner_motif")), float(sv_i["inner_motif"]), 0.01, "S%d inner_motif bound from stage_variants" % si)
+		assert_near(float(smat.get_shader_parameter("outer_band_style")), float(sv_i["outer_band_style"]), 0.01, "S%d outer_band_style bound from stage_variants" % si)
+		assert_near(float(smat.get_shader_parameter("ring_count")), float(sv_i["ring_count"]), 0.01, "S%d ring_count bound from stage_variants" % si)
+		assert_near(float(smat.get_shader_parameter("complexity")), float(sv_i["complexity"]), 0.01, "S%d complexity bound from stage_variants" % si)
+		assert_near(float(smat.get_shader_parameter("sub_circles")), float(sv_i["sub_circles"]), 0.01, "S%d sub_circles bound from stage_variants" % si)
+	assert_true(absf(float(s0_mat.get_shader_parameter("inner_motif")) - float(s1_mat.get_shader_parameter("inner_motif"))) >= 0.5, "3-stage S0 vs S1 distinct inner_motif")
+	assert_true(absf(float(s1_mat.get_shader_parameter("inner_motif")) - float(s2_mat.get_shader_parameter("inner_motif"))) >= 0.5, "3-stage S1 vs S2 distinct inner_motif")
+	assert_true(absf(float(s0_mat.get_shader_parameter("symmetry_n")) - float(s1_mat.get_shader_parameter("symmetry_n"))) >= 0.5, "3-stage S0 vs S1 distinct symmetry_n")
+	assert_true(absf(float(s1_mat.get_shader_parameter("symmetry_n")) - float(s2_mat.get_shader_parameter("symmetry_n"))) >= 0.5, "3-stage S1 vs S2 distinct symmetry_n")
+	var c0: Color = s0_mat.get_shader_parameter("primary_color") as Color
+	var c1: Color = s1_mat.get_shader_parameter("primary_color") as Color
+	var c2: Color = s2_mat.get_shader_parameter("primary_color") as Color
+	assert_false(c0.is_equal_approx(c1), "3-stage S0 vs S1 distinct primary_color")
+	assert_false(c1.is_equal_approx(c2), "3-stage S1 vs S2 distinct primary_color")
+	assert_false(c0.is_equal_approx(c2), "3-stage S0 vs S2 distinct primary_color")
 	assert_near(float(s0_mat.get_shader_parameter("counter_spin")), 1.0, 0.01, "T3 Stage 0 counter_spin == +1.0")
 	assert_near(float(s1_mat.get_shader_parameter("counter_spin")), -1.40, 0.01, "T3 Stage 1 counter_spin == -1.40")
 	assert_near(float(s2_mat.get_shader_parameter("counter_spin")), 1.95, 0.01, "T3 Stage 2 counter_spin == +1.95")
-	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) != null, "Tier-3 mounts focal painted prop emblem VfxDaoFocalEmblem")
+	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) != null, "3-stage Tier-3 mounts focal painted prop emblem VfxDaoFocalEmblem")
 	layer.step_visuals(0.20)
 	layer.clear_transient()
-	assert_eq(layer.active_dao_array_count(), 0, "T3 clear_transient drops active_dao_array_count to 0")
-	assert_eq(stage.get_child_count(), 0, "T3 clear_transient leaves 0 leaks")
+	assert_eq(layer.active_dao_array_count(), 0, "3-stage clear_transient drops active_dao_array_count to 0")
+	assert_eq(stage.get_child_count(), 0, "3-stage clear_transient leaves 0 leaks")
 
-	# T3 sky-drop -> 3 telescoping descending sky rings
+	# 3-stage sky-drop Tier-3 -> 3 telescoping descending sky rings
 	layer.play_art("earth-mountain-presses-sky", "A", "B", {"art_name": "Mountain Presses Sky"})
-	assert_eq(layer.active_dao_array_count(), 3, "Overhead Tier-3 spawns 3 telescoping sky Dao arrays")
+	assert_eq(layer.active_dao_array_count(), 3, "Overhead 3-stage Tier-3 spawns 3 telescoping sky Dao arrays")
 	var sky0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
 	var sky1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
 	var sky2: ColorRect = stage.find_child("VfxDaoArray_S2", false, false) as ColorRect
@@ -2811,10 +2919,18 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	layer.clear_transient()
 	assert_eq(stage.get_child_count(), 0, "Overhead T3 clear_transient leaves 0 leaks")
 
-	# reduced_motion caps stages to <= 1 and omits focal prop emblem
+	# colourblind mode cleanly overrides stage colors without leaking
+	layer.set_colourblind(true)
+	layer.play_art("thunder-ninth-verdict", "A", "B", {"art_name": "Ninth Verdict"})
+	assert_eq(layer.active_dao_array_count(), 3, "colourblind 3-stage still spawns all 3 telescoping arrays")
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "colourblind clear_transient leaves 0 leaks")
+	layer.set_colourblind(false)
+
+	# reduced_motion caps 3-stage art to <= 1 and omits focal prop emblem
 	layer.set_reduced_motion(true)
-	layer.play_art("corona-lance-of-totality", "A", "B", {"art_name": "Corona Lance"})
-	assert_eq(layer.active_dao_array_count(), 1, "reduced_motion caps Tier-3 Dao casting arrays to 1")
+	layer.play_art("thunder-ninth-verdict", "A", "B", {"art_name": "Ninth Verdict"})
+	assert_eq(layer.active_dao_array_count(), 1, "reduced_motion caps 3-stage Tier-3 Dao casting arrays to 1")
 	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) == null, "reduced_motion omits focal prop emblem")
 	layer.clear_transient()
 	assert_eq(layer.active_dao_array_count(), 0, "reduced_motion clear_transient drops count to 0")
