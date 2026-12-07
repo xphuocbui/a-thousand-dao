@@ -13,6 +13,7 @@ extends Node
 
 const SHADER_UV_SWEEP: Shader = preload("res://src/ui/fight/shaders/vfx_uv_sweep.gdshader")
 const SHADER_WARD_MANDALA: Shader = preload("res://src/ui/fight/shaders/vfx_ward_mandala.gdshader")
+const SHADER_WARD_SHATTER: Shader = preload("res://src/ui/fight/shaders/vfx_ward_shatter.gdshader")
 const SHADER_INK_DISSOLVE: Shader = preload("res://src/ui/fight/shaders/vfx_ink_dissolve.gdshader")
 const SHADER_DOMAIN_WASH: Shader = preload("res://src/ui/fight/shaders/vfx_domain_wash.gdshader")
 const SHADER_PORTRAIT_JUICE: Shader = preload("res://src/ui/fight/shaders/vfx_portrait_juice.gdshader")
@@ -375,7 +376,27 @@ func sync_ward_state(side: String, ward_id: String, ratio: float, active: bool) 
 	_refresh_ward_visual(s)
 
 
-## Triggers a forward-playback-only luminous absorb ripple on [param side]'s Ward Mandala ring.
+## Triggers a forward-playback-only reactive Ward Mandala activation seal beside [param side]'s
+## portrait inner edge when a ward raises, paired with a luminous pulse on the rectangular barrier frame.
+func trigger_ward_raise(side: String, ward_id: String = "") -> void:
+	if _suppressed:
+		return
+	var s: String = _norm_side(side)
+	var st: Dictionary = _ward_states[s]
+	var eff_id: String = ward_id if ward_id != "" else str(st.get("ward_id", ""))
+	if eff_id != "":
+		_apply_ward_recipe_color(s, eff_id)
+	var reduced: bool = _effective_reduced_motion()
+	if bool(st.get("active", false)):
+		st["absorb_pulse"] = maxf(float(st.get("absorb_pulse", 0.0)), 0.28 if reduced else 0.72)
+		_refresh_ward_visual(s)
+	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
+	var mask_name: String = _ward_mask_for(s, eff_id)
+	_spawn_reactive_ward_seal(s, mask_name, tint, _scale_beat_ms(380), 0.48 if reduced else 0.72)
+
+
+## Triggers a forward-playback-only luminous absorb ripple on [param side]'s rectangular barrier
+## frame plus a momentary reactive Ward Mandala deflection seal at the portrait's inner edge.
 func trigger_ward_absorb(side: String) -> void:
 	if _suppressed:
 		return
@@ -386,29 +407,34 @@ func trigger_ward_absorb(side: String) -> void:
 	var reduced: bool = _effective_reduced_motion()
 	st["absorb_pulse"] = 0.35 if reduced else 1.0
 	_refresh_ward_visual(s)
+	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
+	var mask_name: String = _ward_mask_for(s, str(st.get("ward_id", "")))
+	_spawn_reactive_ward_seal(s, mask_name, tint, _scale_beat_ms(380), 0.48 if reduced else 0.72)
 	if not reduced:
-		var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
-		var barrier_pt: Vector2 = _ward_barrier_local_center(s)
+		var impact_pt: Vector2 = _ward_barrier_local_center(s)
 		_spawn_simple_vfx_beat(
 			"impact",
 			"ink_dissolve",
 			"ward_absorb_spark",
 			tint,
-			barrier_pt,
-			barrier_pt,
+			impact_pt,
+			impact_pt,
 			0.0,
 			_scale_beat_ms(220),
-			0.75,
-			1.15,
+			0.62,
+			1.02,
 			0.0,
 			0.0,
 			"expand",
 			Vector2(1.0 if s == "B" else -1.0, 0.0),
-			1.4
+			1.45,
+			Vector2.ONE,
+			0.88
 		)
 
 
-## Triggers a forward-playback-only outward radial shard breakup on [param side]'s Ward Mandala.
+## Triggers a forward-playback-only outward shatter on [param side]'s rectangular barrier frame
+## and erupts a dramatic radial Ward Mandala Shatter burst at the portrait's inner edge.
 func trigger_ward_shatter(side: String, ward_id: String = "") -> void:
 	if _suppressed:
 		return
@@ -416,34 +442,60 @@ func trigger_ward_shatter(side: String, ward_id: String = "") -> void:
 	var st: Dictionary = _ward_states[s]
 	var eff_id: String = ward_id if ward_id != "" else str(st.get("ward_id", ""))
 	if eff_id != "":
+		st["ward_id"] = eff_id
+		st["mask"] = _ward_mask_for(s, eff_id)
 		_apply_ward_recipe_color(s, eff_id)
 	st["active"] = false
 	st["ratio"] = 0.0
 	st["shatter_active"] = true
 	st["shatter_elapsed"] = 0.0
-	var dur_ms: int = _scale_beat_ms(420)
+	var dur_ms: int = _scale_beat_ms(440)
 	st["shatter_duration"] = float(dur_ms) / 1000.0
 	_refresh_ward_visual(s)
 
-	if not _effective_reduced_motion():
-		var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
-		var pt: Vector2 = _ward_barrier_local_center(s)
+	var reduced: bool = _effective_reduced_motion()
+	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
+	var mask_name: String = _ward_mask_for(s, eff_id)
+	var deflect_pt: Vector2 = _ward_deflect_local_center(s)
+	_spawn_simple_vfx_beat(
+		"ward_shatter",
+		"ward_shatter",
+		mask_name,
+		tint,
+		deflect_pt,
+		deflect_pt,
+		0.0,
+		dur_ms,
+		0.92,
+		1.06 if reduced else 1.48,
+		0.0,
+		0.0 if reduced else (18.0 if s == "A" else -18.0),
+		"burst_out",
+		Vector2(1.0 if s == "B" else -1.0, 0.0),
+		1.35 if reduced else 1.62,
+		Vector2.ONE,
+		0.68 if reduced else 0.94
+	)
+	if not reduced:
+		var spark_pt: Vector2 = _ward_barrier_local_center(s)
 		_spawn_simple_vfx_beat(
 			"impact",
 			"ink_dissolve",
 			"ward_shatter_shards",
 			tint,
-			pt,
-			pt,
+			spark_pt,
+			spark_pt,
 			0.0,
-			dur_ms,
-			0.85,
-			1.65,
+			_scale_beat_ms(340),
+			0.75,
+			1.35,
 			0.0,
-			25.0,
+			24.0,
 			"burst_out",
 			Vector2(1.0, 0.0),
-			1.45
+			1.45,
+			Vector2.ONE,
+			0.82
 		)
 
 
@@ -1353,7 +1405,8 @@ func _spawn_simple_vfx_beat(
 	curve: String,
 	sweep_dir: Vector2,
 	intensity: float,
-	aspect: Vector2 = Vector2.ONE
+	aspect: Vector2 = Vector2.ONE,
+	beat_opacity: float = 1.0
 ) -> void:
 	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
 	var stage: Control = _anchor_control("vfx_stage")
@@ -1374,13 +1427,20 @@ func _spawn_simple_vfx_beat(
 		rect.pivot_offset = base_size * 0.5
 		rect.visible = delay_sec <= 0.0
 		mat = ShaderMaterial.new()
-		if shader_name == "ink_dissolve":
+		if shader_name == "ward_shatter":
+			mat.shader = SHADER_WARD_SHATTER
+			mat.set_shader_parameter("progress", 0.0)
+			mat.set_shader_parameter("tint_color", tint)
+			mat.set_shader_parameter("intensity", intensity)
+			mat.set_shader_parameter("opacity", clampf(beat_opacity, 0.0, 1.0))
+			mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
+		elif shader_name == "ink_dissolve":
 			mat.shader = SHADER_INK_DISSOLVE
 			mat.set_shader_parameter("progress", 0.0)
 			mat.set_shader_parameter("tint_color", tint)
 			mat.set_shader_parameter("ink_rim_color", _COLOR_INK_BG)
 			mat.set_shader_parameter("intensity", intensity)
-			mat.set_shader_parameter("opacity", 1.0)
+			mat.set_shader_parameter("opacity", clampf(beat_opacity, 0.0, 1.0))
 			mat.set_shader_parameter("noise_scale", 6.5)
 		else:
 			mat.shader = SHADER_UV_SWEEP
@@ -1390,7 +1450,7 @@ func _spawn_simple_vfx_beat(
 			mat.set_shader_parameter("tint_color", tint)
 			mat.set_shader_parameter("core_color", _COLOR_IVORY)
 			mat.set_shader_parameter("intensity", intensity)
-			mat.set_shader_parameter("opacity", 1.0)
+			mat.set_shader_parameter("opacity", clampf(beat_opacity, 0.0, 1.0))
 		rect.material = mat
 		stage.add_child(rect)
 
@@ -1654,7 +1714,7 @@ func _setup_persistent_ward_rings() -> void:
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_SCALE
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# Host WardRingAnchorA/B sits at global z=4 inside WardBarrierLayer (open Clash Stage, ahead of UnitInfoScrim).
+		# Host WardRingAnchorA/B wraps PortraitAnchorA/B at global z=4 inside WardBarrierLayer.
 		rect.z_index = 0
 		rect.visible = false
 		rect.texture = _resolve_mask_texture("ward_default", "ward")
@@ -1662,11 +1722,14 @@ func _setup_persistent_ward_rings() -> void:
 		mat.shader = SHADER_WARD_MANDALA
 		mat.set_shader_parameter("angle_rad", 0.0)
 		mat.set_shader_parameter("tint_color", _COLOR_WARD_CB if _colourblind else _COLOR_WARD_DEFAULT)
-		mat.set_shader_parameter("opacity", 0.92)
+		mat.set_shader_parameter("opacity", 0.94)
 		mat.set_shader_parameter("absorb_pulse", 0.0)
 		mat.set_shader_parameter("crack_amount", 0.0)
 		mat.set_shader_parameter("shatter_progress", 0.0)
 		mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
+		mat.set_shader_parameter("frame_size", Vector2(228.0, 278.0))
+		mat.set_shader_parameter("border_grow_px", 14.0)
+		mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
 		rect.material = mat
 		host.add_child(rect)
 		host.visible = false
@@ -1769,19 +1832,21 @@ func _refresh_ward_visual(side: String) -> void:
 	var ratio: float = float(st.get("ratio", 1.0))
 	var crack: float = 0.0
 	if active and ratio <= WARD_LOW_RATIO:
-		crack = clampf((WARD_LOW_RATIO - ratio) / WARD_LOW_RATIO, 0.25, 1.0)
+		crack = lerpf(0.48, 1.0, clampf((WARD_LOW_RATIO - ratio) / WARD_LOW_RATIO, 0.0, 1.0))
 	var shatter_p: float = 0.0
 	if shatter_active:
-		var sdur: float = maxf(0.05, float(st.get("shatter_duration", 0.42)))
+		var sdur: float = maxf(0.05, float(st.get("shatter_duration", 0.44)))
 		shatter_p = clampf(float(st.get("shatter_elapsed", 0.0)) / sdur, 0.0, 1.0)
 
-	mat.set_shader_parameter("angle_rad", 0.0 if _effective_reduced_motion() else float(st.get("angle_rad", 0.0)))
+	var eff_reduced: bool = _effective_reduced_motion()
+	mat.set_shader_parameter("angle_rad", 0.0 if eff_reduced else float(st.get("angle_rad", 0.0)))
 	mat.set_shader_parameter("tint_color", st.get("color", _COLOR_WARD_DEFAULT) as Color)
-	mat.set_shader_parameter("opacity", 0.92)
+	mat.set_shader_parameter("opacity", 0.94)
 	mat.set_shader_parameter("absorb_pulse", clampf(float(st.get("absorb_pulse", 0.0)), 0.0, 1.0))
 	mat.set_shader_parameter("crack_amount", crack)
 	mat.set_shader_parameter("shatter_progress", shatter_p)
 	mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
+	mat.set_shader_parameter("reduced_motion", 1.0 if eff_reduced else 0.0)
 
 
 func _layout_ward_ring(side: String) -> void:
@@ -1790,16 +1855,69 @@ func _layout_ward_ring(side: String) -> void:
 	var rec: Dictionary = _ward_nodes[side]
 	var rect: TextureRect = rec.get("node") as TextureRect
 	var host: Control = rec.get("host") as Control
+	var mat: ShaderMaterial = rec.get("mat") as ShaderMaterial
 	if not is_instance_valid(rect) or not is_instance_valid(host):
 		return
 	var hsz: Vector2 = host.size
 	if hsz.x <= 1.0 or hsz.y <= 1.0:
-		hsz = Vector2(172.0, 172.0)
-	# True circular square Hộ Trận barrier centered cleanly inside WardRingAnchorA/B.
-	var diam: float = minf(hsz.x, hsz.y)
-	rect.size = Vector2(diam, diam)
-	rect.position = (hsz - rect.size) * 0.5
-	rect.pivot_offset = rect.size * 0.5
+		hsz = Vector2(228.0, 278.0)
+	# Option B full rectangular portrait barrier frame matching WardRingAnchorA/B exact aspect.
+	rect.position = Vector2.ZERO
+	rect.size = hsz
+	rect.pivot_offset = hsz * 0.5
+	if is_instance_valid(mat):
+		var grow_px: float = 10.0 if hsz.x < 190.0 else 14.0
+		var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
+		if pnode != null and pnode.size.x > 1.0 and pnode.size.y > 1.0:
+			var gx: float = (hsz.x - pnode.size.x) * 0.5
+			var gy: float = (hsz.y - pnode.size.y) * 0.5
+			if gx >= 4.0 and gy >= 4.0:
+				grow_px = minf(gx, gy)
+		mat.set_shader_parameter("frame_size", hsz)
+		mat.set_shader_parameter("border_grow_px", grow_px)
+
+
+func _ward_mask_for(side: String, ward_id: String = "") -> String:
+	var st: Dictionary = _ward_states.get(side, {}) as Dictionary
+	var eff_id: String = ward_id if ward_id != "" else str(st.get("ward_id", ""))
+	var wards: Variant = _recipes.get("wards", {})
+	if eff_id != "" and wards is Dictionary and (wards as Dictionary).get(eff_id) is Dictionary:
+		var m: String = str(((wards as Dictionary)[eff_id] as Dictionary).get("mask", ""))
+		if m != "":
+			return m
+	var cached: String = str(st.get("mask", ""))
+	return cached if cached != "" else "ward_default"
+
+
+func _spawn_reactive_ward_seal(
+	side: String,
+	mask_name: String,
+	tint: Color,
+	dur_ms: int,
+	seal_opacity: float = 0.72
+) -> void:
+	var reduced: bool = _effective_reduced_motion()
+	var deflect_pt: Vector2 = _ward_deflect_local_center(side)
+	var spin_dir: float = 1.0 if side == "A" else -1.0
+	_spawn_simple_vfx_beat(
+		"ward_seal",
+		"ink_dissolve",
+		mask_name,
+		tint,
+		deflect_pt,
+		deflect_pt,
+		0.0,
+		dur_ms,
+		0.76,
+		0.92 if reduced else 1.12,
+		0.0,
+		0.0 if reduced else 22.0 * spin_dir,
+		"expand",
+		Vector2(spin_dir, 0.0),
+		1.32,
+		Vector2.ONE,
+		seal_opacity
+	)
 
 
 # ---------------------------------------------------------------------------
@@ -2338,15 +2456,27 @@ func _portrait_local_center(side: String) -> Vector2:
 	return Vector2(sz.x * 0.14, sz.y * 0.5) if side == "A" else Vector2(sz.x * 0.86, sz.y * 0.5)
 
 
+func _portrait_scale_ratio(side: String) -> float:
+	var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
+	if pnode != null and pnode.size.x > 1.0:
+		return clampf(pnode.size.x / 200.0, 0.65, 1.25)
+	return 1.0
+
+
+## Inner-edge impact target for ward-absorbed hits (+/-55 px facing Clash Stage @1080p) so strikes
+## meet the reactive deflection mandala cleanly without obscuring the portrait face.
 func _ward_barrier_local_center(side: String) -> Vector2:
-	var stage: Control = _anchor_control("vfx_stage")
-	var wnode: Control = _anchor_control("ward_ring_a" if side == "A" else "ward_ring_b")
-	if stage != null and wnode != null and stage.is_inside_tree() and wnode.is_inside_tree():
-		var gr: Rect2 = wnode.get_global_rect()
-		if gr.size.x > 1.0 and gr.size.y > 1.0:
-			return stage.get_global_transform().affine_inverse() * gr.get_center()
 	var p_pt: Vector2 = _portrait_local_center(side)
-	return p_pt + Vector2(360.0 if side == "A" else -360.0, 0.0)
+	var inward: float = 1.0 if side == "A" else -1.0
+	return p_pt + Vector2(inward * 55.0 * _portrait_scale_ratio(side), 0.0)
+
+
+## Reactive Ward Mandala seal & shatter center (+/-75 px facing Clash Stage @1080p) right beside
+## the portrait's Clash-Stage border.
+func _ward_deflect_local_center(side: String) -> Vector2:
+	var p_pt: Vector2 = _portrait_local_center(side)
+	var inward: float = 1.0 if side == "A" else -1.0
+	return p_pt + Vector2(inward * 75.0 * _portrait_scale_ratio(side), 0.0)
 
 
 func _portrait_global_center(side: String) -> Vector2:

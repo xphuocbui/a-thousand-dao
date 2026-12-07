@@ -385,6 +385,22 @@ func test_fight_vfx_layer_all_28_archetypes_speed_floor_flash_cap_reduced_motion
 	assert_true(ring_a.visible, "low ward ring stays visible at 20% ratio")
 	assert_true(float(wmat.get_shader_parameter("crack_amount")) > 0.2, "low ward (<= 30%) activates amber fracture cracks")
 
+	# Reactive Ward Mandala flash-on-raise / absorb / shatter (never lingers after completion or clear_transient)
+	layer.trigger_ward_raise("A", sample_ward)
+	assert_true(layer.active_beat_count() >= 1, "trigger_ward_raise spawns transient reactive Ward Mandala seal")
+	layer.clear_transient()
+	assert_eq(layer.active_beat_count(), 0, "clear_transient clears reactive ward raise seal")
+
+	layer.trigger_ward_absorb("A")
+	assert_true(layer.active_beat_count() >= 1, "trigger_ward_absorb spawns transient reactive deflection seal")
+	layer.clear_transient()
+
+	layer.trigger_ward_shatter("A", sample_ward)
+	assert_true(layer.active_beat_count() >= 1, "trigger_ward_shatter spawns transient radial Ward Mandala shatter burst")
+	assert_true(bool(layer.ward_state("A").get("shatter_active", false)), "trigger_ward_shatter animates rectangular frame breakup")
+	layer.clear_transient()
+	assert_eq(layer.active_beat_count(), 0, "clear_transient clears reactive ward shatter burst")
+
 	layer.sync_ward_state("A", sample_ward, 0.0, false)
 	assert_false(ring_a.visible, "absent/broken ward ring hides cleanly")
 

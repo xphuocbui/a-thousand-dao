@@ -304,17 +304,17 @@ Anchored immediately inward of each fighter's vertical portrait inside the Duel 
 4. **`Linh lực` (`FightStatBar`):** `22 px` @1080p (`20 px` @720p), `#1F5498` azure with `#F8F4EC` crisp text and hatched reserved-share lock segment (covering both wards' and formation's reservation).
 5. **Compact Stance / Channel Quick-Read (optional single-line pill row below Linh lực when active):** Mirrors active high-priority combat states (`Composed` / `Pressing` / `Bound` / `pb_windup` / `Escape`) while full detailed chip trays remain in the Build Engine below.
 
-#### 2d. W1 Forward *Hộ Trận* Ward Barriers (`WardRingAnchorA` / `WardRingAnchorB`)
+#### 2d. Option B Rectangular Portrait Ward Barrier Frame & Reactive Ward Mandala (`WardRingAnchorA` / `WardRingAnchorB`)
 
-- Floating circular Daoist ***Hộ Trận* Ward Barrier** anchored inside `WardBarrierLayer` (`z_index = 4`, strictly above `DuelScrollContent` `z=2` & portraits `z=3`, strictly below `VfxStage` `z=5`) **ahead of each fighter's `UnitInfoScrim` in the open Clash Stage** (`~24–30 px` inward from `UnitInfoScrim`'s inner edge facing center stage, vertically centered in `DuelScrollPanel`, sized `~172 × 172 px` @1080p and `~112 × 112 px` @720p, **ZERO overlap on either Portrait or `UnitInfoScrim`**).
-- Displays `100%` of the ornate `512×512` HD Bagua / Lotus mandala ring with a delicate translucent center energy sheen (`~0.10` opacity).
-- **States driven deterministically from `FightPlayback.state_at(_t)` (scrub-safe):**
+- **Persistent Rectangular Portrait Barrier Frame (`WardRingAnchorA` / `WardRingAnchorB`):** Anchored inside `WardBarrierLayer` (`z_index = 4`, strictly above `DuelScrollContent` `z=2` & portraits `z=3`, strictly below `VfxStage` `z=5`) **wrapping symmetrically and evenly around the outer edge of `PortraitAnchorA` / `PortraitAnchorB`** (`portrait_rect.grow(14.0)` -> `228×278 px` @1080p; `portrait_rect.grow(10.0)` -> `165×200 px` @720p; `FighterBay` separation `16 px` @1080p / `12 px` @720p so there is **ZERO overlap on `UnitInfoScrim`** and **0% interior coverage inside the portrait face**). Keeps the open Clash Stage `100%` unobstructed at idle and during panoramic Domain Takeovers!
+- **Shader Craft (`vfx_ward_mandala.gdshader`):** Rounded-rectangle SDF elemental energy border hugging the antique-brass portrait rim with soft outward aura glow, slowly flowing directional qi wisps along the rectangular perimeter, and subtle glowing Daoist corner talisman accents at all 4 corners.
+- **Reactive Ornate Ward Mandala Flash-on-Raise / Absorb / Shatter (`FightVfxLayer`):** Preserves the `512×512` HD Bagua / Lotus Ward Mandala masks (`11_ward_bagua`, `12_ward_lotus`, and per-ward masks) as **momentary reactive VFX** that NEVER linger at idle:
   - **Absent / Down (`ward_shield <= 0` and no active standing ward):** `WardRingAnchor` hidden (`visible = false`), costing zero visual clutter.
-  - **Active (`> 30%` ward shield):** Slow steady clockwise rotation (`~12°/s`), tinted by the active ward's element/ward recipe (or bone-grey `#BFB39A` for `kim_cuong` / silver-blue `#7AB8D8` default). In colourblind mode, uses distinct geometric dashed-double-ring pattern so it never relies on hue alone.
-  - **Absorb Pulse (forward playback on ward soak):** Blocked/ward-absorbed attacks land their impact & absorb burst directly at the **Ward Barrier center** (`ward_ring_a/b`) with a crisp expanding radial energy ripple so strikes visibly crash against the floating barrier instead of piling onto the portrait.
-  - **Low Shield (`<= 30%` remaining):** Sharp glowing amber fracture cracks carved across the ring and energy membrane.
-  - **Shatter Burst (forward playback on `shield_broken` / ward reaching `0`):** Dramatic outward radial shard breakup erupting from the barrier center + bespoke ElevenLabs ward-shatter SFX (`CombatSfxMixer`).
-  - **Reduced Motion:** Static crisp double-ring barrier (no rotation, no shard burst); low-shield shows static notched ring.
+  - **Active (`> 30%` ward shield):** Sleek luminous rectangular barrier frame with gently flowing perimeter qi wisps, tinted by the active ward's element/ward recipe (or bone-grey `#BFB39A` for `kim_cuong` / silver-blue `#7AB8D8` default). In colourblind mode, adds a distinct double-dashed geometric perimeter pattern so it never relies on hue alone.
+  - **Raise / Absorb Deflection (`trigger_ward_raise` / `trigger_ward_absorb`):** Pulses a crisp outward luminous ripple around the rectangular frame and spawns a sleek, translucent (`~0.72` opacity, `~0.38 s`) transient **Ward Mandala deflection seal** (`vfx_ink_dissolve`) beside the portrait's inner edge facing the Clash Stage (`portrait_center + Vector2(±75, 0)` @1080p); ward-absorbed hits route their impact spark cleanly to the portrait's inner edge (`±55 px`) so strike and seal meet cleanly without obscuring the portrait face.
+  - **Low Shield (`<= 30%` remaining):** Unmistakable glowing amber/gold diagonal fracture cracks slicing across the rectangular barrier edges so low shield reads immediately at a glance.
+  - **Shatter Burst (`trigger_ward_shatter` on `shield_broken` / ward reaching `0`):** Rectangular barrier perimeter breaks cleanly into outward-flying segments while a dramatic radial **Ward Mandala Shatter burst** (`vfx_ward_shatter` on the `512×512` Bagua / Lotus mask) erupts at the target portrait's inner edge + bespoke ElevenLabs ward-shatter SFX (`CombatSfxMixer`).
+  - **Reduced Motion:** Static crisp rectangular barrier frame (no perimeter qi flow, no shard scatter; low-shield shows static amber-cracked frame; raise/absorb/shatter downgrade to calm fading translucent seals).
 
 #### 2e. Spirit Beast / Swarm Sidekick Emblems (`SidekickAnchorA` / `SidekickAnchorB`)
 
@@ -332,7 +332,7 @@ Strictly **1v1 non-spatial** (`no-spatial-fight.md`). The open central expanse (
 | **Tier 1 — Sect Core** | `~270` arts (`189` T1 *Công Pháp* + `82` authored / Grade 1–2 items) | `0.35–0.50 s` | **2-beat sequence:** (1) Cast-sigil flare at caster portrait -> (2) styled travel/strike mask + elemental particles + subtle caster lunge & target recoil | 3-layer mixed recipe (`cast` + `elem` + `impact`) |
 | **Tier 2 — Grand / Profound** | `~150` arts (`118` T2 *Công Pháp* + `32` Grade-3 relic arts) | `0.50–0.75 s` | **3-beat choreography:** (1) Qi-charge spark rising from firing `FormationBoard` slot up to caster portrait -> (2) **Calligraphy Art Name Ribbon** (`CalligraphyRibbonLayer`) sweeping cleanly across upper Clash Stage -> (3) 2 stacked masks (aura/array + primary strike) + brief Duel Scroll rim flash & `0.5 s` elemental afterglow | 3-layer recipe + heavy resonance/gong stem |
 | **Tier 3 — Apex / Supreme Ultimates** | **`72` arts** (`45` T3 *Công Pháp* + `27` Grade-4 legendary relics) + **Heavenly Tribulation** | `0.75–1.10 s` *(compressed at `2×`/`4×`)* | **Full Duel-Scroll Domain Takeover:** (1) Place backdrop dims (`~70%`) and floods with unique **`1376×512` HD panoramic Domain mask** (`DomainBackdropLayer`, crisp aspect-cover, zero horizontal squash) in Palette v2 element tint; (2) Caster portrait hero-glow + gilded **Brush-Stroke Cut-In Banner** (`Tier3CutInLayer`, Cormorant Garamond SemiBold `>= 22 px` + Hán-Việt / localized art name, dark ink plate for `>= 7:1` contrast); (3) **3–4 chained climax beats** (charge mandala -> full-stage strike/barrage -> impact shatter + `35–50 ms` brief hit-stop + `3–5 px` Duel-Scroll-only micro-shake — bottom ledger never shakes) | **Bespoke ElevenLabs hero SFX clip** per art + temporary **`-4 dB` music ducking** via `AudioManager` |
-| **Wards** | **`17` wards** (`71` ward-tagged arts) | Persistent + shatter | Rotating W1 Forward ***Hộ Trận* Ward Barrier** (`WardRingAnchorA/B`, `512×512` HD mask): floats ahead of `UnitInfoScrim` in Clash Stage; absorb ripple & ward-impact centering, low-shield amber cracks (`<= 30%`), outward radial shatter on break | Bespoke ward-raise & ward-shatter SFX |
+| **Wards** | **`17` wards** (`71` ward-tagged arts) | Persistent + reactive flash/shatter | Option B **Rectangular Portrait Barrier Frame** (`WardRingAnchorA/B`, `portrait_rect.grow(14/10 px)`, `0%` interior face coverage, keeping Clash Stage `100%` clean) + momentary reactive `512×512` HD Bagua / Lotus **Ward Mandala deflection seal** on raise/absorb and radial shard **Ward Mandala Shatter burst** on break; unmistakable glowing amber diagonal cracks at `<= 30%` shield | Bespoke ward-raise, absorb & ward-shatter SFX |
 
 #### 2g. Floating Damage, Ward, Crit & Status Callouts (`FloatNumOverlay`)
 
@@ -416,8 +416,8 @@ FightScreen (ColorRect, full rect, #2A1A12)
 │   │   │           └── PortraitAnchorB (Control, _portrait_b, 200×250 @1080p / 145×180 @720p, z=2)
 │   │   │               └── PortraitWrap (FOCUS_ALL, Illustrated.portrait_frame, PortraitRingOverlay, DownPill)
 │   │   ├── WardBarrierLayer (Control, full-rect over DuelScrollPanel, mouse_filter=IGNORE, z=4)
-│   │   │   ├── WardRingAnchorA (Control, _ward_ring_a, W1 Forward Barrier ~28px inward of UnitInfoScrim A, 172×172 @1080p / 112×112 @720p, z=4, hidden when inactive)
-│   │   │   └── WardRingAnchorB (Control, _ward_ring_b, W1 Forward Barrier ~28px inward of UnitInfoScrim B, 172×172 @1080p / 112×112 @720p, z=4, hidden when inactive)
+│   │   │   ├── WardRingAnchorA (Control, _ward_ring_a, Option B Rectangular Portrait Frame wrapping PortraitAnchorA +14px @1080p / +10px @720p, z=4, zero UnitInfoScrim overlap, hidden when inactive)
+│   │   │   └── WardRingAnchorB (Control, _ward_ring_b, Option B Rectangular Portrait Frame wrapping PortraitAnchorB +14px @1080p / +10px @720p, z=4, zero UnitInfoScrim overlap, hidden when inactive)
 │   │   ├── VfxStage (Control, _vfx_stage, full-rect over DuelScrollPanel, mouse_filter=IGNORE, z=5)
 │   │   │   └── [Phase 2 FightVfxLayer attaches here: Tier 0–3 strike masks, trails, hit sparks, afterglow]
 │   │   ├── CalligraphyRibbonLayer (Control, _ribbon_layer, upper Clash Stage band, mouse_filter=IGNORE, z=7)
@@ -463,8 +463,8 @@ FightScreen (ColorRect, full rect, #2A1A12)
 | `"domain_backdrop"` | `_domain_layer` | `DomainBackdropLayer` | Behind portraits & bars (`z=1`) inside Duel Scroll for Tier-3 `1376×512` HD panoramic Domain takeover shader & dim wash |
 | `"portrait_a"` | `_portrait_a` | `PortraitAnchorA` | Side A vertical bust rect (`200×250` / `145×180`, inset `40 px` @1080p / `24 px` @720p; `get_global_rect()` center = origin/target of strikes, lunge/recoil tween target, hero-glow emitter) |
 | `"portrait_b"` | `_portrait_b` | `PortraitAnchorB` | Side B vertical bust rect (mirror of `portrait_a`) |
-| `"ward_ring_a"` | `_ward_ring_a` | `WardRingAnchorA` | Side A W1 Forward *Hộ Trận* Ward Barrier host floating ahead of `UnitInfoScrim` in the open Clash Stage (`172×172` @1080p / `112×112` @720p, `z=4`; hidden when inactive; ward-absorbed impact center) |
-| `"ward_ring_b"` | `_ward_ring_b` | `WardRingAnchorB` | Side B W1 Forward *Hộ Trận* Ward Barrier host floating ahead of `UnitInfoScrim` in the open Clash Stage (`172×172` @1080p / `112×112` @720p, `z=4`; hidden when inactive; ward-absorbed impact center) |
+| `"ward_ring_a"` | `_ward_ring_a` | `WardRingAnchorA` | Side A Option B Rectangular Portrait Ward Barrier host wrapping `PortraitAnchorA` (`228×278` @1080p / `165×200` @720p, `z=4`, `0%` interior face coverage, zero `UnitInfoScrim` overlap; hidden when inactive) |
+| `"ward_ring_b"` | `_ward_ring_b` | `WardRingAnchorB` | Side B Option B Rectangular Portrait Ward Barrier host wrapping `PortraitAnchorB` (`228×278` @1080p / `165×200` @720p, `z=4`, `0%` interior face coverage, zero `UnitInfoScrim` overlap; hidden when inactive) |
 | `"sidekick_a"` | `_sidekick_a` | `SidekickAnchorA` | Side A companion emblem container (VFX launch anchor for `spirit_beast_swoop` / `insect_swarm_cloud`) |
 | `"sidekick_b"` | `_sidekick_b` | `SidekickAnchorB` | Side B companion emblem container |
 | `"ribbon_layer"` | `_ribbon_layer` | `CalligraphyRibbonLayer` | Upper Clash Stage horizontal band for Tier-2 Calligraphy Art Name Ribbon |
@@ -560,7 +560,7 @@ Triggered whenever `DisplayServer.accessibility_should_reduce_animation() == 1` 
 
 - **Zero camera/scroll shake** and **zero hit-stop** on all tiers (including Tier-3 ultimates and Heavenly Tribulation).
 - **Zero strobe or repeating flashes:** Tier 0–2 strike flashes and `FightSlot` fire flashes downgrade to clean steady rim highlights (`1 s` fade-out) and crisp static/fading masks; Tier-3 Domain Takeover renders a calm soft backdrop dim (`0 ms` / gentle fade) + static gilded Cut-In Banner + readable callout numbers.
-- **Ward Mandala:** Renders as a static crisp double-ring (no rotation, no shatter burst; low-shield shows static notched ring).
+- **Ward Barrier & Reactive Mandala:** Renders as a static crisp rectangular portrait barrier frame (no perimeter qi flow, no shard scatter; low-shield shows static amber diagonal cracks; raise/absorb/shatter show calm fading translucent seals).
 - **Bars, numbers & `LogDrawer`:** HP/Qi bars snap cleanly; floating numbers appear in place without rising (`dy = 0.0`); `LogDrawer` opens/closes in `0 ms` instant (zero backdrop fade or drawer slide); screen transitions are `0 ms`.
 
 ### 2. Photosensitivity & Colourblind Palette v2
@@ -568,7 +568,7 @@ Triggered whenever `DisplayServer.accessibility_should_reduce_animation() == 1` 
 - **Shared Screen-Wide Flash Cap:** When motion is enabled, `<= 3 flashes/s` across the entire screen (shared across Duel Scroll VFX flashes, `FightSlot`s, talisman tiles, and companion tiles on both sides). `4+` simultaneous flashes automatically downgrade to steady rim highlights.
 - **Colourblind Mode (`set_colourblind(true)`) + Shape Redundancy:**
   - All Duel Scroll VFX masks, trails, Domain washes, and floating numbers inherit the colourblind-safe Palette v2 remap (Okabe-Ito accents `#2B7BBA` / `#D55E00`, player `#56B4E9` vs. foe `#F09248`, lifted high-luminance damage colours).
-  - Never colour alone: damage callouts carry `dtype` / `⛨` ward / `✦` crit / `+` heal glyphs; Ward Mandalas use distinct dashed-double-ring geometry; `FightChip` renders `↑`/`↓` inside its `#0B0D10` below-icon count plate with `1 px` 4-way dark silhouette shadow; node polarity uses `+`/`−`/condition glyphs.
+  - Never colour alone: damage callouts carry `dtype` / `⛨` ward / `✦` crit / `+` heal glyphs; Rectangular Ward Barrier frames use a distinct double-dashed geometric perimeter pattern; `FightChip` renders `↑`/`↓` inside its `#0B0D10` below-icon count plate with `1 px` 4-way dark silhouette shadow; node polarity uses `+`/`−`/condition glyphs.
 - **Godot 4.7.1 AccessKit & Screen-Reader Support:**
   - `Control.accessibility_live` uses strictly `AccessibilityServer.LIVE_OFF` during active playback and `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE` on fight ending and Inspect toggle (never removed `DisplayServer.AccessibilityLiveMode`).
   - Inline icons in `FightLogView` use Godot 4.7.1 `RichTextLabel.ImageUnit`.

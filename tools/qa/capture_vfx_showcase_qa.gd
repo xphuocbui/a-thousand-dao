@@ -679,8 +679,8 @@ func _run() -> void:
 
 	# -----------------------------------------------------------------------
 	# 1. showcase_01_t1_slash_and_ward.png
-	# Tier-1 Sword-Qi Slash (01_slash tinted Fire/Gold via vfx_uv_sweep) arcing across Clash Stage
-	# + rotating hollow 11_ward_bagua & 12_ward_lotus around both portraits
+	# Tier-1 Sword-Qi Slash (01_slash tinted Fire/Gold via vfx_uv_sweep) arcing across a 100% clean Clash Stage
+	# + sleek Option B rectangular portrait Ward Barrier frames around both portraits
 	# + lifted floating damage numbers verified ABOVE UnitInfoScrim!
 	# -----------------------------------------------------------------------
 	fs._seek(11860.0)
@@ -726,8 +726,9 @@ func _run() -> void:
 
 	# -----------------------------------------------------------------------
 	# 3. showcase_03_ward_shatter_palm.png
-	# Monumental 07_palm_imprint (Earth/Amber) slamming directly into Side B's
-	# floating W1 Forward Hộ Trận Ward Barrier (11_ward_bagua) as it shatters into radial shards!
+	# Monumental 07_palm_imprint (Earth/Amber) visibly shattering the reactive 11_ward_bagua
+	# Ward Mandala right at Side B's portrait edge while Side A displays the sleek rectangular
+	# Frost-Lotus barrier frame and a 100% clean Clash Stage!
 	# -----------------------------------------------------------------------
 	fs._seek(11880.0)
 	vfx.clear_transient()
@@ -788,8 +789,8 @@ func _run() -> void:
 
 	# -----------------------------------------------------------------------
 	# 6. showcase_06_t3_domain_tribulation.png
-	# Heavenly Tribulation Tier-3: 16_domain_tribulation_storm (Lightning/Violet)
-	# + 02_lightning pillar strike + gilded Cut-In Banner!
+	# Heavenly Tribulation Tier-3: 16_domain_tribulation_storm (Lightning/Violet, 100% unobstructed)
+	# + 02_lightning pillar strike + gilded Cut-In Banner + Side A low-shield amber-cracked rectangular Ward frame!
 	# -----------------------------------------------------------------------
 	var fight_trib: Dictionary = _build_sample_fight(gd, "tribulation")
 	fs.open_fight(fight_trib, "Heavenly Tribulation · Thiên Kiếp")

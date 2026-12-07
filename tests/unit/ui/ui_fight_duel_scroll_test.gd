@@ -270,7 +270,7 @@ func test_outer_mirrored_two_column_build_engine_and_diagram_off_duel_scroll_exp
 		var on_share: float = duel_h_on / vp.y
 		assert_true(on_share >= 0.38 and on_share <= 0.48, "Diagram: On Duel Scroll vertical share ~41-45%% at %s (got %.1f%%)" % [str(vp), on_share * 100.0])
 
-		# Verify 40px @1080p / 24px @720p DuelScroll outer horizontal inset + W1 Forward Ward Barrier placement
+		# Verify 40px @1080p / 24px @720p DuelScroll outer horizontal inset + Option B Rectangular Portrait Ward Barrier Frame
 		var duel_margins: MarginContainer = fs.find_child("DuelScrollMargins", true, false) as MarginContainer
 		var expected_margin_h: int = 40 if vp.x >= 1900.0 else 24
 		assert_eq(duel_margins.get_theme_constant("margin_left"), expected_margin_h, "DuelScroll left portrait inset == %d px at %s" % [expected_margin_h, str(vp)])
@@ -280,18 +280,29 @@ func test_outer_mirrored_two_column_build_engine_and_diagram_off_duel_scroll_exp
 		var wr_a: Control = anchors_vp["ward_ring_a"] as Control
 		var wr_b: Control = anchors_vp["ward_ring_b"] as Control
 		var pa_rect: Rect2 = (anchors_vp["portrait_a"] as Control).get_global_rect()
+		var pb_rect: Rect2 = (anchors_vp["portrait_b"] as Control).get_global_rect()
 		var scrim_a_rect: Rect2 = (fs._cols["A"].unit_scrim as Control).get_global_rect()
+		var scrim_b_rect: Rect2 = (fs._cols["B"].unit_scrim as Control).get_global_rect()
 		var wra_rect: Rect2 = wr_a.get_global_rect()
-		var expected_ward_px: float = 172.0 if vp.x >= 1900.0 else 112.0
+		var wrb_rect: Rect2 = wr_b.get_global_rect()
+		var expected_grow: float = 14.0 if vp.x >= 1900.0 else 10.0
 		assert_true(wr_a.visible, "WardRingAnchorA visible when Side A has active shield at %s" % str(vp))
 		assert_false(wr_b.visible, "WardRingAnchorB hidden when Side B has no active ward at %s" % str(vp))
-		assert_eq(wr_a.z_index, 4, "WardRingAnchorA sits at z_index=4 ahead of UnitInfoScrim")
-		assert_near(wra_rect.size.x, expected_ward_px, 1.0, "WardRingAnchorA width == %.0f px at %s" % [expected_ward_px, str(vp)])
-		assert_near(wra_rect.size.y, expected_ward_px, 1.0, "WardRingAnchorA height == %.0f px at %s" % [expected_ward_px, str(vp)])
-		assert_false(wra_rect.intersects(pa_rect), "WardRingAnchorA has zero overlap with PortraitAnchorA at %s" % str(vp))
+		assert_eq(wr_a.z_index, 4, "WardRingAnchorA sits at z_index=4")
+		assert_eq(wr_b.z_index, 4, "WardRingAnchorB sits at z_index=4")
+		assert_true(expected_grow >= 10.0, "grow margin >= 10 px")
+		# Symmetrical portrait wrapping: WardRingAnchorA/B centered on PortraitAnchorA/B with exact grow margin
+		assert_near(wra_rect.get_center().x, pa_rect.get_center().x, 1.0, "WardRingAnchorA X-centered on PortraitAnchorA at %s" % str(vp))
+		assert_near(wra_rect.get_center().y, pa_rect.get_center().y, 1.0, "WardRingAnchorA Y-centered on PortraitAnchorA at %s" % str(vp))
+		assert_near(wra_rect.size.x, pa_rect.size.x + expected_grow * 2.0, 1.0, "WardRingAnchorA wraps PortraitAnchorA width + %.0f px each side at %s" % [expected_grow, str(vp)])
+		assert_near(wra_rect.size.y, pa_rect.size.y + expected_grow * 2.0, 1.0, "WardRingAnchorA wraps PortraitAnchorA height + %.0f px each side at %s" % [expected_grow, str(vp)])
+		assert_near(wrb_rect.get_center().x, pb_rect.get_center().x, 1.0, "WardRingAnchorB X-centered on PortraitAnchorB at %s" % str(vp))
+		assert_near(wrb_rect.get_center().y, pb_rect.get_center().y, 1.0, "WardRingAnchorB Y-centered on PortraitAnchorB at %s" % str(vp))
+		assert_near(wrb_rect.size.x, pb_rect.size.x + expected_grow * 2.0, 1.0, "WardRingAnchorB wraps PortraitAnchorB width + %.0f px each side at %s" % [expected_grow, str(vp)])
+		assert_near(wrb_rect.size.y, pb_rect.size.y + expected_grow * 2.0, 1.0, "WardRingAnchorB wraps PortraitAnchorB height + %.0f px each side at %s" % [expected_grow, str(vp)])
+		# Zero overlap on UnitInfoScrim A/B
 		assert_false(wra_rect.intersects(scrim_a_rect), "WardRingAnchorA has zero overlap with UnitInfoScrim A at %s" % str(vp))
-		var gap_a: float = wra_rect.position.x - scrim_a_rect.end.x
-		assert_true(gap_a >= 20.0 and gap_a <= 34.0, "WardRingAnchorA floats 20-34 px inward of UnitInfoScrim A (got %.1f px)" % gap_a)
+		assert_false(wrb_rect.intersects(scrim_b_rect), "WardRingAnchorB has zero overlap with UnitInfoScrim B at %s" % str(vp))
 
 		# Toggle Diagram: Off -> straight-line CombatArtsSection + 0 px ClassicModeSpacer + dynamic Duel Scroll expansion
 		fs.set_show_formation_diagram(false)
