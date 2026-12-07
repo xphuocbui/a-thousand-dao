@@ -208,6 +208,14 @@ CURSE_RIGS: Tuple[str, ...] = (
     "crimson_thorn_bind",
 )
 
+MANDALA_SYMMETRIES: Tuple[int, ...] = (3, 4, 5, 6, 7, 8, 9, 10, 12)
+MANDALA_INNER_MOTIFS: Tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6, 7)
+MANDALA_OUTER_STYLES: Tuple[int, ...] = (0, 1, 2, 3, 4, 5)
+MANDALA_RING_COUNTS: Tuple[int, ...] = (2, 3, 4)
+STRONG_T1_MANDALA_TAGS = frozenset(
+    {"heavy", "formation", "seal", "talisman", "bell", "song", "curse", "stance"}
+)
+
 # Mapping from support_rig logical ID -> underlying xianxia rig texture stem (for coverage checks)
 SUPPORT_RIG_TO_XIANXIA_FILE: Dict[str, str] = {
     "sword_fan": "sword_intent_blade",
@@ -1072,6 +1080,339 @@ def build_initial_signature(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any])
         "support_rig": support_rig,
         "impact_flipbook": impact_flipbook,
         "heal_flipbook": heal_flipbook,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2b. Semantic Per-Art Sacred-Geometry Mandala Builder & School Collision Breaker
+# ---------------------------------------------------------------------------
+
+
+def pick_mandala_symmetry(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any]) -> int:
+    head_txt, _, tags = build_art_context(art_id, vr, cl)
+    elem = str(vr.get("element", "phys")).lower()
+    arch = str(vr.get("archetype", ""))
+
+    if has_word(head_txt, ("north-star", "dipper", "constellation", "astrolabe", "seven", "seventh", "star", "starlight", "celestial")) or arch == "starlight_constellation_drop":
+        return 7
+    if has_word(head_txt, ("hour", "stilled", "time", "ledger", "clock", "twelve", "year", "years", "season", "cycle", "epoch", "calendar")):
+        return 12
+    if has_word(head_txt, ("nine", "ninth", "phoenix", "verdict", "heaven", "heavenly", "tribulation", "imperial", "dragon")) or arch == "phoenix_sweep":
+        return 9
+    if has_word(head_txt, ("thousand", "ten-thousand", "ten", "hundred", "myriad", "barrage", "swarm", "volley")) or arch in ("sword_rain_barrage", "insect_swarm_cloud"):
+        return 10
+    if has_word(head_txt, ("ice", "frost", "snow", "glacier", "glacial", "lotus", "mirror", "prism", "crystal", "six", "flower", "bloom", "petal", "bamboo", "jade", "wood")) or elem in ("ice", "wood") or arch in ("ice_lance_shatter", "mirror_reflect_prism", "vine_snare_bloom"):
+        return 6
+    if has_word(head_txt, ("earth", "mountain", "stele", "millstone", "stone", "bedrock", "quarry", "wall", "anvil", "pillar", "four", "square", "fortress", "cairn", "anchor")) or elem == "earth" or arch in ("meteor_stone_drop", "palm_imprint_slam"):
+        return 4
+    if has_word(head_txt, ("soul", "chaos", "eclipse", "void", "shadow", "night", "dark", "umbral", "penumbra", "moon", "lunar", "three", "triple", "ghost", "lantern", "lamp", "blood")) or elem in ("soul", "chaos") or arch in ("eclipse_shadow_tear", "soul_lantern_drain", "blood_lotus_burst"):
+        return 3
+    if has_word(head_txt, ("fire", "five", "metal", "furnace", "cauldron", "flame", "ember", "ash", "forge", "alchemy", "gold", "coin", "brazier", "kiln", "scorch")) or elem in ("fire", "metal"):
+        return 5
+    if has_word(head_txt, ("bagua", "eight", "sword", "blade", "wind", "gale", "water", "tide", "wave", "thunder", "lightning", "song", "bell", "guqin")) or elem in ("wind", "water", "thunder"):
+        return 8
+    return 8
+
+
+def pick_mandala_inner_motif(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any]) -> int:
+    head_txt, _, tags = build_art_context(art_id, vr, cl)
+    elem = str(vr.get("element", "phys")).lower()
+    arch = str(vr.get("archetype", ""))
+    role = str(vr.get("cast_role", "attack"))
+
+    # 3: Concentric Guqin/Bell Acoustic Sound-Rings + glowing harmonic chord nodes
+    if "song" in tags or "bell" in tags or "shao" in tags or arch in ("guqin_acoustic_ripples", "bell_shockwave_toll") or has_word(
+        head_txt, ("guqin", "zither", "song", "bell", "chord", "verse", "peal", "toll", "echo", "voice", "voices", "chorus", "dirge", "drum", "shao", "pipe")
+    ):
+        return 3
+    # 2: Sun-and-Moon Eclipse Crescent Halo
+    if "eclipse" in tags or "light" in tags or elem in ("soul", "chaos") or arch in ("eclipse_shadow_tear", "soul_lantern_drain") or has_word(
+        head_txt, ("moon", "lunar", "crescent", "eclipse", "sun", "corona", "penumbra", "shadow", "night", "dawn", "dusk", "lantern", "lamp", "soul", "void", "dark")
+    ):
+        return 2
+    # 5: Crystalline Diamond / Frost-Hex Lattice Web
+    if elem == "ice" or "mirror" in tags or arch in ("ice_lance_shatter", "mirror_reflect_prism") or has_word(
+        head_txt, ("ice", "frost", "snow", "glacier", "glacial", "sleet", "hail", "mirror", "prism", "crystal", "glass", "refract", "winter", "cold", "frozen")
+    ):
+        return 5
+    # 1: Blooming N-Petal Sacred Lotus Mandala
+    if role == "self_heal" or elem == "wood" or arch in ("blood_lotus_burst", "vine_snare_bloom") or has_word(
+        head_txt, ("lotus", "petal", "bloom", "blossom", "flower", "herb", "spring", "bamboo", "vine", "apricot", "peach", "grove", "canopy", "moss", "seedling", "rebirth")
+    ):
+        return 1
+    # 4: Sharp Razor Sword-Cross / Bladed Radiant Crest
+    if "sword" in tags or "saber" in tags or "sabre" in tags or "spear" in tags or "needle" in tags or "axe" in tags or arch in (
+        "single_slash", "cross_x_cleave", "crescent_wave", "triple_flurry", "spear_pierce", "sword_rain_barrage", "giant_descending_blade"
+    ) or has_word(head_txt, ("sword", "blade", "sabre", "saber", "spear", "lance", "axe", "needle", "cleave", "slash", "pierce", "edge", "cut", "sharp")):
+        return 4
+    # 7: Square Imperial Seal / Labyrinth Key-Frame Geometry
+    if "seal" in tags or elem == "earth" or arch in ("calligraphy_talisman_stamp", "palm_imprint_slam", "meteor_stone_drop") or has_word(
+        head_txt, ("seal", "stele", "ledger", "verdict", "writ", "stamp", "earth", "mountain", "stone", "millstone", "bedrock", "furnace", "cauldron", "coin", "ink", "brush", "wall", "anvil", "fortress", "palm", "fist", "body")
+    ):
+        return 7
+    # 6: Swirling Spiral Taiji / Vortex Current arms
+    if elem in ("wind", "water") or "movement" in tags or arch in ("gale_vortex", "tidal_surge", "chain_bind_pull") or has_word(
+        head_txt, ("wind", "gale", "vortex", "spiral", "whirl", "water", "tide", "tidal", "wave", "river", "brook", "stream", "cloud", "mist", "ribbon", "sleeve", "coil", "chain", "stride", "crane")
+    ):
+        return 6
+    # 0: Overlapping counter-rotated N-gon Daoist Star (bagua/formation/talisman/thunder/fire/star)
+    return 0
+
+
+def pick_mandala_outer_band(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any]) -> int:
+    head_txt, _, tags = build_art_context(art_id, vr, cl)
+    elem = str(vr.get("element", "phys")).lower()
+    arch = str(vr.get("archetype", ""))
+    role = str(vr.get("cast_role", "attack"))
+
+    # 1: Orbiting Constellation Star-Beads & celestial arcs
+    if elem in ("soul", "chaos") or "light" in tags or arch in ("starlight_constellation_drop", "eclipse_shadow_tear", "soul_lantern_drain", "mirror_reflect_prism", "guqin_acoustic_ripples") or has_word(
+        head_txt, ("star", "constellation", "astrolabe", "dipper", "moon", "eclipse", "celestial", "lantern", "lamp", "mirror", "prism", "corona", "guqin", "song")
+    ):
+        return 1
+    # 5: Flowing Flame-Lick / Water-Wave Outer Rim
+    if elem in ("fire", "water") or arch in ("phoenix_sweep", "tidal_surge") or has_word(
+        head_txt, ("fire", "flame", "ember", "phoenix", "ash", "scorch", "burn", "water", "tide", "wave", "river", "rain", "surge", "brook", "stream", "spring")
+    ):
+        return 5
+    # 3: Razor Sword-Tip / Sawtooth Radiant Spikes
+    if elem in ("ice", "metal") or "sword" in tags or "spear" in tags or "needle" in tags or "blood" in tags or "poison" in tags or arch in (
+        "single_slash", "cross_x_cleave", "spear_pierce", "sword_rain_barrage", "giant_descending_blade", "ice_lance_shatter", "blood_lotus_burst"
+    ) or has_word(head_txt, ("sword", "blade", "spear", "lance", "ice", "frost", "thorn", "needle", "spike", "crimson", "blood", "cleave", "pierce")):
+        return 3
+    # 4: Double-Engraved Runic Key-Fret / Seal Notches
+    if elem == "earth" or "seal" in tags or "coin" in tags or "chain" in tags or arch in ("calligraphy_talisman_stamp", "meteor_stone_drop", "palm_imprint_slam", "chain_bind_pull", "bell_shockwave_toll") or has_word(
+        head_txt, ("seal", "stele", "ledger", "verdict", "earth", "stone", "mountain", "coin", "furnace", "cauldron", "ink", "brush", "wall", "chain", "bell", "palm", "body")
+    ):
+        return 4
+    # 2: Scalloped Cloud / Lotus-Petal Filigree Crest
+    if elem in ("wood", "wind") or role in ("self_heal", "self_cleanse") or arch in ("gale_vortex", "vine_snare_bloom", "spirit_beast_swoop") or has_word(
+        head_txt, ("lotus", "petal", "cloud", "wind", "gale", "crane", "feather", "ribbon", "sleeve", "mist", "herb", "bamboo", "flower", "bloom", "leaf", "wood")
+    ):
+        return 2
+    # 0: Classical 3-Bar Bagua Trigram Dashes
+    return 0
+
+
+def pick_mandala_ring_count(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any], tier: int, pb_tier: int = 0) -> int:
+    head_txt, _, tags = build_art_context(art_id, vr, cl)
+    arch = str(vr.get("archetype", ""))
+    role = str(vr.get("cast_role", "attack"))
+    is_array_like = (
+        bool(tags & {"formation", "seal", "talisman", "stance", "bell", "song"})
+        or arch in ("bagua_array_lock", "calligraphy_talisman_stamp", "starlight_constellation_drop", "guqin_acoustic_ripples", "bell_shockwave_toll")
+        or has_word(head_txt, ("array", "formation", "bagua", "seal", "talisman", "constellation", "astrolabe", "hour", "ledger", "verdict", "imperial", "tribulation"))
+    )
+    eff_tier = max(tier, pb_tier)
+    if eff_tier >= 4:
+        return 4
+    if eff_tier == 3:
+        if is_array_like or role in ("self_stance", "self_buff", "debuff_curse") or (stable_int(art_id + ":rc3") % 2 == 0):
+            return 4
+        return 3
+    if eff_tier == 2:
+        if is_array_like:
+            return 4 if (stable_int(art_id + ":rc2") % 3 == 0) else 3
+        return 3
+    if eff_tier == 1:
+        return 3 if is_array_like else 2
+    return 2
+
+
+def pick_mandala_spin_speed(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any]) -> float:
+    head_txt, _, tags = build_art_context(art_id, vr, cl)
+    elem = str(vr.get("element", "phys")).lower()
+    role = str(vr.get("cast_role", "attack"))
+    h_frac = (stable_int(art_id + ":mspin") % 1000) / 999.0
+
+    # Dignified 0.50..0.75 for Earth / Stele / Stance / Heavy / Slow / Seal
+    if (
+        elem == "earth"
+        or role == "self_stance"
+        or "heavy" in tags
+        or "slow" in tags
+        or has_word(head_txt, ("stele", "mountain", "stone", "millstone", "bedrock", "stance", "wall", "anchor", "still", "stilled", "calm", "sleep"))
+    ):
+        val = 0.50 + 0.25 * h_frac
+    # Crisp 1.20..1.80 for Thunder / Wind / Sword / Quick / Needle / Fire
+    elif (
+        elem in ("thunder", "wind")
+        or "quick" in tags
+        or "sword" in tags
+        or "needle" in tags
+        or "movement" in tags
+        or has_word(head_txt, ("thunder", "lightning", "storm", "wind", "gale", "vortex", "sword", "blade", "quick", "flash", "dart", "flick", "whirl", "flurry"))
+    ):
+        val = 1.20 + 0.60 * h_frac
+    elif elem == "fire":
+        val = 1.05 + 0.45 * h_frac
+    else:
+        val = 0.80 + 0.38 * h_frac
+    return round(max(0.45, min(1.85, val)), 2)
+
+
+def pick_mandala_stages(vr: Dict[str, Any], cl: Dict[str, Any], pb_tier: int = 0) -> int:
+    tier = int(vr.get("tier", 0))
+    kind = str(vr.get("kind", ""))
+    if pb_tier >= 3 or tier >= 3:
+        return 3
+    if tier == 2:
+        return 2
+    if tier == 1:
+        if kind == "talisman":
+            return 1
+        tags = {str(t).lower() for t in (cl.get("tags") or [])}
+        c_art = float(cl.get("c_art", 0.0) or 0.0)
+        cooldown = float(cl.get("cooldown", 0.0) or 0.0)
+        if (tags & STRONG_T1_MANDALA_TAGS) or c_art >= 2.2 or cooldown >= 6.0:
+            return 1
+        return 0
+    return 0
+
+
+def build_initial_mandala(
+    art_id: str, vr: Dict[str, Any], cl: Dict[str, Any], pb_tier: int = 0
+) -> Dict[str, Any]:
+    tier = int(vr.get("tier", 0))
+    return {
+        "symmetry_n": pick_mandala_symmetry(art_id, vr, cl),
+        "inner_motif": pick_mandala_inner_motif(art_id, vr, cl),
+        "outer_band_style": pick_mandala_outer_band(art_id, vr, cl),
+        "ring_count": pick_mandala_ring_count(art_id, vr, cl, tier, pb_tier),
+        "spin_speed": pick_mandala_spin_speed(art_id, vr, cl),
+        "stages": pick_mandala_stages(vr, cl, pb_tier),
+    }
+
+
+def mandala_geom_tuple(m: Dict[str, Any]) -> Tuple[int, int, int, int]:
+    return (
+        int(m["symmetry_n"]),
+        int(m["inner_motif"]),
+        int(m["outer_band_style"]),
+        int(m["ring_count"]),
+    )
+
+
+def candidate_mandala_combos(art_id: str, m: Dict[str, Any]) -> List[Tuple[int, int, int, int]]:
+    """Deterministic minimum-Hamming-distance perturbation candidates for (sym, inner, outer, rings)."""
+    s0, i0, o0, r0 = mandala_geom_tuple(m)
+
+    def ordered(vals: Tuple[int, ...], first: int, salt: int) -> List[int]:
+        rest = [v for v in vals if v != first]
+        rest.sort(key=lambda v: stable_int(f"{art_id}:md:{salt}:{v}"))
+        return [first] + rest
+
+    syms = ordered(MANDALA_SYMMETRIES, s0, 13)
+    inners = ordered(MANDALA_INNER_MOTIFS, i0, 29)
+    outers = ordered(MANDALA_OUTER_STYLES, o0, 43)
+    rings = ordered(MANDALA_RING_COUNTS, r0, 59)
+
+    combos: List[Tuple[int, int, int, int]] = []
+    # Distance 1: prefer outer band & ring_count first, then inner motif, then symmetry
+    for o in outers[1:]:
+        combos.append((s0, i0, o, r0))
+    for r in rings[1:]:
+        combos.append((s0, i0, o0, r))
+    for i in inners[1:]:
+        combos.append((s0, i, o0, r0))
+    for s in syms[1:]:
+        combos.append((s, i0, o0, r0))
+    # Distance 2
+    for o in outers[1:]:
+        for r in rings[1:]:
+            combos.append((s0, i0, o, r))
+    for i in inners[1:]:
+        for o in outers[1:]:
+            combos.append((s0, i, o, r0))
+    for s in syms[1:]:
+        for o in outers[1:]:
+            combos.append((s, i0, o, r0))
+    for s in syms[1:]:
+        for i in inners[1:]:
+            combos.append((s, i, o0, r0))
+    for s in syms[1:]:
+        for r in rings[1:]:
+            combos.append((s, i0, o0, r))
+    for i in inners[1:]:
+        for r in rings[1:]:
+            combos.append((s0, i, o0, r))
+    # Distance 3 fallback
+    for s in syms[1:]:
+        for i in inners[1:]:
+            for o in outers[1:]:
+                combos.append((s, i, o, r0))
+    for s in syms[1:]:
+        for i in inners[1:]:
+            for o in outers[1:]:
+                for r in rings[1:]:
+                    combos.append((s, i, o, r))
+    return combos
+
+
+def break_mandala_collisions(
+    records: Dict[str, Dict[str, Any]],
+    mandalas: Dict[str, Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Ensure ZERO two arts in the same school (group) share (symmetry_n, inner_motif, outer_band_style, ring_count)."""
+    sorted_ids = sorted(records.keys())
+    before_dups = 0
+    before_named_dups = 0
+    by_grp_before: Dict[str, set] = defaultdict(set)
+    for aid in sorted_ids:
+        grp = str(records[aid].get("group", ""))
+        gt = mandala_geom_tuple(mandalas[aid])
+        if gt in by_grp_before[grp]:
+            before_dups += 1
+            if grp != "":
+                before_named_dups += 1
+        by_grp_before[grp].add(gt)
+
+    # Higher tier keeps pristine semantic mandala first
+    priority_ids = sorted(
+        sorted_ids, key=lambda aid: (-int(records[aid].get("tier", 0)), aid)
+    )
+    used_in_grp: Dict[str, set] = defaultdict(set)
+    adjusted = 0
+    for aid in priority_ids:
+        grp = str(records[aid].get("group", ""))
+        m = mandalas[aid]
+        gt = mandala_geom_tuple(m)
+        if gt not in used_in_grp[grp]:
+            used_in_grp[grp].add(gt)
+            continue
+        for s, i, o, r in candidate_mandala_combos(aid, m):
+            cand = (s, i, o, r)
+            if cand not in used_in_grp[grp]:
+                m["symmetry_n"] = s
+                m["inner_motif"] = i
+                m["outer_band_style"] = o
+                m["ring_count"] = r
+                used_in_grp[grp].add(cand)
+                adjusted += 1
+                break
+
+    after_dups = 0
+    after_named_dups = 0
+    by_grp_after: Dict[str, set] = defaultdict(set)
+    unique_global = set()
+    for aid in sorted_ids:
+        grp = str(records[aid].get("group", ""))
+        gt = mandala_geom_tuple(mandalas[aid])
+        if gt in by_grp_after[grp]:
+            after_dups += 1
+            if grp != "":
+                after_named_dups += 1
+        by_grp_after[grp].add(gt)
+        unique_global.add(gt)
+
+    return {
+        "total": len(sorted_ids),
+        "before_dups_all": before_dups,
+        "before_dups_named": before_named_dups,
+        "after_dups_all": after_dups,
+        "after_dups_named": after_named_dups,
+        "adjusted": adjusted,
+        "unique_global": len(unique_global),
     }
 
 
@@ -2270,8 +2611,15 @@ def main() -> int:
     # 3. Run deterministic collision breaker
     stats = break_collisions(vfx_arts, cl_arts, signatures)
 
-    # Stamp signatures onto vfx_doc["arts"] preserving all existing keys
+    # 3b. Build per-art semantic sacred-geometry mandalas & break same-school collisions
+    art_mandalas: Dict[str, Dict[str, Any]] = {}
     for aid in sorted(vfx_arts.keys()):
+        art_mandalas[aid] = build_initial_mandala(aid, vfx_arts[aid], cl_arts[aid])
+    mandala_stats = break_mandala_collisions(vfx_arts, art_mandalas)
+
+    # Stamp signatures (including signature.mandala) onto vfx_doc["arts"] preserving all existing keys
+    for aid in sorted(vfx_arts.keys()):
+        signatures[aid]["mandala"] = art_mandalas[aid]
         vfx_arts[aid]["signature"] = signatures[aid]
 
     # Also stamp signature onto existing special recipes (tribulation_strike, basic_attack)
@@ -2286,6 +2634,14 @@ def main() -> int:
             "support_rig": "",
             "impact_flipbook": "res://assets/vfx/flipbooks/imp_thunder_cloud.webp",
             "heal_flipbook": "",
+            "mandala": {
+                "symmetry_n": 9,
+                "inner_motif": 0,
+                "outer_band_style": 0,
+                "ring_count": 4,
+                "spin_speed": 1.65,
+                "stages": 3,
+            },
         }
     if "basic_attack" in vfx_doc.get("special", {}):
         vfx_doc["special"]["basic_attack"]["signature"] = {
@@ -2298,11 +2654,54 @@ def main() -> int:
             "support_rig": "",
             "impact_flipbook": "",
             "heal_flipbook": "",
+            "mandala": {
+                "symmetry_n": 8,
+                "inner_motif": 4,
+                "outer_band_style": 3,
+                "ring_count": 2,
+                "spin_speed": 1.0,
+                "stages": 0,
+            },
         }
 
     # 4. Build Talismans + Phu Bao + pb_start / pb_interrupt
     vfx_tals, sfx_tals = build_talisman_and_phubao_recipes(tal_doc)
     vfx_special_pb, sfx_special_pb = build_special_pb_entries()
+
+    # Stamp unique per-talisman / Phu Bao mandalas (0 collisions within crafted-talisman / phu-bao groups)
+    tal_mandalas: Dict[str, Dict[str, Any]] = {}
+    for tid in sorted(vfx_tals.keys()):
+        trec = vfx_tals[tid]
+        pseudo_cl = {
+            "name": str(trec.get("name_en", trec.get("name", tid))),
+            "group": str(trec.get("group", "")),
+            "tags": ["talisman"] if trec.get("kind") == "talisman" else ["talisman", "formation"],
+            "rule": "",
+        }
+        tal_mandalas[tid] = build_initial_mandala(
+            tid, trec, pseudo_cl, pb_tier=int(trec.get("phu_bao_tier", 0))
+        )
+    tal_mandala_stats = break_mandala_collisions(vfx_tals, tal_mandalas)
+    for tid in sorted(vfx_tals.keys()):
+        vfx_tals[tid]["signature"]["mandala"] = tal_mandalas[tid]
+
+    # Stamp mandalas on pb_start / pb_interrupt special entries
+    vfx_special_pb["pb_start"]["signature"]["mandala"] = {
+        "symmetry_n": 8,
+        "inner_motif": 0,
+        "outer_band_style": 0,
+        "ring_count": 3,
+        "spin_speed": 1.15,
+        "stages": 2,
+    }
+    vfx_special_pb["pb_interrupt"]["signature"]["mandala"] = {
+        "symmetry_n": 6,
+        "inner_motif": 5,
+        "outer_band_style": 3,
+        "ring_count": 3,
+        "spin_speed": 1.45,
+        "stages": 2,
+    }
 
     # Verify every new SFX stem exists on disk
     new_stems: List[str] = []
@@ -2396,8 +2795,43 @@ def main() -> int:
     print(f"  vfx_recipes.special   : {sorted(vfx_doc['special'].keys())}")
     print(f"  sfx_recipes.special   : {sorted(sfx_doc['special'].keys())}")
 
+    m_sym_dist = Counter(m["symmetry_n"] for m in art_mandalas.values())
+    m_inner_dist = Counter(m["inner_motif"] for m in art_mandalas.values())
+    m_outer_dist = Counter(m["outer_band_style"] for m in art_mandalas.values())
+    m_ring_dist = Counter(m["ring_count"] for m in art_mandalas.values())
+    m_stage_dist = Counter(m["stages"] for m in art_mandalas.values())
+    print("\n=== 6. Per-Art Sacred-Geometry Mandala Report ===")
+    print(f"  Same-school mandala collisions (named 235) : {mandala_stats['before_dups_named']} -> {mandala_stats['after_dups_named']}")
+    print(f"  Same-school mandala collisions (all 236)   : {mandala_stats['before_dups_all']} -> {mandala_stats['after_dups_all']}")
+    print(f"  Talisman/Phu Bao mandala collisions (27)   : {tal_mandala_stats['before_dups_all']} -> {tal_mandala_stats['after_dups_all']}")
+    print(f"  Distinct global mandala geometries (arts)  : {mandala_stats['unique_global']}/634")
+    print(f"  symmetry_n ({len(m_sym_dist)}/9)            : {dict(sorted(m_sym_dist.items()))}")
+    print(f"  inner_motif ({len(m_inner_dist)}/8)           : {dict(sorted(m_inner_dist.items()))}")
+    print(f"  outer_band_style ({len(m_outer_dist)}/6)      : {dict(sorted(m_outer_dist.items()))}")
+    print(f"  ring_count ({len(m_ring_dist)}/3)            : {dict(sorted(m_ring_dist.items()))}")
+    print(f"  stages ({len(m_stage_dist)}/4)                : {dict(sorted(m_stage_dist.items()))}")
+
     # Hard assertions before writing
     assert stats["after_school_dups_all"] == 0, f"Expected 0 same-school collisions, got {stats['after_school_dups_all']}"
+    assert mandala_stats["after_dups_all"] == 0, f"Expected 0 same-school mandala collisions, got {mandala_stats['after_dups_all']}"
+    assert tal_mandala_stats["after_dups_all"] == 0, f"Expected 0 talisman mandala collisions, got {tal_mandala_stats['after_dups_all']}"
+    assert len(m_sym_dist) == len(MANDALA_SYMMETRIES), f"Unused symmetry_n values: {set(MANDALA_SYMMETRIES) - set(m_sym_dist)}"
+    assert len(m_inner_dist) == len(MANDALA_INNER_MOTIFS), f"Unused inner_motif values: {set(MANDALA_INNER_MOTIFS) - set(m_inner_dist)}"
+    assert len(m_outer_dist) == len(MANDALA_OUTER_STYLES), f"Unused outer_band_style values: {set(MANDALA_OUTER_STYLES) - set(m_outer_dist)}"
+    for aid, m in art_mandalas.items():
+        assert m["symmetry_n"] in MANDALA_SYMMETRIES, f"{aid}: bad symmetry_n {m}"
+        assert 0 <= m["inner_motif"] <= 7, f"{aid}: bad inner_motif {m}"
+        assert 0 <= m["outer_band_style"] <= 5, f"{aid}: bad outer_band_style {m}"
+        assert 2 <= m["ring_count"] <= 4, f"{aid}: bad ring_count {m}"
+        assert 0.45 <= m["spin_speed"] <= 1.85, f"{aid}: bad spin_speed {m}"
+        assert 0 <= m["stages"] <= 3, f"{aid}: bad stages {m}"
+    for tid, m in tal_mandalas.items():
+        assert m["symmetry_n"] in MANDALA_SYMMETRIES, f"tal:{tid}: bad symmetry_n {m}"
+        assert 0 <= m["inner_motif"] <= 7, f"tal:{tid}: bad inner_motif {m}"
+        assert 0 <= m["outer_band_style"] <= 5, f"tal:{tid}: bad outer_band_style {m}"
+        assert 2 <= m["ring_count"] <= 4, f"tal:{tid}: bad ring_count {m}"
+        assert 0.45 <= m["spin_speed"] <= 1.85, f"tal:{tid}: bad spin_speed {m}"
+        assert 0 <= m["stages"] <= 3, f"tal:{tid}: bad stages {m}"
     assert stats["after_unique_7"] / stats["total_arts"] >= 0.90, "Global signature uniqueness below 90%"
     assert len(prop_dist) == len(EXPECTED_PROPS), f"Unused props: {set(EXPECTED_PROPS) - set(prop_dist)}"
     assert len(xianxia_file_dist) == len(EXPECTED_XIANXIA_RIGS), f"Unused rigs: {set(EXPECTED_XIANXIA_RIGS) - set(xianxia_file_dist)}"

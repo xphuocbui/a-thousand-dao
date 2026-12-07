@@ -702,6 +702,21 @@ func play_pb_start(side: String, art_id: String = "", meta: Dictionary = {}) -> 
 		_trigger_portrait_lift(s, 6.5, _scale_beat_ms(380))
 	_trigger_portrait_hero_glow(s, tint, float(dur_ms) / 1000.0, 0.95)
 	beats_cnt += _spawn_support_rig_assembly("talisman_fan", s, tint, core_col, shadow_col, 0.0, dur_ms, 2, PROP_TEX_TALISMAN)
+	var pb_sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
+	if not pb_sig.is_empty():
+		var pb_arr: Dictionary = _spawn_dao_casting_array(
+			s,
+			"B" if s == "A" else "A",
+			int(recipe.get("tier", 2)),
+			"self_buff",
+			str(recipe.get("archetype", "calligraphy_talisman_stamp")),
+			pb_sig,
+			art_id if art_id != "" else "pb_start",
+			tint,
+			core_col,
+			1.0 if s == "A" else -1.0
+		)
+		beats_cnt += int(pb_arr.get("count", 0))
 	_spawn_impact_bloom(center, tint, core_col, 190.0 * scale_r, 0.0, _scale_beat_ms(360), 0.36 if reduced else 0.78, 1.0, Vector2.ZERO, 1)
 	_spawn_ink_ring(center, center, tint, core_col, 210.0 * scale_r, 2.0, 0.062, 0.0, _scale_beat_ms(440), 0.50 if reduced else 0.84, 0.0, false, true)
 	beats_cnt += 2
@@ -2124,9 +2139,10 @@ func _execute_recipe(
 	var strike_arrival_ms: int = _scale_delay_ms(140)
 	var tier3_charge_ms: int = 0
 
-	# Tier-2 & Tier-3 Grandioso Casting Formation (Spinning Daoist Array + Caster Dao-Light Pillar +
-	# Stage Twilight Spotlight Dim for Tier-3 + sky light-shafts for overhead ultimates).
-	if tier >= 2:
+	# Tier-1 (strong signature arts), Tier-2 & Tier-3 Casting Formation:
+	# Telescoping Sacred-Geometry Mandala Rings (+ Focal Prop Emblem for T2/T3,
+	# Caster Dao-Light Pillar for T2/T3, Stage Twilight Spotlight Dim & Sky Shafts for T3).
+	if tier >= 1:
 		var form_res: Dictionary = _spawn_grand_cast_formation(
 			caster_side,
 			target_side,
@@ -2139,7 +2155,8 @@ func _execute_recipe(
 			tint,
 			bright_core,
 			shadow_col,
-			dir_sign
+			dir_sign,
+			meta.has("tier_override") and int(recipe.get("tier", -1)) != tier
 		)
 		beats_scheduled += int(form_res.get("count", 0))
 		min_scheduled_ms = mini(min_scheduled_ms, int(form_res.get("min_ms", 999999)))
@@ -2614,8 +2631,8 @@ func _execute_non_attack_recipe(
 	var should_flash: bool = tier >= 1
 	var flash_allowed: bool = _try_consume_flash_slot() if should_flash else false
 
-	# Tier-2 & Tier-3 Grandioso Casting Formation for support/stance/heal/cleanse/curse arts.
-	if tier >= 2:
+	# Tier-1 (strong signature arts), Tier-2 & Tier-3 Casting Formation for support/stance/heal/cleanse/curse arts.
+	if tier >= 1:
 		var na_origin: Vector2 = _portrait_facing_edge(caster_side) if cast_role == "debuff_curse" else caster_center
 		var na_form: Dictionary = _spawn_grand_cast_formation(
 			caster_side,
@@ -2629,7 +2646,8 @@ func _execute_non_attack_recipe(
 			tint,
 			bright_core,
 			shadow_col,
-			dir_sign
+			dir_sign,
+			meta.has("tier_override") and int(recipe.get("tier", -1)) != tier
 		)
 		beats_scheduled += int(na_form.get("count", 0))
 		min_scheduled_ms = mini(min_scheduled_ms, int(na_form.get("min_ms", 999999)))
@@ -3498,19 +3516,26 @@ func _spawn_dao_array(
 	dur_ms: int,
 	spin_speed: float = 1.0,
 	opacity: float = 0.92,
-	z_idx: int = 0
+	z_idx: int = 0,
+	accent_col: Color = Color(0.95, 0.72, 0.30, 1.0),
+	symmetry_n: float = 8.0,
+	inner_motif: float = 0.0,
+	outer_band_style: float = 0.0,
+	ring_count: float = 2.0,
+	counter_spin: float = 1.0,
+	node_name: String = "VfxDaoArray"
 ) -> void:
 	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
 	var stage: Control = _anchor_control("vfx_stage")
 	var rect: ColorRect = null
 	var mat: ShaderMaterial = null
-	var sz: float = clampf(diameter_px, 96.0, 440.0)
+	var sz: float = clampf(diameter_px, 84.0, 440.0)
 	var seed_f: float = float(_next_seed() % 97) + 1.0
 	var reduced: bool = _effective_reduced_motion()
 
 	if stage != null:
 		rect = ColorRect.new()
-		rect.name = "VfxDaoArray"
+		rect.name = node_name
 		rect.color = Color.WHITE
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rect.size = Vector2(sz, sz)
@@ -3524,9 +3549,15 @@ func _spawn_dao_array(
 		mat.set_shader_parameter("progress", 0.0)
 		mat.set_shader_parameter("opacity", clampf(opacity, 0.0, 1.0))
 		mat.set_shader_parameter("spin_speed", spin_speed)
+		mat.set_shader_parameter("counter_spin", clampf(counter_spin, -3.0, 3.0))
 		mat.set_shader_parameter("seed", seed_f)
 		mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+		mat.set_shader_parameter("symmetry_n", clampf(symmetry_n, 3.0, 12.0))
+		mat.set_shader_parameter("inner_motif", clampf(inner_motif, 0.0, 7.0))
+		mat.set_shader_parameter("outer_band_style", clampf(outer_band_style, 0.0, 5.0))
+		mat.set_shader_parameter("ring_count", clampf(ring_count, 2.0, 4.0))
 		mat.set_shader_parameter("primary_color", primary_col)
+		mat.set_shader_parameter("accent_color", accent_col)
 		mat.set_shader_parameter("core_color", core_col)
 		rect.material = mat
 		stage.add_child(rect)
@@ -3541,6 +3572,213 @@ func _spawn_dao_array(
 	}
 	_apply_beat_visual(entry, 0.0)
 	_active_beats.append(entry)
+
+
+func _spawn_dao_focal_emblem(
+	center_pt: Vector2,
+	emblem_px: float,
+	prop_id: String,
+	tint: Color,
+	core_col: Color,
+	delay_sec: float,
+	dur_ms: int
+) -> int:
+	if prop_id == "" or _effective_reduced_motion():
+		return 0
+	var stage: Control = _anchor_control("vfx_stage")
+	if stage == null:
+		return 0
+	var tex: Texture2D = _load_prop_texture(_prop_path_for_id(prop_id))
+	if tex == null:
+		return 0
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var sz_f: float = clampf(emblem_px, 36.0, 96.0)
+	var tr := TextureRect.new()
+	tr.name = "VfxDaoFocalEmblem"
+	tr.texture = tex
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.size = Vector2(sz_f, sz_f)
+	tr.pivot_offset = Vector2(sz_f * 0.5, sz_f * 0.5)
+	tr.position = center_pt - Vector2(sz_f * 0.5, sz_f * 0.5)
+	tr.z_index = 2
+	tr.visible = delay_sec <= 0.0
+	var cmat := CanvasItemMaterial.new()
+	cmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	tr.material = cmat
+	var emblem_tint: Color = tint.lerp(core_col, 0.42)
+	tr.modulate = Color(emblem_tint.r, emblem_tint.g, emblem_tint.b, 0.0)
+	stage.add_child(tr)
+
+	var entry: Dictionary = {
+		"type": "dao_focal_emblem",
+		"node": tr,
+		"tint": emblem_tint,
+		"peak_alpha": 0.55,
+		"delay": maxf(0.0, delay_sec),
+		"elapsed": 0.0,
+		"duration": float(clamped_ms) / 1000.0,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
+	return 1
+
+
+func _spawn_dao_casting_array(
+	caster_side: String,
+	target_side: String,
+	tier: int,
+	cast_role: String,
+	archetype: String,
+	sig: Dictionary,
+	art_id: String,
+	tint: Color,
+	bright_core: Color,
+	dir_sign: float,
+	tier_overridden: bool = false
+) -> Dictionary:
+	var mandala_v: Variant = sig.get("mandala", {})
+	var mandala: Dictionary = mandala_v as Dictionary if mandala_v is Dictionary else {}
+	var reduced: bool = _effective_reduced_motion()
+	var default_stages: int = 3 if tier >= 3 else (2 if tier == 2 else 0)
+	var stages: int = default_stages if (tier_overridden or not mandala.has("stages")) else int(mandala.get("stages", default_stages))
+	if tier <= 0:
+		stages = 0
+	stages = clampi(stages, 0, 3)
+	if reduced:
+		stages = mini(stages, 1)
+	if stages <= 0:
+		return {"count": 0, "min_ms": 999999, "sky_pt": Vector2.ZERO, "is_sky": false}
+
+	var scale_r: float = clampf(_portrait_scale_ratio(caster_side), 0.72, 1.25)
+	var caster_rect: Rect2 = _portrait_local_rect(caster_side)
+	var caster_center: Vector2 = caster_rect.get_center()
+	var target_center: Vector2 = _portrait_local_center(target_side)
+	var stage_sz: Vector2 = _stage_size()
+	var is_self_support: bool = cast_role in ["self_buff", "self_stance", "self_heal", "self_cleanse"]
+	var is_sky: bool = not is_self_support and _is_sky_overhead_art(archetype, sig, art_id)
+
+	var gold_tint: Color = tint.lerp(_COLOR_BRASS_INNER, 0.32)
+	var gold_core: Color = bright_core.lerp(_COLOR_IVORY, 0.35)
+	var sym_n: float = clampf(float(mandala.get("symmetry_n", 8.0)), 3.0, 12.0)
+	var inner_m: float = clampf(float(mandala.get("inner_motif", 0.0)), 0.0, 7.0)
+	var outer_s: float = clampf(float(mandala.get("outer_band_style", 0.0)), 0.0, 5.0)
+	var ring_cnt: float = clampf(float(mandala.get("ring_count", 3.0 if tier >= 2 else 2.0)), 2.0, 4.0)
+	var base_spin: float = clampf(float(mandala.get("spin_speed", 1.15 if tier >= 3 else (1.0 if tier == 2 else 0.90))), 0.45, 1.85)
+	var spin_dir: float = 1.0 if caster_side == "A" else -1.0
+	var accent_col: Color = (
+		tint.lerp(bright_core, 0.45)
+		if _colourblind
+		else _apply_hue_shift(tint, 28.0 if int(round(inner_m)) % 2 == 0 else -28.0).lerp(_COLOR_BRASS_INNER, 0.38)
+	)
+	var prop_id: String = str(sig.get("prop_id", "")).strip_edges()
+
+	var arr_ms: int = _scale_beat_ms(960 if tier >= 3 else (580 if tier == 2 else 440))
+	var delays: Array[float] = [
+		0.0,
+		float(_scale_delay_ms(65)) / 1000.0,
+		float(_scale_delay_ms(130)) / 1000.0,
+	]
+	var counter_spins: Array[float] = [1.0, -1.40, 1.95]
+	var names: Array[String] = ["VfxDaoArray", "VfxDaoArray_S1", "VfxDaoArray_S2"]
+
+	var aim_vec: Vector2 = target_center - caster_center
+	var aim_dir: Vector2 = aim_vec.normalized() if aim_vec.length_squared() > 1.0 else Vector2(dir_sign, 0.0)
+	var sky_x: float = clampf(target_center.x, 80.0, maxf(84.0, stage_sz.x - 80.0))
+	var sky_pt := Vector2(sky_x, 32.0 * scale_r)
+
+	var count: int = 0
+	var min_ms: int = arr_ms
+	for stage_idx in range(stages):
+		var pos: Vector2
+		var diam: float
+		var scl: Vector2
+		var op: float
+		var z_i: int = 1
+		if is_sky:
+			if stage_idx == 0:
+				diam = (305.0 if tier >= 3 else (210.0 if tier == 2 else 142.0)) * scale_r
+				scl = Vector2(1.18, 0.42)
+				pos = sky_pt
+				op = 0.94 if tier >= 3 else (0.86 if tier == 2 else 0.78)
+			elif stage_idx == 1:
+				diam = (196.0 if tier >= 3 else 132.0) * scale_r
+				scl = Vector2(1.14, 0.42)
+				pos = Vector2(sky_x, 92.0 * scale_r)
+				op = 0.96 if tier >= 3 else 0.90
+			else:
+				diam = 118.0 * scale_r
+				scl = Vector2(1.10, 0.40)
+				pos = Vector2(sky_x, 148.0 * scale_r)
+				op = 0.99
+		elif is_self_support:
+			if stage_idx == 0:
+				diam = (290.0 if tier >= 3 else (195.0 if tier == 2 else 138.0)) * scale_r
+				scl = Vector2(1.12, 0.45)
+				pos = Vector2(caster_center.x, caster_rect.end.y - 24.0 * scale_r)
+				z_i = 0
+				op = 0.92 if tier >= 3 else (0.84 if tier == 2 else 0.76)
+			elif stage_idx == 1:
+				diam = (182.0 if tier >= 3 else 124.0) * scale_r
+				scl = Vector2(1.06, 0.40)
+				pos = Vector2(caster_center.x, caster_rect.end.y - 52.0 * scale_r)
+				z_i = 0
+				op = 0.95 if tier >= 3 else 0.88
+			else:
+				diam = 114.0 * scale_r
+				scl = Vector2(1.02, 0.38)
+				pos = Vector2(caster_center.x, maxf(24.0, caster_rect.position.y - 16.0 * scale_r))
+				z_i = 1
+				op = 0.98
+		else:
+			if stage_idx == 0:
+				diam = (300.0 if tier >= 3 else (205.0 if tier == 2 else 135.0)) * scale_r
+				scl = Vector2(0.54, 1.0)
+				pos = caster_center + aim_dir * (48.0 * scale_r)
+				op = 0.95 if tier >= 3 else (0.86 if tier == 2 else 0.78)
+			elif stage_idx == 1:
+				diam = (192.0 if tier >= 3 else 122.0) * scale_r
+				scl = Vector2(0.50, 1.0)
+				pos = caster_center + aim_dir * ((135.0 if tier >= 3 else 118.0) * scale_r)
+				op = 0.97 if tier >= 3 else 0.90
+			else:
+				diam = 112.0 * scale_r
+				scl = Vector2(0.46, 1.0)
+				pos = caster_center + aim_dir * (215.0 * scale_r)
+				op = 0.99
+
+		var st_delay: float = delays[stage_idx]
+		var st_dur: int = maxi(MIN_BEAT_MS, arr_ms - int(round(st_delay * 500.0)))
+		_spawn_dao_array(
+			pos,
+			diam,
+			scl,
+			gold_tint,
+			gold_core,
+			st_delay,
+			st_dur,
+			spin_dir * base_spin,
+			op,
+			z_i,
+			accent_col,
+			sym_n,
+			inner_m,
+			outer_s,
+			ring_cnt,
+			counter_spins[stage_idx],
+			names[stage_idx]
+		)
+		count += 1
+		min_ms = mini(min_ms, st_dur)
+
+		# Focal Painted Prop Emblem (T2 & T3) softly ghost-pulses inside the final magnifier lens!
+		if stage_idx == stages - 1 and tier >= 2 and prop_id != "" and not reduced:
+			var emb_sz: float = (68.0 if tier >= 3 else 52.0) * scale_r
+			count += _spawn_dao_focal_emblem(pos, emb_sz, prop_id, gold_tint, gold_core, st_delay, st_dur)
+
+	return {"count": count, "min_ms": min_ms, "sky_pt": sky_pt, "is_sky": is_sky}
 
 
 func _spawn_caster_dao_pillar(
@@ -3672,68 +3910,63 @@ func _spawn_grand_cast_formation(
 	archetype: String,
 	sig: Dictionary,
 	art_id: String,
-	origin_pt: Vector2,
+	_origin_pt: Vector2,
 	tint: Color,
 	bright_core: Color,
 	shadow_col: Color,
-	dir_sign: float
+	dir_sign: float,
+	tier_overridden: bool = false
 ) -> Dictionary:
 	var count: int = 0
 	var min_ms: int = 999999
-	if tier < 2:
+	if tier < 1:
 		return {"count": 0, "min_ms": min_ms}
 
-	var scale_r: float = clampf(_portrait_scale_ratio(caster_side), 0.72, 1.25)
-	var caster_rect: Rect2 = _portrait_local_rect(caster_side)
-	var caster_center: Vector2 = caster_rect.get_center()
-	var target_center: Vector2 = _portrait_local_center(target_side)
 	var gold_tint: Color = tint.lerp(_COLOR_BRASS_INNER, 0.32)
 	var gold_core: Color = bright_core.lerp(_COLOR_IVORY, 0.35)
-	var is_self_support: bool = cast_role in ["self_buff", "self_stance", "self_heal", "self_cleanse"]
-	var spin_dir: float = 1.0 if caster_side == "A" else -1.0
 
-	# Blazing Dao-Light Pillar rising behind caster portrait to top of Duel Scroll.
-	var pillar_ms: int = _scale_beat_ms(760 if tier >= 3 else 480)
-	_spawn_caster_dao_pillar(caster_side, shadow_col, gold_tint, gold_core, 0.0, pillar_ms, tier)
-	count += 1
-	min_ms = mini(min_ms, pillar_ms)
-
-	if tier == 2:
-		var arr2_ms: int = _scale_beat_ms(560)
-		var arr2_diam: float = 185.0 * scale_r
-		if is_self_support:
-			var sup2_pt := Vector2(caster_center.x, caster_rect.end.y - 24.0 * scale_r)
-			_spawn_dao_array(sup2_pt, arr2_diam, Vector2(1.06, 0.44), gold_tint, gold_core, 0.0, arr2_ms, spin_dir * 0.95, 0.84, 0)
-		else:
-			var gate2_pt: Vector2 = origin_pt + Vector2(dir_sign * 18.0 * scale_r, 0.0)
-			_spawn_dao_array(gate2_pt, arr2_diam, Vector2(0.54, 1.0), gold_tint, gold_core, 0.0, arr2_ms, spin_dir * 1.05, 0.88, 1)
+	# Blazing Dao-Light Pillar rising behind caster portrait to top of Duel Scroll (Tier 2 & Tier 3).
+	if tier >= 2:
+		var pillar_ms: int = _scale_beat_ms(760 if tier >= 3 else 480)
+		_spawn_caster_dao_pillar(caster_side, shadow_col, gold_tint, gold_core, 0.0, pillar_ms, tier)
 		count += 1
-		min_ms = mini(min_ms, arr2_ms)
-		return {"count": count, "min_ms": min_ms}
+		min_ms = mini(min_ms, pillar_ms)
 
-	# Tier 3: Stage Twilight Spotlight Dim + Colossal 290*scale_r Daoist Casting Array!
-	_trigger_spotlight_dim(0.52, _scale_beat_ms(1420), 0.68)
-	var arr3_ms: int = _scale_beat_ms(960)
-	var arr3_diam: float = 290.0 * scale_r
-	if not is_self_support and _is_sky_overhead_art(archetype, sig, art_id):
-		var stage_sz: Vector2 = _stage_size()
-		var sky_pt := Vector2(clampf(target_center.x, 80.0, maxf(84.0, stage_sz.x - 80.0)), 48.0)
-		_spawn_dao_array(sky_pt, arr3_diam, Vector2(1.18, 0.42), gold_tint, gold_core, 0.0, arr3_ms, spin_dir * 1.25, 0.95, 1)
-		count += 1
-		min_ms = mini(min_ms, arr3_ms)
+	# Tier 3: Stage Twilight Spotlight Dim before telescoping grand array locks in.
+	if tier >= 3:
+		_trigger_spotlight_dim(0.52, _scale_beat_ms(1420), 0.68)
+
+	# Telescoping Sacred-Geometry Casting Mandala Rings (+ Focal Painted Prop Emblem for T2/T3).
+	var arr_res: Dictionary = _spawn_dao_casting_array(
+		caster_side,
+		target_side,
+		tier,
+		cast_role,
+		archetype,
+		sig,
+		art_id,
+		tint,
+		bright_core,
+		dir_sign,
+		tier_overridden
+	)
+	count += int(arr_res.get("count", 0))
+	min_ms = mini(min_ms, int(arr_res.get("min_ms", 999999)))
+
+	# Tier-3 overhead sky-drop ultimates also project volumetric descending Dao light-shafts.
+	if tier >= 3 and bool(arr_res.get("is_sky", false)):
 		var shaft_ms: int = _scale_beat_ms(620)
-		count += _spawn_sky_light_shafts(target_side, sky_pt, gold_tint, gold_core, shadow_col, 0.03, shaft_ms)
+		count += _spawn_sky_light_shafts(
+			target_side,
+			arr_res.get("sky_pt", Vector2.ZERO) as Vector2,
+			gold_tint,
+			gold_core,
+			shadow_col,
+			0.03,
+			shaft_ms
+		)
 		min_ms = mini(min_ms, shaft_ms)
-	elif is_self_support:
-		var sup3_pt := Vector2(caster_center.x, caster_rect.end.y - 26.0 * scale_r)
-		_spawn_dao_array(sup3_pt, arr3_diam, Vector2(1.12, 0.46), gold_tint, gold_core, 0.0, arr3_ms, spin_dir * 1.15, 0.94, 0)
-		count += 1
-		min_ms = mini(min_ms, arr3_ms)
-	else:
-		var gate3_pt: Vector2 = origin_pt + Vector2(dir_sign * 22.0 * scale_r, 0.0)
-		_spawn_dao_array(gate3_pt, arr3_diam, Vector2(0.56, 1.05), gold_tint, gold_core, 0.0, arr3_ms, spin_dir * 1.25, 0.96, 1)
-		count += 1
-		min_ms = mini(min_ms, arr3_ms)
+
 	return {"count": count, "min_ms": min_ms}
 
 
@@ -10400,6 +10633,15 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 		var smat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(smat):
 			smat.set_shader_parameter("progress", p)
+	elif btype == "dao_focal_emblem":
+		var emb: Control = beat.get("node") as Control
+		if is_instance_valid(emb):
+			var peak_a: float = float(beat.get("peak_alpha", 0.55))
+			var emb_col: Color = beat.get("tint", Color.WHITE) as Color
+			var env_a: float = _fade_envelope(p, 0.22, 0.62) * peak_a
+			var lock_s: float = 1.0 if reduced else lerpf(0.68, 1.04, _ease_out_cubic(minf(1.0, p / 0.28)))
+			emb.scale = Vector2(lock_s, lock_s)
+			emb.modulate = Color(emb_col.r, emb_col.g, emb_col.b, env_a)
 	elif btype == "impact_bloom":
 		var imat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(imat):
