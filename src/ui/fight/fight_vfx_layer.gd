@@ -393,47 +393,6 @@ class _BindTetherCanvas:
 			draw_polyline(arr, col_hot, 1.2, true)
 
 
-## Lightweight single-draw-call canvas drawing 3 orbiting luminous spirit-ward motes along
-## the curved front barrier arc of an active Living Curved Energy Shield Shell.
-class _WardArcMoteCanvas:
-	extends Node2D
-
-	var frame_size: Vector2 = Vector2(228.0, 278.0)
-	var facing: float = 1.0
-	var primary_color: Color = Color("#7BAEC2")
-	var core_color: Color = Color("#F4E8CF")
-	var phase: float = 0.0
-	var opacity: float = 0.90
-	var reduced_motion: bool = false
-
-	func _draw() -> void:
-		if opacity <= 0.01 or frame_size.x <= 4.0 or frame_size.y <= 4.0:
-			return
-		var center: Vector2 = frame_size * 0.5
-		var rx: float = frame_size.x * 0.455
-		var ry: float = frame_size.y * 0.435
-		for i in 3:
-			var fi: float = float(i)
-			var base_ang: float = (fi - 1.0) * 0.56
-			var osc: float = 0.0 if reduced_motion else sin(phase * (1.25 + fi * 0.22) + fi * 2.1) * 0.34
-			var ang: float = base_ang + osc
-			var mx: float = center.x + cos(ang) * rx * facing
-			var my: float = center.y + sin(ang) * ry
-			var pt := Vector2(mx, my)
-			var pulse: float = 0.78 if reduced_motion else (0.72 + 0.28 * sin(phase * 3.1 + fi * 1.9))
-			var a: float = clampf(opacity * pulse, 0.0, 1.0)
-			var outer_col := Color(primary_color.r, primary_color.g, primary_color.b, a * 0.34)
-			var mid_col := Color(primary_color.r, primary_color.g, primary_color.b, a * 0.78)
-			var hot_col := Color(core_color.r, core_color.g, core_color.b, a * 0.96)
-			var sz: float = 4.2 + 0.8 * fi * 0.4
-			draw_circle(pt, sz * 2.1, outer_col)
-			draw_circle(pt, sz * 1.05, mid_col)
-			draw_circle(pt, maxf(1.4, sz * 0.48), hot_col)
-			var arm: float = sz * 1.85
-			draw_line(pt - Vector2(arm, 0.0), pt + Vector2(arm, 0.0), hot_col, 1.1, true)
-			draw_line(pt - Vector2(0.0, arm), pt + Vector2(0.0, arm), hot_col, 1.1, true)
-
-
 ## Lightweight persistent single-draw-call ambient qi-mote pool (12 drifting luminous motes)
 ## floating organically across the Duel Scroll stage with zero per-frame node creation.
 class _AmbientStageCanvas:
@@ -612,11 +571,10 @@ func _init() -> void:
 			"ripple_strength": 0.0,
 			"ripple_elapsed": 0.0,
 			"ripple_duration": 0.38,
-			"hit_uv": Vector2(0.80 if side == "A" else 0.20, 0.50),
+			"hit_uv": Vector2(0.70 if side == "A" else 0.30, 0.50),
 			"squish_elapsed": 0.0,
 			"squish_duration": 0.0,
 			"crack_seed": 1.7 if side == "A" else 4.3,
-			"motes_phase": 0.0 if side == "A" else 1.9,
 			"shatter_active": false,
 			"shatter_elapsed": 0.0,
 			"shatter_duration": 0.42,
@@ -1122,8 +1080,8 @@ func sync_ward_state(side: String, ward_id: String, ratio: float, active: bool) 
 	_refresh_ward_visual(s)
 
 
-## Triggers a forward-playback-only luminous perimeter trace + gentle rising gold/jade motes
-## along [param side]'s rectangular Option B Ward barrier frame when a ward raises.
+## Triggers a forward-playback-only luminous crescent arc flash + gentle rising gold/jade motes
+## along [param side]'s forward-standing curved Ward shield when a ward raises.
 func trigger_ward_raise(side: String, ward_id: String = "") -> void:
 	if _suppressed:
 		return
@@ -1138,31 +1096,30 @@ func trigger_ward_raise(side: String, ward_id: String = "") -> void:
 		_refresh_ward_visual(s)
 	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
 	var core: Color = tint.lerp(_COLOR_IVORY, 0.74)
-	var dur_ms: int = _scale_beat_ms(380)
+	var dur_ms: int = _scale_beat_ms(360)
 
-	# Luminous perimeter calligraphy trace gliding cleanly around the portrait border.
-	var rect_pts: PackedVector2Array = _portrait_border_loop(s, 9.0)
-	_spawn_ink_ribbon(rect_pts, tint, core, 6.0, 0.0, dur_ms, 0.25, 0.72 if not reduced else 0.48, 0.55, _COLOR_INK_BG.lerp(tint, 0.30))
+	# Sleek luminous crescent arc calligraphy flash tracing right along the curved front shield edge.
+	var arc_pts: PackedVector2Array = _ward_crescent_arc_points(s, 18)
+	_spawn_ink_ribbon(arc_pts, tint, core, 7.0, 0.0, dur_ms, 0.22, 0.78 if not reduced else 0.48, 0.58, _COLOR_INK_BG.lerp(tint, 0.30))
 
-	# 8 tiny rising gold/jade motes lifting smoothly along the rectangular frame perimeter.
-	var perim_motes: Array[Dictionary] = []
+	# 8 tiny rising gold/jade motes lifting smoothly along the front curved shield arc.
+	var arc_motes: Array[Dictionary] = []
 	var seed_v: int = _next_seed()
-	var rect_local: Rect2 = _portrait_local_rect(s)
+	var out_sign: float = 1.0 if s == "A" else -1.0
+	var n_pts: int = arc_pts.size()
 	for i in 8:
-		var t_x: float = (float(i) + 0.5) / 8.0
-		var on_side: bool = (i % 2 == 0)
-		var px: float = rect_local.position.x + (rect_local.size.x * t_x if not on_side else (0.0 if i < 4 else rect_local.size.x))
-		var py: float = rect_local.position.y + rect_local.size.y * (0.25 + 0.65 * _hash01(seed_v + i * 7))
-		perim_motes.append({
-			"pos": Vector2(px, py),
-			"vel": Vector2((_hash01(seed_v + i * 13) - 0.5) * 18.0, -34.0 - 24.0 * _hash01(seed_v + i * 19)),
-			"grav": -12.0,
-			"size": 2.4 + 1.4 * _hash01(seed_v + i * 23),
-			"alpha": 0.85,
-			"delay_f": float(i) * 0.04,
-			"col": tint.lerp(_COLOR_BRASS, 0.45),
+		var idx: int = clampi(int(round(lerpf(1.0, float(maxi(1, n_pts - 2)), (float(i) + 0.5) / 8.0))), 0, maxi(0, n_pts - 1))
+		var pt: Vector2 = arc_pts[idx] if n_pts > 0 else _ward_barrier_local_center(s)
+		arc_motes.append({
+			"pos": pt + Vector2(-out_sign * (2.0 + 10.0 * _hash01(seed_v + i * 7)), 0.0),
+			"vel": Vector2(out_sign * (6.0 + 10.0 * _hash01(seed_v + i * 13)), -32.0 - 24.0 * _hash01(seed_v + i * 19)),
+			"grav": -10.0,
+			"size": 2.2 + 1.3 * _hash01(seed_v + i * 23),
+			"alpha": 0.84,
+			"delay_f": float(i) * 0.035,
+			"col": tint.lerp(_COLOR_BRASS, 0.42),
 		})
-	_spawn_mote_burst(perim_motes, "ember", tint, core, 0.0, _scale_beat_ms(440), 0.84)
+	_spawn_mote_burst(arc_motes, "ember", tint, core, 0.0, _scale_beat_ms(420), 0.82)
 
 
 ## Triggers a forward-playback-only directional deflection pulse & exact-hit concentric dome ripple
@@ -1176,8 +1133,8 @@ func trigger_ward_absorb(side: String) -> void:
 		return
 	var reduced: bool = _effective_reduced_motion()
 	st["absorb_pulse"] = 0.35 if reduced else 1.0
-	var hit_x: float = 0.80 if s == "A" else 0.20
-	var hit_y: float = _hit_rng.randf_range(0.32, 0.68)
+	var hit_x: float = 0.70 if s == "A" else 0.30
+	var hit_y: float = _hit_rng.randf_range(0.28, 0.72)
 	st["hit_uv"] = Vector2(hit_x, hit_y)
 	st["ripple_progress"] = 0.0
 	st["ripple_strength"] = 0.45 if reduced else 1.0
@@ -1274,16 +1231,18 @@ func trigger_ward_shatter(side: String, ward_id: String = "") -> void:
 		0.50 if reduced else 0.90
 	)
 
-	# 14 spinning glowing diamond/hex shield shards flying outward away from the opponent.
-	var rect_local: Rect2 = _portrait_local_rect(s)
-	var center: Vector2 = rect_local.get_center()
+	# 14 spinning glowing diamond/hex shield shards bursting outward from the curved crescent shield.
+	var arc_pts: PackedVector2Array = _ward_crescent_arc_points(s, 14)
+	var center: Vector2 = _portrait_local_rect(s).get_center()
 	var shards: Array[Dictionary] = []
 	var seed_v: int = _next_seed()
 	var count: int = 8 if reduced else 14
+	var n_arc: int = arc_pts.size()
 	for i in count:
-		var pt: Vector2 = _sample_rect_perimeter(rect_local.grow(8.0), float(i) / float(count))
+		var idx: int = clampi(int(round(lerpf(0.0, float(maxi(0, n_arc - 1)), float(i) / float(maxi(1, count - 1))))), 0, maxi(0, n_arc - 1))
+		var pt: Vector2 = arc_pts[idx] if n_arc > 0 else deflect_pt
 		var rad_dir: Vector2 = (pt - center).normalized()
-		var out_dir: Vector2 = (rad_dir + Vector2(away_x * 0.65, -0.18)).normalized()
+		var out_dir: Vector2 = (rad_dir + Vector2(-away_x * 0.55, (_hash01(seed_v + i * 5) - 0.5) * 0.45 - 0.12)).normalized()
 		var spd: float = (26.0 if reduced else 82.0) + (22.0 if reduced else 74.0) * _hash01(seed_v + i * 9)
 		var warm_mix: float = _hash01(seed_v + i * 19) * 0.55
 		shards.append({
@@ -8782,11 +8741,11 @@ func _setup_persistent_ward_rings() -> void:
 		mat.set_shader_parameter("crack_seed", float(st.get("crack_seed", 1.7)))
 		mat.set_shader_parameter("shatter_progress", 0.0)
 		mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
-		mat.set_shader_parameter("frame_size", Vector2(260.0, 294.0))
+		mat.set_shader_parameter("frame_size", Vector2(104.0, 310.0))
 		mat.set_shader_parameter("border_grow_px", 14.0)
 		mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
 		mat.set_shader_parameter("facing", facing_f)
-		mat.set_shader_parameter("hit_uv", Vector2(0.80 if side == "A" else 0.20, 0.50))
+		mat.set_shader_parameter("hit_uv", Vector2(0.70 if side == "A" else 0.30, 0.50))
 		mat.set_shader_parameter("ripple_progress", 1.0)
 		mat.set_shader_parameter("ripple_strength", 0.0)
 		if shell_tex != null:
@@ -8797,18 +8756,8 @@ func _setup_persistent_ward_rings() -> void:
 		rect.material = mat
 		host.add_child(rect)
 
-		var motes := _WardArcMoteCanvas.new()
-		motes.name = "WardArcMotes_" + side
-		motes.z_index = 1
-		motes.visible = false
-		motes.facing = facing_f
-		motes.primary_color = base_col
-		motes.core_color = core_col
-		motes.reduced_motion = _effective_reduced_motion()
-		host.add_child(motes)
-
 		host.visible = false
-		_ward_nodes[side] = {"node": rect, "mat": mat, "host": host, "motes": motes}
+		_ward_nodes[side] = {"node": rect, "mat": mat, "host": host}
 		_layout_ward_ring(side)
 		if not host.resized.is_connected(_layout_ward_ring.bind(side)):
 			host.resized.connect(_layout_ward_ring.bind(side))
@@ -8926,7 +8875,6 @@ func _make_xianxia_rig_rect(
 func _free_persistent_helpers() -> void:
 	for side in _ward_nodes.keys():
 		_detach_and_free(_ward_nodes[side].get("node"))
-		_detach_and_free(_ward_nodes[side].get("motes"))
 	_ward_nodes.clear()
 	_clear_buff_qi_mists()
 	if is_instance_valid(_ambient_canvas):
@@ -11449,10 +11397,6 @@ func _refresh_ward_visual(side: String) -> void:
 	var shatter_active: bool = bool(st.get("shatter_active", false))
 	var show_ward: bool = active or shatter_active
 	rect.visible = show_ward
-	var raw_motes: Variant = rec.get("motes")
-	var motes: _WardArcMoteCanvas = raw_motes as _WardArcMoteCanvas if (is_instance_valid(raw_motes) and raw_motes is _WardArcMoteCanvas) else null
-	if motes != null:
-		motes.visible = active and not shatter_active
 	var raw_host: Variant = rec.get("host")
 	if is_instance_valid(raw_host) and raw_host is Control:
 		(raw_host as Control).visible = show_ward
@@ -11465,8 +11409,8 @@ func _refresh_ward_visual(side: String) -> void:
 	if active and ratio <= WARD_LOW_RATIO:
 		crack = lerpf(0.55, 1.0, clampf((WARD_LOW_RATIO - ratio) / WARD_LOW_RATIO, 0.0, 1.0))
 	var crack_lvl: float = 0.0
-	if active and ratio < 0.96:
-		crack_lvl = clampf((1.0 - ratio) * 0.94, 0.0, 0.90)
+	if active and ratio < 0.45:
+		crack_lvl = clampf(((0.45 - ratio) / 0.45) * 0.90, 0.0, 0.90)
 	var shatter_p: float = 0.0
 	if shatter_active:
 		var sdur: float = maxf(0.05, float(st.get("shatter_duration", 0.44)))
@@ -11489,7 +11433,7 @@ func _refresh_ward_visual(side: String) -> void:
 	mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
 	mat.set_shader_parameter("reduced_motion", 1.0 if eff_reduced else 0.0)
 	mat.set_shader_parameter("facing", facing_f)
-	mat.set_shader_parameter("hit_uv", st.get("hit_uv", Vector2(0.80 if side == "A" else 0.20, 0.50)) as Vector2)
+	mat.set_shader_parameter("hit_uv", st.get("hit_uv", Vector2(0.70 if side == "A" else 0.30, 0.50)) as Vector2)
 	mat.set_shader_parameter("ripple_progress", clampf(float(st.get("ripple_progress", 1.0)), 0.0, 1.0))
 	mat.set_shader_parameter("ripple_strength", clampf(float(st.get("ripple_strength", 0.0)), 0.0, 1.5))
 	if shell_tex != null:
@@ -11497,14 +11441,6 @@ func _refresh_ward_visual(side: String) -> void:
 		mat.set_shader_parameter("use_shell_tex", 1.0)
 	else:
 		mat.set_shader_parameter("use_shell_tex", 0.0)
-	if is_instance_valid(motes) and motes.visible:
-		motes.facing = facing_f
-		motes.primary_color = tint_c
-		motes.core_color = core_c
-		motes.phase = float(st.get("motes_phase", 0.0))
-		motes.reduced_motion = eff_reduced
-		motes.opacity = 0.62 if eff_reduced else 0.92
-		motes.queue_redraw()
 
 
 func _layout_ward_ring(side: String) -> void:
@@ -11525,15 +11461,16 @@ func _layout_ward_ring(side: String) -> void:
 	if hsz.x <= 1.0 or hsz.y <= 1.0:
 		hsz = Vector2(228.0, 278.0)
 	var scale_r: float = clampf(hsz.x / 228.0, 0.72, 1.20)
-	# Expand dome slightly beyond portrait, especially ~24 px forward toward the opponent!
-	var fwd_ext: float = roundf(24.0 * scale_r)
-	var back_ext: float = roundf(6.0 * scale_r)
-	var vert_ext: float = roundf(8.0 * scale_r)
-	var dome_sz := Vector2(hsz.x + fwd_ext + back_ext, hsz.y + vert_ext * 2.0)
-	var dome_pos := Vector2(-back_ext if side == "A" else -fwd_ext, -vert_ext)
-	rect.position = dome_pos
-	rect.size = dome_sz
-	rect.pivot_offset = dome_sz * 0.5
+	# Forward-standing curved crescent shield panel standing cleanly in front of the portrait's facing edge.
+	var shield_w: float = roundf(104.0 * scale_r)
+	var vert_ext: float = roundf(18.0 * scale_r)
+	var shield_h: float = hsz.y + vert_ext * 2.0
+	var shield_sz := Vector2(shield_w, shield_h)
+	var shield_x: float = (hsz.x - roundf(48.0 * scale_r)) if side == "A" else (roundf(48.0 * scale_r) - shield_w)
+	var shield_pos := Vector2(shield_x, -vert_ext)
+	rect.position = shield_pos
+	rect.size = shield_sz
+	rect.pivot_offset = shield_sz * 0.5
 
 	# Snappy 140 ms shield spring squish/recoil on ward absorb!
 	var st: Dictionary = _ward_states[side]
@@ -11545,12 +11482,6 @@ func _layout_ward_ring(side: String) -> void:
 	else:
 		rect.scale = Vector2.ONE
 
-	var raw_motes_l: Variant = rec.get("motes")
-	if is_instance_valid(raw_motes_l) and raw_motes_l is _WardArcMoteCanvas:
-		var motes_l: _WardArcMoteCanvas = raw_motes_l as _WardArcMoteCanvas
-		motes_l.position = dome_pos
-		motes_l.frame_size = dome_sz
-
 	if is_instance_valid(mat):
 		var grow_px: float = 10.0 if hsz.x < 190.0 else 14.0
 		var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
@@ -11559,8 +11490,32 @@ func _layout_ward_ring(side: String) -> void:
 			var gy: float = (hsz.y - pnode.size.y) * 0.5
 			if gx >= 4.0 and gy >= 4.0:
 				grow_px = minf(gx, gy)
-		mat.set_shader_parameter("frame_size", dome_sz)
+		mat.set_shader_parameter("frame_size", shield_sz)
 		mat.set_shader_parameter("border_grow_px", grow_px)
+
+
+func _ward_crescent_arc_points(side: String, steps: int = 16) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var s: String = _norm_side(side)
+	var r: Rect2 = _portrait_local_rect(s)
+	var scale_r: float = _portrait_scale_ratio(s)
+	var inward: float = 1.0 if s == "A" else -1.0
+	var grow_px: float = 14.0 * scale_r
+	var shield_w: float = 104.0 * scale_r
+	var vert_ext: float = 18.0 * scale_r
+	var shield_h: float = r.size.y + (grow_px + vert_ext) * 2.0
+	var half_w: float = shield_w * 0.5
+	var half_h: float = shield_h * 0.5
+	var center: Vector2 = r.get_center()
+	var panel_cx_offset: float = r.size.x * 0.5 + (grow_px - 48.0 * scale_r) + half_w
+	var n: int = maxi(4, steps)
+	for i in range(n + 1):
+		var yn: float = lerpf(-0.88, 0.88, float(i) / float(n))
+		var x_arc: float = 0.42 - 0.62 * yn * yn
+		var px: float = center.x + inward * (panel_cx_offset + x_arc * half_w)
+		var py: float = center.y + yn * half_h
+		pts.append(Vector2(px, py))
+	return pts
 
 
 # ---------------------------------------------------------------------------
@@ -11576,7 +11531,6 @@ func _step_wards(delta: float) -> void:
 			if not reduced:
 				var rot_rad: float = deg_to_rad(float(st.get("rot_deg_per_sec", DEFAULT_WARD_ROT_DEG_PER_SEC)))
 				st["angle_rad"] = fmod(float(st.get("angle_rad", 0.0)) + rot_rad * delta, TAU)
-				st["motes_phase"] = fmod(float(st.get("motes_phase", 0.0)) + delta * 1.65, TAU * 10.0)
 				dirty = true
 			var pulse: float = float(st.get("absorb_pulse", 0.0))
 			if pulse > 0.0:

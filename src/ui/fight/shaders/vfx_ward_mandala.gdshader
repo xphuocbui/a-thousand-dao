@@ -1,23 +1,20 @@
 shader_type canvas_item;
 render_mode blend_add, unshaded;
 
-// Living Curved Energy Shield Shell — Hộ Thể Cương Khí (Phase A2 Living Xianxia Duel).
+// Sleek Forward-Standing Curved Xianxia Crescent Shield — Hộ Thể Linh Thuẫn.
 // Target pipeline: Godot 4.7 CanvasItem (Forward+/Mobile/Compatibility).
-// Replaces flat rectangular barrier framing with a curved elliptical/spherical Fresnel dome:
-// - Thicker, brighter convex front deflection wall on the `facing` side (+1.0 right / -1.0 left)
-//   with a graceful wraparound top/bottom/rear halo.
-// - Face readability rule: center 60-65% of the portrait stays ultra-transparent (<= 0.08 gossamer
-//   sheen); heavy Fresnel energy, hex-cloud lattice, and Daoist micro-accents hug the curved shell.
-// - Optional scrolled curved-dome `shell_tex` (`use_shell_tex >= 0.5`) blended with procedural
-//   hex-cloud lattice backup (`use_shell_tex < 0.5`).
-// - Exact-hit concentric shockwave ripples (`hit_uv`, `ripple_progress`, `ripple_strength`) lighting
-//   up the hex-cloud lattice along the wave crest, strictly masked to the dome interior.
-// - Progressive glowing Voronoi energy fracture cracks (`crack_level` / legacy `crack_amount`,
-//   `crack_seed`) concentrated near the front hemisphere, heating into incandescent `core_color`.
-// - Full backward compatibility with all legacy uniforms (`angle_rad`, `tint_color`, `opacity`,
-//   `absorb_pulse`, `crack_amount`, `shatter_progress`, `colourblind_dashed`, `frame_size`,
-//   `border_grow_px`, `reduced_motion`).
-// - Strict 4-edge 5% smooth guard guaranteeing zero rectangular quad clipping.
+// Renders a razor-clean, translucent parabolic crescent energy shield — ")" for Side A (facing >= 0),
+// "(" for Side B (facing < 0) — standing cleanly in front of the fighter portrait along its
+// opponent-facing edge with zero portrait corner clipping and zero haze over the portrait face:
+// 1. Razor-crisp luminous leading crescent spine + rich elemental halo + parallel inner rib.
+// 2. True crescent-tapered glass-qi body fading smoothly to 0.0 before reaching the portrait frame.
+// 3. True aspect-corrected regular hexagonal energy lattice with slow vertical Dao-light sheen.
+// 4. Sculpted breathing Daoist diamond crest anchored at the front arc apex.
+// 5. Reactive exact-hit concentric shockwave ripples illuminating the regular hex matrix.
+// 6. Progressive glowing Voronoi energy fractures (strictly off for healthy shields).
+// 7. Colourblind double-dashed curved parallel crescent arcs.
+// 8. Clean 10-shard outward crescent breakup on shield shatter.
+// 9. Strict 4-edge 5% smooth guard guaranteeing zero rectangular quad seam.
 
 group_uniforms WardBase;
 uniform float angle_rad = 0.0;
@@ -28,7 +25,7 @@ uniform float absorb_pulse : hint_range(0.0, 1.0) = 0.0;
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float shatter_progress : hint_range(0.0, 1.0) = 0.0;
 uniform float colourblind_dashed : hint_range(0.0, 1.0) = 0.0;
-uniform vec2 frame_size = vec2(228.0, 278.0);
+uniform vec2 frame_size = vec2(104.0, 310.0);
 uniform float border_grow_px = 14.0;
 uniform float reduced_motion : hint_range(0.0, 1.0) = 0.0;
 
@@ -36,14 +33,11 @@ group_uniforms WardDome;
 uniform float facing = 1.0;
 uniform sampler2D shell_tex : filter_linear_mipmap, repeat_enable;
 uniform float use_shell_tex = 0.0;
-uniform vec2 hit_uv = vec2(0.75, 0.5);
+uniform vec2 hit_uv = vec2(0.70, 0.5);
 uniform float ripple_progress = 1.0;
 uniform float ripple_strength = 0.0;
 uniform float crack_level = 0.0;
 uniform float crack_seed = 0.0;
-
-const float TWO_PI = 6.28318530718;
-const float HALF_PI = 1.57079632679;
 
 float sq(float x) {
 	return x * x;
@@ -53,34 +47,13 @@ float hash11(float x) {
 	return fract(sin(x * 127.1 + 311.7) * 43758.5453123);
 }
 
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
 vec2 hash22(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
 	p3 += dot(p3, p3.yzx + 33.33);
 	return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-float value_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = hash12(i);
-	float b = hash12(i + vec2(1.0, 0.0));
-	float c = hash12(i + vec2(0.0, 1.0));
-	float d = hash12(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-float fbm2(vec2 p) {
-	return 0.62 * value_noise(p) + 0.38 * value_noise(p * 2.07 + vec2(4.3, 1.9));
-}
-
-// Distance to nearest hexagonal cell border (0.0 on border, ~0.5 at hex center).
+// Distance to nearest regular hexagonal cell border (0.0 on border, ~0.5 at hex center).
 float hex_edge_dist(vec2 p) {
 	vec2 r = vec2(1.0, 1.7320508);
 	vec2 h = r * 0.5;
@@ -126,170 +99,155 @@ float voronoi_edge(vec2 x, float s) {
 }
 
 void fragment() {
-	// Strict 4-edge 5% smooth guard so zero rectangular quad clipping can ever appear.
+	// Strict 4-edge 5% smooth guard guaranteeing 0.0 at all quad borders (zero rectangular seam).
 	float edge_guard = smoothstep(0.0, 0.05, UV.x) * smoothstep(0.0, 0.05, 1.0 - UV.x)
 			* smoothstep(0.0, 0.05, UV.y) * smoothstep(0.0, 0.05, 1.0 - UV.y);
 
 	float motion_on = 1.0 - step(0.5, reduced_motion);
 	float flow_t = (TIME * 0.55 + angle_rad * 0.45) * motion_on;
 
-	// Orient coordinates so +x always faces the opponent (convex front barrier wall).
+	// Orient coordinates so +x always faces the opponent, -x faces back toward caster portrait.
 	float face_dir = (facing >= 0.0) ? 1.0 : -1.0;
 	vec2 p = (UV - vec2(0.5)) * 2.0;
 	vec2 p_ori = vec2(p.x * face_dir, p.y);
+	vec2 fsz = max(frame_size, vec2(48.0));
+	float _grow_keep = border_grow_px * 0.0;
 
-	// Slight adaptive margin awareness via frame_size & border_grow_px while keeping elliptical dome shape.
-	vec2 fsz = max(frame_size, vec2(64.0));
-	float grow_ratio = clamp(border_grow_px / max(min(fsz.x, fsz.y), 64.0), 0.03, 0.16);
-
-	// Forward-bulging elliptical energy dome hugging the portrait.
-	float rx = mix(0.82, 0.89, smoothstep(-0.35, 0.45, p_ori.x)) + (grow_ratio - 0.06) * 0.18;
-	float ry = 0.87 + (grow_ratio - 0.06) * 0.18;
-	vec2 dome_p = vec2(p_ori.x / rx, p_ori.y / ry);
-
-	// Shatter outward radial shard breakup when the shield collapses.
+	// Layer 8: Clean 10-shard outward crescent breakup when shield collapses.
 	float shatter_fade = 1.0;
 	float shatter_gap_cut = 1.0;
 	float shatter_seam = 0.0;
-	vec2 dome_eval = dome_p;
+	vec2 p_eval = p_ori;
 	if (shatter_progress > 0.001) {
-		float raw_ang = atan(dome_p.y, dome_p.x);
-		float shard_u = fract((raw_ang / TWO_PI) + 0.5);
-		float seg_count = 14.0;
-		float seg_pos = shard_u * seg_count + 0.25 * sin(length(dome_p) * 5.0);
+		float sp = clamp(shatter_progress, 0.0, 1.0);
+		float seg_u = clamp((p_ori.y + 0.96) / 1.92, 0.0, 0.9999);
+		float seg_pos = seg_u * 10.0 + p_ori.x * 0.45;
 		float seg_id = floor(seg_pos);
 		float seg_local = fract(seg_pos);
 		float jitter = hash11(seg_id + 4.7 + crack_seed * 3.1);
+		float jitter_y = hash11(seg_id * 2.3 + 9.1 + crack_seed) - 0.5;
 
 		float edge_d = min(seg_local, 1.0 - seg_local);
-		float gap_w = mix(0.025, 0.24, shatter_progress);
-		shatter_gap_cut = smoothstep(gap_w * 0.60, gap_w * 1.15, edge_d);
-		shatter_seam = smoothstep(gap_w * 0.50, gap_w * 1.15, edge_d)
-				* (1.0 - smoothstep(gap_w * 1.15, gap_w * 2.35, edge_d))
-				* (1.0 - smoothstep(0.50, 0.96, shatter_progress));
+		float gap_w = mix(0.025, 0.28, sp);
+		shatter_gap_cut = smoothstep(gap_w * 0.55, gap_w * 1.15, edge_d);
+		shatter_seam = smoothstep(gap_w * 0.45, gap_w * 1.10, edge_d)
+				* (1.0 - smoothstep(gap_w * 1.10, gap_w * 2.25, edge_d))
+				* (1.0 - smoothstep(0.45, 0.95, sp));
 
-		vec2 rad_dir = normalize(dome_p + vec2(0.0001, 0.0));
-		dome_eval -= rad_dir * (shatter_progress * (0.09 + 0.13 * jitter));
-		shatter_fade = 1.0 - smoothstep(0.46, 1.0, shatter_progress);
+		// Shards drift outward (+x away from caster) and fan gently vertically.
+		p_eval.x -= sp * (0.14 + 0.22 * jitter);
+		p_eval.y -= sp * (p_ori.y * 0.14 + jitter_y * 0.12);
+		shatter_fade = 1.0 - smoothstep(0.42, 1.0, sp);
 	}
 
-	float r = length(dome_eval);
-	float r_raw = length(dome_p);
-	float theta = atan(dome_eval.y, dome_eval.x);
+	// Parabolic Curved Shield Spine:
+	// At y = 0, x_arc = +0.42 bulging cleanly forward; at y = +-0.88, x_arc = -0.06 sweeping around corners.
+	float x_arc = 0.42 - 0.62 * p_eval.y * p_eval.y;
+	float dx = p_eval.x - x_arc;
+	float slope_px = 1.24 * p_eval.y * (fsz.x / max(fsz.y, 1.0));
+	float slope_corr = sqrt(1.0 + sq(slope_px));
+	float perp_d = dx / slope_corr;
 
-	// Dome masks: strict interior mask & face-readability shell band (center 60-65% ultra-clear).
-	float dome_interior = 1.0 - smoothstep(0.96, 1.05, r);
-	float dome_outer_env = 1.0 - smoothstep(0.98, 1.14, r_raw);
-	float face_clear = smoothstep(0.58, 0.85, r);
-	float shell_band = face_clear * dome_interior;
+	// Graceful tapered top/bottom calligraphy tips.
+	float tip_env = 1.0 - smoothstep(0.68, 0.93, abs(p_eval.y));
+	float soft_tip = 1.0 - smoothstep(0.54, 0.92, abs(p_eval.y));
 
-	// Spherical dome Fresnel projection.
-	float r_clamped = min(r, 0.996);
-	float z_dome = sqrt(max(0.0001, 1.0 - r_clamped * r_clamped));
-	float fresnel = pow(clamp(1.0 - z_dome, 0.0, 1.0), 2.35);
-	float sphere_scale = asin(r_clamped) / max(r_clamped * HALF_PI, 0.0001);
-	vec2 curved_uv = dome_eval * sphere_scale * 0.5 + vec2(0.5);
+	// Layer 1: Razor-crisp luminous leading edge + rich elemental halo + parallel inner harmonic rib.
+	float rim_filament = exp(-sq(perp_d / 0.018)) * tip_env;
+	float rim_core = exp(-sq(perp_d / 0.036)) * tip_env;
+	float rim_glow = exp(-sq(perp_d / 0.125)) * tip_env * 0.44;
+	float rib_offset = mix(0.16, 0.10, sq(p_eval.y));
+	float inner_rib = exp(-sq((perp_d + rib_offset) / 0.022)) * soft_tip * 0.28;
 
-	// Convex front deflection bias (+x facing opponent = thicker, brighter front barrier wall).
-	float cos_front = dome_eval.x / max(r, 0.001);
-	float front_bias = smoothstep(-0.24, 0.66, cos_front);
-	float front_arc = pow(front_bias, 1.30);
+	// Layer 2: True crescent-tapered translucent glass-qi body strictly behind the spine (perp_d <= 0.0).
+	// Deepest at center (0.68), tapering smoothly to crisp horns (0.30) so it never touches portrait corners.
+	float behind = 1.0 - smoothstep(-0.02, 0.03, perp_d);
+	float wake_depth = mix(0.68, 0.30, sq(p_eval.y));
+	float depth_fade = smoothstep(-wake_depth, -0.02, perp_d);
+	float body_mask = behind * depth_fade * soft_tip;
+	float glass_body = pow(depth_fade, 1.75) * behind * soft_tip * 0.28;
 
-	// 1. Curved Fresnel shell walls: primary outer rim + front deflection crest + graceful rear halo.
-	float rim_width = mix(0.032, 0.056, front_arc);
-	float outer_rim = exp(-sq((r - 0.935) / rim_width)) * mix(0.42, 1.12, front_arc);
-	float front_crest = exp(-sq((r - 0.862) / 0.028)) * front_arc * 0.82;
-	float outer_halo = exp(-sq((r - 0.965) / mix(0.070, 0.112, front_arc))) * mix(0.22, 0.50, front_arc) * dome_outer_env;
-	float inner_fresnel_fill = fresnel * shell_band * mix(0.18, 0.48, front_arc);
+	// Layer 3: Ultra-clean aspect-corrected regular hexagonal energy lattice + slow vertical Dao-light sheen.
+	vec2 px_uv = vec2(p_eval.x * fsz.x, p_eval.y * fsz.y) / 28.0;
+	float h_edge = hex_edge_dist(px_uv);
+	float hex_lines = 1.0 - smoothstep(0.016, 0.058, h_edge);
 
-	// 2. Curved dome hex-cloud lattice (procedural fallback + optional scrolled `shell_tex`).
-	vec2 hex_uv = curved_uv * vec2(7.6, 8.6) + vec2(-flow_t * 0.42, -flow_t * 0.22);
-	float h_edge = hex_edge_dist(hex_uv);
-	float hex_lines = 1.0 - smoothstep(0.014, 0.068, h_edge);
-	float cloud_mod = fbm2(curved_uv * vec2(4.2, 5.0) + vec2(-flow_t * 0.55, flow_t * 0.30));
-	float proc_lattice = hex_lines * (0.42 + 0.58 * smoothstep(0.22, 0.82, cloud_mod))
-			+ smoothstep(0.48, 0.88, cloud_mod) * 0.24;
+	float sheen_phase = mix(0.5, fract(flow_t * 0.28), motion_on);
+	float sheen_y = 1.2 - sheen_phase * 2.4;
+	float sheen_band = exp(-sq((p_eval.y - sheen_y) / 0.28));
+	float hex_idle = (0.11 + 0.28 * sheen_band) * hex_lines * body_mask;
 
-	float tex_mix = clamp(use_shell_tex, 0.0, 1.0);
-	float tex_lattice = proc_lattice;
-	if (tex_mix > 0.001) {
-		vec2 st_uv_a = curved_uv * 1.35 + vec2(-flow_t * 0.14, -flow_t * 0.08);
-		vec2 st_uv_b = curved_uv * 1.85 + vec2(flow_t * 0.07, -flow_t * 0.12);
-		vec3 s_a = texture(shell_tex, st_uv_a).rgb;
-		vec3 s_b = texture(shell_tex, st_uv_b).rgb;
-		float s_luma = dot(s_a * 0.68 + s_b * 0.32, vec3(0.299, 0.587, 0.114));
-		tex_lattice = smoothstep(0.06, 0.78, s_luma);
+	// Optional whisper-soft sheen accent if shell_tex is bound (zero double-scrolled moire noise).
+	float tex_whisper = 0.0;
+	if (use_shell_tex > 0.5) {
+		vec2 st_uv = vec2(p_eval.x * 0.35 + 0.5, p_eval.y * 0.5 + 0.5 - flow_t * 0.04);
+		vec3 s_col = texture(shell_tex, st_uv).rgb;
+		float s_luma = dot(s_col, vec3(0.299, 0.587, 0.114));
+		tex_whisper = smoothstep(0.25, 0.85, s_luma) * sheen_band * body_mask * 0.05;
 	}
-	float lattice_pattern = mix(proc_lattice, tex_lattice, tex_mix);
-	float shell_lattice = lattice_pattern * shell_band * mix(0.24, 0.64, front_arc);
 
-	// 3. Animated qi-current shimmer flowing smoothly along dome meridians + front Daoist micro-accents.
-	float qi_wave_a = 0.5 + 0.5 * sin(theta * 3.0 - flow_t * 2.4 + r * 4.2);
-	float qi_wave_b = 0.5 + 0.5 * sin(curved_uv.y * 15.0 - flow_t * 3.2 + curved_uv.x * 5.0);
-	float qi_shimmer = (pow(qi_wave_a, 3.0) * 0.58 + pow(qi_wave_b, 4.0) * 0.42)
-			* shell_band * mix(0.26, 0.62, front_arc);
+	// Layer 4: Sculpted iconic Daoist diamond crest anchored cleanly on the front arc apex (y = 0, perp_d = 0).
+	float apex_d = abs(perp_d) * 0.96 + abs(p_eval.y) * 0.64;
+	float apex_bevel = exp(-sq((apex_d - 0.090) / 0.013)) * 0.56;
+	float apex_gem = exp(-sq(apex_d / 0.036)) * 0.42;
+	float apex_breath = 0.86 + 0.14 * sin(flow_t * 2.4) * motion_on;
+	float apex_tint = apex_bevel * apex_breath;
+	float apex_hot = apex_gem * apex_breath;
 
-	// Sacred geometric Daoist micro-accents pinned to the convex front deflection arc.
-	float front_sector = smoothstep(0.45, 0.82, cos_front);
-	float tick_ring = exp(-sq((r - 0.900) / 0.018));
-	float tick_wave = pow(0.5 + 0.5 * cos(theta * 14.0), 6.0);
-	float node_ang = abs(fract((theta / 0.44) + 0.5) - 0.5) * 0.44;
-	float front_gem = exp(-sq((r - 0.905) / 0.026)) * (1.0 - smoothstep(0.015, 0.060, node_ang));
-	float sacred_accents = (tick_ring * tick_wave * 0.48 + front_gem * 0.72) * front_sector;
-
-	// Ultra-transparent gossamer center sheen (strictly <= 0.06 inside center 60-65% portrait face).
-	float gossamer_face = (0.022 + 0.032 * qi_wave_a) * dome_interior * (1.0 - face_clear);
-
-	// 4. Colourblind geometric redundancy: double-dashed curved dome arcs.
+	// Layer 7: Colourblind redundancy — double-dashed curved parallel crescent arcs.
 	float cb_mask = 0.0;
 	if (colourblind_dashed > 0.5) {
-		float dash_a = smoothstep(-0.10, 0.10, sin(theta * 18.0));
-		float dash_b = smoothstep(-0.10, 0.10, sin(theta * 18.0 + 3.14159));
-		float arc_outer = exp(-sq((r - 0.945) / 0.022)) * dash_a;
-		float arc_inner = exp(-sq((r - 0.835) / 0.018)) * dash_b;
-		cb_mask = clamp(arc_outer * 0.92 + arc_inner * 0.78, 0.0, 1.0);
-		outer_rim *= mix(0.32, 1.15, dash_a);
+		float arc_coord = p_eval.y * (fsz.y / 28.0);
+		float dash_a = smoothstep(-0.12, 0.12, sin(arc_coord * 3.2));
+		float dash_b = smoothstep(-0.12, 0.12, sin(arc_coord * 3.2 + 3.14159));
+		float cb_outer = exp(-sq(perp_d / 0.032)) * tip_env * dash_a;
+		float cb_inner = exp(-sq((perp_d + rib_offset) / 0.024)) * soft_tip * dash_b;
+		cb_mask = clamp(cb_outer * 0.92 + cb_inner * 0.78, 0.0, 1.0);
+		rim_core *= mix(0.24, 1.08, dash_a);
+		rim_filament *= mix(0.20, 1.10, dash_a);
+		inner_rib *= mix(0.22, 1.25, dash_b);
 	}
 
-	float base_shell = clamp(
-		outer_rim + front_crest + outer_halo + inner_fresnel_fill
-		+ shell_lattice + qi_shimmer + sacred_accents + gossamer_face,
-		0.0,
-		1.45
-	);
-	base_shell = max(base_shell, cb_mask * colourblind_dashed);
-	base_shell *= shatter_gap_cut;
+	float base_tint_energy = (rim_core * 0.68 + rim_glow + inner_rib + glass_body + hex_idle + tex_whisper + apex_tint) * shatter_gap_cut;
+	float base_core_energy = (rim_filament * 0.78 + apex_hot) * shatter_gap_cut;
+	if (colourblind_dashed > 0.5) {
+		base_core_energy = max(base_core_energy, cb_mask * 0.85 * shatter_gap_cut);
+	}
 
-	// 5. Exact-hit concentric shockwave ripple radiating from `hit_uv` across the curved dome.
+	// Layer 5: Reactive exact-hit concentric shockwave ripple illuminating the regular hex matrix.
 	float ripple_ring = 0.0;
-	float ripple_lattice_lit = 0.0;
+	float ripple_hex = 0.0;
+	float ripple_rim = 0.0;
 	if (ripple_strength > 0.001 && ripple_progress < 0.999) {
 		float prog_c = clamp(ripple_progress, 0.0, 1.0);
 		vec2 aspect = vec2(fsz.x / max(fsz.y, 1.0), 1.0);
 		float hit_d = length((UV - hit_uv) * aspect);
 
-		float wave_r1 = mix(0.02, 1.12, pow(prog_c, 0.72));
-		float ring1 = exp(-sq((hit_d - wave_r1) / 0.046));
+		float wave_r1 = mix(0.015, 0.56, pow(prog_c, 0.72));
+		float ring1 = exp(-sq((hit_d - wave_r1) / 0.028));
 
-		float wave_r2 = max(0.0, wave_r1 - 0.13);
-		float ring2 = exp(-sq((hit_d - wave_r2) / 0.036)) * 0.56 * smoothstep(0.08, 0.24, prog_c);
+		float wave_r2 = max(0.0, wave_r1 - 0.095);
+		float ring2 = exp(-sq((hit_d - wave_r2) / 0.022)) * 0.54 * smoothstep(0.08, 0.22, prog_c);
 
-		float hit_flash = exp(-sq(hit_d / 0.095)) * (1.0 - smoothstep(0.0, 0.42, prog_c)) * 0.92;
-		float rip_env = (1.0 - smoothstep(0.64, 1.0, prog_c)) * clamp(ripple_strength, 0.0, 1.5);
+		float hit_flash = exp(-sq(hit_d / 0.056)) * (1.0 - smoothstep(0.0, 0.42, prog_c)) * 0.92;
+		float rip_env = (1.0 - smoothstep(0.62, 1.0, prog_c)) * clamp(ripple_strength, 0.0, 1.5);
 
+		float shield_clip = clamp(body_mask + rim_glow * 1.35 + rim_core, 0.0, 1.0);
 		float crest = clamp(ring1 + ring2 * 0.72, 0.0, 1.0);
-		ripple_ring = (ring1 * 1.15 + ring2 * 0.65 + hit_flash) * dome_interior * rip_env;
-		ripple_lattice_lit = crest * (0.30 + 1.15 * lattice_pattern) * dome_interior * rip_env;
+
+		ripple_ring = (ring1 * 1.05 + ring2 * 0.52 + hit_flash) * shield_clip * rip_env;
+		ripple_hex = crest * hex_lines * body_mask * 1.35 * rip_env;
+		ripple_rim = rim_core * crest * 0.62 * rip_env;
 	}
 
-	// Legacy absorb_pulse compatibility: curved deflection wave along the front barrier wall.
+	// Legacy absorb_pulse compatibility: sleek luminous pulse traveling down the curved leading edge.
 	float legacy_pulse = 0.0;
 	if (absorb_pulse > 0.001) {
-		float p_r = mix(0.68, 0.98, 1.0 - clamp(absorb_pulse, 0.0, 1.0));
-		legacy_pulse = exp(-sq((r - p_r) / 0.075)) * mix(0.45, 1.10, front_arc) * absorb_pulse * dome_interior;
+		float ap = clamp(absorb_pulse, 0.0, 1.0);
+		legacy_pulse = (rim_core * 0.36 + inner_rib * 0.62 + hex_lines * body_mask * 0.22) * ap;
 	}
 
-	// 6. Progressive glowing Voronoi / angular energy fracture cracks concentrated near front hemisphere.
+	// Layer 6: Progressive glowing Voronoi fracture cracks (ONLY when eff_crack > 0.03).
 	float eff_crack = max(clamp(crack_level, 0.0, 1.0), clamp(crack_amount, 0.0, 1.0));
 	float crack_core = 0.0;
 	float crack_halo = 0.0;
@@ -297,56 +255,51 @@ void fragment() {
 		float crack_on = smoothstep(0.03, 0.08, eff_crack);
 		float c_level = eff_crack * crack_on;
 
-		// Angular domain warp so Voronoi facets read as sharp jagged spiritual fractures.
-		vec2 crack_p = dome_eval * 3.35 + vec2(0.18 * sin(dome_eval.y * 7.5 + crack_seed), 0.14 * cos(dome_eval.x * 6.5 - crack_seed));
+		vec2 crack_p = vec2(p_eval.x * fsz.x, p_eval.y * fsz.y) / 52.0;
+		crack_p += vec2(0.15 * sin(crack_p.y * 2.4 + crack_seed), 0.13 * cos(crack_p.x * 2.6 - crack_seed));
 		float v1 = voronoi_edge(crack_p, crack_seed + 1.0);
-		float v2 = voronoi_edge(crack_p * 1.92 + vec2(3.7, -2.1), crack_seed + 7.3);
+		float v2 = voronoi_edge(crack_p * 1.85 + vec2(3.7, -2.1), crack_seed + 7.3);
 
-		// Concentrated on front impact hemisphere first, spreading around the dome as crack_level -> 1.0.
-		float front_zone = smoothstep(mix(0.42, -0.60, c_level), mix(0.86, 0.22, c_level), cos_front);
-		float rad_zone = smoothstep(mix(0.66, 0.44, c_level), 0.89, r) * dome_interior;
-		float zone = front_zone * rad_zone;
+		float y_zone = 1.0 - smoothstep(mix(0.34, 0.76, c_level), mix(0.60, 0.92, c_level), abs(p_eval.y));
+		float crack_mask = clamp(body_mask * 1.15 + rim_core * 0.60, 0.0, 1.0);
+		float zone = crack_mask * y_zone * shatter_gap_cut;
 
-		float w1 = mix(0.028, 0.068, c_level);
-		float primary_crack = (1.0 - smoothstep(0.008, w1, v1)) * zone;
-		float branch_crack = (1.0 - smoothstep(0.006, 0.032, v2)) * zone * smoothstep(0.32, 0.85, c_level) * 0.78;
-		float edge_stress = (1.0 - smoothstep(0.018, 0.165, v1)) * zone * c_level * 0.62;
+		float w1 = mix(0.024, 0.056, c_level);
+		float primary_crack = (1.0 - smoothstep(0.006, w1, v1)) * zone;
+		float branch_crack = (1.0 - smoothstep(0.005, 0.028, v2)) * zone * smoothstep(0.28, 0.82, c_level) * 0.72;
+		float edge_stress = (1.0 - smoothstep(0.014, 0.135, v1)) * zone * c_level * 0.48;
 
-		float pulse_stress = 0.88 + 0.12 * sin(flow_t * 5.2 + theta * 3.0) * motion_on;
-		crack_core = clamp((primary_crack * 1.35 + branch_crack) * (0.45 + 0.75 * c_level) * pulse_stress, 0.0, 1.5);
-		crack_halo = clamp(edge_stress * pulse_stress, 0.0, 1.1);
+		float pulse_stress = 0.90 + 0.10 * sin(flow_t * 4.8 + p_eval.y * 4.0) * motion_on;
+		crack_core = clamp((primary_crack * 1.25 + branch_crack) * (0.48 + 0.72 * c_level) * pulse_stress, 0.0, 1.35);
+		crack_halo = clamp(edge_stress * pulse_stress, 0.0, 0.90);
 	}
 
-	// Color composition (additive blend_add energy).
+	// Color composition (additive blend_add: screen_rgb += COLOR.rgb * COLOR.a).
 	vec3 base_tint = tint_color.rgb;
 	vec3 hot_core = core_color.rgb;
 	vec3 stress_amber = vec3(0.96, 0.56, 0.18);
 
-	float rim_hot = clamp(outer_rim * 0.46 + front_crest * 0.72 + sacred_accents * 0.62 + qi_shimmer * 0.32, 0.0, 1.0);
-	vec3 rgb = mix(base_tint, hot_core, rim_hot * 0.56) * base_shell;
+	// Rich elemental tint across halo/body/rib/hexes + crisp incandescent filament at razor spine & apex gem.
+	vec3 rgb = base_tint * base_tint_energy
+			+ mix(base_tint, hot_core, 0.76) * base_core_energy;
 
-	// Ripple crest lights up the dome & hex-cloud lattice in bright tint -> core_color.
-	vec3 rip_col = mix(base_tint, hot_core, 0.76);
-	rgb += rip_col * (ripple_ring * 1.15 + ripple_lattice_lit * 0.88 + legacy_pulse * 0.92);
+	// Sheen highlight gently lifts the leading spine & inner rib in luminous tint.
+	rgb += mix(base_tint, hot_core, 0.45) * (rim_core * 0.18 + inner_rib * 0.36) * sheen_band * shatter_gap_cut;
 
-	// Fracture cracks shift amber-gold -> blazing incandescent core_color as crack_level -> 1.0.
+	// Reactive shockwave ripple + brightly lit hexagonal energy matrix.
+	vec3 rip_col = mix(base_tint, hot_core, 0.68);
+	rgb += rip_col * (ripple_ring * 0.92 + ripple_hex * 0.95 + ripple_rim * 0.82 + legacy_pulse * 0.65);
+
+	// Glowing fracture cracks: amber-gold -> incandescent core_color as eff_crack -> 1.0.
 	if (eff_crack > 0.03) {
-		vec3 crack_col = mix(stress_amber, hot_core, smoothstep(0.25, 0.95, eff_crack));
-		rgb += stress_amber * crack_halo * 0.78 + crack_col * crack_core * mix(0.85, 1.38, eff_crack);
+		vec3 crack_col = mix(stress_amber, hot_core, smoothstep(0.25, 0.92, eff_crack));
+		rgb += stress_amber * crack_halo * 0.65 + crack_col * crack_core * mix(0.82, 1.25, eff_crack);
 	}
 
-	// Shatter seam flash.
-	rgb += hot_core * shatter_seam * 1.10;
+	// Bright incandescent fracture seams during shatter breakup.
+	rgb += hot_core * shatter_seam * 1.05;
 
-	// Scale cleanly by strict 4-edge guard, opacity, and shatter fade (zero rectangular clipping).
-	float energy_scale = edge_guard * opacity * shatter_fade;
-	float out_alpha = clamp(
-		(base_shell * 0.82 + ripple_ring * 0.92 + ripple_lattice_lit * 0.70 + legacy_pulse * 0.80
-		+ crack_core * 0.92 + crack_halo * 0.55 + shatter_seam * 0.78) * energy_scale * COLOR.a,
-		0.0,
-		1.0
-	);
-
-	// Preserve additive HDR brightness while keeping exact 0.0 at all 4 UV edges.
-	COLOR = vec4(rgb * edge_guard, out_alpha);
+	// Strictly zero at all 4 UV borders; exact single-pass additive luminance scaling (zero double attenuation).
+	float energy_scale = clamp(edge_guard * opacity * shatter_fade * COLOR.a + _grow_keep, 0.0, 1.0);
+	COLOR = vec4(rgb * edge_guard, energy_scale);
 }
