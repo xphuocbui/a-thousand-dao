@@ -82,6 +82,7 @@ const _DUMMY_MODES: PackedStringArray = [
 	"tier1",
 	"tier2",
 	"tier3",
+	"tier3_all",
 	"fire",
 	"ice",
 	"earth",
@@ -206,8 +207,8 @@ const _COMMAND_DOCS: Dictionary = {
 	},
 	"fight": {
 		"cat": "Combat & VFX/SFX",
-		"usage": "fight <tier3|dummy|variety|clash|support|tribulation|blind|random> [mode]",
-		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|<element>]`), 14-Art Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Heavenly Tribulation wave, Blind encounter, or NPC practice fight.",
+		"usage": "fight <tier3|dummy|variety|clash|support|tribulation|blind|random> [mode] [all]",
+		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|tier3_all|<element>]`), Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans] [all]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Heavenly Tribulation wave, Blind encounter, or NPC practice fight.",
 	},
 	"vfx": {
 		"cat": "Combat & VFX/SFX",
@@ -796,7 +797,7 @@ func _cmd_fight(args: Array[String]) -> Dictionary:
 		var sub_mode: String = args[1].to_lower() if args.size() > 1 else "all"
 		var norm_mode: String = _normalize_dummy_mode(sub_mode)
 		if norm_mode == "":
-			return _err("Unknown dummy mode '%s'. Usage: fight dummy [all|tier1|tier2|tier3|<element>]\n  Valid: %s" % [
+			return _err("Unknown dummy mode '%s'. Usage: fight dummy [all|tier1|tier2|tier3|tier3_all|<element>]\n  Valid: %s" % [
 				sub_mode, ", ".join(_DUMMY_MODES)
 			])
 		var dto_d: Dictionary = _build_dummy_showcase_dto(gd, norm_mode, s)
@@ -812,16 +813,18 @@ func _cmd_fight(args: Array[String]) -> Dictionary:
 		var v_sub: String = args[1].to_lower() if args.size() > 1 else "wood"
 		var v_norm: String = _normalize_variety_mode(v_sub)
 		if v_norm == "":
-			return _err("Unknown variety mode '%s'. Usage: fight variety [%s]" % [
+			return _err("Unknown variety mode '%s'. Usage: fight variety [%s] [all]" % [
 				v_sub, "|".join(_VARIETY_MODES)
 			])
-		var dto_v: Dictionary = _build_variety_showcase_dto(gd, v_norm, s)
-		var v_cnt: int = int(dto_v.get("variety_count", 14))
+		var want_all: bool = args.size() > 2 and args[2].to_lower() == "all"
+		var v_limit: int = 60 if want_all else 14
+		var dto_v: Dictionary = _build_variety_showcase_dto(gd, v_norm, s, v_limit)
+		var v_cnt: int = int(dto_v.get("variety_count", v_limit))
 		var ev_cnt_v: int = Array(dto_v.get("rows", [])).size()
 		var secs_v: float = float(dto_v.get("seconds", 0.0))
 		_open_fight_on_host(dto_v, "Variety Showcase — %s (%d Abilities)" % [_variety_mode_label(v_norm), v_cnt])
-		return _ok("Launched Variety Showcase (%s): %d abilities @1,650 ms spacing, %d events, %.1fs (Dummy HP: 999,999,999)." % [
-			v_norm, v_cnt, ev_cnt_v, secs_v
+		return _ok("Launched Variety Showcase (%s%s): %d abilities @1,650 ms spacing, %d events, %.1fs (Dummy HP: 999,999,999)." % [
+			v_norm, " all" if want_all else "", v_cnt, ev_cnt_v, secs_v
 		])
 
 	if mode == "clash":
@@ -1522,7 +1525,7 @@ func _build_dummy_showcase_dto(gd: GameData, mode: String = "all", s: GameSessio
 		elif i == shatter_idx:
 			rows.append(_row("ward_shatter", cur_t_ms + 100, "B", dummy_ward_id, []))
 
-		cur_t_ms += 2600 if tier >= 3 else 2200
+		cur_t_ms += 2400 if norm_mode == "tier3_all" else (2600 if tier >= 3 else 2200)
 
 	var end_t_ms: int = maxi(cur_t_ms, 3000)
 	rows.append(_row("pulse", end_t_ms, "A", "", [a_hp, a_qi_max]))
@@ -2152,6 +2155,8 @@ static func _normalize_dummy_mode(raw: String) -> String:
 		return "tier2"
 	if low in ["tier3", "t3"]:
 		return "tier3"
+	if low in ["tier3_all", "t3_all", "all_tier3"]:
+		return "tier3_all"
 	if _DUMMY_ELEMENTS.has(low):
 		return low
 	return ""
@@ -2307,10 +2312,12 @@ static func _select_variety_arts(lib_arts: Dictionary, vfx_arts: Dictionary, mod
 	return picked
 
 
-## Builds an Infinite-HP Training Dummy showcase firing 14 distinct arts or talismans/Phù Bảo
-## of [param mode] back-to-back spaced cleanly 1,650 ms apart so every path, prop, rig, and
-## flipbook can be audited in one continuous pass.
-func _build_variety_showcase_dto(gd: GameData, mode: String = "wood", s: GameSession = null) -> Dictionary:
+## Builds an Infinite-HP Training Dummy showcase firing up to [param max_count] distinct arts
+## (default 14; up to 60 with `all`) or talismans/Phù Bảo of [param mode] back-to-back spaced
+## cleanly 1,650 ms apart so every path, prop, rig, and flipbook can be audited in one pass.
+func _build_variety_showcase_dto(
+	gd: GameData, mode: String = "wood", s: GameSession = null, max_count: int = 14
+) -> Dictionary:
 	var sess: GameSession = s if s != null else _session()
 	var norm_mode: String = _normalize_variety_mode(mode)
 	if norm_mode == "":
@@ -2397,7 +2404,7 @@ func _build_variety_showcase_dto(gd: GameData, mode: String = "wood", s: GameSes
 		cur_t_ms += spacing_ms
 		variety_count = _VARIETY_TALISMAN_TEMPLATES.size() + 2
 	else:
-		selected_ids = _select_variety_arts(lib, vfx_arts, norm_mode, 14)
+		selected_ids = _select_variety_arts(lib, vfx_arts, norm_mode, clampi(max_count, 1, 60))
 		variety_count = selected_ids.size()
 		for i in selected_ids.size():
 			var aid: String = selected_ids[i]
@@ -2498,6 +2505,8 @@ static func _dummy_mode_label(mode: String) -> String:
 			return "Tier 2 Signatures"
 		"tier3":
 			return "Tier 3 Ultimates"
+		"tier3_all":
+			return "All Tier-3 Ultimates"
 		_:
 			return mode.capitalize() + " Element"
 
@@ -2553,6 +2562,14 @@ static func _select_dummy_arts(lib_arts: Dictionary, vfx_arts: Dictionary, mode:
 			var extras: Array[String] = _pick_diverse_arts(all_ids, vfx_arts, 20 - out_all.size(), seen_all, seen_arch, seen_el)
 			out_all.append_array(extras)
 		return out_all
+
+	if mode == "tier3_all":
+		var all_t3: Array[String] = []
+		for aid in all_ids:
+			var vr_t3: Dictionary = vfx_arts.get(aid, {}) if vfx_arts.get(aid) is Dictionary else {}
+			if int(vr_t3.get("tier", 1)) == 3:
+				all_t3.append(aid)
+		return all_t3
 
 	if mode in ["tier1", "tier2", "tier3"]:
 		var target_tier: int = 1 if mode == "tier1" else (2 if mode == "tier2" else 3)
@@ -2978,6 +2995,8 @@ func _arg_candidates(cmd: String, arg_index: int, tokens: PackedStringArray) -> 
 				return _DUMMY_MODES.duplicate()
 			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "variety":
 				return _VARIETY_MODES.duplicate()
+			if arg_index == 3 and tokens.size() > 2 and tokens[1].to_lower() == "variety":
+				return PackedStringArray(["all"])
 		"ward":
 			if arg_index == 1:
 				return PackedStringArray(["raise", "absorb", "crack", "shatter", "clear"])

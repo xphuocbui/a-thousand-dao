@@ -276,8 +276,10 @@ func test_fight_dummy_modes_and_autocomplete() -> void:
 
 	var ac_dummy_all: Dictionary = console.autocomplete("fight dummy ")
 	var all_matches: PackedStringArray = ac_dummy_all.matches
-	for expected_mode in ["all", "tier1", "tier2", "tier3", "fire", "ice", "earth", "metal", "wood", "water", "wind", "thunder", "chaos", "soul", "phys"]:
+	for expected_mode in ["all", "tier1", "tier2", "tier3", "tier3_all", "fire", "ice", "earth", "metal", "wood", "water", "wind", "thunder", "chaos", "soul", "phys"]:
 		assert_true(all_matches.has(expected_mode), "fight dummy Tab candidates include '%s'" % expected_mode)
+	var ac_t3_all: Dictionary = console.autocomplete("fight dummy tier3_")
+	assert_eq(str(ac_t3_all.completed), "fight dummy tier3_all", "Tab autocompletes 'fight dummy tier3_' -> 'fight dummy tier3_all'")
 
 	# 1. Default `fight dummy` (all mode — 20 curated arts across tiers/elements)
 	var r_all: Dictionary = console.execute("fight dummy")
@@ -364,6 +366,27 @@ func test_fight_dummy_modes_and_autocomplete() -> void:
 	assert_eq(Array(Dictionary(host.last_fight_dto.get("a", {})).get("arts", [])).size(), 16, "tier2 loads 16 arts")
 	assert_true(console.execute("fight dummy tier1").ok, "fight dummy tier1 succeeds")
 	assert_eq(Array(Dictionary(host.last_fight_dto.get("a", {})).get("arts", [])).size(), 16, "tier1 loads 16 arts")
+
+	# 4b. `fight dummy tier3_all` queues ALL 57 Tier-3 Ultimates in sorted order spaced 2,400 ms apart
+	var r_t3_all: Dictionary = console.execute("fight dummy tier3_all")
+	assert_true(r_t3_all.ok, "fight dummy tier3_all succeeds: %s" % str(r_t3_all.output))
+	var dto_t3_all: Dictionary = host.last_fight_dto
+	var arts_t3_all: Array = Array(Dictionary(dto_t3_all.get("a", {})).get("arts", []))
+	assert_eq(arts_t3_all.size(), 57, "fight dummy tier3_all queues all 57 Tier-3 Ultimate arts")
+	var prev_id_t3: String = ""
+	for a3_all in arts_t3_all:
+		var aid3a: String = str((a3_all as Dictionary).get("id", ""))
+		assert_eq(int(Dictionary(vfx_arts.get(aid3a, {})).get("tier", -1)), 3, "tier3_all art '%s' has tier == 3" % aid3a)
+		assert_true(prev_id_t3 == "" or aid3a > prev_id_t3, "tier3_all arts are in sorted order (%s > %s)" % [aid3a, prev_id_t3])
+		prev_id_t3 = aid3a
+	var art_times_t3_all: Array[int] = []
+	for raw_r3 in Array(dto_t3_all.get("rows", [])):
+		var r3: Dictionary = raw_r3 as Dictionary
+		if str(r3.get("kind", "")) == "art" and str(r3.get("side", "")) == "A":
+			art_times_t3_all.append(int(r3.get("t_ms", 0)))
+	assert_eq(art_times_t3_all.size(), 57, "All 57 Tier-3 arts fire on timeline")
+	for i in range(1, art_times_t3_all.size()):
+		assert_eq(art_times_t3_all[i] - art_times_t3_all[i - 1], 2400, "tier3_all arts spaced cleanly 2,400 ms apart")
 
 	# 5. Unknown mode returns clean error
 	var r_bad: Dictionary = console.execute("fight dummy nonexistent_element")
@@ -838,6 +861,17 @@ func test_fight_variety_modes_and_autocomplete() -> void:
 	fs._process(1.2)
 	assert_true(fs.vfx_layer().active_beat_count() > 0, "Forward playback dispatches talisman VFX cleanly")
 	fs._seek(0.0)
+
+	# 2b. Optional `all` 3rd argument on `fight variety <mode> all` uncaps 14-art limit (capped at 60)
+	var ac_var_all_arg: Dictionary = console.autocomplete("fight variety tier3 a")
+	assert_eq(str(ac_var_all_arg.completed), "fight variety tier3 all", "Tab autocompletes 'fight variety tier3 a' -> 'fight variety tier3 all'")
+	var r_v_t3_all: Dictionary = console.execute("fight variety tier3 all")
+	assert_true(r_v_t3_all.ok, "fight variety tier3 all succeeds: %s" % str(r_v_t3_all.output))
+	assert_eq(int(host.last_fight_dto.get("variety_count", 0)), 57, "fight variety tier3 all queues all 57 Tier-3 arts")
+	var r_v_fire_all: Dictionary = console.execute("fight variety fire all")
+	assert_true(r_v_fire_all.ok, "fight variety fire all succeeds: %s" % str(r_v_fire_all.output))
+	var fire_all_cnt: int = int(host.last_fight_dto.get("variety_count", 0))
+	assert_true(fire_all_cnt > 14 and fire_all_cnt <= 60, "fight variety fire all uncaps 14-art limit cleanly (got %d, <= 60)" % fire_all_cnt)
 
 	# 3. Unknown variety mode returns clean error
 	assert_false(console.execute("fight variety bogus_mode").ok, "fight variety rejects unknown mode cleanly")

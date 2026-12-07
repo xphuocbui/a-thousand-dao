@@ -747,7 +747,7 @@ func test_combat_sfx_mixer_polyphony_cooldown_jitter_ducking_and_scrub_restore()
 	m_a.stop_all()
 	m_b.stop_all()
 
-	# 4. Tier-3 music ducking through real AudioManager (-4 dB @1x/2x vs -2 dB @4x)
+	# 4. Tier-3 music ducking through real AudioManager (-9 dB @1x/2x vs -2 dB @4x) + deep charge resonance swell
 	var t3_id: String = ""
 	for aid in (sfx_recipes.get("arts", {}) as Dictionary):
 		if int((sfx_recipes["arts"][aid] as Dictionary).get("tier", 0)) == 3:
@@ -757,15 +757,22 @@ func test_combat_sfx_mixer_polyphony_cooldown_jitter_ducking_and_scrub_restore()
 
 	mixer.set_speed(1.0)
 	var d1: Dictionary = mixer.play_art(t3_id)
-	assert_near(float(d1.get("duck_db", 0.0)), -4.0, 0.05, "Tier-3 ducks -4 dB at 1x")
-	assert_near(am.current_music_duck_db(), -4.0, 0.05, "AudioManager Music bus ducked -4 dB at 1x")
+	assert_near(float(d1.get("duck_db", 0.0)), -9.0, 0.05, "Tier-3 ducks -9 dB at 1x")
+	assert_near(am.current_music_duck_db(), -9.0, 0.05, "AudioManager Music bus ducked -9 dB at 1x")
+	var saw_t3_swell: bool = false
+	for mv in mixer._voices:
+		if bool(mv["active"]) and str(mv["role"]) == "resonance" and str(mv["stem"]) in ["combat/cast/qi_channel", "combat/cast/bell_charge"]:
+			saw_t3_swell = true
+			assert_near(float(mv["gain_db"]), -6.5, 0.05, "Tier-3 charge resonance swell plays at -6.5 dB")
+			assert_true(float(mv["pitch_scale"]) >= 0.69 and float(mv["pitch_scale"]) <= 0.75, "Tier-3 charge resonance swell pitched ~0.72 (+/-3%%)")
+	assert_true(saw_t3_swell, "Tier-3 art layers subtle deep low-pitched charge resonance swell on disk")
 	mixer.stop_all()
 	assert_near(am.current_music_duck_db(), 0.0, 0.001, "stop_all immediately restores AudioManager music duck to 0.0 dB")
 
 	mixer.set_speed(2.0)
 	var d2: Dictionary = mixer.play_art(t3_id)
-	assert_near(float(d2.get("duck_db", 0.0)), -4.0, 0.05, "Tier-3 ducks -4 dB at 2x")
-	assert_near(am.current_music_duck_db(), -4.0, 0.05, "AudioManager Music bus ducked -4 dB at 2x")
+	assert_near(float(d2.get("duck_db", 0.0)), -9.0, 0.05, "Tier-3 ducks -9 dB at 2x")
+	assert_near(am.current_music_duck_db(), -9.0, 0.05, "AudioManager Music bus ducked -9 dB at 2x")
 	mixer.stop_all()
 
 	mixer.set_speed(4.0)
@@ -935,7 +942,7 @@ func test_fight_screen_e2e_vfx_sfx_wiring_scrub_teardown_log_suppression_and_flo
 	fs._process(0.6)  # advances 0 -> 600 ms
 	assert_true(fs.vfx_layer().active_beat_count() > 0, "forward playback dispatches Tier-3 VFX beats")
 	assert_true(fs.vfx_layer().is_domain_active(), "forward playback activates Tier-3 Domain Takeover")
-	assert_near(am.current_music_duck_db(), -4.0, 0.05, "forward playback ducks AudioManager Music bus -4 dB for Tier-3 art")
+	assert_near(am.current_music_duck_db(), -9.0, 0.05, "forward playback ducks AudioManager Music bus -9 dB for Tier-3 art")
 
 	# _seek() tears down transient VFX and restores music ducking immediately
 	fs._seek(200.0)
@@ -957,7 +964,7 @@ func test_fight_screen_e2e_vfx_sfx_wiring_scrub_teardown_log_suppression_and_flo
 	fs._seek(200.0)
 	fs._toggle()
 	fs._process(0.4)
-	assert_near(am.current_music_duck_db(), -4.0, 0.05, "music ducking active before _skip()")
+	assert_near(am.current_music_duck_db(), -9.0, 0.05, "music ducking active before _skip()")
 	fs._skip()
 	assert_eq(fs.vfx_layer().active_beat_count(), 0, "_skip() clears transient VFX")
 	assert_false(fs.vfx_layer().is_domain_active(), "_skip() clears Domain Takeover")
@@ -2508,6 +2515,94 @@ func test_tier_c_six_axis_signatures_assets_talismans_preload_pips_rigs_and_impa
 		assert_true(stage.find_child("VfxImpactFlipbook", false, false) != null, "Tier-3 non-attack %s spawns bespoke VfxImpactFlipbook" % t3_na)
 		layer.clear_transient()
 		assert_eq(stage.get_child_count(), 0, "Tier-3 non-attack %s clear_transient leaves 0 leaks" % t3_na)
+
+
+func test_grandioso_cinematography_dao_array_colossal_flipbook_shockwave_and_reduced_motion() -> void:
+	# 1. Verify vfx_dao_array.gdshader loads cleanly on Godot 4.7
+	assert_true(FightVfxLayer.SHADER_DAO_ARRAY != null, "FightVfxLayer.SHADER_DAO_ARRAY preloads cleanly")
+	assert_true(FightVfxLayer.SHADER_DAO_ARRAY.get_code().contains("shader_type canvas_item"), "SHADER_DAO_ARRAY is a valid CanvasItem shader")
+
+	var gd: GameData = game_data()
+	var vfx_recipes: Dictionary = gd.file("vfx_recipes")
+	var anchors: Dictionary = _make_stage_anchors()
+	var stage: Control = anchors["vfx_stage"] as Control
+	var cutin_layer: Control = anchors["cutin_layer"] as Control
+	var layer: FightVfxLayer = auto_free(FightVfxLayer.new())
+	add_child(layer)
+	layer.configure(anchors, vfx_recipes)
+
+	# 2. Tier-3 forward/beam cast: Daoist Casting Array + Spotlight Dim + Caster Pillar + Cut-In Seal +
+	#    Colossal Impact Flipbook + Full-Stage Shockwave + Impact-Frame Flash + 115 ms Hit-Stop
+	var t3_res: Dictionary = layer.play_art("corona-lance-of-totality", "A", "B", {"art_name": "Corona Lance", "caster_name": "Elder Shen"})
+	assert_eq(int(t3_res.get("tier", 0)), 3, "corona-lance-of-totality runs as Tier 3")
+	assert_true(layer.active_dao_array_count() >= 1, "Tier-3 cast spawns Spinning Daoist Casting Array")
+	assert_true(stage.find_child("VfxDaoArray", false, false) != null, "VfxDaoArray mounted on VfxStage")
+	assert_true(stage.find_child("VfxCasterDaoPillar", false, false) != null, "VfxCasterDaoPillar mounted on VfxStage")
+	assert_true(layer.is_spotlight_dim_active(), "Tier-3 cast activates Stage Twilight Spotlight Dim")
+	var dao_nd: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
+	assert_true(dao_nd != null and dao_nd.material is ShaderMaterial, "VfxDaoArray uses ShaderMaterial")
+	assert_eq((dao_nd.material as ShaderMaterial).shader, FightVfxLayer.SHADER_DAO_ARRAY, "VfxDaoArray uses SHADER_DAO_ARRAY")
+	assert_true(dao_nd.size.x >= 240.0, "Tier-3 Daoist Casting Array is colossal (size=%.1f)" % dao_nd.size.x)
+
+	# Upgraded Donghua Cut-In Strip includes Cinnabar DaoistSealStamp on right
+	layer.step_visuals(0.08)
+	var cut_banner: Control = cutin_layer.find_child("Tier3CutInBanner", false, false) as Control
+	assert_true(cut_banner != null, "Tier3CutInBanner mounted on CutInLayer")
+	assert_true(cut_banner.find_child("DaoistSealStamp", true, false) != null, "Tier3CutInBanner includes cinnabar DaoistSealStamp")
+
+	# Step to exact strike_arrival_ms detonation
+	var arr_sec: float = float(int(t3_res.get("strike_arrival_ms", 400))) / 1000.0
+	var rem_sec: float = maxf(0.01, arr_sec - 0.08) + 0.005
+	layer.step_visuals(rem_sec)
+	var imp_fb: TextureRect = stage.find_child("VfxImpactFlipbook", false, false) as TextureRect
+	assert_true(imp_fb != null, "Tier-3 detonation spawns colossal additive VfxImpactFlipbook")
+	assert_true(imp_fb.size.x >= 380.0, "Tier-3 VfxImpactFlipbook scales up to colossal min(490*scale_r, stage_h*0.94) (got %.1f)" % imp_fb.size.x)
+	assert_true(layer.is_impact_flash_active(), "Tier-3 detonation triggers brief sumi-gold anime impact-frame flash")
+	assert_true(layer.current_hit_stop_remaining() >= 0.10, "Tier-3 detonation triggers ~115 ms hit-stop freeze (got %.3f s)" % layer.current_hit_stop_remaining())
+	var saw_huge_shockwave: bool = false
+	var beam_ring_count: int = 0
+	for ch in stage.get_children():
+		if ch is ColorRect and (ch as ColorRect).material is ShaderMaterial:
+			var cr: ColorRect = ch as ColorRect
+			var sm: ShaderMaterial = cr.material as ShaderMaterial
+			if sm.shader == FightVfxLayer.SHADER_INK_RING:
+				if cr.size.x >= 700.0:
+					saw_huge_shockwave = true
+				elif absf(cr.scale.x - 0.38) < 0.02:
+					beam_ring_count += 1
+	assert_true(saw_huge_shockwave, "Tier-3 detonation spawns colossal full-stage 780*scale_r shockwave ring")
+	assert_true(beam_ring_count >= 4, "Tier-3 Qi-Beam spawns 4 foreshortened energy rings along shaft (got %d)" % beam_ring_count)
+
+	# Zero orphan leaks on clear_transient()
+	layer.clear_transient()
+	assert_eq(layer.active_dao_array_count(), 0, "clear_transient() clears Daoist Casting Arrays")
+	assert_false(layer.is_spotlight_dim_active(), "clear_transient() clears StageSpotlightDim")
+	assert_false(layer.is_impact_flash_active(), "clear_transient() clears StageImpactFlash")
+	assert_eq(stage.get_child_count(), 0, "clear_transient() leaves 0 leaked children on VfxStage")
+	assert_eq(cutin_layer.get_child_count(), 0, "clear_transient() leaves 0 leaked children on CutInLayer")
+
+	# 3. Sky-overhead Tier-3 ultimate mounts flat-foreshortened sky Daoist Array + descending light-shafts
+	layer.play_art("earth-mountain-presses-sky", "A", "B", {"art_name": "Mountain Presses Sky"})
+	var sky_arr: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
+	assert_true(sky_arr != null, "Overhead Tier-3 spawns sky VfxDaoArray")
+	assert_near(sky_arr.scale.x, 1.18, 0.02, "Sky VfxDaoArray is flat-foreshortened horizontally (scale.x == 1.18)")
+	assert_near(sky_arr.scale.y, 0.42, 0.02, "Sky VfxDaoArray is flat-foreshortened vertically (scale.y == 0.42)")
+	assert_true(stage.find_child("VfxSkyDaoShaft", false, false) != null, "Overhead Tier-3 spawns descending VfxSkyDaoShaft light-shafts")
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "Overhead Tier-3 clear_transient() leaves 0 leaks")
+
+	# 4. reduced_motion strictly suppresses anime impact-frame flash and caps spotlight dim <= 0.24
+	layer.set_reduced_motion(true)
+	var rm_res: Dictionary = layer.play_art("corona-lance-of-totality", "A", "B", {"art_name": "Corona Lance"})
+	layer.step_visuals(float(int(rm_res.get("strike_arrival_ms", 400))) / 1000.0 + 0.005)
+	assert_false(layer.is_impact_flash_active(), "reduced_motion strictly suppresses anime impact-frame flash")
+	assert_true(stage.find_child("StageImpactFlash", false, false) == null, "reduced_motion mounts 0 StageImpactFlash nodes")
+	var dim_nd: ColorRect = stage.find_child("StageSpotlightDim", false, false) as ColorRect
+	if dim_nd != null:
+		assert_true(dim_nd.color.a <= 0.245, "reduced_motion caps StageSpotlightDim alpha <= 0.24 (got %.3f)" % dim_nd.color.a)
+	layer.set_reduced_motion(false)
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "reduced_motion Tier-3 clear_transient() leaves 0 leaks")
 
 
 

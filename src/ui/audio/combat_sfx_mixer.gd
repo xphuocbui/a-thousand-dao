@@ -26,11 +26,11 @@ const PITCH_JITTER_FRAC: float = 0.03
 ## Default base directory for relative combat stem paths.
 const DEFAULT_BASE_DIR: String = "res://assets/audio/sfx"
 ## Default Tier-3 ultimate music ducking depth at `1×` / `2×` playback speed.
-const TIER3_DUCK_DB_NORMAL: float = -4.0
+const TIER3_DUCK_DB_NORMAL: float = -9.0
 ## Lighter Tier-3 ultimate music ducking depth at `4×` playback speed.
 const TIER3_DUCK_DB_FAST: float = -2.0
-## Default Tier-3 music ducking duration in milliseconds when omitted from a recipe.
-const DEFAULT_TIER3_DUCK_MS: int = 900
+## Default minimum Tier-3 music ducking duration in milliseconds.
+const DEFAULT_TIER3_DUCK_MS: int = 1350
 ## Synthetic logical voice duration (seconds) when a stem file is absent on disk.
 const DEFAULT_VIRTUAL_VOICE_SEC: float = 0.25
 ## Supported audio extensions checked when resolving extensionless stem paths.
@@ -490,8 +490,33 @@ func _play_art_recipe(art_id: String, trigger_key: String, recipe: Dictionary, m
 				if item is Dictionary:
 					scheduled_layers.append(item as Dictionary)
 
+	# Grandiose Tier-3 Audio Swell: layer a subtle deep low-pitched charge resonance swell
+	# (`combat/cast/qi_channel` or `combat/cast/bell_charge` at 0.72x pitch, -6.5 dB, 0 ms delay)
+	# whenever available on disk so ultimates carry monumental Dao resonance.
+	if tier >= 3:
+		var el_slug: String = _normalize_elem_slug(str(recipe.get("element", meta.get("element", ""))))
+		var prefer_bell: bool = el_slug in ["metal", "earth", "thunder", "light", "phys"]
+		var primary_swell: String = "combat/cast/bell_charge" if prefer_bell else "combat/cast/qi_channel"
+		var fallback_swell: String = "combat/cast/qi_channel" if prefer_bell else "combat/cast/bell_charge"
+		var swell_stem: String = ""
+		if _stem_exists(primary_swell):
+			swell_stem = primary_swell
+		elif _stem_exists(fallback_swell):
+			swell_stem = fallback_swell
+		if swell_stem != "":
+			scheduled_layers.append(
+				{
+					"role": "resonance",
+					"stem": swell_stem,
+					"delay_ms": 0,
+					"pitch_scale": 0.72,
+					"gain_db": -6.5,
+					"lowpass_hz": 0.0,
+				}
+			)
+
 	var duck_db: float = _compute_duck_db(tier, recipe)
-	var duck_sec: float = _compute_duck_sec(recipe)
+	var duck_sec: float = _compute_duck_sec(tier, recipe)
 	if duck_db < 0.0 and duck_sec > 0.0:
 		_apply_music_duck(duck_db, duck_sec)
 
@@ -532,8 +557,8 @@ func _compute_duck_db(tier: int, recipe: Dictionary) -> float:
 	var raw_duck: float = float(recipe.get("music_duck_db", TIER3_DUCK_DB_NORMAL if tier >= 3 else 0.0))
 	if is_nan(raw_duck) or is_inf(raw_duck):
 		raw_duck = TIER3_DUCK_DB_NORMAL if tier >= 3 else 0.0
-	if tier >= 3 and raw_duck >= 0.0:
-		raw_duck = TIER3_DUCK_DB_NORMAL
+	if tier >= 3:
+		raw_duck = minf(raw_duck, TIER3_DUCK_DB_NORMAL) if raw_duck < 0.0 else TIER3_DUCK_DB_NORMAL
 	if raw_duck >= 0.0:
 		return 0.0
 	var clamped: float = clampf(raw_duck, AudioBusController.MIN_DUCK_DB, 0.0)
@@ -542,10 +567,12 @@ func _compute_duck_db(tier: int, recipe: Dictionary) -> float:
 	return clamped
 
 
-func _compute_duck_sec(recipe: Dictionary) -> float:
+func _compute_duck_sec(tier: int, recipe: Dictionary) -> float:
 	var raw_ms: int = int(recipe.get("music_duck_ms", DEFAULT_TIER3_DUCK_MS))
 	if raw_ms <= 0:
 		raw_ms = DEFAULT_TIER3_DUCK_MS
+	if tier >= 3:
+		raw_ms = maxi(raw_ms, DEFAULT_TIER3_DUCK_MS)
 	return maxf(0.12, (float(raw_ms) / 1000.0) / _speed_mult)
 
 

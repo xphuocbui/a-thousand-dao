@@ -27,6 +27,7 @@ const SHADER_QI_BEAM: Shader = preload("res://src/ui/fight/shaders/vfx_qi_beam.g
 const SHADER_FLIPBOOK: Shader = preload("res://src/ui/fight/shaders/vfx_flipbook.gdshader")
 const SHADER_FLIPBOOK_ADD: Shader = preload("res://src/ui/fight/shaders/vfx_flipbook_add.gdshader")
 const SHADER_AURA_COLUMN: Shader = preload("res://src/ui/fight/shaders/vfx_aura_column.gdshader")
+const SHADER_DAO_ARRAY: Shader = preload("res://src/ui/fight/shaders/vfx_dao_array.gdshader")
 
 const PROP_TEX_TALISMAN := "res://assets/vfx/props/talisman_slip.webp"
 const PROP_TEX_LOTUS_PETAL := "res://assets/vfx/props/lotus_petal.webp"
@@ -124,6 +125,7 @@ const _COLOR_CALLOUT_IVORY := Color("#F4E5C0")
 const _COLOR_IVORY := Color("#F4E8CF")
 const _COLOR_BONE := Color("#DFD1B4")
 const _COLOR_SEAL_VERMILION := Color("#A8382B")
+const _COLOR_CINNABAR_SEAL := Color("#B83227")
 const _COLOR_WARD_DEFAULT := Color("#7BAEC2")
 const _COLOR_WARD_CB := Color("#56B4E9")
 const _COLOR_KIM_CUONG := Color("#D2C5AC")
@@ -396,6 +398,17 @@ var _shake_offset: Vector2 = Vector2.ZERO
 var _stage_base_pos: Vector2 = Vector2.ZERO
 var _stage_base_captured: bool = false
 
+var _spotlight_dim: ColorRect = null
+var _spotlight_elapsed: float = 0.0
+var _spotlight_duration: float = 0.0
+var _spotlight_peak_alpha: float = 0.0
+var _spotlight_hold_frac: float = 0.65
+
+var _impact_flash: ColorRect = null
+var _impact_flash_elapsed: float = 0.0
+var _impact_flash_duration: float = 0.0
+var _impact_flash_peak_alpha: float = 0.34
+
 var _flash_clock_ms: int = 0
 var _flash_timestamps_ms: Array[int] = []
 var _last_flash_downgraded: bool = false
@@ -473,6 +486,11 @@ func set_reduced_motion(enabled: bool) -> void:
 		_hit_stop_remaining = 0.0
 		_reset_shake()
 		_reset_portrait_positions()
+		_clear_impact_flash()
+		if _spotlight_peak_alpha > 0.24:
+			_spotlight_peak_alpha = 0.24
+			if is_instance_valid(_spotlight_dim) and _spotlight_dim.color.a > 0.24:
+				_spotlight_dim.color.a = 0.24
 	for beat in _active_beats:
 		var btype: String = str(beat.get("type", ""))
 		if btype != "flipbook" and btype != "art_pip":
@@ -1020,6 +1038,8 @@ func clear_transient() -> void:
 
 	_hit_stop_remaining = 0.0
 	_reset_shake()
+	_clear_spotlight_dim()
+	_clear_impact_flash()
 
 	for side in ["A", "B"]:
 		var st: Dictionary = _ward_states[side]
@@ -1043,6 +1063,8 @@ func step_visuals(delta: float) -> void:
 	# and additive radiance bloom fire on the exact frame the strike connects.
 	var had_hs: bool = _hit_stop_remaining > 0.0
 	var had_shake: bool = _shake_remaining > 0.0
+	var had_dim: bool = _spotlight_duration > 0.0
+	var had_flash: bool = _impact_flash_duration > 0.0
 	var imp_res: Dictionary = _step_pending_impacts(delta)
 	var fresh_impact: bool = bool(imp_res.get("triggered", false))
 	var post_impact_dt: float = float(imp_res.get("post_dt", 0.0))
@@ -1056,7 +1078,10 @@ func step_visuals(delta: float) -> void:
 		motion_dt = hs_used * 0.08 + (delta - hs_used)
 
 	var shake_dt: float = delta if had_shake else (post_impact_dt if fresh_impact else delta)
+	var dim_dt: float = delta if had_dim else (post_impact_dt if fresh_impact else delta)
+	var flash_dt: float = delta if had_flash else (post_impact_dt if fresh_impact else delta)
 	_step_shake(shake_dt)
+	_step_stage_overlays(dim_dt, flash_dt)
 	_step_wards(delta)
 	_step_stances(delta)
 	_step_persistent_effects(delta)
@@ -1116,6 +1141,25 @@ func active_flipbook_count() -> int:
 		if str(beat.get("type", "")) == "flipbook":
 			n += 1
 	return n
+
+
+## Returns the number of currently active Spinning Daoist Casting Array beats.
+func active_dao_array_count() -> int:
+	var n: int = 0
+	for beat in _active_beats:
+		if str(beat.get("type", "")) == "dao_array":
+			n += 1
+	return n
+
+
+## Returns true while the Stage Twilight Spotlight Dim overlay is mounted and active.
+func is_spotlight_dim_active() -> bool:
+	return is_instance_valid(_spotlight_dim) and _spotlight_duration > 0.0
+
+
+## Returns true while the brief Tier-3 sumi-gold anime impact-frame flash is active.
+func is_impact_flash_active() -> bool:
+	return is_instance_valid(_impact_flash) and _impact_flash_duration > 0.0
 
 
 ## Plays a Prototype B WebP flipbook sprite-sheet ([param cols] x [param rows]) live on VfxStage
@@ -1973,8 +2017,8 @@ func _tier_profile(tier: int, is_crit: bool, recipe: Dictionary) -> Dictionary:
 				"tier_scale": 1.62,
 				"energy_boost": 1.78,
 				"particle_mult": 2.1,
-				"hit_stop_ms": maxi(92, int(recipe.get("hit_stop_ms", 92))),
-				"shake_px": clampf(maxf(7.2, float(recipe.get("shake_px", 4.8)) * 1.55), 6.0, 9.0),
+				"hit_stop_ms": maxi(115, int(recipe.get("hit_stop_ms", 115))),
+				"shake_px": clampf(maxf(8.5, float(recipe.get("shake_px", 4.8)) * 1.85), 7.5, 11.0),
 				"recoil_px": 18.0,
 				"tilt_deg": 4.0,
 				"bloom_size": 335.0,
@@ -2079,6 +2123,26 @@ func _execute_recipe(
 	var saw_strike_beat: bool = false
 	var strike_arrival_ms: int = _scale_delay_ms(140)
 	var tier3_charge_ms: int = 0
+
+	# Tier-2 & Tier-3 Grandioso Casting Formation (Spinning Daoist Array + Caster Dao-Light Pillar +
+	# Stage Twilight Spotlight Dim for Tier-3 + sky light-shafts for overhead ultimates).
+	if tier >= 2:
+		var form_res: Dictionary = _spawn_grand_cast_formation(
+			caster_side,
+			target_side,
+			tier,
+			"attack",
+			archetype,
+			sig,
+			art_id,
+			origin_pt,
+			tint,
+			bright_core,
+			shadow_col,
+			dir_sign
+		)
+		beats_scheduled += int(form_res.get("count", 0))
+		min_scheduled_ms = mini(min_scheduled_ms, int(form_res.get("min_ms", 999999)))
 
 	# Tier-3 Charge-Up Beat (t = 0): additive inward-converging Charge-Up Gather (mode = 1, 230 px)
 	# + inward-swirling mist & sparks right as the HD Domain backdrop washes in and Hero Medallion glides in.
@@ -2385,9 +2449,10 @@ func _execute_recipe(
 	if tier == 2:
 		_trigger_portrait_hero_glow(caster_side, tint, float(_scale_beat_ms(380)) / 1000.0, 0.85 if flash_allowed else 0.44)
 
-	# Attacker portrait anticipation + lunge still fires immediately at launch (t = 0);
+	# Attacker portrait anticipation + lunge + heroic scale surge (1.06 T2, 1.12 T3) fires immediately at launch (t = 0);
 	# Tier 3 holds deeper -9 px pullback during charge-up before lunging +26 px at unleash.
 	var speed_amp: float = 1.0 if _speed < 1.75 else (0.75 if _speed < 3.5 else 0.48)
+	var surge_s: float = 1.12 if tier >= 3 else (1.06 if tier == 2 else 1.0)
 	if not reduced:
 		var lunge_dur_ms: int = _scale_beat_ms(220 if tier == 0 else (260 + tier * 30)) + tier3_charge_ms
 		_trigger_portrait_lunge(
@@ -2395,7 +2460,8 @@ func _execute_recipe(
 			dir_sign * lunge_px * speed_amp,
 			-dir_sign * pullback_px * speed_amp,
 			lunge_dur_ms,
-			tier3_charge_ms
+			tier3_charge_ms,
+			surge_s
 		)
 
 	# Compute impact-synced hit-stop & Duel Scroll shake (zero under reduced_motion or 4x)
@@ -2547,6 +2613,44 @@ func _execute_non_attack_recipe(
 
 	var should_flash: bool = tier >= 1
 	var flash_allowed: bool = _try_consume_flash_slot() if should_flash else false
+
+	# Tier-2 & Tier-3 Grandioso Casting Formation for support/stance/heal/cleanse/curse arts.
+	if tier >= 2:
+		var na_origin: Vector2 = _portrait_facing_edge(caster_side) if cast_role == "debuff_curse" else caster_center
+		var na_form: Dictionary = _spawn_grand_cast_formation(
+			caster_side,
+			target_side,
+			tier,
+			cast_role,
+			archetype,
+			sig,
+			art_id,
+			na_origin,
+			tint,
+			bright_core,
+			shadow_col,
+			dir_sign
+		)
+		beats_scheduled += int(na_form.get("count", 0))
+		min_scheduled_ms = mini(min_scheduled_ms, int(na_form.get("min_ms", 999999)))
+		if tier >= 3 and cast_role != "debuff_curse":
+			var na_stage_h: float = maxf(240.0, _stage_size().y)
+			var na_ring_diam: float = 780.0 * clampf(caster_scale, 0.72, 1.25)
+			_spawn_ink_ring(
+				caster_center,
+				caster_center,
+				tint.lerp(bright_core, 0.30),
+				bright_core,
+				na_ring_diam,
+				3.0,
+				0.056,
+				float(_scale_delay_ms(80)) / 1000.0,
+				_scale_beat_ms(520),
+				0.32 if reduced else 0.86
+			)
+			beats_scheduled += 1
+			if not reduced and _speed < 3.5 and flash_allowed and na_stage_h > 0.0:
+				_trigger_impact_flash(55, 0.28)
 
 	if has_flipbook:
 		if cast_role == "debuff_curse":
@@ -2721,12 +2825,14 @@ func _execute_non_attack_recipe(
 			)
 			# 4. Tier-3 bespoke ultimate climax flipbook (additive aura halo at lower/outer portrait).
 			if tier >= 3 and sig_imp_fb != "":
+				var t3_b_stage_h: float = maxf(240.0, _stage_size().y)
 				var t3_b_cfg := {
 					"path": sig_imp_fb,
 					"cols": 4,
 					"rows": 4,
 					"duration_ms": 820,
-					"size_px": 270.0,
+					"size_px": 390.0,
+					"max_size_px": t3_b_stage_h * 0.90,
 					"behind_portrait": false,
 					"keep_natural_color": not _colourblind,
 					"anchor_pos": Vector2(caster_center.x, caster_rect.end.y - 24.0 * caster_scale),
@@ -2747,7 +2853,8 @@ func _execute_non_attack_recipe(
 			var st_prop_cnt: int = clampi(14 + tier * 2, 14, 18)
 			var base_rim_pt := Vector2(caster_center.x, caster_rect.end.y - 14.0 * caster_scale)
 			if not reduced:
-				_trigger_portrait_lift(caster_side, 6.5 + float(tier) * 1.0, _scale_beat_ms(420))
+				var st_surge: float = 1.12 if tier >= 3 else (1.06 if tier == 2 else 1.0)
+				_trigger_portrait_lift(caster_side, 6.5 + float(tier) * 1.0, _scale_beat_ms(420), st_surge)
 			_trigger_portrait_hero_glow(caster_side, tint, float(st_ring_ms) / 1000.0, 0.96 if flash_allowed else 0.62)
 			# 1. Mount Portrait-Frame-Native Bottom-Edge Elemental Stance Bed + Frame-Corner Emblems (ZERO behind-portrait circles!).
 			sync_stance_state(caster_side, true, tint, bright_core, element)
@@ -2776,12 +2883,14 @@ func _execute_non_attack_recipe(
 			_spawn_rising_portrait_props(caster_side, PROP_TEX_RUNE_MOTE, "stance_rune", rune_cnt, tint.lerp(_COLOR_BRASS, 0.30), bright_core, 0.04, st_prop_ms, 16.0, 24.0, 0.90)
 			# 4. Tier-3 bespoke ultimate climax flipbook at cast climax!
 			if tier >= 3 and sig_imp_fb != "":
+				var t3_s_stage_h: float = maxf(240.0, _stage_size().y)
 				var t3_s_cfg := {
 					"path": sig_imp_fb,
 					"cols": 4,
 					"rows": 4,
 					"duration_ms": 840,
-					"size_px": 275.0,
+					"size_px": 395.0,
+					"max_size_px": t3_s_stage_h * 0.90,
 					"behind_portrait": false,
 					"keep_natural_color": not _colourblind,
 					"anchor_pos": base_rim_pt,
@@ -2808,7 +2917,8 @@ func _execute_non_attack_recipe(
 			var heal_core: Color = bright_core.lerp(_COLOR_IVORY, 0.42)
 			var heal_base_pt := Vector2(caster_center.x, caster_rect.end.y - 18.0 * caster_scale)
 			if not reduced:
-				_trigger_portrait_lift(caster_side, 6.8 + float(tier) * 1.0, _scale_beat_ms(480))
+				var hl_surge: float = 1.12 if tier >= 3 else (1.06 if tier == 2 else 1.0)
+				_trigger_portrait_lift(caster_side, 6.8 + float(tier) * 1.0, _scale_beat_ms(480), hl_surge)
 			_trigger_portrait_hero_glow(caster_side, heal_tint.lerp(_COLOR_BRASS_INNER, 0.24), float(_scale_beat_ms(hl_fb_ms)) / 1000.0, 0.92 if flash_allowed else 0.62)
 			# 1. Lush 4x4 Painterly Heal Flipbook (all 8 heal_*.webp sheets) anchored strictly at portrait bottom-center (0% face overlap!).
 			var hl_fb_cfg := {
@@ -2832,12 +2942,14 @@ func _execute_non_attack_recipe(
 				min_scheduled_ms = mini(min_scheduled_ms, hl_actual_ms)
 			# 1b. Tier-3 heals ALSO play their bespoke t3_<art_id>.webp as an additive climax aura halo at lower portrait!
 			if tier >= 3 and sig_imp_fb != "":
+				var t3_h_stage_h: float = maxf(240.0, _stage_size().y)
 				var t3_h_cfg := {
 					"path": sig_imp_fb,
 					"cols": 4,
 					"rows": 4,
 					"duration_ms": 920,
-					"size_px": 270.0,
+					"size_px": 390.0,
+					"max_size_px": t3_h_stage_h * 0.90,
 					"behind_portrait": false,
 					"keep_natural_color": not _colourblind,
 					"anchor_pos": heal_base_pt + Vector2(0.0, -8.0 * caster_scale),
@@ -3157,7 +3269,8 @@ func _spawn_flipbook_beat(
 	var req_sz: float = float(fb_cfg.get("size_px", 0.0))
 	var base_sz: float = req_sz if req_sz > 0.0 else default_sz
 	var scale_r: float = _portrait_scale_ratio(s)
-	var sz: float = clampf(base_sz * scale_r, 120.0, 440.0)
+	var max_sz_cap: float = float(fb_cfg.get("max_size_px", 440.0))
+	var sz: float = clampf(base_sz * scale_r, 120.0, maxf(120.0, max_sz_cap))
 	var behind_portrait: bool = bool(fb_cfg.get("behind_portrait", false))
 	var keep_natural: bool = bool(fb_cfg.get("keep_natural_color", true))
 	var tint_col: Color = Color.WHITE if keep_natural else tint
@@ -3358,6 +3471,361 @@ func _spawn_aura_column(
 	}
 	_apply_beat_visual(entry, 0.0)
 	_active_beats.append(entry)
+
+
+func _is_sky_overhead_art(archetype: String, sig: Dictionary, art_id: String) -> bool:
+	var ps: String = str(sig.get("path_style", "")).strip_edges().to_lower()
+	if ps == "sky_rain":
+		return true
+	if art_id == "tribulation_strike":
+		return true
+	return archetype in [
+		"meteor_stone_drop",
+		"lightning_pillar",
+		"sword_rain_barrage",
+		"giant_descending_blade",
+		"starlight_constellation_drop",
+	]
+
+
+func _spawn_dao_array(
+	center_pt: Vector2,
+	diameter_px: float,
+	scale_xy: Vector2,
+	primary_col: Color,
+	core_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	spin_speed: float = 1.0,
+	opacity: float = 0.92,
+	z_idx: int = 0
+) -> void:
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var stage: Control = _anchor_control("vfx_stage")
+	var rect: ColorRect = null
+	var mat: ShaderMaterial = null
+	var sz: float = clampf(diameter_px, 96.0, 440.0)
+	var seed_f: float = float(_next_seed() % 97) + 1.0
+	var reduced: bool = _effective_reduced_motion()
+
+	if stage != null:
+		rect = ColorRect.new()
+		rect.name = "VfxDaoArray"
+		rect.color = Color.WHITE
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect.size = Vector2(sz, sz)
+		rect.pivot_offset = Vector2(sz * 0.5, sz * 0.5)
+		rect.position = center_pt - Vector2(sz * 0.5, sz * 0.5)
+		rect.scale = scale_xy
+		rect.z_index = mini(z_idx, 1)
+		rect.visible = delay_sec <= 0.0
+		mat = ShaderMaterial.new()
+		mat.shader = SHADER_DAO_ARRAY
+		mat.set_shader_parameter("progress", 0.0)
+		mat.set_shader_parameter("opacity", clampf(opacity, 0.0, 1.0))
+		mat.set_shader_parameter("spin_speed", spin_speed)
+		mat.set_shader_parameter("seed", seed_f)
+		mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+		mat.set_shader_parameter("primary_color", primary_col)
+		mat.set_shader_parameter("core_color", core_col)
+		rect.material = mat
+		stage.add_child(rect)
+
+	var entry: Dictionary = {
+		"type": "dao_array",
+		"node": rect,
+		"mat": mat,
+		"delay": maxf(0.0, delay_sec),
+		"elapsed": 0.0,
+		"duration": float(clamped_ms) / 1000.0,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
+
+
+func _spawn_caster_dao_pillar(
+	side: String,
+	ink_col: Color,
+	mid_col: Color,
+	core_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	tier: int
+) -> void:
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var stage: Control = _anchor_control("vfx_stage")
+	var p_rect: Rect2 = _portrait_local_rect(side)
+	var grow_x: float = 34.0 if tier >= 3 else 22.0
+	var pillar_rect := Rect2(
+		Vector2(p_rect.position.x - grow_x, 0.0),
+		Vector2(p_rect.size.x + grow_x * 2.0, maxf(120.0, p_rect.end.y + 18.0))
+	)
+	var rect: ColorRect = null
+	var mat: ShaderMaterial = null
+	var seed_f: float = float(_next_seed() % 97) + 1.0
+	var reduced: bool = _effective_reduced_motion()
+	var pillar_op: float = (0.36 if reduced else 0.78) if tier >= 3 else (0.28 if reduced else 0.48)
+
+	if stage != null:
+		rect = ColorRect.new()
+		rect.name = "VfxCasterDaoPillar"
+		rect.color = Color.WHITE
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect.position = pillar_rect.position
+		rect.size = pillar_rect.size
+		rect.pivot_offset = pillar_rect.size * 0.5
+		rect.z_index = 0
+		rect.visible = delay_sec <= 0.0
+		mat = ShaderMaterial.new()
+		mat.shader = SHADER_AURA_COLUMN
+		mat.set_shader_parameter("progress", 0.0)
+		mat.set_shader_parameter("ink_color", ink_col)
+		mat.set_shader_parameter("mid_color", mid_col)
+		mat.set_shader_parameter("core_color", core_col)
+		mat.set_shader_parameter("opacity", clampf(pillar_op, 0.0, 1.0))
+		mat.set_shader_parameter("mode", 0.0)
+		mat.set_shader_parameter("seed", seed_f)
+		mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+		rect.material = mat
+		stage.add_child(rect)
+
+	var entry: Dictionary = {
+		"type": "aura_column",
+		"node": rect,
+		"mat": mat,
+		"delay": maxf(0.0, delay_sec),
+		"elapsed": 0.0,
+		"duration": float(clamped_ms) / 1000.0,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
+
+
+func _spawn_sky_light_shafts(
+	target_side: String,
+	array_center: Vector2,
+	tint: Color,
+	core_col: Color,
+	shadow_col: Color,
+	delay_sec: float,
+	dur_ms: int
+) -> int:
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var stage: Control = _anchor_control("vfx_stage")
+	var t_rect: Rect2 = _portrait_local_rect(target_side)
+	var scale_r: float = clampf(_portrait_scale_ratio(target_side), 0.72, 1.25)
+	var reduced: bool = _effective_reduced_motion()
+	var offsets: Array[float] = [-68.0 * scale_r, 0.0, 68.0 * scale_r]
+	var widths: Array[float] = [44.0 * scale_r, 64.0 * scale_r, 44.0 * scale_r]
+	var opacities: Array[float] = [0.24, 0.36, 0.24]
+	var top_y: float = maxf(0.0, array_center.y - 12.0)
+	var shaft_h: float = maxf(140.0, t_rect.end.y - top_y + 14.0)
+	var spawned: int = 0
+
+	for i in offsets.size():
+		var rect: ColorRect = null
+		var mat: ShaderMaterial = null
+		var w_i: float = widths[i]
+		var d_i: float = maxf(0.0, delay_sec + float(i) * 0.035)
+		var op_i: float = opacities[i] * (0.65 if reduced else 1.0)
+		if stage != null:
+			rect = ColorRect.new()
+			rect.name = "VfxSkyDaoShaft"
+			rect.color = Color.WHITE
+			rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rect.position = Vector2(array_center.x + offsets[i] - w_i * 0.5, top_y)
+			rect.size = Vector2(w_i, shaft_h)
+			rect.pivot_offset = Vector2(w_i * 0.5, shaft_h * 0.5)
+			rect.z_index = 0
+			rect.visible = d_i <= 0.0
+			mat = ShaderMaterial.new()
+			mat.shader = SHADER_AURA_COLUMN
+			mat.set_shader_parameter("progress", 0.0)
+			mat.set_shader_parameter("ink_color", shadow_col)
+			mat.set_shader_parameter("mid_color", tint.lerp(_COLOR_BRASS_INNER, 0.28))
+			mat.set_shader_parameter("core_color", core_col)
+			mat.set_shader_parameter("opacity", clampf(op_i, 0.0, 1.0))
+			mat.set_shader_parameter("mode", 0.0)
+			mat.set_shader_parameter("seed", float(_next_seed() % 97) + 1.0)
+			mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+			rect.material = mat
+			stage.add_child(rect)
+		var entry: Dictionary = {
+			"type": "aura_column",
+			"node": rect,
+			"mat": mat,
+			"delay": d_i,
+			"elapsed": 0.0,
+			"duration": float(clamped_ms) / 1000.0,
+		}
+		_apply_beat_visual(entry, 0.0)
+		_active_beats.append(entry)
+		spawned += 1
+	return spawned
+
+
+func _spawn_grand_cast_formation(
+	caster_side: String,
+	target_side: String,
+	tier: int,
+	cast_role: String,
+	archetype: String,
+	sig: Dictionary,
+	art_id: String,
+	origin_pt: Vector2,
+	tint: Color,
+	bright_core: Color,
+	shadow_col: Color,
+	dir_sign: float
+) -> Dictionary:
+	var count: int = 0
+	var min_ms: int = 999999
+	if tier < 2:
+		return {"count": 0, "min_ms": min_ms}
+
+	var scale_r: float = clampf(_portrait_scale_ratio(caster_side), 0.72, 1.25)
+	var caster_rect: Rect2 = _portrait_local_rect(caster_side)
+	var caster_center: Vector2 = caster_rect.get_center()
+	var target_center: Vector2 = _portrait_local_center(target_side)
+	var gold_tint: Color = tint.lerp(_COLOR_BRASS_INNER, 0.32)
+	var gold_core: Color = bright_core.lerp(_COLOR_IVORY, 0.35)
+	var is_self_support: bool = cast_role in ["self_buff", "self_stance", "self_heal", "self_cleanse"]
+	var spin_dir: float = 1.0 if caster_side == "A" else -1.0
+
+	# Blazing Dao-Light Pillar rising behind caster portrait to top of Duel Scroll.
+	var pillar_ms: int = _scale_beat_ms(760 if tier >= 3 else 480)
+	_spawn_caster_dao_pillar(caster_side, shadow_col, gold_tint, gold_core, 0.0, pillar_ms, tier)
+	count += 1
+	min_ms = mini(min_ms, pillar_ms)
+
+	if tier == 2:
+		var arr2_ms: int = _scale_beat_ms(560)
+		var arr2_diam: float = 185.0 * scale_r
+		if is_self_support:
+			var sup2_pt := Vector2(caster_center.x, caster_rect.end.y - 24.0 * scale_r)
+			_spawn_dao_array(sup2_pt, arr2_diam, Vector2(1.06, 0.44), gold_tint, gold_core, 0.0, arr2_ms, spin_dir * 0.95, 0.84, 0)
+		else:
+			var gate2_pt: Vector2 = origin_pt + Vector2(dir_sign * 18.0 * scale_r, 0.0)
+			_spawn_dao_array(gate2_pt, arr2_diam, Vector2(0.54, 1.0), gold_tint, gold_core, 0.0, arr2_ms, spin_dir * 1.05, 0.88, 1)
+		count += 1
+		min_ms = mini(min_ms, arr2_ms)
+		return {"count": count, "min_ms": min_ms}
+
+	# Tier 3: Stage Twilight Spotlight Dim + Colossal 290*scale_r Daoist Casting Array!
+	_trigger_spotlight_dim(0.52, _scale_beat_ms(1420), 0.68)
+	var arr3_ms: int = _scale_beat_ms(960)
+	var arr3_diam: float = 290.0 * scale_r
+	if not is_self_support and _is_sky_overhead_art(archetype, sig, art_id):
+		var stage_sz: Vector2 = _stage_size()
+		var sky_pt := Vector2(clampf(target_center.x, 80.0, maxf(84.0, stage_sz.x - 80.0)), 48.0)
+		_spawn_dao_array(sky_pt, arr3_diam, Vector2(1.18, 0.42), gold_tint, gold_core, 0.0, arr3_ms, spin_dir * 1.25, 0.95, 1)
+		count += 1
+		min_ms = mini(min_ms, arr3_ms)
+		var shaft_ms: int = _scale_beat_ms(620)
+		count += _spawn_sky_light_shafts(target_side, sky_pt, gold_tint, gold_core, shadow_col, 0.03, shaft_ms)
+		min_ms = mini(min_ms, shaft_ms)
+	elif is_self_support:
+		var sup3_pt := Vector2(caster_center.x, caster_rect.end.y - 26.0 * scale_r)
+		_spawn_dao_array(sup3_pt, arr3_diam, Vector2(1.12, 0.46), gold_tint, gold_core, 0.0, arr3_ms, spin_dir * 1.15, 0.94, 0)
+		count += 1
+		min_ms = mini(min_ms, arr3_ms)
+	else:
+		var gate3_pt: Vector2 = origin_pt + Vector2(dir_sign * 22.0 * scale_r, 0.0)
+		_spawn_dao_array(gate3_pt, arr3_diam, Vector2(0.56, 1.05), gold_tint, gold_core, 0.0, arr3_ms, spin_dir * 1.25, 0.96, 1)
+		count += 1
+		min_ms = mini(min_ms, arr3_ms)
+	return {"count": count, "min_ms": min_ms}
+
+
+func _trigger_spotlight_dim(peak_alpha: float, dur_ms: int, hold_frac: float = 0.62) -> void:
+	var stage: Control = _anchor_control("vfx_stage")
+	if stage == null:
+		return
+	var reduced: bool = _effective_reduced_motion()
+	var eff_peak: float = minf(peak_alpha, 0.24) if reduced else clampf(peak_alpha, 0.0, 0.68)
+	var eff_dur: float = float(maxi(MIN_BEAT_MS, dur_ms)) / 1000.0
+	if not is_instance_valid(_spotlight_dim):
+		_spotlight_dim = ColorRect.new()
+		_spotlight_dim.name = "StageSpotlightDim"
+		_spotlight_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_spotlight_dim.z_index = -1
+		_spotlight_dim.color = Color(0.035, 0.022, 0.018, 0.0)
+		stage.add_child(_spotlight_dim)
+	var ssz: Vector2 = _stage_size()
+	_spotlight_dim.position = Vector2.ZERO
+	_spotlight_dim.size = ssz
+	_spotlight_peak_alpha = maxf(_spotlight_peak_alpha, eff_peak) if _spotlight_duration > 0.0 else eff_peak
+	_spotlight_duration = maxf(_spotlight_duration - _spotlight_elapsed, eff_dur) if _spotlight_duration > 0.0 else eff_dur
+	_spotlight_elapsed = 0.0
+	_spotlight_hold_frac = clampf(hold_frac, 0.30, 0.80)
+
+
+func _clear_spotlight_dim() -> void:
+	_detach_and_free(_spotlight_dim)
+	_spotlight_dim = null
+	_spotlight_elapsed = 0.0
+	_spotlight_duration = 0.0
+	_spotlight_peak_alpha = 0.0
+
+
+func _trigger_impact_flash(dur_ms: int = 55, peak_alpha: float = 0.34) -> void:
+	# Strictly disabled under reduced_motion or 4x speed for photosensitivity safety.
+	if _effective_reduced_motion() or _speed >= 3.5:
+		return
+	var stage: Control = _anchor_control("vfx_stage")
+	if stage == null:
+		return
+	if not is_instance_valid(_impact_flash):
+		_impact_flash = ColorRect.new()
+		_impact_flash.name = "StageImpactFlash"
+		_impact_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_impact_flash.z_index = 1
+		stage.add_child(_impact_flash)
+	var ssz: Vector2 = _stage_size()
+	_impact_flash.position = Vector2.ZERO
+	_impact_flash.size = ssz
+	_impact_flash_peak_alpha = clampf(peak_alpha, 0.05, 0.42)
+	_impact_flash_duration = clampf(float(maxi(25, dur_ms)) / 1000.0, 0.025, 0.12)
+	_impact_flash_elapsed = 0.0
+	_impact_flash.color = Color(0.99, 0.94, 0.78, _impact_flash_peak_alpha)
+
+
+func _clear_impact_flash() -> void:
+	_detach_and_free(_impact_flash)
+	_impact_flash = null
+	_impact_flash_elapsed = 0.0
+	_impact_flash_duration = 0.0
+
+
+func _step_stage_overlays(dim_delta: float, flash_delta: float) -> void:
+	if _spotlight_duration > 0.0:
+		_spotlight_elapsed += dim_delta
+		if _spotlight_elapsed >= _spotlight_duration or not is_instance_valid(_spotlight_dim):
+			_clear_spotlight_dim()
+		else:
+			var p: float = clampf(_spotlight_elapsed / _spotlight_duration, 0.0, 1.0)
+			var ramp_in: float = smoothstep_f(0.0, 0.14, p)
+			var ramp_out: float = 1.0 - smoothstep_f(_spotlight_hold_frac, 1.0, p)
+			var a: float = _spotlight_peak_alpha * ramp_in * ramp_out
+			if _effective_reduced_motion():
+				a = minf(a, 0.24)
+			var ssz: Vector2 = _stage_size()
+			_spotlight_dim.size = ssz
+			_spotlight_dim.color = Color(0.035, 0.022, 0.018, a)
+
+	if _impact_flash_duration > 0.0:
+		if _effective_reduced_motion():
+			_clear_impact_flash()
+			return
+		_impact_flash_elapsed += flash_delta
+		if _impact_flash_elapsed >= _impact_flash_duration or not is_instance_valid(_impact_flash):
+			_clear_impact_flash()
+		else:
+			var fp: float = clampf(_impact_flash_elapsed / _impact_flash_duration, 0.0, 1.0)
+			var fa: float = _impact_flash_peak_alpha * (1.0 - _ease_out_cubic(fp))
+			var fsz: Vector2 = _stage_size()
+			_impact_flash.size = fsz
+			_impact_flash.color = Color(0.99, 0.94, 0.78, fa)
 
 
 func _spawn_rising_portrait_props(
@@ -3740,36 +4208,51 @@ func _spawn_signature_attack_choreography(
 		min_ms = mini(min_ms, flare_ms)
 
 	# Determine effective projectile count and stagger cadence from volley_pattern.
+	# Escalate multi-projectile volleys ("Ten Thousand Swords" / Vạn Kiếm Quy Tông grandeur):
+	# Tier-2 -> 5..7 projectiles, Tier-3 -> 7..11 projectiles across a wide vertical sweep!
 	var n_proj: int = raw_pcount
-	var stagger_ms: int = _scale_delay_ms(34)
+	var stagger_ms: int = _scale_delay_ms(38)
+	var is_grand_volley: bool = (
+		volley_pattern in ["fan_barrage", "triple_burst", "staggered_echo", "converging_ring"]
+		or path_style in ["sky_rain", "orbital_spiral"]
+	)
 	match volley_pattern:
 		"single_heavy":
 			n_proj = maxi(1, raw_pcount)
 			stagger_ms = _scale_delay_ms(26)
 		"twin_parallel":
 			n_proj = maxi(2, raw_pcount)
-			stagger_ms = _scale_delay_ms(18)
+			stagger_ms = _scale_delay_ms(22)
 		"triple_burst":
 			n_proj = maxi(3, raw_pcount)
-			stagger_ms = _scale_delay_ms(42)
+			stagger_ms = _scale_delay_ms(44)
 		"fan_barrage":
 			n_proj = maxi(3, raw_pcount)
-			stagger_ms = _scale_delay_ms(28)
+			stagger_ms = _scale_delay_ms(40)
 		"staggered_echo":
 			n_proj = maxi(2, raw_pcount)
-			stagger_ms = _scale_delay_ms(62)
+			stagger_ms = _scale_delay_ms(52)
 		"converging_ring":
 			n_proj = maxi(3, raw_pcount)
-			stagger_ms = _scale_delay_ms(16)
+			stagger_ms = _scale_delay_ms(38)
 		"sustained_beam":
 			n_proj = maxi(1, raw_pcount)
 			stagger_ms = _scale_delay_ms(52)
+	if is_grand_volley and not reduced:
+		if tier == 2:
+			n_proj = clampi(maxi(raw_pcount, 5), 5, 7)
+			stagger_ms = _scale_delay_ms(46)
+		elif tier >= 3:
+			n_proj = clampi(maxi(raw_pcount, 7), 7, 11)
+			stagger_ms = _scale_delay_ms(42)
 
 	# Sustained Qi-Beam layer when path_style == "qi_beam" OR volley_pattern == "sustained_beam".
 	var fires_beam: bool = (path_style == "qi_beam" or volley_pattern == "sustained_beam")
 	if fires_beam:
 		var b_style: float = _beam_style_for_element(element, archetype)
 		var beam_w: float = clampf((34.0 + float(tier) * 14.0) * s_eff, 26.0, 118.0)
+		if tier >= 3:
+			beam_w *= 2.1
 		var beam_dur_ms: int = _scale_beat_ms(maxi(360 + tier * 70, base_dur_ms))
 		var beam_start: Vector2 = origin_pt
 		if path_style == "sky_rain":
@@ -3777,6 +4260,32 @@ func _spawn_signature_attack_choreography(
 		elif path_style == "ground_up":
 			beam_start = Vector2(target_pt.x - dir_sign * 28.0, floor_y)
 		count += _spawn_qi_beam(beam_start, target_pt, beam_w, shadow_col, tint, bright_core, b_style, d_sec, beam_dur_ms, 0.96, energy_boost)
+		# Tier-3 Beam Grandeur: 4 foreshortened energy rings expanding along the beam shaft!
+		if tier >= 3:
+			var beam_ang: float = (target_pt - beam_start).angle()
+			var ring_fracs: Array[float] = [0.16, 0.38, 0.62, 0.84]
+			var ring_diam: float = clampf(beam_w * 1.15, 145.0, 275.0)
+			for ri in ring_fracs.size():
+				var r_pt: Vector2 = beam_start.lerp(target_pt, ring_fracs[ri])
+				var r_delay: float = d_sec + float(ri * _scale_delay_ms(48)) / 1000.0
+				_spawn_ink_ring(
+					r_pt,
+					r_pt,
+					tint.lerp(bright_core, 0.32),
+					bright_core,
+					ring_diam,
+					2.0,
+					0.064,
+					r_delay,
+					_scale_beat_ms(340),
+					0.46 if reduced else 0.90,
+					0.0,
+					false,
+					false,
+					Vector2(0.38, 1.0),
+					beam_ang
+				)
+				count += 1
 		if tier >= 3 and archetype == "mirror_reflect_prism":
 			var prism_pts: Array[Vector2] = [
 				Vector2(mid_pt.x, top_y + 18.0),
@@ -3784,7 +4293,7 @@ func _spawn_signature_attack_choreography(
 				Vector2(lerpf(origin_pt.x, mid_pt.x, 0.55), top_y + 42.0),
 			]
 			for pp in prism_pts:
-				count += _spawn_qi_beam(pp, hit_pt_fn.call(), beam_w * 0.62, shadow_col, tint.lerp(bright_core, 0.26), bright_core, b_style, d_sec + 0.05, beam_dur_ms, 0.88, energy_boost)
+				count += _spawn_qi_beam(pp, hit_pt_fn.call(), beam_w * 0.42, shadow_col, tint.lerp(bright_core, 0.26), bright_core, b_style, d_sec + 0.05, beam_dur_ms, 0.88, energy_boost)
 		min_ms = mini(min_ms, beam_dur_ms)
 
 	# Radial wave front shockwave at launch when path_style == "radial_wave".
@@ -3804,19 +4313,23 @@ func _spawn_signature_attack_choreography(
 		var col_i: Color = tint if (i % 2 == 0) else tint.lerp(bright_core, 0.22)
 		var size_mult: float = 1.0
 		if volley_pattern == "staggered_echo":
-			size_mult = lerpf(0.86, 1.16, float(i) / maxf(1.0, float(n_proj - 1)))
+			size_mult = lerpf(0.88, 1.22, float(i) / maxf(1.0, float(n_proj - 1)))
 		elif volley_pattern == "fan_barrage":
-			size_mult = 0.88
+			size_mult = 1.06 if tier >= 3 else (0.98 if tier == 2 else 0.88)
+		elif is_grand_volley and tier >= 2:
+			size_mult = 1.12 if tier >= 3 else 1.04
 		var sz_i: Vector2 = base_bolt_sz * size_mult
 		var bolt_dur_i: int = travel_ms
 
-		# Volley launch offset
+		# Volley launch offset (wider vertical sweep across Clash Stage for Tier-2/3 grand volleys!)
 		var launch_off_y: float = 0.0
 		if volley_pattern == "twin_parallel":
-			launch_off_y = sgn * (26.0 + float(i / 2) * 14.0) * scale_r
-		elif volley_pattern == "fan_barrage" or volley_pattern == "triple_burst":
-			launch_off_y = frac * 44.0 * scale_r
+			launch_off_y = sgn * (28.0 + float(i / 2) * 16.0) * scale_r
+		elif volley_pattern == "fan_barrage" or volley_pattern == "triple_burst" or (is_grand_volley and tier >= 2):
+			var sweep_span: float = (84.0 if tier >= 3 else (64.0 if tier == 2 else 44.0)) * scale_r
+			launch_off_y = frac * sweep_span
 		var p0_i: Vector2 = origin_pt + Vector2(0.0, launch_off_y)
+		p0_i.y = clampf(p0_i.y, top_y + 8.0, maxf(top_y + 12.0, bot_y - 8.0))
 
 		if volley_pattern == "converging_ring" and path_style not in ["sky_rain", "ground_up", "ceiling_ricochet", "floor_skitter"]:
 			var ring_ang: float = front_ang + frac * PI * 0.72 + deg_to_rad(rot_off)
@@ -3913,9 +4426,31 @@ func _spawn_signature_attack_choreography(
 				_spawn_mote_burst(sw_motes, "moth", tint, bright_core, d_sec, travel_ms, 0.90, "vfx_stage", shadow_col)
 				count += 1
 
+	# Thicker glowing calligraphic ribbon sweeps on Tier-2/3 grand volleys for dramatic donghua sky-arcs.
+	if is_grand_volley and tier >= 2 and not reduced:
+		var rib_cnt: int = 3 if tier >= 3 else 2
+		for ri in rib_cnt:
+			var r_frac: float = 0.0 if rib_cnt <= 1 else (float(ri) / float(rib_cnt - 1) - 0.5) * 2.0
+			var r_start: Vector2 = origin_pt + Vector2(0.0, r_frac * 64.0 * scale_r)
+			var r_ctrl: Vector2 = mid_pt + Vector2(0.0, r_frac * 96.0 * scale_r - 22.0)
+			var r_pts: PackedVector2Array = _quad_bezier(r_start, r_ctrl, target_pt, 18)
+			_spawn_ink_ribbon(
+				r_pts,
+				tint.lerp(bright_core, 0.28),
+				bright_core,
+				(22.0 if tier >= 3 else 16.0) * s_eff,
+				d_sec + float(ri) * 0.045,
+				travel_ms,
+				0.26,
+				0.84,
+				0.64,
+				shadow_col
+			)
+			count += 1
+
 	# Bespoke painted prop trail / scatter using exact signature.prop_id (all 26 props supported!).
 	if prop_path != "":
-		var prop_cnt: int = 4 if reduced else (5 if tier == 0 else (8 if tier == 1 else (12 if tier == 2 else 16)))
+		var prop_cnt: int = 4 if reduced else (5 if tier == 0 else (8 if tier == 1 else ((15 if is_grand_volley else 12) if tier == 2 else (22 if is_grand_volley else 16))))
 		var prop_tag: String = "sig_" + (prop_id if prop_id != "" else "prop")
 		match path_style:
 			"sky_rain":
@@ -5799,13 +6334,15 @@ func _spawn_ink_ring(
 	opacity: float,
 	initial_elapsed: float = 0.0,
 	skip_first_step: bool = false,
-	reverse: bool = false
+	reverse: bool = false,
+	scale_xy: Vector2 = Vector2.ONE,
+	rot_rad: float = 0.0
 ) -> void:
 	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
 	var stage: Control = _anchor_control("vfx_stage")
 	var rect: ColorRect = null
 	var mat: ShaderMaterial = null
-	var sz: float = clampf(diameter_px, 48.0, 480.0)
+	var sz: float = clampf(diameter_px, 48.0, 960.0)
 	var seed_f: float = float(_next_seed() % 89) + 1.0
 	var reduced: bool = _effective_reduced_motion()
 	var dur_sec: float = float(clamped_ms) / 1000.0
@@ -5819,6 +6356,8 @@ func _spawn_ink_ring(
 		rect.size = Vector2(sz, sz)
 		rect.pivot_offset = Vector2(sz * 0.5, sz * 0.5)
 		rect.position = from_pt - Vector2(sz * 0.5, sz * 0.5)
+		rect.scale = scale_xy
+		rect.rotation = rot_rad
 		rect.visible = delay_sec <= 0.0
 		mat = ShaderMaterial.new()
 		mat.shader = SHADER_INK_RING
@@ -6167,9 +6706,9 @@ func _spawn_qi_beam(
 	var delta_v: Vector2 = end_pt - start_pt
 	var dist: float = maxf(24.0, delta_v.length())
 	var beam_dir: Vector2 = (delta_v / dist) if delta_v.length_squared() > 0.001 else Vector2.RIGHT
-	var clamped_w: float = clampf(width_px, 24.0, 140.0)
-	var pad_x: float = clampf(clamped_w * 0.36, 16.0, 38.0)
-	var quad_sz := Vector2(dist + pad_x * 2.0, clampf(clamped_w * 2.35, 68.0, 310.0))
+	var clamped_w: float = clampf(width_px, 24.0, 260.0)
+	var pad_x: float = clampf(clamped_w * 0.36, 16.0, 46.0)
+	var quad_sz := Vector2(dist + pad_x * 2.0, clampf(clamped_w * 2.35, 68.0, 520.0))
 	var center_pt: Vector2 = start_pt.lerp(end_pt, 0.5)
 	var seed_f: float = float(_next_seed() % 97) + 1.0
 	var reduced: bool = _effective_reduced_motion()
@@ -7037,39 +7576,59 @@ func _spawn_cutin_banner(
 	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
 	var host: Control = _anchor_control("cutin_layer")
 	var panel: PanelContainer = null
+	var seal_stamp: PanelContainer = null
 	if host != null:
 		panel = PanelContainer.new()
 		panel.name = "Tier3CutInBanner"
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.visible = delay_ms <= 0
-		# Classical scroll calligraphy title strip: translucent dark-lacquer wash,
-		# whisper-thin 1 px antique-brass top & bottom hairline rules, double-framed 64x64 Hero Medallion.
+		# Donghua Xianxia Tier-3 Cut-In Strip: wide dramatic sumi-ink lacquer slash band (0.90 alpha),
+		# double antique-gold top/bottom border rules, 64x64 double-brass Hero Medallion on the left,
+		# bold gold-embossed calligraphy title, and slamming cinnabar-vermilion Daoist seal stamp on the right.
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.055, 0.036, 0.028, 0.84)
-		sb.border_color = Color(_COLOR_BRASS.r, _COLOR_BRASS.g, _COLOR_BRASS.b, 0.86)
-		sb.border_width_top = 1
-		sb.border_width_bottom = 1
+		sb.bg_color = Color(0.042, 0.025, 0.018, 0.90)
+		sb.border_color = Color(_COLOR_BRASS.r, _COLOR_BRASS.g, _COLOR_BRASS.b, 0.94)
+		sb.border_width_top = 2
+		sb.border_width_bottom = 2
 		sb.border_width_left = 0
 		sb.border_width_right = 0
-		sb.content_margin_left = 22
-		sb.content_margin_right = 22
-		sb.content_margin_top = 9
-		sb.content_margin_bottom = 9
+		sb.content_margin_left = 0
+		sb.content_margin_right = 0
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
 		panel.add_theme_stylebox_override(&"panel", sb)
+
+		# Inner double antique-gold hairline rule frame.
+		var inner_band := PanelContainer.new()
+		inner_band.name = "CutInInnerGoldBand"
+		inner_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var inner_sb := StyleBoxFlat.new()
+		inner_sb.bg_color = Color(0.055, 0.032, 0.022, 0.38)
+		inner_sb.border_color = Color(_COLOR_BRASS_INNER.r, _COLOR_BRASS_INNER.g, _COLOR_BRASS_INNER.b, 0.76)
+		inner_sb.border_width_top = 1
+		inner_sb.border_width_bottom = 1
+		inner_sb.border_width_left = 0
+		inner_sb.border_width_right = 0
+		inner_sb.content_margin_left = 26
+		inner_sb.content_margin_right = 26
+		inner_sb.content_margin_top = 10
+		inner_sb.content_margin_bottom = 10
+		inner_band.add_theme_stylebox_override(&"panel", inner_sb)
+		panel.add_child(inner_band)
 
 		var hbox := HBoxContainer.new()
 		hbox.name = "CutInRow"
 		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_theme_constant_override(&"separation", 14)
-		panel.add_child(hbox)
+		hbox.add_theme_constant_override(&"separation", 16)
+		inner_band.add_child(hbox)
 
-		# Flanking left 1 px antique-brass horizontal rule.
+		# Flanking left antique-gold horizontal slash rule.
 		var rule_l := ColorRect.new()
 		rule_l.name = "BrassRuleLeft"
-		rule_l.custom_minimum_size = Vector2(28, 1)
+		rule_l.custom_minimum_size = Vector2(36, 2)
 		rule_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rule_l.color = Color(_COLOR_BRASS.r, _COLOR_BRASS.g, _COLOR_BRASS.b, 0.82)
+		rule_l.color = Color(_COLOR_BRASS_INNER.r, _COLOR_BRASS_INNER.g, _COLOR_BRASS_INNER.b, 0.88)
 		rule_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hbox.add_child(rule_l)
 
@@ -7115,26 +7674,6 @@ func _spawn_cutin_banner(
 			outer_frame.add_child(inner_frame)
 			hbox.add_child(outer_frame)
 
-		# Small tasteful vermilion chop-seal square accent (clean geometry, zero emoji/clipart).
-		var seal := Panel.new()
-		seal.name = "VermilionSealAccent"
-		seal.custom_minimum_size = Vector2(16, 16)
-		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var seal_sb := StyleBoxFlat.new()
-		seal_sb.bg_color = _COLOR_SEAL_VERMILION
-		seal_sb.border_color = Color(_COLOR_IVORY.r, _COLOR_IVORY.g, _COLOR_IVORY.b, 0.78)
-		seal_sb.border_width_top = 1
-		seal_sb.border_width_bottom = 1
-		seal_sb.border_width_left = 1
-		seal_sb.border_width_right = 1
-		seal_sb.corner_radius_top_left = 1
-		seal_sb.corner_radius_top_right = 1
-		seal_sb.corner_radius_bottom_left = 1
-		seal_sb.corner_radius_bottom_right = 1
-		seal.add_theme_stylebox_override(&"panel", seal_sb)
-		hbox.add_child(seal)
-
 		var vbox := VBoxContainer.new()
 		vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -7146,10 +7685,14 @@ func _spawn_cutin_banner(
 		title.text = _wide_track_title(art_name if art_name != "" else "Ultimate")
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.add_theme_font_size_override(&"font_size", 20)
-		title.add_theme_color_override(&"font_color", _COLOR_IVORY)
-		title.add_theme_color_override(&"font_outline_color", Color(0.05, 0.03, 0.02, 0.90))
-		title.add_theme_constant_override(&"outline_size", 3)
+		title.add_theme_font_size_override(&"font_size", 23)
+		title.add_theme_color_override(&"font_color", _COLOR_IVORY.lerp(_COLOR_BRASS_INNER, 0.32))
+		title.add_theme_color_override(&"font_outline_color", Color(0.05, 0.025, 0.015, 0.95))
+		title.add_theme_constant_override(&"outline_size", 4)
+		title.add_theme_color_override(&"font_shadow_color", Color(0.04, 0.02, 0.01, 0.88))
+		title.add_theme_constant_override(&"shadow_offset_x", 0)
+		title.add_theme_constant_override(&"shadow_offset_y", 2)
+		title.add_theme_constant_override(&"shadow_outline_size", 2)
 		vbox.add_child(title)
 
 		if caster_name != "":
@@ -7158,25 +7701,57 @@ func _spawn_cutin_banner(
 			sub.text = caster_name
 			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			sub.add_theme_font_size_override(&"font_size", 12)
-			sub.add_theme_color_override(&"font_color", _COLOR_BONE.lerp(core_col.lerp(tint, 0.4), 0.24))
+			sub.add_theme_font_size_override(&"font_size", 13)
+			sub.add_theme_color_override(&"font_color", _COLOR_BONE.lerp(core_col.lerp(tint, 0.4), 0.28))
 			vbox.add_child(sub)
 
-		# Flanking right 1 px antique-brass horizontal rule.
+		# Crisp cinnabar-vermilion Daoist seal stamp badge (#B83227 + gold border) slamming onto the right!
+		seal_stamp = PanelContainer.new()
+		seal_stamp.name = "DaoistSealStamp"
+		seal_stamp.custom_minimum_size = Vector2(36, 36)
+		seal_stamp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		seal_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seal_stamp.pivot_offset = Vector2(18, 18)
+		var seal_sb := StyleBoxFlat.new()
+		seal_sb.bg_color = _COLOR_CINNABAR_SEAL
+		seal_sb.border_color = _COLOR_BRASS_INNER
+		seal_sb.set_border_width_all(2)
+		seal_sb.set_corner_radius_all(2)
+		seal_sb.content_margin_left = 3
+		seal_sb.content_margin_right = 3
+		seal_sb.content_margin_top = 1
+		seal_sb.content_margin_bottom = 1
+		seal_stamp.add_theme_stylebox_override(&"panel", seal_sb)
+
+		var seal_lbl := Label.new()
+		seal_lbl.name = "DaoistSealGlyph"
+		seal_lbl.text = "印"
+		seal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		seal_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		seal_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seal_lbl.add_theme_font_size_override(&"font_size", 18)
+		seal_lbl.add_theme_color_override(&"font_color", _COLOR_IVORY)
+		seal_lbl.add_theme_color_override(&"font_outline_color", Color(0.24, 0.04, 0.03, 0.92))
+		seal_lbl.add_theme_constant_override(&"outline_size", 2)
+		seal_stamp.add_child(seal_lbl)
+		hbox.add_child(seal_stamp)
+
+		# Flanking right antique-gold horizontal slash rule.
 		var rule_r := ColorRect.new()
 		rule_r.name = "BrassRuleRight"
-		rule_r.custom_minimum_size = Vector2(28, 1)
+		rule_r.custom_minimum_size = Vector2(36, 2)
 		rule_r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rule_r.color = Color(_COLOR_BRASS.r, _COLOR_BRASS.g, _COLOR_BRASS.b, 0.82)
+		rule_r.color = Color(_COLOR_BRASS_INNER.r, _COLOR_BRASS_INNER.g, _COLOR_BRASS_INNER.b, 0.88)
 		rule_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hbox.add_child(rule_r)
 
-		panel.custom_minimum_size = Vector2(340 if art_icon != null else 300, 92 if art_icon != null else 54)
+		panel.custom_minimum_size = Vector2(460 if art_icon != null else 420, 96 if art_icon != null else 64)
 		host.add_child(panel)
 		panel.reset_size()
 
 	_active_cutins.append({
 		"node": panel,
+		"seal_node": seal_stamp,
 		"side": caster_side,
 		"delay": float(maxi(0, delay_ms)) / 1000.0,
 		"elapsed": 0.0,
@@ -7399,6 +7974,8 @@ func _free_persistent_helpers() -> void:
 	for side in _back_rig_hosts.keys():
 		_detach_and_free((_back_rig_hosts[side] as Dictionary).get("node") as Node)
 	_back_rig_hosts.clear()
+	_clear_spotlight_dim()
+	_clear_impact_flash()
 
 
 func _free_stance_entry(rec: Dictionary) -> void:
@@ -9652,20 +10229,24 @@ func _step_pending_impacts(delta: float) -> Dictionary:
 		if hg_str > 0.01:
 			_trigger_portrait_hero_glow(t_side, tint, maxf(0.18, float(imp.get("hero_glow_dur", 0.36))), hg_str)
 
-		# 5. Tier-C Impact Climax Flipbook (Tier-2 imp_*.webp / Tier-3 t3_<art_id>.webp in BLEND_MODE_ADD)
-		#    replaces generic bloom cleanly when present; otherwise spawn radiant VfxImpactBloom!
+		# 5. Tier-C Impact Climax Flipbook (Tier-2 imp_*.webp -> 340*scale_r / Tier-3 t3_<art_id>.webp ->
+		#    colossal min(490*scale_r, stage_h*0.94) in BLEND_MODE_ADD) replaces generic bloom cleanly when present.
 		var imp_tier: int = int(imp.get("tier", 0))
+		var imp_scale_r: float = clampf(_portrait_scale_ratio(t_side), 0.72, 1.25)
+		var stage_h_imp: float = maxf(240.0, _stage_size().y)
 		var imp_fb_path: String = str(imp.get("impact_flipbook", "")).strip_edges()
 		var spawned_imp_fb: bool = false
 		if imp_fb_path != "" and _load_flipbook_texture(imp_fb_path) != null:
-			var fb_sz_base: float = 280.0 if imp_tier >= 3 else (210.0 if imp_tier == 2 else 185.0)
-			var fb_dur_ms: int = 780 if imp_tier >= 3 else 620
+			var fb_sz_base: float = 490.0 if imp_tier >= 3 else (340.0 if imp_tier == 2 else 185.0)
+			var fb_max_sz: float = (stage_h_imp * 0.94) if imp_tier >= 3 else maxf(340.0 * imp_scale_r, stage_h_imp * 0.90)
+			var fb_dur_ms: int = 820 if imp_tier >= 3 else 640
 			var imp_fb_cfg := {
 				"path": imp_fb_path,
 				"cols": 4,
 				"rows": 4,
 				"duration_ms": fb_dur_ms,
 				"size_px": fb_sz_base,
+				"max_size_px": fb_max_sz,
 				"behind_portrait": false,
 				"keep_natural_color": not _colourblind,
 				"anchor_pos": target_pt,
@@ -9705,18 +10286,24 @@ func _step_pending_impacts(delta: float) -> Dictionary:
 				post_dt
 			)
 
-		# 6. Grandioso Impact Shockwave Veil (Tier 2 & Tier 3): Duel-Scroll-wide expanding luminous
-		#    atmospheric shockwave ring rippling air across the Clash Stage on heavy impacts.
+		# 6. Stage Twilight Spotlight Dim (Tier-2 impact: 0.20 alpha for 280 ms) +
+		#    Colossal Full-Stage Shockwave Ring (Tier-3: 780*scale_r golden/elemental ripple across Clash Stage!) +
+		#    Anime/Donghua Sumi-Gold Impact-Frame Flash (55 ms warm ivory-gold 0.34 alpha, disabled under reduced_motion).
+		if imp_tier == 2:
+			_trigger_spotlight_dim(0.20, _scale_beat_ms(280), 0.45)
+		elif imp_tier >= 3:
+			_trigger_impact_flash(55, 0.34)
+
 		if imp_tier >= 2 and not bool(imp.get("no_shock_veil", false)):
-			var veil_diam: float = 310.0 if imp_tier == 2 else 460.0
+			var veil_diam: float = (340.0 * imp_scale_r) if imp_tier == 2 else (780.0 * imp_scale_r)
 			var veil_rings: float = 2.0 if imp_tier == 2 else 3.0
-			var veil_thick: float = 0.052 if imp_tier == 2 else 0.062
-			var veil_op: float = 0.34 if reduced else (0.72 if imp_tier == 2 else 0.88)
-			var veil_ms: int = int(imp.get("shock_veil_ms", 420))
+			var veil_thick: float = 0.052 if imp_tier == 2 else 0.056
+			var veil_op: float = 0.34 if reduced else (0.76 if imp_tier == 2 else 0.92)
+			var veil_ms: int = int(imp.get("shock_veil_ms", 420 if imp_tier == 2 else 540))
 			_spawn_ink_ring(
 				target_pt,
 				target_pt,
-				tint.lerp(core_col, 0.25),
+				tint.lerp(core_col, 0.30),
 				core_col,
 				veil_diam,
 				veil_rings,
@@ -9809,7 +10396,7 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 			else:
 				fmat.set_shader_parameter("progress", p)
 				fmat.set_shader_parameter("opacity", f_base_op)
-	elif btype == "fissure" or btype == "blade_arc" or btype == "qi_beam" or btype == "aura_column":
+	elif btype == "fissure" or btype == "blade_arc" or btype == "qi_beam" or btype == "aura_column" or btype == "dao_array":
 		var smat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(smat):
 			smat.set_shader_parameter("progress", p)
@@ -10473,6 +11060,19 @@ func _step_cutins(delta: float) -> void:
 				drift_y = (1.0 - _ease_out_cubic(minf(1.0, p * 3.8))) * -10.0
 			panel.position = Vector2(center_x, center_y + drift_y)
 			panel.modulate = Color(1.0, 1.0, 1.0, alpha)
+			# Juicy cinnabar Daoist seal stamp slam (1.55 -> 1.0 scale pop; static under reduced_motion).
+			var seal_nd: Control = cut.get("seal_node") as Control
+			if is_instance_valid(seal_nd):
+				seal_nd.pivot_offset = seal_nd.size * 0.5
+				if reduced:
+					seal_nd.scale = Vector2.ONE
+					seal_nd.modulate = Color.WHITE
+				else:
+					var slam_t: float = clampf((p - 0.06) / 0.16, 0.0, 1.0)
+					var slam_sc: float = lerpf(1.55, 1.0, _ease_out_cubic(slam_t))
+					var slam_a: float = clampf(slam_t * 2.2, 0.0, 1.0)
+					seal_nd.scale = Vector2(slam_sc, slam_sc)
+					seal_nd.modulate = Color(1.0, 1.0, 1.0, slam_a)
 		kept.append(cut)
 	_active_cutins = kept
 
@@ -10518,7 +11118,7 @@ func _step_sparks(delta: float) -> void:
 # Internal: Tactile Portrait Lunge (Anticipation + Snap), Recoil + Tilt, Rim & Shake
 # ---------------------------------------------------------------------------
 
-func _trigger_portrait_lunge(side: String, offset_x: float, pullback_x: float, dur_ms: int, charge_ms: int = 0) -> void:
+func _trigger_portrait_lunge(side: String, offset_x: float, pullback_x: float, dur_ms: int, charge_ms: int = 0, surge_scale: float = 1.0) -> void:
 	var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
 	if pnode == null:
 		return
@@ -10536,6 +11136,7 @@ func _trigger_portrait_lunge(side: String, offset_x: float, pullback_x: float, d
 		"offset": Vector2(offset_x, 0.0),
 		"pullback": Vector2(pullback_x, 0.0),
 		"tilt_deg": 0.0,
+		"surge_scale": clampf(surge_scale, 1.0, 1.15),
 	}
 
 
@@ -10568,7 +11169,7 @@ func _trigger_portrait_recoil(
 	_portrait_motions[side] = m
 
 
-func _trigger_portrait_lift(side: String, lift_px: float, dur_ms: int) -> void:
+func _trigger_portrait_lift(side: String, lift_px: float, dur_ms: int, surge_scale: float = 1.0) -> void:
 	var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
 	if pnode == null:
 		return
@@ -10583,6 +11184,7 @@ func _trigger_portrait_lift(side: String, lift_px: float, dur_ms: int) -> void:
 		"offset": Vector2(0.0, -clampf(absf(lift_px), 4.0, 12.0)),
 		"pullback": Vector2.ZERO,
 		"tilt_deg": 0.0,
+		"surge_scale": clampf(surge_scale, 1.0, 1.15),
 	}
 
 
@@ -10611,9 +11213,11 @@ func _step_portrait_motions(delta: float) -> void:
 			if pnode != null:
 				pnode.position = base_pos
 				pnode.rotation_degrees = 0.0
+				pnode.scale = Vector2.ONE
 			done_sides.append(side)
 		elif pnode != null:
 			var p: float = clampf(el / dur, 0.0, 1.0)
+			var surge_max: float = float(m.get("surge_scale", 1.0))
 			pnode.pivot_offset = pnode.size * 0.5
 			if str(m.get("mode", "lunge")) == "lunge":
 				var pb: Vector2 = m.get("pullback", Vector2.ZERO) as Vector2
@@ -10621,21 +11225,27 @@ func _step_portrait_motions(delta: float) -> void:
 				var pb_end: float = clampf(float(m.get("pullback_frac", 0.18)), 0.14, 0.55)
 				var fw_end: float = minf(0.80, pb_end + 0.26)
 				if p < pb_end:
-					# Anticipation pullback (holds deeper during Tier-3 charge-up).
+					# Anticipation pullback (holds deeper during Tier-3 charge-up) + heroic scale swell.
 					var t_pb: float = sin((p / pb_end) * PI * 0.5)
 					pnode.position = base_pos + pb * t_pb
+					var sc_pb: float = lerpf(1.0, surge_max, t_pb)
+					pnode.scale = Vector2(sc_pb, sc_pb)
 				elif p < fw_end:
-					# Decisive forward snap with cubic ease-out.
+					# Decisive forward snap with cubic ease-out, holding peak heroic surge.
 					var t_fw: float = _ease_out_cubic((p - pb_end) / maxf(0.05, fw_end - pb_end))
 					pnode.position = base_pos + pb.lerp(fwd, t_fw)
+					var sc_fw: float = lerpf(surge_max, lerpf(1.0, surge_max, 0.65), t_fw)
+					pnode.scale = Vector2(sc_fw, sc_fw)
 				else:
-					# Smooth spring settle back to base position.
+					# Smooth spring settle back to base position & 1.0 scale.
 					var t_ret: float = (p - fw_end) / maxf(0.05, 1.0 - fw_end)
 					var spring: float = exp(-t_ret * 4.2) * cos(t_ret * PI * 1.15)
 					pnode.position = base_pos + fwd * maxf(-0.08, spring)
+					var sc_ret: float = lerpf(lerpf(1.0, surge_max, 0.65), 1.0, _ease_in_out_quad(clampf(t_ret, 0.0, 1.0)))
+					pnode.scale = Vector2(sc_ret, sc_ret)
 				pnode.rotation_degrees = 0.0
 			elif str(m.get("mode", "lunge")) == "lift":
-				# Gentle upward qi-surge lift and smooth cushioned settle back to rest.
+				# Gentle upward qi-surge lift + heroic scale swell and smooth cushioned settle back to rest.
 				var lift_off: Vector2 = m["offset"] as Vector2
 				var lift_env: float = (
 					_ease_out_cubic(p / 0.40)
@@ -10643,6 +11253,8 @@ func _step_portrait_motions(delta: float) -> void:
 					else (1.0 - _ease_in_out_quad(clampf((p - 0.40) / 0.60, 0.0, 1.0)))
 				)
 				pnode.position = base_pos + lift_off * lift_env
+				var sc_lift: float = lerpf(1.0, surge_max, lift_env)
+				pnode.scale = Vector2(sc_lift, sc_lift)
 				pnode.rotation_degrees = 0.0
 			else:
 				# Damped spring knockback + subtle centered tilt.
@@ -10651,6 +11263,7 @@ func _step_portrait_motions(delta: float) -> void:
 				var env: float = sin(minf(1.0, p * 4.5) * PI * 0.5) * exp(-maxf(0.0, p - 0.18) * 4.6) * cos(maxf(0.0, p - 0.18) * PI * 1.4)
 				pnode.position = base_pos + knock * env
 				pnode.rotation_degrees = tilt * env
+				pnode.scale = Vector2.ONE
 	for side in done_sides:
 		_portrait_motions.erase(side)
 		_portrait_base_pos.erase(side)
@@ -10663,10 +11276,12 @@ func _reset_portrait_positions() -> void:
 		if pnode != null:
 			pnode.position = _portrait_base_pos[side] as Vector2
 			pnode.rotation_degrees = 0.0
+			pnode.scale = Vector2.ONE
 	for s in ["A", "B"]:
 		var pn: Control = _anchor_control("portrait_a" if s == "A" else "portrait_b")
 		if pn != null:
 			pn.rotation_degrees = 0.0
+			pn.scale = Vector2.ONE
 	_portrait_base_pos.clear()
 
 
