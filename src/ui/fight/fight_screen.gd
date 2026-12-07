@@ -235,6 +235,8 @@ var _vfx_last_t: float = 0.0
 var _vfx_last_row_idx: int = -1
 var _ward_prev_active: Dictionary = {"A": false, "B": false}
 var _ward_prev_ratio: Dictionary = {"A": 0.0, "B": 0.0}
+var _state_callouts: Array[Dictionary] = []
+var _ko_climax_played: bool = false
 
 
 func _init() -> void:
@@ -1172,6 +1174,8 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_expanded = {}
 	_flash_timestamps_ms.clear()
 	_last_comp_hit_ms.clear()
+	_state_callouts.clear()
+	_ko_climax_played = false
 	if _log_opts.is_empty():
 		_log_opts = FightLog.default_options({})
 	_apply_unit_frame_responsive()
@@ -1854,7 +1858,9 @@ func set_log_open(open: bool) -> void:
 	_log_drawer.visible = open
 	_vfx_layer.set_suppressed(open)
 	if open:
+		_state_callouts.clear()
 		_layout_log_drawer()
+		_float_overlay.queue_redraw()
 	else:
 		_sync_persistent_vfx()
 	_sync_log_drawer_btn()
@@ -1953,16 +1959,23 @@ func close_screen() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or not _playing or _pb == null:
+	if not visible:
+		return
+	if not _state_callouts.is_empty():
+		_step_state_callouts(delta)
+	if not _playing or _pb == null:
 		return
 	var prev_t: float = _t
 	var was_playing: bool = _playing
+	var was_ended: bool = ended()
 	_t = minf(float(_pb.end_ms), _t + delta * 1000.0 * _speed)
 	if ended():
 		_playing = false
 	_render()
 	if was_playing and delta > 0.0 and delta <= 1.5 and _t > prev_t:
 		_dispatch_forward_vfx_sfx(prev_t, _t)
+	if was_playing and not was_ended and ended() and not _ko_climax_played and not _log_open:
+		_trigger_live_ko_climax()
 	step_hp_lag(delta)
 
 
@@ -2196,10 +2209,13 @@ func _row_index_at_or_before(t_ms: float) -> int:
 func _reset_vfx_sfx_for_scrub(reset_to_start: bool) -> void:
 	_vfx_last_t = _t
 	_vfx_last_row_idx = -1 if reset_to_start else _row_index_at_or_before(_t)
+	_state_callouts.clear()
+	_ko_climax_played = false
 	_vfx_layer.clear_transient()
 	_sfx_mixer.stop_all()
 	_snapshot_ward_prev_state()
 	_sync_persistent_vfx()
+	_float_overlay.queue_redraw()
 
 
 func _snapshot_ward_prev_state() -> void:
@@ -2505,14 +2521,24 @@ func _sync_persistent_vfx() -> void:
 		}
 		for side in ["A", "B"]:
 			_vfx_layer.sync_persistent_effects(side, empty_fx)
+			_vfx_layer.sync_buff_aura_state(side, 0, "", Color.WHITE, Color.WHITE, false)
+			_vfx_layer.sync_charge_anticipation(side, "", 0.0, Color.WHITE, 0)
+		_vfx_layer.sync_battle_momentum(1.0, 1.0)
+		_vfx_layer.set_combat_live(false)
 		return
 
 	var sides_dict: Dictionary = _state.get("sides", {}) as Dictionary
+	var hp_ratios: Dictionary = {"A": 1.0, "B": 1.0}
 	for side in ["A", "B"]:
 		var st_side: Dictionary = sides_dict.get(side, {}) as Dictionary
+		var cur_hp: float = maxf(0.0, float(st_side.get("hp", 0.0)))
+		var max_hp_s: float = maxf(1.0, float(_pb.max_hp.get(side, 1.0)))
+		hp_ratios[side] = clampf(cur_hp / max_hp_s, 0.0, 1.0)
 		var buff_n: float = 0.0
 		var buff_el: String = ""
 		var best_buff_n: float = 0.0
+		var any_empowered: bool = false
+		var stack_count_i: int = 0
 
 		var buff_totals: Variant = st_side.get("buff_totals", {})
 		if buff_totals is Dictionary:
@@ -2522,6 +2548,7 @@ func _sync_persistent_vfx() -> void:
 				var n_v: float = float(entry.get("n", 0.0))
 				if n_v > 0.0 and (until_v < 0.0 or until_v > _t):
 					buff_n += n_v
+					stack_count_i += maxi(1, int(round(n_v)))
 					if n_v > best_buff_n:
 						best_buff_n = n_v
 						buff_el = str(raw_el)
@@ -2531,13 +2558,16 @@ func _sync_persistent_vfx() -> void:
 			for raw_aid in (arts_state as Dictionary):
 				var a_st: Dictionary = (arts_state as Dictionary)[raw_aid] as Dictionary
 				if bool(a_st.get("empowered", false)):
+					any_empowered = true
 					buff_n += 1.5
+					stack_count_i += 1
 					if buff_el == "":
 						buff_el = _element_of_art(str(raw_aid))
 
 		var active_self_buffs: Array[Dictionary] = _find_active_self_buffs_for_side(side)
 		for sb in active_self_buffs:
 			buff_n += 1.25
+			stack_count_i += 1
 			var sb_el: String = str(sb.get("element", ""))
 			if sb_el != "" and (buff_el == "" or best_buff_n < 1.25):
 				buff_el = sb_el
@@ -2608,6 +2638,79 @@ func _sync_persistent_vfx() -> void:
 			"stance_core": stance_info.get("core", Color.WHITE),
 		}
 		_vfx_layer.sync_persistent_effects(side, payload)
+		var eff_buff_el: String = buff_el if buff_el != "" else (str(stance_info.get("element", "")) if bool(stance_info.get("active", false)) else "light")
+		var buff_tint_c: Color = _vfx_layer.palette_color_for(eff_buff_el)
+		var buff_core_c: Color = buff_tint_c.lerp(Color("#F4E8CF"), 0.68)
+		_vfx_layer.sync_buff_aura_state(side, stack_count_i, eff_buff_el, buff_tint_c, buff_core_c, any_empowered)
+	_vfx_layer.sync_battle_momentum(float(hp_ratios["A"]), float(hp_ratios["B"]))
+	_vfx_layer.set_combat_live(_playing and not ended() and not _log_open)
+	_sync_charge_anticipation()
+
+
+func _sync_charge_anticipation() -> void:
+	if _pb == null or _state.is_empty() or _log_open or ended() or not _playing:
+		for s in ["A", "B"]:
+			_vfx_layer.sync_charge_anticipation(s, "", 0.0, Color.WHITE, 0)
+		return
+	for side in ["A", "B"]:
+		var info: Dictionary = _fight.get("a" if side == "A" else "b", {}) as Dictionary
+		var best_aid: String = ""
+		var best_ch: float = 0.0
+		var best_tier: int = -1
+		var best_elem: String = "light"
+		for raw_a in Array(info.get("arts", [])):
+			if not (raw_a is Dictionary):
+				continue
+			var ad: Dictionary = raw_a as Dictionary
+			var aid: String = str(ad.get("id", "")).strip_edges()
+			if aid == "":
+				continue
+			var fire_times: Array = _pb.fires.get(side, {}).get(aid, [])
+			var has_future_fire: bool = false
+			for tm_v in fire_times:
+				if float(tm_v) > _t:
+					has_future_fire = true
+					break
+			if not has_future_fire:
+				continue
+			var ch: float = _pb.charge(side, aid, _t)
+			if ch < 0.75:
+				continue
+			var rec: Dictionary = _vfx_layer.recipe_for(aid)
+			var a_tier: int = int(rec.get("tier", 0))
+			if ch > best_ch + 0.02 or (absf(ch - best_ch) <= 0.02 and a_tier > best_tier):
+				best_aid = aid
+				best_ch = ch
+				best_tier = a_tier
+				best_elem = str(rec.get("element", ad.get("element", ad.get("dtype", "light"))))
+		if best_aid != "":
+			var pal_d: Dictionary = _vfx_layer.resolved_art_palette(best_aid, {"element": best_elem})
+			var ca_tint: Color = pal_d.get("primary", _vfx_layer.palette_color_for(best_elem)) as Color
+			_vfx_layer.sync_charge_anticipation(side, best_aid, best_ch, ca_tint, maxi(0, best_tier))
+		else:
+			_vfx_layer.sync_charge_anticipation(side, "", 0.0, Color.WHITE, 0)
+
+
+func _trigger_live_ko_climax() -> void:
+	_ko_climax_played = true
+	var winner_s: String = str(_fight.get("winner", "")).strip_edges().to_upper()
+	var loser_s: String = ""
+	if winner_s == "A":
+		loser_s = "B"
+	elif winner_s == "B":
+		loser_s = "A"
+	else:
+		var sides_d: Dictionary = _state.get("sides", {}) as Dictionary
+		if bool((sides_d.get("A", {}) as Dictionary).get("down", false)):
+			loser_s = "A"
+			winner_s = "B"
+		elif bool((sides_d.get("B", {}) as Dictionary).get("down", false)):
+			loser_s = "B"
+			winner_s = "A"
+	if loser_s == "":
+		return
+	_vfx_layer.play_ko_climax(loser_s, winner_s)
+	emit_state_callout(loser_s, "KO!", Color("#FF5C3E"), true)
 
 
 func _active_ward_id(side: String) -> String:
@@ -3078,11 +3181,13 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					var wid_a: String = art_id if art_id != "" else _active_ward_id(side)
 					_vfx_layer.trigger_ward_absorb(side)
 					_sfx_mixer.play_ward_event(wid_a, "absorb")
+					emit_state_callout(side, "BLOCKED", Color("#9ED8E8"), false)
 			"ward_break", "ward_shatter":
 				if side in ["A", "B"]:
 					var wid_b: String = art_id if art_id != "" else _active_ward_id(side)
 					_vfx_layer.trigger_ward_shatter(side, wid_b)
 					_sfx_mixer.play_ward_event(wid_b, "shatter")
+					emit_state_callout(side, "WARD SHATTERED!", Color("#F5B756"), true)
 					_ward_prev_active[side] = false
 					_ward_prev_ratio[side] = 0.0
 			"tal_ward", "ward_raise":
@@ -3091,6 +3196,14 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					_vfx_layer.trigger_ward_raise(side, wid_r)
 					_sfx_mixer.play_ward_event(wid_r, "raise")
 					_ward_prev_active[side] = true
+			"pulse":
+				if side in ["A", "B"]:
+					for raw_he in Array(_state.get("heal_events", [])):
+						if raw_he is Dictionary:
+							var he: Dictionary = raw_he as Dictionary
+							if str(he.get("side", "")) == side and str(he.get("kind", "")) == "pulse" and absf(float(he.get("t_ms", -999.0)) - tm) < 1.0 and float(he.get("amount", 0.0)) >= 1.0:
+								_vfx_layer.play_status_pulse(side, "heal_pulse", "regen", true, side)
+								break
 			"stacks":
 				var v_st: Array = Array(r.get("values", []))
 				var is_buff: bool = v_st.size() >= 3 and float(v_st[2]) >= 0.5
@@ -3101,14 +3214,17 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				_vfx_layer.play_status_pulse(tgt_su, "status", art_id, false, side)
 			"cleanse":
 				_vfx_layer.play_status_pulse(side, "cleanse", art_id, true, side)
+				emit_state_callout(side, "CLEANSED!", Color("#7EE3A0"), false)
 			"empower":
 				_vfx_layer.play_status_pulse(side, "empower", art_id, true, side)
+				emit_state_callout(side, "EMPOWERED!", Color("#F7D272"), false)
 			"tick", "qi_tick", "soul":
 				var tgt_tk: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
 				_vfx_layer.play_status_pulse(tgt_tk, kind, art_id, false, side)
 			"reflect", "return":
 				var tgt_rf: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
 				_vfx_layer.play_reflect_counter(side, tgt_rf, _element_of_art(art_id))
+				emit_state_callout(side, "REFLECT!", Color("#F0E6CC"), false)
 
 	_vfx_last_t = cur_t
 	for s in ["A", "B"]:
@@ -3172,11 +3288,13 @@ func _dispatch_ward_soak_from_hit(r: Dictionary, target_side: String, ws_now: Di
 	if was_active and not now_active:
 		_vfx_layer.trigger_ward_shatter(target_side, wid)
 		_sfx_mixer.play_ward_event(wid, "shatter")
+		emit_state_callout(target_side, "WARD SHATTERED!", Color("#F5B756"), true)
 		_ward_prev_active[target_side] = false
 		_ward_prev_ratio[target_side] = 0.0
 	elif now_active or explicit_soak > 0.0:
 		_vfx_layer.trigger_ward_absorb(target_side)
 		_sfx_mixer.play_ward_event(wid, "absorb")
+		emit_state_callout(target_side, "BLOCKED", Color("#9ED8E8"), false)
 
 
 # --- Rendering --------------------------------------------------------------------------------------------------------
@@ -5327,6 +5445,11 @@ func compute_float_numbers() -> Array[Dictionary]:
 			if dmg < 0.5 or not (target in ["A", "B"]):
 				continue
 			var dtype: String = _row_dtype(r)
+			var is_crit_r: bool = bool(r.get("crit", false)) or bool(r.get("is_crit", false))
+			var art_id_r: String = str(r.get("art", "")).strip_edges()
+			var rec_tier_r: int = int(_vfx_layer.recipe_for(art_id_r).get("tier", 0)) if art_id_r != "" else 0
+			var target_max_hp: float = maxf(1.0, float(_pb.max_hp.get(target, 1.0)))
+			var is_heavy_r: bool = is_crit_r or rec_tier_r >= 3 or (dmg / target_max_hp) >= 0.18
 			var bkey: String = (
 				("%s|%d" % [target, int(floor(ev_t / 1000.0))])
 				if fast_budget
@@ -5334,12 +5457,21 @@ func compute_float_numbers() -> Array[Dictionary]:
 			)
 			if not dmg_groups.has(bkey):
 				dmg_groups[bkey] = {
-					"side": target, "dtype": dtype, "amount": dmg, "big": dmg, "event_t": ev_t, "is_heal": false
+					"side": target,
+					"dtype": dtype,
+					"amount": dmg,
+					"big": dmg,
+					"event_t": ev_t,
+					"is_heal": false,
+					"is_heavy": is_heavy_r,
+					"is_crit": is_crit_r,
 				}
 			else:
 				var g: Dictionary = dmg_groups[bkey]
 				g.amount = float(g.amount) + dmg
 				g.event_t = maxf(float(g.event_t), ev_t)
+				g["is_heavy"] = bool(g.get("is_heavy", false)) or is_heavy_r or (float(g.amount) / target_max_hp) >= 0.18
+				g["is_crit"] = bool(g.get("is_crit", false)) or is_crit_r
 				if dmg > float(g.big):
 					g.big = dmg
 					g.dtype = dtype
@@ -5407,22 +5539,100 @@ func compute_float_numbers() -> Array[Dictionary]:
 		var is_h: bool = bool(g.is_heal)
 		var hval: int = _deterministic_hash("%s|%d|%s|%s" % [side_s, int(round(ev_t2)), dt_s, "h" if is_h else "d"])
 		var amt_val: float = float(g.amount)
+		var is_heavy_v: bool = (not is_h) and bool(g.get("is_heavy", false))
+		var is_crit_v: bool = (not is_h) and bool(g.get("is_crit", false))
+		var base_col: Color = _float_color(dt_s, is_h)
+		if is_heavy_v and not _colourblind:
+			base_col = Color("#FFD670") if is_crit_v else base_col.lerp(Color("#FF6448"), 0.38)
+		var pop_scale: float = 1.0
+		if is_heavy_v:
+			if reduced:
+				pop_scale = 1.56
+			elif p < 0.22:
+				var k_h: float = p / 0.22
+				pop_scale = lerpf(1.88, 1.58, k_h * k_h)
+			else:
+				pop_scale = 1.58
+		else:
+			if reduced:
+				pop_scale = 1.0
+			elif p < 0.20:
+				var k_n: float = p / 0.20
+				pop_scale = lerpf(1.32, 1.0, k_n * k_n)
+			else:
+				pop_scale = 1.0
+		var bounce_dy: float = 0.0
+		if not reduced:
+			var rise_e: float = 1.0 - pow(1.0 - p, 2.0)
+			var pop_hop: float = -sin(minf(1.0, p / 0.24) * PI) * (10.0 if is_heavy_v else 5.0)
+			bounce_dy = -rise_px * rise_e + pop_hop
+		var scatter_dx: float = 0.0 if reduced else (((float((hval >> 8) % 21) - 10.0) * 1.1) * minf(1.0, p * 2.2))
 		out.append(
 			{
 				"side": side_s,
 				"text": ("+%d" % int(round(amt_val))) if is_h else ("−" + HudReadouts.stones_text(amt_val)),
-				"color": _float_color(dt_s, is_h),
+				"color": base_col,
 				"dtype": dt_s,
 				"is_heal": is_h,
+				"is_heavy": is_heavy_v,
+				"scale": pop_scale,
+				"outline_size": 4 if is_heavy_v else 3,
+				"dx": scatter_dx,
 				"event_t": ev_t2,
 				"amount": amt_val,
 				"p": p,
-				"dy": 0.0 if reduced else -rise_px * (1.0 - pow(1.0 - p, 2.0)),
+				"dy": bounce_dy,
 				"alpha": alpha,
 				"x_frac": 0.25 + (float(hval % 1001) / 1000.0) * 0.50
 			}
 		)
 	return out
+
+
+## Emits a bold Song-Ming state callout (`WARD SHATTERED!`, `BLOCKED`, `REFLECT!`,
+## `CLEANSED!`, `EMPOWERED!`, `KO!`) rendered cleanly in high contrast above/beside [param side]'s portrait.
+func emit_state_callout(
+	side: String,
+	label: String,
+	accent: Color = Color("#F4E5C0"),
+	is_major: bool = false
+) -> void:
+	var s: String = side.strip_edges().to_upper()
+	if not (s in ["A", "B"]) or label.strip_edges() == "" or _log_open:
+		return
+	var eff_accent: Color = accent
+	if _colourblind:
+		eff_accent = CB_WARD if label.contains("BLOCK") or label.contains("CLEANSE") else (Color("#F0E442") if is_major else Color("#F4E5C0"))
+	# De-duplicate rapid identical callouts on the same side within 180 ms.
+	for c in _state_callouts:
+		if str(c.get("side", "")) == s and str(c.get("label", "")) == label and float(c.get("elapsed", 1.0)) < 0.18:
+			c["elapsed"] = 0.0
+			return
+	_state_callouts.append({
+		"side": s,
+		"label": label,
+		"accent": eff_accent,
+		"is_major": is_major,
+		"elapsed": 0.0,
+		"duration": 1.45 if is_major else 1.05,
+	})
+	if _state_callouts.size() > 8:
+		_state_callouts.remove_at(0)
+	_float_overlay.queue_redraw()
+
+
+func _step_state_callouts(delta: float) -> void:
+	if _state_callouts.is_empty():
+		return
+	var kept: Array[Dictionary] = []
+	for c in _state_callouts:
+		var el: float = float(c.get("elapsed", 0.0)) + delta
+		var dur: float = maxf(0.25, float(c.get("duration", 1.05)))
+		c["elapsed"] = el
+		if el < dur:
+			kept.append(c)
+	_state_callouts = kept
+	_float_overlay.queue_redraw()
 
 
 ## Computes the vertical spawn baseline (in [member _float_overlay] local pixels) for floating
@@ -5455,7 +5665,7 @@ func _draw_float_overlay() -> void:
 	if _pb == null or _state.is_empty():
 		return
 	var items: Array[Dictionary] = compute_float_numbers()
-	if items.is_empty():
+	if items.is_empty() and _state_callouts.is_empty():
 		return
 	var font: Font = (
 		get_theme_font(&"bold_font", &"RichTextLabel")
@@ -5464,13 +5674,14 @@ func _draw_float_overlay() -> void:
 	)
 	if font == null:
 		return
-	var fs: int = 17
-	var fh: float = font.get_height(fs)
-	var min_y: float = fh + 4.0
+	var base_fs: int = 17
+	var base_fh: float = font.get_height(base_fs)
+	var min_y: float = base_fh + 4.0
 	var duel_rect: Rect2 = _duel_scroll.get_global_rect()
-	if duel_rect.size.y > fh + 12.0:
-		min_y = maxf(min_y, (duel_rect.position.y - _float_overlay.global_position.y) + fh + 6.0)
+	if duel_rect.size.y > base_fh + 12.0:
+		min_y = maxf(min_y, (duel_rect.position.y - _float_overlay.global_position.y) + base_fh + 6.0)
 	var placed: Dictionary = {"A": [], "B": []}
+	var ink_outline := Color(0.06, 0.04, 0.03, 0.94)
 	for it in items:
 		var side_s: String = str(it.side)
 		if not _cols.has(side_s) or not _cols[side_s].has("hp"):
@@ -5482,7 +5693,11 @@ func _draw_float_overlay() -> void:
 		var txt: String = str(it.text)
 		var col: Color = it.color as Color
 		var alpha: float = float(it.alpha)
-		var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var item_scale: float = float(it.get("scale", 1.0))
+		var fs_item: int = clampi(int(round(float(base_fs) * item_scale)), 14, 34)
+		var fh: float = font.get_height(fs_item)
+		var out_sz: int = int(it.get("outline_size", 3))
+		var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item).x
 		var span_left: float = rect.position.x + 2.0
 		var span_right: float = rect.end.x - 2.0
 		var scrim: Control = _cols[side_s].get("unit_scrim", null) as Control
@@ -5492,7 +5707,7 @@ func _draw_float_overlay() -> void:
 				span_left = srect.position.x - _float_overlay.global_position.x + 4.0
 				span_right = span_left + srect.size.x - 8.0
 		var max_x: float = maxf(span_left, span_right - tw)
-		var tx: float = clampf(lerpf(span_left, span_right, float(it.x_frac)) - tw * 0.5, span_left, max_x)
+		var tx: float = clampf(lerpf(span_left, span_right, float(it.x_frac)) + float(it.get("dx", 0.0)) - tw * 0.5, span_left, max_x)
 		var origin_y: float = float_number_origin_y(side_s, fh)
 		var base_y: float = maxf(min_y, origin_y + float(it.dy))
 		var box := Rect2(Vector2(tx - 4.0, base_y - fh), Vector2(tw + 8.0, fh + 4.0))
@@ -5511,12 +5726,54 @@ func _draw_float_overlay() -> void:
 		placed[side_s] = side_placed
 		var pos := Vector2(tx, base_y)
 		_float_overlay.draw_string(
-			font, pos + Vector2(0.0, 2.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(FLOAT_SHADOW, 0.72 * alpha)
+			font, pos + Vector2(0.0, 2.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, Color(FLOAT_SHADOW, 0.72 * alpha)
 		)
 		_float_overlay.draw_string_outline(
-			font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(FLOAT_OUTLINE, alpha)
+			font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, out_sz, Color(ink_outline.r, ink_outline.g, ink_outline.b, ink_outline.a * alpha)
 		)
-		_float_overlay.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col.r, col.g, col.b, alpha))
+		_float_overlay.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, Color(col.r, col.g, col.b, alpha))
+
+	# Bold high-contrast Song-Ming state callouts above/beside the affected portrait.
+	if not _state_callouts.is_empty():
+		var reduced: bool = _effective_reduced_motion()
+		var stack_idx := {"A": 0, "B": 0}
+		for c in _state_callouts:
+			var cs: String = str(c.get("side", "A"))
+			var p_anchor: Control = _portrait_a if cs == "A" else _portrait_b
+			if not is_instance_valid(p_anchor) or not p_anchor.is_inside_tree():
+				continue
+			var prect_g: Rect2 = p_anchor.get_global_rect()
+			if prect_g.size.x <= 1.0 or prect_g.size.y <= 1.0:
+				continue
+			var prect := Rect2(prect_g.position - _float_overlay.global_position, prect_g.size)
+			var el: float = float(c.get("elapsed", 0.0))
+			var dur: float = maxf(0.25, float(c.get("duration", 1.05)))
+			var p: float = clampf(el / dur, 0.0, 1.0)
+			var alpha: float = clampf(minf(1.0, p / 0.12) * (1.0 - smoothstep(0.68, 1.0, p)), 0.0, 1.0)
+			if alpha <= 0.01:
+				continue
+			var is_maj: bool = bool(c.get("is_major", false))
+			var pop: float = 1.0 if reduced else (lerpf(1.36, 1.0, clampf(p / 0.18, 0.0, 1.0)) if is_maj else lerpf(1.22, 1.0, clampf(p / 0.16, 0.0, 1.0)))
+			var cfs: int = clampi(int(round((22.0 if is_maj else 16.0) * pop)), 14, 32)
+			var label_s: String = str(c.get("label", ""))
+			var accent_c: Color = c.get("accent", Color("#F4E5C0")) as Color
+			var csz: Vector2 = font.get_string_size(label_s, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs)
+			var cfh: float = font.get_height(cfs)
+			var idx_i: int = int(stack_idx.get(cs, 0))
+			stack_idx[cs] = idx_i + 1
+			var drift_y: float = 0.0 if reduced else (-22.0 * p)
+			var cx: float = prect.get_center().x - csz.x * 0.5
+			var cy: float = maxf(min_y + cfh * 0.5, prect.position.y + 18.0 + float(idx_i) * (cfh + 6.0) + drift_y)
+			var pad_x: float = 10.0 if is_maj else 8.0
+			var pad_y: float = 4.0
+			var pill := Rect2(Vector2(cx - pad_x, cy - cfh + 2.0 - pad_y), Vector2(csz.x + pad_x * 2.0, cfh + pad_y * 2.0))
+			_float_overlay.draw_rect(pill, Color(0.08, 0.045, 0.03, 0.84 * alpha), true)
+			_float_overlay.draw_rect(pill, Color(accent_c.r, accent_c.g, accent_c.b, 0.90 * alpha), false, 2.0 if is_maj else 1.5)
+			var cpos := Vector2(cx, cy)
+			_float_overlay.draw_string_outline(
+				font, cpos, label_s, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, 4, Color(ink_outline.r, ink_outline.g, ink_outline.b, ink_outline.a * alpha)
+			)
+			_float_overlay.draw_string(font, cpos, label_s, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color(accent_c.r, accent_c.g, accent_c.b, alpha))
 
 
 # --- Building ---------------------------------------------------------------------------------------------------------

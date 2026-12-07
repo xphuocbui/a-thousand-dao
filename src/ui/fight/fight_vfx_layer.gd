@@ -68,6 +68,44 @@ const FLIPBOOK_HEAL_JADE_RAIN := "res://assets/vfx/flipbooks/heal_jade_rain.webp
 const FLIPBOOK_HEAL_NEEDLE := "res://assets/vfx/flipbooks/heal_needle_meridian.webp"
 const FLIPBOOK_HEAL_STARLIGHT := "res://assets/vfx/flipbooks/heal_starlight_dew.webp"
 
+const WARD_HEX_CLOUD_SHELL_PATH := "res://assets/vfx/wards/ward_hex_cloud_shell.webp"
+const PROJECTILE_SHADER_PATH := "res://src/ui/fight/shaders/vfx_projectile_sprite.gdshader"
+
+const _ELEMENT_PROJECTILE_SPRITES := {
+	"kim": "proj_spirit_sword",
+	"metal": "proj_spirit_sword",
+	"moc": "proj_vine_spear",
+	"wood": "proj_vine_spear",
+	"thuy": "proj_water_dragon",
+	"water": "proj_water_dragon",
+	"hoa": "proj_fire_phoenix",
+	"fire": "proj_fire_phoenix",
+	"tho": "proj_earth_meteor",
+	"earth": "proj_earth_meteor",
+	"loi": "proj_lightning_fork",
+	"lightning": "proj_lightning_fork",
+	"thunder": "proj_lightning_fork",
+	"bang": "proj_ice_lance",
+	"ice": "proj_ice_lance",
+	"cold": "proj_ice_lance",
+	"phong": "proj_wind_crescent",
+	"wind": "proj_wind_crescent",
+	"am": "proj_soul_wisp_skull",
+	"dark": "proj_soul_wisp_skull",
+	"darkness": "proj_soul_wisp_skull",
+	"soul": "proj_soul_wisp_skull",
+	"duong": "proj_star_comet",
+	"quang": "proj_star_comet",
+	"light": "proj_star_comet",
+	"blood": "proj_blood_sickle",
+	"hon_don": "proj_eclipse_orb",
+	"chaos": "proj_eclipse_orb",
+	"neutral": "proj_golden_palm",
+	"phys": "proj_golden_palm",
+	"physical": "proj_golden_palm",
+	"force": "proj_golden_palm",
+}
+
 ## Maximum number of large Tier-3 flipbook textures retained in `_flipbook_cache` at once.
 const MAX_T3_FLIPBOOK_CACHE: int = 16
 
@@ -355,12 +393,136 @@ class _BindTetherCanvas:
 			draw_polyline(arr, col_hot, 1.2, true)
 
 
+## Lightweight single-draw-call canvas drawing 3 orbiting luminous spirit-ward motes along
+## the curved front barrier arc of an active Living Curved Energy Shield Shell.
+class _WardArcMoteCanvas:
+	extends Node2D
+
+	var frame_size: Vector2 = Vector2(228.0, 278.0)
+	var facing: float = 1.0
+	var primary_color: Color = Color("#7BAEC2")
+	var core_color: Color = Color("#F4E8CF")
+	var phase: float = 0.0
+	var opacity: float = 0.90
+	var reduced_motion: bool = false
+
+	func _draw() -> void:
+		if opacity <= 0.01 or frame_size.x <= 4.0 or frame_size.y <= 4.0:
+			return
+		var center: Vector2 = frame_size * 0.5
+		var rx: float = frame_size.x * 0.455
+		var ry: float = frame_size.y * 0.435
+		for i in 3:
+			var fi: float = float(i)
+			var base_ang: float = (fi - 1.0) * 0.56
+			var osc: float = 0.0 if reduced_motion else sin(phase * (1.25 + fi * 0.22) + fi * 2.1) * 0.34
+			var ang: float = base_ang + osc
+			var mx: float = center.x + cos(ang) * rx * facing
+			var my: float = center.y + sin(ang) * ry
+			var pt := Vector2(mx, my)
+			var pulse: float = 0.78 if reduced_motion else (0.72 + 0.28 * sin(phase * 3.1 + fi * 1.9))
+			var a: float = clampf(opacity * pulse, 0.0, 1.0)
+			var outer_col := Color(primary_color.r, primary_color.g, primary_color.b, a * 0.34)
+			var mid_col := Color(primary_color.r, primary_color.g, primary_color.b, a * 0.78)
+			var hot_col := Color(core_color.r, core_color.g, core_color.b, a * 0.96)
+			var sz: float = 4.2 + 0.8 * fi * 0.4
+			draw_circle(pt, sz * 2.1, outer_col)
+			draw_circle(pt, sz * 1.05, mid_col)
+			draw_circle(pt, maxf(1.4, sz * 0.48), hot_col)
+			var arm: float = sz * 1.85
+			draw_line(pt - Vector2(arm, 0.0), pt + Vector2(arm, 0.0), hot_col, 1.1, true)
+			draw_line(pt - Vector2(0.0, arm), pt + Vector2(0.0, arm), hot_col, 1.1, true)
+
+
+## Lightweight persistent single-draw-call ambient qi-mote pool (12 drifting luminous motes)
+## floating organically across the Duel Scroll stage with zero per-frame node creation.
+class _AmbientStageCanvas:
+	extends Node2D
+
+	var stage_size: Vector2 = Vector2(1200.0, 360.0)
+	var motes: Array[Dictionary] = []
+	var lead_bias: float = 0.0  # -1..+1 (>0 side A leads, <0 side B leads)
+	var desperation: bool = false
+	var reduced_motion: bool = false
+	var time_s: float = 0.0
+	var color_a: Color = Color("#7EC8A4")
+	var color_b: Color = Color("#DF7B4E")
+	var color_neutral: Color = Color("#E6D2A2")
+
+	func init_pool() -> void:
+		motes.clear()
+		for i in 12:
+			var fi: float = float(i)
+			var h1: float = fposmod(sin(fi * 12.9898 + 1.37) * 43758.5453, 1.0)
+			var h2: float = fposmod(sin(fi * 78.233 + 4.19) * 43758.5453, 1.0)
+			var h3: float = fposmod(sin(fi * 39.425 + 9.11) * 43758.5453, 1.0)
+			motes.append({
+				"u": 0.08 + 0.84 * ((fi + 0.5) / 12.0),
+				"v": 0.14 + 0.72 * h1,
+				"vx": (0.012 + 0.016 * h2) * (1.0 if i % 2 == 0 else -1.0),
+				"vy": -(0.018 + 0.022 * h3),
+				"size": 1.9 + 1.9 * h2,
+				"phase": fi * 1.17 + h1 * TAU,
+				"alpha": 0.24 + 0.26 * h3,
+			})
+
+	func step_pool(delta: float) -> void:
+		if motes.is_empty():
+			return
+		var speed_mult: float = 1.5 if desperation else 1.0
+		var dt_eff: float = 0.0 if reduced_motion else (delta * speed_mult)
+		time_s += dt_eff
+		if not reduced_motion:
+			for m in motes:
+				var u: float = float(m["u"]) + (float(m["vx"]) + lead_bias * 0.024) * dt_eff
+				var v: float = float(m["v"]) + float(m["vy"]) * dt_eff
+				if u > 0.96:
+					u = 0.04
+				elif u < 0.04:
+					u = 0.96
+				if v < 0.06:
+					v = 0.94
+				elif v > 0.94:
+					v = 0.06
+				m["u"] = u
+				m["v"] = v
+		queue_redraw()
+
+	func _draw() -> void:
+		if motes.is_empty() or stage_size.x <= 4.0 or stage_size.y <= 4.0:
+			return
+		var tint_target: Color = color_neutral
+		if lead_bias > 0.02:
+			tint_target = color_neutral.lerp(color_a, clampf(lead_bias * 0.65, 0.0, 0.65))
+		elif lead_bias < -0.02:
+			tint_target = color_neutral.lerp(color_b, clampf(-lead_bias * 0.65, 0.0, 0.65))
+		var base_op: float = 0.52 if reduced_motion else (0.95 if desperation else 0.78)
+		for m in motes:
+			var ph: float = float(m["phase"])
+			var sway_x: float = 0.0 if reduced_motion else sin(time_s * 1.35 + ph) * 9.0
+			var pos := Vector2(float(m["u"]) * stage_size.x + sway_x, float(m["v"]) * stage_size.y)
+			var tw: float = 0.78 if reduced_motion else (0.58 + 0.42 * sin(time_s * 2.4 + ph * 1.7))
+			var a: float = clampf(float(m["alpha"]) * tw * base_op, 0.0, 0.75)
+			if a <= 0.01:
+				continue
+			var sz: float = float(m["size"])
+			var halo := Color(tint_target.r, tint_target.g, tint_target.b, a * 0.34)
+			var core := Color(minf(1.0, tint_target.r + 0.22), minf(1.0, tint_target.g + 0.22), minf(1.0, tint_target.b + 0.20), a * 0.92)
+			draw_circle(pos, sz * 2.2, halo)
+			draw_circle(pos, sz, core)
+
+
 var _anchors: Dictionary = {}
 var _recipes: Dictionary = {}
 var _domain_cache: Dictionary = {}
 var _icon_cache: Dictionary = {}
 var _prop_cache: Dictionary = {}
 var _flipbook_cache: Dictionary = {}
+var _projectile_tex_cache: Dictionary = {}
+var _ward_shell_tex: Texture2D = null
+var _ward_shell_loaded: bool = false
+var _projectile_sprite_shader: Shader = null
+var _projectile_shader_loaded: bool = false
 var _white_tex: ImageTexture = null
 var _spark_tex: ImageTexture = null
 var _archetype_set: Dictionary = {}
@@ -388,6 +550,23 @@ var _stance_nodes: Dictionary = {}
 var _persistent_effects: Dictionary = {}
 var _persistent_motes: Array[Dictionary] = []
 var _status_pulse_last_ms: Dictionary = {}
+var _buff_mist_nodes: Dictionary = {}
+var _buff_mist_states: Dictionary = {}
+var _charge_anticipation: Dictionary = {}
+var _ambient_canvas: _AmbientStageCanvas = null
+var _momentum_hp_a: float = 1.0
+var _momentum_hp_b: float = 1.0
+var _idle_breath_time: float = 0.0
+var _idle_breath_offset: Dictionary = {"A": 0.0, "B": 0.0}
+var _combat_live: bool = false
+var _side_ko: Dictionary = {"A": false, "B": false}
+var _defeat_vignettes: Dictionary = {}
+var _basic_arc_toggle: Dictionary = {"A": 1.0, "B": -1.0}
+var _active_proj_ctx: Dictionary = {}
+var _visual_clock_sec: float = 0.0
+var _mid_stage_crossings: Dictionary = {"A": {}, "B": {}}
+var _pending_clashes: Array[Dictionary] = []
+var _last_clash_sec: float = -10.0
 
 var _hit_stop_remaining: float = 0.0
 var _shake_remaining: float = 0.0
@@ -429,6 +608,15 @@ func _init() -> void:
 			"angle_rad": 0.0,
 			"rot_deg_per_sec": DEFAULT_WARD_ROT_DEG_PER_SEC,
 			"absorb_pulse": 0.0,
+			"ripple_progress": 1.0,
+			"ripple_strength": 0.0,
+			"ripple_elapsed": 0.0,
+			"ripple_duration": 0.38,
+			"hit_uv": Vector2(0.80 if side == "A" else 0.20, 0.50),
+			"squish_elapsed": 0.0,
+			"squish_duration": 0.0,
+			"crack_seed": 1.7 if side == "A" else 4.3,
+			"motes_phase": 0.0 if side == "A" else 1.9,
 			"shatter_active": false,
 			"shatter_elapsed": 0.0,
 			"shatter_duration": 0.42,
@@ -436,6 +624,29 @@ func _init() -> void:
 			"style": "porcelain",
 		}
 		_persistent_effects[side] = _make_empty_persistent_state()
+		_buff_mist_states[side] = {
+			"active": false,
+			"stack_count": 0,
+			"empowered": false,
+			"dominant_element": "",
+			"tint": _COLOR_BRASS,
+			"core_col": _COLOR_IVORY,
+			"target_intensity": 0.0,
+			"cur_intensity": 0.0,
+			"target_opacity": 0.0,
+			"cur_opacity": 0.0,
+			"ignite_boost": 0.0,
+			"time_s": 0.0 if side == "A" else 2.3,
+			"spark_accum": 0.0,
+		}
+		_charge_anticipation[side] = {
+			"art_id": "",
+			"ratio": 0.0,
+			"tint": _COLOR_BRASS,
+			"tier": 0,
+			"wisp_accum": 0.0,
+			"active": false,
+		}
 
 
 func _process(delta: float) -> void:
@@ -443,6 +654,11 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	clear_all()
+
+
+## Completely clears all transient VFX beats, pools, persistent overlays, and cached helper nodes.
+func clear_all() -> void:
 	clear_transient()
 	_free_persistent_helpers()
 
@@ -450,16 +666,18 @@ func _exit_tree() -> void:
 ## Binds this VFX layer to the named anchor dictionary returned by [method FightScreen.vfx_anchors]
 ## and caches the parsed [param recipes] table (matching the vfx_recipes.json schema).
 func configure(anchors: Dictionary, recipes: Dictionary) -> void:
-	clear_transient()
-	_free_persistent_helpers()
+	clear_all()
 	_anchors = anchors.duplicate()
 	_recipes = recipes.duplicate(true) if recipes != null else {}
 	_stage_base_captured = false
 	_portrait_base_pos.clear()
 	_last_hit_offset.clear()
+	_idle_breath_offset = {"A": 0.0, "B": 0.0}
+	_side_ko = {"A": false, "B": false}
 	_setup_persistent_ward_rings()
 	_setup_portrait_juice_overlays()
 	_setup_back_rig_hosts()
+	_setup_ambient_motes()
 	for side in ["A", "B"]:
 		var st: Dictionary = _ward_states[side]
 		sync_ward_state(side, str(st.get("ward_id", "")), float(st.get("ratio", 0.0)), bool(st.get("active", false)))
@@ -509,10 +727,17 @@ func set_reduced_motion(enabled: bool) -> void:
 			var pmat: ShaderMaterial = _portrait_juice[side].get("mat") as ShaderMaterial
 			if is_instance_valid(pmat):
 				pmat.set_shader_parameter("reduced_motion", 1.0 if eff else 0.0)
+		if _buff_mist_nodes.has(side):
+			var raw_bm_mat: Variant = (_buff_mist_nodes[side] as Dictionary).get("mat")
+			if is_instance_valid(raw_bm_mat) and raw_bm_mat is ShaderMaterial:
+				(raw_bm_mat as ShaderMaterial).set_shader_parameter("reduced_motion", 1.0 if eff else 0.0)
 		if _stance_nodes.has(side):
 			_layout_stance_rig(side, _stance_nodes[side])
 		_refresh_persistent_reduced_motion(side)
 		_refresh_ward_visual(side)
+	if is_instance_valid(_ambient_canvas):
+		_ambient_canvas.reduced_motion = eff
+		_ambient_canvas.queue_redraw()
 
 
 ## Enables or disables Okabe-Ito colourblind-safe Palette v2 remapping and dashed-double-ring
@@ -535,6 +760,18 @@ func set_suppressed(suppressed: bool) -> void:
 	_suppressed = suppressed
 	if _suppressed:
 		clear_transient()
+		if is_instance_valid(_ambient_canvas):
+			_ambient_canvas.visible = false
+		for side in ["A", "B"]:
+			if _buff_mist_nodes.has(side):
+				var raw_bm_n: Variant = (_buff_mist_nodes[side] as Dictionary).get("node")
+				if is_instance_valid(raw_bm_n) and raw_bm_n is CanvasItem:
+					(raw_bm_n as CanvasItem).visible = false
+	else:
+		if is_instance_valid(_ambient_canvas):
+			_ambient_canvas.visible = true
+		for side in ["A", "B"]:
+			_apply_buff_qi_mist_uniforms(side)
 
 
 ## Resolves the VFX recipe dictionary for [param art_id] with optional [param meta]:
@@ -601,6 +838,7 @@ func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
 	var flipbooks_to_load: Array[String] = []
 	var domains_to_load: Array[String] = []
 	var props_to_load: Array[String] = []
+	var projectiles_to_load: Array[String] = []
 
 	var collect_from_recipe := func(rec: Dictionary) -> void:
 		if rec.is_empty():
@@ -608,7 +846,9 @@ func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
 		var dmask: String = str(rec.get("domain_mask", "")).strip_edges()
 		if dmask != "":
 			domains_to_load.append(dmask)
+		var rec_elem: String = str(rec.get("element", "")).strip_edges()
 		var sig_v: Variant = rec.get("signature", {})
+		var proj_key: String = ""
 		if sig_v is Dictionary:
 			var sig: Dictionary = sig_v as Dictionary
 			var imp_fb: String = str(sig.get("impact_flipbook", "")).strip_edges()
@@ -627,6 +867,11 @@ func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
 				var rpath: String = _rig_texture_path_for_key(srig)
 				if rpath != "":
 					props_to_load.append(rpath)
+			proj_key = str(sig.get("projectile_sprite", "")).strip_edges()
+		if proj_key != "" or str(rec.get("cast_role", "attack")).to_lower() == "attack":
+			var ppath: String = _resolve_projectile_sprite_path(proj_key, rec_elem)
+			if ppath != "":
+				projectiles_to_load.append(ppath)
 
 	for item in art_ids:
 		if item is Dictionary:
@@ -649,6 +894,8 @@ func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
 				keep_t3[ep] = true
 		elif ep.contains("/masks/domains/"):
 			domains_to_load.append(ep)
+		elif ep.contains("/projectiles/"):
+			projectiles_to_load.append(ep)
 		else:
 			props_to_load.append(ep)
 
@@ -673,6 +920,11 @@ func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
 		if not loaded_paths.has(pr_p):
 			if _load_prop_texture(pr_p) != null:
 				loaded_paths[pr_p] = true
+	for pj_p in projectiles_to_load:
+		if not loaded_paths.has(pj_p):
+			if _load_projectile_texture(pj_p) != null:
+				loaded_paths[pj_p] = true
+	_get_ward_shell_texture()
 	return loaded_paths.size()
 
 
@@ -913,8 +1165,8 @@ func trigger_ward_raise(side: String, ward_id: String = "") -> void:
 	_spawn_mote_burst(perim_motes, "ember", tint, core, 0.0, _scale_beat_ms(440), 0.84)
 
 
-## Triggers a forward-playback-only directional deflection pulse on [param side]'s rectangular
-## Ward barrier frame + a sleek small ink-ring ping & deflected sparks at the portrait's facing edge.
+## Triggers a forward-playback-only directional deflection pulse & exact-hit concentric dome ripple
+## on [param side]'s curved Ward shield + 140 ms spring squish recoil + deflected sparks.
 func trigger_ward_absorb(side: String) -> void:
 	if _suppressed:
 		return
@@ -924,6 +1176,15 @@ func trigger_ward_absorb(side: String) -> void:
 		return
 	var reduced: bool = _effective_reduced_motion()
 	st["absorb_pulse"] = 0.35 if reduced else 1.0
+	var hit_x: float = 0.80 if s == "A" else 0.20
+	var hit_y: float = _hit_rng.randf_range(0.32, 0.68)
+	st["hit_uv"] = Vector2(hit_x, hit_y)
+	st["ripple_progress"] = 0.0
+	st["ripple_strength"] = 0.45 if reduced else 1.0
+	st["ripple_elapsed"] = 0.0
+	st["ripple_duration"] = 0.38
+	st["squish_elapsed"] = 0.0
+	st["squish_duration"] = 0.0 if reduced else 0.14
 	_refresh_ward_visual(s)
 	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
 	var core: Color = tint.lerp(_COLOR_IVORY, 0.78)
@@ -962,8 +1223,14 @@ func trigger_ward_absorb(side: String) -> void:
 		_spawn_mote_burst(sparks, "shard", tint, core, 0.0, _scale_beat_ms(300), 0.88)
 
 
-## Triggers a forward-playback-only outward breakup of [param side]'s rectangular barrier frame
-## plus tiny geometric porcelain/amber shards scattering outward from the frame perimeter.
+## Alias for [method trigger_ward_absorb] driving the exact-hit curved shield dome ripple & recoil.
+func play_ward_absorb(side: String) -> void:
+	trigger_ward_absorb(side)
+
+
+## Triggers a forward-playback-only outward breakup of [param side]'s curved shield dome,
+## 14 spinning glowing diamond/hex shards flying outward away from the opponent, shockwave ring,
+## and a brief 90 ms dramatic hit-stop (skipped under reduced_motion or 4x speed).
 func trigger_ward_shatter(side: String, ward_id: String = "") -> void:
 	if _suppressed:
 		return
@@ -977,51 +1244,280 @@ func trigger_ward_shatter(side: String, ward_id: String = "") -> void:
 	st["ratio"] = 0.0
 	st["shatter_active"] = true
 	st["shatter_elapsed"] = 0.0
+	st["ripple_strength"] = 0.0
+	st["ripple_progress"] = 1.0
+	st["squish_duration"] = 0.0
 	var dur_ms: int = _scale_beat_ms(440)
 	st["shatter_duration"] = float(dur_ms) / 1000.0
 	_refresh_ward_visual(s)
 
 	var reduced: bool = _effective_reduced_motion()
+	if not reduced and _speed < 3.5:
+		_hit_stop_remaining = maxf(_hit_stop_remaining, 0.09)
+		_trigger_shake(3.4, 0.20)
 	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
 	var core: Color = tint.lerp(_COLOR_BRASS, 0.42).lerp(_COLOR_IVORY, 0.45)
 	var deflect_pt: Vector2 = _ward_barrier_local_center(s)
+	var away_x: float = -1.0 if s == "A" else 1.0
 
-	# Crisp breaking ink-ring shockwave at the facing edge.
+	# Crisp breaking shockwave ring at the facing dome wall.
 	_spawn_ink_ring(
 		deflect_pt,
 		deflect_pt,
 		tint.lerp(_COLOR_BRASS, 0.35),
 		core,
-		154.0 * _portrait_scale_ratio(s),
+		186.0 * _portrait_scale_ratio(s),
 		2.0,
 		0.072,
 		0.0,
 		dur_ms,
-		0.50 if reduced else 0.84
+		0.50 if reduced else 0.90
 	)
 
-	# 14 tiny porcelain/amber geometric shards scattering outward from the rectangular perimeter.
+	# 14 spinning glowing diamond/hex shield shards flying outward away from the opponent.
 	var rect_local: Rect2 = _portrait_local_rect(s)
 	var center: Vector2 = rect_local.get_center()
 	var shards: Array[Dictionary] = []
 	var seed_v: int = _next_seed()
 	var count: int = 8 if reduced else 14
 	for i in count:
-		var pt: Vector2 = _sample_rect_perimeter(rect_local.grow(6.0), float(i) / float(count))
-		var out_dir: Vector2 = (pt - center).normalized()
-		var spd: float = (22.0 if reduced else 62.0) + (20.0 if reduced else 56.0) * _hash01(seed_v + i * 9)
+		var pt: Vector2 = _sample_rect_perimeter(rect_local.grow(8.0), float(i) / float(count))
+		var rad_dir: Vector2 = (pt - center).normalized()
+		var out_dir: Vector2 = (rad_dir + Vector2(away_x * 0.65, -0.18)).normalized()
+		var spd: float = (26.0 if reduced else 82.0) + (22.0 if reduced else 74.0) * _hash01(seed_v + i * 9)
 		var warm_mix: float = _hash01(seed_v + i * 19) * 0.55
 		shards.append({
 			"pos": pt,
 			"vel": out_dir * spd,
-			"grav": 45.0 if reduced else 115.0,
-			"size": 3.0 + 2.2 * _hash01(seed_v + i * 13),
+			"grav": 45.0 if reduced else 128.0,
+			"size": 3.8 + 2.6 * _hash01(seed_v + i * 13),
 			"rot": out_dir.angle(),
-			"spin": (3.8 if i % 2 == 0 else -4.2) * (0.2 if reduced else 1.0),
-			"alpha": 0.92,
+			"spin": (5.2 if i % 2 == 0 else -5.6) * (0.2 if reduced else 1.0),
+			"alpha": 0.95,
 			"col": tint.lerp(_COLOR_BRASS, warm_mix),
 		})
-	_spawn_mote_burst(shards, "shard", tint, core, 0.0, _scale_beat_ms(420), 0.90)
+	_spawn_mote_burst(shards, "shard", tint, core, 0.0, _scale_beat_ms(460), 0.94)
+
+
+## Alias for [method trigger_ward_shatter] animating curved shield shatter, shards, and 90 ms hit-stop.
+func play_ward_shatter(side: String, ward_id: String = "") -> void:
+	trigger_ward_shatter(side, ward_id)
+
+
+## Synchronizes the persistent radiating Chân Khí buff mist aura (`BuffQiMistA`/`BuffQiMistB`)
+## behind [param side]'s portrait across 3 power tiers (1-2 stacks, 3-5 stacks, 6+ or empowered).
+func sync_buff_aura_state(
+	side: String,
+	stack_count: int,
+	dominant_element: String,
+	tint: Color,
+	core_col: Color,
+	empowered: bool
+) -> void:
+	var s: String = _norm_side(side)
+	var st: Dictionary = _buff_mist_states[s]
+	var is_on: bool = (stack_count > 0 or empowered) and not _suppressed
+	st["active"] = is_on
+	st["stack_count"] = maxi(0, stack_count)
+	st["empowered"] = empowered
+	st["dominant_element"] = dominant_element
+	if is_on:
+		var eff_tint: Color = tint
+		if eff_tint.a <= 0.01:
+			eff_tint = palette_color_for(dominant_element if dominant_element != "" else "light")
+		var eff_core: Color = core_col if core_col.a > 0.01 else eff_tint.lerp(_COLOR_IVORY, 0.68)
+		st["tint"] = eff_tint
+		st["core_col"] = eff_core
+		if stack_count >= 6 or empowered:
+			st["target_intensity"] = 1.18
+			st["target_opacity"] = 0.96
+		elif stack_count >= 3:
+			st["target_intensity"] = 0.76
+			st["target_opacity"] = 0.82
+		else:
+			st["target_intensity"] = 0.42
+			st["target_opacity"] = 0.58
+	else:
+		st["target_intensity"] = 0.0
+		st["target_opacity"] = 0.0
+	_apply_buff_qi_mist_uniforms(s)
+
+
+## Plays a Buff-Cast Ignition Burst on [param side]: a snappy 180 ms inward qi convergence pull
+## onto the portrait followed by an outward expanding shockwave ring and a brief intensity surge
+## on the persistent `BuffQiMist` overlay.
+func play_buff_ignite(side: String, tint: Color, core_col: Color) -> void:
+	if _suppressed:
+		return
+	var s: String = _norm_side(side)
+	var reduced: bool = _effective_reduced_motion()
+	var center: Vector2 = _portrait_local_center(s)
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var shadow_col: Color = _COLOR_INK_BG.lerp(tint, 0.28)
+	var pull_ms: int = _scale_beat_ms(180)
+	var pull_sec: float = float(pull_ms) / 1000.0
+
+	# 1. Snappy 180 ms inward qi convergence pull onto the portrait.
+	_spawn_ink_ring(
+		center,
+		center,
+		tint,
+		core_col,
+		186.0 * scale_r,
+		1.0,
+		0.064,
+		0.0,
+		pull_ms,
+		0.42 if reduced else 0.80,
+		0.0,
+		false,
+		true
+	)
+	if not reduced:
+		var gather_motes: Array[Dictionary] = _build_inward_charge_motes(center, core_col, 10)
+		_spawn_mote_burst(gather_motes, "star", tint, core_col, 0.0, pull_ms, 0.88, "vfx_stage", shadow_col)
+
+	# 2. Outward expanding shockwave ring right after convergence + BuffQiMist intensity surge.
+	_spawn_ink_ring(
+		center,
+		center,
+		tint.lerp(core_col, 0.30),
+		core_col,
+		224.0 * scale_r,
+		2.0,
+		0.062,
+		pull_sec,
+		_scale_beat_ms(360),
+		0.48 if reduced else 0.90
+	)
+	if _buff_mist_states.has(s):
+		var bm: Dictionary = _buff_mist_states[s]
+		bm["ignite_boost"] = 0.24 if reduced else 0.48
+		if not bool(bm.get("active", false)):
+			bm["tint"] = tint
+			bm["core_col"] = core_col
+		_apply_buff_qi_mist_uniforms(s)
+
+
+## Synchronizes pre-cast charge anticipation ("Inhale") for [param side] when an art charges
+## from 75% to 100%: spawns inward-spiraling qi wisps and softly brightens the caster rim halo.
+func sync_charge_anticipation(side: String, art_id: String, charge_ratio: float, tint: Color, tier: int) -> void:
+	var s: String = _norm_side(side)
+	var ca: Dictionary = _charge_anticipation[s]
+	var active_now: bool = (charge_ratio >= 0.75) and not _suppressed and not bool(_side_ko.get(s, false))
+	ca["active"] = active_now
+	ca["art_id"] = art_id if active_now else ""
+	ca["ratio"] = clampf(charge_ratio, 0.0, 1.0) if active_now else 0.0
+	ca["tier"] = clampi(tier, 0, 3)
+	if active_now:
+		ca["tint"] = tint
+	else:
+		ca["wisp_accum"] = 0.0
+	_refresh_portrait_rim_baseline(s)
+
+
+## Enables or disables live-combat idle breathing sway on fighter portraits (active during live
+## forward playback; returns portraits cleanly to exact rest positions while paused or ended).
+func set_combat_live(live: bool) -> void:
+	_combat_live = live
+	if not _combat_live:
+		_clear_idle_breath_on_side("A")
+		_clear_idle_breath_on_side("B")
+
+
+## Synchronizes Duel Scroll ambient momentum & Low-HP (< 30%) desperation pulse rims from
+## live normalized HP ratios for sides A and B.
+func sync_battle_momentum(hp_ratio_a: float, hp_ratio_b: float) -> void:
+	_momentum_hp_a = clampf(hp_ratio_a, 0.0, 1.0)
+	_momentum_hp_b = clampf(hp_ratio_b, 0.0, 1.0)
+	if is_instance_valid(_ambient_canvas):
+		_ambient_canvas.lead_bias = clampf(_momentum_hp_a - _momentum_hp_b, -1.0, 1.0)
+		_ambient_canvas.desperation = (
+			(_momentum_hp_a > 0.0 and _momentum_hp_a < 0.35)
+			or (_momentum_hp_b > 0.0 and _momentum_hp_b < 0.35)
+		)
+	_refresh_portrait_rim_baseline("A")
+	_refresh_portrait_rim_baseline("B")
+
+
+## Plays the dramatic KO Finishing Climax on live playback end: a 180 ms finishing hit-stop
+## (skipped under reduced_motion or 4x speed), defeated portrait lacquer ink-shatter particle
+## burst + darkened defeat vignette on [param loser_side], and a golden Dao-seal triumph flare
+## on [param winner_side].
+func play_ko_climax(loser_side: String, winner_side: String) -> void:
+	if _suppressed:
+		return
+	var l_side: String = _norm_side(loser_side, "B")
+	var w_side: String = _norm_side(winner_side, "B" if l_side == "A" else "A")
+	var reduced: bool = _effective_reduced_motion()
+	_side_ko[l_side] = true
+	_clear_idle_breath_on_side(l_side)
+
+	# 1. 180 ms dramatic finishing hit-stop + micro-shake (skipped under reduced_motion or 4x).
+	if not reduced and _speed < 3.5:
+		_hit_stop_remaining = maxf(_hit_stop_remaining, 0.18)
+		_trigger_shake(6.8, 0.34)
+		_trigger_impact_flash(75, 0.36)
+
+	# 2. Defeated portrait lacquer ink-shatter particle burst + darkened defeat vignette.
+	var l_rect: Rect2 = _portrait_local_rect(l_side)
+	var l_center: Vector2 = l_rect.get_center()
+	var l_scale: float = clampf(_portrait_scale_ratio(l_side), 0.72, 1.25)
+	var crimson_ink: Color = palette_color_for("blood") if _colourblind else Color("#B83227")
+	var gold_edge: Color = _COLOR_BRASS_INNER
+	var lacquer_ink: Color = Color("#160D09")
+
+	_spawn_ink_ring(
+		l_center,
+		l_center,
+		crimson_ink,
+		gold_edge,
+		268.0 * l_scale,
+		3.0,
+		0.072,
+		0.0,
+		_scale_beat_ms(620),
+		0.54 if reduced else 0.92
+	)
+	var shatter_motes: Array[Dictionary] = []
+	var seed_v: int = _next_seed()
+	var shard_cnt: int = 10 if reduced else 24
+	for i in shard_cnt:
+		var ang: float = (float(i) / float(shard_cnt)) * TAU + (_hash01(seed_v + i * 7) - 0.5) * 0.32
+		var dir_v := Vector2(cos(ang), sin(ang))
+		var spd: float = (34.0 if reduced else 108.0) + (28.0 if reduced else 118.0) * _hash01(seed_v + i * 13)
+		var start_p: Vector2 = l_center + Vector2(
+			(_hash01(seed_v + i * 3) - 0.5) * l_rect.size.x * 0.72,
+			(_hash01(seed_v + i * 5) - 0.5) * l_rect.size.y * 0.72
+		)
+		var col_s: Color = lacquer_ink.lerp(crimson_ink, 0.45 if i % 3 == 0 else 0.18)
+		if i % 5 == 0:
+			col_s = gold_edge
+		shatter_motes.append({
+			"pos": start_p,
+			"vel": dir_v * spd + Vector2(0.0, -32.0),
+			"grav": 65.0 if reduced else 185.0,
+			"size": 4.2 + 3.6 * _hash01(seed_v + i * 19),
+			"rot": ang,
+			"spin": (5.5 if i % 2 == 0 else -5.5) * (0.2 if reduced else 1.0),
+			"alpha": 0.96,
+			"col": col_s,
+		})
+	_spawn_mote_burst(shatter_motes, "shard", crimson_ink, gold_edge, 0.0, _scale_beat_ms(760), 0.96, "vfx_stage", lacquer_ink)
+	_mount_defeat_vignette(l_side)
+
+	# 3. Winner golden Dao-seal triumph flare!
+	if w_side != l_side:
+		var w_center: Vector2 = _portrait_local_center(w_side)
+		var w_scale: float = clampf(_portrait_scale_ratio(w_side), 0.72, 1.25)
+		var triumph_gold: Color = _COLOR_BRASS_INNER if not _colourblind else Color("#F0E442")
+		var triumph_core: Color = _COLOR_IVORY
+		_trigger_portrait_hero_glow(w_side, triumph_gold, 1.40, 1.28)
+		if not reduced:
+			_trigger_portrait_lift(w_side, 9.5, _scale_beat_ms(560), 1.08)
+		_spawn_dao_array(w_center, 260.0 * w_scale, Vector2.ONE, triumph_gold, triumph_core, 0.0, _scale_beat_ms(1080), 1.0, 0.50 if reduced else 0.92, 1, _COLOR_BRASS, 8.0, 0.0, 0.0, 3.0)
+		_spawn_ink_ring(w_center, w_center, triumph_gold, triumph_core, 290.0 * w_scale, 2.0, 0.056, 0.06, _scale_beat_ms(680), 0.46 if reduced else 0.88)
+		_spawn_rising_portrait_props(w_side, PROP_TEX_STAR_SPARK, "ko_triumph_spark", 6 if reduced else 12, triumph_gold, triumph_core, 0.04, _scale_beat_ms(840), 18.0, 30.0, 0.96)
 
 
 ## Immediately cancels and frees all active transient VFX nodes, Domain washes, ribbons,
@@ -1045,9 +1541,16 @@ func clear_transient() -> void:
 	_active_sparks.clear()
 	_clear_stance_nodes()
 	_clear_persistent_effects()
+	_clear_buff_qi_mists()
+	_clear_defeat_vignettes()
 	_status_pulse_last_ms.clear()
+	_mid_stage_crossings = {"A": {}, "B": {}}
+	_pending_clashes.clear()
+	_last_clash_sec = -10.0
+	_active_proj_ctx.clear()
 
 	_portrait_motions.clear()
+	_side_ko = {"A": false, "B": false}
 	_reset_portrait_positions()
 	_reset_portrait_juice()
 
@@ -1059,9 +1562,27 @@ func clear_transient() -> void:
 	for side in ["A", "B"]:
 		var st: Dictionary = _ward_states[side]
 		st["absorb_pulse"] = 0.0
+		st["ripple_progress"] = 1.0
+		st["ripple_strength"] = 0.0
+		st["ripple_elapsed"] = 0.0
+		st["squish_elapsed"] = 0.0
+		st["squish_duration"] = 0.0
 		st["shatter_active"] = false
 		st["shatter_elapsed"] = 0.0
 		_refresh_ward_visual(side)
+		if _buff_mist_states.has(side):
+			var bm: Dictionary = _buff_mist_states[side]
+			bm["ignite_boost"] = 0.0
+			if not bool(bm.get("active", false)):
+				bm["cur_opacity"] = 0.0
+				bm["cur_intensity"] = 0.0
+		if _charge_anticipation.has(side):
+			var ca: Dictionary = _charge_anticipation[side]
+			ca["active"] = false
+			ca["ratio"] = 0.0
+			ca["art_id"] = ""
+			ca["wisp_accum"] = 0.0
+		_refresh_portrait_rim_baseline(side)
 
 
 ## Advances all active VFX timelines, Domain washes, ribbons, cut-ins, portrait physics/juice,
@@ -1072,6 +1593,7 @@ func step_visuals(delta: float) -> void:
 		return
 	var dt_ms: int = maxi(1, int(round(delta * 1000.0)))
 	_flash_clock_ms += dt_ms
+	_visual_clock_sec += delta
 	_prune_flash_window(_flash_clock_ms)
 
 	# Step synchronized impact triggers FIRST so hit-stop, shake, recoil, hit-flash,
@@ -1100,6 +1622,9 @@ func step_visuals(delta: float) -> void:
 	_step_wards(delta)
 	_step_stances(delta)
 	_step_persistent_effects(delta)
+	_step_buff_qi_mists(delta)
+	_step_charge_anticipation(delta)
+	_update_ambient_motes(delta)
 	_step_portrait_motions(motion_dt)
 	_step_portrait_juice(delta)
 	_step_domains(delta)
@@ -1755,6 +2280,7 @@ func play_status_pulse(
 			var emp_tint: Color = tint if _colourblind else _COLOR_BRASS
 			var emp_core: Color = _COLOR_IVORY
 			# Behind-portrait Floating Fan of 5 Glowing Spirit Swords + golden rings & ascending sparks!
+			play_buff_ignite(s, emp_tint, emp_core)
 			_spawn_sword_intent_fan_burst(s, emp_tint, emp_core, 0.0, dur_em, 5)
 			_pulse_sword_fan_flare(s)
 			_spawn_ink_ring(c_pt + Vector2(0.0, 14.0), c_pt + Vector2(0.0, -22.0), emp_tint, emp_core, 184.0 * scale_r, 2.0, 0.068, 0.04, dur_em, 0.54 if reduced else 0.88)
@@ -1790,6 +2316,21 @@ func play_status_pulse(
 			if not reduced:
 				var tk_motes: Array[Dictionary] = _build_element_motes(hit_pt, elem, tint, 10, 1.0 if s == "A" else -1.0, true)
 				_spawn_mote_burst(tk_motes, _mote_style_for_element(elem), tint, core_col, 0.0, dur_tk, 0.88, "vfx_stage", shadow_col)
+				# Falling crimson/violet DoT embers around portrait for crisp 1-second pulse feedback.
+				var dot_embers: Array[Dictionary] = []
+				var dseed: int = _next_seed()
+				var dot_col: Color = tint.lerp(palette_color_for("blood"), 0.40)
+				for di in 7:
+					dot_embers.append({
+						"pos": c_pt + Vector2((_hash01(dseed + di * 5) - 0.5) * p_rect.size.x * 0.76, (_hash01(dseed + di * 7) - 0.72) * p_rect.size.y * 0.50),
+						"vel": Vector2((_hash01(dseed + di * 11) - 0.5) * 26.0, 28.0 + 36.0 * _hash01(dseed + di * 13)),
+						"grav": 52.0,
+						"size": 2.4 + 1.4 * _hash01(dseed + di * 17),
+						"alpha": 0.88,
+						"delay_f": float(di) * 0.03,
+						"col": dot_col,
+					})
+				_spawn_mote_burst(dot_embers, "ember", dot_col, core_col, 0.0, _scale_beat_ms(400), 0.86, "vfx_stage", shadow_col)
 			var tk_prop: String = (
 				PROP_TEX_ICE_SHARD if elem in ["ice", "cold", "bang"]
 				else (PROP_TEX_SOUL_WISP if elem in ["soul", "dark", "am"]
@@ -1798,6 +2339,27 @@ func play_status_pulse(
 			)
 			_spawn_prop_radial_burst(tk_prop, "dot_tick", 6, hit_pt, Vector2(0.0, -0.25), tint, core_col, 0.0, dur_tk, 0.88, 0.50, 18.0, 28.0)
 			_trigger_portrait_hero_glow(s, tint, float(dur_tk) / 1000.0, 0.52)
+			return true
+
+		"heal_pulse", "pulse":
+			var dur_hp: int = _scale_beat_ms(440)
+			var jade_tint: Color = palette_color_for("heal") if _colourblind else Color("#5EE37B")
+			var jade_core: Color = jade_tint.lerp(_COLOR_IVORY, 0.65)
+			var h_motes: Array[Dictionary] = []
+			var hseed: int = _next_seed()
+			var hcnt: int = 5 if reduced else 9
+			for hi in hcnt:
+				h_motes.append({
+					"pos": c_pt + Vector2((_hash01(hseed + hi * 5) - 0.5) * p_rect.size.x * 0.78, (_hash01(hseed + hi * 9) - 0.15) * p_rect.size.y * 0.45),
+					"vel": Vector2((_hash01(hseed + hi * 13) - 0.5) * 18.0, -(36.0 + 38.0 * _hash01(hseed + hi * 17))),
+					"grav": -18.0,
+					"size": 2.4 + 1.6 * _hash01(hseed + hi * 19),
+					"alpha": 0.86,
+					"delay_f": float(hi) * 0.035,
+					"col": jade_tint.lerp(jade_core, 0.30 * _hash01(hseed + hi * 23)),
+				})
+			_spawn_mote_burst(h_motes, "star", jade_tint, jade_core, 0.0, dur_hp, 0.84, "vfx_stage", _COLOR_INK_BG.lerp(jade_tint, 0.25))
+			_trigger_portrait_hero_glow(s, jade_tint, float(dur_hp) / 1000.0, 0.46)
 			return true
 
 		"qi_tick", "soul":
@@ -1909,8 +2471,11 @@ func play_reflect_counter(reflector_side: String, attacker_side: String, element
 	_spawn_prop_radial_burst(PROP_TEX_STAR_SPARK, "reflect_prism_spark", 8, deflect_pt, (hit_pt - deflect_pt).normalized(), tint, core_col, 0.0, _scale_beat_ms(280), 0.94, 0.38, 16.0, 26.0)
 
 	# 2. Twin rapid counter-arcs + sharp refracted prism beam snapping back into attacker's portrait.
+	var prev_ctx: Dictionary = _active_proj_ctx
+	_active_proj_ctx = {"sprite_key": "", "element": elem_key, "tier": 1, "volley_count": 2, "caster_side": r_side}
 	_spawn_energy_bolt(2, deflect_pt + Vector2(0.0, -10.0), mid_upper, hit_pt, Vector2(106.0, 74.0), shadow_col, tint, core_col, 0.0, flight_ms, 0.96, 1, 1.32, 0)
 	_spawn_energy_bolt(2, deflect_pt + Vector2(0.0, 10.0), mid_lower, hit_pt, Vector2(100.0, 70.0), shadow_col, tint.lerp(core_col, 0.25), core_col, 0.03, flight_ms, 0.92, 1, 1.24, 0)
+	_active_proj_ctx = prev_ctx
 	_spawn_qi_beam(deflect_pt, hit_pt, 32.0, shadow_col, tint, core_col, 2.0, 0.02, _scale_beat_ms(260), 0.44 if reduced else 0.82, 1.30)
 
 	# 3. Crisp metallic impact sparks + mini-recoil on arrival at attacker.
@@ -2054,7 +2619,7 @@ func _tier_profile(tier: int, is_crit: bool, recipe: Dictionary) -> Dictionary:
 				"bloom_size": 75.0,
 				"bloom_opacity": 0.35,
 				"bloom_ms": 220,
-				"lunge_px": 9.0,
+				"lunge_px": 14.0,
 				"pullback_px": 2.5,
 			}
 
@@ -2101,6 +2666,14 @@ func _execute_recipe(
 	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta)
 	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
 	var has_signature: bool = not sig.is_empty() and str(sig.get("path_style", "")).strip_edges() != ""
+	var prev_proj_ctx: Dictionary = _active_proj_ctx
+	_active_proj_ctx = {
+		"sprite_key": str(sig.get("projectile_sprite", "")).strip_edges(),
+		"element": element,
+		"tier": tier,
+		"volley_count": clampi(int(sig.get("projectile_count", 1)), 1, 11),
+		"caster_side": caster_side,
+	}
 	var recipe_scale: float = clampf(float(recipe.get("scale", 1.0)), 0.55, 1.85)
 	var reduced: bool = _effective_reduced_motion()
 	var dir_sign: float = 1.0 if caster_side == "A" else -1.0
@@ -2471,7 +3044,7 @@ func _execute_recipe(
 	var speed_amp: float = 1.0 if _speed < 1.75 else (0.75 if _speed < 3.5 else 0.48)
 	var surge_s: float = 1.12 if tier >= 3 else (1.06 if tier == 2 else 1.0)
 	if not reduced:
-		var lunge_dur_ms: int = _scale_beat_ms(220 if tier == 0 else (260 + tier * 30)) + tier3_charge_ms
+		var lunge_dur_ms: int = _scale_beat_ms(140 if tier == 0 else (260 + tier * 30)) + tier3_charge_ms
 		_trigger_portrait_lunge(
 			caster_side,
 			dir_sign * lunge_px * speed_amp,
@@ -2527,6 +3100,7 @@ func _execute_recipe(
 
 	if beats_scheduled == 0:
 		min_scheduled_ms = 0
+	_active_proj_ctx = prev_proj_ctx
 
 	return {
 		"tier": tier,
@@ -2567,6 +3141,14 @@ func _execute_non_attack_recipe(
 	var bright_core: Color = core_col if used_icon_palette else core_col.lerp(_COLOR_IVORY, 0.35)
 	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta)
 	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
+	var prev_proj_ctx: Dictionary = _active_proj_ctx
+	_active_proj_ctx = {
+		"sprite_key": str(sig.get("projectile_sprite", "")).strip_edges(),
+		"element": element,
+		"tier": tier,
+		"volley_count": clampi(int(sig.get("projectile_count", 1)), 1, 11),
+		"caster_side": caster_side,
+	}
 	var sig_prop_id: String = str(sig.get("prop_id", "")).strip_edges()
 	var sig_prop_path: String = _prop_path_for_id(sig_prop_id) if sig_prop_id != "" else ""
 	var sig_rig: String = str(sig.get("support_rig", "")).strip_edges()
@@ -2759,6 +3341,7 @@ func _execute_non_attack_recipe(
 	if used_flipbook:
 		if beats_scheduled == 0:
 			min_scheduled_ms = 0
+		_active_proj_ctx = prev_proj_ctx
 		return {
 			"tier": tier,
 			"archetype": archetype,
@@ -2786,6 +3369,7 @@ func _execute_non_attack_recipe(
 			if not reduced:
 				_trigger_portrait_lift(caster_side, 7.5 + float(tier) * 1.25, _scale_beat_ms(460))
 			_trigger_portrait_hero_glow(caster_side, gold_tint, float(fan_ms) / 1000.0, 1.05 if flash_allowed else 0.68)
+			play_buff_ignite(caster_side, gold_tint, bright_core)
 			# 1. Exact matched painted Xianxia support rig from signature.support_rig (all 11 buff/stance rigs, 0% face overlap!).
 			var eff_rig_b: String = sig_rig if sig_rig != "" else "sword_fan"
 			support_rig_used = eff_rig_b
@@ -2874,6 +3458,7 @@ func _execute_non_attack_recipe(
 				var st_surge: float = 1.12 if tier >= 3 else (1.06 if tier == 2 else 1.0)
 				_trigger_portrait_lift(caster_side, 6.5 + float(tier) * 1.0, _scale_beat_ms(420), st_surge)
 			_trigger_portrait_hero_glow(caster_side, tint, float(st_ring_ms) / 1000.0, 0.96 if flash_allowed else 0.62)
+			play_buff_ignite(caster_side, tint, bright_core)
 			# 1. Mount Portrait-Frame-Native Bottom-Edge Elemental Stance Bed + Frame-Corner Emblems (ZERO behind-portrait circles!).
 			sync_stance_state(caster_side, true, tint, bright_core, element)
 			# 1b. Pair with exact matched painted Xianxia support rig from signature.support_rig (0% face overlap!).
@@ -2938,6 +3523,7 @@ func _execute_non_attack_recipe(
 				var hl_surge: float = 1.12 if tier >= 3 else (1.06 if tier == 2 else 1.0)
 				_trigger_portrait_lift(caster_side, 6.8 + float(tier) * 1.0, _scale_beat_ms(480), hl_surge)
 			_trigger_portrait_hero_glow(caster_side, heal_tint.lerp(_COLOR_BRASS_INNER, 0.24), float(_scale_beat_ms(hl_fb_ms)) / 1000.0, 0.92 if flash_allowed else 0.62)
+			play_buff_ignite(caster_side, heal_tint, heal_core)
 			# 1. Lush 4x4 Painterly Heal Flipbook (all 8 heal_*.webp sheets) anchored strictly at portrait bottom-center (0% face overlap!).
 			var hl_fb_cfg := {
 				"path": hl_fb_path,
@@ -3201,6 +3787,7 @@ func _execute_non_attack_recipe(
 
 	if beats_scheduled == 0:
 		min_scheduled_ms = 0
+	_active_proj_ctx = prev_proj_ctx
 
 	return {
 		"tier": tier,
@@ -4525,6 +5112,8 @@ func _spawn_signature_attack_choreography(
 		elif tier >= 3:
 			n_proj = clampi(maxi(raw_pcount, 7), 7, 11)
 			stagger_ms = _scale_delay_ms(42)
+	if not _active_proj_ctx.is_empty():
+		_active_proj_ctx["volley_count"] = n_proj
 
 	# Sustained Qi-Beam layer when path_style == "qi_beam" OR volley_pattern == "sustained_beam".
 	var fires_beam: bool = (path_style == "qi_beam" or volley_pattern == "sustained_beam")
@@ -4892,17 +5481,24 @@ func _spawn_archetype_choreography(
 		# ---- SWORD / BLADE FAMILY (Multi-Lane High/Low Pincer Volleys + Crossing Blade Arcs) ----
 		"single_slash":
 			if tier == 0:
-				# Tier 0 (basic_attack): restrained, compact, readable steel crescent + light slash.
-				var t0_travel: int = _scale_flight_ms(275)
+				# Tier 0 (basic_attack): snappy alternating high/low sparring arc + sleek directional streak + crisp impact sparks.
+				var c_side_b: String = "A" if dir_sign > 0.0 else "B"
+				var arc_sgn: float = float(_basic_arc_toggle.get(c_side_b, 1.0))
+				_basic_arc_toggle[c_side_b] = -arc_sgn
+				var t0_travel: int = _scale_flight_ms(245)
 				var t0_arrive: float = d_sec + float(t0_travel) * 0.00068
 				arrival_ms = int(round(float(t0_travel) * 0.68))
-				var t0_ctrl: Vector2 = mid_pt + Vector2(0.0, -24.0 * (1.0 if rot_deg >= 0.0 else -1.0))
-				_spawn_energy_bolt(1, origin_pt, t0_ctrl, target_pt, Vector2(84.0, 84.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.78, 6, energy_boost, tier)
-				var t0_arc_ms: int = _scale_beat_ms(220)
-				_spawn_blade_arc(target_pt + Vector2(-dir_sign * 10.0, 0.0), shadow_col, tint, bright_core, 134.0 * s_eff, (0.0 if dir_sign > 0.0 else PI) + deg_to_rad(16.0 * dir_sign) + rot_rad, dir_sign, 0.24, t0_arrive, t0_arc_ms, 0.80, energy_boost)
+				var t0_ctrl: Vector2 = mid_pt + Vector2(0.0, -44.0 * arc_sgn)
 				if not reduced:
-					var t0_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, -0.25), bright_core, sc_p.call(8))
-					_spawn_mote_burst(t0_sparks, "shard", tint, bright_core, t0_arrive, _scale_beat_ms(200), 0.76, "vfx_stage", shadow_col)
+					var t0_streak_pts: PackedVector2Array = _quad_bezier(origin_pt, t0_ctrl, target_pt, 14)
+					_spawn_ink_ribbon(t0_streak_pts, tint, bright_core, 10.5 * s_eff, d_sec, t0_travel, 0.26, 0.78, 0.56, shadow_col)
+					count += 1
+				_spawn_energy_bolt(1, origin_pt, t0_ctrl, target_pt, Vector2(84.0, 84.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.80, 1, energy_boost, tier)
+				var t0_arc_ms: int = _scale_beat_ms(200)
+				_spawn_blade_arc(target_pt + Vector2(-dir_sign * 10.0, 0.0), shadow_col, tint, bright_core, 136.0 * s_eff, (0.0 if dir_sign > 0.0 else PI) + deg_to_rad(18.0 * dir_sign * arc_sgn) + rot_rad, dir_sign * arc_sgn, 0.24, t0_arrive, t0_arc_ms, 0.84, energy_boost)
+				if not reduced:
+					var t0_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, -0.25 * arc_sgn), bright_core, sc_p.call(10))
+					_spawn_mote_burst(t0_sparks, "shard", tint, bright_core, t0_arrive, _scale_beat_ms(200), 0.84, "vfx_stage", shadow_col)
 					count += 1
 				count += 2
 				min_ms = mini(min_ms, mini(t0_travel, t0_arc_ms))
@@ -7193,6 +7789,13 @@ func _spawn_energy_bolt_with_path(
 			path_cfg
 		)
 
+	var sprite_rect: ColorRect = null
+	var sprite_mat: ShaderMaterial = null
+	var sprite_sz := Vector2(114.0, 57.0)
+	var eff_tier: int = clampi(int(_active_proj_ctx.get("tier", halo_tier)), 0, 3)
+	var volley_cnt: int = maxi(1, int(_active_proj_ctx.get("volley_count", 1)))
+	var c_side: String = _norm_side(str(_active_proj_ctx.get("caster_side", "")), "A" if (init_sample["tan"] as Vector2).x >= 0.0 else "B")
+
 	if stage != null:
 		rect = ColorRect.new()
 		rect.name = "VfxEnergyBolt"
@@ -7217,11 +7820,61 @@ func _spawn_energy_bolt_with_path(
 		rect.material = mat
 		stage.add_child(rect)
 
+		# Directional luminous Xianxia projectile sprite layered cleanly ON TOP OF the bolt/ribbon wake.
+		var proj_shader: Shader = _get_projectile_sprite_shader()
+		var proj_path: String = _resolve_projectile_sprite_path(
+			str(_active_proj_ctx.get("sprite_key", "")),
+			str(_active_proj_ctx.get("element", ""))
+		)
+		var proj_tex: Texture2D = _load_projectile_texture(proj_path)
+		if proj_shader != null and proj_tex != null:
+			match eff_tier:
+				0:
+					sprite_sz = Vector2(92.0, 46.0)
+				1:
+					sprite_sz = Vector2(114.0, 57.0)
+				2:
+					sprite_sz = Vector2(138.0, 69.0)
+				_:
+					sprite_sz = Vector2(168.0, 84.0)
+			if volley_cnt >= 4:
+				sprite_sz *= 0.78
+			sprite_sz *= clampf(_portrait_scale_ratio(c_side), 0.75, 1.15)
+			sprite_rect = ColorRect.new()
+			sprite_rect.name = "VfxProjectileSprite"
+			sprite_rect.color = Color.WHITE
+			sprite_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sprite_rect.size = sprite_sz
+			sprite_rect.pivot_offset = sprite_sz * 0.5
+			sprite_rect.position = start_pos - sprite_sz * 0.5
+			sprite_rect.z_index = 1
+			sprite_rect.visible = delay_sec <= 0.0
+			sprite_mat = ShaderMaterial.new()
+			sprite_mat.shader = proj_shader
+			sprite_mat.set_shader_parameter("sprite_tex", proj_tex)
+			sprite_mat.set_shader_parameter("primary_color", mid_col)
+			sprite_mat.set_shader_parameter("core_color", core_col)
+			sprite_mat.set_shader_parameter("accent_color", mid_col.lerp(ink_col, 0.22).lightened(0.12))
+			sprite_mat.set_shader_parameter("intensity", clampf((0.94 + float(eff_tier) * 0.14) * clampf(energy_boost, 0.85, 1.35), 0.85, 1.55))
+			sprite_mat.set_shader_parameter("time_s", 0.0)
+			sprite_mat.set_shader_parameter("shimmer", 0.0 if reduced else 0.24)
+			sprite_mat.set_shader_parameter("alpha_scale", clampf(opacity, 0.0, 1.0))
+			sprite_rect.material = sprite_mat
+			stage.add_child(sprite_rect)
+
 	var entry: Dictionary = {
 		"type": "energy_bolt",
 		"mode": clampi(mode, 0, 3),
 		"node": rect,
 		"mat": mat,
+		"sprite_node": sprite_rect,
+		"sprite_mat": sprite_mat,
+		"sprite_size": sprite_sz,
+		"base_opacity": clampf(opacity, 0.0, 1.0),
+		"prev_pos": start_pos,
+		"caster_side": c_side,
+		"mid_col": mid_col,
+		"crossed_mid": false,
 		"size": clamped_sz,
 		"delay": maxf(0.0, delay_sec),
 		"elapsed": 0.0,
@@ -8098,6 +8751,7 @@ func _spawn_qi_spark(
 # ---------------------------------------------------------------------------
 
 func _setup_persistent_ward_rings() -> void:
+	var shell_tex: Texture2D = _get_ward_shell_texture()
 	for side in ["A", "B"]:
 		var key: String = "ward_ring_a" if side == "A" else "ward_ring_b"
 		var host: Control = _anchor_control(key)
@@ -8112,22 +8766,49 @@ func _setup_persistent_ward_rings() -> void:
 		rect.z_index = 0
 		rect.visible = false
 		rect.texture = _get_white_texture()
+		var base_col: Color = _COLOR_WARD_CB if _colourblind else _COLOR_WARD_DEFAULT
+		var core_col: Color = base_col.lerp(_COLOR_IVORY, 0.74)
+		var facing_f: float = 1.0 if side == "A" else -1.0
+		var st: Dictionary = _ward_states[side]
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER_WARD_MANDALA
 		mat.set_shader_parameter("angle_rad", 0.0)
-		mat.set_shader_parameter("tint_color", _COLOR_WARD_CB if _colourblind else _COLOR_WARD_DEFAULT)
-		mat.set_shader_parameter("opacity", 0.88)
+		mat.set_shader_parameter("tint_color", base_col)
+		mat.set_shader_parameter("core_color", core_col)
+		mat.set_shader_parameter("opacity", 0.92)
 		mat.set_shader_parameter("absorb_pulse", 0.0)
 		mat.set_shader_parameter("crack_amount", 0.0)
+		mat.set_shader_parameter("crack_level", 0.0)
+		mat.set_shader_parameter("crack_seed", float(st.get("crack_seed", 1.7)))
 		mat.set_shader_parameter("shatter_progress", 0.0)
 		mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
-		mat.set_shader_parameter("frame_size", Vector2(228.0, 278.0))
+		mat.set_shader_parameter("frame_size", Vector2(260.0, 294.0))
 		mat.set_shader_parameter("border_grow_px", 14.0)
 		mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
+		mat.set_shader_parameter("facing", facing_f)
+		mat.set_shader_parameter("hit_uv", Vector2(0.80 if side == "A" else 0.20, 0.50))
+		mat.set_shader_parameter("ripple_progress", 1.0)
+		mat.set_shader_parameter("ripple_strength", 0.0)
+		if shell_tex != null:
+			mat.set_shader_parameter("shell_tex", shell_tex)
+			mat.set_shader_parameter("use_shell_tex", 1.0)
+		else:
+			mat.set_shader_parameter("use_shell_tex", 0.0)
 		rect.material = mat
 		host.add_child(rect)
+
+		var motes := _WardArcMoteCanvas.new()
+		motes.name = "WardArcMotes_" + side
+		motes.z_index = 1
+		motes.visible = false
+		motes.facing = facing_f
+		motes.primary_color = base_col
+		motes.core_color = core_col
+		motes.reduced_motion = _effective_reduced_motion()
+		host.add_child(motes)
+
 		host.visible = false
-		_ward_nodes[side] = {"node": rect, "mat": mat, "host": host}
+		_ward_nodes[side] = {"node": rect, "mat": mat, "host": host, "motes": motes}
 		_layout_ward_ring(side)
 		if not host.resized.is_connected(_layout_ward_ring.bind(side)):
 			host.resized.connect(_layout_ward_ring.bind(side))
@@ -8245,7 +8926,13 @@ func _make_xianxia_rig_rect(
 func _free_persistent_helpers() -> void:
 	for side in _ward_nodes.keys():
 		_detach_and_free(_ward_nodes[side].get("node"))
+		_detach_and_free(_ward_nodes[side].get("motes"))
 	_ward_nodes.clear()
+	_clear_buff_qi_mists()
+	if is_instance_valid(_ambient_canvas):
+		_detach_and_free(_ambient_canvas)
+	_ambient_canvas = null
+	_clear_defeat_vignettes()
 	for side in _portrait_juice.keys():
 		_detach_and_free(_portrait_juice[side].get("node"))
 	_portrait_juice.clear()
@@ -8256,6 +8943,391 @@ func _free_persistent_helpers() -> void:
 	_back_rig_hosts.clear()
 	_clear_spotlight_dim()
 	_clear_impact_flash()
+
+
+func _clear_buff_qi_mists() -> void:
+	for side in _buff_mist_nodes.keys():
+		var rec: Dictionary = _buff_mist_nodes[side] as Dictionary
+		_detach_and_free(rec.get("node"))
+	_buff_mist_nodes.clear()
+
+
+func _ensure_buff_qi_mist(side: String) -> Dictionary:
+	if _buff_mist_nodes.has(side):
+		var existing: Dictionary = _buff_mist_nodes[side] as Dictionary
+		if is_instance_valid(existing.get("node")) and is_instance_valid(existing.get("mat")):
+			return existing
+		_detach_and_free(existing.get("node"))
+		_buff_mist_nodes.erase(side)
+	var bp: Dictionary = _back_rig_parent(side)
+	var parent_ctl: Control = bp.get("parent") as Control
+	if parent_ctl == null or not is_instance_valid(parent_ctl):
+		return {}
+	var rect := ColorRect.new()
+	rect.name = "BuffQiMist" + side
+	rect.color = Color.WHITE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.z_index = 0
+	rect.visible = false
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_AURA_COLUMN
+	mat.set_shader_parameter("mode", 5.0)
+	mat.set_shader_parameter("progress", 1.0)
+	mat.set_shader_parameter("intensity", 0.0)
+	mat.set_shader_parameter("opacity", 0.0)
+	mat.set_shader_parameter("time_s", 0.0)
+	mat.set_shader_parameter("seed", 3.7 if side == "A" else 7.1)
+	mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
+	mat.set_shader_parameter("ink_color", _COLOR_INK_BG.lerp(_COLOR_BRASS, 0.28))
+	mat.set_shader_parameter("mid_color", _COLOR_BRASS)
+	mat.set_shader_parameter("core_color", _COLOR_IVORY)
+	rect.material = mat
+	parent_ctl.add_child(rect)
+	parent_ctl.move_child(rect, 0)
+	var rec := {
+		"node": rect,
+		"mat": mat,
+		"local_to_portrait": bool(bp.get("local_to_portrait", true)),
+	}
+	_buff_mist_nodes[side] = rec
+	_layout_buff_qi_mist(side)
+	return rec
+
+
+func _layout_buff_qi_mist(side: String) -> void:
+	if not _buff_mist_nodes.has(side):
+		return
+	var rec: Dictionary = _buff_mist_nodes[side] as Dictionary
+	var raw_node: Variant = rec.get("node")
+	if not is_instance_valid(raw_node) or not (raw_node is ColorRect):
+		return
+	var rect: ColorRect = raw_node as ColorRect
+	var base_r: Rect2 = _rig_rect_in_parent(side, bool(rec.get("local_to_portrait", true)))
+	var mw: float = base_r.size.x * 1.75
+	var mh: float = base_r.size.y * 1.65
+	var c: Vector2 = base_r.get_center()
+	var shift_up: float = base_r.size.y * 0.14
+	rect.position = Vector2(c.x - mw * 0.5, c.y - mh * 0.5 - shift_up)
+	rect.size = Vector2(mw, mh)
+	rect.pivot_offset = Vector2(mw, mh) * 0.5
+
+
+func _apply_buff_qi_mist_uniforms(side: String) -> void:
+	if not _buff_mist_states.has(side):
+		return
+	var st: Dictionary = _buff_mist_states[side] as Dictionary
+	var cur_op: float = float(st.get("cur_opacity", 0.0))
+	var boost: float = float(st.get("ignite_boost", 0.0))
+	var eff_op: float = clampf(cur_op + boost * 0.70, 0.0, 1.0)
+	var show_mist: bool = (eff_op > 0.008 or bool(st.get("active", false))) and not _suppressed
+	if not show_mist:
+		if _buff_mist_nodes.has(side):
+			var rec_hide: Dictionary = _buff_mist_nodes[side] as Dictionary
+			var raw_h: Variant = rec_hide.get("node")
+			if is_instance_valid(raw_h) and raw_h is CanvasItem:
+				(raw_h as CanvasItem).visible = false
+		return
+	var rec: Dictionary = _ensure_buff_qi_mist(side)
+	if rec.is_empty():
+		return
+	var raw_node: Variant = rec.get("node")
+	var raw_mat: Variant = rec.get("mat")
+	if not is_instance_valid(raw_node) or not is_instance_valid(raw_mat):
+		return
+	var rect: ColorRect = raw_node as ColorRect
+	var mat: ShaderMaterial = raw_mat as ShaderMaterial
+	rect.visible = true
+	_layout_buff_qi_mist(side)
+	var tint: Color = st.get("tint", _COLOR_BRASS) as Color
+	var core_c: Color = st.get("core_col", _COLOR_IVORY) as Color
+	var ink_c: Color = _COLOR_INK_BG.lerp(tint, 0.28)
+	var eff_int: float = clampf(float(st.get("cur_intensity", 0.0)) + boost, 0.0, 1.5)
+	mat.set_shader_parameter("mode", 5.0)
+	mat.set_shader_parameter("progress", 1.0)
+	mat.set_shader_parameter("intensity", eff_int)
+	mat.set_shader_parameter("opacity", eff_op)
+	mat.set_shader_parameter("time_s", float(st.get("time_s", 0.0)))
+	mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
+	mat.set_shader_parameter("ink_color", ink_c)
+	mat.set_shader_parameter("mid_color", tint)
+	mat.set_shader_parameter("core_color", core_c)
+
+
+func _step_buff_qi_mists(delta: float) -> void:
+	var reduced: bool = _effective_reduced_motion()
+	for side in ["A", "B"]:
+		if not _buff_mist_states.has(side):
+			continue
+		var st: Dictionary = _buff_mist_states[side] as Dictionary
+		var target_op: float = float(st.get("target_opacity", 0.0))
+		var target_int: float = float(st.get("target_intensity", 0.0))
+		var cur_op: float = float(st.get("cur_opacity", 0.0))
+		var cur_int: float = float(st.get("cur_intensity", 0.0))
+		var boost: float = float(st.get("ignite_boost", 0.0))
+		var dirty: bool = false
+
+		var lerp_rate: float = clampf(delta * 5.2, 0.0, 1.0)
+		if absf(cur_op - target_op) > 0.002:
+			cur_op = lerpf(cur_op, target_op, lerp_rate)
+			if absf(cur_op - target_op) <= 0.004:
+				cur_op = target_op
+			st["cur_opacity"] = cur_op
+			dirty = true
+		if absf(cur_int - target_int) > 0.002:
+			cur_int = lerpf(cur_int, target_int, lerp_rate)
+			if absf(cur_int - target_int) <= 0.004:
+				cur_int = target_int
+			st["cur_intensity"] = cur_int
+			dirty = true
+		if boost > 0.0:
+			boost = maxf(0.0, boost - delta * 1.1)
+			st["ignite_boost"] = boost
+			dirty = true
+
+		var visible_now: bool = (cur_op > 0.008 or boost > 0.008 or bool(st.get("active", false))) and not _suppressed
+		if visible_now:
+			if not reduced:
+				st["time_s"] = float(st.get("time_s", 0.0)) + delta
+				dirty = true
+				# Tier 3 (6+ stacks or empowered): periodic gentle rising qi-sparks around portrait perimeter.
+				var is_t3: bool = int(st.get("stack_count", 0)) >= 6 or bool(st.get("empowered", false))
+				if is_t3 and bool(st.get("active", false)):
+					var acc: float = float(st.get("spark_accum", 0.0)) + delta
+					if acc >= 0.34:
+						acc = 0.0
+						_spawn_buff_mist_spark(side, st.get("tint", _COLOR_BRASS) as Color, st.get("core_col", _COLOR_IVORY) as Color)
+					st["spark_accum"] = acc
+		if dirty:
+			_apply_buff_qi_mist_uniforms(side)
+
+
+func _spawn_buff_mist_spark(side: String, tint: Color, core_col: Color) -> void:
+	if _suppressed or _persistent_motes.size() >= 28:
+		return
+	var stage: Control = _anchor_control("vfx_stage")
+	var tex: Texture2D = _load_prop_texture(PROP_TEX_STAR_SPARK)
+	if stage == null or tex == null:
+		return
+	var p_rect: Rect2 = _portrait_local_rect(side)
+	var scale_r: float = clampf(_portrait_scale_ratio(side), 0.72, 1.25)
+	var seed_v: int = _next_seed()
+	var on_right: bool = (_hash01(seed_v + 3) > 0.5)
+	var sx: float = p_rect.end.x + 8.0 * _hash01(seed_v + 5) if on_right else p_rect.position.x - 8.0 * _hash01(seed_v + 5)
+	var sy: float = p_rect.position.y + p_rect.size.y * (0.22 + 0.66 * _hash01(seed_v + 11))
+	var px: float = (14.0 + 9.0 * _hash01(seed_v + 17)) * scale_r
+	var sz := Vector2(px, px)
+	var rig: Dictionary = _make_xianxia_rig_rect("BuffMistSpark_" + side, tex, tint, 0.32, core_col, 1.35, core_col, 0)
+	var tr: TextureRect = rig["node"] as TextureRect
+	tr.size = sz
+	tr.pivot_offset = sz * 0.5
+	tr.position = Vector2(sx, sy) - sz * 0.5
+	stage.add_child(tr)
+	_persistent_motes.append({
+		"side": side,
+		"kind": "buff_mist_spark",
+		"node": tr,
+		"mat": rig["mat"],
+		"pos": Vector2(sx, sy),
+		"vel": Vector2((_hash01(seed_v + 23) - 0.5) * 18.0, -(54.0 + 38.0 * _hash01(seed_v + 29))),
+		"size": sz,
+		"sway": 8.0,
+		"phase": _hash01(seed_v + 31) * TAU,
+		"spin": 1.6 if on_right else -1.6,
+		"opacity": 0.90,
+		"elapsed": 0.0,
+		"duration": 0.85,
+	})
+
+
+func _setup_ambient_motes() -> void:
+	var host: Control = _anchor_control("domain_backdrop")
+	if host == null:
+		return
+	var canvas := _AmbientStageCanvas.new()
+	canvas.name = "AmbientQiMotes"
+	canvas.z_index = 0
+	canvas.stage_size = _stage_size()
+	canvas.reduced_motion = _effective_reduced_motion()
+	canvas.init_pool()
+	host.add_child(canvas)
+	_ambient_canvas = canvas
+
+
+func _update_ambient_motes(delta: float) -> void:
+	if not is_instance_valid(_ambient_canvas):
+		return
+	_ambient_canvas.visible = not _suppressed
+	if _suppressed:
+		return
+	_ambient_canvas.stage_size = _stage_size()
+	_ambient_canvas.reduced_motion = _effective_reduced_motion()
+	_ambient_canvas.step_pool(delta)
+
+
+func _step_charge_anticipation(delta: float) -> void:
+	var reduced: bool = _effective_reduced_motion()
+	if reduced or _suppressed:
+		return
+	for side in ["A", "B"]:
+		var ca: Dictionary = _charge_anticipation.get(side, {}) as Dictionary
+		if not bool(ca.get("active", false)):
+			continue
+		var tier: int = int(ca.get("tier", 0))
+		var ratio: float = float(ca.get("ratio", 0.0))
+		var interval: float = 0.12 if tier >= 2 else 0.22
+		var acc: float = float(ca.get("wisp_accum", 0.0)) + delta
+		if acc >= interval:
+			acc = 0.0
+			var tint: Color = ca.get("tint", _COLOR_BRASS) as Color
+			_spawn_charge_anticipation_wisp(side, tint, tier, clampf((ratio - 0.75) / 0.25, 0.0, 1.0))
+		ca["wisp_accum"] = acc
+
+
+func _spawn_charge_anticipation_wisp(side: String, tint: Color, tier: int, norm_r: float) -> void:
+	if _persistent_motes.size() >= 28:
+		return
+	var stage: Control = _anchor_control("vfx_stage")
+	var tex: Texture2D = _load_prop_texture(PROP_TEX_STAR_SPARK if tier >= 2 else PROP_TEX_RUNE_MOTE)
+	if stage == null or tex == null:
+		return
+	var p_rect: Rect2 = _portrait_local_rect(side)
+	var center: Vector2 = p_rect.get_center()
+	var scale_r: float = clampf(_portrait_scale_ratio(side), 0.72, 1.25)
+	var seed_v: int = _next_seed()
+	var ang: float = _hash01(seed_v + 5) * TAU
+	var rad: float = (96.0 + float(tier) * 18.0 + 26.0 * _hash01(seed_v + 11)) * scale_r
+	var start_p: Vector2 = center + Vector2(cos(ang) * rad, sin(ang) * rad * 0.85)
+	var px: float = (12.0 + float(tier) * 3.5 + 4.0 * norm_r) * scale_r
+	var sz := Vector2(px, px)
+	var core_c: Color = tint.lerp(_COLOR_IVORY, 0.72)
+	var rig: Dictionary = _make_xianxia_rig_rect("ChargeWisp_" + side, tex, tint, 0.35, core_c, 1.25, core_c, 0)
+	var tr: TextureRect = rig["node"] as TextureRect
+	tr.size = sz
+	tr.pivot_offset = sz * 0.5
+	tr.position = start_p - sz * 0.5
+	stage.add_child(tr)
+	_persistent_motes.append({
+		"side": side,
+		"kind": "charge_wisp",
+		"node": tr,
+		"mat": rig["mat"],
+		"pos": start_p,
+		"vel": center - start_p,
+		"spiral_center": center,
+		"spiral_ang": ang,
+		"spiral_rad": rad,
+		"spiral_sweep": 1.65 if (seed_v % 2 == 0) else -1.65,
+		"size": sz,
+		"sway": 0.0,
+		"phase": ang,
+		"spin": 3.2,
+		"opacity": clampf(0.56 + 0.36 * norm_r, 0.50, 0.94),
+		"elapsed": 0.0,
+		"duration": 0.44 if tier >= 2 else 0.52,
+	})
+
+
+func _mount_defeat_vignette(side: String) -> void:
+	var s: String = _norm_side(side)
+	if _defeat_vignettes.has(s):
+		_detach_and_free(_defeat_vignettes[s])
+		_defeat_vignettes.erase(s)
+	var host: Control = _anchor_control("portrait_a" if s == "A" else "portrait_b")
+	if host == null:
+		return
+	var vig := ColorRect.new()
+	vig.name = "DefeatVignette_" + s
+	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vig.color = Color(0.06, 0.03, 0.025, 0.52)
+	vig.z_index = 3
+	host.add_child(vig)
+	_defeat_vignettes[s] = vig
+
+
+func _clear_defeat_vignettes() -> void:
+	for s in _defeat_vignettes.keys():
+		_detach_and_free(_defeat_vignettes[s])
+	_defeat_vignettes.clear()
+
+
+func _play_mid_stage_clash(pos: Vector2, col_a: Color, col_b: Color) -> void:
+	if _suppressed:
+		return
+	var reduced: bool = _effective_reduced_motion()
+	var white_gold := Color("#FFF6D8")
+	var shadow_c: Color = _COLOR_INK_BG
+	_spawn_impact_bloom(pos, white_gold, _COLOR_IVORY, 184.0, 0.0, _scale_beat_ms(260), 0.46 if reduced else 0.94, 0.0, Vector2.ZERO, 6)
+	_spawn_ink_ring(pos, pos, col_a, white_gold, 168.0, 2.0, 0.068, 0.0, _scale_beat_ms(320), 0.48 if reduced else 0.90)
+	_spawn_ink_ring(pos, pos, col_b, white_gold, 198.0, 1.0, 0.056, 0.03, _scale_beat_ms(360), 0.42 if reduced else 0.82)
+	if not reduced:
+		var sparks: Array[Dictionary] = []
+		var seed_v: int = _next_seed()
+		for i in 12:
+			var ang: float = (float(i) / 12.0) * TAU + (_hash01(seed_v + i * 7) - 0.5) * 0.24
+			var spd: float = 82.0 + 78.0 * _hash01(seed_v + i * 11)
+			var c_sp: Color = white_gold if i % 3 == 0 else (col_a if i % 2 == 0 else col_b)
+			sparks.append({
+				"pos": pos,
+				"vel": Vector2(cos(ang), sin(ang)) * spd,
+				"grav": 64.0,
+				"size": 3.0 + 2.2 * _hash01(seed_v + i * 17),
+				"rot": ang,
+				"spin": 4.2 if i % 2 == 0 else -4.2,
+				"alpha": 0.96,
+				"col": c_sp,
+			})
+		_spawn_mote_burst(sparks, "star", white_gold, _COLOR_IVORY, 0.0, _scale_beat_ms(320), 0.95, "vfx_stage", shadow_c)
+		if _speed < 3.5:
+			_trigger_shake(2.2, 0.14)
+
+
+func _get_ward_shell_texture() -> Texture2D:
+	if _ward_shell_loaded:
+		return _ward_shell_tex
+	_ward_shell_loaded = true
+	_ward_shell_tex = _load_prop_texture(WARD_HEX_CLOUD_SHELL_PATH)
+	return _ward_shell_tex
+
+
+func _get_projectile_sprite_shader() -> Shader:
+	if _projectile_shader_loaded:
+		return _projectile_sprite_shader
+	_projectile_shader_loaded = true
+	if ResourceLoader.exists(PROJECTILE_SHADER_PATH):
+		var loaded: Resource = ResourceLoader.load(PROJECTILE_SHADER_PATH)
+		if loaded is Shader:
+			_projectile_sprite_shader = loaded as Shader
+	return _projectile_sprite_shader
+
+
+func _resolve_projectile_sprite_path(sprite_key: String, element: String) -> String:
+	var clean_k: String = sprite_key.strip_edges()
+	if clean_k != "":
+		if clean_k.begins_with("res://"):
+			return clean_k
+		if clean_k.ends_with(".webp"):
+			return "res://assets/vfx/projectiles/" + clean_k
+		return "res://assets/vfx/projectiles/%s.webp" % clean_k
+	var raw_el: String = element.strip_edges().to_lower()
+	if _ELEMENT_PROJECTILE_SPRITES.has(raw_el):
+		return "res://assets/vfx/projectiles/%s.webp" % str(_ELEMENT_PROJECTILE_SPRITES[raw_el])
+	var norm_el: String = _normalize_element_slug(raw_el)
+	if _ELEMENT_PROJECTILE_SPRITES.has(norm_el):
+		return "res://assets/vfx/projectiles/%s.webp" % str(_ELEMENT_PROJECTILE_SPRITES[norm_el])
+	return "res://assets/vfx/projectiles/proj_golden_palm.webp"
+
+
+func _load_projectile_texture(path: String) -> Texture2D:
+	var clean: String = path.strip_edges()
+	if clean == "":
+		return null
+	if _projectile_tex_cache.has(clean):
+		return _projectile_tex_cache[clean] as Texture2D
+	var tex: Texture2D = _load_prop_texture(clean)
+	if tex != null:
+		_projectile_tex_cache[clean] = tex
+	return tex
 
 
 func _free_stance_entry(rec: Dictionary) -> void:
@@ -10256,7 +11328,14 @@ func _step_persistent_motes(delta: float) -> void:
 		var sz: Vector2 = pm["size"] as Vector2
 		var sway: float = float(pm.get("sway", 8.0)) * motion_mult
 		var phase: float = float(pm.get("phase", 0.0))
-		var cur_pos: Vector2 = origin + vel * (p * motion_mult) + Vector2(sin(p * TAU * 1.4 + phase) * sway, 0.0)
+		var cur_pos: Vector2
+		if pm.has("spiral_center"):
+			var sc: Vector2 = pm["spiral_center"] as Vector2
+			var sang: float = float(pm.get("spiral_ang", 0.0)) + float(pm.get("spiral_sweep", 1.5)) * p * motion_mult
+			var srad: float = float(pm.get("spiral_rad", 100.0)) * (1.0 - _ease_out_cubic(p))
+			cur_pos = sc + Vector2(cos(sang) * srad, sin(sang) * srad * 0.85)
+		else:
+			cur_pos = origin + vel * (p * motion_mult) + Vector2(sin(p * TAU * 1.4 + phase) * sway, 0.0)
 		var scl_v: float = lerpf(0.45, 1.0, minf(1.0, p / 0.20)) * lerpf(1.0, 0.65, clampf((p - 0.60) / 0.40, 0.0, 1.0))
 		nd.position = cur_pos - sz * 0.5
 		nd.rotation = float(pm.get("spin", 0.0)) * p * motion_mult
@@ -10370,48 +11449,108 @@ func _refresh_ward_visual(side: String) -> void:
 	var shatter_active: bool = bool(st.get("shatter_active", false))
 	var show_ward: bool = active or shatter_active
 	rect.visible = show_ward
-	var host: Control = rec.get("host") as Control
-	if is_instance_valid(host):
-		host.visible = show_ward
+	var raw_motes: Variant = rec.get("motes")
+	var motes: _WardArcMoteCanvas = raw_motes as _WardArcMoteCanvas if (is_instance_valid(raw_motes) and raw_motes is _WardArcMoteCanvas) else null
+	if motes != null:
+		motes.visible = active and not shatter_active
+	var raw_host: Variant = rec.get("host")
+	if is_instance_valid(raw_host) and raw_host is Control:
+		(raw_host as Control).visible = show_ward
 	if not show_ward:
 		return
 	_layout_ward_ring(side)
 
-	var ratio: float = float(st.get("ratio", 1.0))
+	var ratio: float = clampf(float(st.get("ratio", 1.0)), 0.0, 1.0)
 	var crack: float = 0.0
 	if active and ratio <= WARD_LOW_RATIO:
 		crack = lerpf(0.55, 1.0, clampf((WARD_LOW_RATIO - ratio) / WARD_LOW_RATIO, 0.0, 1.0))
+	var crack_lvl: float = 0.0
+	if active and ratio < 0.96:
+		crack_lvl = clampf((1.0 - ratio) * 0.94, 0.0, 0.90)
 	var shatter_p: float = 0.0
 	if shatter_active:
 		var sdur: float = maxf(0.05, float(st.get("shatter_duration", 0.44)))
 		shatter_p = clampf(float(st.get("shatter_elapsed", 0.0)) / sdur, 0.0, 1.0)
 
 	var eff_reduced: bool = _effective_reduced_motion()
+	var tint_c: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
+	var core_c: Color = tint_c.lerp(_COLOR_IVORY, 0.74)
+	var facing_f: float = 1.0 if side == "A" else -1.0
+	var shell_tex: Texture2D = _get_ward_shell_texture()
 	mat.set_shader_parameter("angle_rad", 0.0 if eff_reduced else float(st.get("angle_rad", 0.0)))
-	mat.set_shader_parameter("tint_color", st.get("color", _COLOR_WARD_DEFAULT) as Color)
-	mat.set_shader_parameter("opacity", 0.88)
+	mat.set_shader_parameter("tint_color", tint_c)
+	mat.set_shader_parameter("core_color", core_c)
+	mat.set_shader_parameter("opacity", 0.92)
 	mat.set_shader_parameter("absorb_pulse", clampf(float(st.get("absorb_pulse", 0.0)), 0.0, 1.0))
 	mat.set_shader_parameter("crack_amount", crack)
+	mat.set_shader_parameter("crack_level", crack_lvl)
+	mat.set_shader_parameter("crack_seed", float(st.get("crack_seed", 1.7)))
 	mat.set_shader_parameter("shatter_progress", shatter_p)
 	mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
 	mat.set_shader_parameter("reduced_motion", 1.0 if eff_reduced else 0.0)
+	mat.set_shader_parameter("facing", facing_f)
+	mat.set_shader_parameter("hit_uv", st.get("hit_uv", Vector2(0.80 if side == "A" else 0.20, 0.50)) as Vector2)
+	mat.set_shader_parameter("ripple_progress", clampf(float(st.get("ripple_progress", 1.0)), 0.0, 1.0))
+	mat.set_shader_parameter("ripple_strength", clampf(float(st.get("ripple_strength", 0.0)), 0.0, 1.5))
+	if shell_tex != null:
+		mat.set_shader_parameter("shell_tex", shell_tex)
+		mat.set_shader_parameter("use_shell_tex", 1.0)
+	else:
+		mat.set_shader_parameter("use_shell_tex", 0.0)
+	if is_instance_valid(motes) and motes.visible:
+		motes.facing = facing_f
+		motes.primary_color = tint_c
+		motes.core_color = core_c
+		motes.phase = float(st.get("motes_phase", 0.0))
+		motes.reduced_motion = eff_reduced
+		motes.opacity = 0.62 if eff_reduced else 0.92
+		motes.queue_redraw()
 
 
 func _layout_ward_ring(side: String) -> void:
 	if not _ward_nodes.has(side):
 		return
 	var rec: Dictionary = _ward_nodes[side]
-	var rect: TextureRect = rec.get("node") as TextureRect
-	var host: Control = rec.get("host") as Control
-	var mat: ShaderMaterial = rec.get("mat") as ShaderMaterial
-	if not is_instance_valid(rect) or not is_instance_valid(host):
+	var raw_rect: Variant = rec.get("node")
+	var raw_host: Variant = rec.get("host")
+	var raw_mat: Variant = rec.get("mat")
+	if not is_instance_valid(raw_rect) or not is_instance_valid(raw_host):
+		return
+	var rect: TextureRect = raw_rect as TextureRect
+	var host: Control = raw_host as Control
+	var mat: ShaderMaterial = raw_mat as ShaderMaterial if (is_instance_valid(raw_mat) and raw_mat is ShaderMaterial) else null
+	if rect == null or host == null:
 		return
 	var hsz: Vector2 = host.size
 	if hsz.x <= 1.0 or hsz.y <= 1.0:
 		hsz = Vector2(228.0, 278.0)
-	rect.position = Vector2.ZERO
-	rect.size = hsz
-	rect.pivot_offset = hsz * 0.5
+	var scale_r: float = clampf(hsz.x / 228.0, 0.72, 1.20)
+	# Expand dome slightly beyond portrait, especially ~24 px forward toward the opponent!
+	var fwd_ext: float = roundf(24.0 * scale_r)
+	var back_ext: float = roundf(6.0 * scale_r)
+	var vert_ext: float = roundf(8.0 * scale_r)
+	var dome_sz := Vector2(hsz.x + fwd_ext + back_ext, hsz.y + vert_ext * 2.0)
+	var dome_pos := Vector2(-back_ext if side == "A" else -fwd_ext, -vert_ext)
+	rect.position = dome_pos
+	rect.size = dome_sz
+	rect.pivot_offset = dome_sz * 0.5
+
+	# Snappy 140 ms shield spring squish/recoil on ward absorb!
+	var st: Dictionary = _ward_states[side]
+	var sq_dur: float = float(st.get("squish_duration", 0.0))
+	if sq_dur > 0.001 and not _effective_reduced_motion():
+		var sp: float = clampf(float(st.get("squish_elapsed", 0.0)) / sq_dur, 0.0, 1.0)
+		var env: float = sin(minf(1.0, sp * 3.0) * PI * 0.5) * exp(-sp * 4.2) * cos(sp * PI * 1.5)
+		rect.scale = Vector2(1.0 - 0.10 * env, 1.0 + 0.06 * env)
+	else:
+		rect.scale = Vector2.ONE
+
+	var raw_motes_l: Variant = rec.get("motes")
+	if is_instance_valid(raw_motes_l) and raw_motes_l is _WardArcMoteCanvas:
+		var motes_l: _WardArcMoteCanvas = raw_motes_l as _WardArcMoteCanvas
+		motes_l.position = dome_pos
+		motes_l.frame_size = dome_sz
+
 	if is_instance_valid(mat):
 		var grow_px: float = 10.0 if hsz.x < 190.0 else 14.0
 		var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
@@ -10420,7 +11559,7 @@ func _layout_ward_ring(side: String) -> void:
 			var gy: float = (hsz.y - pnode.size.y) * 0.5
 			if gx >= 4.0 and gy >= 4.0:
 				grow_px = minf(gx, gy)
-		mat.set_shader_parameter("frame_size", hsz)
+		mat.set_shader_parameter("frame_size", dome_sz)
 		mat.set_shader_parameter("border_grow_px", grow_px)
 
 
@@ -10437,10 +11576,30 @@ func _step_wards(delta: float) -> void:
 			if not reduced:
 				var rot_rad: float = deg_to_rad(float(st.get("rot_deg_per_sec", DEFAULT_WARD_ROT_DEG_PER_SEC)))
 				st["angle_rad"] = fmod(float(st.get("angle_rad", 0.0)) + rot_rad * delta, TAU)
+				st["motes_phase"] = fmod(float(st.get("motes_phase", 0.0)) + delta * 1.65, TAU * 10.0)
 				dirty = true
 			var pulse: float = float(st.get("absorb_pulse", 0.0))
 			if pulse > 0.0:
 				st["absorb_pulse"] = maxf(0.0, pulse - delta * 3.6)
+				dirty = true
+			var r_str: float = float(st.get("ripple_strength", 0.0))
+			if r_str > 0.0:
+				var r_el: float = float(st.get("ripple_elapsed", 0.0)) + delta
+				var r_dur: float = maxf(0.08, float(st.get("ripple_duration", 0.38)))
+				st["ripple_elapsed"] = r_el
+				var rp: float = clampf(r_el / r_dur, 0.0, 1.0)
+				st["ripple_progress"] = rp
+				st["ripple_strength"] = maxf(0.0, (0.45 if reduced else 1.0) * (1.0 - rp))
+				if rp >= 1.0:
+					st["ripple_strength"] = 0.0
+				dirty = true
+			var sq_dur: float = float(st.get("squish_duration", 0.0))
+			if sq_dur > 0.0:
+				var sq_el: float = float(st.get("squish_elapsed", 0.0)) + delta
+				st["squish_elapsed"] = sq_el
+				if sq_el >= sq_dur:
+					st["squish_duration"] = 0.0
+					st["squish_elapsed"] = 0.0
 				dirty = true
 		if bool(st.get("shatter_active", false)):
 			var el: float = float(st.get("shatter_elapsed", 0.0)) + delta
@@ -10618,15 +11777,24 @@ func _step_beats(delta: float) -> void:
 			var nd_d: CanvasItem = beat.get("node") as CanvasItem
 			if is_instance_valid(nd_d):
 				nd_d.visible = true
+			var sp_d: CanvasItem = beat.get("sprite_node") as CanvasItem
+			if is_instance_valid(sp_d):
+				sp_d.visible = true
 		var el: float = float(beat.get("elapsed", 0.0)) + step_dt
 		var dur: float = maxf(float(MIN_BEAT_MS) / 1000.0, float(beat.get("duration", 0.28)))
 		beat["elapsed"] = el
 		if el >= dur:
 			_detach_and_free(beat.get("node") as Node)
+			_detach_and_free(beat.get("sprite_node") as Node)
 			continue
 		_apply_beat_visual(beat, clampf(el / dur, 0.0, 1.0))
 		kept.append(beat)
 	_active_beats = kept
+	if not _pending_clashes.is_empty():
+		var clashes: Array[Dictionary] = _pending_clashes.duplicate()
+		_pending_clashes.clear()
+		for cl in clashes:
+			_play_mid_stage_clash(cl["pos"] as Vector2, cl["col_a"] as Color, cl["col_b"] as Color)
 
 
 func _apply_beat_visual(beat: Dictionary, p: float) -> void:
@@ -10725,19 +11893,57 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 		var bmat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(bmat):
 			bmat.set_shader_parameter("progress", p)
+		var bsample: Dictionary = _eval_bolt_path(beat, p, reduced)
+		var bpos: Vector2 = bsample["pos"] as Vector2
+		var tan_v: Vector2 = bsample["tan"] as Vector2
+		var old_pos: Vector2 = beat.get("prev_pos", bpos) as Vector2
+		var vel: Vector2 = bpos - old_pos
+		var rot_angle: float = vel.angle() if (not reduced and vel.length_squared() >= 0.04) else tan_v.angle()
+		beat["prev_pos"] = bpos
+		var scl_s: float = lerpf(0.74, 1.04, _ease_out_cubic(minf(1.0, p / 0.14)))
+		if p > 0.80:
+			scl_s = lerpf(1.04, 1.14, clampf((p - 0.80) / 0.20, 0.0, 1.0))
 		var brect: Control = beat.get("node") as Control
 		if is_instance_valid(brect):
 			var bsz: Vector2 = beat["size"] as Vector2
-			var bsample: Dictionary = _eval_bolt_path(beat, p, reduced)
-			var bpos: Vector2 = bsample["pos"] as Vector2
-			var tan_v: Vector2 = bsample["tan"] as Vector2
-			var scl_s: float = lerpf(0.74, 1.04, _ease_out_cubic(minf(1.0, p / 0.14)))
-			if p > 0.80:
-				scl_s = lerpf(1.04, 1.14, clampf((p - 0.80) / 0.20, 0.0, 1.0))
 			brect.pivot_offset = bsz * 0.5
 			brect.position = bpos - bsz * 0.5
-			brect.rotation = tan_v.angle()
+			brect.rotation = rot_angle
 			brect.scale = Vector2(scl_s, scl_s)
+		var srect: Control = beat.get("sprite_node") as Control
+		var smat_p: ShaderMaterial = beat.get("sprite_mat") as ShaderMaterial
+		if is_instance_valid(srect):
+			var ssz: Vector2 = beat.get("sprite_size", Vector2(114.0, 57.0)) as Vector2
+			var stretch_x: float = 1.0 if reduced else clampf(1.0 + vel.length() * 0.0045, 1.0, 1.18)
+			srect.pivot_offset = ssz * 0.5
+			srect.position = bpos - ssz * 0.5
+			srect.rotation = rot_angle
+			srect.scale = Vector2(scl_s * stretch_x, scl_s / sqrt(stretch_x))
+		if is_instance_valid(smat_p):
+			var env_sp: float = _fade_envelope(p, 0.08, 0.82) * float(beat.get("base_opacity", 0.96))
+			smat_p.set_shader_parameter("time_s", float(beat.get("elapsed", 0.0)))
+			smat_p.set_shader_parameter("shimmer", 0.0 if reduced else 0.24)
+			smat_p.set_shader_parameter("alpha_scale", env_sp)
+		# Mid-Stage Qi Clash detection: opposing projectiles crossing mid-stage within 0.26 s (0.45 s cooldown).
+		if not reduced and p >= 0.15 and p <= 0.82 and not bool(beat.get("crossed_mid", false)):
+			var mid_x: float = _stage_size().x * 0.5
+			if absf(bpos.x - mid_x) <= 62.0:
+				beat["crossed_mid"] = true
+				var c_s: String = _norm_side(str(beat.get("caster_side", "A")))
+				var opp_s: String = "B" if c_s == "A" else "A"
+				var my_col: Color = beat.get("mid_col", _COLOR_BRASS) as Color
+				_mid_stage_crossings[c_s] = {"t_sec": _visual_clock_sec, "pos": bpos, "color": my_col}
+				var opp_rec: Dictionary = _mid_stage_crossings.get(opp_s, {}) as Dictionary
+				if not opp_rec.is_empty():
+					var dt_cross: float = absf(_visual_clock_sec - float(opp_rec.get("t_sec", -99.0)))
+					if dt_cross <= 0.26 and (_visual_clock_sec - _last_clash_sec) >= 0.45:
+						_last_clash_sec = _visual_clock_sec
+						var clash_pos: Vector2 = bpos.lerp(opp_rec.get("pos", bpos) as Vector2, 0.5)
+						var col_a: Color = my_col if c_s == "A" else (opp_rec.get("color", _COLOR_BRASS) as Color)
+						var col_b: Color = my_col if c_s == "B" else (opp_rec.get("color", _COLOR_BRASS) as Color)
+						_mid_stage_crossings["A"] = {}
+						_mid_stage_crossings["B"] = {}
+						_pending_clashes.append({"pos": clash_pos, "col_a": col_a, "col_b": col_b})
 
 
 static func _sample_spiral_pos(
@@ -11412,7 +12618,7 @@ func _trigger_portrait_lunge(side: String, offset_x: float, pullback_x: float, d
 	if pnode == null:
 		return
 	if not _portrait_motions.has(side):
-		_portrait_base_pos[side] = pnode.position
+		_portrait_base_pos[side] = pnode.position - Vector2(0.0, float(_idle_breath_offset.get(side, 0.0)))
 	pnode.pivot_offset = pnode.size * 0.5
 	var total_dur_sec: float = float(maxi(MIN_BEAT_MS, dur_ms)) / 1000.0
 	var pb_frac: float = clampf((float(maxi(0, charge_ms)) / 1000.0) / maxf(0.10, total_dur_sec), 0.18, 0.52) if charge_ms > 0 else 0.18
@@ -11442,7 +12648,7 @@ func _trigger_portrait_recoil(
 	if pnode == null:
 		return
 	if not _portrait_motions.has(side):
-		_portrait_base_pos[side] = pnode.position
+		_portrait_base_pos[side] = pnode.position - Vector2(0.0, float(_idle_breath_offset.get(side, 0.0)))
 	pnode.pivot_offset = pnode.size * 0.5
 	var m: Dictionary = {
 		"mode": "recoil",
@@ -11463,7 +12669,7 @@ func _trigger_portrait_lift(side: String, lift_px: float, dur_ms: int, surge_sca
 	if pnode == null:
 		return
 	if not _portrait_motions.has(side):
-		_portrait_base_pos[side] = pnode.position
+		_portrait_base_pos[side] = pnode.position - Vector2(0.0, float(_idle_breath_offset.get(side, 0.0)))
 	pnode.pivot_offset = pnode.size * 0.5
 	_portrait_motions[side] = {
 		"mode": "lift",
@@ -11477,7 +12683,25 @@ func _trigger_portrait_lift(side: String, lift_px: float, dur_ms: int, surge_sca
 	}
 
 
+func _clear_idle_breath_on_side(side: String) -> void:
+	var old_b: float = float(_idle_breath_offset.get(side, 0.0))
+	if absf(old_b) > 0.0001:
+		var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
+		if pnode != null and not _portrait_motions.has(side):
+			pnode.position.y -= old_b
+	_idle_breath_offset[side] = 0.0
+
+
 func _step_portrait_motions(delta: float) -> void:
+	var reduced: bool = _effective_reduced_motion()
+	var active_breath: bool = _combat_live and not reduced and not _suppressed
+	if active_breath:
+		_idle_breath_time += delta
+	var target_breath := {
+		"A": 0.0 if (not active_breath or bool(_side_ko.get("A", false))) else sin(_idle_breath_time * 2.1) * 1.6,
+		"B": 0.0 if (not active_breath or bool(_side_ko.get("B", false))) else sin(_idle_breath_time * 2.1 + 1.85) * 1.6,
+	}
+
 	var done_sides: Array[String] = []
 	for side_key in _portrait_motions.keys():
 		var side: String = str(side_key)
@@ -11498,11 +12722,13 @@ func _step_portrait_motions(delta: float) -> void:
 		m["elapsed"] = el
 		var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
 		var base_pos: Vector2 = _portrait_base_pos.get(side, pnode.position if pnode != null else Vector2.ZERO) as Vector2
+		var b_off := Vector2(0.0, float(target_breath.get(side, 0.0)))
 		if el >= dur:
 			if pnode != null:
-				pnode.position = base_pos
+				pnode.position = base_pos + b_off
 				pnode.rotation_degrees = 0.0
 				pnode.scale = Vector2.ONE
+			_idle_breath_offset[side] = b_off.y
 			done_sides.append(side)
 		elif pnode != null:
 			var p: float = clampf(el / dur, 0.0, 1.0)
@@ -11514,48 +12740,57 @@ func _step_portrait_motions(delta: float) -> void:
 				var pb_end: float = clampf(float(m.get("pullback_frac", 0.18)), 0.14, 0.55)
 				var fw_end: float = minf(0.80, pb_end + 0.26)
 				if p < pb_end:
-					# Anticipation pullback (holds deeper during Tier-3 charge-up) + heroic scale swell.
 					var t_pb: float = sin((p / pb_end) * PI * 0.5)
-					pnode.position = base_pos + pb * t_pb
+					pnode.position = base_pos + pb * t_pb + b_off
 					var sc_pb: float = lerpf(1.0, surge_max, t_pb)
 					pnode.scale = Vector2(sc_pb, sc_pb)
 				elif p < fw_end:
-					# Decisive forward snap with cubic ease-out, holding peak heroic surge.
 					var t_fw: float = _ease_out_cubic((p - pb_end) / maxf(0.05, fw_end - pb_end))
-					pnode.position = base_pos + pb.lerp(fwd, t_fw)
+					pnode.position = base_pos + pb.lerp(fwd, t_fw) + b_off
 					var sc_fw: float = lerpf(surge_max, lerpf(1.0, surge_max, 0.65), t_fw)
 					pnode.scale = Vector2(sc_fw, sc_fw)
 				else:
-					# Smooth spring settle back to base position & 1.0 scale.
 					var t_ret: float = (p - fw_end) / maxf(0.05, 1.0 - fw_end)
 					var spring: float = exp(-t_ret * 4.2) * cos(t_ret * PI * 1.15)
-					pnode.position = base_pos + fwd * maxf(-0.08, spring)
+					pnode.position = base_pos + fwd * maxf(-0.08, spring) + b_off
 					var sc_ret: float = lerpf(lerpf(1.0, surge_max, 0.65), 1.0, _ease_in_out_quad(clampf(t_ret, 0.0, 1.0)))
 					pnode.scale = Vector2(sc_ret, sc_ret)
 				pnode.rotation_degrees = 0.0
 			elif str(m.get("mode", "lunge")) == "lift":
-				# Gentle upward qi-surge lift + heroic scale swell and smooth cushioned settle back to rest.
 				var lift_off: Vector2 = m["offset"] as Vector2
 				var lift_env: float = (
 					_ease_out_cubic(p / 0.40)
 					if p < 0.40
 					else (1.0 - _ease_in_out_quad(clampf((p - 0.40) / 0.60, 0.0, 1.0)))
 				)
-				pnode.position = base_pos + lift_off * lift_env
+				pnode.position = base_pos + lift_off * lift_env + b_off
 				var sc_lift: float = lerpf(1.0, surge_max, lift_env)
 				pnode.scale = Vector2(sc_lift, sc_lift)
 				pnode.rotation_degrees = 0.0
 			else:
-				# Damped spring knockback + subtle centered tilt.
 				var knock: Vector2 = m["offset"] as Vector2
 				var tilt: float = float(m.get("tilt_deg", 0.0))
 				var env: float = sin(minf(1.0, p * 4.5) * PI * 0.5) * exp(-maxf(0.0, p - 0.18) * 4.6) * cos(maxf(0.0, p - 0.18) * PI * 1.4)
-				pnode.position = base_pos + knock * env
+				pnode.position = base_pos + knock * env + b_off
 				pnode.rotation_degrees = tilt * env
 				pnode.scale = Vector2.ONE
+			_idle_breath_offset[side] = b_off.y
 	for side in done_sides:
 		_portrait_motions.erase(side)
 		_portrait_base_pos.erase(side)
+
+	# Additive organic idle breathing sway on sides not currently in a lunge/recoil/lift motion.
+	for side in ["A", "B"]:
+		if _portrait_motions.has(side):
+			continue
+		var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
+		if pnode == null:
+			continue
+		var old_b: float = float(_idle_breath_offset.get(side, 0.0))
+		var new_b: float = float(target_breath.get(side, 0.0))
+		if absf(new_b - old_b) > 0.0001:
+			pnode.position.y += (new_b - old_b)
+			_idle_breath_offset[side] = new_b
 
 
 func _reset_portrait_positions() -> void:
@@ -11566,11 +12801,16 @@ func _reset_portrait_positions() -> void:
 			pnode.position = _portrait_base_pos[side] as Vector2
 			pnode.rotation_degrees = 0.0
 			pnode.scale = Vector2.ONE
+		_idle_breath_offset[side] = 0.0
 	for s in ["A", "B"]:
+		var old_b: float = float(_idle_breath_offset.get(s, 0.0))
 		var pn: Control = _anchor_control("portrait_a" if s == "A" else "portrait_b")
 		if pn != null:
+			if absf(old_b) > 0.0001 and not _portrait_base_pos.has(s):
+				pn.position.y -= old_b
 			pn.rotation_degrees = 0.0
 			pn.scale = Vector2.ONE
+		_idle_breath_offset[s] = 0.0
 	_portrait_base_pos.clear()
 
 
@@ -11621,14 +12861,79 @@ func _trigger_portrait_hit_flash(side: String, col: Color, flash_allowed: bool, 
 		node.visible = true
 
 
+func _portrait_baseline_rim(side: String) -> Dictionary:
+	if _suppressed or bool(_side_ko.get(side, false)):
+		return {"strength": 0.0, "color": _COLOR_BRASS}
+	var reduced: bool = _effective_reduced_motion()
+	var best_s: float = 0.0
+	var best_c: Color = _COLOR_BRASS
+	# 1. Pre-cast Charge Anticipation halo (75% -> 100%).
+	var ca: Dictionary = _charge_anticipation.get(side, {}) as Dictionary
+	if bool(ca.get("active", false)):
+		var norm_r: float = clampf((float(ca.get("ratio", 0.0)) - 0.75) / 0.25, 0.0, 1.0)
+		var tier_v: int = int(ca.get("tier", 0))
+		var ca_s: float = (
+			lerpf(0.22, 0.48, norm_r)
+			if reduced
+			else (lerpf(0.45, 1.10, norm_r) if tier_v >= 2 else lerpf(0.25, 0.62, norm_r))
+		)
+		if ca_s > best_s:
+			best_s = ca_s
+			best_c = ca.get("tint", _COLOR_BRASS) as Color
+	# 2. Low-HP (< 30%) Desperation crimson-amber rhythmic pulse rim.
+	var hp_r: float = _momentum_hp_a if side == "A" else _momentum_hp_b
+	if hp_r > 0.0 and hp_r < 0.30:
+		var desp_c: Color = Color("#E69F00") if _colourblind else Color("#D94A2B")
+		var pulse_s: float = 0.42 if reduced else (0.34 + 0.42 * (0.5 + 0.5 * sin(_visual_clock_sec * 6.4)))
+		if pulse_s > best_s:
+			best_s = pulse_s
+			best_c = desp_c
+	return {"strength": best_s, "color": best_c}
+
+
+func _refresh_portrait_rim_baseline(side: String) -> void:
+	if not _portrait_juice.has(side):
+		return
+	var pj: Dictionary = _portrait_juice[side] as Dictionary
+	var raw_mat: Variant = pj.get("mat")
+	var raw_node: Variant = pj.get("node")
+	var rim_rem: float = float(pj.get("rim_remaining", 0.0))
+	var flash_rem: float = float(pj.get("flash_remaining", 0.0))
+	var base_info: Dictionary = _portrait_baseline_rim(side)
+	var base_s: float = float(base_info["strength"])
+	if rim_rem > 0.001 or flash_rem > 0.001:
+		return
+	if is_instance_valid(raw_mat) and raw_mat is ShaderMaterial:
+		var mat: ShaderMaterial = raw_mat as ShaderMaterial
+		mat.set_shader_parameter("rim_strength", base_s)
+		if base_s > 0.001:
+			mat.set_shader_parameter("rim_color", base_info["color"] as Color)
+			mat.set_shader_parameter("impact_side", 0.0)
+			mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
+	if is_instance_valid(raw_node) and raw_node is Control:
+		(raw_node as Control).visible = base_s > 0.001
+
+
 func _step_portrait_juice(delta: float) -> void:
 	for side_key in _portrait_juice.keys():
-		var pj: Dictionary = _portrait_juice[side_key]
-		var mat: ShaderMaterial = pj.get("mat") as ShaderMaterial
-		var node: Control = pj.get("node") as Control
+		var side: String = str(side_key)
+		var pj: Dictionary = _portrait_juice[side]
+		var raw_mat: Variant = pj.get("mat")
+		var raw_node: Variant = pj.get("node")
+		var mat: ShaderMaterial = raw_mat as ShaderMaterial if (is_instance_valid(raw_mat) and raw_mat is ShaderMaterial) else null
+		var node: Control = raw_node as Control if (is_instance_valid(raw_node) and raw_node is Control) else null
 		var rim_rem: float = float(pj.get("rim_remaining", 0.0))
 		var flash_rem: float = float(pj.get("flash_remaining", 0.0))
+		var base_info: Dictionary = _portrait_baseline_rim(side)
+		var base_s: float = float(base_info["strength"])
 		if rim_rem <= 0.0 and flash_rem <= 0.0:
+			if is_instance_valid(mat):
+				mat.set_shader_parameter("rim_strength", base_s)
+				if base_s > 0.001:
+					mat.set_shader_parameter("rim_color", base_info["color"] as Color)
+					mat.set_shader_parameter("impact_side", 0.0)
+			if is_instance_valid(node):
+				node.visible = base_s > 0.001
 			continue
 		if rim_rem > 0.0:
 			rim_rem = maxf(0.0, rim_rem - delta)
@@ -11650,11 +12955,14 @@ func _step_portrait_juice(delta: float) -> void:
 			pj["rim_strength"] = 0.0
 		if flash_rem <= 0.0:
 			pj["flash_amount"] = 0.0
+		var eff_rim: float = maxf(rim_cur, base_s)
 		if is_instance_valid(mat):
-			mat.set_shader_parameter("rim_strength", rim_cur)
+			if base_s > rim_cur and base_s > 0.001:
+				mat.set_shader_parameter("rim_color", base_info["color"] as Color)
+			mat.set_shader_parameter("rim_strength", eff_rim)
 			mat.set_shader_parameter("flash_amount", flash_cur)
 		if is_instance_valid(node):
-			node.visible = rim_cur > 0.001 or flash_cur > 0.001
+			node.visible = eff_rim > 0.001 or flash_cur > 0.001
 
 
 func _reset_portrait_juice() -> void:
@@ -12378,6 +13686,7 @@ static func _fade_envelope(p: float, fade_in_end: float, fade_out_start: float) 
 static func _free_entry_nodes(entries: Array[Dictionary]) -> void:
 	for item in entries:
 		_detach_and_free(item.get("node"))
+		_detach_and_free(item.get("sprite_node"))
 
 
 static func _detach_and_free(node_v: Variant) -> void:

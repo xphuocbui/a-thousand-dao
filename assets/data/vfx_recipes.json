@@ -108,7 +108,8 @@
           "primary_hex": "#34CC8B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "a-breath-of-road-mist": {
@@ -172,7 +173,8 @@
           "primary_hex": "#2ECC95",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "a-thousand-sleeves": {
@@ -252,7 +254,8 @@
           "primary_hex": "#97E3CD",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "a-thousand-washings": {
@@ -332,7 +335,8 @@
           "primary_hex": "#3670E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "a-thousand-years": {
@@ -412,7 +416,8 @@
           "primary_hex": "#C6B48B",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "add-a-voice": {
@@ -485,7 +490,8 @@
           "primary_hex": "#D0BC8F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "aftershock-slam": {
@@ -575,7 +581,8 @@
           "primary_hex": "#CC8338",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "alarm-line": {
@@ -646,7 +653,8 @@
           "primary_hex": "#E19A32",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "ambush-talisman": {
@@ -736,7 +744,8 @@
           "primary_hex": "#AF94DC",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "anchor-drop": {
@@ -798,7 +807,8 @@
           "primary_hex": "#CCB487",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "answering-cut": {
@@ -869,7 +879,8 @@
           "primary_hex": "#9DB1CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "answering-palm": {
@@ -940,7 +951,8 @@
           "primary_hex": "#CCBD98",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "answering-peal": {
@@ -1002,7 +1014,8 @@
           "primary_hex": "#A04ED6",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "anvil-blow": {
@@ -1082,7 +1095,8 @@
           "primary_hex": "#9AA6CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "apricot-second-spring": {
@@ -1155,7 +1169,8 @@
           "primary_hex": "#2FCC8E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "ash-feather-gale": {
@@ -1245,7 +1260,8 @@
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "ash-of-the-effigy": {
@@ -1316,7 +1332,8 @@
           "primary_hex": "#CCB490",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "ash-rebirth": {
@@ -1396,7 +1413,8 @@
           "primary_hex": "#E48C34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "ash-sweep-palm": {
@@ -1458,7 +1476,8 @@
           "primary_hex": "#CC7F2F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "ask": {
@@ -1529,7 +1548,8 @@
           "primary_hex": "#A5B5CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "assay": {
@@ -1600,7 +1620,8 @@
           "primary_hex": "#CCB68F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "assay-the-ore": {
@@ -1680,7 +1701,8 @@
           "primary_hex": "#BDC2CA",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "autumn-comes": {
@@ -1751,7 +1773,8 @@
           "primary_hex": "#B57FD9",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "backwash-seal": {
@@ -1813,7 +1836,8 @@
           "primary_hex": "#5384E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "balance-the-books": {
@@ -1884,7 +1908,8 @@
           "primary_hex": "#D7D8DB",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "bank-the-coal": {
@@ -1946,7 +1971,8 @@
           "primary_hex": "#E47D34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "bank-the-furnace": {
@@ -2017,7 +2043,8 @@
           "primary_hex": "#3DCC8E",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "bank-the-kiln": {
@@ -2079,7 +2106,8 @@
           "primary_hex": "#2FCC82",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "bank-the-kiln-stance": {
@@ -2143,7 +2171,8 @@
           "primary_hex": "#CB672D",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "banyan-shade": {
@@ -2214,7 +2243,8 @@
           "primary_hex": "#42C593",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "bar-the-gate": {
@@ -2278,7 +2308,8 @@
           "primary_hex": "#97A3CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "bare-winter": {
@@ -2349,7 +2380,8 @@
           "primary_hex": "#CCCCD0",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "bark-closes": {
@@ -2422,7 +2454,8 @@
           "primary_hex": "#2FCCA1",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "bark-mantle": {
@@ -2495,7 +2528,8 @@
           "primary_hex": "#37CC94",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "bastion-reprisal": {
@@ -2566,7 +2600,8 @@
           "primary_hex": "#D19249",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "bedrock-breath": {
@@ -2637,7 +2672,8 @@
           "primary_hex": "#D18B41",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "bell-of-waking": {
@@ -2708,7 +2744,8 @@
           "primary_hex": "#BC99E3",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "bell-struck-palm": {
@@ -2770,7 +2807,8 @@
           "primary_hex": "#A1B5CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "bend-not-break": {
@@ -2832,7 +2870,8 @@
           "primary_hex": "#3465E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "bind-the-flame": {
@@ -2905,7 +2944,8 @@
           "primary_hex": "#CCB282",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "binding-seal": {
@@ -2976,7 +3016,8 @@
           "primary_hex": "#A686D6",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "binding-thrust": {
@@ -3047,7 +3088,8 @@
           "primary_hex": "#CCB999",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "bitter-root": {
@@ -3118,7 +3160,8 @@
           "primary_hex": "#2DCC94",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "bitter-tasting-draught": {
@@ -3189,7 +3232,8 @@
           "primary_hex": "#3468E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "black-frost-seal": {
@@ -3269,7 +3313,8 @@
           "primary_hex": "#6CC5D5",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "black-ice-glaze": {
@@ -3340,7 +3385,8 @@
           "primary_hex": "#4DA8C6",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "blade-mirror-trace-cut": {
@@ -3411,7 +3457,8 @@
           "primary_hex": "#CBCED5",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "blade-sword-rain": {
@@ -3491,7 +3538,8 @@
           "primary_hex": "#A1B4CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "blade-thousand-cut-return": {
@@ -3581,7 +3629,8 @@
           "primary_hex": "#BEC2CA",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "blade-thread-edge-cut": {
@@ -3652,7 +3701,8 @@
           "primary_hex": "#A5B6CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "blade-twin-edge-return": {
@@ -3723,7 +3773,8 @@
           "primary_hex": "#A0B1CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "bleeding-slash": {
@@ -3785,7 +3836,8 @@
           "primary_hex": "#CCB89B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "blight-canker": {
@@ -3865,7 +3917,8 @@
           "primary_hex": "#2FCC83",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "blood-fed-pyre": {
@@ -3945,7 +3998,8 @@
           "primary_hex": "#E49734",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "blood-ink-writ": {
@@ -4016,7 +4070,8 @@
           "primary_hex": "#B28DE3",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "blood-quench-blade": {
@@ -4078,7 +4133,8 @@
           "primary_hex": "#B6BAC0",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "bloodletting-rite": {
@@ -4140,7 +4196,8 @@
           "primary_hex": "#CC2F76",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "bloodroot-pact": {
@@ -4220,7 +4277,8 @@
           "primary_hex": "#3BCC9E",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "bloom-in-the-snow": {
@@ -4291,7 +4349,8 @@
           "primary_hex": "#99AFCC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "blotting-paper": {
@@ -4355,7 +4414,8 @@
           "primary_hex": "#517AE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "body-bone-splitting-chop": {
@@ -4426,7 +4486,8 @@
           "primary_hex": "#C02C2D",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "body-flesh-seal-slam": {
@@ -4506,7 +4567,8 @@
           "primary_hex": "#C5463A",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "body-pledge-drop": {
@@ -4586,7 +4648,8 @@
           "primary_hex": "#D6413A",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "body-splitting-the-mountain": {
@@ -4676,7 +4739,8 @@
           "primary_hex": "#CC3130",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "bone-turning-palm": {
@@ -4738,7 +4802,8 @@
           "primary_hex": "#CCB792",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "borrowed-sleep": {
@@ -4800,7 +4865,8 @@
           "primary_hex": "#CCBA99",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "branding-seal": {
@@ -4890,7 +4956,8 @@
           "primary_hex": "#B397E4",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "brazier-form": {
@@ -4963,7 +5030,8 @@
           "primary_hex": "#E49734",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "bridle-hand": {
@@ -5034,7 +5102,8 @@
           "primary_hex": "#C4352D",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "brimming-cup": {
@@ -5114,7 +5183,8 @@
           "primary_hex": "#3D76E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "broad-saber-sweep": {
@@ -5176,7 +5246,8 @@
           "primary_hex": "#CCBA9A",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "broken-sleeve-stroke": {
@@ -5266,7 +5337,8 @@
           "primary_hex": "#A1AECC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "bronze-answers": {
@@ -5346,7 +5418,8 @@
           "primary_hex": "#A6B5CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "brook-rinse": {
@@ -5408,7 +5481,8 @@
           "primary_hex": "#498FE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "brush-the-sleeve": {
@@ -5490,7 +5564,8 @@
           "primary_hex": "#71CCAF",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "bulwark-knuckle": {
@@ -5552,7 +5627,8 @@
           "primary_hex": "#CCB89B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "burning-reply": {
@@ -5623,7 +5699,8 @@
           "primary_hex": "#E48E34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "burning-thread": {
@@ -5694,7 +5771,8 @@
           "primary_hex": "#E58235",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "call-down": {
@@ -5756,7 +5834,8 @@
           "primary_hex": "#38CC8B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "call-the-debt": {
@@ -5827,7 +5906,8 @@
           "primary_hex": "#C7792C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "call-the-grain-rain": {
@@ -5907,7 +5987,8 @@
           "primary_hex": "#3FC186",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "capacitor-palm": {
@@ -5969,7 +6050,8 @@
           "primary_hex": "#9758DA",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "carriage-bell": {
@@ -6040,7 +6122,8 @@
           "primary_hex": "#C7CBCF",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "cast-the-pearl": {
@@ -6111,7 +6194,8 @@
           "primary_hex": "#437BE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "catch-the-morning-cloud": {
@@ -6184,7 +6268,8 @@
           "primary_hex": "#37CC96",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "chaff-needle": {
@@ -6246,7 +6331,8 @@
           "primary_hex": "#81CBB6",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "chain-arc": {
@@ -6308,7 +6394,8 @@
           "primary_hex": "#A15FD8",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "chain-sword": {
@@ -6379,7 +6466,8 @@
           "primary_hex": "#C0AE91",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "chance-meeting": {
@@ -6441,7 +6529,8 @@
           "primary_hex": "#3974E1",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "chaos-bolt": {
@@ -6503,7 +6592,8 @@
           "primary_hex": "#C94886",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "cinder-cloak": {
@@ -6576,7 +6666,8 @@
           "primary_hex": "#E48A34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "cistern-draw": {
@@ -6638,7 +6729,8 @@
           "primary_hex": "#346AE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "clear-heart-mirror": {
@@ -6720,7 +6812,8 @@
           "primary_hex": "#62CCD8",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "clock-breath": {
@@ -6782,7 +6875,8 @@
           "primary_hex": "#336FDF",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "close-over-the-stone": {
@@ -6846,7 +6940,8 @@
           "primary_hex": "#2DCC80",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "close-the-file": {
@@ -6917,7 +7012,8 @@
           "primary_hex": "#CCB483",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "closing-palm": {
@@ -6979,7 +7075,8 @@
           "primary_hex": "#BFC3CB",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "cloud-in-the-pane": {
@@ -7050,7 +7147,8 @@
           "primary_hex": "#D4C19E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "cloud-in-the-pool": {
@@ -7123,7 +7221,8 @@
           "primary_hex": "#3C7AE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "cloud-splitting-bolt": {
@@ -7194,7 +7293,8 @@
           "primary_hex": "#A055D6",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "clouds-rise": {
@@ -7276,7 +7376,8 @@
           "primary_hex": "#C8B492",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "coiling-thrust": {
@@ -7338,7 +7439,8 @@
           "primary_hex": "#CCBB9C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "coin-shot": {
@@ -7400,7 +7502,8 @@
           "primary_hex": "#C1AA78",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "cold-ledger": {
@@ -7462,7 +7565,8 @@
           "primary_hex": "#71C9E3",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "cold-light-on-iron-mail": {
@@ -7542,7 +7646,8 @@
           "primary_hex": "#4BB1C4",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "cold-night-lamp": {
@@ -7615,7 +7720,8 @@
           "primary_hex": "#4987E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "coming-home-at-dusk": {
@@ -7688,7 +7794,8 @@
           "primary_hex": "#2FCC96",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "corona-lance-of-totality": {
@@ -7804,7 +7911,8 @@
               "core_hex": "#EEFFF8"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "counterweight-palm": {
@@ -7866,7 +7974,8 @@
           "primary_hex": "#C77E2C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "crane-descends": {
@@ -7937,7 +8046,8 @@
           "primary_hex": "#8FD7BE",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "crane-edge-draw": {
@@ -8027,7 +8137,8 @@
           "primary_hex": "#A7B5CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "crescent-corona-arc": {
@@ -8107,7 +8218,8 @@
           "primary_hex": "#E4BE45",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "crescent-of-red-sand": {
@@ -8187,7 +8299,8 @@
           "primary_hex": "#E47C34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "crucible-guard": {
@@ -8269,7 +8382,8 @@
           "primary_hex": "#D88F39",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "cry-in-the-nine-marshes": {
@@ -8340,7 +8454,8 @@
           "primary_hex": "#7ED4B9",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "cut-the-horse": {
@@ -8402,7 +8517,8 @@
           "primary_hex": "#E48834",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "dawn-call": {
@@ -8473,7 +8589,8 @@
           "primary_hex": "#C08CE4",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "dawn-call-palm": {
@@ -8535,7 +8652,8 @@
           "primary_hex": "#E49134",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "dawn-clouds-take-the-colour": {
@@ -8608,7 +8726,8 @@
           "primary_hex": "#53C79C",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "dawn-flight": {
@@ -8716,7 +8835,8 @@
               "core_hex": "#F2FFF9"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "dawn-ray-palm": {
@@ -8778,7 +8898,8 @@
           "primary_hex": "#E4BD57",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "deaf-verdict": {
@@ -8849,7 +8970,8 @@
           "primary_hex": "#B197DF",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "debt-blade": {
@@ -8911,7 +9033,8 @@
           "primary_hex": "#CCB9A0",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "deep-lake-stance": {
@@ -8993,7 +9116,8 @@
           "primary_hex": "#4B7BE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "deep-winter-form": {
@@ -9066,7 +9190,8 @@
           "primary_hex": "#73C5E0",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "delaying-gong": {
@@ -9137,7 +9262,8 @@
           "primary_hex": "#BD9CE4",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "door-guardian": {
@@ -9210,7 +9336,8 @@
           "primary_hex": "#2FCCA9",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "drag-of-the-deep": {
@@ -9272,7 +9399,8 @@
           "primary_hex": "#2F69CD",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "dragging-moment": {
@@ -9343,7 +9471,8 @@
           "primary_hex": "#AF8ADE",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "draw-the-poison": {
@@ -9414,7 +9543,8 @@
           "primary_hex": "#2FCC95",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "drawing-breath": {
@@ -9476,7 +9606,8 @@
           "primary_hex": "#3962E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "drink-within-a-breath": {
@@ -9547,7 +9678,8 @@
           "primary_hex": "#BAC7D3",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "drowning-palm": {
@@ -9618,7 +9750,8 @@
           "primary_hex": "#498AE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "dusk-curtain": {
@@ -9698,7 +9831,8 @@
           "primary_hex": "#3467E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "dusk-haze": {
@@ -9769,7 +9903,8 @@
           "primary_hex": "#2FCC95",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "dust-in-the-last-light": {
@@ -9831,7 +9966,8 @@
           "primary_hex": "#D38B2F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "earth-mooring-drop": {
@@ -9911,7 +10047,8 @@
           "primary_hex": "#C9812E",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "earth-mountain-presses-sky": {
@@ -10027,7 +10164,8 @@
               "core_hex": "#FFF9EA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "earth-pick-fall": {
@@ -10098,7 +10236,8 @@
           "primary_hex": "#C2762B",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "earth-sand-needle-prick": {
@@ -10169,7 +10308,8 @@
           "primary_hex": "#D69031",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "ebb-and-flow": {
@@ -10240,7 +10380,8 @@
           "primary_hex": "#548CE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "echo-of-the-dodge": {
@@ -10320,7 +10461,8 @@
           "primary_hex": "#8FCDBA",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "echo-wall": {
@@ -10400,7 +10542,8 @@
           "primary_hex": "#61D97E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "eclipse-heaven-light-slash": {
@@ -10490,7 +10633,8 @@
           "primary_hex": "#B651CC",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "eclipse-mirror-reflection": {
@@ -10606,7 +10750,8 @@
               "core_hex": "#FFF5FA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "eighth-month-snow": {
@@ -10677,7 +10822,8 @@
           "primary_hex": "#86D4E2",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "ember-rain": {
@@ -10739,7 +10885,8 @@
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "empty-blade-feint": {
@@ -10810,7 +10957,8 @@
           "primary_hex": "#C5AD86",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "empty-green-wets-the-robe": {
@@ -10892,7 +11040,8 @@
           "primary_hex": "#36CC87",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "empty-husk-gust": {
@@ -10954,7 +11103,8 @@
           "primary_hex": "#8ED2B9",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "empty-lungs": {
@@ -11018,7 +11168,8 @@
           "primary_hex": "#336FDC",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "empty-ravine": {
@@ -11089,7 +11240,8 @@
           "primary_hex": "#E27190",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "exposing-thread": {
@@ -11179,7 +11331,8 @@
           "primary_hex": "#CD417B",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "falling-leaf": {
@@ -11241,7 +11394,8 @@
           "primary_hex": "#90D8B7",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "falling-locust-flowers": {
@@ -11312,7 +11466,8 @@
           "primary_hex": "#3ACC9E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "fan-gust": {
@@ -11374,7 +11529,8 @@
           "primary_hex": "#CCB693",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "fanning-embers": {
@@ -11445,7 +11601,8 @@
           "primary_hex": "#E47A34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "far-flash": {
@@ -11516,7 +11673,8 @@
           "primary_hex": "#8F4BD4",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "far-watch": {
@@ -11587,7 +11745,8 @@
           "primary_hex": "#C38BE4",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "feathers-burn": {
@@ -11658,7 +11817,8 @@
           "primary_hex": "#E27E32",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "feed-the-fire": {
@@ -11731,7 +11891,8 @@
           "primary_hex": "#E49734",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "ferry-breath": {
@@ -11793,7 +11954,8 @@
           "primary_hex": "#3164DC",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "ferryman-step": {
@@ -11855,7 +12017,8 @@
           "primary_hex": "#4282E5",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "final-count": {
@@ -11926,7 +12089,8 @@
           "primary_hex": "#A1B3CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "fire-bolt": {
@@ -11988,7 +12152,8 @@
           "primary_hex": "#E48F34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "fire-silk-weave": {
@@ -12061,7 +12226,8 @@
           "primary_hex": "#E48E34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "fired-mould": {
@@ -12125,7 +12291,8 @@
           "primary_hex": "#D98C32",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "first-petal": {
@@ -12187,7 +12354,8 @@
           "primary_hex": "#A2B1CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "five-colour-plumage": {
@@ -12267,7 +12435,8 @@
           "primary_hex": "#E49734",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "five-petals": {
@@ -12338,7 +12507,8 @@
           "primary_hex": "#B7BFC7",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "five-petals-of-cold": {
@@ -12409,7 +12579,8 @@
           "primary_hex": "#94D8E4",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "fixed-pole": {
@@ -12489,7 +12660,8 @@
           "primary_hex": "#CC8630",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "flame-lance": {
@@ -12551,7 +12723,8 @@
           "primary_hex": "#E49334",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "flare-up": {
@@ -12622,7 +12795,8 @@
           "primary_hex": "#E4A934",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "flint-volley": {
@@ -12693,7 +12867,8 @@
           "primary_hex": "#E49134",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "flurry-stance": {
@@ -12773,7 +12948,8 @@
           "primary_hex": "#C2AF92",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "flying-blade-retinue": {
@@ -12844,7 +13020,8 @@
           "primary_hex": "#CCCFD4",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "flying-sword": {
@@ -12924,7 +13101,8 @@
           "primary_hex": "#CCBBA1",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "flying-sword-strike": {
@@ -12986,7 +13164,8 @@
           "primary_hex": "#A6BACC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "follows-the-wind-into-the-night": {
@@ -13059,7 +13238,8 @@
           "primary_hex": "#2FCC95",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "force-chaos-foreclose": {
@@ -13175,7 +13355,8 @@
               "core_hex": "#FFF5FA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "force-chaos-resonant-shockwave": {
@@ -13255,7 +13436,8 @@
           "primary_hex": "#E46C8E",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "force-chaos-settle-the-account": {
@@ -13335,7 +13517,8 @@
           "primary_hex": "#DB3B98",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "force-wave": {
@@ -13397,7 +13580,8 @@
           "primary_hex": "#E4859C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "forked-light": {
@@ -13459,7 +13643,8 @@
           "primary_hex": "#AD61E2",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "forking-verdict": {
@@ -13530,7 +13715,8 @@
           "primary_hex": "#A149D8",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "fraying-thread": {
@@ -13601,7 +13787,8 @@
           "primary_hex": "#CC3974",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "frost-breath-palm": {
@@ -13663,7 +13850,8 @@
           "primary_hex": "#5897E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "frost-on-the-pine": {
@@ -13736,7 +13924,8 @@
           "primary_hex": "#347EE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "frost-seal": {
@@ -13798,7 +13987,8 @@
           "primary_hex": "#7FCFE4",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "frost-sheet": {
@@ -13860,7 +14050,8 @@
           "primary_hex": "#3689E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "frostbound-toll": {
@@ -13931,7 +14122,8 @@
           "primary_hex": "#74CEE4",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "frozen-hour-seal": {
@@ -14059,7 +14251,8 @@
               "core_hex": "#FFFDF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "frozen-marrow-pact": {
@@ -14149,7 +14342,8 @@
           "primary_hex": "#7CD0E4",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "full-pool": {
@@ -14231,7 +14425,8 @@
           "primary_hex": "#5F8AE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "furnace-heart": {
@@ -14302,7 +14497,8 @@
           "primary_hex": "#E48634",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "furrow-palm": {
@@ -14364,7 +14560,8 @@
           "primary_hex": "#CC892F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "gale-crown": {
@@ -14435,7 +14632,8 @@
           "primary_hex": "#82CCB0",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "gale-sprite": {
@@ -14515,7 +14713,8 @@
           "primary_hex": "#9BD8C5",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "gale-veil": {
@@ -14588,7 +14787,8 @@
           "primary_hex": "#84D5BE",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "gate-hammer": {
@@ -14650,7 +14850,8 @@
           "primary_hex": "#CC813B",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "gather-more": {
@@ -14730,7 +14931,8 @@
           "primary_hex": "#2FCC84",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "gathered-ruin-verdict": {
@@ -14801,7 +15003,8 @@
           "primary_hex": "#C84689",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "gathering-wave": {
@@ -14881,7 +15084,8 @@
           "primary_hex": "#5087E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "geese-stance": {
@@ -14954,7 +15158,8 @@
           "primary_hex": "#CDB78F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "geese-startled-by-the-cold": {
@@ -15062,7 +15267,8 @@
               "core_hex": "#F2FFF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "general-last-coin-flick": {
@@ -15152,7 +15358,8 @@
           "primary_hex": "#CCB392",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "general-threading-rain": {
@@ -15223,7 +15430,8 @@
           "primary_hex": "#C7B799",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "general-wayfarer-cut": {
@@ -15294,7 +15502,8 @@
           "primary_hex": "#C5CCD4",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "ghosts-sing-old-poems": {
@@ -15365,7 +15574,8 @@
           "primary_hex": "#B384E5",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "glacier-bastion": {
@@ -15473,7 +15683,8 @@
               "core_hex": "#F4F0FF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "gold-buys-the-blow": {
@@ -15553,7 +15764,8 @@
           "primary_hex": "#C6832C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "gourd-spout": {
@@ -15615,7 +15827,8 @@
           "primary_hex": "#CCBA8E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "gourd-swallows-flame": {
@@ -15686,7 +15899,8 @@
           "primary_hex": "#E48835",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "grain-rain": {
@@ -15768,7 +15982,8 @@
           "primary_hex": "#3875DD",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "gravel-strike": {
@@ -15830,7 +16045,8 @@
           "primary_hex": "#D2934B",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "green-fire-eats-dead-wood": {
@@ -15910,7 +16126,8 @@
           "primary_hex": "#31CC87",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "green-poultice": {
@@ -15981,7 +16198,8 @@
           "primary_hex": "#57C88F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "haft-sweep": {
@@ -16052,7 +16270,8 @@
           "primary_hex": "#C3B094",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "hammer-price": {
@@ -16132,7 +16351,8 @@
           "primary_hex": "#A2B4CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "handle-points": {
@@ -16203,7 +16423,8 @@
           "primary_hex": "#3BCC89",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "hang-a-bell": {
@@ -16276,7 +16497,8 @@
           "primary_hex": "#2ECC92",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "hang-the-bells": {
@@ -16347,7 +16569,8 @@
           "primary_hex": "#A2B7CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "hard-as-a-bell": {
@@ -16420,7 +16643,8 @@
           "primary_hex": "#DB7232",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "harvest-bloom": {
@@ -16491,7 +16715,8 @@
           "primary_hex": "#4DCA91",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "haul-in": {
@@ -16562,7 +16787,8 @@
           "primary_hex": "#CCAF80",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "haze-on-the-path": {
@@ -16635,7 +16861,8 @@
           "primary_hex": "#2FC084",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "heart-in-the-jade-vessel": {
@@ -16717,7 +16944,8 @@
           "primary_hex": "#88DBE4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "heart-lamp-lance": {
@@ -16788,7 +17016,8 @@
           "primary_hex": "#AF91D3",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "hearth-ember-breath": {
@@ -16850,7 +17079,8 @@
           "primary_hex": "#2DCC54",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "hearth-mending": {
@@ -16921,7 +17151,8 @@
           "primary_hex": "#E48234",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "heartwood-spear": {
@@ -16992,7 +17223,8 @@
           "primary_hex": "#42CC98",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "heat-haze": {
@@ -17072,7 +17304,8 @@
           "primary_hex": "#E49234",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "heavy-breath-mark": {
@@ -17143,7 +17376,8 @@
           "primary_hex": "#A07DD4",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "held-breath": {
@@ -17214,7 +17448,8 @@
           "primary_hex": "#72C7B2",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "hidden-fragrance": {
@@ -17285,7 +17520,8 @@
           "primary_hex": "#85D3E5",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "hold-it-down": {
@@ -17365,7 +17601,8 @@
           "primary_hex": "#CCB78C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "hold-the-fume": {
@@ -17427,7 +17664,8 @@
           "primary_hex": "#6ACC51",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "hold-the-line": {
@@ -17491,7 +17729,8 @@
           "primary_hex": "#C9842E",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "hold-the-sand": {
@@ -17564,7 +17803,8 @@
           "primary_hex": "#DB9032",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "hollow-husk-stance": {
@@ -17646,7 +17886,8 @@
           "primary_hex": "#E37696",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "hollow-palm-feint": {
@@ -17717,7 +17958,8 @@
           "primary_hex": "#E4708C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "hollow-step": {
@@ -17788,7 +18030,8 @@
           "primary_hex": "#81D1BB",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "hollowing-strike": {
@@ -17868,7 +18111,8 @@
           "primary_hex": "#E17397",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "hot-rock": {
@@ -17932,7 +18176,8 @@
           "primary_hex": "#D98A30",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "hundred-feather-flurry": {
@@ -18003,7 +18248,8 @@
           "primary_hex": "#7AC8B2",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "hundred-herb-draught": {
@@ -18074,7 +18320,8 @@
           "primary_hex": "#3DCC8E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "hundred-plumes": {
@@ -18145,7 +18392,8 @@
           "primary_hex": "#E48134",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "ice-breaking-peal": {
@@ -18216,7 +18464,8 @@
           "primary_hex": "#965CDC",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "ice-frost-tithe-gust": {
@@ -18287,7 +18536,8 @@
           "primary_hex": "#75D1E4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "ice-hoarfrost-prick": {
@@ -18358,7 +18608,8 @@
           "primary_hex": "#88D7E4",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "ice-moon-stills-tide": {
@@ -18448,7 +18699,8 @@
           "primary_hex": "#65C9D9",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "ice-stilled-thread-prick": {
@@ -18519,7 +18771,8 @@
           "primary_hex": "#86D2E0",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "ice-toll-stamp": {
@@ -18599,7 +18852,8 @@
           "primary_hex": "#75D0E4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "indigo-steep": {
@@ -18670,7 +18924,8 @@
           "primary_hex": "#4872E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "ink-rain": {
@@ -18741,7 +18996,8 @@
           "primary_hex": "#2DCC90",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "ink-sediment": {
@@ -18823,7 +19079,8 @@
           "primary_hex": "#3474E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "into-the-vent": {
@@ -18894,7 +19151,8 @@
           "primary_hex": "#E48034",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "iron-fist": {
@@ -18956,7 +19214,8 @@
           "primary_hex": "#CCB791",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "iron-hide-stance": {
@@ -19018,7 +19277,8 @@
           "primary_hex": "#B8BFCC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "iron-mountain-shield": {
@@ -19091,7 +19351,8 @@
           "primary_hex": "#CB7D30",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "iron-nail": {
@@ -19162,7 +19423,8 @@
           "primary_hex": "#C5B494",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "iron-spark": {
@@ -19233,7 +19495,8 @@
           "primary_hex": "#AC5AE4",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "it-rings-for-you": {
@@ -19315,7 +19578,8 @@
           "primary_hex": "#41CC8C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "kindle-palm": {
@@ -19377,7 +19641,8 @@
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "laid-ward": {
@@ -19450,7 +19715,8 @@
           "primary_hex": "#2DCC92",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "lamp-oil-lance": {
@@ -19514,7 +19780,8 @@
           "primary_hex": "#AC85DC",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "lamp-threading-needle": {
@@ -19585,7 +19852,8 @@
           "primary_hex": "#9776CA",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "landing-the-fish": {
@@ -19656,7 +19924,8 @@
           "primary_hex": "#3C74E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "landslide": {
@@ -19718,7 +19987,8 @@
           "primary_hex": "#C3833C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "lantern-out": {
@@ -19791,7 +20061,8 @@
           "primary_hex": "#BA97E2",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "lantern-stone": {
@@ -19864,7 +20135,8 @@
           "primary_hex": "#2DCC9D",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "last-blossom": {
@@ -19935,7 +20207,8 @@
           "primary_hex": "#A4B6CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "last-breath-fist": {
@@ -19997,7 +20270,8 @@
           "primary_hex": "#CCB793",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "last-cup": {
@@ -20068,7 +20342,8 @@
           "primary_hex": "#5F97E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "last-light-on-the-field": {
@@ -20158,7 +20433,8 @@
           "primary_hex": "#D38E30",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "last-stitch": {
@@ -20229,7 +20505,8 @@
           "primary_hex": "#B5B9C3",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "lay-the-seal": {
@@ -20309,7 +20586,8 @@
           "primary_hex": "#5EBBD6",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "leaf-basket-guard": {
@@ -20371,7 +20649,8 @@
           "primary_hex": "#DB9432",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "leaf-drip": {
@@ -20433,7 +20712,8 @@
           "primary_hex": "#347EE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "leaking-seal": {
@@ -20504,7 +20784,8 @@
           "primary_hex": "#70CBE4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "ledger-reckoning": {
@@ -20575,7 +20856,8 @@
           "primary_hex": "#B8B9C0",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "lift-the-lid": {
@@ -20646,7 +20928,8 @@
           "primary_hex": "#D68E30",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "lighter-than-a-horse": {
@@ -20710,7 +20993,8 @@
           "primary_hex": "#CAB388",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "lightning-step": {
@@ -20783,7 +21067,8 @@
           "primary_hex": "#A763E4",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "line-of-lamps": {
@@ -20854,7 +21139,8 @@
           "primary_hex": "#C0AF8A",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "line-on-the-whale": {
@@ -20925,7 +21211,8 @@
           "primary_hex": "#3378E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "line-through-the-ice": {
@@ -20996,7 +21283,8 @@
           "primary_hex": "#3473E0",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "lingzhi-spores": {
@@ -21076,7 +21364,8 @@
           "primary_hex": "#47CA8C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "lock-the-road": {
@@ -21149,7 +21438,8 @@
           "primary_hex": "#2FCC8D",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "log-on-the-current": {
@@ -21211,7 +21501,8 @@
           "primary_hex": "#44CCA1",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "long-oar-stroke": {
@@ -21282,7 +21573,8 @@
           "primary_hex": "#3B89E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "loose-the-flock": {
@@ -21353,7 +21645,8 @@
           "primary_hex": "#31C28A",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "lotus-seal-ground": {
@@ -21461,7 +21754,8 @@
               "core_hex": "#F4F0FF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "lustral-bell": {
@@ -21532,7 +21826,8 @@
           "primary_hex": "#C6C9D4",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "lustral-toll": {
@@ -21603,7 +21898,8 @@
           "primary_hex": "#9B78C8",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "marching-dirge": {
@@ -21676,7 +21972,8 @@
           "primary_hex": "#AA91DF",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "marrow-siphon-palm": {
@@ -21756,7 +22053,8 @@
           "primary_hex": "#CF6083",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "marrow-tithe-strike": {
@@ -21818,7 +22116,8 @@
           "primary_hex": "#CCB49B",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "marrow-to-dew": {
@@ -21880,7 +22179,8 @@
           "primary_hex": "#3481E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "mending-breath": {
@@ -21951,7 +22251,8 @@
           "primary_hex": "#CB8937",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "metal-black-nail-prick": {
@@ -22022,7 +22323,8 @@
           "primary_hex": "#A4B4CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "metal-copper-flick": {
@@ -22093,7 +22395,8 @@
           "primary_hex": "#D5B99F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "metal-earthbind-drop": {
@@ -22173,7 +22476,8 @@
           "primary_hex": "#D2D0D2",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "metal-golden-coin-rain": {
@@ -22263,7 +22567,8 @@
           "primary_hex": "#A2B2D3",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "metal-hundred-edge-flight": {
@@ -22343,7 +22648,8 @@
           "primary_hex": "#BEC6D0",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "metal-splitting-chop": {
@@ -22414,7 +22720,8 @@
           "primary_hex": "#A6B4CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "millstone-palm": {
@@ -22504,7 +22811,8 @@
           "primary_hex": "#CC8341",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "mind-thorn": {
@@ -22566,7 +22874,8 @@
           "primary_hex": "#A47ACE",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "mirage-step-feint": {
@@ -22637,7 +22946,8 @@
           "primary_hex": "#81D9BC",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "mordant-fix": {
@@ -22708,7 +23018,8 @@
           "primary_hex": "#3275E2",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "morning-dew": {
@@ -22770,7 +23081,8 @@
           "primary_hex": "#477FE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "morning-plumb-ward": {
@@ -22832,7 +23144,8 @@
           "primary_hex": "#E3B756",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "moss-in-the-returning-light": {
@@ -22914,7 +23227,8 @@
           "primary_hex": "#2FCC95",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "mountain-cleave": {
@@ -22976,7 +23290,8 @@
           "primary_hex": "#CCB791",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "mountain-press-seal": {
@@ -23047,7 +23362,8 @@
           "primary_hex": "#CC7F32",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "mountain-root-stance": {
@@ -23109,7 +23425,8 @@
           "primary_hex": "#C0AE94",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "mountain-splitting-thought": {
@@ -23171,7 +23488,8 @@
           "primary_hex": "#AF88E0",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "mountain-stance": {
@@ -23244,7 +23562,8 @@
           "primary_hex": "#C8823A",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "move-the-sickness": {
@@ -23315,7 +23634,8 @@
           "primary_hex": "#31CC8C",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "name-the-flaw": {
@@ -23386,7 +23706,8 @@
           "primary_hex": "#A1B2CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "needle-rain": {
@@ -23457,7 +23778,8 @@
           "primary_hex": "#C5C6CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "neither-wind-nor-rain": {
@@ -23528,7 +23850,8 @@
           "primary_hex": "#CCBC98",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "night-moth-ink": {
@@ -23599,7 +23922,8 @@
           "primary_hex": "#CCB38F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "nine-shao-eighth-movement": {
@@ -23689,7 +24013,8 @@
           "primary_hex": "#E48034",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "nine-shao-fifth-movement": {
@@ -23779,7 +24104,8 @@
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "nine-shao-first-movement": {
@@ -23869,7 +24195,8 @@
           "primary_hex": "#E48834",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "nine-shao-next-movement": {
@@ -23959,7 +24286,8 @@
           "primary_hex": "#E48334",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "nine-shao-ninth-movement": {
@@ -24049,7 +24377,8 @@
           "primary_hex": "#E47E34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "ninth-bend": {
@@ -24120,7 +24449,8 @@
           "primary_hex": "#3C7EE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "ninth-blow": {
@@ -24191,7 +24521,8 @@
           "primary_hex": "#9FB4CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "ninth-fathom": {
@@ -24262,7 +24593,8 @@
           "primary_hex": "#D9564F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "ninth-weight-lance": {
@@ -24333,7 +24665,8 @@
           "primary_hex": "#BA9EE5",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "nirvana-of-the-red-wall": {
@@ -24413,7 +24746,8 @@
           "primary_hex": "#E47F34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "no-crossing-the-line": {
@@ -24519,7 +24853,8 @@
               "core_hex": "#FFF9EA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "no-one-is-seen": {
@@ -24611,7 +24946,8 @@
           "primary_hex": "#45CCA5",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "nocked-arrow": {
@@ -24673,7 +25009,8 @@
           "primary_hex": "#CCBC9D",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "noon-guard": {
@@ -24737,7 +25074,8 @@
           "primary_hex": "#A3B5CC",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "north-star-writ": {
@@ -24865,7 +25203,8 @@
               "core_hex": "#FFFDF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "not-counting-the-steps": {
@@ -24929,7 +25268,8 @@
           "primary_hex": "#CCBB9C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "notch-the-foe": {
@@ -24991,7 +25331,8 @@
           "primary_hex": "#A7B6CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "oar-stroke": {
@@ -25053,7 +25394,8 @@
           "primary_hex": "#437CE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "oars-together": {
@@ -25124,7 +25466,8 @@
           "primary_hex": "#2CC1A9",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "one-branch-of-pear": {
@@ -25195,7 +25538,8 @@
           "primary_hex": "#C9D0DC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "one-breath-down-the-file": {
@@ -25301,7 +25645,8 @@
               "core_hex": "#FFF9EA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "one-colour": {
@@ -25409,7 +25754,8 @@
               "core_hex": "#F2FFF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "one-in-three": {
@@ -25471,7 +25817,8 @@
           "primary_hex": "#40CC8D",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "one-straw-cape": {
@@ -25544,7 +25891,8 @@
           "primary_hex": "#CDB68D",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "open-the-cask": {
@@ -25617,7 +25965,8 @@
           "primary_hex": "#3469E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "open-the-sky": {
@@ -25697,7 +26046,8 @@
           "primary_hex": "#973BC5",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "open-the-sluice": {
@@ -25768,7 +26118,8 @@
           "primary_hex": "#3C96E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "opened-granary": {
@@ -25830,7 +26181,8 @@
           "primary_hex": "#2ECC88",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "overload-form": {
@@ -25894,7 +26246,8 @@
           "primary_hex": "#A65CE4",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "packed-earth-stance": {
@@ -25958,7 +26311,8 @@
           "primary_hex": "#C07B38",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "paddy-mud": {
@@ -26029,7 +26383,8 @@
           "primary_hex": "#3364D6",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "painted-rain": {
@@ -26100,7 +26455,8 @@
           "primary_hex": "#2DCC94",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "pan-the-grains": {
@@ -26162,7 +26518,8 @@
           "primary_hex": "#DE8E36",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "paper-beam": {
@@ -26233,7 +26590,8 @@
           "primary_hex": "#32C28F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "part-the-dross": {
@@ -26304,7 +26662,8 @@
           "primary_hex": "#CCB082",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "pawn-the-pearl": {
@@ -26386,7 +26745,8 @@
           "primary_hex": "#D1D5DD",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "pay-in-blood": {
@@ -26468,7 +26828,8 @@
           "primary_hex": "#E37832",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "peg-line-cut": {
@@ -26530,7 +26891,8 @@
           "primary_hex": "#C3C5CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "penumbra-eclipse-stride": {
@@ -26610,7 +26972,8 @@
           "primary_hex": "#AC3BCC",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "penumbra-mirror-ward": {
@@ -26728,7 +27091,8 @@
               "core_hex": "#FFF2FA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "perch-on-the-wutong": {
@@ -26810,7 +27174,8 @@
           "primary_hex": "#47CC8B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "phantom-sword": {
@@ -26890,7 +27255,8 @@
           "primary_hex": "#C0B29D",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "phoenix-sings-high-ridge": {
@@ -26970,7 +27336,8 @@
           "primary_hex": "#E48B34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "pill-smoke": {
@@ -27032,7 +27399,8 @@
           "primary_hex": "#CBB383",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "pill-smoke-ward": {
@@ -27112,7 +27480,8 @@
           "primary_hex": "#2CC67D",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "pillar-in-the-current": {
@@ -27176,7 +27545,8 @@
           "primary_hex": "#D08D2E",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "pine-against-the-wind": {
@@ -27249,7 +27619,8 @@
           "primary_hex": "#3ACC9C",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "pine-needle-rain": {
@@ -27311,7 +27682,8 @@
           "primary_hex": "#2FCC9F",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "pinning-arrow": {
@@ -27373,7 +27745,8 @@
           "primary_hex": "#CCBC9F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "plain-sword-cut": {
@@ -27435,7 +27808,8 @@
           "primary_hex": "#C1B297",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "plant-the-seedling": {
@@ -27499,7 +27873,8 @@
           "primary_hex": "#4AC375",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "plant-the-stele": {
@@ -27605,7 +27980,8 @@
               "core_hex": "#FFF9EA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "plucked-pitch": {
@@ -27667,7 +28043,8 @@
           "primary_hex": "#E47194",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "plum-falls-between-notes": {
@@ -27747,7 +28124,8 @@
           "primary_hex": "#71CCB5",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "plum-falls-on-snow": {
@@ -27818,7 +28196,8 @@
           "primary_hex": "#75CBE2",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "pole-vault": {
@@ -27880,7 +28259,8 @@
           "primary_hex": "#3274E0",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "pour-molten-bronze": {
@@ -27951,7 +28331,8 @@
           "primary_hex": "#E49834",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "qi-shaking-palm": {
@@ -28013,7 +28394,8 @@
           "primary_hex": "#E18498",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "quarry-offering": {
@@ -28103,7 +28485,8 @@
           "primary_hex": "#CC7E35",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "quench": {
@@ -28174,7 +28557,8 @@
           "primary_hex": "#C1C3CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "quench-strike": {
@@ -28245,7 +28629,8 @@
           "primary_hex": "#9FB0CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "quick-draw-cut": {
@@ -28307,7 +28692,8 @@
           "primary_hex": "#BBBDC1",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "quicksilver": {
@@ -28378,7 +28764,8 @@
           "primary_hex": "#BFC7CE",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "rain-before-the-peal": {
@@ -28458,7 +28845,8 @@
           "primary_hex": "#A3ADCC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "rain-on-the-withered-lotus": {
@@ -28550,7 +28938,8 @@
           "primary_hex": "#3476E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "rain-through-the-needles": {
@@ -28632,7 +29021,8 @@
           "primary_hex": "#3477E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "re-temper": {
@@ -28703,7 +29093,8 @@
           "primary_hex": "#A4BBCC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "read-the-swell": {
@@ -28776,7 +29167,8 @@
           "primary_hex": "#A26ED1",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "read-the-water": {
@@ -28858,7 +29250,8 @@
           "primary_hex": "#C2782F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "reaping-saber": {
@@ -28929,7 +29322,8 @@
           "primary_hex": "#C7B292",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "reckless-gale": {
@@ -29009,7 +29403,8 @@
           "primary_hex": "#78C8AD",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "red-lotus-ring": {
@@ -29080,7 +29475,8 @@
           "primary_hex": "#E49D34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
       }
     },
     "red-sun-descends": {
@@ -29160,7 +29556,8 @@
           "primary_hex": "#E48534",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "reed-bed": {
@@ -29224,7 +29621,8 @@
           "primary_hex": "#33CC97",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "reed-cutting-breeze": {
@@ -29286,7 +29684,8 @@
           "primary_hex": "#9ADDC6",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "reel-in": {
@@ -29357,7 +29756,8 @@
           "primary_hex": "#2FCC8D",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "rekindle": {
@@ -29428,7 +29828,8 @@
           "primary_hex": "#E49934",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "relay-the-grid": {
@@ -29534,7 +29935,8 @@
               "core_hex": "#F2FFF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "remnant-next-movement": {
@@ -29605,7 +30007,8 @@
           "primary_hex": "#30CCA3",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "returning-light": {
@@ -29697,7 +30100,8 @@
           "primary_hex": "#2DC48C",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "riding-the-gust": {
@@ -29768,7 +30172,8 @@
           "primary_hex": "#84CFAF",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "rime-brand": {
@@ -29830,7 +30235,8 @@
           "primary_hex": "#5CBCE4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "rime-lock-seal": {
@@ -29901,7 +30307,8 @@
           "primary_hex": "#7AC1E1",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "rime-lotus": {
@@ -29981,7 +30388,8 @@
           "primary_hex": "#6ECFE4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "rime-mantle": {
@@ -30054,7 +30462,8 @@
           "primary_hex": "#5BBDDC",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "rime-needle": {
@@ -30116,7 +30525,8 @@
           "primary_hex": "#53BEE2",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "ring-of-the-hour": {
@@ -30189,7 +30599,8 @@
           "primary_hex": "#D4883C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "ring-the-flaw": {
@@ -30260,7 +30671,8 @@
           "primary_hex": "#A1B1CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "ripening-curse": {
@@ -30331,7 +30743,8 @@
           "primary_hex": "#CC367C",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "rolling-barrage-fist": {
@@ -30402,7 +30815,8 @@
           "primary_hex": "#C7B091",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "rolling-peal": {
@@ -30464,7 +30878,8 @@
           "primary_hex": "#A852E4",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "rolling-thunder": {
@@ -30535,7 +30950,8 @@
           "primary_hex": "#AA64E4",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "root-in-the-crack": {
@@ -30606,7 +31022,8 @@
           "primary_hex": "#2FCC8F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "rooted-form": {
@@ -30679,7 +31096,8 @@
           "primary_hex": "#4BC27F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "rot-seed": {
@@ -30741,7 +31159,8 @@
           "primary_hex": "#40C285",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "run-with-the-herd": {
@@ -30812,7 +31231,8 @@
           "primary_hex": "#D23C38",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "scatter-beans": {
@@ -30874,7 +31294,8 @@
           "primary_hex": "#2CC691",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "scatter-gale": {
@@ -30945,7 +31366,8 @@
           "primary_hex": "#91D8C1",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "scorch-fist": {
@@ -31007,7 +31429,8 @@
           "primary_hex": "#E49B34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "seal-slam": {
@@ -31069,7 +31492,8 @@
           "primary_hex": "#CCBB9A",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "second-brewing": {
@@ -31151,7 +31575,8 @@
           "primary_hex": "#31CC91",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "second-night": {
@@ -31224,7 +31649,8 @@
           "primary_hex": "#59C273",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "second-spring": {
@@ -31295,7 +31721,8 @@
           "primary_hex": "#38C291",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "second-wind": {
@@ -31357,7 +31784,8 @@
           "primary_hex": "#C4AF91",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "seed-of-spring": {
@@ -31428,7 +31856,8 @@
           "primary_hex": "#3AC38B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "seep-through-palm": {
@@ -31490,7 +31919,8 @@
           "primary_hex": "#4078E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "set-the-lamp": {
@@ -31563,7 +31993,8 @@
           "primary_hex": "#C9B583",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "seven-star-talisman": {
@@ -31634,7 +32065,8 @@
           "primary_hex": "#2FCC90",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "seven-steps": {
@@ -31696,7 +32128,8 @@
           "primary_hex": "#DD9831",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "shade-of-the-road": {
@@ -31769,7 +32202,8 @@
           "primary_hex": "#3359DD",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "shadow-erosion-cut": {
@@ -31840,7 +32274,8 @@
           "primary_hex": "#A23BCC",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "shake-off-the-ash": {
@@ -31902,7 +32337,8 @@
           "primary_hex": "#E49634",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "shatter-edge-cleave": {
@@ -31964,7 +32400,8 @@
           "primary_hex": "#BDBFC8",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "shatter-palm": {
@@ -32035,7 +32472,8 @@
           "primary_hex": "#52C1E2",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "shattering-fist": {
@@ -32106,7 +32544,8 @@
           "primary_hex": "#CCBA9E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "shattering-mantle": {
@@ -32198,7 +32637,8 @@
           "primary_hex": "#5EC5E4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "shearing-palm": {
@@ -32260,7 +32700,8 @@
           "primary_hex": "#D05C82",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "sheathe-and-breathe": {
@@ -32322,7 +32763,8 @@
           "primary_hex": "#CCB89F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "sheathed-edge": {
@@ -32384,7 +32826,8 @@
           "primary_hex": "#C9CAD0",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "shed-feathers-burn": {
@@ -32455,7 +32898,8 @@
           "primary_hex": "#E47F34",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "shedding-bark": {
@@ -32526,7 +32970,8 @@
           "primary_hex": "#40CC8B",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "shoot-after-rain": {
@@ -32588,7 +33033,8 @@
           "primary_hex": "#30CF9C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "shoulder-the-yoke": {
@@ -32650,7 +33096,8 @@
           "primary_hex": "#CC822F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "sieve-palm": {
@@ -32712,7 +33159,8 @@
           "primary_hex": "#7ACCB2",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "silencing-seal": {
@@ -32783,7 +33231,8 @@
           "primary_hex": "#AD89E4",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "simmered-broth": {
@@ -32845,7 +33294,8 @@
           "primary_hex": "#E48134",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "sinking-weight": {
@@ -32916,7 +33366,8 @@
           "primary_hex": "#CC8635",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "sit-against-the-door": {
@@ -32998,7 +33449,8 @@
           "primary_hex": "#67CFE4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "sitting-in-the-snow": {
@@ -33071,7 +33523,8 @@
           "primary_hex": "#6699E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "skimming-the-broth": {
@@ -33133,7 +33586,8 @@
           "primary_hex": "#46CC59",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "sky-of-a-moment-ago": {
@@ -33213,7 +33667,8 @@
           "primary_hex": "#4379E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "sleet-volley": {
@@ -33303,7 +33758,8 @@
           "primary_hex": "#5FBFE4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "slow-rot": {
@@ -33365,7 +33821,8 @@
           "primary_hex": "#60C28E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "smoke-over-the-burner": {
@@ -33445,7 +33902,8 @@
           "primary_hex": "#E47934",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "solstice-shadow-seal": {
@@ -33525,7 +33983,8 @@
           "primary_hex": "#A252CC",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "song-of-heavens-pipes": {
@@ -33596,7 +34055,8 @@
           "primary_hex": "#B885E4",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "soul-ledger-chime": {
@@ -33676,7 +34136,8 @@
           "primary_hex": "#A2B1D1",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "soul-song-seal-ledger-stamp": {
@@ -33792,7 +34253,8 @@
               "core_hex": "#FFF2F0"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "soul-song-seal-raindrop-pluck": {
@@ -33863,7 +34325,8 @@
           "primary_hex": "#B686E4",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "soul-song-seal-thousand-string-dirge": {
@@ -33953,7 +34416,8 @@
           "primary_hex": "#C28BE4",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "soul-song-seal-tolled-prick": {
@@ -34024,7 +34488,8 @@
           "primary_hex": "#C191E4",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "spear-thrust": {
@@ -34086,7 +34551,8 @@
           "primary_hex": "#CCBCA2",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "spin-a-strand": {
@@ -34148,7 +34614,8 @@
           "primary_hex": "#2FCC9A",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "spread-the-canopy": {
@@ -34221,7 +34688,8 @@
           "primary_hex": "#CC822F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "spring-quench": {
@@ -34292,7 +34760,8 @@
           "primary_hex": "#A4B6CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "spring-sap": {
@@ -34354,7 +34823,8 @@
           "primary_hex": "#38CC83",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "stagnant-qi-seal": {
@@ -34425,7 +34895,8 @@
           "primary_hex": "#B295DF",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "stand-in-the-ash": {
@@ -34498,7 +34969,8 @@
           "primary_hex": "#CC7F2D",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "star-plucked-lance": {
@@ -34569,7 +35041,8 @@
           "primary_hex": "#E4BB4E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "starlight-pivot-aegis": {
@@ -34640,7 +35113,8 @@
           "primary_hex": "#E0B345",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "static-charge": {
@@ -34702,7 +35176,8 @@
           "primary_hex": "#9C51DB",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "static-veil": {
@@ -34775,7 +35250,8 @@
           "primary_hex": "#B370E4",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "steady-shoulder": {
@@ -34837,7 +35313,8 @@
           "primary_hex": "#C07C2C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "steam-from-the-jacket": {
@@ -34917,7 +35394,8 @@
           "primary_hex": "#396DE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "step-back": {
@@ -34990,7 +35468,8 @@
           "primary_hex": "#BDC6D1",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "step-into-the-green": {
@@ -35061,7 +35540,8 @@
           "primary_hex": "#40CC8F",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "still-on-the-branch": {
@@ -35125,7 +35605,8 @@
           "primary_hex": "#2DCC8A",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "still-pool-mending": {
@@ -35187,7 +35668,8 @@
           "primary_hex": "#5582E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "still-water-palm": {
@@ -35249,7 +35731,8 @@
           "primary_hex": "#3F77E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "stilled-instant": {
@@ -35365,7 +35848,8 @@
               "core_hex": "#F2FCFF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "stoke-the-embers": {
@@ -35429,7 +35913,8 @@
           "primary_hex": "#2DC680",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "stone-rebuke": {
@@ -35502,7 +35987,8 @@
           "primary_hex": "#CB8539",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "stone-skin-seal": {
@@ -35575,7 +36061,8 @@
           "primary_hex": "#CC8435",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "stone-warden-call": {
@@ -35665,7 +36152,8 @@
           "primary_hex": "#CC8438",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "store-the-culm": {
@@ -35747,7 +36235,8 @@
           "primary_hex": "#34C585",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "storm-bank": {
@@ -35837,7 +36326,8 @@
           "primary_hex": "#9D60D3",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "stormcloud-familiar": {
@@ -35927,7 +36417,8 @@
           "primary_hex": "#AC63E4",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "strata-hammer": {
@@ -35998,7 +36489,8 @@
           "primary_hex": "#D08B3E",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "streak-on-the-stone": {
@@ -36060,7 +36552,8 @@
           "primary_hex": "#CCB181",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "string-cut": {
@@ -36122,7 +36615,8 @@
           "primary_hex": "#C1B083",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "struck-it-answers": {
@@ -36204,7 +36698,8 @@
           "primary_hex": "#9EB3CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "sundering-cut": {
@@ -36275,7 +36770,8 @@
           "primary_hex": "#CCB795",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "sundering-wedge": {
@@ -36346,7 +36842,8 @@
           "primary_hex": "#BFC4CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "swallow-stance": {
@@ -36419,7 +36916,8 @@
           "primary_hex": "#6AC3A4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "swallows-return": {
@@ -36490,7 +36988,8 @@
           "primary_hex": "#33CC9F",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "sweep-the-stones": {
@@ -36552,7 +37051,8 @@
           "primary_hex": "#AC72DE",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "sweeping-the-floor": {
@@ -36623,7 +37123,8 @@
           "primary_hex": "#C9B698",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "swelling-tide-palm": {
@@ -36703,7 +37204,8 @@
           "primary_hex": "#407EE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "sword-raised-to-the-cloud": {
@@ -36776,7 +37278,8 @@
           "primary_hex": "#AE57E1",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "taste-and-name": {
@@ -36847,7 +37350,8 @@
           "primary_hex": "#2FCC91",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "ten-thousand-pines-answer": {
@@ -36939,7 +37443,8 @@
           "primary_hex": "#36CC93",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "ten-thousand-ravines": {
@@ -37019,7 +37524,8 @@
           "primary_hex": "#E57190",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-bell-that-rings-itself": {
@@ -37099,7 +37605,8 @@
           "primary_hex": "#A5B7CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-blade-answers": {
@@ -37170,7 +37677,8 @@
           "primary_hex": "#A5BACC",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "the-chain-carries-it-down": {
@@ -37250,7 +37758,8 @@
           "primary_hex": "#A23DE2",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "the-fifth-month-tune": {
@@ -37330,7 +37839,8 @@
           "primary_hex": "#97D4B9",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-flood-takes-it": {
@@ -37401,7 +37911,8 @@
           "primary_hex": "#3364DF",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "the-flowering": {
@@ -37483,7 +37994,8 @@
           "primary_hex": "#2EC98A",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "the-forest-listens": {
@@ -37554,7 +38066,8 @@
           "primary_hex": "#2DCC8F",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-furnace-shows": {
@@ -37625,7 +38138,8 @@
           "primary_hex": "#C4AE84",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-gate-is-not-there": {
@@ -37696,7 +38210,8 @@
           "primary_hex": "#3ECC99",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "the-goose-rises-from-the-reeds": {
@@ -37778,7 +38293,8 @@
           "primary_hex": "#38CC98",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "the-handle-points-east": {
@@ -37849,7 +38365,8 @@
           "primary_hex": "#A4B1CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "the-handle-turns": {
@@ -37920,7 +38437,8 @@
           "primary_hex": "#D5882F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "the-haze-gathers": {
@@ -38002,7 +38520,8 @@
           "primary_hex": "#37CC83",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "the-held-rest": {
@@ -38073,7 +38592,8 @@
           "primary_hex": "#CCB98C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-herd-turns": {
@@ -38146,7 +38666,8 @@
           "primary_hex": "#C2B08C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-lake-shows-the-moon": {
@@ -38238,7 +38759,8 @@
           "primary_hex": "#357FE5",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "the-lamp-stays-lit": {
@@ -38311,7 +38833,8 @@
           "primary_hex": "#CCB688",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-leader-first": {
@@ -38382,7 +38905,8 @@
           "primary_hex": "#CCB388",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "the-line-rings": {
@@ -38453,7 +38977,8 @@
           "primary_hex": "#2DCC98",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-long-ride": {
@@ -38526,7 +39051,8 @@
           "primary_hex": "#DF5D50",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "the-makers-fold": {
@@ -38606,7 +39132,8 @@
           "primary_hex": "#A5B1CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "the-moon-in-the-water": {
@@ -38688,7 +39215,8 @@
           "primary_hex": "#316FD6",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "the-night-is-long": {
@@ -38806,7 +39334,8 @@
               "core_hex": "#FFF5E4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "the-ninth-verse": {
@@ -38879,7 +39408,8 @@
           "primary_hex": "#2DCC9B",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "the-pivot-does-not-turn": {
@@ -38997,7 +39527,8 @@
               "core_hex": "#F2FFF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "the-pot-is-finished": {
@@ -39079,7 +39610,8 @@
           "primary_hex": "#E48834",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-rain-does-not-take-it": {
@@ -39150,7 +39682,8 @@
           "primary_hex": "#4186E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-rear-guard-faces-back": {
@@ -39258,7 +39791,8 @@
               "core_hex": "#F2FFF6"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "the-road-in-a-dream": {
@@ -39338,7 +39872,8 @@
           "primary_hex": "#4A7FE4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "the-second-cup": {
@@ -39418,7 +39953,8 @@
           "primary_hex": "#2FCC85",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-seventh-star-falls": {
@@ -39498,7 +40034,8 @@
           "primary_hex": "#A6B5CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "the-silent-place": {
@@ -39571,7 +40108,8 @@
           "primary_hex": "#CCB183",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "the-star-goes-out": {
@@ -39651,7 +40189,8 @@
           "primary_hex": "#9FB1CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "the-stars-bow": {
@@ -39759,7 +40298,8 @@
               "core_hex": "#F2FFF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "the-sunset-clouds-fly-with-the-lone-duck": {
@@ -39851,7 +40391,8 @@
           "primary_hex": "#C17A2C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "the-treasure-answers": {
@@ -39933,7 +40474,8 @@
           "primary_hex": "#A7B5CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "the-water-has-ended": {
@@ -40013,7 +40555,8 @@
           "primary_hex": "#CCBA92",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "the-wave-comes-back": {
@@ -40105,7 +40648,8 @@
           "primary_hex": "#3577E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "the-white-wolf-falls": {
@@ -40185,7 +40729,8 @@
           "primary_hex": "#31CC8D",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "third-price": {
@@ -40258,7 +40803,8 @@
           "primary_hex": "#A1B2CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "thorn-chorus": {
@@ -40329,7 +40875,8 @@
           "primary_hex": "#BABDC6",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "thorn-lullaby": {
@@ -40391,7 +40938,8 @@
           "primary_hex": "#AA84E4",
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "thorn-rain": {
@@ -40471,7 +41019,8 @@
           "primary_hex": "#40C589",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "thornling-grove": {
@@ -40551,7 +41100,8 @@
           "primary_hex": "#50CD94",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "thread-lightning-brand": {
@@ -40613,7 +41163,8 @@
           "primary_hex": "#813DC2",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "three-step-chase": {
@@ -40684,7 +41235,8 @@
           "primary_hex": "#77D1B3",
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "three-wet-sheets": {
@@ -40746,7 +41298,8 @@
           "primary_hex": "#2FCC9D",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "threshing-rain": {
@@ -40817,7 +41370,8 @@
           "primary_hex": "#85D9CA",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "through-the-mountain": {
@@ -40933,7 +41487,8 @@
               "core_hex": "#FFF4DC"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "throw-the-iron": {
@@ -41004,7 +41559,8 @@
           "primary_hex": "#CCB98C",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "thunder-forked-slash": {
@@ -41075,7 +41631,8 @@
           "primary_hex": "#A345DF",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "thunder-needle": {
@@ -41146,7 +41703,8 @@
           "primary_hex": "#994FD5",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "thunder-ninth-verdict": {
@@ -41274,7 +41832,8 @@
               "core_hex": "#FDF8FF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "thunder-quench": {
@@ -41354,7 +41913,8 @@
           "primary_hex": "#C356E4",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "thunder-spark-prick": {
@@ -41425,7 +41985,8 @@
           "primary_hex": "#B43FE1",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "thunderclap-bind": {
@@ -41515,7 +42076,8 @@
           "primary_hex": "#A666E1",
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "tide-pulse": {
@@ -41577,7 +42139,8 @@
           "primary_hex": "#508BE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "toad-venom-mist": {
@@ -41648,7 +42211,8 @@
           "primary_hex": "#37CC7D",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "tolling-bell-requiem": {
@@ -41710,7 +42274,8 @@
           "primary_hex": "#A687CB",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "trading-the-point": {
@@ -41781,7 +42346,8 @@
           "primary_hex": "#CCBC95",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "trailing-gale": {
@@ -41861,7 +42427,8 @@
           "primary_hex": "#85CCBC",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "tremor-palm": {
@@ -41923,7 +42490,8 @@
           "primary_hex": "#C28746",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "tribulation-seal": {
@@ -42051,7 +42619,8 @@
               "core_hex": "#FDF8FF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "triple-draw": {
@@ -42131,7 +42700,8 @@
           "primary_hex": "#CCB69A",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp"
       }
     },
     "turn-the-furrow": {
@@ -42193,7 +42763,8 @@
           "primary_hex": "#9CB3CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "twin-flame-echo": {
@@ -42264,7 +42835,8 @@
           "primary_hex": "#E49934",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "twin-orb-convergence": {
@@ -42392,7 +42964,8 @@
               "core_hex": "#FFFDF4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "twin-shadow-fist": {
@@ -42463,7 +43036,8 @@
           "primary_hex": "#CCB896",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "two-bucket-haul": {
@@ -42525,7 +43099,8 @@
           "primary_hex": "#4788E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "umbral-eclipse-shroud": {
@@ -42641,7 +43216,8 @@
               "core_hex": "#FFF5FA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "umbral-pivot-veil": {
@@ -42712,7 +43288,8 @@
           "primary_hex": "#AD56D0",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "unbroken-thread": {
@@ -42774,7 +43351,8 @@
           "primary_hex": "#E48034",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "under-the-wing": {
@@ -42845,7 +43423,8 @@
           "primary_hex": "#2DCC8E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "underground-spring": {
@@ -42907,7 +43486,8 @@
           "primary_hex": "#4489E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "undertow": {
@@ -42978,7 +43558,8 @@
           "primary_hex": "#2DA5CC",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "unravelling-seal": {
@@ -43049,7 +43630,8 @@
           "primary_hex": "#CF3B7C",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "upside-down-sky": {
@@ -43120,7 +43702,8 @@
           "primary_hex": "#3E7FE5",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "vat-rinse": {
@@ -43182,7 +43765,8 @@
           "primary_hex": "#477DDE",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "vault-coin-toss": {
@@ -43262,7 +43846,8 @@
           "primary_hex": "#A5B6CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "venom-drinking-root": {
@@ -43333,7 +43918,8 @@
           "primary_hex": "#2DCC8C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "venom-tithe": {
@@ -43395,7 +43981,8 @@
           "primary_hex": "#3ECC98",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "vine-lash": {
@@ -43457,7 +44044,8 @@
           "primary_hex": "#4BCC94",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "voices-on-the-empty-mountain": {
@@ -43547,7 +44135,8 @@
           "primary_hex": "#DE9131",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "walk-slowly": {
@@ -43620,7 +44209,8 @@
           "primary_hex": "#CFBC92",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "walking-on-still-water": {
@@ -43712,7 +44302,8 @@
           "primary_hex": "#3489E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "walking-ward": {
@@ -43820,7 +44411,8 @@
               "core_hex": "#FFF9EA"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "wall-of-red-rock": {
@@ -43928,7 +44520,8 @@
               "core_hex": "#FFF9E8"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "ward-peal": {
@@ -44001,7 +44594,8 @@
           "primary_hex": "#A3B3CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "warm-hands": {
@@ -44063,7 +44657,8 @@
           "primary_hex": "#4ACC59",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "warm-shed": {
@@ -44127,7 +44722,8 @@
           "primary_hex": "#2FCC96",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "warm-the-hearth": {
@@ -44189,7 +44785,8 @@
           "primary_hex": "#E49334",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "warp-and-weft": {
@@ -44262,7 +44859,8 @@
           "primary_hex": "#2FCC87",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "wash-the-feet": {
@@ -44335,7 +44933,8 @@
           "primary_hex": "#CB3A3F",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "wash-the-hat-strings": {
@@ -44406,7 +45005,8 @@
           "primary_hex": "#66D181",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "watchmans-gong": {
@@ -44486,7 +45086,8 @@
           "primary_hex": "#72D5E4",
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "water-abyss-seal-descends": {
@@ -44614,7 +45215,8 @@
               "core_hex": "#F8FEFF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "water-anchor-falls-on-the-tide": {
@@ -44694,7 +45296,8 @@
           "primary_hex": "#3488E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "water-curtain": {
@@ -44767,7 +45370,8 @@
           "primary_hex": "#5494E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "water-dew-prick": {
@@ -44838,7 +45442,8 @@
           "primary_hex": "#3D84E4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
       }
     },
     "water-gourd-pours-the-pool": {
@@ -44909,7 +45514,8 @@
           "primary_hex": "#3484E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "weeding-hand": {
@@ -44971,7 +45577,8 @@
           "primary_hex": "#2DCC94",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "weeping-sap": {
@@ -45033,7 +45640,8 @@
           "primary_hex": "#44C28C",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "weigh-the-heart": {
@@ -45123,7 +45731,8 @@
           "primary_hex": "#9FB4CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_star_comet.webp"
       }
     },
     "weighed-palm": {
@@ -45185,7 +45794,8 @@
           "primary_hex": "#DD9237",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "well-mouth-spring": {
@@ -45256,7 +45866,8 @@
           "primary_hex": "#4D7EE4",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "wet-ink": {
@@ -45318,7 +45929,8 @@
           "primary_hex": "#2FCC95",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "wet-stroke": {
@@ -45380,7 +45992,8 @@
           "primary_hex": "#366AE1",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "when-the-season-comes": {
@@ -45451,7 +46064,8 @@
           "primary_hex": "#37CC73",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "where-it-will-be": {
@@ -45513,7 +46127,8 @@
           "primary_hex": "#A5B3CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "where-the-drop-falls": {
@@ -45584,7 +46199,8 @@
           "primary_hex": "#A7B6CC",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "whetstone-pass": {
@@ -45646,7 +46262,8 @@
           "primary_hex": "#C0C2CC",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "whistle-home": {
@@ -45717,7 +46334,8 @@
           "primary_hex": "#4BCC70",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "whistle-in": {
@@ -45790,7 +46408,8 @@
           "primary_hex": "#C1B093",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
       }
     },
     "white-heat": {
@@ -45870,7 +46489,8 @@
           "primary_hex": "#E48734",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "who-is-afraid": {
@@ -45941,7 +46561,8 @@
           "primary_hex": "#C7B58A",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "wind-fanning-gust": {
@@ -46012,7 +46633,8 @@
           "primary_hex": "#82D8AF",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "wind-heron-takes-wing": {
@@ -46102,7 +46724,8 @@
           "primary_hex": "#74D2B3",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "wind-stitch-the-hour": {
@@ -46182,7 +46805,8 @@
           "primary_hex": "#66CFB7",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "wing-screen": {
@@ -46255,7 +46879,8 @@
           "primary_hex": "#E48334",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "winnings": {
@@ -46326,7 +46951,8 @@
           "primary_hex": "#AE5EE3",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "wire-snare-needle": {
@@ -46388,7 +47014,8 @@
           "primary_hex": "#C8CEDB",
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
       }
     },
     "withering-touch": {
@@ -46459,7 +47086,8 @@
           "primary_hex": "#4BCC8E",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "wolf-ring": {
@@ -46530,7 +47158,8 @@
           "primary_hex": "#D1BE92",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
       }
     },
     "wood-bramble-flick": {
@@ -46601,7 +47230,8 @@
           "primary_hex": "#31CC95",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "wood-fell-the-rotting": {
@@ -46681,7 +47311,8 @@
           "primary_hex": "#2FCC93",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "wood-seal-of-turning-seasons": {
@@ -46761,7 +47392,8 @@
           "primary_hex": "#48C381",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "wrap-the-grain": {
@@ -46834,7 +47466,8 @@
           "primary_hex": "#4383E4",
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "writ-of-reckoning": {
@@ -46905,7 +47538,8 @@
           "primary_hex": "#BDC0C6",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     }
   },
@@ -47428,7 +48062,8 @@
               "core_hex": "#FDF8FF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "basic_attack": {
@@ -47476,7 +48111,8 @@
           "primary_hex": "#D8B982",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "pb_start": {
@@ -47573,7 +48209,8 @@
               "core_hex": "#EEFFF8"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "pb_interrupt": {
@@ -47661,7 +48298,8 @@
               "core_hex": "#FFF8E4"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     }
   },
@@ -47740,7 +48378,8 @@
           "primary_hex": "#FF7A1A",
           "accent_hex": "#E0B454",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "kim_cuong": {
@@ -47817,7 +48456,8 @@
           "primary_hex": "#D4DCE6",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "thanh_tam": {
@@ -47894,7 +48534,8 @@
           "primary_hex": "#3B7BE8",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "liet_hoa_phu": {
@@ -47971,7 +48612,8 @@
           "primary_hex": "#FF7A1A",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "canh_kim_phu": {
@@ -48048,7 +48690,8 @@
           "primary_hex": "#D4DCE6",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "doc_sat_phu": {
@@ -48125,7 +48768,8 @@
           "primary_hex": "#27CC8D",
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "thiet_cot_phu": {
@@ -48202,7 +48846,8 @@
           "primary_hex": "#CC8A49",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "huyen_thuan_phu": {
@@ -48279,7 +48924,8 @@
           "primary_hex": "#3B7BE8",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "than_hanh": {
@@ -48356,7 +49002,8 @@
           "primary_hex": "#7AD9B8",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "an_than": {
@@ -48433,7 +49080,8 @@
           "primary_hex": "#3B7BE8",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "suc_dia": {
@@ -48510,7 +49158,8 @@
           "primary_hex": "#CC8A49",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "pha_canh": {
@@ -48587,7 +49236,8 @@
           "primary_hex": "#C02CA8",
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "phu_bao": {
@@ -48660,7 +49310,8 @@
           "primary_hex": "#D8B982",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "phu_bao_chaos": {
@@ -48733,7 +49384,8 @@
           "primary_hex": "#C02CA8",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       }
     },
     "phu_bao_earth": {
@@ -48806,7 +49458,8 @@
           "primary_hex": "#CC8A49",
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
       }
     },
     "phu_bao_fire": {
@@ -48879,7 +49532,8 @@
           "primary_hex": "#FF7A1A",
           "accent_hex": "#E0B454",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
       }
     },
     "phu_bao_ice": {
@@ -48952,7 +49606,8 @@
           "primary_hex": "#7CE3F5",
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
       }
     },
     "phu_bao_metal": {
@@ -49025,7 +49680,8 @@
           "primary_hex": "#D4DCE6",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
       }
     },
     "phu_bao_phys": {
@@ -49098,7 +49754,8 @@
           "primary_hex": "#D8B982",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       }
     },
     "phu_bao_soul": {
@@ -49171,7 +49828,8 @@
           "primary_hex": "#9B7BFF",
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
       }
     },
     "phu_bao_thunder": {
@@ -49244,7 +49902,8 @@
           "primary_hex": "#A45BFF",
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       }
     },
     "phu_bao_water": {
@@ -49317,7 +49976,8 @@
           "primary_hex": "#3B7BE8",
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
       }
     },
     "phu_bao_wind": {
@@ -49390,7 +50050,8 @@
           "primary_hex": "#7AD9B8",
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
       }
     },
     "phu_bao_wood": {
@@ -49463,7 +50124,8 @@
           "primary_hex": "#27CC8D",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
       }
     },
     "phu_bao_t2": {
@@ -49536,7 +50198,8 @@
           "primary_hex": "#D8B982",
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
       },
       "phu_bao_tier": 2
     },
@@ -49610,7 +50273,8 @@
           "primary_hex": "#C02CA8",
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
       },
       "phu_bao_tier": 3
     },
@@ -49710,7 +50374,8 @@
               "core_hex": "#FAF0FF"
             }
           ]
-        }
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       },
       "phu_bao_tier": 4
     }

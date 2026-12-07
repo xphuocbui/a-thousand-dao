@@ -2942,6 +2942,144 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	layer.set_reduced_motion(false)
 
 
+func test_living_duel_projectile_sprites_and_resources_exist() -> void:
+	var gd: GameData = game_data()
+	var vfx_doc: Dictionary = gd.file("vfx_recipes")
+	var vfx_arts: Dictionary = vfx_doc.get("arts", {}) as Dictionary
+	var vfx_tals: Dictionary = vfx_doc.get("talismans", {}) as Dictionary
+	var vfx_special: Dictionary = vfx_doc.get("special", {}) as Dictionary
+	assert_eq(vfx_arts.size(), 634, "634 arts checked for signature.projectile_sprite")
+	assert_eq(vfx_tals.size(), 27, "27 talismans checked for signature.projectile_sprite")
+	assert_eq(vfx_special.size(), 4, "4 special entries checked for signature.projectile_sprite")
+
+	# Enumerate all proj_*.webp sprites on disk under res://assets/vfx/projectiles/.
+	var disk_sprites: Dictionary = {}
+	var dir := DirAccess.open("res://assets/vfx/projectiles")
+	assert_true(dir != null, "res://assets/vfx/projectiles directory is readable")
+	if dir != null:
+		dir.list_dir_begin()
+		var fname: String = dir.get_next()
+		while fname != "":
+			if not dir.current_is_dir() and fname.begins_with("proj_") and fname.ends_with(".webp"):
+				disk_sprites["res://assets/vfx/projectiles/" + fname] = true
+			fname = dir.get_next()
+		dir.list_dir_end()
+	assert_eq(disk_sprites.size(), 18, "18 distinct proj_*.webp textures exist under res://assets/vfx/projectiles/")
+
+	var loaded_cache: Dictionary = {}
+	var invalid_entries: Array[String] = []
+	var used_in_arts: Dictionary = {}
+
+	var check_section := func(sec_name: String, entries: Dictionary, track_arts: bool) -> void:
+		for raw_id in entries:
+			var eid: String = str(raw_id)
+			var rec: Dictionary = entries[raw_id] as Dictionary
+			var sig: Dictionary = rec.get("signature", {}) as Dictionary
+			var sp: String = str(sig.get("projectile_sprite", ""))
+			if (
+				not sp.begins_with("res://assets/vfx/projectiles/proj_")
+				or not sp.ends_with(".webp")
+				or not ResourceLoader.exists(sp)
+			):
+				invalid_entries.append("%s:%s -> '%s'" % [sec_name, eid, sp])
+				continue
+			if not loaded_cache.has(sp):
+				var tex: Resource = ResourceLoader.load(sp)
+				loaded_cache[sp] = tex is Texture2D
+			if not bool(loaded_cache[sp]):
+				invalid_entries.append("%s:%s failed Texture2D load '%s'" % [sec_name, eid, sp])
+				continue
+			if track_arts:
+				used_in_arts[sp] = true
+
+	check_section.call("arts", vfx_arts, true)
+	check_section.call("talismans", vfx_tals, false)
+	check_section.call("special", vfx_special, false)
+
+	assert_true(
+		invalid_entries.is_empty(),
+		"All 634 arts + 27 talismans + 4 special entries reference valid proj_*.webp sprites (bad: %s)" % ", ".join(invalid_entries.slice(0, 5))
+	)
+	assert_eq(used_in_arts.size(), 18, "All 18 distinct projectile sprites are actively used across the 634 arts")
+	for sp_path in disk_sprites:
+		assert_true(used_in_arts.has(sp_path), "Disk projectile sprite '%s' is used by at least one art" % str(sp_path))
+
+	var ward_tex_path := "res://assets/vfx/wards/ward_hex_cloud_shell.webp"
+	assert_true(ResourceLoader.exists(ward_tex_path), "ward_hex_cloud_shell.webp exists")
+	var ward_tex: Resource = ResourceLoader.load(ward_tex_path)
+	assert_true(ward_tex is Texture2D, "ward_hex_cloud_shell.webp loads as Texture2D")
+
+	var proj_shader_path := "res://src/ui/fight/shaders/vfx_projectile_sprite.gdshader"
+	assert_true(ResourceLoader.exists(proj_shader_path), "vfx_projectile_sprite.gdshader exists")
+	var proj_shader: Resource = ResourceLoader.load(proj_shader_path)
+	assert_true(proj_shader is Shader, "vfx_projectile_sprite.gdshader loads as Shader")
+
+
+func test_fight_vfx_layer_living_duel_public_apis_and_zero_orphans() -> void:
+	var gd: GameData = game_data()
+	var vfx_doc: Dictionary = gd.file("vfx_recipes")
+	var wards_dict: Dictionary = vfx_doc.get("wards", {}) as Dictionary
+	assert_false(wards_dict.is_empty(), "vfx_recipes.json contains ward definitions")
+	var sample_ward_id: String = str(wards_dict.keys()[0])
+
+	var anchors: Dictionary = _make_stage_anchors()
+	var stage: Control = anchors["vfx_stage"] as Control
+	var portrait_a: Control = anchors["portrait_a"] as Control
+	var portrait_b: Control = anchors["portrait_b"] as Control
+	var ward_ring_a: Control = anchors["ward_ring_a"] as Control
+	var ward_ring_b: Control = anchors["ward_ring_b"] as Control
+
+	var layer: FightVfxLayer = auto_free(FightVfxLayer.new())
+	add_child(layer)
+	layer.configure(anchors, vfx_doc)
+
+	# 1. Live combat breathing + step
+	layer.set_combat_live(true)
+	layer.step_visuals(0.16)
+
+	# 2. Buff aura states across all 3 power tiers + ignite bursts
+	layer.sync_buff_aura_state("A", 2, "wood", Color("#2EB47B"), Color("#FFF4D4"), false)
+	layer.sync_buff_aura_state("A", 4, "fire", Color("#E85D38"), Color("#FFF4D4"), false)
+	layer.sync_buff_aura_state("B", 6, "thunder", Color("#A45BFF"), Color("#FFF4D4"), true)
+	layer.play_buff_ignite("A", Color("#2EB47B"), Color("#FFF4D4"))
+	layer.play_buff_ignite("B", Color("#A45BFF"), Color("#FFF4D4"))
+	layer.step_visuals(0.18)
+
+	# 3. Charge anticipation ("Inhale") above 75% and release
+	layer.sync_charge_anticipation("A", "a-branch-in-spring", 0.88, Color("#2EB47B"), 2)
+	layer.step_visuals(0.12)
+	layer.sync_charge_anticipation("A", "", 0.0, Color.TRANSPARENT, 0)
+
+	# 4. Battle momentum & desperation rim pulse
+	layer.sync_battle_momentum(0.84, 0.22)
+	layer.step_visuals(0.10)
+
+	# 5. Ward absorb & ward shatter
+	layer.sync_ward_state("B", sample_ward_id, 1.0, true)
+	layer.play_ward_absorb("B")
+	layer.step_visuals(0.15)
+	layer.play_ward_shatter("B", sample_ward_id)
+	layer.step_visuals(0.20)
+
+	# 6. KO climax on loser B / winner A
+	layer.play_ko_climax("B", "A")
+	layer.step_visuals(0.20)
+
+	# 7. Wind down and clear_all() -> zero residual nodes on stage or anchors
+	layer.set_combat_live(false)
+	layer.sync_buff_aura_state("A", 0, "", Color.TRANSPARENT, Color.TRANSPARENT, false)
+	layer.sync_buff_aura_state("B", 0, "", Color.TRANSPARENT, Color.TRANSPARENT, false)
+	layer.clear_all()
+
+	assert_eq(layer.active_dao_array_count(), 0, "Living Duel clear_all drops Dao array count to 0")
+	assert_eq(stage.get_child_count(), 0, "Living Duel clear_all leaves 0 children on vfx_stage")
+	assert_eq(portrait_a.get_child_count(), 0, "Living Duel clear_all leaves 0 children on portrait_a")
+	assert_eq(portrait_b.get_child_count(), 0, "Living Duel clear_all leaves 0 children on portrait_b")
+	assert_eq(ward_ring_a.get_child_count(), 0, "Living Duel clear_all leaves 0 children on ward_ring_a")
+	assert_eq(ward_ring_b.get_child_count(), 0, "Living Duel clear_all leaves 0 children on ward_ring_b")
+
+
+
 
 
 

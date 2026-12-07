@@ -5,20 +5,23 @@ render_mode blend_add, unshaded;
 // (FightVfxLayer — Self-Buff, Heal Wash, Curse/Debuff Veil, Persistent Stance Perimeter Aura).
 // Target pipeline: Godot 4.7 CanvasItem (Forward+/Mobile/Compatibility).
 // Complexity: medium (analytic 2D FBM + rounded-perimeter SDF, 0 texture reads, 0 loops, 0 dynamic branches).
-// Renders 5 distinct branchless portrait-wrapping aura modes with strict 4-edge feathered quad_guard == 0.0
+// Renders 6 distinct branchless portrait-wrapping aura modes with strict 4-edge feathered quad_guard == 0.0
 // at all quad borders so zero rectangular box border ever appears:
 //   mode = 0.0 : Rising Self-Buff / Empower Aura Column (ascending FBM qi-ribbons + bottom ground halo)
 //   mode = 1.0 : Gentle Healing Vitality Wash (soft ascending pearlescent mist curtains + dew ripples)
 //   mode = 2.0 : Downward-Sinking Curse / Debuff Veil (descending smoky tendrils + contracting hex shimmer)
 //   mode = 3.0 : Subtle Persistent Stance Perimeter Aura (breathing outer halo with clear face cutout)
 //   mode = 4.0 : Painterly Elemental Stance Ground Bed (curved qi pedestal pool + upward-licking FBM wisps)
+//   mode = 5.0 : Continuous Radiating Chân Khí Buff Mist & Rising Plumes (oversized portrait halo + sparks)
 
 group_uniforms AuraTimeline;
 uniform float progress : hint_range(0.0, 1.0) = 0.35;
 uniform float opacity : hint_range(0.0, 1.0) = 0.90;
-uniform float mode : hint_range(0.0, 4.0) = 0.0;
+uniform float mode : hint_range(0.0, 5.0) = 0.0;
 uniform float seed : hint_range(0.0, 100.0) = 1.0;
 uniform float reduced_motion : hint_range(0.0, 1.0) = 0.0;
+uniform float intensity : hint_range(0.0, 1.5) = 1.0;
+uniform float time_s = 0.0;
 
 group_uniforms AuraPalette;
 uniform vec4 ink_color : source_color = vec4(0.14, 0.09, 0.08, 1.0);
@@ -245,6 +248,80 @@ vec3 eval_stance_ground_bed(vec2 uv, float prog, float s, float t_up, float redu
 	return rgb * env * breath;
 }
 
+float eval_rising_sparks(vec2 uv, float t_rise, float s, float scale_x, float scale_y, float density) {
+	vec2 gp = vec2(uv.x * scale_x + sin(uv.y * 5.2 + t_rise * 1.35 + s) * 0.42, uv.y * scale_y + t_rise);
+	vec2 cell = floor(gp);
+	vec2 f = fract(gp) - vec2(0.5);
+	float rnd = hash12(cell + vec2(s * 3.17, s * 1.91));
+	float active = step(1.0 - density, rnd);
+	vec2 jitter = vec2(hash12(cell + vec2(17.3, 4.1)) - 0.5, hash12(cell + vec2(9.2, 27.7)) - 0.5) * 0.62;
+	float d = length(f - jitter);
+	float spark = exp(-pow(d / 0.115, 2.0)) * active;
+	float twinkle = 0.55 + 0.45 * sin(t_rise * 5.5 + rnd * 31.4159);
+	return spark * twinkle;
+}
+
+// Mode 5: Continuous Radiating Chân Khí Buff Mist & Rising Plumes (oversized ~1.7x portrait halo)
+// Scales smoothly with `intensity`:
+//   ~0.35 -> gentle wispy shoulder mist (1-2 stacks)
+//   ~0.70 -> billowing qi-mist + rising flames (3-5 stacks)
+//   ~1.00 -> Sovereign Qi-Overflow blazing plumes, corona & spark shower (6+ stacks / Empowered)
+vec3 eval_buff_qi_mist(vec2 uv, float prog, float s, float t_mist, float inten_raw, float reduced, vec3 ink_c, vec3 mid_c, vec3 core_c) {
+	float env = smoothstep(0.0, 0.14, prog);
+	float inten = clamp(inten_raw, 0.0, 1.5);
+	float tier_billow = smoothstep(0.28, 0.72, inten);
+	float tier_sovereign = smoothstep(0.64, 1.02, inten);
+
+	// Elliptical portrait boundary centered slightly low so plumes rise taller above top shoulders (y < 0.5).
+	vec2 c = uv - vec2(0.5, 0.54);
+	float r = length(vec2(c.x * 1.08, c.y * 0.94));
+	float top_rise = smoothstep(0.58, 0.12, uv.y);
+	float shoulder_band = smoothstep(0.68, 0.24, uv.y);
+
+	// Soft/clear inner core so portrait face stays sharp; radiating energy blooms across r ~ 0.24..0.47+.
+	float inner_clear = smoothstep(0.17, 0.27, r);
+	float outer_reach = mix(0.41, 0.49, clamp(inten, 0.0, 1.15)) + top_rise * mix(0.06, 0.15, clamp(inten, 0.0, 1.15));
+	float radial_env = inner_clear * (1.0 - smoothstep(outer_reach * 0.62, outer_reach, r));
+	float soft_core_halo = (1.0 - smoothstep(0.14, 0.34, r)) * 0.12 * clamp(inten, 0.0, 1.0);
+
+	// Upward-advecting multi-layered FBM qi-mist and rising flame plumes.
+	float sway_x = uv.x + sin(uv.y * 6.4 + t_mist * 1.35 + s * 0.7) * 0.032;
+	float mist_a = fbm3(vec2(sway_x * 4.8 + s * 1.11, uv.y * 2.6 + t_mist * 0.78));
+	float mist_b = fbm2(vec2(sway_x * 9.8 - s * 1.63, uv.y * 4.4 + t_mist * 1.32));
+	float wisps = smoothstep(0.22, 0.84, mist_a * 0.65 + mist_b * 0.35);
+
+	// Higher-turbulence rising plumes licking upward past the top shoulders at medium/high stacks.
+	float plume_n = fbm3(vec2(sway_x * 7.6 + mist_a * 0.45 - s * 0.89, uv.y * 3.4 + t_mist * 1.68));
+	float plumes = pow(smoothstep(0.32, 0.88, plume_n * 0.68 + mist_b * 0.32), 1.35)
+			* (0.45 + 0.95 * top_rise) * tier_billow;
+
+	// Sovereign Qi-Overflow corona hugging the elliptical portrait rim + soaring crown flames.
+	float corona_ring = exp(-pow((r - 0.285) / 0.052, 2.0)) * (0.65 + 0.55 * mist_b) * (0.28 + 0.88 * tier_sovereign);
+	float crown_blaze = pow(smoothstep(0.42, 0.90, plume_n), 1.65)
+			* smoothstep(0.52, 0.10, uv.y) * smoothstep(0.42, 0.08, abs(c.x)) * tier_sovereign;
+
+	// Fine upward-drifting glowing qi-sparks constrained to the radiating mist & shoulder zone.
+	float spark_mask = radial_env * (0.48 + 0.65 * shoulder_band);
+	float spark_density = mix(0.14, 0.38, clamp(inten, 0.0, 1.0));
+	float sparks_lo = eval_rising_sparks(uv, t_mist * 1.85, s + 1.7, 13.0, 15.0, spark_density);
+	float sparks_hi = eval_rising_sparks(uv, t_mist * 2.55, s + 9.3, 21.0, 23.0, spark_density * 0.82);
+	float sparks = (sparks_lo + sparks_hi * 0.85) * spark_mask * (0.40 + 0.85 * clamp(inten, 0.0, 1.15));
+
+	// Gentle breathing pulse (held steady under reduced_motion).
+	float breath = mix(0.89 + 0.11 * sin(t_mist * 2.25 + s), 0.93, reduced);
+
+	// Color layering: ink-grounded mid_color mist -> warm rising plumes -> incandescent core_color tips & sparks.
+	vec3 mist_col = mix(ink_c, mid_c, 0.88);
+	vec3 plume_col = mix(mid_c, core_c, 0.44 + 0.28 * tier_sovereign);
+
+	float mist_w = (wisps * radial_env * (0.72 + 0.42 * shoulder_band) + soft_core_halo) * mix(0.42, 1.10, clamp(inten, 0.0, 1.15));
+	float plume_w = (plumes * radial_env * 1.18 + corona_ring * 0.82) * mix(0.35, 1.18, clamp(inten, 0.0, 1.15));
+	float core_w = crown_blaze * 0.96 + corona_ring * 0.56 * tier_sovereign + pow(plumes * radial_env, 1.75) * 0.72 + sparks * 1.15;
+
+	vec3 rgb = mist_col * mist_w + plume_col * plume_w + core_c * core_w;
+	return rgb * env * breath;
+}
+
 void fragment() {
 	float reduced = step(0.5, reduced_motion);
 
@@ -253,15 +330,22 @@ void fragment() {
 	float edge_y = smoothstep(EDGE_MIN, EDGE_FADE, UV.y) * (1.0 - smoothstep(1.0 - EDGE_FADE, 1.0 - EDGE_MIN, UV.y));
 	float quad_guard = edge_x * edge_y;
 
+	// Dedicated 8% smooth 4-edge guard for oversized mode 5 Chân Khí mist.
+	float mist_guard = smoothstep(0.0, 0.08, UV.x) * smoothstep(0.0, 0.08, 1.0 - UV.x)
+			* smoothstep(0.0, 0.08, UV.y) * smoothstep(0.0, 0.08, 1.0 - UV.y);
+
 	float t_up = mix(TIME, progress * 0.35, reduced);
 	float t_dn = mix(TIME, progress * 0.35, reduced);
+	float live_clock = (time_s > 0.0001) ? time_s : TIME;
+	float t_mist = mix(live_clock + progress * 0.5, progress * 0.35, reduced);
 
-	// Branchless mode selection: 0=Rising Buff, 1=Healing Wash, 2=Curse Veil, 3=Stance Perimeter, 4=Stance Ground Bed.
+	// Branchless mode selection: 0=Rising Buff, 1=Healing Wash, 2=Curse Veil, 3=Stance Perimeter, 4=Stance Ground Bed, 5=Buff Qi Mist.
 	float w0 = 1.0 - step(0.5, abs(mode - 0.0));
 	float w1 = 1.0 - step(0.5, abs(mode - 1.0));
 	float w2 = 1.0 - step(0.5, abs(mode - 2.0));
 	float w3 = 1.0 - step(0.5, abs(mode - 3.0));
 	float w4 = 1.0 - step(0.5, abs(mode - 4.0));
+	float w5 = 1.0 - step(0.5, abs(mode - 5.0));
 
 	vec3 ink_c = ink_color.rgb;
 	vec3 mid_c = mid_color.rgb;
@@ -271,10 +355,12 @@ void fragment() {
 			+ eval_healing_wash(UV, progress, seed, t_up, ink_c, mid_c, core_c) * w1
 			+ eval_curse_veil(UV, progress, seed, t_dn, ink_c, mid_c, core_c) * w2
 			+ eval_stance_perimeter(UV, progress, seed, t_up, reduced, ink_c, mid_c, core_c) * w3
-			+ eval_stance_ground_bed(UV, progress, seed, t_up, reduced, ink_c, mid_c, core_c) * w4;
+			+ eval_stance_ground_bed(UV, progress, seed, t_up, reduced, ink_c, mid_c, core_c) * w4
+			+ eval_buff_qi_mist(UV, progress, seed, t_mist, intensity, reduced, ink_c, mid_c, core_c) * w5;
 
+	float active_guard = mix(quad_guard, mist_guard, w5);
 	float calm_scale = mix(1.0, REDUCED_INTENSITY, reduced);
-	vec3 final_rgb = active_rgb * calm_scale * quad_guard;
-	float final_a = clamp(opacity * quad_guard, 0.0, 1.0);
+	vec3 final_rgb = active_rgb * calm_scale * active_guard;
+	float final_a = clamp(opacity * active_guard, 0.0, 1.0);
 	COLOR = vec4(final_rgb * final_a, final_a * COLOR.a);
 }

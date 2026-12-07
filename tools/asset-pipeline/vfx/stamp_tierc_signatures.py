@@ -41,6 +41,7 @@ DATA_DIR = REPO_ROOT / "assets" / "data"
 PROPS_DIR = REPO_ROOT / "assets" / "vfx" / "props"
 RIGS_DIR = REPO_ROOT / "assets" / "vfx" / "xianxia"
 FLIPBOOKS_DIR = REPO_ROOT / "assets" / "vfx" / "flipbooks"
+PROJECTILES_DIR = REPO_ROOT / "assets" / "vfx" / "projectiles"
 AUDIO_SFX_DIR = REPO_ROOT / "assets" / "audio" / "sfx"
 ITEM_ICONS_DIR = REPO_ROOT / "assets" / "icons" / "items"
 
@@ -127,6 +128,31 @@ EXPECTED_T2_IMPACT_FLIPBOOKS: Tuple[str, ...] = (
     "imp_blood_moon",
     "imp_starlight_collapse",
     "imp_void_eclipse",
+)
+
+EXPECTED_PROJECTILE_SPRITES: Tuple[str, ...] = (
+    "proj_spirit_sword",
+    "proj_heavy_cleaver",
+    "proj_spear_lance",
+    "proj_lightning_fork",
+    "proj_fire_phoenix",
+    "proj_water_dragon",
+    "proj_ice_lance",
+    "proj_earth_meteor",
+    "proj_wind_crescent",
+    "proj_soul_wisp_skull",
+    "proj_blood_sickle",
+    "proj_talisman_dart",
+    "proj_needle_stream",
+    "proj_guqin_wave",
+    "proj_star_comet",
+    "proj_vine_spear",
+    "proj_eclipse_orb",
+    "proj_golden_palm",
+)
+
+EXPECTED_PROJECTILE_SPRITE_PATHS: frozenset[str] = frozenset(
+    f"res://assets/vfx/projectiles/{stem}.webp" for stem in EXPECTED_PROJECTILE_SPRITES
 )
 
 # ---------------------------------------------------------------------------
@@ -580,12 +606,21 @@ def verify_tierc_assets(vfx_arts: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         else:
             missing.append(str(p.relative_to(REPO_ROOT)))
 
+    proj_ok = 0
+    for pid in EXPECTED_PROJECTILE_SPRITES:
+        p = PROJECTILES_DIR / f"{pid}.webp"
+        if p.is_file() and p.stat().st_size > 0:
+            proj_ok += 1
+        else:
+            missing.append(str(p.relative_to(REPO_ROOT)))
+
     return {
         "props": (props_ok, len(EXPECTED_PROPS)),
         "rigs": (rigs_ok, len(EXPECTED_XIANXIA_RIGS)),
         "heals": (heals_ok, len(EXPECTED_HEAL_FLIPBOOKS)),
         "t2_impacts": (t2_ok, len(EXPECTED_T2_IMPACT_FLIPBOOKS)),
         "t3_ultimates": (t3_ok, len(t3_ids)),
+        "projectiles": (proj_ok, len(EXPECTED_PROJECTILE_SPRITES)),
         "missing": missing,
     }
 
@@ -1167,6 +1202,284 @@ def pick_t2_impact_flipbook_stem(art_id: str, vr: Dict[str, Any], cl: Dict[str, 
     if elem == "metal":
         return "imp_sword_lotus"
     return "imp_ink_dragon"
+
+
+def _proj_res_path(stem: str) -> str:
+    return f"res://assets/vfx/projectiles/{stem}.webp"
+
+
+PB_ELEMENT_TO_PROJECTILE: Dict[str, str] = {
+    "fire": "proj_fire_phoenix",
+    "water": "proj_water_dragon",
+    "wood": "proj_vine_spear",
+    "metal": "proj_spirit_sword",
+    "earth": "proj_earth_meteor",
+    "wind": "proj_wind_crescent",
+    "thunder": "proj_lightning_fork",
+    "ice": "proj_ice_lance",
+    "chaos": "proj_eclipse_orb",
+    "soul": "proj_soul_wisp_skull",
+    "phys": "proj_talisman_dart",
+}
+
+
+def pick_projectile_sprite(
+    art_id: str,
+    art_meta: Dict[str, Any],
+    recipe: Dict[str, Any],
+    sig: Dict[str, Any],
+) -> str:
+    """Resolve a semantic luminous directional projectile sprite from the 18 canonical textures."""
+    kind = str(recipe.get("kind", ""))
+    elem = str(recipe.get("element", art_meta.get("element", "phys"))).lower()
+    arch = str(recipe.get("archetype", ""))
+    prop_id = str(sig.get("prop_id", ""))
+    head_style = str(sig.get("head_style", ""))
+    support_rig = str(sig.get("support_rig", ""))
+
+    # Build lowercase searchable metadata from art_id, display name, and tags (exclude manual/group name to avoid false positives)
+    name = str(art_meta.get("name", recipe.get("name_en", recipe.get("name", ""))))
+    tags = {str(t).lower() for t in (art_meta.get("tags") or [])}
+    id_name_txt = f"{art_id} {name}".lower()
+    art_txt = f"{id_name_txt} {' '.join(sorted(tags))}".lower()
+    full_txt = f"{art_txt} {str(art_meta.get('rule', ''))}".lower()
+
+    # Dedicated Phu Bao routing by element (phys/generic falls back to talisman dart)
+    if kind == "phu_bao":
+        return _proj_res_path(PB_ELEMENT_TO_PROJECTILE.get(elem, "proj_talisman_dart"))
+
+    # Crafted talisman routing: prefer element/weapon match when explicit, else talisman dart
+    if kind == "talisman":
+        if "sword" in tags or support_rig == "sword_fan" or head_style == "crescent_slash" or has_word(
+            art_txt, ("sword", "blade", "canh-kim", "canh_kim")
+        ):
+            return _proj_res_path("proj_spirit_sword")
+        if elem == "thunder" or has_word(art_txt, ("lightning", "thunder")):
+            return _proj_res_path("proj_lightning_fork")
+        if elem == "fire":
+            return _proj_res_path("proj_fire_phoenix")
+        if elem == "ice":
+            return _proj_res_path("proj_ice_lance")
+        if elem == "wind":
+            return _proj_res_path("proj_wind_crescent")
+        if elem == "wood":
+            return _proj_res_path("proj_vine_spear")
+        if elem == "earth" and prop_id == "stone_seal":
+            return _proj_res_path("proj_earth_meteor")
+        if elem == "water" and arch == "tidal_surge":
+            return _proj_res_path("proj_water_dragon")
+        if arch == "mirror_reflect_prism":
+            return _proj_res_path("proj_eclipse_orb")
+        return _proj_res_path("proj_talisman_dart")
+
+    # 1. Needles / darts / hidden weapons / acupuncture
+    if (
+        "needle" in tags
+        or "bow" in tags
+        or has_word(art_txt, ("needle", "acupuncture", "pin", "dart", "arrow", "quill"))
+    ):
+        return _proj_res_path("proj_needle_stream")
+
+    # 2. Acoustic / guqin / zither / bell / song / shao / chime / drum
+    if (
+        "song" in tags
+        or "bell" in tags
+        or "shao" in tags
+        or arch in ("guqin_acoustic_ripples", "bell_shockwave_toll")
+        or has_word(
+            art_txt,
+            ("guqin", "zither", "flute", "bell", "song", "chime", "drum", "shao", "dirge", "chorus", "verse", "chord", "peal", "toll", "voice", "voices", "pipe"),
+        )
+    ):
+        return _proj_res_path("proj_guqin_wave")
+
+    # 3. Blood / crimson harvest / bleed / sickle / scythe
+    if (
+        "blood" in tags
+        or "bleed" in tags
+        or arch == "blood_lotus_burst"
+        or has_word(art_txt, ("blood", "bloodroot", "bleed", "sanguine", "crimson", "sickle", "scythe", "reap", "marrow"))
+    ):
+        return _proj_res_path("proj_blood_sickle")
+
+    # 4. Heavy cleaver / saber / dao / axe / halberd / chop
+    if (
+        "saber" in tags
+        or "sabre" in tags
+        or "axe" in tags
+        or "chop" in tags
+        or has_word(art_txt, ("saber", "sabre", "dao", "cleaver", "axe", "halberd", "chop", "broad-saber"))
+    ):
+        return _proj_res_path("proj_heavy_cleaver")
+
+    # 5. Ice / frost / snow / glacier (use id_name_txt so status tag 'cold' on water arts stays water)
+    if (
+        elem == "ice"
+        or arch == "ice_lance_shatter"
+        or has_word(id_name_txt, ("ice", "frost", "snow", "glacier", "glacial", "winter", "freeze", "frozen", "hail", "sleet"))
+    ):
+        return _proj_res_path("proj_ice_lance")
+
+    # 6. Lightning / thunder / storm / tribulation
+    if (
+        elem == "thunder"
+        or "lightning" in tags
+        or "thunder" in tags
+        or "tribulation" in tags
+        or arch in ("lightning_pillar", "chain_lightning_fork")
+        or has_word(art_txt, ("lightning", "thunder", "storm", "tribulation", "bolt", "arc", "shock", "forking"))
+    ):
+        return _proj_res_path("proj_lightning_fork")
+
+    # 7. Star / astral / constellation / dipper / comet / celestial
+    if (
+        arch == "starlight_constellation_drop"
+        or has_word(art_txt, ("star", "astral", "constellation", "dipper", "comet", "galaxy", "celestial", "astrolabe", "north-star", "cosmos"))
+    ):
+        return _proj_res_path("proj_star_comet")
+
+    # 8. Spear / lance / pike / harpoon / pierce (wood -> vine_spear, else spear_lance)
+    if (
+        "spear" in tags
+        or "harpoon" in tags
+        or "lance" in tags
+        or "pierce" in tags
+        or arch == "spear_pierce"
+        or has_word(art_txt, ("spear", "lance", "pike", "harpoon", "thrust", "pierce", "skewer", "haft"))
+    ):
+        if elem == "wood" and has_word(art_txt, ("vine", "thorn", "root", "heartwood", "wood")):
+            return _proj_res_path("proj_vine_spear")
+        return _proj_res_path("proj_spear_lance")
+
+    # 9. Spirit sword / jian / blade / flying-sword
+    if (
+        "sword" in tags
+        or support_rig == "sword_fan"
+        or has_word(art_txt, ("sword", "jian", "blade", "flying-sword", "sword-intent", "sheathe", "hilt"))
+    ):
+        return _proj_res_path("proj_spirit_sword")
+
+    # 10. Eclipse / yin-yang / taiji / moon / mirror / void / chaos / orb / pearl
+    if (
+        "eclipse" in tags
+        or "mirror" in tags
+        or "pearl" in tags
+        or elem == "chaos"
+        or arch in ("eclipse_shadow_tear", "mirror_reflect_prism")
+        or has_word(art_txt, ("yin-yang", "taiji", "eclipse", "moon", "lunar", "corona", "void", "mirror", "prism", "chaos", "orb", "pearl", "penumbra", "solstice", "stilled", "hour"))
+    ):
+        return _proj_res_path("proj_eclipse_orb")
+
+    # 11. Talisman / charm / seal / paper-fu / calligraphy / coin
+    if (
+        "talisman" in tags
+        or "coin" in tags
+        or arch == "calligraphy_talisman_stamp"
+        or has_word(art_txt, ("talisman", "charm", "paper-fu", "writ", "ledger", "calligraphy", "ink", "brush", "seal", "verdict", "stamp", "coin", "tithe", "debt", "pact"))
+    ):
+        return _proj_res_path("proj_talisman_dart")
+
+    # 12. Direct declared elemental identity (prevents wood 'spring'/'mist' from drifting to water)
+    if elem == "soul":
+        return _proj_res_path("proj_soul_wisp_skull")
+    if elem == "fire":
+        return _proj_res_path("proj_fire_phoenix")
+    if elem == "water":
+        return _proj_res_path("proj_water_dragon")
+    if elem == "wood":
+        return _proj_res_path("proj_vine_spear")
+    if elem == "wind":
+        return _proj_res_path("proj_wind_crescent")
+    if elem == "earth":
+        return _proj_res_path("proj_earth_meteor")
+
+    # 13. Soul / ghost / phantom / lantern / curse / hex / skull / wisp (for phys/metal)
+    if (
+        "soul" in tags
+        or "curse" in tags
+        or arch == "soul_lantern_drain"
+        or has_word(art_txt, ("soul", "ghost", "phantom", "nether", "curse", "hex", "skull", "wisp", "lantern", "lamp", "grave", "mourn", "death", "night", "umbral", "dark", "shadow"))
+    ):
+        return _proj_res_path("proj_soul_wisp_skull")
+
+    # 14. Fire / flame / phoenix / ember / furnace / scorch
+    if (
+        "fire" in tags
+        or arch == "phoenix_sweep"
+        or has_word(art_txt, ("fire", "flame", "phoenix", "vermilion", "ember", "blaze", "furnace", "cauldron", "kiln", "hearth", "scorch", "ash", "cinder", "pyre", "heat", "flare", "burn", "coal"))
+    ):
+        return _proj_res_path("proj_fire_phoenix")
+
+    # 15. Water / tide / wave / river / rain / stream / mist
+    if (
+        "water" in tags
+        or arch == "tidal_surge"
+        or has_word(id_name_txt, ("water", "tide", "tidal", "wave", "river", "sea", "rain", "flood", "stream", "brook", "lake", "pool", "well", "cistern", "dew", "mist", "fog"))
+    ):
+        return _proj_res_path("proj_water_dragon")
+
+    # 16. Wood / vine / bamboo / lotus / flower / root / leaf / herbal / thorn / poison
+    if (
+        "wood" in tags
+        or "poison" in tags
+        or arch in ("vine_snare_bloom", "insect_swarm_cloud")
+        or has_word(art_txt, ("wood", "vine", "bamboo", "lotus", "flower", "petal", "blossom", "tree", "root", "leaf", "herb", "herbal", "thorn", "bramble", "banyan", "pine", "moss", "grove", "canopy", "seed", "poison", "venom"))
+    ):
+        return _proj_res_path("proj_vine_spear")
+
+    # 16. Wind / gale / tempest / cyclone / breeze / crane / feather / ribbon
+    if (
+        elem == "wind"
+        or "wind" in tags
+        or arch in ("gale_vortex", "spirit_beast_swoop")
+        or has_word(art_txt, ("wind", "gale", "tempest", "cyclone", "breeze", "feather", "crane", "heron", "wing", "cloud", "ribbon", "whirl"))
+    ):
+        return _proj_res_path("proj_wind_crescent")
+
+    # 18. Earth / rock / stone / mountain / meteor / boulder / quake / sand / stele
+    if (
+        "earth" in tags
+        or arch == "meteor_stone_drop"
+        or has_word(art_txt, ("earth", "rock", "stone", "mountain", "meteor", "boulder", "quake", "sand", "stele", "millstone", "cairn", "bedrock", "quarry", "anvil", "hammer"))
+    ):
+        return _proj_res_path("proj_earth_meteor")
+
+    # 18. Golden palm / fist / strike / martial / buddha / knuckle / kick / body
+    if (
+        "palm" in tags
+        or "fist" in tags
+        or "body" in tags
+        or "physical" in tags
+        or arch == "palm_imprint_slam"
+        or has_word(art_txt, ("palm", "fist", "strike", "martial", "buddha", "knuckle", "kick", "hand", "body", "slam", "stance", "bulwark"))
+        or has_word(full_txt, ("palm", "fist", "strike"))
+    ):
+        return _proj_res_path("proj_golden_palm")
+
+    # Final coherent fallbacks by prop_id / head_style / element
+    if prop_id == "acupuncture_needle" or head_style == "needle_dart":
+        return _proj_res_path("proj_needle_stream")
+    if prop_id == "guqin_ripple" or head_style == "sonic_ring":
+        return _proj_res_path("proj_guqin_wave")
+    if prop_id == "star_astrolabe":
+        return _proj_res_path("proj_star_comet")
+    if prop_id in ("crescent_moon", "mirror_shard"):
+        return _proj_res_path("proj_eclipse_orb")
+    if prop_id in ("talisman_slip", "ink_brush_stroke", "gold_coin"):
+        return _proj_res_path("proj_talisman_dart")
+    if head_style == "crescent_slash":
+        return _proj_res_path("proj_spirit_sword" if elem == "metal" else "proj_wind_crescent")
+    if head_style == "lance_bolt":
+        return _proj_res_path("proj_spear_lance")
+    if head_style == "seismic_spike":
+        return _proj_res_path("proj_earth_meteor")
+    if head_style == "swarm_wisp":
+        return _proj_res_path("proj_soul_wisp_skull")
+    if elem == "metal":
+        return _proj_res_path("proj_spirit_sword")
+    if elem == "phys":
+        return _proj_res_path("proj_golden_palm")
+    return _proj_res_path("proj_talisman_dart")
 
 
 def build_initial_signature(art_id: str, vr: Dict[str, Any], cl: Dict[str, Any]) -> Dict[str, Any]:
@@ -3046,6 +3359,7 @@ def main() -> int:
     print(f"  Heal Flipbooks   : {asset_report['heals'][0]}/{asset_report['heals'][1]}")
     print(f"  Tier-2 Flipbooks : {asset_report['t2_impacts'][0]}/{asset_report['t2_impacts'][1]}")
     print(f"  Tier-3 Flipbooks : {asset_report['t3_ultimates'][0]}/{asset_report['t3_ultimates'][1]}")
+    print(f"  Projectiles      : {asset_report['projectiles'][0]}/{asset_report['projectiles'][1]}")
     print(f"  Missing          : {len(asset_report['missing'])}")
     if asset_report["missing"]:
         for m in asset_report["missing"]:
@@ -3072,6 +3386,9 @@ def main() -> int:
     for aid in sorted(vfx_arts.keys()):
         enrich_mandala_palettes_and_variants(aid, vfx_arts[aid], art_mandalas[aid])
         signatures[aid]["mandala"] = art_mandalas[aid]
+        signatures[aid]["projectile_sprite"] = pick_projectile_sprite(
+            aid, cl_arts[aid], vfx_arts[aid], signatures[aid]
+        )
         vfx_arts[aid]["signature"] = signatures[aid]
 
     # Also stamp signature onto existing special recipes (tribulation_strike, basic_attack)
@@ -3085,7 +3402,7 @@ def main() -> int:
             "stages": 3,
         }
         enrich_mandala_palettes_and_variants("tribulation_strike", vfx_doc["special"]["tribulation_strike"], trib_mandala)
-        vfx_doc["special"]["tribulation_strike"]["signature"] = {
+        trib_sig = {
             "path_style": "qi_beam",
             "volley_pattern": "sustained_beam",
             "projectile_count": 2,
@@ -3097,6 +3414,10 @@ def main() -> int:
             "heal_flipbook": "",
             "mandala": trib_mandala,
         }
+        trib_sig["projectile_sprite"] = pick_projectile_sprite(
+            "tribulation_strike", {}, vfx_doc["special"]["tribulation_strike"], trib_sig
+        )
+        vfx_doc["special"]["tribulation_strike"]["signature"] = trib_sig
     if "basic_attack" in vfx_doc.get("special", {}):
         basic_mandala: Dict[str, Any] = {
             "symmetry_n": 8,
@@ -3107,7 +3428,7 @@ def main() -> int:
             "stages": 0,
         }
         enrich_mandala_palettes_and_variants("basic_attack", vfx_doc["special"]["basic_attack"], basic_mandala)
-        vfx_doc["special"]["basic_attack"]["signature"] = {
+        basic_sig = {
             "path_style": "low_sweep",
             "volley_pattern": "single_heavy",
             "projectile_count": 1,
@@ -3119,6 +3440,8 @@ def main() -> int:
             "heal_flipbook": "",
             "mandala": basic_mandala,
         }
+        basic_sig["projectile_sprite"] = _proj_res_path("proj_spirit_sword")
+        vfx_doc["special"]["basic_attack"]["signature"] = basic_sig
 
     # 4. Build Talismans + Phu Bao + pb_start / pb_interrupt
     vfx_tals, sfx_tals = build_talisman_and_phubao_recipes(tal_doc)
@@ -3145,6 +3468,14 @@ def main() -> int:
     for tid in sorted(vfx_tals.keys()):
         enrich_mandala_palettes_and_variants(tid, vfx_tals[tid], tal_mandalas[tid])
         vfx_tals[tid]["signature"]["mandala"] = tal_mandalas[tid]
+        pseudo_meta = {
+            "name": str(vfx_tals[tid].get("name_en", vfx_tals[tid].get("name", tid))),
+            "group": str(vfx_tals[tid].get("group", "")),
+            "tags": ["talisman"] if vfx_tals[tid].get("kind") == "talisman" else ["talisman", "formation"],
+        }
+        vfx_tals[tid]["signature"]["projectile_sprite"] = pick_projectile_sprite(
+            tid, pseudo_meta, vfx_tals[tid], vfx_tals[tid]["signature"]
+        )
 
     # Stamp mandalas on pb_start / pb_interrupt special entries
     pb_start_m: Dict[str, Any] = {
@@ -3157,6 +3488,9 @@ def main() -> int:
     }
     enrich_mandala_palettes_and_variants("pb_start", vfx_special_pb["pb_start"], pb_start_m)
     vfx_special_pb["pb_start"]["signature"]["mandala"] = pb_start_m
+    vfx_special_pb["pb_start"]["signature"]["projectile_sprite"] = pick_projectile_sprite(
+        "pb_start", {}, vfx_special_pb["pb_start"], vfx_special_pb["pb_start"]["signature"]
+    )
 
     pb_int_m: Dict[str, Any] = {
         "symmetry_n": 6,
@@ -3168,6 +3502,9 @@ def main() -> int:
     }
     enrich_mandala_palettes_and_variants("pb_interrupt", vfx_special_pb["pb_interrupt"], pb_int_m)
     vfx_special_pb["pb_interrupt"]["signature"]["mandala"] = pb_int_m
+    vfx_special_pb["pb_interrupt"]["signature"]["projectile_sprite"] = pick_projectile_sprite(
+        "pb_interrupt", {}, vfx_special_pb["pb_interrupt"], vfx_special_pb["pb_interrupt"]["signature"]
+    )
 
     # Verify every new SFX stem exists on disk
     new_stems: List[str] = []
@@ -3247,6 +3584,11 @@ def main() -> int:
 
     print(f"  Tier-3 bespoke ultimates wired : {t3_imp_count}/57")
 
+    proj_dist = Counter(Path(sig["projectile_sprite"]).stem for sig in signatures.values())
+    print(f"  Projectile sprites used ({len(proj_dist)}/{len(EXPECTED_PROJECTILE_SPRITES)}):")
+    for pid in EXPECTED_PROJECTILE_SPRITES:
+        print(f"    {pid:24s}: {proj_dist.get(pid, 0)}")
+
     print("\n=== 4. Axis Distributions ===")
     print(f"  path_style ({len(path_dist)}/12)     : {dict(path_dist.most_common())}")
     print(f"  volley_pattern ({len(volley_dist)}/7): {dict(volley_dist.most_common())}")
@@ -3322,6 +3664,16 @@ def main() -> int:
     assert len(heal_dist) == len(EXPECTED_HEAL_FLIPBOOKS), f"Unused heals: {set(EXPECTED_HEAL_FLIPBOOKS) - set(heal_dist)}"
     assert len(t2_imp_dist) == len(EXPECTED_T2_IMPACT_FLIPBOOKS), f"Unused T2 flipbooks: {set(EXPECTED_T2_IMPACT_FLIPBOOKS) - set(t2_imp_dist)}"
     assert t3_imp_count == 57, f"Expected 57 Tier-3 bespoke flipbooks, got {t3_imp_count}"
+    assert len(proj_dist) == len(EXPECTED_PROJECTILE_SPRITES), f"Unused projectile sprites: {set(EXPECTED_PROJECTILE_SPRITES) - set(proj_dist)}"
+    for aid, sig in signatures.items():
+        assert sig.get("projectile_sprite") in EXPECTED_PROJECTILE_SPRITE_PATHS, f"{aid}: invalid projectile_sprite {sig.get('projectile_sprite')}"
+    for tid, trec in vfx_tals.items():
+        ps = trec.get("signature", {}).get("projectile_sprite")
+        assert ps in EXPECTED_PROJECTILE_SPRITE_PATHS, f"tal:{tid}: invalid projectile_sprite {ps}"
+    for sk, srec in vfx_doc.get("special", {}).items():
+        if "signature" in srec:
+            ps = srec["signature"].get("projectile_sprite")
+            assert ps in EXPECTED_PROJECTILE_SPRITE_PATHS, f"special:{sk}: invalid projectile_sprite {ps}"
     assert len(vfx_arts) == 634 and len(sfx_doc["arts"]) == 634, "arts count must remain exactly 634"
 
     if not args.check:
