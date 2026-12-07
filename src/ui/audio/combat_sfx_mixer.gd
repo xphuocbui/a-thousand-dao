@@ -151,9 +151,63 @@ func is_muted() -> bool:
 	return _muted
 
 
-## Schedules combat SFX for [param art_id] using `recipes.arts[art_id]` (or a deterministic
-## fallback when absent). Returns a structured telemetry dictionary `{played, tier,
-## layers_scheduled, active_voices, duck_db, reason, used_hero_clip}` for tests and diagnostics.
+## Resolves the SFX recipe dictionary for [param art_id] with optional [param meta]:
+## checks `arts[art_id]` first, then `tal:<template_id>:t<tier>` in `talismans`,
+## then Phù Bảo strikes (`meta.hit_kind == "phu_bao"` or `art_id == "phu_bao"` / `"phu_bao_*"`:
+## `meta.sealed_art_id` in `arts` -> `talismans["phu_bao_<elem>"]` -> `"phu_bao_t<tier>"` -> `"phu_bao"`),
+## direct `talismans[art_id]`, and finally `special[art_id]` (`pb_start`, `pb_interrupt`, `tribulation_strike`).
+## Returns `{}` if no authored recipe matches.
+func recipe_for(art_id: String, meta: Dictionary = {}) -> Dictionary:
+	var clean_id: String = art_id.strip_edges()
+	var arts_raw: Variant = _recipes.get("arts", {})
+	var arts: Dictionary = arts_raw as Dictionary if arts_raw is Dictionary else {}
+	if clean_id != "" and arts.has(clean_id):
+		var found: Variant = arts[clean_id]
+		if found is Dictionary:
+			return found as Dictionary
+
+	var tals_raw: Variant = _recipes.get("talismans", {})
+	var tals: Dictionary = tals_raw as Dictionary if tals_raw is Dictionary else {}
+	if clean_id.begins_with("tal:"):
+		var parts: PackedStringArray = clean_id.split(":")
+		if parts.size() >= 2:
+			var tpl_id: String = parts[1].strip_edges()
+			if tpl_id != "" and tals.has(tpl_id) and tals[tpl_id] is Dictionary:
+				return tals[tpl_id] as Dictionary
+
+	var hit_kind: String = str(meta.get("hit_kind", "")).strip_edges().to_lower()
+	if hit_kind == "phu_bao" or clean_id == "phu_bao" or clean_id.begins_with("phu_bao_") or clean_id.begins_with("pb:"):
+		var sealed_id: String = str(meta.get("sealed_art_id", "")).strip_edges()
+		if sealed_id != "" and arts.has(sealed_id) and arts[sealed_id] is Dictionary:
+			return arts[sealed_id] as Dictionary
+		if clean_id.begins_with("phu_bao_") and tals.has(clean_id) and tals[clean_id] is Dictionary:
+			return tals[clean_id] as Dictionary
+		var elem_slug: String = _normalize_elem_slug(str(meta.get("element", "")))
+		if elem_slug != "":
+			var pb_el_key: String = "phu_bao_" + elem_slug
+			if tals.has(pb_el_key) and tals[pb_el_key] is Dictionary:
+				return tals[pb_el_key] as Dictionary
+		var pb_tier: int = int(meta.get("tier", meta.get("tier_override", 0)))
+		if pb_tier > 0:
+			var pb_t_key: String = "phu_bao_t" + str(pb_tier)
+			if tals.has(pb_t_key) and tals[pb_t_key] is Dictionary:
+				return tals[pb_t_key] as Dictionary
+		if tals.has("phu_bao") and tals["phu_bao"] is Dictionary:
+			return tals["phu_bao"] as Dictionary
+
+	if clean_id != "" and tals.has(clean_id) and tals[clean_id] is Dictionary:
+		return tals[clean_id] as Dictionary
+
+	var special_raw: Variant = _recipes.get("special", {})
+	var special: Dictionary = special_raw as Dictionary if special_raw is Dictionary else {}
+	if clean_id != "" and special.has(clean_id) and special[clean_id] is Dictionary:
+		return special[clean_id] as Dictionary
+	return {}
+
+
+## Schedules combat SFX for [param art_id] using [method recipe_for] (covering arts, talismans,
+## Phù Bảo, and special cues, or a deterministic fallback when absent). Returns a structured
+## telemetry dictionary `{played, tier, layers_scheduled, active_voices, duck_db, reason, used_hero_clip}`.
 func play_art(art_id: String, meta: Dictionary = {}) -> Dictionary:
 	var clean_id: String = art_id.strip_edges()
 	if _scrubbing:
@@ -162,12 +216,7 @@ func play_art(art_id: String, meta: Dictionary = {}) -> Dictionary:
 		return _telemetry(false, 0, 0, 0.0, "muted", false)
 	if clean_id == "":
 		return _telemetry(false, 0, 0, 0.0, "empty_id", false)
-	var arts_raw: Variant = _recipes.get("arts", {})
-	var recipe: Dictionary = {}
-	if arts_raw is Dictionary and (arts_raw as Dictionary).has(clean_id):
-		var found: Variant = (arts_raw as Dictionary)[clean_id]
-		if found is Dictionary:
-			recipe = found as Dictionary
+	var recipe: Dictionary = recipe_for(clean_id, meta)
 	if recipe.is_empty():
 		recipe = _build_fallback_art_recipe(clean_id, meta)
 	return _play_art_recipe(clean_id, "art:" + clean_id, recipe, meta)
@@ -316,6 +365,36 @@ func play_tribulation_strike() -> Dictionary:
 	return _play_art_recipe(
 		"tribulation_strike", "special:tribulation_strike", recipe, {"tier": 3, "element": "lightning"}
 	)
+
+
+## Schedules the Phù Bảo channeling start SFX (`recipes.special.pb_start` or a deterministic
+## talisman-snap + qi-channel fallback). Returns a structured telemetry dictionary.
+func play_pb_start(art_id: String = "") -> Dictionary:
+	if _scrubbing:
+		return _telemetry(false, 0, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 0, 0, 0.0, "muted", false)
+	var recipe: Dictionary = recipe_for("pb_start")
+	if recipe.is_empty():
+		recipe = _build_fallback_art_recipe("pb_start", {"tier": 2, "element": "chaos"})
+	var clean_id: String = art_id.strip_edges()
+	var eff_id: String = clean_id if clean_id != "" else "pb_start"
+	return _play_art_recipe(eff_id, "special:pb_start", recipe, {"tier": 2, "element": "chaos"})
+
+
+## Schedules the Phù Bảo channel-interrupt recoil SFX (`recipes.special.pb_interrupt` or a
+## deterministic metal shatter fallback). Returns a structured telemetry dictionary.
+func play_pb_interrupt(art_id: String = "") -> Dictionary:
+	if _scrubbing:
+		return _telemetry(false, 0, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 0, 0, 0.0, "muted", false)
+	var recipe: Dictionary = recipe_for("pb_interrupt")
+	if recipe.is_empty():
+		recipe = _build_fallback_art_recipe("pb_interrupt", {"tier": 2, "element": "metal"})
+	var clean_id: String = art_id.strip_edges()
+	var eff_id: String = clean_id if clean_id != "" else "pb_interrupt"
+	return _play_art_recipe(eff_id, "special:pb_interrupt", recipe, {"tier": 2, "element": "metal"})
 
 
 ## Deterministically advances delayed layer queues, active voice lifetimes, cooldown timers, and
@@ -745,6 +824,35 @@ func _telemetry(
 		"reason": reason,
 		"used_hero_clip": used_hero_clip,
 	}
+
+
+static func _normalize_elem_slug(raw: String) -> String:
+	var el: String = raw.strip_edges().to_lower()
+	match el:
+		"hoa", "fire":
+			return "fire"
+		"moc", "wood":
+			return "wood"
+		"thuy", "water":
+			return "water"
+		"tho", "earth":
+			return "earth"
+		"kim", "metal":
+			return "metal"
+		"bang", "cold", "ice":
+			return "ice"
+		"phong", "wind":
+			return "wind"
+		"loi", "lightning", "thunder":
+			return "thunder"
+		"hon_don", "chaos":
+			return "chaos"
+		"soul":
+			return "soul"
+		"phys", "physical":
+			return "phys"
+		_:
+			return el
 
 
 static func _safe_pitch(val: float) -> float:

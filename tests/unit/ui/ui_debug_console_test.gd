@@ -759,3 +759,87 @@ func test_fight_support_showcase_and_autocomplete() -> void:
 	assert_eq(int(fs.vfx_layer().persistent_effect_summary("A")["node_count"]), 0, "_seek(0) clears all Side A lingering visuals")
 	assert_eq(int(fs.vfx_layer().persistent_effect_summary("B")["node_count"]), 0, "_seek(0) clears all Side B lingering visuals")
 
+
+func test_fight_variety_modes_and_autocomplete() -> void:
+	var h: Dictionary = _make_harness()
+	var console: _DebugConsole = h.console
+	var fs: FightScreen = h.fight
+	var host: _StubHost = h.host
+	var gd: GameData = h.gd
+	var vfx_arts: Dictionary = Dictionary(gd.file("vfx_recipes").get("arts", {}))
+
+	# Help text documents fight variety
+	var r_help: Dictionary = console.execute("help fight")
+	assert_true(r_help.ok and str(r_help.output).contains("variety"), "help fight mentions variety mode")
+
+	# Tab autocomplete: fight v -> fight variety, and second-arg candidates
+	var ac_var: Dictionary = console.autocomplete("fight v")
+	assert_eq(str(ac_var.completed), "fight variety", "Tab autocompletes 'fight v' -> 'fight variety'")
+
+	var ac_var_tal: Dictionary = console.autocomplete("fight variety tal")
+	assert_eq(str(ac_var_tal.completed), "fight variety talismans", "Tab autocompletes 'fight variety tal' -> 'fight variety talismans'")
+
+	var ac_var_all: PackedStringArray = console.autocomplete("fight variety ").matches
+	for expected_mode in ["wood", "fire", "water", "earth", "metal", "ice", "wind", "thunder", "soul", "chaos", "phys", "support", "tier2", "tier3", "talismans"]:
+		assert_true(ac_var_all.has(expected_mode), "fight variety Tab candidates include '%s'" % expected_mode)
+
+	# 1. `fight variety wood` (14 Wood arts spaced 1,650 ms apart vs Infinite-HP Dummy)
+	var r_wood: Dictionary = console.execute("fight variety wood")
+	assert_true(r_wood.ok, "fight variety wood succeeds: %s" % str(r_wood.output))
+	assert_true(fs.visible, "FightScreen opens on fight variety wood")
+	await get_tree().process_frame
+
+	var dto_w: Dictionary = host.last_fight_dto
+	assert_eq(str(Dictionary(dto_w.get("b", {})).get("name", "")), "Training Dummy (Mộc Nhân Trụ)", "Variety wood uses Training Dummy")
+	assert_true(float(Dictionary(dto_w.get("b", {})).get("hp_max", 0.0)) >= 999999999.0, "Variety wood dummy HP >= 999,999,999")
+	var arts_w: Array = Array(Dictionary(dto_w.get("a", {})).get("arts", []))
+	assert_eq(arts_w.size(), 14, "fight variety wood loads exactly 14 Wood arts")
+	for aw in arts_w:
+		var aidw: String = str((aw as Dictionary).get("id", ""))
+		assert_eq(str(Dictionary(vfx_arts.get(aidw, {})).get("element", "")), "wood", "variety wood art '%s' has element == wood" % aidw)
+	var art_ts_w: Array[int] = []
+	for raw_rw in Array(dto_w.get("rows", [])):
+		var rw: Dictionary = raw_rw as Dictionary
+		if str(rw.get("kind", "")) == "art":
+			art_ts_w.append(int(rw.get("t_ms", 0)))
+	assert_eq(art_ts_w.size(), 14, "All 14 wood arts fire on timeline")
+	for i in range(1, art_ts_w.size()):
+		assert_eq(art_ts_w[i] - art_ts_w[i - 1], 1650, "Wood variety arts spaced cleanly 1,650 ms apart")
+
+	# 2. `fight variety talismans` (12 slotted talismans + pb_start/pb_interrupt + sealed-art Phù Bảo strike)
+	var r_tal: Dictionary = console.execute("fight variety talismans")
+	assert_true(r_tal.ok, "fight variety talismans succeeds: %s" % str(r_tal.output))
+	assert_true(fs.visible, "FightScreen opens on fight variety talismans")
+	await get_tree().process_frame
+
+	var dto_t: Dictionary = host.last_fight_dto
+	assert_eq(int(dto_t.get("variety_count", 0)), 14, "fight variety talismans schedules 14 abilities")
+	var saw_tal_art: int = 0
+	var saw_pb_start: bool = false
+	var saw_pb_int: bool = false
+	var saw_pb_hit: bool = false
+	for raw_rt in Array(dto_t.get("rows", [])):
+		var rt: Dictionary = raw_rt as Dictionary
+		var rk: String = str(rt.get("kind", ""))
+		if rk == "art" and str(rt.get("art", "")).begins_with("tal:"):
+			saw_tal_art += 1
+		elif rk == "pb_start":
+			saw_pb_start = true
+		elif rk == "pb_interrupt":
+			saw_pb_int = true
+		elif rk == "hit" and str(rt.get("hit_kind", "")) == "phu_bao":
+			saw_pb_hit = true
+	assert_eq(saw_tal_art, 12, "talismans variety fires all 12 slotted talismans")
+	assert_true(saw_pb_start and saw_pb_int and saw_pb_hit, "talismans variety showcases pb_start, pb_interrupt, and sealed-art Phù Bảo strike")
+
+	# Forward playback steps through talisman + Phù Bảo dispatch cleanly
+	fs._seek(0.0)
+	fs._toggle()
+	fs._process(1.2)
+	assert_true(fs.vfx_layer().active_beat_count() > 0, "Forward playback dispatches talisman VFX cleanly")
+	fs._seek(0.0)
+
+	# 3. Unknown variety mode returns clean error
+	assert_false(console.execute("fight variety bogus_mode").ok, "fight variety rejects unknown mode cleanly")
+
+

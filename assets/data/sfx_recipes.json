@@ -22106,6 +22106,66 @@
           "lowpass_hz": 18000
         }
       ]
+    },
+    "pb_start": {
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "chaos",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.92,
+          "gain_db": -1.5,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/cast/qi_channel",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.8,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 220,
+          "pitch_scale": 0.94,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        }
+      ]
+    },
+    "pb_interrupt": {
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/ward/absorb_bell_metal",
+          "delay_ms": 0,
+          "pitch_scale": 1.08,
+          "gain_db": -1.5,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/ward/shatter_shell_metal",
+          "delay_ms": 60,
+          "pitch_scale": 0.95,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        }
+      ]
     }
   },
   "companions": {
@@ -22238,6 +22298,1196 @@
       "stem": "combat/companions/xich_diem",
       "pitch_scale": 1.0,
       "gain_db": -1.5
+    }
+  },
+  "talismans": {
+    "hoa_cau": {
+      "kind": "talisman",
+      "template_id": "hoa_cau",
+      "id_pattern": "tal:hoa_cau:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_flare",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/fire_burst",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/phoenix_cry",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "kim_cuong": {
+      "kind": "talisman",
+      "template_id": "kim_cuong",
+      "id_pattern": "tal:kim_cuong:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/ward/raise_bell_metal",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/bell_toll",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "thanh_tam": {
+      "kind": "talisman",
+      "template_id": "thanh_tam",
+      "id_pattern": "tal:thanh_tam:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_surge",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/water_splash",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "liet_hoa_phu": {
+      "kind": "talisman",
+      "template_id": "liet_hoa_phu",
+      "id_pattern": "tal:liet_hoa_phu:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_whoosh",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "canh_kim_phu": {
+      "kind": "talisman",
+      "template_id": "canh_kim_phu",
+      "id_pattern": "tal:canh_kim_phu:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_shing",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/sword_hum",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "doc_sat_phu": {
+      "kind": "talisman",
+      "template_id": "doc_sat_phu",
+      "id_pattern": "tal:doc_sat_phu:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "wood",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/wood_bloom",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "thiet_cot_phu": {
+      "kind": "talisman",
+      "template_id": "thiet_cot_phu",
+      "id_pattern": "tal:thiet_cot_phu:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_rumble",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/stone_crush",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/earth_tremor",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "huyen_thuan_phu": {
+      "kind": "talisman",
+      "template_id": "huyen_thuan_phu",
+      "id_pattern": "tal:huyen_thuan_phu:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_surge",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/prism_chime",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "than_hanh": {
+      "kind": "talisman",
+      "template_id": "than_hanh",
+      "id_pattern": "tal:than_hanh:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "wind",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/wind_gust",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/wind_howl",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "an_than": {
+      "kind": "talisman",
+      "template_id": "an_than",
+      "id_pattern": "tal:an_than:t<tier>",
+      "tier": 1,
+      "group": "crafted-talisman",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_whip",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/void_drone",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "suc_dia": {
+      "kind": "talisman",
+      "template_id": "suc_dia",
+      "id_pattern": "tal:suc_dia:t<tier>",
+      "tier": 2,
+      "group": "crafted-talisman",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_crack",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/stone_crush",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/earth_tremor",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "pha_canh": {
+      "kind": "talisman",
+      "template_id": "pha_canh",
+      "id_pattern": "tal:pha_canh:t<tier>",
+      "tier": 2,
+      "group": "crafted-talisman",
+      "element": "chaos",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 1.0,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/chaos_warp",
+          "delay_ms": 60,
+          "pitch_scale": 1.0,
+          "gain_db": -1.8,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/prism_chime",
+          "delay_ms": 170,
+          "pitch_scale": 1.0,
+          "gain_db": -0.5,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 230,
+          "pitch_scale": 0.98,
+          "gain_db": -3.5,
+          "lowpass_hz": 13000
+        }
+      ]
+    },
+    "phu_bao": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "phys",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/phys_whoosh",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/palm_thud",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_chaos": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "chaos",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/chaos_warp",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/prism_chime",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/void_drone",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_earth": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_crack",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/stone_crush",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/earth_tremor",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_fire": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_flare",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/fire_burst",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/phoenix_cry",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_ice": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "ice",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/ice_freeze",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/ice_shatter",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/frost_echo",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_metal": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_shing",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/heavy_cleave",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/sword_hum",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_phys": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "phys",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/phys_whoosh",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/palm_thud",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_soul": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "soul",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/soul_wail",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/soul_rend",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/void_drone",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_thunder": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "thunder",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/lightning_crackle",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/lightning_crack",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/thunder_roll",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_water": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_surge",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/water_splash",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_wind": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "wind",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/wind_shear",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/slash_cut",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/wind_howl",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_wood": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "wood",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/wood_bloom",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "phu_bao_t2": {
+      "kind": "phu_bao",
+      "tier": 2,
+      "group": "phu-bao",
+      "element": "phys",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/phys_whoosh",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/palm_thud",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/bronze_gong",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ],
+      "phu_bao_tier": 2
+    },
+    "phu_bao_t3": {
+      "kind": "phu_bao",
+      "tier": 3,
+      "group": "phu-bao",
+      "element": "chaos",
+      "hero_clip": "",
+      "music_duck_db": -2.5,
+      "music_duck_ms": 820,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/chaos_warp",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/prism_chime",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/void_drone",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ],
+      "phu_bao_tier": 3
+    },
+    "phu_bao_t4": {
+      "kind": "phu_bao",
+      "tier": 3,
+      "group": "phu-bao",
+      "element": "thunder",
+      "hero_clip": "",
+      "music_duck_db": -2.5,
+      "music_duck_ms": 820,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.94,
+          "gain_db": -1.2,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/lightning_crackle",
+          "delay_ms": 80,
+          "pitch_scale": 0.96,
+          "gain_db": -1.0,
+          "lowpass_hz": 17500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/lightning_crack",
+          "delay_ms": 240,
+          "pitch_scale": 0.92,
+          "gain_db": 0.0,
+          "lowpass_hz": 18000
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/thunder_roll",
+          "delay_ms": 300,
+          "pitch_scale": 0.9,
+          "gain_db": -2.5,
+          "lowpass_hz": 14000
+        }
+      ],
+      "phu_bao_tier": 4
     }
   }
 }

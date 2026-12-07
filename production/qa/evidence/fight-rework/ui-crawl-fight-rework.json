@@ -40,11 +40,11 @@
 	"layout_findings_count": 6,
 	"locale_switch_timings": [
 		{
-			"ms": 647.037,
+			"ms": 648.428,
 			"to": "vi"
 		},
 		{
-			"ms": 666.324,
+			"ms": 659.875,
 			"to": "en"
 		}
 	],

@@ -25,6 +25,7 @@ const SHADER_ENERGY_BOLT: Shader = preload("res://src/ui/fight/shaders/vfx_energ
 const SHADER_IMPACT_BLOOM: Shader = preload("res://src/ui/fight/shaders/vfx_impact_bloom.gdshader")
 const SHADER_QI_BEAM: Shader = preload("res://src/ui/fight/shaders/vfx_qi_beam.gdshader")
 const SHADER_FLIPBOOK: Shader = preload("res://src/ui/fight/shaders/vfx_flipbook.gdshader")
+const SHADER_FLIPBOOK_ADD: Shader = preload("res://src/ui/fight/shaders/vfx_flipbook_add.gdshader")
 const SHADER_AURA_COLUMN: Shader = preload("res://src/ui/fight/shaders/vfx_aura_column.gdshader")
 
 const PROP_TEX_TALISMAN := "res://assets/vfx/props/talisman_slip.webp"
@@ -38,16 +39,36 @@ const PROP_TEX_SOUL_WISP := "res://assets/vfx/props/soul_wisp.webp"
 const PROP_TEX_STAR_SPARK := "res://assets/vfx/props/star_spark.webp"
 const PROP_TEX_WATER_SPLASH := "res://assets/vfx/props/water_splash.webp"
 const PROP_TEX_RUNE_MOTE := "res://assets/vfx/props/rune_mote.webp"
+const PROP_TEX_EMBER_SPARK := "res://assets/vfx/props/ember_spark.webp"
+const PROP_TEX_ACUPUNCTURE_NEEDLE := "res://assets/vfx/props/acupuncture_needle.webp"
+const PROP_TEX_CRIMSON_THORN := "res://assets/vfx/props/crimson_thorn.webp"
 
 const RIG_TEX_SWORD_INTENT := "res://assets/vfx/xianxia/sword_intent_blade.webp"
 const RIG_TEX_IRON_CHAIN := "res://assets/vfx/xianxia/iron_chain_link.webp"
 const RIG_TEX_CURSE_SEAL := "res://assets/vfx/xianxia/curse_seal_lock.webp"
 const RIG_TEX_TEMPLE_BELL := "res://assets/vfx/xianxia/golden_temple_bell.webp"
+const RIG_TEX_BRONZE_FURNACE := "res://assets/vfx/xianxia/bronze_furnace_crest.webp"
+const RIG_TEX_JADE_VINE := "res://assets/vfx/xianxia/jade_vine_crest.webp"
+const RIG_TEX_SPIRIT_LANTERN := "res://assets/vfx/xianxia/spirit_lantern_rig.webp"
+const RIG_TEX_TALISMAN_FAN := "res://assets/vfx/xianxia/talisman_fan_rig.webp"
+const RIG_TEX_FROST_CROWN := "res://assets/vfx/xianxia/frost_crown_rig.webp"
+const RIG_TEX_CRANE_GALE := "res://assets/vfx/xianxia/crane_gale_ribbon.webp"
+const RIG_TEX_PHOENIX_PLUME := "res://assets/vfx/xianxia/phoenix_plume_crest.webp"
+const RIG_TEX_STONE_STELE := "res://assets/vfx/xianxia/stone_stele_pillar.webp"
+const RIG_TEX_THUNDER_DRUM := "res://assets/vfx/xianxia/thunder_drum_coil.webp"
+const RIG_TEX_GUQIN_CHORD := "res://assets/vfx/xianxia/guqin_chord_arc.webp"
 
 const FLIPBOOK_HEAL_LOTUS := "res://assets/vfx/flipbooks/heal_lotus_bloom.webp"
 const FLIPBOOK_HEAL_SPRING := "res://assets/vfx/flipbooks/heal_spirit_spring.webp"
 const FLIPBOOK_HEAL_FURNACE := "res://assets/vfx/flipbooks/heal_golden_furnace.webp"
 const FLIPBOOK_HEAL_LANTERN := "res://assets/vfx/flipbooks/heal_soul_lantern.webp"
+const FLIPBOOK_HEAL_CRIMSON := "res://assets/vfx/flipbooks/heal_crimson_rebirth.webp"
+const FLIPBOOK_HEAL_JADE_RAIN := "res://assets/vfx/flipbooks/heal_jade_rain.webp"
+const FLIPBOOK_HEAL_NEEDLE := "res://assets/vfx/flipbooks/heal_needle_meridian.webp"
+const FLIPBOOK_HEAL_STARLIGHT := "res://assets/vfx/flipbooks/heal_starlight_dew.webp"
+
+## Maximum number of large Tier-3 flipbook textures retained in `_flipbook_cache` at once.
+const MAX_T3_FLIPBOOK_CACHE: int = 16
 
 ## Hard minimum duration (milliseconds) for any combat VFX beat at every playback speed.
 const MIN_BEAT_MS: int = 120
@@ -454,7 +475,7 @@ func set_reduced_motion(enabled: bool) -> void:
 		_reset_portrait_positions()
 	for beat in _active_beats:
 		var btype: String = str(beat.get("type", ""))
-		if btype != "flipbook":
+		if btype != "flipbook" and btype != "art_pip":
 			var mat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 			if is_instance_valid(mat):
 				mat.set_shader_parameter("reduced_motion", 1.0 if eff else 0.0)
@@ -496,6 +517,218 @@ func set_suppressed(suppressed: bool) -> void:
 	_suppressed = suppressed
 	if _suppressed:
 		clear_transient()
+
+
+## Resolves the VFX recipe dictionary for [param art_id] with optional [param meta]:
+## checks `arts[art_id]` first, then `tal:<template_id>:t<tier>` in `talismans`,
+## then Phù Bảo strikes (`meta.hit_kind == "phu_bao"` or `art_id == "phu_bao"` / `"phu_bao_*"`:
+## `meta.sealed_art_id` in `arts` -> `talismans["phu_bao_<elem>"]` -> `"phu_bao_t<tier>"` -> `"phu_bao"`),
+## direct `talismans[art_id]`, and finally `special[art_id]` (including `"pb_start"` / `"pb_interrupt"`).
+## Returns `{}` if no authored recipe matches.
+func recipe_for(art_id: String, meta: Dictionary = {}) -> Dictionary:
+	var clean_id: String = art_id.strip_edges()
+	var arts_raw: Variant = _recipes.get("arts", {})
+	var arts: Dictionary = arts_raw as Dictionary if arts_raw is Dictionary else {}
+	if clean_id != "" and arts.has(clean_id):
+		var a_entry: Variant = arts[clean_id]
+		if a_entry is Dictionary:
+			return a_entry as Dictionary
+
+	var tals_raw: Variant = _recipes.get("talismans", {})
+	var tals: Dictionary = tals_raw as Dictionary if tals_raw is Dictionary else {}
+	if clean_id.begins_with("tal:"):
+		var parts: PackedStringArray = clean_id.split(":")
+		if parts.size() >= 2:
+			var tpl_id: String = parts[1].strip_edges()
+			if tpl_id != "" and tals.has(tpl_id) and tals[tpl_id] is Dictionary:
+				return tals[tpl_id] as Dictionary
+
+	var hit_kind: String = str(meta.get("hit_kind", "")).strip_edges().to_lower()
+	if hit_kind == "phu_bao" or clean_id == "phu_bao" or clean_id.begins_with("phu_bao_") or clean_id.begins_with("pb:"):
+		var sealed_id: String = str(meta.get("sealed_art_id", "")).strip_edges()
+		if sealed_id != "" and arts.has(sealed_id) and arts[sealed_id] is Dictionary:
+			return arts[sealed_id] as Dictionary
+		if clean_id.begins_with("phu_bao_") and tals.has(clean_id) and tals[clean_id] is Dictionary:
+			return tals[clean_id] as Dictionary
+		var elem_slug: String = _normalize_element_slug(str(meta.get("element", "")))
+		if elem_slug != "":
+			var pb_el_key: String = "phu_bao_" + elem_slug
+			if tals.has(pb_el_key) and tals[pb_el_key] is Dictionary:
+				return tals[pb_el_key] as Dictionary
+		var pb_tier: int = int(meta.get("tier", meta.get("tier_override", 0)))
+		if pb_tier > 0:
+			var pb_t_key: String = "phu_bao_t" + str(pb_tier)
+			if tals.has(pb_t_key) and tals[pb_t_key] is Dictionary:
+				return tals[pb_t_key] as Dictionary
+		if tals.has("phu_bao") and tals["phu_bao"] is Dictionary:
+			return tals["phu_bao"] as Dictionary
+
+	if clean_id != "" and tals.has(clean_id) and tals[clean_id] is Dictionary:
+		return tals[clean_id] as Dictionary
+
+	var special_raw: Variant = _recipes.get("special", {})
+	var special: Dictionary = special_raw as Dictionary if special_raw is Dictionary else {}
+	if clean_id != "" and special.has(clean_id) and special[clean_id] is Dictionary:
+		return special[clean_id] as Dictionary
+	return {}
+
+
+## Lazily preloads ONLY the textures (`impact_flipbook`, `heal_flipbook`, `domain_mask`,
+## `props/<prop_id>.webp`, `xianxia/<support_rig>.webp`) referenced by [param art_ids] and
+## [param extra_paths] for the active fight so VRAM stays bounded with zero first-cast hitch,
+## and evicts stale `t3_*` flipbooks from previous fights. Returns the number of unique textures loaded.
+func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
+	var keep_t3: Dictionary = {}
+	var loaded_paths: Dictionary = {}
+	var flipbooks_to_load: Array[String] = []
+	var domains_to_load: Array[String] = []
+	var props_to_load: Array[String] = []
+
+	var collect_from_recipe := func(rec: Dictionary) -> void:
+		if rec.is_empty():
+			return
+		var dmask: String = str(rec.get("domain_mask", "")).strip_edges()
+		if dmask != "":
+			domains_to_load.append(dmask)
+		var sig_v: Variant = rec.get("signature", {})
+		if sig_v is Dictionary:
+			var sig: Dictionary = sig_v as Dictionary
+			var imp_fb: String = str(sig.get("impact_flipbook", "")).strip_edges()
+			if imp_fb != "":
+				flipbooks_to_load.append(imp_fb)
+				if imp_fb.contains("t3_"):
+					keep_t3[imp_fb] = true
+			var hl_fb: String = str(sig.get("heal_flipbook", "")).strip_edges()
+			if hl_fb != "":
+				flipbooks_to_load.append(hl_fb)
+			var pid: String = str(sig.get("prop_id", "")).strip_edges()
+			if pid != "":
+				props_to_load.append(_prop_path_for_id(pid))
+			var srig: String = str(sig.get("support_rig", "")).strip_edges()
+			if srig != "":
+				var rpath: String = _rig_texture_path_for_key(srig)
+				if rpath != "":
+					props_to_load.append(rpath)
+
+	for item in art_ids:
+		if item is Dictionary:
+			var d: Dictionary = item as Dictionary
+			var aid: String = str(d.get("id", d.get("art", ""))).strip_edges()
+			var r_meta: Dictionary = d.get("meta", d) as Dictionary
+			collect_from_recipe.call(recipe_for(aid, r_meta))
+		else:
+			var aid_s: String = str(item).strip_edges()
+			if aid_s != "":
+				collect_from_recipe.call(recipe_for(aid_s))
+
+	for raw_ep in extra_paths:
+		var ep: String = str(raw_ep).strip_edges()
+		if ep == "":
+			continue
+		if ep.contains("/flipbooks/"):
+			flipbooks_to_load.append(ep)
+			if ep.contains("t3_"):
+				keep_t3[ep] = true
+		elif ep.contains("/masks/domains/"):
+			domains_to_load.append(ep)
+		else:
+			props_to_load.append(ep)
+
+	# Evict stale large Tier-3 flipbooks not referenced by this fight before loading new ones.
+	var stale_t3: Array[String] = []
+	for raw_k in _flipbook_cache.keys():
+		var k: String = str(raw_k)
+		if k.contains("t3_") and not keep_t3.has(k):
+			stale_t3.append(k)
+	for sk in stale_t3:
+		_flipbook_cache.erase(sk)
+
+	for fb_p in flipbooks_to_load:
+		if not loaded_paths.has(fb_p):
+			if _load_flipbook_texture(fb_p) != null:
+				loaded_paths[fb_p] = true
+	for dm_p in domains_to_load:
+		if not loaded_paths.has(dm_p):
+			if _resolve_domain_texture(dm_p) != null:
+				loaded_paths[dm_p] = true
+	for pr_p in props_to_load:
+		if not loaded_paths.has(pr_p):
+			if _load_prop_texture(pr_p) != null:
+				loaded_paths[pr_p] = true
+	return loaded_paths.size()
+
+
+## Plays the Phù Bảo channeling start spectacle (`talisman_fan_rig` + inward gathering qi-sparks
+## around [param side]'s portrait) when a `pb_start` row fires during forward playback.
+func play_pb_start(side: String, art_id: String = "", meta: Dictionary = {}) -> Dictionary:
+	var s: String = _norm_side(side)
+	if _suppressed:
+		return {"played": false, "kind": "pb_start", "side": s, "beats_scheduled": 0, "suppressed": true}
+	var recipe: Dictionary = recipe_for("pb_start", meta)
+	var pal: Dictionary = _resolve_recipe_palette(recipe, meta) if not recipe.is_empty() else {
+		"primary": _COLOR_BRASS,
+		"highlight": _COLOR_BRASS_INNER,
+		"shadow": _COLOR_INK_BG.lerp(_COLOR_BRASS, 0.28),
+	}
+	var tint: Color = pal["primary"] as Color
+	var core_col: Color = pal["highlight"] as Color
+	var shadow_col: Color = pal["shadow"] as Color
+	var reduced: bool = _effective_reduced_motion()
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var center: Vector2 = p_rect.get_center()
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var dur_ms: int = _scale_beat_ms(int(recipe.get("duration_ms", 680)))
+	var beats_cnt: int = 0
+
+	if not reduced:
+		_trigger_portrait_lift(s, 6.5, _scale_beat_ms(380))
+	_trigger_portrait_hero_glow(s, tint, float(dur_ms) / 1000.0, 0.95)
+	beats_cnt += _spawn_support_rig_assembly("talisman_fan", s, tint, core_col, shadow_col, 0.0, dur_ms, 2, PROP_TEX_TALISMAN)
+	_spawn_impact_bloom(center, tint, core_col, 190.0 * scale_r, 0.0, _scale_beat_ms(360), 0.36 if reduced else 0.78, 1.0, Vector2.ZERO, 1)
+	_spawn_ink_ring(center, center, tint, core_col, 210.0 * scale_r, 2.0, 0.062, 0.0, _scale_beat_ms(440), 0.50 if reduced else 0.84, 0.0, false, true)
+	beats_cnt += 2
+	if not reduced:
+		var gather_motes: Array[Dictionary] = _build_inward_charge_motes(center, core_col, 14)
+		_spawn_mote_burst(gather_motes, "star", tint, core_col, 0.0, _scale_beat_ms(440), 0.90, "vfx_stage", shadow_col)
+		beats_cnt += 1
+	beats_cnt += _spawn_rising_portrait_props(s, PROP_TEX_TALISMAN, "pb_channel_tal", 6, tint, core_col, 0.04, dur_ms, 18.0, 28.0, 0.94)
+	return {"played": true, "kind": "pb_start", "side": s, "art_id": art_id, "beats_scheduled": beats_cnt}
+
+
+## Plays the Phù Bảo channel interrupt recoil spectacle (crimson-amber recoil flash + shattering
+## `talisman_slip` and `ember_spark` scatter) when a `pb_interrupt` row fires during forward playback.
+func play_pb_interrupt(side: String, art_id: String = "", meta: Dictionary = {}) -> Dictionary:
+	var s: String = _norm_side(side)
+	if _suppressed:
+		return {"played": false, "kind": "pb_interrupt", "side": s, "beats_scheduled": 0, "suppressed": true}
+	var recipe: Dictionary = recipe_for("pb_interrupt", meta)
+	var reduced: bool = _effective_reduced_motion()
+	var crimson: Color = palette_color_for("blood") if _colourblind else Color("#D94A32")
+	var amber: Color = palette_color_for("fire") if _colourblind else _COLOR_BRASS_INNER
+	var core_col: Color = amber.lerp(_COLOR_IVORY, 0.52)
+	var shadow_col: Color = _COLOR_INK_BG.lerp(crimson, 0.35)
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var center: Vector2 = p_rect.get_center()
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var dur_ms: int = _scale_beat_ms(int(recipe.get("duration_ms", 420)))
+	var dir_back: float = -1.0 if s == "A" else 1.0
+	var flash_ok: bool = _try_consume_flash_slot()
+	var beats_cnt: int = 0
+
+	_trigger_portrait_hit_flash(s, crimson, flash_ok and not reduced, 0.0)
+	if not reduced:
+		_trigger_portrait_recoil(s, dir_back * 9.5, dir_back * 2.4, 0, _scale_beat_ms(260))
+		if _speed < 3.5:
+			_trigger_shake(2.6, 0.18)
+	_spawn_ink_ring(center, center, crimson, core_col, 198.0 * scale_r, 2.0, 0.072, 0.0, dur_ms, 0.52 if reduced else 0.88)
+	beats_cnt += 1
+	beats_cnt += _spawn_prop_radial_burst(PROP_TEX_TALISMAN, "pb_int_tal", 4 if reduced else 8, center, Vector2(dir_back * 0.35, -0.45), crimson, amber, 0.0, _scale_beat_ms(440), scale_r, 0.45, 22.0, 34.0, 90.0, 210.0, 210.0)
+	beats_cnt += _spawn_prop_radial_burst(PROP_TEX_EMBER_SPARK, "pb_int_emb", 5 if reduced else 10, center, Vector2(0.0, -0.35), amber, core_col, 0.02, _scale_beat_ms(380), scale_r, 0.35, 16.0, 26.0, 100.0, 240.0, 140.0)
+	if not reduced:
+		var recoil_motes: Array[Dictionary] = _build_element_motes(center, "fire", crimson, 10, dir_back, false)
+		_spawn_mote_burst(recoil_motes, "shard", crimson, core_col, 0.0, _scale_beat_ms(320), 0.90, "vfx_stage", shadow_col)
+		beats_cnt += 1
+	return {"played": true, "kind": "pb_interrupt", "side": s, "art_id": art_id, "beats_scheduled": beats_cnt}
 
 
 ## Schedules and plays the multi-beat calligraphic ink choreography for [param art_id] cast by
@@ -1806,7 +2039,9 @@ func _execute_recipe(
 	var shadow_col: Color = pal["shadow"] as Color
 	var used_icon_palette: bool = bool(pal.get("used_icon_palette", false))
 	var bright_core: Color = core_col if used_icon_palette else core_col.lerp(_COLOR_IVORY, 0.35)
-	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta) if (tier >= 1 or has_flipbook) else null
+	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta)
+	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
+	var has_signature: bool = not sig.is_empty() and str(sig.get("path_style", "")).strip_edges() != ""
 	var recipe_scale: float = clampf(float(recipe.get("scale", 1.0)), 0.55, 1.85)
 	var reduced: bool = _effective_reduced_motion()
 	var dir_sign: float = 1.0 if caster_side == "A" else -1.0
@@ -1895,7 +2130,8 @@ func _execute_recipe(
 		min_scheduled_ms = mini(min_scheduled_ms, spark_ms)
 		saw_qi_spark = true
 
-	# Tier 0: NO icon callout and NO ribbon (pure lunge + crisp slash + recoil) unless flipbook override active.
+	# Tier 0: Compact 28x28 framed art icon pip beside caster portrait (zero big ribbon/text clutter);
+	# basic_attack has no icon_path so it remains completely clean.
 	# Tier 1 & Tier 2: Compact framed painted icon (36x36) + calligraphy art name beside attacker's shoulder.
 	if tier == 1 or tier == 2 or (tier == 0 and has_flipbook):
 		var rib_raw: int = maxi(520 if tier <= 1 else 580, int(recipe.get("duration_ms", 560 if tier <= 1 else 620)))
@@ -1904,6 +2140,11 @@ func _execute_recipe(
 		_spawn_calligraphy_ribbon(label_text, tint, shadow_col, caster_side, rib_ms, art_icon)
 		beats_scheduled += 1
 		min_scheduled_ms = mini(min_scheduled_ms, rib_ms)
+	elif tier == 0 and art_icon != null:
+		var pip_ms: int = _scale_beat_ms(580)
+		_spawn_tier0_art_pip(caster_side, art_icon, tint, shadow_col, pip_ms)
+		beats_scheduled += 1
+		min_scheduled_ms = mini(min_scheduled_ms, pip_ms)
 
 	if has_flipbook:
 		# Native 4x4 Flipbook attack choreography: optional sleek incoming energy bolt across Clash Stage,
@@ -2054,28 +2295,55 @@ func _execute_recipe(
 					else:
 						strike_delay_ms = mini(delay_ms, _scale_delay_ms(60))
 				var strike_dur_ms: int = _scale_beat_ms(maxi(raw_dur_ms, 280 + tier * 75))
-				var spawned_info: Dictionary = _spawn_archetype_choreography(
-					archetype,
-					element,
-					tint,
-					core_col,
-					shadow_col,
-					used_icon_palette,
-					origin_pt,
-					target_pt,
-					stage_sz,
-					dir_sign,
-					strike_delay_ms,
-					strike_dur_ms,
-					b_scale,
-					rot_deg,
-					intensity,
-					tier,
-					energy_boost,
-					particle_mult,
-					art_id,
-					target_side,
-					ward_intercept
+				var spawned_info: Dictionary = (
+					_spawn_signature_attack_choreography(
+						sig,
+						archetype,
+						element,
+						tint,
+						core_col,
+						shadow_col,
+						used_icon_palette,
+						origin_pt,
+						target_pt,
+						stage_sz,
+						dir_sign,
+						strike_delay_ms,
+						strike_dur_ms,
+						b_scale,
+						rot_deg,
+						intensity,
+						tier,
+						energy_boost,
+						particle_mult,
+						art_id,
+						target_side,
+						ward_intercept
+					)
+					if has_signature
+					else _spawn_archetype_choreography(
+						archetype,
+						element,
+						tint,
+						core_col,
+						shadow_col,
+						used_icon_palette,
+						origin_pt,
+						target_pt,
+						stage_sz,
+						dir_sign,
+						strike_delay_ms,
+						strike_dur_ms,
+						b_scale,
+						rot_deg,
+						intensity,
+						tier,
+						energy_boost,
+						particle_mult,
+						art_id,
+						target_side,
+						ward_intercept
+					)
 				)
 				beats_scheduled += int(spawned_info.get("count", 0))
 				min_scheduled_ms = mini(min_scheduled_ms, int(spawned_info.get("min_ms", strike_dur_ms)))
@@ -2150,6 +2418,7 @@ func _execute_recipe(
 		"struck_side_dir": struck_side_dir,
 		"tint": tint,
 		"core_col": bright_core,
+		"shadow_col": shadow_col,
 		"target_pt": target_pt,
 		"tier": tier,
 		"hit_stop_sec": eff_hs_sec,
@@ -2164,6 +2433,13 @@ func _execute_recipe(
 		"bloom_opacity": bloom_opacity * (0.55 if used_flipbook else 1.0),
 		"bloom_ms": _scale_beat_ms(bloom_raw_ms),
 		"shock_veil_ms": _scale_beat_ms(380 if tier == 2 else 480),
+		"impact_flipbook": "" if used_flipbook else str(sig.get("impact_flipbook", "")).strip_edges(),
+		"impact_style": str(sig.get("impact_style", "")).strip_edges(),
+		"prop_id": str(sig.get("prop_id", "")).strip_edges(),
+		"s_eff": tier_scale,
+		"energy_boost": energy_boost,
+		"element": element,
+		"art_id": art_id,
 	})
 
 	if beats_scheduled == 0:
@@ -2206,7 +2482,13 @@ func _execute_non_attack_recipe(
 	var shadow_col: Color = pal["shadow"] as Color
 	var used_icon_palette: bool = bool(pal.get("used_icon_palette", false))
 	var bright_core: Color = core_col if used_icon_palette else core_col.lerp(_COLOR_IVORY, 0.35)
-	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta) if (tier >= 1 or has_flipbook) else null
+	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta)
+	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
+	var sig_prop_id: String = str(sig.get("prop_id", "")).strip_edges()
+	var sig_prop_path: String = _prop_path_for_id(sig_prop_id) if sig_prop_id != "" else ""
+	var sig_rig: String = str(sig.get("support_rig", "")).strip_edges()
+	var sig_imp_fb: String = str(sig.get("impact_flipbook", "")).strip_edges()
+	var sig_heal_fb: String = str(sig.get("heal_flipbook", "")).strip_edges()
 	var reduced: bool = _effective_reduced_motion()
 	var dir_sign: float = 1.0 if caster_side == "A" else -1.0
 	var tp: Dictionary = _tier_profile(tier, false, recipe)
@@ -2231,12 +2513,18 @@ func _execute_non_attack_recipe(
 		min_scheduled_ms = mini(min_scheduled_ms, spark_ms)
 
 	# Tier 1 & Tier 2 (and Tier 0 when flipbook active): Framed 36x36 painted icon callout beside caster's shoulder.
+	# Tier 0 (non-flipbook): Compact 28x28 framed art icon pip beside caster portrait.
 	if tier == 1 or tier == 2 or (tier == 0 and has_flipbook):
 		var rib_raw: int = maxi(520 if tier <= 1 else 580, int(recipe.get("duration_ms", 560 if tier <= 1 else 620)))
 		var rib_ms: int = _scale_beat_ms(rib_raw)
 		_spawn_calligraphy_ribbon(str(meta.get("art_name", art_id)), tint, shadow_col, caster_side, rib_ms, art_icon)
 		beats_scheduled += 1
 		min_scheduled_ms = mini(min_scheduled_ms, rib_ms)
+	elif tier == 0 and art_icon != null:
+		var pip_ms: int = _scale_beat_ms(580)
+		_spawn_tier0_art_pip(caster_side, art_icon, tint, shadow_col, pip_ms)
+		beats_scheduled += 1
+		min_scheduled_ms = mini(min_scheduled_ms, pip_ms)
 	elif tier >= 3:
 		var dom_total_ms: int = _scale_beat_ms(clampi(maxi(int(recipe.get("duration_ms", 950)), 1560), 1450, 1850))
 		_spawn_domain_wash(str(recipe.get("domain_mask", "")), tint, core_col, shadow_col, element, 0, dom_total_ms)
@@ -2365,6 +2653,7 @@ func _execute_non_attack_recipe(
 		}
 
 	var heal_flipbook_used: String = ""
+	var support_rig_used: String = sig_rig
 	match cast_role:
 		"self_buff":
 			var fan_ms: int = _scale_beat_ms(840 + tier * 100)
@@ -2375,9 +2664,10 @@ func _execute_non_attack_recipe(
 			if not reduced:
 				_trigger_portrait_lift(caster_side, 7.5 + float(tier) * 1.25, _scale_beat_ms(460))
 			_trigger_portrait_hero_glow(caster_side, gold_tint, float(fan_ms) / 1000.0, 1.05 if flash_allowed else 0.68)
-			# 1. Iconic behind-portrait Floating Fan of 5 Glowing Spirit Swords (`Kiếm Ý`) rising with 45 ms ripple!
-			_spawn_sword_intent_fan_burst(caster_side, gold_tint, bright_core, 0.0, fan_ms, 5)
-			_pulse_sword_fan_flare(caster_side)
+			# 1. Exact matched painted Xianxia support rig from signature.support_rig (all 11 buff/stance rigs, 0% face overlap!).
+			var eff_rig_b: String = sig_rig if sig_rig != "" else "sword_fan"
+			support_rig_used = eff_rig_b
+			var rig_beats_b: int = _spawn_support_rig_assembly(eff_rig_b, caster_side, gold_tint, bright_core, shadow_col, 0.0, fan_ms, tier, sig_prop_path)
 			# 2. Concentric ascending golden calligraphic rings framing the empowered cultivator.
 			_spawn_ink_ring(
 				caster_center + Vector2(0.0, 18.0),
@@ -2403,10 +2693,11 @@ func _execute_non_attack_recipe(
 				_scale_beat_ms(480 + tier * 60),
 				0.48 if reduced else 0.80
 			)
-			# 3. Ascending golden star_spark & rune_mote surge + GPU spark shower.
+			# 3. Ascending signature prop + star_spark surge + GPU spark shower.
 			var n_runes: int = prop_cnt / 2
 			var n_stars: int = prop_cnt - n_runes
-			_spawn_rising_portrait_props(caster_side, PROP_TEX_RUNE_MOTE, "buff_rune", n_runes, tint, bright_core, 0.04, prop_ms, 18.0, 28.0, 0.95)
+			var primary_buff_prop: String = sig_prop_path if sig_prop_path != "" else PROP_TEX_RUNE_MOTE
+			_spawn_rising_portrait_props(caster_side, primary_buff_prop, "buff_rune", n_runes, tint, bright_core, 0.04, prop_ms, 18.0, 28.0, 0.95)
 			_spawn_rising_portrait_props(caster_side, PROP_TEX_STAR_SPARK, "buff_star", n_stars, gold_tint, bright_core, 0.06, prop_ms, 16.0, 28.0, 0.96)
 			if not reduced:
 				var buff_motes: Array[Dictionary] = _build_element_motes(caster_center + Vector2(0.0, caster_rect.size.y * 0.25), element, gold_tint, 14 + tier * 3, dir_sign, true)
@@ -2428,7 +2719,26 @@ func _execute_non_attack_recipe(
 				caster_rect.size.x * 0.48,
 				0.58
 			)
-			beats_scheduled += 7 + prop_cnt
+			# 4. Tier-3 bespoke ultimate climax flipbook (additive aura halo at lower/outer portrait).
+			if tier >= 3 and sig_imp_fb != "":
+				var t3_b_cfg := {
+					"path": sig_imp_fb,
+					"cols": 4,
+					"rows": 4,
+					"duration_ms": 820,
+					"size_px": 270.0,
+					"behind_portrait": false,
+					"keep_natural_color": not _colourblind,
+					"anchor_pos": Vector2(caster_center.x, caster_rect.end.y - 24.0 * caster_scale),
+					"node_name": "VfxImpactFlipbook",
+					"opacity": 0.94,
+					"additive": true,
+				}
+				var t3_b_res: Dictionary = _spawn_flipbook_beat(t3_b_cfg, caster_side, tier, tint, float(_scale_delay_ms(75)) / 1000.0, 0.0)
+				if bool(t3_b_res.get("ok", false)):
+					used_flipbook = true
+					beats_scheduled += 1
+			beats_scheduled += 4 + rig_beats_b + prop_cnt
 			min_scheduled_ms = mini(min_scheduled_ms, mini(ring_ms, fan_ms))
 
 		"self_stance":
@@ -2441,6 +2751,10 @@ func _execute_non_attack_recipe(
 			_trigger_portrait_hero_glow(caster_side, tint, float(st_ring_ms) / 1000.0, 0.96 if flash_allowed else 0.62)
 			# 1. Mount Portrait-Frame-Native Bottom-Edge Elemental Stance Bed + Frame-Corner Emblems (ZERO behind-portrait circles!).
 			sync_stance_state(caster_side, true, tint, bright_core, element)
+			# 1b. Pair with exact matched painted Xianxia support rig from signature.support_rig (0% face overlap!).
+			var rig_beats_s: int = 0
+			if sig_rig != "":
+				rig_beats_s = _spawn_support_rig_assembly(sig_rig, caster_side, tint, bright_core, shadow_col, 0.0, _scale_beat_ms(780 + tier * 90), tier, sig_prop_path)
 			# 2. Crisp expanding bottom-base elemental ripple strictly along the bottom rim (0% face overlap).
 			_spawn_ink_ring(
 				base_rim_pt,
@@ -2454,17 +2768,39 @@ func _execute_non_attack_recipe(
 				st_ring_ms,
 				0.52 if reduced else 0.88
 			)
-			# 3. 14-18 upward-drifting elemental school props (`phoenix_feather` / `bamboo_leaf` / `ice_shard` / `water_splash` / `star_spark` / `rune_mote`).
-			var elem_prop: String = _element_prop_for_stance(element)
+			# 3. 14-18 upward-drifting signature props (`sig.prop_id` or elemental fallback).
+			var elem_prop: String = sig_prop_path if sig_prop_path != "" else _element_prop_for_stance(element)
 			var elem_cnt: int = maxi(10, int(round(float(st_prop_cnt) * 0.72)))
 			var rune_cnt: int = maxi(4, st_prop_cnt - elem_cnt)
 			_spawn_rising_portrait_props(caster_side, elem_prop, "stance_elem", elem_cnt, tint, bright_core, 0.0, st_prop_ms, 18.0, 28.0, 0.95)
 			_spawn_rising_portrait_props(caster_side, PROP_TEX_RUNE_MOTE, "stance_rune", rune_cnt, tint.lerp(_COLOR_BRASS, 0.30), bright_core, 0.04, st_prop_ms, 16.0, 24.0, 0.90)
-			beats_scheduled += 3 + st_prop_cnt
+			# 4. Tier-3 bespoke ultimate climax flipbook at cast climax!
+			if tier >= 3 and sig_imp_fb != "":
+				var t3_s_cfg := {
+					"path": sig_imp_fb,
+					"cols": 4,
+					"rows": 4,
+					"duration_ms": 840,
+					"size_px": 275.0,
+					"behind_portrait": false,
+					"keep_natural_color": not _colourblind,
+					"anchor_pos": base_rim_pt,
+					"node_name": "VfxImpactFlipbook",
+					"opacity": 0.94,
+					"additive": true,
+				}
+				var t3_s_res: Dictionary = _spawn_flipbook_beat(t3_s_cfg, caster_side, tier, tint, float(_scale_delay_ms(70)) / 1000.0, 0.0)
+				if bool(t3_s_res.get("ok", false)):
+					used_flipbook = true
+					beats_scheduled += 1
+			beats_scheduled += 3 + rig_beats_s + st_prop_cnt
 			min_scheduled_ms = mini(min_scheduled_ms, mini(st_ring_ms, st_prop_ms))
 
 		"self_heal":
-			var hl_fb_path: String = resolve_heal_flipbook_path(art_id, element, archetype)
+			var hl_fb_path: String = (
+				sig_heal_fb if (sig_heal_fb != "" and _load_flipbook_texture(sig_heal_fb) != null)
+				else resolve_heal_flipbook_path(art_id, element, archetype)
+			)
 			var hl_fb_ms: int = 1250 + tier * 90
 			var hl_ring_ms: int = _scale_beat_ms(560 + tier * 60)
 			var hl_prop_ms: int = _scale_beat_ms(820 + tier * 70)
@@ -2474,7 +2810,7 @@ func _execute_non_attack_recipe(
 			if not reduced:
 				_trigger_portrait_lift(caster_side, 6.8 + float(tier) * 1.0, _scale_beat_ms(480))
 			_trigger_portrait_hero_glow(caster_side, heal_tint.lerp(_COLOR_BRASS_INNER, 0.24), float(_scale_beat_ms(hl_fb_ms)) / 1000.0, 0.92 if flash_allowed else 0.62)
-			# 1. Lush 4x4 Painterly Heal Flipbook anchored strictly at the bottom center of the portrait (0% face overlap!).
+			# 1. Lush 4x4 Painterly Heal Flipbook (all 8 heal_*.webp sheets) anchored strictly at portrait bottom-center (0% face overlap!).
 			var hl_fb_cfg := {
 				"path": hl_fb_path,
 				"cols": 4,
@@ -2494,6 +2830,24 @@ func _execute_non_attack_recipe(
 				heal_flipbook_used = hl_fb_path
 				beats_scheduled += 1
 				min_scheduled_ms = mini(min_scheduled_ms, hl_actual_ms)
+			# 1b. Tier-3 heals ALSO play their bespoke t3_<art_id>.webp as an additive climax aura halo at lower portrait!
+			if tier >= 3 and sig_imp_fb != "":
+				var t3_h_cfg := {
+					"path": sig_imp_fb,
+					"cols": 4,
+					"rows": 4,
+					"duration_ms": 920,
+					"size_px": 270.0,
+					"behind_portrait": false,
+					"keep_natural_color": not _colourblind,
+					"anchor_pos": heal_base_pt + Vector2(0.0, -8.0 * caster_scale),
+					"node_name": "VfxImpactFlipbook",
+					"opacity": 0.92,
+					"additive": true,
+				}
+				var t3_h_res: Dictionary = _spawn_flipbook_beat(t3_h_cfg, caster_side, tier, heal_tint, float(_scale_delay_ms(120)) / 1000.0, 0.0)
+				if bool(t3_h_res.get("ok", false)):
+					beats_scheduled += 1
 			# 2. Soft bottom-rim concentric ink ripple.
 			_spawn_ink_ring(
 				heal_base_pt,
@@ -2507,11 +2861,12 @@ func _execute_non_attack_recipe(
 				hl_ring_ms,
 				0.48 if reduced else 0.80
 			)
-			# 3. Soft rising dew / vitality sparkles matched to the heal flipbook theme.
+			# 3. Soft rising dew / vitality sparkles matched to signature.prop_id (fallback to heal theme).
 			var hl_stars: int = 8 + tier * 2
 			var hl_accent_prop: String = (
-				PROP_TEX_WATER_SPLASH if hl_fb_path == FLIPBOOK_HEAL_SPRING
-				else (PROP_TEX_LOTUS_PETAL if hl_fb_path == FLIPBOOK_HEAL_LOTUS else PROP_TEX_STAR_SPARK)
+				sig_prop_path if sig_prop_path != ""
+				else (PROP_TEX_WATER_SPLASH if hl_fb_path == FLIPBOOK_HEAL_SPRING
+				else (PROP_TEX_LOTUS_PETAL if hl_fb_path == FLIPBOOK_HEAL_LOTUS else PROP_TEX_STAR_SPARK))
 			)
 			_spawn_rising_portrait_props(caster_side, PROP_TEX_STAR_SPARK, "heal_dew", hl_stars, heal_tint.lerp(_COLOR_BRASS_INNER, 0.44), heal_core, 0.05, hl_prop_ms, 14.0, 22.0, 0.92)
 			if hl_accent_prop != PROP_TEX_STAR_SPARK:
@@ -2542,8 +2897,10 @@ func _execute_non_attack_recipe(
 			if not reduced:
 				_trigger_portrait_lift(caster_side, 7.2 + float(tier) * 1.1, _scale_beat_ms(420))
 			_trigger_portrait_hero_glow(caster_side, clean_tint, float(cl_rig_ms) / 1000.0, 1.04 if flash_allowed else 0.68)
-			# Iconic Tolling Antique Golden Temple Bell (`Kim Chung`) + 2 golden shockwaves + shatters any latched chains & dark curse smoke!
-			var cl_beats: int = _spawn_cleanse_temple_bell_rig(caster_side, tint, bright_core, cl_rig_ms, tier)
+			# Branch cleanly on signature.support_rig (temple_bell, jade_vine, effigy_burn, spring_rain, needle_draw) — ALL shatter latched chains!
+			var eff_cl_rig: String = sig_rig if sig_rig != "" else "temple_bell"
+			support_rig_used = eff_cl_rig
+			var cl_beats: int = _spawn_cleanse_rig_by_key(eff_cl_rig, caster_side, tint, bright_core, shadow_col, cl_rig_ms, tier, sig_prop_path)
 			beats_scheduled += cl_beats
 			min_scheduled_ms = mini(min_scheduled_ms, cl_rig_ms)
 
@@ -2610,7 +2967,7 @@ func _execute_non_attack_recipe(
 						1.08 + float(tier) * 0.14,
 						0
 					)
-				var p_tex_c: String = PROP_TEX_SOUL_WISP if (i % 2 == 0) else PROP_TEX_RUNE_MOTE
+				var p_tex_c: String = sig_prop_path if (sig_prop_path != "" and i % 2 == 0) else (PROP_TEX_SOUL_WISP if (i % 2 == 0) else PROP_TEX_RUNE_MOTE)
 				_spawn_prop_stream(
 					p_tex_c,
 					"curse_hex_%d" % i,
@@ -2629,10 +2986,12 @@ func _execute_non_attack_recipe(
 				)
 				beats_scheduled += 5
 
-			# 2. On arrival: Iconic Crossed Black-Iron Spirit Chains + Cinnabar Hex Seal Lock slamming taut across lower third of target portrait!
+			# 2. On arrival: Branch cleanly on signature.support_rig (iron_chains, hex_seal, curse_lantern, crimson_thorn_bind)!
 			var chain_ms: int = _scale_beat_ms(760 + tier * 100)
 			var hex_ms: int = _scale_beat_ms(580 + tier * 70)
-			_spawn_transient_chain_slam(target_side, curse_tint, curse_core, arrive_sec, chain_ms)
+			var eff_cur_rig: String = sig_rig if sig_rig != "" else "iron_chains"
+			support_rig_used = eff_cur_rig
+			var cur_rig_beats: int = _spawn_curse_rig_by_key(eff_cur_rig, target_side, curse_tint, curse_core, curse_shadow, arrive_sec, chain_ms, tier, sig_prop_path)
 			_spawn_ink_ring(
 				foe_center,
 				foe_center,
@@ -2649,7 +3008,8 @@ func _execute_non_attack_recipe(
 				true
 			)
 			var seal_cnt: int = 8 + tier * 2
-			_spawn_prop_orbit_ring(PROP_TEX_RUNE_MOTE, "curse_seal", seal_cnt / 2, foe_center, 62.0 * foe_scale, 108.0 * foe_scale, curse_tint, curse_core, arrive_sec, hex_ms, 0.96, -dir_sign, 0.48, 20.0, 30.0)
+			var orbit_prop: String = sig_prop_path if sig_prop_path != "" else PROP_TEX_RUNE_MOTE
+			_spawn_prop_orbit_ring(orbit_prop, "curse_seal", seal_cnt / 2, foe_center, 62.0 * foe_scale, 108.0 * foe_scale, curse_tint, curse_core, arrive_sec, hex_ms, 0.96, -dir_sign, 0.48, 20.0, 30.0)
 			_spawn_prop_orbit_ring(PROP_TEX_SOUL_WISP, "curse_wisp", seal_cnt - seal_cnt / 2, foe_center, 58.0 * foe_scale, 102.0 * foe_scale, curse_tint, curse_core, arrive_sec + 0.04, hex_ms, 0.96, dir_sign, 0.52, 20.0, 32.0)
 			_spawn_prop_radial_burst(PROP_TEX_MIST_PUFF, "curse_miasma", 7 + tier, foe_center + Vector2(0.0, -10.0), Vector2(0.0, 0.35), curse_shadow.lerp(curse_tint, 0.55), curse_tint, arrive_sec, chain_ms, 0.88, 0.68, 30.0, 48.0)
 			_spawn_mist_particles(
@@ -2669,10 +3029,10 @@ func _execute_non_attack_recipe(
 				42.0,
 				0.48
 			)
-			beats_scheduled += 7 + seal_cnt + (7 + tier)
+			beats_scheduled += 4 + cur_rig_beats + seal_cnt + (7 + tier)
 			min_scheduled_ms = mini(min_scheduled_ms, mini(curse_flight_ms, hex_ms))
 
-			# 3. Arrival eerie dark rim-flash & chill glow (zero physical hit-stop / knockback).
+			# 3. Arrival eerie dark rim-flash, chill glow, and Tier-2/3 curse climax flipbook (zero physical hit-stop / knockback).
 			var chill_shake: float = 0.0
 			if not reduced and _speed < 3.5 and tier >= 2:
 				chill_shake = (1.8 if tier == 2 else 2.8) * (0.65 if _speed >= 1.75 else 1.0)
@@ -2683,6 +3043,7 @@ func _execute_non_attack_recipe(
 				"struck_side_dir": -1.0 if target_side == "B" else 1.0,
 				"tint": curse_tint,
 				"core_col": curse_core,
+				"shadow_col": curse_shadow,
 				"target_pt": foe_pt,
 				"tier": tier,
 				"hit_stop_sec": 0.0,
@@ -2699,6 +3060,13 @@ func _execute_non_attack_recipe(
 				"no_shock_veil": true,
 				"hero_glow_strength": 0.72,
 				"hero_glow_dur": float(chain_ms) / 1000.0,
+				"impact_flipbook": sig_imp_fb,
+				"impact_style": str(sig.get("impact_style", "")).strip_edges(),
+				"prop_id": sig_prop_id,
+				"s_eff": tier_scale,
+				"energy_boost": 1.15,
+				"element": element,
+				"art_id": art_id,
 			})
 
 	if beats_scheduled == 0:
@@ -2718,6 +3086,7 @@ func _execute_non_attack_recipe(
 		"ward_intercept": false,
 		"used_flipbook": used_flipbook,
 		"heal_flipbook": heal_flipbook_used,
+		"support_rig": support_rig_used,
 	}
 
 
@@ -2743,6 +3112,15 @@ func _load_flipbook_texture(raw_path: String) -> Texture2D:
 			return cached as Texture2D
 	var tex: Texture2D = _load_external_texture(clean)
 	if tex != null:
+		if clean.contains("t3_"):
+			var t3_keys: Array[String] = []
+			for raw_k in _flipbook_cache.keys():
+				var k: String = str(raw_k)
+				if k.contains("t3_"):
+					t3_keys.append(k)
+			while t3_keys.size() >= MAX_T3_FLIPBOOK_CACHE:
+				var oldest: String = t3_keys.pop_front()
+				_flipbook_cache.erase(oldest)
 		_flipbook_cache[clean] = tex
 	return tex
 
@@ -2805,6 +3183,11 @@ func _spawn_flipbook_beat(
 		z_idx = 1
 
 	var node_name: String = str(fb_cfg.get("node_name", "VfxFlipbook"))
+	var use_additive: bool = bool(fb_cfg.get("additive", false))
+	var init_el: float = maxf(0.0, float(fb_cfg.get("initial_elapsed", 0.0)))
+	var skip_first: bool = bool(fb_cfg.get("skip_first_step", false))
+	var dur_sec: float = float(clamped_ms) / 1000.0
+	var init_p: float = clampf(init_el / maxf(0.001, dur_sec), 0.0, 1.0)
 	var rect: TextureRect = null
 	var mat: ShaderMaterial = null
 	if parent != null:
@@ -2821,10 +3204,10 @@ func _spawn_flipbook_beat(
 		rect.z_index = z_idx
 		rect.visible = d_sec <= 0.0001
 		mat = ShaderMaterial.new()
-		mat.shader = SHADER_FLIPBOOK
+		mat.shader = SHADER_FLIPBOOK_ADD if use_additive else SHADER_FLIPBOOK
 		mat.set_shader_parameter("cols", c_cols)
 		mat.set_shader_parameter("rows", c_rows)
-		mat.set_shader_parameter("progress", 0.48 if reduced else 0.0)
+		mat.set_shader_parameter("progress", 0.48 if reduced else init_p)
 		mat.set_shader_parameter("black_key", float(fb_cfg.get("black_key", 1.0)))
 		mat.set_shader_parameter("edge_vignette", float(fb_cfg.get("edge_vignette", 1.0)))
 		mat.set_shader_parameter("tint_color", tint_col)
@@ -2835,15 +3218,18 @@ func _spawn_flipbook_beat(
 	var entry: Dictionary = {
 		"type": "flipbook",
 		"path": path,
+		"additive": use_additive,
 		"node": rect,
 		"mat": mat,
 		"delay": d_sec,
-		"elapsed": 0.0,
-		"duration": float(clamped_ms) / 1000.0,
+		"elapsed": init_el,
+		"duration": dur_sec,
 		"base_opacity": base_op,
 		"behind_portrait": behind_portrait,
 	}
-	_apply_beat_visual(entry, 0.0)
+	if skip_first:
+		entry["skip_first_step"] = true
+	_apply_beat_visual(entry, init_p)
 	_active_beats.append(entry)
 	return {"ok": true, "duration_ms": clamped_ms, "node": rect, "path": path}
 
@@ -3024,16 +3410,9 @@ func _spawn_rising_portrait_props(
 
 
 func _lookup_art_recipe(art_id: String, meta: Dictionary) -> Dictionary:
-	var arts: Variant = _recipes.get("arts", {})
-	if arts is Dictionary and (arts as Dictionary).has(art_id):
-		var entry: Variant = (arts as Dictionary)[art_id]
-		if entry is Dictionary:
-			return entry as Dictionary
-	var special: Variant = _recipes.get("special", {})
-	if special is Dictionary and (special as Dictionary).has(art_id):
-		var sentry: Variant = (special as Dictionary)[art_id]
-		if sentry is Dictionary:
-			return sentry as Dictionary
+	var authored: Dictionary = recipe_for(art_id, meta)
+	if not authored.is_empty():
+		return authored
 	var elem: String = str(meta.get("element", "phys"))
 	var arch: String = _resolve_archetype(str(meta.get("archetype", art_id)))
 	return {
@@ -3113,6 +3492,522 @@ func _extract_or_synthesize_beats(recipe: Dictionary, tier: int, archetype: Stri
 func _resolve_archetype(raw: String) -> String:
 	var key: String = raw.strip_edges().to_lower()
 	return key if _archetype_set.has(key) else "single_slash"
+
+
+static func _normalize_element_slug(raw: String) -> String:
+	var el: String = raw.strip_edges().to_lower()
+	match el:
+		"hoa", "fire":
+			return "fire"
+		"moc", "wood":
+			return "wood"
+		"thuy", "water":
+			return "water"
+		"tho", "earth":
+			return "earth"
+		"kim", "metal":
+			return "metal"
+		"bang", "cold", "ice":
+			return "ice"
+		"phong", "wind":
+			return "wind"
+		"loi", "lightning", "thunder":
+			return "thunder"
+		"hon_don", "chaos":
+			return "chaos"
+		"soul":
+			return "soul"
+		"phys", "physical":
+			return "phys"
+		"blood":
+			return "blood"
+		"light", "quang":
+			return "light"
+		"dark", "darkness", "am":
+			return "dark"
+		_:
+			return el
+
+
+static func _prop_path_for_id(prop_id: String) -> String:
+	var clean: String = prop_id.strip_edges()
+	if clean == "":
+		return PROP_TEX_RUNE_MOTE
+	if clean.begins_with("res://"):
+		return clean
+	var fname: String = clean if clean.ends_with(".webp") else (clean + ".webp")
+	return "res://assets/vfx/props/" + fname
+
+
+static func _rig_texture_path_for_key(rig_key: String) -> String:
+	var key: String = rig_key.strip_edges().to_lower()
+	if key == "" or key.begins_with("heal_"):
+		return ""
+	match key:
+		"sword_fan", "sword_intent_blade":
+			return RIG_TEX_SWORD_INTENT
+		"furnace_crest", "bronze_furnace_crest":
+			return RIG_TEX_BRONZE_FURNACE
+		"jade_vine", "jade_vine_crest", "crimson_thorn_bind":
+			return RIG_TEX_JADE_VINE
+		"spirit_lantern", "spirit_lantern_rig", "curse_lantern":
+			return RIG_TEX_SPIRIT_LANTERN
+		"talisman_fan", "talisman_fan_rig", "effigy_burn":
+			return RIG_TEX_TALISMAN_FAN
+		"frost_crown", "frost_crown_rig", "spring_rain":
+			return RIG_TEX_FROST_CROWN
+		"crane_gale", "crane_gale_ribbon":
+			return RIG_TEX_CRANE_GALE
+		"phoenix_plume", "phoenix_plume_crest":
+			return RIG_TEX_PHOENIX_PLUME
+		"stone_stele", "stone_stele_pillar":
+			return RIG_TEX_STONE_STELE
+		"thunder_drum", "thunder_drum_coil":
+			return RIG_TEX_THUNDER_DRUM
+		"guqin_chord", "guqin_chord_arc":
+			return RIG_TEX_GUQIN_CHORD
+		"temple_bell", "golden_temple_bell":
+			return RIG_TEX_TEMPLE_BELL
+		"iron_chains", "iron_chain_link":
+			return RIG_TEX_IRON_CHAIN
+		"hex_seal", "curse_seal_lock":
+			return RIG_TEX_CURSE_SEAL
+		"needle_draw", "acupuncture_needle":
+			return PROP_TEX_ACUPUNCTURE_NEEDLE
+		_:
+			return ""
+
+
+func _spawn_tier0_art_pip(
+	caster_side: String,
+	art_icon: Texture2D,
+	tint: Color,
+	shadow_col: Color,
+	dur_ms: int
+) -> void:
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var stage: Control = _anchor_control("vfx_stage")
+	var p_rect: Rect2 = _portrait_local_rect(caster_side)
+	var is_a: bool = caster_side == "A"
+	var pip_outer: float = 34.0
+	var base_x: float = (p_rect.end.x + 12.0) if is_a else (p_rect.position.x - 12.0 - pip_outer)
+	var base_y: float = maxf(8.0, p_rect.position.y + 8.0)
+	var base_pos := Vector2(base_x, base_y)
+	var panel: PanelContainer = null
+
+	if stage != null and art_icon != null:
+		panel = PanelContainer.new()
+		panel.name = "ArtPip_" + caster_side
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.z_index = 1
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = _COLOR_CALLOUT_MAT.lerp(shadow_col, 0.28)
+		sb.border_color = tint.lerp(_COLOR_BRASS, 0.50)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(3)
+		sb.content_margin_left = 2
+		sb.content_margin_right = 2
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		panel.add_theme_stylebox_override(&"panel", sb)
+
+		var icon_rect := TextureRect.new()
+		icon_rect.name = "ArtPipIcon"
+		icon_rect.texture = art_icon
+		icon_rect.custom_minimum_size = Vector2(28, 28)
+		icon_rect.size = Vector2(28, 28)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(icon_rect)
+
+		panel.position = base_pos
+		stage.add_child(panel)
+		panel.reset_size()
+
+	var entry: Dictionary = {
+		"type": "art_pip",
+		"node": panel,
+		"base_pos": base_pos,
+		"delay": 0.0,
+		"elapsed": 0.0,
+		"duration": float(clamped_ms) / 1000.0,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
+
+
+static func _head_style_profile(head_style: String, element: String) -> Dictionary:
+	match head_style:
+		"crescent_slash":
+			return {"mode": 1, "size": Vector2(118.0, 128.0), "speed_mult": 1.0, "mote": "shard"}
+		"lance_bolt":
+			return {"mode": 2, "size": Vector2(174.0, 62.0), "speed_mult": 0.92, "mote": "star"}
+		"heavy_orb":
+			return {"mode": 0, "size": Vector2(146.0, 118.0), "speed_mult": 1.06, "mote": "ember"}
+		"whip_ribbon":
+			return {"mode": 3, "size": Vector2(152.0, 86.0), "speed_mult": 1.0, "mote": "petal"}
+		"needle_dart":
+			return {"mode": 2, "size": Vector2(128.0, 44.0), "speed_mult": 0.90, "mote": "shard"}
+		"seismic_spike":
+			return {"mode": 0, "size": Vector2(154.0, 112.0), "speed_mult": 1.08, "mote": "shard"}
+		"sonic_ring":
+			return {"mode": 3, "size": Vector2(124.0, 116.0), "speed_mult": 0.98, "mote": "star"}
+		"swarm_wisp":
+			return {"mode": 3, "size": Vector2(102.0, 76.0), "speed_mult": 1.04, "mote": "moth"}
+		_:
+			return {"mode": _bolt_mode_for_element(element), "size": Vector2(132.0, 96.0), "speed_mult": 1.0, "mote": "ember"}
+
+
+static func _beam_style_for_element(element: String, archetype: String) -> float:
+	var el: String = _normalize_element_slug(element)
+	if el == "thunder" or archetype in ["lightning_pillar", "chain_lightning_fork"]:
+		return 1.0
+	if archetype in ["mirror_reflect_prism", "eclipse_shadow_tear", "starlight_constellation_drop"] or el in ["ice", "dark", "soul"]:
+		return 2.0
+	return 0.0
+
+
+# ---------------------------------------------------------------------------
+# Internal: Full 6-Axis Signature Attack Choreography (Tier-C)
+# ---------------------------------------------------------------------------
+
+func _spawn_signature_attack_choreography(
+	sig: Dictionary,
+	archetype: String,
+	element: String,
+	tint: Color,
+	core_col: Color,
+	shadow_col: Color,
+	used_icon_palette: bool,
+	origin_pt: Vector2,
+	target_pt: Vector2,
+	stage_sz: Vector2,
+	dir_sign: float,
+	base_delay_ms: int,
+	base_dur_ms: int,
+	b_scale: float,
+	rot_deg: float,
+	intensity: float,
+	tier: int,
+	energy_boost: float = 1.0,
+	particle_mult: float = 1.0,
+	art_id: String = "",
+	target_side: String = "B",
+	ward_intercept: bool = false
+) -> Dictionary:
+	var reduced: bool = _effective_reduced_motion()
+	var count: int = 0
+	var min_ms: int = 999999
+	var s_eff: float = clampf(b_scale * (0.82 if tier == 0 else 1.0), 0.58, 1.85)
+	var sc_p := func(n: int) -> int: return maxi(4, int(round(float(n) * particle_mult)))
+	var hit_pt_fn := func() -> Vector2:
+		return _portrait_random_hit_point(target_side, ward_intercept, 1.0)
+	var d_sec: float = float(base_delay_ms) / 1000.0
+	var anchor_center: Vector2 = _ward_barrier_local_center(target_side) if ward_intercept else _portrait_hit_center(target_side)
+	var mid_pt: Vector2 = origin_pt.lerp(anchor_center, 0.5)
+	var sky_y: float = maxf(10.0, stage_sz.y * 0.04)
+	var top_y: float = clampf(stage_sz.y * 0.08, 22.0, 46.0)
+	var floor_y: float = minf(stage_sz.y - 10.0, stage_sz.y * 0.94)
+	var bot_y: float = maxf(top_y + 110.0, stage_sz.y - 20.0)
+	var behind_x: float = clampf(anchor_center.x + dir_sign * 145.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+	var front_ang: float = PI if dir_sign > 0.0 else 0.0
+	var bright_core: Color = core_col if used_icon_palette else core_col.lerp(_COLOR_IVORY, 0.35)
+	var scale_r: float = clampf(_portrait_scale_ratio(target_side), 0.72, 1.25)
+
+	var path_style: String = str(sig.get("path_style", "high_arc")).strip_edges().to_lower()
+	var volley_pattern: String = str(sig.get("volley_pattern", "single_heavy")).strip_edges().to_lower()
+	var raw_pcount: int = clampi(int(sig.get("projectile_count", 1)), 1, 7)
+	var head_style: String = str(sig.get("head_style", "heavy_orb")).strip_edges().to_lower()
+	var prop_id: String = str(sig.get("prop_id", "")).strip_edges()
+	var prop_path: String = _prop_path_for_id(prop_id) if prop_id != "" else ""
+
+	var hp: Dictionary = _head_style_profile(head_style, element)
+	var bolt_mode: int = int(hp["mode"])
+	var base_bolt_sz: Vector2 = (hp["size"] as Vector2) * s_eff * (1.20 if volley_pattern == "single_heavy" else 1.0)
+	var head_mote_style: String = str(hp["mote"])
+	var base_flight_raw: int = int(round(float(285 if tier <= 1 else (315 if tier == 2 else 345)) * float(hp["speed_mult"])))
+	var travel_ms: int = _scale_flight_ms(base_flight_raw)
+	var arrival_ms: int = int(round(float(travel_ms) * 0.72))
+	var arrive_sec: float = d_sec + float(arrival_ms) / 1000.0
+	var bolt_op: float = 0.84 if tier == 0 else 0.96
+
+	# Launch flare at caster edge for Tier >= 1 arts.
+	if tier >= 1:
+		var flare_ms: int = _spawn_launch_flare(origin_pt, target_pt, tint, bright_core, shadow_col, d_sec, tier)
+		count += 1
+		min_ms = mini(min_ms, flare_ms)
+
+	# Determine effective projectile count and stagger cadence from volley_pattern.
+	var n_proj: int = raw_pcount
+	var stagger_ms: int = _scale_delay_ms(34)
+	match volley_pattern:
+		"single_heavy":
+			n_proj = maxi(1, raw_pcount)
+			stagger_ms = _scale_delay_ms(26)
+		"twin_parallel":
+			n_proj = maxi(2, raw_pcount)
+			stagger_ms = _scale_delay_ms(18)
+		"triple_burst":
+			n_proj = maxi(3, raw_pcount)
+			stagger_ms = _scale_delay_ms(42)
+		"fan_barrage":
+			n_proj = maxi(3, raw_pcount)
+			stagger_ms = _scale_delay_ms(28)
+		"staggered_echo":
+			n_proj = maxi(2, raw_pcount)
+			stagger_ms = _scale_delay_ms(62)
+		"converging_ring":
+			n_proj = maxi(3, raw_pcount)
+			stagger_ms = _scale_delay_ms(16)
+		"sustained_beam":
+			n_proj = maxi(1, raw_pcount)
+			stagger_ms = _scale_delay_ms(52)
+
+	# Sustained Qi-Beam layer when path_style == "qi_beam" OR volley_pattern == "sustained_beam".
+	var fires_beam: bool = (path_style == "qi_beam" or volley_pattern == "sustained_beam")
+	if fires_beam:
+		var b_style: float = _beam_style_for_element(element, archetype)
+		var beam_w: float = clampf((34.0 + float(tier) * 14.0) * s_eff, 26.0, 118.0)
+		var beam_dur_ms: int = _scale_beat_ms(maxi(360 + tier * 70, base_dur_ms))
+		var beam_start: Vector2 = origin_pt
+		if path_style == "sky_rain":
+			beam_start = Vector2(target_pt.x - dir_sign * 42.0, sky_y)
+		elif path_style == "ground_up":
+			beam_start = Vector2(target_pt.x - dir_sign * 28.0, floor_y)
+		count += _spawn_qi_beam(beam_start, target_pt, beam_w, shadow_col, tint, bright_core, b_style, d_sec, beam_dur_ms, 0.96, energy_boost)
+		if tier >= 3 and archetype == "mirror_reflect_prism":
+			var prism_pts: Array[Vector2] = [
+				Vector2(mid_pt.x, top_y + 18.0),
+				Vector2(mid_pt.x, bot_y - 18.0),
+				Vector2(lerpf(origin_pt.x, mid_pt.x, 0.55), top_y + 42.0),
+			]
+			for pp in prism_pts:
+				count += _spawn_qi_beam(pp, hit_pt_fn.call(), beam_w * 0.62, shadow_col, tint.lerp(bright_core, 0.26), bright_core, b_style, d_sec + 0.05, beam_dur_ms, 0.88, energy_boost)
+		min_ms = mini(min_ms, beam_dur_ms)
+
+	# Radial wave front shockwave at launch when path_style == "radial_wave".
+	if path_style == "radial_wave":
+		var rw_ms: int = _scale_beat_ms(340 + tier * 50)
+		_spawn_ink_ring(origin_pt, target_pt, tint, bright_core, (164.0 + float(tier) * 24.0) * s_eff, 2.0, 0.068, d_sec, rw_ms, 0.56 if reduced else 0.88)
+		count += 1
+		min_ms = mini(min_ms, rw_ms)
+
+	# Spawn every projectile along the exact authored path_style + volley_pattern + head_style.
+	var rot_off: float = clampf(rot_deg, -35.0, 35.0) * 0.6
+	for i in n_proj:
+		var frac: float = 0.0 if n_proj <= 1 else (float(i) / float(n_proj - 1) - 0.5) * 2.0  # [-1..+1]
+		var sgn: float = -1.0 if (i % 2 == 0) else 1.0
+		var dt_i: float = d_sec + float(i * stagger_ms) / 1000.0
+		var hit_i: Vector2 = target_pt if i == 0 else hit_pt_fn.call()
+		var col_i: Color = tint if (i % 2 == 0) else tint.lerp(bright_core, 0.22)
+		var size_mult: float = 1.0
+		if volley_pattern == "staggered_echo":
+			size_mult = lerpf(0.86, 1.16, float(i) / maxf(1.0, float(n_proj - 1)))
+		elif volley_pattern == "fan_barrage":
+			size_mult = 0.88
+		var sz_i: Vector2 = base_bolt_sz * size_mult
+		var bolt_dur_i: int = travel_ms
+
+		# Volley launch offset
+		var launch_off_y: float = 0.0
+		if volley_pattern == "twin_parallel":
+			launch_off_y = sgn * (26.0 + float(i / 2) * 14.0) * scale_r
+		elif volley_pattern == "fan_barrage" or volley_pattern == "triple_burst":
+			launch_off_y = frac * 44.0 * scale_r
+		var p0_i: Vector2 = origin_pt + Vector2(0.0, launch_off_y)
+
+		if volley_pattern == "converging_ring" and path_style not in ["sky_rain", "ground_up", "ceiling_ricochet", "floor_skitter"]:
+			var ring_ang: float = front_ang + frac * PI * 0.72 + deg_to_rad(rot_off)
+			var ring_r: float = clampf((190.0 + float(tier) * 22.0) * scale_r, 140.0, 290.0)
+			var start_ring: Vector2 = anchor_center + Vector2(cos(ring_ang) * ring_r, sin(ring_ang) * ring_r * 0.78)
+			start_ring.x = clampf(start_ring.x, 18.0, maxf(24.0, stage_sz.x - 18.0))
+			start_ring.y = clampf(start_ring.y, 14.0, maxf(24.0, stage_sz.y - 14.0))
+			var ctrl_ring: Vector2 = start_ring.lerp(hit_i, 0.5) + Vector2(-sin(ring_ang), cos(ring_ang)) * (32.0 * sgn)
+			_spawn_energy_bolt(bolt_mode, start_ring, ctrl_ring, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+		else:
+			match path_style:
+				"high_arc":
+					var arc_y: float = clampf(top_y + absf(frac) * 44.0, 12.0, mid_pt.y - 24.0)
+					var c1_ha := Vector2(lerpf(p0_i.x, hit_i.x, 0.30), arc_y)
+					var c2_ha := Vector2(lerpf(p0_i.x, hit_i.x, 0.76), arc_y - 8.0)
+					_spawn_energy_bolt_cubic(bolt_mode, p0_i, c1_ha, c2_ha, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"low_sweep":
+					var low_y: float = clampf(bot_y - absf(frac) * 40.0, mid_pt.y + 28.0, stage_sz.y - 12.0)
+					var c1_ls := Vector2(lerpf(p0_i.x, hit_i.x, 0.32), low_y)
+					var c2_ls := Vector2(lerpf(p0_i.x, hit_i.x, 0.76), low_y + 6.0)
+					_spawn_energy_bolt_cubic(bolt_mode, p0_i, c1_ls, c2_ls, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"s_curve":
+					var amp_s: float = (74.0 + absf(frac) * 36.0) * sgn
+					var c1_sc := Vector2(lerpf(p0_i.x, hit_i.x, 0.33), lerpf(p0_i.y, hit_i.y, 0.33) + amp_s)
+					var c2_sc := Vector2(lerpf(p0_i.x, hit_i.x, 0.68), lerpf(p0_i.y, hit_i.y, 0.68) - amp_s * 0.92)
+					_spawn_energy_bolt_cubic(bolt_mode, p0_i, c1_sc, c2_sc, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"twin_pincer":
+					var lane_y: float = top_y + float(i / 2) * 20.0 if (i % 2 == 0) else (bot_y - float(i / 2) * 20.0)
+					var c1_tp := Vector2(lerpf(p0_i.x, hit_i.x, 0.34), lane_y)
+					var c2_tp := Vector2(hit_i.x - dir_sign * 56.0, lane_y)
+					_spawn_energy_bolt_cubic(bolt_mode, p0_i, c1_tp, c2_tp, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"orbital_spiral":
+					var sp_rad: float = (148.0 + float(i) * 18.0) * scale_r
+					var sp_ang0: float = front_ang + frac * 1.15
+					var sp_sweep: float = sgn * deg_to_rad(235.0 + float(tier) * 25.0)
+					_spawn_energy_bolt_spiral(bolt_mode, anchor_center, hit_i, sp_rad, sp_ang0, sp_sweep, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"sky_rain":
+					var sky_x: float = clampf(anchor_center.x - dir_sign * (80.0 + frac * 95.0), 20.0, maxf(24.0, stage_sz.x - 20.0))
+					var sky_p0 := Vector2(sky_x, sky_y)
+					var sky_ctrl: Vector2 = sky_p0.lerp(hit_i, 0.45) + Vector2(-dir_sign * 22.0 * frac, -10.0)
+					_spawn_energy_bolt(bolt_mode, sky_p0, sky_ctrl, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"ground_up":
+					var gnd_x: float = clampf(anchor_center.x - dir_sign * (42.0 - frac * 76.0), 20.0, maxf(24.0, stage_sz.x - 20.0))
+					var gnd_p0 := Vector2(gnd_x, floor_y)
+					var gnd_ctrl: Vector2 = gnd_p0.lerp(hit_i, 0.48) + Vector2(dir_sign * 26.0 * frac, 18.0)
+					_spawn_energy_bolt(bolt_mode, gnd_p0, gnd_ctrl, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"ceiling_ricochet":
+					var bx_c: float = clampf(lerpf(p0_i.x, hit_i.x, 0.50 + frac * 0.14), 32.0, maxf(36.0, stage_sz.x - 32.0))
+					var bounce_c := Vector2(bx_c, top_y + 4.0)
+					_spawn_energy_bolt_ricochet(bolt_mode, p0_i, bounce_c, hit_i, 0.48, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"floor_skitter":
+					var bx_f: float = clampf(lerpf(p0_i.x, hit_i.x, 0.48 + frac * 0.14), 32.0, maxf(36.0, stage_sz.x - 32.0))
+					var bounce_f := Vector2(bx_f, bot_y - 4.0)
+					_spawn_energy_bolt_ricochet(bolt_mode, p0_i, bounce_f, hit_i, 0.46, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"behind_encircle":
+					var flank_y: float = top_y + 18.0 if (i % 2 == 0) else (bot_y - 18.0)
+					var c1_be := Vector2(lerpf(p0_i.x, behind_x, 0.56), flank_y)
+					var c2_be := Vector2(behind_x, lerpf(flank_y, hit_i.y, 0.52))
+					_spawn_energy_bolt_cubic(bolt_mode, p0_i, c1_be, c2_be, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"qi_beam":
+					var b_ctrl: Vector2 = p0_i.lerp(hit_i, 0.50) + Vector2(0.0, frac * 22.0)
+					_spawn_energy_bolt(bolt_mode, p0_i, b_ctrl, hit_i, sz_i * 0.90, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				"radial_wave":
+					var rw_ctrl: Vector2 = p0_i.lerp(hit_i, 0.45) + Vector2(0.0, frac * 78.0 + rot_off * 0.5)
+					_spawn_energy_bolt(bolt_mode, p0_i, rw_ctrl, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+				_:
+					var fb_ctrl: Vector2 = p0_i.lerp(hit_i, 0.50) + Vector2(0.0, -34.0 + frac * 38.0)
+					_spawn_energy_bolt(bolt_mode, p0_i, fb_ctrl, hit_i, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+
+		count += 1
+		min_ms = mini(min_ms, bolt_dur_i)
+
+		# Individual hit ping on secondary volley hits so multi-bolt barrages read clearly.
+		if i > 0:
+			count += _spawn_projectile_hit_ping(hit_i, hit_i - p0_i, col_i, bright_core, shadow_col, dt_i + float(bolt_dur_i) * 0.00072, s_eff, head_mote_style, reduced)
+
+	# Head-style secondary accents (sonic_ring acoustic mid-wave, crescent_slash arrival blade glint, seismic_spike dust cloud, swarm_wisp fluttering motes).
+	match head_style:
+		"sonic_ring":
+			var sr_ms: int = _scale_beat_ms(300)
+			_spawn_ink_ring(origin_pt.lerp(target_pt, 0.35), target_pt, tint, bright_core, 138.0 * s_eff, 2.0, 0.056, d_sec + 0.05, sr_ms, 0.50 if reduced else 0.84)
+			count += 1
+		"crescent_slash":
+			var cs_ms: int = _scale_beat_ms(250 + tier * 35)
+			var cs_ang: float = (0.0 if dir_sign > 0.0 else PI) + deg_to_rad(18.0 * dir_sign) + deg_to_rad(rot_deg * 0.35)
+			_spawn_blade_arc(target_pt, shadow_col, tint, bright_core, (148.0 + float(tier) * 22.0) * s_eff, cs_ang, dir_sign, 0.28, arrive_sec, cs_ms, 0.90, energy_boost)
+			count += 1
+		"seismic_spike":
+			_spawn_mist_particles(target_pt + Vector2(0.0, 12.0), sc_p.call(10), 0.52, arrive_sec, tint, shadow_col, Vector2(0.0, -0.7), 120.0, 42.0, 118.0, Vector2(0.0, 48.0), 0.28, 0.58, 22.0, 0.65)
+			count += 1
+		"swarm_wisp":
+			if not reduced:
+				var sw_motes: Array[Dictionary] = _build_trail_motes(origin_pt, mid_pt + Vector2(0.0, -30.0), target_pt, bright_core, sc_p.call(14))
+				_spawn_mote_burst(sw_motes, "moth", tint, bright_core, d_sec, travel_ms, 0.90, "vfx_stage", shadow_col)
+				count += 1
+
+	# Bespoke painted prop trail / scatter using exact signature.prop_id (all 26 props supported!).
+	if prop_path != "":
+		var prop_cnt: int = 4 if reduced else (5 if tier == 0 else (8 if tier == 1 else (12 if tier == 2 else 16)))
+		var prop_tag: String = "sig_" + (prop_id if prop_id != "" else "prop")
+		match path_style:
+			"sky_rain":
+				count += _spawn_prop_sky_rain(prop_path, prop_tag, prop_cnt, anchor_center, sky_y, dir_sign, tint, bright_core, d_sec, travel_ms, _scale_delay_ms(26), s_eff, 0.38, 18.0, 30.0)
+			"orbital_spiral", "behind_encircle":
+				count += _spawn_prop_orbit_ring(prop_path, prop_tag, prop_cnt, anchor_center, 54.0 * scale_r, 126.0 * scale_r, tint, bright_core, d_sec + 0.03, _scale_beat_ms(440 + tier * 60), s_eff, dir_sign, 0.42, 18.0, 30.0)
+			"ground_up":
+				count += _spawn_prop_radial_burst(prop_path, prop_tag, prop_cnt, Vector2(anchor_center.x, floor_y - 16.0), Vector2(0.0, -1.0), tint, bright_core, d_sec + 0.02, _scale_beat_ms(460 + tier * 50), s_eff, 0.40, 20.0, 32.0, 110.0, 250.0, 140.0)
+			_:
+				var ctrl_p: Vector2 = mid_pt + Vector2(0.0, -44.0 if path_style == "high_arc" else (44.0 if path_style == "low_sweep" else -16.0))
+				count += _spawn_prop_stream(prop_path, prop_tag, prop_cnt, origin_pt, ctrl_p, target_pt, tint, bright_core, d_sec, travel_ms, s_eff, 0.42, 18.0, 30.0)
+
+	# Crisp GPU impact spark burst on arrival.
+	_spawn_gpu_particles(target_pt, sc_p.call(14 + tier * 5), 0.38, arrive_sec, bright_core, tint, Vector2(dir_sign * 0.85, -0.35).normalized(), 64.0, 120.0, 290.0, Vector2(0.0, 280.0), 0.34, 0.84, 14.0, 0.88)
+	count += 1
+
+	return {"count": count, "min_ms": min_ms, "arrival_ms": arrival_ms}
+
+
+func _spawn_impact_style_finisher(
+	impact_style: String,
+	target_pt: Vector2,
+	target_side: String,
+	dir_sign: float,
+	tint: Color,
+	core_col: Color,
+	shadow_col: Color,
+	tier: int,
+	s_eff: float,
+	energy_boost: float,
+	prop_id: String,
+	post_dt: float
+) -> void:
+	var style: String = impact_style.strip_edges().to_lower()
+	if style == "":
+		return
+	var reduced: bool = _effective_reduced_motion()
+	var scale_r: float = clampf(_portrait_scale_ratio(target_side), 0.72, 1.25)
+	var base_diam: float = (146.0 + float(tier) * 24.0) * scale_r * clampf(s_eff, 0.78, 1.35)
+	match style:
+		"x_cleave":
+			var xc_ms: int = _scale_beat_ms(260 + tier * 40)
+			var base_ang: float = 0.0 if dir_sign > 0.0 else PI
+			_spawn_blade_arc(target_pt, shadow_col, tint, core_col, base_diam, base_ang + deg_to_rad(32.0), dir_sign, 0.30, 0.0, xc_ms, 0.94, energy_boost)
+			_spawn_blade_arc(target_pt, shadow_col, tint.lerp(core_col, 0.22), core_col, base_diam * 0.96, base_ang - deg_to_rad(32.0), -dir_sign, 0.30, 0.03, xc_ms, 0.90, energy_boost)
+		"earth_fissure":
+			var ef_ms: int = _scale_beat_ms(400 + tier * 60)
+			_spawn_earth_fissure(target_pt, tint, core_col, shadow_col, base_diam * 1.15, 0.0, ef_ms, 0.60 if reduced else 0.94, energy_boost)
+		"ink_ring_ripple":
+			var ir_ms: int = _scale_beat_ms(340 + tier * 45)
+			_spawn_ink_ring(target_pt, target_pt, tint, core_col, base_diam * 1.08, 2.0, 0.068, 0.0, ir_ms, 0.54 if reduced else 0.90, post_dt, true)
+			_spawn_ink_ring(target_pt, target_pt, tint.lerp(core_col, 0.32), core_col, base_diam * 1.38, 2.0, 0.052, float(_scale_delay_ms(55)) / 1000.0, ir_ms, 0.44 if reduced else 0.78)
+		"shatter_burst":
+			var sb_prop: String = _prop_path_for_id(prop_id) if prop_id != "" else PROP_TEX_STAR_SPARK
+			var sb_cnt: int = 4 if reduced else (6 + tier * 2)
+			_spawn_prop_radial_burst(sb_prop, "imp_shatter", sb_cnt, target_pt, Vector2(dir_sign * 0.5, -0.35), tint, core_col, 0.0, _scale_beat_ms(380 + tier * 40), scale_r, 0.36, 18.0, 30.0, 95.0, 235.0, 180.0)
+			if not reduced:
+				var sh_motes: Array[Dictionary] = _build_element_motes(target_pt, "ice", tint, 8 + tier * 2, dir_sign, false)
+				_spawn_mote_burst(sh_motes, "shard", tint, core_col, 0.0, _scale_beat_ms(280), 0.88, "vfx_stage", shadow_col)
+		"vortex_implosion":
+			var vx_ms: int = _scale_beat_ms(340 + tier * 45)
+			_spawn_ink_ring(target_pt, target_pt, tint, core_col, base_diam * 1.22, 2.0, 0.066, 0.0, vx_ms, 0.52 if reduced else 0.90, post_dt, true, true)
+			if not reduced:
+				var vx_motes: Array[Dictionary] = _build_inward_charge_motes(target_pt, core_col, 10 + tier * 2)
+				_spawn_mote_burst(vx_motes, "ember", tint, core_col, 0.0, _scale_beat_ms(260), 0.88, "vfx_stage", shadow_col)
+		"seal_stamp":
+			var ss_ms: int = _scale_beat_ms(360 + tier * 50)
+			_spawn_ink_ring(target_pt, target_pt, tint, core_col, base_diam * 1.05, 3.0, 0.064, 0.0, ss_ms, 0.56 if reduced else 0.92, post_dt, true)
+			var seal_tex: String = _prop_path_for_id(prop_id) if prop_id != "" else PROP_TEX_TALISMAN
+			_spawn_painted_prop({
+				"node_name": "VfxSealStamp_" + target_side,
+				"tag": "imp_seal_stamp",
+				"tex_path": seal_tex,
+				"mode": "glint_beacon",
+				"pos": target_pt,
+				"rot0": 0.0,
+				"spin": 0.6 * dir_sign,
+				"size": Vector2(58.0, 58.0) * scale_r,
+				"tint": tint,
+				"tint_strength": 0.38,
+				"rim_color": core_col,
+				"rim_strength": 1.15,
+				"burn_color": core_col,
+				"burn_dir": 0.0,
+				"delay": 0.0,
+				"dur_ms": ss_ms,
+				"opacity": 0.94,
+				"z_index": 1,
+			})
+		"radial_bloom":
+			var rb_ms: int = _scale_beat_ms(280 + tier * 35)
+			_spawn_ink_ring(target_pt, target_pt, tint, core_col, base_diam * 0.94, 1.0, 0.058, 0.0, rb_ms, 0.42 if reduced else 0.72, post_dt, true)
 
 
 # ---------------------------------------------------------------------------
@@ -6869,6 +7764,501 @@ func _spawn_transient_chain_slam(
 	_spawn_prop_radial_burst(PROP_TEX_STAR_SPARK, "chain_clamp_r", 3, edge_r, Vector2(1.0, -0.3), spark_col, _COLOR_IVORY, delay_sec, _scale_beat_ms(260), 0.85, 0.30, 14.0, 22.0)
 
 
+func _spawn_support_rig_assembly(
+	rig_key: String,
+	side: String,
+	tint: Color,
+	core_col: Color,
+	shadow_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	tier: int = 0,
+	prop_path: String = ""
+) -> int:
+	var key: String = rig_key.strip_edges().to_lower()
+	var s: String = _norm_side(side)
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var c_pt: Vector2 = p_rect.get_center()
+	var stage_sz: Vector2 = _stage_size()
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var inner_sign: float = 1.0 if s == "A" else -1.0
+	var reduced: bool = _effective_reduced_motion()
+	var eff_dur: int = maxi(MIN_BEAT_MS, dur_ms)
+
+	# Helper to clamp top-rim crests cleanly ABOVE portrait top brass rim (0% face overlap & inside Duel Scroll >= 6 px).
+	var top_crest_pos := func(h_px: float, x_off: float = 0.0) -> Vector2:
+		var desired_cy: float = p_rect.position.y - h_px * 0.44
+		var min_cy: float = 6.0 + h_px * 0.5
+		return Vector2(clampf(c_pt.x + x_off, 16.0, maxf(24.0, stage_sz.x - 16.0)), maxf(min_cy, desired_cy))
+
+	match key:
+		"sword_fan", "sword_intent_blade", "":
+			_spawn_sword_intent_fan_burst(s, tint, core_col, delay_sec, eff_dur, 5)
+			_pulse_sword_fan_flare(s)
+			return 5
+
+		"furnace_crest", "bronze_furnace_crest":
+			var f_sz: float = minf(88.0 * scale_r, maxf(46.0, (p_rect.position.y - 6.0) * 1.45))
+			var f_pos: Vector2 = top_crest_pos.call(f_sz)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_bronze_furnace_crest_" + s,
+				"tag": "rig_bronze_furnace_" + s,
+				"tex_path": RIG_TEX_BRONZE_FURNACE,
+				"mode": "support_rig_crest",
+				"pos": f_pos,
+				"size": Vector2(f_sz, f_sz),
+				"tint": tint.lerp(_COLOR_BRASS_INNER, 0.25) if not _colourblind else tint,
+				"tint_strength": 0.28,
+				"rim_color": core_col,
+				"rim_strength": 1.05,
+				"burn_color": _COLOR_BRASS_INNER,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.96,
+				"z_index": 1,
+			})
+			var emb_p: String = prop_path if prop_path != "" else PROP_TEX_EMBER_SPARK
+			var n_emb: int = _spawn_rising_portrait_props(s, emb_p, "rig_furnace_emb", 6 + tier, tint, core_col, delay_sec + 0.04, eff_dur, 14.0, 24.0, 0.92)
+			return 1 + n_emb
+
+		"jade_vine", "jade_vine_crest":
+			var v_sz := Vector2(74.0, 74.0) * scale_r
+			var y_flank: float = p_rect.position.y + p_rect.size.y * 0.62
+			var lx: float = maxf(v_sz.x * 0.42, p_rect.position.x - 10.0 * scale_r)
+			var rx: float = minf(maxf(v_sz.x, stage_sz.x - v_sz.x * 0.42), p_rect.end.x + 10.0 * scale_r)
+			for vi in 2:
+				var is_l: bool = vi == 0
+				_spawn_painted_prop({
+					"node_name": "SupportRig_jade_vine_crest_%s_%s" % [s, "L" if is_l else "R"],
+					"tag": "rig_jade_vine_%s_%d" % [s, vi],
+					"tex_path": RIG_TEX_JADE_VINE,
+					"mode": "support_rig_flank",
+					"pos": Vector2(lx if is_l else rx, y_flank),
+					"flank_sign": -1.0 if is_l else 1.0,
+					"rot0": deg_to_rad(-12.0 if is_l else 12.0),
+					"size": v_sz,
+					"tint": tint,
+					"tint_strength": 0.30,
+					"rim_color": core_col,
+					"rim_strength": 0.95,
+					"burn_color": core_col,
+					"burn_dir": 0.0,
+					"delay": delay_sec + float(vi) * 0.03,
+					"dur_ms": eff_dur,
+					"opacity": 0.95,
+					"z_index": 1,
+				})
+			return 2
+
+		"spirit_lantern", "spirit_lantern_rig":
+			var l_sz := Vector2(78.0, 78.0) * scale_r
+			var sh_x: float = clampf(
+				(p_rect.end.x + 28.0 * scale_r) if inner_sign > 0.0 else (p_rect.position.x - 28.0 * scale_r),
+				l_sz.x * 0.5 + 4.0,
+				maxf(l_sz.x, stage_sz.x - l_sz.x * 0.5 - 4.0)
+			)
+			var sh_y: float = maxf(6.0 + l_sz.y * 0.18, p_rect.position.y + 12.0 * scale_r)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_spirit_lantern_rig_" + s,
+				"tag": "rig_spirit_lantern_" + s,
+				"tex_path": RIG_TEX_SPIRIT_LANTERN,
+				"mode": "support_rig_sway",
+				"pos": Vector2(sh_x, sh_y),
+				"pivot_frac": Vector2(0.5, 0.16),
+				"size": l_sz,
+				"tint": tint,
+				"tint_strength": 0.30,
+				"rim_color": core_col,
+				"rim_strength": 1.08,
+				"burn_color": core_col,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.96,
+				"z_index": 1,
+			})
+			return 1
+
+		"talisman_fan", "talisman_fan_rig":
+			var tf_sz: float = minf(88.0 * scale_r, maxf(48.0, (p_rect.position.y - 6.0) * 1.45))
+			var tf_pos: Vector2 = top_crest_pos.call(tf_sz, inner_sign * 22.0 * scale_r)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_talisman_fan_rig_" + s,
+				"tag": "rig_talisman_fan_" + s,
+				"tex_path": RIG_TEX_TALISMAN_FAN,
+				"mode": "support_rig_crest",
+				"pos": tf_pos,
+				"rot0": deg_to_rad(8.0 * inner_sign),
+				"size": Vector2(tf_sz, tf_sz),
+				"tint": tint,
+				"tint_strength": 0.28,
+				"rim_color": core_col,
+				"rim_strength": 1.05,
+				"burn_color": _COLOR_BRASS_INNER,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.96,
+				"z_index": 1,
+			})
+			return 1
+
+		"frost_crown", "frost_crown_rig":
+			var fc_sz: float = minf(92.0 * scale_r, maxf(48.0, (p_rect.position.y - 6.0) * 1.45))
+			var fc_pos: Vector2 = top_crest_pos.call(fc_sz)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_frost_crown_rig_" + s,
+				"tag": "rig_frost_crown_" + s,
+				"tex_path": RIG_TEX_FROST_CROWN,
+				"mode": "support_rig_crest",
+				"pos": fc_pos,
+				"size": Vector2(fc_sz, fc_sz),
+				"tint": tint,
+				"tint_strength": 0.30,
+				"rim_color": core_col,
+				"rim_strength": 1.12,
+				"burn_color": core_col,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.97,
+				"z_index": 1,
+			})
+			return 1
+
+		"crane_gale", "crane_gale_ribbon":
+			var cg_sz := Vector2(86.0, 86.0) * scale_r
+			var cg_x: float = clampf(
+				(p_rect.end.x + 26.0 * scale_r) if inner_sign > 0.0 else (p_rect.position.x - 26.0 * scale_r),
+				cg_sz.x * 0.5 + 4.0,
+				maxf(cg_sz.x, stage_sz.x - cg_sz.x * 0.5 - 4.0)
+			)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_crane_gale_ribbon_" + s,
+				"tag": "rig_crane_gale_" + s,
+				"tex_path": RIG_TEX_CRANE_GALE,
+				"mode": "support_rig_flank",
+				"pos": Vector2(cg_x, p_rect.position.y + p_rect.size.y * 0.44),
+				"flank_sign": inner_sign,
+				"rot0": deg_to_rad(-10.0 * inner_sign),
+				"size": cg_sz,
+				"tint": tint,
+				"tint_strength": 0.28,
+				"rim_color": core_col,
+				"rim_strength": 1.02,
+				"burn_color": core_col,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.95,
+				"z_index": 1,
+			})
+			return 1
+
+		"phoenix_plume", "phoenix_plume_crest":
+			var pp_sz: float = minf(92.0 * scale_r, maxf(48.0, (p_rect.position.y - 6.0) * 1.45))
+			var pp_pos: Vector2 = top_crest_pos.call(pp_sz)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_phoenix_plume_crest_" + s,
+				"tag": "rig_phoenix_plume_" + s,
+				"tex_path": RIG_TEX_PHOENIX_PLUME,
+				"mode": "support_rig_crest",
+				"pos": pp_pos,
+				"size": Vector2(pp_sz, pp_sz),
+				"tint": tint,
+				"tint_strength": 0.26,
+				"rim_color": core_col,
+				"rim_strength": 1.15,
+				"burn_color": _COLOR_BRASS_INNER,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.97,
+				"z_index": 1,
+			})
+			return 1
+
+		"stone_stele", "stone_stele_pillar":
+			var st_sz := Vector2(48.0, 96.0) * scale_r
+			var st_y: float = p_rect.end.y - st_sz.y * 0.48
+			var st_lx: float = maxf(st_sz.x * 0.5 + 4.0, p_rect.position.x - 18.0 * scale_r)
+			var st_rx: float = minf(maxf(st_sz.x, stage_sz.x - st_sz.x * 0.5 - 4.0), p_rect.end.x + 18.0 * scale_r)
+			for si in 2:
+				var is_l: bool = si == 0
+				_spawn_painted_prop({
+					"node_name": "SupportRig_stone_stele_pillar_%s_%s" % [s, "L" if is_l else "R"],
+					"tag": "rig_stone_stele_%s_%d" % [s, si],
+					"tex_path": RIG_TEX_STONE_STELE,
+					"mode": "support_rig_pillar",
+					"pos": Vector2(st_lx if is_l else st_rx, st_y),
+					"rise_px": 26.0 * scale_r,
+					"size": st_sz,
+					"tint": tint,
+					"tint_strength": 0.30,
+					"rim_color": core_col,
+					"rim_strength": 0.94,
+					"burn_color": _COLOR_BRASS_INNER,
+					"burn_dir": 0.0,
+					"delay": delay_sec + float(si) * 0.03,
+					"dur_ms": eff_dur,
+					"opacity": 0.96,
+					"z_index": 1,
+				})
+			return 2
+
+		"thunder_drum", "thunder_drum_coil":
+			var td_sz: float = minf(92.0 * scale_r, maxf(48.0, (p_rect.position.y - 6.0) * 1.45))
+			var td_pos: Vector2 = top_crest_pos.call(td_sz)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_thunder_drum_coil_" + s,
+				"tag": "rig_thunder_drum_" + s,
+				"tex_path": RIG_TEX_THUNDER_DRUM,
+				"mode": "support_rig_crest",
+				"pos": td_pos,
+				"size": Vector2(td_sz, td_sz),
+				"tint": tint,
+				"tint_strength": 0.28,
+				"rim_color": core_col,
+				"rim_strength": 1.18,
+				"burn_color": core_col,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.97,
+				"z_index": 1,
+			})
+			return 1
+
+		"guqin_chord", "guqin_chord_arc":
+			var gq_h: float = minf(72.0 * scale_r, maxf(38.0, (p_rect.position.y - 6.0) * 1.25))
+			var gq_w: float = gq_h * 2.0
+			var gq_pos: Vector2 = top_crest_pos.call(gq_h)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_guqin_chord_arc_" + s,
+				"tag": "rig_guqin_chord_" + s,
+				"tex_path": RIG_TEX_GUQIN_CHORD,
+				"mode": "support_rig_crest",
+				"pos": gq_pos,
+				"size": Vector2(gq_w, gq_h),
+				"tint": tint,
+				"tint_strength": 0.28,
+				"rim_color": core_col,
+				"rim_strength": 1.12,
+				"burn_color": core_col,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.97,
+				"z_index": 1,
+			})
+			_spawn_ink_ring(gq_pos, c_pt, tint, core_col, 196.0 * scale_r, 2.0, 0.056, delay_sec + 0.04, _scale_beat_ms(440), 0.46 if reduced else 0.78)
+			return 2
+
+		_:
+			_spawn_sword_intent_fan_burst(s, tint, core_col, delay_sec, eff_dur, 5)
+			_pulse_sword_fan_flare(s)
+			return 5
+
+
+func _spawn_cleanse_rig_by_key(
+	rig_key: String,
+	side: String,
+	tint: Color,
+	core_col: Color,
+	shadow_col: Color,
+	dur_ms: int,
+	tier: int = 0,
+	prop_path: String = ""
+) -> int:
+	var key: String = rig_key.strip_edges().to_lower()
+	if key == "" or key == "temple_bell" or key == "golden_temple_bell":
+		return _spawn_cleanse_temple_bell_rig(side, tint, core_col, dur_ms, tier)
+
+	var s: String = _norm_side(side)
+	var reduced: bool = _effective_reduced_motion()
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var c_pt: Vector2 = p_rect.get_center()
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var stage_sz: Vector2 = _stage_size()
+	var clean_gold: Color = tint if _colourblind else _COLOR_BRASS_INNER
+	var clean_core: Color = core_col.lerp(_COLOR_IVORY, 0.68)
+	var eff_dur: int = maxi(MIN_BEAT_MS, dur_ms)
+	var spawned: int = 0
+
+	match key:
+		"jade_vine", "jade_vine_crest":
+			spawned += _spawn_support_rig_assembly("jade_vine", s, tint, clean_core, shadow_col, 0.0, eff_dur, tier, prop_path)
+			var j_prop: String = prop_path if prop_path != "" else PROP_TEX_BAMBOO_LEAF
+			spawned += _spawn_rising_portrait_props(s, j_prop, "cleanse_vine", 8 + tier * 2, tint, clean_core, 0.04, _scale_beat_ms(640), 16.0, 28.0, 0.94)
+		"effigy_burn", "talisman_fan", "talisman_fan_rig":
+			spawned += _spawn_support_rig_assembly("talisman_fan", s, clean_gold, clean_core, shadow_col, 0.0, eff_dur, tier, prop_path)
+			var e_prop: String = prop_path if prop_path != "" else PROP_TEX_TALISMAN
+			spawned += _spawn_prop_radial_burst(e_prop, "cleanse_effigy", 6 + tier * 2, c_pt, Vector2(0.0, -0.45), clean_gold, Color("#E87A40"), 0.04, _scale_beat_ms(560), scale_r, 0.45, 18.0, 30.0)
+		"spring_rain", "frost_crown", "frost_crown_rig":
+			spawned += _spawn_support_rig_assembly("frost_crown", s, tint, clean_core, shadow_col, 0.0, eff_dur, tier, prop_path)
+			var r_prop: String = prop_path if prop_path != "" else PROP_TEX_WATER_SPLASH
+			var rain_sky_y: float = maxf(10.0, stage_sz.y * 0.04)
+			spawned += _spawn_prop_sky_rain(r_prop, "cleanse_rain", 8 + tier * 2, c_pt, rain_sky_y, 0.0, tint, clean_core, 0.02, _scale_beat_ms(620), _scale_delay_ms(28), scale_r, 0.36, 16.0, 26.0)
+		"needle_draw", "acupuncture_needle":
+			var nd_sz := Vector2(36.0, 36.0) * scale_r
+			var y_mid: float = p_rect.position.y + p_rect.size.y * 0.52
+			var lx: float = maxf(24.0, p_rect.position.x - 16.0 * scale_r)
+			var rx: float = minf(maxf(40.0, stage_sz.x - 24.0), p_rect.end.x + 16.0 * scale_r)
+			for ni in 4:
+				var is_l: bool = ni < 2
+				var y_off: float = (-26.0 if (ni % 2 == 0) else 26.0) * scale_r
+				_spawn_painted_prop({
+					"node_name": "CleanseNeedle_%s_%d" % [s, ni],
+					"tag": "cleanse_needle_%d" % ni,
+					"tex_path": PROP_TEX_ACUPUNCTURE_NEEDLE,
+					"mode": "support_rig_flank",
+					"pos": Vector2(lx if is_l else rx, y_mid + y_off),
+					"flank_sign": -1.0 if is_l else 1.0,
+					"rot0": deg_to_rad(-28.0 if is_l else 28.0),
+					"size": nd_sz,
+					"tint": tint,
+					"tint_strength": 0.25,
+					"rim_color": clean_core,
+					"rim_strength": 1.15,
+					"burn_color": clean_gold,
+					"burn_dir": 0.0,
+					"delay": float(ni) * 0.03,
+					"dur_ms": eff_dur,
+					"opacity": 0.96,
+					"z_index": 1,
+				})
+			spawned += 4
+		_:
+			return _spawn_cleanse_temple_bell_rig(s, tint, core_col, dur_ms, tier)
+
+	# Purifying shockwave ring + shatter latched Bind chains + blast away dark curse impurity!
+	var ring_ms: int = _scale_beat_ms(520 + tier * 50)
+	_spawn_ink_ring(c_pt, c_pt, tint.lerp(clean_gold, 0.35), clean_core, (226.0 + float(tier) * 18.0) * scale_r, 2.0, 0.062, 0.04, ring_ms, 0.54 if reduced else 0.88)
+	var shattered: int = _shatter_latched_chains_if_any(s)
+	var disp_ms: int = _scale_beat_ms(620 + tier * 60)
+	var imp_cnt: int = _spawn_prop_radial_burst(PROP_TEX_MIST_PUFF, "cleanse_smoke", 6 + tier, c_pt, Vector2(0.0, -0.18), Color("#241824"), Color("#684E68"), 0.04, disp_ms, 1.18, 0.78, 28.0, 44.0)
+	var spk_cnt: int = _spawn_rising_portrait_props(s, PROP_TEX_STAR_SPARK, "cleanse_light", 8 + tier * 2, clean_gold, clean_core, 0.05, disp_ms, 16.0, 26.0, 0.95)
+	return spawned + 1 + shattered + imp_cnt + spk_cnt
+
+
+func _spawn_curse_rig_by_key(
+	rig_key: String,
+	side: String,
+	tint: Color,
+	core_col: Color,
+	shadow_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	tier: int = 0,
+	prop_path: String = ""
+) -> int:
+	var key: String = rig_key.strip_edges().to_lower()
+	var s: String = _norm_side(side)
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.25)
+	var stage_sz: Vector2 = _stage_size()
+	var eff_dur: int = maxi(MIN_BEAT_MS, dur_ms)
+
+	match key:
+		"iron_chains", "iron_chain_link", "":
+			_spawn_transient_chain_slam(s, tint, core_col, delay_sec, eff_dur)
+			return 9
+
+		"hex_seal", "curse_seal_lock":
+			var anchor_pt := Vector2(p_rect.get_center().x, p_rect.position.y + p_rect.size.y * 0.74)
+			var seal_sz := Vector2(82.0, 82.0) * scale_r
+			var seal_tint: Color = tint if _colourblind else Color("#B83228")
+			_spawn_painted_prop({
+				"node_name": "CurseSealLockTransient_" + s,
+				"tag": "curse_hex_seal_" + s,
+				"tex_path": RIG_TEX_CURSE_SEAL,
+				"mode": "chain_slam_transient",
+				"pos": anchor_pt,
+				"rot0": 0.0,
+				"size": seal_sz,
+				"tint": seal_tint,
+				"tint_strength": 0.30,
+				"rim_color": core_col,
+				"rim_strength": 1.15,
+				"burn_color": seal_tint,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.98,
+				"z_index": 1,
+			})
+			_spawn_ink_ring(anchor_pt, anchor_pt, seal_tint, core_col, 162.0 * scale_r, 3.0, 0.068, delay_sec, _scale_beat_ms(440), 0.88)
+			return 2
+
+		"curse_lantern", "spirit_lantern_rig":
+			var inner_sign: float = 1.0 if s == "A" else -1.0
+			var l_sz := Vector2(80.0, 80.0) * scale_r
+			var lx: float = clampf(
+				(p_rect.end.x + 26.0 * scale_r) if inner_sign > 0.0 else (p_rect.position.x - 26.0 * scale_r),
+				l_sz.x * 0.5 + 4.0,
+				maxf(l_sz.x, stage_sz.x - l_sz.x * 0.5 - 4.0)
+			)
+			var ly: float = maxf(6.0 + l_sz.y * 0.18, p_rect.position.y + 10.0 * scale_r)
+			var violet_tint: Color = tint if _colourblind else tint.lerp(Color("#6F3F9E"), 0.45)
+			_spawn_painted_prop({
+				"node_name": "SupportRig_curse_lantern_" + s,
+				"tag": "rig_curse_lantern_" + s,
+				"tex_path": RIG_TEX_SPIRIT_LANTERN,
+				"mode": "support_rig_sway",
+				"pos": Vector2(lx, ly),
+				"pivot_frac": Vector2(0.5, 0.16),
+				"size": l_sz,
+				"tint": violet_tint,
+				"tint_strength": 0.42,
+				"rim_color": core_col,
+				"rim_strength": 1.15,
+				"burn_color": violet_tint,
+				"burn_dir": 0.0,
+				"delay": delay_sec,
+				"dur_ms": eff_dur,
+				"opacity": 0.96,
+				"z_index": 1,
+			})
+			return 1
+
+		"crimson_thorn_bind", "jade_vine_crest":
+			var v_sz := Vector2(76.0, 76.0) * scale_r
+			var y_low: float = p_rect.position.y + p_rect.size.y * 0.72
+			var lx_t: float = maxf(v_sz.x * 0.42, p_rect.position.x - 10.0 * scale_r)
+			var rx_t: float = minf(maxf(v_sz.x, stage_sz.x - v_sz.x * 0.42), p_rect.end.x + 10.0 * scale_r)
+			var thorn_col: Color = tint if _colourblind else Color("#9C2832")
+			for ti in 2:
+				var is_l: bool = ti == 0
+				_spawn_painted_prop({
+					"node_name": "SupportRig_crimson_thorn_bind_%s_%s" % [s, "L" if is_l else "R"],
+					"tag": "rig_crimson_thorn_%s_%d" % [s, ti],
+					"tex_path": RIG_TEX_JADE_VINE,
+					"mode": "support_rig_flank",
+					"pos": Vector2(lx_t if is_l else rx_t, y_low),
+					"flank_sign": -1.0 if is_l else 1.0,
+					"rot0": deg_to_rad(-16.0 if is_l else 16.0),
+					"size": v_sz,
+					"tint": thorn_col,
+					"tint_strength": 0.48,
+					"rim_color": core_col,
+					"rim_strength": 1.02,
+					"burn_color": thorn_col,
+					"burn_dir": 0.0,
+					"delay": delay_sec + float(ti) * 0.03,
+					"dur_ms": eff_dur,
+					"opacity": 0.96,
+					"z_index": 1,
+				})
+			var t_prop: String = prop_path if prop_path != "" else PROP_TEX_CRIMSON_THORN
+			var t_cnt: int = _spawn_prop_radial_burst(t_prop, "curse_thorn_mote", 5 + tier, Vector2(p_rect.get_center().x, y_low), Vector2(0.0, -0.25), thorn_col, core_col, delay_sec, _scale_beat_ms(480), scale_r, 0.45, 16.0, 26.0)
+			return 2 + t_cnt
+
+		_:
+			_spawn_transient_chain_slam(s, tint, core_col, delay_sec, eff_dur)
+			return 9
+
+
 func _spawn_chain_shatter_burst(side: String) -> int:
 	var p_rect: Rect2 = _portrait_local_rect(side)
 	var scale_r: float = clampf(_portrait_scale_ratio(side), 0.72, 1.25)
@@ -8262,16 +9652,61 @@ func _step_pending_impacts(delta: float) -> Dictionary:
 		if hg_str > 0.01:
 			_trigger_portrait_hero_glow(t_side, tint, maxf(0.18, float(imp.get("hero_glow_dur", 0.36))), hg_str)
 
-		# 5. Additive radiant impact light bloom burst illuminating the Duel Scroll on exact strike arrival!
-		var b_sz: float = float(imp.get("bloom_size", 135.0))
-		var b_op: float = float(imp.get("bloom_opacity", 0.58))
-		var b_ms: int = int(imp.get("bloom_ms", 280))
-		if b_sz > 1.0 and b_op > 0.005:
-			_spawn_impact_bloom(target_pt, tint, core_col, b_sz, 0.0, b_ms, b_op, 0.0, Vector2.ZERO, 7, {}, post_dt, true)
+		# 5. Tier-C Impact Climax Flipbook (Tier-2 imp_*.webp / Tier-3 t3_<art_id>.webp in BLEND_MODE_ADD)
+		#    replaces generic bloom cleanly when present; otherwise spawn radiant VfxImpactBloom!
+		var imp_tier: int = int(imp.get("tier", 0))
+		var imp_fb_path: String = str(imp.get("impact_flipbook", "")).strip_edges()
+		var spawned_imp_fb: bool = false
+		if imp_fb_path != "" and _load_flipbook_texture(imp_fb_path) != null:
+			var fb_sz_base: float = 280.0 if imp_tier >= 3 else (210.0 if imp_tier == 2 else 185.0)
+			var fb_dur_ms: int = 780 if imp_tier >= 3 else 620
+			var imp_fb_cfg := {
+				"path": imp_fb_path,
+				"cols": 4,
+				"rows": 4,
+				"duration_ms": fb_dur_ms,
+				"size_px": fb_sz_base,
+				"behind_portrait": false,
+				"keep_natural_color": not _colourblind,
+				"anchor_pos": target_pt,
+				"node_name": "VfxImpactFlipbook",
+				"opacity": 0.96,
+				"additive": true,
+				"initial_elapsed": post_dt,
+				"skip_first_step": true,
+			}
+			var fb_imp_res: Dictionary = _spawn_flipbook_beat(imp_fb_cfg, t_side, imp_tier, tint, 0.0, 0.0)
+			spawned_imp_fb = bool(fb_imp_res.get("ok", false))
+
+		if not spawned_imp_fb:
+			var b_sz: float = float(imp.get("bloom_size", 135.0))
+			var b_op: float = float(imp.get("bloom_opacity", 0.58))
+			var b_ms: int = int(imp.get("bloom_ms", 280))
+			if b_sz > 1.0 and b_op > 0.005:
+				_spawn_impact_bloom(target_pt, tint, core_col, b_sz, 0.0, b_ms, b_op, 0.0, Vector2.ZERO, 7, {}, post_dt, true)
+
+		# 5b. Layer exact signature.impact_style secondary finisher (x_cleave, earth_fissure, ink_ring_ripple,
+		#     shatter_burst, vortex_implosion, seal_stamp, radial_bloom) on arrival!
+		var imp_style: String = str(imp.get("impact_style", "")).strip_edges()
+		if imp_style != "":
+			var imp_shadow: Color = imp.get("shadow_col", _COLOR_INK_BG.lerp(tint, 0.30)) as Color
+			_spawn_impact_style_finisher(
+				imp_style,
+				target_pt,
+				t_side,
+				dir_sign,
+				tint,
+				core_col,
+				imp_shadow,
+				imp_tier,
+				float(imp.get("s_eff", 1.0)),
+				float(imp.get("energy_boost", 1.0)),
+				str(imp.get("prop_id", "")),
+				post_dt
+			)
 
 		# 6. Grandioso Impact Shockwave Veil (Tier 2 & Tier 3): Duel-Scroll-wide expanding luminous
 		#    atmospheric shockwave ring rippling air across the Clash Stage on heavy impacts.
-		var imp_tier: int = int(imp.get("tier", 0))
 		if imp_tier >= 2 and not bool(imp.get("no_shock_veil", false)):
 			var veil_diam: float = 310.0 if imp_tier == 2 else 460.0
 			var veil_rings: float = 2.0 if imp_tier == 2 else 3.0
@@ -8402,6 +9837,14 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 					irect.scale = Vector2(pop_s, pop_s)
 				else:
 					irect.scale = Vector2.ONE
+	elif btype == "art_pip":
+		var pip: Control = beat.get("node") as Control
+		if is_instance_valid(pip):
+			var bp: Vector2 = beat.get("base_pos", Vector2.ZERO) as Vector2
+			var lift_y: float = 0.0 if reduced else (-10.0 * _ease_out_cubic(p))
+			var alpha_p: float = _fade_envelope(p, 0.16, 0.72)
+			pip.position = bp + Vector2(0.0, lift_y)
+			pip.modulate = Color(1.0, 1.0, 1.0, alpha_p)
 	elif btype == "energy_bolt":
 		var bmat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(bmat):
@@ -8815,6 +10258,55 @@ func _apply_prop_visual(prop: Dictionary, p: float, _dt: float) -> void:
 			alpha_op = base_op * (1.0 - smoothstep_f(0.75, 1.0, p))
 			dissolve = clampf(p * 1.08, 0.0, 1.0)
 			rim_s = rim_base * (1.0 - p * 0.35)
+
+		"support_rig_crest":
+			var rc_pos: Vector2 = prop.get("pos", Vector2.ZERO) as Vector2
+			var rc_rot0: float = float(prop.get("rot0", 0.0))
+			var rc_in: float = 1.0 if reduced else _ease_out_cubic(clampf(p / 0.20, 0.0, 1.0))
+			var rc_bob: float = 0.0 if reduced else (sin(p * TAU * 1.5) * 3.5)
+			pos = rc_pos + Vector2(0.0, (0.0 if reduced else lerpf(10.0, 0.0, rc_in)) + rc_bob)
+			rot = rc_rot0
+			var rc_scl: float = 1.0 if reduced else lerpf(0.68, 1.04, rc_in) * lerpf(1.0, 0.94, clampf((p - 0.74) / 0.26, 0.0, 1.0))
+			scl = Vector2(rc_scl, rc_scl)
+			alpha_op = base_op * smoothstep_f(0.0, 0.12, p)
+			dissolve = maxf(0.0 if reduced else lerpf(0.55, 0.0, rc_in), clampf((p - 0.76) / 0.24, 0.0, 1.0))
+			rim_s = rim_base + 0.65 * sin(p * PI)
+
+		"support_rig_sway":
+			var rs_pos: Vector2 = prop.get("pos", Vector2.ZERO) as Vector2
+			var rs_in: float = 1.0 if reduced else _ease_out_cubic(clampf(p / 0.18, 0.0, 1.0))
+			pos = rs_pos + Vector2(0.0, 0.0 if reduced else sin(p * TAU * 1.2) * 3.0)
+			rot = 0.0 if reduced else deg_to_rad(9.5 * exp(-1.2 * p * 2.5) * sin(p * TAU * 1.8))
+			var rs_scl: float = 1.0 if reduced else lerpf(0.72, 1.02, rs_in)
+			scl = Vector2(rs_scl, rs_scl)
+			alpha_op = base_op * smoothstep_f(0.0, 0.12, p)
+			dissolve = maxf(0.0 if reduced else lerpf(0.50, 0.0, rs_in), clampf((p - 0.76) / 0.24, 0.0, 1.0))
+			rim_s = rim_base + 0.58 * sin(p * PI)
+
+		"support_rig_pillar":
+			var rp_pos: Vector2 = prop.get("pos", Vector2.ZERO) as Vector2
+			var rp_rise: float = float(prop.get("rise_px", 24.0))
+			var rp_in: float = 1.0 if reduced else _ease_out_cubic(clampf(p / 0.22, 0.0, 1.0))
+			pos = rp_pos + Vector2(0.0, 0.0 if reduced else lerpf(rp_rise, 0.0, rp_in))
+			rot = 0.0
+			var rp_sy: float = 1.0 if reduced else lerpf(0.55, 1.0, rp_in)
+			scl = Vector2(1.0, rp_sy)
+			alpha_op = base_op * smoothstep_f(0.0, 0.10, p)
+			dissolve = clampf((p - 0.76) / 0.24, 0.0, 1.0)
+			rim_s = rim_base + 0.62 * (1.0 - rp_in)
+
+		"support_rig_flank":
+			var rf_pos: Vector2 = prop.get("pos", Vector2.ZERO) as Vector2
+			var rf_sgn: float = float(prop.get("flank_sign", 1.0))
+			var rf_rot0: float = float(prop.get("rot0", 0.0))
+			var rf_in: float = 1.0 if reduced else _ease_out_cubic(clampf(p / 0.22, 0.0, 1.0))
+			pos = rf_pos + Vector2(0.0 if reduced else lerpf(-rf_sgn * 14.0, 0.0, rf_in), 0.0 if reduced else sin(p * TAU * 1.4) * 3.0)
+			rot = rf_rot0 + (0.0 if reduced else sin(p * TAU * 1.2) * 0.06 * rf_sgn)
+			var rf_scl: float = 1.0 if reduced else lerpf(0.70, 1.04, rf_in)
+			scl = Vector2(rf_scl, rf_scl)
+			alpha_op = base_op * smoothstep_f(0.0, 0.12, p)
+			dissolve = maxf(0.0 if reduced else lerpf(0.52, 0.0, rf_in), clampf((p - 0.76) / 0.24, 0.0, 1.0))
+			rim_s = rim_base + 0.55 * sin(p * PI)
 
 	var piv_frac: Vector2 = prop.get("pivot_frac", Vector2(0.5, 0.5)) as Vector2
 	var piv := Vector2(sz.x * piv_frac.x, sz.y * piv_frac.y)

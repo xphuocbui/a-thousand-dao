@@ -522,12 +522,12 @@ func test_fight_vfx_layer_all_28_archetypes_speed_floor_flash_cap_reduced_motion
 	)
 	layer.set_speed(1.0)
 
-	# 2b. Multi-directional Tier-2 / Tier-3 volleys spawn >= 2 projectiles and clean up 0 leaked nodes
+	# 2b. Multi-directional Tier-2 / Tier-3 volleys spawn >= 2 projectiles & bespoke signature props and clean up 0 leaked nodes
 	for volley_spec in [
-		{"id": "metal-golden-coin-rain", "min_proj": 6, "min_props": 18},
-		{"id": "earth-mountain-presses-sky", "min_proj": 4, "min_props": 0},
-		{"id": "corona-lance-of-totality", "min_proj": 8, "min_props": 8},
-		{"id": "phoenix-sings-high-ridge", "min_proj": 3, "min_props": 16},
+		{"id": "metal-golden-coin-rain", "min_proj": 6, "min_props": 12},
+		{"id": "earth-mountain-presses-sky", "min_proj": 4, "min_props": 8},
+		{"id": "corona-lance-of-totality", "min_proj": 1, "min_props": 8},
+		{"id": "phoenix-sings-high-ridge", "min_proj": 3, "min_props": 8},
 	]:
 		var vid: String = str(volley_spec["id"])
 		layer.play_art(vid, "A", "B", {"art_name": vid})
@@ -600,12 +600,15 @@ func test_fight_vfx_layer_all_28_archetypes_speed_floor_flash_cap_reduced_motion
 	assert_eq(layer.current_hit_stop_remaining(), 0.0, "Tier-3 hit-stop stays 0.0 mid-charge before impact")
 	assert_eq(layer.current_shake_offset(), Vector2.ZERO, "Tier-3 shake stays Vector2.ZERO before impact")
 
-	# Stepping to exact strike_arrival_ms triggers real hit-stop, Duel Scroll shake, and additive VfxImpactBloom.
+	# Stepping to exact strike_arrival_ms triggers real hit-stop, Duel Scroll shake, and additive VfxImpactFlipbook (or VfxImpactBloom).
 	var remaining_to_impact_s: float = maxf(0.01, float(int(t3_res["strike_arrival_ms"])) / 1000.0 - 0.05)
 	layer.step_visuals(remaining_to_impact_s)
 	assert_true(layer.current_hit_stop_remaining() > 0.0, "Tier-3 art triggers hit-stop right at strike_arrival_ms")
 	assert_true(layer.current_shake_offset().length() > 0.0, "Tier-3 art triggers Duel Scroll shake right at strike_arrival_ms")
-	assert_true(stage_all.find_child("VfxImpactBloom", false, false) != null, "Tier-3 impact mounts additive VfxImpactBloom on VfxStage")
+	assert_true(
+		stage_all.find_child("VfxImpactFlipbook", false, false) != null or stage_all.find_child("VfxImpactBloom", false, false) != null,
+		"Tier-3 impact mounts additive VfxImpactFlipbook (or VfxImpactBloom) on VfxStage"
+	)
 
 	# clear_transient wipes domain, pending impacts, beats, bloom nodes, hit-stop, and shake cleanly (0 leaks)
 	layer.clear_transient()
@@ -1210,10 +1213,10 @@ func test_prototype_a_painted_props_and_prototype_b_flipbook() -> void:
 	layer.configure(anchors, vfx_recipes)
 
 	var showcase_cases: Array = [
-		{"id": "ambush-talisman", "min_props": 7, "max_props": 20, "bolt_mode": 0, "expect_node": "VfxPaintedProp_talisman_6", "expect_mist": true},
-		{"id": "aftershock-slam", "min_props": 0, "max_props": 0, "bolt_mode": 0, "expect_node": "VfxEarthFissure", "expect_mist": true},
-		{"id": "harvest-bloom", "min_props": 24, "max_props": 34, "bolt_mode": 3, "expect_node": "VfxPaintedProp_lotus_bloom_0", "expect_mist": true},
-		{"id": "answering-cut", "min_props": 0, "max_props": 0, "bolt_mode": 1, "expect_node": "VfxBladeArc", "expect_mist": false},
+		{"id": "ambush-talisman", "min_props": 8, "max_props": 24, "bolt_mode": 0, "expect_node": "VfxPaintedProp_sig_ink_brush_stroke_0", "expect_mist": false},
+		{"id": "aftershock-slam", "min_props": 8, "max_props": 24, "bolt_mode": 0, "expect_node": "VfxPaintedProp_sig_stone_seal_0", "expect_mist": true},
+		{"id": "harvest-bloom", "min_props": 4, "max_props": 20, "bolt_mode": 3, "expect_node": "VfxPaintedProp_sig_crimson_thorn_0", "expect_mist": false},
+		{"id": "answering-cut", "min_props": 4, "max_props": 20, "bolt_mode": 1, "expect_node": "VfxBladeArc", "expect_mist": false},
 	]
 	for spec in showcase_cases:
 		var aid: String = str(spec["id"])
@@ -1280,15 +1283,13 @@ func test_prototype_a_painted_props_and_prototype_b_flipbook() -> void:
 	assert_eq(layer.active_beat_count(), 0, "flipbook clear_transient leaves 0 active beats")
 	assert_eq(stage.get_child_count(), 0, "flipbook clear_transient leaves 0 leaked nodes")
 
-	# 6. Sustained Qi-Beam archetypes spawn VfxQiBeam nodes with vfx_qi_beam.gdshader and clean up 100% (0 leaks).
+	# 6. Sustained Qi-Beam signature arts spawn VfxQiBeam nodes with vfx_qi_beam.gdshader and clean up 100% (0 leaks).
 	var beam_cases: Array = [
 		{"id": "corona-lance-of-totality", "min_beams": 1, "style": 0.0},
 		{"id": "tribulation-seal", "min_beams": 1, "style": 1.0},
 		{"id": "eclipse-mirror-reflection", "min_beams": 4, "style": 2.0},
-		{"id": "umbral-eclipse-shroud", "min_beams": 1, "style": 2.0},
-		{"id": "earth-mountain-presses-sky", "min_beams": 1, "style": 0.0},
-		{"id": "body-splitting-the-mountain", "min_beams": 1, "style": 0.0},
-		{"id": "aftershock-slam", "min_beams": 1, "style": 0.0},
+		{"id": "general-last-coin-flick", "min_beams": 1, "style": 0.0},
+		{"id": "harvest-bloom", "min_beams": 1, "style": 0.0},
 	]
 	for bcase in beam_cases:
 		var bid: String = str(bcase["id"])
@@ -1424,7 +1425,7 @@ func test_portrait_center_impacts_and_multi_path_projectiles() -> void:
 		{"arch": "phoenix_sweep", "tier": 3, "expect_kinds": ["cubic", "spiral"]},
 		{"arch": "mirror_reflect_prism", "tier": 3, "expect_kinds": ["ricochet"]},
 		{"arch": "chain_lightning_fork", "tier": 3, "expect_kinds": ["ricochet"]},
-		{"arch": "spear_pierce", "art_id": "general-last-coin-flick", "tier": 3, "expect_kinds": ["ricochet", "quad"]},
+		{"arch": "spear_pierce", "art_id": "answering-cut", "tier": 1, "expect_kinds": ["ricochet"]},
 	]
 	for probe in path_probes:
 		var aid: String = str(probe.get("art_id", probe["arch"]))
@@ -1504,12 +1505,12 @@ func test_non_attack_cast_roles_stance_aura_curses_and_playback_events() -> void
 	var rect_a: Rect2 = layer._portrait_local_rect("A")
 	var rect_b: Rect2 = layer._portrait_local_rect("B")
 
-	# 3. Self-cast arts spawn ZERO offensive projectiles toward foe, target caster_side, mount consolidated VFX rigs/flipbooks, and clean up 0 leaks
+	# 3. Self-cast arts spawn ZERO offensive projectiles toward foe, target caster_side, mount matched signature VFX rigs/flipbooks, and clean up 0 leaks
 	var self_cases: Array = [
 		{"id": "apricot-second-spring", "role": "self_heal", "expect_stance": false, "expect_node": "VfxHealFlipbook_A"},
 		{"id": "bank-the-kiln-stance", "role": "self_stance", "expect_stance": true, "expect_node": "StanceBed_A"},
 		{"id": "bell-of-waking", "role": "self_cleanse", "expect_stance": false, "expect_node": "GoldenTempleBell_A"},
-		{"id": "bark-mantle", "role": "self_buff", "expect_stance": false, "expect_node": "SwordIntentFanBurst_A_0"},
+		{"id": "bark-mantle", "role": "self_buff", "expect_stance": false, "expect_node": "SupportRig_jade_vine_crest_A_L"},
 	]
 	for sc in self_cases:
 		var aid: String = str(sc["id"])
@@ -1543,15 +1544,19 @@ func test_non_attack_cast_roles_stance_aura_curses_and_playback_events() -> void
 		assert_false(layer.active_stance_side("A"), "%s clear_transient clears persistent Stance Bed" % aid)
 		assert_eq(stage.get_child_count(), 0, "%s clear_transient leaves 0 leaked nodes on VfxStage" % aid)
 
-	# 4. Pure curse / debuff arts (a-thousand-years & cold-ledger) cast A -> B with creeping hex streams + slamming Iron Chains & Seal Lock
-	for curse_id in ["a-thousand-years", "cold-ledger"]:
+	# 4. Pure curse / debuff arts (a-thousand-years & cold-ledger) cast A -> B with creeping hex streams + matched curse rigs
+	for curse_spec in [
+		{"id": "a-thousand-years", "expect_node": "SupportRig_curse_lantern_B"},
+		{"id": "cold-ledger", "expect_node": "CurseSealLockTransient_B"},
+	]:
+		var curse_id: String = str(curse_spec["id"])
+		var exp_cur_node: String = str(curse_spec["expect_node"])
 		var r_c: Dictionary = layer.play_art(curse_id, "A", "B", {"art_name": curse_id})
 		assert_eq(str(r_c.get("cast_role", "")), "debuff_curse", "%s resolves cast_role 'debuff_curse'" % curse_id)
 		assert_true(layer.active_projectile_count() >= 2, "%s spawns creeping hex stream bolts" % curse_id)
 		assert_true(rect_b.has_point(r_c.get("target_pt", Vector2.ZERO) as Vector2), "%s targets foe PortraitAnchorB" % curse_id)
 		assert_true(stage.find_child("VfxAuraColumn", false, false) == null, "%s no longer spawns generic VfxAuraColumn box" % curse_id)
-		assert_true(stage.find_child("IronChainTransient_B_0", false, false) != null, "%s schedules IronChainTransient_B_0" % curse_id)
-		assert_true(stage.find_child("CurseSealLockTransient_B", false, false) != null, "%s schedules CurseSealLockTransient_B" % curse_id)
+		assert_true(stage.find_child(exp_cur_node, false, false) != null, "%s schedules %s" % [curse_id, exp_cur_node])
 		layer.step_visuals(0.65)
 		assert_eq(layer.current_hit_stop_remaining(), 0.0, "%s does not trigger physical hit-stop" % curse_id)
 		layer.clear_transient()
@@ -1614,7 +1619,7 @@ func test_persistent_lingering_auras_scrub_safety_and_elevated_non_attack_specta
 	var r_hl: Dictionary = layer.play_art("apricot-second-spring", "A", "B", {"art_name": "Apricot Second Spring"})
 	assert_eq(layer.active_projectile_count(), 0, "self_heal fires 0 offensive projectiles")
 	assert_true(bool(r_hl.get("used_flipbook", false)), "self_heal plays 4x4 heal flipbook natively")
-	assert_eq(str(r_hl.get("heal_flipbook", "")), FightVfxLayer.FLIPBOOK_HEAL_LOTUS, "apricot-second-spring routes to heal_lotus_bloom.webp")
+	assert_eq(str(r_hl.get("heal_flipbook", "")), FightVfxLayer.FLIPBOOK_HEAL_NEEDLE, "apricot-second-spring routes to signature heal_needle_meridian.webp")
 	var hl_nd: TextureRect = stage.find_child("VfxHealFlipbook_A", false, false) as TextureRect
 	assert_true(hl_nd != null, "self_heal mounts VfxHealFlipbook_A on VfxStage")
 	assert_true(stage.find_child("JadeLotus_A", false, false) == null, "self_heal no longer mounts removed JadeLotus_A")
@@ -1636,9 +1641,9 @@ func test_persistent_lingering_auras_scrub_safety_and_elevated_non_attack_specta
 	assert_eq(stage.get_child_count(), 0, "self_stance clear_transient leaves 0 leaked nodes")
 
 	layer.play_art("bark-mantle", "A", "B", {"art_name": "Bark Mantle"})
-	assert_true(stage.find_child("SwordIntentFanBurst_A_0", false, false) != null, "self_buff mounts 5-sword fan burst #0")
-	assert_true(stage.find_child("SwordIntentFanBurst_A_4", false, false) != null, "self_buff mounts 5-sword fan burst #4")
-	assert_true(layer.active_prop_count() >= 19, "self_buff spawns 5 spirit swords + rising sparks/runes (got %d)" % layer.active_prop_count())
+	assert_true(stage.find_child("SupportRig_jade_vine_crest_A_L", false, false) != null, "self_buff mounts matched jade_vine_crest rig #L")
+	assert_true(stage.find_child("SupportRig_jade_vine_crest_A_R", false, false) != null, "self_buff mounts matched jade_vine_crest rig #R")
+	assert_true(layer.active_prop_count() >= 16, "self_buff spawns jade vine crests + rising props (got %d)" % layer.active_prop_count())
 	layer.clear_transient()
 
 	layer.play_art("bell-of-waking", "A", "B", {"art_name": "Bell of Waking"})
@@ -1650,8 +1655,7 @@ func test_persistent_lingering_auras_scrub_safety_and_elevated_non_attack_specta
 
 	layer.play_art("a-thousand-years", "A", "B", {"art_name": "A Thousand Years"})
 	assert_true(layer.active_projectile_count() >= 3, "debuff_curse spawns 3-5 multi-directional hex streams (got %d)" % layer.active_projectile_count())
-	assert_true(stage.find_child("IronChainTransient_B_0", false, false) != null, "debuff_curse slams IronChainTransient_B_0")
-	assert_true(stage.find_child("CurseSealLockTransient_B", false, false) != null, "debuff_curse slams CurseSealLockTransient_B")
+	assert_true(stage.find_child("SupportRig_curse_lantern_B", false, false) != null, "debuff_curse mounts matched SupportRig_curse_lantern_B")
 	layer.clear_transient()
 	assert_eq(stage.get_child_count(), 0, "debuff_curse clear_transient leaves 0 leaked nodes")
 
@@ -1967,10 +1971,10 @@ func test_path2_five_painted_xianxia_rig_assemblies_and_back_rig_host() -> void:
 			vis_high += 1
 	assert_eq(vis_high, 5, "Strong buff (> 0.45) displays full fan of 5 Spirit Swords")
 
-	# 5. 4-Style Creative Bottom-of-Portrait Heal Flipbooks routed distinctly across heal arts
+	# 5. Signature-driven Bottom-of-Portrait Heal Flipbooks routed distinctly across heal arts (all 8 supported)
 	var heal_routes: Array = [
-		["apricot-second-spring", FightVfxLayer.FLIPBOOK_HEAL_LOTUS],
-		["bend-not-break", FightVfxLayer.FLIPBOOK_HEAL_SPRING],
+		["apricot-second-spring", FightVfxLayer.FLIPBOOK_HEAL_NEEDLE],
+		["bend-not-break", FightVfxLayer.FLIPBOOK_HEAL_JADE_RAIN],
 		["bank-the-furnace", FightVfxLayer.FLIPBOOK_HEAL_FURNACE],
 		["cold-night-lamp", FightVfxLayer.FLIPBOOK_HEAL_LANTERN],
 	]
@@ -2247,6 +2251,264 @@ func test_vfx_recipes_data_driven_linger_kind_and_duration_accuracy() -> void:
 	assert_eq(hot_cnt, 19, "all 19 pulse-HoT self_heal arts verified")
 	assert_true(missing_pulse_hots.is_empty(), "all 19 pulse-HoT self_heal arts stamped with linger_kind='hot' (missing: %s)" % ", ".join(missing_pulse_hots))
 	assert_eq(buff_cnt, 62, "all 62 self_buff arts carry linger_kind='buff'")
+
+
+func test_tier_c_six_axis_signatures_assets_talismans_preload_pips_rigs_and_impact_flipbooks() -> void:
+	var gd: GameData = game_data()
+	var vfx_doc: Dictionary = gd.file("vfx_recipes")
+	var sfx_doc: Dictionary = gd.file("sfx_recipes")
+	var vfx_arts: Dictionary = vfx_doc.get("arts", {}) as Dictionary
+
+	var valid_paths := [
+		"high_arc", "low_sweep", "s_curve", "twin_pincer", "orbital_spiral", "sky_rain",
+		"ground_up", "ceiling_ricochet", "floor_skitter", "behind_encircle", "qi_beam", "radial_wave",
+	]
+	var valid_volleys := [
+		"single_heavy", "twin_parallel", "triple_burst", "fan_barrage",
+		"staggered_echo", "converging_ring", "sustained_beam",
+	]
+	var valid_heads := [
+		"crescent_slash", "lance_bolt", "heavy_orb", "whip_ribbon",
+		"needle_dart", "seismic_spike", "sonic_ring", "swarm_wisp",
+	]
+	var valid_impacts := [
+		"x_cleave", "earth_fissure", "ink_ring_ripple", "shatter_burst",
+		"vortex_implosion", "seal_stamp", "radial_bloom",
+	]
+
+	# 1. All 634/634 arts have valid 6-axis signatures, 0 same-school collisions, and 100% on-disk assets
+	assert_eq(vfx_arts.size(), 634, "634 arts checked for Tier-C 6-axis signatures")
+	var props_seen: Dictionary = {}
+	var rigs_seen: Dictionary = {}
+	var heals_seen: Dictionary = {}
+	var t2_imp_seen: Dictionary = {}
+	var t3_imp_seen: Dictionary = {}
+	var school_sigs: Dictionary = {}
+	var school_dups: Array[String] = []
+	var missing_assets: Array[String] = []
+	var bad_sigs: Array[String] = []
+
+	for raw_aid in vfx_arts:
+		var aid: String = str(raw_aid)
+		var vr: Dictionary = vfx_arts[aid] as Dictionary
+		var tier: int = int(vr.get("tier", 0))
+		var role: String = str(vr.get("cast_role", "attack"))
+		var grp: String = str(vr.get("group", ""))
+		var sig_v: Variant = vr.get("signature", null)
+		if not (sig_v is Dictionary):
+			bad_sigs.append("%s: missing signature dict" % aid)
+			continue
+		var sig: Dictionary = sig_v as Dictionary
+		var ps: String = str(sig.get("path_style", ""))
+		var vp: String = str(sig.get("volley_pattern", ""))
+		var pc: int = int(sig.get("projectile_count", 0))
+		var hs: String = str(sig.get("head_style", ""))
+		var pid: String = str(sig.get("prop_id", ""))
+		var ist: String = str(sig.get("impact_style", ""))
+		var srig: String = str(sig.get("support_rig", ""))
+		var ifb: String = str(sig.get("impact_flipbook", ""))
+		var hfb: String = str(sig.get("heal_flipbook", ""))
+		if not (ps in valid_paths) or not (vp in valid_volleys) or pc < 1 or pc > 7 or not (hs in valid_heads) or pid == "" or not (ist in valid_impacts):
+			bad_sigs.append("%s: invalid signature %s" % [aid, JSON.stringify(sig)])
+		var prop_p: String = "res://assets/vfx/props/%s.webp" % pid
+		props_seen[pid] = true
+		if not FileAccess.file_exists(prop_p):
+			missing_assets.append("%s.prop_id: %s" % [aid, prop_p])
+		if srig != "":
+			var rpath: String = FightVfxLayer._rig_texture_path_for_key(srig)
+			if rpath != "":
+				rigs_seen[rpath] = true
+				if not FileAccess.file_exists(rpath):
+					missing_assets.append("%s.support_rig: %s" % [aid, rpath])
+		if hfb != "":
+			heals_seen[hfb] = true
+			if not FileAccess.file_exists(hfb):
+				missing_assets.append("%s.heal_flipbook: %s" % [aid, hfb])
+		if ifb != "":
+			if ifb.contains("t3_"):
+				t3_imp_seen[ifb] = true
+			elif ifb.contains("imp_"):
+				t2_imp_seen[ifb] = true
+			if not FileAccess.file_exists(ifb):
+				missing_assets.append("%s.impact_flipbook: %s" % [aid, ifb])
+		if tier == 3 and ifb == "":
+			bad_sigs.append("%s: Tier-3 missing impact_flipbook" % aid)
+		if role == "self_heal" and hfb == "":
+			bad_sigs.append("%s: self_heal missing heal_flipbook" % aid)
+
+		var sig_key: String = JSON.stringify([ps, vp, pc, hs, pid, ist, srig, ifb, hfb])
+		if not school_sigs.has(grp):
+			school_sigs[grp] = {}
+		if (school_sigs[grp] as Dictionary).has(sig_key):
+			school_dups.append("%s collides with %s in %s" % [aid, str((school_sigs[grp] as Dictionary)[sig_key]), grp])
+		else:
+			(school_sigs[grp] as Dictionary)[sig_key] = aid
+
+	# Verify all 14 xianxia rig files on disk as well
+	var all_14_rigs: Array[String] = [
+		FightVfxLayer.RIG_TEX_SWORD_INTENT,
+		FightVfxLayer.RIG_TEX_IRON_CHAIN,
+		FightVfxLayer.RIG_TEX_CURSE_SEAL,
+		FightVfxLayer.RIG_TEX_TEMPLE_BELL,
+		FightVfxLayer.RIG_TEX_BRONZE_FURNACE,
+		FightVfxLayer.RIG_TEX_JADE_VINE,
+		FightVfxLayer.RIG_TEX_SPIRIT_LANTERN,
+		FightVfxLayer.RIG_TEX_TALISMAN_FAN,
+		FightVfxLayer.RIG_TEX_FROST_CROWN,
+		FightVfxLayer.RIG_TEX_CRANE_GALE,
+		FightVfxLayer.RIG_TEX_PHOENIX_PLUME,
+		FightVfxLayer.RIG_TEX_STONE_STELE,
+		FightVfxLayer.RIG_TEX_THUNDER_DRUM,
+		FightVfxLayer.RIG_TEX_GUQIN_CHORD,
+	]
+	for rp in all_14_rigs:
+		assert_true(FileAccess.file_exists(rp), "Xianxia rig exists on disk: %s" % rp)
+
+	assert_true(bad_sigs.is_empty(), "All 634 arts have valid 6-axis signatures (bad: %s)" % ", ".join(bad_sigs.slice(0, 5)))
+	assert_true(school_dups.is_empty(), "0 same-school signature collisions (dups: %s)" % ", ".join(school_dups.slice(0, 5)))
+	assert_true(missing_assets.is_empty(), "0 missing Tier-C assets on disk (missing: %s)" % ", ".join(missing_assets.slice(0, 5)))
+	assert_eq(props_seen.size(), 26, "All 26 painted props referenced and verified on disk")
+	assert_eq(heals_seen.size(), 8, "All 8 heal flipbooks referenced and verified on disk")
+	assert_eq(t2_imp_seen.size(), 12, "All 12 Tier-2 impact flipbooks referenced and verified on disk")
+	assert_eq(t3_imp_seen.size(), 57, "All 57 Tier-3 ultimate flipbooks referenced and verified on disk")
+
+	# 2. Talisman, Phù Bảo, pb_start, and pb_interrupt resolution in BOTH FightVfxLayer and CombatSfxMixer
+	var anchors: Dictionary = _make_stage_anchors()
+	var stage: Control = anchors["vfx_stage"] as Control
+	var ribbon_layer: Control = anchors["ribbon_layer"] as Control
+	var layer: FightVfxLayer = auto_free(FightVfxLayer.new())
+	add_child(layer)
+	layer.configure(anchors, vfx_doc)
+
+	var mixer: CombatSfxMixer = auto_free(CombatSfxMixer.new())
+	add_child(mixer)
+	mixer.configure(sfx_doc, null)
+	mixer.set_cooldown_ms(0)
+
+	for check in [
+		["tal:hoa_cau:t2", {}],
+		["phu_bao", {"hit_kind": "phu_bao"}],
+		["phu_bao", {"hit_kind": "phu_bao", "element": "fire"}],
+		["phu_bao", {"hit_kind": "phu_bao", "tier": 3}],
+		["phu_bao", {"hit_kind": "phu_bao", "sealed_art_id": "corona-lance-of-totality"}],
+		["pb_start", {}],
+		["pb_interrupt", {}],
+	]:
+		var qid: String = str(check[0])
+		var qmeta: Dictionary = check[1] as Dictionary
+		var vr_q: Dictionary = layer.recipe_for(qid, qmeta)
+		var sr_q: Dictionary = mixer.recipe_for(qid, qmeta)
+		assert_false(vr_q.is_empty(), "FightVfxLayer.recipe_for('%s', %s) resolves non-empty recipe" % [qid, JSON.stringify(qmeta)])
+		assert_false(sr_q.is_empty(), "CombatSfxMixer.recipe_for('%s', %s) resolves non-empty recipe" % [qid, JSON.stringify(qmeta)])
+
+	# Verify pb_start & pb_interrupt playback in both VFX and SFX (0 leaks)
+	var v_pbs: Dictionary = layer.play_pb_start("A", "phu_bao")
+	assert_true(bool(v_pbs.get("played", false)) and int(v_pbs.get("beats_scheduled", 0)) > 0, "play_pb_start schedules channeling VFX")
+	assert_true(stage.find_child("SupportRig_talisman_fan_rig_A", false, false) != null, "play_pb_start mounts talisman_fan_rig")
+	var s_pbs: Dictionary = mixer.play_pb_start("phu_bao")
+	assert_true(bool(s_pbs.get("played", false)), "CombatSfxMixer.play_pb_start plays cleanly")
+	layer.step_visuals(0.18)
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "play_pb_start clear_transient leaves 0 leaks")
+
+	var v_pbi: Dictionary = layer.play_pb_interrupt("A", "phu_bao")
+	assert_true(bool(v_pbi.get("played", false)) and int(v_pbi.get("beats_scheduled", 0)) > 0, "play_pb_interrupt schedules recoil scatter VFX")
+	var s_pbi: Dictionary = mixer.play_pb_interrupt("phu_bao")
+	assert_true(bool(s_pbi.get("played", false)), "CombatSfxMixer.play_pb_interrupt plays cleanly")
+	layer.step_visuals(0.18)
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "play_pb_interrupt clear_transient leaves 0 leaks")
+	mixer.stop_all()
+
+	# 3. preload_fight_assets() loads ONLY the requested fight's flipbooks and evicts stale t3_* flipbooks
+	layer._flipbook_cache.clear()
+	var n_loaded1: int = layer.preload_fight_assets(["corona-lance-of-totality", "tal:hoa_cau:t2"])
+	assert_true(n_loaded1 >= 2, "preload_fight_assets loads fight textures (got %d)" % n_loaded1)
+	assert_true(layer._flipbook_cache.has("res://assets/vfx/flipbooks/t3_corona-lance-of-totality.webp"), "Fight 1 T3 flipbook preloaded")
+	assert_true(layer._flipbook_cache.has("res://assets/vfx/flipbooks/imp_phoenix_nova.webp"), "Talisman T2 impact flipbook preloaded")
+	assert_false(layer._flipbook_cache.has("res://assets/vfx/flipbooks/t3_aftershock-slam.webp"), "Unreferenced T3 flipbook NOT loaded")
+
+	var n_loaded2: int = layer.preload_fight_assets(["aftershock-slam"])
+	assert_true(n_loaded2 >= 2, "Second fight preload_fight_assets loads new fight textures (got %d)" % n_loaded2)
+	assert_true(layer._flipbook_cache.has("res://assets/vfx/flipbooks/t3_aftershock-slam.webp"), "Fight 2 T3 flipbook preloaded")
+	assert_false(layer._flipbook_cache.has("res://assets/vfx/flipbooks/t3_corona-lance-of-totality.webp"), "Stale Fight 1 T3 flipbook evicted cleanly")
+
+	# 4. Tier-0 compact 28x28 framed art icon pip (ArtPip_A on VfxStage, 0 ribbons on RibbonLayer, 0 leaks)
+	var t0_id: String = ""
+	for raw_aid in vfx_arts:
+		var r0: Dictionary = vfx_arts[raw_aid] as Dictionary
+		if int(r0.get("tier", -1)) == 0 and str(r0.get("cast_role", "")) == "attack":
+			t0_id = str(raw_aid)
+			break
+	assert_true(t0_id != "", "found real Tier-0 attack art")
+	layer.play_art(t0_id, "A", "B", {"art_name": t0_id})
+	assert_eq(ribbon_layer.get_child_count(), 0, "Tier-0 art spawns 0 big ribbons on RibbonLayer")
+	var pip_a: PanelContainer = stage.find_child("ArtPip_A", false, false) as PanelContainer
+	assert_true(pip_a != null, "Tier-0 art mounts compact ArtPip_A on VfxStage")
+	var pip_icon: TextureRect = pip_a.find_child("ArtPipIcon", true, false) as TextureRect
+	assert_true(pip_icon != null and pip_icon.texture != null and pip_icon.custom_minimum_size == Vector2(28, 28), "ArtPip_A carries 28x28 art icon")
+	layer.step_visuals(0.20)
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "Tier-0 pip clear_transient leaves 0 leaks")
+
+	# 5. Tier-2 (imp_*.webp) and Tier-3 (t3_*.webp) additive VfxImpactFlipbook spawning at exact strike_arrival_ms
+	for fb_case in [
+		{"id": "phoenix-sings-high-ridge", "tier": 2},
+		{"id": "corona-lance-of-totality", "tier": 3},
+	]:
+		var fbid: String = str(fb_case["id"])
+		var r_fb: Dictionary = layer.play_art(fbid, "A", "B", {"art_name": fbid})
+		assert_true(stage.find_child("VfxImpactFlipbook", false, false) == null, "%s does NOT spawn impact flipbook before arrival" % fbid)
+		layer.step_visuals(float(int(r_fb.get("strike_arrival_ms", 400))) / 1000.0 + 0.02)
+		var imp_fb_nd: TextureRect = stage.find_child("VfxImpactFlipbook", false, false) as TextureRect
+		assert_true(imp_fb_nd != null and imp_fb_nd.material is ShaderMaterial, "%s mounts additive VfxImpactFlipbook at arrival" % fbid)
+		assert_eq((imp_fb_nd.material as ShaderMaterial).shader, FightVfxLayer.SHADER_FLIPBOOK_ADD, "%s VfxImpactFlipbook uses SHADER_FLIPBOOK_ADD" % fbid)
+		layer.clear_transient()
+		assert_eq(stage.get_child_count(), 0, "%s impact flipbook clear_transient leaves 0 leaks" % fbid)
+
+	# 6. All 14 support rig dispatch paths + all 8 heal flipbooks + T3 non-attack climax flipbooks execute with 0 errors and 0 leaks
+	var rig_samples: Dictionary = {}
+	var heal_samples: Dictionary = {}
+	for raw_aid in vfx_arts:
+		var vr_s: Dictionary = vfx_arts[raw_aid] as Dictionary
+		var role_s: String = str(vr_s.get("cast_role", "attack"))
+		if role_s == "attack":
+			continue
+		var sig_s: Dictionary = vr_s.get("signature", {}) as Dictionary
+		var rkey: String = str(sig_s.get("support_rig", ""))
+		if rkey != "" and not rig_samples.has(role_s + ":" + rkey):
+			rig_samples[role_s + ":" + rkey] = str(raw_aid)
+		var hkey: String = str(sig_s.get("heal_flipbook", ""))
+		if hkey != "" and not heal_samples.has(hkey):
+			heal_samples[hkey] = str(raw_aid)
+
+	assert_eq(heal_samples.size(), 8, "Found sample arts for all 8 heal flipbooks")
+	for hkey in heal_samples:
+		var haid: String = str(heal_samples[hkey])
+		var rh: Dictionary = layer.play_art(haid, "A", "B", {"art_name": haid})
+		assert_eq(str(rh.get("heal_flipbook", "")), str(hkey), "%s plays exact heal flipbook %s" % [haid, str(hkey)])
+		assert_eq(layer.active_projectile_count(), 0, "%s heal fires 0 projectiles" % haid)
+		layer.step_visuals(0.15)
+		layer.clear_transient()
+		assert_eq(stage.get_child_count(), 0, "%s heal leaves 0 leaks" % haid)
+
+	for rk in rig_samples:
+		var raid: String = str(rig_samples[rk])
+		var rr: Dictionary = layer.play_art(raid, "A", "B", {"art_name": raid})
+		assert_true(int(rr.get("beats_scheduled", 0)) > 0, "%s (%s) schedules beats cleanly" % [raid, str(rk)])
+		layer.step_visuals(0.25)
+		layer.clear_transient()
+		assert_eq(stage.get_child_count(), 0, "%s (%s) clear_transient leaves 0 leaks" % [raid, str(rk)])
+
+	# Tier-3 non-attack climax flipbooks (heal, buff/stance, curse)
+	for t3_na in ["returning-light", "no-one-is-seen", "soul-song-seal-thousand-string-dirge"]:
+		var r_na: Dictionary = layer.play_art(t3_na, "A", "B", {"art_name": t3_na})
+		assert_eq(int(r_na.get("tier", 0)), 3, "%s executes as Tier 3" % t3_na)
+		layer.step_visuals(0.65)
+		assert_true(stage.find_child("VfxImpactFlipbook", false, false) != null, "Tier-3 non-attack %s spawns bespoke VfxImpactFlipbook" % t3_na)
+		layer.clear_transient()
+		assert_eq(stage.get_child_count(), 0, "Tier-3 non-attack %s clear_transient leaves 0 leaks" % t3_na)
+
 
 
 

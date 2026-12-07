@@ -95,6 +95,39 @@ const _DUMMY_MODES: PackedStringArray = [
 	"phys",
 ]
 
+const _VARIETY_MODES: PackedStringArray = [
+	"wood",
+	"fire",
+	"water",
+	"earth",
+	"metal",
+	"ice",
+	"wind",
+	"thunder",
+	"soul",
+	"chaos",
+	"phys",
+	"support",
+	"tier2",
+	"tier3",
+	"talismans",
+]
+
+const _VARIETY_TALISMAN_TEMPLATES: PackedStringArray = [
+	"hoa_cau",
+	"kim_cuong",
+	"thanh_tam",
+	"liet_hoa_phu",
+	"canh_kim_phu",
+	"doc_sat_phu",
+	"thiet_cot_phu",
+	"huyen_thuan_phu",
+	"than_hanh",
+	"an_than",
+	"suc_dia",
+	"pha_canh",
+]
+
 const _DUMMY_ALL_CURATED: PackedStringArray = [
 	"answering-cut",
 	"apricot-second-spring",
@@ -173,8 +206,8 @@ const _COMMAND_DOCS: Dictionary = {
 	},
 	"fight": {
 		"cat": "Combat & VFX/SFX",
-		"usage": "fight <tier3|dummy|clash|support|tribulation|blind|random> [all|tier1|tier2|tier3|<element>]",
-		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|<element>]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Heavenly Tribulation wave, Blind encounter, or NPC practice fight.",
+		"usage": "fight <tier3|dummy|variety|clash|support|tribulation|blind|random> [mode]",
+		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|<element>]`), 14-Art Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Heavenly Tribulation wave, Blind encounter, or NPC practice fight.",
 	},
 	"vfx": {
 		"cat": "Combat & VFX/SFX",
@@ -773,6 +806,22 @@ func _cmd_fight(args: Array[String]) -> Dictionary:
 		_open_fight_on_host(dto_d, "Training Dummy — %s (%d Arts)" % [_dummy_mode_label(norm_mode), arts_cnt])
 		return _ok("Launched Training Dummy (%s): %d arts, %d events, %.1fs (Dummy HP: 999,999,999)." % [
 			norm_mode, arts_cnt, ev_cnt, secs
+		])
+
+	if mode == "variety":
+		var v_sub: String = args[1].to_lower() if args.size() > 1 else "wood"
+		var v_norm: String = _normalize_variety_mode(v_sub)
+		if v_norm == "":
+			return _err("Unknown variety mode '%s'. Usage: fight variety [%s]" % [
+				v_sub, "|".join(_VARIETY_MODES)
+			])
+		var dto_v: Dictionary = _build_variety_showcase_dto(gd, v_norm, s)
+		var v_cnt: int = int(dto_v.get("variety_count", 14))
+		var ev_cnt_v: int = Array(dto_v.get("rows", [])).size()
+		var secs_v: float = float(dto_v.get("seconds", 0.0))
+		_open_fight_on_host(dto_v, "Variety Showcase — %s (%d Abilities)" % [_variety_mode_label(v_norm), v_cnt])
+		return _ok("Launched Variety Showcase (%s): %d abilities @1,650 ms spacing, %d events, %.1fs (Dummy HP: 999,999,999)." % [
+			v_norm, v_cnt, ev_cnt_v, secs_v
 		])
 
 	if mode == "clash":
@@ -2108,6 +2157,337 @@ static func _normalize_dummy_mode(raw: String) -> String:
 	return ""
 
 
+static func _normalize_variety_mode(raw: String) -> String:
+	var low: String = raw.strip_edges().to_lower()
+	if low == "":
+		return "wood"
+	if _VARIETY_MODES.has(low):
+		return low
+	match low:
+		"moc":
+			return "wood"
+		"hoa":
+			return "fire"
+		"thuy":
+			return "water"
+		"tho":
+			return "earth"
+		"kim":
+			return "metal"
+		"bang", "cold":
+			return "ice"
+		"phong":
+			return "wind"
+		"loi", "lightning":
+			return "thunder"
+		"hon_don":
+			return "chaos"
+		"physical":
+			return "phys"
+		"t2":
+			return "tier2"
+		"t3":
+			return "tier3"
+		"talisman", "phu_bao":
+			return "talismans"
+	return ""
+
+
+static func _variety_mode_label(mode: String) -> String:
+	match mode:
+		"support":
+			return "Support Rigs & Heals"
+		"tier2":
+			return "Tier-2 Signatures"
+		"tier3":
+			return "Tier-3 Ultimates"
+		"talismans":
+			return "Talismans & Phù Bảo"
+		_:
+			return mode.capitalize() + " Variety"
+
+
+static func _select_variety_arts(lib_arts: Dictionary, vfx_arts: Dictionary, mode: String, count: int = 14) -> Array[String]:
+	var pool: Array[String] = []
+	for raw_k in vfx_arts.keys():
+		var aid: String = str(raw_k)
+		if not lib_arts.is_empty() and not lib_arts.has(aid):
+			continue
+		var vr: Dictionary = vfx_arts[aid] as Dictionary
+		var el: String = str(vr.get("element", "")).strip_edges().to_lower()
+		var tier: int = int(vr.get("tier", 0))
+		var role: String = str(vr.get("cast_role", "attack")).strip_edges().to_lower()
+		if mode == "support":
+			if role != "attack":
+				pool.append(aid)
+		elif mode == "tier2":
+			if tier == 2:
+				pool.append(aid)
+		elif mode == "tier3":
+			if tier == 3:
+				pool.append(aid)
+		elif _DUMMY_ELEMENTS.has(mode):
+			if el == mode:
+				pool.append(aid)
+	pool.sort()
+
+	var picked: Array[String] = []
+	var seen_id: Dictionary = {}
+	var seen_path: Dictionary = {}
+	var seen_prop: Dictionary = {}
+	var seen_rig: Dictionary = {}
+	var seen_fb: Dictionary = {}
+	var seen_imp: Dictionary = {}
+	var seen_role: Dictionary = {}
+	var seen_el: Dictionary = {}
+
+	while picked.size() < count and picked.size() < pool.size():
+		var best_id: String = ""
+		var best_score: int = -999
+		for aid in pool:
+			if seen_id.has(aid):
+				continue
+			var vr: Dictionary = vfx_arts[aid] as Dictionary
+			var sig: Dictionary = vr.get("signature", {}) as Dictionary if vr.get("signature") is Dictionary else {}
+			var sc: int = 0
+			var ps: String = str(sig.get("path_style", ""))
+			var pr: String = str(sig.get("prop_id", ""))
+			var rg: String = str(sig.get("support_rig", ""))
+			var fb: String = str(sig.get("impact_flipbook", ""))
+			var hfb: String = str(sig.get("heal_flipbook", ""))
+			var imp: String = str(sig.get("impact_style", ""))
+			var rl: String = str(vr.get("cast_role", "attack"))
+			var el: String = str(vr.get("element", ""))
+			if ps != "" and not seen_path.has(ps):
+				sc += 6
+			if pr != "" and not seen_prop.has(pr):
+				sc += 5
+			if rg != "" and not seen_rig.has(rg):
+				sc += 8
+			if fb != "" and not seen_fb.has(fb):
+				sc += 6
+			if hfb != "" and not seen_fb.has(hfb):
+				sc += 7
+			if imp != "" and not seen_imp.has(imp):
+				sc += 3
+			if not seen_role.has(rl):
+				sc += 4
+			if not seen_el.has(el):
+				sc += 4
+			if sc > best_score:
+				best_score = sc
+				best_id = aid
+		if best_id == "":
+			break
+		picked.append(best_id)
+		seen_id[best_id] = true
+		var bvr: Dictionary = vfx_arts[best_id] as Dictionary
+		var bsig: Dictionary = bvr.get("signature", {}) as Dictionary if bvr.get("signature") is Dictionary else {}
+		if str(bsig.get("path_style", "")) != "":
+			seen_path[str(bsig.get("path_style", ""))] = true
+		if str(bsig.get("prop_id", "")) != "":
+			seen_prop[str(bsig.get("prop_id", ""))] = true
+		if str(bsig.get("support_rig", "")) != "":
+			seen_rig[str(bsig.get("support_rig", ""))] = true
+		if str(bsig.get("impact_flipbook", "")) != "":
+			seen_fb[str(bsig.get("impact_flipbook", ""))] = true
+		if str(bsig.get("heal_flipbook", "")) != "":
+			seen_fb[str(bsig.get("heal_flipbook", ""))] = true
+		if str(bsig.get("impact_style", "")) != "":
+			seen_imp[str(bsig.get("impact_style", ""))] = true
+		seen_role[str(bvr.get("cast_role", "attack"))] = true
+		seen_el[str(bvr.get("element", ""))] = true
+
+	if mode in _DUMMY_ELEMENTS:
+		picked.sort_custom(func(a: String, b: String) -> bool:
+			var ta: int = int(Dictionary(vfx_arts.get(a, {})).get("tier", 0))
+			var tb: int = int(Dictionary(vfx_arts.get(b, {})).get("tier", 0))
+			return ta < tb if ta != tb else a < b
+		)
+	return picked
+
+
+## Builds an Infinite-HP Training Dummy showcase firing 14 distinct arts or talismans/Phù Bảo
+## of [param mode] back-to-back spaced cleanly 1,650 ms apart so every path, prop, rig, and
+## flipbook can be audited in one continuous pass.
+func _build_variety_showcase_dto(gd: GameData, mode: String = "wood", s: GameSession = null) -> Dictionary:
+	var sess: GameSession = s if s != null else _session()
+	var norm_mode: String = _normalize_variety_mode(mode)
+	if norm_mode == "":
+		norm_mode = "wood"
+	var lib: Dictionary = _combat_library_arts(gd)
+	var vfx_doc: Dictionary = gd.file("vfx_recipes") if (gd != null and gd.registry != null and gd.registry.has_file("vfx_recipes")) else {}
+	var vfx_arts: Dictionary = Dictionary(vfx_doc.get("arts", {}))
+	var vfx_tals: Dictionary = Dictionary(vfx_doc.get("talismans", {}))
+
+	var place_cid: int = _DebugConsoleOps.pick_showcase_place_cid(sess)
+	var has_p: bool = _DebugConsoleOps.has_player(sess)
+	var reg_id: String = str(GameQuery.here(sess).get("region_id", "")) if has_p else ""
+	var st_p: Dictionary = _DebugConsoleOps.player_status(sess) if has_p else {}
+	var p_name: String = str(st_p.get("name", "Thanh Huyền Kiếm Tôn")) if has_p else "Thanh Huyền Kiếm Tôn"
+	var p_realm: String = (
+		str(st_p.get("realm_label", ""))
+		if (has_p and str(st_p.get("realm_label", "")) != "")
+		else "Hóa Thần Viên Mãn"
+	)
+	var p_portrait: Dictionary = Dictionary(GameQuery.player(sess).get("portrait", {})) if has_p else {}
+	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
+
+	var a_hp: float = _DUMMY_HP_MAX
+	var a_qi_max: float = _DUMMY_QI_MAX
+	var a_qi: float = a_qi_max
+	var dummy_hp: float = _DUMMY_HP_MAX
+	var spacing_ms: int = 1650
+	var cur_t_ms: int = 900
+
+	var a_arts: Array = []
+	var selected_ids: Array[String] = []
+	var slotted_combat: Array = []
+	var slotted_pb: Dictionary = {}
+	var variety_count: int = 14
+
+	var rows: Array = [
+		_row("pulse", 0, "A", "", [a_hp, a_qi_max]),
+		_row("pulse", 0, "B", "", [_DUMMY_HP_MAX, _DUMMY_QI_MAX]),
+	]
+
+	if norm_mode == "talismans":
+		var sealed_art: String = "corona-lance-of-totality" if vfx_arts.has("corona-lance-of-totality") else ""
+		slotted_pb = {
+			"id": "pb:showcase_1",
+			"name": "Phù Bảo · Corona Lance",
+			"sealed_art_id": sealed_art,
+			"sealed_art_name": str(Dictionary(lib.get(sealed_art, {})).get("name", "Corona Lance")),
+			"element": "metal",
+			"tier": 3,
+			"charges": 3,
+			"max_charges": 3,
+		}
+		for i in _VARIETY_TALISMAN_TEMPLATES.size():
+			var tpl: String = _VARIETY_TALISMAN_TEMPLATES[i]
+			var tal_id: String = "tal:%s:t2" % tpl
+			var trec: Dictionary = Dictionary(vfx_tals.get(tpl, {}))
+			var tel: String = str(trec.get("element", "fire"))
+			var tname: String = str(trec.get("name_en", trec.get("name", tpl)))
+			var trole: String = str(trec.get("cast_role", "attack"))
+			slotted_combat.append({"id": tal_id, "template_id": tpl, "name": tname, "tier": 2, "element": tel, "qty": 3})
+			a_arts.append({"id": tal_id, "name": tname, "cd": 2.0, "cost": 0.0, "pool": "qi", "element": tel, "dtype": tel})
+			selected_ids.append(tal_id)
+			rows.append(_row("art", cur_t_ms, "A", tal_id, [0.0, a_hp, a_qi]))
+			if trole == "attack":
+				var tdmg: float = 480.0 + float(i) * 45.0
+				dummy_hp = maxf(1.0, dummy_hp - tdmg)
+				rows.append(_row("hit", cur_t_ms, "A", tal_id, [tdmg, tdmg, dummy_hp, _DUMMY_QI_MAX, a_hp, a_qi]))
+			cur_t_ms += spacing_ms
+
+		# Ability #13: Phù Bảo channel start + interrupt recoil showcase
+		rows.append(_row("pb_start", cur_t_ms, "A", "phu_bao", [180.0, 600.0]))
+		rows.append(_row("pb_interrupt", cur_t_ms + 520, "A", "phu_bao", [180.0]))
+		cur_t_ms += spacing_ms
+
+		# Ability #14: Phù Bảo channel start + sealed-art Phù Bảo strike
+		rows.append(_row("pb_start", cur_t_ms, "A", "phu_bao", [240.0, 550.0]))
+		var pb_dmg: float = 3400.0
+		dummy_hp = maxf(1.0, dummy_hp - pb_dmg)
+		rows.append(_row("hit", cur_t_ms + 620, "A", "phu_bao", [pb_dmg, pb_dmg, dummy_hp, _DUMMY_QI_MAX, a_hp, a_qi], "B", "phu_bao", {
+			"sealed_art_id": sealed_art,
+			"element": "metal",
+			"tier": 3,
+		}))
+		cur_t_ms += spacing_ms
+		variety_count = _VARIETY_TALISMAN_TEMPLATES.size() + 2
+	else:
+		selected_ids = _select_variety_arts(lib, vfx_arts, norm_mode, 14)
+		variety_count = selected_ids.size()
+		for i in selected_ids.size():
+			var aid: String = selected_ids[i]
+			var vrec: Dictionary = Dictionary(vfx_arts.get(aid, {}))
+			var el: String = str(vrec.get("element", "phys"))
+			var tier: int = int(vrec.get("tier", 1))
+			var role: String = str(vrec.get("cast_role", "attack"))
+			a_arts.append(_showcase_art_entry(aid, lib, el if el != "" else "phys"))
+			var qi_cost: float = _dummy_art_cost(tier)
+			a_qi = maxf(1000.0, a_qi - qi_cost)
+			rows.append(_row("art", cur_t_ms, "A", aid, [qi_cost, a_hp, a_qi]))
+			if role == "attack":
+				var dmg: float = _dummy_hit_damage(tier, i)
+				dummy_hp = maxf(1.0, dummy_hp - dmg)
+				rows.append(_row("hit", cur_t_ms, "A", aid, [dmg, dmg, dummy_hp, _DUMMY_QI_MAX, a_hp, a_qi]))
+			cur_t_ms += spacing_ms
+
+	var end_t_ms: int = maxi(cur_t_ms + 800, 3000)
+	rows.append(_row("pulse", end_t_ms, "A", "", [a_hp, a_qi_max]))
+	rows.append(_row("pulse", end_t_ms, "B", "", [dummy_hp, _DUMMY_QI_MAX]))
+
+	return {
+		"ok": true,
+		"winner": "A",
+		"ending": "practice",
+		"seconds": float(end_t_ms) / 1000.0,
+		"variety_mode": norm_mode,
+		"variety_count": variety_count,
+		"place_continent_id": place_cid,
+		"region_id": reg_id,
+		"is_tribulation": false,
+		"engine_rules": engine_rules,
+		"a": {
+			"name": p_name,
+			"realm": p_realm,
+			"roots": "Ngũ Hành · Toàn Năng",
+			"roots_grade": "Showcase",
+			"portrait": p_portrait,
+			"hp_max": a_hp,
+			"qi_max": a_qi_max,
+			"arts": a_arts,
+			"diagram": _showcase_diagram("Variety Audit Array", "Vạn Biến Diễn Võ Trận", selected_ids, lib),
+			"diagram_lines": ["%s · %d Abilities" % [_variety_mode_label(norm_mode), variety_count]],
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"block": 0.10,
+			"evade": 0.10,
+			"crit": 0.25,
+			"reserved": 0.0,
+			"feeds": [],
+			"effects": [],
+			"effect_info": {},
+			"items": [],
+			"companions": [],
+			"slotted_combat": slotted_combat,
+			"slotted_phu_bao": slotted_pb,
+			"sheet": {"ward_pts": 0.0, "ward_layer": 0, "drain": 0.0, "resist": {}, "soul_res": 0.35, "divine_sense": 480.0, "crit_mult": 1.85, "hregen": 25.0, "healing": 1.0, "power": "9999"},
+		},
+		"b": {
+			"name": "Training Dummy (Mộc Nhân Trụ)",
+			"realm": "Luyện Công Mộc Nhân · ∞ HP",
+			"roots": "Mộc · Bất Hoại",
+			"roots_grade": "Construct",
+			"portrait": {"path": "res://assets/portraits/training_dummy.webp"},
+			"hp_max": _DUMMY_HP_MAX,
+			"qi_max": _DUMMY_QI_MAX,
+			"arts": [],
+			"diagram": {},
+			"diagram_lines": ["Training Dummy · Infinite Vitality"],
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"block": 0.0,
+			"evade": 0.0,
+			"crit": 0.0,
+			"reserved": 0.0,
+			"feeds": [],
+			"effects": [],
+			"effect_info": {},
+			"items": [],
+			"companions": [],
+			"slotted_combat": [],
+			"slotted_phu_bao": {},
+			"sheet": {"ward_pts": 0.0, "ward_layer": 0, "drain": 0.0, "resist": {}, "soul_res": 0.0, "divine_sense": 100.0, "crit_mult": 1.0, "hregen": 0.0, "healing": 1.0, "power": "∞"},
+		},
+		"rows": rows,
+	}
+
+
 static func _dummy_mode_label(mode: String) -> String:
 	match mode:
 		"all":
@@ -2366,9 +2746,10 @@ static func _row(
 	art: String = "",
 	values: Array = [],
 	other: String = "",
-	hit_kind: String = ""
+	hit_kind: String = "",
+	extra: Dictionary = {}
 ) -> Dictionary:
-	return {
+	var out := {
 		"kind": kind,
 		"t_ms": t_ms,
 		"side": side,
@@ -2377,6 +2758,9 @@ static func _row(
 		"hit_kind": hit_kind,
 		"values": values,
 	}
+	for k in extra:
+		out[k] = extra[k]
+	return out
 
 
 # --- Helpers ------------------------------------------------------------------
@@ -2589,9 +2973,11 @@ func _arg_candidates(cmd: String, arg_index: int, tokens: PackedStringArray) -> 
 				return out
 		"fight":
 			if arg_index == 1:
-				return PackedStringArray(["tier3", "dummy", "clash", "support", "tribulation", "blind", "random"])
+				return PackedStringArray(["tier3", "dummy", "variety", "clash", "support", "tribulation", "blind", "random"])
 			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "dummy":
 				return _DUMMY_MODES.duplicate()
+			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "variety":
+				return _VARIETY_MODES.duplicate()
 		"ward":
 			if arg_index == 1:
 				return PackedStringArray(["raise", "absorb", "crack", "shatter", "clear"])

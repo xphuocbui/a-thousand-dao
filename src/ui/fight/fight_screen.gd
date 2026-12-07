@@ -1175,6 +1175,7 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	if _log_opts.is_empty():
 		_log_opts = FightLog.default_options({})
 	_apply_unit_frame_responsive()
+	_vfx_layer.preload_fight_assets(_collect_fight_vfx_asset_ids(fight))
 	_render()
 	_reset_vfx_sfx_for_scrub(true)
 	_snap_hp_lags()
@@ -2803,6 +2804,100 @@ func _build_art_vfx_meta(caster_side: String, art_id: String, row: Dictionary = 
 	return meta
 
 
+func _collect_fight_vfx_asset_ids(fight: Dictionary) -> Array:
+	var seen: Dictionary = {}
+	var out: Array = []
+	var add_id := func(raw_id: String) -> void:
+		var cid: String = raw_id.strip_edges()
+		if cid != "" and not seen.has(cid):
+			seen[cid] = true
+			out.append(cid)
+
+	for side_k in ["a", "b"]:
+		var info_v: Variant = fight.get(side_k, {})
+		if not (info_v is Dictionary):
+			continue
+		var info: Dictionary = info_v as Dictionary
+		for raw_a in Array(info.get("arts", [])):
+			if raw_a is Dictionary:
+				add_id.call(str((raw_a as Dictionary).get("id", "")))
+		for raw_t in Array(info.get("slotted_combat", [])):
+			if raw_t is Dictionary:
+				var td: Dictionary = raw_t as Dictionary
+				var tid: String = str(td.get("template_id", td.get("id", ""))).strip_edges()
+				if tid != "":
+					add_id.call(tid if tid.begins_with("tal:") else ("tal:" + tid + ":t1"))
+		for raw_it in Array(info.get("items", [])):
+			if raw_it is Dictionary:
+				var itd: Dictionary = raw_it as Dictionary
+				var it_id: String = str(itd.get("template_id", itd.get("id", ""))).strip_edges()
+				if it_id.begins_with("tal:"):
+					add_id.call(it_id)
+		var pb_d: Dictionary = _side_phu_bao(info)
+		if not pb_d.is_empty():
+			add_id.call("pb_start")
+			add_id.call("pb_interrupt")
+			add_id.call("phu_bao")
+			var sealed: String = str(pb_d.get("sealed_art_id", "")).strip_edges()
+			if sealed != "":
+				add_id.call(sealed)
+			var pb_el: String = str(pb_d.get("element", "")).strip_edges().to_lower()
+			if pb_el != "":
+				add_id.call("phu_bao_" + pb_el)
+
+	var rows_arr: Array = _pb.rows if _pb != null else Array(fight.get("rows", []))
+	for raw_r in rows_arr:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var rk: String = str(r.get("kind", "")).strip_edges().to_lower()
+		var r_art: String = str(r.get("art", "")).strip_edges()
+		if r_art != "":
+			add_id.call(r_art)
+		if rk == "pb_start":
+			add_id.call("pb_start")
+		elif rk == "pb_interrupt":
+			add_id.call("pb_interrupt")
+		if str(r.get("hit_kind", "")).strip_edges().to_lower() == "phu_bao":
+			add_id.call("phu_bao")
+			var rs_id: String = str(r.get("sealed_art_id", "")).strip_edges()
+			if rs_id != "":
+				add_id.call(rs_id)
+			var r_el: String = str(r.get("element", "")).strip_edges().to_lower()
+			if r_el != "":
+				add_id.call("phu_bao_" + r_el)
+	return out
+
+
+func _build_phu_bao_vfx_meta(caster_side: String, art_id: String, row: Dictionary) -> Dictionary:
+	var info: Dictionary = _fight.get("a" if caster_side == "A" else "b", {}) as Dictionary
+	var side_pb: Dictionary = _side_phu_bao(info)
+	var sealed_id: String = str(row.get("sealed_art_id", side_pb.get("sealed_art_id", ""))).strip_edges()
+	var elem: String = str(row.get("element", side_pb.get("element", ""))).strip_edges().to_lower()
+	if elem == "" and sealed_id != "":
+		elem = _element_of_art(sealed_id)
+	var pb_tier: int = int(row.get("tier", side_pb.get("tier", side_pb.get("pb_tier", 2))))
+	var pb_name: String = str(row.get("art_name", side_pb.get("sealed_art_name", side_pb.get("name", "")))).strip_edges()
+	if pb_name == "":
+		pb_name = FightLog.humanize_id(sealed_id) if sealed_id != "" else (FightLog.humanize_id(art_id) if art_id != "" else "Phù Bảo")
+	var meta: Dictionary = {
+		"hit_kind": "phu_bao",
+		"sealed_art_id": sealed_id,
+		"element": elem if elem != "" else "phys",
+		"tier": pb_tier,
+		"art_name": pb_name,
+		"caster_name": str(info.get("name", "")),
+	}
+	var pb_slot: FightSlot = phu_bao_slot(caster_side)
+	if is_instance_valid(pb_slot) and pb_slot.is_inside_tree():
+		var srect: Rect2 = pb_slot.get_global_rect()
+		if srect.size.x > 0.0 and srect.size.y > 0.0:
+			meta["slot_global_center"] = srect.get_center()
+		if pb_slot.icon != null:
+			meta["art_icon"] = pb_slot.icon
+	return meta
+
+
 func _element_of_art(art_id: String) -> String:
 	var clean_id: String = art_id.strip_edges()
 	if clean_id != "":
@@ -2898,6 +2993,21 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				_vfx_layer.play_tribulation_strike(t_tgt, _tribulation_meta(r))
 				_sfx_mixer.play_tribulation_strike()
 				dispatched_tribs["%s|%d" % [t_tgt, tm_key]] = true
+			"pb_start":
+				var pb_meta_s: Dictionary = _build_phu_bao_vfx_meta(side, art_id, r)
+				_vfx_layer.play_pb_start(side, art_id, pb_meta_s)
+				_sfx_mixer.play_pb_start(art_id)
+			"pb_interrupt":
+				var pb_meta_i: Dictionary = _build_phu_bao_vfx_meta(side, art_id, r)
+				_vfx_layer.play_pb_interrupt(side, art_id, pb_meta_i)
+				_sfx_mixer.play_pb_interrupt(art_id)
+			"talisman":
+				var t_meta: Dictionary = _build_art_vfx_meta(side, art_id, r)
+				if _art_absorbed_by_ward_at(_pb.rows, i, tm_key, side, art_id, target_side, cur_wards[target_side] as Dictionary):
+					t_meta["absorbed_by_ward"] = true
+				_vfx_layer.play_art(art_id, side, target_side, t_meta)
+				_sfx_mixer.play_art(art_id, t_meta)
+				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
 			"art":
 				if _is_tribulation_strike_row(r):
 					_vfx_layer.play_tribulation_strike(target_side, _tribulation_meta(r))
@@ -2922,6 +3032,16 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 						c_meta["absorbed_by_ward"] = true
 					_vfx_layer.play_art(c_arch, side, target_side, c_meta)
 					_sfx_mixer.play_companion_strike(art_id, c_is_swarm)
+				elif hit_kind == "phu_bao":
+					var pb_ak: String = "%s|%s|%d" % [side, art_id, tm_key]
+					if not dispatched_arts.has(pb_ak):
+						var meta_pb: Dictionary = _build_phu_bao_vfx_meta(side, art_id, r)
+						if hit_absorbed:
+							meta_pb["absorbed_by_ward"] = true
+						var pb_key: String = art_id if art_id != "" else "phu_bao"
+						_vfx_layer.play_art(pb_key, side, target_side, meta_pb)
+						_sfx_mixer.play_art(pb_key, meta_pb)
+						dispatched_arts[pb_ak] = true
 				elif _is_tribulation_strike_row(r):
 					var tk: String = "%s|%d" % [target_side, tm_key]
 					if not dispatched_tribs.has(tk):
