@@ -1273,13 +1273,15 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 			_row("hit", 1000, "B", "", [335.0, 335.0, 23.0, 0.0, 59179.0, 8650.0]),
 			_row("hit", 1000, "A", "", [12.0, 0.0, 59179.0, 8650.0, 23.0, 0.0]),
 		]}
-	for vp_cfg in [[Vector2(1920, 1080), Vector2(200, 250), 24.0, 18.0, 22.0, 270.0], [Vector2(1280, 720), Vector2(145, 180), 22.0, 16.0, 20.0, 200.0]]:
+	for vp_cfg in [[Vector2(1920, 1080), Vector2(200, 250), 22.0, 16.0, 16.0, 18.0, 14.0, 300.0], [Vector2(1280, 720), Vector2(145, 180), 18.0, 14.0, 14.0, 15.0, 12.0, 300.0]]:
 		var vp: Vector2 = vp_cfg[0]
 		var exp_psz: Vector2 = vp_cfg[1]
 		var exp_hp_h: float = float(vp_cfg[2])
 		var exp_sh_h: float = float(vp_cfg[3])
 		var exp_qi_h: float = float(vp_cfg[4])
-		var exp_min_hp_w: float = float(vp_cfg[5])
+		var min_hp_h: float = float(vp_cfg[5])
+		var min_qi_h: float = float(vp_cfg[6])
+		var exp_min_hp_w: float = float(vp_cfg[7])
 		var fs: FightScreen = auto_free(FightScreen.new())
 		fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		fs.apply_theme(built.theme, "", "")
@@ -1291,8 +1293,19 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 		await get_tree().process_frame
 		await get_tree().process_frame
 
+		var hud_bar: Control = fs.vitals_hud_bar()
+		var duel_scroll: Control = fs.find_child("DuelScrollPanel", true, false) as Control
+		assert_true(hud_bar != null and is_instance_valid(hud_bar) and hud_bar.visible,
+			"FightVitalsHudBar exists and is visible at %s" % str(vp))
+		assert_true(duel_scroll != null and is_instance_valid(duel_scroll),
+			"DuelScrollPanel exists at %s" % str(vp))
+		assert_true(hud_bar.global_position.y + hud_bar.size.y <= duel_scroll.global_position.y + 4.0,
+			"FightVitalsHudBar sits strictly above DuelScrollPanel at %s" % str(vp))
+
 		var col_a: Dictionary = fs._cols["A"]
 		var col_b: Dictionary = fs._cols["B"]
+		var scrim_a: Control = col_a.unit_scrim as Control
+		var scrim_b: Control = col_b.unit_scrim as Control
 		var pw_a: Control = col_a.portrait_wrap as Control
 		var pw_b: Control = col_b.portrait_wrap as Control
 		var hp_a: FightStatBar = col_a.hp as FightStatBar
@@ -1304,30 +1317,39 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 		var lane_a: Control = col_a.callout_lane as Control
 		var lane_b: Control = col_b.callout_lane as Control
 
+		assert_true(scrim_a != null and scrim_b != null, "Both UnitInfoScrim panels exist at %s" % str(vp))
 		assert_near(pw_a.size.x, exp_psz.x, 1.0, "Side A portrait width == %.0f at %s" % [exp_psz.x, str(vp)])
 		assert_near(pw_a.size.y, exp_psz.y, 1.0, "Side A portrait height == %.0f at %s" % [exp_psz.y, str(vp)])
 		assert_near(pw_b.size.x, exp_psz.x, 1.0, "Side B portrait width == %.0f at %s" % [exp_psz.x, str(vp)])
 		assert_near(pw_b.size.y, exp_psz.y, 1.0, "Side B portrait height == %.0f at %s" % [exp_psz.y, str(vp)])
-		assert_near(hp_a.custom_minimum_size.y, exp_hp_h, 0.5, "Health bar height at %s" % str(vp))
-		assert_near(qi_a.custom_minimum_size.y, exp_qi_h, 0.5, "Linh lực bar height at %s" % str(vp))
+		assert_near(hp_a.custom_minimum_size.y, exp_hp_h, 0.5, "Health bar custom height at %s" % str(vp))
+		assert_near(qi_a.custom_minimum_size.y, exp_qi_h, 0.5, "Linh lực bar custom height at %s" % str(vp))
+		assert_true(hp_a.size.y >= min_hp_h and hp_b.size.y >= min_hp_h,
+			"Health bars maintain legible height >= %.0f px at %s (got %.1f / %.1f)" % [min_hp_h, str(vp), hp_a.size.y, hp_b.size.y])
+		assert_true(qi_a.size.y >= min_qi_h and qi_b.size.y >= min_qi_h,
+			"Linh lực bars maintain legible height >= %.0f px at %s (got %.1f / %.1f)" % [min_qi_h, str(vp), qi_a.size.y, qi_b.size.y])
 		assert_near((col_b.body as Control).custom_minimum_size.y, exp_sh_h, 0.5, "Body shield height at %s" % str(vp))
 		assert_near((col_b.ward as Control).custom_minimum_size.y, exp_sh_h, 0.5, "Ward shield height at %s" % str(vp))
 
-		# Side A: bars sit to the RIGHT of PortraitWrap within the same horizontal header band
-		assert_true(hp_a.global_position.x > pw_a.global_position.x + pw_a.size.x - 1.0,
-			"Side A Health bar sits right of portrait at %s" % str(vp))
-		assert_true(qi_a.global_position.x > pw_a.global_position.x + pw_a.size.x - 1.0,
-			"Side A Linh lực bar sits right of portrait at %s" % str(vp))
-		assert_true(hp_a.global_position.y >= pw_a.global_position.y - 2.0 and qi_a.global_position.y + qi_a.size.y <= pw_a.global_position.y + pw_a.size.y + 4.0,
-			"Side A bars sit inside the PortraitWrap vertical band at %s" % str(vp))
-
-		# Side B (mirrored): bars sit to the LEFT of PortraitWrap within the same horizontal header band
-		assert_true(hp_b.global_position.x + hp_b.size.x < pw_b.global_position.x + 1.0,
-			"Side B Health bar sits left of portrait at %s" % str(vp))
-		assert_true(qi_b.global_position.x + qi_b.size.x < pw_b.global_position.x + 1.0,
-			"Side B Linh lực bar sits left of portrait at %s" % str(vp))
-		assert_true(hp_b.global_position.y >= pw_b.global_position.y - 2.0 and qi_b.global_position.y + qi_b.size.y <= pw_b.global_position.y + pw_b.size.y + 4.0,
-			"Side B bars sit inside the PortraitWrap vertical band at %s" % str(vp))
+		# Top Vitals HUD contract: UnitInfoScrim A (left) and B (right) sit strictly ABOVE DuelScrollPanel / portraits
+		assert_true(scrim_a.global_position.y + scrim_a.size.y <= pw_a.global_position.y + 4.0,
+			"Side A UnitInfoScrim sits strictly above PortraitWrap A at %s" % str(vp))
+		assert_true(scrim_b.global_position.y + scrim_b.size.y <= pw_b.global_position.y + 4.0,
+			"Side B UnitInfoScrim sits strictly above PortraitWrap B at %s" % str(vp))
+		assert_near(scrim_a.global_position.y, scrim_b.global_position.y, 2.0,
+			"Side A and B UnitInfoScrim share matching Y coordinate at %s" % str(vp))
+		assert_near(scrim_a.size.y, scrim_b.size.y, 2.0,
+			"Side A and B UnitInfoScrim share matching height at %s" % str(vp))
+		assert_true(scrim_a.global_position.x + scrim_a.size.x * 0.5 < vp.x * 0.5,
+			"Side A UnitInfoScrim sits on the left half at %s" % str(vp))
+		assert_true(scrim_b.global_position.x + scrim_b.size.x * 0.5 > vp.x * 0.5,
+			"Side B UnitInfoScrim sits on the right half at %s" % str(vp))
+		assert_false(scrim_a.get_global_rect().intersects(scrim_b.get_global_rect()),
+			"UnitInfoScrim A and B have zero overlap at %s" % str(vp))
+		assert_false(scrim_a.get_global_rect().intersects(pw_a.get_global_rect()),
+			"UnitInfoScrim A and PortraitWrap A have zero overlap at %s" % str(vp))
+		assert_false(scrim_b.get_global_rect().intersects(pw_b.get_global_rect()),
+			"UnitInfoScrim B and PortraitWrap B have zero overlap at %s" % str(vp))
 
 		# ShieldBarsRow collapses completely when both shields absent (Side A), shows both side-by-side on Side B
 		assert_false(sh_row_a.visible, "Side A hides ShieldBarsRow when both shields absent at %s" % str(vp))
@@ -1341,7 +1363,8 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 		assert_true(lane_b != null and lane_b.name == "CalloutLane", "Side B preserves CalloutLane node & dict key")
 		assert_near(lane_a.global_position.y, (col_a.name_lbl as Control).global_position.y, 6.0, "Side A CalloutLane shares Name row")
 		assert_near(lane_b.global_position.y, (col_b.name_lbl as Control).global_position.y, 6.0, "Side B CalloutLane shares Name row")
-		assert_true(hp_a.size.x >= exp_min_hp_w, "Health bar retains generous width >= %.0f px at %s (got %.1f)" % [exp_min_hp_w, str(vp), hp_a.size.x])
+		assert_true(hp_a.size.x >= exp_min_hp_w and hp_b.size.x >= exp_min_hp_w,
+			"Health bars retain generous width >= %.0f px at %s (got %.1f / %.1f)" % [exp_min_hp_w, str(vp), hp_a.size.x, hp_b.size.x])
 		assert_eq(qi_a.fill.to_html(false), Color("#1F5498").to_html(false), "Linh lực fill remains #1F5498")
 
 

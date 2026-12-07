@@ -56,6 +56,10 @@ const DUEL_SCROLL_BG := Color("#1A110B")
 const DUEL_SCROLL_RIM := Color("#C9A25A")
 const UNIT_SCRIM_BG := Color(0.086, 0.055, 0.035, 0.72)  # #160E09 @ 72%
 const UNIT_SCRIM_RIM := Color(0.541, 0.427, 0.231, 0.48)
+const VITALS_HUD_BG := Color(0.086, 0.055, 0.035, 0.90)
+const VITALS_HUD_RIM := Color(0.541, 0.427, 0.231, 0.72)
+const VITALS_DIVIDER_W_1080: float = 44.0
+const VITALS_DIVIDER_W_720: float = 38.0
 const LOG_DRAWER_SCRIM_BG := Color(0.05, 0.03, 0.02, 0.55)
 const ICONS := "res://assets/icons/"
 const BLIND_BADGE_TEXT := "Blind · Prep OFF"
@@ -178,6 +182,12 @@ var _breakdown_row: Dictionary = {}
 var _board := TextureRect.new()
 var _root_vbox: VBoxContainer = null
 var _header_strip: Control = null
+var _vitals_hud_bar := PanelContainer.new()
+var _vitals_hud_row := HBoxContainer.new()
+var _vitals_host_a := VBoxContainer.new()
+var _vitals_divider := PanelContainer.new()
+var _vitals_divider_lbl := Label.new()
+var _vitals_host_b := VBoxContainer.new()
 var _playback_strip: Control = null
 var _duel_scroll := PanelContainer.new()
 var _place_backdrop := TextureRect.new()
@@ -189,6 +199,8 @@ var _duel_margins := MarginContainer.new()
 var _duel_content := HBoxContainer.new()
 var _fighter_bay_a := HBoxContainer.new()
 var _fighter_bay_b := HBoxContainer.new()
+var _portrait_col_a := VBoxContainer.new()
+var _portrait_col_b := VBoxContainer.new()
 var _clash_spacer := Control.new()
 var _portrait_stage_a := Control.new()
 var _portrait_stage_b := Control.new()
@@ -381,15 +393,65 @@ func _init() -> void:
 	_W.ctl(_foe_realm, {"sfv": Control.SIZE_SHRINK_CENTER, "vis": false})
 	head.add_child(_foe_realm)
 
+	# --- 1B. Fighting-Game Top Vitals HUD Bar (directly above DuelScrollPanel) ---
+	_vitals_hud_bar.name = "FightVitalsHudBar"
+	_vitals_hud_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vitals_hud_bar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_vitals_hud_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	_vitals_hud_bar.add_theme_stylebox_override(&"panel", _W.sb(VITALS_HUD_BG, VITALS_HUD_RIM, 1, 3, 6, 2))
+	_vitals_hud_bar.item_rect_changed.connect(_overlay.queue_redraw)
+	_vitals_hud_bar.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_root_vbox.add_child(_vitals_hud_bar)
+
+	_vitals_hud_row.name = "FightVitalsHudRow"
+	_vitals_hud_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vitals_hud_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_vitals_hud_row.add_theme_constant_override("separation", 8)
+	_vitals_hud_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	_vitals_hud_bar.add_child(_vitals_hud_row)
+
+	_vitals_host_a.name = "VitalsHostA"
+	_vitals_host_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vitals_host_a.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_vitals_host_a.add_theme_constant_override("separation", 0)
+	_vitals_host_a.mouse_filter = Control.MOUSE_FILTER_PASS
+	_vitals_hud_row.add_child(_vitals_host_a)
+
+	_vitals_divider.name = "VitalsCenterDivider"
+	_vitals_divider.custom_minimum_size = Vector2(VITALS_DIVIDER_W_1080, 34.0)
+	_vitals_divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_vitals_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vitals_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals_divider.add_theme_stylebox_override(&"panel", _W.sb(Color("#1A0F0A", 0.96), DUEL_SCROLL_RIM, 2, 4, 4, 2))
+	_vitals_divider_lbl.name = "VitalsVsLabel"
+	_vitals_divider_lbl.text = "VS"
+	_vitals_divider_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_vitals_divider_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_vitals_divider_lbl.theme_type_variation = &"WoodHeading"
+	_vitals_divider_lbl.add_theme_font_size_override("font_size", 14)
+	_vitals_divider_lbl.add_theme_color_override("font_color", Color("#F2DC9B"))
+	_vitals_divider_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals_divider.add_child(_vitals_divider_lbl)
+	_vitals_hud_row.add_child(_vitals_divider)
+
+	_vitals_host_b.name = "VitalsHostB"
+	_vitals_host_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vitals_host_b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_vitals_host_b.add_theme_constant_override("separation", 0)
+	_vitals_host_b.mouse_filter = Control.MOUSE_FILTER_PASS
+	_vitals_hud_row.add_child(_vitals_host_b)
+
 	# --- 2. Duel Scroll Panel (Top Stage) ---
 	_duel_scroll.name = "DuelScrollPanel"
 	_duel_scroll.clip_contents = true
 	_duel_scroll.z_index = 0
 	_duel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_duel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_duel_scroll.size_flags_stretch_ratio = 1.03
+	_duel_scroll.size_flags_stretch_ratio = 1.06
 	_duel_scroll.accessibility_name = _tr("ui.fight.duel_scroll_a11y")
 	_duel_scroll.add_theme_stylebox_override(&"panel", _W.sb(DUEL_SCROLL_BG, DUEL_SCROLL_RIM, 2, 3, 2, 2))
+	_duel_scroll.item_rect_changed.connect(_layout_ward_barriers)
+	_duel_scroll.item_rect_changed.connect(_float_overlay.queue_redraw)
 	_root_vbox.add_child(_duel_scroll)
 
 	# Backdrop texture + ShaderMaterial (z=0)
@@ -465,10 +527,33 @@ func _init() -> void:
 	# Initialize PortraitStages & persistent VFX anchor hosts for Side A and Side B
 	_setup_portrait_stage("A", _portrait_stage_a, _portrait_a, _sidekick_a)
 	_portrait_stage_a.item_rect_changed.connect(_layout_ward_barriers)
-	_fighter_bay_a.add_child(_portrait_stage_a)
+	_portrait_stage_a.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_portrait_col_a.name = "PortraitColA"
+	_portrait_col_a.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_portrait_col_a.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_portrait_col_a.alignment = BoxContainer.ALIGNMENT_CENTER
+	_portrait_col_a.add_theme_constant_override("separation", FIGHTER_BAY_SEP_1080)
+	_portrait_col_a.mouse_filter = Control.MOUSE_FILTER_PASS
+	_portrait_col_a.item_rect_changed.connect(_layout_ward_barriers)
+	_portrait_col_a.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_portrait_col_a.add_child(_portrait_stage_a)
+	_portrait_col_a.add_child(_sidekick_a)
+	_fighter_bay_a.add_child(_portrait_col_a)
+
 	_setup_portrait_stage("B", _portrait_stage_b, _portrait_b, _sidekick_b)
 	_portrait_stage_b.item_rect_changed.connect(_layout_ward_barriers)
-	_fighter_bay_b.add_child(_portrait_stage_b)
+	_portrait_stage_b.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_portrait_col_b.name = "PortraitColB"
+	_portrait_col_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_portrait_col_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_portrait_col_b.alignment = BoxContainer.ALIGNMENT_CENTER
+	_portrait_col_b.add_theme_constant_override("separation", FIGHTER_BAY_SEP_1080)
+	_portrait_col_b.mouse_filter = Control.MOUSE_FILTER_PASS
+	_portrait_col_b.item_rect_changed.connect(_layout_ward_barriers)
+	_portrait_col_b.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_portrait_col_b.add_child(_portrait_stage_b)
+	_portrait_col_b.add_child(_sidekick_b)
+	_fighter_bay_b.add_child(_portrait_col_b)
 
 	# Option B Rectangular Portrait Ward Barrier Layer (z=4, wraps outer edge of PortraitAnchorA/B)
 	_ward_barrier_layer.name = "WardBarrierLayer"
@@ -478,6 +563,7 @@ func _init() -> void:
 	_ward_barrier_layer.z_as_relative = false
 	_ward_barrier_layer.z_index = 4
 	_ward_barrier_layer.resized.connect(_layout_ward_barriers)
+	_ward_barrier_layer.item_rect_changed.connect(_layout_ward_barriers)
 	_duel_scroll.add_child(_ward_barrier_layer)
 	_setup_ward_barrier_anchor("A", _ward_ring_a)
 	_setup_ward_barrier_anchor("B", _ward_ring_b)
@@ -689,7 +775,6 @@ func _setup_portrait_stage(
 	sidekick_anchor.mouse_filter = Control.MOUSE_FILTER_PASS
 	sidekick_anchor.z_as_relative = false
 	sidekick_anchor.z_index = 4
-	stage.add_child(sidekick_anchor)
 
 
 func _setup_ward_barrier_anchor(side: String, ward_ring: Control) -> void:
@@ -731,7 +816,7 @@ func _layout_ward_barriers() -> void:
 	if can_project:
 		inv = _ward_barrier_layer.get_global_transform().affine_inverse()
 
-	for pair in [["A", _portrait_stage_a, _ward_ring_a], ["B", _portrait_stage_b, _ward_ring_b]]:
+	for pair in [["A", _portrait_a, _ward_ring_a], ["B", _portrait_b, _ward_ring_b]]:
 		var side_k: String = str(pair[0])
 		var pstage: Control = pair[1] as Control
 		var wr: Control = pair[2] as Control
@@ -1880,6 +1965,11 @@ func log_drawer_button() -> Button:
 ## Returns the active Duel Scroll backdrop mode ("tribulation", "place", or "wash") for inspection and tests.
 func duel_backdrop_mode() -> String:
 	return _backdrop_mode
+
+
+## Returns the fighting-game Top Vitals HUD bar sitting directly above the Duel Scroll.
+func vitals_hud_bar() -> PanelContainer:
+	return _vitals_hud_bar
 
 
 ## Sets reduced-motion mode (suppresses companion strike flashes, floating rise, HP lag, and backdrop drift).
@@ -3481,6 +3571,12 @@ func _render_column(side: String) -> void:
 	for eid in st.effects:
 		status.append(_effect_chip(side, eid, int(st.effects[eid]), st.bank.get(eid, null)))
 	_set_chips(col.status, status)
+	if col.get("status_row") is Control:
+		var hud_items: Array = []
+		hud_items.append_array(status)
+		hud_items.append_array(buffs)
+		hud_items.append_array(debuffs)
+		_set_hud_status_chips(col.status_row as Control, hud_items)
 	_render_talisman_tiles(side, col, info)
 	col.down.text = _tr("ui.fight.down") if bool(st.down) else ""
 	if col.has("down_pill"):
@@ -3987,6 +4083,80 @@ func _set_chips(flow: Control, items: Array) -> void:
 		)
 		TooltipLayer.set_tip(chip, x.tip)
 		chip.queue_redraw()
+
+
+func _set_hud_status_chips(flow: Control, items: Array) -> void:
+	if items.is_empty():
+		flow.visible = false
+		flow.custom_minimum_size = Vector2.ZERO
+		if flow.get_child_count() > 0:
+			_W.clear(flow)
+		return
+	flow.visible = true
+	flow.custom_minimum_size = Vector2.ZERO
+	var max_items: int = mini(items.size(), 8)
+	var keys: Array = []
+	for i in max_items:
+		keys.append(str((items[i] as Dictionary).get("key", "")))
+	var have: Array = []
+	for c in flow.get_children():
+		have.append(str(c.get_meta(&"key", "")))
+	if keys != have:
+		_W.clear(flow)
+		for i in max_items:
+			var x: Dictionary = items[i] as Dictionary
+			var pill := PanelContainer.new()
+			pill.name = "HudStatusChip_%d" % i
+			pill.set_meta(&"key", str(x.get("key", "")))
+			pill.mouse_filter = Control.MOUSE_FILTER_PASS
+			var row := _W.hbox(pill, 3)
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ic_rect := TextureRect.new()
+			ic_rect.name = "Icon"
+			ic_rect.custom_minimum_size = Vector2(14, 14)
+			ic_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(ic_rect)
+			var lbl := Label.new()
+			lbl.name = "Text"
+			lbl.add_theme_font_size_override("font_size", 11)
+			lbl.add_theme_color_override("font_color", Color("#F4EEDB"))
+			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(lbl)
+			pill.set_meta(&"ic", ic_rect)
+			pill.set_meta(&"lbl", lbl)
+			flow.add_child(pill)
+	var kids: Array = flow.get_children()
+	for i in mini(max_items, kids.size()):
+		var pill: PanelContainer = kids[i] as PanelContainer
+		var x: Dictionary = items[i] as Dictionary
+		var pol: String = str(x.get("polarity", "neutral"))
+		var rim_col: Color = x.get("tint", Color("#C9A25A")) as Color
+		if pol == "buff":
+			rim_col = CB_BUFF if _colourblind else Color("#5BD66B")
+		elif pol == "debuff":
+			rim_col = CB_DEBUFF if _colourblind else Color("#E86A58")
+		pill.add_theme_stylebox_override(&"panel", _W.sb(Color("#1A110B", 0.90), rim_col, 1, 3, 4, 1))
+		var ic_rect: TextureRect = pill.get_meta(&"ic", null) as TextureRect
+		var tex: Texture2D = x.get("icon", null) as Texture2D
+		if ic_rect != null:
+			ic_rect.texture = tex
+			ic_rect.visible = tex != null
+		var lbl: Label = pill.get_meta(&"lbl", null) as Label
+		if lbl != null:
+			var short_txt: String = str(x.get("short", "")).strip_edges()
+			if short_txt.length() > 14:
+				short_txt = short_txt.left(13).strip_edges() + "…"
+			var cnt_txt: String = str(x.get("count", "")).strip_edges()
+			if tex != null and cnt_txt != "":
+				lbl.text = cnt_txt
+			elif cnt_txt != "":
+				lbl.text = "%s %s" % [short_txt, cnt_txt]
+			else:
+				lbl.text = short_txt
+		if x.has("tip"):
+			TooltipLayer.set_tip(pill, x.tip)
 
 
 const _SIMPLE_LINE_TPLS := {
@@ -5636,29 +5806,30 @@ func _step_state_callouts(delta: float) -> void:
 
 
 ## Computes the vertical spawn baseline (in [member _float_overlay] local pixels) for floating
-## damage/heal numbers on [param side] ("A" or "B"), lifted 30 px above `UnitInfoScrim`'s top edge
-## into the open Duel Scroll so HP/Ward bars stay 100% unobstructed even during dense multi-hit volleys.
+## damage/heal numbers on [param side] ("A" or "B"), anchored cleanly above the fighter's Portrait
+## inside `DuelScrollPanel` so numbers never float over the Top Vitals HUD Bar or clip off-stage.
 func float_number_origin_y(side: String, font_height: float = 18.0) -> float:
-	var lift_px: float = 30.0
+	var lift_px: float = 10.0 if _is_short_screen() else 16.0
 	var top_ref_y: float = -1.0
-	if _cols.has(side):
-		var scrim: Control = _cols[side].get("unit_scrim", null) as Control
-		if scrim != null and is_instance_valid(scrim):
-			var srect: Rect2 = scrim.get_global_rect()
-			if srect.size.y > 1.0:
-				top_ref_y = srect.position.y - _float_overlay.global_position.y
-		if top_ref_y < 0.0 and _cols[side].has("hp") and _cols[side].hp is Control:
-			var hrect: Rect2 = (_cols[side].hp as Control).get_global_rect()
-			if hrect.size.y > 1.0:
-				top_ref_y = hrect.position.y - _float_overlay.global_position.y
-	if top_ref_y < 0.0:
-		return maxf(font_height + 4.0, 48.0)
+	var pstage: Control = _portrait_stage_a if side == "A" else _portrait_stage_b
+	if is_instance_valid(pstage) and pstage.is_inside_tree():
+		var prect: Rect2 = pstage.get_global_rect()
+		if prect.size.y > 1.0:
+			top_ref_y = prect.position.y - _float_overlay.global_position.y
+	if top_ref_y < 0.0 and _cols.has(side) and _cols[side].has("hp") and _cols[side].hp is Control:
+		var hrect: Rect2 = (_cols[side].hp as Control).get_global_rect()
+		if hrect.size.y > 1.0:
+			top_ref_y = hrect.position.y - _float_overlay.global_position.y
 	var min_y: float = font_height + 4.0
+	var max_y: float = 10000.0
 	var duel_rect: Rect2 = _duel_scroll.get_global_rect()
 	if duel_rect.size.y > font_height + 12.0:
 		var duel_top_local: float = duel_rect.position.y - _float_overlay.global_position.y
 		min_y = maxf(min_y, duel_top_local + font_height + 6.0)
-	return maxf(min_y, top_ref_y - lift_px)
+		max_y = maxf(min_y, duel_top_local + duel_rect.size.y - 10.0)
+	if top_ref_y < 0.0:
+		return clampf(maxf(font_height + 4.0, 48.0), min_y, max_y)
+	return clampf(top_ref_y - lift_px, min_y, max_y)
 
 
 func _draw_float_overlay() -> void:
@@ -5678,16 +5849,26 @@ func _draw_float_overlay() -> void:
 	var base_fh: float = font.get_height(base_fs)
 	var min_y: float = base_fh + 4.0
 	var duel_rect: Rect2 = _duel_scroll.get_global_rect()
+	var duel_left_local: float = 8.0
+	var duel_right_local: float = maxf(64.0, _float_overlay.size.x - 8.0)
 	if duel_rect.size.y > base_fh + 12.0:
 		min_y = maxf(min_y, (duel_rect.position.y - _float_overlay.global_position.y) + base_fh + 6.0)
+	if duel_rect.size.x > 64.0:
+		duel_left_local = (duel_rect.position.x - _float_overlay.global_position.x) + 8.0
+		duel_right_local = (duel_rect.end.x - _float_overlay.global_position.x) - 8.0
 	var placed: Dictionary = {"A": [], "B": []}
 	var ink_outline := Color(0.06, 0.04, 0.03, 0.94)
 	for it in items:
 		var side_s: String = str(it.side)
-		if not _cols.has(side_s) or not _cols[side_s].has("hp"):
+		if not _cols.has(side_s):
 			continue
-		var bar_rect: Rect2 = (_cols[side_s].hp as Control).get_global_rect()
-		var rect := Rect2(bar_rect.position - _float_overlay.global_position, bar_rect.size)
+		var pstage: Control = _portrait_stage_a if side_s == "A" else _portrait_stage_b
+		var anchor_rect: Rect2 = (
+			pstage.get_global_rect()
+			if (is_instance_valid(pstage) and pstage.is_inside_tree() and pstage.size.x > 1.0)
+			else ((_cols[side_s].hp as Control).get_global_rect() if _cols[side_s].has("hp") else Rect2())
+		)
+		var rect := Rect2(anchor_rect.position - _float_overlay.global_position, anchor_rect.size)
 		if rect.size.x <= 1.0:
 			continue
 		var txt: String = str(it.text)
@@ -5698,14 +5879,9 @@ func _draw_float_overlay() -> void:
 		var fh: float = font.get_height(fs_item)
 		var out_sz: int = int(it.get("outline_size", 3))
 		var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item).x
-		var span_left: float = rect.position.x + 2.0
-		var span_right: float = rect.end.x - 2.0
-		var scrim: Control = _cols[side_s].get("unit_scrim", null) as Control
-		if scrim != null and is_instance_valid(scrim):
-			var srect: Rect2 = scrim.get_global_rect()
-			if srect.size.x >= tw + 8.0:
-				span_left = srect.position.x - _float_overlay.global_position.x + 4.0
-				span_right = span_left + srect.size.x - 8.0
+		var inner_reach: float = 44.0 if _is_short_screen() else 64.0
+		var span_left: float = maxf(duel_left_local, rect.position.x + (6.0 if side_s == "A" else -inner_reach))
+		var span_right: float = minf(duel_right_local, rect.end.x + (inner_reach if side_s == "A" else -6.0))
 		var max_x: float = maxf(span_left, span_right - tw)
 		var tx: float = clampf(lerpf(span_left, span_right, float(it.x_frac)) + float(it.get("dx", 0.0)) - tw * 0.5, span_left, max_x)
 		var origin_y: float = float_number_origin_y(side_s, fh)
@@ -5733,13 +5909,13 @@ func _draw_float_overlay() -> void:
 		)
 		_float_overlay.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, Color(col.r, col.g, col.b, alpha))
 
-	# Bold high-contrast Song-Ming state callouts above/beside the affected portrait.
+	# Bold high-contrast Song-Ming state callouts above/beside the affected portrait inside DuelScrollPanel.
 	if not _state_callouts.is_empty():
 		var reduced: bool = _effective_reduced_motion()
 		var stack_idx := {"A": 0, "B": 0}
 		for c in _state_callouts:
 			var cs: String = str(c.get("side", "A"))
-			var p_anchor: Control = _portrait_a if cs == "A" else _portrait_b
+			var p_anchor: Control = _portrait_stage_a if cs == "A" else _portrait_stage_b
 			if not is_instance_valid(p_anchor) or not p_anchor.is_inside_tree():
 				continue
 			var prect_g: Rect2 = p_anchor.get_global_rect()
@@ -5762,10 +5938,11 @@ func _draw_float_overlay() -> void:
 			var idx_i: int = int(stack_idx.get(cs, 0))
 			stack_idx[cs] = idx_i + 1
 			var drift_y: float = 0.0 if reduced else (-22.0 * p)
-			var cx: float = prect.get_center().x - csz.x * 0.5
-			var cy: float = maxf(min_y + cfh * 0.5, prect.position.y + 18.0 + float(idx_i) * (cfh + 6.0) + drift_y)
 			var pad_x: float = 10.0 if is_maj else 8.0
 			var pad_y: float = 4.0
+			var cx_raw: float = prect.get_center().x - csz.x * 0.5
+			var cx: float = clampf(cx_raw, duel_left_local + pad_x, maxf(duel_left_local + pad_x, duel_right_local - csz.x - pad_x))
+			var cy: float = maxf(min_y + cfh * 0.5, prect.position.y + 18.0 + float(idx_i) * (cfh + 6.0) + drift_y)
 			var pill := Rect2(Vector2(cx - pad_x, cy - cfh + 2.0 - pad_y), Vector2(csz.x + pad_x * 2.0, cfh + pad_y * 2.0))
 			_float_overlay.draw_rect(pill, Color(0.08, 0.045, 0.03, 0.84 * alpha), true)
 			_float_overlay.draw_rect(pill, Color(accent_c.r, accent_c.g, accent_c.b, 0.90 * alpha), false, 2.0 if is_maj else 1.5)
@@ -5828,7 +6005,16 @@ func _clamp_root_vbox() -> void:
 		_root_vbox.set_deferred(&"size", Vector2(vp.x - mx * 2.0, vp.y - my * 2.0))
 
 
+func _ready() -> void:
+	_on_resized()
+
+
 func _on_resized() -> void:
+	var psz: Vector2 = _portrait_size()
+	if is_instance_valid(_portrait_stage_a):
+		_portrait_stage_a.custom_minimum_size = psz
+	if is_instance_valid(_portrait_stage_b):
+		_portrait_stage_b.custom_minimum_size = psz
 	_apply_unit_frame_responsive()
 	_clamp_root_vbox()
 	_layout_ward_barriers()
@@ -5839,17 +6025,36 @@ func _on_resized() -> void:
 	_float_overlay.queue_redraw()
 
 
+func _sync_bay_frame_padding() -> void:
+	var compact_off: bool = _is_short_screen() and not _show_formation_diagram
+	for side in ["A", "B"]:
+		var frame: PanelContainer = _cols.get(side, {}).get("frame", null) as PanelContainer
+		if frame == null or not is_instance_valid(frame):
+			continue
+		if compact_off:
+			frame.remove_theme_stylebox_override(&"panel")
+			var base_sb: StyleBox = frame.get_theme_stylebox(&"panel")
+			if base_sb != null:
+				var tight_sb: StyleBox = base_sb.duplicate()
+				tight_sb.content_margin_top = 8.0
+				tight_sb.content_margin_bottom = 8.0
+				frame.add_theme_stylebox_override(&"panel", tight_sb)
+		else:
+			frame.remove_theme_stylebox_override(&"panel")
+
+
 func _sync_layout_ratios() -> void:
 	var short: bool = _is_short_screen()
 	if _show_formation_diagram:
 		_duel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_duel_scroll.size_flags_stretch_ratio = 0.95 if short else 1.03
+		_duel_scroll.size_flags_stretch_ratio = 1.04 if short else 1.08
 		_build_engine_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_build_engine_row.size_flags_stretch_ratio = 1.0
 	else:
 		_duel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_duel_scroll.size_flags_stretch_ratio = 1.0
 		_build_engine_row.size_flags_vertical = Control.SIZE_FILL
+	_sync_bay_frame_padding()
 
 
 func _layout_log_drawer() -> void:
@@ -5950,13 +6155,13 @@ func _update_duel_backdrop() -> void:
 	_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
 
 
-## Updates the Duel Scroll portraits, vitals, margins, and lower tray sizing when the viewport crosses 1080p <-> 720p.
+## Updates the Top Vitals HUD Bar, Duel Scroll portraits, margins, and lower tray sizing when the viewport crosses 1080p <-> 720p.
 func _apply_unit_frame_responsive() -> void:
 	var short: bool = _is_short_screen()
 	var psz: Vector2 = _portrait_size()
 	var inner_psz := Vector2(maxf(0.0, psz.x - 4.0), maxf(0.0, psz.y - 4.0))
-	var scrim_w: float = 218.0 if short else 284.0
-	var shield_h: int = 16 if short else 18
+	var hp_h: int = 18 if short else 22
+	var sub_h: int = 14 if short else 16
 	var cpx: int = _chip_px()
 	var csep: int = 4 if short else 6
 	var epx: int = 28 if short else 36
@@ -5968,11 +6173,17 @@ func _apply_unit_frame_responsive() -> void:
 		_header_strip.custom_minimum_size = Vector2(0, 42 if short else 50)
 	if _playback_strip != null:
 		_playback_strip.custom_minimum_size = Vector2(0, 42 if short else 50)
+	_vitals_hud_bar.add_theme_stylebox_override(&"panel", _W.sb(VITALS_HUD_BG, VITALS_HUD_RIM, 1, 3, 4 if short else 6, 1 if short else 2))
+	_vitals_hud_row.add_theme_constant_override("separation", 6 if short else 8)
+	_vitals_divider.custom_minimum_size = Vector2(VITALS_DIVIDER_W_720 if short else VITALS_DIVIDER_W_1080, 28.0 if short else 34.0)
+	_vitals_divider_lbl.add_theme_font_size_override("font_size", 12 if short else 14)
 	_duel_margins.add_theme_constant_override("margin_left", DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
 	_duel_margins.add_theme_constant_override("margin_right", DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
 	_duel_margins.add_theme_constant_override("margin_top", 6 if short else 10)
 	_duel_margins.add_theme_constant_override("margin_bottom", 6 if short else 10)
 	_duel_content.add_theme_constant_override("separation", 4 if short else 6)
+	_portrait_col_a.add_theme_constant_override("separation", FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080)
+	_portrait_col_b.add_theme_constant_override("separation", FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080)
 	_build_engine_row.add_theme_constant_override("separation", 8 if short else 12)
 	_sync_layout_ratios()
 	_layout_ward_barriers()
@@ -5986,16 +6197,20 @@ func _apply_unit_frame_responsive() -> void:
 		if not col.has("portrait_wrap"):
 			continue
 		var bay_sep: int = FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080
-		for sp in [["header_row", bay_sep], ["unit_info", 3 if short else 4]]:
+		for sp in [["header_row", bay_sep], ["unit_info", 1 if short else 2]]:
 			if col.get(sp[0]) is BoxContainer:
 				(col[sp[0]] as BoxContainer).add_theme_constant_override("separation", sp[1])
+		if col.get("unit_scrim") is PanelContainer:
+			(col.unit_scrim as PanelContainer).add_theme_stylebox_override(
+				&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6 if short else 8, 1 if short else 2)
+			)
 		for sz in [
 			["portrait_wrap", psz],
 			["portrait", psz],
-			["unit_scrim", Vector2(scrim_w, 0)],
-			["callout_lane", Vector2(0, 22 if short else 24)],
-			["hp", Vector2(0, 22 if short else 24)],
-			["qi", Vector2(0, 20 if short else 22)]
+			["unit_scrim", Vector2.ZERO],
+			["callout_lane", Vector2(84.0 if short else 110.0, 16.0 if short else 18.0)],
+			["hp", Vector2(0, hp_h)],
+			["qi", Vector2(0, sub_h)]
 		]:
 			if col.get(sz[0]) is Control:
 				(col[sz[0]] as Control).custom_minimum_size = sz[1]
@@ -6013,10 +6228,10 @@ func _apply_unit_frame_responsive() -> void:
 						(emb as Control).custom_minimum_size = Vector2(epx, epx)
 		var nm_lbl: Label = col.get("name_lbl") as Label
 		if nm_lbl != null:
-			if short:
-				nm_lbl.add_theme_font_size_override("font_size", 18)
-			elif nm_lbl.has_theme_font_size_override("font_size"):
-				nm_lbl.remove_theme_font_size_override("font_size")
+			nm_lbl.add_theme_font_size_override("font_size", 14 if short else 16)
+		var sub_lbl: Label = col.get("subtitle_lbl") as Label
+		if sub_lbl != null:
+			sub_lbl.add_theme_font_size_override("font_size", 11 if short else 12)
 		if col.get("down") is Label:
 			(col.down as Label).add_theme_font_size_override("font_size", 15 if short else 18)
 		var body_b: FightStatBar = col.get("body") as FightStatBar
@@ -6027,7 +6242,7 @@ func _apply_unit_frame_responsive() -> void:
 		]:
 			var sb_bar: FightStatBar = sb_spec[0]
 			if sb_bar != null:
-				sb_bar.custom_minimum_size = Vector2(0, shield_h)
+				sb_bar.custom_minimum_size = Vector2(0, sub_h)
 				sb_bar.title = _tr(sb_spec[1] if both_sh else sb_spec[2])
 				sb_bar.note = "" if (both_sh or short) else _tr("ui.fight.start")
 				sb_bar.queue_redraw()
@@ -6049,8 +6264,9 @@ func _apply_unit_frame_responsive() -> void:
 					t_lbl.remove_theme_font_size_override("font_size")
 
 
-## Builds [param side]'s Duel Scroll fighter frame (tall vertical bust portrait + scrim-backed vitals + sidekick
-## emblems) and bottom Build Engine bay (outer-mirrored FormationBoard + LowerTraysScroll, or compact Diagram: Off).
+## Builds [param side]'s fighting-game Top Vitals HUD panel (`UnitInfoScrim` in `VitalsHostA/B`),
+## unobstructed Duel Scroll portrait stage (`PortraitStage` + `SidekickAnchor` only), and bottom
+## Build Engine bay (outer-mirrored FormationBoard + LowerTraysScroll, or compact Diagram: Off).
 func _build_column(side: String, info: Dictionary) -> void:
 	var col: Dictionary = _cols[side]
 	var box: VBoxContainer = col.box
@@ -6058,20 +6274,24 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var mirror: bool = side == "B"
 	var short: bool = _is_short_screen()
 	var psz: Vector2 = _portrait_size()
-	var scrim_w: float = 218.0 if short else 284.0
+	var hp_h: int = 18 if short else 22
+	var sub_h: int = 14 if short else 16
 
-	# --- A. Duel Scroll Fighter Bay (PortraitStage + UnitInfoScrim) ---
+	# --- A. Duel Scroll Fighter Bay (PortraitStage + SidekickAnchor ONLY -> wide open Clash Stage) ---
 	var fighter_bay: HBoxContainer = _fighter_bay_b if mirror else _fighter_bay_a
+	var portrait_col: VBoxContainer = _portrait_col_b if mirror else _portrait_col_a
 	var portrait_stage: Control = _portrait_stage_b if mirror else _portrait_stage_a
 	var portrait_anchor: Control = _portrait_b if mirror else _portrait_a
 	var sidekick_anchor: VBoxContainer = _sidekick_b if mirror else _sidekick_a
+	var vitals_host: VBoxContainer = _vitals_host_b if mirror else _vitals_host_a
 	fighter_bay.add_theme_constant_override("separation", FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080)
 	fighter_bay.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
-	# Preserve persistent PortraitStage and SidekickAnchor; free only previous UnitStack if rebuilding
-	if sidekick_anchor.get_parent() != null:
-		sidekick_anchor.get_parent().remove_child(sidekick_anchor)
+	portrait_col.add_theme_constant_override("separation", FIGHTER_BAY_SEP_720 if short else FIGHTER_BAY_SEP_1080)
+	# Cleanly free previous UnitInfoScrim children of VitalsHostA/B (zero orphans on rebuild)
+	_W.clear(vitals_host)
+	# Preserve persistent PortraitCol/PortraitStage/SidekickAnchor; free any stray children in fighter_bay
 	for ch in fighter_bay.get_children():
-		if ch != portrait_stage:
+		if ch != portrait_col:
 			fighter_bay.remove_child(ch)
 			ch.queue_free()
 	var keep_juice_rims: Array = []
@@ -6146,25 +6366,30 @@ func _build_column(side: String, info: Dictionary) -> void:
 
 	_build_sidekick_emblems(side, sidekick_anchor, info, mirror, short)
 
-	# Translucent dark rosewood backing scrim for unobstructed vitals (Art Bible Principle 1)
+	# --- A2. Fighting-Game Top Vitals HUD Bar (`UnitInfoScrim` inside `VitalsHostA` / `VitalsHostB`) ---
 	var unit_scrim := PanelContainer.new()
 	unit_scrim.name = "UnitInfoScrim"
-	unit_scrim.custom_minimum_size = Vector2(scrim_w, 0)
-	unit_scrim.size_flags_horizontal = Control.SIZE_SHRINK_END if mirror else Control.SIZE_SHRINK_BEGIN
-	unit_scrim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unit_scrim.custom_minimum_size = Vector2.ZERO
+	unit_scrim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	unit_scrim.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	unit_scrim.mouse_filter = Control.MOUSE_FILTER_PASS
-	unit_scrim.add_theme_stylebox_override(&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6, 6))
+	unit_scrim.add_theme_stylebox_override(&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6 if short else 8, 1 if short else 2))
 	unit_scrim.item_rect_changed.connect(_layout_ward_barriers)
-	var unit_info := _W.vbox(unit_scrim, 3 if short else 4, "UnitInfoVBox", true)
+	var unit_info := _W.vbox(unit_scrim, 1 if short else 2, "UnitInfoVBox", true)
+	unit_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	unit_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	# Row 1: Name + Realm/Roots subtitle + CalloutLane on one crisp horizontal line
 	var name_row := _W.hbox(unit_info, 6, "NameCalloutRow")
+	name_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var names := _W.vbox(null, 0, "FighterNames")
 	names.size_flags_horizontal = Control.SIZE_SHRINK_END if mirror else Control.SIZE_SHRINK_BEGIN
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var full_nm: String = str(info.name) + ("  " + _tr("ui.fight.you_2") if side == "A" else "")
 	var nm := _W.lbl(
 		names,
-		str(info.name) + ("  " + _tr("ui.fight.you_2") if side == "A" else ""),
-		18 if short else 0,
+		full_nm,
+		14 if short else 16,
 		_side_colour(side),
 		false,
 		&"WoodHeading",
@@ -6174,6 +6399,10 @@ func _build_column(side: String, info: Dictionary) -> void:
 		nm,
 		{"halign": HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT, "mf": Control.MOUSE_FILTER_STOP}
 	)
+	if full_nm.length() > 26:
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.custom_minimum_size = Vector2(180.0 if short else 240.0, 0.0)
 	nm.mouse_entered.connect(
 		func():
 			portrait_wrap.set_meta(&"hover_name", true)
@@ -6184,6 +6413,28 @@ func _build_column(side: String, info: Dictionary) -> void:
 			portrait_wrap.set_meta(&"hover_name", false)
 			ring_overlay.queue_redraw()
 	)
+
+	var sub_parts: PackedStringArray = []
+	var realm_s: String = str(info.get("realm", "")).strip_edges()
+	var roots_s: String = str(info.get("roots", "")).strip_edges()
+	if realm_s != "":
+		sub_parts.append(realm_s)
+	if roots_s != "":
+		sub_parts.append(roots_s)
+	var subtitle_lbl := Label.new()
+	subtitle_lbl.name = "FighterSubtitleLabel"
+	subtitle_lbl.text = " · ".join(sub_parts)
+	subtitle_lbl.visible = not sub_parts.is_empty()
+	subtitle_lbl.clip_text = true
+	subtitle_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT
+	subtitle_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	subtitle_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	subtitle_lbl.size_flags_stretch_ratio = 1.0
+	subtitle_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	subtitle_lbl.add_theme_font_size_override("font_size", 11 if short else 12)
+	subtitle_lbl.add_theme_color_override("font_color", Color("#D8CFC0", 0.86))
+
 	var callout_lane := Control.new()
 	callout_lane.name = "CalloutLane"
 	_W.ctl(
@@ -6191,22 +6442,26 @@ func _build_column(side: String, info: Dictionary) -> void:
 		{
 			"sfh": Control.SIZE_EXPAND_FILL,
 			"sfv": Control.SIZE_SHRINK_CENTER,
-			"min": Vector2(0, 22 if short else 24),
+			"min": Vector2(84.0 if short else 110.0, 16.0 if short else 18.0),
 			"mf": Control.MOUSE_FILTER_IGNORE
 		}
 	)
+	callout_lane.size_flags_stretch_ratio = 0.45
 	callout_lane.item_rect_changed.connect(_overlay.queue_redraw)
-	for child in [callout_lane, names] if mirror else [names, callout_lane]:
+	for child in [callout_lane, subtitle_lbl, names] if mirror else [names, subtitle_lbl, callout_lane]:
 		name_row.add_child(child)
 	col.callout_lane = callout_lane
 	col.portrait_wrap = portrait_wrap
 	col.portrait = portrait
 	col.name_lbl = nm
+	col.subtitle_lbl = subtitle_lbl
 	col.unit_info = unit_info
 	col.unit_scrim = unit_scrim
 	var dossier_tip := func(_at: Vector2) -> Dictionary: return _sheet_tip(side, info)
 	TooltipLayer.set_tip(portrait_wrap, dossier_tip)
 	TooltipLayer.set_tip(nm, dossier_tip)
+
+	# Row 2a: Wide, clear fighting-game Health bar
 	var bc: Dictionary = _cfg.get("bar_colors", {})
 	col.hp = _bar(
 		unit_info,
@@ -6215,20 +6470,42 @@ func _build_column(side: String, info: Dictionary) -> void:
 		mirror,
 		_tr("ui.fight.health_at_0_this_side_is_down")
 	)
-	col.hp.custom_minimum_size = Vector2(0, 22 if short else 24)
+	col.hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.hp.custom_minimum_size = Vector2(0, hp_h)
 	col.hp.lag_enabled = true
 	col.hp.lag_hold_sec = float(_cfg.get("hp_lag_hold_ms", 150)) / 1000.0
 	col.hp.lag_drain_sec = float(_cfg.get("hp_lag_drain_ms", 600)) / 1000.0
 	col.hp.item_rect_changed.connect(_overlay.queue_redraw)
 	col.hp.item_rect_changed.connect(_float_overlay.queue_redraw)
-	var shield_row := _W.hbox(unit_info, 4, "ShieldBarsRow")
+	col.hp_bar = col.hp
+
+	# Row 2b: Compact Qi + Shield sub-bars side-by-side (zero height jump when shields appear/disappear)
+	var sub_bars_row := _W.hbox(unit_info, 4, "SubBarsRow")
+	sub_bars_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.sub_bars_row = sub_bars_row
+
+	col.qi = _bar(
+		sub_bars_row,
+		_tr("ui.fight.linh_luc_2"),
+		str(bc.get("qi", "#1F5498")),
+		mirror,
+		_tr("ui.fight.linh_luc_pays_for_arts_and_wards_the_hatched")
+	)
+	col.qi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.qi.size_flags_stretch_ratio = 1.15
+	col.qi.custom_minimum_size = Vector2(0, sub_h)
+	col.qi.add_theme_color_override(&"text", QI_TEXT)
+	col.qi_bar = col.qi
+
+	var shield_row := _W.hbox(sub_bars_row, 4, "ShieldBarsRow")
+	shield_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shield_row.size_flags_stretch_ratio = 0.85
 	var body: float = float(info.get("body_shield", 0.0))
 	var ward_total: float = 0.0
 	for sh in Array(info.get("shields", [])):
 		if not bool(sh.get("body", false)):
 			ward_total += float(sh.get("size", 0.0))
 	var both_shields: bool = body > 0.0 and ward_total > 0.0
-	var shield_h: int = 16 if short else 18
 	var body_col: Color = Color.from_string(str(bc.get("body", "#735022")), Color("#735022"))
 	if FightStatBar.relative_luminance(body_col) > 0.16:
 		body_col = body_col.darkened(0.34)
@@ -6256,35 +6533,34 @@ func _build_column(side: String, info: Dictionary) -> void:
 		var b_i: FightStatBar = sb_s[0]
 		b_i.name = sb_s[1]
 		b_i.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b_i.custom_minimum_size = Vector2(0, shield_h)
+		b_i.custom_minimum_size = Vector2(0, sub_h)
 		b_i.note = "" if (both_shields or short) else _tr("ui.fight.start")
 		b_i.visible = sb_s[2]
 		if sb_s[2]:
 			b_i.set_reading(float(sb_s[3]), float(sb_s[3]))
 	if mirror:
 		shield_row.move_child(ward_bar, 0)
+		sub_bars_row.move_child(shield_row, 0)
 	shield_row.visible = body_bar.visible or ward_bar.visible
 	col.body = body_bar
 	col.ward = ward_bar
+	col.ward_bar = ward_bar
 	col.shield_row = shield_row
-	col.qi = _bar(
-		unit_info,
-		_tr("ui.fight.linh_luc_2"),
-		str(bc.get("qi", "#1F5498")),
-		mirror,
-		_tr("ui.fight.linh_luc_pays_for_arts_and_wards_the_hatched")
-	)
-	col.qi.custom_minimum_size = Vector2(0, 20 if short else 22)
-	col.qi.add_theme_color_override(&"text", QI_TEXT)
-	var unit_stack := _W.vbox(null, 4 if short else 6, "UnitStack" + side)
-	unit_stack.size_flags_horizontal = Control.SIZE_SHRINK_END if mirror else Control.SIZE_SHRINK_BEGIN
-	unit_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	unit_stack.mouse_filter = Control.MOUSE_FILTER_PASS
-	unit_stack.add_child(unit_scrim)
-	unit_stack.add_child(sidekick_anchor)
-	fighter_bay.add_child(unit_stack)
-	if mirror:
-		fighter_bay.move_child(unit_stack, 0)
+
+	# Row 3: Compact wrapping Status Chips row (0 px height when empty so idle HUD stays sleek)
+	var hud_status_row := HFlowContainer.new()
+	hud_status_row.name = "HudStatusRow"
+	hud_status_row.alignment = FlowContainer.ALIGNMENT_END if mirror else FlowContainer.ALIGNMENT_BEGIN
+	hud_status_row.add_theme_constant_override("h_separation", 3)
+	hud_status_row.add_theme_constant_override("v_separation", 2)
+	hud_status_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud_status_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	hud_status_row.custom_minimum_size = Vector2.ZERO
+	hud_status_row.visible = false
+	unit_info.add_child(hud_status_row)
+	col.status_row = hud_status_row
+
+	vitals_host.add_child(unit_scrim)
 	_layout_ward_barriers.call_deferred()
 
 	# --- B. Bottom 2-Column Outer-Mirrored Build Engine Bay ---
@@ -6553,7 +6829,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	pair3.size_flags_vertical = Control.SIZE_FILL
 	col.pair3 = pair3
 	col.status = _slot_row(
-		pair3, _tr("ui.fight.status_2"), mirror, _tr("ui.fight.statuses_on_this_side_and_the_build_s_effect"), true, false, compact_top_lbl
+		pair3, _tr("ui.fight.status_2"), mirror, _tr("ui.fight.statuses_on_this_side_and_the_build_s_effect"), true, false, compact_top_lbl, compact_top_lbl and not _show_formation_diagram
 	)
 	col.status_title = col.status.get_meta(&"title_lbl")
 	var nums := _W.hbox(pair3, 3, "KeyNumbers")
@@ -6959,7 +7235,8 @@ func _slot_row(
 	tip: String,
 	show_empty_label: bool = false,
 	force_top_label: bool = false,
-	tight_pad: bool = false
+	tight_pad: bool = false,
+	force_side_label: bool = false
 ) -> HFlowContainer:
 	var line := _W.sb(Color.TRANSPARENT, TRAY_HAIRLINE, 1, 2, 1, 1)
 	line.draw_center = false
@@ -6967,14 +7244,16 @@ func _slot_row(
 	rim.size_flags_vertical = Control.SIZE_FILL
 	var band := _W.panel(rim, _W.sb(TRAY_PAPER_BG, Color.TRANSPARENT, 0, 2, 4 if tight_pad else 6, 2 if tight_pad else 5))
 	var compact: bool = _is_short_screen()
-	var side_label: bool = compact and not show_empty_label and not force_top_label
+	var side_label: bool = force_side_label or (compact and not show_empty_label and not force_top_label)
 	var inner: BoxContainer = HBoxContainer.new() if side_label else VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 6 if side_label else (1 if tight_pad else 2))
 	band.add_child(inner)
 	var l := _row_title(inner, text, mirror, &"RowLabel", tip)
 	if side_label:
-		l.custom_minimum_size.x = float(_cfg.get("row_label_px", 76))
+		l.custom_minimum_size.x = float(52 if force_side_label else _cfg.get("row_label_px", 76))
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if force_side_label:
+			l.add_theme_font_size_override("font_size", 11)
 	elif compact and (show_empty_label or force_top_label):
 		l.add_theme_font_size_override("font_size", 11)
 	var f: HFlowContainer = null

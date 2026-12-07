@@ -996,27 +996,47 @@ func test_fight_screen_e2e_vfx_sfx_wiring_scrub_teardown_log_suppression_and_flo
 	fs.set_colourblind(false)
 	fs._set_speed(1.0)
 
-	# Gate 1 Polish Fix: Floating damage numbers spawn ~28-34 px above UnitInfoScrim's top edge
+	# Portrait-anchored floating damage numbers spawn inside DuelScrollPanel near/above the fighter's portrait top edge
 	fs._seek(550.0)
 	await get_tree().process_frame
 	var floats: Array[Dictionary] = fs.compute_float_numbers()
 	assert_true(floats.size() > 0, "floating damage numbers active at t=550ms")
-	var scrim_b: Control = fs._cols["B"].get("unit_scrim", null) as Control
+	var hud_bar: Control = fs.vitals_hud_bar()
+	var pstage_a: Control = fs.find_child("PortraitStageA", true, false) as Control
+	var pstage_b: Control = fs.find_child("PortraitStageB", true, false) as Control
 	var float_ov: Control = fs.vfx_anchors()["float_overlay"] as Control
 	var duel_scroll: Control = fs.find_child("DuelScrollPanel", true, false) as Control
-	assert_true(scrim_b != null and float_ov != null and duel_scroll != null, "UnitInfoScrim, FloatNumOverlay, DuelScrollPanel valid")
-	var scrim_top_local: float = scrim_b.get_global_rect().position.y - float_ov.global_position.y
-	var duel_top_local: float = duel_scroll.get_global_rect().position.y - float_ov.global_position.y
-	var origin_y: float = fs.float_number_origin_y("B", 18.0)
-	var lift_above_scrim: float = scrim_top_local - origin_y
 	assert_true(
-		lift_above_scrim >= 28.0 and lift_above_scrim <= 34.0,
-		"floating damage number spawn origin lifted 28-34 px above UnitInfoScrim at 1080p (got %.1f px)" % lift_above_scrim
+		hud_bar != null and pstage_a != null and pstage_b != null and float_ov != null and duel_scroll != null,
+		"FightVitalsHudBar, PortraitStageA/B, FloatNumOverlay, DuelScrollPanel valid"
 	)
-	assert_true(
-		origin_y >= duel_top_local + 18.0,
-		"floating damage number spawn origin remains cleanly inside DuelScrollPanel (origin=%.1f, duel_top=%.1f)" % [origin_y, duel_top_local]
-	)
+	var duel_rect: Rect2 = duel_scroll.get_global_rect()
+	var duel_top_local: float = duel_rect.position.y - float_ov.global_position.y
+	var duel_bottom_local: float = duel_rect.end.y - float_ov.global_position.y
+	var hud_bottom_local: float = hud_bar.get_global_rect().end.y - float_ov.global_position.y
+	var portrait_a_top_local: float = pstage_a.get_global_rect().position.y - float_ov.global_position.y
+	var portrait_b_top_local: float = pstage_b.get_global_rect().position.y - float_ov.global_position.y
+	var origin_a: float = fs.float_number_origin_y("A", 18.0)
+	var origin_b: float = fs.float_number_origin_y("B", 18.0)
+	for side_check in [["A", origin_a, portrait_a_top_local], ["B", origin_b, portrait_b_top_local]]:
+		var s_lbl: String = str(side_check[0])
+		var o_y: float = float(side_check[1])
+		var p_top: float = float(side_check[2])
+		assert_true(
+			o_y >= duel_top_local + 18.0 and o_y < duel_bottom_local,
+			"Side %s floating damage number spawn origin stays inside DuelScrollPanel vertical bounds (origin=%.1f, duel=[%.1f, %.1f])" % [s_lbl, o_y, duel_top_local, duel_bottom_local]
+		)
+		assert_true(
+			o_y >= hud_bottom_local + 12.0,
+			"Side %s floating damage number spawn origin sits strictly below FightVitalsHudBar (origin=%.1f, hud_bottom=%.1f)" % [s_lbl, o_y, hud_bottom_local]
+		)
+		assert_true(
+			o_y <= p_top + 2.0 and p_top - o_y <= 32.0,
+			"Side %s floating damage number spawn origin sits near/above portrait top edge (origin=%.1f, portrait_top=%.1f)" % [s_lbl, o_y, p_top]
+		)
+	var lift_a: float = portrait_a_top_local - origin_a
+	var lift_b: float = portrait_b_top_local - origin_b
+	assert_near(lift_a, lift_b, 2.0, "floating damage number portrait-relative lift matches symmetrically between Side A and Side B")
 
 
 func test_icon_to_vfx_bridge_callouts_medallion_and_colourblind_override() -> void:
@@ -3008,6 +3028,15 @@ func test_living_duel_projectile_sprites_and_resources_exist() -> void:
 	assert_true(ResourceLoader.exists(ward_tex_path), "ward_hex_cloud_shell.webp exists")
 	var ward_tex: Resource = ResourceLoader.load(ward_tex_path)
 	assert_true(ward_tex is Texture2D, "ward_hex_cloud_shell.webp loads as Texture2D")
+
+	var barrier_tex_path := "res://assets/vfx/wards/ward_spirit_barrier.webp"
+	assert_true(ResourceLoader.exists(barrier_tex_path), "ward_spirit_barrier.webp exists")
+	var barrier_tex: Resource = ResourceLoader.load(barrier_tex_path)
+	assert_true(barrier_tex is Texture2D, "ward_spirit_barrier.webp loads as Texture2D")
+	if barrier_tex is Texture2D:
+		var barrier_t2d := barrier_tex as Texture2D
+		assert_eq(barrier_t2d.get_width(), 384, "ward_spirit_barrier.webp width is 384")
+		assert_eq(barrier_t2d.get_height(), 512, "ward_spirit_barrier.webp height is 512")
 
 	var proj_shader_path := "res://src/ui/fight/shaders/vfx_projectile_sprite.gdshader"
 	assert_true(ResourceLoader.exists(proj_shader_path), "vfx_projectile_sprite.gdshader exists")

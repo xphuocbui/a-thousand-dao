@@ -68,6 +68,7 @@ const FLIPBOOK_HEAL_JADE_RAIN := "res://assets/vfx/flipbooks/heal_jade_rain.webp
 const FLIPBOOK_HEAL_NEEDLE := "res://assets/vfx/flipbooks/heal_needle_meridian.webp"
 const FLIPBOOK_HEAL_STARLIGHT := "res://assets/vfx/flipbooks/heal_starlight_dew.webp"
 
+const WARD_SPIRIT_BARRIER_PATH := "res://assets/vfx/wards/ward_spirit_barrier.webp"
 const WARD_HEX_CLOUD_SHELL_PATH := "res://assets/vfx/wards/ward_hex_cloud_shell.webp"
 const PROJECTILE_SHADER_PATH := "res://src/ui/fight/shaders/vfx_projectile_sprite.gdshader"
 
@@ -526,6 +527,7 @@ var _visual_clock_sec: float = 0.0
 var _mid_stage_crossings: Dictionary = {"A": {}, "B": {}}
 var _pending_clashes: Array[Dictionary] = []
 var _last_clash_sec: float = -10.0
+var _ward_absorb_last_sec: Dictionary = {"A": -10.0, "B": -10.0}
 
 var _hit_stop_remaining: float = 0.0
 var _shake_remaining: float = 0.0
@@ -571,7 +573,7 @@ func _init() -> void:
 			"ripple_strength": 0.0,
 			"ripple_elapsed": 0.0,
 			"ripple_duration": 0.38,
-			"hit_uv": Vector2(0.70 if side == "A" else 0.30, 0.50),
+			"hit_uv": Vector2(0.66 if side == "A" else 0.34, 0.50),
 			"squish_elapsed": 0.0,
 			"squish_duration": 0.0,
 			"crack_seed": 1.7 if side == "A" else 4.3,
@@ -632,6 +634,7 @@ func configure(anchors: Dictionary, recipes: Dictionary) -> void:
 	_last_hit_offset.clear()
 	_idle_breath_offset = {"A": 0.0, "B": 0.0}
 	_side_ko = {"A": false, "B": false}
+	_ward_absorb_last_sec = {"A": -10.0, "B": -10.0}
 	_setup_persistent_ward_rings()
 	_setup_portrait_juice_overlays()
 	_setup_back_rig_hosts()
@@ -1125,16 +1128,32 @@ func trigger_ward_raise(side: String, ward_id: String = "") -> void:
 ## Triggers a forward-playback-only directional deflection pulse & exact-hit concentric dome ripple
 ## on [param side]'s curved Ward shield + 140 ms spring squish recoil + deflected sparks.
 func trigger_ward_absorb(side: String) -> void:
+	trigger_ward_absorb_at_y(side, -1.0, Vector2(-1.0, -1.0), false)
+
+
+## Triggers a forward-playback-only concentric shockwave ripple on [param side]'s painted
+## Spirit-Barrier at normalized vertical coordinate [param hit_y_norm] (0..1, or < 0 for random),
+## optionally anchored at [param impact_pt_override] in stage space and throttled by ~90 ms
+## when [param use_throttle] is true so rapid multi-hit volleys ripple smoothly without stuttering.
+func trigger_ward_absorb_at_y(
+	side: String,
+	hit_y_norm: float = -1.0,
+	impact_pt_override: Vector2 = Vector2(-1.0, -1.0),
+	use_throttle: bool = true
+) -> void:
 	if _suppressed:
 		return
 	var s: String = _norm_side(side)
 	var st: Dictionary = _ward_states[s]
 	if not bool(st.get("active", false)):
 		return
+	if use_throttle and (_visual_clock_sec - float(_ward_absorb_last_sec.get(s, -10.0))) < 0.09:
+		return
+	_ward_absorb_last_sec[s] = _visual_clock_sec
 	var reduced: bool = _effective_reduced_motion()
 	st["absorb_pulse"] = 0.35 if reduced else 1.0
-	var hit_x: float = 0.70 if s == "A" else 0.30
-	var hit_y: float = _hit_rng.randf_range(0.28, 0.72)
+	var hit_x: float = 0.66 if s == "A" else 0.34
+	var hit_y: float = clampf(hit_y_norm, 0.20, 0.80) if hit_y_norm >= 0.0 else _hit_rng.randf_range(0.28, 0.72)
 	st["hit_uv"] = Vector2(hit_x, hit_y)
 	st["ripple_progress"] = 0.0
 	st["ripple_strength"] = 0.45 if reduced else 1.0
@@ -1145,10 +1164,14 @@ func trigger_ward_absorb(side: String) -> void:
 	_refresh_ward_visual(s)
 	var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
 	var core: Color = tint.lerp(_COLOR_IVORY, 0.78)
-	var impact_pt: Vector2 = _portrait_random_hit_point(s, true, 0.85)
+	var impact_pt: Vector2 = (
+		impact_pt_override
+		if impact_pt_override.x >= 0.0
+		else _portrait_random_hit_point(s, true, 0.85)
+	)
 	var out_sign: float = 1.0 if s == "A" else -1.0
 
-	# Sleek small wet-ink deflection ping right on the facing barrier edge.
+	# Sleek small wet-ink deflection ping right on the painted Spirit-Barrier outer arc.
 	_spawn_ink_ring(
 		impact_pt,
 		impact_pt,
@@ -1506,6 +1529,7 @@ func clear_transient() -> void:
 	_mid_stage_crossings = {"A": {}, "B": {}}
 	_pending_clashes.clear()
 	_last_clash_sec = -10.0
+	_ward_absorb_last_sec = {"A": -10.0, "B": -10.0}
 	_active_proj_ctx.clear()
 
 	_portrait_motions.clear()
@@ -2417,7 +2441,8 @@ func play_reflect_counter(reflector_side: String, attacker_side: String, element
 	var dir_sign: float = 1.0 if r_side == "A" else -1.0
 
 	var deflect_pt: Vector2 = _portrait_facing_edge(r_side)
-	var hit_pt: Vector2 = _portrait_random_hit_point(a_side, false, 0.78)
+	var reflect_ward: bool = _should_ward_intercept(a_side, elem_key, {})
+	var hit_pt: Vector2 = _portrait_random_hit_point(a_side, reflect_ward, 0.78)
 	var mid_upper: Vector2 = deflect_pt.lerp(hit_pt, 0.50) + Vector2(0.0, -52.0)
 	var mid_lower: Vector2 = deflect_pt.lerp(hit_pt, 0.50) + Vector2(0.0, 48.0)
 	var flight_ms: int = _scale_flight_ms(220)
@@ -2429,13 +2454,13 @@ func play_reflect_counter(reflector_side: String, attacker_side: String, element
 	_spawn_impact_bloom(deflect_pt, tint, core_col, 156.0 * scale_r, 0.0, _scale_beat_ms(260), 0.38 if reduced else 0.84, 0.0, Vector2.ZERO, 1)
 	_spawn_prop_radial_burst(PROP_TEX_STAR_SPARK, "reflect_prism_spark", 8, deflect_pt, (hit_pt - deflect_pt).normalized(), tint, core_col, 0.0, _scale_beat_ms(280), 0.94, 0.38, 16.0, 26.0)
 
-	# 2. Twin rapid counter-arcs + sharp refracted prism beam snapping back into attacker's portrait.
+	# 2. Twin rapid counter-arcs + sharp refracted prism beam snapping back into attacker's portrait (or Ward barrier).
 	var prev_ctx: Dictionary = _active_proj_ctx
-	_active_proj_ctx = {"sprite_key": "", "element": elem_key, "tier": 1, "volley_count": 2, "caster_side": r_side}
+	_active_proj_ctx = {"sprite_key": "", "element": elem_key, "tier": 1, "volley_count": 2, "caster_side": r_side, "ward_intercept": reflect_ward, "target_side": a_side}
 	_spawn_energy_bolt(2, deflect_pt + Vector2(0.0, -10.0), mid_upper, hit_pt, Vector2(106.0, 74.0), shadow_col, tint, core_col, 0.0, flight_ms, 0.96, 1, 1.32, 0)
 	_spawn_energy_bolt(2, deflect_pt + Vector2(0.0, 10.0), mid_lower, hit_pt, Vector2(100.0, 70.0), shadow_col, tint.lerp(core_col, 0.25), core_col, 0.03, flight_ms, 0.92, 1, 1.24, 0)
-	_active_proj_ctx = prev_ctx
 	_spawn_qi_beam(deflect_pt, hit_pt, 32.0, shadow_col, tint, core_col, 2.0, 0.02, _scale_beat_ms(260), 0.44 if reduced else 0.82, 1.30)
+	_active_proj_ctx = prev_ctx
 
 	# 3. Crisp metallic impact sparks + mini-recoil on arrival at attacker.
 	_spawn_projectile_hit_ping(hit_pt, hit_pt - deflect_pt, tint, core_col, shadow_col, arrive_sec, 0.96, "shard", reduced)
@@ -2461,6 +2486,7 @@ func play_reflect_counter(reflector_side: String, attacker_side: String, element
 		"bloom_opacity": 0.34 if reduced else 0.74,
 		"bloom_ms": _scale_beat_ms(240),
 		"no_shock_veil": true,
+		"ward_intercept": reflect_ward,
 	})
 	_trigger_portrait_hero_glow(r_side, core_col, float(_scale_beat_ms(280)) / 1000.0, 0.76)
 	return true
@@ -2583,6 +2609,32 @@ func _tier_profile(tier: int, is_crit: bool, recipe: Dictionary) -> Dictionary:
 			}
 
 
+func _should_ward_intercept(
+	target_side: String,
+	element: String,
+	meta: Dictionary,
+	recipe: Dictionary = {}
+) -> bool:
+	if bool(meta.get("ignores_ward", false)) or bool(meta.get("true_damage", false)) or bool(meta.get("bypass_ward", false)):
+		return false
+	if bool(recipe.get("ignores_ward", false)) or bool(recipe.get("true_damage", false)) or bool(recipe.get("bypass_ward", false)):
+		return false
+	var dmg_type: String = str(meta.get("damage_type", meta.get("hit_kind", ""))).strip_edges().to_lower()
+	if dmg_type in ["true", "true_damage", "soul", "soul_bypass"]:
+		return false
+	var explicit_ward: bool = bool(meta.get("absorbed_by_ward", false)) or bool(meta.get("target_ward_barrier", false))
+	var el_l: String = element.strip_edges().to_lower()
+	if el_l == "soul" and not explicit_ward:
+		return false
+	var s: String = _norm_side(target_side)
+	var target_ws: Dictionary = _ward_states.get(s, {}) as Dictionary
+	if bool(target_ws.get("active", false)):
+		return true
+	if explicit_ward and bool(target_ws.get("shatter_active", false)):
+		return true
+	return false
+
+
 func _execute_recipe(
 	art_id: String,
 	recipe: Dictionary,
@@ -2625,6 +2677,7 @@ func _execute_recipe(
 	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta)
 	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
 	var has_signature: bool = not sig.is_empty() and str(sig.get("path_style", "")).strip_edges() != ""
+	var ward_intercept: bool = _should_ward_intercept(target_side, element, meta, recipe)
 	var prev_proj_ctx: Dictionary = _active_proj_ctx
 	_active_proj_ctx = {
 		"sprite_key": str(sig.get("projectile_sprite", "")).strip_edges(),
@@ -2632,6 +2685,8 @@ func _execute_recipe(
 		"tier": tier,
 		"volley_count": clampi(int(sig.get("projectile_count", 1)), 1, 11),
 		"caster_side": caster_side,
+		"ward_intercept": ward_intercept,
+		"target_side": target_side,
 	}
 	var recipe_scale: float = clampf(float(recipe.get("scale", 1.0)), 0.55, 1.85)
 	var reduced: bool = _effective_reduced_motion()
@@ -2652,11 +2707,6 @@ func _execute_recipe(
 	var pullback_px: float = float(tp["pullback_px"])
 
 	var origin_pt: Vector2 = _origin_point_for_archetype(archetype, caster_side, tier)
-	var target_ws: Dictionary = _ward_states.get(target_side, {}) as Dictionary
-	var ward_intercept: bool = (
-		(bool(meta.get("absorbed_by_ward", false)) or bool(meta.get("target_ward_barrier", false)))
-		and (bool(target_ws.get("active", false)) or bool(target_ws.get("shatter_active", false)))
-	)
 	var target_pt: Vector2 = _portrait_random_hit_point(target_side, ward_intercept, 0.85)
 	var stage_sz: Vector2 = _stage_size()
 
@@ -2762,9 +2812,12 @@ func _execute_recipe(
 	if has_flipbook:
 		# Native 4x4 Flipbook attack choreography: optional sleek incoming energy bolt across Clash Stage,
 		# followed by exact-arrival full-size animated Flipbook burst centered cleanly on target portrait
-		# (replacing procedural fissure/blade/beam rig so A/B comparison is crystal-clear).
-		var fb_target_pt: Vector2 = _portrait_local_center(target_side)
+		# (or on the painted Spirit-Barrier outer wall when intercepted by active Ward).
+		var fb_target_pt: Vector2 = target_pt if ward_intercept else _portrait_local_center(target_side)
 		target_pt = fb_target_pt
+		var fb_cfg_eff: Dictionary = fb_cfg.duplicate()
+		if ward_intercept:
+			fb_cfg_eff["anchor_pos"] = fb_target_pt
 		var with_proj: bool = bool(fb_cfg.get("with_projectile", true))
 		if with_proj:
 			var bolt_mode: int = _bolt_mode_for_element(element)
@@ -2794,7 +2847,7 @@ func _execute_recipe(
 		else:
 			strike_arrival_ms = tier3_charge_ms + _scale_delay_ms(90)
 		var fb_res: Dictionary = _spawn_flipbook_beat(
-			fb_cfg,
+			fb_cfg_eff,
 			target_side,
 			tier,
 			tint,
@@ -3055,6 +3108,7 @@ func _execute_recipe(
 		"energy_boost": energy_boost,
 		"element": element,
 		"art_id": art_id,
+		"ward_intercept": ward_intercept,
 	})
 
 	if beats_scheduled == 0:
@@ -5005,7 +5059,11 @@ func _spawn_signature_attack_choreography(
 	var top_y: float = clampf(stage_sz.y * 0.08, 22.0, 46.0)
 	var floor_y: float = minf(stage_sz.y - 10.0, stage_sz.y * 0.94)
 	var bot_y: float = maxf(top_y + 110.0, stage_sz.y - 20.0)
-	var behind_x: float = clampf(anchor_center.x + dir_sign * 145.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+	var behind_x: float = (
+		clampf(anchor_center.x - dir_sign * 36.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+		if ward_intercept
+		else clampf(anchor_center.x + dir_sign * 145.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+	)
 	var front_ang: float = PI if dir_sign > 0.0 else 0.0
 	var bright_core: Color = core_col if used_icon_palette else core_col.lerp(_COLOR_IVORY, 0.35)
 	var scale_r: float = clampf(_portrait_scale_ratio(target_side), 0.72, 1.25)
@@ -5193,7 +5251,8 @@ func _spawn_signature_attack_choreography(
 					var sp_rad: float = (148.0 + float(i) * 18.0) * scale_r
 					var sp_ang0: float = front_ang + frac * 1.15
 					var sp_sweep: float = sgn * deg_to_rad(235.0 + float(tier) * 25.0)
-					_spawn_energy_bolt_spiral(bolt_mode, anchor_center, hit_i, sp_rad, sp_ang0, sp_sweep, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
+					var sp_center: Vector2 = (anchor_center - Vector2(dir_sign * 56.0, 0.0)) if ward_intercept else anchor_center
+					_spawn_energy_bolt_spiral(bolt_mode, sp_center, hit_i, sp_rad, sp_ang0, sp_sweep, sz_i, shadow_col, col_i, bright_core, dt_i, bolt_dur_i, bolt_op, 1, energy_boost, tier)
 				"sky_rain":
 					var sky_x: float = clampf(anchor_center.x - dir_sign * (80.0 + frac * 95.0), 20.0, maxf(24.0, stage_sz.x - 20.0))
 					var sky_p0 := Vector2(sky_x, sky_y)
@@ -5417,7 +5476,11 @@ func _spawn_archetype_choreography(
 	var top_y: float = clampf(stage_sz.y * 0.08, 22.0, 44.0)
 	var floor_y: float = minf(stage_sz.y - 10.0, stage_sz.y * 0.94)
 	var bot_y: float = maxf(top_y + 110.0, stage_sz.y - 20.0)
-	var behind_x: float = clampf(anchor_center.x + dir_sign * 145.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+	var behind_x: float = (
+		clampf(anchor_center.x - dir_sign * 36.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+		if ward_intercept
+		else clampf(anchor_center.x + dir_sign * 145.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
+	)
 	var far_front_x: float = clampf(mid_pt.x - dir_sign * 42.0, 22.0, maxf(24.0, stage_sz.x - 22.0))
 	var behind_ang: float = 0.0 if dir_sign > 0.0 else PI
 	var front_ang: float = PI if dir_sign > 0.0 else 0.0
@@ -7543,8 +7606,11 @@ func _spawn_qi_beam(
 	var beam_dir: Vector2 = (delta_v / dist) if delta_v.length_squared() > 0.001 else Vector2.RIGHT
 	var clamped_w: float = clampf(width_px, 24.0, 260.0)
 	var pad_x: float = clampf(clamped_w * 0.36, 16.0, 46.0)
-	var quad_sz := Vector2(dist + pad_x * 2.0, clampf(clamped_w * 2.35, 68.0, 520.0))
-	var center_pt: Vector2 = start_pt.lerp(end_pt, 0.5)
+	var beam_ward_hit: bool = bool(_active_proj_ctx.get("ward_intercept", false))
+	var vis_end: Vector2 = (end_pt - beam_dir * minf(pad_x * 0.65, dist * 0.18)) if beam_ward_hit else end_pt
+	var vis_dist: float = maxf(20.0, start_pt.distance_to(vis_end))
+	var quad_sz := Vector2(vis_dist + pad_x * 2.0, clampf(clamped_w * 2.35, 68.0, 520.0))
+	var center_pt: Vector2 = start_pt.lerp(vis_end, 0.5)
 	var seed_f: float = float(_next_seed() % 97) + 1.0
 	var reduced: bool = _effective_reduced_motion()
 	var dur_sec: float = float(clamped_ms) / 1000.0
@@ -7754,6 +7820,7 @@ func _spawn_energy_bolt_with_path(
 	var eff_tier: int = clampi(int(_active_proj_ctx.get("tier", halo_tier)), 0, 3)
 	var volley_cnt: int = maxi(1, int(_active_proj_ctx.get("volley_count", 1)))
 	var c_side: String = _norm_side(str(_active_proj_ctx.get("caster_side", "")), "A" if (init_sample["tan"] as Vector2).x >= 0.0 else "B")
+	var is_ward_hit: bool = bool(_active_proj_ctx.get("ward_intercept", false))
 
 	if stage != null:
 		rect = ColorRect.new()
@@ -7834,6 +7901,7 @@ func _spawn_energy_bolt_with_path(
 		"caster_side": c_side,
 		"mid_col": mid_col,
 		"crossed_mid": false,
+		"ward_intercept": is_ward_hit,
 		"size": clamped_sz,
 		"delay": maxf(0.0, delay_sec),
 		"elapsed": 0.0,
@@ -8741,11 +8809,11 @@ func _setup_persistent_ward_rings() -> void:
 		mat.set_shader_parameter("crack_seed", float(st.get("crack_seed", 1.7)))
 		mat.set_shader_parameter("shatter_progress", 0.0)
 		mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
-		mat.set_shader_parameter("frame_size", Vector2(104.0, 310.0))
+		mat.set_shader_parameter("frame_size", Vector2(240.0, 320.0))
 		mat.set_shader_parameter("border_grow_px", 14.0)
 		mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
 		mat.set_shader_parameter("facing", facing_f)
-		mat.set_shader_parameter("hit_uv", Vector2(0.70 if side == "A" else 0.30, 0.50))
+		mat.set_shader_parameter("hit_uv", Vector2(0.66 if side == "A" else 0.34, 0.50))
 		mat.set_shader_parameter("ripple_progress", 1.0)
 		mat.set_shader_parameter("ripple_strength", 0.0)
 		if shell_tex != null:
@@ -9234,7 +9302,9 @@ func _get_ward_shell_texture() -> Texture2D:
 	if _ward_shell_loaded:
 		return _ward_shell_tex
 	_ward_shell_loaded = true
-	_ward_shell_tex = _load_prop_texture(WARD_HEX_CLOUD_SHELL_PATH)
+	_ward_shell_tex = _load_prop_texture(WARD_SPIRIT_BARRIER_PATH)
+	if _ward_shell_tex == null:
+		_ward_shell_tex = _load_prop_texture(WARD_HEX_CLOUD_SHELL_PATH)
 	return _ward_shell_tex
 
 
@@ -11433,7 +11503,7 @@ func _refresh_ward_visual(side: String) -> void:
 	mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
 	mat.set_shader_parameter("reduced_motion", 1.0 if eff_reduced else 0.0)
 	mat.set_shader_parameter("facing", facing_f)
-	mat.set_shader_parameter("hit_uv", st.get("hit_uv", Vector2(0.70 if side == "A" else 0.30, 0.50)) as Vector2)
+	mat.set_shader_parameter("hit_uv", st.get("hit_uv", Vector2(0.66 if side == "A" else 0.34, 0.50)) as Vector2)
 	mat.set_shader_parameter("ripple_progress", clampf(float(st.get("ripple_progress", 1.0)), 0.0, 1.0))
 	mat.set_shader_parameter("ripple_strength", clampf(float(st.get("ripple_strength", 0.0)), 0.0, 1.5))
 	if shell_tex != null:
@@ -11461,13 +11531,12 @@ func _layout_ward_ring(side: String) -> void:
 	if hsz.x <= 1.0 or hsz.y <= 1.0:
 		hsz = Vector2(228.0, 278.0)
 	var scale_r: float = clampf(hsz.x / 228.0, 0.72, 1.20)
-	# Forward-standing curved crescent shield panel standing cleanly in front of the portrait's facing edge.
-	var shield_w: float = roundf(104.0 * scale_r)
-	var vert_ext: float = roundf(18.0 * scale_r)
-	var shield_h: float = hsz.y + vert_ext * 2.0
+	# Painted 384x512 (exact 3:4 W:H) Song-Ming Spirit-Barrier standing boldly in front of the portrait's facing edge.
+	var shield_h: float = hsz.y + roundf(42.0 * scale_r)
+	var shield_w: float = roundf(shield_h * 0.75)
 	var shield_sz := Vector2(shield_w, shield_h)
-	var shield_x: float = (hsz.x - roundf(48.0 * scale_r)) if side == "A" else (roundf(48.0 * scale_r) - shield_w)
-	var shield_pos := Vector2(shield_x, -vert_ext)
+	var shield_x: float = (hsz.x - roundf(shield_w * 0.44)) if side == "A" else (roundf(shield_w * 0.44) - shield_w)
+	var shield_pos := Vector2(shield_x, -roundf(21.0 * scale_r))
 	rect.position = shield_pos
 	rect.size = shield_sz
 	rect.pivot_offset = shield_sz * 0.5
@@ -11497,24 +11566,18 @@ func _layout_ward_ring(side: String) -> void:
 func _ward_crescent_arc_points(side: String, steps: int = 16) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var s: String = _norm_side(side)
-	var r: Rect2 = _portrait_local_rect(s)
-	var scale_r: float = _portrait_scale_ratio(s)
-	var inward: float = 1.0 if s == "A" else -1.0
-	var grow_px: float = 14.0 * scale_r
-	var shield_w: float = 104.0 * scale_r
-	var vert_ext: float = 18.0 * scale_r
-	var shield_h: float = r.size.y + (grow_px + vert_ext) * 2.0
-	var half_w: float = shield_w * 0.5
-	var half_h: float = shield_h * 0.5
-	var center: Vector2 = r.get_center()
-	var panel_cx_offset: float = r.size.x * 0.5 + (grow_px - 48.0 * scale_r) + half_w
+	var shield_rect: Rect2 = _ward_shield_stage_rect(s)
 	var n: int = maxi(4, steps)
 	for i in range(n + 1):
-		var yn: float = lerpf(-0.88, 0.88, float(i) / float(n))
-		var x_arc: float = 0.42 - 0.62 * yn * yn
-		var px: float = center.x + inward * (panel_cx_offset + x_arc * half_w)
-		var py: float = center.y + yn * half_h
-		pts.append(Vector2(px, py))
+		var yn: float = lerpf(-0.76, 0.76, float(i) / float(n))
+		# Matches the measured luminous outer crescent arc of ward_spirit_barrier.webp (peak x=0.74 at y=0.5).
+		var u_x: float = clampf(0.74 - 0.44 * yn * yn, 0.46, 0.76)
+		var uv_x: float = u_x if s == "A" else (1.0 - u_x)
+		var uv_y: float = 0.5 + yn * 0.5
+		pts.append(Vector2(
+			shield_rect.position.x + uv_x * shield_rect.size.x,
+			shield_rect.position.y + uv_y * shield_rect.size.y
+		))
 	return pts
 
 
@@ -11594,28 +11657,37 @@ func _step_pending_impacts(delta: float) -> Dictionary:
 		var tint: Color = imp.get("tint", _COLOR_BRASS) as Color
 		var core_col: Color = imp.get("core_col", _COLOR_IVORY) as Color
 		var target_pt: Vector2 = imp.get("target_pt", _portrait_hit_center(t_side)) as Vector2
+		var is_ward_intercept: bool = bool(imp.get("ward_intercept", false))
+		var t_ws: Dictionary = _ward_states.get(t_side, {}) as Dictionary
+		var ward_still_active: bool = bool(t_ws.get("active", false))
+
+		# 0. Exact-arrival Ward barrier ripple & deflected sparks when intercepted by an active Spirit-Barrier.
+		if is_ward_intercept and ward_still_active:
+			var srect_w: Rect2 = _ward_shield_stage_rect(t_side)
+			var hit_y_norm: float = clampf((target_pt.y - srect_w.position.y) / maxf(1.0, srect_w.size.y), 0.18, 0.82)
+			trigger_ward_absorb_at_y(t_side, hit_y_norm, target_pt, true)
 
 		# 1. Impact-synced hit-stop (zero under reduced_motion or 4x).
 		var hs_sec: float = float(imp.get("hit_stop_sec", 0.0))
 		if allow_juice and hs_sec > 0.0:
 			_hit_stop_remaining = maxf(_hit_stop_remaining, hs_sec)
 
-		# 2. Impact-synced Duel Scroll shake (zero under reduced_motion or 4x).
-		var sh_px: float = float(imp.get("shake_px", 0.0))
+		# 2. Impact-synced Duel Scroll shake (zero under reduced_motion or 4x; softened when blocked by Ward).
+		var sh_px: float = float(imp.get("shake_px", 0.0)) * (0.45 if is_ward_intercept else 1.0)
 		var sh_dur: float = float(imp.get("shake_dur", 0.22))
 		if allow_juice and sh_px > 0.0:
 			_trigger_shake(sh_px, sh_dur)
 
-		# 3. Impact-synced defender knockback + damped recoil tilt (NOT at t = 0).
-		if not reduced:
+		# 3. Impact-synced defender knockback + damped recoil tilt (skipped when protected by Ward barrier).
+		if not reduced and not is_ward_intercept:
 			var rec_px: float = float(imp.get("recoil_px", 8.5))
 			var tilt_d: float = float(imp.get("tilt_deg", 1.8))
 			var rec_ms: int = int(imp.get("recoil_dur_ms", 260))
 			if absf(rec_px) > 0.01 or absf(tilt_d) > 0.01:
 				_trigger_portrait_recoil(t_side, dir_sign * rec_px, dir_sign * tilt_d, 0, rec_ms, post_dt, true)
 
-		# 4. Impact-synced directional portrait hit-flash (using pre-budgeted flash_allowed).
-		if bool(imp.get("should_flash", false)):
+		# 4. Impact-synced directional portrait hit-flash (skipped when protected by Ward barrier).
+		if bool(imp.get("should_flash", false)) and not is_ward_intercept:
 			var f_ok: bool = bool(imp.get("flash_allowed", false)) and not reduced
 			_trigger_portrait_hit_flash(t_side, tint, f_ok, struck_dir)
 		var hg_str: float = float(imp.get("hero_glow_strength", 0.0))
@@ -11854,14 +11926,21 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 		var vel: Vector2 = bpos - old_pos
 		var rot_angle: float = vel.angle() if (not reduced and vel.length_squared() >= 0.04) else tan_v.angle()
 		beat["prev_pos"] = bpos
+		var is_ward_hit: bool = bool(beat.get("ward_intercept", false))
+		var flight_dir := Vector2(cos(rot_angle), sin(rot_angle))
 		var scl_s: float = lerpf(0.74, 1.04, _ease_out_cubic(minf(1.0, p / 0.14)))
 		if p > 0.80:
-			scl_s = lerpf(1.04, 1.14, clampf((p - 0.80) / 0.20, 0.0, 1.0))
+			scl_s = (
+				lerpf(1.04, 0.90, clampf((p - 0.80) / 0.20, 0.0, 1.0))
+				if is_ward_hit
+				else lerpf(1.04, 1.14, clampf((p - 0.80) / 0.20, 0.0, 1.0))
+			)
 		var brect: Control = beat.get("node") as Control
 		if is_instance_valid(brect):
 			var bsz: Vector2 = beat["size"] as Vector2
+			var bolt_pullback: Vector2 = (flight_dir * (bsz.x * 0.22 * scl_s)) if is_ward_hit else Vector2.ZERO
 			brect.pivot_offset = bsz * 0.5
-			brect.position = bpos - bsz * 0.5
+			brect.position = (bpos - bolt_pullback) - bsz * 0.5
 			brect.rotation = rot_angle
 			brect.scale = Vector2(scl_s, scl_s)
 		var srect: Control = beat.get("sprite_node") as Control
@@ -11869,12 +11948,15 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 		if is_instance_valid(srect):
 			var ssz: Vector2 = beat.get("sprite_size", Vector2(114.0, 57.0)) as Vector2
 			var stretch_x: float = 1.0 if reduced else clampf(1.0 + vel.length() * 0.0045, 1.0, 1.18)
+			# Projectile bright tip sits at x=85% of sprite; pull center back by 28% width on ward hit
+			# so the tip collides DEAD on the painted Spirit-Barrier wall without poking into the portrait.
+			var tip_pullback: Vector2 = (flight_dir * (ssz.x * 0.28 * scl_s * stretch_x)) if is_ward_hit else Vector2.ZERO
 			srect.pivot_offset = ssz * 0.5
-			srect.position = bpos - ssz * 0.5
+			srect.position = (bpos - tip_pullback) - ssz * 0.5
 			srect.rotation = rot_angle
 			srect.scale = Vector2(scl_s * stretch_x, scl_s / sqrt(stretch_x))
 		if is_instance_valid(smat_p):
-			var env_sp: float = _fade_envelope(p, 0.08, 0.82) * float(beat.get("base_opacity", 0.96))
+			var env_sp: float = _fade_envelope(p, 0.08, 0.76 if is_ward_hit else 0.82) * float(beat.get("base_opacity", 0.96))
 			smat_p.set_shader_parameter("time_s", float(beat.get("elapsed", 0.0)))
 			smat_p.set_shader_parameter("shimmer", 0.0 if reduced else 0.24)
 			smat_p.set_shader_parameter("alpha_scale", env_sp)
@@ -13158,10 +13240,36 @@ func _portrait_scale_ratio(side: String) -> float:
 	return 1.0
 
 
+func _ward_shield_stage_rect(side: String) -> Rect2:
+	var s: String = _norm_side(side)
+	var r: Rect2 = _portrait_local_rect(s)
+	var grow_px: float = 10.0 if r.size.x < 175.0 else 14.0
+	var host_rect: Rect2 = r.grow(grow_px)
+	var host: Control = _anchor_control("ward_ring_a" if s == "A" else "ward_ring_b")
+	var stage: Control = _anchor_control("vfx_stage")
+	if host != null and stage != null and host.size.x > 1.0 and host.size.y > 1.0:
+		if host.is_inside_tree() and stage.is_inside_tree():
+			var gr: Rect2 = host.get_global_rect()
+			if gr.size.x > 1.0 and gr.size.y > 1.0:
+				var inv: Transform2D = stage.get_global_transform().affine_inverse()
+				host_rect = Rect2(inv * gr.position, gr.size)
+		else:
+			host_rect = Rect2(host.position, host.size)
+	var hsz: Vector2 = host_rect.size
+	var scale_r: float = clampf(hsz.x / 228.0, 0.72, 1.20)
+	var shield_h: float = hsz.y + roundf(42.0 * scale_r)
+	var shield_w: float = roundf(shield_h * 0.75)
+	var shield_x: float = (hsz.x - roundf(shield_w * 0.44)) if s == "A" else (roundf(shield_w * 0.44) - shield_w)
+	var shield_y: float = -roundf(21.0 * scale_r)
+	return Rect2(host_rect.position + Vector2(shield_x, shield_y), Vector2(shield_w, shield_h))
+
+
 func _ward_barrier_local_center(side: String) -> Vector2:
-	var r: Rect2 = _portrait_local_rect(side)
-	var inward: float = 1.0 if side == "A" else -1.0
-	return r.get_center() + Vector2(inward * (r.size.x * 0.5 + 14.0 * _portrait_scale_ratio(side)), 0.0)
+	var s: String = _norm_side(side)
+	var shield_rect: Rect2 = _ward_shield_stage_rect(s)
+	# Aligns exactly with the luminous outer lotus/rim arc (u_x = 0.70 / 0.30 mirrored) of ward_spirit_barrier.webp.
+	var rim_u: float = 0.70 if s == "A" else 0.30
+	return Vector2(shield_rect.position.x + shield_rect.size.x * rim_u, shield_rect.get_center().y)
 
 
 func _portrait_global_center(side: String) -> Vector2:
