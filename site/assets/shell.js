@@ -171,6 +171,7 @@
     trait: { en: "Trait", vi: "Đặc Tính" },
     root: { en: "Spirit Root", vi: "Linh Căn" },
     glossary: { en: "Glossary", vi: "Từ Điển" },
+    tribulation: { en: "Tribulation Boss", vi: "Thiên Kiếp" },
     keystone: { en: "Keystone", vi: "Đạo Ấn" },
     capability: { en: "Capability", vi: "Năng Lực" }
   };
@@ -181,7 +182,7 @@
     { id: "places", en: "Places", vi: "Địa Danh", kinds: ["place", "region", "project"] },
     { id: "history", en: "Sects & History", vi: "Tông & Sử", kinds: ["sect", "event", "history"] },
     { id: "dao", en: "Đạo", vi: "Đạo Lộ", kinds: ["dao"] },
-    { id: "codex", en: "Codex", vi: "Bách Khoa", kinds: ["art", "item", "set", "tech", "formation", "trait", "root", "glossary"] },
+    { id: "codex", en: "Codex", vi: "Bách Khoa", kinds: ["art", "item", "set", "tech", "formation", "trait", "root", "glossary", "tribulation"] },
     { id: "dao-do", en: "Đạo Đồ", vi: "Đạo Đồ", kinds: ["keystone", "capability"] }
   ];
 

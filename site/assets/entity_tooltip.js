@@ -138,7 +138,13 @@
     place: "place",
     location: "place",
     dao_node: "dao_node",
-    node: "dao_node"
+    node: "dao_node",
+    tribulation: "tribulation",
+    tribulation_boss: "tribulation",
+    boss: "tribulation",
+    recipe: "recipe",
+    pill: "recipe",
+    material: "material"
   };
 
   function normType(raw) {
@@ -284,7 +290,10 @@
     glossary: { en: "Hán-Việt Term", vi: "Thuật Ngữ" },
     char: { en: "Character", vi: "Nhân Vật" },
     sect: { en: "Sect", vi: "Tông Môn" },
-    place: { en: "Place", vi: "Địa Danh" }
+    place: { en: "Place", vi: "Địa Danh" },
+    tribulation: { en: "Tribulation Boss", vi: "Thiên Kiếp" },
+    recipe: { en: "Alchemy Pill", vi: "Đan Dược" },
+    material: { en: "Refining Material", vi: "Vật Liệu" }
   };
 
   const ART_ROLE_LABELS = {
@@ -583,6 +592,10 @@
       places: new Map(),
       regions: new Map(),
       placeKinds: new Map(),
+      tribulationBosses: new Map(),
+      tribulationSteps: new Map(),
+      recipes: new Map(),
+      materials: new Map(),
       tagLabels: (CODEX && CODEX.tag_labels) || {},
       statLabelsPlanner: (PLANNER && PLANNER.stat_labels) || {},
       statLabelsDao: (DAO && DAO.stats) || (DAO_DO && DAO_DO.stats) || {},
@@ -683,6 +696,22 @@
         }
         if (Array.isArray(tabs.glossary.terms)) {
           for (const g of tabs.glossary.terms) if (g && g.id != null) idx.glossary.set(String(g.id), g);
+        }
+      }
+      if (tabs.alchemy) {
+        if (Array.isArray(tabs.alchemy.recipes)) {
+          for (const rc of tabs.alchemy.recipes) if (rc && rc.id != null) idx.recipes.set(String(rc.id), rc);
+        }
+        if (Array.isArray(tabs.alchemy.materials)) {
+          for (const mt of tabs.alchemy.materials) if (mt && mt.id != null) idx.materials.set(String(mt.id), mt);
+        }
+      }
+      if (tabs.tribulation) {
+        if (Array.isArray(tabs.tribulation.steps)) {
+          for (const st of tabs.tribulation.steps) if (st && st.id != null) idx.tribulationSteps.set(String(st.id), st);
+        }
+        if (Array.isArray(tabs.tribulation.bosses)) {
+          for (const b of tabs.tribulation.bosses) if (b && b.id != null) idx.tribulationBosses.set(String(b.id), b);
         }
       }
     }
@@ -2011,6 +2040,99 @@
     );
   }
 
+  function renderTribulation(idx, id, extraSub) {
+    const b = idx.tribulationBosses.get(id);
+    if (!b) return "";
+    const nm = resolvePairName(b.name);
+    const kindLabels = {
+      body: { en: "Body", vi: "Thể Tu", cls: "role-attack" },
+      qi: { en: "Qi", vi: "Pháp Tu", cls: "role-ward" },
+      soul: { en: "Soul", vi: "Hồn Tu", cls: "role-curse" }
+    };
+    const mk = kindLabels[b.main_kind] || { en: capFirst(b.main_kind || ""), vi: capFirst(b.main_kind || ""), cls: "" };
+    const pills = [];
+    for (const sid of (b.steps || [])) {
+      const st = idx.tribulationSteps.get(String(sid));
+      const isNa = sid === "ket_dan_to_nguyen_anh";
+      const stLbl = st ? pick(st.name) : (isNa ? t("Core → Nascent Soul", "Kết Đan → Nguyên Anh") : t("Nascent Soul → Deity", "Nguyên Anh → Hóa Thần"));
+      pills.push(`<span class="badge ${isNa ? "realm-3" : "realm-4"}">${esc(stLbl)}</span>`);
+    }
+    pills.push(`<span class="badge ${mk.cls}">${esc(t(mk.en, mk.vi))}</span>`);
+
+    const kv = [];
+    if (b.off_estimate != null) kv.push({ k: "OFF", v: fmtNum(Math.round(b.off_estimate)) });
+    if (b.ehp_estimate != null) kv.push({ k: "EHP", v: fmtPower(Math.round(b.ehp_estimate)) });
+    if (b.boss_pool_mult != null) kv.push({ k: t("Pool", "Hệ Số"), v: `${b.boss_pool_mult}×` });
+
+    const noteTxt = pick(b.tactical_note);
+    const rwLbl = b.reward ? pick(b.reward.label) : "";
+
+    return (
+      renderHeader({
+        iconHtml: renderIconHtml(b.portrait, "劫", { className: "et-icon-portrait", swatchColor: "#a474e8" }),
+        title: nm.primary || cleanIdLabel(id),
+        secondary: nm.secondary,
+        extraSub,
+        kindLabel: t(KIND_LABELS.tribulation.en, KIND_LABELS.tribulation.vi)
+      }) +
+      (pills.length ? `<div class="et-pills">${pills.join("")}</div>` : "") +
+      renderKvStrip(kv) +
+      (noteTxt ? `<div class="et-lore">${esc(truncate(noteTxt, 175))}</div>` : "") +
+      (rwLbl ? `<div class="et-kv-line"><strong>${esc(t("Clear Reward", "Thưởng Vượt Kiếp"))}:</strong> ${esc(rwLbl)}</div>` : "")
+    );
+  }
+
+  function renderRecipe(idx, id, extraSub) {
+    const rc = idx.recipes.get(id);
+    if (!rc) return "";
+    const nm = resolvePairName(rc.name);
+    const pills = [];
+    if (rc.min_level != null) pills.push(`<span class="badge realm-1">${esc(t("Alchemy Lv.", "Đan Đạo Cấp"))} ${rc.min_level}+</span>`);
+    if (rc.realm) pills.push(realmBadgeHtml(rc.realm));
+    const kv = [];
+    if (rc.price != null) kv.push({ k: t("Price", "Giá"), v: `${fmtNum(rc.price)} LT` });
+    if (rc.toxicity != null) kv.push({ k: t("Toxicity", "Đan Độc"), v: String(rc.toxicity) });
+    const descTxt = pick(rc.desc);
+    const loreTxt = pick(rc.lore);
+    return (
+      renderHeader({
+        iconHtml: renderIconHtml(rc.icon, "丹", { swatchColor: "#5ea987" }),
+        title: nm.primary || cleanIdLabel(id),
+        secondary: nm.secondary,
+        extraSub,
+        kindLabel: t(KIND_LABELS.recipe.en, KIND_LABELS.recipe.vi)
+      }) +
+      (pills.length ? `<div class="et-pills">${pills.join("")}</div>` : "") +
+      renderKvStrip(kv) +
+      (descTxt ? `<div class="et-body">${esc(truncate(descTxt, 170))}</div>` : "") +
+      (loreTxt ? `<div class="et-lore">${esc(truncate(loreTxt, 150))}</div>` : "")
+    );
+  }
+
+  function renderMaterial(idx, id, extraSub) {
+    const mt = idx.materials.get(id);
+    if (!mt) return "";
+    const nm = resolvePairName(mt.name);
+    const pills = [];
+    if (mt.element) pills.push(elPillHtml(mt.element));
+    if (mt.rarity != null) pills.push(`<span class="badge grade-${Math.min(4, Number(mt.rarity) || 1)}">${esc(t("Rarity", "Phẩm"))} ${mt.rarity}</span>`);
+    const kv = [];
+    if (mt.base_value != null) kv.push({ k: t("Value", "Giá"), v: `${fmtNum(mt.base_value)} LT` });
+    const descTxt = pick(mt.desc);
+    return (
+      renderHeader({
+        iconHtml: renderIconHtml(mt.icon, "礦", { swatchColor: "#d9a85a" }),
+        title: nm.primary || cleanIdLabel(id),
+        secondary: nm.secondary,
+        extraSub,
+        kindLabel: t(KIND_LABELS.material.en, KIND_LABELS.material.vi)
+      }) +
+      (pills.length ? `<div class="et-pills">${pills.join("")}</div>` : "") +
+      renderKvStrip(kv) +
+      (descTxt ? `<div class="et-body">${esc(truncate(descTxt, 170))}</div>` : "")
+    );
+  }
+
   const RENDERERS = {
     art: renderArt,
     item: renderItem,
@@ -2031,7 +2153,10 @@
     glossary: renderGlossary,
     char: renderChar,
     sect: renderSect,
-    place: renderPlace
+    place: renderPlace,
+    tribulation: renderTribulation,
+    recipe: renderRecipe,
+    material: renderMaterial
   };
 
   function canResolve(type, id) {
@@ -2060,6 +2185,9 @@
       case "char": return idx.chars.has(key);
       case "sect": return idx.sects.has(key);
       case "place": return idx.places.has(key);
+      case "tribulation": return idx.tribulationBosses.has(key);
+      case "recipe": return idx.recipes.has(key);
+      case "material": return idx.materials.has(key);
       default: return false;
     }
   }
@@ -2130,6 +2258,12 @@
         return codexSubUrl("creatures", "insects", sid);
       case "glossary":
         return S && S.codexUrl ? S.codexUrl("glossary", sid) : codexSubUrl("glossary", "", sid);
+      case "tribulation":
+        return S && S.codexUrl ? S.codexUrl("tribulation", sid) : codexSubUrl("tribulation", "", sid);
+      case "recipe":
+        return codexSubUrl("alchemy", "recipes", sid);
+      case "material":
+        return codexSubUrl("alchemy", "materials", sid);
       case "dao":
         return S && S.daoUrl ? S.daoUrl(sid) : pageUrl("dao/index.html" + (sid ? "#id=" + encodeURIComponent(sid) : ""));
       case "dao_node":

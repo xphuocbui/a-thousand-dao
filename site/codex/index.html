@@ -634,8 +634,330 @@
   color: var(--brass);
 }
 
+/* Heavenly Tribulation (Thiên Kiếp) Overview Banner, Boss Cards & Dossier */
+.trib-overview {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trib-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.trib-step-card {
+  position: relative;
+  text-align: left;
+  width: 100%;
+  background: var(--card);
+  background-image: var(--card-sheen);
+  border: 1px solid var(--border);
+  border-top: 2.5px solid var(--step-accent, var(--brass));
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: transform 0.13s, border-color 0.13s, box-shadow 0.13s, background 0.13s;
+}
+.trib-step-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+  box-shadow: var(--shadow);
+}
+.trib-step-card.active {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow);
+}
+.trib-step-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trib-step-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brass-bright);
+}
+[data-theme="light"] .trib-step-title { color: var(--brass); }
+.trib-step-lore {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.48;
+}
+.trib-buff-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+}
+.trib-buff-lbl {
+  font-weight: 700;
+  color: var(--jade);
+  margin-right: 3px;
+}
+.trib-rules-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--crimson);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.trib-rule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.trib-rule-pill.lethal { color: var(--crimson); }
+
+.trib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+  gap: 13px;
+}
+.trib-card {
+  position: relative;
+  background: var(--card);
+  background-image: var(--card-sheen);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: transform 0.13s, border-color 0.13s, box-shadow 0.13s, background 0.13s;
+}
+.trib-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow);
+  background: var(--card-hover);
+}
+.trib-card.selected {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow);
+}
+.trib-card.step-na { border-top: 2px solid var(--amethyst); }
+.trib-card.step-ht { border-top: 2px solid var(--brass); }
+.trib-card-top {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+.trib-thumb {
+  flex: 0 0 68px;
+  width: 68px;
+  height: 98px;
+  border-radius: 7px;
+  border: 1px solid var(--brass-border);
+  background: var(--inset);
+  overflow: hidden;
+  position: relative;
+}
+.trib-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.trib-kind-body { background: rgba(199, 93, 77, 0.20); color: #f29a8c; border-color: rgba(199, 93, 77, 0.48); }
+.trib-kind-qi { background: rgba(98, 154, 197, 0.20); color: #96ccf5; border-color: rgba(98, 154, 197, 0.48); }
+.trib-kind-soul { background: rgba(169, 129, 210, 0.22); color: #d6b6f8; border-color: rgba(169, 129, 210, 0.48); }
+[data-theme="light"] .trib-kind-body { background: #fae1dc; color: #8f2d1e; border-color: #dc8e81; }
+[data-theme="light"] .trib-kind-qi { background: #dfeef9; color: #1f547d; border-color: #82b5db; }
+[data-theme="light"] .trib-kind-soul { background: #efe4fa; color: #5b2f8c; border-color: #bc98e3; }
+
+.trib-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.trib-reward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--brass-hairline);
+  font-size: 11.5px;
+  color: var(--brass-bright);
+  font-weight: 600;
+}
+[data-theme="light"] .trib-reward-pill { color: var(--brass); }
+.trib-reward-pill img {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+/* Boss Dossier Portrait & Phase Switcher */
+.trib-dossier-hero {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--brass-border);
+  background: var(--inset);
+  margin-bottom: 12px;
+}
+.trib-dossier-portrait {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 390px;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+.trib-phase-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.trib-phase-caption {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.trib-phase-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+.trib-phase-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.trib-phase-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.trib-phase-btn.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass-bright);
+}
+[data-theme="light"] .trib-phase-btn.active { color: var(--brass); }
+
+.trib-tactical-box {
+  background: linear-gradient(180deg, var(--crimson-soft), rgba(0, 0, 0, 0));
+  border: 1px solid rgba(199, 93, 77, 0.45);
+  border-left: 3px solid var(--crimson);
+  border-radius: 7px;
+  padding: 9px 11px;
+  margin-bottom: 11px;
+}
+.trib-tactical-title {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--crimson);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.trib-tactical-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Damage Share Bar */
+.trib-share-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  margin: 6px 0 7px;
+}
+.trib-share-seg-body { background: var(--crimson); }
+.trib-share-seg-qi { background: var(--azure); }
+.trib-share-seg-soul { background: var(--amethyst); }
+.trib-share-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.trib-share-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.trib-share-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.trib-reward-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--brass-border);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+}
+.trib-reward-card:hover {
+  background: var(--card-hover);
+  border-color: var(--brass);
+  transform: translateY(-1px);
+}
+.trib-reward-card img {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 @media (max-width: 960px) {
   .codex-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .trib-steps-grid { grid-template-columns: 1fr; }
+  .trib-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -749,6 +1071,7 @@
     { id: "creatures", en: "Beasts & Insects", vi: "Linh Thú & Linh Trùng", count: DATA.counts.beasts + DATA.counts.beast_families + DATA.counts.insects },
     { id: "traits", en: "Traits & Roots", vi: "Đặc Tính & Linh Căn", count: DATA.counts.traits + DATA.counts.elements + DATA.counts.variants },
     { id: "progression", en: "Realms & Progression", vi: "Cảnh Giới & Tiến Trình", count: DATA.counts.realms + (DATA.counts.masteries || 0) + (DATA.counts.lineage_stories || 0) + (DATA.counts.dao_trials || 0) + DATA.counts.perks + DATA.counts.achievements },
+    { id: "tribulation", en: "Tribulation Bosses", vi: "Thiên Kiếp", count: DATA.counts.tribulation_bosses || 0 },
     { id: "glossary", en: "Hán-Việt Glossary", vi: "Từ Điển Hán-Việt", count: DATA.counts.glossary }
   ];
 
@@ -938,6 +1261,52 @@
   for (const tr of (DAO_LINEAGE.trials || [])) DAO_TRIAL_BY_ID[tr.id] = tr;
   const DAO_CAT_BY_ID = Object.create(null);
   for (const c of (DAO_LINEAGE.categories || [])) DAO_CAT_BY_ID[c.id] = c;
+  const TRIB_DATA = DATA.tabs.tribulation || { rules: {}, steps: [], bosses: [] };
+  const TRIB_BOSS_BY_ID = Object.create(null);
+  for (const b of (TRIB_DATA.bosses || [])) TRIB_BOSS_BY_ID[b.id] = b;
+  const TRIB_STEP_BY_ID = Object.create(null);
+  for (const st of (TRIB_DATA.steps || [])) TRIB_STEP_BY_ID[st.id] = st;
+
+  const TRIB_KIND_LABELS = {
+    body: { en: "Body", vi: "Thể Tu" },
+    qi: { en: "Qi", vi: "Pháp Tu" },
+    soul: { en: "Soul", vi: "Hồn Tu" }
+  };
+
+  const TRIB_DTYPE_LABELS = {
+    phys: { en: "Physical", vi: "Vật Lý" },
+    lightning: { en: "Lightning", vi: "Lôi" },
+    fire: { en: "Fire", vi: "Hỏa" },
+    cold: { en: "Cold", vi: "Hàn Băng" },
+    force: { en: "Force", vi: "Lực Đạo" },
+    soul: { en: "Soul", vi: "Thần Hồn" },
+    chaos: { en: "Chaos", vi: "Hỗn Độn" }
+  };
+
+  const TRIB_PURITY_TO_EL = {
+    metal: "kim", wood: "moc", water: "thuy", fire: "hoa", earth: "tho",
+    wind: "phong", blood: "huyet", void: "hu_khong", thunder: "loi",
+    lightning: "loi", dark: "am", chaos: "hon_don", light: "quang", ice: "bang", cold: "bang"
+  };
+
+  const TRIB_REWARD_KIND_LABELS = {
+    treasure: { en: "World Treasure", vi: "Kỳ Bảo", et: "treasure" },
+    pill: { en: "Alchemy Pill", vi: "Đan Dược", et: "recipe" },
+    talisman: { en: "Talisman", vi: "Phù Lục", et: "talisman" },
+    material: { en: "Refining Material", vi: "Vật Liệu", et: "material" }
+  };
+
+  function tribStepShortLabel(stepId) {
+    if (stepId === "ket_dan_to_nguyen_anh") return t("Core → Nascent Soul", "Kết Đan → Nguyên Anh");
+    if (stepId === "nguyen_anh_to_hoa_than") return t("Nascent Soul → Deity", "Nguyên Anh → Hóa Thần");
+    const st = TRIB_STEP_BY_ID[stepId];
+    return st ? bText(st.name) : String(stepId || "");
+  }
+
+  function formatTribDtype(key) {
+    const lbl = TRIB_DTYPE_LABELS[key];
+    return lbl ? t(lbl.en, lbl.vi) : String(key || "").replace(/_/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+  }
 
   const SCOPE_LABELS = {
     fire: ["Fire", "Hỏa"],
@@ -1510,6 +1879,22 @@
           { v: "0", l: `${S.realmName(0)}+` },
           { v: "1", l: `${S.realmName(1)}+` }
         ]);
+    } else if (tab === "tribulation") {
+      extraHtml =
+        makeSelectHtml("flt1", state.f1, "All Tribulation Steps", "Mọi Cấp Thiên Kiếp", (TRIB_DATA.steps || []).map(st => ({
+          v: st.id,
+          l: `${tribStepShortLabel(st.id)} (${st.boss_count})`
+        }))) +
+        makeSelectHtml("flt2", state.f2, "All Damage Kinds", "Mọi Hệ Chiến Đấu", [
+          { v: "body", l: t("Body (Physical / Shield)", "Thể Tu (Vật Lý / Hộ Thể)") },
+          { v: "qi", l: t("Qi (Elemental / Spell)", "Pháp Tu (Linh Lực / Nguyên Tố)") },
+          { v: "soul", l: t("Soul (Divine Sense)", "Hồn Tu (Thần Hồn / Tâm Ma)") }
+        ]) +
+        makeSelectHtml("fltSort", state.sort, "Sort: Step & Order", "Sắp xếp: Cấp Kiếp", [
+          { v: "off", l: t("Sort: OFF (High→Low)", "Sắp xếp: OFF cao→thấp") },
+          { v: "ehp", l: t("Sort: EHP (High→Low)", "Sắp xếp: EHP cao→thấp") },
+          { v: "alpha", l: t("Sort: Name", "Sắp xếp: Tên") }
+        ]);
     } else if (tab === "glossary") {
       extraHtml = makeSelectHtml("flt1", state.f1, "All Glossary Tiers", "Mọi Cấp Thuật Ngữ", DATA.tabs.glossary.tiers.map(gt => ({ v: gt.id, l: `${gt.id} · ${bText(gt.name)}` })));
     }
@@ -1693,7 +2078,8 @@
 
     // Show or dim Grid/Table toggle depending on view
     const supportsTable = (tab === "arts" || (tab === "items" && sub === "named") || tab === "sets" ||
-      (tab === "cong_phap" && sub === "templates") || (tab === "traits" && sub === "list") || tab === "glossary");
+      (tab === "cong_phap" && sub === "templates") || (tab === "traits" && sub === "list") ||
+      tab === "tribulation" || tab === "glossary");
     document.getElementById("viewToggle").style.display = supportsTable ? "inline-flex" : "none";
 
     if (tab === "arts") return renderArtsTab(host, qNorm);
@@ -1705,6 +2091,7 @@
     if (tab === "creatures") return renderCreaturesTab(host, qNorm, sub);
     if (tab === "traits") return renderTraitsTab(host, qNorm, sub);
     if (tab === "progression") return renderProgressionTab(host, qNorm, sub);
+    if (tab === "tribulation") return renderTribulationTab(host, qNorm);
     if (tab === "glossary") return renderGlossaryTab(host, qNorm);
   }
 
@@ -3011,6 +3398,161 @@
     wireCardClicks(host, "realm");
   }
 
+  /* ---- 9b. HEAVENLY TRIBULATION (THIÊN KIẾP) BOSSES ---- */
+  function getFilteredTribulationBosses(qNorm) {
+    let list = (TRIB_DATA.bosses || []).filter(b => {
+      if (state.f1 && !(b.steps || []).includes(state.f1)) return false;
+      if (state.f2 && b.main_kind !== state.f2) return false;
+      return matchesQuery(qNorm, [
+        b.id,
+        b.name && b.name.en, b.name && b.name.vi,
+        b.lore && b.lore.en, b.lore && b.lore.vi,
+        b.tactical_note && b.tactical_note.en, b.tactical_note && b.tactical_note.vi,
+        b.main_kind,
+        (b.steps || []).map(tribStepShortLabel).join(" "),
+        Object.keys(b.resist || {}).map(formatTribDtype).join(" "),
+        (b.arts || []).map(a => bText(a.name) + " " + bAlt(a.name)).join(" "),
+        (b.effects || []).map(e => bText(e.trigger) + " " + bText(e.summary)).join(" "),
+        b.reward && b.reward.label && b.reward.label.en,
+        b.reward && b.reward.label && b.reward.label.vi
+      ]);
+    });
+    if (state.sort === "off") list.sort((a, b) => (b.off_estimate || 0) - (a.off_estimate || 0));
+    else if (state.sort === "ehp") list.sort((a, b) => (b.ehp_estimate || 0) - (a.ehp_estimate || 0));
+    else if (state.sort === "alpha") list.sort((a, b) => bText(a.name).localeCompare(bText(b.name)));
+    return list;
+  }
+
+  function renderTribulationTab(host, qNorm) {
+    const rules = TRIB_DATA.rules || {};
+    const steps = TRIB_DATA.steps || [];
+
+    const overviewHtml = `<div class="trib-overview">
+      <div class="trib-steps-grid">${steps.map(st => {
+        const isNa = st.id === "ket_dan_to_nguyen_anh";
+        const act = state.f1 === st.id ? " active" : "";
+        const tb = st.tempered_buff || {};
+        const modsTxt = (tb.mods || []).map(m => {
+          const val = Number(m.value || 0);
+          const sign = val > 0 ? "+" : "";
+          const key = m.stat || m.key || "";
+          const meta = STAT_LABELS[key];
+          const unit = meta ? meta[2] : (key.endsWith("_pct") ? "%" : "");
+          return `${sign}${val}${unit} ${formatStatKey(key)}`;
+        });
+        return `<button type="button" class="trib-step-card${act}" style="--step-accent:${isNa ? "var(--amethyst)" : "var(--brass)"}" data-trib-step="${esc(st.id)}">
+          <div class="trib-step-head">
+            <h3 class="trib-step-title">${esc(bText(st.name))}</h3>
+            <div class="badge-row" style="margin:0">
+              <span class="badge ${isNa ? "realm-3" : "realm-4"}">${esc(tribStepShortLabel(st.id))}</span>
+              <span class="badge">${st.wave_count} ${esc(t("Waves", "Đợt"))} · ${st.boss_count} ${esc(t("Bosses", "Kiếp Chủ"))}</span>
+            </div>
+          </div>
+          <p class="trib-step-lore">${esc(bText(st.lore))}</p>
+          <div class="trib-buff-strip">
+            <span class="trib-buff-lbl">✦ ${esc(bText(tb.label))}:</span>
+            ${modsTxt.map(txt => `<span class="badge role-heal">${esc(txt)}</span>`).join("")}
+          </div>
+        </button>`;
+      }).join("")}</div>
+      <div class="trib-rules-bar">
+        <span class="trib-rule-pill">⏳ ${rules.rest_pulses || 8} ${esc(t("Rest Pulses between waves", "Nhịp Hồi Phục giữa các đợt"))}</span>
+        <span>·</span>
+        <span class="trib-rule-pill lethal">☠ ${esc(t("Defeat = Permanent Death", "Thất Bại = Đạo Tiêu Thân Vẫn"))}</span>
+        <span>·</span>
+        <span>${esc(t("Stall Limit", "Giới Hạn Trì Trệ"))}: <strong>${Math.round(rules.stall_time || 60)}s</strong></span>
+        <span>·</span>
+        <span>${esc(t("Click a step card above to filter bosses by breakthrough realm.", "Nhấp vào thẻ Thiên Kiếp phía trên để lọc theo cảnh giới đột phá."))}</span>
+      </div>
+    </div>`;
+
+    const list = getFilteredTribulationBosses(qNorm);
+    const slice = paginate(list);
+    if (!slice.length) {
+      host.innerHTML = `${overviewHtml}<div class="empty-state">${esc(t("No Tribulation Bosses match your filters.", "Không tìm thấy Thiên Kiếp nào phù hợp."))}</div>`;
+    } else if (state.view === "table") {
+      host.innerHTML = `${overviewHtml}<div class="table-wrap"><table class="data-table"><thead><tr>
+        <th>${esc(t("Tribulation Boss", "Thiên Kiếp"))}</th>
+        <th>${esc(t("Breakthrough Step", "Ải Đột Phá"))}</th>
+        <th>${esc(t("Kind", "Hệ"))}</th>
+        <th class="num">OFF</th>
+        <th class="num">EHP</th>
+        <th>${esc(t("Resistances", "Kháng Tính"))}</th>
+        <th>${esc(t("Clear Reward", "Thưởng Vượt Kiếp"))}</th>
+      </tr></thead><tbody>${slice.map(b => {
+        const sel = state.selectedKind === "tribulation" && state.selectedId === b.id ? " selected" : "";
+        const stId = (b.steps || [])[0] || "";
+        const isNa = stId === "ket_dan_to_nguyen_anh";
+        const kl = TRIB_KIND_LABELS[b.main_kind] || { en: b.main_kind, vi: b.main_kind };
+        const resStr = Object.entries(b.resist || {}).map(([rk, rv]) => `${formatTribDtype(rk)} ${Math.round(rv)}%`).join(", ");
+        return `<tr class="${sel}" data-select-id="${esc(b.id)}">
+          <td><div class="tbl-item-cell">
+            ${b.portrait ? `<img class="tbl-icon" style="object-position:top" src="${esc(S.mediaUrl(b.portrait))}" alt="" loading="lazy">` : ""}
+            <div><strong>${esc(bText(b.name))}</strong>${bAlt(b.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(b.name))}</div>` : ""}</div>
+          </div></td>
+          <td><span class="badge ${isNa ? "realm-3" : "realm-4"}">${esc(tribStepShortLabel(stId))}</span></td>
+          <td><span class="badge trib-kind-${esc(b.main_kind)}">${esc(t(kl.en, kl.vi))}</span></td>
+          <td class="num">${fmtNum(Math.round(b.off_estimate || 0))}</td>
+          <td class="num">${S.fmtPower(Math.round(b.ehp_estimate || 0))}</td>
+          <td style="font-size:11.5px;color:var(--text-muted)">${esc(resStr || "—")}</td>
+          <td style="font-size:12px;color:var(--brass)">${esc(b.reward ? bText(b.reward.label) : "—")}</td>
+        </tr>`;
+      }).join("")}</tbody></table></div>`;
+    } else {
+      host.innerHTML = `${overviewHtml}<div class="trib-grid">${slice.map(b => {
+        const sel = state.selectedKind === "tribulation" && state.selectedId === b.id ? " selected" : "";
+        const stId = (b.steps || [])[0] || "";
+        const isNa = stId === "ket_dan_to_nguyen_anh";
+        const kl = TRIB_KIND_LABELS[b.main_kind] || { en: b.main_kind, vi: b.main_kind };
+        const resChips = Object.entries(b.resist || {}).slice(0, 3).map(([rk, rv]) =>
+          `<span class="badge">${esc(formatTribDtype(rk))} ${Math.round(rv)}%</span>`
+        ).join("");
+        const purChips = Object.entries(b.purity || {}).slice(0, 2).map(([pk, pv]) => {
+          const elId = TRIB_PURITY_TO_EL[pk];
+          const em = elId && S.ELEMENT_META[elId];
+          if (em) return `<span class="el-pill el-${esc(elId)}" style="font-size:10px;padding:1px 5px">${esc(em.han)} ${Math.round(pv)}</span>`;
+          return `<span class="badge">${esc(formatTribDtype(pk))} ${Math.round(pv)}</span>`;
+        }).join("");
+        const rw = b.reward || {};
+        return `<article class="trib-card ${isNa ? "step-na" : "step-ht"}${sel}" data-select-id="${esc(b.id)}">
+          <div class="trib-card-top">
+            <div class="trib-thumb">${b.portrait ? `<img src="${esc(S.mediaUrl(b.portrait))}" alt="${esc(bText(b.name))}" loading="lazy">` : `<span class="cx-icon-glyph">劫</span>`}</div>
+            <div class="cx-title-col">
+              <h3 class="cx-title">${esc(bText(b.name))}</h3>
+              ${bAlt(b.name) ? `<div class="cx-subtitle">${esc(bAlt(b.name))}</div>` : ""}
+              <div class="badge-row" style="margin:5px 0 0">
+                <span class="badge ${isNa ? "realm-3" : "realm-4"}">${esc(tribStepShortLabel(stId))}</span>
+                <span class="badge trib-kind-${esc(b.main_kind)}">${esc(t(kl.en, kl.vi))}</span>
+              </div>
+              <div class="trib-chip-row" style="margin-top:6px">${resChips}${purChips}</div>
+            </div>
+          </div>
+          <div class="cx-excerpt">${esc(bText(b.tactical_note))}</div>
+          <div class="cx-stat-mini">
+            <span>OFF <strong>${fmtNum(Math.round(b.off_estimate || 0))}</strong></span>
+            <span>EHP <strong>${S.fmtPower(Math.round(b.ehp_estimate || 0))}</strong></span>
+            <span>${esc(t("Pool", "Hệ Số"))} <strong>${b.boss_pool_mult}×</strong></span>
+          </div>
+          ${rw.label ? `<div class="trib-reward-pill">
+            ${rw.icon ? `<img src="${esc(S.mediaUrl(rw.icon))}" alt="" loading="lazy">` : ""}
+            <span>✦ ${esc(bText(rw.label))}</span>
+          </div>` : ""}
+        </article>`;
+      }).join("")}</div>`;
+    }
+
+    for (const sc of host.querySelectorAll("[data-trib-step]")) {
+      sc.addEventListener("click", () => {
+        const sid = sc.dataset.tribStep;
+        state.f1 = state.f1 === sid ? "" : sid;
+        state.page = 1;
+        renderFiltersBar();
+        renderTabContent();
+      });
+    }
+    wireCardClicks(host, "tribulation");
+  }
+
   /* ---- 10. HÁN-VIỆT GLOSSARY (80 player-facing terms across 5 tiers) ---- */
   function renderGlossaryTab(host, qNorm) {
     const list = DATA.tabs.glossary.terms.filter(tm => {
@@ -3131,6 +3673,7 @@
       if (sub === "dao_lineage") return (id && LINEAGE_STORY_BY_ID[id]) ? "lineage_story" : "dao_trial";
       return "realm";
     }
+    if (tab === "tribulation") return "tribulation";
     if (tab === "glossary") return "glossary";
     return null;
   }
@@ -3144,6 +3687,7 @@
     else if (state.tab === "sets") list = DATA.tabs.sets;
     else if (state.tab === "cong_phap" && state.sub === "templates") list = DATA.tabs.cong_phap.templates;
     else if (state.tab === "traits" && state.sub === "list") list = DATA.tabs.traits.list;
+    else if (state.tab === "tribulation") list = getFilteredTribulationBosses(qNorm);
     else if (state.tab === "glossary") list = DATA.tabs.glossary.terms;
     if (!list) return;
     const idx = list.findIndex(x => x.id === state.selectedId);
@@ -3691,6 +4235,150 @@
           </p>
         </div>` : ""}
       `;
+    } else if (kind === "tribulation") {
+      const b = TRIB_BOSS_BY_ID[id];
+      if (!b) { host.innerHTML = `<div class="dossier-empty">${esc(t("Tribulation Boss not found:", "Không tìm thấy Thiên Kiếp:"))} ${esc(id)}</div>`; return; }
+      const stId = (b.steps || [])[0] || "";
+      const stObj = TRIB_STEP_BY_ID[stId];
+      const isNa = stId === "ket_dan_to_nguyen_anh";
+      const kl = TRIB_KIND_LABELS[b.main_kind] || { en: b.main_kind, vi: b.main_kind };
+      const shares = b.off_shares || {};
+      const shBody = Math.round((shares.body || 0) * 100);
+      const shQi = Math.round((shares.qi || 0) * 100);
+      const shSoul = Math.round((shares.soul || 0) * 100);
+      const p1Url = b.portrait ? S.mediaUrl(b.portrait) : "";
+      const p2Url = b.portrait_p2 ? S.mediaUrl(b.portrait_p2) : "";
+      const rw = b.reward || {};
+      const rwMeta = TRIB_REWARD_KIND_LABELS[rw.kind] || { en: rw.kind || "Reward", vi: rw.kind || "Thưởng", et: "" };
+      const rwEt = rwMeta.et && rw.codex_id ? etAttrs(rwMeta.et, rw.codex_id, { link: true }) : "";
+      const wardTxt = b.no_ward
+        ? t("None (Soul Manifestation)", "Không (Hóa Thân Thần Hồn)")
+        : (b.ward ? `WS ${b.ward.ws_base ?? "—"} · ${t("Block", "Đỡ")} ${b.ward.block ?? "—"}` : "—");
+      const bodyDefTxt = b.body_def
+        ? `${t("Shield", "Hộ Thuẫn")} ${Math.round((b.body_def.shield || 0) * 100)}% · ${t("Res", "Kháng")} ${Math.round(b.body_def.resistance || 0)}% · ${t("Block", "Đỡ")} ${b.body_def.block ?? "—"}`
+        : t("None", "Không");
+      host.innerHTML = `
+        <div class="trib-dossier-hero">
+          ${p1Url ? `<img class="trib-dossier-portrait" id="tribBossPortraitImg" src="${esc(p1Url)}" alt="${esc(bText(b.name))}">` : ""}
+          <div class="trib-phase-bar">
+            <span class="trib-phase-caption" id="tribPhaseCaption">${esc(t("Phase 1 · Heavenly Manifestation", "Tướng Thứ Nhất · Thiên Kiếp Hiện Hình"))}</span>
+            ${p2Url ? `<div class="trib-phase-btns" role="group" aria-label="${esc(t("Portrait Phase", "Hình Tướng Thiên Kiếp"))}">
+              <button type="button" class="trib-phase-btn active" data-trib-phase="p1">${esc(t("Phase 1", "Tướng 1"))}</button>
+              <button type="button" class="trib-phase-btn" data-trib-phase="p2">${esc(t("Phase 2 Awakening", "Tướng 2 Giác Tỉnh"))}</button>
+            </div>` : ""}
+          </div>
+        </div>
+        <div class="dossier-head">
+          <div class="cx-title-col">
+            <h2 class="dossier-title">${esc(bText(b.name))}</h2>
+            ${bAlt(b.name) ? `<div class="dossier-sub">${esc(bAlt(b.name))}</div>` : ""}
+            <div class="badge-row" style="margin:6px 0 0">
+              <span class="badge ${isNa ? "realm-3" : "realm-4"}">${esc(stObj ? bText(stObj.name) : tribStepShortLabel(stId))}</span>
+              <span class="badge trib-kind-${esc(b.main_kind)}">${esc(t(kl.en, kl.vi))}</span>
+              <span class="badge">${esc(t("Pool", "Hệ Số"))} ${b.boss_pool_mult}×</span>
+            </div>
+            <div class="dossier-actions">${copyBtnHtml("tribulation", b.id)}</div>
+          </div>
+        </div>
+        <div class="trib-tactical-box">
+          <div class="trib-tactical-title">⚔ ${esc(t("Tactical Counterplay", "Chiến Thuật Khắc Chế"))}</div>
+          <p class="trib-tactical-text">${esc(bText(b.tactical_note))}</p>
+        </div>
+        ${bText(b.lore) ? `<div class="lore-block" style="margin-bottom:11px"><h4>${esc(t("Tribulation Chronicle", "Thiên Kiếp Ký"))}</h4><p>${esc(bText(b.lore))}</p></div>` : ""}
+        <div class="section-card">
+          <h4 class="section-title">${esc(t("Combat Profile", "Hồ Sơ Chiến Đấu"))}</h4>
+          <div class="stat-strip">
+            <div class="stat-box"><div class="lbl">OFF</div><div class="val">${fmtNum(Math.round(b.off_estimate || 0))}</div></div>
+            <div class="stat-box"><div class="lbl">EHP</div><div class="val">${S.fmtPower(Math.round(b.ehp_estimate || 0))}</div></div>
+            <div class="stat-box"><div class="lbl">${esc(t("Pool Mult", "Hệ Số Quỹ"))}</div><div class="val">${b.boss_pool_mult}×</div></div>
+            <div class="stat-box"><div class="lbl">${esc(t("Divine Sense", "Thần Thức"))}</div><div class="val">${b.divine_sense}×</div></div>
+          </div>
+          <div style="margin:8px 0">
+            <div style="font-size:11.5px;color:var(--text-muted);font-weight:600">${esc(t("Damage Distribution (Body / Qi / Soul)", "Phân Bố Sát Thương (Thể / Pháp / Hồn)"))}</div>
+            <div class="trib-share-bar" role="img" aria-label="Body ${shBody}%, Qi ${shQi}%, Soul ${shSoul}%">
+              <div class="trib-share-seg-body" style="width:${shBody}%"></div>
+              <div class="trib-share-seg-qi" style="width:${shQi}%"></div>
+              <div class="trib-share-seg-soul" style="width:${shSoul}%"></div>
+            </div>
+            <div class="trib-share-legend">
+              <span><i class="trib-share-dot" style="background:var(--crimson)"></i>${esc(t("Body", "Thể"))} ${shBody}%</span>
+              <span><i class="trib-share-dot" style="background:var(--azure)"></i>${esc(t("Qi", "Pháp"))} ${shQi}%</span>
+              <span><i class="trib-share-dot" style="background:var(--amethyst)"></i>${esc(t("Soul", "Hồn"))} ${shSoul}%</span>
+            </div>
+          </div>
+          <div class="meta-grid" style="margin-top:8px">
+            <div class="meta-item"><span class="meta-k">${esc(t("Protective Ward", "Hộ Thuẫn Linh Lực"))}</span><span class="meta-v">${esc(wardTxt)}</span></div>
+            <div class="meta-item"><span class="meta-k">${esc(t("Body Shield", "Hộ Thể Cương Khí"))}</span><span class="meta-v">${esc(bodyDefTxt)}</span></div>
+            <div class="meta-item"><span class="meta-k">${esc(t("Layer Tiers (L1–L5)", "Tầng Lực (L1–L5)"))}</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${esc((b.layers || []).join(" / ") || "—")}</span></div>
+            <div class="meta-item"><span class="meta-k">${esc(t("Body / Qi Scale", "Tỉ Lệ Thể / Khí"))}</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${b.n_body} / ${b.n_qi}</span></div>
+          </div>
+          ${Object.keys(b.resist || {}).length ? `<div style="margin-top:9px">
+            <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">${esc(t("Resistances", "Kháng Tính"))}</div>
+            <div class="trib-chip-row">${Object.entries(b.resist).map(([rk, rv]) => `<span class="badge">${esc(formatTribDtype(rk))} ${Math.round(rv)}%</span>`).join("")}</div>
+          </div>` : ""}
+          ${Object.keys(b.purity || {}).length ? `<div style="margin-top:9px">
+            <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px">${esc(t("Elemental Purities", "Thuần Độ Nguyên Tố"))}</div>
+            <div class="trib-chip-row">${Object.entries(b.purity).map(([pk, pv]) => {
+              const elId = TRIB_PURITY_TO_EL[pk];
+              const em = elId && S.ELEMENT_META[elId];
+              if (em) return `<span class="el-pill el-${esc(elId)}" ${etAttrs("root", elId)}>${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)} ${Math.round(pv)}</span>`;
+              return `<span class="badge">${esc(formatTribDtype(pk))} ${Math.round(pv)}</span>`;
+            }).join("")}</div>
+          </div>` : ""}
+        </div>
+        ${(b.arts || []).length ? `<div class="section-card">
+          <h4 class="section-title">${esc(t("Signature Combat Arts", "Chiêu Thức Trấn Kiếp"))} (${b.arts.length})</h4>
+          <ul class="list-clean">${b.arts.map(a => `<li class="item-row">
+            <div style="display:flex;align-items:center;gap:8px">
+              ${a.icon ? `<img class="tbl-icon" style="width:26px;height:26px" src="${esc(S.mediaUrl(a.icon))}" alt="">` : ""}
+              <button type="button" class="cross-link-subtle" style="background:none;border:none;padding:0;cursor:pointer;font-weight:600;text-align:left" data-jump-tab="arts" data-jump-id="${esc(a.id)}" ${etAttrs("art", a.id, { link: true })}>${esc(bText(a.name))} &nearr;</button>
+            </div>
+            ${a.element ? elemPillHtml(a.element) : `<span class="badge">${esc(a.kind === "phys" ? t("Physical", "Vật Lý") : t("Art", "Chiêu"))}</span>`}
+          </li>`).join("")}</ul>
+        </div>` : ""}
+        <div class="section-card">
+          <h4 class="section-title">${esc(t("Tribulation Mechanics", "Cơ Chế Thiên Kiếp"))} (${(b.effects || []).length})</h4>
+          ${(b.counters || []).length ? `<div class="trib-chip-row" style="margin-bottom:8px">${b.counters.map(c => `<span class="badge realm-4">◈ ${esc(bText(c.label))} · ${esc(t("Max", "Tối đa"))} ${c.cap}</span>`).join("")}</div>` : ""}
+          ${(b.effects || []).map(ef => `<div class="effect-box">
+            <div class="effect-box-head"><span class="effect-box-title">✦ ${esc(bText(ef.trigger))}</span></div>
+            <p class="effect-box-rule">${esc(bText(ef.summary))}</p>
+          </div>`).join("")}
+        </div>
+        ${rw.label ? `<div class="section-card">
+          <h4 class="section-title">${esc(t("Clear Reward", "Phần Thưởng Vượt Kiếp"))}</h4>
+          <button type="button" class="trib-reward-card" data-jump-tab="${esc(rw.codex_tab || "items")}" data-jump-sub="${esc(rw.codex_sub || "")}" data-jump-id="${esc(rw.codex_id || "")}" ${rwEt}>
+            ${rw.icon ? `<img src="${esc(S.mediaUrl(rw.icon))}" alt="">` : `<div class="cx-icon"><span class="cx-icon-glyph">寶</span></div>`}
+            <div class="cx-title-col">
+              <div style="font-family:var(--font-serif);font-weight:700;font-size:14px;color:var(--brass-bright)">${esc(bText(rw.label))} &nearr;</div>
+              <div class="badge-row" style="margin:4px 0 0">
+                <span class="badge grade-${Math.min(4, Number(rw.rarity) || 4)}">${esc(t(rwMeta.en, rwMeta.vi))}</span>
+                <span class="badge">${esc(t("Rarity", "Phẩm"))} ${rw.rarity || 4}</span>
+                ${rw.qty > 1 ? `<span class="badge">×${rw.qty}</span>` : ""}
+              </div>
+            </div>
+          </button>
+        </div>` : ""}
+      `;
+
+      // Wire interactive Phase 1 / Phase 2 Awakening portrait toggle
+      const pImg = document.getElementById("tribBossPortraitImg");
+      const pCap = document.getElementById("tribPhaseCaption");
+      if (pImg && p2Url) {
+        for (const pBtn of host.querySelectorAll("[data-trib-phase]")) {
+          pBtn.addEventListener("click", () => {
+            const isP2 = pBtn.dataset.tribPhase === "p2";
+            pImg.src = isP2 ? p2Url : p1Url;
+            if (pCap) {
+              pCap.textContent = isP2
+                ? t("Phase 2 · Tribulation Awakening", "Tướng Thứ Hai · Thiên Uy Giác Tỉnh")
+                : t("Phase 1 · Heavenly Manifestation", "Tướng Thứ Nhất · Thiên Kiếp Hiện Hình");
+            }
+            for (const other of host.querySelectorAll("[data-trib-phase]")) {
+              other.classList.toggle("active", other === pBtn);
+            }
+          });
+        }
+      }
     } else if (kind === "glossary") {
       const tm = GLOSS_BY_ID[id];
       if (!tm) return;
@@ -3936,8 +4624,8 @@
     const c = DATA.counts;
     document.getElementById("pageHeading").textContent = t("Game Codex", "Bách Khoa Toàn Thư");
     document.getElementById("headerMeta").textContent = S.lang() === "vi"
-      ? `${fmtNum(c.arts)} chiêu thức · ${fmtNum(c.items)} pháp bảo · ${fmtNum(c.sets)} bộ · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} trận đồ · ${fmtNum(c.masteries || 0)} tinh thông · ${fmtNum(c.dao_trials || 0)} khảo nghiệm · ${fmtNum(c.glossary)} thuật ngữ`
-      : `${fmtNum(c.arts)} arts · ${fmtNum(c.items)} artifacts · ${fmtNum(c.sets)} sets · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} diagrams · ${fmtNum(c.masteries || 0)} masteries · ${fmtNum(c.dao_trials || 0)} trials · ${fmtNum(c.glossary)} glossary`;
+      ? `${fmtNum(c.arts)} chiêu thức · ${fmtNum(c.items)} pháp bảo · ${fmtNum(c.sets)} bộ · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} trận đồ · ${fmtNum(c.tribulation_bosses || 0)} thiên kiếp · ${fmtNum(c.masteries || 0)} tinh thông · ${fmtNum(c.dao_trials || 0)} khảo nghiệm · ${fmtNum(c.glossary)} thuật ngữ`
+      : `${fmtNum(c.arts)} arts · ${fmtNum(c.items)} artifacts · ${fmtNum(c.sets)} sets · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} diagrams · ${fmtNum(c.tribulation_bosses || 0)} tribulation bosses · ${fmtNum(c.masteries || 0)} masteries · ${fmtNum(c.dao_trials || 0)} trials · ${fmtNum(c.glossary)} glossary`;
     document.getElementById("btnViewGrid").textContent = t("Cards", "Thẻ");
     document.getElementById("btnViewTable").textContent = t("Table", "Bảng");
     document.getElementById("btnPrev").innerHTML = `&larr; ${esc(t("Prev", "Trước"))}`;
@@ -4004,6 +4692,21 @@
       nv: typeof st.name === "object" ? st.name.vi : st.name,
       s: "Dao Lineage Heritage Story", sv: "Truyền Thừa Đại Đạo",
       u: `codex/index.html#tab=progression&sub=dao_lineage&id=${st.id}`
+    });
+  }
+  for (const b of (TRIB_DATA.bosses || [])) {
+    const stId = (b.steps || [])[0] || "";
+    const isNa = stId === "ket_dan_to_nguyen_anh";
+    const kl = TRIB_KIND_LABELS[b.main_kind] || { en: b.main_kind, vi: b.main_kind };
+    extraSearch.push({
+      k: "tribulation", id: b.id,
+      n: typeof b.name === "object" ? b.name.en : b.name,
+      nv: typeof b.name === "object" ? b.name.vi : b.name,
+      h: "劫",
+      s: `${kl.en} · ${isNa ? "Minor Nascent-Soul Tribulation" : "Grand Deity-Transformation Tribulation"}`,
+      sv: `${kl.vi} · ${isNa ? "Nguyên Anh Tiểu Thiên Kiếp" : "Hóa Thần Đại Thiên Kiếp"}`,
+      rl: isNa ? 3 : 4,
+      u: `codex/index.html#tab=tribulation&id=${b.id}`
     });
   }
   for (const tm of DATA.tabs.glossary.terms) {

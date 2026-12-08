@@ -247,6 +247,8 @@ def build_site_meta() -> dict[str, Any]:
         "traits": int(codex_counts.get("traits", 0)),
         "spiritual_roots": int(codex_counts.get("elements", 0)) + int(codex_counts.get("variants", 0)),
         "glossary": int(codex_counts.get("glossary", 0)),
+        "tribulation_steps": int(codex_counts.get("tribulation_steps", 0)),
+        "tribulation_bosses": int(codex_counts.get("tribulation_bosses", 0)),
         "achievements": int(codex_counts.get("achievements", 0)),
         "masteries": int(codex_counts.get("masteries", 0)),
         "lineage_stories": int(codex_counts.get("lineage_stories", 0)),
@@ -267,6 +269,7 @@ def build_site_meta() -> dict[str, Any]:
             counts["arts"] + counts["named_items"] + counts["sets"]
             + counts["cong_phap"] + counts["diagrams"] + counts["traits"]
             + counts["spiritual_roots"] + counts["glossary"]
+            + counts["tribulation_bosses"]
         ),
         "planner": counts["planner_presets"],
     }
@@ -383,6 +386,41 @@ def build_site_meta() -> dict[str, Any]:
                 "capstones": int(wcounts.get("capstones", 0)),
                 "practitioners": int(wcounts.get("practitioners", 0)),
             })
+
+    # --- Featured Heavenly Tribulation Bosses (6 diverse: 2 NA + 4 HT across Body/Qi/Soul) ---
+    trib_tab = codex_data.get("tabs", {}).get("tribulation") or {}
+    trib_bosses_list = trib_tab.get("bosses") or []
+    trib_by_id = {str(b["id"]): b for b in trib_bosses_list if isinstance(b, dict) and b.get("id")}
+    featured_trib_ids = (
+        "tk_na_canh_loi_chuy",
+        "tk_na_cuu_viem_hoa",
+        "tk_kim_loi_ton",
+        "tk_ngu_hanh_loi",
+        "tk_tam_ma_loi_anh",
+        "tk_nghiep_hoa_loi_kiep",
+    )
+    featured_tribulation: list[dict[str, Any]] = []
+    for bid in featured_trib_ids:
+        b = trib_by_id.get(bid)
+        if not b:
+            continue
+        en_n, vi_n = _bi_pair(b.get("name"), bid)
+        rw = b.get("reward") or {}
+        rw_en, rw_vi = _bi_pair(rw.get("label"), "")
+        steps_b = b.get("steps") or []
+        featured_tribulation.append({
+            "id": bid,
+            "name_en": en_n,
+            "name_vi": vi_n,
+            "step_id": str(steps_b[0]) if steps_b else "",
+            "main_kind": str(b.get("main_kind") or "qi"),
+            "off": float(b.get("off_estimate", 0.0)),
+            "ehp": float(b.get("ehp_estimate", 0.0)),
+            "portrait": str(b.get("portrait") or ""),
+            "portrait_p2": str(b.get("portrait_p2") or ""),
+            "reward_en": rw_en,
+            "reward_vi": rw_vi,
+        })
 
     # --- Curated Showcase Media (100% verified on disk) ---
     def _first_valid(paths: list[str]) -> str:
@@ -739,6 +777,35 @@ def build_site_meta() -> dict[str, Any]:
             f"codex/index.html#tab=progression&sub=dao_lineage&id={sid}",
         )
 
+    # 6c. Heavenly Tribulation Bosses (15)
+    trib_step_labels = {
+        "ket_dan_to_nguyen_anh": ("Minor Nascent-Soul Tribulation", "Nguyên Anh Tiểu Thiên Kiếp", 3),
+        "nguyen_anh_to_hoa_than": ("Grand Deity-Transformation Tribulation", "Hóa Thần Đại Thiên Kiếp", 4),
+    }
+    trib_kind_labels = {
+        "body": ("Body", "Thể"),
+        "qi": ("Qi", "Pháp"),
+        "soul": ("Soul", "Hồn"),
+    }
+    for b in trib_bosses_list:
+        if not isinstance(b, dict) or not b.get("id"):
+            continue
+        bid = str(b["id"])
+        en_n, vi_n = _bi_pair(b.get("name"), bid)
+        steps_b = b.get("steps") or []
+        st_id = str(steps_b[0]) if steps_b else "nguyen_anh_to_hoa_than"
+        st_en, st_vi, rl_val = trib_step_labels.get(
+            st_id, ("Heavenly Tribulation", "Thiên Kiếp", 4)
+        )
+        mk = str(b.get("main_kind") or "qi")
+        mk_en, mk_vi = trib_kind_labels.get(mk, (mk.title(), mk.title()))
+        add_entry(
+            "tribulation", bid, en_n, vi_n, "劫",
+            f"{mk_en} · {st_en}", f"{mk_vi} · {st_vi}",
+            f"codex/index.html#tab=tribulation&id={bid}",
+            rl=rl_val,
+        )
+
     # 7. Dao Do: 43 Keystones + 25 Capabilities
     dd_kinds = dd_data.get("kinds", [])
     kind_ks = dd_kinds.index("keystone") if "keystone" in dd_kinds else 4
@@ -784,6 +851,7 @@ def build_site_meta() -> dict[str, Any]:
         "featured": featured,
         "featured_projects": featured_projects,
         "featured_dao": featured_dao,
+        "featured_tribulation": featured_tribulation,
         "searchIndex": search_index,
     }
 
@@ -932,7 +1000,9 @@ def classify_media_for_web_optimize(rel: str, fullres_portraits: set[str]) -> st
     ):
         return "lossless_png"
 
-    # Portraits: Tier-A / Apex / Spirit Beast stay native 1024x1536; Tier-B/C retina 768x1152
+    # Portraits: Tribulation bosses & Tier-A / Apex / Spirit Beast stay native fullres; Tier-B/C retina 768x1152
+    if rel_norm.startswith("portraits/tribulation/") and ext == ".webp":
+        return "portrait_fullres"
     if rel_norm.startswith("portraits/cast/") and ext == ".webp":
         if rel_norm in fullres_portraits:
             return "portrait_fullres"

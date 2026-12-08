@@ -848,6 +848,112 @@
   border-top: 1px solid var(--border);
 }
 
+/* Featured Heavenly Tribulation Bosses Strip */
+.trib-home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 14px;
+}
+.trib-home-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--trib-accent, var(--brass));
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.08) inset;
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.trib-home-card:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset, var(--shadow);
+}
+.trib-home-portrait {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: var(--inset);
+  overflow: hidden;
+}
+.trib-home-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+  transition: transform 0.32s ease;
+}
+.trib-home-card:hover .trib-home-portrait img { transform: scale(1.04); }
+.trib-home-step {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(18, 14, 11, 0.86);
+  color: #f0ca82;
+  border: 1px solid rgba(217, 168, 90, 0.45);
+  backdrop-filter: blur(4px);
+}
+.trib-home-step.is-na {
+  color: #d6b6f8;
+  border-color: rgba(169, 129, 210, 0.52);
+}
+.trib-home-kind {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(18, 14, 11, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(4px);
+}
+.trib-home-kind.k-body { color: #f29a8c; border-color: rgba(199, 93, 77, 0.55); }
+.trib-home-kind.k-qi { color: #96ccf5; border-color: rgba(98, 154, 197, 0.55); }
+.trib-home-kind.k-soul { color: #d6b6f8; border-color: rgba(169, 129, 210, 0.55); }
+.trib-home-body {
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+}
+.trib-home-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.25;
+}
+.trib-home-stats {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.trib-home-stats strong { color: var(--brass); }
+.trib-home-reward {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 11px;
+  color: var(--brass);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Editorial Footer */
 .portal-footer {
   border-top: 1px solid var(--border);
@@ -1004,6 +1110,17 @@
     </div>
     <div class="dao-strip" id="daoGrid"></div>
   </section>
+
+  <section class="portal-section" id="tribulationSection" style="display:none">
+    <div class="portal-section-head">
+      <div class="portal-section-title-group">
+        <span class="portal-section-han" aria-hidden="true">天劫</span>
+        <h2 id="secTribTitle">Heavenly Tribulation Bosses</h2>
+      </div>
+      <a class="cross-link-subtle" id="secTribLink" href="./codex/index.html#tab=tribulation">Inspect all 15 Tribulation Bosses &rarr;</a>
+    </div>
+    <div class="trib-home-grid" id="tribulationGrid"></div>
+  </section>
 </div>
 
 <footer class="portal-footer">
@@ -1042,7 +1159,7 @@
 
   const META = window.SITE_META || {
     counts: {}, sections: {}, showcase_media: {},
-    featured: [], featured_projects: [], featured_dao: [], searchIndex: []
+    featured: [], featured_projects: [], featured_dao: [], featured_tribulation: [], searchIndex: []
   };
   const esc = S.esc;
   const fmtNum = S.fmtNum;
@@ -1051,6 +1168,7 @@
   const HERO_QUICK_PILLS = [
     { han: "籌", en: "Build Planner", vi: "Trình Phối Đồ", href: "./planner/index.html" },
     { han: "榜", en: "Top Cultivators", vi: "Thiên Bảng Cao Thủ", href: "./characters/index.html" },
+    { han: "劫", en: "Heavenly Tribulation", vi: "Thiên Kiếp", href: "./codex/index.html#tab=tribulation" },
     { han: "道", en: `${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Ways`, vi: `${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Lộ`, href: "./dao/index.html" },
     { han: "圖", en: "Continent Map", vi: "Bản Đồ Đại Lục", href: "./places/index.html#view=map" },
     { han: "築", en: "Great Projects", vi: "Đại Công Trình", href: "./places/index.html#view=projects" },
@@ -1211,10 +1329,10 @@
       accent: "#51aca4",
       en: "Game Codex",
       vi: "Bách Khoa Hệ Thống",
-      descEn: "Complete PoEDB-style reference for Combat Arts, Named Artifacts, Equipment Sets, Công Pháp Manuals, Formation Diagrams, Alchemy, Spirit Beasts, Traits, Roots & Glossary.",
-      descVi: "Từ điển toàn diện về Chiêu Thức, Pháp Bảo Danh Phẩm, Bộ Trang Bị, Công Pháp, Chiến Trận Đồ, Đan Dược, Linh Thú, Đặc Tính, Linh Căn và Từ Điển Hán-Việt.",
-      tagsEn: ["619 Arts", "661 Relics", "262 Công Pháp", "50 Formations", "82 Glossary"],
-      tagsVi: ["619 Chiêu Thức", "661 Pháp Bảo", "262 Công Pháp", "50 Trận Đồ", "82 Từ Điển"],
+      descEn: "Complete PoEDB-style reference for Combat Arts, Named Artifacts, Equipment Sets, Công Pháp Manuals, Formation Diagrams, Alchemy, Spirit Beasts, Traits, Roots, 15 Tribulation Bosses & Glossary.",
+      descVi: "Từ điển toàn diện về Chiêu Thức, Pháp Bảo Danh Phẩm, Bộ Trang Bị, Công Pháp, Chiến Trận Đồ, Đan Dược, Linh Thú, Đặc Tính, Linh Căn, 15 Thiên Kiếp và Từ Điển Hán-Việt.",
+      tagsEn: ["634 Arts", "666 Relics", "269 Công Pháp", "15 Tribulation Bosses", "80 Glossary"],
+      tagsVi: ["634 Chiêu Thức", "666 Pháp Bảo", "269 Công Pháp", "15 Thiên Kiếp", "80 Từ Điển"],
       stat: (c) => `${fmtNum((c.arts || 619) + (c.named_items || 661) + (c.cong_phap || 262) + (c.sets || 166))} ${t("core entries", "mục chính")}`,
       renderMedia: (sm) => {
         const icons = (sm.codex_icons || []).slice(0, 5);
@@ -1512,6 +1630,42 @@
       }).join("");
     }
 
+    // Featured Heavenly Tribulation Bosses
+    const tribList = Array.isArray(META.featured_tribulation) ? META.featured_tribulation : [];
+    const tribSec = document.getElementById("tribulationSection");
+    if (tribList.length) {
+      tribSec.style.display = "";
+      document.getElementById("secTribTitle").textContent = t("Heavenly Tribulation Bosses", "Thiên Kiếp Độ Cảnh");
+      document.getElementById("secTribLink").innerHTML = `${esc(t("Inspect all", "Xem toàn bộ"))} ${fmtNum(c.tribulation_bosses || 15)} ${esc(t("Tribulation Bosses", "Thiên Kiếp"))} &rarr;`;
+      const kindMap = {
+        body: { en: "Body", vi: "Thể" },
+        qi: { en: "Qi", vi: "Pháp" },
+        soul: { en: "Soul", vi: "Hồn" }
+      };
+      document.getElementById("tribulationGrid").innerHTML = tribList.map(b => {
+        const isNa = b.step_id === "ket_dan_to_nguyen_anh";
+        const stepShort = isNa ? t("Core → NS", "Kết Đan → Anh") : t("NS → Deity", "Anh → Hóa Thần");
+        const kl = kindMap[b.main_kind] || { en: b.main_kind, vi: b.main_kind };
+        const nameTxt = t(b.name_en, b.name_vi);
+        const rwTxt = t(b.reward_en, b.reward_vi);
+        return `<a class="trib-home-card" href="${esc(S.codexUrl("tribulation", b.id))}" style="--trib-accent:${isNa ? "var(--amethyst)" : "var(--brass)"}">
+          <div class="trib-home-portrait">
+            ${b.portrait ? `<img loading="lazy" src="${esc(S.mediaUrl(b.portrait))}" alt="${esc(nameTxt)}">` : ""}
+            <span class="trib-home-step${isNa ? " is-na" : ""}">${esc(stepShort)}</span>
+            <span class="trib-home-kind k-${esc(b.main_kind)}">${esc(t(kl.en, kl.vi))}</span>
+          </div>
+          <div class="trib-home-body">
+            <div class="trib-home-name">${esc(nameTxt)}</div>
+            <div class="trib-home-stats">
+              <span>OFF <strong>${fmtNum(Math.round(b.off || 0))}</strong></span>
+              <span>EHP <strong>${esc(S.fmtPower(Math.round(b.ehp || 0)))}</strong></span>
+            </div>
+            ${rwTxt ? `<div class="trib-home-reward" title="${esc(rwTxt)}">✦ ${esc(rwTxt)}</div>` : ""}
+          </div>
+        </a>`;
+      }).join("");
+    }
+
     // Editorial Footer
     document.getElementById("pfBrandTitle").textContent = t("Cultivation Compendium", "Tu Tiên Chí");
     document.getElementById("footerLeft").textContent = t(
@@ -1585,7 +1739,7 @@
       if (primary === q || secondary === q) score += 120;
       else if (primary.startsWith(q) || secondary.startsWith(q)) score += 70;
       else if (primary.indexOf(q) !== -1 || secondary.indexOf(q) !== -1) score += 35;
-      if (it.k === "character" || it.k === "dao" || it.k === "sect" || it.k === "project" || it.k === "keystone") score += 6;
+      if (it.k === "character" || it.k === "dao" || it.k === "sect" || it.k === "project" || it.k === "keystone" || it.k === "tribulation") score += 6;
       if (it.rl === 4) score += 3;
       hits.push({ it, score });
     }

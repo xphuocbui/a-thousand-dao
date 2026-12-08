@@ -28,6 +28,7 @@ from common import (  # noqa: E402
     REPO_ROOT,
     asset_rel,
     bilingual,
+    bilingual_dict,
     cap_first,
     cap_tiers,
     l10n_pair,
@@ -707,6 +708,472 @@ def summarize_hook_actions(hooks: Any) -> list[dict[str, Any]]:
     return out
 
 
+TRIB_DTYPE_LABELS: dict[str, tuple[str, str]] = {
+    "phys": ("Physical", "Vật Lý"),
+    "physical": ("Physical", "Vật Lý"),
+    "lightning": ("Lightning", "Lôi"),
+    "thunder": ("Thunder", "Lôi"),
+    "fire": ("Fire", "Hỏa"),
+    "cold": ("Cold", "Hàn Băng"),
+    "ice": ("Ice", "Hàn Băng"),
+    "force": ("Force", "Lực Đạo"),
+    "soul": ("Soul", "Thần Hồn"),
+    "chaos": ("Chaos", "Hỗn Độn"),
+    "metal": ("Metal", "Kim"),
+    "wood": ("Wood", "Mộc"),
+    "water": ("Water", "Thủy"),
+    "earth": ("Earth", "Thổ"),
+    "wind": ("Wind", "Phong"),
+    "dark": ("Darkness", "Ám"),
+    "light": ("Light", "Quang"),
+    "blood": ("Blood", "Huyết"),
+    "void": ("Void", "Hư Không"),
+}
+
+TRIB_COUNTER_LABELS: dict[str, tuple[str, str]] = {
+    "anvil_charge": ("Anvil Charge", "Tích Lực Thiết Châm"),
+    "kiln_heat": ("Kiln Heat", "Hỏa Lô Nhiệt"),
+    "mountain_weight": ("Mountain Weight", "Sơn Nhạc Trấn Trọng"),
+    "five_cycle": ("Five-Element Cycle", "Ngũ Hành Luân Chuyển"),
+    "karma_tally": ("Karma Tally", "Sổ Nghiệp Tích Lũy"),
+}
+
+TRIB_STATUS_LABELS: dict[str, tuple[str, str]] = {
+    "sundered": ("Sundered", "Phá Giáp"),
+    "pressed": ("Pressed", "Áp Chế"),
+    "withering": ("Withering", "Khô Héo"),
+    "afraid": ("Afraid", "Kinh Hãi"),
+    "ghost_fire": ("Ghost Fire", "Quỷ Hỏa"),
+    "weighed": ("Weighed Down", "Trĩu Nặng"),
+    "eroded": ("Eroded", "Ăn Mòn"),
+    "slackened_soul": ("Slackened Soul", "Tán Hồn"),
+    "bleed": ("Bleed", "Xuất Huyết"),
+    "silenced": ("Silenced", "Phong Ấn Chiêu"),
+}
+
+TRIB_MOD_LABELS: dict[str, tuple[str, str, str]] = {
+    "pierce": ("Defense Pierce", "Xuyên Giáp", "%"),
+    "crit": ("Critical Chance", "Tỉ Lệ Bạo Kích", "%"),
+    "evade": ("Evasion", "Né Tránh", "%"),
+    "art_speed": ("Art Cast Speed", "Tốc Độ Thi Triển", "%"),
+    "acc": ("Accuracy", "Chính Xác", "%"),
+    "pen": ("Resistance Penetration", "Xuyên Kháng", "%"),
+    "L4": ("Layer-4 Damage Multiplier", "Khuếch Đại Sát Thương Tầng 4", "%"),
+    "L5": ("Final Damage Multiplier", "Khuếch Đại Sát Thương Cuối", "%"),
+    "soul_res": ("Soul Resistance", "Kháng Thần Hồn", "%"),
+    "x_soul": ("Soul Damage Scaling", "Hệ Số Sát Thương Thần Hồn", "%"),
+    "status_chance": ("Status Application Chance", "Tỉ Lệ Gây Trạng Thái", "%"),
+    "curse_effect": ("Curse Potency", "Hiệu Lực Chú Thuật", "%"),
+    "opening_haste": ("Opening Haste", "Tăng Tốc Khai Trận", "%"),
+    "timer_resist": ("Seal & Silence Resistance", "Kháng Phong Ấn & Trì Hoãn", "%"),
+    "block": ("Block Rating", "Đỡ Đòn", ""),
+    "ward_eff": ("Ward Efficiency", "Hiệu Suất Hộ Thuẫn", "%"),
+    "attack_pct": ("Attack Power", "Công Kích", "%"),
+    "defense_pct": ("Defense", "Phòng Ngự", "%"),
+    "tam_ma_resist_pct": ("Heart-Demon Resistance", "Kháng Tâm Ma", "%"),
+}
+
+
+def _fmt_num_clean(v: Any) -> str:
+    try:
+        fv = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    if fv.is_integer():
+        return str(int(fv))
+    return f"{fv:.2f}".rstrip("0").rstrip(".")
+
+
+def _fmt_pct_from_share(v: Any) -> str:
+    try:
+        fv = float(v) * 100.0
+    except (TypeError, ValueError):
+        return str(v)
+    if abs(fv - round(fv)) < 1e-6:
+        return f"{int(round(fv))}%"
+    return f"{fv:.1f}".rstrip("0").rstrip(".") + "%"
+
+
+def _trib_human_token(raw: str) -> str:
+    return " ".join(cap_first(w) for w in re.split(r"[_-]+", str(raw or "").strip()) if w)
+
+
+def _trib_dtype_pair(raw: str) -> tuple[str, str]:
+    k = str(raw or "").strip().lower()
+    if k in TRIB_DTYPE_LABELS:
+        return TRIB_DTYPE_LABELS[k]
+    h = _trib_human_token(k)
+    return h, h
+
+
+def _trib_counter_pair(raw: str) -> tuple[str, str]:
+    k = str(raw or "").strip().lower()
+    if k in TRIB_COUNTER_LABELS:
+        return TRIB_COUNTER_LABELS[k]
+    h = _trib_human_token(k)
+    return h, h
+
+
+def _trib_status_pair(raw: str) -> tuple[str, str]:
+    k = str(raw or "").strip().lower()
+    if k in TRIB_STATUS_LABELS:
+        return TRIB_STATUS_LABELS[k]
+    h = _trib_human_token(k)
+    return h, h
+
+
+def _translate_trib_condition_list(conds: list[dict[str, Any]]) -> tuple[list[str], list[str], int | None]:
+    """Translate FightCore `if` conditions into natural EN & VI clauses.
+
+    Returns (en_clauses, vi_clauses, cycle_n_if_any).
+    """
+    en_out: list[str] = []
+    vi_out: list[str] = []
+    cycle_n: int | None = None
+
+    # Merge paired bounds on the same `read` (e.g. foe.life.dao_tam > 0 and < 35)
+    dao_tam_lt: float | None = None
+    dao_tam_gt_zero = False
+    for c in conds:
+        rd = str(c.get("read") or "")
+        op = str(c.get("op") or "")
+        val = c.get("value")
+        if rd == "foe.life.dao_tam" and op == ">" and val == 0:
+            dao_tam_gt_zero = True
+        elif rd == "foe.life.dao_tam" and op in ("<", "<="):
+            dao_tam_lt = float(val)
+
+    for c in conds:
+        if not isinstance(c, dict):
+            continue
+        rd = str(c.get("read") or "")
+        op = str(c.get("op") or "")
+        val = c.get("value")
+
+        if rd.startswith("cycle."):
+            try:
+                cycle_n = int(rd.split(".", 1)[1])
+            except ValueError:
+                cycle_n = 4
+            continue
+
+        if rd == "foe.life.dao_tam":
+            if op == ">" and val == 0 and dao_tam_lt is not None:
+                continue  # folded into the upper-bound clause below
+            v_str = _fmt_num_clean(val)
+            if op == ">=":
+                en_out.append(f"cultivator's Dao Heart is {v_str} or higher")
+                vi_out.append(f"Đạo Tâm tu sĩ từ {v_str} trở lên")
+            elif op == ">":
+                en_out.append(f"cultivator's Dao Heart exceeds {v_str}")
+                vi_out.append(f"Đạo Tâm tu sĩ cao hơn {v_str}")
+            elif op == "<":
+                if dao_tam_gt_zero:
+                    en_out.append(f"cultivator's Dao Heart is below {v_str}")
+                    vi_out.append(f"Đạo Tâm tu sĩ dưới {v_str}")
+                else:
+                    en_out.append(f"cultivator's Dao Heart is below {v_str}")
+                    vi_out.append(f"Đạo Tâm tu sĩ dưới {v_str}")
+            elif op == "<=":
+                en_out.append(f"cultivator's Dao Heart is {v_str} or lower")
+                vi_out.append(f"Đạo Tâm tu sĩ từ {v_str} trở xuống")
+            else:
+                en_out.append(f"cultivator's Dao Heart is {v_str}")
+                vi_out.append(f"Đạo Tâm tu sĩ đạt {v_str}")
+            continue
+
+        if rd == "foe.tam_ma":
+            v_str = _fmt_num_clean(val)
+            if op == ">=":
+                en_out.append(f"cultivator's Heart Demon is {v_str} or higher")
+                vi_out.append(f"Tâm Ma tu sĩ từ {v_str} trở lên")
+            elif op == ">":
+                en_out.append(f"cultivator's Heart Demon exceeds {v_str}")
+                vi_out.append(f"Tâm Ma tu sĩ cao hơn {v_str}")
+            else:
+                en_out.append(f"cultivator's Heart Demon is {v_str} or lower")
+                vi_out.append(f"Tâm Ma tu sĩ từ {v_str} trở xuống")
+            continue
+
+        if rd in ("foe.hp_share", "foe.hp_pct"):
+            pct = _fmt_pct_from_share(val) if rd == "foe.hp_share" else f"{_fmt_num_clean(val)}%"
+            if op in ("<=", "<"):
+                en_out.append(f"cultivator's Vitality is at or below {pct}")
+                vi_out.append(f"Khí Huyết tu sĩ từ {pct} trở xuống")
+            else:
+                en_out.append(f"cultivator's Vitality is at or above {pct}")
+                vi_out.append(f"Khí Huyết tu sĩ từ {pct} trở lên")
+            continue
+
+        if rd in ("foe.qi_share", "foe.qi_pct"):
+            pct = _fmt_pct_from_share(val) if rd == "foe.qi_share" else f"{_fmt_num_clean(val)}%"
+            if op in ("<=", "<"):
+                en_out.append(f"cultivator's Spiritual Power is at or below {pct}")
+                vi_out.append(f"Linh Lực tu sĩ từ {pct} trở xuống")
+            else:
+                en_out.append(f"cultivator's Spiritual Power is at or above {pct}")
+                vi_out.append(f"Linh Lực tu sĩ từ {pct} trở lên")
+            continue
+
+        if rd == "own.ward_broken":
+            en_out.append("own ward is shattered")
+            vi_out.append("hộ thuẫn bản thân bị vỡ")
+            continue
+
+        if rd.startswith("own.counter."):
+            cid = rd.split(".", 2)[2]
+            c_en, c_vi = _trib_counter_pair(cid)
+            v_str = _fmt_num_clean(val)
+            en_out.append(f"{c_en} reaches {v_str}+ stacks")
+            vi_out.append(f"{c_vi} đạt từ {v_str} tầng trở lên")
+            continue
+
+        if rd.startswith("foe.status."):
+            sid = rd.split(".", 2)[2]
+            s_en, s_vi = _trib_status_pair(sid)
+            v_str = _fmt_num_clean(val)
+            if v_str == "1":
+                en_out.append(f"target suffers {s_en}")
+                vi_out.append(f"đối thủ đang chịu trạng thái {s_vi}")
+            else:
+                en_out.append(f"target has {v_str}+ stacks of {s_en}")
+                vi_out.append(f"đối thủ có từ {v_str} tầng {s_vi} trở lên")
+            continue
+
+        if rd.startswith("foe.debuff."):
+            el = rd.split(".", 2)[2]
+            el_en, el_vi = _trib_dtype_pair(el)
+            v_str = _fmt_num_clean(val)
+            en_out.append(f"target has {v_str}+ {el_en} debuff stacks")
+            vi_out.append(f"đối thủ có từ {v_str} tầng suy yếu hệ {el_vi} trở lên")
+            continue
+
+        # Fallback (never leak underscores)
+        rd_clean = _trib_human_token(rd.replace(".", " "))
+        v_str = _fmt_num_clean(val)
+        en_out.append(f"{rd_clean} {op} {v_str}")
+        vi_out.append(f"{rd_clean} {op} {v_str}")
+
+    return en_out, vi_out, cycle_n
+
+
+def translate_tribulation_effect(eff: dict[str, Any]) -> dict[str, Any]:
+    """Translate a FightCore tribulation boss effect dict into clean bilingual prose."""
+    eid = str(eff.get("id") or "")
+    on_key = str(eff.get("on") or "always")
+    flt = eff.get("filter") if isinstance(eff.get("filter"), dict) else {}
+    conds = eff.get("if") if isinstance(eff.get("if"), list) else []
+    scale = eff.get("scale") if isinstance(eff.get("scale"), dict) else None
+    limit = eff.get("limit") if isinstance(eff.get("limit"), dict) else {}
+    actions = eff.get("do") if isinstance(eff.get("do"), list) else []
+
+    cond_en, cond_vi, cycle_n = _translate_trib_condition_list(conds)
+
+    # 1. Trigger badge (clean bilingual {en, vi})
+    if on_key == "always":
+        if scale:
+            trig_en, trig_vi = "Scaling Passive", "Bị Động Tích Lũy"
+        elif cond_en:
+            trig_en, trig_vi = "Conditional Passive", "Bị Động Điều Kiện"
+        else:
+            trig_en, trig_vi = "Passive Trait", "Bị Động Thường Trực"
+    elif on_key == "was_hit":
+        trig_en, trig_vi = "When Struck", "Khi Bị Đánh Trúng"
+    elif on_key in ("hit_landed", "on_hit"):
+        if flt.get("dtype"):
+            d_en, d_vi = _trib_dtype_pair(str(flt["dtype"]))
+            trig_en, trig_vi = f"On {d_en} Hit", f"Khi Đòn {d_vi} Trúng Đích"
+        elif flt.get("element"):
+            e_en, e_vi = _trib_dtype_pair(str(flt["element"]))
+            trig_en, trig_vi = f"On {e_en} Hit", f"Khi Đòn Hệ {e_vi} Trúng Đích"
+        else:
+            trig_en, trig_vi = "On Hit Landed", "Khi Đánh Trúng"
+    elif on_key == "art_fired":
+        trig_en, trig_vi = "On Art Cast", "Khi Thi Triển Chiêu"
+    elif on_key == "foe_art_fired":
+        trig_en, trig_vi = "On Cultivator Art Cast", "Khi Tu Sĩ Ra Chiêu"
+    elif on_key == "crit":
+        trig_en, trig_vi = "On Critical Hit", "Khi Bạo Kích"
+    elif on_key == "soul_hit":
+        trig_en, trig_vi = "On Soul Hit", "Khi Đánh Trúng Thần Hồn"
+    elif on_key == "tick_dealt":
+        trig_en, trig_vi = "On DoT Tick", "Khi Sát Thương Duy Trì Nổ"
+    elif on_key == "pulse":
+        if cycle_n:
+            trig_en, trig_vi = f"Every {cycle_n} Pulses", f"Mỗi {cycle_n} Nhịp Chiến Đấu"
+        else:
+            trig_en, trig_vi = "Every Pulse", "Mỗi Nhịp Chiến Đấu"
+    else:
+        h = _trib_human_token(on_key)
+        trig_en, trig_vi = h, h
+
+    # 2. Action clauses
+    act_en: list[str] = []
+    act_vi: list[str] = []
+    for act in actions:
+        if not isinstance(act, dict):
+            continue
+        for ak, av in act.items():
+            if ak == "mod" and isinstance(av, dict):
+                mod_parts_en: list[str] = []
+                mod_parts_vi: list[str] = []
+                special_en: list[str] = []
+                special_vi: list[str] = []
+                for mk, mv in av.items():
+                    if mk == "max_hit_hp_share":
+                        pct = _fmt_pct_from_share(mv)
+                        special_en.append(f"caps incoming single-hit damage at {pct} Max Vitality")
+                        special_vi.append(f"giới hạn sát thương mỗi đòn nhận vào tối đa {pct} Khí Huyết")
+                        continue
+                    if mk == "bypass":
+                        pct = _fmt_pct_from_share(mv)
+                        mod_parts_en.append(f"+{pct} Ward Bypass")
+                        mod_parts_vi.append(f"+{pct} Xuyên Hộ Thuẫn")
+                        continue
+                    fv = float(mv)
+                    sign = "+" if fv > 0 else ""
+                    if mk in TRIB_MOD_LABELS:
+                        m_en, m_vi, unit = TRIB_MOD_LABELS[mk]
+                    else:
+                        h = _trib_human_token(mk)
+                        m_en, m_vi, unit = h, h, "%"
+                    val_s = _fmt_num_clean(fv)
+                    mod_parts_en.append(f"{sign}{val_s}{unit} {m_en}")
+                    mod_parts_vi.append(f"{sign}{val_s}{unit} {m_vi}")
+                if mod_parts_en:
+                    all_neg = all(
+                        float(mv) < 0
+                        for mk, mv in av.items()
+                        if mk not in ("max_hit_hp_share", "bypass")
+                    )
+                    if all_neg:
+                        act_en.append("suffers " + ", ".join(mod_parts_en))
+                        act_vi.append("chịu " + ", ".join(mod_parts_vi))
+                    else:
+                        act_en.append("gains " + ", ".join(mod_parts_en))
+                        act_vi.append("nhận " + ", ".join(mod_parts_vi))
+                act_en.extend(special_en)
+                act_vi.extend(special_vi)
+
+            elif ak == "counter" and isinstance(av, dict):
+                c_en, c_vi = _trib_counter_pair(str(av.get("id") or ""))
+                if "add" in av:
+                    n = _fmt_num_clean(av["add"])
+                    act_en.append(f"gains +{n} {c_en}")
+                    act_vi.append(f"tích +{n} tầng {c_vi}")
+                elif "set" in av and av["set"] == 0:
+                    act_en.append(f"consumes all {c_en} stacks")
+                    act_vi.append(f"tiêu hao toàn bộ tầng {c_vi}")
+                elif "set" in av:
+                    n = _fmt_num_clean(av["set"])
+                    act_en.append(f"sets {c_en} to {n}")
+                    act_vi.append(f"đặt {c_vi} về {n}")
+
+            elif ak == "free_hit" and isinstance(av, dict):
+                coeff = _fmt_num_clean(av.get("c", 1.0))
+                d_en, d_vi = _trib_dtype_pair(str(av.get("dtype") or "phys"))
+                act_en.append(f"unleashes a bonus {coeff}× {d_en} strike")
+                act_vi.append(f"giáng thêm một đòn {d_vi} hệ số {coeff}×")
+
+            elif ak == "status" and isinstance(av, dict):
+                s_en, s_vi = _trib_status_pair(str(av.get("id") or ""))
+                st_n = int(av.get("stacks", 1))
+                ch = float(av.get("chance", 1.0))
+                st_word_en = "stack" if st_n == 1 else "stacks"
+                if ch >= 0.999:
+                    act_en.append(f"inflicts {st_n} {st_word_en} of {s_en}")
+                    act_vi.append(f"gây {st_n} tầng {s_vi}")
+                else:
+                    pct = _fmt_pct_from_share(ch)
+                    act_en.append(f"{pct} chance to inflict {st_n} {st_word_en} of {s_en}")
+                    act_vi.append(f"{pct} tỉ lệ gây {st_n} tầng {s_vi}")
+
+            elif ak == "stacks" and isinstance(av, dict):
+                el_en, el_vi = _trib_dtype_pair(str(av.get("el") or ""))
+                st_n = int(av.get("n", 1))
+                dur = _fmt_num_clean(av.get("for", 0))
+                kind = str(av.get("kind") or "debuff")
+                st_word_en = "stack" if st_n == 1 else "stacks"
+                if kind == "buff":
+                    act_en.append(f"gains +{st_n} {el_en} buff {st_word_en} ({dur}s)")
+                    act_vi.append(f"nhận +{st_n} tầng tăng ích hệ {el_vi} ({dur} giây)")
+                else:
+                    act_en.append(f"applies {st_n} {el_en} debuff {st_word_en} ({dur}s)")
+                    act_vi.append(f"gây {st_n} tầng suy yếu hệ {el_vi} ({dur} giây)")
+
+            elif ak in ("burn_qi", "qi_drain") and isinstance(av, dict):
+                pct = _fmt_pct_from_share(av.get("share", 0))
+                act_en.append(f"burns {pct} of cultivator's max Spiritual Power")
+                act_vi.append(f"thiêu đốt {pct} Linh Lực tối đa của tu sĩ")
+
+            elif ak == "ward_drain" and isinstance(av, dict):
+                pct = _fmt_pct_from_share(av.get("share", 0))
+                act_en.append(f"drains {pct} of cultivator's ward")
+                act_vi.append(f"bào mòn {pct} hộ thuẫn của tu sĩ")
+
+            elif ak == "heal" and isinstance(av, dict):
+                pct = _fmt_pct_from_share(av.get("share", av.get("value", 0)))
+                act_en.append(f"restores {pct} Max Vitality")
+                act_vi.append(f"hồi phục {pct} Khí Huyết tối đa")
+
+            elif ak == "damage_cap" and isinstance(av, dict):
+                pct = _fmt_pct_from_share(av.get("share", av.get("value", 0)))
+                act_en.append(f"caps incoming hit damage at {pct} Max Vitality")
+                act_vi.append(f"giới hạn sát thương mỗi đòn nhận vào ở {pct} Khí Huyết")
+
+            else:
+                h = _trib_human_token(ak)
+                act_en.append(h)
+                act_vi.append(h)
+
+    # 3. Assemble clean sentences
+    body_en = "; ".join(act_en)
+    body_vi = "; ".join(act_vi)
+
+    if scale:
+        s_read = str(scale.get("read") or "")
+        s_cap = _fmt_num_clean(scale.get("cap", 0))
+        if s_read.startswith("own.counter."):
+            c_en, c_vi = _trib_counter_pair(s_read.split(".", 2)[2])
+            body_en = f"{body_en} per {c_en} stack (up to {s_cap} stacks)"
+            body_vi = f"{body_vi} cho mỗi tầng {c_vi} (tối đa {s_cap} tầng)"
+
+    if cond_en:
+        en_sent = f"When {' and '.join(cond_en)}, {body_en}."
+        vi_sent = f"Khi {' và '.join(cond_vi)}, {body_vi}."
+    else:
+        en_lead = cap_first(body_en) if (body_en and body_en[0].isalpha()) else body_en
+        vi_lead = cap_first(body_vi) if (body_vi and body_vi[0].isalpha()) else body_vi
+        en_sent = f"{en_lead}."
+        vi_sent = f"{vi_lead}."
+
+    # Limit suffixes
+    lim_en: list[str] = []
+    lim_vi: list[str] = []
+    if limit.get("cooldown"):
+        cd = _fmt_num_clean(limit["cooldown"])
+        lim_en.append(f"{cd}s cooldown")
+        lim_vi.append(f"hồi chiêu {cd} giây")
+    if limit.get("per_pulse"):
+        pp = _fmt_num_clean(limit["per_pulse"])
+        if pp == "1":
+            lim_en.append("max once per pulse")
+            lim_vi.append("tối đa 1 lần mỗi nhịp")
+        else:
+            lim_en.append(f"max {pp}× per pulse")
+            lim_vi.append(f"tối đa {pp} lần mỗi nhịp")
+
+    if lim_en:
+        en_sent = f"{en_sent} ({', '.join(lim_en)})"
+        vi_sent = f"{vi_sent} ({', '.join(lim_vi)})"
+
+    return {
+        "id": eid,
+        "trigger": bilingual_dict(trig_en, trig_vi),
+        "summary": bilingual_dict(en_sent, vi_sent),
+    }
+
+
 def build_codex_data() -> dict[str, Any]:
     """Assemble the complete bilingual Codex payload."""
     # Load all core JSON data sources
@@ -738,6 +1205,8 @@ def build_codex_data() -> dict[str, Any]:
     dm_raw = load_data("dao_do_masteries.json")
     ev_stories = load_data("events_stories.json")
     ev_hooks = load_data("events_hooks.json")
+    trib_rules_raw = load_data("tribulation_rules.json")
+    trib_bosses_raw = load_data("tribulation_bosses.json")
 
     # Load all bilingual l10n maps
     cl_en, cl_vi = load_l10n("combat_library.json")
@@ -763,6 +1232,8 @@ def build_codex_data() -> dict[str, Any]:
     dm_en, dm_vi = load_l10n("dao_do_masteries.json")
     es_en, es_vi = load_l10n("events_stories.json")
     eh_en, eh_vi = load_l10n("events_hooks.json")
+    trib_r_en, trib_r_vi = load_l10n("tribulation_rules.json")
+    trib_b_en, trib_b_vi = load_l10n("tribulation_bosses.json")
 
     resolve_effect = make_effect_resolver(ceff, ceff_en, ceff_vi)
 
@@ -1935,6 +2406,177 @@ def build_codex_data() -> dict[str, Any]:
             "body": bilingual(tm.get("wiki_body_en") or "", tm.get("wiki_body_vi") or ""),
         })
 
+    # ------------------------------------------------------------------
+    # TAB 11: HEAVENLY TRIBULATION (THIÊN KIẾP) BOSSES & RULES
+    # ------------------------------------------------------------------
+    arts_by_id: dict[str, dict[str, Any]] = {a["id"]: a for a in arts_out}
+    treasures_by_id_map: dict[str, dict[str, Any]] = {x["id"]: x for x in treasures_out}
+    recipes_by_id_map: dict[str, dict[str, Any]] = {x["id"]: x for x in recipes_out}
+    talismans_by_id_map: dict[str, dict[str, Any]] = {x["id"]: x for x in talismans_out}
+    materials_by_id_map: dict[str, dict[str, Any]] = {x["id"]: x for x in materials_out}
+
+    trib_rules_out = {
+        "wave_count": int(trib_rules_raw.get("wave_count", 3)),
+        "rest_pulses": int(trib_rules_raw.get("rest_pulses", 8)),
+        "stall_time": float(trib_rules_raw.get("stall_time", 60.0)),
+        "band_min": float(trib_rules_raw.get("band_min", 0.1)),
+        "band_max": float(trib_rules_raw.get("band_max", 0.35)),
+        "pool_ramp": float(trib_rules_raw.get("pool_ramp", 1.5)),
+        "bm_max": float(trib_rules_raw.get("bm_max", 1.5)),
+        "soul_share_max": float(trib_rules_raw.get("soul_share_max", 0.5)),
+        "kind_share_max": float(trib_rules_raw.get("kind_share_max", 0.5)),
+    }
+
+    raw_bosses = list(trib_bosses_raw.get("bosses") or [])
+    step_boss_counts: dict[str, int] = {}
+    for b in raw_bosses:
+        for st_id in b.get("steps") or []:
+            step_boss_counts[str(st_id)] = step_boss_counts.get(str(st_id), 0) + 1
+
+    trib_steps_out: list[dict[str, Any]] = []
+    for st in trib_rules_raw.get("tribulation_steps") or []:
+        sid = str(st["id"])
+        en_n, vi_n = l10n_pair(trib_r_en, trib_r_vi, sid, "name", fallback=st.get("name") or sid)
+        en_l, vi_l = l10n_pair(trib_r_en, trib_r_vi, sid, "lore", fallback=st.get("lore") or "")
+        tbuff = st.get("tempered_buff") or {}
+        en_bl, vi_bl = l10n_pair(
+            trib_r_en, trib_r_vi, sid, "tempered_buff_label", fallback=tbuff.get("label") or ""
+        )
+        trib_steps_out.append({
+            "id": sid,
+            "name": bilingual_dict(en_n, vi_n),
+            "lore": bilingual_dict(en_l, vi_l),
+            "from_realm": str(st.get("from_realm") or ""),
+            "to_realm": str(st.get("to_realm") or ""),
+            "wave_count": int(st.get("wave_count", trib_rules_out["wave_count"])),
+            "pool_ramp": float(st.get("pool_ramp", trib_rules_out["pool_ramp"])),
+            "bm_max": float(st.get("bm_max", trib_rules_out["bm_max"])),
+            "rest_pulses": int(st.get("rest_pulses", trib_rules_out["rest_pulses"])),
+            "tempered_buff": {
+                "source": str(tbuff.get("source") or ""),
+                "label": bilingual_dict(en_bl, vi_bl),
+                "w_value": float(st.get("tempered_buff_w", trib_rules_raw.get("tempered_buff_w", 0.0))),
+                "mods": list(tbuff.get("mods") or []),
+            },
+            "targets": dict(st.get("targets") or {}),
+            "boss_count": step_boss_counts.get(sid, 0),
+        })
+
+    trib_bosses_out: list[dict[str, Any]] = []
+    for b in raw_bosses:
+        bid = str(b["id"])
+        en_n, vi_n = l10n_pair(trib_b_en, trib_b_vi, bid, "name", fallback=b.get("name") or bid)
+        en_l, vi_l = l10n_pair(trib_b_en, trib_b_vi, bid, "lore", fallback=b.get("lore") or "")
+        en_t, vi_t = l10n_pair(trib_b_en, trib_b_vi, bid, "tactical_note", fallback=b.get("tactical_note") or "")
+        bld = b.get("build") or {}
+
+        portrait = verify_icon(f"portraits/tribulation/{bid}.webp")
+        portrait_p2 = verify_icon(f"portraits/tribulation/{bid}__p2.webp")
+
+        boss_arts_out: list[dict[str, Any]] = []
+        for a_ref in bld.get("arts") or []:
+            aid = str(a_ref.get("lib") or a_ref.get("id") or "") if isinstance(a_ref, dict) else str(a_ref or "")
+            if not aid:
+                continue
+            a_rec = arts_by_id.get(aid)
+            if a_rec:
+                boss_arts_out.append({
+                    "id": aid,
+                    "name": a_rec["name"],
+                    "icon": a_rec["icon"],
+                    "element": a_rec["element"],
+                    "kind": a_rec["kind"],
+                })
+            else:
+                boss_arts_out.append({
+                    "id": aid,
+                    "name": aid,
+                    "icon": "",
+                    "element": "",
+                    "kind": "elem",
+                })
+
+        counters_out: list[dict[str, Any]] = []
+        for ctr in bld.get("counters") or []:
+            if not isinstance(ctr, dict):
+                continue
+            cid = str(ctr.get("id") or "")
+            c_en, c_vi = _trib_counter_pair(cid)
+            counters_out.append({
+                "id": cid,
+                "cap": int(ctr.get("cap", 0)),
+                "label": bilingual_dict(c_en, c_vi),
+            })
+
+        effects_out = [
+            translate_tribulation_effect(ef)
+            for ef in (bld.get("effects") or [])
+            if isinstance(ef, dict)
+        ]
+
+        rw = b.get("reward") or {}
+        rw_kind = str(rw.get("kind") or "")
+        rw_tmpl = str(rw.get("template") or "")
+        en_rw, vi_rw = l10n_pair(trib_b_en, trib_b_vi, bid, "reward_label", fallback=rw.get("label") or rw_tmpl)
+        codex_tab = ""
+        codex_sub = ""
+        codex_id = rw_tmpl
+        rw_icon = ""
+        if rw_kind == "treasure" and rw_tmpl in treasures_by_id_map:
+            codex_tab, codex_sub = "items", "treasures"
+            rw_icon = treasures_by_id_map[rw_tmpl].get("icon") or ""
+        elif rw_kind == "pill" and rw_tmpl in recipes_by_id_map:
+            codex_tab, codex_sub = "alchemy", "recipes"
+            rw_icon = recipes_by_id_map[rw_tmpl].get("icon") or ""
+        elif rw_kind == "talisman" and rw_tmpl in talismans_by_id_map:
+            codex_tab, codex_sub = "formations", "talismans"
+            rw_icon = talismans_by_id_map[rw_tmpl].get("icon") or ""
+        elif rw_kind == "material" and rw_tmpl in materials_by_id_map:
+            codex_tab, codex_sub = "alchemy", "materials"
+            rw_icon = materials_by_id_map[rw_tmpl].get("icon") or ""
+
+        boss_rec: dict[str, Any] = {
+            "id": bid,
+            "name": bilingual_dict(en_n, vi_n),
+            "lore": bilingual_dict(en_l, vi_l),
+            "tactical_note": bilingual_dict(en_t, vi_t),
+            "steps": [str(s) for s in (b.get("steps") or [])],
+            "main_kind": str(b.get("main_kind") or "qi"),
+            "boss_pool_mult": float(b.get("boss_pool_mult", 1.0)),
+            "off_estimate": float(b.get("off_estimate", 0.0)),
+            "ehp_estimate": float(b.get("ehp_estimate", 0.0)),
+            "off_shares": dict(b.get("off_shares") or {}),
+            "resist": dict(b.get("resist") or {}),
+            "purity": dict(bld.get("purity") or {}),
+            "divine_sense": float(bld.get("divine_sense", 1.0)),
+            "layers": list(bld.get("layers") or []),
+            "n_body": float(bld.get("n_body", 0.0)),
+            "n_qi": float(bld.get("n_qi", 0.0)),
+            "ward": dict(bld.get("ward") or {}) if isinstance(bld.get("ward"), dict) else None,
+            "body_def": dict(bld.get("body") or {}) if isinstance(bld.get("body"), dict) else None,
+            "counters": counters_out,
+            "portrait": portrait,
+            "portrait_p2": portrait_p2,
+            "arts": boss_arts_out,
+            "effects": effects_out,
+            "reward": {
+                "kind": rw_kind,
+                "template": rw_tmpl,
+                "qty": int(rw.get("qty", 1)),
+                "rarity": int(rw.get("rarity", 4)),
+                "label": bilingual_dict(en_rw, vi_rw),
+                "codex_tab": codex_tab,
+                "codex_sub": codex_sub,
+                "codex_id": codex_id,
+                "icon": rw_icon,
+            },
+        }
+        if bld.get("no_ward"):
+            boss_rec["no_ward"] = True
+        if bld.get("tags"):
+            boss_rec["tags"] = list(bld.get("tags") or [])
+        trib_bosses_out.append(boss_rec)
+
     # Clean bilingual tag labels for every Combat Art tag (zero raw snake_case underscores)
     all_art_tags = sorted({str(tg) for a in arts_out for tg in (a.get("tags") or []) if tg})
     tag_labels_out: dict[str, Any] = {tg: humanize_tag(tg) for tg in all_art_tags}
@@ -1968,6 +2610,8 @@ def build_codex_data() -> dict[str, Any]:
         "lineage_stories": len(lineage_stories_out),
         "dao_trials": len(trials_out),
         "glossary": len(gl_terms_out),
+        "tribulation_steps": len(trib_steps_out),
+        "tribulation_bosses": len(trib_bosses_out),
     }
 
     return {
@@ -2035,6 +2679,11 @@ def build_codex_data() -> dict[str, Any]:
                 "tiers": gl_tiers_out,
                 "terms": gl_terms_out,
             },
+            "tribulation": {
+                "rules": trib_rules_out,
+                "steps": trib_steps_out,
+                "bosses": trib_bosses_out,
+            },
         },
     }
 
@@ -2046,7 +2695,7 @@ def _collect_all_icon_paths(payload: dict[str, Any]) -> list[str]:
     def walk(node: Any) -> None:
         if isinstance(node, dict):
             for k, v in node.items():
-                if k in ("icon", "portrait", "usual_icon") and isinstance(v, str) and v:
+                if k in ("icon", "portrait", "portrait_p2", "usual_icon") and isinstance(v, str) and v:
                     found.append(v)
                 else:
                     walk(v)
@@ -2093,6 +2742,8 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "lineage_stories": 10,
         "dao_trials": 301,
         "glossary": 80,
+        "tribulation_steps": 2,
+        "tribulation_bosses": 15,
     }
     for k, min_v in expected_mins.items():
         if c.get(k, 0) < min_v:
@@ -2257,6 +2908,56 @@ def run_selftest(payload: dict[str, Any]) -> int:
                 f"(sample: {missing_lore[:5]})"
             )
 
+    # Verify Heavenly Tribulation (2 steps, 15 bosses, 30 portraits, bilingual prose, zero snake_case leaks)
+    trib = tabs.get("tribulation") or {}
+    t_steps = trib.get("steps") or []
+    t_bosses = trib.get("bosses") or []
+    if c.get("tribulation_steps") != 2 or len(t_steps) != 2:
+        errors.append(f"Expected 2 tribulation steps, got count={c.get('tribulation_steps')} len={len(t_steps)}")
+    if c.get("tribulation_bosses") != 15 or len(t_bosses) != 15:
+        errors.append(f"Expected 15 tribulation bosses, got count={c.get('tribulation_bosses')} len={len(t_bosses)}")
+    art_ids_set = {a["id"] for a in tabs["arts"]}
+    trib_portraits_verified = 0
+    for st in t_steps:
+        for fld in ("name", "lore"):
+            fv = st.get(fld)
+            if not (isinstance(fv, dict) and str(fv.get("en") or "").strip() and str(fv.get("vi") or "").strip()):
+                errors.append(f"Tribulation step {st.get('id')} missing bilingual {{en, vi}} {fld}")
+        lbl = (st.get("tempered_buff") or {}).get("label")
+        if not (isinstance(lbl, dict) and str(lbl.get("en") or "").strip() and str(lbl.get("vi") or "").strip()):
+            errors.append(f"Tribulation step {st.get('id')} missing bilingual tempered_buff.label")
+    for b in t_bosses:
+        bid = str(b.get("id") or "?")
+        for p_key in ("portrait", "portrait_p2"):
+            prel = str(b.get(p_key) or "")
+            if not prel or not (REPO_ROOT / "assets" / prel).is_file():
+                errors.append(f"Tribulation boss {bid} missing {p_key} on disk: {prel!r}")
+            else:
+                trib_portraits_verified += 1
+        for fld in ("name", "lore", "tactical_note"):
+            fv = b.get(fld)
+            if not (isinstance(fv, dict) and str(fv.get("en") or "").strip() and str(fv.get("vi") or "").strip()):
+                errors.append(f"Tribulation boss {bid} missing bilingual {{en, vi}} {fld}")
+        rw = b.get("reward") or {}
+        rw_lbl = rw.get("label")
+        if not (isinstance(rw_lbl, dict) and str(rw_lbl.get("en") or "").strip() and str(rw_lbl.get("vi") or "").strip()):
+            errors.append(f"Tribulation boss {bid} missing bilingual {{en, vi}} reward.label")
+        if not rw.get("codex_tab") or not rw.get("codex_id"):
+            errors.append(f"Tribulation boss {bid} reward failed to resolve to a Codex entry: {rw!r}")
+        for a in b.get("arts") or []:
+            if a.get("id") not in art_ids_set:
+                errors.append(f"Tribulation boss {bid} references unknown art {a.get('id')!r}")
+        for ef in b.get("effects") or []:
+            for ef_fld in ("trigger", "summary"):
+                ev = ef.get(ef_fld)
+                if not (isinstance(ev, dict) and str(ev.get("en") or "").strip() and str(ev.get("vi") or "").strip()):
+                    errors.append(f"Tribulation boss {bid} effect {ef.get('id')} missing bilingual {ef_fld}")
+                else:
+                    if "_" in str(ev.get("en")) or "_" in str(ev.get("vi")):
+                        errors.append(f"Raw snake_case leaked in tribulation boss {bid} effect {ef.get('id')}.{ef_fld}: {ev!r}")
+    if trib_portraits_verified != 30:
+        errors.append(f"Expected 30 tribulation boss portraits on disk, verified {trib_portraits_verified}")
+
     if errors:
         for e in errors:
             print(f"SELFTEST FAIL: {e}", file=sys.stderr)
@@ -2278,6 +2979,7 @@ def run_selftest(payload: dict[str, Any]) -> int:
         f"creatures={c['beast_families']}f/{c['beasts']}b/{c['insects']}i, "
         f"traits={c['traits']} ({traits_with_icon} icons), "
         f"progression={c['realms']}r/{c['masteries']}m({c['mastery_choices']}c)/{c['lineage_stories']}ls/{c['dao_trials']}tr/{c['perks']}pk/{c['achievements']}a, "
+        f"tribulation={c['tribulation_steps']}s/{c['tribulation_bosses']}b({trib_portraits_verified} portraits), "
         f"glossary={c['glossary']} | "
         f"verified {len(set(all_icons))} unique asset files on disk."
     )

@@ -84,7 +84,7 @@ EXPECTED_SEARCH_KINDS: set[str] = {
     "character", "beast", "sect", "region", "place", "project",
     "event", "history", "dao", "art", "item", "set", "tech",
     "formation", "trait", "root", "glossary", "mastery", "lineage",
-    "keystone", "capability",
+    "tribulation", "keystone", "capability",
 }
 
 
@@ -440,6 +440,9 @@ def check_cross_page_links(meta: dict[str, Any], v: Verifier) -> None:
             | {str(pk["id"]) for pk in prog_tab.get("perks", [])}
             | {str(ac["id"]) for ac in prog_tab.get("achievements", [])}
         ),
+        "tribulation": {
+            str(b["id"]) for b in (codex_tabs.get("tribulation") or {}).get("bosses", [])
+        },
         "glossary": {str(g["id"]) for g in codex_tabs["glossary"]["terms"]},
     }
 
@@ -575,6 +578,16 @@ def check_cross_page_links(meta: dict[str, Any], v: Verifier) -> None:
             chk("codex_beast_owner->char", b.get("owner_id"), char_ids)
         if b.get("home_id") is not None:
             chk("codex_beast_home->place", int(b["home_id"]), place_ids)
+    for tb in (codex_tabs.get("tribulation") or {}).get("bosses", []):
+        for a in tb.get("arts") or []:
+            chk("trib_boss->art", a.get("id"), codex_sets_by_tab["arts"])
+        rw = tb.get("reward") or {}
+        rw_tab = str(rw.get("codex_tab") or "")
+        rw_id = str(rw.get("codex_id") or "")
+        if rw_tab in codex_sets_by_tab:
+            chk(f"trib_boss->reward_{rw_tab}", rw_id, codex_sets_by_tab[rw_tab])
+        else:
+            missing_refs["trib_boss->reward_tab"].add(f"{tb.get('id')}:{rw_tab}")
 
     if missing_refs:
         details = "; ".join(f"{k}:{len(vs)}({sorted(vs)[:4]})" for k, vs in sorted(missing_refs.items()))
@@ -935,6 +948,57 @@ def check_progression_and_mastery_data(v: Verifier) -> None:
             f"{len(stories)} lineage stories, {len(trials)} trials, {len(glossary_terms)} clean glossary terms / 0 dev_)"
         )
 
+    # Verify CODEX_DATA.tabs.tribulation (2 steps, 15 bosses, 30 portraits, bilingual fields, valid deep links)
+    trib = tabs.get("tribulation") or {}
+    t_steps = trib.get("steps") or []
+    t_bosses = trib.get("bosses") or []
+    trib_errs: list[str] = []
+    if len(t_steps) != 2:
+        trib_errs.append(f"steps={len(t_steps)} (want 2)")
+    if len(t_bosses) != 15:
+        trib_errs.append(f"bosses={len(t_bosses)} (want 15)")
+    portrait_ok = 0
+    for tb in t_bosses:
+        bid = str(tb.get("id") or "?")
+        for pk in ("portrait", "portrait_p2"):
+            prel = str(tb.get(pk) or "")
+            if not prel or not (ASSETS_DIR / prel).is_file():
+                trib_errs.append(f"{bid} missing {pk} ({prel!r})")
+            else:
+                portrait_ok += 1
+        for fld in ("name", "lore", "tactical_note"):
+            fv = tb.get(fld)
+            if not (isinstance(fv, dict) and str(fv.get("en") or "").strip() and str(fv.get("vi") or "").strip()):
+                trib_errs.append(f"{bid} missing bilingual {fld}")
+        rw = tb.get("reward") or {}
+        rw_lbl = rw.get("label")
+        if not (isinstance(rw_lbl, dict) and str(rw_lbl.get("en") or "").strip() and str(rw_lbl.get("vi") or "").strip()):
+            trib_errs.append(f"{bid} missing bilingual reward.label")
+        if not rw.get("codex_tab") or not rw.get("codex_id"):
+            trib_errs.append(f"{bid} reward missing codex deep link")
+        for ef in tb.get("effects") or []:
+            for ef_k in ("trigger", "summary"):
+                ev = ef.get(ef_k)
+                if not (isinstance(ev, dict) and str(ev.get("en") or "").strip() and str(ev.get("vi") or "").strip()):
+                    trib_errs.append(f"{bid}.{ef.get('id')} missing bilingual {ef_k}")
+                elif "_" in str(ev.get("en")) or "_" in str(ev.get("vi")):
+                    trib_errs.append(f"{bid}.{ef.get('id')}.{ef_k} leaks snake_case")
+    if portrait_ok != 30:
+        trib_errs.append(f"portraits_on_disk={portrait_ok} (want 30)")
+
+    meta = load_data_bundle("site_meta.js")
+    feat_trib = meta.get("featured_tribulation") or []
+    if len(feat_trib) != 6:
+        trib_errs.append(f"SITE_META.featured_tribulation={len(feat_trib)} (want 6)")
+
+    if trib_errs:
+        v.fail(f"CODEX_DATA.tabs.tribulation check failed: {'; '.join(trib_errs[:8])}")
+    else:
+        v.ok(
+            f"CODEX_DATA.tabs.tribulation verified ({len(t_steps)} steps, {len(t_bosses)} bosses, "
+            f"{portrait_ok} portraits on disk, {len(feat_trib)} featured home showcase, bilingual & clean)"
+        )
+
 
 def check_dist_dry_run(v: Verifier) -> None:
     print("9. Checking build_site.py --dist --dry-run, --web-optimize --dry-run & sharpness unit check ...")
@@ -1122,10 +1186,11 @@ const samples = [
   ['sect', HIST.sects[0].id, true],
   ['place', String(PLACES.places[0].id), true],
   ['char', Object.keys(HIST.people_lookup)[0], true],
+  ['tribulation', CODEX.tabs.tribulation.bosses[0].id, true],
 ];
 
 ET.refreshIndexes();
-const loreTypes = new Set(['art', 'item', 'cong_phap', 'place']);
+const loreTypes = new Set(['art', 'item', 'cong_phap', 'place', 'tribulation']);
 const renderedByLang = { en: {}, vi: {} };
 const checked = [];
 for (const langCode of ['en', 'vi']) {
