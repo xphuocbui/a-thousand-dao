@@ -161,3 +161,139 @@ func test_cue_router_pools_and_action_event_mapping() -> void:
 	# Missing / empty cue folders stay completely silent with false return and 0 errors
 	assert_false(mgr.play_ui("__missing_ui_cue__"), "empty/missing UI cue folder safely returns false")
 	assert_false(mgr.play_sfx("__missing_sfx_cue__"), "empty/missing SFX cue folder safely returns false")
+
+
+static func _make_synthetic_wav() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 8000
+	wav.stereo = false
+	var buf := PackedByteArray()
+	buf.resize(1600)
+	wav.data = buf
+	return wav
+
+
+func test_ambience_volume_db_and_per_track_attenuation() -> void:
+	var gd: GameData = game_data()
+	var prod_cfg: Dictionary = gd.file("audio_config") as Dictionary
+	var prod_amb: Dictionary = prod_cfg.get("ambience", {}) as Dictionary
+	assert_true(float(prod_amb.get("volume_db", 0.0)) <= -6.0,
+		"production audio_config sets negative ambience.volume_db (<= -6.0 dB)")
+
+	var prod_router: AudioCueRouter = auto_free(AudioCueRouter.new())
+	add_child(prod_router)
+	prod_router.setup(AudioCatalog.new(prod_cfg), prod_cfg)
+
+	var stillness_db: float = prod_router.ambience_target_volume_db(
+		"map_default", "res://assets/audio/ambience/map_default/amb_twilight_valley_stillness.ogg"
+	)
+	var stream_db: float = prod_router.ambience_target_volume_db(
+		"map_default", "res://assets/audio/ambience/map_default/amb_bamboo_grove_stream.ogg"
+	)
+	var rain_db: float = prod_router.ambience_target_volume_db(
+		"map_default", "res://assets/audio/ambience/map_default/amb_courtyard_rain_eaves.ogg"
+	)
+	var wind_db: float = prod_router.ambience_target_volume_db(
+		"map_default", "res://assets/audio/ambience/map_default/amb_misty_mountain_wind.ogg"
+	)
+	assert_near(stillness_db, -10.0, 0.001, "default bed uses -10.0 dB base ambience trim")
+	assert_true(stream_db < stillness_db, "amb_bamboo_grove_stream is attenuated strictly below default beds")
+	assert_true(rain_db < stillness_db, "amb_courtyard_rain_eaves is attenuated strictly below default beds")
+	assert_true(wind_db < stillness_db, "amb_misty_mountain_wind is attenuated strictly below default beds")
+	assert_near(stream_db, -16.0, 0.001, "amb_bamboo_grove_stream combines -10.0 base and -6.0 track trim")
+	assert_near(rain_db, -14.0, 0.001, "amb_courtyard_rain_eaves combines -10.0 base and -4.0 track trim")
+	assert_near(wind_db, -13.0, 0.001, "amb_misty_mountain_wind combines -10.0 base and -3.0 track trim")
+
+	var empty_router: AudioCueRouter = auto_free(AudioCueRouter.new())
+	add_child(empty_router)
+	empty_router.setup(AudioCatalog.new({}), {})
+	assert_near(empty_router.ambience_target_volume_db("map_default", "any_bed.ogg"), 0.0, 0.001,
+		"omitted ambience config defaults target volume to 0.0 dB")
+
+	var custom_cfg: Dictionary = prod_cfg.duplicate(true)
+	var custom_amb: Dictionary = (custom_cfg.get("ambience", {}) as Dictionary).duplicate(true)
+	custom_amb["fade_sec"] = 0.0
+	var custom_pools: Dictionary = (custom_amb.get("pools", {}) as Dictionary).duplicate(true)
+	var map_pool: Dictionary = (custom_pools.get("map_default", {}) as Dictionary).duplicate(true)
+	map_pool["volume_db"] = -2.5
+	custom_pools["map_default"] = map_pool
+	custom_amb["pools"] = custom_pools
+	var custom_tracks: Dictionary = (custom_amb.get("track_volumes_db", {}) as Dictionary).duplicate(true)
+	custom_tracks["amb_exact_file.ogg"] = -5.0
+	custom_tracks["res://assets/audio/ambience/map_default/amb_exact_path.ogg"] = -7.0
+	custom_amb["track_volumes_db"] = custom_tracks
+	custom_cfg["ambience"] = custom_amb
+
+	var fake_files := {
+		"res://assets/audio/ambience/map_default": [
+			"amb_bamboo_grove_stream.ogg",
+			"amb_courtyard_rain_eaves.ogg",
+			"amb_twilight_valley_stillness.ogg",
+		],
+	}
+	var synthetic_wav: AudioStreamWAV = _make_synthetic_wav()
+	var synth_cat := AudioCatalog.new(
+		custom_cfg,
+		"",
+		func(dir: String) -> Array: return Array(fake_files.get(dir, [])),
+		func(_dir: String) -> Array: return [],
+		func(_path: String) -> AudioStream: return synthetic_wav
+	)
+	var router: AudioCueRouter = auto_free(AudioCueRouter.new())
+	add_child(router)
+	router.set_rng_seed(19)
+	router.setup(synth_cat, custom_cfg)
+
+	assert_near(router.ambience_target_volume_db("map_default", "amb_bamboo_grove_stream"), -18.5, 0.001,
+		"stem match combines base (-10.0) + pool (-2.5) + track (-6.0)")
+	assert_near(
+		router.ambience_target_volume_db(
+			"map_default", "res://assets/audio/ambience/map_default/amb_bamboo_grove_stream.ogg"
+		),
+		-18.5,
+		0.001,
+		"full path falls back to stem match and combines base + pool + track"
+	)
+	assert_near(
+		router.ambience_target_volume_db("map_default", "res://assets/audio/ambience/map_default/amb_exact_file.ogg"),
+		-17.5,
+		0.001,
+		"filename match combines base + pool + track"
+	)
+	assert_near(
+		router.ambience_target_volume_db("map_default", "res://assets/audio/ambience/map_default/amb_exact_path.ogg"),
+		-19.5,
+		0.001,
+		"exact path match combines base + pool + track"
+	)
+
+	assert_near(router.active_ambience_volume_db(), AudioBusController.MIN_DB, 0.001,
+		"silent router reports MIN_DB active_ambience_volume_db")
+
+	assert_true(router.set_ambience("map_default"), "set_ambience('map_default') starts synthetic bed")
+	var expected_db0: float = router.ambience_target_volume_db("map_default", router._active_ambience_path)
+	var active_player0: AudioStreamPlayer = router._ambience_players[router._ambience_active_slot]
+	assert_true(expected_db0 < -10.0, "initial bed target volume is strongly negative")
+	assert_near(router.active_ambience_volume_db(), expected_db0, 0.001,
+		"active_ambience_volume_db matches initial bed target")
+	assert_near(active_player0.volume_db, expected_db0, 0.001,
+		"set_ambience applies computed negative target_volume_db to active AudioStreamPlayer")
+
+	var slot_for_finish: int = router._ambience_active_slot
+	var path_before_finish: String = router._active_ambience_path
+	router._on_ambience_finished(slot_for_finish)
+	assert_true(router._active_ambience_path != path_before_finish, "_on_ambience_finished updates _active_ambience_path")
+	var expected_db2: float = router.ambience_target_volume_db("map_default", router._active_ambience_path)
+	var active_player2: AudioStreamPlayer = router._ambience_players[slot_for_finish]
+	assert_true(expected_db2 < -10.0, "finished-callback bed target volume is strongly negative")
+	assert_near(router.active_ambience_volume_db(), expected_db2, 0.001,
+		"active_ambience_volume_db updates after _on_ambience_finished")
+	assert_near(active_player2.volume_db, expected_db2, 0.001,
+		"_on_ambience_finished applies computed negative target_volume_db (never reverts to 0.0)")
+
+	router.set_ambience("")
+	assert_eq(router.active_ambience_pool(), "", "set_ambience('') clears active_ambience_pool")
+	assert_eq(router._active_ambience_path, "", "set_ambience('') clears _active_ambience_path")
+	assert_near(router.active_ambience_volume_db(), AudioBusController.MIN_DB, 0.001,
+		"set_ambience('') resets active_ambience_volume_db to MIN_DB")

@@ -8,6 +8,7 @@ extends Node
 const DEFAULT_SFX_POOL_SIZE: int = 8
 const DEFAULT_UI_POOL_SIZE: int = 4
 const DEFAULT_AMBIENCE_FADE_SEC: float = 2.5
+const MAX_AMBIENCE_VOLUME_DB: float = 6.0
 
 var _catalog: AudioCatalog = null
 var _cfg: Dictionary = {}
@@ -20,6 +21,7 @@ var _sfx_cursor: int = 0
 var _ui_cursor: int = 0
 var _ambience_active_slot: int = 0
 var _active_ambience_pool: String = ""
+var _active_ambience_path: String = ""
 var _ambience_tween: Tween = null
 var _last_variant_by_cue: Dictionary = {}
 var _pools_ready: bool = false
@@ -66,6 +68,48 @@ func active_ambience_pool() -> String:
 	return _active_ambience_pool
 
 
+## Computes the target ambience playback volume in decibels for [param pool_id] and optional
+## [param file_path] by summing `ambience.volume_db`, optional `ambience.pools[pool_id].volume_db`,
+## and optional `ambience.track_volumes_db` (matched by exact path, filename, or stem), clamped to
+## `[AudioBusController.MIN_DB, 6.0]`.
+func ambience_target_volume_db(pool_id: String, file_path: String = "") -> float:
+	var amb_raw: Variant = _cfg.get("ambience", {})
+	if not (amb_raw is Dictionary):
+		return 0.0
+	var amb_cfg: Dictionary = amb_raw as Dictionary
+	var base_db: float = _safe_db(amb_cfg.get("volume_db", 0.0), 0.0)
+	var pool_db: float = 0.0
+	var pools_raw: Variant = amb_cfg.get("pools", {})
+	if pools_raw is Dictionary and pool_id != "":
+		var pool_cfg_raw: Variant = (pools_raw as Dictionary).get(pool_id, {})
+		if pool_cfg_raw is Dictionary:
+			pool_db = _safe_db((pool_cfg_raw as Dictionary).get("volume_db", 0.0), 0.0)
+	var track_db: float = 0.0
+	var tracks_raw: Variant = amb_cfg.get("track_volumes_db", {})
+	var fp: String = file_path.strip_edges()
+	if tracks_raw is Dictionary and fp != "":
+		var tracks: Dictionary = tracks_raw as Dictionary
+		if tracks.has(fp):
+			track_db = _safe_db(tracks[fp], 0.0)
+		else:
+			var fname: String = fp.get_file()
+			if fname != "" and tracks.has(fname):
+				track_db = _safe_db(tracks[fname], 0.0)
+			else:
+				var stem: String = fname.get_basename()
+				if stem != "" and tracks.has(stem):
+					track_db = _safe_db(tracks[stem], 0.0)
+	return clampf(base_db + pool_db + track_db, AudioBusController.MIN_DB, MAX_AMBIENCE_VOLUME_DB)
+
+
+## Returns the target playback volume in decibels for the active ambience bed,
+## or [constant AudioBusController.MIN_DB] when ambience is silent.
+func active_ambience_volume_db() -> float:
+	if _active_ambience_pool == "":
+		return AudioBusController.MIN_DB
+	return ambience_target_volume_db(_active_ambience_pool, _active_ambience_path)
+
+
 ## Plays a gameplay SFX cue from the pre-allocated `&"SFX"` pool. Returns `false` silently if missing.
 func play_sfx(cue_id: String) -> bool:
 	return _play_cue(true, cue_id)
@@ -97,11 +141,13 @@ func set_ambience(pool_id: String) -> bool:
 		return true
 	if target == "" or _catalog == null:
 		_active_ambience_pool = ""
+		_active_ambience_path = ""
 		_fade_out_all_ambience()
 		return false
 	var files: PackedStringArray = _catalog.ambience_files(target)
 	if files.is_empty():
 		_active_ambience_pool = ""
+		_active_ambience_path = ""
 		_fade_out_all_ambience()
 		return false
 	var picked_path: String = _pick_variant("amb:" + target, files)
@@ -109,6 +155,8 @@ func set_ambience(pool_id: String) -> bool:
 	if stream == null:
 		return false
 	_active_ambience_pool = target
+	_active_ambience_path = picked_path
+	var target_db: float = ambience_target_volume_db(target, picked_path)
 	var old_slot: int = _ambience_active_slot
 	var new_slot: int = 1 - old_slot
 	_ambience_active_slot = new_slot
@@ -122,7 +170,7 @@ func set_ambience(pool_id: String) -> bool:
 	if not is_inside_tree() or fade_sec <= 0.0:
 		old_player.stop()
 		old_player.volume_db = AudioBusController.MIN_DB
-		new_player.volume_db = 0.0
+		new_player.volume_db = target_db
 		if is_inside_tree():
 			new_player.play()
 		return true
@@ -130,7 +178,7 @@ func set_ambience(pool_id: String) -> bool:
 	new_player.play()
 	_ambience_tween = create_tween()
 	_ambience_tween.set_parallel(true)
-	_ambience_tween.tween_property(new_player, "volume_db", 0.0, fade_sec)
+	_ambience_tween.tween_property(new_player, "volume_db", target_db, fade_sec)
 	if old_player.playing:
 		_ambience_tween.tween_property(old_player, "volume_db", AudioBusController.MIN_DB, fade_sec)
 		_ambience_tween.chain().tween_callback(old_player.stop)
@@ -411,6 +459,15 @@ func _kill_ambience_tween() -> void:
 	_ambience_tween = null
 
 
+static func _safe_db(raw: Variant, fallback: float = 0.0) -> float:
+	if raw == null or not (raw is int or raw is float):
+		return fallback
+	var val: float = float(raw)
+	if is_nan(val) or is_inf(val):
+		return fallback
+	return val
+
+
 func _on_ambience_finished(slot: int) -> void:
 	if slot != _ambience_active_slot or _active_ambience_pool == "" or _catalog == null:
 		return
@@ -421,8 +478,9 @@ func _on_ambience_finished(slot: int) -> void:
 	var stream: AudioStream = _catalog.load_stream(next_path)
 	if stream == null:
 		return
+	_active_ambience_path = next_path
 	var player: AudioStreamPlayer = _ambience_players[slot]
 	player.stream = stream
-	player.volume_db = 0.0
+	player.volume_db = ambience_target_volume_db(_active_ambience_pool, next_path)
 	if is_inside_tree():
 		player.play()

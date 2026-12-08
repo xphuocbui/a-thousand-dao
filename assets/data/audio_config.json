@@ -501,6 +501,12 @@
   },
   "ambience": {
     "fade_sec": 2.5,
+    "volume_db": -10.0,
+    "track_volumes_db": {
+      "amb_bamboo_grove_stream": -6.0,
+      "amb_courtyard_rain_eaves": -4.0,
+      "amb_misty_mountain_wind": -3.0
+    },
     "pools": {
       "map_default": {
         "folder": "res://assets/audio/ambience/map_default"
