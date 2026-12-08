@@ -13,6 +13,7 @@ const DIR := "res://assets/portraits/"
 
 static var _index: Dictionary = {}
 static var _cache: Dictionary = {}
+static var _loaded_trib_ref: Array = []
 
 
 ## Returns the life-phase portrait stage (0 = youth/base, 1 = prime/Core, 2 = transcendent/elder)
@@ -33,13 +34,26 @@ static func key_for(f: Dictionary) -> String:
 	_load_index()
 	if f.is_empty():
 		return ""
-	var trib: String = str(f.get("tribulation", ""))
+	var trib: String = str(f.get("tribulation", f.get("boss_id", ""))).strip_edges()
 	if trib != "":   # a Heavenly Tribulation boss never wears a generic cultivator face
-		var trib_arr: Array = Array(_index.get("tribulation", []))
+		var trib_raw: Variant = _index.get("tribulation", null)
+		var trib_arr: Array = trib_raw as Array if trib_raw is Array else []
 		var ph: int = int(f.get("phase", 1))
-		if ph >= 2 and trib_arr.has(trib + "__p2"):
-			return "tribulation/" + trib + "__p2"
-		return ("tribulation/" + trib) if trib_arr.has(trib) else ""
+		var allow_disk_fallback: bool = not (trib_raw is Array and not is_same(trib_raw, _loaded_trib_ref))
+		if ph >= 2:
+			if trib_arr.has(trib + "__p2"):
+				return "tribulation/" + trib + "__p2"
+			if allow_disk_fallback:
+				var p2: String = DIR + "tribulation/" + trib + "__p2.webp"
+				if ResourceLoader.exists(p2) or FileAccess.file_exists(p2):
+					return "tribulation/" + trib + "__p2"
+		if trib_arr.has(trib):
+			return "tribulation/" + trib
+		if allow_disk_fallback:
+			var p1: String = DIR + "tribulation/" + trib + ".webp"
+			if ResourceLoader.exists(p1) or FileAccess.file_exists(p1):
+				return "tribulation/" + trib
+		return ""
 	var cast: String = str(f.get("cast", ""))
 	if cast != "":   # a named character never wears a generic face: no painting yet means the placeholder (ui-code.md)
 		var cast_arr: Array = Array(_index.get("cast", []))
@@ -115,12 +129,17 @@ static func _load_index() -> void:
 	var f := FileAccess.open(INDEX, FileAccess.READ)
 	if f == null:
 		_index = {"type": [], "cast": [], "tribulation": []}
+		_loaded_trib_ref = _index["tribulation"]
 		return
 	var d: Variant = JSON.parse_string(f.get_as_text())
 	_index = d if d is Dictionary else {"type": [], "cast": [], "tribulation": []}
+	if not (_index.get("tribulation", null) is Array):
+		_index["tribulation"] = []
+	_loaded_trib_ref = _index["tribulation"]
 
 
 ## Forgets the index and cache (tests, or after the set is re-installed).
 static func reset() -> void:
 	_index = {}
 	_cache = {}
+	_loaded_trib_ref = []

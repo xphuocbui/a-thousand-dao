@@ -1320,6 +1320,12 @@ func _cmd_give_item(args: Array[String]) -> Dictionary:
 # --- Fight Showcase Builders --------------------------------------------------
 
 
+static func _default_cultivator_portrait(
+	id_tag: String = "debug_showcase_cultivator", sex: String = "m", dress: String = "loose"
+) -> Dictionary:
+	return {"sex": sex, "look": "prime", "dress": dress, "tier": "high", "id": id_tag}
+
+
 func _build_tier3_showcase_fight(s: GameSession, gd: GameData) -> Dictionary:
 	var lib: Dictionary = _combat_library_arts(gd)
 	var a_art_ids: Array[String] = [
@@ -1349,6 +1355,8 @@ func _build_tier3_showcase_fight(s: GameSession, gd: GameData) -> Dictionary:
 	var st_p: Dictionary = _DebugConsoleOps.player_status(s) if has_p else {}
 	var p_name: String = str(st_p.get("name", "Thanh Huyền Kiếm Tôn")) if has_p else "Thanh Huyền Kiếm Tôn"
 	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_showcase_cultivator")
 	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
 
 	var rows: Array = [
@@ -1416,7 +1424,7 @@ func _build_tier3_showcase_fight(s: GameSession, gd: GameData) -> Dictionary:
 			"realm": "Hóa Thần Trung Kỳ",
 			"roots": "Băng · Thổ",
 			"roots_grade": "Variant Root",
-			"portrait": {},
+			"portrait": _default_cultivator_portrait("debug_tier3_rival", "m", "minor_ma"),
 			"arts": b_arts,
 			"diagram": _showcase_diagram("Dark Tortoise Bastion", "Huyền Quy Trận", b_art_ids),
 			"diagram_lines": ["Dark Tortoise Bastion · 95%"],
@@ -1471,6 +1479,8 @@ func _build_dummy_showcase_dto(gd: GameData, mode: String = "all", s: GameSessio
 		else "Hóa Thần Viên Mãn"
 	)
 	var p_portrait: Dictionary = Dictionary(GameQuery.player(sess).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_showcase_cultivator")
 	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
 
 	var a_hp: float = 5000.0
@@ -1665,6 +1675,8 @@ func _build_clash_showcase_dto(gd: GameData, sess: GameSession = null) -> Dictio
 		else "Hóa Thần Viên Mãn"
 	)
 	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_showcase_cultivator")
 	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
 
 	var st: Dictionary = {
@@ -1881,6 +1893,8 @@ func _build_support_showcase_dto(gd: GameData, sess: GameSession = null) -> Dict
 		else "Hóa Thần Viên Mãn"
 	)
 	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_showcase_cultivator")
 	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
 
 	# Side A starts below max HP with ample headroom for all 4 Heal Flipbooks (+450/+520/+610/+480) + 5x +85 HoT pulses!
@@ -2328,6 +2342,8 @@ func _build_variety_showcase_dto(
 		else "Hóa Thần Viên Mãn"
 	)
 	var p_portrait: Dictionary = Dictionary(GameQuery.player(sess).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_showcase_cultivator")
 	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
 
 	var a_hp: float = _DUMMY_HP_MAX
@@ -2804,6 +2820,7 @@ func _audio_manager() -> AudioManager:
 
 
 func _open_fight_on_host(dto: Dictionary, situation: String) -> void:
+	dto["debug_showcase"] = true
 	if _host != null and _host.has_method(&"debug_open_fight"):
 		_host.call(&"debug_open_fight", dto, situation)
 		return

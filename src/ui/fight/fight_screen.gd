@@ -692,8 +692,8 @@ func _init() -> void:
 	_log_drawer_btn.toggled.connect(func(on: bool): set_log_open(on))
 	_sync_log_drawer_btn()
 	bar.add_child(_log_drawer_btn)
-	_back.text = _tr("ui.fight.back_to_the_map_esc")
-	_back.visible = false
+	_back.text = _back_button_label()
+	_back.visible = true
 	_back.pressed.connect(close_screen)
 	bar.add_child(_back)
 
@@ -1166,7 +1166,7 @@ func refresh_locale() -> void:
 		if is_instance_valid(_speed_buttons[i]):
 			TooltipLayer.set_tip(_speed_buttons[i], _tr("ui.fight.speed", {"p0": i + 1}))
 	TooltipLayer.set_tip(_scrub, _tr("ui.fight.the_timeline_drag_to_any_moment_of_the_fight"))
-	_back.text = _tr("ui.fight.back_to_the_map_esc")
+	_back.text = _back_button_label()
 	_refresh_filter_buttons_locale()
 	if not _fight.is_empty() and _pb != null:
 		for side in ["A", "B"]:
@@ -2242,7 +2242,7 @@ func _input(event: InputEvent) -> void:
 				close_hit_breakdown()
 			elif _log_open:
 				set_log_open(false)
-			elif ended():
+			elif ended() or bool(_fight.get("debug_showcase", false)):
 				close_screen()
 			else:
 				settings_requested.emit()  # no exit mid-fight: Esc opens the settings-only menu (hud.md Esc rules)
@@ -3498,7 +3498,8 @@ func _render() -> void:
 		_result.text = "%s: %s" % [_t_dyn(str(_fight.get("ending", "")).capitalize()), who]
 	else:
 		_result.text = ""
-	_back.visible = ended()
+	_back.visible = true
+	_back.text = _back_button_label()
 	_sync_log_drawer_btn()
 	_render_result_overlay()
 	_update_tribulation_badge()
@@ -3507,6 +3508,14 @@ func _render() -> void:
 	_sync_persistent_vfx()
 	_overlay.queue_redraw()
 	_float_overlay.queue_redraw()
+
+
+func _back_button_label() -> String:
+	if ended():
+		return _tr("ui.fight.back_to_the_map_esc")
+	if bool(_fight.get("debug_showcase", false)):
+		return "✕ %s" % _tr("ui.dyn.close_esc")
+	return "✕ %s" % _tr("ui.menu.back")
 
 
 func _check_flash_active(fkey: String, event_t: float, flash_ms: float, now_wall: int) -> bool:
@@ -6403,6 +6412,10 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.erase("_phase_tween")
 
 	var p_info: Dictionary = Dictionary(info.get("portrait", {})).duplicate()
+	if side == "B" and p_info.is_empty() and bool(_fight.get("is_tribulation", false)):
+		var fb_boss_id: String = str(_fight.get("boss_id", "")).strip_edges()
+		if fb_boss_id != "":
+			p_info = {"tribulation": fb_boss_id, "phase": 1}
 	var ptex: Texture2D = PortraitPicker.texture_for(p_info)
 	var portrait_wrap := Control.new()
 	portrait_wrap.name = "PortraitWrap"
@@ -6776,7 +6789,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		trays_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		trays_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		trays_scroll.size_flags_stretch_ratio = 0.56 if short else 0.54
-		trays_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		trays_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		trays_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_W.style_scrollbar(trays_scroll.get_v_scroll_bar())
 		trays_host = _W.vbox(trays_scroll, 4, "LowerTrays", true)
@@ -7153,7 +7166,8 @@ func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float
 	var boss_id: String = str(p_info.get("tribulation", ""))
 	if boss_id == "":
 		return
-	var want_phase: int = 2 if (hp_max > 0.0 and (hp_cur / hp_max) <= 0.50) else 1
+	var min_phase: int = clampi(int(p_info.get("min_phase", 1)), 1, 2)
+	var want_phase: int = 2 if (min_phase >= 2 or (hp_max > 0.0 and (hp_cur / hp_max) <= 0.50)) else 1
 	var prev_phase: int = int(col.get("portrait_phase", 1))
 	if want_phase == prev_phase:
 		return

@@ -506,16 +506,28 @@ static func tribulation_boss_ids(s: GameSession, fallback_gd: GameData = null) -
 
 ## Builds a real playable Heavenly Tribulation fight DTO against an Act XI boss matching
 ## [param boss_query] (`"random"`, empty, or exact/prefix/substring match on `id` or `name`).
+## Supports an optional `p2` / `phase2` token to start the boss directly in Phase 2 (manifested avatar).
 static func build_tribulation_fight(
 	s: GameSession, boss_query: String = "random", fallback_gd: GameData = null
 ) -> Dictionary:
 	var gd: GameData = session_data(s, fallback_gd)
 	if gd == null or gd.registry == null:
 		return {"ok": false, "error": "GameData unavailable."}
+	var start_phase: int = 1
+	var q_parts: PackedStringArray = PackedStringArray()
+	for raw_tok in boss_query.strip_edges().split(" ", false):
+		var tl: String = raw_tok.strip_edges().to_lower()
+		if tl == "p2" or tl == "phase2" or tl == "phase=2":
+			start_phase = 2
+		elif tl == "p1" or tl == "phase1" or tl == "phase=1":
+			start_phase = 1
+		else:
+			q_parts.append(raw_tok.strip_edges())
+	var clean_query: String = " ".join(q_parts) if not q_parts.is_empty() else "random"
 	var raw_bosses: Array = Array(gd.file(TribulationRules.BOSSES_FILE).get("bosses", []))
-	var boss_rec: Dictionary = _resolve_tribulation_boss(raw_bosses, boss_query)
+	var boss_rec: Dictionary = _resolve_tribulation_boss(raw_bosses, clean_query)
 	if boss_rec.is_empty():
-		var q_clean: String = boss_query.strip_edges()
+		var q_clean: String = clean_query.strip_edges()
 		if q_clean == "" or q_clean.to_lower() == "random":
 			return {"ok": false, "error": "No Heavenly Tribulation bosses available."}
 		return {"ok": false, "error": "No tribulation boss matched '%s'. Use `fight tribulation list`." % q_clean}
@@ -573,6 +585,8 @@ static func build_tribulation_fight(
 	var has_p: bool = has_player(s)
 	var p_name: String = s.player.name if has_p else "Thanh Huyền Kiếm Tôn"
 	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = {"sex": "m", "look": "prime", "dress": "loose", "tier": "high", "id": "debug_trib_cultivator"}
 	var p_realm_lbl: String = gd.realm_label(player_realm_idx, stage_peak)
 	var reg_id: String = str(GameQuery.here(s).get("region_id", "")) if has_p else ""
 
@@ -598,6 +612,9 @@ static func build_tribulation_fight(
 	for ek in b_purity.keys():
 		b_el_parts.append(gd.element_label(str(ek)))
 	var b_roots: String = " · ".join(b_el_parts) if not b_el_parts.is_empty() else "Lôi"
+	var b_portrait: Dictionary = {"tribulation": boss_id, "phase": start_phase}
+	if start_phase >= 2:
+		b_portrait["min_phase"] = 2
 	var side_b: Dictionary = _serialize_tribulation_side(
 		b_prof,
 		gd,
@@ -605,13 +622,14 @@ static func build_tribulation_fight(
 		"Thiên Kiếp · Tầng 1/3",
 		b_roots,
 		"Thiên Kiếp",
-		{"tribulation": boss_id, "phase": 1},
+		b_portrait,
 		{},
 		[]
 	)
 
 	return {
 		"ok": true,
+		"debug_showcase": true,
 		"boss_id": boss_id,
 		"boss_name": boss_name,
 		"step_id": step_id,
@@ -619,6 +637,7 @@ static func build_tribulation_fight(
 		"is_tribulation": true,
 		"tribulation_wave": 1,
 		"tribulation_wave_count": 3,
+		"tribulation_phase": start_phase,
 		"winner": res.win_code(),
 		"ending": FightResult.Ending.keys()[res.ending].to_lower(),
 		"seconds": res.seconds,
