@@ -1253,6 +1253,7 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_update_duel_backdrop()
 	for side in ["A", "B"]:
 		_build_column(side, fight.a if side == "A" else fight.b)
+	_sync_tribulation_boss_themes()
 	_t = 0.0
 	_playing = false
 	_log_key = ""
@@ -2954,21 +2955,63 @@ func _is_tribulation_strike_row(r: Dictionary) -> bool:
 	return false
 
 
+func _tribulation_boss_id_for_side(side: String) -> String:
+	if _cols.has(side):
+		var col_d: Dictionary = _cols[side] as Dictionary
+		var p_info_v: Variant = col_d.get("portrait_info", {})
+		if p_info_v is Dictionary:
+			var col_bid: String = str((p_info_v as Dictionary).get("tribulation", "")).strip_edges()
+			if col_bid != "":
+				return col_bid
+	var side_key: String = "a" if side == "A" else "b"
+	var info_v: Variant = _fight.get(side_key, {})
+	if info_v is Dictionary:
+		var info_d: Dictionary = info_v as Dictionary
+		var port_v: Variant = info_d.get("portrait", {})
+		if port_v is Dictionary:
+			var p_bid: String = str((port_v as Dictionary).get("tribulation", "")).strip_edges()
+			if p_bid != "":
+				return p_bid
+		var direct_bid: String = str(info_d.get("tribulation", info_d.get("boss_id", ""))).strip_edges()
+		if direct_bid != "":
+			return direct_bid
+	if side == "B":
+		var f_bid: String = str(_fight.get("boss_id", "")).strip_edges()
+		if f_bid != "":
+			return f_bid
+	return ""
+
+
+func _sync_tribulation_boss_themes() -> void:
+	if _vfx_layer == null:
+		return
+	for side in ["A", "B"]:
+		var bid: String = _tribulation_boss_id_for_side(side)
+		var ph: int = int((_cols[side] as Dictionary).get("portrait_phase", 1)) if _cols.has(side) else 1
+		_vfx_layer.set_tribulation_boss_theme(side, bid, ph)
+
+
 func _tribulation_meta(r: Dictionary) -> Dictionary:
 	var wave: int = int(_fight.get("tribulation_wave", _fight.get("wave", 1)))
 	var info_b: Dictionary = _fight.get("b", {}) as Dictionary
+	var boss_id: String = _tribulation_boss_id_for_side("B")
+	if boss_id == "":
+		boss_id = _tribulation_boss_id_for_side("A")
 	var art_id: String = str(r.get("art", ""))
 	var art_name: String = (
 		FightLog.humanize_id(art_id)
 		if art_id != ""
 		else _tr("ui.map.heavenly_tribulation_2")
 	)
-	return {
+	var out: Dictionary = {
 		"art_name": art_name,
 		"caster_name": str(info_b.get("name", _tr("ui.map.heavenly_tribulation_2"))),
 		"element": "thunder",
 		"wave": maxi(1, wave),
 	}
+	if boss_id != "":
+		out["boss_id"] = boss_id
+	return out
 
 
 func _build_art_vfx_meta(caster_side: String, art_id: String, row: Dictionary = {}) -> Dictionary:
@@ -3084,6 +3127,12 @@ func _collect_fight_vfx_asset_ids(fight: Dictionary) -> Array:
 			var r_el: String = str(r.get("element", "")).strip_edges().to_lower()
 			if r_el != "":
 				add_id.call("phu_bao_" + r_el)
+	for side_tb in ["A", "B"]:
+		var tb_id: String = _tribulation_boss_id_for_side(side_tb)
+		if tb_id != "":
+			add_id.call("trib_boss:" + tb_id)
+	if _is_tribulation_fight():
+		add_id.call("tribulation_strike")
 	return out
 
 
@@ -3208,8 +3257,9 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 		match kind:
 			"tribulation", "tribulation_strike":
 				var t_tgt: String = other if other in ["A", "B"] else ("A" if side == "B" else target_side)
-				_vfx_layer.play_tribulation_strike(t_tgt, _tribulation_meta(r))
-				_sfx_mixer.play_tribulation_strike()
+				var tm_direct: Dictionary = _tribulation_meta(r)
+				_vfx_layer.play_tribulation_strike(t_tgt, tm_direct)
+				_sfx_mixer.play_tribulation_strike(str(tm_direct.get("boss_id", "")))
 				dispatched_tribs["%s|%d" % [t_tgt, tm_key]] = true
 			"pb_start":
 				var pb_meta_s: Dictionary = _build_phu_bao_vfx_meta(side, art_id, r)
@@ -3228,15 +3278,19 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
 			"art":
 				if _is_tribulation_strike_row(r):
-					_vfx_layer.play_tribulation_strike(target_side, _tribulation_meta(r))
-					_sfx_mixer.play_tribulation_strike()
+					var tm_art: Dictionary = _tribulation_meta(r)
+					_vfx_layer.play_tribulation_strike(target_side, tm_art)
+					_sfx_mixer.play_tribulation_strike(str(tm_art.get("boss_id", "")))
 					dispatched_tribs["%s|%d" % [target_side, tm_key]] = true
 				else:
 					var meta: Dictionary = _build_art_vfx_meta(side, art_id, r)
 					if _art_absorbed_by_ward_at(_pb.rows, i, tm_key, side, art_id, target_side, cur_wards[target_side] as Dictionary):
 						meta["absorbed_by_ward"] = true
-					_vfx_layer.play_art(art_id, side, target_side, meta)
+					var art_res: Dictionary = _vfx_layer.play_art(art_id, side, target_side, meta)
 					_sfx_mixer.play_art(art_id, meta)
+					var boss_caster: String = _tribulation_boss_id_for_side(side)
+					if boss_caster != "" and int(art_res.get("tier", 0)) >= 2:
+						_sfx_mixer.play_tribulation_boss_cue(boss_caster)
 				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
 			"hit":
 				var hit_kind: String = str(r.get("hit_kind", "")).to_lower()
@@ -3263,8 +3317,9 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				elif _is_tribulation_strike_row(r):
 					var tk: String = "%s|%d" % [target_side, tm_key]
 					if not dispatched_tribs.has(tk):
-						_vfx_layer.play_tribulation_strike(target_side, _tribulation_meta(r))
-						_sfx_mixer.play_tribulation_strike()
+						var tm_hit: Dictionary = _tribulation_meta(r)
+						_vfx_layer.play_tribulation_strike(target_side, tm_hit)
+						_sfx_mixer.play_tribulation_strike(str(tm_hit.get("boss_id", "")))
 						dispatched_tribs[tk] = true
 				else:
 					var ak: String = "%s|%s|%d" % [side, art_id, tm_key]
@@ -3273,8 +3328,11 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 							var meta_h: Dictionary = _build_art_vfx_meta(side, art_id, r)
 							if hit_absorbed:
 								meta_h["absorbed_by_ward"] = true
-							_vfx_layer.play_art(art_id, side, target_side, meta_h)
+							var hit_res: Dictionary = _vfx_layer.play_art(art_id, side, target_side, meta_h)
 							_sfx_mixer.play_art(art_id, meta_h)
+							var hit_boss: String = _tribulation_boss_id_for_side(side)
+							if hit_boss != "" and int(hit_res.get("tier", 0)) >= 2:
+								_sfx_mixer.play_tribulation_boss_cue(hit_boss)
 						else:
 							var basic_meta := {
 								"art_name": "Basic Attack",
@@ -6149,6 +6207,7 @@ static func _region_tint_for(region_id: String) -> Color:
 
 
 func _update_duel_backdrop() -> void:
+	_sync_tribulation_boss_themes()
 	if _backdrop_mat == null:
 		return
 	var reduced: bool = _effective_reduced_motion()
@@ -6161,6 +6220,16 @@ func _update_duel_backdrop() -> void:
 		_backdrop_mat.set_shader_parameter("is_tribulation", true)
 		_backdrop_mat.set_shader_parameter("use_texture", false)
 		_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
+		var trib_bid: String = _tribulation_boss_id_for_side("B")
+		if trib_bid == "":
+			trib_bid = _tribulation_boss_id_for_side("A")
+		var trib_theme: Dictionary = _vfx_layer.tribulation_boss_theme(trib_bid) if (_vfx_layer != null and trib_bid != "") else {}
+		if not trib_theme.is_empty():
+			_backdrop_mat.set_shader_parameter("trib_primary_color", trib_theme.get("backdrop_primary", Color(0.56, 0.36, 0.88, 1.0)))
+			_backdrop_mat.set_shader_parameter("trib_shadow_color", trib_theme.get("backdrop_shadow", Color(0.08, 0.05, 0.16, 1.0)))
+		else:
+			_backdrop_mat.set_shader_parameter("trib_primary_color", Color(0.56, 0.36, 0.88, 1.0))
+			_backdrop_mat.set_shader_parameter("trib_shadow_color", Color(0.08, 0.05, 0.16, 1.0))
 		return
 	var cid: int = int(_fight.get("place_continent_id", -1))
 	var ptex: Texture2D = PortraitPicker.place_painting(cid) if cid >= 0 else null
@@ -7090,6 +7159,14 @@ func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float
 		return
 	col.portrait_phase = want_phase
 	p_info["phase"] = want_phase
+	var info_side: Dictionary = {}
+	if _fight.has("a") and side == "A" and _fight.a is Dictionary:
+		info_side = _fight.a
+	elif _fight.has("b") and side == "B" and _fight.b is Dictionary:
+		info_side = _fight.b
+	var boss_name: String = str(info_side.get("name", ""))
+	if _vfx_layer != null:
+		_vfx_layer.set_tribulation_boss_theme(side, boss_id, want_phase)
 	var new_tex: Texture2D = PortraitPicker.tribulation_texture(boss_id, want_phase)
 	var wrap: Control = col.get("portrait_wrap", null) as Control
 	if new_tex != null and wrap != null and is_instance_valid(wrap):
@@ -7098,12 +7175,7 @@ func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float
 			if (wrap.custom_minimum_size.x > 0.0 and wrap.custom_minimum_size.y > 0.0)
 			else _portrait_size()
 		)
-		var info_side: Dictionary = {}
-		if _fight.has("a") and side == "A" and _fight.a is Dictionary:
-			info_side = _fight.a
-		elif _fight.has("b") and side == "B" and _fight.b is Dictionary:
-			info_side = _fight.b
-		var new_frame: PanelContainer = _make_portrait_frame(side, new_tex, psz, str(info_side.get("name", "")))
+		var new_frame: PanelContainer = _make_portrait_frame(side, new_tex, psz, boss_name)
 		var old_frame: Variant = col.get("portrait", null)
 		if old_frame is Control and is_instance_valid(old_frame as Control):
 			if (old_frame as Control).get_parent() == wrap:
@@ -7119,6 +7191,16 @@ func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float
 	if prev_tw is Tween and (prev_tw as Tween).is_valid():
 		(prev_tw as Tween).kill()
 	col.erase("_phase_tween")
+	if animate and prev_phase == 1 and want_phase == 2:
+		var theme_core: Color = Color("#FFE8A6")
+		if _vfx_layer != null:
+			var th: Dictionary = _vfx_layer.tribulation_boss_theme(boss_id)
+			if th.has("core") and th["core"] is Color:
+				theme_core = th["core"] as Color
+			_vfx_layer.play_tribulation_phase2_awakening(side, boss_id, boss_name)
+		if _sfx_mixer != null:
+			_sfx_mixer.play_tribulation_transition("trib_phase2_manifest")
+		emit_state_callout(side, "PHASE II · AWAKENED!", theme_core, true)
 	if wrap != null and is_instance_valid(wrap):
 		wrap.scale = Vector2.ONE
 		wrap.modulate = Color.WHITE

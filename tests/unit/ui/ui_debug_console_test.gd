@@ -877,3 +877,52 @@ func test_fight_variety_modes_and_autocomplete() -> void:
 	assert_false(console.execute("fight variety bogus_mode").ok, "fight variety rejects unknown mode cleanly")
 
 
+func test_fight_tribulation_list_and_boss_launch() -> void:
+	var h: Dictionary = _make_harness()
+	var console: _DebugConsole = h.console
+	var fs: FightScreen = h.fight
+	var host: _StubHost = h.host
+	var gd: GameData = h.gd
+
+	var raw_bosses: Array = Array(gd.file("tribulation_bosses").get("bosses", []))
+	assert_eq(raw_bosses.size(), 15, "tribulation_bosses.json contains all 15 bosses")
+
+	# 1. `fight tribulation list` returns all 15 bosses without error
+	var r_list: Dictionary = console.execute("fight tribulation list")
+	assert_true(r_list.ok, "fight tribulation list succeeds: %s" % str(r_list.output))
+	var list_out: String = str(r_list.output)
+	assert_true(list_out.contains("15 total"), "fight tribulation list reports 15 total bosses")
+	for raw_b in raw_bosses:
+		var bid: String = str((raw_b as Dictionary).get("id", ""))
+		assert_true(list_out.contains(bid), "fight tribulation list includes boss '%s'" % bid)
+
+	# 2. Exact boss_id launch: `fight tribulation tk_huyen_bang_loi`
+	var r_hb: Dictionary = console.execute("fight tribulation tk_huyen_bang_loi")
+	assert_true(r_hb.ok, "fight tribulation tk_huyen_bang_loi succeeds: %s" % str(r_hb.output))
+	assert_true(fs.visible, "FightScreen opens on fight tribulation tk_huyen_bang_loi")
+	await get_tree().process_frame
+
+	var dto_hb: Dictionary = host.last_fight_dto
+	assert_true(bool(dto_hb.get("is_tribulation", false)), "tk_huyen_bang_loi fight sets is_tribulation == true")
+	assert_eq(str(dto_hb.get("boss_id", "")), "tk_huyen_bang_loi", "tk_huyen_bang_loi fight sets boss_id")
+	assert_eq(
+		str(Dictionary(Dictionary(dto_hb.get("b", {})).get("portrait", {})).get("tribulation", "")),
+		"tk_huyen_bang_loi",
+		"tk_huyen_bang_loi side B portrait.tribulation matches boss_id"
+	)
+
+	# 3. Substring match launch: `fight tribulation kim_loi_ton` -> `tk_kim_loi_ton`
+	var r_kl: Dictionary = console.execute("fight tribulation kim_loi_ton")
+	assert_true(r_kl.ok, "fight tribulation kim_loi_ton succeeds: %s" % str(r_kl.output))
+	assert_true(fs.visible, "FightScreen opens on fight tribulation kim_loi_ton")
+	await get_tree().process_frame
+
+	var dto_kl: Dictionary = host.last_fight_dto
+	assert_true(bool(dto_kl.get("is_tribulation", false)), "kim_loi_ton fight sets is_tribulation == true")
+	assert_eq(str(dto_kl.get("boss_id", "")), "tk_kim_loi_ton", "kim_loi_ton substring resolves to tk_kim_loi_ton")
+	assert_eq(
+		str(Dictionary(Dictionary(dto_kl.get("b", {})).get("portrait", {})).get("tribulation", "")),
+		"tk_kim_loi_ton",
+		"kim_loi_ton side B portrait.tribulation matches tk_kim_loi_ton"
+	)
+

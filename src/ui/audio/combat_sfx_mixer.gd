@@ -347,13 +347,201 @@ func play_companion_strike(companion_id: String, is_swarm: bool = false) -> Dict
 	return out
 
 
+## Plays a Heavenly Tribulation boss's bespoke signature calamity SFX cue.
+func play_tribulation_boss_cue(boss_id: String, pitch_jitter: bool = true) -> Dictionary:
+	var clean_id: String = boss_id.strip_edges()
+	if _scrubbing:
+		return _telemetry(false, 3, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 3, 0, 0.0, "muted", false)
+	if clean_id == "":
+		return _telemetry(false, 3, 0, 0.0, "empty_id", false)
+	var trigger_key: String = "trib_boss:" + clean_id
+	if _is_on_cooldown(trigger_key):
+		return _telemetry(false, 3, 0, 0.0, "cooldown", false)
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var bosses_raw: Variant = _recipes.get("tribulation_bosses", {})
+	var boss_def: Dictionary = {}
+	if bosses_raw is Dictionary and (bosses_raw as Dictionary).has(clean_id):
+		var raw_b: Variant = (bosses_raw as Dictionary)[clean_id]
+		if raw_b is Dictionary:
+			boss_def = raw_b as Dictionary
+
+	var stem: String = str(boss_def.get("stem", boss_def.get("hero_clip", ""))).strip_edges()
+	if stem == "" and boss_def.get("layers") is Array:
+		var blayers: Array = boss_def["layers"] as Array
+		if not blayers.is_empty() and blayers[0] is Dictionary:
+			stem = str((blayers[0] as Dictionary).get("stem", "")).strip_edges()
+	if stem == "":
+		var boss_cand: String = "combat/tribulation/boss_" + clean_id
+		stem = boss_cand if _stem_exists(boss_cand) else "combat/hero/tribulation_strike"
+
+	var base_pitch: float = _safe_pitch(float(boss_def.get("pitch_scale", 1.0)))
+	var final_pitch: float = _apply_pitch_jitter(base_pitch) if pitch_jitter else base_pitch
+	var gain_db: float = _safe_gain_db(float(boss_def.get("gain_db", 0.0)))
+	var raw_duck_db: float = float(boss_def.get("music_duck_db", -4.5))
+	var duck_db: float = 0.0
+	if raw_duck_db < 0.0:
+		duck_db = clampf(raw_duck_db, AudioBusController.MIN_DUCK_DB, 0.0)
+		if _speed_mult >= 3.5:
+			duck_db = maxf(duck_db, TIER3_DUCK_DB_FAST)
+		var duck_ms: int = maxi(200, int(boss_def.get("music_duck_ms", 1100)))
+		_apply_music_duck(duck_db, maxf(0.12, (float(duck_ms) / 1000.0) / _speed_mult))
+
+	var layer_entry: Dictionary = {
+		"remaining_sec": 0.0,
+		"art_id": clean_id,
+		"role": "hero",
+		"stem": stem,
+		"pitch_scale": final_pitch,
+		"gain_db": gain_db,
+		"lowpass_hz": 0.0,
+		"priority": _layer_priority(3, "hero"),
+	}
+	_fire_layer(layer_entry)
+	_update_process_state()
+	var out: Dictionary = _telemetry(true, 3, 1, duck_db, "ok", true)
+	out["boss_id"] = clean_id
+	out["stem"] = stem
+	return out
+
+
+## Plays a Heavenly Tribulation lifecycle cue (trib_phase2_manifest, trib_wave_reveal, trib_cloud_strike_impact, trib_survived_ascend, trib_death_fall).
+func play_tribulation_transition(cue_id: String) -> Dictionary:
+	var clean_raw: String = cue_id.strip_edges()
+	if _scrubbing:
+		return _telemetry(false, 2, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 2, 0, 0.0, "muted", false)
+	if clean_raw == "":
+		return _telemetry(false, 2, 0, 0.0, "empty_id", false)
+
+	var cue_key: String = clean_raw.get_file().get_basename()
+	if cue_key == "":
+		cue_key = clean_raw
+	var trigger_key: String = "trib_transition:" + cue_key
+	if _is_on_cooldown(trigger_key):
+		return _telemetry(false, 2, 0, 0.0, "cooldown", false)
+
+	var special_raw: Variant = _recipes.get("special", {})
+	var rec: Dictionary = {}
+	if special_raw is Dictionary and (special_raw as Dictionary).has(cue_key):
+		var raw_e: Variant = (special_raw as Dictionary)[cue_key]
+		if raw_e is Dictionary:
+			rec = (raw_e as Dictionary).duplicate(true)
+
+	var default_duck_db: float = (
+		-5.5
+		if cue_key == "trib_phase2_manifest"
+		else (-3.5 if cue_key in ["trib_survived_ascend", "trib_death_fall"] else 0.0)
+	)
+	var default_duck_ms: int = 1350 if cue_key == "trib_phase2_manifest" else 900
+
+	if not rec.is_empty() and (rec.has("layers") or str(rec.get("hero_clip", "")).strip_edges() != ""):
+		if cue_key == "trib_phase2_manifest":
+			var r_duck: float = float(rec.get("music_duck_db", default_duck_db))
+			rec["music_duck_db"] = minf(r_duck, -5.5) if r_duck < 0.0 else -5.5
+			rec["music_duck_ms"] = maxi(int(rec.get("music_duck_ms", default_duck_ms)), default_duck_ms)
+		var res: Dictionary = _play_art_recipe(cue_key, trigger_key, rec, {"tier": int(rec.get("tier", 2)), "element": "thunder"})
+		res["cue_id"] = cue_key
+		return res
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var stem: String = str(rec.get("stem", "")).strip_edges()
+	if stem == "":
+		stem = clean_raw if clean_raw.contains("/") else ("combat/tribulation/" + cue_key)
+	var base_pitch: float = _safe_pitch(float(rec.get("pitch_scale", 1.0)))
+	var gain_db: float = _safe_gain_db(float(rec.get("gain_db", 0.0)))
+	var raw_duck: float = float(rec.get("music_duck_db", default_duck_db))
+	var duck_db: float = 0.0
+	if raw_duck < 0.0:
+		duck_db = clampf(raw_duck, AudioBusController.MIN_DUCK_DB, 0.0)
+		if _speed_mult >= 3.5:
+			duck_db = maxf(duck_db, TIER3_DUCK_DB_FAST)
+		var duck_ms: int = maxi(200, int(rec.get("music_duck_ms", default_duck_ms)))
+		_apply_music_duck(duck_db, maxf(0.12, (float(duck_ms) / 1000.0) / _speed_mult))
+
+	var eff_tier: int = 3 if cue_key == "trib_phase2_manifest" else 2
+	var layer_entry: Dictionary = {
+		"remaining_sec": 0.0,
+		"art_id": cue_key,
+		"role": "hero",
+		"stem": stem,
+		"pitch_scale": base_pitch,
+		"gain_db": gain_db,
+		"lowpass_hz": 0.0,
+		"priority": _layer_priority(eff_tier, "hero"),
+	}
+	_fire_layer(layer_entry)
+	_update_process_state()
+	var out: Dictionary = _telemetry(true, eff_tier, 1, duck_db, "ok", true)
+	out["cue_id"] = cue_key
+	out["stem"] = stem
+	return out
+
+
 ## Schedules the Heavenly Tribulation lightning strike recipe (`recipes.special.tribulation_strike`
-## or a Tier-3 lightning fallback) with Tier-3 music ducking.
-func play_tribulation_strike() -> Dictionary:
+## or a Tier-3 lightning fallback) with Tier-3 music ducking. When [param boss_id] is provided,
+## cleanly layers `trib_cloud_strike_impact` with the boss's bespoke `boss_<boss_id>` cue.
+func play_tribulation_strike(boss_id: String = "") -> Dictionary:
 	if _scrubbing:
 		return _telemetry(false, 0, 0, 0.0, "scrubbing", false)
 	if _muted:
 		return _telemetry(false, 0, 0, 0.0, "muted", false)
+	var clean_boss: String = boss_id.strip_edges()
+	if clean_boss != "":
+		var impact_stem: String = "combat/tribulation/trib_cloud_strike_impact"
+		var boss_stem: String = ""
+		var bosses_raw: Variant = _recipes.get("tribulation_bosses", {})
+		if bosses_raw is Dictionary and (bosses_raw as Dictionary).has(clean_boss):
+			var bd_v: Variant = (bosses_raw as Dictionary)[clean_boss]
+			if bd_v is Dictionary:
+				boss_stem = str((bd_v as Dictionary).get("stem", (bd_v as Dictionary).get("hero_clip", ""))).strip_edges()
+		if boss_stem == "":
+			boss_stem = "combat/tribulation/boss_" + clean_boss
+		if _stem_exists(impact_stem) or _stem_exists(boss_stem):
+			var boss_layers: Array[Dictionary] = []
+			if _stem_exists(impact_stem):
+				boss_layers.append(
+					{
+						"role": "impact",
+						"stem": impact_stem,
+						"delay_ms": 0,
+						"pitch_scale": 1.0,
+						"gain_db": 0.0,
+						"lowpass_hz": 0.0,
+					}
+				)
+			if _stem_exists(boss_stem):
+				boss_layers.append(
+					{
+						"role": "hero",
+						"stem": boss_stem,
+						"delay_ms": 75 if not boss_layers.is_empty() else 0,
+						"pitch_scale": 1.0,
+						"gain_db": 0.5,
+						"lowpass_hz": 0.0,
+					}
+				)
+			var layered_recipe: Dictionary = {
+				"tier": 3,
+				"element": "lightning",
+				"hero_clip": "",
+				"music_duck_db": -5.0,
+				"music_duck_ms": 1150,
+				"layers": boss_layers,
+			}
+			var res_b: Dictionary = _play_art_recipe(
+				"tribulation_strike", "special:tribulation_strike", layered_recipe, {"tier": 3, "element": "lightning"}
+			)
+			res_b["boss_id"] = clean_boss
+			return res_b
+
 	var special_raw: Variant = _recipes.get("special", {})
 	var recipe: Dictionary = {}
 	if special_raw is Dictionary and (special_raw as Dictionary).has("tribulation_strike"):

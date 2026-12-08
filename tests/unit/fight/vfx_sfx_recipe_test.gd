@@ -3108,8 +3108,115 @@ func test_fight_vfx_layer_living_duel_public_apis_and_zero_orphans() -> void:
 	assert_eq(ward_ring_b.get_child_count(), 0, "Living Duel clear_all leaves 0 children on ward_ring_b")
 
 
+func test_act11_tribulation_boss_vfx_sfx_themes_and_phase2_awakening() -> void:
+	var gd: GameData = game_data()
+	assert_true(gd.registry.has_file("tribulation_bosses"), "DataRegistry loaded tribulation_bosses.json")
+	assert_true(gd.registry.has_file("vfx_recipes"), "DataRegistry loaded vfx_recipes.json")
+	assert_true(gd.registry.has_file("sfx_recipes"), "DataRegistry loaded sfx_recipes.json")
 
+	var tb_doc: Dictionary = gd.file("tribulation_bosses")
+	var vfx_doc: Dictionary = gd.file("vfx_recipes")
+	var sfx_doc: Dictionary = gd.file("sfx_recipes")
 
+	var bosses: Array = Array(tb_doc.get("bosses", []))
+	assert_eq(bosses.size(), 15, "tribulation_bosses.json defines all 15 Act XI bosses")
 
+	var vfx_bosses: Dictionary = vfx_doc.get("tribulation_bosses", {}) as Dictionary
+	var sfx_bosses: Dictionary = sfx_doc.get("tribulation_bosses", {}) as Dictionary
+	assert_eq(vfx_bosses.size(), 15, "vfx_recipes.tribulation_bosses covers all 15 bosses")
+	assert_eq(sfx_bosses.size(), 15, "sfx_recipes.tribulation_bosses covers all 15 bosses")
 
+	var tex_fields: Array[String] = [
+		"flipbook",
+		"vortex_tex",
+		"seal_tex",
+		"pillar_tex",
+		"projectile_sprite",
+		"secondary_projectile",
+	]
+	var tex_cache: Dictionary = {}
+
+	for raw_b in bosses:
+		assert_true(raw_b is Dictionary, "tribulation boss entry is Dictionary")
+		var bd: Dictionary = raw_b as Dictionary
+		var boss_id: String = str(bd.get("id", "")).strip_edges()
+		assert_true(boss_id != "", "tribulation boss has non-empty id")
+		assert_true(vfx_bosses.has(boss_id), "vfx_recipes.tribulation_bosses has '%s'" % boss_id)
+		assert_true(sfx_bosses.has(boss_id), "sfx_recipes.tribulation_bosses has '%s'" % boss_id)
+
+		var vb: Dictionary = vfx_bosses[boss_id] as Dictionary
+		assert_eq(
+			str(vb.get("flipbook", "")),
+			"res://assets/vfx/flipbooks/trib_%s.webp" % boss_id,
+			"tribulation boss '%s' flipbook path matches canonical naming" % boss_id
+		)
+		for field in tex_fields:
+			var tpath: String = str(vb.get(field, "")).strip_edges()
+			assert_true(tpath != "", "tribulation boss '%s'.%s is non-empty" % [boss_id, field])
+			assert_true(FileAccess.file_exists(tpath), "tribulation boss '%s'.%s exists on disk: %s" % [boss_id, field, tpath])
+			assert_true(ResourceLoader.exists(tpath), "tribulation boss '%s'.%s is loadable: %s" % [boss_id, field, tpath])
+			if not tex_cache.has(tpath):
+				var res: Resource = ResourceLoader.load(tpath)
+				tex_cache[tpath] = res is Texture2D
+			assert_true(bool(tex_cache[tpath]), "tribulation boss '%s'.%s loads as Texture2D: %s" % [boss_id, field, tpath])
+
+		var sb: Dictionary = sfx_bosses[boss_id] as Dictionary
+		var b_stem: String = str(sb.get("stem", "")).strip_edges()
+		assert_true(b_stem != "", "sfx_recipes.tribulation_bosses['%s'] defines non-empty stem" % boss_id)
+		var b_ogg: String = "res://assets/audio/sfx/%s.ogg" % b_stem
+		assert_true(FileAccess.file_exists(b_ogg), "tribulation boss '%s' SFX exists on disk: %s" % [boss_id, b_ogg])
+
+	var sfx_special: Dictionary = sfx_doc.get("special", {}) as Dictionary
+	var lifecycle_cues: Array[String] = [
+		"trib_phase2_manifest",
+		"trib_wave_reveal",
+		"trib_cloud_strike_impact",
+		"trib_survived_ascend",
+		"trib_death_fall",
+	]
+	for cue in lifecycle_cues:
+		assert_true(sfx_special.has(cue), "sfx_recipes.special contains '%s'" % cue)
+		var cue_rec: Dictionary = sfx_special[cue] as Dictionary
+		var cue_stem: String = str(cue_rec.get("stem", "")).strip_edges()
+		assert_true(cue_stem != "", "sfx_recipes.special['%s'] defines stem" % cue)
+		var cue_ogg: String = "res://assets/audio/sfx/%s.ogg" % cue_stem
+		assert_true(FileAccess.file_exists(cue_ogg), "lifecycle cue '%s' SFX exists on disk: %s" % [cue, cue_ogg])
+
+	var anchors: Dictionary = _make_stage_anchors()
+	var stage: Control = anchors["vfx_stage"] as Control
+	var domain_bd: Control = anchors["domain_backdrop"] as Control
+	var portrait_a: Control = anchors["portrait_a"] as Control
+	var portrait_b: Control = anchors["portrait_b"] as Control
+	var ward_ring_a: Control = anchors["ward_ring_a"] as Control
+	var ward_ring_b: Control = anchors["ward_ring_b"] as Control
+	var ribbon_layer: Control = anchors["ribbon_layer"] as Control
+	var cutin_layer: Control = anchors["cutin_layer"] as Control
+	var link_overlay: Control = anchors["link_overlay"] as Control
+	var float_overlay: Control = anchors["float_overlay"] as Control
+
+	var layer: FightVfxLayer = auto_free(FightVfxLayer.new())
+	add_child(layer)
+	layer.configure(anchors, vfx_doc)
+
+	layer.set_tribulation_boss_theme("B", "tk_kim_loi_ton", 1)
+	layer.step_visuals(0.06)
+	layer.play_tribulation_phase2_awakening("B", "tk_kim_loi_ton", "Tử Kim Lôi Tôn")
+	layer.step_visuals(0.10)
+	var strike_res: Dictionary = layer.play_tribulation_strike("A", {"boss_id": "tk_kim_loi_ton"})
+	assert_true(int(strike_res.get("beats_scheduled", 0)) > 0, "play_tribulation_strike schedules beats for tk_kim_loi_ton")
+	layer.step_visuals(0.10)
+
+	layer.clear_all()
+	assert_eq(layer.active_dao_array_count(), 0, "Tribulation clear_all drops Dao array count to 0")
+	assert_eq(layer.active_beat_count(), 0, "Tribulation clear_all drops active beat count to 0")
+	assert_eq(stage.get_child_count(), 0, "Tribulation clear_all leaves 0 children on vfx_stage")
+	assert_eq(domain_bd.get_child_count(), 0, "Tribulation clear_all leaves 0 children on domain_backdrop")
+	assert_eq(portrait_a.get_child_count(), 0, "Tribulation clear_all leaves 0 children on portrait_a")
+	assert_eq(portrait_b.get_child_count(), 0, "Tribulation clear_all leaves 0 children on portrait_b")
+	assert_eq(ward_ring_a.get_child_count(), 0, "Tribulation clear_all leaves 0 children on ward_ring_a")
+	assert_eq(ward_ring_b.get_child_count(), 0, "Tribulation clear_all leaves 0 children on ward_ring_b")
+	assert_eq(ribbon_layer.get_child_count(), 0, "Tribulation clear_all leaves 0 children on ribbon_layer")
+	assert_eq(cutin_layer.get_child_count(), 0, "Tribulation clear_all leaves 0 children on cutin_layer")
+	assert_eq(link_overlay.get_child_count(), 0, "Tribulation clear_all leaves 0 children on link_overlay")
+	assert_eq(float_overlay.get_child_count(), 0, "Tribulation clear_all leaves 0 children on float_overlay")
 

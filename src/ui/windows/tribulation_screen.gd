@@ -46,6 +46,13 @@ var _last_tk_id: int = -1
 var _revealed_count: int = 0
 var _final_shown: bool = true
 var _primary_focus: Control = null
+var _audio_manager: AudioManager = null
+var _outcome_sfx_key: String = ""
+
+
+## Binds an explicit [AudioManager] for Heavenly Tribulation wave and outcome SFX playback.
+func set_audio_manager(am: AudioManager) -> void:
+	_audio_manager = am
 
 
 ## Window kind identifier for FullScreenHost routing (`"tribulation"`).
@@ -97,23 +104,35 @@ func showing_final() -> bool:
 ## Reveals the next wave in step-by-step mode, or reveals the final outcome once all waves are visible.
 func reveal_next_wave() -> void:
 	var waves: Array = Array(view.get("waves", []))
+	var revealed_wave: bool = false
+	var revealed_final: bool = false
 	if _revealed_count < waves.size():
 		_revealed_count += 1
+		revealed_wave = true
 	else:
+		if not _final_shown:
+			revealed_final = true
 		_final_shown = true
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+	if revealed_wave:
+		_play_tribulation_sfx("combat/tribulation/trib_wave_reveal")
+	elif revealed_final:
+		_maybe_play_outcome_sfx(view)
 
 
 ## Reveals every wave and the final outcome immediately.
 func reveal_all_waves() -> void:
 	var waves: Array = Array(view.get("waves", []))
+	var was_final: bool = _final_shown
 	_revealed_count = waves.size()
 	_final_shown = true
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+	if not was_final:
+		_maybe_play_outcome_sfx(view)
 
 
 ## Clears cross-session tribulation wave-reveal progress and focus state on Load / New Game.
@@ -122,12 +141,14 @@ func reset_session() -> void:
 	_revealed_count = 0
 	_final_shown = true
 	_primary_focus = null
+	_outcome_sfx_key = ""
 	super.reset_session()
 
 
 ## Renders the Heavenly Tribulation confirm or wave-result view from [param v].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var mode: String = _detect_mode(v)
+	var play_initial_wave: bool = false
 	if mode == MODE_RESULT:
 		var tk_id: int = int(v.get("tribulation_id", -1))
 		var waves: Array = Array(v.get("waves", []))
@@ -138,6 +159,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 			if use_step and not waves.is_empty():
 				_revealed_count = 1
 				_final_shown = false
+				play_initial_wave = true
 			else:
 				_revealed_count = waves.size()
 				_final_shown = true
@@ -148,7 +170,68 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_last_tk_id = -1
 		_revealed_count = 0
 		_final_shown = true
+		_outcome_sfx_key = ""
 	super.show_view(v, section, is_locked)
+	if play_initial_wave:
+		_play_tribulation_sfx("combat/tribulation/trib_wave_reveal")
+	elif mode == MODE_RESULT and _final_shown:
+		_maybe_play_outcome_sfx(v)
+
+
+func _resolve_audio_manager() -> AudioManager:
+	if _audio_manager != null and is_instance_valid(_audio_manager):
+		return _audio_manager
+	var cur: Node = get_parent()
+	while cur != null:
+		if cur.has_method(&"audio_manager"):
+			var am_v: Variant = cur.call(&"audio_manager")
+			if am_v is AudioManager and is_instance_valid(am_v as AudioManager):
+				return am_v as AudioManager
+		var direct: Node = cur.get_node_or_null("AudioManager")
+		if direct is AudioManager and is_instance_valid(direct):
+			return direct as AudioManager
+		cur = cur.get_parent()
+	if is_inside_tree():
+		var tree: SceneTree = get_tree()
+		if tree != null and tree.root != null:
+			var found: Node = tree.root.find_child("AudioManager", true, false)
+			if found is AudioManager and is_instance_valid(found):
+				return found as AudioManager
+	return null
+
+
+func _play_tribulation_sfx(stem: String) -> void:
+	var clean: String = stem.strip_edges()
+	if clean == "":
+		return
+	var am: AudioManager = _resolve_audio_manager()
+	if am == null:
+		return
+	var mixer: Node = am.get_combat_sfx()
+	if mixer != null and is_instance_valid(mixer) and mixer.has_method(&"play_tribulation_transition"):
+		mixer.call(&"play_tribulation_transition", clean)
+		return
+	var cue_id: String = clean.get_file().get_basename()
+	if cue_id != "":
+		am.play_sfx(cue_id)
+
+
+func _maybe_play_outcome_sfx(v: Dictionary) -> void:
+	if not _final_shown or v.is_empty() or _detect_mode(v) != MODE_RESULT:
+		return
+	var survived: bool = bool(v.get("survived", false))
+	var tk_id: int = int(v.get("tribulation_id", -1))
+	var dedupe_key: String = (
+		"id:%d:%s" % [tk_id, "survived" if survived else "failed"]
+		if tk_id >= 0
+		else "sig:%s:%d:%s" % [str(v.get("step_id", "")), Array(v.get("waves", [])).size(), "survived" if survived else "failed"]
+	)
+	if _outcome_sfx_key == dedupe_key:
+		return
+	_outcome_sfx_key = dedupe_key
+	_play_tribulation_sfx(
+		"combat/tribulation/trib_survived_ascend" if survived else "combat/tribulation/trib_death_fall"
+	)
 
 
 ## Refreshes localized tribulation headers, wave cards, and rewards in place on [signal Loc.locale_changed].

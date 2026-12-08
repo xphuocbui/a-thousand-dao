@@ -72,6 +72,195 @@ const WARD_SPIRIT_BARRIER_PATH := "res://assets/vfx/wards/ward_spirit_barrier.we
 const WARD_HEX_CLOUD_SHELL_PATH := "res://assets/vfx/wards/ward_hex_cloud_shell.webp"
 const PROJECTILE_SHADER_PATH := "res://src/ui/fight/shaders/vfx_projectile_sprite.gdshader"
 
+const TRIB_VORTEX_HALO_PATH := "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp"
+const TRIB_PHASE2_SEAL_PATH := "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp"
+const TRIB_BOLT_PILLAR_PATH := "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp"
+
+## Portrait-synchronized fallback themes for all 15 Act XI Heavenly Tribulation bosses
+## (overridden cleanly by authored entries in `vfx_recipes.json["tribulation_bosses"]`).
+const _TRIBULATION_BOSS_DEFAULTS := {
+	"tk_na_canh_loi_chuy": {
+		"primary": "#E8C15A",
+		"core": "#FFF4C8",
+		"shadow": "#261C0A",
+		"backdrop_primary": "#D4A43C",
+		"backdrop_shadow": "#140F08",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_na_canh_loi_chuy.webp",
+		"projectile_sprite": "proj_heavy_cleaver",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "metal",
+		"mandala": "metal_anvil",
+	},
+	"tk_na_xich_phong_tuy": {
+		"primary": "#E84B35",
+		"core": "#FFD2B8",
+		"shadow": "#2B0D0A",
+		"backdrop_primary": "#D63F2B",
+		"backdrop_shadow": "#190908",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_na_xich_phong_tuy.webp",
+		"projectile_sprite": "proj_wind_crescent",
+		"secondary_projectile": "proj_fire_phoenix",
+		"element": "wind",
+		"mandala": "crimson_gale",
+	},
+	"tk_na_thanh_loi_kiet": {
+		"primary": "#2FD6B8",
+		"core": "#D2FFF6",
+		"shadow": "#0A2422",
+		"backdrop_primary": "#28BFA6",
+		"backdrop_shadow": "#081618",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_na_thanh_loi_kiet.webp",
+		"projectile_sprite": "proj_lightning_fork",
+		"secondary_projectile": "proj_water_dragon",
+		"element": "lightning",
+		"mandala": "jade_thunder",
+	},
+	"tk_na_cuu_viem_hoa": {
+		"primary": "#F2542D",
+		"core": "#FFE5A3",
+		"shadow": "#2E0F08",
+		"backdrop_primary": "#DF4A26",
+		"backdrop_shadow": "#1A0A06",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_na_cuu_viem_hoa.webp",
+		"projectile_sprite": "proj_fire_phoenix",
+		"secondary_projectile": "proj_earth_meteor",
+		"element": "fire",
+		"mandala": "kiln_lotus",
+	},
+	"tk_na_tam_ma_dao_anh": {
+		"primary": "#B482F5",
+		"core": "#F2E5FF",
+		"shadow": "#1B0F2E",
+		"backdrop_primary": "#9A6CE0",
+		"backdrop_shadow": "#10091E",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_na_tam_ma_dao_anh.webp",
+		"projectile_sprite": "proj_eclipse_orb",
+		"secondary_projectile": "proj_soul_wisp_skull",
+		"element": "soul",
+		"mandala": "phantom_mirror",
+	},
+	"tk_na_am_phong_hon": {
+		"primary": "#66DFC4",
+		"core": "#E2FFF7",
+		"shadow": "#0B2220",
+		"backdrop_primary": "#52C7AE",
+		"backdrop_shadow": "#081515",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_na_am_phong_hon.webp",
+		"projectile_sprite": "proj_guqin_wave",
+		"secondary_projectile": "proj_soul_wisp_skull",
+		"element": "soul",
+		"mandala": "ghost_bell",
+	},
+	"tk_kim_loi_ton": {
+		"primary": "#C98AE8",
+		"core": "#FFEBA8",
+		"shadow": "#20112E",
+		"backdrop_primary": "#A86FD4",
+		"backdrop_shadow": "#130A1E",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_kim_loi_ton.webp",
+		"projectile_sprite": "proj_golden_palm",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "lightning",
+		"mandala": "imperial_thunder",
+	},
+	"tk_cuu_tieu_hinh": {
+		"primary": "#B8C9E8",
+		"core": "#F2F7FF",
+		"shadow": "#151B2B",
+		"backdrop_primary": "#97ADD4",
+		"backdrop_shadow": "#0D111C",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_cuu_tieu_hinh.webp",
+		"projectile_sprite": "proj_spirit_sword",
+		"secondary_projectile": "proj_heavy_cleaver",
+		"element": "metal",
+		"mandala": "iron_execution",
+	},
+	"tk_huyen_nhac_loi": {
+		"primary": "#E0A23B",
+		"core": "#FFF0BD",
+		"shadow": "#1F170C",
+		"backdrop_primary": "#C98C2E",
+		"backdrop_shadow": "#130E08",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_huyen_nhac_loi.webp",
+		"projectile_sprite": "proj_earth_meteor",
+		"secondary_projectile": "proj_golden_palm",
+		"element": "earth",
+		"mandala": "mountain_seal",
+	},
+	"tk_thien_hoa_kiem": {
+		"primary": "#E83A30",
+		"core": "#FFD9A8",
+		"shadow": "#2D0A0A",
+		"backdrop_primary": "#D43228",
+		"backdrop_shadow": "#190707",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_thien_hoa_kiem.webp",
+		"projectile_sprite": "proj_fire_phoenix",
+		"secondary_projectile": "proj_spirit_sword",
+		"element": "fire",
+		"mandala": "cauldron_flame",
+	},
+	"tk_huyen_bang_loi": {
+		"primary": "#4A9EFF",
+		"core": "#E3F6FF",
+		"shadow": "#0B1A33",
+		"backdrop_primary": "#3B86E8",
+		"backdrop_shadow": "#071122",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_huyen_bang_loi.webp",
+		"projectile_sprite": "proj_ice_lance",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "ice",
+		"mandala": "frost_thunder",
+	},
+	"tk_ngu_hanh_loi": {
+		"primary": "#E6C46A",
+		"core": "#FFFBF0",
+		"shadow": "#181F26",
+		"backdrop_primary": "#68B8A4",
+		"backdrop_shadow": "#0D141B",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_ngu_hanh_loi.webp",
+		"projectile_sprite": "proj_star_comet",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "chaos",
+		"mandala": "five_elements",
+	},
+	"tk_tam_ma_loi_anh": {
+		"primary": "#8BA4F0",
+		"core": "#F2F6FF",
+		"shadow": "#101730",
+		"backdrop_primary": "#728CE0",
+		"backdrop_shadow": "#0A0F22",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_tam_ma_loi_anh.webp",
+		"projectile_sprite": "proj_eclipse_orb",
+		"secondary_projectile": "proj_star_comet",
+		"element": "soul",
+		"mandala": "astral_mirror",
+	},
+	"tk_u_minh_than_kiep": {
+		"primary": "#A8C8D4",
+		"core": "#EFFBFF",
+		"shadow": "#121B21",
+		"backdrop_primary": "#87AEB8",
+		"backdrop_shadow": "#0A1014",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_u_minh_than_kiep.webp",
+		"projectile_sprite": "proj_spear_lance",
+		"secondary_projectile": "proj_soul_wisp_skull",
+		"element": "soul",
+		"mandala": "nether_fissure",
+	},
+	"tk_nghiep_hoa_loi_kiep": {
+		"primary": "#DC2E3E",
+		"core": "#FFD4B8",
+		"shadow": "#29090D",
+		"backdrop_primary": "#C42434",
+		"backdrop_shadow": "#170609",
+		"flipbook": "res://assets/vfx/flipbooks/trib_tk_nghiep_hoa_loi_kiep.webp",
+		"projectile_sprite": "proj_blood_sickle",
+		"secondary_projectile": "proj_lightning_fork",
+		"element": "blood",
+		"mandala": "karmic_chains",
+	},
+}
+
 const _ELEMENT_PROJECTILE_SPRITES := {
 	"kim": "proj_spirit_sword",
 	"metal": "proj_spirit_sword",
@@ -523,6 +712,8 @@ var _side_ko: Dictionary = {"A": false, "B": false}
 var _defeat_vignettes: Dictionary = {}
 var _basic_arc_toggle: Dictionary = {"A": 1.0, "B": -1.0}
 var _active_proj_ctx: Dictionary = {}
+var _trib_boss_themes: Dictionary = {}
+var _trib_vortex_halos: Dictionary = {}
 var _visual_clock_sec: float = 0.0
 var _mid_stage_crossings: Dictionary = {"A": {}, "B": {}}
 var _pending_clashes: Array[Dictionary] = []
@@ -635,6 +826,7 @@ func configure(anchors: Dictionary, recipes: Dictionary) -> void:
 	_idle_breath_offset = {"A": 0.0, "B": 0.0}
 	_side_ko = {"A": false, "B": false}
 	_ward_absorb_last_sec = {"A": -10.0, "B": -10.0}
+	_trib_boss_themes.clear()
 	_setup_persistent_ward_rings()
 	_setup_portrait_juice_overlays()
 	_setup_back_rig_hosts()
@@ -834,16 +1026,60 @@ func preload_fight_assets(art_ids: Array, extra_paths: Array = []) -> int:
 			if ppath != "":
 				projectiles_to_load.append(ppath)
 
+	var trib_boss_ids: Dictionary = {}
+	var has_trib_fight: bool = false
+	for side_k in _trib_boss_themes:
+		var tb_v: Variant = _trib_boss_themes[side_k]
+		if tb_v is Dictionary:
+			var bid: String = str((tb_v as Dictionary).get("boss_id", "")).strip_edges()
+			if bid != "":
+				trib_boss_ids[bid] = true
+				has_trib_fight = true
+
 	for item in art_ids:
 		if item is Dictionary:
 			var d: Dictionary = item as Dictionary
+			var d_boss: String = str(d.get("boss_id", "")).strip_edges()
+			if d_boss != "":
+				trib_boss_ids[d_boss] = true
+				has_trib_fight = true
 			var aid: String = str(d.get("id", d.get("art", ""))).strip_edges()
+			if aid == "tribulation_strike":
+				has_trib_fight = true
 			var r_meta: Dictionary = d.get("meta", d) as Dictionary
 			collect_from_recipe.call(recipe_for(aid, r_meta))
 		else:
 			var aid_s: String = str(item).strip_edges()
-			if aid_s != "":
+			if aid_s.begins_with("trib_boss:"):
+				var bid_tok: String = aid_s.substr(10).strip_edges()
+				if bid_tok != "":
+					trib_boss_ids[bid_tok] = true
+					has_trib_fight = true
+			elif aid_s != "":
+				if aid_s == "tribulation_strike":
+					has_trib_fight = true
 				collect_from_recipe.call(recipe_for(aid_s))
+
+	if has_trib_fight:
+		props_to_load.append(TRIB_VORTEX_HALO_PATH)
+		props_to_load.append(TRIB_PHASE2_SEAL_PATH)
+		props_to_load.append(TRIB_BOLT_PILLAR_PATH)
+		for bid_k in trib_boss_ids:
+			var th: Dictionary = tribulation_boss_theme(str(bid_k))
+			if not th.is_empty():
+				var fb_path: String = str(th.get("flipbook", "")).strip_edges()
+				if fb_path != "":
+					flipbooks_to_load.append(fb_path)
+				var p1: String = _resolve_projectile_sprite_path(
+					str(th.get("projectile_sprite", "")), str(th.get("element", ""))
+				)
+				if p1 != "":
+					projectiles_to_load.append(p1)
+				var p2: String = _resolve_projectile_sprite_path(
+					str(th.get("secondary_projectile", "")), str(th.get("element", ""))
+				)
+				if p2 != "":
+					projectiles_to_load.append(p2)
 
 	for raw_ep in extra_paths:
 		var ep: String = str(raw_ep).strip_edges()
@@ -990,11 +1226,202 @@ func play_art(art_id: String, caster_side: String, target_side: String, meta: Di
 	return _execute_recipe(art_id, recipe, c_side, t_side, meta)
 
 
+## Returns the portrait-synchronized Tribulation Boss VFX theme dictionary for [param boss_id].
+func tribulation_boss_theme(boss_id: String) -> Dictionary:
+	var clean_id: String = boss_id.strip_edges()
+	if clean_id == "":
+		return {}
+	var rec_tbl_v: Variant = _recipes.get("tribulation_bosses", {})
+	var rec_entry: Dictionary = {}
+	if rec_tbl_v is Dictionary and (rec_tbl_v as Dictionary).has(clean_id):
+		var raw_e: Variant = (rec_tbl_v as Dictionary)[clean_id]
+		if raw_e is Dictionary:
+			rec_entry = raw_e as Dictionary
+	var def_entry: Dictionary = {}
+	if _TRIBULATION_BOSS_DEFAULTS.has(clean_id) and _TRIBULATION_BOSS_DEFAULTS[clean_id] is Dictionary:
+		def_entry = _TRIBULATION_BOSS_DEFAULTS[clean_id] as Dictionary
+	if rec_entry.is_empty() and def_entry.is_empty():
+		return {}
+
+	var merged: Dictionary = def_entry.duplicate(true)
+	for k in rec_entry:
+		merged[k] = rec_entry[k]
+
+	var def_pri: Color = _parse_theme_color(merged.get("primary", merged.get("primary_hex", "#8F5CE0")), Color("#8F5CE0"))
+	var def_core: Color = _parse_theme_color(
+		merged.get("core", merged.get("core_hex", merged.get("highlight", merged.get("highlight_hex", "")))),
+		def_pri.lerp(_COLOR_IVORY, 0.68)
+	)
+	var def_shd: Color = _parse_theme_color(
+		merged.get("shadow", merged.get("shadow_hex", "")),
+		_COLOR_INK_BG.lerp(def_pri, 0.22)
+	)
+	var def_bd_pri: Color = _parse_theme_color(
+		merged.get("backdrop_primary", merged.get("backdrop_primary_hex", "")),
+		def_pri
+	)
+	var def_bd_shd: Color = _parse_theme_color(
+		merged.get("backdrop_shadow", merged.get("backdrop_shadow_hex", "")),
+		def_shd
+	)
+	var fb_path: String = str(
+		merged.get("flipbook", merged.get("flipbook_path", merged.get("impact_flipbook", "")))
+	).strip_edges()
+	if fb_path == "":
+		fb_path = "res://assets/vfx/flipbooks/trib_%s.webp" % clean_id
+	elif not fb_path.begins_with("res://"):
+		fb_path = "res://assets/vfx/flipbooks/" + fb_path
+	var elem: String = str(merged.get("element", "lightning")).strip_edges().to_lower()
+	if elem == "":
+		elem = "lightning"
+	var proj_pri: String = str(merged.get("projectile_sprite", "")).strip_edges()
+	if proj_pri == "":
+		proj_pri = str(_ELEMENT_PROJECTILE_SPRITES.get(elem, "proj_lightning_fork"))
+	var proj_sec: String = str(merged.get("secondary_projectile", "")).strip_edges()
+	if proj_sec == "":
+		proj_sec = "proj_lightning_fork" if proj_pri != "proj_lightning_fork" else "proj_star_comet"
+
+	var out: Dictionary = merged.duplicate(true)
+	out["boss_id"] = clean_id
+	out["primary"] = def_pri
+	out["core"] = def_core
+	out["shadow"] = def_shd
+	out["backdrop_primary"] = def_bd_pri
+	out["backdrop_shadow"] = def_bd_shd
+	out["flipbook"] = fb_path
+	out["projectile_sprite"] = proj_pri
+	out["secondary_projectile"] = proj_sec
+	out["element"] = elem
+	out["mandala"] = str(merged.get("mandala", "imperial_thunder")).strip_edges()
+	return out
+
+
+## Binds a portrait-synchronized Heavenly Tribulation boss calamity theme & spinning storm vortex halo to [param side].
+func set_tribulation_boss_theme(side: String, boss_id: String, phase: int = 1) -> void:
+	var s: String = _norm_side(side)
+	var clean_id: String = boss_id.strip_edges()
+	if clean_id == "":
+		_trib_boss_themes.erase(s)
+		_clear_trib_vortex_halo(s)
+		return
+	var theme: Dictionary = tribulation_boss_theme(clean_id)
+	if theme.is_empty():
+		_trib_boss_themes.erase(s)
+		_clear_trib_vortex_halo(s)
+		return
+	var prev_count: int = 0
+	if _trib_boss_themes.has(s):
+		var prev_d: Dictionary = _trib_boss_themes[s] as Dictionary
+		if str(prev_d.get("boss_id", "")) == clean_id:
+			prev_count = int(prev_d.get("cast_counter", 0))
+	var eff_phase: int = clampi(phase, 1, 2)
+	var stored: Dictionary = {
+		"boss_id": clean_id,
+		"primary": theme["primary"],
+		"core": theme["core"],
+		"shadow": theme["shadow"],
+		"backdrop_primary": theme["backdrop_primary"],
+		"backdrop_shadow": theme["backdrop_shadow"],
+		"flipbook": theme["flipbook"],
+		"projectile_sprite": theme["projectile_sprite"],
+		"secondary_projectile": theme["secondary_projectile"],
+		"element": theme["element"],
+		"mandala": theme["mandala"],
+		"phase": eff_phase,
+		"cast_counter": prev_count,
+	}
+	_trib_boss_themes[s] = stored
+	_mount_or_update_trib_vortex_halo(s, stored)
+
+
+## Plays the dramatic Heavenly Tribulation Phase 1 -> Phase 2 Boss Awakening climax on [param side].
+func play_tribulation_phase2_awakening(side: String, boss_id: String, boss_name: String = "") -> void:
+	var s: String = _norm_side(side)
+	var clean_id: String = boss_id.strip_edges()
+	if clean_id == "" and _trib_boss_themes.has(s):
+		clean_id = str((_trib_boss_themes[s] as Dictionary).get("boss_id", "")).strip_edges()
+	if clean_id != "":
+		set_tribulation_boss_theme(s, clean_id, 2)
+	elif _trib_boss_themes.has(s):
+		var cur_th: Dictionary = _trib_boss_themes[s] as Dictionary
+		cur_th["phase"] = 2
+		_mount_or_update_trib_vortex_halo(s, cur_th)
+
+	if _suppressed:
+		return
+
+	var theme: Dictionary = tribulation_boss_theme(clean_id)
+	if theme.is_empty() and _trib_boss_themes.has(s):
+		theme = _trib_boss_themes[s] as Dictionary
+	var pri_col: Color = theme.get("primary", Color("#B482F5")) as Color
+	var core_col: Color = theme.get("core", Color("#FFF2D0")) as Color
+	var fb_path: String = str(theme.get("flipbook", "")).strip_edges()
+	if fb_path == "" and clean_id != "":
+		fb_path = "res://assets/vfx/flipbooks/trib_%s.webp" % clean_id
+
+	var reduced: bool = _effective_reduced_motion()
+	if not reduced and _speed < 3.5:
+		_hit_stop_remaining = maxf(_hit_stop_remaining, 0.12)
+		_trigger_shake(4.2, 0.34)
+	_trigger_spotlight_dim(0.42, _scale_beat_ms(760), 0.52)
+	_trigger_portrait_hero_glow(s, core_col, float(_scale_beat_ms(820)) / 1000.0, 1.35)
+
+	var p_rect: Rect2 = _portrait_local_rect(s)
+	var center_pt: Vector2 = p_rect.get_center()
+	var scale_r: float = clampf(_portrait_scale_ratio(s), 0.72, 1.30)
+
+	# 1. Vertical heaven bolt pillar slamming from top of stage directly onto the boss portrait (0.42 s).
+	_spawn_trib_bolt_pillar(center_pt, pri_col, core_col, 0.0, _scale_beat_ms(420), 0.96, 1.18 * scale_r)
+	# 2. Erupting Phase-2 Seal Burst scaling 0.45 -> 1.45 with spin & fade over 0.78 s.
+	_spawn_trib_seal_burst(center_pt, pri_col, core_col, 0.04, _scale_beat_ms(780), 260.0 * scale_r)
+	# 3. Boss's bespoke 4x4 additive flipbook centered over the boss portrait (360 px, 0.85 s).
+	if fb_path != "":
+		_spawn_trib_boss_flipbook(fb_path, s, center_pt, pri_col, core_col, 0.06, 850, 360.0)
+	# 4. Boss-tinted expanding shockwave ring + 16 outward celestial sparks.
+	_spawn_ink_ring(
+		center_pt,
+		center_pt,
+		pri_col,
+		core_col,
+		310.0 * scale_r,
+		2.0,
+		0.075,
+		0.05,
+		_scale_beat_ms(520),
+		0.56 if reduced else 0.94
+	)
+	_spawn_prop_radial_burst(
+		PROP_TEX_STAR_SPARK,
+		"trib_p2_spark_%s" % (clean_id if clean_id != "" else s),
+		16,
+		center_pt,
+		Vector2(0.0, -0.35),
+		pri_col,
+		core_col,
+		0.05,
+		_scale_beat_ms(560),
+		1.12 * scale_r,
+		0.65,
+		18.0,
+		32.0,
+		110.0,
+		265.0,
+		80.0
+	)
+	if boss_name.strip_edges() != "":
+		_spawn_calligraphy_ribbon(boss_name.strip_edges(), pri_col, theme.get("shadow", _COLOR_INK_BG) as Color, s, _scale_beat_ms(720), null)
+
+
 ## Triggers the Tier-3 Heavenly Tribulation (Thiên Kiếp) lightning & storm domain choreography
 ## against [param target_side] ("A" or "B"), reading special.tribulation_strike or a built-in fallback.
 func play_tribulation_strike(target_side: String, meta: Dictionary = {}) -> Dictionary:
 	var t_side: String = _norm_side(target_side)
 	var c_side: String = "B" if t_side == "A" else "A"
+	var boss_id: String = str(meta.get("boss_id", "")).strip_edges()
+	if boss_id == "" and _trib_boss_themes.has(c_side):
+		boss_id = str((_trib_boss_themes[c_side] as Dictionary).get("boss_id", "")).strip_edges()
+	var boss_theme: Dictionary = tribulation_boss_theme(boss_id) if boss_id != "" else {}
+
 	var special: Dictionary = _recipes.get("special", {})
 	var recipe: Dictionary = {}
 	if special is Dictionary and special.has("tribulation_strike") and special["tribulation_strike"] is Dictionary:
@@ -1055,8 +1482,25 @@ func play_tribulation_strike(target_side: String, meta: Dictionary = {}) -> Dict
 	if not trib_meta.has("art_name"):
 		trib_meta["art_name"] = "Heavenly Tribulation"
 	if not trib_meta.has("element"):
-		trib_meta["element"] = "thunder"
-	return _execute_recipe("tribulation_strike", recipe, c_side, t_side, trib_meta)
+		trib_meta["element"] = str(boss_theme.get("element", "thunder")) if not boss_theme.is_empty() else "thunder"
+	if boss_id != "":
+		trib_meta["boss_id"] = boss_id
+	var res: Dictionary = _execute_recipe("tribulation_strike", recipe, c_side, t_side, trib_meta)
+	if not _suppressed and not boss_theme.is_empty():
+		var target_pt: Vector2 = res.get("target_pt", _portrait_hit_center(t_side)) as Vector2
+		var arrive_sec: float = maxf(0.0, float(int(res.get("strike_arrival_ms", 180))) / 1000.0)
+		var pri_col: Color = boss_theme["primary"] as Color
+		var core_col: Color = boss_theme["core"] as Color
+		_spawn_trib_bolt_pillar(target_pt, pri_col, core_col, maxf(0.0, arrive_sec - 0.06), _scale_beat_ms(420), 0.94)
+		var fb_path: String = str(boss_theme.get("flipbook", "")).strip_edges()
+		if fb_path != "":
+			var fb_res: Dictionary = _spawn_trib_boss_flipbook(fb_path, t_side, target_pt, pri_col, core_col, arrive_sec, 780, 340.0)
+			if bool(fb_res.get("ok", false)):
+				res["used_flipbook"] = true
+				res["beats_scheduled"] = int(res.get("beats_scheduled", 0)) + 2
+	if boss_id != "":
+		res["boss_id"] = boss_id
+	return res
 
 
 ## Deterministically synchronizes the persistent Option B rectangular Ward barrier frame on
@@ -1531,6 +1975,9 @@ func clear_transient() -> void:
 	_last_clash_sec = -10.0
 	_ward_absorb_last_sec = {"A": -10.0, "B": -10.0}
 	_active_proj_ctx.clear()
+	for side_tb in _trib_boss_themes:
+		if _trib_boss_themes[side_tb] is Dictionary:
+			(_trib_boss_themes[side_tb] as Dictionary)["cast_counter"] = 0
 
 	_portrait_motions.clear()
 	_side_ko = {"A": false, "B": false}
@@ -1606,6 +2053,7 @@ func step_visuals(delta: float) -> void:
 	_step_stances(delta)
 	_step_persistent_effects(delta)
 	_step_buff_qi_mists(delta)
+	_step_trib_vortex_halos(delta)
 	_step_charge_anticipation(delta)
 	_update_ambient_motes(delta)
 	_step_portrait_motions(motion_dt)
@@ -2496,7 +2944,7 @@ func play_reflect_counter(reflector_side: String, attacker_side: String, element
 # Internal: Recipe Resolution & Tier Execution
 # ---------------------------------------------------------------------------
 
-func _resolve_recipe_palette(recipe: Dictionary, meta: Dictionary) -> Dictionary:
+func _resolve_recipe_palette(recipe: Dictionary, meta: Dictionary, caster_side: String = "") -> Dictionary:
 	var element: String = str(recipe.get("element", meta.get("element", "phys")))
 	var hue_shift: float = float(recipe.get("accent_hue_shift", 0.0))
 	var icon_path: String = str(recipe.get("icon_path", meta.get("icon_path", ""))).strip_edges()
@@ -2511,6 +2959,7 @@ func _resolve_recipe_palette(recipe: Dictionary, meta: Dictionary) -> Dictionary
 			"used_icon_palette": false,
 		}
 
+	var out: Dictionary
 	var p_hex: String = str(recipe.get("icon_primary_hex", "")).strip_edges()
 	if p_hex != "":
 		var h_hex: String = str(recipe.get("icon_highlight_hex", "")).strip_edges()
@@ -2527,22 +2976,41 @@ func _resolve_recipe_palette(recipe: Dictionary, meta: Dictionary) -> Dictionary
 			if s_hex != ""
 			else _COLOR_INK_BG.lerp(primary, 0.28)
 		)
-		return {
+		out = {
 			"primary": primary,
 			"highlight": highlight,
 			"shadow": shadow,
 			"icon_path": icon_path,
 			"used_icon_palette": true,
 		}
+	else:
+		var norm_primary: Color = _apply_hue_shift(palette_color_for(element), hue_shift)
+		out = {
+			"primary": norm_primary,
+			"highlight": norm_primary.lerp(_COLOR_IVORY, 0.72),
+			"shadow": _COLOR_INK_BG.lerp(norm_primary, 0.28),
+			"icon_path": icon_path,
+			"used_icon_palette": false,
+		}
 
-	var norm_primary: Color = _apply_hue_shift(palette_color_for(element), hue_shift)
-	return {
-		"primary": norm_primary,
-		"highlight": norm_primary.lerp(_COLOR_IVORY, 0.72),
-		"shadow": _COLOR_INK_BG.lerp(norm_primary, 0.28),
-		"icon_path": icon_path,
-		"used_icon_palette": false,
-	}
+	# Portrait-to-Skill Palette Synchronization for Heavenly Tribulation bosses (0.80 strong blend).
+	var eff_caster: String = caster_side.strip_edges()
+	if eff_caster == "":
+		eff_caster = str(meta.get("caster_side", "")).strip_edges()
+	var boss_theme: Dictionary = _active_trib_boss_theme(eff_caster) if eff_caster != "" else {}
+	if boss_theme.is_empty():
+		var meta_bid: String = str(meta.get("boss_id", "")).strip_edges()
+		if meta_bid != "":
+			boss_theme = tribulation_boss_theme(meta_bid)
+	if not boss_theme.is_empty():
+		var b_pri: Color = boss_theme["primary"] as Color
+		var b_core: Color = boss_theme["core"] as Color
+		var b_shd: Color = boss_theme["shadow"] as Color
+		out["primary"] = (out["primary"] as Color).lerp(b_pri, 0.80)
+		out["highlight"] = (out["highlight"] as Color).lerp(b_core, 0.80)
+		out["shadow"] = (out["shadow"] as Color).lerp(b_shd, 0.80)
+		out["tribulation_boss_synced"] = true
+	return out
 
 
 func _tier_profile(tier: int, is_crit: bool, recipe: Dictionary) -> Dictionary:
@@ -2668,7 +3136,7 @@ func _execute_recipe(
 
 	var element: String = str(recipe.get("element", meta.get("element", "phys")))
 	var is_crit: bool = bool(meta.get("is_crit", false))
-	var pal: Dictionary = _resolve_recipe_palette(recipe, meta)
+	var pal: Dictionary = _resolve_recipe_palette(recipe, meta, caster_side)
 	var tint: Color = pal["primary"] as Color
 	var core_col: Color = pal["highlight"] as Color
 	var shadow_col: Color = pal["shadow"] as Color
@@ -2678,9 +3146,19 @@ func _execute_recipe(
 	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
 	var has_signature: bool = not sig.is_empty() and str(sig.get("path_style", "")).strip_edges() != ""
 	var ward_intercept: bool = _should_ward_intercept(target_side, element, meta, recipe)
+	var boss_theme: Dictionary = _active_trib_boss_theme(caster_side)
+	var boss_cast_count: int = 0
+	var proj_sprite_key: String = str(sig.get("projectile_sprite", "")).strip_edges()
+	if not boss_theme.is_empty():
+		boss_cast_count = int(boss_theme.get("cast_counter", 0)) + 1
+		boss_theme["cast_counter"] = boss_cast_count
+		var bp_pri: String = str(boss_theme.get("projectile_sprite", "")).strip_edges()
+		var bp_sec: String = str(boss_theme.get("secondary_projectile", "")).strip_edges()
+		if bp_pri != "" or bp_sec != "":
+			proj_sprite_key = bp_pri if ((boss_cast_count % 2) == 1 or bp_sec == "") else bp_sec
 	var prev_proj_ctx: Dictionary = _active_proj_ctx
 	_active_proj_ctx = {
-		"sprite_key": str(sig.get("projectile_sprite", "")).strip_edges(),
+		"sprite_key": proj_sprite_key,
 		"element": element,
 		"tier": tier,
 		"volley_count": clampi(int(sig.get("projectile_count", 1)), 1, 11),
@@ -3111,6 +3589,33 @@ func _execute_recipe(
 		"ward_intercept": ward_intercept,
 	})
 
+	# Boss Calamity Climax Accent: Tier-2/3 arts OR every 3rd cast in Phase 2 layers a boss-tinted
+	# descending heaven bolt pillar + bespoke boss 4x4 additive flipbook over the target.
+	if (
+		not boss_theme.is_empty()
+		and art_id != "tribulation_strike"
+		and (tier >= 2 or (int(boss_theme.get("phase", 1)) >= 2 and (boss_cast_count % 3) == 0))
+	):
+		var b_pri: Color = boss_theme["primary"] as Color
+		var b_core: Color = boss_theme["core"] as Color
+		_spawn_trib_bolt_pillar(
+			target_pt,
+			b_pri,
+			b_core,
+			maxf(0.0, impact_delay_sec - 0.06),
+			_scale_beat_ms(380),
+			0.88
+		)
+		beats_scheduled += 1
+		var b_fb: String = str(boss_theme.get("flipbook", "")).strip_edges()
+		if b_fb != "":
+			var fb_acc: Dictionary = _spawn_trib_boss_flipbook(
+				b_fb, target_side, target_pt, b_pri, b_core, impact_delay_sec, 720, 300.0
+			)
+			if bool(fb_acc.get("ok", false)):
+				used_flipbook = true
+				beats_scheduled += 1
+
 	if beats_scheduled == 0:
 		min_scheduled_ms = 0
 	_active_proj_ctx = prev_proj_ctx
@@ -3146,7 +3651,7 @@ func _execute_non_attack_recipe(
 	var used_flipbook: bool = false
 
 	var element: String = str(recipe.get("element", meta.get("element", "phys")))
-	var pal: Dictionary = _resolve_recipe_palette(recipe, meta)
+	var pal: Dictionary = _resolve_recipe_palette(recipe, meta, caster_side)
 	var tint: Color = pal["primary"] as Color
 	var core_col: Color = pal["highlight"] as Color
 	var shadow_col: Color = pal["shadow"] as Color
@@ -3154,9 +3659,18 @@ func _execute_non_attack_recipe(
 	var bright_core: Color = core_col if used_icon_palette else core_col.lerp(_COLOR_IVORY, 0.35)
 	var art_icon: Texture2D = _resolve_art_icon_texture(recipe, meta)
 	var sig: Dictionary = recipe.get("signature", {}) as Dictionary if recipe.get("signature") is Dictionary else {}
+	var boss_theme_na: Dictionary = _active_trib_boss_theme(caster_side)
+	var na_proj_key: String = str(sig.get("projectile_sprite", "")).strip_edges()
+	if not boss_theme_na.is_empty():
+		var na_cnt: int = int(boss_theme_na.get("cast_counter", 0)) + 1
+		boss_theme_na["cast_counter"] = na_cnt
+		var np_pri: String = str(boss_theme_na.get("projectile_sprite", "")).strip_edges()
+		var np_sec: String = str(boss_theme_na.get("secondary_projectile", "")).strip_edges()
+		if np_pri != "" or np_sec != "":
+			na_proj_key = np_pri if ((na_cnt % 2) == 1 or np_sec == "") else np_sec
 	var prev_proj_ctx: Dictionary = _active_proj_ctx
 	_active_proj_ctx = {
-		"sprite_key": str(sig.get("projectile_sprite", "")).strip_edges(),
+		"sprite_key": na_proj_key,
 		"element": element,
 		"tier": tier,
 		"volley_count": clampi(int(sig.get("projectile_count", 1)), 1, 11),
@@ -8954,11 +9468,259 @@ func _free_persistent_helpers() -> void:
 	_portrait_juice.clear()
 	_clear_stance_nodes()
 	_clear_persistent_effects()
+	_clear_trib_vortex_halos()
 	for side in _back_rig_hosts.keys():
 		_detach_and_free((_back_rig_hosts[side] as Dictionary).get("node") as Node)
 	_back_rig_hosts.clear()
 	_clear_spotlight_dim()
 	_clear_impact_flash()
+
+
+static func _parse_theme_color(raw: Variant, fallback: Color) -> Color:
+	if raw is Color:
+		return raw as Color
+	var s: String = str(raw).strip_edges()
+	if s == "":
+		return fallback
+	return Color.from_string(s, fallback)
+
+
+func _active_trib_boss_theme(side: String) -> Dictionary:
+	var s: String = _norm_side(side, "")
+	if s == "" or not _trib_boss_themes.has(s):
+		return {}
+	var d_v: Variant = _trib_boss_themes[s]
+	if d_v is Dictionary and str((d_v as Dictionary).get("boss_id", "")).strip_edges() != "":
+		return d_v as Dictionary
+	return {}
+
+
+func _clear_trib_vortex_halo(side: String) -> void:
+	var s: String = _norm_side(side)
+	if _trib_vortex_halos.has(s):
+		var rec: Dictionary = _trib_vortex_halos[s] as Dictionary
+		_detach_and_free(rec.get("node"))
+		_trib_vortex_halos.erase(s)
+
+
+func _clear_trib_vortex_halos() -> void:
+	for side in _trib_vortex_halos.keys():
+		var rec: Dictionary = _trib_vortex_halos[side] as Dictionary
+		_detach_and_free(rec.get("node"))
+	_trib_vortex_halos.clear()
+
+
+func _mount_or_update_trib_vortex_halo(side: String, theme: Dictionary) -> void:
+	var s: String = _norm_side(side)
+	var bp: Dictionary = _back_rig_parent(s)
+	var parent_ctl: Control = bp.get("parent") as Control
+	if parent_ctl == null or not is_instance_valid(parent_ctl):
+		return
+	var local_to_portrait: bool = bool(bp.get("local_to_portrait", false))
+	var rig_rect: Rect2 = _rig_rect_in_parent(s, local_to_portrait)
+	var halo_side_px: float = clampf(maxf(rig_rect.size.x, 120.0) * 1.55, 160.0, 520.0)
+	var halo_sz := Vector2(halo_side_px, halo_side_px)
+	var center_pt: Vector2 = rig_rect.get_center()
+	var phase: int = clampi(int(theme.get("phase", 1)), 1, 2)
+	var pri_col: Color = theme.get("primary", Color("#8F5CE0")) as Color
+	var core_col: Color = theme.get("core", Color("#EFE4FF")) as Color
+
+	var tr: TextureRect = null
+	var cur_angle: float = 0.0
+	if _trib_vortex_halos.has(s):
+		var existing: Dictionary = _trib_vortex_halos[s] as Dictionary
+		cur_angle = float(existing.get("angle", 0.0))
+		var nd: Variant = existing.get("node")
+		if nd is TextureRect and is_instance_valid(nd as TextureRect):
+			tr = nd as TextureRect
+		else:
+			_detach_and_free(nd)
+			_trib_vortex_halos.erase(s)
+
+	if tr == null:
+		tr = TextureRect.new()
+		tr.name = "TribSkyVortexHalo_" + s
+		tr.texture = _load_prop_texture(TRIB_VORTEX_HALO_PATH)
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.z_index = int(bp.get("z_index", 0))
+		var cmat := CanvasItemMaterial.new()
+		cmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		tr.material = cmat
+		parent_ctl.add_child(tr)
+
+	var eff_scale: float = 1.14 if phase >= 2 else 1.0
+	var eff_alpha: float = 0.86 if phase >= 2 else 0.48
+	var tint: Color = pri_col.lerp(core_col, 0.45 if phase >= 2 else 0.25)
+	tr.size = halo_sz
+	tr.pivot_offset = halo_sz * 0.5
+	tr.position = center_pt - halo_sz * 0.5
+	tr.scale = Vector2(eff_scale, eff_scale)
+	tr.rotation = cur_angle
+	tr.modulate = Color(tint.r, tint.g, tint.b, eff_alpha)
+	tr.visible = true
+
+	_trib_vortex_halos[s] = {
+		"node": tr,
+		"local_to_portrait": local_to_portrait,
+		"base_size": halo_sz,
+		"angle": cur_angle,
+		"phase": phase,
+		"primary": pri_col,
+		"core": core_col,
+	}
+
+
+func _step_trib_vortex_halos(delta: float) -> void:
+	if _trib_vortex_halos.is_empty():
+		return
+	var reduced: bool = _effective_reduced_motion()
+	for side in _trib_vortex_halos.keys():
+		var rec: Dictionary = _trib_vortex_halos[side] as Dictionary
+		var tr: TextureRect = rec.get("node") as TextureRect
+		if not is_instance_valid(tr):
+			continue
+		var phase: int = int(rec.get("phase", 1))
+		var local_to_portrait: bool = bool(rec.get("local_to_portrait", false))
+		var rig_rect: Rect2 = _rig_rect_in_parent(str(side), local_to_portrait)
+		var halo_side_px: float = clampf(maxf(rig_rect.size.x, 120.0) * 1.55, 160.0, 520.0)
+		var halo_sz := Vector2(halo_side_px, halo_side_px)
+		var center_pt: Vector2 = rig_rect.get_center()
+		tr.size = halo_sz
+		tr.pivot_offset = halo_sz * 0.5
+		tr.position = center_pt - halo_sz * 0.5
+		if not reduced:
+			var rot_spd: float = (0.58 if phase >= 2 else 0.28) * (1.0 if str(side) == "B" else -1.0)
+			var ang: float = fposmod(float(rec.get("angle", 0.0)) + delta * rot_spd, TAU)
+			rec["angle"] = ang
+			tr.rotation = ang
+			var pulse_s: float = (1.14 + 0.035 * sin(_visual_clock_sec * 3.1)) if phase >= 2 else 1.0
+			tr.scale = Vector2(pulse_s, pulse_s)
+		else:
+			var steady_s: float = 1.14 if phase >= 2 else 1.0
+			tr.scale = Vector2(steady_s, steady_s)
+
+
+func _spawn_trib_bolt_pillar(
+	target_pt: Vector2,
+	pri_col: Color,
+	core_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	opacity: float = 0.94,
+	width_mult: float = 1.0
+) -> void:
+	var stage: Control = _anchor_control("vfx_stage")
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var rect: TextureRect = null
+	var pillar_w: float = clampf(150.0 * width_mult, 96.0, 260.0)
+	var pillar_h: float = maxf(240.0, target_pt.y + 88.0)
+	var tint: Color = pri_col.lerp(core_col, 0.42)
+	if stage != null:
+		var tex: Texture2D = _load_prop_texture(TRIB_BOLT_PILLAR_PATH)
+		if tex != null:
+			rect = TextureRect.new()
+			rect.name = "VfxTribBoltPillar"
+			rect.texture = tex
+			rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rect.stretch_mode = TextureRect.STRETCH_SCALE
+			rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rect.size = Vector2(pillar_w, pillar_h)
+			rect.pivot_offset = Vector2(pillar_w * 0.5, 0.0)
+			rect.position = Vector2(target_pt.x - pillar_w * 0.5, -24.0)
+			rect.z_index = 4
+			rect.visible = delay_sec <= 0.0001
+			var cmat := CanvasItemMaterial.new()
+			cmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			rect.material = cmat
+			rect.modulate = Color(tint.r, tint.g, tint.b, opacity)
+			stage.add_child(rect)
+	var entry: Dictionary = {
+		"type": "trib_bolt_pillar",
+		"node": rect,
+		"tint": tint,
+		"opacity": clampf(opacity, 0.0, 1.0),
+		"delay": maxf(0.0, delay_sec),
+		"elapsed": 0.0,
+		"duration": float(clamped_ms) / 1000.0,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
+
+
+func _spawn_trib_seal_burst(
+	center_pt: Vector2,
+	pri_col: Color,
+	core_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	size_px: float = 260.0
+) -> void:
+	var stage: Control = _anchor_control("vfx_stage")
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var sz_f: float = clampf(size_px, 140.0, 420.0)
+	var rect: TextureRect = null
+	var tint: Color = pri_col.lerp(core_col, 0.35)
+	if stage != null:
+		var tex: Texture2D = _load_prop_texture(TRIB_PHASE2_SEAL_PATH)
+		if tex != null:
+			rect = TextureRect.new()
+			rect.name = "VfxTribPhase2SealBurst"
+			rect.texture = tex
+			rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rect.size = Vector2(sz_f, sz_f)
+			rect.pivot_offset = Vector2(sz_f * 0.5, sz_f * 0.5)
+			rect.position = center_pt - Vector2(sz_f * 0.5, sz_f * 0.5)
+			rect.z_index = 4
+			rect.visible = delay_sec <= 0.0001
+			var cmat := CanvasItemMaterial.new()
+			cmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			rect.material = cmat
+			rect.modulate = Color(tint.r, tint.g, tint.b, 0.0)
+			stage.add_child(rect)
+	var entry: Dictionary = {
+		"type": "trib_seal_burst",
+		"node": rect,
+		"tint": tint,
+		"opacity": 0.96,
+		"delay": maxf(0.0, delay_sec),
+		"elapsed": 0.0,
+		"duration": float(clamped_ms) / 1000.0,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
+
+
+func _spawn_trib_boss_flipbook(
+	fb_path: String,
+	anchor_side: String,
+	center_pt: Vector2,
+	pri_col: Color,
+	core_col: Color,
+	delay_sec: float,
+	dur_ms: int,
+	size_px: float
+) -> Dictionary:
+	var fb_cfg: Dictionary = {
+		"path": fb_path,
+		"cols": 4,
+		"rows": 4,
+		"duration_ms": dur_ms,
+		"size_px": size_px,
+		"max_size_px": 460.0,
+		"additive": true,
+		"keep_natural_color": false,
+		"opacity": 0.96,
+		"anchor_pos": center_pt,
+		"node_name": "VfxTribBossFlipbook",
+	}
+	return _spawn_flipbook_beat(fb_cfg, anchor_side, 3, pri_col.lerp(core_col, 0.30).lerp(Color.WHITE, 0.35), delay_sec)
 
 
 func _clear_buff_qi_mists() -> void:
@@ -11915,6 +12677,31 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 			var alpha_p: float = _fade_envelope(p, 0.16, 0.72)
 			pip.position = bp + Vector2(0.0, lift_y)
 			pip.modulate = Color(1.0, 1.0, 1.0, alpha_p)
+	elif btype == "trib_bolt_pillar":
+		var bolt_nd: Control = beat.get("node") as Control
+		if is_instance_valid(bolt_nd):
+			var btint: Color = beat.get("tint", Color.WHITE) as Color
+			var bop: float = float(beat.get("opacity", 0.94))
+			if reduced:
+				bolt_nd.scale = Vector2.ONE
+				bolt_nd.modulate = Color(btint.r, btint.g, btint.b, bop * 0.72 * _fade_envelope(p, 0.18, 0.66))
+			else:
+				var slam_y: float = _ease_out_cubic(minf(1.0, p / 0.22))
+				var sx: float = lerpf(1.22, 0.48, clampf((p - 0.24) / 0.76, 0.0, 1.0)) if p > 0.24 else lerpf(0.65, 1.22, slam_y)
+				var alpha_b: float = bop * (1.0 - smoothstep_f(0.55, 1.0, p)) * smoothstep_f(0.0, 0.06, p)
+				bolt_nd.scale = Vector2(sx, maxf(0.08, slam_y))
+				bolt_nd.modulate = Color(btint.r, btint.g, btint.b, alpha_b)
+	elif btype == "trib_seal_burst":
+		var seal_nd: Control = beat.get("node") as Control
+		if is_instance_valid(seal_nd):
+			var stint: Color = beat.get("tint", Color.WHITE) as Color
+			var sop: float = float(beat.get("opacity", 0.96))
+			var scl_f: float = 1.0 if reduced else lerpf(0.45, 1.45, _ease_out_cubic(p))
+			var rot_f: float = 0.0 if reduced else (0.85 * _ease_out_cubic(p))
+			var alpha_s: float = sop * _fade_envelope(p, 0.12, 0.58)
+			seal_nd.scale = Vector2(scl_f, scl_f)
+			seal_nd.rotation = rot_f
+			seal_nd.modulate = Color(stint.r, stint.g, stint.b, alpha_s)
 	elif btype == "energy_bolt":
 		var bmat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(bmat):

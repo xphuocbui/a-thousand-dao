@@ -22166,6 +22166,36 @@
           "lowpass_hz": 17500
         }
       ]
+    },
+    "trib_phase2_manifest": {
+      "stem": "combat/tribulation/trib_phase2_manifest",
+      "gain_db": 1.0,
+      "music_duck_db": -5.5,
+      "music_duck_ms": 1500
+    },
+    "trib_wave_reveal": {
+      "stem": "combat/tribulation/trib_wave_reveal",
+      "gain_db": 0.0,
+      "music_duck_db": -2.0,
+      "music_duck_ms": 900
+    },
+    "trib_cloud_strike_impact": {
+      "stem": "combat/tribulation/trib_cloud_strike_impact",
+      "gain_db": 0.5,
+      "music_duck_db": -3.5,
+      "music_duck_ms": 1000
+    },
+    "trib_survived_ascend": {
+      "stem": "combat/tribulation/trib_survived_ascend",
+      "gain_db": 0.5,
+      "music_duck_db": -3.5,
+      "music_duck_ms": 1800
+    },
+    "trib_death_fall": {
+      "stem": "combat/tribulation/trib_death_fall",
+      "gain_db": 0.5,
+      "music_duck_db": -4.0,
+      "music_duck_ms": 1600
     }
   },
   "companions": {
@@ -23488,6 +23518,98 @@
         }
       ],
       "phu_bao_tier": 4
+    }
+  },
+  "tribulation_bosses": {
+    "tk_na_canh_loi_chuy": {
+      "stem": "combat/tribulation/boss_tk_na_canh_loi_chuy",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_na_xich_phong_tuy": {
+      "stem": "combat/tribulation/boss_tk_na_xich_phong_tuy",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_na_thanh_loi_kiet": {
+      "stem": "combat/tribulation/boss_tk_na_thanh_loi_kiet",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_na_cuu_viem_hoa": {
+      "stem": "combat/tribulation/boss_tk_na_cuu_viem_hoa",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_na_tam_ma_dao_anh": {
+      "stem": "combat/tribulation/boss_tk_na_tam_ma_dao_anh",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_na_am_phong_hon": {
+      "stem": "combat/tribulation/boss_tk_na_am_phong_hon",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_kim_loi_ton": {
+      "stem": "combat/tribulation/boss_tk_kim_loi_ton",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_cuu_tieu_hinh": {
+      "stem": "combat/tribulation/boss_tk_cuu_tieu_hinh",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_huyen_nhac_loi": {
+      "stem": "combat/tribulation/boss_tk_huyen_nhac_loi",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_thien_hoa_kiem": {
+      "stem": "combat/tribulation/boss_tk_thien_hoa_kiem",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_huyen_bang_loi": {
+      "stem": "combat/tribulation/boss_tk_huyen_bang_loi",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_ngu_hanh_loi": {
+      "stem": "combat/tribulation/boss_tk_ngu_hanh_loi",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_tam_ma_loi_anh": {
+      "stem": "combat/tribulation/boss_tk_tam_ma_loi_anh",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_u_minh_than_kiep": {
+      "stem": "combat/tribulation/boss_tk_u_minh_than_kiep",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "stem": "combat/tribulation/boss_tk_nghiep_hoa_loi_kiep",
+      "gain_db": 0.5,
+      "music_duck_db": -4.5,
+      "music_duck_ms": 1200
     }
   }
 }

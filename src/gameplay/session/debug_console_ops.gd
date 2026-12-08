@@ -466,3 +466,360 @@ static func pick_showcase_place_cid(s: GameSession) -> int:
 		if ResourceLoader.exists("res://assets/art/places/%d.webp" % cand):
 			return cand
 	return 1
+
+
+## Returns the catalog of all Act XI Heavenly Tribulation bosses for `fight tribulation list`.
+static func list_tribulation_bosses(s: GameSession, fallback_gd: GameData = null) -> Dictionary:
+	var gd: GameData = session_data(s, fallback_gd)
+	if gd == null or gd.registry == null:
+		return {"ok": false, "error": "GameData unavailable."}
+	var raw_bosses: Array = Array(gd.file(TribulationRules.BOSSES_FILE).get("bosses", []))
+	var bosses: Array[Dictionary] = []
+	var ids: PackedStringArray = PackedStringArray()
+	var lines: Array[String] = []
+	for raw_b in raw_bosses:
+		if not (raw_b is Dictionary):
+			continue
+		var bd: Dictionary = raw_b as Dictionary
+		var bid: String = str(bd.get("id", ""))
+		if bid == "":
+			continue
+		var bname: String = str(bd.get("name", bid))
+		var steps: Array = Array(bd.get("steps", []))
+		var step_str: String = ", ".join(steps.map(func(x): return str(x))) if not steps.is_empty() else "nguyen_anh_to_hoa_than"
+		var mkind: String = str(bd.get("main_kind", ""))
+		bosses.append({"id": bid, "name": bname, "steps": steps, "main_kind": mkind})
+		ids.append(bid)
+		lines.append("  %2d. %-24s %-22s [%s · %s]" % [bosses.size(), bid, bname, step_str, mkind])
+	if bosses.is_empty():
+		return {"ok": false, "error": "No Heavenly Tribulation bosses found in tribulation_bosses.json."}
+	return {"ok": true, "bosses": bosses, "ids": ids, "lines": lines}
+
+
+## Returns all Heavenly Tribulation boss IDs for console Tab autocomplete.
+static func tribulation_boss_ids(s: GameSession, fallback_gd: GameData = null) -> PackedStringArray:
+	var res: Dictionary = list_tribulation_bosses(s, fallback_gd)
+	if not bool(res.get("ok", false)):
+		return PackedStringArray()
+	return res.get("ids", PackedStringArray())
+
+
+## Builds a real playable Heavenly Tribulation fight DTO against an Act XI boss matching
+## [param boss_query] (`"random"`, empty, or exact/prefix/substring match on `id` or `name`).
+static func build_tribulation_fight(
+	s: GameSession, boss_query: String = "random", fallback_gd: GameData = null
+) -> Dictionary:
+	var gd: GameData = session_data(s, fallback_gd)
+	if gd == null or gd.registry == null:
+		return {"ok": false, "error": "GameData unavailable."}
+	var raw_bosses: Array = Array(gd.file(TribulationRules.BOSSES_FILE).get("bosses", []))
+	var boss_rec: Dictionary = _resolve_tribulation_boss(raw_bosses, boss_query)
+	if boss_rec.is_empty():
+		var q_clean: String = boss_query.strip_edges()
+		if q_clean == "" or q_clean.to_lower() == "random":
+			return {"ok": false, "error": "No Heavenly Tribulation bosses available."}
+		return {"ok": false, "error": "No tribulation boss matched '%s'. Use `fight tribulation list`." % q_clean}
+
+	var boss_id: String = str(boss_rec.get("id", ""))
+	var boss_name: String = str(boss_rec.get("name", boss_id))
+	var steps: Array = Array(boss_rec.get("steps", []))
+	var step_id: String = str(steps[0]) if not steps.is_empty() else "nguyen_anh_to_hoa_than"
+	var step: Dictionary = TribulationRules.step_by_id(gd, step_id)
+	var is_step1: bool = (step_id == "ket_dan_to_nguyen_anh")
+	var from_realm_id: String = str(step.get("from_realm", "ket_dan" if is_step1 else "nguyen_anh"))
+	var to_realm_id: String = str(step.get("to_realm", "nguyen_anh" if is_step1 else "hoa_than"))
+	var player_realm_idx: int = maxi(0, gd.realm_index(from_realm_id))
+	var dest_realm_idx: int = maxi(0, gd.realm_index(to_realm_id))
+	var stage_peak: int = maxi(0, gd.stage_count(player_realm_idx) - 1)
+
+	var a_errs: Array = []
+	var a_build: Dictionary = _tribulation_cultivator_build(gd, player_realm_idx, is_step1)
+	var a_prof: FighterProfile = FighterCompiler.from_build_file(a_build, gd, [], a_errs)
+	if a_prof == null:
+		return {"ok": false, "error": "Failed to compile cultivator profile: %s" % "; ".join(a_errs)}
+
+	var b_errs: Array = []
+	var m_eff: float = float(boss_rec.get("boss_pool_mult", 1.0))
+	var b_prof: FighterProfile = TribulationRunner.compile_boss(boss_rec, dest_realm_idx, m_eff, gd, b_errs)
+	if b_prof == null:
+		return {"ok": false, "error": "Failed to compile tribulation boss '%s': %s" % [boss_id, "; ".join(b_errs)]}
+
+	var req := FightRequest.new()
+	req.a = a_prof
+	req.b = b_prof
+	req.situation = FightRequest.Situation.FORESEEN
+	req.ground_tags = [&"tribulation"]
+	req.no_heal = true
+	req.fight_seed = RngUtils.stable_hash("debug_tribulation:%s:%d" % [boss_id, s.season_index() if s != null else 0])
+	req.log_enabled = true
+
+	var service := CombatService.new(CombatConstants.from_game_data(gd))
+	var res: FightResult = service.resolve(req)
+	if res == null:
+		return {"ok": false, "error": "Combat failed for boss '%s': %s" % [boss_id, "; ".join(service.errors)]}
+
+	var rows: Array = []
+	for row in res.log_rows:
+		rows.append({
+			"kind": FightLogRow.Kind.keys()[row.kind].to_lower(),
+			"t_ms": row.t_ms,
+			"side": row.side,
+			"other": row.other,
+			"art": str(row.art_id),
+			"hit_kind": str(row.hit_kind),
+			"values": Array(row.values),
+		})
+
+	var has_p: bool = has_player(s)
+	var p_name: String = s.player.name if has_p else "Thanh Huyền Kiếm Tôn"
+	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	var p_realm_lbl: String = gd.realm_label(player_realm_idx, stage_peak)
+	var reg_id: String = str(GameQuery.here(s).get("region_id", "")) if has_p else ""
+
+	var lib_arts: Dictionary = Dictionary(gd.file("combat_library").get("arts", {}))
+	var a_art_ids: Array[String] = []
+	for ap in a_prof.arts:
+		a_art_ids.append(str(ap.id))
+	var a_diagram: Dictionary = _tribulation_diagram("Seven Stars Array", "Thất Tinh Trận", a_art_ids, lib_arts)
+	var side_a: Dictionary = _serialize_tribulation_side(
+		a_prof,
+		gd,
+		p_name,
+		p_realm_lbl,
+		"Kim · Hỏa · Lôi",
+		"Triple Root",
+		p_portrait,
+		a_diagram,
+		["Seven Stars Array · 100%"]
+	)
+
+	var b_purity: Dictionary = Dictionary(Dictionary(boss_rec.get("build", {})).get("purity", {}))
+	var b_el_parts: PackedStringArray = PackedStringArray()
+	for ek in b_purity.keys():
+		b_el_parts.append(gd.element_label(str(ek)))
+	var b_roots: String = " · ".join(b_el_parts) if not b_el_parts.is_empty() else "Lôi"
+	var side_b: Dictionary = _serialize_tribulation_side(
+		b_prof,
+		gd,
+		boss_name,
+		"Thiên Kiếp · Tầng 1/3",
+		b_roots,
+		"Thiên Kiếp",
+		{"tribulation": boss_id, "phase": 1},
+		{},
+		[]
+	)
+
+	return {
+		"ok": true,
+		"boss_id": boss_id,
+		"boss_name": boss_name,
+		"step_id": step_id,
+		"step_name": str(step.get("name", step_id)),
+		"is_tribulation": true,
+		"tribulation_wave": 1,
+		"tribulation_wave_count": 3,
+		"winner": res.win_code(),
+		"ending": FightResult.Ending.keys()[res.ending].to_lower(),
+		"seconds": res.seconds,
+		"engine_rules": GameQuery.combat_engine_rules(gd),
+		"place_continent_id": pick_showcase_place_cid(s),
+		"region_id": reg_id,
+		"a": side_a,
+		"b": side_b,
+		"rows": rows,
+	}
+
+
+static func _resolve_tribulation_boss(raw_bosses: Array, boss_query: String) -> Dictionary:
+	var pool: Array[Dictionary] = []
+	for raw_b in raw_bosses:
+		if raw_b is Dictionary and str((raw_b as Dictionary).get("id", "")) != "":
+			pool.append(raw_b as Dictionary)
+	if pool.is_empty():
+		return {}
+	var q: String = boss_query.strip_edges()
+	var ql: String = q.to_lower()
+	if ql == "" or ql == "random":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		return pool[rng.randi_range(0, pool.size() - 1)]
+	for bd in pool:
+		if str(bd.get("id", "")).to_lower() == ql:
+			return bd
+	for bd in pool:
+		if str(bd.get("id", "")).to_lower().begins_with(ql):
+			return bd
+	for bd in pool:
+		if str(bd.get("id", "")).to_lower().contains(ql):
+			return bd
+	for bd in pool:
+		if str(bd.get("name", "")).to_lower().contains(ql):
+			return bd
+	return {}
+
+
+static func _tribulation_cultivator_build(gd: GameData, realm_idx: int, is_step1: bool) -> Dictionary:
+	var stage_peak: int = maxi(0, gd.stage_count(realm_idx) - 1)
+	var sm: float = Ladder.stage_mult(gd, stage_peak)
+	return {
+		"name": "Debug_KetDan_Peak" if is_step1 else "Debug_NguyenAnh_Peak",
+		"realm": realm_idx,
+		"stage_mult": sm,
+		"layers": [420, 180, 95, 55, 18] if is_step1 else [500, 220, 115, 65, 22],
+		"n_body": 1.15 if is_step1 else 1.12,
+		"n_qi": 1.25 if is_step1 else 1.22,
+		"ward": {"ws_base": 240.0 if is_step1 else 290.0, "block": 28.0 if is_step1 else 30.0},
+		"body": {
+			"block": 20.0 if is_step1 else 22.0,
+			"resistance": 36.0 if is_step1 else 40.0,
+			"shield": 0.30 if is_step1 else 0.32,
+			"layers": [50, 30, 0, 0] if is_step1 else [60, 40, 0, 0],
+		},
+		"purity": {"metal": 70.0, "fire": 70.0, "thunder": 65.0},
+		"divine_sense": 3.5 if is_step1 else 4.0,
+		"life": {"dao_tam": 78.0, "than_hon": 75.0 if is_step1 else 80.0, "can_cot": 70.0 if is_step1 else 75.0},
+		"modifiers": [
+			{"key": "khi_huyet_pct", "value": 80.0 if is_step1 else 110.0},
+			{"key": "linh_luc_pct", "value": 80.0 if is_step1 else 120.0},
+			{"key": "defense_pct", "value": 60.0 if is_step1 else 80.0},
+			{"key": "soul_res_pct", "value": 40.0 if is_step1 else 42.0},
+			{"key": "resist_pct", "value": 36.0 if is_step1 else 42.0},
+			{"key": "crit_chance_pct", "value": 10.0},
+			{"key": "resist_pen_pct", "value": 12.0 if is_step1 else 16.0},
+		],
+		"items": ["body-mountain-gate-shield"],
+		"arts": [
+			{"lib": "iron-spark"},
+			{"lib": "anvil-blow"},
+			{"lib": "a-thousand-sleeves"},
+			{"lib": "ash-rebirth"},
+		],
+	}
+
+
+static func _serialize_tribulation_side(
+	prof: FighterProfile,
+	gd: GameData,
+	display_name: String,
+	realm_lbl: String,
+	roots_str: String,
+	roots_grade: String,
+	portrait: Dictionary,
+	diagram: Dictionary,
+	diagram_lines: Array
+) -> Dictionary:
+	var lib: Dictionary = Dictionary(gd.file("combat_library").get("arts", {}))
+	var arts: Array = []
+	var effect_info: Dictionary = {}
+	for e in prof.effects:
+		effect_info[str(e.id)] = GameQuery.effect_of(gd, str(e.id))
+	for x in prof.arts:
+		var aid: String = str(x.id)
+		var rec: Dictionary = lib.get(aid, {}) if lib.get(aid) is Dictionary else {}
+		var aname: String = str(rec.get("name", aid))
+		arts.append({
+			"id": aid,
+			"name": aname,
+			"rule": str(rec.get("rule", "")),
+			"cd": x.cd,
+			"cost": x.cost,
+			"element": str(x.element),
+			"dtype": str(x.dtype),
+			"charges": x.charges,
+			"steps": x.steps.size(),
+			"empower": x.empower.size(),
+			"heal": x.heal,
+			"pool": str(x.pool),
+			"statuses": x.statuses.map(func(st): return st.id),
+		})
+		for ef in Array(rec.get("effects", [])):
+			if ef is Dictionary and str((ef as Dictionary).get("id", "")) != "":
+				var eid: String = str((ef as Dictionary).get("id", ""))
+				var einfo: Dictionary = effect_info.get(eid, GameQuery.effect_of(gd, eid))
+				einfo["art_id"] = aid
+				effect_info[eid] = einfo
+	var wards: Array = prof.wards.map(
+		func(w):
+			return {
+				"id": w.id,
+				"model": ExtraWardDef.Model.keys()[w.model].to_lower(),
+				"cost": w.cost,
+				"drain": w.drain,
+				"cooldown": w.cooldown,
+				"up": w.up,
+				"shield": w.shield,
+				"block": w.block,
+				"evade": w.evade,
+			}
+	)
+	var shields: Array = prof.shields.map(
+		func(sh): return {"size": sh.size, "body": sh.body, "standing": sh.standing, "pieces": sh.pieces}
+	)
+	return {
+		"name": display_name,
+		"realm": realm_lbl,
+		"roots": roots_str,
+		"roots_grade": roots_grade,
+		"portrait": portrait,
+		"diagram": diagram,
+		"diagram_lines": diagram_lines,
+		"arts": arts,
+		"companions": [],
+		"wards": wards,
+		"shields": shields,
+		"body_shield": prof.body_shield,
+		"block": prof.block,
+		"evade": prof.evade,
+		"crit": prof.crit,
+		"reserved": prof.reserved,
+		"feeds": prof.feeds.duplicate(true),
+		"effects": prof.effects.map(func(e): return e.id),
+		"effect_info": effect_info,
+		"items": [],
+		"slotted_combat": [],
+		"slotted_phu_bao": {},
+		"sheet": {
+			"ward_pts": prof.ward_pts,
+			"ward_layer": prof.ward_layer,
+			"drain": prof.drain,
+			"resist": prof.resist.duplicate(),
+			"soul_res": prof.soul_res,
+			"divine_sense": prof.divine_sense,
+			"crit_mult": prof.crit_mult,
+			"hregen": prof.hregen,
+			"healing": prof.healing,
+			"power": "",
+		},
+	}
+
+
+static func _tribulation_diagram(
+	name_en: String, name_vi: String, art_ids: Array[String], lib: Dictionary
+) -> Dictionary:
+	var nodes: Array = []
+	for i in art_ids.size():
+		var aid: String = art_ids[i]
+		var rec: Dictionary = lib.get(aid, {}) if lib.get(aid) is Dictionary else {}
+		nodes.append({
+			"n": i + 1,
+			"polarity": "+" if (i % 2 == 0) else "-",
+			"words": "",
+			"pos": [float(i), 0.0],
+			"open": true,
+			"unlock": 1,
+			"slot": i,
+			"art": aid,
+			"art_name": str(rec.get("name", aid)),
+			"icon": "",
+		})
+	return {
+		"name": name_en,
+		"name_vi": name_vi,
+		"idea": "Tribulation Playtest",
+		"share": 1.0,
+		"laid": true,
+		"nodes": nodes,
+		"links": [],
+		"figure": [],
+	}

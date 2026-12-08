@@ -17,6 +17,8 @@ uniform float desaturate : hint_range(0.0, 1.0) = 0.35;
 uniform float exposure : hint_range(0.0, 1.0) = 0.38;
 uniform float vignette_strength : hint_range(0.0, 1.0) = 0.85;
 uniform vec4 vignette_color : source_color = vec4(0.071, 0.043, 0.027, 1.0);
+uniform vec4 trib_primary_color : source_color = vec4(0.56, 0.36, 0.88, 1.0);
+uniform vec4 trib_shadow_color : source_color = vec4(0.08, 0.05, 0.16, 1.0);
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -51,20 +53,31 @@ void fragment() {
 	vec3 col;
 
 	if (is_tribulation) {
-		// Mode 1: Heavenly Tribulation (Thiên Kiếp) storm-slate sky + restrained thunder-violet rim
-		vec3 sky_top = vec3(0.039, 0.051, 0.082);      // deep near-black indigo
-		vec3 sky_mid = vec3(0.051, 0.063, 0.094);      // #0D1018 storm slate
-		vec3 rim_violet = vec3(0.165, 0.118, 0.235);   // restrained thunder-violet horizon
+		// Mode 1: Heavenly Tribulation (Thiên Kiếp) portrait-synchronized storm sky + lightning veins
+		vec3 pri = trib_primary_color.rgb;
+		vec3 shd = trib_shadow_color.rgb;
+		vec3 sky_top = mix(vec3(0.032, 0.038, 0.064), shd * 0.65, 0.72);
+		vec3 sky_mid = mix(vec3(0.051, 0.063, 0.094), shd, 0.80);
+		vec3 rim_glow = mix(shd * 1.35, pri * 0.44, 0.68);
 		col = mix(sky_top, sky_mid, smoothstep(0.0, 0.65, uv.y));
-		float horizon = smoothstep(0.58, 0.96, uv.y) * (1.0 - smoothstep(0.92, 1.0, uv.y) * 0.35);
-		col = mix(col, rim_violet, horizon * 0.62);
+		float horizon = smoothstep(0.56, 0.96, uv.y) * (1.0 - smoothstep(0.92, 1.0, uv.y) * 0.35);
+		col = mix(col, rim_glow, horizon * 0.64);
 
 		float drift = reduced_motion ? 0.0 : TIME * 0.028;
 		float n1 = fbm(vec2(uv.x * 4.5 + drift, uv.y * 2.6 - drift * 0.25));
 		float n2 = fbm(vec2(uv.x * 8.0 - drift * 0.65 + 3.7, uv.y * 4.2 + 1.9));
 		float clouds = smoothstep(0.32, 0.78, n1 * 0.68 + n2 * 0.32);
-		vec3 cloud_col = mix(vec3(0.098, 0.114, 0.165), vec3(0.220, 0.173, 0.302), horizon);
-		col = mix(col, cloud_col, clouds * 0.45);
+		vec3 cloud_low = mix(vec3(0.098, 0.114, 0.165), mix(shd * 1.45, pri * 0.28, 0.38), 0.78);
+		vec3 cloud_hi = mix(vec3(0.220, 0.173, 0.302), mix(shd * 1.25, pri * 0.56, 0.68), 0.82);
+		vec3 cloud_col = mix(cloud_low, cloud_hi, horizon);
+		col = mix(col, cloud_col, clouds * 0.48);
+
+		// Subtle boss-tinted lightning veins threading the upper storm bank (static under reduced_motion)
+		float vein_n = fbm(vec2(uv.x * 10.5 + drift * 1.35, uv.y * 5.6 - drift * 0.45));
+		float vein_ridge = 1.0 - abs(vein_n * 2.0 - 1.0);
+		float veins = pow(clamp(vein_ridge, 0.0, 1.0), 6.0) * smoothstep(0.08, 0.88, 1.0 - uv.y) * clouds;
+		float pulse = reduced_motion ? 0.52 : (0.46 + 0.54 * abs(sin(TIME * 1.15 + uv.x * 3.2) * cos(TIME * 1.75 + 0.9)));
+		col += pri * veins * (0.24 + 0.22 * pulse);
 	} else if (use_texture) {
 		// Mode 0: Province place painting — desaturate ~35%, darken exposure ~38%
 		vec4 tex = texture(TEXTURE, uv);

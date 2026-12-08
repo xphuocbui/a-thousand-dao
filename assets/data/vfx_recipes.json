@@ -48064,7 +48064,10 @@
           ]
         },
         "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
-      }
+      },
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp"
     },
     "basic_attack": {
       "tier": 0,
@@ -50378,6 +50381,323 @@
         "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
       },
       "phu_bao_tier": 4
+    }
+  },
+  "tribulation_bosses": {
+    "tk_na_canh_loi_chuy": {
+      "primary": "#DFB95A",
+      "core": "#FFF4D2",
+      "shadow": "#2B2114",
+      "backdrop_primary": "#6F5D3D",
+      "backdrop_shadow": "#27231E",
+      "element": "metal",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_na_canh_loi_chuy.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_lightning_fork.webp",
+      "mandala": {
+        "sides": 8,
+        "inner_motif": 4,
+        "outer_band": 2,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_na_xich_phong_tuy": {
+      "primary": "#D94B2B",
+      "core": "#FFB484",
+      "shadow": "#35130B",
+      "backdrop_primary": "#7F2213",
+      "backdrop_shadow": "#3B120B",
+      "element": "wind",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_na_xich_phong_tuy.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_blood_sickle.webp",
+      "mandala": {
+        "sides": 6,
+        "inner_motif": 3,
+        "outer_band": 4,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_na_thanh_loi_kiet": {
+      "primary": "#2CDAD9",
+      "core": "#C2FFFF",
+      "shadow": "#0A2830",
+      "backdrop_primary": "#115D73",
+      "backdrop_shadow": "#062633",
+      "element": "thunder",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_na_thanh_loi_kiet.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_needle_stream.webp",
+      "mandala": {
+        "sides": 8,
+        "inner_motif": 2,
+        "outer_band": 1,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_na_cuu_viem_hoa": {
+      "primary": "#F07B18",
+      "core": "#FFE474",
+      "shadow": "#3D1606",
+      "backdrop_primary": "#892F05",
+      "backdrop_shadow": "#2E1107",
+      "element": "fire",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_na_cuu_viem_hoa.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_star_comet.webp",
+      "mandala": {
+        "sides": 9,
+        "inner_motif": 6,
+        "outer_band": 3,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_na_tam_ma_dao_anh": {
+      "primary": "#9B72E6",
+      "core": "#E5D8FF",
+      "shadow": "#120C1F",
+      "backdrop_primary": "#342D47",
+      "backdrop_shadow": "#0B0A0F",
+      "element": "soul",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_na_tam_ma_dao_anh.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_eclipse_orb.webp",
+      "mandala": {
+        "sides": 7,
+        "inner_motif": 5,
+        "outer_band": 5,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_na_am_phong_hon": {
+      "primary": "#5BC4AE",
+      "core": "#D6FAF0",
+      "shadow": "#142B2D",
+      "backdrop_primary": "#40565C",
+      "backdrop_shadow": "#162024",
+      "element": "soul",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_na_am_phong_hon.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp",
+      "mandala": {
+        "sides": 6,
+        "inner_motif": 7,
+        "outer_band": 4,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_kim_loi_ton": {
+      "primary": "#A852EB",
+      "core": "#FFE094",
+      "shadow": "#1C0C2A",
+      "backdrop_primary": "#532E50",
+      "backdrop_shadow": "#191022",
+      "element": "thunder",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_kim_loi_ton.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_golden_palm.webp",
+      "mandala": {
+        "sides": 9,
+        "inner_motif": 1,
+        "outer_band": 0,
+        "rings": 4,
+        "stages": 3
+      }
+    },
+    "tk_cuu_tieu_hinh": {
+      "primary": "#9ABCE0",
+      "core": "#EEF7FF",
+      "shadow": "#111926",
+      "backdrop_primary": "#3A4655",
+      "backdrop_shadow": "#12171C",
+      "element": "metal",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_cuu_tieu_hinh.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_heavy_cleaver.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_spirit_sword.webp",
+      "mandala": {
+        "sides": 8,
+        "inner_motif": 4,
+        "outer_band": 2,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_huyen_nhac_loi": {
+      "primary": "#D4962A",
+      "core": "#FFE6A3",
+      "shadow": "#1E1508",
+      "backdrop_primary": "#38240A",
+      "backdrop_shadow": "#130D02",
+      "element": "earth",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_huyen_nhac_loi.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_golden_palm.webp",
+      "mandala": {
+        "sides": 4,
+        "inner_motif": 0,
+        "outer_band": 2,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_thien_hoa_kiem": {
+      "primary": "#E83E26",
+      "core": "#FFD4A6",
+      "shadow": "#2D0E09",
+      "backdrop_primary": "#831F17",
+      "backdrop_shadow": "#300C05",
+      "element": "fire",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_thien_hoa_kiem.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_lightning_fork.webp",
+      "mandala": {
+        "sides": 8,
+        "inner_motif": 6,
+        "outer_band": 3,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_huyen_bang_loi": {
+      "primary": "#3C88FF",
+      "core": "#D8F0FF",
+      "shadow": "#0D1E47",
+      "backdrop_primary": "#274D8D",
+      "backdrop_shadow": "#061638",
+      "element": "ice",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_huyen_bang_loi.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_lightning_fork.webp",
+      "mandala": {
+        "sides": 6,
+        "inner_motif": 2,
+        "outer_band": 1,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_ngu_hanh_loi": {
+      "primary": "#E8D27A",
+      "core": "#FFF8E2",
+      "shadow": "#1C1D2E",
+      "backdrop_primary": "#4E5765",
+      "backdrop_shadow": "#1A1924",
+      "element": "chaos",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_ngu_hanh_loi.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_star_comet.webp",
+      "mandala": {
+        "sides": 5,
+        "inner_motif": 1,
+        "outer_band": 0,
+        "rings": 4,
+        "stages": 3
+      }
+    },
+    "tk_tam_ma_loi_anh": {
+      "primary": "#8D64F2",
+      "core": "#E4D8FF",
+      "shadow": "#130E29",
+      "backdrop_primary": "#44396A",
+      "backdrop_shadow": "#19182A",
+      "element": "soul",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_tam_ma_loi_anh.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_star_comet.webp",
+      "mandala": {
+        "sides": 8,
+        "inner_motif": 5,
+        "outer_band": 5,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_u_minh_than_kiep": {
+      "primary": "#B2C4D6",
+      "core": "#F2F8FF",
+      "shadow": "#171C24",
+      "backdrop_primary": "#393D43",
+      "backdrop_shadow": "#0E1114",
+      "element": "soul",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_u_minh_than_kiep.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_needle_stream.webp",
+      "mandala": {
+        "sides": 7,
+        "inner_motif": 7,
+        "outer_band": 4,
+        "rings": 3,
+        "stages": 2
+      }
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "primary": "#DC2D3E",
+      "core": "#FFA3AC",
+      "shadow": "#24080A",
+      "backdrop_primary": "#3D0D0F",
+      "backdrop_shadow": "#130504",
+      "element": "blood",
+      "flipbook": "res://assets/vfx/flipbooks/trib_tk_nghiep_hoa_loi_kiep.webp",
+      "vortex_tex": "res://assets/vfx/tribulation/trib_sky_vortex_halo.webp",
+      "seal_tex": "res://assets/vfx/tribulation/trib_phase2_seal_burst.webp",
+      "pillar_tex": "res://assets/vfx/tribulation/trib_heaven_bolt_pillar.webp",
+      "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp",
+      "secondary_projectile": "res://assets/vfx/projectiles/proj_talisman_dart.webp",
+      "mandala": {
+        "sides": 9,
+        "inner_motif": 5,
+        "outer_band": 3,
+        "rings": 4,
+        "stages": 3
+      }
     }
   }
 }

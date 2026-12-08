@@ -207,8 +207,8 @@ const _COMMAND_DOCS: Dictionary = {
 	},
 	"fight": {
 		"cat": "Combat & VFX/SFX",
-		"usage": "fight <tier3|dummy|variety|clash|support|tribulation|blind|random> [mode] [all]",
-		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|tier3_all|<element>]`), Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans] [all]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Heavenly Tribulation wave, Blind encounter, or NPC practice fight.",
+		"usage": "fight <tier3|dummy|variety|clash|support|tribulation|blind|random> [mode|boss_id|list] [all]",
+		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|tier3_all|<element>]`), Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans] [all]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Act XI Heavenly Tribulation boss duel (`fight tribulation [boss_id|random|list]`), Blind encounter, or NPC practice fight.",
 	},
 	"vfx": {
 		"cat": "Combat & VFX/SFX",
@@ -849,9 +849,26 @@ func _cmd_fight(args: Array[String]) -> Dictionary:
 		])
 
 	if mode == "tribulation":
-		var dto_t: Dictionary = _build_tribulation_showcase_fight(s, gd)
-		_open_fight_on_host(dto_t, "Heavenly Tribulation — Wave 1/3")
-		return _ok("Launched Heavenly Tribulation Wave 1/3 (%d events)." % Array(dto_t.get("rows", [])).size())
+		var sub_q: String = " ".join(args.slice(1)).strip_edges() if args.size() > 1 else "random"
+		if sub_q.to_lower() == "list":
+			var list_res: Dictionary = _DebugConsoleOps.list_tribulation_bosses(s, gd)
+			if not bool(list_res.get("ok", false)):
+				return _err(str(list_res.get("error", "Tribulation boss catalog unavailable.")))
+			var blines: Array = Array(list_res.get("lines", []))
+			return _info("Heavenly Tribulation Bosses (%d total):\n%s" % [blines.size(), "\n".join(blines)])
+		var dto_t: Dictionary = _DebugConsoleOps.build_tribulation_fight(s, sub_q, gd)
+		if not bool(dto_t.get("ok", false)):
+			return _err(str(dto_t.get("error", "Could not build tribulation fight.")))
+		var b_name: String = str(dto_t.get("boss_name", dto_t.get("boss_id", "Tribulation Boss")))
+		var b_id: String = str(dto_t.get("boss_id", ""))
+		_open_fight_on_host(dto_t, "Heavenly Tribulation — %s (Wave 1/3)" % b_name)
+		return _ok("Launched Heavenly Tribulation vs %s (%s): %d events, %.1fs, winner=%s." % [
+			b_name,
+			b_id,
+			Array(dto_t.get("rows", [])).size(),
+			float(dto_t.get("seconds", 0.0)),
+			str(dto_t.get("winner", "")),
+		])
 
 	if not _DebugConsoleOps.has_player(s):
 		return _err("No active GameSession for NPC fight.")
@@ -1421,33 +1438,6 @@ func _build_tier3_showcase_fight(s: GameSession, gd: GameData) -> Dictionary:
 		},
 		"rows": rows,
 	}
-
-
-func _build_tribulation_showcase_fight(s: GameSession, gd: GameData) -> Dictionary:
-	var dto: Dictionary = _build_tier3_showcase_fight(s, gd)
-	dto["is_tribulation"] = true
-	dto["tribulation_wave"] = 1
-	dto["tribulation_wave_count"] = 3
-	var b_side: Dictionary = dto["b"]
-	b_side["name"] = "Cửu Tiêu Thần Lôi Kiếp"
-	b_side["realm"] = "Thiên Kiếp · Tầng 1/3"
-	b_side["roots"] = "Lôi"
-	dto["rows"] = [
-		_row("pulse", 0, "A", "", [2400.0, 1200.0]),
-		_row("pulse", 0, "B", "", [2000.0, 1200.0]),
-		_row("ward_raise", 350, "A", "Golden Bell (Kim Chung Tráo)", [520.0]),
-		_row("tribulation_strike", 1100, "B", "tribulation_strike", [540.0, 420.0, 1980.0, 1200.0, 2000.0, 1080.0], "A"),
-		_row("ward_absorb", 1150, "A", "Golden Bell (Kim Chung Tráo)", [120.0]),
-		_row("art", 2200, "A", "corona-lance-of-totality", [110.0, 1980.0, 1090.0]),
-		_row("hit", 2250, "A", "corona-lance-of-totality", [760.0, 720.0, 1280.0, 1080.0, 1980.0, 1090.0]),
-		_row("tribulation_strike", 3600, "B", "tribulation_strike", [720.0, 560.0, 1420.0, 1090.0, 1280.0, 920.0], "A"),
-		_row("ward_shatter", 3700, "A", "Golden Bell (Kim Chung Tráo)", []),
-		_row("art", 5000, "A", "blade-thousand-cut-return", [130.0, 1420.0, 960.0]),
-		_row("hit", 5050, "A", "blade-thousand-cut-return", [1360.0, 1280.0, 0.0, 920.0, 1420.0, 960.0]),
-		_row("down", 5200, "B", "", []),
-	]
-	dto["seconds"] = 5.2
-	return dto
 
 
 ## Builds a replay DTO featuring an infinite-vitality Training Dummy (Side B) so
@@ -2995,6 +2985,11 @@ func _arg_candidates(cmd: String, arg_index: int, tokens: PackedStringArray) -> 
 				return _DUMMY_MODES.duplicate()
 			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "variety":
 				return _VARIETY_MODES.duplicate()
+			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "tribulation":
+				out.append("list")
+				out.append("random")
+				out.append_array(_DebugConsoleOps.tribulation_boss_ids(s, gd))
+				return out
 			if arg_index == 3 and tokens.size() > 2 and tokens[1].to_lower() == "variety":
 				return PackedStringArray(["all"])
 		"ward":
