@@ -82,12 +82,12 @@ void fragment() {
 	float seg = TWO_PI / n_sym;
 
 	// Counter-rotating angular clocks driven by spin_speed * counter_spin (strictly frozen under reduced_motion).
-	float spin_clock = mix((progress * 3.2 + TIME * 1.15) * spin_speed * counter_spin, 0.0, reduced);
+	float spin_clock = mix((progress * 1.25 + TIME * 0.48) * spin_speed * counter_spin, 0.0, reduced);
 	float shimmer_clock = mix(TIME * 2.1 + progress * 5.2, 0.0, reduced);
 	float ang_cw = ang + spin_clock + seed * 0.37;
-	float ang_ccw = ang - spin_clock * 1.32 + seed * 0.71;
-	float ang_mid = ang + spin_clock * 0.78 + seed * 0.53;
-	float ang_fast = ang - spin_clock * 1.85 + seed * 0.29;
+	float ang_ccw = ang - spin_clock * 1.18 + seed * 0.71;
+	float ang_mid = ang + spin_clock * 0.62 + seed * 0.53;
+	float ang_fast = ang - spin_clock * 1.38 + seed * 0.29;
 
 	// Subtle calligraphic brush-weight modulation along angle so curves breathe like gold-ink brushwork.
 	float brush_cw = 0.78 + 0.22 * cos(ang_cw * (n_sym * 2.0));
@@ -181,7 +181,7 @@ void fragment() {
 	float rad_o = mix(0.026, 0.064, sub_w);
 	float sub_ring_o1 = exp(-sq((d_vo - rad_o) / 0.0075)) * smoothstep(0.12, 0.45, sub_w);
 	float sub_ring_o2 = exp(-sq((d_vo - rad_o * 0.64) / 0.0058)) * smoothstep(0.40, 0.75, sub_w) * 0.82;
-	vec2 pvr_o = rot2d(pv_o, spin_clock * 2.4 + seed);
+	vec2 pvr_o = rot2d(pv_o, spin_clock * 1.65 + seed);
 	float sub_cross_o = (exp(-sq(abs(pvr_o.x) / 0.0045)) + exp(-sq(abs(pvr_o.y) / 0.0045))) * (1.0 - smoothstep(rad_o * 0.62, rad_o * 0.88, d_vo)) * smoothstep(0.45, 0.85, sub_w) * 0.75;
 	float sub_cres_o = exp(-sq((length(pv_o - vec2(rad_o * 0.28, 0.0)) - rad_o * 1.18) / 0.0060)) * smoothstep(-0.005, 0.015, pv_o.x) * smoothstep(0.55, 0.90, sub_w) * 0.85;
 	float sub_pearl_o = exp(-sq(d_vo / mix(0.016, 0.019, sub_w)));
@@ -266,7 +266,7 @@ void fragment() {
 	float ob4_acc = fret_horiz * 0.65 + fret_vert * 0.95;
 
 	// Style 5: Braided Flowing Flame-Lick / Ocean-Wave Outer Rim
-	float wave_phase = mix(spin_clock * 1.4, 0.0, reduced);
+	float wave_phase = mix(spin_clock * 1.10, 0.0, reduced);
 	float wave1_r = 0.726 + 0.050 * sin(ang_cw * n_sym + wave_phase);
 	float wave2_r = 0.738 + 0.044 * cos(ang_cw * (n_sym * 2.0) - wave_phase * 1.25);
 	float wave1 = exp(-sq((r - wave1_r) / (0.0105 * brush_cw)));

@@ -2636,6 +2636,8 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	assert_false(sh_code.contains("texture("), "vfx_dao_array.gdshader has 0 texture reads")
 	assert_false(sh_code.contains("for (") or sh_code.contains("for(") or sh_code.contains("while (") or sh_code.contains("while("), "vfx_dao_array.gdshader has 0 loops")
 	assert_false(sh_code.contains("if (") or sh_code.contains("if("), "vfx_dao_array.gdshader has 0 dynamic branches")
+	assert_false(sh_code.contains("progress * 3.2"), "vfx_dao_array.gdshader does not regress to fast progress * 3.2 spin clock")
+	assert_true(sh_code.contains("progress * 1.25"), "vfx_dao_array.gdshader uses calmer Daoist formation spin clock")
 
 	var gd: GameData = game_data()
 	var vfx_doc: Dictionary = gd.file("vfx_recipes")
@@ -2869,8 +2871,11 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 		assert_true(d2_s0.size.x > d2_s1.size.x, "2-stage '%s' magnifier shrinks from S0 (%.1f) to S1 (%.1f)" % [two_id, d2_s0.size.x, d2_s1.size.x])
 		var m2_0: ShaderMaterial = d2_s0.material as ShaderMaterial
 		var m2_1: ShaderMaterial = d2_s1.material as ShaderMaterial
-		assert_near(float(m2_0.get_shader_parameter("counter_spin")), 1.0, 0.01, "Stage 0 counter_spin == +1.0")
-		assert_near(float(m2_1.get_shader_parameter("counter_spin")), -1.40, 0.01, "Stage 1 counter_spin == -1.40")
+		var eff2_0: float = float(m2_0.get_shader_parameter("spin_speed")) * float(m2_0.get_shader_parameter("counter_spin"))
+		var eff2_1: float = float(m2_1.get_shader_parameter("spin_speed")) * float(m2_1.get_shader_parameter("counter_spin"))
+		assert_true(absf(eff2_0) >= 0.25 and absf(eff2_0) <= 2.0, "2-stage '%s' S0 effective spin within calmer bounds (got %.3f)" % [two_id, eff2_0])
+		assert_true(absf(eff2_1) >= 0.25 and absf(eff2_1) <= 2.0, "2-stage '%s' S1 effective spin within calmer bounds (got %.3f)" % [two_id, eff2_1])
+		assert_true(absf(absf(eff2_0) - absf(eff2_1)) >= 0.05, "2-stage '%s' S0 & S1 spin at distinct speeds (%.3f vs %.3f)" % [two_id, eff2_0, eff2_1])
 		assert_true(
 			absf(float(m2_0.get_shader_parameter("symmetry_n")) - float(m2_1.get_shader_parameter("symmetry_n"))) >= 0.5,
 			"2-stage '%s' S0 & S1 use DIFFERENT symmetry_n" % two_id
@@ -2889,14 +2894,15 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 		assert_eq(stage.get_child_count(), 0, "2-stage '%s' clear_transient leaves 0 leaks" % two_id)
 
 	# 3-stage forward Tier-3 art -> 3 contrasting telescoping rings + exact per-stage variant bindings
-	var t3_m: Dictionary = ((vfx_arts["thunder-ninth-verdict"] as Dictionary)["signature"] as Dictionary)["mandala"] as Dictionary
+	var fwd_t3_id: String = "water-abyss-seal-descends"
+	var t3_m: Dictionary = ((vfx_arts[fwd_t3_id] as Dictionary)["signature"] as Dictionary)["mandala"] as Dictionary
 	var t3_sv: Array = t3_m["stage_variants"] as Array
-	layer.play_art("thunder-ninth-verdict", "A", "B", {"art_name": "Ninth Verdict"})
-	assert_eq(layer.active_dao_array_count(), 3, "3-stage Tier-3 art spawns 3 telescoping Dao casting arrays")
+	layer.play_art(fwd_t3_id, "A", "B", {"art_name": "Water Abyss Seal"})
+	assert_eq(layer.active_dao_array_count(), 3, "3-stage forward Tier-3 art spawns 3 telescoping Dao casting arrays")
 	var s0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
 	var s1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
 	var s2: ColorRect = stage.find_child("VfxDaoArray_S2", false, false) as ColorRect
-	assert_true(s0 != null and s1 != null and s2 != null, "3-stage Tier-3 mounts VfxDaoArray, VfxDaoArray_S1, VfxDaoArray_S2")
+	assert_true(s0 != null and s1 != null and s2 != null, "3-stage forward Tier-3 mounts VfxDaoArray, VfxDaoArray_S1, VfxDaoArray_S2")
 	assert_true(s0.size.x > s1.size.x and s1.size.x > s2.size.x, "3-stage magnifier narrows across 3 stages (%.1f > %.1f > %.1f)" % [s0.size.x, s1.size.x, s2.size.x])
 	var s0_mat: ShaderMaterial = s0.material as ShaderMaterial
 	var s1_mat: ShaderMaterial = s1.material as ShaderMaterial
@@ -2920,40 +2926,93 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	assert_false(c0.is_equal_approx(c1), "3-stage S0 vs S1 distinct primary_color")
 	assert_false(c1.is_equal_approx(c2), "3-stage S1 vs S2 distinct primary_color")
 	assert_false(c0.is_equal_approx(c2), "3-stage S0 vs S2 distinct primary_color")
-	assert_near(float(s0_mat.get_shader_parameter("counter_spin")), 1.0, 0.01, "T3 Stage 0 counter_spin == +1.0")
-	assert_near(float(s1_mat.get_shader_parameter("counter_spin")), -1.40, 0.01, "T3 Stage 1 counter_spin == -1.40")
-	assert_near(float(s2_mat.get_shader_parameter("counter_spin")), 1.95, 0.01, "T3 Stage 2 counter_spin == +1.95")
+	var eff3_0: float = float(s0_mat.get_shader_parameter("spin_speed")) * float(s0_mat.get_shader_parameter("counter_spin"))
+	var eff3_1: float = float(s1_mat.get_shader_parameter("spin_speed")) * float(s1_mat.get_shader_parameter("counter_spin"))
+	var eff3_2: float = float(s2_mat.get_shader_parameter("spin_speed")) * float(s2_mat.get_shader_parameter("counter_spin"))
+	for eff_v in [eff3_0, eff3_1, eff3_2]:
+		assert_true(absf(eff_v) >= 0.25 and absf(eff_v) <= 2.0, "3-stage effective spin %.3f stays within [0.25, 2.0]" % eff_v)
+	assert_true(absf(absf(eff3_0) - absf(eff3_1)) >= 0.05, "3-stage S0 vs S1 distinct spin speeds (%.3f vs %.3f)" % [eff3_0, eff3_1])
+	assert_true(absf(absf(eff3_1) - absf(eff3_2)) >= 0.05, "3-stage S1 vs S2 distinct spin speeds (%.3f vs %.3f)" % [eff3_1, eff3_2])
 	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) != null, "3-stage Tier-3 mounts focal painted prop emblem VfxDaoFocalEmblem")
 	layer.step_visuals(0.20)
 	layer.clear_transient()
 	assert_eq(layer.active_dao_array_count(), 0, "3-stage clear_transient drops active_dao_array_count to 0")
 	assert_eq(stage.get_child_count(), 0, "3-stage clear_transient leaves 0 leaks")
 
-	# 3-stage sky-drop Tier-3 -> 3 telescoping descending sky rings
-	layer.play_art("tribulation-seal", "A", "B", {"art_name": "Tribulation Seal"})
-	assert_eq(layer.active_dao_array_count(), 3, "Overhead 3-stage Tier-3 spawns 3 telescoping sky Dao arrays")
-	var sky0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
-	var sky1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
-	var sky2: ColorRect = stage.find_child("VfxDaoArray_S2", false, false) as ColorRect
-	assert_true(sky0 != null and sky1 != null and sky2 != null, "Overhead Tier-3 mounts all 3 descending sky stages")
-	var c0_y: float = sky0.position.y + sky0.size.y * 0.5
-	var c1_y: float = sky1.position.y + sky1.size.y * 0.5
-	var c2_y: float = sky2.position.y + sky2.size.y * 0.5
-	assert_true(c0_y < c1_y and c1_y < c2_y, "Overhead sky magnifier descends downward (%.1f < %.1f < %.1f)" % [c0_y, c1_y, c2_y])
-	layer.clear_transient()
-	assert_eq(stage.get_child_count(), 0, "Overhead T3 clear_transient leaves 0 leaks")
+	# Overhead sky-drop Tier-3 arts above enemy portrait cap strictly at 2 rings max (even if authored stages == 3)
+	for sky_id in ["tribulation-seal", "twin-orb-convergence", "thunder-ninth-verdict"]:
+		layer.play_art(sky_id, "A", "B", {"art_name": sky_id})
+		assert_eq(layer.active_dao_array_count(), 2, "Overhead sky-drop '%s' caps strictly at 2 rings max" % sky_id)
+		var sky0: ColorRect = stage.find_child("VfxDaoArray", false, false) as ColorRect
+		var sky1: ColorRect = stage.find_child("VfxDaoArray_S1", false, false) as ColorRect
+		var sky2: ColorRect = stage.find_child("VfxDaoArray_S2", false, false) as ColorRect
+		assert_true(sky0 != null and sky1 != null, "Overhead '%s' mounts VfxDaoArray and VfxDaoArray_S1" % sky_id)
+		assert_true(sky2 == null, "Overhead '%s' never spawns 3rd ring VfxDaoArray_S2" % sky_id)
+		assert_near(sky0.scale.x, 1.18, 0.02, "Overhead '%s' S0 scale.x == 1.18" % sky_id)
+		assert_near(sky0.scale.y, 0.42, 0.02, "Overhead '%s' S0 scale.y == 0.42" % sky_id)
+		assert_near(sky1.scale.x, 1.14, 0.02, "Overhead '%s' S1 scale.x == 1.14" % sky_id)
+		assert_near(sky1.scale.y, 0.42, 0.02, "Overhead '%s' S1 scale.y == 0.42" % sky_id)
+		var c0_y: float = sky0.position.y + sky0.size.y * 0.5
+		var c1_y: float = sky1.position.y + sky1.size.y * 0.5
+		assert_true(c0_y < c1_y, "Overhead '%s' descends downward (%.1f < %.1f)" % [sky_id, c0_y, c1_y])
+		var skm0: ShaderMaterial = sky0.material as ShaderMaterial
+		var skm1: ShaderMaterial = sky1.material as ShaderMaterial
+		var sk_eff0: float = float(skm0.get_shader_parameter("spin_speed")) * float(skm0.get_shader_parameter("counter_spin"))
+		var sk_eff1: float = float(skm1.get_shader_parameter("spin_speed")) * float(skm1.get_shader_parameter("counter_spin"))
+		assert_true(absf(sk_eff0) >= 0.25 and absf(sk_eff0) <= 2.0, "Overhead '%s' S0 spin within calmer bounds (%.3f)" % [sky_id, sk_eff0])
+		assert_true(absf(sk_eff1) >= 0.25 and absf(sk_eff1) <= 2.0, "Overhead '%s' S1 spin within calmer bounds (%.3f)" % [sky_id, sk_eff1])
+		assert_true(absf(absf(sk_eff0) - absf(sk_eff1)) >= 0.05, "Overhead '%s' rings spin at distinct speeds (%.3f vs %.3f)" % [sky_id, sk_eff0, sk_eff1])
+		layer.clear_transient()
+		assert_eq(stage.get_child_count(), 0, "Overhead '%s' clear_transient leaves 0 leaks" % sky_id)
+
+	# Flexible spin directions (both CW and CCW naturally from the same side) + varied speeds across arts
+	var saw_cw: bool = false
+	var saw_ccw: bool = false
+	var distinct_speeds: Dictionary = {}
+	var sample_checked: int = 0
+	for raw_aid in vfx_arts:
+		var aid_s: String = str(raw_aid)
+		var m_s: Dictionary = ((vfx_arts[aid_s] as Dictionary).get("signature", {}) as Dictionary).get("mandala", {}) as Dictionary
+		if int(m_s.get("stages", 0)) < 1:
+			continue
+		var sp_res: Dictionary = layer._resolve_dao_stage_spin(aid_s, "A", 0, m_s, {}, float(m_s.get("spin_speed", 1.0)))
+		var eff_s: float = float(sp_res["spin_speed"]) * float(sp_res["counter_spin"])
+		if eff_s > 0.0:
+			saw_cw = true
+		elif eff_s < 0.0:
+			saw_ccw = true
+		distinct_speeds[int(round(absf(eff_s) * 20.0))] = true
+		sample_checked += 1
+		if sample_checked >= 24 and saw_cw and saw_ccw and distinct_speeds.size() >= 6:
+			break
+	assert_true(saw_cw and saw_ccw, "Arts cast from side A exhibit flexible CW and CCW spin directions naturally")
+	assert_true(distinct_speeds.size() >= 5, "Arts exhibit varied ring spin speeds across casts (buckets=%d)" % distinct_speeds.size())
+
+	# Explicit data-driven overrides (spin_dir, spin_speed, counter_spin) on mandala / stage_variants are honored
+	var ov_m_cw := {"spin_dir": "cw", "inner_motif": 2, "outer_band_style": 1, "symmetry_n": 8}
+	var ov_m_ccw := {"spin_dir": "counterclockwise", "inner_motif": 2, "outer_band_style": 1, "symmetry_n": 8}
+	var ov_r_cw: Dictionary = layer._resolve_dao_stage_spin("override-probe", "A", 0, ov_m_cw, {}, 1.0)
+	var ov_r_ccw: Dictionary = layer._resolve_dao_stage_spin("override-probe", "A", 0, ov_m_ccw, {}, 1.0)
+	assert_true(float(ov_r_cw["spin_speed"]) * float(ov_r_cw["counter_spin"]) > 0.0, "mandala.spin_dir='cw' forces positive CW lead spin")
+	assert_true(float(ov_r_ccw["spin_speed"]) * float(ov_r_ccw["counter_spin"]) < 0.0, "mandala.spin_dir='counterclockwise' forces negative CCW lead spin")
+	var ov_sv := {"spin_speed": 0.42, "counter_spin": -1.35}
+	var ov_r_sv: Dictionary = layer._resolve_dao_stage_spin("override-probe", "A", 1, ov_m_cw, ov_sv, 1.0)
+	assert_near(float(ov_r_sv["spin_speed"]), 0.42, 0.001, "stage_variants.spin_speed override honored verbatim")
+	assert_near(float(ov_r_sv["counter_spin"]), -1.35, 0.001, "stage_variants.counter_spin override honored verbatim")
+	var ov_sv_dir: Dictionary = layer._resolve_dao_stage_spin("override-probe", "A", 1, ov_m_ccw, {"spin_dir": 1}, 1.0)
+	assert_true(float(ov_sv_dir["spin_speed"]) * float(ov_sv_dir["counter_spin"]) > 0.0, "stage_variants.spin_dir=+1 overrides mandala spin_dir")
 
 	# colourblind mode cleanly overrides stage colors without leaking
 	layer.set_colourblind(true)
-	layer.play_art("thunder-ninth-verdict", "A", "B", {"art_name": "Ninth Verdict"})
-	assert_eq(layer.active_dao_array_count(), 3, "colourblind 3-stage still spawns all 3 telescoping arrays")
+	layer.play_art(fwd_t3_id, "A", "B", {"art_name": "Water Abyss Seal"})
+	assert_eq(layer.active_dao_array_count(), 3, "colourblind 3-stage forward art still spawns all 3 telescoping arrays")
 	layer.clear_transient()
 	assert_eq(stage.get_child_count(), 0, "colourblind clear_transient leaves 0 leaks")
 	layer.set_colourblind(false)
 
 	# reduced_motion caps 3-stage art to <= 1 and omits focal prop emblem
 	layer.set_reduced_motion(true)
-	layer.play_art("thunder-ninth-verdict", "A", "B", {"art_name": "Ninth Verdict"})
+	layer.play_art(fwd_t3_id, "A", "B", {"art_name": "Water Abyss Seal"})
 	assert_eq(layer.active_dao_array_count(), 1, "reduced_motion caps 3-stage Tier-3 Dao casting arrays to 1")
 	assert_true(stage.find_child("VfxDaoFocalEmblem", false, false) == null, "reduced_motion omits focal prop emblem")
 	layer.clear_transient()

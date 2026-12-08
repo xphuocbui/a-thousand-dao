@@ -311,6 +311,13 @@ const WARD_LOW_RATIO: float = 0.30
 const DEFAULT_WARD_ROT_DEG_PER_SEC: float = 12.0
 ## Minimum per-side/per-kind cooldown (milliseconds) between reactive playback status pulses.
 const STATUS_PULSE_COOLDOWN_MS: int = 240
+## Contrasting multi-ring spin speed/direction profiles for Daoist casting mandala stages.
+const _DAO_SPIN_PROFILES: Array = [
+	[0.62, -1.18, 0.88],   # Stately counter-spin
+	[1.12, -0.58, 1.32],   # Brisk outer / slow counter inner
+	[0.52, 1.22, -0.78],   # Co-rotating differential clockwork
+	[-0.84, 0.48, -1.26],  # Reverse-lead asymmetric
+]
 
 ## All 28 canonical combat VFX motion archetypes.
 const ARCHETYPES: PackedStringArray = [
@@ -4664,7 +4671,7 @@ func _spawn_dao_array(
 		mat.shader = SHADER_DAO_ARRAY
 		mat.set_shader_parameter("progress", 0.0)
 		mat.set_shader_parameter("opacity", clampf(opacity, 0.0, 1.0))
-		mat.set_shader_parameter("spin_speed", spin_speed)
+		mat.set_shader_parameter("spin_speed", clampf(spin_speed, -4.0, 4.0))
 		mat.set_shader_parameter("counter_spin", clampf(counter_spin, -3.0, 3.0))
 		mat.set_shader_parameter("seed", seed_f)
 		mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
@@ -4744,6 +4751,81 @@ func _spawn_dao_focal_emblem(
 	return 1
 
 
+static func _parse_dao_spin_dir(raw: Variant) -> float:
+	if raw is int or raw is float:
+		var v: float = float(raw)
+		if v > 0.0:
+			return 1.0
+		if v < 0.0:
+			return -1.0
+		return 0.0
+	if raw is String:
+		var s: String = (raw as String).strip_edges().to_lower()
+		if s in ["cw", "clockwise", "+", "+1", "1", "right"]:
+			return 1.0
+		if s in ["ccw", "counterclockwise", "counter_clockwise", "counter-clockwise", "-", "-1", "left"]:
+			return -1.0
+	return 0.0
+
+
+## Resolves deterministic per-stage rotational speed and signed direction for a Daoist casting mandala ring.
+## Supports optional data-driven overrides (`spin_dir`, `spin_speed`, `counter_spin`) on `sv` / `mandala`
+## while producing varied multi-ring speeds and flexible CW/CCW directions by default.
+func _resolve_dao_stage_spin(
+	art_id: String,
+	caster_side: String,
+	stage_idx: int,
+	mandala: Dictionary,
+	sv: Dictionary,
+	base_spin: float
+) -> Dictionary:
+	var hash_key: String = "%s|%d|%d|%d" % [
+		art_id,
+		int(round(float(mandala.get("inner_motif", 0.0)))),
+		int(round(float(mandala.get("outer_band_style", 0.0)))),
+		int(round(float(mandala.get("symmetry_n", 8.0)))),
+	]
+	var h: int = 2166136261
+	for i in range(hash_key.length()):
+		h = int((h ^ hash_key.unicode_at(i)) * 16777619) & 0x7FFFFFFF
+
+	var profile: Array = _DAO_SPIN_PROFILES[(h >> 3) % _DAO_SPIN_PROFILES.size()] as Array
+	var idx: int = clampi(stage_idx, 0, profile.size() - 1)
+	var prof_val: float = float(profile[idx])
+	var prof_lead_sign: float = -1.0 if float(profile[0]) < 0.0 else 1.0
+
+	var resolved_speed: float
+	if sv.has("spin_speed"):
+		resolved_speed = clampf(absf(float(sv.get("spin_speed", base_spin))), 0.25, 1.85)
+	else:
+		var t_norm: float = clampf((absf(base_spin) - 0.45) / 1.40, 0.0, 1.0)
+		resolved_speed = clampf(lerpf(0.65, 1.38, t_norm), 0.55, 1.45)
+
+	var sv_dir: float = _parse_dao_spin_dir(sv.get("spin_dir", null))
+	var mandala_dir: float = _parse_dao_spin_dir(mandala.get("spin_dir", null))
+	var resolved_cs: float
+	if sv.has("counter_spin"):
+		var raw_cs: float = clampf(float(sv.get("counter_spin", 1.0)), -2.2, 2.2)
+		if absf(raw_cs) < 0.05:
+			raw_cs = 0.25 * (sv_dir if not is_zero_approx(sv_dir) else 1.0)
+		resolved_cs = absf(raw_cs) * sv_dir if not is_zero_approx(sv_dir) else raw_cs
+	else:
+		var lead_dir: float
+		if not is_zero_approx(mandala_dir):
+			lead_dir = mandala_dir * prof_lead_sign
+		else:
+			var side_flip: float = -1.0 if (caster_side == "B" and ((h >> 1) & 1) == 1) else 1.0
+			lead_dir = (1.0 if (h & 1) == 0 else -1.0) * side_flip
+		resolved_cs = prof_val * lead_dir
+		if not is_zero_approx(sv_dir):
+			resolved_cs = absf(resolved_cs) * sv_dir
+
+	return {
+		"spin_speed": resolved_speed,
+		"counter_spin": clampf(resolved_cs, -2.2, 2.2),
+	}
+
+
 func _spawn_dao_casting_array(
 	caster_side: String,
 	target_side: String,
@@ -4760,11 +4842,15 @@ func _spawn_dao_casting_array(
 	var mandala_v: Variant = sig.get("mandala", {})
 	var mandala: Dictionary = mandala_v as Dictionary if mandala_v is Dictionary else {}
 	var reduced: bool = _effective_reduced_motion()
+	var is_self_support: bool = cast_role in ["self_buff", "self_stance", "self_heal", "self_cleanse"]
+	var is_sky: bool = not is_self_support and _is_sky_overhead_art(archetype, sig, art_id)
 	var default_stages: int = 3 if tier >= 3 else (2 if tier == 2 else 0)
 	var stages: int = default_stages if (tier_overridden or not mandala.has("stages")) else int(mandala.get("stages", default_stages))
 	if tier <= 0:
 		stages = 0
 	stages = clampi(stages, 0, 3)
+	if is_sky:
+		stages = mini(stages, 2)
 	if reduced:
 		stages = mini(stages, 1)
 	if stages <= 0:
@@ -4775,8 +4861,6 @@ func _spawn_dao_casting_array(
 	var caster_center: Vector2 = caster_rect.get_center()
 	var target_center: Vector2 = _portrait_local_center(target_side)
 	var stage_sz: Vector2 = _stage_size()
-	var is_self_support: bool = cast_role in ["self_buff", "self_stance", "self_heal", "self_cleanse"]
-	var is_sky: bool = not is_self_support and _is_sky_overhead_art(archetype, sig, art_id)
 
 	var gold_tint: Color = tint.lerp(_COLOR_BRASS_INNER, 0.32)
 	var gold_core: Color = bright_core.lerp(_COLOR_IVORY, 0.35)
@@ -4786,8 +4870,7 @@ func _spawn_dao_casting_array(
 	var ring_cnt: float = clampf(float(mandala.get("ring_count", 3.0 if tier >= 2 else 2.0)), 2.0, 4.0)
 	var base_complexity: float = clampf(float(mandala.get("complexity", 0.90 if tier >= 3 else (0.85 if tier == 2 else 0.78))), 0.0, 1.0)
 	var base_sub_circles: float = clampf(float(mandala.get("sub_circles", 0.85 if tier >= 3 else (0.72 if tier == 2 else 0.56))), 0.0, 1.0)
-	var base_spin: float = clampf(float(mandala.get("spin_speed", 1.15 if tier >= 3 else (1.0 if tier == 2 else 0.90))), 0.45, 1.85)
-	var spin_dir: float = 1.0 if caster_side == "A" else -1.0
+	var base_spin: float = clampf(float(mandala.get("spin_speed", 1.15 if tier >= 3 else (1.0 if tier == 2 else 0.90))), 0.25, 1.85)
 	var fallback_accent: Color = (
 		tint.lerp(bright_core, 0.45)
 		if _colourblind
@@ -4803,7 +4886,6 @@ func _spawn_dao_casting_array(
 		float(_scale_delay_ms(65)) / 1000.0,
 		float(_scale_delay_ms(130)) / 1000.0,
 	]
-	var counter_spins: Array[float] = [1.0, -1.40, 1.95]
 	var names: Array[String] = ["VfxDaoArray", "VfxDaoArray_S1", "VfxDaoArray_S2"]
 
 	var aim_vec: Vector2 = target_center - caster_center
@@ -4862,16 +4944,11 @@ func _spawn_dao_casting_array(
 				scl = Vector2(1.18, 0.42)
 				pos = sky_pt
 				op = 0.94 if tier >= 3 else (0.86 if tier == 2 else 0.78)
-			elif stage_idx == 1:
+			else:
 				diam = (196.0 if tier >= 3 else 132.0) * scale_r
 				scl = Vector2(1.14, 0.42)
-				pos = Vector2(sky_x, 92.0 * scale_r)
+				pos = Vector2(sky_x, 88.0 * scale_r)
 				op = 0.96 if tier >= 3 else 0.90
-			else:
-				diam = 118.0 * scale_r
-				scl = Vector2(1.10, 0.40)
-				pos = Vector2(sky_x, 148.0 * scale_r)
-				op = 0.99
 		elif is_self_support:
 			if stage_idx == 0:
 				diam = (290.0 if tier >= 3 else (195.0 if tier == 2 else 138.0)) * scale_r
@@ -4910,6 +4987,7 @@ func _spawn_dao_casting_array(
 
 		var st_delay: float = delays[stage_idx]
 		var st_dur: int = maxi(MIN_BEAT_MS, arr_ms - int(round(st_delay * 500.0)))
+		var st_spin: Dictionary = _resolve_dao_stage_spin(art_id, caster_side, stage_idx, mandala, sv, base_spin)
 		_spawn_dao_array(
 			pos,
 			diam,
@@ -4918,7 +4996,7 @@ func _spawn_dao_casting_array(
 			st_core,
 			st_delay,
 			st_dur,
-			spin_dir * base_spin,
+			float(st_spin["spin_speed"]),
 			op,
 			z_i,
 			st_accent,
@@ -4926,7 +5004,7 @@ func _spawn_dao_casting_array(
 			st_inner_m,
 			st_outer_s,
 			st_ring_cnt,
-			counter_spins[stage_idx],
+			float(st_spin["counter_spin"]),
 			names[stage_idx],
 			st_complexity,
 			st_sub_circles
