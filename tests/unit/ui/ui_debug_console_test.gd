@@ -89,7 +89,7 @@ func test_help_clear_state_and_list_commands() -> void:
 	var console: _DebugConsole = h.console
 
 	var cmds: PackedStringArray = console.available_commands()
-	for expected in ["help", "clear", "state", "open", "event", "fight", "vfx", "ward", "realm", "stones", "add_stones", "heal", "tp", "flag", "advance", "audio", "give_item"]:
+	for expected in ["help", "clear", "state", "open", "event", "fight", "vfx", "ward", "realm", "stones", "add_stones", "dao_points", "mastery_points", "heal", "tp", "flag", "advance", "audio", "give_item"]:
 		assert_true(cmds.has(expected), "available_commands() contains '%s'" % expected)
 
 	var r_help: Dictionary = console.execute("help")
@@ -994,5 +994,90 @@ func test_fight_polish_showcase_and_autocomplete() -> void:
 	fs._toggle()
 	fs._process(0.35)  # 7550 ms: crosses Cull execute
 	assert_true(fs.vfx_layer().active_beat_count() > 0, "Cull execute schedules cross-slash + seal VFX")
+
+
+func test_dao_points_and_dp_alias() -> void:
+	var h: Dictionary = _make_harness()
+	var console: _DebugConsole = h.console
+	var s: GameSession = h.session
+	var host: _StubHost = h.host
+
+	var before_pts: int = int(GameQuery.dao_do(s).get("points", 0))
+	var r_add: Dictionary = console.execute("dao_points 25")
+	assert_true(r_add.ok, "dao_points 25 succeeds: %s" % str(r_add.output))
+	assert_eq(int(GameQuery.dao_do(s).get("points", -1)), before_pts + 25, "GameQuery.dao_do().points increased by 25")
+	assert_true(host.refreshed >= 1, "host refreshed after dao_points")
+
+	var r_dp: Dictionary = console.execute("dp 10")
+	assert_true(r_dp.ok, "dp 10 alias succeeds: %s" % str(r_dp.output))
+	assert_eq(int(GameQuery.dao_do(s).get("points", -1)), before_pts + 35, "dp 10 increased GameQuery.dao_do().points by 10")
+
+	var r_clamp: Dictionary = console.execute("dp -9999")
+	assert_true(r_clamp.ok, "negative delta clamps safely")
+	assert_eq(int(GameQuery.dao_do(s).get("points", -1)), 0, "available points never go negative")
+
+	var r_missing: Dictionary = console.execute("dao_points")
+	assert_false(r_missing.ok, "missing arg returns ok = false")
+	assert_true(str(r_missing.output).contains("Usage: dao_points <delta>"), "missing arg prints usage")
+
+	var r_bad: Dictionary = console.execute("dp not_a_number")
+	assert_false(r_bad.ok, "invalid arg returns ok = false")
+	assert_true(str(r_bad.output).contains("Usage: dao_points <delta>"), "invalid arg prints usage")
+
+
+func test_mastery_points_and_mp_alias() -> void:
+	var h: Dictionary = _make_harness()
+	var console: _DebugConsole = h.console
+	var s: GameSession = h.session
+	var host: _StubHost = h.host
+
+	var q0: Dictionary = GameQuery.dao_do(s)
+	var before_budget: int = int(q0.get("mastery_budget", 0))
+	var before_rem: int = int(q0.get("mastery_remaining", 0))
+	var before_bonus: int = s.player.bonus_mastery_points
+
+	var r_add: Dictionary = console.execute("mastery_points 5")
+	assert_true(r_add.ok, "mastery_points 5 succeeds: %s" % str(r_add.output))
+	var q1: Dictionary = GameQuery.dao_do(s)
+	assert_eq(s.player.bonus_mastery_points, before_bonus + 5, "bonus_mastery_points increased by 5")
+	assert_eq(int(q1.get("mastery_budget", -1)), before_budget + 5, "GameQuery.dao_do().mastery_budget increased by 5")
+	assert_eq(int(q1.get("mastery_remaining", -1)), before_rem + 5, "GameQuery.dao_do().mastery_remaining increased by 5")
+	assert_true(s.cheated, "mastery_points marks session cheated")
+	assert_true(host.refreshed >= 1, "host refreshed after mastery_points")
+
+	var r_mp: Dictionary = console.execute("mp 3")
+	assert_true(r_mp.ok, "mp 3 alias succeeds: %s" % str(r_mp.output))
+	var q2: Dictionary = GameQuery.dao_do(s)
+	assert_eq(s.player.bonus_mastery_points, before_bonus + 8, "mp 3 increased bonus_mastery_points by 3")
+	assert_eq(int(q2.get("mastery_budget", -1)), before_budget + 8, "GameQuery.dao_do().mastery_budget increased by 8 total")
+	assert_eq(int(q2.get("mastery_remaining", -1)), before_rem + 8, "GameQuery.dao_do().mastery_remaining increased by 8 total")
+
+	var r_clamp: Dictionary = console.execute("mp -9999")
+	assert_true(r_clamp.ok, "negative delta clamps safely")
+	var q3: Dictionary = GameQuery.dao_do(s)
+	assert_eq(s.player.bonus_mastery_points, 0, "bonus_mastery_points clamps >= 0 when nothing spent")
+	assert_eq(int(q3.get("mastery_budget", -1)), before_budget, "budget returns to realm-derived baseline")
+	assert_eq(int(q3.get("mastery_remaining", -1)), before_rem, "remaining returns to realm-derived baseline")
+
+	# Also verify clamp respects spent masteries (total >= spent).
+	s.player.dao_do_masteries["999"] = "fire_cluster_amp"
+	var r_grant2: Dictionary = console.execute("mp 4")
+	assert_true(r_grant2.ok, "mp 4 succeeds with 1 spent mastery")
+	var r_clamp_spent: Dictionary = console.execute("mp -9999")
+	assert_true(r_clamp_spent.ok, "negative delta with spent mastery clamps safely")
+	var spent_now: int = DaoDoMastery.points_spent(s.player)
+	var q4: Dictionary = GameQuery.dao_do(s)
+	assert_true(int(q4.get("mastery_budget", 0)) >= spent_now, "mastery_budget never drops below spent")
+	assert_true(s.player.bonus_mastery_points >= 0, "bonus_mastery_points never negative")
+	s.player.dao_do_masteries.erase("999")
+	s.player.bonus_mastery_points = 0
+
+	var r_missing: Dictionary = console.execute("mastery_points")
+	assert_false(r_missing.ok, "missing arg returns ok = false")
+	assert_true(str(r_missing.output).contains("Usage: mastery_points <delta>"), "missing arg prints usage")
+
+	var r_bad: Dictionary = console.execute("mp not_a_number")
+	assert_false(r_bad.ok, "invalid arg returns ok = false")
+	assert_true(str(r_bad.output).contains("Usage: mastery_points <delta>"), "invalid arg prints usage")
 
 

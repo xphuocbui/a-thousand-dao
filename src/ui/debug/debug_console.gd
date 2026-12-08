@@ -166,6 +166,8 @@ const _COMMAND_ORDER: PackedStringArray = [
 	"realm",
 	"stones",
 	"add_stones",
+	"dao_points",
+	"mastery_points",
 	"heal",
 	"tp",
 	"flag",
@@ -239,6 +241,16 @@ const _COMMAND_DOCS: Dictionary = {
 		"cat": "Character & World",
 		"usage": "add_stones <delta>",
 		"desc": "Add (or subtract) spirit stones (linh thạch).",
+	},
+	"dao_points": {
+		"cat": "Character & World",
+		"usage": "dao_points <delta>",
+		"desc": "Add (or subtract, clamped >= 0) Đạo Đồ points (`tree_points`, shared with Side Trees & The Way). Alias: `dp`. Cluster Mastery budget is realm-derived; use `realm <1..5>` to unlock more mastery slots.",
+	},
+	"mastery_points": {
+		"cat": "Character & World",
+		"usage": "mastery_points <delta>",
+		"desc": "Add (or subtract, clamped >= spent) bonus Cluster Mastery points (`bonus_mastery_points`) at any realm. Alias: `mp`.",
 	},
 	"heal": {
 		"cat": "Character & World",
@@ -657,6 +669,10 @@ func execute(line: String) -> Dictionary:
 			res = _cmd_stones(args, false)
 		"add_stones":
 			res = _cmd_stones(args, true)
+		"dao_points", "dp":
+			res = _cmd_dao_points(args)
+		"mastery_points", "mp":
+			res = _cmd_mastery_points(args)
 		"heal":
 			res = _cmd_heal()
 		"tp":
@@ -1142,6 +1158,32 @@ func _cmd_stones(args: Array[String], is_delta: bool) -> Dictionary:
 		return _err(str(res.get("error", "No active GameSession.")))
 	_refresh_host()
 	return _ok("Spirit stones (linh thạch): %d -> %d." % [int(res.get("prev", 0)), int(res.get("cur", 0))])
+
+
+func _cmd_dao_points(args: Array[String]) -> Dictionary:
+	var s: GameSession = _session()
+	if not _DebugConsoleOps.has_player(s):
+		return _err("No active GameSession.")
+	if args.is_empty() or not args[0].is_valid_int():
+		return _err("Usage: dao_points <delta> (alias: dp <delta>)\n  Example: dao_points 25 | dp -5")
+	var res: Dictionary = _DebugConsoleOps.add_dao_points(s, args[0].to_int())
+	if not bool(res.get("ok", false)):
+		return _err(str(res.get("error", "Failed to update Đạo Đồ points.")))
+	_refresh_host()
+	return _ok(str(res.get("message", "Đạo Đồ points: %d -> %d." % [int(res.get("before", 0)), int(res.get("after", 0))])))
+
+
+func _cmd_mastery_points(args: Array[String]) -> Dictionary:
+	var s: GameSession = _session()
+	if not _DebugConsoleOps.has_player(s):
+		return _err("No active GameSession.")
+	if args.is_empty() or not args[0].is_valid_int():
+		return _err("Usage: mastery_points <delta> (alias: mp <delta>)\n  Example: mastery_points 5 | mp -2")
+	var res: Dictionary = _DebugConsoleOps.add_mastery_points(s, args[0].to_int())
+	if not bool(res.get("ok", false)):
+		return _err(str(res.get("error", "Failed to update Cluster Mastery points.")))
+	_refresh_host()
+	return _ok(str(res.get("message", "Cluster Mastery bonus: %d -> %d." % [int(res.get("before", 0)), int(res.get("after", 0))])))
 
 
 func _cmd_heal() -> Dictionary:
@@ -3089,8 +3131,11 @@ func _open_fight_on_host(dto: Dictionary, situation: String) -> void:
 
 
 func _refresh_host() -> void:
-	if _host != null and is_instance_valid(_host) and _host.has_method(&"_refresh"):
-		_host.call(&"_refresh")
+	if _host != null and is_instance_valid(_host):
+		if _host.has_method(&"_refresh"):
+			_host.call(&"_refresh")
+		if _host.has_method(&"debug_refresh_open_screens"):
+			_host.call(&"debug_refresh_open_screens")
 
 
 func _refresh_status_badge() -> void:

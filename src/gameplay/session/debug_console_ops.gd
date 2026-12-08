@@ -241,6 +241,68 @@ static func set_stones(s: GameSession, val: int, is_delta: bool) -> Dictionary:
 	return {"ok": true, "prev": prev, "cur": s.player.linh_thach}
 
 
+## Adds (or subtracts, clamped to `>= 0`) Đạo Đồ points ([member Character.tree_points]) for the player on [param s].
+## Also reports current Cluster Mastery budget (realm-derived; use `realm <1..5>` to unlock more mastery slots).
+static func add_dao_points(s: GameSession, delta: int) -> Dictionary:
+	if s == null or s.player == null:
+		return {"ok": false, "error": "No active GameSession."}
+	var p: Character = s.player
+	var before: int = p.tree_points
+	var after: int = maxi(0, before + delta)
+	p.tree_points = after
+	s.cheated = true
+	s.sync_player()
+	var mastery_budget: int = DaoDoMastery.points_total(p, s.gd) if s.gd != null else 0
+	var mastery_spent: int = DaoDoMastery.points_spent(p)
+	var mastery_available: int = DaoDoMastery.points_unspent(p, s.gd) if s.gd != null else 0
+	var msg: String = (
+		"Đạo Đồ points: %d -> %d (available: %d). Mastery budget: %d/%d unspent (realm-derived; use `realm <1..5>` for more)."
+		% [before, after, after, mastery_available, mastery_budget]
+	)
+	return {
+		"ok": true,
+		"message": msg,
+		"before": before,
+		"after": after,
+		"available": after,
+		"mastery_budget": mastery_budget,
+		"mastery_spent": mastery_spent,
+		"mastery_available": mastery_available,
+	}
+
+
+## Adds (or subtracts, clamped so total >= spent and bonus_mastery_points >= 0) bonus Cluster Mastery
+## points ([member Character.bonus_mastery_points]) for the player on [param s].
+static func add_mastery_points(s: GameSession, delta: int) -> Dictionary:
+	if s == null or s.player == null:
+		return {"ok": false, "error": "No active GameSession."}
+	var p: Character = s.player
+	var before: int = maxi(0, p.bonus_mastery_points)
+	var spent: int = DaoDoMastery.points_spent(p)
+	var budget_before: int = DaoDoMastery.points_total(p, s.gd) if s.gd != null else before
+	var base_budget: int = maxi(0, budget_before - before)
+	var min_bonus: int = maxi(0, spent - base_budget)
+	var after: int = maxi(min_bonus, before + delta)
+	p.bonus_mastery_points = after
+	s.cheated = true
+	s.sync_player()
+	var budget: int = DaoDoMastery.points_total(p, s.gd) if s.gd != null else after
+	var available: int = DaoDoMastery.points_unspent(p, s.gd) if s.gd != null else maxi(0, budget - spent)
+	var msg: String = (
+		"Cluster Mastery bonus: %d -> %d (budget: %d, spent: %d, available: %d)."
+		% [before, after, budget, spent, available]
+	)
+	return {
+		"ok": true,
+		"message": msg,
+		"before": before,
+		"after": after,
+		"budget": budget,
+		"spent": spent,
+		"available": available,
+	}
+
+
 ## Restores the player's vitality, poisons, demons, sealing exhaustion, and lifespan if near expiry.
 static func heal_player(s: GameSession, gd: GameData) -> Dictionary:
 	if s == null or s.player == null:

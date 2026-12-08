@@ -124,6 +124,8 @@ var tree_baseline: String = DaoDoTree.BASELINE
 var side_tree_ranks: Dictionary = {}
 ## Đạo Đồ Cluster Masteries (additive under SAVE_VERSION = 3; omitted from to_dict() when empty):
 var dao_do_masteries: Dictionary = {}
+## Extra Cluster Mastery points granted outside realm progression (e.g. debug console; omitted from to_dict() when 0):
+var bonus_mastery_points: int = 0
 ## The Way (#39, m3-way-002, ADR-0016 Decision 4, additive under SAVE_VERSION = 3):
 var ways_unlocked: Array = []
 ## Opened node IDs per Way: way_id (String) -> Array of int node IDs (includes free start_id = 0).
@@ -443,6 +445,8 @@ func to_dict() -> Dictionary:
 			var norm_dm: Dictionary = normalize_dao_do_masteries(dao_do_masteries)
 			if not norm_dm.is_empty():
 				pd["dao_do_masteries"] = norm_dm
+		if bonus_mastery_points > 0:
+			pd["bonus_mastery_points"] = bonus_mastery_points
 		if canonical_dao != "":
 			pd["canonical_dao"] = canonical_dao
 		if dao_facet != "":
@@ -571,6 +575,8 @@ func to_dict() -> Dictionary:
 		var norm_dm_np: Dictionary = normalize_dao_do_masteries(dao_do_masteries)
 		if not norm_dm_np.is_empty():
 			d["dao_do_masteries"] = norm_dm_np
+	if bonus_mastery_points > 0:
+		d["bonus_mastery_points"] = bonus_mastery_points
 	if not ways_unlocked.is_empty():
 		var norm_wu: Array = normalize_ways_unlocked(ways_unlocked)
 		if not norm_wu.is_empty():
@@ -1149,6 +1155,11 @@ static func validate_dict(d: Variant) -> String:
 			var dm_v: Variant = dm_d[dm_k]
 			if not (dm_v is String) or (dm_v as String).strip_edges() == "":
 				return "Character 'dao_do_masteries.%s' must be a non-empty String mastery id." % str(dm_k)
+	if data.has("bonus_mastery_points"):
+		var bmp_v: Variant = data["bonus_mastery_points"]
+		var bmp_ok: bool = (bmp_v is int and int(bmp_v) >= 0) or (bmp_v is float and DataRegistry.is_json_int(bmp_v) and int(bmp_v) >= 0)
+		if not bmp_ok:
+			return "Character 'bonus_mastery_points' must be a non-negative integer."
 	if data.has("prep_choice_presets"):
 		var pcp_d: Dictionary = data["prep_choice_presets"] as Dictionary
 		for pcp_k in pcp_d.keys():
@@ -1469,6 +1480,7 @@ static func from_dict(d: Dictionary) -> Character:
 	c.tree_baseline = _as_str(d, "tree_baseline", "")
 	c.side_tree_ranks = normalize_side_tree_ranks(d.get("side_tree_ranks", {}))
 	c.dao_do_masteries = normalize_dao_do_masteries(d.get("dao_do_masteries", {}))
+	c.bonus_mastery_points = maxi(0, _as_int(d, "bonus_mastery_points", 0))
 	c.ways_unlocked = normalize_ways_unlocked(d.get("ways_unlocked", []))
 	c.way_nodes_open = normalize_way_nodes_open(d.get("way_nodes_open", {}))
 	c.way_glimpses_used = normalize_way_glimpses_used(d.get("way_glimpses_used", {}))

@@ -586,7 +586,8 @@ static func peak_realm(c: Character, gd: GameData) -> int:
 	return maxi(0, c.realm_index)
 
 
-## Total Mastery Points earned by [param c] from `c.level_peak` (`budget_by_realm[peak_realm]`).
+## Total Mastery Points earned by [param c] from `c.level_peak` (`budget_by_realm[peak_realm]`),
+## plus any granted [member Character.bonus_mastery_points].
 static func points_total(c: Character, gd: GameData) -> int:
 	if c == null:
 		return 0
@@ -595,8 +596,7 @@ static func points_total(c: Character, gd: GameData) -> int:
 		return 0
 	var pr: int = clampi(peak_realm(c, gd), 0, curve.size() - 1)
 	var base_pts: int = maxi(0, int(curve[pr]))
-	var bonus_v: Variant = c.get("dao_do_mastery_bonus")
-	var bonus: int = maxi(0, int(bonus_v)) if (bonus_v is int or bonus_v is float) else 0
+	var bonus: int = maxi(0, int(c.bonus_mastery_points))
 	return base_pts + bonus
 
 
