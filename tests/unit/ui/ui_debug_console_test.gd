@@ -248,6 +248,15 @@ func test_fight_tier3_vfx_and_ward_commands() -> void:
 	assert_false(bool(fs.vfx_layer().ward_state("A").get("active", true)), "Ward A inactive after shatter")
 	assert_true(console.execute("ward clear A").ok, "ward clear A succeeds")
 
+	# Launch Stacked Wards showcase duel
+	var r_fwards: Dictionary = console.execute("fight wards")
+	assert_true(r_fwards.ok and fs.visible, "fight wards opens FightScreen: %s" % str(r_fwards.output))
+	await get_tree().process_frame
+	assert_eq(fs.vfx_layer().active_ward_count("A"), 2, "fight wards starts Side A with 2 standing wards")
+	assert_eq(fs.vfx_layer().active_ward_count("B"), 2, "fight wards starts Side B with 2 standing wards")
+	fs._seek(1000.0)
+	assert_eq(fs.vfx_layer().active_ward_count("A"), 3, "fight wards stacks kim_cuong talisman on Side A (3 layers)")
+
 	# Launch Tribulation showcase wave
 	var r_ftrib: Dictionary = console.execute("fight tribulation")
 	assert_true(r_ftrib.ok and fs.visible, "fight tribulation opens FightScreen")
@@ -925,4 +934,65 @@ func test_fight_tribulation_list_and_boss_launch() -> void:
 		"tk_kim_loi_ton",
 		"kim_loi_ton side B portrait.tribulation matches tk_kim_loi_ton"
 	)
+
+
+func test_fight_polish_showcase_and_autocomplete() -> void:
+	var h: Dictionary = _make_harness()
+	var console: _DebugConsole = h.console
+	var fs: FightScreen = h.fight
+	var host: _StubHost = h.host
+
+	# Help text and Tab autocomplete register `fight polish`
+	var r_help: Dictionary = console.execute("help fight")
+	assert_true(r_help.ok and str(r_help.output).contains("polish"), "help fight mentions polish showcase")
+	var ac_p: Dictionary = console.autocomplete("fight p")
+	assert_eq(str(ac_p.completed), "fight polish", "Tab autocompletes 'fight p' -> 'fight polish'")
+
+	# Execute `fight polish`
+	var r_pol: Dictionary = console.execute("fight polish")
+	assert_true(r_pol.ok, "fight polish succeeds: %s" % str(r_pol.output))
+	assert_true(fs.visible, "FightScreen opens on fight polish")
+	await get_tree().process_frame
+
+	var dto: Dictionary = host.last_fight_dto
+	assert_true(float(dto.get("seconds", 0.0)) >= 7.5 and float(dto.get("seconds", 0.0)) <= 9.0, "fight polish runs ~8 seconds")
+	assert_eq(fs.vfx_layer().active_arena_weather(), "snow", "fight polish activates matchup-reactive 'snow' arena weather")
+
+	# Verify timeline exercises all Combat A event kinds
+	var seen_kinds: Dictionary = {}
+	var comp_sides: Dictionary = {}
+	for raw_r in Array(dto.get("rows", [])):
+		var r: Dictionary = raw_r as Dictionary
+		var rk: String = str(r.get("kind", ""))
+		seen_kinds[rk] = true
+		if rk == "hit" and str(r.get("hit_kind", "")) == "companion":
+			comp_sides[str(r.get("side", ""))] = str(r.get("art", ""))
+	for req_k in ["status", "feed", "bank", "step", "empower", "movement", "pb_start", "pb_interrupt", "heal", "escape", "cull"]:
+		assert_true(seen_kinds.has(req_k), "fight polish includes '%s' row" % req_k)
+	assert_eq(str(comp_sides.get("A", "")), "water_dragon_seal", "Side A dispatches Dragon companion strike")
+	assert_eq(str(comp_sides.get("B", "")), "bich_doc", "Side B dispatches Insect Swarm companion strike")
+
+	# Scrub to t = 700 ms -> persistent portrait status auras active on both sides (Burn/Frost/Sealed on B, Empowered on A)
+	fs._seek(700.0)
+	assert_eq(fs.vfx_layer().active_status_auras("B"), ["burn", "frost", "sealed_bound"], "Side B shows persistent Burn/Frost/Sealed auras")
+	assert_true(fs.vfx_layer().active_status_auras("A").has("empowered"), "Side A shows persistent Empowered aura")
+
+	# Forward playback through pb_start (3800 ms) -> floating seal active -> pb_interrupt (4600 ms) -> seal snaps in two!
+	fs._seek(3600.0)
+	fs._toggle()
+	fs._process(0.5)  # 4100 ms: crosses pb_start
+	assert_true(fs.vfx_layer().has_active_pb_seal("B"), "Forward playback mounts floating Phù Bảo channel seal on Side B")
+	fs._process(0.7)  # 4800 ms: crosses pb_interrupt
+	assert_false(fs.vfx_layer().has_active_pb_seal("B"), "pb_interrupt clears floating seal and snaps it in two")
+
+	# Forward playback across Dragon companion strike (2300 ms) & Cull execute (7400 ms)
+	fs._seek(2100.0)
+	fs._toggle()
+	fs._process(0.35)  # 2450 ms: crosses Dragon companion strike
+	assert_true(fs.vfx_layer().active_beat_count() > 0, "Dragon companion strike schedules active VFX beats")
+	fs._seek(7200.0)
+	fs._toggle()
+	fs._process(0.35)  # 7550 ms: crosses Cull execute
+	assert_true(fs.vfx_layer().active_beat_count() > 0, "Cull execute schedules cross-slash + seal VFX")
+
 

@@ -94,7 +94,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_blood_moon.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -109,7 +109,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "a-breath-of-road-mist": {
@@ -255,7 +255,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "a-thousand-washings": {
@@ -417,7 +417,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "add-a-voice": {
@@ -491,7 +491,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "aftershock-slam": {
@@ -654,7 +654,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "ambush-talisman": {
@@ -745,7 +745,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "anchor-drop": {
@@ -1015,7 +1015,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "anvil-blow": {
@@ -1333,7 +1333,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "ash-rebirth": {
@@ -1414,7 +1414,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "ash-sweep-palm": {
@@ -1621,7 +1621,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "assay-the-ore": {
@@ -1774,7 +1774,7 @@
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "backwash-seal": {
@@ -1837,7 +1837,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "balance-the-books": {
@@ -1909,7 +1909,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "bank-the-coal": {
@@ -2745,7 +2745,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "bell-struck-palm": {
@@ -2808,7 +2808,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "bend-not-break": {
@@ -2945,7 +2945,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "binding-seal": {
@@ -3017,7 +3017,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "binding-thrust": {
@@ -3299,7 +3299,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_glacial_shatter.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -3539,7 +3539,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "blade-thousand-cut-return": {
@@ -3630,7 +3630,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "blade-thread-edge-cut": {
@@ -3903,7 +3903,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_blood_moon.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -3999,7 +3999,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "blood-ink-writ": {
@@ -4071,7 +4071,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "blood-quench-blade": {
@@ -4134,7 +4134,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "bloodletting-rite": {
@@ -4197,7 +4197,7 @@
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "bloodroot-pact": {
@@ -4263,7 +4263,7 @@
         "prop_id": "blood_lotus",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_blood_moon.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -4278,7 +4278,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "bloom-in-the-snow": {
@@ -4553,7 +4553,7 @@
         "prop_id": "blood_lotus",
         "impact_style": "earth_fissure",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 4,
@@ -4568,7 +4568,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "body-pledge-drop": {
@@ -4634,7 +4634,7 @@
         "prop_id": "blood_lotus",
         "impact_style": "earth_fissure",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_earth_rupture.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 4,
@@ -4957,7 +4957,7 @@
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "brazier-form": {
@@ -5419,7 +5419,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "brook-rinse": {
@@ -5565,7 +5565,7 @@
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "bulwark-knuckle": {
@@ -5907,7 +5907,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "call-the-grain-rain": {
@@ -6051,7 +6051,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "carriage-bell": {
@@ -6123,7 +6123,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "cast-the-pearl": {
@@ -6269,7 +6269,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "chaff-needle": {
@@ -7294,7 +7294,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "clouds-rise": {
@@ -7721,7 +7721,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "coming-home-at-dusk": {
@@ -8300,7 +8300,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "crucible-guard": {
@@ -8836,7 +8836,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "dawn-ray-palm": {
@@ -8971,7 +8971,7 @@
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "debt-blade": {
@@ -9263,7 +9263,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "door-guardian": {
@@ -9337,7 +9337,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "drag-of-the-deep": {
@@ -9472,7 +9472,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "draw-the-poison": {
@@ -9679,7 +9679,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "drowning-palm": {
@@ -9817,7 +9817,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_tidal_crest.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -9832,7 +9832,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "dusk-haze": {
@@ -10165,7 +10165,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "earth-pick-fall": {
@@ -10751,7 +10751,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "eighth-month-snow": {
@@ -10886,7 +10886,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_fire_phoenix.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "empty-blade-feint": {
@@ -11332,7 +11332,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "falling-leaf": {
@@ -11467,7 +11467,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "fan-gust": {
@@ -11746,7 +11746,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "feathers-burn": {
@@ -12934,7 +12934,7 @@
         "prop_id": "mirror_shard",
         "impact_style": "x_cleave",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_sword_lotus.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -13021,7 +13021,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "flying-sword": {
@@ -13102,7 +13102,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "flying-sword-strike": {
@@ -13437,7 +13437,7 @@
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "force-chaos-settle-the-account": {
@@ -13503,7 +13503,7 @@
         "prop_id": "ink_brush_stroke",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_void_eclipse.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 12,
@@ -14123,7 +14123,7 @@
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "frozen-hour-seal": {
@@ -14343,7 +14343,7 @@
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "full-pool": {
@@ -15004,7 +15004,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "gathering-wave": {
@@ -15431,7 +15431,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "general-wayfarer-cut": {
@@ -15575,7 +15575,7 @@
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "glacier-bastion": {
@@ -15765,7 +15765,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "gourd-spout": {
@@ -16424,7 +16424,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "hang-a-bell": {
@@ -16498,7 +16498,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "hang-the-bells": {
@@ -16570,7 +16570,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "hard-as-a-bell": {
@@ -16644,7 +16644,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "harvest-bloom": {
@@ -16716,7 +16716,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "haul-in": {
@@ -17305,7 +17305,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "heavy-breath-mark": {
@@ -17602,7 +17602,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "hold-the-fume": {
@@ -17872,7 +17872,7 @@
         "prop_id": "water_splash",
         "impact_style": "earth_fissure",
         "support_rig": "stone_stele",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_tidal_crest.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 4,
@@ -18097,7 +18097,7 @@
         "prop_id": "water_splash",
         "impact_style": "earth_fissure",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_tidal_crest.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 4,
@@ -18249,7 +18249,7 @@
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "hundred-herb-draught": {
@@ -18465,7 +18465,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "ice-frost-tithe-gust": {
@@ -18838,7 +18838,7 @@
         "prop_id": "guqin_ripple",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_glacial_shatter.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -18853,7 +18853,7 @@
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "indigo-steep": {
@@ -18997,7 +18997,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "ink-sediment": {
@@ -19564,7 +19564,7 @@
         "prop_id": "guqin_ripple",
         "impact_style": "seal_stamp",
         "support_rig": "guqin_chord",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_guqin_mandala.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -19579,7 +19579,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "kindle-palm": {
@@ -19716,7 +19716,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "lamp-oil-lance": {
@@ -20062,7 +20062,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "lantern-stone": {
@@ -20343,7 +20343,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "last-light-on-the-field": {
@@ -20572,7 +20572,7 @@
         "prop_id": "ice_shard",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_glacial_shatter.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -21140,7 +21140,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "line-on-the-whale": {
@@ -21350,7 +21350,7 @@
         "prop_id": "stone_seal",
         "impact_style": "earth_fissure",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_earth_rupture.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 12,
@@ -21646,7 +21646,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "lotus-seal-ground": {
@@ -21714,7 +21714,7 @@
         "prop_id": "ice_shard",
         "impact_style": "seal_stamp",
         "support_rig": "frost_crown",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_glacial_shatter.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -21827,7 +21827,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "lustral-toll": {
@@ -21899,7 +21899,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "marching-dirge": {
@@ -22039,7 +22039,7 @@
         "prop_id": "blood_lotus",
         "impact_style": "earth_fissure",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_tidal_crest.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 4,
@@ -22054,7 +22054,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "marrow-tithe-strike": {
@@ -22568,7 +22568,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "metal-hundred-edge-flight": {
@@ -22649,7 +22649,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "metal-splitting-chop": {
@@ -22875,7 +22875,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_soul_wisp_skull.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "mirage-step-feint": {
@@ -23363,7 +23363,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "mountain-root-stance": {
@@ -23635,7 +23635,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "name-the-flaw": {
@@ -23779,7 +23779,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "neither-wind-nor-rain": {
@@ -23923,7 +23923,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "nine-shao-eighth-movement": {
@@ -24854,7 +24854,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "no-one-is-seen": {
@@ -25966,7 +25966,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "open-the-sky": {
@@ -26047,7 +26047,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "open-the-sluice": {
@@ -26247,7 +26247,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "packed-earth-stance": {
@@ -26456,7 +26456,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "pan-the-grains": {
@@ -26663,7 +26663,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "pawn-the-pearl": {
@@ -26829,7 +26829,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "peg-line-cut": {
@@ -26973,7 +26973,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "penumbra-mirror-ward": {
@@ -27241,7 +27241,7 @@
         "prop_id": "guqin_ripple",
         "impact_style": "x_cleave",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_guqin_mandala.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -27683,7 +27683,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "pinning-arrow": {
@@ -28125,7 +28125,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "plum-falls-on-snow": {
@@ -28846,7 +28846,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "rain-on-the-withered-lotus": {
@@ -28939,7 +28939,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "rain-through-the-needles": {
@@ -29022,7 +29022,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "re-temper": {
@@ -29094,7 +29094,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "read-the-swell": {
@@ -29404,7 +29404,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_sickle.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
       }
     },
     "red-lotus-ring": {
@@ -29936,7 +29936,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "remnant-next-movement": {
@@ -30308,7 +30308,7 @@
           "accent_hex": "#DFBA62",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "rime-lotus": {
@@ -30672,7 +30672,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "ripening-curse": {
@@ -30744,7 +30744,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "rolling-barrage-fist": {
@@ -30879,7 +30879,7 @@
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "rolling-thunder": {
@@ -30951,7 +30951,7 @@
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "root-in-the-crack": {
@@ -31493,7 +31493,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "second-brewing": {
@@ -31722,7 +31722,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "second-wind": {
@@ -31857,7 +31857,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "seep-through-palm": {
@@ -31994,7 +31994,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "seven-star-talisman": {
@@ -32275,7 +32275,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "shake-off-the-ash": {
@@ -33232,7 +33232,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "simmered-broth": {
@@ -33435,7 +33435,7 @@
         "prop_id": "ice_shard",
         "impact_style": "shatter_burst",
         "support_rig": "frost_crown",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_glacial_shatter.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -33759,7 +33759,7 @@
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "slow-rot": {
@@ -33969,7 +33969,7 @@
         "prop_id": "crescent_moon",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_starlight_collapse.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 3,
@@ -33984,7 +33984,7 @@
           "accent_hex": "#4FD6B0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "song-of-heavens-pipes": {
@@ -34122,7 +34122,7 @@
         "prop_id": "gold_coin",
         "impact_style": "earth_fissure",
         "support_rig": "hex_seal",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_guqin_mandala.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 12,
@@ -34137,7 +34137,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "soul-song-seal-ledger-stamp": {
@@ -34417,7 +34417,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "soul-song-seal-tolled-prick": {
@@ -34489,7 +34489,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "spear-thrust": {
@@ -34824,7 +34824,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "stagnant-qi-seal": {
@@ -34896,7 +34896,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "stand-in-the-ash": {
@@ -35251,7 +35251,7 @@
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "steady-shoulder": {
@@ -35395,7 +35395,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "step-back": {
@@ -35606,7 +35606,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "still-pool-mending": {
@@ -36062,7 +36062,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "stone-warden-call": {
@@ -36236,7 +36236,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "storm-bank": {
@@ -36699,7 +36699,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "sundering-cut": {
@@ -36843,7 +36843,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "swallow-stance": {
@@ -37052,7 +37052,7 @@
           "accent_hex": "#E0B65A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "sweeping-the-floor": {
@@ -37279,7 +37279,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "taste-and-name": {
@@ -37606,7 +37606,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "the-blade-answers": {
@@ -37840,7 +37840,7 @@
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "the-flood-takes-it": {
@@ -37912,7 +37912,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "the-flowering": {
@@ -37995,7 +37995,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "the-forest-listens": {
@@ -38067,7 +38067,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "the-furnace-shows": {
@@ -38834,7 +38834,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
       }
     },
     "the-leader-first": {
@@ -38978,7 +38978,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "the-long-ride": {
@@ -39611,7 +39611,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "the-rain-does-not-take-it": {
@@ -39683,7 +39683,7 @@
           "accent_hex": "#DCE8F8",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "the-rear-guard-faces-back": {
@@ -39954,7 +39954,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "the-seventh-star-falls": {
@@ -40109,7 +40109,7 @@
           "accent_hex": "#4FD6A0",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "the-star-goes-out": {
@@ -40475,7 +40475,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "the-water-has-ended": {
@@ -40876,7 +40876,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "thorn-lullaby": {
@@ -41005,7 +41005,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_tidal_crest.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 10,
@@ -41020,7 +41020,7 @@
           "accent_hex": "#E2B858",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "thornling-grove": {
@@ -41086,7 +41086,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_blood_moon.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -41833,7 +41833,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "thunder-quench": {
@@ -41914,7 +41914,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "thunder-spark-prick": {
@@ -42077,7 +42077,7 @@
           "accent_hex": "#ECC25A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "tide-pulse": {
@@ -42275,7 +42275,7 @@
           "accent_hex": "#54D8A8",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "trading-the-point": {
@@ -42428,7 +42428,7 @@
           "accent_hex": "#DFBC64",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "tremor-palm": {
@@ -42620,7 +42620,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "triple-draw": {
@@ -42686,7 +42686,7 @@
         "prop_id": "mirror_shard",
         "impact_style": "x_cleave",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_sword_lotus.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_body_martial_burst.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 3,
@@ -43217,7 +43217,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "umbral-pivot-veil": {
@@ -43424,7 +43424,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_vine_spear.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "underground-spring": {
@@ -43487,7 +43487,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "undertow": {
@@ -43631,7 +43631,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
       }
     },
     "upside-down-sky": {
@@ -43847,7 +43847,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "venom-drinking-root": {
@@ -44595,7 +44595,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "warm-hands": {
@@ -45087,7 +45087,7 @@
           "accent_hex": "#A46CF0",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_guqin_wave.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
       }
     },
     "water-abyss-seal-descends": {
@@ -45216,7 +45216,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "water-anchor-falls-on-the-tide": {
@@ -45867,7 +45867,7 @@
           "accent_hex": "#DFB65C",
           "core_hex": "#ECF9FF"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_lotus_petal_barrage.webp"
       }
     },
     "wet-ink": {
@@ -46200,7 +46200,7 @@
           "accent_hex": "#E4BA5A",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_sword_rain_volley.webp"
       }
     },
     "whetstone-pass": {
@@ -46952,7 +46952,7 @@
           "accent_hex": "#6ADCF5",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_lightning_fork.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     },
     "wire-snare-needle": {
@@ -47297,7 +47297,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_blood_moon.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -47378,7 +47378,7 @@
         "prop_id": "stone_seal",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 12,
@@ -47393,7 +47393,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "wrap-the-grain": {
@@ -47551,7 +47551,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -14.0,
-      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png"
+      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "Golden Bell (Kim Chung Tráo)": {
       "element": "metal",
@@ -47560,7 +47561,8 @@
       "style": "brass_bell",
       "shatter_archetype": "bell_shockwave_toll",
       "accent_hue_shift": 2.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_bell.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_bell.png",
+      "texture_path": "res://assets/vfx/wards/ward_brass_bell_dome.webp"
     },
     "Golden Light Shield (Kim Quang Thuẫn)": {
       "element": "metal",
@@ -47569,7 +47571,8 @@
       "style": "brass_bell",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -12.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_light_shield.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_light_shield.png",
+      "texture_path": "res://assets/vfx/wards/ward_talisman_vajra_seal.webp"
     },
     "Qi-Scattering Robe (Tán Khí Bào)": {
       "element": "phys",
@@ -47578,7 +47581,8 @@
       "style": "porcelain",
       "shatter_archetype": "bagua_array_lock",
       "accent_hue_shift": -16.0,
-      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png"
+      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png",
+      "texture_path": "res://assets/vfx/wards/ward_hex_cloud_shell.webp"
     },
     "blade-edge-hiding-veil": {
       "element": "metal",
@@ -47587,7 +47591,8 @@
       "style": "porcelain",
       "shatter_archetype": "bagua_array_lock",
       "accent_hue_shift": -14.0,
-      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png"
+      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png",
+      "texture_path": "res://assets/vfx/wards/ward_sword_array_ring.webp"
     },
     "blade-tortoise-edge-shell": {
       "element": "metal",
@@ -47596,7 +47601,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -16.0,
-      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png"
+      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png",
+      "texture_path": "res://assets/vfx/wards/ward_sword_array_ring.webp"
     },
     "body-iron-gate-ward": {
       "element": "metal",
@@ -47605,7 +47611,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -4.0,
-      "icon_path": "res://assets/icons/wards/ward_iron_shirt.png"
+      "icon_path": "res://assets/icons/wards/ward_iron_shirt.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "body-mountain-gate-ward": {
       "element": "earth",
@@ -47614,7 +47621,8 @@
       "style": "porcelain",
       "shatter_archetype": "meteor_stone_drop",
       "accent_hue_shift": 10.0,
-      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png"
+      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "body-mountain-hide-shell": {
       "element": "earth",
@@ -47623,7 +47631,8 @@
       "style": "porcelain",
       "shatter_archetype": "meteor_stone_drop",
       "accent_hue_shift": -16.0,
-      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png"
+      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "body-vajra-shell": {
       "element": "metal",
@@ -47632,7 +47641,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -2.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_light_shield.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_light_shield.png",
+      "texture_path": "res://assets/vfx/wards/ward_talisman_vajra_seal.webp"
     },
     "boulder-shell": {
       "element": "earth",
@@ -47641,7 +47651,8 @@
       "style": "porcelain",
       "shatter_archetype": "meteor_stone_drop",
       "accent_hue_shift": -6.0,
-      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png"
+      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "bulwark-light": {
       "element": "phys",
@@ -47650,7 +47661,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": 10.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_light_shield.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_light_shield.png",
+      "texture_path": "res://assets/vfx/wards/ward_talisman_vajra_seal.webp"
     },
     "cinder-veil": {
       "element": "fire",
@@ -47659,7 +47671,8 @@
       "style": "porcelain",
       "shatter_archetype": "phoenix_sweep",
       "accent_hue_shift": -4.0,
-      "icon_path": "res://assets/icons/wards/ward_fire_shunning_veil.png"
+      "icon_path": "res://assets/icons/wards/ward_fire_shunning_veil.png",
+      "texture_path": "res://assets/vfx/wards/ward_flame_phoenix_aegis.webp"
     },
     "cloud-veil": {
       "element": "wind",
@@ -47668,7 +47681,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "gale_vortex",
       "accent_hue_shift": 8.0,
-      "icon_path": "res://assets/icons/wards/ward_thousand_layer_cloud.png"
+      "icon_path": "res://assets/icons/wards/ward_thousand_layer_cloud.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "cloud-walkers-veil": {
       "element": "wind",
@@ -47677,7 +47691,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "gale_vortex",
       "accent_hue_shift": 14.0,
-      "icon_path": "res://assets/icons/wards/ward_thousand_layer_cloud.png"
+      "icon_path": "res://assets/icons/wards/ward_thousand_layer_cloud.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "cloudflash-shell": {
       "element": "thunder",
@@ -47686,7 +47701,8 @@
       "style": "obsidian",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -16.0,
-      "icon_path": "res://assets/icons/wards/ward_shield.png"
+      "icon_path": "res://assets/icons/wards/ward_shield.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "force-chaos-hollow-bell-ward": {
       "element": "chaos",
@@ -47695,7 +47711,8 @@
       "style": "brass_bell",
       "shatter_archetype": "bell_shockwave_toll",
       "accent_hue_shift": -4.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_bell.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_bell.png",
+      "texture_path": "res://assets/vfx/wards/ward_brass_bell_dome.webp"
     },
     "force-chaos-hollow-veil": {
       "element": "chaos",
@@ -47704,7 +47721,8 @@
       "style": "obsidian",
       "shatter_archetype": "eclipse_shadow_tear",
       "accent_hue_shift": 0.0,
-      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png"
+      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "force-chaos-null-plate-ward": {
       "element": "chaos",
@@ -47713,7 +47731,8 @@
       "style": "obsidian",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": 2.0,
-      "icon_path": "res://assets/icons/wards/ward_resist.png"
+      "icon_path": "res://assets/icons/wards/ward_resist.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "gate-screen": {
       "element": "earth",
@@ -47722,7 +47741,8 @@
       "style": "porcelain",
       "shatter_archetype": "meteor_stone_drop",
       "accent_hue_shift": 6.0,
-      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png"
+      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "hundred-patch-ward": {
       "element": "phys",
@@ -47731,7 +47751,8 @@
       "style": "porcelain",
       "shatter_archetype": "bagua_array_lock",
       "accent_hue_shift": 6.0,
-      "icon_path": "res://assets/icons/wards/ward_common_ward.png"
+      "icon_path": "res://assets/icons/wards/ward_common_ward.png",
+      "texture_path": "res://assets/vfx/wards/ward_hex_cloud_shell.webp"
     },
     "ice-glacier-shell": {
       "element": "ice",
@@ -47740,7 +47761,8 @@
       "style": "frost_aegis",
       "shatter_archetype": "ice_lance_shatter",
       "accent_hue_shift": -2.0,
-      "icon_path": "res://assets/icons/wards/ward_still_lake_aura.png"
+      "icon_path": "res://assets/icons/wards/ward_still_lake_aura.png",
+      "texture_path": "res://assets/vfx/wards/ward_frost_glacier_wall.webp"
     },
     "ice-tide-frost-ward": {
       "element": "ice",
@@ -47749,7 +47771,8 @@
       "style": "frost_aegis",
       "shatter_archetype": "ice_lance_shatter",
       "accent_hue_shift": 2.0,
-      "icon_path": "res://assets/icons/wards/ward_surging_tide.png"
+      "icon_path": "res://assets/icons/wards/ward_surging_tide.png",
+      "texture_path": "res://assets/vfx/wards/ward_frost_glacier_wall.webp"
     },
     "long-road-ward": {
       "element": "phys",
@@ -47758,7 +47781,8 @@
       "style": "porcelain",
       "shatter_archetype": "bagua_array_lock",
       "accent_hue_shift": 10.0,
-      "icon_path": "res://assets/icons/wards/ward_common_ward.png"
+      "icon_path": "res://assets/icons/wards/ward_common_ward.png",
+      "texture_path": "res://assets/vfx/wards/ward_spirit_barrier.webp"
     },
     "metal-bronze-peal": {
       "element": "metal",
@@ -47767,7 +47791,8 @@
       "style": "brass_bell",
       "shatter_archetype": "bell_shockwave_toll",
       "accent_hue_shift": 12.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_bell.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_bell.png",
+      "texture_path": "res://assets/vfx/wards/ward_brass_bell_dome.webp"
     },
     "metal-ironwall-drain": {
       "element": "metal",
@@ -47776,7 +47801,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": 16.0,
-      "icon_path": "res://assets/icons/wards/ward_iron_shirt.png"
+      "icon_path": "res://assets/icons/wards/ward_iron_shirt.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "metal-tortoise-scale-shell": {
       "element": "metal",
@@ -47785,7 +47811,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -12.0,
-      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png"
+      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "phoenix-shell": {
       "element": "fire",
@@ -47794,7 +47821,8 @@
       "style": "porcelain",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": -16.0,
-      "icon_path": "res://assets/icons/wards/ward_flame_quelling_aura.png"
+      "icon_path": "res://assets/icons/wards/ward_flame_quelling_aura.png",
+      "texture_path": "res://assets/vfx/wards/ward_flame_phoenix_aegis.webp"
     },
     "settling-dust-shirt": {
       "element": "earth",
@@ -47803,7 +47831,8 @@
       "style": "porcelain",
       "shatter_archetype": "bagua_array_lock",
       "accent_hue_shift": -16.0,
-      "icon_path": "res://assets/icons/wards/ward_iron_shirt.png"
+      "icon_path": "res://assets/icons/wards/ward_iron_shirt.png",
+      "texture_path": "res://assets/vfx/wards/ward_earth_mountain_stele.webp"
     },
     "smouldering-veil": {
       "element": "fire",
@@ -47812,7 +47841,8 @@
       "style": "porcelain",
       "shatter_archetype": "phoenix_sweep",
       "accent_hue_shift": -6.0,
-      "icon_path": "res://assets/icons/wards/ward_fire_shunning_veil.png"
+      "icon_path": "res://assets/icons/wards/ward_fire_shunning_veil.png",
+      "texture_path": "res://assets/vfx/wards/ward_flame_phoenix_aegis.webp"
     },
     "soul-song-seal-clear-mind-ward": {
       "element": "soul",
@@ -47821,7 +47851,8 @@
       "style": "obsidian",
       "shatter_archetype": "soul_lantern_drain",
       "accent_hue_shift": -12.0,
-      "icon_path": "res://assets/icons/wards/ward_clear_heart_ward.png"
+      "icon_path": "res://assets/icons/wards/ward_clear_heart_ward.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "soul-song-seal-hushed-vigil-ward": {
       "element": "soul",
@@ -47830,7 +47861,8 @@
       "style": "obsidian",
       "shatter_archetype": "soul_lantern_drain",
       "accent_hue_shift": 16.0,
-      "icon_path": "res://assets/icons/wards/ward_soul_guarding_lamp.png"
+      "icon_path": "res://assets/icons/wards/ward_soul_guarding_lamp.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "soul-song-seal-mourning-veil": {
       "element": "soul",
@@ -47839,7 +47871,8 @@
       "style": "obsidian",
       "shatter_archetype": "soul_lantern_drain",
       "accent_hue_shift": 6.0,
-      "icon_path": "res://assets/icons/wards/ward_soul_guarding_lamp.png"
+      "icon_path": "res://assets/icons/wards/ward_soul_guarding_lamp.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "soul-song-seal-muffled-bell-ward": {
       "element": "soul",
@@ -47848,7 +47881,8 @@
       "style": "brass_bell",
       "shatter_archetype": "bell_shockwave_toll",
       "accent_hue_shift": -12.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_bell.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_bell.png",
+      "texture_path": "res://assets/vfx/wards/ward_brass_bell_dome.webp"
     },
     "stormveil-drain": {
       "element": "thunder",
@@ -47857,7 +47891,8 @@
       "style": "obsidian",
       "shatter_archetype": "chain_lightning_fork",
       "accent_hue_shift": 10.0,
-      "icon_path": "res://assets/icons/wards/ward_resist.png"
+      "icon_path": "res://assets/icons/wards/ward_resist.png",
+      "texture_path": "res://assets/vfx/wards/ward_obsidian_void_mirror.webp"
     },
     "thunderclap-toll": {
       "element": "thunder",
@@ -47866,7 +47901,8 @@
       "style": "brass_bell",
       "shatter_archetype": "bell_shockwave_toll",
       "accent_hue_shift": -10.0,
-      "icon_path": "res://assets/icons/wards/ward_golden_bell.png"
+      "icon_path": "res://assets/icons/wards/ward_golden_bell.png",
+      "texture_path": "res://assets/vfx/wards/ward_brass_bell_dome.webp"
     },
     "water-layered-cloud": {
       "element": "water",
@@ -47875,7 +47911,8 @@
       "style": "porcelain",
       "shatter_archetype": "tidal_surge",
       "accent_hue_shift": -14.0,
-      "icon_path": "res://assets/icons/wards/ward_thousand_layer_cloud.png"
+      "icon_path": "res://assets/icons/wards/ward_thousand_layer_cloud.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "water-rolling-tide-ward": {
       "element": "water",
@@ -47884,7 +47921,8 @@
       "style": "porcelain",
       "shatter_archetype": "tidal_surge",
       "accent_hue_shift": 6.0,
-      "icon_path": "res://assets/icons/wards/ward_surging_tide.png"
+      "icon_path": "res://assets/icons/wards/ward_surging_tide.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "water-undertow-ward": {
       "element": "water",
@@ -47893,7 +47931,8 @@
       "style": "porcelain",
       "shatter_archetype": "tidal_surge",
       "accent_hue_shift": -6.0,
-      "icon_path": "res://assets/icons/wards/ward_still_lake_aura.png"
+      "icon_path": "res://assets/icons/wards/ward_still_lake_aura.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "windbreak-screen": {
       "element": "wind",
@@ -47902,7 +47941,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": 2.0,
-      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png"
+      "icon_path": "res://assets/icons/wards/ward_mountain_screen.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "wood-grave-silk-veil": {
       "element": "wood",
@@ -47911,7 +47951,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "vine_snare_bloom",
       "accent_hue_shift": 12.0,
-      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png"
+      "icon_path": "res://assets/icons/wards/ward_qi_scattering_robe.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "wood-heartwood-ward": {
       "element": "wood",
@@ -47920,7 +47961,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "vine_snare_bloom",
       "accent_hue_shift": 8.0,
-      "icon_path": "res://assets/icons/wards/ward_common_ward.png"
+      "icon_path": "res://assets/icons/wards/ward_common_ward.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "wood-ironbark-shell": {
       "element": "wood",
@@ -47929,7 +47971,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "mirror_reflect_prism",
       "accent_hue_shift": 2.0,
-      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png"
+      "icon_path": "res://assets/icons/wards/ward_black_tortoise_shell.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     },
     "wood-moss-ledger-ward": {
       "element": "wood",
@@ -47938,7 +47981,8 @@
       "style": "jade_lotus",
       "shatter_archetype": "vine_snare_bloom",
       "accent_hue_shift": 12.0,
-      "icon_path": "res://assets/icons/wards/ward_clear_heart_ward.png"
+      "icon_path": "res://assets/icons/wards/ward_clear_heart_ward.png",
+      "texture_path": "res://assets/vfx/wards/ward_jade_lotus_veil.webp"
     }
   },
   "special": {
@@ -48172,7 +48216,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "talisman_fan",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -48213,7 +48257,7 @@
             }
           ]
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_eclipse_orb.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "pb_interrupt": {
@@ -48445,7 +48489,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "stone_stele",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 5,
@@ -48757,7 +48801,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "seal_stamp",
         "support_rig": "jade_vine",
-        "impact_flipbook": "",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -49225,7 +49269,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "talisman_fan",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 7,
@@ -49240,7 +49284,7 @@
           "accent_hex": "#EAC058",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "phu_bao": {
@@ -49299,7 +49343,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -49314,7 +49358,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "phu_bao_chaos": {
@@ -49743,7 +49787,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -49758,7 +49802,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       }
     },
     "phu_bao_soul": {
@@ -50113,7 +50157,7 @@
         "prop_id": "crimson_thorn",
         "impact_style": "radial_bloom",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_blood_moon.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_poison_blight_bloom.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 6,
@@ -50187,7 +50231,7 @@
         "prop_id": "talisman_slip",
         "impact_style": "seal_stamp",
         "support_rig": "",
-        "impact_flipbook": "res://assets/vfx/flipbooks/imp_cinnabar_seal.webp",
+        "impact_flipbook": "res://assets/vfx/flipbooks/imp_talisman_detonate.webp",
         "heal_flipbook": "",
         "mandala": {
           "symmetry_n": 8,
@@ -50202,7 +50246,7 @@
           "accent_hex": "#E05238",
           "core_hex": "#FFF4D4"
         },
-        "projectile_sprite": "res://assets/vfx/projectiles/proj_talisman_dart.webp"
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
       },
       "phu_bao_tier": 2
     },

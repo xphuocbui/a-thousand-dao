@@ -207,8 +207,8 @@ const _COMMAND_DOCS: Dictionary = {
 	},
 	"fight": {
 		"cat": "Combat & VFX/SFX",
-		"usage": "fight <tier3|dummy|variety|clash|support|tribulation|blind|random> [mode|boss_id|list] [all]",
-		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|tier3_all|<element>]`), Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans] [all]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Act XI Heavenly Tribulation boss duel (`fight tribulation [boss_id|random|list]`), Blind encounter, or NPC practice fight.",
+		"usage": "fight <tier3|dummy|variety|clash|support|wards|polish|tribulation|blind|random> [mode|boss_id|list] [all]",
+		"desc": "Launch a Tier-3 showcase duel, Infinite-HP Training Dummy (`fight dummy [all|tier1|tier2|tier3|tier3_all|<element>]`), Variety Audition (`fight variety [wood|fire|water|earth|metal|ice|wind|thunder|soul|chaos|phys|support|tier2|tier3|talismans] [all]`), Simultaneous Both-Sides Multi-Skill Clash (`fight clash`), Support/Heal/Stance/Buff/Cleanse/Curse/Stacking Showcase (`fight support`), Stacked Wards Showcase (`fight wards`), Combat A VFX Polish Showcase (`fight polish`), Act XI Heavenly Tribulation boss duel (`fight tribulation [boss_id|random|list]`), Blind encounter, or NPC practice fight.",
 	},
 	"vfx": {
 		"cat": "Combat & VFX/SFX",
@@ -846,6 +846,24 @@ func _cmd_fight(args: Array[String]) -> Dictionary:
 		_open_fight_on_host(dto_s, "Support, Stance, Curse & Status VFX Showcase (%d Arts)" % s_cnt)
 		return _ok("Launched Support & Status VFX Showcase: %d arts (Heals, Stances, Buffs, Cleanses, Curses, DoT Ticks, Reflect), %d events, %.1fs (Both Sides HP: 999,999,999)." % [
 			s_cnt, ev_cnt_s, secs_s
+		])
+
+	if mode == "wards":
+		var dto_w: Dictionary = _build_wards_showcase_dto(gd, s)
+		var ev_cnt_w: int = Array(dto_w.get("rows", [])).size()
+		var secs_w: float = float(dto_w.get("seconds", 0.0))
+		_open_fight_on_host(dto_w, "Stacked Wards & Cinema VFX Showcase (3 vs 2 Layers)")
+		return _ok("Launched Stacked Wards Showcase: Side A (3 stacked wards) vs Side B (2 stacked wards), %d events, %.1fs." % [
+			ev_cnt_w, secs_w
+		])
+
+	if mode == "polish":
+		var dto_p: Dictionary = _build_polish_showcase_dto(gd, s)
+		var ev_cnt_p: int = Array(dto_p.get("rows", [])).size()
+		var secs_p: float = float(dto_p.get("seconds", 0.0))
+		_open_fight_on_host(dto_p, "Combat A VFX Polish Showcase (All 6 Features)")
+		return _ok("Launched Combat A VFX Polish Showcase: Auras + Dragon/Insect Companions + Feed/Bank/Step/Empower/Cull + PB Seal Snap + Movement/Heal/Escape + Snow Weather (%d events, %.1fs)." % [
+			ev_cnt_p, secs_p
 		])
 
 	if mode == "tribulation":
@@ -1843,6 +1861,247 @@ func _build_clash_showcase_dto(gd: GameData, sess: GameSession = null) -> Dictio
 			"slotted_combat": [],
 			"slotted_phu_bao": {},
 			"sheet": {"ward_pts": 2400.0, "ward_layer": 1, "drain": 4.0, "resist": {}, "soul_res": 0.35, "divine_sense": 520.0, "crit_mult": 1.85, "hregen": 25.0, "healing": 1.0, "power": "∞"},
+		},
+		"rows": rows,
+	}
+
+
+## Builds the Stacked Wards & Cinema VFX Showcase DTO (`fight wards`).
+## Side A starts with Black Tortoise Shell + Golden Bell and raises a Kim Cương Talisman (3 concentric
+## silhouettes); Side B starts with Ice Glacier Shell + Blade Edge Hiding Veil (2 concentric silhouettes).
+## Sequences absorbs, individual outer-layer shatters (leaving inner wards glowing), and re-raises.
+func _build_wards_showcase_dto(gd: GameData, sess: GameSession = null) -> Dictionary:
+	var s: GameSession = sess if sess != null else _session()
+	var lib: Dictionary = _combat_library_arts(gd)
+	var vfx: Dictionary = _vfx_recipe_arts(gd)
+	var a_ids: Array[String] = ["a-branch-in-spring", "aftershock-slam"]
+	var b_ids: Array[String] = ["a-thousand-washings", "ambush-talisman"]
+	var a_arts: Array = []
+	for aid in a_ids:
+		var vrec: Dictionary = vfx.get(aid, {}) if vfx.get(aid) is Dictionary else {}
+		a_arts.append(_showcase_art_entry(aid, lib, str(vrec.get("element", "metal"))))
+	var b_arts: Array = []
+	for aid in b_ids:
+		var vrec_b: Dictionary = vfx.get(aid, {}) if vfx.get(aid) is Dictionary else {}
+		b_arts.append(_showcase_art_entry(aid, lib, str(vrec_b.get("element", "ice"))))
+
+	var place_cid: int = _DebugConsoleOps.pick_showcase_place_cid(s)
+	var has_p: bool = _DebugConsoleOps.has_player(s)
+	var reg_id: String = str(GameQuery.here(s).get("region_id", "")) if has_p else ""
+	var st_p: Dictionary = _DebugConsoleOps.player_status(s) if has_p else {}
+	var p_name: String = str(st_p.get("name", "Thanh Huyền Kiếm Tôn")) if has_p else "Thanh Huyền Kiếm Tôn"
+	var p_realm: String = (
+		str(st_p.get("realm_label", ""))
+		if (has_p and gd != null and str(st_p.get("realm_label", "")) != "")
+		else "Hóa Thần Viên Mãn"
+	)
+	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_showcase_cultivator")
+	var rival_portrait: Dictionary = _default_cultivator_portrait("debug_wards_rival")
+	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
+
+	var hp_a: float = 24000.0
+	var qi_a: float = 12000.0
+	var hp_b: float = 24000.0
+	var qi_b: float = 12000.0
+	var rows: Array = [
+		_row("pulse", 0, "A", "", [hp_a, qi_a]),
+		_row("pulse", 0, "B", "", [hp_b, qi_b]),
+		# 0.8s: Side A stacks Kim Cuong Talisman ON TOP of Black Tortoise + Golden Bell (3 simultaneous wards!)
+		_row("tal_ward", 800, "A", "kim_cuong", [600.0]),
+		# 2.0s: Side B attacks Side A -> outermost Kim Cuong absorbs 300
+		_row("art", 2000, "B", b_ids[0], [40.0, hp_b, qi_b - 40.0]),
+		_row("hit", 2000, "B", b_ids[0], [300.0, 0.0, hp_a, qi_a, hp_b, qi_b - 40.0], "A", "", {"ward_sh": 300.0}),
+		# 3.4s: Side A attacks Side B -> outermost blade-edge-hiding-veil absorbs 280
+		_row("art", 3400, "A", a_ids[0], [40.0, hp_a, qi_a - 40.0]),
+		_row("hit", 3400, "A", a_ids[0], [280.0, 0.0, hp_b, qi_b - 40.0, hp_a, qi_a - 40.0], "B", "", {"ward_sh": 280.0}),
+		# 4.8s: Side B shatters Side A's outer Kim Cuong layer -> Golden Bell + Black Tortoise stay visibly active!
+		_row("art", 4800, "B", b_ids[1], [80.0, hp_b, qi_b - 120.0]),
+		_row("hit", 4800, "B", b_ids[1], [350.0, 50.0, hp_a - 50.0, qi_a - 40.0, hp_b, qi_b - 120.0], "A", "", {"ward_sh": 300.0}),
+		_row("ward_break", 4850, "A", "kim_cuong", []),
+		# 6.8s: Side A shatters Side B's outer blade-edge-hiding-veil -> ice-glacier-shell remains active!
+		_row("art", 6800, "A", a_ids[1], [120.0, hp_a - 50.0, qi_a - 160.0]),
+		_row("hit", 6800, "A", a_ids[1], [620.0, 20.0, hp_b - 20.0, qi_b - 120.0, hp_a - 50.0, qi_a - 160.0], "B", "", {"ward_sh": 600.0}),
+		_row("ward_break", 6850, "B", "blade-edge-hiding-veil", []),
+		# 9.2s: Golden Bell shatters on Side A -> Black Tortoise inner ward remains glowing!
+		_row("ward_absorb", 8400, "A", "Golden Bell (Kim Chung Tráo)", [350.0]),
+		_row("ward_break", 9200, "A", "Golden Bell (Kim Chung Tráo)", []),
+		# 11.2s: Side A raises Flame Phoenix ward (`cinder-veil`) & Side B raises `body-mountain-gate-ward`
+		_row("ward_raise", 11200, "A", "cinder-veil", [500.0]),
+		_row("ward_raise", 11400, "B", "body-mountain-gate-ward", [500.0]),
+		_row("pulse", 13500, "A", "", [hp_a - 50.0, qi_a - 160.0]),
+		_row("pulse", 13500, "B", "", [hp_b - 20.0, qi_b - 120.0]),
+	]
+	return {
+		"ok": true,
+		"winner": "A",
+		"ending": "showcase",
+		"seconds": 13.5,
+		"debug_showcase": true,
+		"is_tribulation": false,
+		"place_cid": place_cid,
+		"region_id": reg_id,
+		"engine_rules": engine_rules,
+		"a": {
+			"name": p_name,
+			"realm": p_realm,
+			"roots": "Kim · Thổ · Hỏa",
+			"portrait": p_portrait,
+			"arts": a_arts,
+			"diagram": _showcase_diagram("Stacked Ward Array", "Trùng Điệp Hộ Thể Trận", a_ids, lib),
+			"diagram_lines": ["Stacked Ward Showcase · 3 Concentric Layers"],
+			"wards": [
+				{"id": "Black Tortoise Shell (Huyền Quy Giáp)", "model": "shield", "cost": 60.0, "drain": 4.0, "cooldown": 8.0, "up": 8.0, "shield": 800.0, "block": 24.0},
+				{"id": "Golden Bell (Kim Chung Tráo)", "model": "shield", "cost": 60.0, "drain": 4.0, "cooldown": 8.0, "up": 8.0, "shield": 700.0, "block": 22.0},
+			],
+			"shields": [],
+			"body_shield": 0.15,
+			"slotted_combat": [{"template": "kim_cuong", "tier": 2, "charges": 2, "name": "Kim Cương Phù"}],
+			"companions": [],
+			"effect_info": {},
+			"sheet": {"ward_pts": 2100.0, "ward_layer": 3, "drain": 8.0, "resist": {}, "soul_res": 0.40, "divine_sense": 500.0, "crit_mult": 1.80, "hregen": 20.0, "healing": 1.0, "power": "24k"},
+		},
+		"b": {
+			"name": "Hàn Kiếm Trưởng Lão",
+			"realm": "Hóa Thần Trung Kỳ",
+			"roots": "Băng · Kim",
+			"portrait": rival_portrait,
+			"arts": b_arts,
+			"diagram": _showcase_diagram("Glacier Blade Array", "Hàn Phong Kiếm Màn Trận", b_ids, lib),
+			"diagram_lines": ["Stacked Ward Showcase · 2 Concentric Layers"],
+			"wards": [
+				{"id": "ice-glacier-shell", "model": "shield", "cost": 60.0, "drain": 4.0, "cooldown": 8.0, "up": 8.0, "shield": 800.0, "block": 24.0},
+				{"id": "blade-edge-hiding-veil", "model": "shield", "cost": 60.0, "drain": 4.0, "cooldown": 8.0, "up": 8.0, "shield": 600.0, "block": 20.0},
+			],
+			"shields": [],
+			"body_shield": 0.10,
+			"companions": [],
+			"effect_info": {},
+			"sheet": {"ward_pts": 1400.0, "ward_layer": 2, "drain": 6.0, "resist": {}, "soul_res": 0.35, "divine_sense": 480.0, "crit_mult": 1.75, "hregen": 18.0, "healing": 1.0, "power": "24k"},
+		},
+		"rows": rows,
+	}
+
+
+func _build_polish_showcase_dto(gd: GameData, sess: GameSession = null) -> Dictionary:
+	var s: GameSession = sess if sess != null else _session()
+	var lib: Dictionary = _combat_library_arts(gd)
+	var vfx: Dictionary = _vfx_recipe_arts(gd)
+	var a_ids: Array[String] = ["ice-toll-stamp", "answering-cut", "blade-thousand-cut-return"]
+	var b_ids: Array[String] = ["flint-volley", "a-thousand-sleeves"]
+	var a_arts: Array = []
+	for aid in a_ids:
+		var vrec: Dictionary = vfx.get(aid, {}) if vfx.get(aid) is Dictionary else {}
+		a_arts.append(_showcase_art_entry(aid, lib, str(vrec.get("element", "ice"))))
+	var b_arts: Array = []
+	for aid in b_ids:
+		var vrec_b: Dictionary = vfx.get(aid, {}) if vfx.get(aid) is Dictionary else {}
+		b_arts.append(_showcase_art_entry(aid, lib, str(vrec_b.get("element", "fire"))))
+
+	var place_cid: int = _DebugConsoleOps.pick_showcase_place_cid(s)
+	var has_p: bool = _DebugConsoleOps.has_player(s)
+	var reg_id: String = str(GameQuery.here(s).get("region_id", "")) if has_p else ""
+	var st_p: Dictionary = _DebugConsoleOps.player_status(s) if has_p else {}
+	var p_name: String = str(st_p.get("name", "Băng Tâm Kiếm Tôn")) if has_p else "Băng Tâm Kiếm Tôn"
+	var p_realm: String = (
+		str(st_p.get("realm_label", ""))
+		if (has_p and gd != null and str(st_p.get("realm_label", "")) != "")
+		else "Nguyên Anh Hậu Kỳ"
+	)
+	var p_portrait: Dictionary = Dictionary(GameQuery.player(s).get("portrait", {})) if has_p else {}
+	if p_portrait.is_empty():
+		p_portrait = _default_cultivator_portrait("debug_polish_cultivator")
+	var rival_portrait: Dictionary = _default_cultivator_portrait("debug_polish_rival")
+	var engine_rules: Dictionary = GameQuery.combat_engine_rules(gd) if gd != null else {}
+
+	var hp_a: float = 10000.0
+	var qi_a: float = 5000.0
+	var hp_b: float = 10000.0
+	var qi_b: float = 5000.0
+	var rows: Array = [
+		_row("pulse", 0, "A", "", [hp_a, qi_a]),
+		_row("pulse", 0, "B", "", [hp_b, qi_b]),
+		# 0.4s: Persistent portrait status auras (Burn + Frost + Sealed on B; Empowered on A)
+		_row("status", 400, "A", "burn", [2.0, 7200.0], "B"),
+		_row("status", 450, "A", "frost", [2.0, 7200.0], "B"),
+		_row("status", 500, "A", "sealed", [1.0, 6200.0], "B"),
+		_row("empower", 550, "A", a_ids[0], []),
+		# 1.1s: Build-engine FEED + BANK + STEP + EMPOWER
+		_row("feed", 1100, "A", "", [0, 1, 800.0]),
+		_row("bank", 1400, "A", "qi_bank", [1.5]),
+		_row("step", 1700, "A", a_ids[1], [2]),
+		_row("empower", 1900, "A", a_ids[1], []),
+		# 2.3s: Spirit Beast Dragon companion strike (A -> B)
+		_row("hit", 2300, "A", "water_dragon_seal", [900.0, 900.0, hp_b - 900.0, qi_b, hp_a, qi_a], "B", "companion"),
+		# 3.1s: Movement stance shift ("pressing") + fast sword strike (dash afterimages!)
+		_row("movement", 3100, "A", "pressing", ["pressing"]),
+		_row("art", 3250, "A", a_ids[1], [40.0, hp_a, qi_a - 40.0]),
+		_row("hit", 3250, "A", a_ids[1], [1200.0, 1200.0, hp_b - 2100.0, qi_b, hp_a, qi_a - 40.0], "B"),
+		# 3.8s -> 4.6s: Floating Phù Bảo Channel Seal hovers, then snaps cleanly in two on pb_interrupt!
+		_row("pb_start", 3800, "B", "phu_bao", []),
+		_row("pb_interrupt", 4600, "B", "phu_bao", []),
+		# 5.2s: Spirit Insect Swarm companion strike (B -> A)
+		_row("hit", 5200, "B", "bich_doc", [1600.0, 1600.0, hp_a - 1600.0, qi_a - 40.0, hp_b - 2100.0, qi_b], "A", "companion"),
+		# 5.8s: Composed movement shift + big Heal Wash (>= 12% max HP -> wash + flipbook!)
+		_row("movement", 5800, "A", "composed", ["composed"]),
+		_row("heal", 5950, "A", "spirit_spring", [1500.0]),
+		# 6.4s: Escape ink-mist vanish on B
+		_row("escape", 6400, "B", "mist_escape", []),
+		# 6.9s: Drop Side B below 25% HP -> Low-HP crimson urgency rim pulse!
+		_row("art", 6900, "A", a_ids[2], [120.0, hp_a - 100.0, qi_a - 160.0]),
+		_row("hit", 6900, "A", a_ids[2], [5800.0, 5800.0, 2100.0, qi_b, hp_a - 100.0, qi_a - 160.0], "B"),
+		# 7.4s: CULL execution crimson-gold cross-slash + focus zoom!
+		_row("cull", 7400, "A", a_ids[2], [2100.0], "B"),
+		_row("pulse", 8000, "A", "", [hp_a - 100.0, qi_a - 160.0]),
+		_row("pulse", 8000, "B", "", [2100.0, qi_b]),
+	]
+	return {
+		"ok": true,
+		"winner": "A",
+		"ending": "showcase",
+		"seconds": 8.0,
+		"debug_showcase": true,
+		"is_tribulation": false,
+		"place_cid": place_cid,
+		"region_id": reg_id,
+		"engine_rules": engine_rules,
+		"a": {
+			"name": p_name,
+			"realm": p_realm,
+			"sect": "Băng Tâm Các",
+			"roots": "Băng · Kim",
+			"portrait": p_portrait,
+			"arts": a_arts,
+			"diagram": _showcase_diagram("Glacier Sword Polish Array", "Băng Tâm Kiếm Ý Trận", a_ids, lib),
+			"diagram_lines": ["Combat A Polish Showcase · All 6 VFX Features"],
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [
+				{"id": "water_dragon_seal", "name": "Huyền Thủy Giao Long", "kind": "beast", "family": "water_dragon", "element": "water", "cd": 2.4},
+			],
+			"effect_info": {"qi_bank": {"name": "Tụ Linh Bảo Khố"}},
+			"sheet": {"ward_pts": 0.0, "ward_layer": 0, "drain": 0.0, "resist": {}, "soul_res": 0.35, "divine_sense": 480.0, "crit_mult": 1.80, "hregen": 20.0, "healing": 1.0, "power": "18k"},
+		},
+		"b": {
+			"name": "Cổ Trùng Đạo Nhân",
+			"realm": "Nguyên Anh Trung Kỳ",
+			"sect": "Băng Tâm Các",
+			"roots": "Băng · Hỏa · Độc",
+			"portrait": rival_portrait,
+			"arts": b_arts,
+			"diagram": _showcase_diagram("Venom Swarm Array", "Bích Độc Cổ Trận", b_ids, lib),
+			"diagram_lines": ["Combat A Polish Rival · Insect Swarm & Phù Bảo"],
+			"wards": [],
+			"shields": [],
+			"body_shield": 0.0,
+			"phu_bao": {"id": "phu_bao", "name": "Cửu Tiêu Lôi Phù Bảo", "element": "fire", "tier": 2, "charges": 2, "max_charges": 2},
+			"companions": [
+				{"id": "bich_doc", "name": "Bích Độc Cổ Trùng", "kind": "insect", "is_swarm": true, "element": "wood", "cd": 2.2},
+			],
+			"effect_info": {},
+			"sheet": {"ward_pts": 0.0, "ward_layer": 0, "drain": 0.0, "resist": {}, "soul_res": 0.30, "divine_sense": 440.0, "crit_mult": 1.70, "hregen": 15.0, "healing": 1.0, "power": "16k"},
 		},
 		"rows": rows,
 	}
@@ -2997,7 +3256,7 @@ func _arg_candidates(cmd: String, arg_index: int, tokens: PackedStringArray) -> 
 				return out
 		"fight":
 			if arg_index == 1:
-				return PackedStringArray(["tier3", "dummy", "variety", "clash", "support", "tribulation", "blind", "random"])
+				return PackedStringArray(["tier3", "dummy", "variety", "clash", "support", "wards", "polish", "tribulation", "blind", "random"])
 			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "dummy":
 				return _DUMMY_MODES.duplicate()
 			if arg_index == 2 and tokens.size() > 1 and tokens[1].to_lower() == "variety":

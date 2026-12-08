@@ -2396,7 +2396,7 @@ func test_tier_c_six_axis_signatures_assets_talismans_preload_pips_rigs_and_impa
 	assert_true(missing_assets.is_empty(), "0 missing Tier-C assets on disk (missing: %s)" % ", ".join(missing_assets.slice(0, 5)))
 	assert_eq(props_seen.size(), 26, "All 26 painted props referenced and verified on disk")
 	assert_eq(heals_seen.size(), 8, "All 8 heal flipbooks referenced and verified on disk")
-	assert_eq(t2_imp_seen.size(), 12, "All 12 Tier-2 impact flipbooks referenced and verified on disk")
+	assert_eq(t2_imp_seen.size(), 15, "All 15 Tier-2 impact flipbooks referenced and verified on disk")
 	assert_eq(t3_imp_seen.size(), 57, "All 57 Tier-3 ultimate flipbooks referenced and verified on disk")
 
 	# 2. Talisman, Phù Bảo, pb_start, and pb_interrupt resolution in BOTH FightVfxLayer and CombatSfxMixer
@@ -3043,7 +3043,7 @@ func test_living_duel_projectile_sprites_and_resources_exist() -> void:
 				disk_sprites["res://assets/vfx/projectiles/" + fname] = true
 			fname = dir.get_next()
 		dir.list_dir_end()
-	assert_eq(disk_sprites.size(), 18, "18 distinct proj_*.webp textures exist under res://assets/vfx/projectiles/")
+	assert_eq(disk_sprites.size(), 26, "26 distinct proj_*.webp textures exist under res://assets/vfx/projectiles/")
 
 	var loaded_cache: Dictionary = {}
 	var invalid_entries: Array[String] = []
@@ -3079,7 +3079,7 @@ func test_living_duel_projectile_sprites_and_resources_exist() -> void:
 		invalid_entries.is_empty(),
 		"All 634 arts + 27 talismans + 4 special entries reference valid proj_*.webp sprites (bad: %s)" % ", ".join(invalid_entries.slice(0, 5))
 	)
-	assert_eq(used_in_arts.size(), 18, "All 18 distinct projectile sprites are actively used across the 634 arts")
+	assert_eq(used_in_arts.size(), 26, "All 26 distinct projectile sprites are actively used across the 634 arts")
 	for sp_path in disk_sprites:
 		assert_true(used_in_arts.has(sp_path), "Disk projectile sprite '%s' is used by at least one art" % str(sp_path))
 
@@ -3278,4 +3278,511 @@ func test_act11_tribulation_boss_vfx_sfx_themes_and_phase2_awakening() -> void:
 	assert_eq(cutin_layer.get_child_count(), 0, "Tribulation clear_all leaves 0 children on cutin_layer")
 	assert_eq(link_overlay.get_child_count(), 0, "Tribulation clear_all leaves 0 children on link_overlay")
 	assert_eq(float_overlay.get_child_count(), 0, "Tribulation clear_all leaves 0 children on float_overlay")
+
+
+func test_combat_polish_stacked_wards_silhouettes_camera_zoom_and_cinema_sfx() -> void:
+	var gd: GameData = game_data()
+	var vfx_doc: Dictionary = gd.file("vfx_recipes")
+	var sfx_doc: Dictionary = gd.file("sfx_recipes")
+
+	# 1. Verify all 44 wards define valid texture_path covering all 10 ward silhouettes on disk.
+	var vfx_wards: Dictionary = vfx_doc.get("wards", {}) as Dictionary
+	assert_eq(vfx_wards.size(), 44, "44 wards checked for texture_path")
+	var ward_textures_seen: Dictionary = {}
+	var bad_ward_tex: Array[String] = []
+	for raw_wid in vfx_wards:
+		var wid: String = str(raw_wid)
+		var wrec: Dictionary = vfx_wards[raw_wid] as Dictionary
+		var tp: String = str(wrec.get("texture_path", "")).strip_edges()
+		if not tp.begins_with("res://assets/vfx/wards/ward_") or not tp.ends_with(".webp") or not ResourceLoader.exists(tp):
+			bad_ward_tex.append("%s -> '%s'" % [wid, tp])
+			continue
+		ward_textures_seen[tp] = true
+	assert_true(bad_ward_tex.is_empty(), "All 44 wards reference valid ward_*.webp textures (bad: %s)" % ", ".join(bad_ward_tex.slice(0, 5)))
+	assert_eq(ward_textures_seen.size(), 10, "All 10 painted ward silhouettes are actively mapped across the 44 wards")
+
+	# 2. Verify all 6 new cinematic 4x4 flipbooks & 10 new cinema/material ward SFX exist on disk.
+	var cinema_flipbooks: Array[String] = [
+		FightVfxLayer.FLIPBOOK_IMP_CLASH,
+		FightVfxLayer.FLIPBOOK_IMP_KO,
+		FightVfxLayer.FLIPBOOK_IMP_WARD_SHATTER,
+		FightVfxLayer.FLIPBOOK_IMP_TALISMAN,
+		FightVfxLayer.FLIPBOOK_IMP_MARTIAL,
+		FightVfxLayer.FLIPBOOK_IMP_POISON,
+	]
+	for fb_p in cinema_flipbooks:
+		assert_true(ResourceLoader.exists(fb_p), "Cinema flipbook exists: %s" % fb_p)
+		assert_true(ResourceLoader.load(fb_p) is Texture2D, "Cinema flipbook loads as Texture2D: %s" % fb_p)
+
+	var cinema_sfx_files: Array[String] = [
+		"ward_raise_bell",
+		"ward_raise_sword_ring",
+		"ward_raise_frost",
+		"ward_raise_talisman",
+		"ward_shatter_bell",
+		"ward_shatter_crystal",
+		"ward_shatter_seal",
+		"cinema_t3_clash_boom",
+		"cinema_ko_finisher_gong",
+		"cinema_climax_tension_pulse",
+	]
+	for sfx_stem in cinema_sfx_files:
+		var ogg_path: String = "res://assets/audio/sfx/combat/cinema/%s.ogg" % sfx_stem
+		assert_true(FileAccess.file_exists(ogg_path), "Cinema SFX exists on disk: %s" % ogg_path)
+
+	# 3. FightVfxLayer multi-ward concentric stack (1, 2, 3, 4 wards), distinct silhouettes, absorb & single-layer shatter.
+	var anchors: Dictionary = _make_stage_anchors()
+	var stage: Control = anchors["vfx_stage"] as Control
+	var ward_ring_a: Control = anchors["ward_ring_a"] as Control
+	var ward_ring_b: Control = anchors["ward_ring_b"] as Control
+
+	var layer: FightVfxLayer = auto_free(FightVfxLayer.new())
+	add_child(layer)
+	layer.configure(anchors, vfx_doc)
+	assert_eq(ward_ring_a.get_child_count(), FightVfxLayer.MAX_STACKED_WARDS, "Side A pre-allocates 4 stacked ward ring nodes")
+	assert_eq(ward_ring_b.get_child_count(), FightVfxLayer.MAX_STACKED_WARDS, "Side B pre-allocates 4 stacked ward ring nodes")
+
+	var four_wards: Array = [
+		{"ward_id": "Black Tortoise Shell (Huyền Quy Giáp)", "ratio": 1.0, "active": true},
+		{"ward_id": "Golden Bell (Kim Chung Tráo)", "ratio": 0.9, "active": true},
+		{"ward_id": "cinder-veil", "ratio": 0.8, "active": true},
+		{"ward_id": "kim_cuong", "ratio": 0.7, "active": true, "is_talisman": true},
+	]
+	layer.sync_ward_stack("A", four_wards)
+	assert_eq(layer.active_ward_count("A"), 4, "sync_ward_stack activates all 4 simultaneous wards on Side A")
+
+	var prev_x_a: float = -99999.0
+	var prev_h_a: float = 0.0
+	var distinct_tex_a: Dictionary = {}
+	for wi in FightVfxLayer.MAX_STACKED_WARDS:
+		var wnode: TextureRect = ward_ring_a.get_child(wi) as TextureRect
+		assert_true(wnode != null and wnode.visible, "Stacked ward node %d is visible" % wi)
+		assert_true(wnode.position.x > prev_x_a, "Side A stacked ward %d offsets outward (+X) beyond inner layer" % wi)
+		assert_true(wnode.size.y > prev_h_a, "Side A stacked ward %d grows taller than inner layer" % wi)
+		prev_x_a = wnode.position.x
+		prev_h_a = wnode.size.y
+		var wmat: ShaderMaterial = wnode.material as ShaderMaterial
+		var stex: Variant = wmat.get_shader_parameter("shell_tex")
+		assert_true(stex is Texture2D, "Stacked ward %d binds a valid shell_tex" % wi)
+		distinct_tex_a[stex.get_instance_id()] = true
+	assert_eq(distinct_tex_a.size(), 4, "4 distinct ward silhouettes render simultaneously without overwriting each other")
+
+	# Side B offsets outward toward -X
+	layer.sync_ward_stack("B", [
+		{"ward_id": "ice-glacier-shell", "ratio": 1.0, "active": true},
+		{"ward_id": "blade-edge-hiding-veil", "ratio": 0.85, "active": true},
+	])
+	assert_eq(layer.active_ward_count("B"), 2, "Side B activates 2 simultaneous stacked wards")
+	var b0: TextureRect = ward_ring_b.get_child(0) as TextureRect
+	var b1: TextureRect = ward_ring_b.get_child(1) as TextureRect
+	assert_true(b1.position.x < b0.position.x, "Side B outer stacked ward offsets outward (-X) relative to inner layer")
+
+	# Absorb hits outermost layer (index 3) and single-layer shatter preserves remaining 3 inner layers!
+	layer.trigger_ward_absorb_at_y("A", 0.5, Vector2(360.0, 180.0), false)
+	var stack_a_after_abs: Array = layer._ward_stack_states["A"] as Array
+	assert_true(float((stack_a_after_abs[3] as Dictionary).get("ripple_strength", 0.0)) > 0.5, "Outermost stacked ward ripples on absorb")
+	assert_near(float((stack_a_after_abs[0] as Dictionary).get("ripple_strength", 0.0)), 0.0, 0.001, "Innermost ward does not ripple when outer ward absorbs")
+
+	layer.trigger_ward_shatter("A", "kim_cuong")
+	assert_eq(layer.active_ward_count("A"), 3, "Shattering outer kim_cuong leaves 3 inner stacked wards active")
+	assert_true(stage.find_child("VfxWardShatterFlipbook", false, false) != null, "trigger_ward_shatter spawns imp_ward_shatter_shards flipbook")
+
+	# Backwards-compatible sync_ward_state still works cleanly
+	layer.sync_ward_state("B", "ice-glacier-shell", 0.65, true)
+	assert_eq(layer.active_ward_count("B"), 1, "sync_ward_state delegates cleanly to 1-layer stack")
+	assert_eq(str(layer.ward_state("B").get("ward_id", "")), "ice-glacier-shell")
+
+	# 4. Duel Scroll Camera Focus Zoom + reduced_motion & 4x speed guards + clash/KO flipbooks
+	layer.clear_transient()
+	layer.set_reduced_motion(false)
+	layer.set_speed(1.0)
+	layer.trigger_camera_focus(Vector2(640.0, 220.0), 1.06, 0.30, 0.40)
+	layer.step_visuals(0.18)
+	assert_true(layer.current_camera_zoom() > 1.04, "Camera focus zoom smoothly zooms in during hold (got %.3f)" % layer.current_camera_zoom())
+	layer.step_visuals(0.80)
+	assert_near(layer.current_camera_zoom(), 1.0, 0.001, "Camera focus zoom smoothly returns to 1.0")
+
+	layer.set_reduced_motion(true)
+	layer.trigger_camera_focus(Vector2(640.0, 220.0), 1.07, 0.30, 0.40)
+	layer.step_visuals(0.16)
+	assert_near(layer.current_camera_zoom(), 1.0, 0.0001, "Camera focus zoom is strictly locked at 1.0 under reduced_motion")
+	layer.set_reduced_motion(false)
+
+	layer.set_speed(4.0)
+	layer.trigger_camera_focus(Vector2(640.0, 220.0), 1.07, 0.30, 0.40)
+	layer.step_visuals(0.16)
+	assert_near(layer.current_camera_zoom(), 1.0, 0.0001, "Camera focus zoom is strictly locked at 1.0 at >= 3.5x speed")
+	layer.set_speed(1.0)
+
+	var clash_emitted: Array = []
+	layer.mid_stage_clash_triggered.connect(func(is_t3: bool): clash_emitted.append(is_t3))
+	layer.play_clash(Vector2(640.0, 200.0), Color("#E4CA86"), Color("#4F75A8"), true)
+	assert_true(stage.find_child("VfxClashFlipbook", false, false) != null, "play_clash spawns imp_clash_shockwave flipbook")
+	assert_eq(clash_emitted, [true], "play_clash emits mid_stage_clash_triggered(true) on Tier-3 clash")
+	layer.step_visuals(0.16)
+	assert_true(layer.current_camera_zoom() > 1.03, "Tier-3 clash triggers camera focus zoom")
+
+	layer.play_ko_climax("B", "A")
+	assert_true(stage.find_child("VfxKoFinisherFlipbook", false, false) != null, "play_ko_climax spawns imp_ko_heaven_shatter flipbook")
+
+	layer.clear_all()
+	assert_eq(ward_ring_a.get_child_count(), 0, "Multi-ward clear_all leaves 0 children on ward_ring_a")
+	assert_eq(ward_ring_b.get_child_count(), 0, "Multi-ward clear_all leaves 0 children on ward_ring_b")
+	assert_eq(stage.get_child_count(), 0, "Multi-ward clear_all leaves 0 children on vfx_stage")
+
+	# 5. CombatSfxMixer material ward routing & cinema cues + music ducking
+	var mixer: CombatSfxMixer = auto_free(CombatSfxMixer.new())
+	add_child(mixer)
+	mixer.configure(sfx_doc, null)
+	mixer.set_cooldown_ms(0)
+
+	var r_bell: Dictionary = mixer.play_ward_event("Golden Bell (Kim Chung Tráo)", "raise")
+	assert_eq(str(r_bell.get("stem", "")), "combat/cinema/ward_raise_bell", "Bell ward routes raise to ward_raise_bell")
+	var s_bell: Dictionary = mixer.play_ward_event("Golden Bell (Kim Chung Tráo)", "shatter")
+	assert_eq(str(s_bell.get("stem", "")), "combat/cinema/ward_shatter_bell", "Bell ward routes shatter to ward_shatter_bell")
+	var r_sword: Dictionary = mixer.play_ward_event("blade-edge-hiding-veil", "raise")
+	assert_eq(str(r_sword.get("stem", "")), "combat/cinema/ward_raise_sword_ring", "Sword ward routes raise to ward_raise_sword_ring")
+	var r_frost: Dictionary = mixer.play_ward_event("ice-glacier-shell", "raise")
+	assert_eq(str(r_frost.get("stem", "")), "combat/cinema/ward_raise_frost", "Frost ward routes raise to ward_raise_frost")
+	var s_frost: Dictionary = mixer.play_ward_event("ice-glacier-shell", "shatter")
+	assert_eq(str(s_frost.get("stem", "")), "combat/cinema/ward_shatter_crystal", "Frost ward routes shatter to ward_shatter_crystal")
+	var r_tal: Dictionary = mixer.play_ward_event("kim_cuong", "raise")
+	assert_eq(str(r_tal.get("stem", "")), "combat/cinema/ward_raise_talisman", "Talisman ward routes raise to ward_raise_talisman")
+	var s_tal: Dictionary = mixer.play_ward_event("kim_cuong", "shatter")
+	assert_eq(str(s_tal.get("stem", "")), "combat/cinema/ward_shatter_seal", "Talisman ward routes shatter to ward_shatter_seal")
+
+	var c_clash: Dictionary = mixer.play_cinema_cue("t3_clash")
+	assert_true(bool(c_clash.get("played", false)), "play_cinema_cue('t3_clash') succeeds")
+	assert_eq(str(c_clash.get("stem", "")), "combat/cinema/cinema_t3_clash_boom")
+	assert_near(float(c_clash.get("duck_db", 0.0)), -4.0, 0.01, "t3_clash applies -4.0 dB music duck")
+
+	var c_ko: Dictionary = mixer.play_cinema_cue("ko_finisher")
+	assert_true(bool(c_ko.get("played", false)), "play_cinema_cue('ko_finisher') succeeds")
+	assert_eq(str(c_ko.get("stem", "")), "combat/cinema/cinema_ko_finisher_gong")
+	assert_near(float(c_ko.get("duck_db", 0.0)), -6.0, 0.01, "ko_finisher applies -6.0 dB music duck")
+
+	var c_pulse: Dictionary = mixer.play_cinema_cue("climax_pulse")
+	assert_true(bool(c_pulse.get("played", false)), "play_cinema_cue('climax_pulse') succeeds")
+	assert_eq(str(c_pulse.get("stem", "")), "combat/cinema/cinema_climax_tension_pulse")
+	assert_near(float(c_pulse.get("duck_db", 0.0)), 0.0, 0.01, "climax_pulse does not duck music")
+
+	mixer.set_speed(4.0)
+	var c_ko_fast: Dictionary = mixer.play_cinema_cue("ko_finisher")
+	assert_near(float(c_ko_fast.get("duck_db", 0.0)), CombatSfxMixer.TIER3_DUCK_DB_FAST, 0.01, "ko_finisher clamps music duck at 4x speed")
+	mixer.stop_all()
+
+	# 6. FightScreen multi-ward stacking state + HUD stack badge (x3 -> x2 after outer shatter)
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.apply_theme(built.theme, "", "")
+	fs.configure(hud.get("fight_screen", {}))
+	fs.size = Vector2(1280, 720)
+	add_child(fs)
+
+	var multi_ward_fight := {
+		"winner": "A",
+		"ending": "knockout",
+		"seconds": 4.0,
+		"a": {
+			"name": "Hàn Lập",
+			"realm": "Kết Đan",
+			"roots": "Kim",
+			"arts": [],
+			"wards": [
+				{"id": "Black Tortoise Shell (Huyền Quy Giáp)", "model": "shield", "cost": 40.0, "drain": 2.0, "cooldown": 6.0, "up": 6.0, "shield": 500.0, "block": 20.0},
+				{"id": "Golden Bell (Kim Chung Tráo)", "model": "shield", "cost": 40.0, "drain": 2.0, "cooldown": 6.0, "up": 6.0, "shield": 400.0, "block": 15.0},
+			],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [],
+			"effect_info": {},
+		},
+		"b": {
+			"name": "Đối Thủ",
+			"realm": "Kết Đan",
+			"roots": "Băng",
+			"arts": [],
+			"wards": [
+				{"id": "ice-glacier-shell", "model": "shield", "cost": 40.0, "drain": 2.0, "cooldown": 6.0, "up": 6.0, "shield": 500.0, "block": 20.0},
+				{"id": "blade-edge-hiding-veil", "model": "shield", "cost": 40.0, "drain": 2.0, "cooldown": 6.0, "up": 6.0, "shield": 300.0, "block": 10.0},
+			],
+			"shields": [],
+			"body_shield": 0.0,
+			"companions": [],
+			"effect_info": {},
+		},
+		"rows": [
+			_row("pulse", 0, "A", "", [1000.0, 500.0]),
+			_row("pulse", 0, "B", "", [1000.0, 500.0]),
+			_row("tal_ward", 1000, "A", "kim_cuong", [300.0]),
+			_row("ward_break", 2500, "A", "kim_cuong", []),
+			_row("pulse", 4000, "A", "", [1000.0, 500.0]),
+			_row("pulse", 4000, "B", "", [1000.0, 500.0]),
+		],
+	}
+	fs.open_fight(multi_ward_fight, "Stacked Ward Integration Test")
+	await get_tree().process_frame
+	assert_eq(fs.vfx_layer().active_ward_count("A"), 2, "Side A starts with 2 stacked standing wards")
+	assert_eq(fs.vfx_layer().active_ward_count("B"), 2, "Side B starts with 2 stacked standing wards")
+	var badge_a: Control = fs.find_child("WardStackBadgeA", true, false) as Control
+	var badge_lbl_a: Label = fs.find_child("WardStackBadgeLblA", true, false) as Label
+	assert_true(badge_a != null and badge_a.visible and badge_lbl_a.text == "×2", "HUD badge shows ×2 for 2 stacked wards")
+
+	fs._seek(1500.0)
+	assert_eq(fs.vfx_layer().active_ward_count("A"), 3, "tal_ward stacks kim_cuong ON TOP of standing wards -> 3 active layers")
+	assert_eq(badge_lbl_a.text, "×3", "HUD badge updates cleanly to ×3")
+
+	fs._seek(3000.0)
+	assert_eq(fs.vfx_layer().active_ward_count("A"), 2, "ward_break on kim_cuong removes only outer talisman, leaving 2 inner wards active")
+	assert_eq(badge_lbl_a.text, "×2", "HUD badge updates cleanly back to ×2")
+
+
+func test_combat_a_all_six_vfx_features_and_zero_orphans() -> void:
+	var gd: GameData = game_data()
+	var vfx_doc: Dictionary = gd.file("vfx_recipes")
+
+	# 0. All 17 new verified Combat A VFX assets exist and load cleanly as Texture2D.
+	var expected_assets: Array[String] = [
+		FightVfxLayer.PROP_TEX_PHUBAO_CHANNEL_SEAL,
+	]
+	for ak in FightVfxLayer.STATUS_AURA_TEXTURES:
+		expected_assets.append(str(FightVfxLayer.STATUS_AURA_TEXTURES[ak]))
+	for ck in FightVfxLayer.COMPANION_STRIKE_TEXTURES:
+		expected_assets.append(str(FightVfxLayer.COMPANION_STRIKE_TEXTURES[ck]))
+	assert_eq(expected_assets.size(), 17, "All 17 Combat A VFX assets are registered on FightVfxLayer")
+	for ap in expected_assets:
+		assert_true(ResourceLoader.exists(ap), "Combat A asset exists: %s" % ap)
+		assert_true(ResourceLoader.load(ap) is Texture2D, "Combat A asset loads as Texture2D: %s" % ap)
+
+	await get_tree().process_frame
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var root := Control.new()
+	root.size = Vector2(1280, 420)
+	add_child(root)
+	var make_ctl := func(n: String, pos: Vector2, sz: Vector2) -> Control:
+		var c := Control.new()
+		c.name = n
+		c.position = pos
+		c.size = sz
+		root.add_child(c)
+		return c
+	var pstage_a: Control = make_ctl.call("PortraitStageA", Vector2(40, 80), Vector2(200, 250))
+	var pstage_b: Control = make_ctl.call("PortraitStageB", Vector2(1040, 80), Vector2(200, 250))
+	var portrait_a := Control.new()
+	portrait_a.name = "PortraitAnchorA"
+	portrait_a.size = Vector2(200, 250)
+	pstage_a.add_child(portrait_a)
+	var portrait_b := Control.new()
+	portrait_b.name = "PortraitAnchorB"
+	portrait_b.size = Vector2(200, 250)
+	pstage_b.add_child(portrait_b)
+	var anchors := {
+		"vfx_stage": make_ctl.call("VfxStage", Vector2.ZERO, Vector2(1280, 420)),
+		"domain_backdrop": make_ctl.call("DomainBackdropLayer", Vector2.ZERO, Vector2(1280, 420)),
+		"portrait_stage_a": pstage_a,
+		"portrait_stage_b": pstage_b,
+		"portrait_a": portrait_a,
+		"portrait_b": portrait_b,
+		"ward_ring_a": make_ctl.call("WardRingAnchorA", Vector2(16, 56), Vector2(248, 298)),
+		"ward_ring_b": make_ctl.call("WardRingAnchorB", Vector2(1016, 56), Vector2(248, 298)),
+		"sidekick_a": make_ctl.call("SidekickAnchorA", Vector2(240, 260), Vector2(64, 64)),
+		"sidekick_b": make_ctl.call("SidekickAnchorB", Vector2(976, 260), Vector2(64, 64)),
+		"ribbon_layer": make_ctl.call("CalligraphyRibbonLayer", Vector2.ZERO, Vector2(1280, 72)),
+		"cutin_layer": make_ctl.call("Tier3CutInLayer", Vector2.ZERO, Vector2(1280, 420)),
+		"link_overlay": make_ctl.call("LinkOverlay", Vector2.ZERO, Vector2(1280, 420)),
+		"float_overlay": make_ctl.call("FloatNumOverlay", Vector2.ZERO, Vector2(1280, 420)),
+	}
+	var stage: Control = anchors["vfx_stage"] as Control
+	var domain_bg: Control = anchors["domain_backdrop"] as Control
+
+	var layer := FightVfxLayer.new()
+	add_child(layer)
+	layer.configure(anchors, vfx_doc)
+
+	# 1. Persistent Portrait Status Auras (pre-allocated StatusAura_<side>_0..2, BLEND_MODE_ADD, z_index == 2)
+	for side_k in ["A", "B"]:
+		var phost: Control = portrait_a if side_k == "A" else portrait_b
+		for si in FightVfxLayer.MAX_STATUS_AURAS:
+			var sa_node: TextureRect = phost.find_child("StatusAura_%s_%d" % [side_k, si], false, false) as TextureRect
+			assert_true(sa_node != null, "Pre-allocated StatusAura_%s_%d exists" % [side_k, si])
+			assert_eq(sa_node.z_index, 2, "StatusAura_%s_%d z_index == 2" % [side_k, si])
+			assert_eq(sa_node.mouse_filter, Control.MOUSE_FILTER_IGNORE, "StatusAura ignores mouse")
+			assert_true(
+				sa_node.material is CanvasItemMaterial and (sa_node.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD,
+				"StatusAura_%s_%d uses BLEND_MODE_ADD" % [side_k, si]
+			)
+			assert_false(sa_node.visible, "StatusAura_%s_%d starts hidden" % [side_k, si])
+
+	layer.sync_status_auras("A", ["ignite", "chill", "silenced", "poison"])
+	assert_eq(layer.active_status_auras("A"), ["burn", "frost", "sealed_bound"], "sync_status_auras normalizes aliases and caps at MAX_STATUS_AURAS (3)")
+	var sa_a0: TextureRect = portrait_a.find_child("StatusAura_A_0", false, false) as TextureRect
+	assert_true(sa_a0.visible and sa_a0.texture != null, "Active StatusAura_A_0 is visible with texture")
+	layer.step_visuals(0.35)
+	assert_true(sa_a0.modulate.a >= 0.67 and sa_a0.modulate.a <= 0.93, "StatusAura breathes within [0.68, 0.92]")
+	layer.set_reduced_motion(true)
+	assert_near(sa_a0.modulate.a, 0.78, 0.005, "reduced_motion locks StatusAura alpha at static 0.78")
+	layer.set_reduced_motion(false)
+	layer.sync_status_auras("A", [])
+	assert_true(layer.active_status_auras("A").is_empty(), "sync_status_auras(A, []) clears active auras")
+	assert_false(sa_a0.visible, "sync_status_auras(A, []) immediately hides StatusAura_A_0")
+
+	# 2. Spirit Beast & Spirit Insect Companion Strikes across all 8 sprite families
+	var companion_cases := [
+		["water_dragon_seal", {}, "comp_dragon_claw.webp"],
+		["tieu_loan", {"species": "blue luan"}, "comp_phoenix_dive.webp"],
+		["tiem_anh", {"family": "lynx_tiger"}, "comp_tiger_fang.webp"],
+		["han_tich", {"family": "wolf_hound"}, "comp_wolf_frost_lunge.webp"],
+		["lao_hoang", {"family": "cattle_turtle"}, "comp_tortoise_stomp.webp"],
+		["dap_van", {"family": "spirit_steed"}, "comp_tortoise_stomp.webp"],
+		["han_vu", {"family": "crane_raptor"}, "comp_crane_gale.webp"],
+		["thuong_muc", {"species": "northern spirit eagle"}, "comp_crane_gale.webp"],
+		["ngoc_dieu", {"family": "sable_marten"}, "comp_spirit_fox_wisp.webp"],
+		["lang_nhi", {"family": "seal_aquatic"}, "comp_spirit_fox_wisp.webp"],
+		["bich_doc", {"is_swarm": true}, "comp_insect_swarm.webp"],
+		["han_tam", {}, "comp_insect_swarm.webp"],
+		["loi_cham", {}, "comp_insect_swarm.webp"],
+		["thiet_khai", {}, "comp_insect_swarm.webp"],
+		["huyet_sat", {}, "comp_insect_swarm.webp"],
+		["xich_diem", {}, "comp_insect_swarm.webp"],
+		["thon_linh", {}, "comp_insect_swarm.webp"],
+		["u_anh", {}, "comp_insect_swarm.webp"],
+	]
+	for cc in companion_cases:
+		var resolved_p: String = layer.resolve_companion_sprite_path(str(cc[0]), cc[1] as Dictionary)
+		assert_true(resolved_p.ends_with(str(cc[2])), "Companion '%s' maps to '%s' (got '%s')" % [str(cc[0]), str(cc[2]), resolved_p])
+
+	var cs_a: Dictionary = layer.play_companion_strike("A", "water_dragon_seal", {"element": "water"})
+	assert_true(bool(cs_a.get("played", false)) and str(cs_a.get("sprite_key", "")) == "dragon", "Dragon companion strike launches on Side A")
+	var cs_node_a: TextureRect = stage.find_child("VfxCompanionStrike", false, false) as TextureRect
+	assert_true(cs_node_a != null and not cs_node_a.flip_h, "Side A companion strike faces right (flip_h == false)")
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "clear_transient removes Side A companion strike cleanly")
+
+	var cs_b: Dictionary = layer.play_companion_strike("B", "bich_doc", {"is_swarm": true, "element": "wood"})
+	assert_true(bool(cs_b.get("played", false)) and str(cs_b.get("sprite_key", "")) == "insect", "Insect swarm companion strike launches on Side B")
+	var cs_node_b: TextureRect = stage.find_child("VfxCompanionStrike", false, false) as TextureRect
+	assert_true(cs_node_b != null and cs_node_b.flip_h, "Side B companion strike flips horizontally (flip_h == true)")
+	layer.step_visuals(0.45)
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "clear_transient removes Side B companion strike cleanly")
+
+	# 3. All 8 Build-Engine Mechanics (CULL, FEED, BANK, STEP, EMPOWER, ESCAPE, MOVEMENT, HEAL)
+	var r_cull: Dictionary = layer.play_cull_execute("A", "B")
+	assert_true(bool(r_cull.get("played", false)) and int(r_cull.get("beats_scheduled", 0)) >= 5, "play_cull_execute schedules cross-slash + seal burst")
+	layer.step_visuals(0.15)
+	assert_true(layer.current_camera_zoom() > 1.02, "play_cull_execute triggers subtle 1.04x focus zoom")
+	layer.clear_transient()
+
+	assert_true(bool(layer.play_engine_feed("A", 0, 2).get("played", false)), "play_engine_feed plays cleanly")
+	assert_true(bool(layer.play_engine_bank("A", 1.75).get("played", false)), "play_engine_bank plays cleanly")
+	assert_true(bool(layer.play_combo_step("A", 3).get("played", false)), "play_combo_step plays cleanly")
+	assert_true(bool(layer.play_empower_glow("A").get("played", false)), "play_empower_glow plays cleanly")
+	assert_true(bool(layer.play_escape_vanish("B").get("played", false)), "play_escape_vanish plays cleanly")
+	layer.step_visuals(0.20)
+	assert_true(portrait_b.modulate.a < 0.99, "play_escape_vanish pulses portrait alpha dip")
+	assert_eq(str(layer.play_movement_shift("A", "pressing").get("stance", "")), "pressing", "play_movement_shift handles pressing")
+	assert_eq(str(layer.play_movement_shift("B", "composed").get("stance", "")), "composed", "play_movement_shift handles composed")
+	layer.clear_transient()
+	assert_near(portrait_b.modulate.a, 1.0, 0.001, "clear_transient restores portrait alpha to 1.0")
+
+	# Heal wash: large heal >= 12% triggers flipbook + throttling blocks immediate spam (< 0.45s)
+	var r_h1: Dictionary = layer.play_heal_wash("A", 2000.0, 10000.0)
+	assert_true(bool(r_h1.get("played", false)) and bool(r_h1.get("flipbook", false)), "play_heal_wash >= 12% triggers wash + flipbook")
+	var r_h2: Dictionary = layer.play_heal_wash("A", 500.0, 10000.0)
+	assert_true(not bool(r_h2.get("played", true)) and bool(r_h2.get("throttled", false)), "play_heal_wash throttles rapid HoT ticks (< 0.45s)")
+	layer.step_visuals(0.50)
+	var r_h3: Dictionary = layer.play_heal_wash("A", 400.0, 10000.0)
+	assert_true(bool(r_h3.get("played", false)) and not bool(r_h3.get("flipbook", true)), "play_heal_wash < 12% plays mote wash without flipbook")
+	layer.clear_transient()
+	assert_eq(stage.get_child_count(), 0, "All 8 build-engine mechanics leave 0 leaks on VfxStage")
+
+	# 4. Living Portrait Presence: Idle Breathing (+/-2.2 px Y + +/-0.6% scale opposite phase), Afterimages, Low-HP (<= 25%) Rim
+	layer.set_combat_live(true)
+	var y_a0: float = portrait_a.position.y
+	var y_b0: float = portrait_b.position.y
+	layer.step_visuals(0.75)
+	var dy_a: float = portrait_a.position.y - y_a0
+	var dy_b: float = portrait_b.position.y - y_b0
+	assert_true(absf(dy_a) > 0.2 and absf(dy_a) <= 2.25, "Live breathing moves Side A within +/-2.2 px (got %.3f)" % dy_a)
+	assert_true(dy_a * dy_b < 0.0, "Side A and Side B idle breathing oscillate in opposite phase")
+	assert_true(absf(portrait_a.scale.x - 1.0) > 0.0005 and absf(portrait_a.scale.x - 1.0) <= 0.0065, "Idle breathing applies subtle +/-0.6% scale breathe")
+	layer.set_reduced_motion(true)
+	layer.step_visuals(0.25)
+	assert_near(portrait_a.position.y, y_a0, 0.01, "reduced_motion strictly zeroes idle breathing Y offset")
+	assert_near(portrait_a.scale.x, 1.0, 0.0001, "reduced_motion strictly zeroes idle breathing scale")
+	layer.set_reduced_motion(false)
+	layer.set_combat_live(false)
+
+	# Dash afterimages spawn behind portrait on fast sword lunge (and are disabled under reduced_motion / 4x)
+	var back_a: Control = layer.back_rig_host("A")
+	layer.play_art("single_slash", "A", "B", {"archetype": "single_slash", "element": "metal", "tier_override": 1})
+	assert_true(back_a.find_child("VfxPortraitAfterimage_A_0", false, false) != null, "Fast sword lunge spawns translucent dash afterimages behind portrait")
+	layer.clear_transient()
+	layer.set_reduced_motion(true)
+	layer.play_art("single_slash", "A", "B", {"archetype": "single_slash", "element": "metal", "tier_override": 1})
+	assert_true(back_a.find_child("VfxPortraitAfterimage_A_0", false, false) == null, "reduced_motion suppresses dash afterimages")
+	layer.set_reduced_motion(false)
+	layer.clear_transient()
+
+	# Low-HP (<= 25%) rim pulse via sync_hp_ratios
+	layer.sync_hp_ratios(0.90, 0.18)
+	var rim_b_node: Control = portrait_b.find_child("PortraitJuiceRim_B", false, false) as Control
+	var rim_b_mat: ShaderMaterial = rim_b_node.material as ShaderMaterial
+	assert_true(rim_b_node.visible and float(rim_b_mat.get_shader_parameter("rim_strength")) > 0.25, "Low-HP (<= 25%) activates crimson urgency rim on PortraitJuiceRim_B")
+	layer.set_reduced_motion(true)
+	assert_near(float(rim_b_mat.get_shader_parameter("rim_strength")), 0.38, 0.02, "reduced_motion holds static low urgency rim on Low-HP fighter")
+	layer.set_reduced_motion(false)
+	layer.sync_hp_ratios(1.0, 1.0)
+
+	# 5. Floating Phù Bảo Channel Seal & pb_interrupt Snap-Break
+	var r_pbs: Dictionary = layer.play_pb_start("A", "phu_bao")
+	assert_true(bool(r_pbs.get("played", false)) and layer.has_active_pb_seal("A"), "play_pb_start mounts floating VfxPhuBaoChannelSeal_A")
+	assert_true(stage.find_child("VfxPhuBaoChannelSeal_A", false, false) != null, "Floating Phù Bảo channel seal node mounted on VfxStage")
+	layer.step_visuals(0.20)
+	var r_pbi: Dictionary = layer.play_pb_interrupt("A", "phu_bao")
+	assert_true(bool(r_pbi.get("played", false)) and bool(r_pbi.get("seal_snapped", false)), "play_pb_interrupt snaps floating seal in two")
+	assert_false(layer.has_active_pb_seal("A"), "Floating channel seal removed on pb_interrupt")
+	assert_true(stage.find_child("VfxPhuBaoSealHalfTop", false, false) != null, "Top half of snapped channel seal spawned")
+	assert_true(stage.find_child("VfxPhuBaoSealHalfBot", false, false) != null, "Bottom half of snapped channel seal spawned")
+	layer.reset_stage()
+	assert_eq(stage.get_child_count(), 0, "reset_stage clears snapped seal halves cleanly")
+
+	# Auto-clear channel seal when Phù Bảo cast completes
+	layer.play_pb_start("B", "phu_bao")
+	assert_true(layer.has_active_pb_seal("B"), "Floating channel seal active on Side B")
+	layer.play_art("phu_bao", "B", "A", {"hit_kind": "phu_bao", "element": "fire"})
+	assert_false(layer.has_active_pb_seal("B"), "Floating channel seal auto-clears on Phù Bảo cast completion")
+	layer.clear_transient()
+
+	# 6. Matchup-Reactive Duel Scroll Arena Weather + reduced_motion guard
+	var weather_canvas: Node = domain_bg.find_child("ArenaWeatherCanvas", false, false)
+	assert_true(weather_canvas != null, "ArenaWeatherCanvas mounted on DomainBackdropLayer")
+	for wk in ["snow", "rain", "embers", "sword_motes", "mist"]:
+		layer.set_arena_weather(wk)
+		assert_eq(layer.active_arena_weather(), wk, "set_arena_weather activates '%s'" % wk)
+		assert_true((weather_canvas as CanvasItem).visible, "ArenaWeatherCanvas visible for '%s'" % wk)
+		layer.step_visuals(0.16)
+	layer.set_reduced_motion(true)
+	assert_false((weather_canvas as CanvasItem).visible, "reduced_motion strictly disables ArenaWeatherCanvas")
+	layer.set_reduced_motion(false)
+	layer.set_arena_weather("none")
+	assert_false((weather_canvas as CanvasItem).visible, "set_arena_weather('none') hides ArenaWeatherCanvas")
+
+	# Full teardown -> ZERO leaked nodes and ZERO orphan nodes!
+	layer.clear_all()
+	assert_eq(stage.get_child_count(), 0, "Combat A clear_all leaves 0 children on VfxStage")
+	assert_eq(portrait_a.get_child_count(), 0, "Combat A clear_all leaves 0 children on PortraitAnchorA")
+	assert_eq(portrait_b.get_child_count(), 0, "Combat A clear_all leaves 0 children on PortraitAnchorB")
+	assert_eq(domain_bg.get_child_count(), 0, "Combat A clear_all leaves 0 children on DomainBackdropLayer")
+	remove_child(layer)
+	layer.free()
+	remove_child(root)
+	root.free()
+	await get_tree().process_frame
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0, "Combat A VFX full lifecycle leaves 0 orphan nodes")
+
+
 

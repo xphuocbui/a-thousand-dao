@@ -1538,6 +1538,7 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 	fill.anchor_top = 0.0
 	fill.anchor_bottom = 1.0
 	fill.anchor_right = 0.0
+	fill.visible = false
 	bar_track.add_child(fill)
 	_fairness_fill = fill
 	var verdict_col := _UI.vbox(meter_row, 2, "", true)
@@ -1684,7 +1685,9 @@ func _sync_live_boot_and_fairness() -> void:
 	var accepted: bool = bool(st.get("accepted", false))
 	var has_eval: bool = bool(st.get("has_eval", false))
 	if _fairness_fill != null and is_instance_valid(_fairness_fill):
-		_fairness_fill.anchor_right = clampf(ratio, 0.0, 1.0)
+		var clamped_ratio: float = clampf(ratio, 0.0, 1.0)
+		_fairness_fill.anchor_right = clamped_ratio
+		_fairness_fill.visible = clamped_ratio > 0.005
 		if not has_eval:
 			_fairness_fill.color = METER_CLOSE
 		elif accepted:
