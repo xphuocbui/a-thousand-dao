@@ -6,12 +6,12 @@
 > **UX Spec**: `design/ux/game-menu.md` (Settings audio controls), `design/accessibility-requirements.md`
 > **Architecture Module**: Presentation — Audio Bus/Mixer & Playback (`src/ui/audio/`, `src/ui/settings/player_settings.gd`, `default_bus_layout.tres`, `assets/data/audio_config.json`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
-> **Status**: In Progress — Infrastructure Ready; Awaiting Final Audio File Drop-In
-> **Stories**: 4 stories (3 Done, 1 Ready):
+> **Status**: Complete (4/4 Stories Done — 2026-12-08)
+> **Stories**: 4 stories (4 Done, 0 Ready):
 > - `story-001-audio-bus-layout-and-dropin-catalog.md` — **Done** (5-bus layout, `export_presets.cfg`, `audio_config.json`, `assets/audio/` drop-in layout & `AudioBusController` + `AudioCatalog`)
 > - `story-002-music-director-and-cue-router.md` — **Done** (Paradox-style `MusicDirector`, pooled `AudioCueRouter`, and `AudioManager` facade)
 > - `story-003-settings-audio-controls-and-mapscreen-wiring.md` — **Done** (`ui_windows.json` audio settings, `GameMenu` percentage sliders, `en`/`vi` `.po` l10n, and `MapScreen` presentation hooks)
-> - `story-004-final-track-dropin-and-mix-verification.md` — **Ready** (External handoff: drop finalized `-18 LUFS` OGG files into `assets/audio/`, live mix check & Windows Desktop `.pck` verification)
+> - `story-004-final-track-dropin-and-mix-verification.md` — **Done** (66 `-18 LUFS` OGG music tracks across 9/9 pools incl. 22 Great Sect themes, 5 Map Ambience loops, 23/23 SFX + 9/9 UI + 10 Cinema SFX; `10/10` GdUnit4 PASS, `122/122` review MP3s)
 
 ## Overview
 

@@ -175,7 +175,7 @@ def check():
     tracks = json.load(open(os.path.join(HERE, "tracks.json"), encoding="utf-8"))
     registered = {t["file"] for t in tracks}
     on_disk = set()
-    for sub in ("gemini", "flow"):
+    for sub in ("gemini", "flow", "elevenlabs"):
         d = os.path.join(ROOT, sub)
         if os.path.isdir(d):
             on_disk |= {f"{sub}/{f}" for f in os.listdir(d) if f.lower().endswith(".mp3")}

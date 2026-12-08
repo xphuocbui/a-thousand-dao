@@ -1,6 +1,6 @@
 # Music Direction — Paradox-style Dynamic Soundtrack
 
-> **Status**: v1.0 (2026-12-06) — approved direction & 37 tracks installed (normalized to -18 LUFS OGG).
+> **Status**: v1.2 (2026-12-08) — approved direction & 66 music tracks installed across 9/9 pools (normalized to -18 LUFS OGG) + 5 seamless Map Ambience loops (`map_default`, -26 LUFS OGG).
 > **Relates to**: system #38 Audio (`design/gdd/systems-index.md`, ADR-0012, owner `audio-director`).
 > **Scope**: music direction, pools, prompt recipes, and soundtrack asset pipeline. SFX, UI sounds, and voice have their folder layout in `assets/audio/README.md` and `assets/data/audio_config.json` but are not designed here.
 > **Companion doc**: `design/audio/music-generation-process.md` (Direct Compose workflow, browser automation, quotas, and `ffmpeg` installation).
@@ -19,21 +19,21 @@ A long xianxia grand-strategy session (seasons are turns, map-centric UI) needs 
 
 ## 2. Pools (Live in `assets/data/audio_config.json`)
 
-The runtime ships with **9 configured pools** and **37 installed tracks across 8 of 9 pools** (`sect_theme` is wired and ready, currently empty). Priority `0` pools share the peaceful world-map slot and are chosen by pool weight.
+The runtime ships with **9 configured pools** and **66 installed tracks across 9/9 pools** (plus **5 seamless Map Ambience loops** in `map_default`). Priority `0` pools share the peaceful world-map slot and are chosen by pool weight.
 
 | Pool | Priority | Interrupts | Condition | Weight | `min_repeat_gap` | Installed | Palette / mood |
 |---|---:|:---:|---|---:|---:|---:|---|
 | `menu` | 100 | **Yes** | `in_menu` | — | 2 | **4** | Grand symphonic hybrid & guofeng symphonic rock main themes (`Crown of the Immortal Sea`, `Flight Over the Nine Heavens`, `No Ordinary Mortal`, `Road to the Immortal Gate`) |
-| `event_special` | 50 | **Yes** | `special_event` | — | 2 | **1** | Cathartic ascension, breakthrough, and major story-beat climaxes (`After the Tribulation Rain`) |
-| `tribulation` | 40 | **Yes** | `in_tribulation` | — | 1 | **2** | High-stakes Heavenly Tribulation (*Thiên Kiếp*, system #22) symphonic action & rock climaxes (`Breaking the Mortal Shell`, `Edge of the Shattering Blade`) |
+| `event_special` | 50 | **Yes** | `special_event` | — | 2 | **3** | Cathartic ascension, breakthrough, and major story-beat climaxes (`After the Tribulation Rain`, `Dawn of a New Realm`, `Ascension Beyond Mortal Dust`) |
+| `tribulation` | 40 | **Yes** | `in_tribulation` | — | 1 | **4** | High-stakes Heavenly Tribulation (*Thiên Kiếp*, system #22) symphonic action & rock climaxes (`Breaking the Mortal Shell`, `Edge of the Shattering Blade`, `Nine Heavens Thunder Trial`, `Heavenly Verdict Descent`) |
 | `calamity` | 30 | No | `in_calamity` | — | 3 | **3** | Dark xianxia thriller & ominous hybrid scores (sub-bass drones, `xun`/`xiao`, sparse `guqin`, low brass, temple bells: `Beneath the Shifting Heavens`, `Buried in the Ancient Abyss`, `The Ninth Bell`) |
-| `war` | 20 | No | `at_war` | — | 3 | **7** | Defiant guofeng symphonic rock, epic hybrid battle orchestra, classic wuxia duels, and grave war-council pieces (`Alone Across Ten Thousand Ages`, `Blade Over the Bamboo Sea`, `Defying the Heavenly Dao`, `Duel at the Cloud Bridge`, `Storm on the Crimson Bridge`, `War Council at the Sect Gates`\*, `When the War Drums Rise`) |
-| `sect_theme` | 5 | No | `sect_has_tracks` | — | 3 | **0** | Per-sect colour themes under `assets/audio/music/sects/<sect_key>/` (empty; reserved for future expansion) |
-| `map_peace` | 0 | No | `always` | `1.0` | 5 | **17** (+1\*) | Core world-map rotation: widescreen symphonic hybrid xianxia (`C01, C03–C06`), heroic/poignant guofeng rock (`D04, D06`), modern chamber (`A12a, A12b, B03`), council & wuxia keeps |
+| `war` | 20 | No | `at_war` | — | 3 | **8** | Defiant guofeng symphonic rock, epic hybrid battle orchestra, classic wuxia duels, and grave war-council pieces (`Alone Across Ten Thousand Ages`, `Blade Over the Bamboo Sea`, `Defying the Heavenly Dao`, `Duel at the Cloud Bridge`, `Iron Banners at the Pass`, `Storm on the Crimson Bridge`, `War Council at the Sect Gates`\*, `When the War Drums Rise`) |
+| `sect_theme` | 5 | No | `sect_has_tracks` | — | 3 | **22** | Per-sect colour themes under `assets/audio/music/sects/<sect_key>/` across all 7 Great Sects — 4 for `thien_xu` (incl. 2 Imperial themes), 3 each for `tung_dao`, `lac_ha`, `thinh_vu`, `bang_tam`, `thuy_vi`, `phuong_minh` |
+| `map_peace` | 0 | No | `always` | `1.0` | 5 | **18** (+1\*) | Core world-map rotation: widescreen symphonic hybrid xianxia (`C01, C03–C06`, `Immortal Cloud Sea`), heroic/poignant guofeng rock (`D04, D06`), modern chamber (`A12a, A12b, B03`), council & wuxia keeps |
 | `map_peace_solo` | 0 | No | `always` | `0.45` | 5 | **2** | Quiet, uncluttered solo & 2-instrument chamber spotlights (`Dorian Lute Solitude`, `Two Swords at Dusk`) |
-| `map_peace_medieval` | 0 | No | `always` | `0.35` | 5 | **1** | Spirited medieval-fantasy folk colour (`Caravan at Dawn`) |
+| `map_peace_medieval` | 0 | No | `always` | `0.35` | 5 | **2** | Spirited medieval-fantasy folk colour (`Caravan at Dawn`, `Frontier Caravan Bells`) |
 
-*\*`War Council at the Sect Gates` lives in `assets/audio/music/war/` and is cross-listed in both `["war", "map_peace"]` in `assets/data/audio_config.json`, giving `map_peace` 18 effective tracks while keeping 37 unique files on disk.*
+*\*`War Council at the Sect Gates` lives in `assets/audio/music/war/` and is cross-listed in both `["war", "map_peace"]` in `assets/data/audio_config.json`, giving `map_peace` 19 effective tracks while keeping 66 unique files on disk.*
 
 Seasons or cultivation realm may later bias pool weights (spring brighter, winter sparser, higher realms grander) without adding new pools.
 

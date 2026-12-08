@@ -1,0 +1,289 @@
+{
+  "generated_utc": "2026-12-08T11:10:42.526453+00:00",
+  "endpoint": "https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192",
+  "model_id": "music_v1",
+  "output_format": "mp3_44100_192",
+  "safety_caps": {
+    "max_total_spend_credits": 25000,
+    "min_remaining_credits": 95000
+  },
+  "subscription_before": {
+    "tier": "creator",
+    "status": "active",
+    "character_count": 9124,
+    "character_limit": 131000,
+    "remaining": 121876
+  },
+  "subscription_after": {
+    "tier": "creator",
+    "status": "active",
+    "character_count": 13248,
+    "character_limit": 131000,
+    "remaining": 117752
+  },
+  "total_credits_spent_this_run": 4124,
+  "generated_tracks_this_run": 4,
+  "aborted_reason": null,
+  "errors": [],
+  "tracks": [
+    {
+      "spec_id": "el_immortal_cloud_sea",
+      "track_id": "immortal_cloud_sea",
+      "pool": "map_peace",
+      "title": "Immortal Cloud Sea",
+      "music_length_ms": 150000,
+      "prompt": "Widescreen modern Chinese xianxia symphonic hybrid film score, 86 BPM, D minor rising to F major. Opens with ethereal shimmering ambient synth pad, intimate solo piano, and breathy xiao flute, then swells into sweeping lush orchestral strings, warm noble French horns, cascading guzheng arpeggios, and a soaring heroic erhu and dizi melody. Vast, luminous, timeless immortal scale.",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 13.13,
+      "track_credit_delta": 0,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_immortal_cloud_sea.mp3",
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/immortal_cloud_sea.ogg",
+      "target_ogg": "assets/audio/music/map_peace/immortal_cloud_sea.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-12.29",
+        "measured_input_tp": "-0.17",
+        "measured_input_lra": "14.30"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.1,
+        "integrated_lufs": -18.0,
+        "lra_lu": 13.1,
+        "true_peak_dbtp": -2.4,
+        "mean_volume_db": -21.4,
+        "max_volume_db": -2.4,
+        "bytes": 2753163,
+        "mb": 2.63
+      },
+      "audio_config_entry": {
+        "id": "immortal_cloud_sea",
+        "title": "Immortal Cloud Sea",
+        "file": "res://assets/audio/music/map_peace/immortal_cloud_sea.ogg",
+        "pools": [
+          "map_peace"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_iron_banners_at_pass",
+      "track_id": "iron_banners_at_pass",
+      "pool": "war",
+      "title": "Iron Banners at the Pass",
+      "music_length_ms": 150000,
+      "prompt": "Epic modern Chinese guofeng symphonic rock battle anthem, 126 BPM, E minor lifting to F-sharp minor. Opens tense with solo guzheng and brooding low strings, then erupts into blazing distorted electric guitar riffs, thundering rock drums and taiko, dramatic brass swells, rapid pipa tremolos, and a fierce soaring erhu and lead guitar melody. Defiant, urgent, blockbuster cinema clarity.",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 22.33,
+      "track_credit_delta": 0,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_iron_banners_at_pass.mp3",
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/iron_banners_at_pass.ogg",
+      "target_ogg": "assets/audio/music/war/iron_banners_at_pass.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-11.04",
+        "measured_input_tp": "0.13",
+        "measured_input_lra": "13.00"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.1,
+        "integrated_lufs": -18.0,
+        "lra_lu": 5.8,
+        "true_peak_dbtp": -1.5,
+        "mean_volume_db": -20.3,
+        "max_volume_db": -1.5,
+        "bytes": 2853414,
+        "mb": 2.72
+      },
+      "audio_config_entry": {
+        "id": "iron_banners_at_pass",
+        "title": "Iron Banners at the Pass",
+        "file": "res://assets/audio/music/war/iron_banners_at_pass.ogg",
+        "pools": [
+          "war"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_heavenly_verdict_descent",
+      "track_id": "heavenly_verdict_descent",
+      "pool": "tribulation",
+      "title": "Heavenly Verdict Descent",
+      "music_length_ms": 150000,
+      "prompt": "High-octane modern Chinese xianxia symphonic hybrid action score, 130 BPM, C-sharp minor. Driving electronic sub-bass pulse, relentless orchestral string staccatos, booming bronze temple bells, colossal cinematic taiko percussion, and bold brass hits propel blistering guzheng runs and a scorching heroic erhu melody climbing to a monumental climax. Overwhelming, transcendent, pristine studio mix.",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 12.98,
+      "track_credit_delta": 4124,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_heavenly_verdict_descent.mp3",
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/heavenly_verdict_descent.ogg",
+      "target_ogg": "assets/audio/music/tribulation/heavenly_verdict_descent.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-12.51",
+        "measured_input_tp": "-0.20",
+        "measured_input_lra": "9.40"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.047,
+        "integrated_lufs": -18.0,
+        "lra_lu": 9.3,
+        "true_peak_dbtp": -5.2,
+        "mean_volume_db": -20.3,
+        "max_volume_db": -5.2,
+        "bytes": 2836216,
+        "mb": 2.7
+      },
+      "audio_config_entry": {
+        "id": "heavenly_verdict_descent",
+        "title": "Heavenly Verdict Descent",
+        "file": "res://assets/audio/music/tribulation/heavenly_verdict_descent.ogg",
+        "pools": [
+          "tribulation"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_ascension_beyond_mortal_dust",
+      "track_id": "ascension_beyond_mortal_dust",
+      "pool": "event_special",
+      "title": "Ascension Beyond Mortal Dust",
+      "music_length_ms": 150000,
+      "prompt": "Cathartic modern Chinese xianxia symphonic hybrid film score, 84 BPM, G minor lifting to B-flat major. Opens hushed with delicate felt piano, airy xiao flute, and warm ambient pads, then blossoms through swelling cellos and French horns into a breathtaking triumphant orchestral chorus of soaring strings, radiant harp and guzheng, and an unforgettable singing erhu theme. Majestic, moving, goosebump-inducing.",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 14.67,
+      "track_credit_delta": 0,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_ascension_beyond_mortal_dust.mp3",
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/ascension_beyond_mortal_dust.ogg",
+      "target_ogg": "assets/audio/music/event_special/ascension_beyond_mortal_dust.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-12.78",
+        "measured_input_tp": "-0.49",
+        "measured_input_lra": "12.20"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.1,
+        "integrated_lufs": -18.0,
+        "lra_lu": 11.0,
+        "true_peak_dbtp": -2.2,
+        "mean_volume_db": -21.1,
+        "max_volume_db": -2.2,
+        "bytes": 2821235,
+        "mb": 2.69
+      },
+      "audio_config_entry": {
+        "id": "ascension_beyond_mortal_dust",
+        "title": "Ascension Beyond Mortal Dust",
+        "file": "res://assets/audio/music/event_special/ascension_beyond_mortal_dust.ogg",
+        "pools": [
+          "event_special"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    }
+  ],
+  "audio_config_entries": [
+    {
+      "id": "immortal_cloud_sea",
+      "title": "Immortal Cloud Sea",
+      "file": "res://assets/audio/music/map_peace/immortal_cloud_sea.ogg",
+      "pools": [
+        "map_peace"
+      ],
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "iron_banners_at_pass",
+      "title": "Iron Banners at the Pass",
+      "file": "res://assets/audio/music/war/iron_banners_at_pass.ogg",
+      "pools": [
+        "war"
+      ],
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "heavenly_verdict_descent",
+      "title": "Heavenly Verdict Descent",
+      "file": "res://assets/audio/music/tribulation/heavenly_verdict_descent.ogg",
+      "pools": [
+        "tribulation"
+      ],
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "ascension_beyond_mortal_dust",
+      "title": "Ascension Beyond Mortal Dust",
+      "file": "res://assets/audio/music/event_special/ascension_beyond_mortal_dust.ogg",
+      "pools": [
+        "event_special"
+      ],
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    }
+  ],
+  "subscription_after_settled": {
+    "tier": "creator",
+    "status": "active",
+    "character_count": 17372,
+    "character_limit": 131000,
+    "remaining": 113628
+  },
+  "total_credits_spent_settled": 8248,
+  "credits_per_track_settled": 2062.0
+}

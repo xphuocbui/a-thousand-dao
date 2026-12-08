@@ -163,6 +163,68 @@ func test_cue_router_pools_and_action_event_mapping() -> void:
 	assert_false(mgr.play_sfx("__missing_sfx_cue__"), "empty/missing SFX cue folder safely returns false")
 
 
+func test_ambience_seamless_loop_flag_and_ab_rotation_safety() -> void:
+	var gd: GameData = game_data()
+	var cfg: Dictionary = (gd.file("audio_config") as Dictionary).duplicate(true)
+	var amb_cfg: Dictionary = (cfg.get("ambience", {}) as Dictionary).duplicate(true)
+	amb_cfg["rotate_sec"] = 95.0
+	cfg["ambience"] = amb_cfg
+
+	var fake_files := {
+		"res://assets/audio/ambience/map_peace": ["bed_a.ogg", "bed_b.ogg"],
+		"res://assets/audio/ambience/cave": ["cave_single.ogg"],
+	}
+	var cat := AudioCatalog.new(
+		cfg,
+		"",
+		func(dir: String) -> Array: return Array(fake_files.get(dir, [])),
+		func(_dir: String) -> Array: return []
+	)
+	var router: AudioCueRouter = auto_free(AudioCueRouter.new())
+	add_child(router)
+	router.set_rng_seed(7)
+	router.setup(cat, cfg)
+
+	assert_near(router.ambience_rotate_sec(), 95.0, 0.001, "ambience_rotate_sec reads configured ambience.rotate_sec")
+
+	# Verify _enable_ambience_loop enables seamless looping across Ogg, MP3, and WAV streams.
+	var ogg := AudioStreamOggVorbis.new()
+	ogg.loop = false
+	AudioCueRouter._enable_ambience_loop(ogg)
+	assert_true(ogg.loop, "AudioStreamOggVorbis ambience bed has seamless loop=true")
+
+	var mp3 := AudioStreamMP3.new()
+	mp3.loop = false
+	AudioCueRouter._enable_ambience_loop(mp3)
+	assert_true(mp3.loop, "AudioStreamMP3 ambience bed has seamless loop=true")
+
+	var wav := AudioStreamWAV.new()
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	AudioCueRouter._enable_ambience_loop(wav)
+	assert_eq(wav.loop_mode, AudioStreamWAV.LOOP_FORWARD, "AudioStreamWAV ambience bed uses LOOP_FORWARD")
+
+	# On real on-disk ambience beds (when present), verify set_ambience enables seamless looping and safe A/B rotation.
+	var real_cat := AudioCatalog.new(cfg)
+	var real_router: AudioCueRouter = auto_free(AudioCueRouter.new())
+	add_child(real_router)
+	real_router.set_rng_seed(11)
+	real_router.setup(real_cat, cfg)
+
+	assert_false(real_router.rotate_ambience_now(), "rotate_ambience_now safely returns false when silent")
+	var peace_beds: PackedStringArray = real_cat.ambience_files("map_peace")
+	if not peace_beds.is_empty():
+		assert_true(real_router.set_ambience("map_peace"), "set_ambience('map_peace') loads real bed cleanly")
+		var active_slot0: int = real_router._ambience_active_slot
+		var active_p0: AudioStreamPlayer = real_router._ambience_players[active_slot0]
+		if active_p0.stream is AudioStreamOggVorbis:
+			assert_true((active_p0.stream as AudioStreamOggVorbis).loop, "Loaded map_peace Ogg bed has seamless loop=true")
+		if peace_beds.size() >= 2:
+			assert_true(real_router.rotate_ambience_now(), "rotate_ambience_now crossfades to another bed on multi-bed pool")
+			assert_eq(real_router._ambience_active_slot, 1 - active_slot0, "A/B ambience slot alternates cleanly on rotation")
+	real_router.set_ambience("")
+	assert_eq(real_router.active_ambience_pool(), "", "Clearing ambience resets active_ambience_pool to empty")
+
+
 static func _make_synthetic_wav() -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
@@ -205,6 +267,7 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	assert_near(rain_db, -14.0, 0.001, "amb_courtyard_rain_eaves combines -10.0 base and -4.0 track trim")
 	assert_near(wind_db, -13.0, 0.001, "amb_misty_mountain_wind combines -10.0 base and -3.0 track trim")
 
+	# Verify base + pool + track combination (stem, filename, exact path) and default 0.0 when omitted
 	var empty_router: AudioCueRouter = auto_free(AudioCueRouter.new())
 	add_child(empty_router)
 	empty_router.setup(AudioCatalog.new({}), {})
@@ -268,6 +331,7 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 		"exact path match combines base + pool + track"
 	)
 
+	# Verify set_ambience, rotate_ambience_now, and _on_ambience_finished all apply negative target_volume_db
 	assert_near(router.active_ambience_volume_db(), AudioBusController.MIN_DB, 0.001,
 		"silent router reports MIN_DB active_ambience_volume_db")
 
@@ -279,6 +343,17 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 		"active_ambience_volume_db matches initial bed target")
 	assert_near(active_player0.volume_db, expected_db0, 0.001,
 		"set_ambience applies computed negative target_volume_db to active AudioStreamPlayer")
+
+	var path_before_rotate: String = router._active_ambience_path
+	assert_true(router.rotate_ambience_now(), "rotate_ambience_now switches to another synthetic bed")
+	assert_true(router._active_ambience_path != path_before_rotate, "rotate_ambience_now updates _active_ambience_path")
+	var expected_db1: float = router.ambience_target_volume_db("map_default", router._active_ambience_path)
+	var active_player1: AudioStreamPlayer = router._ambience_players[router._ambience_active_slot]
+	assert_true(expected_db1 < -10.0, "rotated bed target volume is strongly negative")
+	assert_near(router.active_ambience_volume_db(), expected_db1, 0.001,
+		"active_ambience_volume_db updates after rotate_ambience_now")
+	assert_near(active_player1.volume_db, expected_db1, 0.001,
+		"rotate_ambience_now applies computed negative target_volume_db (never reverts to 0.0)")
 
 	var slot_for_finish: int = router._ambience_active_slot
 	var path_before_finish: String = router._active_ambience_path
@@ -297,3 +372,5 @@ func test_ambience_volume_db_and_per_track_attenuation() -> void:
 	assert_eq(router._active_ambience_path, "", "set_ambience('') clears _active_ambience_path")
 	assert_near(router.active_ambience_volume_db(), AudioBusController.MIN_DB, 0.001,
 		"set_ambience('') resets active_ambience_volume_db to MIN_DB")
+
+

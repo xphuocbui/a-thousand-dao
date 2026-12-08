@@ -8,6 +8,7 @@ extends Node
 const DEFAULT_SFX_POOL_SIZE: int = 8
 const DEFAULT_UI_POOL_SIZE: int = 4
 const DEFAULT_AMBIENCE_FADE_SEC: float = 2.5
+const DEFAULT_AMBIENCE_ROTATE_SEC: float = 120.0
 const MAX_AMBIENCE_VOLUME_DB: float = 6.0
 
 var _catalog: AudioCatalog = null
@@ -17,6 +18,7 @@ var _rng := RandomNumberGenerator.new()
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _ui_pool: Array[AudioStreamPlayer] = []
 var _ambience_players: Array[AudioStreamPlayer] = []
+var _ambience_rotate_timer: Timer = null
 var _sfx_cursor: int = 0
 var _ui_cursor: int = 0
 var _ambience_active_slot: int = 0
@@ -110,6 +112,34 @@ func active_ambience_volume_db() -> float:
 	return ambience_target_volume_db(_active_ambience_pool, _active_ambience_path)
 
 
+## Returns the configured ambience bed crossfade rotation interval in seconds (`<= 0.0` disables rotation).
+func ambience_rotate_sec() -> float:
+	var amb_cfg: Variant = _cfg.get("ambience", {})
+	if amb_cfg is Dictionary:
+		return maxf(0.0, float((amb_cfg as Dictionary).get("rotate_sec", DEFAULT_AMBIENCE_ROTATE_SEC)))
+	return DEFAULT_AMBIENCE_ROTATE_SEC
+
+
+## Gently A/B crossfades to another looping bed within the currently active ambience pool.
+## Returns `false` if no ambience pool is active or the pool has fewer than `2` files.
+func rotate_ambience_now() -> bool:
+	_ensure_pools()
+	if _active_ambience_pool == "" or _catalog == null:
+		return false
+	var files: PackedStringArray = _catalog.ambience_files(_active_ambience_pool)
+	if files.size() < 2:
+		return false
+	var next_path: String = _pick_variant("amb:" + _active_ambience_pool, files)
+	var stream: AudioStream = _catalog.load_stream(next_path)
+	if stream == null:
+		return false
+	_enable_ambience_loop(stream)
+	_active_ambience_path = next_path
+	_crossfade_to_ambience_stream(stream, ambience_target_volume_db(_active_ambience_pool, next_path))
+	_arm_ambience_rotation(files.size())
+	return true
+
+
 ## Plays a gameplay SFX cue from the pre-allocated `&"SFX"` pool. Returns `false` silently if missing.
 func play_sfx(cue_id: String) -> bool:
 	return _play_cue(true, cue_id)
@@ -133,7 +163,8 @@ func _play_cue(is_sfx: bool, cue_id: String) -> bool:
 	)
 
 
-## Crossfades the A/B `&"Ambience"` players to [param pool_id] (or fades out if empty / no files).
+## Crossfades the A/B `&"Ambience"` players to [param pool_id] (or fades out if empty / no files),
+## enabling seamless looping on the loaded stream and scheduling gentle multi-bed crossfade rotation.
 func set_ambience(pool_id: String) -> bool:
 	_ensure_pools()
 	var target: String = pool_id.strip_edges()
@@ -142,46 +173,25 @@ func set_ambience(pool_id: String) -> bool:
 	if target == "" or _catalog == null:
 		_active_ambience_pool = ""
 		_active_ambience_path = ""
+		_stop_ambience_rotation()
 		_fade_out_all_ambience()
 		return false
 	var files: PackedStringArray = _catalog.ambience_files(target)
 	if files.is_empty():
 		_active_ambience_pool = ""
 		_active_ambience_path = ""
+		_stop_ambience_rotation()
 		_fade_out_all_ambience()
 		return false
 	var picked_path: String = _pick_variant("amb:" + target, files)
 	var stream: AudioStream = _catalog.load_stream(picked_path)
 	if stream == null:
 		return false
+	_enable_ambience_loop(stream)
 	_active_ambience_pool = target
 	_active_ambience_path = picked_path
-	var target_db: float = ambience_target_volume_db(target, picked_path)
-	var old_slot: int = _ambience_active_slot
-	var new_slot: int = 1 - old_slot
-	_ambience_active_slot = new_slot
-	var old_player: AudioStreamPlayer = _ambience_players[old_slot]
-	var new_player: AudioStreamPlayer = _ambience_players[new_slot]
-	new_player.stream = stream
-	var fade_sec: float = maxf(
-		0.0, float((_cfg.get("ambience", {}) as Dictionary).get("fade_sec", DEFAULT_AMBIENCE_FADE_SEC))
-	)
-	_kill_ambience_tween()
-	if not is_inside_tree() or fade_sec <= 0.0:
-		old_player.stop()
-		old_player.volume_db = AudioBusController.MIN_DB
-		new_player.volume_db = target_db
-		if is_inside_tree():
-			new_player.play()
-		return true
-	new_player.volume_db = AudioBusController.MIN_DB
-	new_player.play()
-	_ambience_tween = create_tween()
-	_ambience_tween.set_parallel(true)
-	_ambience_tween.tween_property(new_player, "volume_db", target_db, fade_sec)
-	if old_player.playing:
-		_ambience_tween.tween_property(old_player, "volume_db", AudioBusController.MIN_DB, fade_sec)
-		_ambience_tween.chain().tween_callback(old_player.stop)
+	_crossfade_to_ambience_stream(stream, ambience_target_volume_db(target, picked_path))
+	_arm_ambience_rotation(files.size())
 	return true
 
 
@@ -362,6 +372,13 @@ func _ensure_pools() -> void:
 		&"UI"
 	)
 	_spawn_pool(_ambience_players, 2, "AmbiencePlayer_%d", &"Ambience", true)
+	if _ambience_rotate_timer == null:
+		_ambience_rotate_timer = Timer.new()
+		_ambience_rotate_timer.name = "AmbienceRotateTimer"
+		_ambience_rotate_timer.one_shot = true
+		_ambience_rotate_timer.autostart = false
+		_ambience_rotate_timer.timeout.connect(_on_ambience_rotate_timeout)
+		add_child(_ambience_rotate_timer)
 	_pools_ready = true
 
 
@@ -468,6 +485,65 @@ static func _safe_db(raw: Variant, fallback: float = 0.0) -> float:
 	return val
 
 
+static func _enable_ambience_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	elif stream is AudioStreamWAV:
+		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+
+
+func _crossfade_to_ambience_stream(stream: AudioStream, target_volume_db: float = 0.0) -> void:
+	var old_slot: int = _ambience_active_slot
+	var new_slot: int = 1 - old_slot
+	_ambience_active_slot = new_slot
+	var old_player: AudioStreamPlayer = _ambience_players[old_slot]
+	var new_player: AudioStreamPlayer = _ambience_players[new_slot]
+	new_player.stream = stream
+	var target_db: float = clampf(
+		_safe_db(target_volume_db, 0.0), AudioBusController.MIN_DB, MAX_AMBIENCE_VOLUME_DB
+	)
+	var fade_sec: float = maxf(
+		0.0, float((_cfg.get("ambience", {}) as Dictionary).get("fade_sec", DEFAULT_AMBIENCE_FADE_SEC))
+	)
+	_kill_ambience_tween()
+	if not is_inside_tree() or fade_sec <= 0.0:
+		old_player.stop()
+		old_player.volume_db = AudioBusController.MIN_DB
+		new_player.volume_db = target_db
+		if is_inside_tree():
+			new_player.play()
+		return
+	new_player.volume_db = AudioBusController.MIN_DB
+	new_player.play()
+	_ambience_tween = create_tween()
+	_ambience_tween.set_parallel(true)
+	_ambience_tween.tween_property(new_player, "volume_db", target_db, fade_sec)
+	if old_player.playing:
+		_ambience_tween.tween_property(old_player, "volume_db", AudioBusController.MIN_DB, fade_sec)
+		_ambience_tween.chain().tween_callback(old_player.stop)
+
+
+func _arm_ambience_rotation(file_count: int) -> void:
+	_stop_ambience_rotation()
+	if _ambience_rotate_timer == null or not is_inside_tree():
+		return
+	var rot_sec: float = ambience_rotate_sec()
+	if file_count < 2 or rot_sec <= 0.0:
+		return
+	_ambience_rotate_timer.start(rot_sec)
+
+
+func _stop_ambience_rotation() -> void:
+	if _ambience_rotate_timer != null and not _ambience_rotate_timer.is_stopped():
+		_ambience_rotate_timer.stop()
+
+
+func _on_ambience_rotate_timeout() -> void:
+	rotate_ambience_now()
+
+
 func _on_ambience_finished(slot: int) -> void:
 	if slot != _ambience_active_slot or _active_ambience_pool == "" or _catalog == null:
 		return
@@ -478,6 +554,7 @@ func _on_ambience_finished(slot: int) -> void:
 	var stream: AudioStream = _catalog.load_stream(next_path)
 	if stream == null:
 		return
+	_enable_ambience_loop(stream)
 	_active_ambience_path = next_path
 	var player: AudioStreamPlayer = _ambience_players[slot]
 	player.stream = stream

@@ -248,7 +248,9 @@ func play_ward_event(ward_id: String, event_kind: String) -> Dictionary:
 			ward_def = raw_entry as Dictionary
 
 	var stem_key: String = "%s_stem" % kind
-	var stem: String = str(ward_def.get(stem_key, "")).strip_edges()
+	var stem: String = _resolve_material_ward_stem(clean_ward, ward_def, kind)
+	if stem == "":
+		stem = str(ward_def.get(stem_key, "")).strip_edges()
 	if stem == "":
 		stem = "combat/ward_%s" % kind
 	var base_pitch: float = _safe_pitch(float(ward_def.get("pitch_scale", 1.0)))
@@ -271,6 +273,86 @@ func play_ward_event(ward_id: String, event_kind: String) -> Dictionary:
 	var out: Dictionary = _telemetry(true, tier, 1, 0.0, "ok", false)
 	out["ward_id"] = clean_ward
 	out["event_kind"] = kind
+	out["stem"] = stem
+	return out
+
+
+## Schedules a dramatic combat cinematography SFX cue (`"t3_clash"`, `"ko_finisher"`, or `"climax_pulse"`)
+## from `combat/cinema/`, applying timed music bus ducking for Tier-3 clashes (`-4 dB` / `1.2 s`)
+## and KO finishers (`-6 dB` / `1.8 s`). Returns a structured telemetry dictionary.
+func play_cinema_cue(cue_name: String) -> Dictionary:
+	var key: String = cue_name.strip_edges().to_lower()
+	if _scrubbing:
+		var t_sc: Dictionary = _telemetry(false, 3, 0, 0.0, "scrubbing", false)
+		t_sc["cue_name"] = key
+		t_sc["stem"] = ""
+		return t_sc
+	if _muted:
+		var t_mu: Dictionary = _telemetry(false, 3, 0, 0.0, "muted", false)
+		t_mu["cue_name"] = key
+		t_mu["stem"] = ""
+		return t_mu
+
+	var stem: String = ""
+	var raw_duck_db: float = 0.0
+	var raw_duck_sec: float = 0.0
+	var gain_db: float = 0.0
+	var tier: int = 3
+	match key:
+		"t3_clash":
+			stem = "combat/cinema/cinema_t3_clash_boom"
+			raw_duck_db = -4.0
+			raw_duck_sec = 1.2
+			gain_db = 0.5
+		"ko_finisher":
+			stem = "combat/cinema/cinema_ko_finisher_gong"
+			raw_duck_db = -6.0
+			raw_duck_sec = 1.8
+			gain_db = 1.0
+		"climax_pulse":
+			stem = "combat/cinema/cinema_climax_tension_pulse"
+			raw_duck_db = 0.0
+			raw_duck_sec = 0.0
+			gain_db = -1.0
+			tier = 2
+		_:
+			var t_unk: Dictionary = _telemetry(false, 0, 0, 0.0, "unknown_cue", false)
+			t_unk["cue_name"] = key
+			t_unk["stem"] = ""
+			return t_unk
+
+	var trigger_key: String = "cinema:" + key
+	if _is_on_cooldown(trigger_key):
+		var t_cd: Dictionary = _telemetry(false, tier, 0, 0.0, "cooldown", false)
+		t_cd["cue_name"] = key
+		t_cd["stem"] = stem
+		return t_cd
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var duck_db: float = 0.0
+	if raw_duck_db < 0.0 and raw_duck_sec > 0.0:
+		duck_db = clampf(raw_duck_db, AudioBusController.MIN_DUCK_DB, 0.0)
+		if _speed_mult >= 3.5:
+			duck_db = maxf(duck_db, TIER3_DUCK_DB_FAST)
+		_apply_music_duck(duck_db, maxf(0.12, raw_duck_sec / _speed_mult))
+
+	var layer_entry: Dictionary = {
+		"remaining_sec": 0.0,
+		"art_id": key,
+		"role": "hero",
+		"stem": stem,
+		"pitch_scale": 1.0,
+		"gain_db": _safe_gain_db(gain_db),
+		"lowpass_hz": 0.0,
+		"priority": _layer_priority(tier, "hero"),
+	}
+	_fire_layer(layer_entry)
+	_update_process_state()
+	var out: Dictionary = _telemetry(true, tier, 1, duck_db, "ok", true)
+	out["cue_name"] = key
+	out["stem"] = stem
 	return out
 
 
@@ -1039,6 +1121,53 @@ func _telemetry(
 		"reason": reason,
 		"used_hero_clip": used_hero_clip,
 	}
+
+
+func _resolve_material_ward_stem(ward_id: String, ward_def: Dictionary, kind: String) -> String:
+	if kind != "raise" and kind != "shatter":
+		return ""
+	var low: String = ward_id.strip_edges().to_lower()
+	var style: String = str(ward_def.get("style", "")).strip_edges().to_lower()
+	var elem: String = str(ward_def.get("element", "")).strip_edges().to_lower()
+	var rstem: String = str(ward_def.get("raise_stem", "")).strip_edges().to_lower()
+	var cand: String = ""
+	if (
+		style == "brass_bell"
+		or low.contains("bell")
+		or low.contains("toll")
+		or low.contains("peal")
+		or low.contains("gong")
+		or rstem.contains("bell")
+	):
+		cand = "combat/cinema/ward_raise_bell" if kind == "raise" else "combat/cinema/ward_shatter_bell"
+	elif style in ["sword", "blade"] or low.contains("sword") or low.contains("blade"):
+		cand = "combat/cinema/ward_raise_sword_ring" if kind == "raise" else "combat/cinema/ward_shatter_crystal"
+	elif (
+		style in ["frost_aegis", "jade_lotus"]
+		or elem in ["ice", "cold", "water"]
+		or low.contains("frost")
+		or low.contains("ice")
+		or low.contains("glacier")
+		or low.contains("jade")
+		or low.contains("crystal")
+		or low.contains("lotus")
+	):
+		cand = "combat/cinema/ward_raise_frost" if kind == "raise" else "combat/cinema/ward_shatter_crystal"
+	elif (
+		style in ["talisman", "vajra"]
+		or low.begins_with("tal:")
+		or low.contains("tal_ward")
+		or low.contains("talisman")
+		or low.contains("vajra")
+		or low.contains("kim_cuong")
+		or low.contains("seal")
+		or low.contains("bulwark")
+		or low.contains("golden light")
+	):
+		cand = "combat/cinema/ward_raise_talisman" if kind == "raise" else "combat/cinema/ward_shatter_seal"
+	if cand != "" and _stem_exists(cand):
+		return cand
+	return ""
 
 
 static func _normalize_elem_slug(raw: String) -> String:

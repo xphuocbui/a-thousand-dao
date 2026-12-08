@@ -731,3 +731,106 @@ Monumental modern Chinese guofeng symphonic rock anthem with dramatic wordless e
 ```
 Colossal modern Chinese xianxia symphonic rock climax with fierce wordless epic choir, 128 BPM, C-sharp minor. Heavy distorted electric guitar riffs, thunderous rock drums and taiko, relentless orchestral string ostinatos, bold brass, blazing pipa tremolos, and a scorching erhu lead backed by a dramatic wordless choir chanting powerful wordless harmonies. Strictly no lyrics, wordless choir only.
 ```
+
+
+## Batch 9 (2026-12-08): 7 Great Sect Themes & Thin-Pool Expansion (S01–S14, E02, T03, M02 — Flow Music Direct Compose)
+
+Generated via **Flow Music Direct Compose** (`Lyria 3.5`, native `Instrumental` ON) to populate all 7 Great Sects (`sect_theme`: 2 tracks each across `thien_xu`, `tung_dao`, `lac_ha`, `thinh_vu`, `bang_tam`, `thuy_vi`, `phuong_minh`) and reinforce thin pools (`event_special`, `tribulation`, `map_peace_medieval`). Normalized to `-18 LUFS` OGG Vorbis (`tools/audio/install_audio.py`). Cost: `17 × 5 = 85` credits (balance `30,205` credits remaining).
+
+| File | Track ID | Title | Pool / Sect | Size (bytes) |
+|---|---|---|---|---:|
+| `flow-sect-s01-thien-xu.mp3` | `pivot_of_heaven` | Pivot of Heaven | `sect_theme` (`thien_xu`) | 3,778,357 |
+| `flow-sect-s08-thien-xu-compact.mp3` | `scales_of_the_compact` | Scales of the Compact | `sect_theme` (`thien_xu`) | 3,670,275 |
+| `flow-sect-s02-tung-dao.mp3` | `waves_of_ancient_pines` | Waves of Ancient Pines | `sect_theme` (`tung_dao`) | 3,522,439 |
+| `flow-sect-s09-tung-dao-sword-oath.mp3` | `cloud_sea_sword_oath` | Cloud Sea Sword Oath | `sect_theme` (`tung_dao`) | 3,657,742 |
+| `flow-sect-s03-lac-ha.mp3` | `sunset_over_crimson_cliffs` | Sunset Over Crimson Cliffs | `sect_theme` (`lac_ha`) | 3,389,611 |
+| `flow-sect-s10-lac-ha-lanterns.mp3` | `lanterns_along_the_ridge` | Lanterns Along the Ridge | `sect_theme` (`lac_ha`) | 3,256,620 |
+| `flow-sect-s04-thinh-vu.mp3` | `rain_on_the_sword_pavilion` | Rain on the Sword Pavilion | `sect_theme` (`thinh_vu`) | 3,072,139 |
+| `flow-sect-s11-thinh-vu-midnight.mp3` | `blade_beneath_midnight_rain` | Blade Beneath Midnight Rain | `sect_theme` (`thinh_vu`) | 3,527,802 |
+| `flow-sect-s05-bang-tam.mp3` | `stillness_of_the_glacier_peak` | Stillness of the Glacier Peak | `sect_theme` (`bang_tam`) | 3,577,631 |
+| `flow-sect-s12-bang-tam-frost-sword.mp3` | `frost_sword_under_moon` | Frost Sword Under Moon | `sect_theme` (`bang_tam`) | 3,469,477 |
+| `flow-sect-s06-thuy-vi.mp3` | `mist_of_the_medicine_valley` | Mist of the Medicine Valley | `sect_theme` (`thuy_vi`) | 3,531,785 |
+| `flow-sect-s13-thuy-vi-emerald-furnace.mp3` | `incense_of_the_emerald_furnace` | Incense of the Emerald Furnace | `sect_theme` (`thuy_vi`) | 3,583,052 |
+| `flow-sect-s07-phuong-minh.mp3` | `cry_of_the_rising_phoenix` | Cry of the Rising Phoenix | `sect_theme` (`phuong_minh`) | 3,285,691 |
+| `flow-sect-s14-phuong-minh-solar-peak.mp3` | `wings_over_solar_peak` | Wings Over Solar Peak | `sect_theme` (`phuong_minh`) | 3,469,882 |
+| `flow-pool-e02-dawn-new-realm.mp3` | `dawn_of_a_new_realm` | Dawn of a New Realm | `event_special` | 3,625,848 |
+| `flow-pool-t03-nine-heavens-trial.mp3` | `nine_heavens_thunder_trial` | Nine Heavens Thunder Trial | `tribulation` | 3,604,547 |
+| `flow-pool-m02-frontier-caravan-bells.mp3` | `frontier_caravan_bells` | Frontier Caravan Bells | `map_peace_medieval` | 3,735,462 |
+
+## Batch 10 (2026-12-08): ElevenLabs Music v1 Expansion (4 tracks)
+
+Generated via **ElevenLabs Music v1** (`music_v1`, `mp3_44100_192`, 150 s each) and normalized to `-18.0 LUFS` OGG Vorbis (`2-pass-linear`). Full prompts, normalization metrics, and health checks are recorded in `prototypes/audio/elevenlabs/elevenlabs_music_manifest.json`. Cost: `8,248` settled credits (`113,628` credits remaining).
+
+| File | Track ID | Title | Pool | Raw Size (bytes) | Installed OGG (bytes) |
+|---|---|---|---|---:|---:|
+| `el_immortal_cloud_sea.mp3` | `immortal_cloud_sea` | Immortal Cloud Sea | `map_peace` | 3,601,180 | 2,753,163 |
+| `el_iron_banners_at_pass.mp3` | `iron_banners_at_pass` | Iron Banners at the Pass | `war` | 3,601,807 | 2,853,414 |
+| `el_heavenly_verdict_descent.mp3` | `heavenly_verdict_descent` | Heavenly Verdict Descent | `tribulation` | 3,601,180 | 2,836,216 |
+| `el_ascension_beyond_mortal_dust.mp3` | `ascension_beyond_mortal_dust` | Ascension Beyond Mortal Dust | `event_special` | 3,601,180 | 2,821,235 |
+
+- **Companion non-music ElevenLabs batch (`1,414` credits):** 5 seamless `-26 LUFS` Map Ambience loops installed to `assets/audio/ambience/map_default/` (`amb_bamboo_grove_stream.ogg`, `amb_cloud_pavilion_chimes.ogg`, `amb_courtyard_rain_eaves.ogg`, `amb_misty_mountain_wind.ogg`, `amb_twilight_valley_stillness.ogg`) plus 10 Combat Cinema/Ward SFX.
+
+## Batch 11 (2026-12-08): ElevenLabs Great Sect Themes (EL05–EL12, Imperial Thiên Xu + 6 Great Sects)
+
+Generated via **ElevenLabs Music v1** (`music_v1`, `mp3_44100_192`, `force_instrumental: true`, `150,000 ms` each) via `tools/asset-pipeline/sfx/gen_sect_music_elevenlabs.py` and normalized to `-18.0 LUFS` / `-1.5 dBTP` / `LRA=11` OGG Vorbis (`2-pass-linear`, `libvorbis -q:a 5`, `44.1 kHz`, stereo). Full normalization metrics and health checks are recorded in `prototypes/audio/elevenlabs/elevenlabs_sect_music_manifest.json`. Settled cost: **`16,496` credits** (`8 × 2,062`; subscription moved `17,372 -> 33,868 / 131,000`, **`97,132` credits remaining**).
+
+| Review ID | File | Track ID | Title | Sect (`sect_theme`) | Tempo / Key | Duration | Raw MP3 (bytes) | Installed OGG (bytes) |
+|---|---|---|---|---|---|---:|---:|---:|
+| `el-05` | `el_sect_thien_xu_imperial_mandate.mp3` | `mandate_of_the_heavenly_pivot` | Mandate of the Heavenly Pivot | `thien_xu` (Thiên Xu) | 86 BPM, D minor -> F major | 150.05 s | 3,601,180 | 3,016,473 |
+| `el-06` | `el_sect_thien_xu_sovereign_court.mp3` | `edict_of_the_jade_throne` | Edict of the Jade Throne | `thien_xu` (Thiên Xu) | 98 BPM, C minor -> D minor | 150.05 s | 3,601,180 | 2,867,444 |
+| `el-07` | `el_sect_tung_dao_immortal_pines.mp3` | `song_of_the_immortal_pines` | Song of the Immortal Pines | `tung_dao` (Tùng Đào) | 84 BPM, E minor -> G major | 150.10 s | 3,601,180 | 2,920,015 |
+| `el-08` | `el_sect_lac_ha_crimson_horizon.mp3` | `pavilion_of_the_crimson_horizon` | Pavilion of the Crimson Horizon | `lac_ha` (Lạc Hà) | 80 BPM, A minor -> C major | 150.05 s | 3,601,180 | 2,812,961 |
+| `el-09` | `el_sect_thinh_vu_crimson_rain.mp3` | `sword_oath_in_crimson_rain` | Sword Oath in Crimson Rain | `thinh_vu` (Thính Vũ) | 120 BPM, B minor | 150.00 s | 3,599,926 | 2,877,520 |
+| `el-10` | `el_sect_bang_tam_jade_glacier.mp3` | `lotus_on_the_jade_glacier` | Lotus on the Jade Glacier | `bang_tam` (Băng Tâm) | 82 BPM, F# minor | 150.10 s | 3,601,807 | 2,905,049 |
+| `el-11` | `el_sect_thuy_vi_emerald_cauldron.mp3` | `spring_of_the_emerald_cauldron` | Spring of the Emerald Cauldron | `thuy_vi` (Thúy Vi) | 78 BPM, D Dorian | 150.05 s | 3,601,180 | 2,872,554 |
+| `el-12` | `el_sect_phuong_minh_solar_crest.mp3` | `feathers_of_the_solar_crest` | Feathers of the Solar Crest | `phuong_minh` (Phượng Minh) | 112 BPM, G minor -> A minor | 150.05 s | 3,601,180 | 2,933,527 |
+
+### Batch 11 exact prompts (`ElevenLabs music_v1`, `force_instrumental: true`)
+
+#### el_sect_thien_xu_imperial_mandate (EL05 Thiên Xu — Mandate of the Heavenly Pivot)
+
+```
+Imperial Chinese xianxia celestial court symphonic score, 86 BPM, D minor rising to F major. Opens with majestic ceremonial bianzhong bronze chime bells, deep palace taiko drums, and solemn low brass, then swells into towering imperial orchestral strings, commanding regal French horn fanfare, stately guzheng chords, and a sovereign, awe-inspiring erhu and dizi royal theme. Imperial, august, supreme celestial mandate.
+```
+
+#### el_sect_thien_xu_sovereign_court (EL06 Thiên Xu — Edict of the Jade Throne)
+
+```
+Grand imperial modern Chinese xianxia symphonic hybrid anthem, 98 BPM, C minor lifting to D minor. Opens authoritative with resonant temple gongs, stately ceremonial brass chorale, and crisp marching court drums, building into monumental sweeping orchestral strings, gleaming hammered yangqin and guzheng, bold brass fanfares, and a proud commanding erhu melody. Regal, unshakeable, imperial palace splendor.
+```
+
+#### el_sect_tung_dao_immortal_pines (EL07 Tùng Đào — Song of the Immortal Pines)
+
+```
+Sweeping modern Chinese xianxia symphonic hybrid film score, 84 BPM, E minor lifting to G major. Opens serene with breathy xiao flute, sunlit shimmering ambient pad, and cascading guzheng like mountain pine wind, then swells into lush widescreen orchestral strings, noble warm French horns, flowing harp, and an unforgettable soaring melody traded by bright dizi and singing erhu. Righteous, boundless, cloud-sea grandeur.
+```
+
+#### el_sect_lac_ha_crimson_horizon (EL08 Lạc Hà — Pavilion of the Crimson Horizon)
+
+```
+Luminous modern East Asian xianxia symphonic hybrid film score, 80 BPM, A minor rising to C major. Opens warm and amber-lit with tender solo piano, resonant cello, and golden rippling guzheng over a glowing dusk ambient pad, expanding into sweeping lyrical orchestral strings, warm French horn harmonies, and a deeply poignant singing erhu and flute duet. Golden twilight, nostalgic, timeless beauty.
+```
+
+#### el_sect_thinh_vu_crimson_rain (EL09 Thính Vũ — Sword Oath in Crimson Rain)
+
+```
+Fierce modern Chinese guofeng symphonic rock instrumental anthem, 120 BPM, B minor. Opens cold and atmospheric with rain-drop piano, brooding low cellos, and sharp plucked guqin, then erupts into an explosive defiant chorus of heavy distorted electric guitar riffs, punchy rock drums, blazing virtuosic pipa tremolos, dark symphonic strings, and a razor-sharp crying erhu lead. Stormy, proud, lethal cinema clarity.
+```
+
+#### el_sect_bang_tam_jade_glacier (EL10 Băng Tâm — Lotus on the Jade Glacier)
+
+```
+Crystalline modern Chinese xianxia symphonic hybrid film score, 82 BPM, F-sharp minor. Opens pure and wintry with sparkling high piano, frosty shimmering ethereal synth pad, and clear solo xiao flute, rising into sweeping silvery orchestral strings, delicate harp and icy guzheng flourishes, subtle deep sub-bass, and a poised, soaring solo erhu sword-melody. Glacial, untarnished, breathtaking clarity.
+```
+
+#### el_sect_thuy_vi_emerald_cauldron (EL11 Thúy Vi — Spring of the Emerald Cauldron)
+
+```
+Lyrical modern East Asian xianxia symphonic hybrid film score, 78 BPM, D Dorian. Opens peaceful with warm clay xun ocarina, flowing acoustic guzheng, and soft emerald ambient shimmer, blooming into velvety lush orchestral strings, tender cello countermelody, gentle woodwinds, and an enchanting, restorative melody shared by warm bamboo dizi and expressive singing erhu. Verdant, serene, glowing studio warmth.
+```
+
+#### el_sect_phuong_minh_solar_crest (EL12 Phượng Minh — Feathers of the Solar Crest)
+
+```
+Triumphant modern Chinese guofeng symphonic rock and orchestral anthem, 112 BPM, G minor lifting to A minor. Opens radiant with sparkling guzheng cascades, soaring bright dizi flute, and warm brass swells, then ignites into a glorious heroic chorus of soaring electric guitar chords, driving cinematic drums, monumental orchestral strings, noble horns, and a blazing singable erhu melody. Fiery, majestic, exhilarating splendor.
+```

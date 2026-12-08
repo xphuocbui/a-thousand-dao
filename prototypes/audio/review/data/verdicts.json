@@ -389,5 +389,121 @@
  "gfr-d01": {
   "verdict": "keep",
   "updated": "2026-12-06T00:21:42.503Z"
+ },
+ "el-01": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:43:13.573Z"
+ },
+ "el-02": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:43:41.713Z"
+ },
+ "el-03": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:48:17.049Z"
+ },
+ "el-04": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:48:56.817Z"
+ },
+ "pool-m02": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:49:09.084Z"
+ },
+ "pool-t03": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:49:50.754Z"
+ },
+ "pool-e02": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:50:21.171Z"
+ },
+ "sect-s14": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:51:32.412Z"
+ },
+ "sect-s13": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:52:48.763Z"
+ },
+ "sect-s12": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:54:49.998Z"
+ },
+ "sect-s11": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:58:48.799Z"
+ },
+ "sect-s10": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:59:28.933Z"
+ },
+ "sect-s09": {
+  "verdict": "keep",
+  "updated": "2026-12-08T11:59:48.517Z"
+ },
+ "sect-s08": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:00:27.540Z"
+ },
+ "sect-s07": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:01:13.288Z"
+ },
+ "sect-s06": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:02:35.725Z"
+ },
+ "sect-s05": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:02:44.481Z"
+ },
+ "sect-s04": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:02:45.480Z"
+ },
+ "sect-s03": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:02:46.144Z"
+ },
+ "sect-s02": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:02:47.694Z"
+ },
+ "sect-s01": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:22:25.846Z"
+ },
+ "el-05": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:37:51.630Z"
+ },
+ "el-06": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:38:10.725Z"
+ },
+ "el-07": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:40:00.509Z"
+ },
+ "el-08": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:41:20.763Z"
+ },
+ "el-09": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:42:48.428Z"
+ },
+ "el-10": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:43:51.761Z"
+ },
+ "el-11": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:47:36.712Z"
+ },
+ "el-12": {
+  "verdict": "keep",
+  "updated": "2026-12-08T12:47:46.588Z"
  }
 }

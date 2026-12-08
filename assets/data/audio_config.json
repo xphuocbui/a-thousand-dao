@@ -496,11 +496,353 @@
         "weight": 1.0,
         "source": "flow-lyria-3",
         "generated": "2026-11-30"
+      },
+      {
+        "id": "pivot_of_heaven",
+        "title": "Pivot of Heaven",
+        "file": "res://assets/audio/music/sects/thien_xu/pivot_of_heaven.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thien_xu",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "scales_of_the_compact",
+        "title": "Scales of the Compact",
+        "file": "res://assets/audio/music/sects/thien_xu/scales_of_the_compact.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thien_xu",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "waves_of_ancient_pines",
+        "title": "Waves of Ancient Pines",
+        "file": "res://assets/audio/music/sects/tung_dao/waves_of_ancient_pines.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "tung_dao",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "cloud_sea_sword_oath",
+        "title": "Cloud Sea Sword Oath",
+        "file": "res://assets/audio/music/sects/tung_dao/cloud_sea_sword_oath.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "tung_dao",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "sunset_over_crimson_cliffs",
+        "title": "Sunset Over Crimson Cliffs",
+        "file": "res://assets/audio/music/sects/lac_ha/sunset_over_crimson_cliffs.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "lac_ha",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "lanterns_along_the_ridge",
+        "title": "Lanterns Along the Ridge",
+        "file": "res://assets/audio/music/sects/lac_ha/lanterns_along_the_ridge.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "lac_ha",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "rain_on_the_sword_pavilion",
+        "title": "Rain on the Sword Pavilion",
+        "file": "res://assets/audio/music/sects/thinh_vu/rain_on_the_sword_pavilion.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thinh_vu",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "blade_beneath_midnight_rain",
+        "title": "Blade Beneath Midnight Rain",
+        "file": "res://assets/audio/music/sects/thinh_vu/blade_beneath_midnight_rain.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thinh_vu",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "stillness_of_the_glacier_peak",
+        "title": "Stillness of the Glacier Peak",
+        "file": "res://assets/audio/music/sects/bang_tam/stillness_of_the_glacier_peak.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "bang_tam",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "frost_sword_under_moon",
+        "title": "Frost Sword Under Moon",
+        "file": "res://assets/audio/music/sects/bang_tam/frost_sword_under_moon.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "bang_tam",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "mist_of_the_medicine_valley",
+        "title": "Mist of the Medicine Valley",
+        "file": "res://assets/audio/music/sects/thuy_vi/mist_of_the_medicine_valley.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thuy_vi",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "incense_of_the_emerald_furnace",
+        "title": "Incense of the Emerald Furnace",
+        "file": "res://assets/audio/music/sects/thuy_vi/incense_of_the_emerald_furnace.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thuy_vi",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "cry_of_the_rising_phoenix",
+        "title": "Cry of the Rising Phoenix",
+        "file": "res://assets/audio/music/sects/phuong_minh/cry_of_the_rising_phoenix.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "phuong_minh",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "wings_over_solar_peak",
+        "title": "Wings Over Solar Peak",
+        "file": "res://assets/audio/music/sects/phuong_minh/wings_over_solar_peak.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "phuong_minh",
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "dawn_of_a_new_realm",
+        "title": "Dawn of a New Realm",
+        "file": "res://assets/audio/music/event_special/dawn_of_a_new_realm.ogg",
+        "pools": [
+          "event_special"
+        ],
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "nine_heavens_thunder_trial",
+        "title": "Nine Heavens Thunder Trial",
+        "file": "res://assets/audio/music/tribulation/nine_heavens_thunder_trial.ogg",
+        "pools": [
+          "tribulation"
+        ],
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "frontier_caravan_bells",
+        "title": "Frontier Caravan Bells",
+        "file": "res://assets/audio/music/map_peace_medieval/frontier_caravan_bells.ogg",
+        "pools": [
+          "map_peace_medieval"
+        ],
+        "weight": 1.0,
+        "source": "flow-direct-compose",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "immortal_cloud_sea",
+        "title": "Immortal Cloud Sea",
+        "file": "res://assets/audio/music/map_peace/immortal_cloud_sea.ogg",
+        "pools": [
+          "map_peace"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "iron_banners_at_pass",
+        "title": "Iron Banners at the Pass",
+        "file": "res://assets/audio/music/war/iron_banners_at_pass.ogg",
+        "pools": [
+          "war"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "heavenly_verdict_descent",
+        "title": "Heavenly Verdict Descent",
+        "file": "res://assets/audio/music/tribulation/heavenly_verdict_descent.ogg",
+        "pools": [
+          "tribulation"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "ascension_beyond_mortal_dust",
+        "title": "Ascension Beyond Mortal Dust",
+        "file": "res://assets/audio/music/event_special/ascension_beyond_mortal_dust.ogg",
+        "pools": [
+          "event_special"
+        ],
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "mandate_of_the_heavenly_pivot",
+        "title": "Mandate of the Heavenly Pivot",
+        "file": "res://assets/audio/music/sects/thien_xu/mandate_of_the_heavenly_pivot.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thien_xu",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "edict_of_the_jade_throne",
+        "title": "Edict of the Jade Throne",
+        "file": "res://assets/audio/music/sects/thien_xu/edict_of_the_jade_throne.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thien_xu",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "song_of_the_immortal_pines",
+        "title": "Song of the Immortal Pines",
+        "file": "res://assets/audio/music/sects/tung_dao/song_of_the_immortal_pines.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "tung_dao",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "pavilion_of_the_crimson_horizon",
+        "title": "Pavilion of the Crimson Horizon",
+        "file": "res://assets/audio/music/sects/lac_ha/pavilion_of_the_crimson_horizon.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "lac_ha",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "sword_oath_in_crimson_rain",
+        "title": "Sword Oath in Crimson Rain",
+        "file": "res://assets/audio/music/sects/thinh_vu/sword_oath_in_crimson_rain.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thinh_vu",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "lotus_on_the_jade_glacier",
+        "title": "Lotus on the Jade Glacier",
+        "file": "res://assets/audio/music/sects/bang_tam/lotus_on_the_jade_glacier.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "bang_tam",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "spring_of_the_emerald_cauldron",
+        "title": "Spring of the Emerald Cauldron",
+        "file": "res://assets/audio/music/sects/thuy_vi/spring_of_the_emerald_cauldron.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thuy_vi",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      },
+      {
+        "id": "feathers_of_the_solar_crest",
+        "title": "Feathers of the Solar Crest",
+        "file": "res://assets/audio/music/sects/phuong_minh/feathers_of_the_solar_crest.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "phuong_minh",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
       }
     ]
   },
   "ambience": {
     "fade_sec": 2.5,
+    "rotate_sec": 120.0,
     "volume_db": -10.0,
     "track_volumes_db": {
       "amb_bamboo_grove_stream": -6.0,

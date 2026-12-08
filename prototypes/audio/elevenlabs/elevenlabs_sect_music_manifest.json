@@ -1,0 +1,592 @@
+{
+  "generated_utc": "2026-12-08T12:33:19.817978+00:00",
+  "endpoint": "https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192",
+  "model_id": "music_v1",
+  "output_format": "mp3_44100_192",
+  "safety_caps": {
+    "hard_credit_cap": 22000,
+    "min_remaining_floor": 85000
+  },
+  "subscription_before": {
+    "tier": "creator",
+    "status": "active",
+    "character_count": 25620,
+    "character_limit": 131000,
+    "remaining": 105380
+  },
+  "subscription_after": {
+    "tier": "creator",
+    "status": "active",
+    "character_count": 33868,
+    "character_limit": 131000,
+    "remaining": 97132
+  },
+  "total_credits_spent_this_run": 8248,
+  "generated_tracks_this_run": 4,
+  "aborted_reason": null,
+  "errors": [],
+  "tracks": [
+    {
+      "spec_id": "el_sect_thien_xu_imperial_mandate",
+      "track_id": "mandate_of_the_heavenly_pivot",
+      "review_id": "el-05",
+      "sect_key": "thien_xu",
+      "sect_name": "Thiên Xu",
+      "pool": "sect_theme",
+      "title": "Mandate of the Heavenly Pivot",
+      "bpm": 86,
+      "musical_key": "D minor -> F major",
+      "music_length_ms": 150000,
+      "prompt": "Imperial Chinese xianxia celestial court symphonic score, 86 BPM, D minor rising to F major. Opens with majestic ceremonial bianzhong bronze chime bells, deep palace taiko drums, and solemn low brass, then swells into towering imperial orchestral strings, commanding regal French horn fanfare, stately guzheng chords, and a sovereign, awe-inspiring erhu and dizi royal theme. Imperial, august, supreme celestial mandate.",
+      "idea": "Great Sect Thiên Xu (thien_xu) imperial theme 1: bianzhong bronze chimes, palace taiko & low brass -> towering imperial strings, French horn fanfare, guzheng, sovereign erhu & dizi",
+      "generated_this_run": false,
+      "gen_elapsed_sec": 0.0,
+      "track_credit_delta": 0,
+      "response_headers": {},
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_thien_xu_imperial_mandate.mp3",
+      "raw_mp3_bytes": 3601180,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/mandate_of_the_heavenly_pivot.ogg",
+      "target_ogg": "assets/audio/music/sects/thien_xu/mandate_of_the_heavenly_pivot.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-10.96",
+        "measured_input_tp": "-0.18",
+        "measured_input_lra": "8.60"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.047,
+        "integrated_lufs": -18.0,
+        "lra_lu": 8.6,
+        "true_peak_dbtp": -7.4,
+        "mean_volume_db": -21.4,
+        "max_volume_db": -7.4,
+        "bytes": 3016473,
+        "mb": 2.88
+      },
+      "audio_config_entry": {
+        "id": "mandate_of_the_heavenly_pivot",
+        "title": "Mandate of the Heavenly Pivot",
+        "file": "res://assets/audio/music/sects/thien_xu/mandate_of_the_heavenly_pivot.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thien_xu",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_thien_xu_sovereign_court",
+      "track_id": "edict_of_the_jade_throne",
+      "review_id": "el-06",
+      "sect_key": "thien_xu",
+      "sect_name": "Thiên Xu",
+      "pool": "sect_theme",
+      "title": "Edict of the Jade Throne",
+      "bpm": 98,
+      "musical_key": "C minor -> D minor",
+      "music_length_ms": 150000,
+      "prompt": "Grand imperial modern Chinese xianxia symphonic hybrid anthem, 98 BPM, C minor lifting to D minor. Opens authoritative with resonant temple gongs, stately ceremonial brass chorale, and crisp marching court drums, building into monumental sweeping orchestral strings, gleaming hammered yangqin and guzheng, bold brass fanfares, and a proud commanding erhu melody. Regal, unshakeable, imperial palace splendor.",
+      "idea": "Great Sect Thiên Xu (thien_xu) imperial theme 2: temple gongs, brass chorale & marching court drums -> monumental strings, hammered yangqin & guzheng, bold brass fanfares & commanding erhu",
+      "generated_this_run": false,
+      "gen_elapsed_sec": 0.0,
+      "track_credit_delta": 0,
+      "response_headers": {},
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_thien_xu_sovereign_court.mp3",
+      "raw_mp3_bytes": 3601180,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/edict_of_the_jade_throne.ogg",
+      "target_ogg": "assets/audio/music/sects/thien_xu/edict_of_the_jade_throne.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-11.13",
+        "measured_input_tp": "0.25",
+        "measured_input_lra": "5.90"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.047,
+        "integrated_lufs": -18.0,
+        "lra_lu": 5.9,
+        "true_peak_dbtp": -6.9,
+        "mean_volume_db": -21.2,
+        "max_volume_db": -7.1,
+        "bytes": 2867444,
+        "mb": 2.73
+      },
+      "audio_config_entry": {
+        "id": "edict_of_the_jade_throne",
+        "title": "Edict of the Jade Throne",
+        "file": "res://assets/audio/music/sects/thien_xu/edict_of_the_jade_throne.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thien_xu",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_tung_dao_immortal_pines",
+      "track_id": "song_of_the_immortal_pines",
+      "review_id": "el-07",
+      "sect_key": "tung_dao",
+      "sect_name": "Tùng Đào",
+      "pool": "sect_theme",
+      "title": "Song of the Immortal Pines",
+      "bpm": 84,
+      "musical_key": "E minor -> G major",
+      "music_length_ms": 150000,
+      "prompt": "Sweeping modern Chinese xianxia symphonic hybrid film score, 84 BPM, E minor lifting to G major. Opens serene with breathy xiao flute, sunlit shimmering ambient pad, and cascading guzheng like mountain pine wind, then swells into lush widescreen orchestral strings, noble warm French horns, flowing harp, and an unforgettable soaring melody traded by bright dizi and singing erhu. Righteous, boundless, cloud-sea grandeur.",
+      "idea": "Great Sect Tùng Đào (tung_dao) flagship theme: breathy xiao, sunlit pad & pine-wind guzheng -> widescreen strings, warm French horns, harp, soaring bright dizi & singing erhu",
+      "generated_this_run": false,
+      "gen_elapsed_sec": 0.0,
+      "track_credit_delta": 0,
+      "response_headers": {},
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_tung_dao_immortal_pines.mp3",
+      "raw_mp3_bytes": 3601180,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/song_of_the_immortal_pines.ogg",
+      "target_ogg": "assets/audio/music/sects/tung_dao/song_of_the_immortal_pines.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-13.02",
+        "measured_input_tp": "-0.42",
+        "measured_input_lra": "12.80"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.1,
+        "integrated_lufs": -18.0,
+        "lra_lu": 9.6,
+        "true_peak_dbtp": -2.5,
+        "mean_volume_db": -20.9,
+        "max_volume_db": -2.6,
+        "bytes": 2920015,
+        "mb": 2.78
+      },
+      "audio_config_entry": {
+        "id": "song_of_the_immortal_pines",
+        "title": "Song of the Immortal Pines",
+        "file": "res://assets/audio/music/sects/tung_dao/song_of_the_immortal_pines.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "tung_dao",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_lac_ha_crimson_horizon",
+      "track_id": "pavilion_of_the_crimson_horizon",
+      "review_id": "el-08",
+      "sect_key": "lac_ha",
+      "sect_name": "Lạc Hà",
+      "pool": "sect_theme",
+      "title": "Pavilion of the Crimson Horizon",
+      "bpm": 80,
+      "musical_key": "A minor -> C major",
+      "music_length_ms": 150000,
+      "prompt": "Luminous modern East Asian xianxia symphonic hybrid film score, 80 BPM, A minor rising to C major. Opens warm and amber-lit with tender solo piano, resonant cello, and golden rippling guzheng over a glowing dusk ambient pad, expanding into sweeping lyrical orchestral strings, warm French horn harmonies, and a deeply poignant singing erhu and flute duet. Golden twilight, nostalgic, timeless beauty.",
+      "idea": "Great Sect Lạc Hà (lac_ha) flagship theme: amber-lit solo piano, cello & dusk guzheng -> lyrical strings, warm horn harmonies & poignant singing erhu and flute duet",
+      "generated_this_run": false,
+      "gen_elapsed_sec": 0.0,
+      "track_credit_delta": 0,
+      "response_headers": {},
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_lac_ha_crimson_horizon.mp3",
+      "raw_mp3_bytes": 3601180,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/pavilion_of_the_crimson_horizon.ogg",
+      "target_ogg": "assets/audio/music/sects/lac_ha/pavilion_of_the_crimson_horizon.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-13.37",
+        "measured_input_tp": "-0.31",
+        "measured_input_lra": "10.70"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.047,
+        "integrated_lufs": -18.0,
+        "lra_lu": 10.8,
+        "true_peak_dbtp": -5.0,
+        "mean_volume_db": -20.7,
+        "max_volume_db": -5.0,
+        "bytes": 2812961,
+        "mb": 2.68
+      },
+      "audio_config_entry": {
+        "id": "pavilion_of_the_crimson_horizon",
+        "title": "Pavilion of the Crimson Horizon",
+        "file": "res://assets/audio/music/sects/lac_ha/pavilion_of_the_crimson_horizon.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "lac_ha",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_thinh_vu_crimson_rain",
+      "track_id": "sword_oath_in_crimson_rain",
+      "review_id": "el-09",
+      "sect_key": "thinh_vu",
+      "sect_name": "Thính Vũ",
+      "pool": "sect_theme",
+      "title": "Sword Oath in Crimson Rain",
+      "bpm": 120,
+      "musical_key": "B minor",
+      "music_length_ms": 150000,
+      "prompt": "Fierce modern Chinese guofeng symphonic rock instrumental anthem, 120 BPM, B minor. Opens cold and atmospheric with rain-drop piano, brooding low cellos, and sharp plucked guqin, then erupts into an explosive defiant chorus of heavy distorted electric guitar riffs, punchy rock drums, blazing virtuosic pipa tremolos, dark symphonic strings, and a razor-sharp crying erhu lead. Stormy, proud, lethal cinema clarity.",
+      "idea": "Great Sect Thính Vũ (thinh_vu) flagship theme: rain-drop piano, low cellos & guqin -> defiant distorted electric guitar, rock drums, blazing pipa tremolos, dark strings & crying erhu",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 14.24,
+      "track_credit_delta": 0,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_thinh_vu_crimson_rain.mp3",
+      "raw_mp3_bytes": 3599926,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/sword_oath_in_crimson_rain.ogg",
+      "target_ogg": "assets/audio/music/sects/thinh_vu/sword_oath_in_crimson_rain.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-10.65",
+        "measured_input_tp": "-0.07",
+        "measured_input_lra": "9.30"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 149.995,
+        "integrated_lufs": -18.1,
+        "lra_lu": 9.3,
+        "true_peak_dbtp": -7.2,
+        "mean_volume_db": -21.2,
+        "max_volume_db": -7.3,
+        "bytes": 2877520,
+        "mb": 2.74
+      },
+      "audio_config_entry": {
+        "id": "sword_oath_in_crimson_rain",
+        "title": "Sword Oath in Crimson Rain",
+        "file": "res://assets/audio/music/sects/thinh_vu/sword_oath_in_crimson_rain.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thinh_vu",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_bang_tam_jade_glacier",
+      "track_id": "lotus_on_the_jade_glacier",
+      "review_id": "el-10",
+      "sect_key": "bang_tam",
+      "sect_name": "Băng Tâm",
+      "pool": "sect_theme",
+      "title": "Lotus on the Jade Glacier",
+      "bpm": 82,
+      "musical_key": "F# minor",
+      "music_length_ms": 150000,
+      "prompt": "Crystalline modern Chinese xianxia symphonic hybrid film score, 82 BPM, F-sharp minor. Opens pure and wintry with sparkling high piano, frosty shimmering ethereal synth pad, and clear solo xiao flute, rising into sweeping silvery orchestral strings, delicate harp and icy guzheng flourishes, subtle deep sub-bass, and a poised, soaring solo erhu sword-melody. Glacial, untarnished, breathtaking clarity.",
+      "idea": "Great Sect Băng Tâm (bang_tam) flagship theme: sparkling high piano, frosty pad & solo xiao -> silvery strings, harp, icy guzheng, subtle sub-bass & poised soaring solo erhu",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 11.92,
+      "track_credit_delta": 2062,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_bang_tam_jade_glacier.mp3",
+      "raw_mp3_bytes": 3601807,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/lotus_on_the_jade_glacier.ogg",
+      "target_ogg": "assets/audio/music/sects/bang_tam/lotus_on_the_jade_glacier.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-12.91",
+        "measured_input_tp": "0.07",
+        "measured_input_lra": "12.10"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.1,
+        "integrated_lufs": -18.1,
+        "lra_lu": 11.1,
+        "true_peak_dbtp": -2.0,
+        "mean_volume_db": -21.2,
+        "max_volume_db": -2.0,
+        "bytes": 2905049,
+        "mb": 2.77
+      },
+      "audio_config_entry": {
+        "id": "lotus_on_the_jade_glacier",
+        "title": "Lotus on the Jade Glacier",
+        "file": "res://assets/audio/music/sects/bang_tam/lotus_on_the_jade_glacier.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "bang_tam",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_thuy_vi_emerald_cauldron",
+      "track_id": "spring_of_the_emerald_cauldron",
+      "review_id": "el-11",
+      "sect_key": "thuy_vi",
+      "sect_name": "Thúy Vi",
+      "pool": "sect_theme",
+      "title": "Spring of the Emerald Cauldron",
+      "bpm": 78,
+      "musical_key": "D Dorian",
+      "music_length_ms": 150000,
+      "prompt": "Lyrical modern East Asian xianxia symphonic hybrid film score, 78 BPM, D Dorian. Opens peaceful with warm clay xun ocarina, flowing acoustic guzheng, and soft emerald ambient shimmer, blooming into velvety lush orchestral strings, tender cello countermelody, gentle woodwinds, and an enchanting, restorative melody shared by warm bamboo dizi and expressive singing erhu. Verdant, serene, glowing studio warmth.",
+      "idea": "Great Sect Thúy Vi (thuy_vi) flagship theme: clay xun ocarina, flowing guzheng & emerald shimmer -> velvety strings, cello countermelody, gentle woodwinds, warm bamboo dizi & expressive erhu",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 14.11,
+      "track_credit_delta": 0,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_thuy_vi_emerald_cauldron.mp3",
+      "raw_mp3_bytes": 3601180,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/spring_of_the_emerald_cauldron.ogg",
+      "target_ogg": "assets/audio/music/sects/thuy_vi/spring_of_the_emerald_cauldron.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-13.18",
+        "measured_input_tp": "-0.48",
+        "measured_input_lra": "9.50"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.047,
+        "integrated_lufs": -18.0,
+        "lra_lu": 9.6,
+        "true_peak_dbtp": -5.0,
+        "mean_volume_db": -21.3,
+        "max_volume_db": -5.0,
+        "bytes": 2872554,
+        "mb": 2.74
+      },
+      "audio_config_entry": {
+        "id": "spring_of_the_emerald_cauldron",
+        "title": "Spring of the Emerald Cauldron",
+        "file": "res://assets/audio/music/sects/thuy_vi/spring_of_the_emerald_cauldron.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "thuy_vi",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    },
+    {
+      "spec_id": "el_sect_phuong_minh_solar_crest",
+      "track_id": "feathers_of_the_solar_crest",
+      "review_id": "el-12",
+      "sect_key": "phuong_minh",
+      "sect_name": "Phượng Minh",
+      "pool": "sect_theme",
+      "title": "Feathers of the Solar Crest",
+      "bpm": 112,
+      "musical_key": "G minor -> A minor",
+      "music_length_ms": 150000,
+      "prompt": "Triumphant modern Chinese guofeng symphonic rock and orchestral anthem, 112 BPM, G minor lifting to A minor. Opens radiant with sparkling guzheng cascades, soaring bright dizi flute, and warm brass swells, then ignites into a glorious heroic chorus of soaring electric guitar chords, driving cinematic drums, monumental orchestral strings, noble horns, and a blazing singable erhu melody. Fiery, majestic, exhilarating splendor.",
+      "idea": "Great Sect Phượng Minh (phuong_minh) flagship theme: guzheng cascades, bright dizi & brass swells -> soaring electric guitar chords, cinematic drums, monumental strings, noble horns & blazing erhu",
+      "generated_this_run": true,
+      "gen_elapsed_sec": 13.86,
+      "track_credit_delta": 6186,
+      "response_headers": {
+        "content-type": "audio/mpeg"
+      },
+      "raw_mp3": "prototypes/audio/elevenlabs/el_sect_phuong_minh_solar_crest.mp3",
+      "raw_mp3_bytes": 3601180,
+      "staged_ogg": "prototypes/audio/elevenlabs/normalized/feathers_of_the_solar_crest.ogg",
+      "target_ogg": "assets/audio/music/sects/phuong_minh/feathers_of_the_solar_crest.ogg",
+      "installed": true,
+      "normalization": {
+        "mode": "2-pass-linear",
+        "measured_input_i": "-10.39",
+        "measured_input_tp": "-0.02",
+        "measured_input_lra": "8.90"
+      },
+      "health": {
+        "ok": true,
+        "reason": "ok",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 2,
+        "bit_rate_kbps": 160.0,
+        "duration_sec": 150.047,
+        "integrated_lufs": -18.0,
+        "lra_lu": 8.6,
+        "true_peak_dbtp": -7.5,
+        "mean_volume_db": -21.4,
+        "max_volume_db": -7.5,
+        "bytes": 2933527,
+        "mb": 2.8
+      },
+      "audio_config_entry": {
+        "id": "feathers_of_the_solar_crest",
+        "title": "Feathers of the Solar Crest",
+        "file": "res://assets/audio/music/sects/phuong_minh/feathers_of_the_solar_crest.ogg",
+        "pools": [
+          "sect_theme"
+        ],
+        "sect_key": "phuong_minh",
+        "weight": 1.0,
+        "source": "elevenlabs-music-v1",
+        "generated": "2026-12-08"
+      }
+    }
+  ],
+  "audio_config_entries": [
+    {
+      "id": "mandate_of_the_heavenly_pivot",
+      "title": "Mandate of the Heavenly Pivot",
+      "file": "res://assets/audio/music/sects/thien_xu/mandate_of_the_heavenly_pivot.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "thien_xu",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "edict_of_the_jade_throne",
+      "title": "Edict of the Jade Throne",
+      "file": "res://assets/audio/music/sects/thien_xu/edict_of_the_jade_throne.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "thien_xu",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "song_of_the_immortal_pines",
+      "title": "Song of the Immortal Pines",
+      "file": "res://assets/audio/music/sects/tung_dao/song_of_the_immortal_pines.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "tung_dao",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "pavilion_of_the_crimson_horizon",
+      "title": "Pavilion of the Crimson Horizon",
+      "file": "res://assets/audio/music/sects/lac_ha/pavilion_of_the_crimson_horizon.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "lac_ha",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "sword_oath_in_crimson_rain",
+      "title": "Sword Oath in Crimson Rain",
+      "file": "res://assets/audio/music/sects/thinh_vu/sword_oath_in_crimson_rain.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "thinh_vu",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "lotus_on_the_jade_glacier",
+      "title": "Lotus on the Jade Glacier",
+      "file": "res://assets/audio/music/sects/bang_tam/lotus_on_the_jade_glacier.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "bang_tam",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "spring_of_the_emerald_cauldron",
+      "title": "Spring of the Emerald Cauldron",
+      "file": "res://assets/audio/music/sects/thuy_vi/spring_of_the_emerald_cauldron.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "thuy_vi",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    },
+    {
+      "id": "feathers_of_the_solar_crest",
+      "title": "Feathers of the Solar Crest",
+      "file": "res://assets/audio/music/sects/phuong_minh/feathers_of_the_solar_crest.ogg",
+      "pools": [
+        "sect_theme"
+      ],
+      "sect_key": "phuong_minh",
+      "weight": 1.0,
+      "source": "elevenlabs-music-v1",
+      "generated": "2026-12-08"
+    }
+  ]
+}
