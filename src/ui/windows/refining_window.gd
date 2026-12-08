@@ -208,6 +208,7 @@ func _exit_tree() -> void:
 	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 	_kill_all_motion_tweens()
+	NonCombatVfxFx.cleanup_vfx_in(self)
 
 
 ## Clears cross-session workbench widgets, timers, tweens, overlays, and selection state on Load / New Game.
@@ -219,6 +220,7 @@ func reset_session() -> void:
 	if _toast_timer != null and is_instance_valid(_toast_timer):
 		_toast_timer.stop()
 	_kill_all_motion_tweens()
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	if _r6_overlay != null and is_instance_valid(_r6_overlay):
 		if _r6_overlay.get_parent() != null:
 			_r6_overlay.get_parent().remove_child(_r6_overlay)
@@ -763,6 +765,39 @@ func set_busy(busy: bool) -> void:
 		_r4_col.modulate = Color(1, 1, 1, 0.6) if busy else Color(1, 1, 1, 1)
 
 
+## Fires a non-blocking additive furnace ember / molten-gold burst over the refining workbench
+## without disturbing motion telemetry logs or layout geometry.
+func play_forge_result_vfx(is_crit: bool = false, is_failure: bool = false) -> Control:
+	var rm: bool = is_reduced_motion()
+	if is_crit:
+		return NonCombatVfxFx.play_radial_celebration(
+			self,
+			Vector2(0.5, 0.44),
+			Color(0.98, 0.78, 0.26, 1.0),
+			NonCombatVfxFx.TEX_GOLDEN_FURNACE,
+			rm,
+			"NonCombatVfxRefiningCrit",
+			true
+		)
+	if is_failure:
+		return NonCombatVfxFx.play_radial_celebration(
+			self,
+			Vector2(0.5, 0.46),
+			Color(0.66, 0.30, 0.20, 1.0),
+			"",
+			true,
+			"NonCombatVfxRefiningEmber"
+		)
+	return NonCombatVfxFx.play_radial_celebration(
+		self,
+		Vector2(0.5, 0.44),
+		Color(0.92, 0.44, 0.20, 1.0),
+		NonCombatVfxFx.TEX_CINNABAR_SEAL,
+		rm,
+		"NonCombatVfxRefiningForge"
+	)
+
+
 ## Shows the R6 Post-Attempt Result Card after a 1-season BackgroundCall resolves.
 func show_attempt_result(result: Dictionary) -> void:
 	_busy_job = false
@@ -780,6 +815,10 @@ func show_attempt_result(result: Dictionary) -> void:
 	_result_card["tab_idx"] = int(result.get("tab_idx", fallback_tab))
 	_result_card["action_verb"] = str(result.get("action_verb", _last_action_verb))
 	_build_r6_overlay()
+	var outcome_k: String = str(_result_card.get("outcome_kind", _result_card.get("outcome", "success")))
+	var is_crit_res: bool = (outcome_k == "crit") or bool(_result_card.get("crit", false))
+	var is_fail_res: bool = outcome_k in ["safe_fail", "cracked_billet"]
+	play_forge_result_vfx(is_crit_res, is_fail_res)
 	_announce_r6_outcome(_result_card)
 
 
@@ -788,6 +827,7 @@ func dismiss_result_card() -> void:
 	if _result_card.is_empty():
 		return
 	_result_card = {}
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	if _crit_pulse_tween != null and _crit_pulse_tween.is_valid():
 		_crit_pulse_tween.kill()
 		_crit_pulse_tween = null

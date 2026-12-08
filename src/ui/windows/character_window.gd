@@ -72,6 +72,10 @@ static var _icon_fallback_cache: Dictionary = {}  # path -> Texture2D (or null) 
 var lifespan_warn_share: float = 0.1
 ## Optional layout height override (<= 0 reads the viewport height); used by tests and layout callers.
 var layout_h: float = 0.0
+## Reduced motion flag (also checks OS accessibility setting via [method is_reduced_motion]).
+var reduced_motion: bool = false
+## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
+var os_reduce_animation_probe: Callable = Callable()
 
 const BLIND_AUTO_ARM_HELPER := "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation."
 const GUARD_PRESETS := [
@@ -130,6 +134,58 @@ var _inspected_talisman_key: String = ""  # "phu_bao" or combat template_id curr
 var _custom_guard_preds: Array = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
 var _custom_guard_combinator: String = "AND"
 var _formation_preset_slot: String = "foreseen"  # "foreseen" | "ambush" (guidance-layer.md Rule 6 / W6 dual diagram presets)
+var _tracked_player_id: String = ""
+var _tracked_realm_index: int = -1
+var _tracked_stage: int = -1
+var _tracked_level: int = -1
+var _tracked_layer: int = -1
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+## True when Reduced Motion is active via settings or OS accessibility query.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion, os_reduce_animation_probe)
+
+
+## Updates the reduced-motion preference for breakthrough celebration overlays.
+func set_reduced_motion(on: bool) -> void:
+	reduced_motion = on
+
+
+## Applies accessibility settings from [PlayerSettings].
+func apply_player_settings(settings: PlayerSettings) -> void:
+	if settings == null:
+		return
+	reduced_motion = bool(settings.value("reduced_motion"))
+
+
+## Fires a non-blocking additive realm/stage breakthrough celebration over the character sheet.
+## Major realm breakthroughs trigger a grand Golden Dao-Lotus shockwave with calligraphy gold aura;
+## minor stage breakthroughs trigger a crisp jade-gold qi-bloom pulse.
+func play_breakthrough_celebration(is_major_realm: bool = false) -> Control:
+	var rm: bool = is_reduced_motion()
+	if is_major_realm:
+		return NonCombatVfxFx.play_radial_celebration(
+			self,
+			Vector2(0.56, 0.30),
+			Color(0.95, 0.76, 0.28, 1.0),
+			NonCombatVfxFx.TEX_LOTUS_BLOOM,
+			rm,
+			"NonCombatVfxBreakthroughMajor",
+			true
+		)
+	return NonCombatVfxFx.play_radial_celebration(
+		self,
+		Vector2(0.56, 0.30),
+		Color(0.36, 0.84, 0.62, 1.0),
+		NonCombatVfxFx.TEX_JADE_RAIN,
+		rm,
+		"NonCombatVfxBreakthroughMinor",
+		false
+	)
 
 
 ## Returns the currently active Formation Diagram preset slot ("foreseen" or "ambush").
@@ -541,6 +597,12 @@ func reset_session() -> void:
 	_formation_preset_slot = "foreseen"
 	_sel_node = 0
 	_active_board = null
+	_tracked_player_id = ""
+	_tracked_realm_index = -1
+	_tracked_stage = -1
+	_tracked_level = -1
+	_tracked_layer = -1
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
 
 
@@ -560,6 +622,49 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if section != "" and tab_of(section) != "":
 		_tab = tab_of(section)
 	super.show_view(v, section, is_locked)
+	_check_breakthrough_progression(v)
+
+
+func _check_breakthrough_progression(v: Dictionary) -> void:
+	if v.is_empty() or bool(v.get("gone", false)) or not bool(v.get("is_player", true)) or not bool(v.get("alive", true)):
+		return
+	var pid: String = str(v.get("id", ""))
+	var pouch: Dictionary = v.get("talisman_pouch", {}) if v.get("talisman_pouch") is Dictionary else {}
+	var r_idx: int = int(v.get("realm_index", pouch.get("realm_index", -1)))
+	var st: int = int(v.get("stage", v.get("stage_index", -1)))
+	var lv: int = int(v.get("level", -1))
+	var ly: int = int(v.get("layer", -1))
+	var explicit_major: bool = bool(v.get("breakthrough_major", false))
+	var explicit_ok: bool = bool(v.get("breakthrough_succeeded", false))
+
+	if pid != "" and pid == _tracked_player_id:
+		var major_up: bool = (
+			explicit_major
+			or (r_idx >= 0 and _tracked_realm_index >= 0 and r_idx > _tracked_realm_index)
+			or (lv > _tracked_level and _tracked_level > 0 and ly > 0 and _tracked_layer > 0 and ly < _tracked_layer)
+		)
+		var minor_up: bool = (
+			not major_up
+			and (
+				explicit_ok
+				or (lv > _tracked_level and _tracked_level > 0)
+				or (ly > _tracked_layer and _tracked_layer > 0)
+				or (st >= 0 and _tracked_stage >= 0 and st > _tracked_stage)
+			)
+		)
+		if major_up:
+			play_breakthrough_celebration(true)
+		elif minor_up:
+			play_breakthrough_celebration(false)
+	elif explicit_major or explicit_ok:
+		play_breakthrough_celebration(explicit_major)
+
+	if pid != "":
+		_tracked_player_id = pid
+		_tracked_realm_index = r_idx
+		_tracked_stage = st
+		_tracked_level = lv
+		_tracked_layer = ly
 
 
 ## Refreshes localized character sheet headers, tabs, and stats in place on [signal Loc.locale_changed].

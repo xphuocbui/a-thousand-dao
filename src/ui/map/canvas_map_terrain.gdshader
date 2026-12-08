@@ -73,6 +73,11 @@ uniform float snow_full_c = -3.0;       // and covers the land
 uniform float snow_strength = 0.0;      // how strongly the snow covers the painted land (0 = off)
 uniform vec3 snow_col : source_color = vec3(0.95, 0.95, 0.93);
 uniform vec3 snow_hatch_col : source_color = vec3(0.55, 0.66, 0.78);
+// Path A: terrain-integrated GPU Linh Khí flow (continuous 540x360 qi maps built once by TerrainView from continent_11_qi.bin)
+group_uniforms qi;
+uniform sampler2D qi_color_map : filter_linear;  // RGBA8: RGB = smooth elemental palette, A = continuous essence strength 0..1
+uniform sampler2D qi_flow_map : filter_linear;   // RGBA8: R = valley/mist affinity, G = peak/ridge affinity, B = flow tempo, A = crispness
+uniform float qi_essence_strength : hint_range(0.0, 2.0) = 1.0;
 
 float id_at(ivec2 c) {
 	ivec2 max_c = max(ivec2(max(fine, vec2(1.0))) - 1, ivec2(0));
@@ -168,6 +173,80 @@ void fragment() {
 		vec3 rcol = river_col * (1.0 + flow * 0.5 * river_flow);
 		land = mix(land, rcol, river_mask);
 	}
+	// Path A: terrain-integrated GPU Linh Khí flow (ink-line preserved, elevation/slope/river occluded, zero decals)
+	vec2 qi_uv = t / safe_grid;
+	vec4 qi_c = texture(qi_color_map, qi_uv);
+	float qi_str = qi_c.a * qi_essence_strength;
+	vec4 qi_flow = vec4(0.0);
+	float qi_filaments = 0.0;
+	if (qi_str > 0.004) {
+		vec3 qi_col = qi_c.rgb;
+		qi_flow = texture(qi_flow_map, qi_uv);
+
+		// 1. Ink-line preservation: dark hand-inked mountain ridges, pine outlines, and cliff hatching stay 100% crisp on top
+		float land_luma = dot(land, LUMA);
+		float ink_preserve = smoothstep(0.12, 0.42, land_luma);
+
+		// 2. True 3D elevation, slope, hillshade, and river occlusion
+		float steepness = rl.g;  // 0..1 (p90 ~ 0.34, p95 ~ 0.63, p99 ~ 0.84)
+		float sun_slope = clamp((rl.r - 0.36) / 0.22, 0.0, 1.0);
+		float valley_mask = (1.0 - smoothstep(380.0, 1550.0, e)) * (1.0 - smoothstep(0.22, 0.65, steepness));
+		float ridge_mask = clamp(smoothstep(240.0, 1350.0, e) * 0.68 + smoothstep(0.14, 0.56, steepness) * 0.58, 0.0, 1.0);
+		float river_affinity = smoothstep(0.12, 0.52, rv) * qi_flow.r;
+		float topo_mask = clamp(mix(0.46 + 0.54 * valley_mask, 0.42 + 0.58 * ridge_mask, qi_flow.g) + river_affinity * 0.42, 0.0, 1.25);
+
+		// 3. 2-octave domain-warped continuous organic Linh Khí filaments (advected slowly by alive_time; static when reduced_motion)
+		vec2 v_low = vec2(0.055, 0.018);
+		vec2 v_mid = vec2(0.022, -0.045);
+		vec2 v_high = vec2(0.015, -0.072);
+		vec2 drift_dir = qi_flow.b < 0.5
+			? mix(v_low, v_mid, qi_flow.b * 2.0)
+			: mix(v_mid, v_high, (qi_flow.b - 0.5) * 2.0);
+		vec2 drift_slow = drift_dir * (alive_time * 0.45);
+		vec2 drift_main = drift_dir * (alive_time * 1.00);
+		vec2 drift_fine = drift_dir * (alive_time * 1.55) + vec2(0.37, 0.71);
+
+		vec2 warp = texture(noise_map, t * 0.030 + drift_slow).rg * 2.0 - 1.0;
+		float n1 = texture(noise_map, t * 0.062 + warp * 0.58 + drift_main).r;
+		float n2 = texture(noise_map, t * 0.145 - warp * 0.44 + drift_fine).g;
+		float mist_n = texture(noise_map, t * 0.040 + warp * 0.36 + drift_slow * 0.75).b;
+
+		float r1 = clamp(1.0 - abs(n1 * 2.0 - 1.0), 0.0, 1.0);
+		float r2 = clamp(1.0 - abs(n2 * 2.0 - 1.0), 0.0, 1.0);
+		float zoom_near = smoothstep(4.8, 10.5, px_per_tile);
+		float zoom_env = mix(0.88, 1.0, zoom_near);
+
+		// Dual-band organic silk-vein currents: broad luminous mineral stream + crisp inner spirit thread
+		float f_ribbon = pow(r1, mix(2.2, 3.0, qi_flow.a)) * 0.78 + pow(r2, mix(2.8, 3.8, qi_flow.a)) * (0.20 + 0.30 * zoom_near);
+		float f_thread = pow(r1, mix(4.8, 6.8, qi_flow.a)) * 0.85 + pow(r2, mix(5.2, 7.2, qi_flow.a)) * (0.25 + 0.45 * zoom_near);
+		f_ribbon = clamp(f_ribbon, 0.0, 1.0);
+		f_thread = clamp(f_thread, 0.0, 1.0);
+		qi_filaments = clamp(f_ribbon * 0.55 + f_thread * 0.65, 0.0, 1.0);
+
+		// Derive rich saturated mineral-pigment hue (vivid & crisp on sunlit parchment, zero dark/muddy brown smudges) + bright core
+		float q_luma = dot(qi_col, LUMA);
+		vec3 q_sat = clamp(mix(vec3(q_luma), qi_col, 1.75), vec3(0.0), vec3(1.0));
+		vec3 qi_pigment = q_sat * mix(vec3(0.76), vec3(0.95), q_sat);
+		vec3 qi_core = mix(qi_col, vec3(1.0), 0.48);
+
+		// Layer A: Restrained subsurface Dragon-Vein ground cradle inside sunlit slopes & valleys (never a highlighter wash)
+		float ground_glow = qi_str * ink_preserve * (0.03 + 0.05 * sun_slope) * clamp(topo_mask, 0.35, 1.0) * zoom_env;
+		land = mix(land, mix(land * 0.50 + qi_pigment * 0.60, qi_col, 0.35), clamp(ground_glow, 0.0, 0.075));
+
+		// Layer B: Height-occluded valley whisper-mist (ONLY for mist elements in low valleys; mountain peaks poke cleanly above!)
+		float mist_shape = smoothstep(0.26, 0.76, mist_n);
+		float valley_mist = qi_str * ink_preserve * qi_flow.r * valley_mask * mist_shape * (0.11 + 0.05 * river_affinity);
+		vec3 mist_col = mix(qi_col, vec3(0.95, 0.98, 0.97), 0.36);
+		land = mix(land, mist_col, clamp(valley_mist, 0.0, 0.13));
+
+		// Layer C: Subtle terrain-embedded Linh Khí under-veins cradling the crisp hand-painted silk weaves above
+		float vein_topo = 0.42 + 0.58 * clamp(topo_mask, 0.0, 1.15);
+		float ribbon_a = qi_str * ink_preserve * f_ribbon * vein_topo * zoom_env;
+		float thread_a = qi_str * ink_preserve * f_thread * vein_topo * zoom_env;
+		land = mix(land, mix(qi_pigment, qi_col, 0.48), clamp(ribbon_a * 0.18, 0.0, 0.18));
+		land = mix(land, qi_core, clamp(thread_a * 0.24, 0.0, 0.24));
+		land += qi_core * clamp(thread_a * 0.07, 0.0, 0.07);
+	}
 	// water: depth colour, the sea texture's ripples, shallows and surf along the true coast
 	float d = texture(coast_map, fu).r + nz.x * 0.08;  // + water, tiles
 	float water_cov = smoothstep(-0.02, 0.02, d);
@@ -197,6 +276,12 @@ void fragment() {
 		water = mix(water, shallow_col, (1.0 - smoothstep(0.0, shore_width, d)) * shore_tint);
 		float foam = (1.0 - smoothstep(0.0, 0.12, d)) * water_cov * (0.55 + 0.45 * nz2.y);
 		water = mix(water, foam_col, clamp(foam, 0.0, 1.0) * foam_strength);
+		// Subtle Water/Wood Linh Khí shimmer on shallow inland lakes/estuaries near rich shores (zero on deep ocean)
+		if (qi_str > 0.004 && qi_flow.r > 0.25) {
+			float lake_mask = (1.0 - smoothstep(0.5, 3.6, d)) * (1.0 - smoothstep(15.0, 140.0, depth));
+			float w_shimmer = qi_str * qi_flow.r * lake_mask * (0.16 + 0.55 * qi_filaments);
+			water = mix(water, mix(qi_c.rgb, vec3(1.0), 0.30), clamp(w_shimmer * 0.24, 0.0, 0.22));
+		}
 	}
 	// shores: a thin pale beach where the coast is gentle, rock where it is steep; the land darkens at the waterline
 	float shore = smoothstep(-0.22, -0.04, d) * (1.0 - smoothstep(-0.04, 0.0, d) * 0.3);

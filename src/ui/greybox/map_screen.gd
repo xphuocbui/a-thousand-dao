@@ -90,6 +90,14 @@ func debug_focus_place(place_id: String) -> void:
 		_map.jump_to_place(place_id)
 
 
+## Refreshes any currently open full-screen or floating window after a [DebugConsole] state mutation.
+func debug_refresh_open_screens() -> void:
+	if _full != null and _full.visible:
+		_full.refresh()
+	if _win != null and _win.visible:
+		_win.refresh()
+
+
 ## Opens a game window or full screen by [DebugConsole] target name.
 func debug_open_screen(screen_name: String) -> Dictionary:
 	if _busy():
@@ -262,6 +270,12 @@ var _box_sect := ResourceBox.new("Sect contribution", "宗")
 var _seen_index: int = -1  # the season the last refresh saw
 var _season_shot: int = -1  # --season=N in shots: the season whose snow the map shows (-1 = the clock's)
 var _seen_player: String = ""  # a new life (succession) clears the baseline
+var _last_ripple_session_ref: WeakRef = null
+var _last_ripple_player: String = ""
+var _last_ripple_location: String = ""
+var _last_ripple_season_idx: int = -1
+var _world_markers_session_ref: WeakRef = null
+var _world_markers_rev: int = -1
 var _seen_values: Dictionary = {}
 var _baseline: Dictionary = {}  # each box's change from the last resolution (hud.md Resource box: the change)
 var _season := Label.new()
@@ -1987,8 +2001,170 @@ func _refresh_map(location_id: String) -> void:
 	if _gp_prev_by_place.is_empty():
 		_snapshot_gp_overlay_state(_gp_map_overlay_cache)
 	_map.set_season(_season_shot if _season_shot >= 0 else int(GameQuery.clock(session).season))
+	_sync_map_world_markers(places, tile)
+	_maybe_trigger_map_ripples(location_id, tile)
 	_map.set_bubbles(_bubbles(places, location_id, tile))
 	_sync_map_blocked_rects()
+
+
+## Collects live Sect War flashpoints and Calamity / Tribulation sites via pure-peek GameQuery calls
+## (zero direct WorldDB access) and forwards them to MapView (which merges active Great Projects).
+func _sync_map_world_markers(places: Array, player_tile: Vector2i) -> void:
+	if session == null or _map == null:
+		return
+	var same_session: bool = _world_markers_session_ref != null and _world_markers_session_ref.get_ref() == session
+	var rev: int = session.get_state_revision()
+	if same_session and rev == _world_markers_rev:
+		return
+	_world_markers_session_ref = weakref(session)
+	_world_markers_rev = rev
+
+	var tile_by_place: Dictionary = {}
+	var seat_by_sect: Dictionary = {}
+	for p_v in places:
+		if not (p_v is Dictionary):
+			continue
+		var p: Dictionary = p_v as Dictionary
+		var pid: String = str(p.get("id", ""))
+		var pt: Variant = p.get("tile", null)
+		if pid != "" and pt is Vector2i:
+			var tv := Vector2(pt as Vector2i) + Vector2(0.5, 0.5)
+			tile_by_place[pid] = tv
+			var rec: Dictionary = Dictionary(p.get("rec", {}))
+			var sk: String = str(rec.get("sect_id", rec.get("holder", "")))
+			if sk != "" and (not seat_by_sect.has(sk) or str(p.get("kind", "")) == "great_seat"):
+				seat_by_sect[sk] = tv
+
+	var markers: Array = []
+	var clock: Dictionary = GameQuery.clock(session)
+	var cur_year: int = int(clock.get("year", 0))
+	var cur_season: int = int(clock.get("season", 0))
+	var cur_abs: int = cur_year * 4 + cur_season
+
+	# Active Heavenly Tribulation at the player's current location.
+	var trib: Dictionary = GameQuery.tribulation_preview(session)
+	if bool(trib.get("active", false)) and player_tile.x >= 0 and player_tile.y >= 0:
+		markers.append({
+			"kind": "calamity",
+			"tile": Vector2(player_tile) + Vector2(0.5, 0.5),
+			"id": "tribulation:player",
+			"intensity": 1.15,
+		})
+
+	# Active Sect War indicator for the player's sect seat when at war.
+	var sv: Dictionary = GameQuery.sect(session)
+	if bool(sv.get("at_war", false)) and sv.get("sect", null) is Dictionary:
+		var seat_d: Dictionary = Dictionary((sv["sect"] as Dictionary).get("seat", {}))
+		var seat_pid: String = str(seat_d.get("id", ""))
+		if seat_pid != "" and tile_by_place.has(seat_pid):
+			markers.append({
+				"kind": "sect_war",
+				"tile": tile_by_place[seat_pid],
+				"id": "war_seat:" + seat_pid,
+				"intensity": 1.1,
+			})
+
+	# Recent world news for Sect War flashpoints and province Calamities (last 4 seasons).
+	var news_list: Array = Array(GameQuery.event_news(session, 40).get("news", []))
+	var closed_wars: Dictionary = {}
+	for raw_ev in news_list:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		var etype: String = str(ev.get("type", "")).to_lower()
+		var data: Dictionary = Dictionary(ev.get("data", {}))
+		var wid: String = str(data.get("war", ""))
+		if wid != "" and (etype.contains("war_end") or etype.contains("peace") or etype.contains("truce")):
+			closed_wars[wid] = true
+
+	for raw_ev in news_list:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = raw_ev as Dictionary
+		var ev_abs: int = int(ev.get("year", cur_year)) * 4 + int(ev.get("season", cur_season))
+		if cur_abs - ev_abs > 4:
+			continue
+		var etype: String = str(ev.get("type", "")).to_lower()
+		var data: Dictionary = Dictionary(ev.get("data", {}))
+		var is_war: bool = (
+			etype == "sect_war"
+			or etype == "sect_war_start"
+			or etype == "war_raid"
+			or etype == "conquest"
+			or etype == "province_raid"
+		)
+		var is_calamity: bool = (
+			etype.contains("beast_tide")
+			or etype.contains("calamity")
+			or etype.contains("plague")
+			or etype.contains("drought")
+			or etype.contains("quake")
+			or etype.contains("demon_tide")
+			or etype.contains("blight")
+		)
+		if is_war:
+			var wid: String = str(data.get("war", ""))
+			if wid != "" and closed_wars.has(wid):
+				continue
+			var wpos: Vector2 = _resolve_event_tile(ev, tile_by_place, seat_by_sect)
+			if wpos.x >= 0.0:
+				markers.append({
+					"kind": "sect_war",
+					"tile": wpos,
+					"id": "war:" + str(ev.get("id", wid)),
+					"intensity": 1.0,
+				})
+		elif is_calamity:
+			var cpos: Vector2 = _resolve_event_tile(ev, tile_by_place, seat_by_sect)
+			if cpos.x >= 0.0:
+				markers.append({
+					"kind": "calamity",
+					"tile": cpos,
+					"id": "cal:" + str(ev.get("id", etype)),
+					"intensity": 1.0,
+				})
+	_map.set_world_state_markers(markers)
+
+
+func _resolve_event_tile(ev: Dictionary, tile_by_place: Dictionary, seat_by_sect: Dictionary) -> Vector2:
+	for p_id in Array(ev.get("places", [])):
+		var ps: String = str(p_id)
+		if tile_by_place.has(ps):
+			return tile_by_place[ps] as Vector2
+	var data: Dictionary = Dictionary(ev.get("data", {}))
+	for k in ["place_id", "place", "target_place"]:
+		var ps: String = str(data.get(k, ""))
+		if ps != "" and tile_by_place.has(ps):
+			return tile_by_place[ps] as Vector2
+	for s_id in Array(ev.get("sects", [])):
+		var ss: String = str(s_id)
+		if seat_by_sect.has(ss):
+			return seat_by_sect[ss] as Vector2
+	return Vector2(-1.0, -1.0)
+
+
+## Fires soft sumi-e ink + golden-jade map ripples when the player arrives at a new location or settles a new season
+## within the same playthrough (guarded so initial load / save reload / succession never emit false ripples).
+func _maybe_trigger_map_ripples(location_id: String, tile: Vector2i) -> void:
+	if session == null or _map == null:
+		return
+	var same_session: bool = _last_ripple_session_ref != null and _last_ripple_session_ref.get_ref() == session
+	var pid: String = str(GameQuery.player(session).get("id", ""))
+	var season_idx: int = int(GameQuery.clock(session).get("index", -1))
+	if not same_session or pid != _last_ripple_player:
+		_last_ripple_session_ref = weakref(session)
+		_last_ripple_player = pid
+		_last_ripple_location = location_id
+		_last_ripple_season_idx = season_idx
+		return
+	var valid_tile: bool = tile.x >= 0 and tile.y >= 0
+	var world_pos := Vector2(tile) + Vector2(0.5, 0.5)
+	if valid_tile and location_id != "" and _last_ripple_location != "" and location_id != _last_ripple_location:
+		_map.trigger_travel_ripple(world_pos)
+	if valid_tile and _last_ripple_season_idx >= 0 and season_idx > _last_ripple_season_idx:
+		_map.trigger_season_ripple(world_pos)
+	_last_ripple_location = location_id
+	_last_ripple_season_idx = season_idx
 
 
 ## Pushes current visible HUD and Z6 panel screen rectangles to MapView so map bubbles and place nameplates clear them.

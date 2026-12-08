@@ -20,6 +20,10 @@ signal monument_retry_requested
 
 ## Optional layout height override (<= 0 reads the viewport height); used by tests and layout callers.
 var layout_h: float = 0.0
+## Reduced motion flag (also checks OS accessibility setting via [method is_reduced_motion]).
+var reduced_motion: bool = false
+## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
+var os_reduce_animation_probe: Callable = Callable()
 ## Optional pure-peek callback `(plot_index: int, herb_or_item_id: String) -> Dictionary` wired by MapScreen
 ## to `Advisor.evaluate_manual_sow()` (ADR-0006: zero session coupling inside AbodeScreen).
 var manual_sow_evaluator: Callable = Callable()
@@ -35,6 +39,67 @@ var _manual_sow_plot: int = 0
 var _manual_sow_target: String = ""
 var _jump_buttons: Dictionary = {}  # section key -> Button in A1b SectionJumpBar
 var _trigger_btns: Dictionary = {}  # return_key -> Control
+var _hero_panel: PanelContainer = null
+var _spirit_array_layer: Control = null
+var _tracked_home_id: String = ""
+var _tracked_formation_levels: Dictionary = {}
+var _tracked_alchemy_brews: int = -1
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_spirit_array_layer = null
+	_hero_panel = null
+
+
+## True when Reduced Motion is active via settings or OS accessibility query.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion, os_reduce_animation_probe)
+
+
+## Updates reduced-motion mode and refreshes any active spirit-array shader state in place.
+func set_reduced_motion(on: bool) -> void:
+	reduced_motion = on
+	if not view.is_empty() and _hero_panel != null and is_instance_valid(_hero_panel):
+		_sync_spirit_array_glow(view)
+
+
+## Applies accessibility settings from [PlayerSettings].
+func apply_player_settings(settings: PlayerSettings) -> void:
+	if settings == null:
+		return
+	set_reduced_motion(bool(settings.value("reduced_motion")))
+
+
+## Returns the currently mounted persistent spirit-array VFX layer (null when no formation is active).
+func active_spirit_array_layer() -> Control:
+	return _spirit_array_layer if (_spirit_array_layer != null and is_instance_valid(_spirit_array_layer)) else null
+
+
+## Plays a non-blocking jade-amber array ignition celebration burst when a Cave Abode formation is built or upgraded.
+func play_formation_upgrade_vfx() -> Control:
+	return NonCombatVfxFx.play_radial_celebration(
+		self,
+		Vector2(0.5, 0.28),
+		Color(0.42, 0.86, 0.62, 1.0),
+		NonCombatVfxFx.TEX_JADE_RAIN,
+		is_reduced_motion(),
+		"NonCombatVfxFormationUpgrade"
+	)
+
+
+## Plays a non-blocking emerald-gold cauldron condensation flash when an Alchemy pill brew completes in the Abode.
+func play_alchemy_brew_vfx(is_crit: bool = false) -> Control:
+	var accent: Color = Color(0.95, 0.78, 0.28, 1.0) if is_crit else Color(0.34, 0.84, 0.56, 1.0)
+	var flip_path: String = NonCombatVfxFx.TEX_GOLDEN_FURNACE if is_crit else NonCombatVfxFx.TEX_LOTUS_BLOOM
+	return NonCombatVfxFx.play_radial_celebration(
+		self,
+		Vector2(0.5, 0.36),
+		accent,
+		flip_path,
+		is_reduced_motion(),
+		"NonCombatVfxAlchemyBrew"
+	)
 
 
 ## True when compact mode is active or the viewport height is at or below [constant COMPACT_LAYOUT_H] (e.g. 1280x720).
@@ -148,7 +213,7 @@ func _has_unlocked_empty_monument() -> bool:
 	return not has_rec and not Array(gp.get("candidate_kinds", [])).is_empty()
 
 
-## Clears cross-session abode confirm, chooser, pledge, and manual-sow state on Load / New Game.
+## Clears cross-session abode confirm, chooser, pledge, manual-sow, and VFX state on Load / New Game.
 func reset_session() -> void:
 	_armed.clear()
 	_element_for = ""
@@ -163,7 +228,19 @@ func reset_session() -> void:
 	_g = null
 	_into = null
 	_col = null
+	_hero_panel = null
+	_spirit_array_layer = null
+	_tracked_home_id = ""
+	_tracked_formation_levels.clear()
+	_tracked_alchemy_brews = -1
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	super.reset_session()
+
+
+## Renders the Cave Abode view from [param v], syncing active spirit-array glow and firing ritual VFX on upgrades.
+func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	super.show_view(v, section, is_locked)
+	_detect_abode_ritual_transitions(v)
 
 
 ## Highlights the matching section jump button and scrolls to [param key].
@@ -240,6 +317,8 @@ func _away_reason() -> String:
 func _build() -> void:
 	_jump_buttons.clear()
 	_trigger_btns.clear()
+	_hero_panel = null
+	_spirit_array_layer = null
 	var v: Dictionary = view
 	var compact_h: bool = is_compact_height()
 	add_theme_constant_override("separation", 3 if compact_h else 6)
@@ -439,6 +518,8 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 	hero.name = "Hero"
 	_UI.ctl(hero, {"fm": Control.FOCUS_NONE, "a11y": ""})
 	_g.add_child(hero)
+	_hero_panel = hero
+	_sync_spirit_array_glow(v)
 	var plate := PanelContainer.new()
 	var plate_sb: StyleBoxFlat = Illustrated.box(Color(0.06, 0.05, 0.04, 0.86), Illustrated.BRASS, 2, 10.0, 2)
 	if compact_h:
@@ -602,6 +683,88 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 			)
 			_UI.ctl(jb, {"toggle": true, "pressed": ji == 0, "a11y": _t("ui.province.jump_to", {"p0": jlbl})})
 			_jump_buttons[jk] = jb
+
+
+static func _formation_array_tint(primary_id: String) -> Color:
+	var clean: String = primary_id.to_lower()
+	if clean.contains("dan") or clean.contains("khi_lo") or clean.contains("hoa"):
+		return Color(0.92, 0.72, 0.34, 1.0)
+	if clean.contains("ho_son") or clean.contains("tinh_tam") or clean.contains("phu"):
+		return Color(0.40, 0.76, 0.92, 1.0)
+	if clean.contains("huyet") or clean.contains("sat"):
+		return Color(0.84, 0.36, 0.32, 1.0)
+	return Color(0.36, 0.84, 0.64, 1.0)
+
+
+func _sync_spirit_array_glow(v: Dictionary) -> void:
+	if _hero_panel == null or not is_instance_valid(_hero_panel):
+		_spirit_array_layer = null
+		return
+	var active_count: int = 0
+	var max_tier: int = 0
+	var primary_id: String = ""
+	for raw_w in Array(v.get("works", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var w: Dictionary = raw_w as Dictionary
+		if str(w.get("kind", "")) != "array":
+			continue
+		if bool(w.get("dormant", false)):
+			continue
+		var lv: int = int(w.get("eff", w.get("level", 0)))
+		if lv <= 0:
+			lv = int(w.get("level", 0))
+		if lv <= 0:
+			continue
+		active_count += 1
+		var wid: String = str(w.get("id", ""))
+		if wid == "tu_linh" or lv > max_tier:
+			if wid == "tu_linh" or primary_id != "tu_linh":
+				primary_id = wid
+		max_tier = maxi(max_tier, lv)
+	if active_count <= 0:
+		if _spirit_array_layer != null and is_instance_valid(_spirit_array_layer):
+			NonCombatVfxFx.cleanup_vfx_in(_hero_panel)
+		_spirit_array_layer = null
+		return
+	var tier_level: int = clampi(max_tier + (1 if active_count >= 3 else 0), 1, 5)
+	var tint: Color = _formation_array_tint(primary_id)
+	_spirit_array_layer = NonCombatVfxFx.attach_spirit_array_layer(_hero_panel, tint, tier_level, is_reduced_motion())
+
+
+func _detect_abode_ritual_transitions(v: Dictionary) -> void:
+	if not bool(v.get("has_home", false)):
+		_tracked_home_id = ""
+		_tracked_formation_levels.clear()
+		_tracked_alchemy_brews = -1
+		return
+	var hp: Dictionary = v.get("home_place", {}) if v.get("home_place") is Dictionary else {}
+	var home_id: String = str(hp.get("id", hp.get("name", "")))
+	var cur_levels: Dictionary = {}
+	for raw_w in Array(v.get("works", [])):
+		if raw_w is Dictionary and str((raw_w as Dictionary).get("kind", "")) == "array":
+			var w: Dictionary = raw_w as Dictionary
+			cur_levels[str(w.get("id", ""))] = int(w.get("level", 0))
+	var cur_brews: int = int(v.get("alchemy_brew_count", -1))
+	var explicit_brew: bool = bool(v.get("alchemy_brew_completed", false))
+	var brew_crit: bool = bool(v.get("alchemy_brew_crit", false))
+
+	if home_id != "" and home_id == _tracked_home_id:
+		var formation_upgraded: bool = false
+		for fid in cur_levels:
+			if int(cur_levels[fid]) > int(_tracked_formation_levels.get(fid, 0)):
+				formation_upgraded = true
+				break
+		if formation_upgraded:
+			play_formation_upgrade_vfx()
+		if explicit_brew or (cur_brews >= 0 and _tracked_alchemy_brews >= 0 and cur_brews > _tracked_alchemy_brews):
+			play_alchemy_brew_vfx(brew_crit)
+	elif explicit_brew:
+		play_alchemy_brew_vfx(brew_crit)
+
+	_tracked_home_id = home_id
+	_tracked_formation_levels = cur_levels
+	_tracked_alchemy_brews = cur_brews
 
 
 ## Themed brass-and-cinnabar warning row replacing raw OS warning emoji.

@@ -94,6 +94,7 @@ var _refusal_text: String = ""
 var _toast_text: String = ""
 var _last_open_ms: float = 0.0
 var _last_preview_ms: float = 0.0
+var _had_sealing_job: bool = false
 
 # Persistent shell nodes.
 var _workbench_root: Control = null
@@ -144,6 +145,7 @@ func _exit_tree() -> void:
 	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 	_kill_tweens()
+	NonCombatVfxFx.cleanup_vfx_in(self)
 
 
 ## Clears cross-session talisman workbench widgets, timers, tweens, modal overlay, and selection state on Load / New Game.
@@ -153,6 +155,8 @@ func reset_session() -> void:
 	if _toast_timer != null and is_instance_valid(_toast_timer):
 		_toast_timer.stop()
 	_kill_tweens()
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_had_sealing_job = false
 	if _modal_overlay != null and is_instance_valid(_modal_overlay):
 		if _modal_overlay.get_parent() != null:
 			_modal_overlay.get_parent().remove_child(_modal_overlay)
@@ -298,6 +302,30 @@ func set_busy(on: bool) -> void:
 		_build()
 
 
+## Fires a non-blocking additive cinnabar-gold brush-seal flash burst over the Talisman Workshop
+## on talisman inscription or Phù Bảo sealing completion.
+func play_talisman_ritual_vfx(is_sealing: bool = false) -> Control:
+	var rm: bool = is_reduced_motion()
+	if is_sealing:
+		return NonCombatVfxFx.play_radial_celebration(
+			self,
+			Vector2(0.5, 0.42),
+			Color(0.94, 0.68, 0.24, 1.0),
+			NonCombatVfxFx.TEX_TALISMAN_DETONATE,
+			rm,
+			"NonCombatVfxTalismanSeal",
+			true
+		)
+	return NonCombatVfxFx.play_radial_celebration(
+		self,
+		Vector2(0.5, 0.44),
+		Color(0.88, 0.30, 0.22, 1.0),
+		NonCombatVfxFx.TEX_CINNABAR_SEAL,
+		rm,
+		"NonCombatVfxTalismanDraw"
+	)
+
+
 ## Displays a reply message in the T5 footer strip (matches GameWindow.show_reply(Array) signature).
 func show_reply(lines: Array) -> void:
 	var joined: String = " ".join(PackedStringArray(lines)).strip_edges()
@@ -415,8 +443,16 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	locked = is_locked
 	_ensure_defaults()
 	_refresh_previews()
+	var has_sealing_now: bool = v.get("sealing_job", null) is Dictionary
+	var sealing_completed: bool = (_had_sealing_job and not has_sealing_now and not bool(v.get("sealing_cancelled", false))) or bool(v.get("sealing_completed", false))
+	var draw_completed: bool = bool(v.get("talisman_completed", false))
+	_had_sealing_job = has_sealing_now
 	super.show_view(v, "", is_locked)
 	_play_enter_motion()
+	if sealing_completed:
+		play_talisman_ritual_vfx(true)
+	elif draw_completed:
+		play_talisman_ritual_vfx(false)
 	_last_open_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	var tab_names := [_t("ui.talisman.tab_draw"), _t("ui.talisman.tab_patterns"), _t("ui.talisman.tab_seal")]
 	_announce_polite(
@@ -819,7 +855,11 @@ func _refresh_previews() -> void:
 
 
 func _build() -> void:
-	_UI.clear(_workbench_root, [_live_polite, _live_assertive])
+	var keep_nodes: Array = [_live_polite, _live_assertive]
+	for ch in _workbench_root.get_children():
+		if bool(ch.get_meta(NonCombatVfxFx.META_VFX_TAG, false)) or String(ch.name).begins_with("NonCombatVfx"):
+			keep_nodes.append(ch)
+	_UI.clear(_workbench_root, keep_nodes)
 	_zone_stops.clear()
 	_modal_overlay = null
 	_search_edit = null
@@ -2101,6 +2141,7 @@ func _build_primary_footer_button() -> Button:
 					if not bool(_preview.get("ok", false)):
 						show_refusal(str(_preview.get("reason", _t("ui.talisman.refusal.cannot_inscribe"))))
 						return
+					play_talisman_ritual_vfx(false)
 					focus_selected.emit("draw_talisman", current_draw_params())
 			)
 			btn.disabled = not can_set
@@ -2117,6 +2158,7 @@ func _build_primary_footer_button() -> Button:
 						if is_look_only:
 							show_refusal(_look_only_reason())
 							return
+						play_talisman_ritual_vfx(false)
 						action_requested.emit("learn_talisman_pattern", [iid])
 				)
 				btn.disabled = is_look_only or _busy_job or iid == ""
@@ -2280,6 +2322,7 @@ func _build_confirm_seal_modal() -> Control:
 		_t("ui.talisman.confirm_seal_btn"),
 		func():
 			confirm_seal_open = false
+			play_talisman_ritual_vfx(true)
 			action_requested.emit("multi_begin", ["seal_phu_bao", current_seal_params()])
 	)
 	commit_btn.name = "ConfirmSealCommitBtn"

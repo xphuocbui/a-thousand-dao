@@ -89,6 +89,7 @@ var _node_map_cache: Dictionary = {}  # node_id -> node Dictionary for active Wa
 var _adj_cache: Dictionary = {}  # node_id -> PackedInt32Array for active Way
 var _search_index: Dictionary = {}  # node_id -> folded searchable text for active Way
 var _search_index_dirty: bool = false
+var _prev_open_by_way: Dictionary = {}  # way_id -> Dictionary{node_id: true} for auto-awakening diffs
 
 var _switcher_panel := PanelContainer.new()
 var _switcher_title := Label.new()
@@ -295,6 +296,21 @@ func set_view(ways_data: Dictionary, is_locked: bool) -> void:
 	_canvas.set_accessibility(
 		reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1), colourblind
 	)
+	if prev_active != _active_way_id:
+		_canvas.clear_transient_vfx()
+	if _active_way_id != "" and not active_w.is_empty():
+		var cur_open: Dictionary = {}
+		for raw_oid in Array(active_w.get("open_nodes", [])):
+			cur_open[int(raw_oid)] = true
+		if _prev_open_by_way.has(_active_way_id) and prev_active == _active_way_id:
+			var prev_open: Dictionary = _prev_open_by_way[_active_way_id] as Dictionary
+			if not prev_open.is_empty():
+				var seen_edges: Dictionary = {}
+				for raw_nid in cur_open:
+					var nid: int = int(raw_nid)
+					if not prev_open.has(nid):
+						_canvas.trigger_node_awakening(nid, seen_edges)
+		_prev_open_by_way[_active_way_id] = cur_open
 	if prev_active != _active_way_id or not _canvas.is_fitted():
 		_canvas.fit()
 	if _search_query != "":
@@ -302,7 +318,30 @@ func set_view(ways_data: Dictionary, is_locked: bool) -> void:
 	_rebuild_switcher()
 	_sync_header_and_empty()
 	_hide_card()
-	_canvas.queue_redraw()
+	_canvas.redraw_all()
+
+
+## Triggers a PoE-style radial awakening shockwave and molten-gold edge pulses on Way node [param node_id].
+func trigger_way_node_awakening(node_id: int) -> void:
+	if _canvas != null:
+		_canvas.trigger_node_awakening(node_id, {})
+
+
+## Number of currently playing Way node awakening bursts (for tests).
+func active_awakening_count() -> int:
+	return _canvas.active_burst_count() if _canvas != null else 0
+
+
+## Number of currently playing Way travelling edge pulses (for tests).
+func active_edge_pulse_count() -> int:
+	return _canvas.active_edge_pulse_count() if _canvas != null else 0
+
+
+## Clears tracked open-node diff snapshots and transient Way VFX (call on Load / New Game).
+func reset_vfx_state() -> void:
+	_prev_open_by_way.clear()
+	if _canvas != null:
+		_canvas.clear_transient_vfx()
 
 
 ## Applies reduced-motion and red-green colourblind settings.
@@ -340,13 +379,19 @@ func select_way(way_id: String) -> bool:
 	_hide_card()
 	var w: Dictionary = active_way()
 	_rebuild_active_caches(w)
+	_canvas.clear_transient_vfx()
 	_canvas.setup_way(w)
+	if not w.is_empty():
+		var cur_open_sw: Dictionary = {}
+		for raw_oid in Array(w.get("open_nodes", [])):
+			cur_open_sw[int(raw_oid)] = true
+		_prev_open_by_way[_active_way_id] = cur_open_sw
 	_canvas.fit()
 	if _search_query != "":
 		apply_search(_search_query)
 	_rebuild_switcher()
 	_sync_header_and_empty()
-	_canvas.queue_redraw()
+	_canvas.redraw_all()
 	plan_changed.emit()
 	return true
 
@@ -1307,6 +1352,14 @@ func _format_marginal_line(mg: Dictionary) -> String:
 
 class _WayCanvas:
 	extends Control
+	const HALO_NOTABLE_PATH := "res://assets/vfx/dao_do/daodo_halo_starburst_gold.webp"
+	const HALO_CAPSTONE_PATH := "res://assets/vfx/dao_do/daodo_halo_keystone_celestial.webp"
+	const HALO_PULSE_PATH := "res://assets/vfx/dao_do/daodo_halo_60_awakening_pulse.webp"
+	const MAX_BURSTS := 16
+	const MAX_EDGE_PULSES := 32
+
+	static var _tex_cache: Dictionary = {}
+
 	var _owner_view: WayGraphView = null
 	var _ids := PackedInt32Array()
 	var _pos := PackedVector2Array()
@@ -1327,10 +1380,17 @@ class _WayCanvas:
 	var _drag_from := Vector2.INF
 	var _dragging: bool = false
 	var _pulse: float = 0.0
+	var _anim_time: float = 0.0
+	var _bursts: Array[Dictionary] = []
+	var _edge_pulses: Array[Dictionary] = []
+	var _sky_bg: _WaySkyLayer = null
+	var _halo_layer: _WayHaloLayer = null
+	var _burst_layer: _WayBurstLayer = null
 	var reduced_motion: bool = false
 	var colourblind: bool = false
 	var draws: int = 0
 	var drawn_nodes: int = 0
+	var drawn_halos: int = 0
 	var last_draw_ms: float = 0.0
 
 	func _init(owner_view: WayGraphView) -> void:
@@ -1339,9 +1399,61 @@ class _WayCanvas:
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		accessibility_name = _owner_view._t("ui.way.canvas_a11y") if _owner_view != null else ""
+		_mount_vfx_layers()
+
+	func _mount_vfx_layers() -> void:
+		_sky_bg = _WaySkyLayer.new(self)
+		_sky_bg.name = "WaySkyBg"
+		_sky_bg.show_behind_parent = true
+		_sky_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_sky_bg.focus_mode = Control.FOCUS_NONE
+		_sky_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_sky_bg)
+
+		_halo_layer = _WayHaloLayer.new(self)
+		_halo_layer.name = "WayHaloLayer"
+		_halo_layer.show_behind_parent = true
+		_halo_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_halo_layer.focus_mode = Control.FOCUS_NONE
+		_halo_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_halo_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var mat_h := CanvasItemMaterial.new()
+		mat_h.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_halo_layer.material = mat_h
+		add_child(_halo_layer)
+
+		_burst_layer = _WayBurstLayer.new(self)
+		_burst_layer.name = "WayBurstLayer"
+		_burst_layer.show_behind_parent = false
+		_burst_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_burst_layer.focus_mode = Control.FOCUS_NONE
+		_burst_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_burst_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var mat_b := CanvasItemMaterial.new()
+		mat_b.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_burst_layer.material = mat_b
+		add_child(_burst_layer)
 
 	func _ready() -> void:
-		set_process(false)
+		set_process(_needs_process())
+
+	static func _get_tex(path: String) -> Texture2D:
+		if path == "":
+			return null
+		if _tex_cache.has(path):
+			return _tex_cache[path] as Texture2D
+		var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+		_tex_cache[path] = tex
+		return tex
+
+	func redraw_all() -> void:
+		queue_redraw()
+		if _sky_bg != null:
+			_sky_bg.queue_redraw()
+		if _halo_layer != null:
+			_halo_layer.queue_redraw()
+		if _burst_layer != null:
+			_burst_layer.queue_redraw()
 
 	func is_fitted() -> bool:
 		return _fitted
@@ -1349,16 +1461,94 @@ class _WayCanvas:
 	func scale_px() -> float:
 		return _scale
 
+	func active_burst_count() -> int:
+		return _bursts.size()
+
+	func active_edge_pulse_count() -> int:
+		return _edge_pulses.size()
+
+	func clear_transient_vfx() -> void:
+		_bursts.clear()
+		_edge_pulses.clear()
+		set_process(_needs_process())
+		if _burst_layer != null:
+			_burst_layer.queue_redraw()
+
 	func _is_reduced_motion() -> bool:
 		return reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
+
+	func _has_active_vfx() -> bool:
+		return (not _bursts.is_empty()) or (not _edge_pulses.is_empty())
+
+	func _has_open_nodes() -> bool:
+		if _owner_view == null or _ids.is_empty():
+			return false
+		return not Array(_owner_view.active_way().get("open_nodes", [])).is_empty()
+
+	func _needs_process() -> bool:
+		if _has_active_vfx():
+			return true
+		if _is_reduced_motion():
+			return false
+		if not _matches.is_empty():
+			return true
+		return is_visible_in_tree() and _has_open_nodes()
 
 	func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
 		var changed: bool = (reduced_motion != reduced_on) or (colourblind != colourblind_on)
 		reduced_motion = reduced_on
 		colourblind = colourblind_on
-		set_process(not _matches.is_empty() and not _is_reduced_motion())
+		if _is_reduced_motion():
+			_edge_pulses.clear()
+			for b in _bursts:
+				b["reduced"] = true
+				b["double_ring"] = false
+				b["duration"] = minf(float(b.get("duration", 0.35)), 0.35)
+		set_process(_needs_process())
 		if changed:
-			queue_redraw()
+			redraw_all()
+
+	func trigger_node_awakening(node_id: int, seen_edges: Dictionary) -> void:
+		if not _index.has(node_id):
+			return
+		var idx: int = int(_index[node_id])
+		var k: String = str(_kind[idx])
+		var is_rm: bool = _is_reduced_motion()
+		var is_grand: bool = k == "capstone" or k == "start"
+		var dur: float = 0.35 if is_rm else (0.95 if is_grand else (0.72 if k == "notable" else 0.55))
+		var hpath: String = HALO_CAPSTONE_PATH if is_grand else (HALO_NOTABLE_PATH if k == "notable" else "")
+		if _bursts.size() >= MAX_BURSTS:
+			_bursts.remove_at(0)
+		_bursts.append(
+			{
+				"world_pos": _pos[idx],
+				"elapsed": 0.0,
+				"duration": dur,
+				"kind": k,
+				"halo_path": hpath,
+				"double_ring": is_grand and not is_rm,
+				"reduced": is_rm,
+			}
+		)
+		if not is_rm and _owner_view != null:
+			var open_set: Dictionary = {}
+			for raw_o in Array(_owner_view.active_way().get("open_nodes", [])):
+				open_set[int(raw_o)] = true
+			for nb in _owner_view._adj_cache.get(node_id, PackedInt32Array()) as PackedInt32Array:
+				if not open_set.has(nb) or not _index.has(nb):
+					continue
+				var ek: int = mini(node_id, nb) * 100000 + maxi(node_id, nb)
+				if seen_edges.has(ek):
+					continue
+				seen_edges[ek] = true
+				if _edge_pulses.size() >= MAX_EDGE_PULSES:
+					_edge_pulses.remove_at(0)
+				_edge_pulses.append(
+					{"from_w": _pos[int(_index[nb])], "to_w": _pos[idx], "elapsed": 0.0, "duration": 0.45}
+				)
+		set_process(_needs_process())
+		if _burst_layer != null:
+			_burst_layer.queue_redraw()
 
 	func setup_way(w: Dictionary) -> void:
 		for a in [_ids, _pos, _kind, _tier, _index, _edges, _edge_ids, _facet_anchors, _route]:
@@ -1440,13 +1630,14 @@ class _WayCanvas:
 					_edges.append(_pos[int(_index[v])])
 					_edge_ids.append(u)
 					_edge_ids.append(v)
-		queue_redraw()
+		set_process(_needs_process())
+		redraw_all()
 
 	func set_matches(ids: Array) -> void:
 		_matches.clear()
 		for raw_id in ids:
 			_matches[int(raw_id)] = true
-		set_process(not _matches.is_empty() and not _is_reduced_motion())
+		set_process(_needs_process())
 		queue_redraw()
 
 	func set_route(ids: Array) -> void:
@@ -1478,7 +1669,7 @@ class _WayCanvas:
 			48.0
 		)
 		_fitted = true
-		queue_redraw()
+		redraw_all()
 
 	func centre_on(node_id: int, target_scale: float = -1.0) -> void:
 		if not _index.has(node_id):
@@ -1487,7 +1678,7 @@ class _WayCanvas:
 		if target_scale > 0.0:
 			_scale = clampf(target_scale, 5.0, 56.0)
 		_fitted = true
-		queue_redraw()
+		redraw_all()
 
 	func centre_on_open() -> void:
 		if _owner_view == null:
@@ -1506,7 +1697,7 @@ class _WayCanvas:
 			_centre = sum_p / float(cnt)
 			_scale = clampf(maxf(_scale, 18.0), 14.0, 36.0)
 			_fitted = true
-			queue_redraw()
+			redraw_all()
 
 	func zoom_by(factor: float, pivot: Vector2 = Vector2.INF) -> void:
 		var p: Vector2 = pivot if pivot != Vector2.INF else (size * 0.5)
@@ -1514,12 +1705,12 @@ class _WayCanvas:
 		_scale = clampf(_scale * factor, 5.0, 56.0)
 		_centre += before - to_world(p)
 		_fitted = true
-		queue_redraw()
+		redraw_all()
 
 	func pan(delta: Vector2) -> void:
 		_centre += Vector2(-delta.x / _scale, delta.y / _scale)
 		_fitted = true
-		queue_redraw()
+		redraw_all()
 
 	func node_at(screen_p: Vector2) -> int:
 		var best: int = -1
@@ -1537,37 +1728,223 @@ class _WayCanvas:
 		)
 
 	func _process(delta: float) -> void:
-		if _matches.is_empty() or _is_reduced_motion():
+		var is_rm: bool = _is_reduced_motion()
+		var vis: bool = is_visible_in_tree()
+		var had_vfx: bool = _has_active_vfx()
+		if had_vfx:
+			var bi: int = _bursts.size() - 1
+			while bi >= 0:
+				var b: Dictionary = _bursts[bi]
+				var el: float = float(b["elapsed"]) + delta
+				if el >= float(b["duration"]):
+					_bursts.remove_at(bi)
+				else:
+					b["elapsed"] = el
+				bi -= 1
+			var pi: int = _edge_pulses.size() - 1
+			while pi >= 0:
+				var ep: Dictionary = _edge_pulses[pi]
+				var el2: float = float(ep["elapsed"]) + delta
+				if el2 >= float(ep["duration"]):
+					_edge_pulses.remove_at(pi)
+				else:
+					ep["elapsed"] = el2
+				pi -= 1
+			if vis and _burst_layer != null:
+				_burst_layer.queue_redraw()
+		if not is_rm:
+			_anim_time += delta
+			if vis:
+				if not _matches.is_empty():
+					_pulse = fmod(_pulse + delta, 1.0)
+					queue_redraw()
+				if _has_open_nodes() and _halo_layer != null:
+					_halo_layer.queue_redraw()
+		if not _needs_process():
 			set_process(false)
-			return
-		_pulse = fmod(_pulse + delta, 1.0)
-		queue_redraw()
 
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED and not _fitted and size.x > 10.0 and size.y > 10.0:
-			fit()
+		if what == NOTIFICATION_RESIZED:
+			if not _fitted and size.x > 10.0 and size.y > 10.0:
+				fit()
+			else:
+				redraw_all()
+		elif what == NOTIFICATION_VISIBILITY_CHANGED:
+			set_process(_needs_process())
+			if is_visible_in_tree():
+				redraw_all()
 		elif what == NOTIFICATION_MOUSE_EXIT and _owner_view != null:
 			if _hover != -1:
 				_hover = -1
 				queue_redraw()
 			_owner_view._on_canvas_hover(-1, Vector2.ZERO)
 
-	func _draw() -> void:
-		var t0_usec: int = Time.get_ticks_usec()
-		draws += 1
-		drawn_nodes = 0
-		draw_rect(Rect2(Vector2.ZERO, size), WayGraphView.BG_GROUND)
+	func _draw_sky_layer(layer: Control) -> void:
+		layer.draw_rect(Rect2(Vector2.ZERO, layer.size), WayGraphView.BG_GROUND)
 		var accent_c: Color = (
 			Color("#56B4E9")
 			if (colourblind and _accent.g > _accent.r + 0.12 and _accent.g > _accent.b + 0.12)
 			else _accent
 		)
 		var glow_c: Vector2 = to_screen(_bounds.get_center())
-		var glow_r: float = maxf(size.x, size.y) * 0.48
+		var glow_r: float = maxf(layer.size.x, layer.size.y) * 0.48
 		for k in 5:
-			draw_circle(
+			layer.draw_circle(
 				glow_c, glow_r * (1.0 - float(k) * 0.17), Color(WayGraphView.BG_GLOW.lerp(accent_c, 0.12), 0.10)
 			)
+
+	func _draw_halo_layer(layer: Control) -> void:
+		drawn_halos = 0
+		if _owner_view == null or _ids.is_empty() or layer.size.x <= 1.0 or layer.size.y <= 1.0:
+			return
+		var w: Dictionary = _owner_view.active_way()
+		var open_set: Dictionary = {}
+		for raw_o in Array(w.get("open_nodes", [])):
+			open_set[int(raw_o)] = true
+		if open_set.is_empty():
+			return
+		var tl_w: Vector2 = to_world(Vector2.ZERO)
+		var br_w: Vector2 = to_world(layer.size)
+		var view_w := Rect2(
+			Vector2(minf(tl_w.x, br_w.x), minf(tl_w.y, br_w.y)),
+			Vector2(absf(br_w.x - tl_w.x), absf(br_w.y - tl_w.y))
+		).grow(4.5)
+		var is_rm: bool = _is_reduced_motion()
+		var t: float = 0.0 if is_rm else _anim_time
+
+		# 1. Wide additive molten-gold allocated link glow
+		var gold_bloom := PackedVector2Array()
+		for i in range(0, _edges.size(), 2):
+			var wa: Vector2 = _edges[i]
+			var wb: Vector2 = _edges[i + 1]
+			if not (view_w.has_point(wa) or view_w.has_point(wb)):
+				continue
+			if open_set.has(_edge_ids[i]) and open_set.has(_edge_ids[i + 1]):
+				gold_bloom.append(to_screen(wa))
+				gold_bloom.append(to_screen(wb))
+		if not gold_bloom.is_empty():
+			layer.draw_multiline(gold_bloom, Color("#FFBE44", 0.28), maxf(7.5, _scale * 0.72))
+			layer.draw_multiline(gold_bloom, Color("#FFE08A", 0.34), maxf(4.6, _scale * 0.42))
+
+		# 2. Additive PoE painted halos behind allocated Way nodes & Capstones
+		for i in _ids.size():
+			var nid: int = _ids[i]
+			if not open_set.has(nid):
+				continue
+			var wp: Vector2 = _pos[i]
+			if not view_w.has_point(wp):
+				continue
+			var k: String = str(_kind[i])
+			var sp: Vector2 = to_screen(wp)
+			var r: float = _node_radius_px(k)
+			if k == "capstone" or k == "start":
+				var tex_c: Texture2D = _get_tex(HALO_CAPSTONE_PATH)
+				if tex_c != null:
+					var dpx: float = r * 6.4
+					var breath: float = 0.0 if is_rm else (0.05 * sin(t * 1.4 + float(i)))
+					var rot: float = 0.0 if is_rm else (t * 0.12 * (1.0 if (i % 2 == 0) else -1.0))
+					_draw_centered_halo(layer, tex_c, sp, dpx, rot, Color(1.0, 1.0, 1.0, 0.86 + breath))
+					drawn_halos += 1
+			elif k == "notable":
+				var tex_n: Texture2D = _get_tex(HALO_NOTABLE_PATH)
+				if tex_n != null:
+					var dpx_n: float = r * 4.35
+					var breath_n: float = 0.0 if is_rm else (0.05 * sin(t * 1.6 + float(i) * 1.3))
+					_draw_centered_halo(layer, tex_n, sp, dpx_n, 0.0, Color(1.0, 1.0, 1.0, 0.80 + breath_n))
+					drawn_halos += 1
+			else:
+				layer.draw_circle(sp, r * 1.6, Color("#EAB956", 0.22))
+
+	func _draw_burst_layer(layer: Control) -> void:
+		if (_bursts.is_empty() and _edge_pulses.is_empty()) or layer.size.x <= 1.0 or layer.size.y <= 1.0:
+			return
+		var pulse_tex: Texture2D = _get_tex(HALO_PULSE_PATH)
+		for ep in _edge_pulses:
+			var dur: float = maxf(0.01, float(ep["duration"]))
+			var p: float = clampf(float(ep["elapsed"]) / dur, 0.0, 1.0)
+			var ease_p: float = 1.0 - pow(1.0 - p, 2.2)
+			var from_s: Vector2 = to_screen(ep["from_w"] as Vector2)
+			var to_s: Vector2 = to_screen(ep["to_w"] as Vector2)
+			var head_s: Vector2 = from_s.lerp(to_s, ease_p)
+			var tail_s: Vector2 = from_s.lerp(to_s, maxf(0.0, ease_p - 0.36))
+			var fade: float = sin(p * PI)
+			if fade <= 0.01:
+				continue
+			layer.draw_line(tail_s, head_s, Color("#FFBE44", 0.58 * fade), maxf(4.2, _scale * 0.38), true)
+			layer.draw_line(tail_s, head_s, Color("#FFF4CC", 0.92 * fade), maxf(2.0, _scale * 0.16), true)
+			var head_r: float = maxf(3.2, _scale * 0.22)
+			layer.draw_circle(head_s, head_r * 1.9, Color("#FFCA55", 0.45 * fade))
+			layer.draw_circle(head_s, head_r, Color("#FFF9E0", 0.96 * fade))
+		for b in _bursts:
+			var dur: float = maxf(0.01, float(b["duration"]))
+			var p: float = clampf(float(b["elapsed"]) / dur, 0.0, 1.0)
+			var sp: Vector2 = to_screen(b["world_pos"] as Vector2)
+			var base_d: float = maxf(14.0, _node_radius_px(str(b.get("kind", "small"))) * 2.0)
+			if bool(b.get("reduced", false)):
+				var rm_a: float = 0.38 * (1.0 - p)
+				if pulse_tex != null:
+					_draw_centered_halo(layer, pulse_tex, sp, base_d * 2.3, 0.0, Color(1.0, 0.94, 0.78, rm_a))
+				else:
+					layer.draw_arc(sp, base_d * 0.9, 0.0, TAU, 28, Color("#FFE89C", rm_a), 2.4, true)
+				continue
+			var ease_out: float = 1.0 - pow(1.0 - p, 2.4)
+			var fade_b: float = pow(1.0 - p, 1.65)
+			var is_double: bool = bool(b.get("double_ring", false))
+			var max_mult: float = 5.0 if is_double else (4.2 if str(b.get("halo_path", "")) != "" else 3.6)
+			if pulse_tex != null:
+				_draw_centered_halo(
+					layer,
+					pulse_tex,
+					sp,
+					base_d * lerpf(0.9, max_mult, ease_out),
+					ease_out * 0.35,
+					Color(1.0, 1.0, 1.0, 0.95 * fade_b)
+				)
+			var sem_path: String = str(b.get("halo_path", ""))
+			if sem_path != "":
+				var sem_tex: Texture2D = _get_tex(sem_path)
+				if sem_tex != null:
+					_draw_centered_halo(
+						layer,
+						sem_tex,
+						sp,
+						base_d * lerpf(1.4, max_mult * 0.88, ease_out),
+						-ease_out * 0.22,
+						Color(1.0, 1.0, 1.0, 0.72 * fade_b)
+					)
+			if is_double and p > 0.14 and pulse_tex != null:
+				var p2: float = clampf((p - 0.14) / 0.86, 0.0, 1.0)
+				var ease2: float = 1.0 - pow(1.0 - p2, 2.2)
+				var fade2: float = pow(1.0 - p2, 1.55)
+				_draw_centered_halo(
+					layer,
+					pulse_tex,
+					sp,
+					base_d * lerpf(1.0, 5.4, ease2),
+					-ease2 * 0.28,
+					Color(1.0, 0.95, 0.82, 0.78 * fade2)
+				)
+
+	static func _draw_centered_halo(
+		layer: Control, tex: Texture2D, center: Vector2, dpx: float, rot: float, tint: Color
+	) -> void:
+		var half: float = dpx * 0.5
+		if absf(rot) > 1e-4:
+			layer.draw_set_transform(center, rot, Vector2.ONE)
+			layer.draw_texture_rect(tex, Rect2(-half, -half, dpx, dpx), false, tint)
+			layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			layer.draw_texture_rect(tex, Rect2(center.x - half, center.y - half, dpx, dpx), false, tint)
+
+	func _draw() -> void:
+		var t0_usec: int = Time.get_ticks_usec()
+		draws += 1
+		drawn_nodes = 0
+		var accent_c: Color = (
+			Color("#56B4E9")
+			if (colourblind and _accent.g > _accent.r + 0.12 and _accent.g > _accent.b + 0.12)
+			else _accent
+		)
 		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("#8A6D3B", 0.75), false, 2.0)
 		if _owner_view == null or _ids.is_empty():
 			last_draw_ms = float(Time.get_ticks_usec() - t0_usec) / 1000.0
@@ -1632,8 +2009,8 @@ class _WayCanvas:
 			draw_multiline(plan_lines, Color(WayGraphView.LINK_PLAN, 0.35), maxf(5.0, _scale * 0.36))
 			draw_multiline(plan_lines, WayGraphView.LINK_PLAN, maxf(2.8, _scale * 0.22))
 		if not gold_lines.is_empty():
-			draw_multiline(gold_lines, Color(WayGraphView.LINK_OPEN, 0.32), maxf(5.2, _scale * 0.40))
-			draw_multiline(gold_lines, WayGraphView.LINK_OPEN, maxf(2.6, _scale * 0.22))
+			draw_multiline(gold_lines, Color("#EAB956", 0.96), maxf(2.8, _scale * 0.25))
+			draw_multiline(gold_lines, Color("#FFF2C8", 0.92), maxf(1.4, _scale * 0.11))
 		var unspent_left: int = maxi(0, int(_owner_view._data.get("points", 0)) - _owner_view.plan_cost())
 		var node_c: int = _owner_view._node_cost
 		var font: Font = get_theme_default_font()
@@ -1847,3 +2224,39 @@ class _WayCanvas:
 					_:
 						return
 			accept_event()
+
+
+class _WaySkyLayer:
+	extends Control
+	var _owner_canvas: _WayCanvas = null
+
+	func _init(owner_canvas: _WayCanvas) -> void:
+		_owner_canvas = owner_canvas
+
+	func _draw() -> void:
+		if _owner_canvas != null:
+			_owner_canvas._draw_sky_layer(self)
+
+
+class _WayHaloLayer:
+	extends Control
+	var _owner_canvas: _WayCanvas = null
+
+	func _init(owner_canvas: _WayCanvas) -> void:
+		_owner_canvas = owner_canvas
+
+	func _draw() -> void:
+		if _owner_canvas != null:
+			_owner_canvas._draw_halo_layer(self)
+
+
+class _WayBurstLayer:
+	extends Control
+	var _owner_canvas: _WayCanvas = null
+
+	func _init(owner_canvas: _WayCanvas) -> void:
+		_owner_canvas = owner_canvas
+
+	func _draw() -> void:
+		if _owner_canvas != null:
+			_owner_canvas._draw_burst_layer(self)

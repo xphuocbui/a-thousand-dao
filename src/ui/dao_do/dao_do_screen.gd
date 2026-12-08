@@ -565,6 +565,10 @@ func reset_session() -> void:
 	if _set_up:
 		_hide_card()
 		close_mastery_popover()
+	if is_instance_valid(_canvas):
+		_canvas.reset_vfx_state()
+	if is_instance_valid(_way_graph_view):
+		_way_graph_view.reset_vfx_state()
 	if is_instance_valid(_search):
 		_search.text = ""
 	if is_instance_valid(_count):

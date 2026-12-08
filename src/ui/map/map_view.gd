@@ -195,8 +195,14 @@ var _prov_name_layout_rebuilds: int = 0
 var draw_usec: int = 0
 ## The last _draw's cost by part in microseconds (borders, province_names, places; the benchmark).
 var draw_parts: Dictionary = {}
-var _alive: AliveLayer = null  # the alive layer: the shader's clock and the chimney smoke (greybox.alive)
+var _alive: AliveLayer = null  # the alive layer: the shader's clock, atmosphere VFX, and chimney smoke (greybox.alive)
+var _under_weaves := AliveLayer.EssenceWeaveLayer.new()  # below-label undulating silk weaves: strictly after _terrain (child 1) and before _under_vfx & _border_mesh
+var _under_vfx := AliveLayer.EssenceMoteLayer.new()  # below-label micro-fireflies: strictly after _under_weaves (child 2) and before _border_mesh & _draw()
 var _alive_cfg: Dictionary = {}
+var _essence_atmosphere_enabled: bool = true
+var _qi_essence_enabled: bool = true
+var _essence_places_sig: String = ""
+var _external_world_markers: Array = []  # sect_war / calamity / extra world-state ring sites from MapScreen
 var _prov_names: Array = []  # [{name, at (tile), kind}] from the provinces file (v2)
 var _prov_name_by_id: Dictionary = {}  # province id -> name, for the hover
 var _prov_kind_by_id: Dictionary = {}  # province id -> "settlement" | "wilderness"
@@ -240,7 +246,11 @@ func _init() -> void:
 	set_process(false)
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
-	add_child(_border_mesh)  # behind this node's own drawing, above the terrain (which moves itself to child 0)
+	_under_weaves.name = "EssenceWeaveLayer"
+	add_child(_under_weaves)  # strictly behind borders, icons, and place nameplates; sits right after _terrain
+	_under_vfx.name = "EssenceMoteLayer"
+	add_child(_under_vfx)  # strictly behind borders, icons, and place nameplates; sits right after _under_weaves
+	add_child(_border_mesh)  # behind this node's own drawing, above _terrain, _under_weaves, and _under_vfx
 	_gp_layer.name = "GreatProjectOverlayLayer"
 	_gp_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_gp_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -282,7 +292,7 @@ func setup(grid: ContinentGrid, cfg: Dictionary, region_factor: float) -> void:
 	_place_art_on_map = bool(cfg.get("place_art_on_map", false))
 	_load_hi(str(cfg.get("near_hi", "")))
 	_load_symbols(cfg.get("place_symbols", {}))
-	_load_terrain(cfg.get("terrain_shader", {}))
+	_load_terrain(cfg.get("terrain_shader", {}), grid)
 	_load_alive(cfg.get("alive", {}))
 	_load_provinces(str(cfg.get("provinces_file", "")))
 	_load_province_index(str(cfg.get("province_ids_file", "")))
@@ -305,6 +315,8 @@ func set_state(places: Array, player_tile: Vector2i, player_place: String, desti
 	_places_sorted = places.duplicate()  # by draw/label priority once, not every frame (the map's framerate, 2026-11-24)
 	_places_sorted.sort_custom(func(a, b): return _place_sort_rank(a) < _place_sort_rank(b))
 	_prov_name_layout_cache_key = ""
+	_sync_alive_essence()
+	_sync_alive_world_markers()
 	_relayout()
 
 
@@ -826,10 +838,12 @@ func _relayout() -> void:
 	queue_redraw()
 
 
-## Synchronizes child terrain shader uniforms/painted layers and alive-layer chimney smoke sources ahead of `_draw()`
+## Synchronizes child terrain shader uniforms/painted layers and alive-layer transform/smoke sources ahead of `_draw()`
 ## so `_draw()` stays strictly read-only on scene nodes with zero 1-frame lag.
 func _sync_pre_draw_layers(w: float, sc: float) -> void:
 	_sync_terrain_view(sc)
+	if _alive != null:
+		_alive.set_map_view(_origin(), sc, w, _grid_size)
 	_sync_alive_smoke(w, sc)
 
 
@@ -2235,7 +2249,7 @@ func hi_probe() -> Dictionary:
 
 ## Builds the terrain shader view from [param cfg] (ui_hud.json greybox.terrain_shader: enabled, dir, and any shader
 ## uniform by name); missing data leaves the painted layers in charge.
-func _load_terrain(cfg: Variant) -> void:
+func _load_terrain(cfg: Variant, grid: ContinentGrid = null) -> void:
 	if _terrain != null:
 		_terrain.queue_free()
 		_terrain = null
@@ -2245,18 +2259,27 @@ func _load_terrain(cfg: Variant) -> void:
 	if not tv.load_data(str(cfg.get("dir", "")), cfg):
 		tv.free()
 		return
+	if grid != null and grid.has_qi():
+		tv.load_qi_maps(grid)
+	tv.set_qi_essence_enabled(_qi_essence_enabled)
 	tv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(tv)
 	move_child(tv, 0)
+	move_child(_under_weaves, 1)
+	move_child(_under_vfx, 2)
 	_terrain = tv
 
 
 ## Builds the alive layer from [param cfg] (ui_hud.json greybox.alive): the terrain shader's clock and the chimney smoke,
-## drawn above the map and below the bubbles.
+## drawn above the map and below the bubbles, plus binds the below-label EssenceWeaveLayer and EssenceMoteLayer.
 func _load_alive(cfg: Variant) -> void:
 	if _alive != null:
+		_alive.set_weave_layer(null)
+		_alive.set_mote_layer(null)
 		_alive.queue_free()
 		_alive = null
+	_under_weaves.bind_alive(null)
+	_under_vfx.bind_alive(null)
 	_alive_cfg = cfg if cfg is Dictionary else {}
 	if not bool(_alive_cfg.get("enabled", false)):
 		return
@@ -2264,7 +2287,138 @@ func _load_alive(cfg: Variant) -> void:
 	add_child(_alive)
 	move_child(_alive, _layer.get_index())  # under the bubbles
 	_alive.setup(_alive_cfg, _terrain if terrain_active() else null)
+	_alive.set_weave_layer(_under_weaves)
+	_under_weaves.bind_alive(_alive)
+	_alive.set_mote_layer(_under_vfx)
+	_under_vfx.bind_alive(_alive)
 	_alive.set_reduced_motion(is_reduced_motion_active())
+	_alive.set_essence_atmosphere_enabled(_essence_atmosphere_enabled)
+	_essence_places_sig = ""
+	_sync_alive_essence()
+	_sync_alive_world_markers()
+
+
+## Enables or disables the terrain-integrated GPU Linh Khí flow pass on TerrainView (defaults to true).
+func set_qi_essence_enabled(enabled: bool) -> void:
+	_qi_essence_enabled = enabled
+	if _terrain != null:
+		_terrain.set_qi_essence_enabled(enabled)
+
+
+## Returns true when the terrain-integrated GPU Linh Khí flow pass is enabled.
+func is_qi_essence_enabled() -> bool:
+	return _terrain.is_qi_essence_enabled() if _terrain != null else _qi_essence_enabled
+
+
+## Returns the mounted TerrainView (for tests and inspection); null when terrain shader is inactive.
+func terrain_view() -> TerrainView:
+	return _terrain
+
+
+## Returns the below-label EssenceWeaveLayer mounted strictly after TerrainView and behind EssenceMoteLayer,
+## BorderMesh, and MapView's own drawing (borders, settlement icons, place nameplates).
+func essence_weave_layer() -> Control:
+	return _under_weaves
+
+
+## Returns the below-label EssenceMoteLayer mounted strictly behind BorderMesh and MapView's own drawing.
+func essence_mote_layer() -> AliveLayer.EssenceMoteLayer:
+	return _under_vfx
+
+
+## Enables or disables the below-label elemental micro-mote atmosphere layer (defaults to true).
+func set_essence_atmosphere_enabled(enabled: bool) -> void:
+	_essence_atmosphere_enabled = enabled
+	if _alive != null:
+		_alive.set_essence_atmosphere_enabled(enabled)
+
+
+## Returns true when the below-label elemental micro-mote atmosphere layer is enabled.
+func is_essence_atmosphere_enabled() -> bool:
+	return _alive.is_essence_atmosphere_enabled() if _alive != null else _essence_atmosphere_enabled
+
+
+## Returns the number of clustered essence-rich anchors indexed on the alive layer (0 when alive layer is disabled).
+func essence_anchor_count() -> int:
+	return _alive.essence_anchor_count() if _alive != null else 0
+
+
+## Sets live world-state landmark ring sites (e.g. `"sect_war"` and `"calamity"` entries from MapScreen), automatically
+## merged with active/in-progress Great Projects already bound via [method set_great_projects].
+func set_world_state_markers(markers: Array) -> void:
+	_external_world_markers = markers.duplicate(true)
+	_sync_alive_world_markers()
+
+
+## Returns the count of active world-state landmark ring sites on the alive layer, optionally filtered by [param kind].
+func world_state_marker_count(kind: String = "") -> int:
+	return _alive.world_state_marker_count(kind) if _alive != null else 0
+
+
+## Triggers a soft concentric sumi-e ink + golden-jade ripple at [param world_pos] (continent tile coordinates) on player
+## travel arrival. No-op when the alive layer is off or reduced motion is active.
+func trigger_travel_ripple(world_pos: Vector2, tint: Color = AliveLayer.DEFAULT_TRAVEL_TINT) -> void:
+	if _alive != null:
+		_alive.trigger_travel_ripple(world_pos, tint)
+
+
+## Triggers a broader concentric sumi-e ink + imperial gold-jade ripple at [param world_pos] (continent tile coordinates)
+## when a season settles. No-op when the alive layer is off or reduced motion is active.
+func trigger_season_ripple(world_pos: Vector2) -> void:
+	if _alive != null:
+		_alive.trigger_season_ripple(world_pos)
+
+
+func _sync_alive_essence() -> void:
+	if _alive == null:
+		return
+	var n: int = _places.size()
+	var dens_sum: float = 0.0
+	var first_id: String = str((_places[0] as Dictionary).get("id", "")) if n > 0 else ""
+	var last_id: String = str((_places[n - 1] as Dictionary).get("id", "")) if n > 0 else ""
+	for p in _places:
+		if p is Dictionary:
+			var pd: Dictionary = p as Dictionary
+			if pd.has("density"):
+				dens_sum += float(pd.get("density", 0.0))
+			else:
+				var rec_v: Variant = pd.get("rec", null)
+				if rec_v is Dictionary:
+					dens_sum += float((rec_v as Dictionary).get("density", 0.0))
+	var sig: String = "%d|%s|%s|%d" % [n, first_id, last_id, int(round(dens_sum * 100.0))]
+	if sig == _essence_places_sig:
+		return
+	_essence_places_sig = sig
+	_alive.set_essence_places(_places)
+
+
+func _sync_alive_world_markers() -> void:
+	if _alive == null:
+		return
+	var merged: Array = []
+	for gp_v in _great_projects:
+		if not (gp_v is Dictionary):
+			continue
+		var gp: Dictionary = gp_v as Dictionary
+		var wp: String = str(gp.get("work_phase", "idle"))
+		var sleft: int = int(gp.get("seasons_left", 0))
+		if wp != "building" and wp != "funding" and sleft <= 0:
+			continue
+		var pid: String = str(gp.get("place_id", ""))
+		var p: Dictionary = _place_by_id.get(pid, {})
+		var fallback_t: Vector2i = p.tile if (p.get("tile") is Vector2i) else Vector2i(-1, -1)
+		var t: Vector2i = _gp_manifest_tile(gp, fallback_t)
+		if t.x >= 0 and t.y >= 0:
+			merged.append({
+				"kind": "great_project",
+				"tile": Vector2(t) + Vector2(0.5, 0.5),
+				"id": "gp:" + pid,
+				"intensity": 1.1 if wp == "building" else 0.9,
+			})
+	for ext in _external_world_markers:
+		if ext is Dictionary:
+			merged.append(ext)
+	_alive.set_world_state_markers(merged)
 
 
 ## The season of the year now ([param season] 0 = Xuân .. 3 = Đông): moves the seasonal snow line by
@@ -3502,6 +3656,7 @@ func set_great_projects(items: Array) -> void:
 			_gp_emblem_nodes[pid] = emb
 			if focused_pid == pid:
 				emb.grab_focus.call_deferred()
+	_sync_alive_world_markers()
 	_relayout()
 
 

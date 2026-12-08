@@ -57,6 +57,101 @@ var show_mastery_sigils: bool = false
 const CB_WOOD_COLOUR := Color("#56B4E9")  # Okabe-Ito sky blue (replaces Wood green)
 const CB_FIRE_COLOUR := Color("#E69F00")  # Okabe-Ito warm orange-gold (replaces Fire red)
 const CB_FAM_COLOURS := {"offence": "#E69F00", "sustain": "#56B4E9"}
+## Default JSON catalog mapping all 60 hand-painted additive PoE halos.
+const HALO_CATALOG_PATH := "res://assets/data/dao_do_halos.json"
+## Fixed ring-buffer cap for concurrent awakening shockwaves (zero per-frame node allocations).
+const MAX_BURSTS := 16
+## Fixed ring-buffer cap for concurrent travelling molten-gold edge pulses.
+const MAX_EDGE_PULSES := 32
+const FRONTIER_LINE_COLOUR := Color("#8C6A3A", 0.72)
+const MOLTEN_GOLD_MID := Color("#EAB956")
+const MOLTEN_GOLD_CORE := Color("#FFF2C8")
+const OPEN_SMALL_RIM_COLOUR := Color("#FFE49E", 0.88)
+const _AREA_ATTACK_FAMILY := {
+	"el:hoa": "attack_fire",
+	"el:kim": "attack_metal",
+	"el:moc": "attack_wood",
+	"el:thuy": "attack_water",
+	"el:tho": "attack_earth",
+	"var:loi": "attack_thunder",
+	"var:am": "attack_dark",
+	"var:quang": "attack_light",
+	"var:phong": "speed_tempo",
+	"chaos": "chaos",
+}
+const _ATTACK_STATS := {
+	"attack_pct": true,
+	"resist_pen_pct": true,
+	"pierce_pct": true,
+	"artifact_attack_pct": true,
+	"element_affinity_pct": true,
+}
+const _NOTABLE_STAT_FAMILY := {
+	"crit_chance_pct": "crit",
+	"crit_damage_pct": "crit",
+	"accuracy_pct": "crit",
+	"linh_luc_on_crit_pct": "crit",
+	"art_speed_pct": "speed_tempo",
+	"basic_speed_pct": "speed_tempo",
+	"travel_speed_pct": "speed_tempo",
+	"escape_pct": "speed_tempo",
+	"art_cost_pct": "speed_tempo",
+	"khi_huyet_pct": "vitality_regen",
+	"health_regen_pct": "vitality_regen",
+	"health_regen_inc_pct": "vitality_regen",
+	"healing_pct": "vitality_regen",
+	"healing_taken_pct": "vitality_regen",
+	"can_cot": "vitality_regen",
+	"lifespan_pct": "vitality_regen",
+	"block_rating": "defense_block",
+	"defense_pct": "defense_block",
+	"artifact_defense_pct": "defense_block",
+	"ward_efficiency_pct": "defense_block",
+	"ward_bill_pct": "defense_block",
+	"body_shield_pct": "defense_block",
+	"evade_pct": "attack_dark",
+	"stealth": "attack_dark",
+	"resist_pct": "resist_ice",
+	"status_resist_pct": "resist_ice",
+	"timer_resist_pct": "resist_ice",
+	"breakthrough_chance": "breakthrough_destiny",
+	"cultivation_speed_pct": "breakthrough_destiny",
+	"ngo_tinh": "breakthrough_destiny",
+	"khi_van": "breakthrough_destiny",
+	"co_duyen_pct": "breakthrough_destiny",
+	"dao_tam": "breakthrough_destiny",
+	"mi_luc": "breakthrough_destiny",
+	"density_bonus": "breakthrough_destiny",
+	"mission_income_pct": "breakthrough_destiny",
+	"refining_success": "craft_alchemy",
+	"alchemy_success": "craft_alchemy",
+	"pill_effect_pct": "craft_alchemy",
+	"herb_growth_pct": "craft_alchemy",
+	"formation_power_pct": "craft_alchemy",
+	"artifact_power_pct": "craft_alchemy",
+	"dan_doc_resist_pct": "craft_alchemy",
+	"dan_doc_decay": "craft_alchemy",
+	"than_hon": "soul_mind",
+	"than_thuc_pct": "soul_mind",
+	"soul_res_pct": "soul_mind",
+	"tam_ma_resist_pct": "soul_mind",
+	"x_soul": "soul_mind",
+	"linh_luc_pct": "soul_mind",
+	"linh_luc_regen_pct": "soul_mind",
+	"linh_luc_regen_inc_pct": "soul_mind",
+	"linh_luc_on_hit_pct": "soul_mind",
+	"leech_linh_luc_pct": "soul_mind",
+	"reserve_eff_pct": "soul_mind",
+	"stack_effect_pct": "ailment_poison",
+	"status_duration_pct": "ailment_poison",
+	"curse_effect_pct": "ailment_poison",
+	"stack_duration_pct": "ailment_poison",
+	"companion_power_pct": "companion",
+	"companion_health_pct": "companion",
+	"companion_speed_pct": "companion",
+	"convert_pct": "chaos",
+	"qi_deviation_pct": "chaos",
+}
 ## Minimum map-unit clearance from every sigil anchor to every tree node (strictly >= 0.72 with safety margin).
 const SIGIL_MIN_NODE_CLEARANCE := 0.74
 ## Minimum map-unit clearance between two Cluster Mastery sigil anchors (strictly >= 0.72).
@@ -150,6 +245,10 @@ var _sheets: Array = []  # Texture2D per sheet (mipmapped)
 var _hole: Dictionary = {}
 ## Cached precomputed Mastery sigil layout keyed by `tree.get_instance_id()` (invalidated if node count changes).
 static var _sigil_layout_cache: Dictionary = {}
+## Cached parsed halo JSON catalogs keyed by resource path.
+static var _halo_catalog_cache: Dictionary = {}
+## Lazy viewport-culled cache of loaded PoE halo textures keyed by `res://...webp` path.
+static var _halo_tex_cache: Dictionary = {}
 
 var _tree_ref: DaoDoTree = null
 var _sigils_built: bool = false
@@ -162,6 +261,20 @@ var _sigil_index: Dictionary = {}  # cluster_id -> index in _sigil_cids / _sigil
 var _sigil_group: Dictionary = {}  # cluster_id -> mastery group_id
 var _sigil_members: Dictionary = {}  # cluster_id -> PackedInt32Array of indices into _pos
 var _sigil_notables: Dictionary = {}  # cluster_id -> PackedInt32Array of indices into _pos
+var _cluster_centroid: Dictionary = {}  # cluster_id -> Vector2 wheel centroid
+var _cluster_halo_diam: Dictionary = {}  # cluster_id -> float clamped wheel halo diameter (world units)
+var _halo_catalog: Dictionary = {}
+var _node_halo_path := PackedStringArray()  # parallel to _ids; "" for small/road
+var _open_halo_indices := PackedInt32Array()  # indices into _ids for allocated nodes with a halo
+var _lit_clusters: Dictionary = {}  # cluster_id -> true when >= 1 notable allocated or mastery claimed
+var _state_seeded: bool = false
+var _mastery_seeded: bool = false
+var _anim_time: float = 0.0
+var _bursts: Array[Dictionary] = []
+var _edge_pulses: Array[Dictionary] = []
+var _sky_bg: _SkyLayer = null
+var _halo_layer: _HaloLayer = null
+var _burst_layer: _BurstLayer = null
 var _mastery_unlocked: Dictionary = {}  # cluster_id -> true
 var _mastery_committed: Dictionary = {}  # cluster_id -> mastery_id
 var _mastery_planned: Dictionary = {}  # cluster_id -> mastery_id
@@ -176,6 +289,8 @@ var drawn_nodes: int = 0
 var drawn_icons: int = 0
 ## Cluster Mastery sigils drawn in the last redraw.
 var drawn_sigils: int = 0
+## Additive PoE halos drawn in the last halo-layer redraw.
+var drawn_halos: int = 0
 
 
 func _init() -> void:
@@ -184,6 +299,251 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	accessibility_name = _t("ui.dao_do.the_ao_o_hover_a_mark_for_its_stats_search_f")
+	_mount_vfx_layers()
+
+
+func _mount_vfx_layers() -> void:
+	_sky_bg = _SkyLayer.new(self)
+	_sky_bg.name = "CosmicSkyBg"
+	_sky_bg.show_behind_parent = true
+	_sky_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sky_bg.focus_mode = Control.FOCUS_NONE
+	_sky_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_sky_bg)
+
+	_halo_layer = _HaloLayer.new(self)
+	_halo_layer.name = "PoeHaloLayer"
+	_halo_layer.show_behind_parent = true
+	_halo_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_halo_layer.focus_mode = Control.FOCUS_NONE
+	_halo_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_halo_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var add_mat_halo := CanvasItemMaterial.new()
+	add_mat_halo.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_halo_layer.material = add_mat_halo
+	add_child(_halo_layer)
+
+	_burst_layer = _BurstLayer.new(self)
+	_burst_layer.name = "AwakeningBurstLayer"
+	_burst_layer.show_behind_parent = false
+	_burst_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_burst_layer.focus_mode = Control.FOCUS_NONE
+	_burst_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_burst_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var add_mat_burst := CanvasItemMaterial.new()
+	add_mat_burst.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_burst_layer.material = add_mat_burst
+	add_child(_burst_layer)
+
+
+func _redraw_all() -> void:
+	queue_redraw()
+	if _sky_bg != null:
+		_sky_bg.queue_redraw()
+	if _halo_layer != null:
+		_halo_layer.queue_redraw()
+	if _burst_layer != null:
+		_burst_layer.queue_redraw()
+
+
+## Loads and caches the 60-halo JSON catalog at [param json_path] without preloading any textures.
+func load_halo_catalog(json_path: String = HALO_CATALOG_PATH) -> Dictionary:
+	if _halo_catalog_cache.has(json_path):
+		_halo_catalog = _halo_catalog_cache[json_path] as Dictionary
+		return _halo_catalog
+	var parsed: Dictionary = {}
+	if FileAccess.file_exists(json_path):
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+		if raw is Dictionary:
+			parsed = raw as Dictionary
+	_halo_catalog_cache[json_path] = parsed
+	_halo_catalog = parsed
+	return _halo_catalog
+
+
+## Returns the active 60-halo catalog dictionary, loading [constant HALO_CATALOG_PATH] lazily if needed.
+func halo_catalog() -> Dictionary:
+	if _halo_catalog.is_empty():
+		load_halo_catalog(HALO_CATALOG_PATH)
+	return _halo_catalog
+
+
+## Clears the static lazy halo texture cache (useful for verifying viewport-culled lazy loading in tests).
+static func clear_halo_texture_cache() -> void:
+	_halo_tex_cache.clear()
+
+
+## Number of halo textures currently loaded in the lazy texture cache.
+static func loaded_halo_texture_count() -> int:
+	return _halo_tex_cache.size()
+
+
+func _get_halo_tex(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _halo_tex_cache.has(path):
+		return _halo_tex_cache[path] as Texture2D
+	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	_halo_tex_cache[path] = tex
+	return tex
+
+
+## Classifies a notable [param node]'s primary mod stat and area into one of the 19 `notable_by_stat_family` keys.
+func classify_notable_stat_family(node: Dictionary) -> String:
+	var area: String = str(node.get("area", "exact"))
+	var mods: Array = Array(node.get("mods", []))
+	for raw_m in mods:
+		if not (raw_m is Dictionary):
+			continue
+		var st: String = str((raw_m as Dictionary).get("stat", ""))
+		if st == "":
+			continue
+		if _ATTACK_STATS.has(st):
+			return str(_AREA_ATTACK_FAMILY.get(area, "attack_metal"))
+		if _NOTABLE_STAT_FAMILY.has(st):
+			return str(_NOTABLE_STAT_FAMILY[st])
+	return ""
+
+
+## Resolves the exact hand-painted PoE halo resource path for [param node] (or `""` for small/road nodes).
+func resolve_node_halo_path(node: Dictionary) -> String:
+	var cat: Dictionary = halo_catalog()
+	if cat.is_empty():
+		return ""
+	var by_id: Dictionary = cat.get("by_node_id", {}) as Dictionary
+	var nid_key: String = str(node.get("id", ""))
+	if by_id.has(nid_key):
+		return str(by_id[nid_key])
+	var kind: String = str(node.get("kind", "small"))
+	if kind != "notable":
+		return ""
+	var area: String = str(node.get("area", "exact"))
+	if area.begins_with("border:"):
+		var by_border: Dictionary = cat.get("by_border_area", {}) as Dictionary
+		if by_border.has(area):
+			return str(by_border[area])
+		var parts: PackedStringArray = area.split(":")
+		if parts.size() == 3:
+			var rev_area: String = "border:%s:%s" % [parts[2], parts[1]]
+			if by_border.has(rev_area):
+				return str(by_border[rev_area])
+	var fam: String = classify_notable_stat_family(node)
+	var by_fam: Dictionary = cat.get("notable_by_stat_family", {}) as Dictionary
+	if fam != "" and by_fam.has(fam):
+		return str(by_fam[fam])
+	var by_area: Dictionary = cat.get("by_area_fallback", {}) as Dictionary
+	if by_area.has(area):
+		return str(by_area[area])
+	return str(by_area.get("exact", ""))
+
+
+## Resolves the cluster-interior Mastery Group halo resource path for [param cluster_id] (or `""` if none).
+func resolve_cluster_halo_path(cluster_id: int) -> String:
+	var group_key: String = str(_sigil_group.get(cluster_id, ""))
+	if group_key == "":
+		return ""
+	var by_group: Dictionary = halo_catalog().get("by_mastery_group", {}) as Dictionary
+	return str(by_group.get(group_key, ""))
+
+
+## Clears transient awakening bursts, edge pulses, and initial-state seed flags (call on Load / New Game).
+func reset_vfx_state() -> void:
+	_state_seeded = false
+	_mastery_seeded = false
+	_bursts.clear()
+	_edge_pulses.clear()
+	set_process(_needs_process())
+	if _burst_layer != null:
+		_burst_layer.queue_redraw()
+
+
+## Number of currently playing transient awakening shockwaves (for tests).
+func active_burst_count() -> int:
+	return _bursts.size()
+
+
+## Number of currently playing travelling molten-gold edge pulses (for tests).
+func active_edge_pulse_count() -> int:
+	return _edge_pulses.size()
+
+
+## Triggers a PoE-style radial awakening shockwave and incoming molten-gold edge pulses on [param node_id].
+func trigger_node_awakening(node_id: int) -> void:
+	if not _index.has(node_id):
+		return
+	var idx: int = int(_index[node_id])
+	_spawn_node_awakening_internal(idx, {})
+	set_process(_needs_process())
+	if _burst_layer != null:
+		_burst_layer.queue_redraw()
+
+
+## Triggers a grand double-ring Cluster Mastery awakening bloom centered on [param cluster_id].
+func trigger_mastery_awakening(cluster_id: int) -> void:
+	if not _sigil_group.has(cluster_id):
+		return
+	var center_w: Vector2 = _cluster_halo_pos(cluster_id)
+	if center_w == Vector2.INF:
+		return
+	var is_rm: bool = _is_reduced_motion()
+	var diam_w: float = float(_cluster_halo_diam.get(cluster_id, 5.2))
+	_push_burst(
+		{
+			"world_pos": center_w,
+			"elapsed": 0.0,
+			"duration": 0.35 if is_rm else 0.95,
+			"base_diam_w": diam_w * 0.65,
+			"halo_path": resolve_cluster_halo_path(cluster_id),
+			"double_ring": not is_rm,
+			"reduced": is_rm,
+		}
+	)
+	set_process(_needs_process())
+	if _burst_layer != null:
+		_burst_layer.queue_redraw()
+
+
+func _spawn_node_awakening_internal(idx: int, seen_edges: Dictionary) -> void:
+	var nid: int = _ids[idx]
+	var k: String = str(_kind[idx])
+	var is_rm: bool = _is_reduced_motion()
+	var is_grand: bool = k in ["keystone", "start"]
+	var dur: float = 0.35 if is_rm else (0.95 if is_grand else (0.72 if k == "notable" else 0.55))
+	var base_d: float = _icon_d(nid, k)
+	_push_burst(
+		{
+			"world_pos": _pos[idx],
+			"elapsed": 0.0,
+			"duration": dur,
+			"base_diam_w": base_d,
+			"halo_path": _node_halo_path[idx] if idx < _node_halo_path.size() else "",
+			"double_ring": is_grand and not is_rm,
+			"reduced": is_rm,
+		}
+	)
+	if is_rm:
+		return
+	for raw_nb in _nbrs.get(nid, []):
+		var nb: int = int(raw_nb)
+		if not _open.has(nb) or not _index.has(nb):
+			continue
+		var ek: int = mini(nid, nb) * 100000 + maxi(nid, nb)
+		if seen_edges.has(ek):
+			continue
+		seen_edges[ek] = true
+		_push_edge_pulse({"from_w": _pos[int(_index[nb])], "to_w": _pos[idx], "elapsed": 0.0, "duration": 0.45})
+
+
+func _push_burst(entry: Dictionary) -> void:
+	if _bursts.size() >= MAX_BURSTS:
+		_bursts.remove_at(0)
+	_bursts.append(entry)
+
+
+func _push_edge_pulse(entry: Dictionary) -> void:
+	if _edge_pulses.size() >= MAX_EDGE_PULSES:
+		_edge_pulses.remove_at(0)
+	_edge_pulses.append(entry)
 
 
 ## Refreshes canvas accessibility chrome and redraws for the active [Loc].
@@ -201,9 +561,15 @@ func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
 	var changed: bool = (reduced_motion != reduced_on) or (colourblind != colourblind_on)
 	reduced_motion = reduced_on
 	colourblind = colourblind_on
+	if _is_reduced_motion():
+		_edge_pulses.clear()
+		for b in _bursts:
+			b["reduced"] = true
+			b["double_ring"] = false
+			b["duration"] = minf(float(b.get("duration", 0.35)), 0.35)
 	set_process(_needs_process())
 	if changed:
-		queue_redraw()
+		_redraw_all()
 
 
 ## Sets red-green colorblind mode (Wood/Fire land swap).
@@ -228,17 +594,52 @@ func _has_pulsing_mastery() -> bool:
 	return false
 
 
-func _needs_process() -> bool:
+func _has_animated_halos() -> bool:
+	return (not _open_halo_indices.is_empty()) or (not _mastery_committed.is_empty())
+
+
+func _has_active_vfx() -> bool:
+	return (not _bursts.is_empty()) or (not _edge_pulses.is_empty())
+
+
+func _needs_tree_pulse() -> bool:
 	return (
 		not _is_reduced_motion()
 		and (not _matches.is_empty() or (_has_pulsing_mastery() and (_mastery_mode or show_mastery_sigils)))
 	)
 
 
+func _needs_process() -> bool:
+	if _has_active_vfx():
+		return true
+	if _is_reduced_motion():
+		return false
+	if _needs_tree_pulse():
+		return true
+	return is_visible_in_tree() and _has_animated_halos()
+
+
 ## Loads the map from [param tree] (static data).
 func setup(tree: DaoDoTree) -> void:
-	for a in [_ids, _pos, _kind, _area, _cluster, _gated, _index, _nbrs, _fam_of_cluster, _edges, _edge_ids]:
+	for a in [
+		_ids,
+		_pos,
+		_kind,
+		_area,
+		_cluster,
+		_gated,
+		_node_halo_path,
+		_open_halo_indices,
+		_index,
+		_nbrs,
+		_fam_of_cluster,
+		_lit_clusters,
+		_edges,
+		_edge_ids
+	]:
 		a.clear()
+	reset_vfx_state()
+	halo_catalog()
 	var ids: Array = tree.nodes.keys()
 	ids.sort()
 	var counts: Dictionary = {}  # far-zoom dots' colour: dominant stat family per cluster
@@ -254,6 +655,7 @@ func setup(tree: DaoDoTree) -> void:
 		_area.append(str(nd.get("area", "exact")))
 		_cluster.append(cl)
 		_gated.append(1 if bool(nd.get("gated", false)) else 0)
+		_node_halo_path.append(resolve_node_halo_path(nd))
 		_nbrs[id] = tree.neighbors(id)
 		if cl >= 0 and k != "road":
 			var bucket: Dictionary = counts.get(cl, {})
@@ -342,10 +744,56 @@ func family_of_cluster(cl: int) -> String:
 
 ## Sets the player's state: [param open], [param frontier] and [param planned] node ids.
 func set_state(open: Array, frontier: Array, planned: Array) -> void:
+	var prev_open: Dictionary = _open
+	var was_seeded: bool = _state_seeded
 	_open = _set_of(open)
 	_frontier = _set_of(frontier)
 	_planned = _set_of(planned)
-	queue_redraw()
+	_rebuild_lit_halo_caches()
+	if was_seeded and not prev_open.is_empty():
+		var newly_opened: Array[int] = []
+		for raw_id in open:
+			var nid: int = int(raw_id)
+			if not prev_open.has(nid) and _index.has(nid):
+				newly_opened.append(nid)
+		if not newly_opened.is_empty():
+			var seen_edges: Dictionary = {}
+			var to_fire: Array[int] = newly_opened
+			if to_fire.size() > 12:
+				var major: Array[int] = []
+				var minor: Array[int] = []
+				for nid in to_fire:
+					var k: String = str(_kind[int(_index[nid])])
+					if k in ["keystone", "start", "notable"]:
+						major.append(nid)
+					else:
+						minor.append(nid)
+				to_fire = major + minor.slice(0, maxi(0, 12 - major.size()))
+			for nid in to_fire:
+				_spawn_node_awakening_internal(int(_index[nid]), seen_edges)
+	_state_seeded = true
+	set_process(_needs_process())
+	_redraw_all()
+
+
+func _rebuild_lit_halo_caches() -> void:
+	_open_halo_indices.clear()
+	_lit_clusters.clear()
+	for raw_id in _open:
+		var nid: int = int(raw_id)
+		if not _index.has(nid):
+			continue
+		var idx: int = int(_index[nid])
+		if idx < _node_halo_path.size() and _node_halo_path[idx] != "":
+			_open_halo_indices.append(idx)
+		if str(_kind[idx]) == "notable":
+			var cid: int = int(_node_cluster.get(nid, -1))
+			if cid >= 0:
+				_lit_clusters[cid] = true
+	for raw_cid in _mastery_committed:
+		var cid2: int = int(raw_cid)
+		if _sigil_group.has(cid2):
+			_lit_clusters[cid2] = true
 
 
 ## Marks the search matches (pulsing rings; still rings under reduced motion).
@@ -360,12 +808,21 @@ func set_matches(ids: Array) -> void:
 ## [param committed] `{cluster_id -> mastery_id}`, [param planned] `{cluster_id -> mastery_id}`,
 ## and [param remaining_points] unspent Mastery points after staged picks.
 func set_mastery_state(unlocked: Array, committed: Dictionary, planned: Dictionary, remaining_points: int = 0) -> void:
+	var prev_committed: Dictionary = _mastery_committed
+	var was_seeded: bool = _mastery_seeded
 	_mastery_unlocked = _set_of(unlocked)
 	_mastery_committed = _parse_mastery_map(committed)
 	_mastery_planned = _parse_mastery_map(planned)
 	_mastery_remaining = maxi(0, remaining_points)
+	_rebuild_lit_halo_caches()
+	if was_seeded:
+		for raw_cid in _mastery_committed:
+			var cid: int = int(raw_cid)
+			if not prev_committed.has(cid):
+				trigger_mastery_awakening(cid)
+	_mastery_seeded = true
 	set_process(_needs_process())
-	queue_redraw()
+	_redraw_all()
 
 
 static func _parse_mastery_map(src: Dictionary) -> Dictionary:
@@ -397,7 +854,7 @@ func set_mastery_mode(on: bool) -> void:
 	if not _mastery_mode:
 		_sel_mastery = -1
 	set_process(_needs_process())
-	queue_redraw()
+	_redraw_all()
 
 
 ## True while interactive Cluster Mastery Mode is active on the canvas.
@@ -531,7 +988,7 @@ func fit() -> void:
 		return
 	_scale = minf(size.x / _bounds.size.x, size.y / _bounds.size.y) * 0.95
 	_fitted = true
-	queue_redraw()
+	_redraw_all()
 
 
 ## Centres on node [param id] at at least [param min_scale] px per unit.
@@ -541,7 +998,7 @@ func centre_on(id: int, min_scale: float = 18.0) -> void:
 	_centre = _pos[_index[id]]
 	_scale = maxf(_scale, min_scale)
 	_fitted = true
-	queue_redraw()
+	_redraw_all()
 
 
 ## Centres on the middle of [param ids] at [param at_scale] px per unit (at the first layout when not laid out yet).
@@ -559,7 +1016,7 @@ func centre_on_set(ids: Array, at_scale: float = 18.0) -> void:
 		_centre = sum / float(n)
 		_scale = at_scale
 		_fitted = true
-		queue_redraw()
+		_redraw_all()
 
 
 ## Zooms by [param f] about [param at] (a screen point; the centre when INF).
@@ -568,13 +1025,13 @@ func zoom_by(f: float, at: Vector2 = Vector2.INF) -> void:
 	var before: Vector2 = to_world(p)
 	_scale = clampf(_scale * f, 0.5, 140.0)
 	_centre += before - to_world(p)
-	queue_redraw()
+	_redraw_all()
 
 
 ## Pans by [param d] screen pixels.
 func pan(d: Vector2) -> void:
 	_centre -= d / _scale
-	queue_redraw()
+	_redraw_all()
 
 
 ## The px per map unit.
@@ -626,7 +1083,7 @@ func planned_positions() -> Array:
 func centre_at(w: Vector2) -> void:
 	_centre = w
 	_fitted = true
-	queue_redraw()
+	_redraw_all()
 
 
 ## Converts a world-space point [param w] to canvas screen coordinates.
@@ -670,8 +1127,40 @@ func node_at(p: Vector2, slop: float = 7.0) -> int:
 
 
 func _process(delta: float) -> void:
-	_pulse = fmod(_pulse + delta, 1.0)
-	queue_redraw()
+	var is_rm: bool = _is_reduced_motion()
+	var vis: bool = is_visible_in_tree()
+	var had_vfx: bool = _has_active_vfx()
+	if had_vfx:
+		var bi: int = _bursts.size() - 1
+		while bi >= 0:
+			var b: Dictionary = _bursts[bi]
+			var el: float = float(b["elapsed"]) + delta
+			if el >= float(b["duration"]):
+				_bursts.remove_at(bi)
+			else:
+				b["elapsed"] = el
+			bi -= 1
+		var pi: int = _edge_pulses.size() - 1
+		while pi >= 0:
+			var ep: Dictionary = _edge_pulses[pi]
+			var el2: float = float(ep["elapsed"]) + delta
+			if el2 >= float(ep["duration"]):
+				_edge_pulses.remove_at(pi)
+			else:
+				ep["elapsed"] = el2
+			pi -= 1
+		if vis and _burst_layer != null:
+			_burst_layer.queue_redraw()
+	if not is_rm:
+		_anim_time += delta
+		if vis:
+			if _needs_tree_pulse():
+				_pulse = fmod(_pulse + delta, 1.0)
+				queue_redraw()
+			if _has_animated_halos() and _halo_layer != null:
+				_halo_layer.queue_redraw()
+	if not _needs_process():
+		set_process(false)
 
 
 func _notification(what: int) -> void:
@@ -682,6 +1171,12 @@ func _notification(what: int) -> void:
 			centre_on_set(pc[0], pc[1])
 		elif not _fitted:
 			fit()
+		else:
+			_redraw_all()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED:
+		set_process(_needs_process())
+		if is_visible_in_tree():
+			_redraw_all()
 	elif what == NOTIFICATION_MOUSE_EXIT:
 		var need_redraw: bool = _hover != -1 or _hover_mastery != -1
 		_hover = -1
@@ -689,7 +1184,7 @@ func _notification(what: int) -> void:
 			_hover_mastery = -1
 			mastery_hovered.emit(-1, Vector2.ZERO)
 		if need_redraw:
-			queue_redraw()
+			_redraw_all()
 		hovered.emit(-1, Vector2.ZERO)
 
 
@@ -698,14 +1193,10 @@ func _draw() -> void:
 	drawn_nodes = 0
 	drawn_icons = 0
 	drawn_sigils = 0
-	draw_rect(Rect2(Vector2.ZERO, size), _c("map"))
-	var glow_c: Vector2 = to_screen(_bounds.get_center())
-	var glow_r: float = _bounds.size.length() * 0.5 * _scale
-	for k in 6:
-		draw_circle(glow_c, glow_r * (1.0 - k * 0.15), Color(_c("map_glow"), 0.10))
 	var view := Rect2(to_world(Vector2.ZERO), size / _scale).grow(2.0)
 	var icons_on: bool = _scale >= icons_from and not _sheets.is_empty()
 	var base := PackedVector2Array()
+	var frontier_lines := PackedVector2Array()
 	var gold := PackedVector2Array()
 	var plan := PackedVector2Array()
 	var route := PackedVector2Array()
@@ -731,7 +1222,11 @@ func _draw() -> void:
 						and (_route.has(ia) or oa or _planned.has(ia))
 						and (_route.has(ib) or ob or _planned.has(ib))
 					)
-					else base
+					else (
+						frontier_lines
+						if ((oa and _frontier.has(ib)) or (ob and _frontier.has(ia)))
+						else base
+					)
 				)
 			)
 		)
@@ -739,6 +1234,12 @@ func _draw() -> void:
 		dst.append(to_screen(b))
 	if not base.is_empty():
 		draw_multiline(base, Color(_c("line"), 0.32) if _mastery_mode else _c("line"), maxf(1.5, _scale * 0.14))
+	if not frontier_lines.is_empty():
+		draw_multiline(
+			frontier_lines,
+			Color(FRONTIER_LINE_COLOUR, 0.36) if _mastery_mode else FRONTIER_LINE_COLOUR,
+			maxf(1.8, _scale * 0.17)
+		)
 	if not route.is_empty():
 		draw_multiline(
 			route, Color(_c("line_route"), 0.50) if _mastery_mode else _c("line_route"), maxf(2.0, _scale * 0.20)
@@ -748,9 +1249,16 @@ func _draw() -> void:
 			plan, Color(_c("line_plan"), 0.50) if _mastery_mode else _c("line_plan"), maxf(2.0, _scale * 0.22)
 		)
 	if not gold.is_empty():
-		draw_multiline(gold, Color(_c("line_open"), 0.18 if _mastery_mode else 0.35), maxf(3.6, _scale * 0.46))
+		# Pass 1 (wide additive golden bloom) sits in _halo_layer behind nodes; Pass 2 & 3 draw crisp molten-gold + ivory core here.
 		draw_multiline(
-			gold, Color(_c("line_open"), 0.50) if _mastery_mode else _c("line_open"), maxf(2.0, _scale * 0.22)
+			gold,
+			Color(MOLTEN_GOLD_MID, 0.52 if _mastery_mode else 0.96),
+			maxf(2.4, _scale * 0.25)
+		)
+		draw_multiline(
+			gold,
+			Color(MOLTEN_GOLD_CORE, 0.45 if _mastery_mode else 0.92),
+			maxf(1.2, _scale * 0.11)
 		)
 	if _mastery_mode:
 		_draw_mastery_mode_edges(view)
@@ -815,6 +1323,8 @@ func _draw() -> void:
 			if _gated[i] == 1 and state != "open":
 				draw_circle(sp, r, Color(_c("chaos"), 0.5 * (bright if _mastery_mode else 1.0)))
 		var rr: float = (_icon_d(id, k) * 0.5 if icons_on else _dot_r(k)) * _scale
+		if state == "open" and icons_on and not _mastery_mode and (k == "small" or k == "road"):
+			draw_arc(sp, rr + maxf(0.8, _scale * 0.025), 0.0, TAU, 24, OPEN_SMALL_RIM_COLOUR, maxf(1.2, _scale * 0.04))
 		if state == "rest" and icons_on and not _mastery_mode:
 			draw_arc(
 				sp,
@@ -889,7 +1399,7 @@ func _gui_input(event: InputEvent) -> void:
 			_hover = h_m
 			_hover_mastery = cid_h
 			if rd:
-				queue_redraw()
+				_redraw_all()
 			mastery_hovered.emit(cid_h, mm.position)
 		else:
 			var h: int = node_at(mm.position)
@@ -900,7 +1410,7 @@ func _gui_input(event: InputEvent) -> void:
 					_hover_mastery = -1
 					mastery_hovered.emit(-1, mm.position)
 				if rd:
-					queue_redraw()
+					_redraw_all()
 				hovered.emit(h, mm.position)
 			else:
 				var rd2: bool = _hover != -1
@@ -911,7 +1421,7 @@ func _gui_input(event: InputEvent) -> void:
 					_hover_mastery = mh
 					rd2 = true
 				if rd2:
-					queue_redraw()
+					_redraw_all()
 				mastery_hovered.emit(mh, mm.position)
 
 
@@ -956,7 +1466,9 @@ func _build_cluster_index(tree: DaoDoTree) -> void:
 		_sigil_index,
 		_sigil_group,
 		_sigil_members,
-		_sigil_notables
+		_sigil_notables,
+		_cluster_centroid,
+		_cluster_halo_diam
 	]:
 		d.clear()
 	if tree == null or _pos.is_empty():
@@ -968,12 +1480,19 @@ func _build_cluster_index(tree: DaoDoTree) -> void:
 		if c_nodes.is_empty():
 			continue
 		var member_idx := PackedInt32Array()
+		var sum_p := Vector2.ZERO
 		for nid in c_nodes:
 			if _index.has(nid):
-				member_idx.append(int(_index[nid]))
+				var idx: int = int(_index[nid])
+				member_idx.append(idx)
+				sum_p += _pos[idx]
 				_node_cluster[nid] = cid
 		if member_idx.is_empty():
 			continue
+		var centroid: Vector2 = sum_p / float(member_idx.size())
+		var max_r: float = 0.0
+		for idx in member_idx:
+			max_r = maxf(max_r, _pos[idx].distance_to(centroid))
 		var notable_idx := PackedInt32Array()
 		for nid in DaoDoMastery.cluster_notables(tree, cid):
 			if _index.has(nid):
@@ -981,6 +1500,8 @@ func _build_cluster_index(tree: DaoDoTree) -> void:
 		_sigil_group[cid] = gid
 		_sigil_members[cid] = member_idx
 		_sigil_notables[cid] = notable_idx
+		_cluster_centroid[cid] = centroid
+		_cluster_halo_diam[cid] = clampf(max_r * 2.5, 4.2, 11.5)
 		edge_buckets[cid] = []
 	for ei in range(0, _edge_ids.size(), 2):
 		var ia: int = _edge_ids[ei]
@@ -1633,3 +2154,263 @@ static func _set_of(ids: Array) -> Dictionary:
 	for i in ids:
 		d[int(i)] = true
 	return d
+
+
+func _cluster_halo_pos(cid: int) -> Vector2:
+	if _sigil_index.has(cid):
+		var si: int = int(_sigil_index[cid])
+		if si >= 0 and si < _sigil_pos.size():
+			return _sigil_pos[si]
+	if _cluster_centroid.has(cid):
+		return _cluster_centroid[cid] as Vector2
+	return Vector2.INF
+
+
+func _draw_sky_layer(layer: Control) -> void:
+	layer.draw_rect(Rect2(Vector2.ZERO, layer.size), _c("map"))
+	if _bounds.size == Vector2.ZERO:
+		return
+	var glow_c: Vector2 = to_screen(_bounds.get_center())
+	var glow_r: float = _bounds.size.length() * 0.5 * _scale
+	for k in 6:
+		layer.draw_circle(glow_c, glow_r * (1.0 - k * 0.15), Color(_c("map_glow"), 0.10))
+
+
+func _draw_halo_layer(layer: Control) -> void:
+	drawn_halos = 0
+	if _pos.is_empty() or layer.size.x <= 1.0 or layer.size.y <= 1.0:
+		return
+	var safe_scale: float = maxf(_scale, 1e-4)
+	var view := Rect2(to_world(Vector2.ZERO), layer.size / safe_scale)
+	var lod_alpha: float = clampf(remap(_scale, 1.4, 7.5, 0.42, 1.0), 0.35, 1.0)
+	var mastery_dim: float = 0.42 if _mastery_mode else 1.0
+	var is_rm: bool = _is_reduced_motion()
+	var t: float = 0.0 if is_rm else _anim_time
+
+	# 1. Cluster Interior Auras (rendered only on clusters with a committed Mastery point,
+	#    plus an ultra-subtle preview when hovering a claimable mastery sigil in Mastery mode)
+	for raw_cid in _mastery_committed:
+		var cid: int = int(raw_cid)
+		if _sigil_group.has(cid):
+			_draw_single_cluster_halo(layer, cid, view, lod_alpha, mastery_dim, is_rm, t, false)
+	if (
+		_mastery_mode
+		and _hover_mastery >= 0
+		and _sigil_group.has(_hover_mastery)
+		and not _mastery_committed.has(_hover_mastery)
+		and _mastery_unlocked.has(_hover_mastery)
+		and _mastery_remaining > 0
+	):
+		_draw_single_cluster_halo(layer, _hover_mastery, view, lod_alpha, mastery_dim, is_rm, t, true)
+
+	# 2. Wide Additive Molten-Gold Allocated Edge Bloom (Pass 1 of 3-pass PoE paths)
+	var edge_view: Rect2 = view.grow(2.5)
+	var gold_bloom := PackedVector2Array()
+	var plan_bloom := PackedVector2Array()
+	for i in range(0, _edges.size(), 2):
+		var a: Vector2 = _edges[i]
+		var b: Vector2 = _edges[i + 1]
+		if not (edge_view.has_point(a) or edge_view.has_point(b)):
+			continue
+		var ia: int = _edge_ids[i]
+		var ib: int = _edge_ids[i + 1]
+		var oa: bool = _open.has(ia)
+		var ob: bool = _open.has(ib)
+		if oa and ob:
+			gold_bloom.append(to_screen(a))
+			gold_bloom.append(to_screen(b))
+		elif (_planned.has(ia) or oa) and (_planned.has(ib) or ob):
+			plan_bloom.append(to_screen(a))
+			plan_bloom.append(to_screen(b))
+	if not plan_bloom.is_empty():
+		layer.draw_multiline(
+			plan_bloom,
+			Color("#78C4FF", (0.10 if _mastery_mode else 0.18) * lod_alpha),
+			maxf(4.4, _scale * 0.48)
+		)
+	if not gold_bloom.is_empty():
+		layer.draw_multiline(
+			gold_bloom,
+			Color("#FFBE42", (0.14 if _mastery_mode else 0.28) * lod_alpha),
+			maxf(6.5, _scale * 0.78)
+		)
+		layer.draw_multiline(
+			gold_bloom,
+			Color("#FFD97A", (0.18 if _mastery_mode else 0.34) * lod_alpha),
+			maxf(4.0, _scale * 0.44)
+		)
+
+	# 3. Allocated Start (11), Keystone (43), and Notable (1,759) Painted Halos (viewport-culled, lazy-loaded)
+	var node_view: Rect2 = view.grow(5.5)
+	var zoom_scale_f: float = lerpf(0.68, 1.0, clampf(_scale / maxf(icons_from, 1.0), 0.0, 1.0))
+	for idx in _open_halo_indices:
+		var wp: Vector2 = _pos[idx]
+		if not node_view.has_point(wp):
+			continue
+		var hpath: String = _node_halo_path[idx]
+		var tex: Texture2D = _get_halo_tex(hpath)
+		if tex == null:
+			continue
+		var nid: int = _ids[idx]
+		var k: String = str(_kind[idx])
+		var sp: Vector2 = to_screen(wp)
+		var base_d: float = maxf(_icon_d(nid, k), _dot_r(k) * 2.0) * _scale
+		var is_major: bool = k == "start" or k == "keystone"
+		var dpx: float = base_d * (3.0 if is_major else 2.05) * zoom_scale_f
+		if dpx < 4.0:
+			continue
+		var breath: float = 0.0 if is_rm else (0.05 * sin(t * (1.45 if is_major else 1.65) + float(idx) * 1.13))
+		var alpha: float = clampf((0.86 if is_major else 0.82) + breath, 0.25, 0.96) * lod_alpha * mastery_dim
+		var rot: float = 0.0
+		if not is_rm:
+			if is_major:
+				rot = t * 0.14 * (1.0 if (idx % 2 == 0) else -1.0)
+			elif _area[idx].begins_with("border:"):
+				rot = t * 0.07 * (1.0 if (idx % 2 == 0) else -1.0)
+		_draw_centered_halo(layer, tex, sp, dpx, rot, Color(1.0, 1.0, 1.0, alpha))
+		drawn_halos += 1
+
+
+func _draw_single_cluster_halo(
+	layer: Control,
+	cid: int,
+	view: Rect2,
+	lod_alpha: float,
+	mastery_dim: float,
+	is_rm: bool,
+	t: float,
+	hover_only: bool
+) -> void:
+	var center_w: Vector2 = _cluster_halo_pos(cid)
+	if center_w == Vector2.INF:
+		return
+	var diam_w: float = float(_cluster_halo_diam.get(cid, 5.2))
+	if not view.grow(diam_w * 0.65).has_point(center_w):
+		return
+	var hpath: String = resolve_cluster_halo_path(cid)
+	var tex: Texture2D = _get_halo_tex(hpath)
+	if tex == null:
+		return
+	var sp: Vector2 = to_screen(center_w)
+	var dpx: float = diam_w * _scale
+	if dpx < 8.0:
+		return
+	var alpha: float
+	var rot: float = 0.0
+	if hover_only:
+		alpha = 0.08 * lod_alpha
+	elif _mastery_committed.has(cid):
+		var breath_m: float = 0.0 if is_rm else (0.07 * sin(t * 1.35 + float(cid) * 0.7))
+		alpha = (0.69 + breath_m) * lod_alpha * (1.0 if (_mastery_mode and cid == _hover_mastery) else mastery_dim)
+		rot = 0.0 if is_rm else (t * 0.09 * (1.0 if (cid % 2 == 0) else -1.0))
+	else:
+		return
+	_draw_centered_halo(layer, tex, sp, dpx, rot, Color(1.0, 1.0, 1.0, clampf(alpha, 0.0, 0.95)))
+	drawn_halos += 1
+
+
+func _draw_burst_layer(layer: Control) -> void:
+	if (_bursts.is_empty() and _edge_pulses.is_empty()) or layer.size.x <= 1.0 or layer.size.y <= 1.0:
+		return
+	var pulse_path: String = str(halo_catalog().get("awakening_pulse", ""))
+	var pulse_tex: Texture2D = _get_halo_tex(pulse_path)
+
+	# 1. Travelling molten-gold comet pulses along newly lit edges
+	for ep in _edge_pulses:
+		var dur: float = maxf(0.01, float(ep["duration"]))
+		var p: float = clampf(float(ep["elapsed"]) / dur, 0.0, 1.0)
+		var ease_p: float = 1.0 - pow(1.0 - p, 2.2)
+		var from_s: Vector2 = to_screen(ep["from_w"] as Vector2)
+		var to_s: Vector2 = to_screen(ep["to_w"] as Vector2)
+		var head_s: Vector2 = from_s.lerp(to_s, ease_p)
+		var tail_s: Vector2 = from_s.lerp(to_s, maxf(0.0, ease_p - 0.36))
+		var fade: float = sin(p * PI)
+		if fade <= 0.01:
+			continue
+		layer.draw_line(tail_s, head_s, Color("#FFBE44", 0.58 * fade), maxf(4.5, _scale * 0.42), true)
+		layer.draw_line(tail_s, head_s, Color("#FFF4CC", 0.92 * fade), maxf(2.0, _scale * 0.16), true)
+		var head_r: float = maxf(3.2, _scale * 0.24)
+		layer.draw_circle(head_s, head_r * 1.95, Color("#FFCA55", 0.46 * fade))
+		layer.draw_circle(head_s, head_r, Color("#FFF9E0", 0.96 * fade))
+
+	# 2. Radial awakening starburst shockwaves & semantic halo flares
+	for b in _bursts:
+		var dur: float = maxf(0.01, float(b["duration"]))
+		var p: float = clampf(float(b["elapsed"]) / dur, 0.0, 1.0)
+		var sp: Vector2 = to_screen(b["world_pos"] as Vector2)
+		var base_d: float = maxf(10.0, float(b["base_diam_w"]) * _scale)
+		if bool(b.get("reduced", false)):
+			var rm_a: float = 0.38 * (1.0 - p)
+			if pulse_tex != null:
+				_draw_centered_halo(layer, pulse_tex, sp, base_d * 2.2, 0.0, Color(1.0, 0.94, 0.78, rm_a))
+			else:
+				layer.draw_arc(sp, base_d * 0.85, 0.0, TAU, 32, Color("#FFE89C", rm_a), 2.5, true)
+			continue
+		var ease_out: float = 1.0 - pow(1.0 - p, 2.4)
+		var fade_b: float = pow(1.0 - p, 1.65)
+		var is_double: bool = bool(b.get("double_ring", false))
+		var max_mult: float = 5.0 if is_double else (4.2 if str(b.get("halo_path", "")) != "" else 3.6)
+		var dpx: float = base_d * lerpf(0.85, max_mult, ease_out)
+		if pulse_tex != null:
+			_draw_centered_halo(layer, pulse_tex, sp, dpx, ease_out * 0.35, Color(1.0, 1.0, 1.0, 0.95 * fade_b))
+		var sem_path: String = str(b.get("halo_path", ""))
+		if sem_path != "":
+			var sem_tex: Texture2D = _get_halo_tex(sem_path)
+			if sem_tex != null:
+				var sem_dpx: float = base_d * lerpf(1.4, max_mult * 0.88, ease_out)
+				_draw_centered_halo(layer, sem_tex, sp, sem_dpx, -ease_out * 0.22, Color(1.0, 1.0, 1.0, 0.72 * fade_b))
+		if is_double and p > 0.14:
+			var p2: float = clampf((p - 0.14) / 0.86, 0.0, 1.0)
+			var ease2: float = 1.0 - pow(1.0 - p2, 2.2)
+			var fade2: float = pow(1.0 - p2, 1.55)
+			var dpx2: float = base_d * lerpf(1.0, 5.4, ease2)
+			if pulse_tex != null:
+				_draw_centered_halo(layer, pulse_tex, sp, dpx2, -ease2 * 0.28, Color(1.0, 0.95, 0.82, 0.78 * fade2))
+
+
+static func _draw_centered_halo(
+	layer: Control, tex: Texture2D, center: Vector2, dpx: float, rot: float, tint: Color
+) -> void:
+	var half: float = dpx * 0.5
+	if absf(rot) > 1e-4:
+		layer.draw_set_transform(center, rot, Vector2.ONE)
+		layer.draw_texture_rect(tex, Rect2(-half, -half, dpx, dpx), false, tint)
+		layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		layer.draw_texture_rect(tex, Rect2(center.x - half, center.y - half, dpx, dpx), false, tint)
+
+
+class _SkyLayer:
+	extends Control
+	var _owner_canvas: DaoDoCanvas = null
+
+	func _init(owner_canvas: DaoDoCanvas) -> void:
+		_owner_canvas = owner_canvas
+
+	func _draw() -> void:
+		if _owner_canvas != null:
+			_owner_canvas._draw_sky_layer(self)
+
+
+class _HaloLayer:
+	extends Control
+	var _owner_canvas: DaoDoCanvas = null
+
+	func _init(owner_canvas: DaoDoCanvas) -> void:
+		_owner_canvas = owner_canvas
+
+	func _draw() -> void:
+		if _owner_canvas != null:
+			_owner_canvas._draw_halo_layer(self)
+
+
+class _BurstLayer:
+	extends Control
+	var _owner_canvas: DaoDoCanvas = null
+
+	func _init(owner_canvas: DaoDoCanvas) -> void:
+		_owner_canvas = owner_canvas
+
+	func _draw() -> void:
+		if _owner_canvas != null:
+			_owner_canvas._draw_burst_layer(self)

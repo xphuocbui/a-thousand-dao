@@ -41,6 +41,10 @@ const ENDING_LABELS := {
 ## When true, waves reveal one at a time with Next Wave / View Final Result controls.
 ## Defaults to false (all waves and the outcome render immediately) unless [code]view.step_mode[/code] is true.
 var step_mode: bool = false
+## Reduced motion flag (also checks OS accessibility setting via [method is_reduced_motion]).
+var reduced_motion: bool = false
+## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
+var os_reduce_animation_probe: Callable = Callable()
 
 var _last_tk_id: int = -1
 var _revealed_count: int = 0
@@ -48,6 +52,43 @@ var _final_shown: bool = true
 var _primary_focus: Control = null
 var _audio_manager: AudioManager = null
 var _outcome_sfx_key: String = ""
+var _outcome_vfx_key: String = ""
+var _storm_sky: ColorRect = null
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_storm_sky = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+		NonCombatVfxFx.cleanup_vfx_in(self)
+		_storm_sky = null
+
+
+## True when Reduced Motion is active via settings or OS accessibility query.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion, os_reduce_animation_probe)
+
+
+## Updates the reduced-motion flag and syncs the active storm-sky backdrop shader in place.
+func set_reduced_motion(on: bool) -> void:
+	reduced_motion = on
+	if _storm_sky != null and is_instance_valid(_storm_sky):
+		_sync_storm_sky(view)
+
+
+## Applies accessibility settings from [PlayerSettings].
+func apply_player_settings(settings: PlayerSettings) -> void:
+	if settings == null:
+		return
+	set_reduced_motion(bool(settings.value("reduced_motion")))
+
+
+## Returns the mounted Heavenly Tribulation storm-cloud backdrop [ColorRect] (null when unmounted).
+func storm_sky_backdrop() -> ColorRect:
+	return _storm_sky if (_storm_sky != null and is_instance_valid(_storm_sky)) else null
 
 
 ## Binds an explicit [AudioManager] for Heavenly Tribulation wave and outcome SFX playback.
@@ -118,8 +159,12 @@ func reveal_next_wave() -> void:
 	scroll.set_deferred("scroll_vertical", y)
 	if revealed_wave:
 		_play_tribulation_sfx("combat/tribulation/trib_wave_reveal")
+		var w_idx: int = clampi(_revealed_count - 1, 0, maxi(0, waves.size() - 1))
+		var w_dict: Dictionary = waves[w_idx] as Dictionary if (w_idx < waves.size() and waves[w_idx] is Dictionary) else {}
+		_trigger_wave_reveal_vfx(w_dict)
 	elif revealed_final:
 		_maybe_play_outcome_sfx(view)
+		_maybe_play_outcome_vfx(view)
 
 
 ## Reveals every wave and the final outcome immediately.
@@ -133,15 +178,19 @@ func reveal_all_waves() -> void:
 	scroll.set_deferred("scroll_vertical", y)
 	if not was_final:
 		_maybe_play_outcome_sfx(view)
+		_maybe_play_outcome_vfx(view)
 
 
-## Clears cross-session tribulation wave-reveal progress and focus state on Load / New Game.
+## Clears cross-session tribulation wave-reveal progress, focus state, and VFX overlays on Load / New Game.
 func reset_session() -> void:
 	_last_tk_id = -1
 	_revealed_count = 0
 	_final_shown = true
 	_primary_focus = null
 	_outcome_sfx_key = ""
+	_outcome_vfx_key = ""
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_storm_sky = null
 	super.reset_session()
 
 
@@ -149,9 +198,9 @@ func reset_session() -> void:
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var mode: String = _detect_mode(v)
 	var play_initial_wave: bool = false
+	var waves: Array = Array(v.get("waves", [])) if mode == MODE_RESULT else []
 	if mode == MODE_RESULT:
 		var tk_id: int = int(v.get("tribulation_id", -1))
-		var waves: Array = Array(v.get("waves", []))
 		var use_step: bool = step_mode or bool(v.get("step_mode", false))
 		var is_new_run: bool = (tk_id != _last_tk_id) or (tk_id == -1 and _revealed_count == 0)
 		if is_new_run:
@@ -171,11 +220,15 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_revealed_count = 0
 		_final_shown = true
 		_outcome_sfx_key = ""
+		_outcome_vfx_key = ""
 	super.show_view(v, section, is_locked)
 	if play_initial_wave:
 		_play_tribulation_sfx("combat/tribulation/trib_wave_reveal")
+		var w0: Dictionary = waves[0] as Dictionary if (not waves.is_empty() and waves[0] is Dictionary) else {}
+		_trigger_wave_reveal_vfx(w0)
 	elif mode == MODE_RESULT and _final_shown:
 		_maybe_play_outcome_sfx(v)
+		_maybe_play_outcome_vfx(v)
 
 
 func _resolve_audio_manager() -> AudioManager:
@@ -232,6 +285,89 @@ func _maybe_play_outcome_sfx(v: Dictionary) -> void:
 	_play_tribulation_sfx(
 		"combat/tribulation/trib_survived_ascend" if survived else "combat/tribulation/trib_death_fall"
 	)
+
+
+static func _tribulation_accent_for_wave(w: Dictionary) -> Color:
+	var bid: String = str(w.get("boss_id", "")).to_lower()
+	var mk: String = str(w.get("main_kind", "")).to_lower()
+	if bid.contains("ice") or bid.contains("frost") or bid.contains("glacial") or bid.contains("han") or bid.contains("bang"):
+		return Color(0.38, 0.80, 0.96, 1.0)
+	if bid.contains("fire") or bid.contains("flame") or bid.contains("crimson") or bid.contains("hoa") or bid.contains("blood") or bid.contains("huyet"):
+		return Color(0.92, 0.34, 0.24, 1.0)
+	if mk == "body":
+		return Color(0.92, 0.44, 0.24, 1.0)
+	if mk == "soul":
+		return Color(0.46, 0.72, 0.96, 1.0)
+	return Color(0.72, 0.50, 0.96, 1.0)
+
+
+func _sync_storm_sky(v: Dictionary) -> void:
+	var rm: bool = is_reduced_motion()
+	_storm_sky = NonCombatVfxFx.attach_storm_sky_backdrop(self, rm)
+	if _storm_sky == null:
+		return
+	var mode: String = _detect_mode(v)
+	if mode == MODE_RESULT and _final_shown:
+		if bool(v.get("survived", false)):
+			NonCombatVfxFx.set_storm_sky_palette(
+				_storm_sky, Color(0.88, 0.74, 0.38, 1.0), Color(0.08, 0.11, 0.14, 1.0), rm
+			)
+		else:
+			NonCombatVfxFx.set_storm_sky_palette(
+				_storm_sky, Color(0.80, 0.24, 0.34, 1.0), Color(0.11, 0.04, 0.09, 1.0), rm
+			)
+	elif mode == MODE_RESULT:
+		var waves: Array = Array(v.get("waves", []))
+		var idx: int = clampi(_revealed_count - 1, 0, maxi(0, waves.size() - 1))
+		var w_dict: Dictionary = waves[idx] as Dictionary if (idx < waves.size() and waves[idx] is Dictionary) else {}
+		var acc: Color = _tribulation_accent_for_wave(w_dict)
+		NonCombatVfxFx.set_storm_sky_palette(_storm_sky, acc, acc.darkened(0.82), rm)
+	else:
+		NonCombatVfxFx.set_storm_sky_palette(
+			_storm_sky, Color(0.64, 0.46, 0.94, 1.0), Color(0.07, 0.05, 0.15, 1.0), rm
+		)
+
+
+func _trigger_wave_reveal_vfx(w: Dictionary) -> void:
+	var acc: Color = _tribulation_accent_for_wave(w)
+	NonCombatVfxFx.trigger_lightning_flash(self, acc, is_reduced_motion())
+
+
+func _maybe_play_outcome_vfx(v: Dictionary) -> void:
+	if not _final_shown or v.is_empty() or _detect_mode(v) != MODE_RESULT:
+		return
+	var survived: bool = bool(v.get("survived", false))
+	var tk_id: int = int(v.get("tribulation_id", -1))
+	var dedupe_key: String = (
+		"id:%d:%s" % [tk_id, "survived" if survived else "failed"]
+		if tk_id >= 0
+		else "sig:%s:%d:%s" % [str(v.get("step_id", "")), Array(v.get("waves", [])).size(), "survived" if survived else "failed"]
+	)
+	if _outcome_vfx_key == dedupe_key:
+		return
+	_outcome_vfx_key = dedupe_key
+	var rm: bool = is_reduced_motion()
+	if survived:
+		NonCombatVfxFx.trigger_lightning_flash(self, Color(0.95, 0.82, 0.42, 1.0), rm)
+		NonCombatVfxFx.play_radial_celebration(
+			self,
+			Vector2(0.5, 0.36),
+			Color(0.92, 0.74, 0.30, 1.0),
+			NonCombatVfxFx.TEX_LOTUS_BLOOM,
+			rm,
+			"NonCombatVfxTribulationVictory",
+			true
+		)
+	else:
+		NonCombatVfxFx.trigger_lightning_flash(self, Color(0.84, 0.22, 0.28, 1.0), rm)
+		NonCombatVfxFx.play_radial_celebration(
+			self,
+			Vector2(0.5, 0.36),
+			Color(0.76, 0.22, 0.32, 1.0),
+			NonCombatVfxFx.TEX_HEAVEN_SHATTER,
+			rm,
+			"NonCombatVfxTribulationFailure"
+		)
 
 
 ## Refreshes localized tribulation headers, wave cards, and rewards in place on [signal Loc.locale_changed].
@@ -433,10 +569,17 @@ static func format_mod_line(m: Dictionary, loc: Loc = null) -> String:
 func _build() -> void:
 	_primary_focus = null
 	if view.is_empty():
+		NonCombatVfxFx.cleanup_vfx_in(self)
+		_storm_sky = null
 		line(_t("ui.trib.no_heavenly_tribulation_data_to_show"))
 		return
+	_sync_storm_sky(view)
 	var mode: String = _detect_mode(view)
 	var g: VBoxContainer = Illustrated.ground(body)
+	if g.get_parent() is PanelContainer:
+		(g.get_parent() as PanelContainer).add_theme_stylebox_override(
+			"panel", Illustrated.recess(Color(0.05, 0.06, 0.11, 0.34), Illustrated.BRASS_DIM, 1, 6.0, 2)
+		)
 	if mode == MODE_CONFIRM:
 		_build_confirmation(view, g)
 	else:
