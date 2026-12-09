@@ -749,6 +749,38 @@ inline void index_effects(const Constants &k, Profile &p) {
 		sp.unfiltered_sum = sp.all_unfiltered_fixed ? unfilt_sum : 0.0;
 		sp.null_ctx_sum = sp.all_fixed ? null_sum : 0.0;
 	}
+
+	// 0.6 SYS-A07: Auto-preload 2 realm-appropriate default combat pills if fighter has V_BURN_PILL (pill-smoke)
+	// or MK_PILL_DOUBLE (Alchemist's Heart) and no explicit pill belt was supplied (unless disabled via pill_count == 0).
+	if (!p.has_pill && p.pill_count != 0) {
+		bool needs_pill = false;
+		for (const EffectDef &e : p.effects) {
+			for (const ActionDef &a : e.actions) {
+				if (a.verb == V_BURN_PILL) {
+					needs_pill = true;
+					break;
+				}
+				if (a.verb == V_MOD) {
+					for (const ModKV &kv : a.mod_entries) {
+						if (kv.key == MK_PILL_DOUBLE) {
+							needs_pill = true;
+							break;
+						}
+					}
+				}
+			}
+			if (needs_pill) {
+				break;
+			}
+		}
+		if (needs_pill) {
+			p.has_pill = true;
+			p.pill_smoke_el = (k.el_wood >= 0) ? k.el_wood : 0;
+			p.pill_grade = std::max(1, std::min(5, p.realm + 1));
+			p.pill_count = 2;
+			p.pill_fail = 0.0;
+		}
+	}
 }
 
 // ---------------------------------------------------------------- generic unpackers (templated on ValAdapter)
@@ -2537,6 +2569,7 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.talisman_free_slot = r.flag(ad, "talisman_free_slot");
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
 	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
+	a.is_common_rolled = r.flag(ad, "is_common_rolled");
 	if (!r.ok()) {
 		err = r.err;
 		return false;
@@ -2580,7 +2613,13 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 			return false;
 		}
 	}
-	rebuild_art_ctx(a);
+	if (a.is_common_rolled && a.element > 0 && static_cast<size_t>(a.element) < k.el_names.size()) {
+		int32_t el_tid = k.intern_tag(k.el_names[static_cast<size_t>(a.element)]);
+		if (el_tid != TAG_NONE && std::find(a.tags.begin(), a.tags.end(), el_tid) == a.tags.end()) {
+			a.tags.push_back(el_tid);
+		}
+	}
+	rebuild_art_ctx(a, k);
 	return true;
 }
 
@@ -2848,12 +2887,23 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	k.nel = static_cast<int>(k.el_names.size());
 	k.dt_phys = index_of_name(k.dt_names, "phys");
 	k.dt_elem = index_of_name(k.dt_names, "elem");
+	k.dt_fire = index_of_name(k.dt_names, "fire");
+	k.dt_cold = index_of_name(k.dt_names, "cold");
+	k.dt_lightning = index_of_name(k.dt_names, "lightning");
+	k.dt_force = index_of_name(k.dt_names, "force");
 	k.dt_chaos = index_of_name(k.dt_names, "chaos");
 	k.dt_soul = index_of_name(k.dt_names, "soul");
-	k.dt_cold = index_of_name(k.dt_names, "cold");
-	k.el_ice = index_of_name(k.el_names, "ice");
+	k.dt_light = index_of_name(k.dt_names, "light");
+	k.el_fire = index_of_name(k.el_names, "fire");
 	k.el_water = index_of_name(k.el_names, "water");
+	k.el_earth = index_of_name(k.el_names, "earth");
+	k.el_metal = index_of_name(k.el_names, "metal");
 	k.el_wood = index_of_name(k.el_names, "wood");
+	k.el_ice = index_of_name(k.el_names, "ice");
+	k.el_thunder = index_of_name(k.el_names, "thunder");
+	k.el_wind = index_of_name(k.el_names, "wind");
+	k.el_light = index_of_name(k.el_names, "light");
+	k.el_dark = index_of_name(k.el_names, "dark");
 	if (k.dt_phys < 0 || k.dt_elem < 0 || k.dt_chaos < 0 || k.dt_soul < 0) {
 		err = "dtypes lacks phys, elem, chaos or soul";
 		return false;
@@ -2893,6 +2943,18 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	k.tag_pressing = k.intern_tag("pressing");
 	k.tag_field = k.intern_tag("field");
 	k.tag_ward = k.intern_tag("ward");
+	k.tag_sword = k.intern_tag("sword");
+	k.tag_saber = k.intern_tag("saber");
+	k.tag_sabre = k.intern_tag("sabre");
+	k.tag_heavy = k.intern_tag("heavy");
+	k.tag_slow = k.intern_tag("slow");
+	k.tag_song = k.intern_tag("song");
+	k.tag_fire = k.intern_tag("fire");
+	k.tag_water = k.intern_tag("water");
+	k.tag_lightning = k.intern_tag("lightning");
+	k.tag_wind = k.intern_tag("wind");
+	k.tag_wood = k.intern_tag("wood");
+	k.tag_light = k.intern_tag("light");
 
 	// Element buff/debuff/tick/elem_type tables
 	if (!Adapter::has(d, "buff") || !Adapter::has(d, "debuff") || !Adapter::has(d, "tick_type")
@@ -3635,23 +3697,30 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 	if (Adapter::has(d, "pill") && Adapter::is_dict(Adapter::get(d, "pill"))
 			&& !detail::dict_is_empty<Adapter>(Adapter::get(d, "pill"))) {
 		Val pd = Adapter::get(d, "pill");
-		std::string pel = r.str_or(pd, "element");
-		int smoke_el = -1;
-		if (pel == "water") {
-			smoke_el = k.el_ice;
-		} else if (pel.empty()) {
-			smoke_el = k.el_wood;
+		int pcount = static_cast<int>(r.num_or(pd, "count", 1.0));
+		if (pcount <= 0) {
+			p.has_pill = false;
+			p.pill_count = 0;
 		} else {
-			smoke_el = index_of_name(k.el_names, pel);
+			std::string pel = r.str_or(pd, "element");
+			int smoke_el = -1;
+			if (pel == "water") {
+				smoke_el = k.el_ice;
+			} else if (pel.empty()) {
+				smoke_el = k.el_wood;
+			} else {
+				smoke_el = index_of_name(k.el_names, pel);
+			}
+			if (smoke_el < 0) {
+				err = "pill unknown element: " + pel;
+				return false;
+			}
+			p.has_pill = true;
+			p.pill_smoke_el = smoke_el;
+			p.pill_grade = static_cast<int>(r.num_or(pd, "grade", 1.0));
+			p.pill_count = pcount;
+			p.pill_fail = r.num_or(pd, "fail", 0.0);
 		}
-		if (smoke_el < 0) {
-			err = "pill unknown element: " + pel;
-			return false;
-		}
-		p.has_pill = true;
-		p.pill_smoke_el = smoke_el;
-		p.pill_grade = static_cast<int>(r.num_or(pd, "grade", 1.0));
-		p.pill_fail = r.num_or(pd, "fail", 0.0);
 	}
 
 	std::unordered_map<std::string, int> meter_index;
@@ -4423,6 +4492,21 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		index_effects(k, p);
 	}
 
+	p.has_soul_art = false;
+	for (const ArtDef &a : p.arts) {
+		if (a.soul_pct > 0.0 || a.soul_part > 0.0 || a.dtype == k.dt_soul) {
+			p.has_soul_art = true;
+			break;
+		}
+	}
+	if (!p.has_soul_art) {
+		for (const ArtDef &a : p.alt_arts) {
+			if (a.soul_pct > 0.0 || a.soul_part > 0.0 || a.dtype == k.dt_soul) {
+				p.has_soul_art = true;
+				break;
+			}
+		}
+	}
 	if (!r.ok()) {
 		err = r.err;
 		return false;

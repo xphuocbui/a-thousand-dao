@@ -128,6 +128,15 @@
     },
     "affix.thiet_bich": {
       "word": "Thiết Bích"
+    },
+    "cung": {
+      "name": "Cung"
+    },
+    "thuong": {
+      "name": "Thương"
+    },
+    "con": {
+      "name": "Côn"
     }
   }
 }

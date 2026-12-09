@@ -95,6 +95,7 @@ const ART_PORTED := [
 	"talisman_cost_cd_mult",
 	"free_slot_kind",
 	"extra_elements",
+	"is_common_rolled",
 ]
 const ART_NEUTRAL := []
 ## Art fields added after the records were resolved: absent means the default (world-depth Stage 5: escape 0, not an
@@ -114,6 +115,7 @@ const ART_OPTIONAL := [
 	"talisman_cost_cd_mult",
 	"free_slot_kind",
 	"extra_elements",
+	"is_common_rolled",
 ]
 const ART_NOT_PORTED := []
 
@@ -547,6 +549,7 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 	a.talisman_free_slot = bool(d.get("talisman_free_slot", false))
 	a.talisman_cost_cd_mult = float(d.get("talisman_cost_cd_mult", 1.0))
 	a.free_slot_kind = str(d.get("free_slot_kind", ""))
+	a.is_common_rolled = bool(d.get("is_common_rolled", false))
 	a.movement_counter = str(d.get("movement_counter", ""))
 	var mv_e: EffectDef = _pseudo(str(d.get("name", "")) + "-movement")
 	for j in (d.get("movements", []) as Array).size():  # a piece's movements (2026-11-26)

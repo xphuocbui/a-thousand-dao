@@ -131,7 +131,14 @@ inline void reset_side(Side &s) {
 	s.t_move = -1;
 	s.last_hit_t = 0;
 	s.pill_used = false;
+	s.pills_left = 0;
 	s.pill_doubled = false;
+	s.soul_bar_share = 1.0;
+	s.dealt_soul = false;
+	s.has_non_rolled_payoff = false;
+	s.held_rest_counter_idx = -1;
+	s.held_rest_charge = 0.0;
+	s.held_rest_active_bonus = 0.0;
 	s.life_cost_years = 0.0;
 	s.meters.clear();
 	s.window_on = false;
@@ -599,6 +606,7 @@ public:
 			s.ready[i] = t + ms(cd);
 		}
 		s.last_art = -1;
+		refresh_non_rolled_payoff(s);
 	}
 
 	void remove_art(Side &s, double min_cd, int preferred_slot, double refund_qi_share) {
@@ -653,6 +661,7 @@ public:
 		if (refund_qi_share > 0.0) {
 			s.qi = fmin_(qi_use(s), s.qi + refund_qi_share * qi_max(s));
 		}
+		refresh_non_rolled_payoff(s);
 	}
 
 	void copy_foe_art(Side &s, int ev_slot, double dmg_mult, bool half_first_cd, double free_cost_cap, bool lock_one) {
@@ -698,7 +707,7 @@ public:
 		if (free_cost_cap > 0.0 && cp.cost * k.cost_scale <= free_cost_cap + 1e-9) {
 			cp.cost = 0.0;
 		}
-		rebuild_art_ctx(cp);
+		rebuild_art_ctx(cp, k);
 		double cd = fmax_(k.cooldown_min, cp.cd / art_speed(s, cp)) * slow(s);
 		cd = maybe_snap_cd(s, cp, cd);
 		if (half_first_cd) {
@@ -736,6 +745,74 @@ public:
 			s.art_locked[uj] = do_lock ? 1 : 0;
 			s.art_half_first_cd[uj] = half_first_cd ? 1 : 0;
 		}
+		refresh_non_rolled_payoff(s);
+	}
+
+	void refresh_non_rolled_payoff(Side &s) const {
+		s.has_non_rolled_payoff = false;
+		const auto &sarts = s.arts();
+		for (size_t i = 0; i < sarts.size(); i++) {
+			if (i < s.art_removed.size() && s.art_removed[i] != 0) {
+				continue;
+			}
+			const ArtDef &a = sarts[i];
+			if (!a.is_common_rolled && (a.c > 0.0 || a.soul_pct > 0.0)) {
+				s.has_non_rolled_payoff = true;
+				return;
+			}
+		}
+	}
+
+	bool is_in_held_rest(const Side &s) const {
+		return s.held_rest_counter_idx >= 0
+				&& static_cast<size_t>(s.held_rest_counter_idx) < s.counters.size()
+				&& s.counters[static_cast<size_t>(s.held_rest_counter_idx)] >= 1.0;
+	}
+
+	double get_live_counter_val(const Side &s, uint64_t cid_hash) const {
+		if (cid_hash == 0ULL || s.p == nullptr) {
+			return 0.0;
+		}
+		for (size_t i = 0; i < s.p->counter_defs.size(); i++) {
+			if (s.p->counter_defs[i].id_hash == cid_hash) {
+				if (s.p->counter_defs[i].each_for != 0.0) {
+					int live = 0;
+					for (int64_t u : at_checked(s.counter_times, i)) {
+						if (u > t) {
+							live++;
+						}
+					}
+					return static_cast<double>(live);
+				}
+				return at_checked(s.counters, i);
+			}
+		}
+		for (const ExtraCounter &ec : s.extra_counters) {
+			if (ec.id_hash == cid_hash) {
+				return ec.val;
+			}
+		}
+		return 0.0;
+	}
+
+	bool has_active_empower_charge(const Side &s) const {
+		static const uint64_t kThirdPriceHits = fnv1a_64("third_price_hits");
+		static const uint64_t kSilentPlace = fnv1a_64("silent_place");
+		static const uint64_t kAssayCrit = fnv1a_64("assay_crit");
+		static const uint64_t kPlArmed = fnv1a_64("pl_armed");
+		static const uint64_t kPlActive = fnv1a_64("pl_active");
+		if (get_live_counter_val(s, kThirdPriceHits) >= 1.0 || get_live_counter_val(s, kSilentPlace) >= 1.0
+				|| get_live_counter_val(s, kAssayCrit) >= 1.0 || get_live_counter_val(s, kPlArmed) >= 1.0
+				|| get_live_counter_val(s, kPlActive) >= 1.0) {
+			return true;
+		}
+		for (const Banked &bk : s.banked) {
+			const EffectDef &e = at_checked(s.p->effects, bk.eff_idx);
+			if (e.held_until == EV_ART_FIRED) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	double art_speed(Side &s, const ArtDef &art) {
@@ -1857,6 +1934,10 @@ public:
 		if (log_enabled) {
 			log_row(LK_PULSE, s, nullptr, "", { s.hp, s.qi });
 		}
+		// 0.3 Rest-as-Charge: each second rested in held_rest banks +30% MORE damage onto next [song] art
+		if (is_in_held_rest(s)) {
+			s.held_rest_charge += 0.30 * (static_cast<double>(k.pulse_ms) / 1000.0);
+		}
 		if (listens(s, EV_PULSE)) {
 			Context pev;
 			fire_event(s, EV_PULSE, pev);
@@ -2630,6 +2711,76 @@ public:
 			if (!slot_art.guards.empty() && !EffectRunner::holds(*this, s, slot_art.guards, nullptr)) {
 				continue;
 			}
+			// 0.3 Voluntary held_rest silence: hold [song] arts (other than the-held-rest itself) while resting
+			static const uint64_t kTheHeldRestHash = fnv1a_64("the-held-rest");
+			static const uint64_t kCoinShotHash = fnv1a_64("coin-shot");
+			static const uint64_t kDeepLakeHash = fnv1a_64("deep-lake-stance");
+			static const uint64_t kDeepLakeStateHash = fnv1a_64("deep-lake");
+			static const uint64_t kTideHash = fnv1a_64("tide");
+			static const uint64_t kMarchingDirgeHash = fnv1a_64("marching-dirge");
+			static const uint64_t kMarchStateHash = fnv1a_64("march");
+			static const uint64_t kMeasureHash = fnv1a_64("measure");
+			static const uint64_t kWhenTheSeasonComesHash = fnv1a_64("when-the-season-comes");
+			static const uint64_t kBankTheFurnaceHash = fnv1a_64("bank-the-furnace");
+			static const uint64_t kPlantTheSteleHash = fnv1a_64("plant-the-stele");
+			static const uint64_t kSteleHash = fnv1a_64("stele");
+			static const uint64_t kSteleLongHash = fnv1a_64("stele_long");
+			if (is_in_held_rest(s) && slot_art.id_hash != kTheHeldRestHash && k.tag_song != TAG_NONE
+					&& std::find(slot_art.tags.begin(), slot_art.tags.end(), k.tag_song) != slot_art.tags.end()) {
+				continue;
+			}
+			// 0.4 AI Guard: 1.0s coin-shot / cheap costed rolled strike mana floor (< 35% qi)
+			if ((slot_art.id_hash == kCoinShotHash || (slot_art.is_common_rolled && slot_art.cd <= 1.05))
+					&& slot_art.cost > 0.0 && s.qi < 0.35 * qi_max(s)) {
+				continue;
+			}
+			// 0.4 AI Guard: defer cheap rolled vanilla strikes while an empower charge is held and a non-rolled payoff is within 1.5s
+			if (slot_art.is_common_rolled && slot_art.cd <= 2.5 + 1e-9 && s.has_non_rolled_payoff
+					&& has_active_empower_charge(s)) {
+				bool payoff_soon = false;
+				const auto &all_arts = s.arts();
+				for (size_t j = 0; j < all_arts.size(); j++) {
+					if (j == i || (j < s.art_removed.size() && s.art_removed[j] != 0)) {
+						continue;
+					}
+					const ArtDef &other = all_arts[j];
+					if (!other.is_common_rolled && (other.c > 0.0 || other.soul_pct > 0.0)
+							&& at_checked(s.ready, j) <= t + 1500) {
+						payoff_soon = true;
+						break;
+					}
+				}
+				if (payoff_soon) {
+					continue;
+				}
+			}
+			// 0.4 AI Guard: hold toggle-exit stances until breakpoint or >= 6s elapsed
+			if (slot_art.id_hash == kDeepLakeHash && s.state_hash == kDeepLakeStateHash) {
+				bool deep_ready = (get_live_counter_val(s, kTideHash) >= 5.0)
+						|| (k.el_water >= 0 && EffectRunner::count_buffs(s, k.el_water) >= 6.0)
+						|| (s.hp <= 0.5 * s.hp_max) || ((t - s.state_since) >= 6000);
+				if (!deep_ready) {
+					continue;
+				}
+			}
+			if (slot_art.id_hash == kMarchingDirgeHash && s.state_hash == kMarchStateHash) {
+				bool march_ready = (get_live_counter_val(s, kMeasureHash) >= 4.0) || ((t - s.state_since) >= 6000);
+				if (!march_ready) {
+					continue;
+				}
+			}
+			// 0.4 AI Guard: hold stack-wiping heals until own_hp_share <= 0.65
+			if ((slot_art.id_hash == kWhenTheSeasonComesHash || slot_art.id_hash == kBankTheFurnaceHash)
+					&& s.hp > 0.65 * s.hp_max) {
+				continue;
+			}
+			// 0.4 AI Guard: cap plant-the-stele once >= 3 Steles active OR own_qi_share < 0.35
+			if (slot_art.id_hash == kPlantTheSteleHash) {
+				double active_steles = get_live_counter_val(s, kSteleHash) + get_live_counter_val(s, kSteleLongHash);
+				if (active_steles >= 3.0 || s.qi < 0.35 * qi_max(s)) {
+					continue;
+				}
+			}
 			if (slot_art.soul_pct != 0.0) {
 				bool per_art_soul = has_mods(s) && m(s, MK_SOUL_LOCKOUT_PER_ART, nullptr) > 0.0;
 				int64_t sr_t = per_art_soul ? at_checked(s.art_soul_ready, i) : s.soul_ready;
@@ -2643,7 +2794,7 @@ public:
 			if (state_ov_el >= 0 && slot_art.element != state_ov_el) {
 				pay_art_storage = slot_art.copy_for_firing();
 				pay_art_storage.element = state_ov_el;
-				rebuild_art_ctx(pay_art_storage);
+				rebuild_art_ctx(pay_art_storage, k);
 				pay_art_ptr = &pay_art_storage;
 			}
 			// Counted hesitation (e.g., Afraid: 1-in-4 delays next art by 0.5 s via R1 delay_timer falloff/resist)
@@ -2720,7 +2871,7 @@ public:
 					art_ptr = &shaped_storage;
 				}
 				shaped_storage.element = post_ov_el;
-				rebuild_art_ctx(shaped_storage);
+				rebuild_art_ctx(shaped_storage, k);
 			}
 			const ArtDef &art = *art_ptr;
 			double speed = (m(s, MK_SPEED_LOCKED, nullptr) > 0.0)
@@ -2832,7 +2983,7 @@ public:
 			if (at_checked(loadout_gen, static_cast<size_t>(s.idx)) == iter_loadout_gen && i < s.arts().size()) {
 				s.last_art = static_cast<int>(i);
 			}
-			if (art.c != 0.0 || art.soul_pct != 0.0 || art.soul_part != 0.0 || art.is_movement) {
+			if (!art.is_common_rolled && (art.c != 0.0 || art.soul_pct != 0.0 || art.soul_part != 0.0 || art.is_movement)) {
 				s.t_act = t;
 			}
 			if (art.is_movement) {
@@ -2866,6 +3017,15 @@ public:
 			}
 			if (!art.id.empty() && o.last_seen_foe_art_id != art.id) {
 				o.last_seen_foe_art_id = art.id;
+			}
+			// 0.3 Rest-as-Charge release onto next damaging/soul/finale [song] art
+			bool applied_rest_charge = false;
+			if (s.held_rest_charge > 0.0 && art.id_hash != kTheHeldRestHash && k.tag_song != TAG_NONE
+					&& std::find(art.tags.begin(), art.tags.end(), k.tag_song) != art.tags.end()
+					&& (art.c != 0.0 || art.soul_pct != 0.0 || (art.id_hash == kMarchingDirgeHash && s.state_idx >= 0))) {
+				s.held_rest_active_bonus = s.held_rest_charge;
+				s.held_rest_charge = 0.0;
+				applied_rest_charge = true;
 			}
 			if (fx) {
 				fire_event(s, EV_ART_FIRED, ev);
@@ -2975,7 +3135,10 @@ public:
 					}
 				}
 			}
-			if (!s.banked.empty()) {
+			if (applied_rest_charge) {
+				s.held_rest_active_bonus = 0.0;
+			}
+			if (!s.banked.empty() && !(art.is_common_rolled && art.cd <= 2.5 + 1e-9 && s.has_non_rolled_payoff)) {
 				EffectRunner::spend_banked(*this, s, EV_ART_FIRED, ev);
 			}
 			s.has_cur_ev = false;
@@ -3270,6 +3433,10 @@ public:
 
 	double defend_ctx(Side &att, Side &dfn, double amount, int dtype, const ArtDef *art, Context &ctx, bool is_tick,
 			bool is_companion) {
+		// 0.3 Rest-as-Charge: +35% damage reduction while in voluntary held_rest silence
+		if (is_in_held_rest(dfn)) {
+			amount *= 0.65;
+		}
 #ifdef FC_PROBE_ENABLED
 		if (record_replay) {
 			double wl_before = 0.0;
@@ -3452,6 +3619,9 @@ public:
 		bool phys = dtype == k.dt_phys;
 		double more = 1.0 + bsum(att, B_DMG) + (phys ? (bsum(att, B_DMG_PHYS) + dsum(dfn, D_PHYS_TAKEN)) : 0.0);
 		more *= 1.0 + (am ? m(att, MK_DMG_MORE, ctx_p) : 0.0);
+		if (att.held_rest_active_bonus != 0.0) {
+			more *= 1.0 + att.held_rest_active_bonus;
+		}
 		double mm = layers_m(att, art, ctx_p);
 		double d = u_hit * c * mm * crit * more * supp(att, dfn, (am ? m(att, MK_PIERCE, nullptr) : 0.0) / 100.0);
 		if (wake_cut != 0.0) {
@@ -3581,9 +3751,17 @@ public:
 			double sr = soul_res(att, dfn);
 			double sd = sr >= 0.0 ? soul_d / (1.0 + sr / 100.0) : soul_d * (1.0 + std::fabs(sr) / 100.0);
 			sd *= 1.0 + dsum(dfn, D_CHAOS_SOUL_TAKEN);
+			if (sd > 0.0) {
+				att.dealt_soul = true;
+				dfn.soul_bar_share = fmax_(0.0, dfn.soul_bar_share - sd / dfn.hp_max);
+			}
 			fc::apply_body_soul_soak(*this, dfn, sd, &ctx);
 			dfn.hp -= sd;
 			dealt += sd;
+		}
+		if (dtype == k.dt_soul && dealt > 0.0) {
+			att.dealt_soul = true;
+			dfn.soul_bar_share = fmax_(0.0, dfn.soul_bar_share - dealt / dfn.hp_max);
 		}
 		// R26 sweep_wards: on landed hit, deal sweep_share * d_in to every active ward shield on defender.
 		if (am && d_in > 0.0 && may_mod(att, MK_SWEEP_WARDS)) {
@@ -3856,7 +4034,8 @@ public:
 		if (rho < k.rho_min) {
 			return 0.0;
 		}
-		double pct = fmin_(art.soul_pct * (1.0 + (att.p->x_soul + m(att, MK_X_SOUL, &art.ctx)) / 100.0)
+		double pct = fmin_(art.soul_pct * (1.0 + att.held_rest_active_bonus)
+						* (1.0 + (att.p->x_soul + m(att, MK_X_SOUL, &art.ctx)) / 100.0)
 						* std::pow(rho, k.soul_beta) * supp(att, dfn, m(att, MK_PIERCE, nullptr) / 100.0),
 				k.soul_cap);
 		double lh = pct * dfn.hp_max;
@@ -3894,6 +4073,10 @@ public:
 		double cs_mult = 1.0 + dsum(dfn, D_CHAOS_SOUL_TAKEN);
 		lh *= cs_mult;
 		lq *= cs_mult;
+		if (pct * cs_mult > 0.0) {
+			att.dealt_soul = true;
+			dfn.soul_bar_share = fmax_(0.0, dfn.soul_bar_share - pct * cs_mult);
+		}
 		fc::apply_body_soul_soak(*this, dfn, lh, &art.ctx);
 		if (lh > 0.0 && has_mods(dfn) && may_mod(dfn, MK_MAX_HIT_HP_SHARE)) {
 			double max_sh = m(dfn, MK_MAX_HIT_HP_SHARE, nullptr);
@@ -3912,6 +4095,13 @@ public:
 		}
 		att.dealt += lh;
 		att.direct_dmg += lh;
+		if (!dfn.crossed && (dfn.hp <= k.broken_threshold * dfn.hp_max || dfn.soul_bar_share <= k.broken_threshold)) {
+			Context cev = art.ctx;
+			cev.amount = lh;
+			cev.dtype = k.dt_soul;
+			cev.kind = CK_ART;
+			check_cross(dfn, cev);
+		}
 		if (log_enabled) {
 			log_row(LK_SOUL, att, nullptr, art.id, { lh, lq, dfn.hp, dfn.qi });
 		}
@@ -4074,7 +4264,8 @@ public:
 		bool is_curse = d.is_curse;
 		Context sctx = build_status_ctx(d, &spec);
 		const Context *sctx_p = &sctx;
-		if (has_mods(target) && may_mod(target, MK_STATUS_IMMUNE)) {
+		const bool self_applied = (&src == &target);
+		if (!self_applied && has_mods(target) && may_mod(target, MK_STATUS_IMMUNE)) {
 			if (m(target, MK_STATUS_IMMUNE, sctx_p) > 0.0) {
 				return false;
 			}
@@ -4096,7 +4287,8 @@ public:
 					return false;
 				}
 			}
-			double resist = m(target, MK_STATUS_RESIST, sctx_p) / 100.0;
+			// 0.3 Self-debuff resist bypass: caster's own status_resist_pct never resists self-applied statuses
+			double resist = self_applied ? 0.0 : (m(target, MK_STATUS_RESIST, sctx_p) / 100.0);
 			if (!(chance >= 1.0 && resist <= 0.0)) {
 				if (static_cast<double>(rng.randf())
 						>= fmin_(k.status_chance_max, fmax_(k.status_chance_min, chance * (1.0 - resist)))) {
@@ -5419,6 +5611,20 @@ private:
 		s.crit_meter = 0;
 		s.in_more = false;
 		s.next_summon_id = 1;
+		s.pills_left = p.has_pill ? std::max(1, p.pill_count) : 0;
+		s.soul_bar_share = 1.0;
+		s.dealt_soul = false;
+		s.held_rest_charge = 0.0;
+		s.held_rest_active_bonus = 0.0;
+		s.held_rest_counter_idx = -1;
+		static const uint64_t kHeldRestCounterHash = fnv1a_64("held_rest");
+		for (size_t ci = 0; ci < p.counter_defs.size(); ci++) {
+			if (p.counter_defs[ci].id_hash == kHeldRestCounterHash) {
+				s.held_rest_counter_idx = static_cast<int>(ci);
+				break;
+			}
+		}
+		refresh_non_rolled_payoff(s);
 	}
 
 	void open(Side &s) {

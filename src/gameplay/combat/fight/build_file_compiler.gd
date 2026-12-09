@@ -97,7 +97,9 @@ const ART_KEYS := [
 	"talisman_free_slot",
 	"talisman_cost_cd_mult",
 	"free_slot_kind",
-	"extra_elements"
+	"extra_elements",
+	"is_common_rolled",
+	"adapted_copy"
 ]
 ## Maximum context tags per art (mirrors C++ fc::MAX_CTX_TAGS).
 const MAX_CTX_TAGS := 16
@@ -201,6 +203,8 @@ const _ART_KEYS_SET := {
 	"talisman_cost_cd_mult": true,
 	"free_slot_kind": true,
 	"extra_elements": true,
+	"is_common_rolled": true,
+	"adapted_copy": true,
 }
 
 ## Thread-safe weak cache of the 5 static lookup dictionaries per [GameData] instance.
@@ -397,7 +401,8 @@ func _expand(src: Dictionary) -> Dictionary:
 					continue
 				var s: Dictionary = _arts[aid]
 				var gate: String = _root_gate(s.get("requires", {}), d.get("purity", {}))
-				if gate != "":  # a root gate the owner fails: not slotted (2026-11-26; Bronze Answers, Dawn Call)
+				var adapted_copy: bool = bool(a.get("adapted_copy", false))
+				if gate != "" and not adapted_copy:  # a root gate the owner fails: not slotted (2026-11-26; Bronze Answers, Dawn Call)
 					if not d.has("unmodelled"):
 						d["unmodelled"] = []
 					d.unmodelled.append("art %s: %s (not slotted)" % [aid, gate])
@@ -416,6 +421,8 @@ func _expand(src: Dictionary) -> Dictionary:
 				for k in a:
 					if str(k) != "lib":
 						x[k] = a[k]
+				if gate != "" and adapted_copy:
+					x["_adapted_penalized"] = true
 				res.append(x.duplicate(true))
 				if add_extras:
 					effects.append_array(s.get("effects", []).duplicate(true))
@@ -1388,10 +1395,17 @@ static func _effects_use_copy_foe_art(effs: Array) -> bool:
 func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: String, field_label: String) -> Array:
 	var arts: Array = []
 	for i in art_files.size():
-		var a: Dictionary = art_files[i]
+		var a_raw: Dictionary = art_files[i]
+		var adapted_pen: bool = bool(a_raw.get("_adapted_penalized", false))
+		var a: Dictionary = a_raw
+		if adapted_pen:
+			a = a_raw.duplicate()
+			a.erase("_adapted_penalized")
 		_check_set(a, _ART_KEYS_SET, "%s.%s[%d]" % [who, field_label, i])
 		var aid: String = str(a.get("id", "art%d" % (i + 1)))
 		var el: String = str(a.get("element", ""))
+		if not CombatConstants.ELEMENT_SET.has(el) and _scope_el.has(el.to_lower()):
+			el = str(_scope_el[el.to_lower()])
 		if not CombatConstants.ELEMENT_SET.has(el):
 			errors.append("%s: element %s is not an engine element" % [aid, el])
 		var kind: String = str(a.get("kind", "phys"))
@@ -1404,6 +1418,8 @@ func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: S
 			for j in 5:
 				mx.append(float(base_x[j]) + float(ax[j]))
 			m_mult = _offence_m(mx) / base_m
+		if adapted_pen:
+			m_mult *= 0.90
 		var art := {
 			"name": aid,
 			"c": float(a.get("c_art", 0.0)),
@@ -1432,6 +1448,9 @@ func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: S
 			"steps": Array(a.get("steps", [])).duplicate(true),
 			"empower": Array(a.get("empower", [])).duplicate(true),
 		}
+		if adapted_pen:
+			art["heal"] = float(art.heal) * 0.90
+			art["soul_pct"] = float(art.soul_pct) * 0.90
 		if float(art.soul_pct) != 0.0:
 			art["c"] = 0.0
 		if float(a.get("escape", 0.0)) != 0.0:  # an escape art (world-depth Stage 5); absent at 0, as fight.py's cases
@@ -1463,6 +1482,10 @@ func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: S
 		var fsk: String = str(a.get("free_slot_kind", ""))
 		if fsk != "":
 			art["free_slot_kind"] = fsk
+		if bool(a.get("is_common_rolled", false)):
+			art["is_common_rolled"] = true
+			if el != "" and not (el in (art["tags"] as Array)):
+				(art["tags"] as Array).append(el)
 		var extra_els_raw: Array = Array(a.get("extra_elements", []))
 		if not extra_els_raw.is_empty():
 			var extra_els_out: Array = []

@@ -508,6 +508,7 @@ inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a) {
 	out.obj_set("talisman_free_slot", JsonVal::make_bool(jbool(a, "talisman_free_slot", false)));
 	out.obj_set("talisman_cost_cd_mult", JsonVal::make_double(jnum(a, "talisman_cost_cd_mult", 1.0)));
 	out.obj_set("free_slot_kind", JsonVal::make_string(jstr(a, "free_slot_kind", "")));
+	out.obj_set("is_common_rolled", JsonVal::make_bool(jbool(a, "is_common_rolled", false)));
 
 	if (const JsonVal *tg = a.find("tags"); tg && tg->type == JsonVal::Type::ARRAY) {
 		out.obj_set("tags", *tg);

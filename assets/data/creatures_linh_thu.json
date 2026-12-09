@@ -839,5 +839,11 @@
         ]
       }
     }
-  }
+  },
+  "multi_beast_share_mults": [
+    1.0,
+    0.75,
+    0.55
+  ],
+  "multi_beast_share_floor": 0.45
 }

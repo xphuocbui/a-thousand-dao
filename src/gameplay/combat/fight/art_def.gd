@@ -89,6 +89,8 @@ var talisman_free_slot: bool = false
 var talisman_cost_cd_mult: float = 1.0
 ## Track C R4: non-talisman free slot kind ("talisman", "artifact_active", "escape", "pill", "feint", "palm"); "" = normal slot.
 var free_slot_kind: String = ""
+## 0.1 / 0.2: rolled common base-weapon art flag (counter-safe & charge-safe).
+var is_common_rolled: bool = false
 
 
 ## A shallow copy (the sim's copy.copy): lists are shared, since compiled records are read-only.

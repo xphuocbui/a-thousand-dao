@@ -116,10 +116,16 @@ static func make(
 			fate_rng.seed = RngUtils.stable_hash("%s:cast_fate:%s" % [game_seed, str(p.key)])
 			c.bt_fate = {"realm": c.realm_index, "ok": fate_rng.randf() < q_eff}
 	var main: Dictionary = b.get("main", {})
-	_learn(gd, db, items, c, str(main.get("tech", "")), int(main.get("layer", 1)), true)
+	_learn(
+		gd, db, items, c, str(main.get("tech", "")), int(main.get("layer", 1)), true,
+		bool(main.get("adapted_copy", false))
+	)
 	var aux: Array = b.get("aux", [])
 	for i in mini(aux.size(), c.aux_tech.size()):
-		var id: String = _learn(gd, db, items, c, str(aux[i].get("tech", "")), int(aux[i].get("layer", 1)), false)
+		var id: String = _learn(
+			gd, db, items, c, str(aux[i].get("tech", "")), int(aux[i].get("layer", 1)), false,
+			bool(aux[i].get("adapted_copy", false))
+		)
 		if id != "":
 			c.aux_tech[i] = id
 	if not c.is_player:
@@ -311,7 +317,14 @@ static func _templates(gd: GameData) -> Dictionary:
 
 
 static func _learn(
-	gd: GameData, db: WorldDB, items: ItemFactory, c: Character, tech_id: String, layer: int, is_main: bool
+	gd: GameData,
+	db: WorldDB,
+	items: ItemFactory,
+	c: Character,
+	tech_id: String,
+	layer: int,
+	is_main: bool,
+	adapted_copy: bool = false
 ) -> String:
 	if tech_id == "":
 		return ""
@@ -319,10 +332,15 @@ static func _learn(
 	if not t.is_empty():
 		var cp: Dictionary = items.manual_from_template(t)
 		cp["owner_id"] = c.id
+		if adapted_copy:
+			cp["adapted_copy"] = true
 		db.add("items", cp)
 		CongPhap.learn(c, cp)
 		var id: String = str(cp.tech_id)
 		c.techniques[id]["layer"] = clampi(layer, 1, int(cp.layers))
+		if adapted_copy:
+			c.techniques[id]["adapted_copy"] = true
+			c.techniques[id].def["adapted_copy"] = true
 		if is_main:
 			c.main_tech = id
 		return id

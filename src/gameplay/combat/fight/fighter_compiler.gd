@@ -157,6 +157,20 @@ static func _merge_held_effects_list(tree_held: Array, way_held: Array, mastery_
 	return merged
 
 
+const _DEFAULT_SCOPE_EL := {
+	"hoa": "fire",
+	"thuy": "water",
+	"tho": "earth",
+	"kim": "metal",
+	"moc": "wood",
+	"bang": "ice",
+	"loi": "thunder",
+	"phong": "wind",
+	"quang": "light",
+	"am": "dark",
+}
+
+
 static func _compile_controlled_items_into(
 	db: WorldDB,
 	lib: Dictionary,
@@ -169,8 +183,10 @@ static func _compile_controlled_items_into(
 	art_seen: Dictionary,
 	wards: Array,
 	report: Array = [],
-	record_missing: bool = false
+	record_missing: bool = false,
+	scope_el: Dictionary = {}
 ) -> void:
+	var el_map: Dictionary = scope_el if not scope_el.is_empty() else _DEFAULT_SCOPE_EL
 	for item_id in used_ids:
 		var rec: Dictionary = db.get_record("items", item_id)
 		var named: String = str(rec.get("named", ""))
@@ -196,8 +212,9 @@ static func _compile_controlled_items_into(
 				if sc_a is Array and not (sc_a as Array).is_empty():
 					line["scope"] = (sc_a as Array).duplicate()
 				lines.append(line)
-		# Item Database rule 21: a rolled weapon gives its base's common attack art, a rolled armour or ward gear
-		# piece its base's common ward (an armour's ward sits in the armour's own ward slot, Combat D&H rule 5)
+		# Item Database rule 21 + 0.1 Elemental Base Weapon Tag Inheritance:
+		# a rolled weapon gives its base's common attack art (flagged is_common_rolled=true)
+		# and inherits its weapon element onto the compiled art's element/extra_elements and tags.
 		var b: Dictionary = lib.get("bases", {}).get(str(rec.get("base", "")), {})
 		var roles: Array = b.get("roles", [])
 		var common_art: String = str(b.get("common_art", ""))
@@ -209,12 +226,145 @@ static func _compile_controlled_items_into(
 			and not art_seen.has(common_art)
 		):
 			art_seen[common_art] = true
-			arts.append({"lib": common_art})
+			var art_entry: Dictionary = {"lib": common_art, "is_common_rolled": true}
+			var raw_el: String = str(rec.get("element", rec.get("el", ""))).strip_edges().to_lower()
+			if raw_el != "":
+				var eng_el: String = str(el_map.get(raw_el, raw_el))
+				if eng_el != "" and CombatConstants.ELEMENT_SET.has(eng_el):
+					var base_art: Dictionary = lib.arts[common_art] as Dictionary
+					var base_el: String = str(base_art.get("element", ""))
+					if base_el == "":
+						art_entry["element"] = eng_el
+					elif base_el != eng_el:
+						var ex_els: Array = Array(base_art.get("extra_elements", [])).duplicate()
+						if not (eng_el in ex_els):
+							ex_els.append(eng_el)
+						art_entry["extra_elements"] = ex_els
+					var merged_tags: Array = Array(base_art.get("tags", [])).duplicate()
+					if not (eng_el in merged_tags):
+						merged_tags.append(eng_el)
+					art_entry["tags"] = merged_tags
+			arts.append(art_entry)
 		if b.get("common_ward") != null and not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
 			var w: Dictionary = (b.common_ward as Dictionary).duplicate(true)
 			w["source"] = "item %s" % str(rec.get("name", item_id))
 			w["own_slot"] = str(roles[0]) == "body_gear"
 			wards.append(w)
+
+
+## 0.1 Conversion tag propagation from StatSheet `convert_pct` (e.g. `physical>fire` >= 15%) onto physical arts.
+static func _apply_sheet_convert_tags(
+	d: Dictionary, sheet: StatSheet, lib: Dictionary, scope_el: Dictionary
+) -> void:
+	if sheet == null:
+		return
+	var conv_totals: Dictionary = {}
+	for m in sheet.scoped_lines():
+		if str(m.stat) != "convert_pct":
+			continue
+		for sc_v in Array(m.scope):
+			var scs: String = str(sc_v).strip_edges().to_lower()
+			if scs.begins_with("physical>"):
+				var tgt: String = scs.substr(9)
+				conv_totals[tgt] = float(conv_totals.get(tgt, 0.0)) + float(m.value)
+	var grant_els: Array = []
+	var el_map: Dictionary = scope_el if not scope_el.is_empty() else _DEFAULT_SCOPE_EL
+	const _DT_TO_EL := {
+		"fire": "fire",
+		"cold": "water",
+		"lightning": "thunder",
+		"force": "wind",
+		"chaos": "wood",
+		"light": "light",
+	}
+	for tgt_k in conv_totals:
+		if float(conv_totals[tgt_k]) < 15.0 - 1e-9:
+			continue
+		var tks: String = str(tgt_k)
+		var eng_el: String = str(el_map.get(tks, _DT_TO_EL.get(tks, tks)))
+		if eng_el != "" and CombatConstants.ELEMENT_SET.has(eng_el) and not (eng_el in grant_els):
+			grant_els.append(eng_el)
+	if grant_els.is_empty():
+		return
+	var lib_arts: Dictionary = lib.get("arts", {})
+	var patch_list := func(art_list: Array) -> void:
+		for raw_a in art_list:
+			if not (raw_a is Dictionary):
+				continue
+			var ad: Dictionary = raw_a as Dictionary
+			var base_a: Dictionary = lib_arts.get(str(ad.get("lib", "")), {}) if ad.has("lib") else {}
+			var kind_s: String = str(ad.get("kind", base_a.get("kind", "phys")))
+			if kind_s != "phys":
+				continue
+			var cur_el: String = str(ad.get("element", base_a.get("element", "")))
+			var ex_els: Array = Array(ad.get("extra_elements", base_a.get("extra_elements", []))).duplicate()
+			var tgs: Array = Array(ad.get("tags", base_a.get("tags", []))).duplicate()
+			var changed := false
+			for ge in grant_els:
+				var ges: String = str(ge)
+				if cur_el != ges and not (ges in ex_els):
+					ex_els.append(ges)
+					changed = true
+				if not (ges in tgs):
+					tgs.append(ges)
+					changed = true
+			if changed:
+				if not ex_els.is_empty():
+					ad["extra_elements"] = ex_els
+				ad["tags"] = tgs
+	if d.get("arts") is Array:
+		patch_list.call(d["arts"] as Array)
+	if d.get("alt_arts") is Array:
+		patch_list.call(d["alt_arts"] as Array)
+
+
+## 0.6 SYS-A07: NPC Combat Pill Belt auto-preload (2 realm-appropriate default pills when carrying pill-smoke,
+## Alchemist's Heart, or dan_dao >= 5 with a pill-consuming trigger and no manual belt pill).
+static func _apply_npc_pill_belt(
+	c: Character, d: Dictionary, held: Array, tech_effects: Array, fight_prep: Dictionary, r: int
+) -> void:
+	var prep_pill: Variant = fight_prep.get("pill", null)
+	if prep_pill is Dictionary and not (prep_pill as Dictionary).is_empty():
+		d["pill"] = (prep_pill as Dictionary).duplicate(true)
+		return
+	if d.has("pill") or c == null or c.is_player:
+		return
+	var has_pill_smoke := false
+	var has_pill_trigger := false
+	for raw_a in Array(d.get("arts", [])):
+		if not (raw_a is Dictionary):
+			continue
+		var ad: Dictionary = raw_a as Dictionary
+		var aid: String = str(ad.get("lib", ad.get("id", "")))
+		if aid == "pill-smoke":
+			has_pill_smoke = true
+			has_pill_trigger = true
+			break
+		if "pill" in Array(ad.get("tags", [])):
+			has_pill_trigger = true
+	var has_alchemist_heart := false
+	for ef in held + tech_effects:
+		if str(ef).split(" (")[0] == "Alchemist's Heart":
+			has_alchemist_heart = true
+			break
+	if not has_pill_smoke and not has_alchemist_heart and not (c.skill_level("dan_dao") >= 5 and has_pill_trigger):
+		return
+	var pill_el: String = ""
+	var best_p: float = -1.0
+	var pur: Dictionary = d.get("purity", {}) if d.get("purity") is Dictionary else {}
+	var pkeys: Array = pur.keys()
+	pkeys.sort()
+	for pk in pkeys:
+		var pv: float = float(pur[pk])
+		if pv > best_p:
+			best_p = pv
+			pill_el = str(pk)
+	d["pill"] = {
+		"element": pill_el,
+		"grade": clampi(r + 1, 1, 5),
+		"count": 2,
+		"fail": 0.0,
+	}
 
 
 static func _append_way_arts_into(
@@ -351,15 +501,19 @@ static func character_build_file(
 		d["max_companions"] = int(gd.capability(17).get("params", {}).get("max_combat_companions", 1))
 	for key in CongPhap.slotted(c):
 		var e: Dictionary = c.techniques.get(str(key), {}) if str(key) != "" else {}
-		if e.is_empty() or not CongPhap.usable(c, e.def):  # rule 8: a technique the root cannot use gives nothing
+		if e.is_empty() or not CongPhap.usable(c, e.def, e):  # rule 8 + 0.6 adapted_copy bypass
 			continue
 		var tid: String = str(e.def.get("tech_id", str(key)))
 		var layer: int = int(e.layer)
+		var is_adapted: bool = CongPhap.is_adapted_bypass(c, e.def, e)
 		tech_layers[tid] = layer
 		var passives: Variant = e.def.get("passives")  # null on generated techniques and older copies
 		if passives is Array:
 			for pl in passives:
-				lines.append((pl as Dictionary).duplicate(true))
+				var pl_copy: Dictionary = (pl as Dictionary).duplicate(true)
+				if is_adapted and pl_copy.has("value"):
+					pl_copy["value"] = float(pl_copy["value"]) * 0.90
+				lines.append(pl_copy)
 		for ab in e.def.get("abilities", []):
 			var aid: String = str(ab.get("ability_id", ""))
 			if (
@@ -369,7 +523,10 @@ static func character_build_file(
 				and not art_seen.has(aid)
 			):
 				art_seen[aid] = true
-				arts.append({"lib": aid})
+				var ab_entry: Dictionary = {"lib": aid}
+				if is_adapted:
+					ab_entry["adapted_copy"] = true
+				arts.append(ab_entry)
 		var te_list: Variant = e.def.get("effects")
 		if not (te_list is Array) or (te_list as Array).is_empty():
 			te_list = lib_tech_effects.get(tid, [])
@@ -388,8 +545,10 @@ static func character_build_file(
 					"start": clampf(float(c.fight_meters.get("playing_past_the_break", 0.0)), 0.0, 1.0),
 					"p": clampf((th + kv) / 400.0, 0.0, 1.0)
 				}
+	var to_engine_items: Dictionary = cm.get("scope_element", {})
 	_compile_controlled_items_into(
-		db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards, report, true
+		db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards, report, true,
+		to_engine_items
 	)
 	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
 	if not c.way_nodes_open.is_empty() and arts.size() < slots:
@@ -466,6 +625,8 @@ static func character_build_file(
 		d["tags"] = tl.tags
 	d["life"] = tl.life
 	_compile_track_c_hooks(c, gd, sheet, d, held, tech_effects, lib, fight_prep, for_ranking)
+	_apply_sheet_convert_tags(d, sheet, lib, to_engine)
+	_apply_npc_pill_belt(c, d, held, tech_effects, fight_prep, r)
 	return d
 
 
@@ -782,22 +943,29 @@ static func build_swap_baseline(
 	var tech_passives: Array = []
 	var has_pptb_meter: bool = false
 	var lib_tech_effects: Dictionary = lib.get("tech_effects", {})
+	var tech_art_adapted: Dictionary = {}
 	for key in CongPhap.slotted(c_base):
 		var e: Dictionary = c_base.techniques.get(str(key), {}) if str(key) != "" else {}
-		if e.is_empty() or not CongPhap.usable(c_base, e.def):
+		if e.is_empty() or not CongPhap.usable(c_base, e.def, e):
 			continue
 		var tid: String = str(e.def.get("tech_id", str(key)))
 		var layer: int = int(e.layer)
+		var is_adapted_b: bool = CongPhap.is_adapted_bypass(c_base, e.def, e)
 		tech_layers[tid] = layer
 		var passives: Variant = e.def.get("passives")
 		if passives is Array:
 			for pl in passives:
-				tech_passives.append((pl as Dictionary).duplicate(true))
+				var pl_b: Dictionary = (pl as Dictionary).duplicate(true)
+				if is_adapted_b and pl_b.has("value"):
+					pl_b["value"] = float(pl_b["value"]) * 0.90
+				tech_passives.append(pl_b)
 		for ab in e.def.get("abilities", []):
 			var aid: String = str(ab.get("ability_id", ""))
 			if layer >= int(ab.get("unlock_layer", 1)) and lib.arts.has(aid) and not tech_art_seen.has(aid):
 				tech_art_seen[aid] = true
 				tech_art_ids.append(aid)
+				if is_adapted_b:
+					tech_art_adapted[aid] = true
 		var te_list: Variant = e.def.get("effects")
 		if not (te_list is Array) or (te_list as Array).is_empty():
 			te_list = lib_tech_effects.get(tid, [])
@@ -879,7 +1047,9 @@ static func build_swap_baseline(
 		"tech_layers": tech_layers,
 		"tech_effects": tech_effects,
 		"tech_art_ids": tech_art_ids,
+		"tech_art_adapted": tech_art_adapted,
 		"tech_passives": tech_passives,
+		"scope_el": to_engine,
 		"has_pptb_meter": has_pptb_meter,
 		"purity": purity,
 		"build_held": build_held,
@@ -1038,16 +1208,22 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 		d["max_companions"] = int(baseline.max_companions)
 	var arts: Array = []
 	var art_seen: Dictionary = {}
+	var tech_art_adapted_s: Dictionary = baseline.get("tech_art_adapted", {}) as Dictionary
 	for aid_v in baseline.tech_art_ids as Array:
 		if arts.size() >= slots:
 			break
 		var aid: String = str(aid_v)
 		art_seen[aid] = true
-		arts.append({"lib": aid})
+		var ab_s: Dictionary = {"lib": aid}
+		if bool(tech_art_adapted_s.get(aid, false)):
+			ab_s["adapted_copy"] = true
+		arts.append(ab_s)
 	var items: Array = []
 	var wards: Array = []
+	var scope_el_s: Dictionary = baseline.get("scope_el", {}) as Dictionary
 	_compile_controlled_items_into(
-		db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards
+		db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards, [], false,
+		scope_el_s
 	)
 	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
 	_append_way_arts_into(baseline.get("way_art_ids", []) as Array, lib.arts, slots, arts, art_seen)
@@ -1108,6 +1284,8 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 		d["tags"] = tl_s.tags
 	d["life"] = tl_s.life
 	_compile_track_c_hooks(c_swap, gd, sheet_swap, d, build_held, tech_effects, lib, eff_opts, for_ranking)
+	_apply_sheet_convert_tags(d, sheet_swap, lib, scope_el_s)
+	_apply_npc_pill_belt(c_swap, d, build_held, tech_effects, eff_opts, r)
 	return d
 
 
@@ -1600,32 +1778,67 @@ static func compile_companions(
 	)
 	var inj_mult_cfg: float = float(cfg_b.get("injured_power_mult", 0.70))
 	var cap17_natal_cfg: float = float(cap17_params.get("natal_bonus_pct", 20.0))
+	var mb_mults: Array = Array(cfg_b.get("multi_beast_share_mults", [1.0, 0.75, 0.55]))
+	var mb_floor: float = float(cfg_b.get("multi_beast_share_floor", 0.45))
+	# 0.1 Multi-beast power_share diminishing returns: rank active beasts Natal/strongest-first
+	var eligible_entries: Array = []
 	for rec in loyal_active:
-		var bid: String = str(rec.get("id", ""))
-		var r_b: int = clampi(int(rec.get("realm_index", 0)), 0, maxi(0, u_table.size() - 1))
-		if int(rec.get("realm_index", 0)) > c.realm_index and bid != kept_plus_one_id:
+		var bid_e: String = str(rec.get("id", ""))
+		if int(rec.get("realm_index", 0)) > c.realm_index and bid_e != kept_plus_one_id:
 			continue
-		compiled_beasts.append(rec)
-		compiled_beast_ids.append(bid)
-		var u_ratio: float = float(u_table[r_b]) / u_owner
-		var stage_b: float = Ladder.stage_mult(gd, int(rec.get("stage", 0)))
-		var is_natal: bool = bool(rec.get("is_natal", false))
-		var natal_pct: float = BeastKeeper.natal_bond_pct(gd, rec)
-		var cap17_natal: float = cap17_natal_cfg if (has_cap17 and is_natal) else 0.0
-		var loy: float = float(rec.get("loyalty", 0))
-		var loy_mult: float = 0.85 + 0.15 * clampf((loy - 30.0) / 70.0, 0.0, 1.0)
-		var inj_mult: float = inj_mult_cfg if int(rec.get("injured_seasons", 0)) > 0 else 1.0
-		var c_comp: float = maxf(
+		var r_be: int = clampi(int(rec.get("realm_index", 0)), 0, maxi(0, u_table.size() - 1))
+		var u_ratio_e: float = float(u_table[r_be]) / u_owner
+		var stage_be: float = Ladder.stage_mult(gd, int(rec.get("stage", 0)))
+		var is_natal_e: bool = bool(rec.get("is_natal", false))
+		var natal_pct_e: float = BeastKeeper.natal_bond_pct(gd, rec)
+		var cap17_natal_e: float = cap17_natal_cfg if (has_cap17 and is_natal_e) else 0.0
+		var loy_e: float = float(rec.get("loyalty", 0))
+		var loy_mult_e: float = 0.85 + 0.15 * clampf((loy_e - 30.0) / 70.0, 0.0, 1.0)
+		var inj_mult_e: float = inj_mult_cfg if int(rec.get("injured_seasons", 0)) > 0 else 1.0
+		var explicit_share_v: Variant = rec.get("power_share", null)
+		var share_base_e: float = float(explicit_share_v) if explicit_share_v != null else base_share_b
+		var c_raw_e: float = maxf(
 			0.0,
 			(
-				u_ratio
-				* (stage_b / stage_o)
-				* base_share_b
-				* (1.0 + (natal_pct + cap17_natal) / 100.0)
-				* loy_mult
-				* inj_mult
+				u_ratio_e
+				* (stage_be / stage_o)
+				* share_base_e
+				* (1.0 + (natal_pct_e + cap17_natal_e) / 100.0)
+				* loy_mult_e
+				* inj_mult_e
 			)
 		)
+		eligible_entries.append({
+			"rec": rec,
+			"bid": bid_e,
+			"is_natal": is_natal_e,
+			"c_raw": c_raw_e,
+			"has_explicit_share": explicit_share_v != null,
+			"u_ratio": u_ratio_e,
+			"natal_pct": natal_pct_e,
+			"inj_mult": inj_mult_e,
+		})
+	eligible_entries.sort_custom(
+		func(x: Dictionary, y: Dictionary) -> bool:
+			if bool(x.is_natal) != bool(y.is_natal):
+				return bool(x.is_natal)
+			if not is_equal_approx(float(x.c_raw), float(y.c_raw)):
+				return float(x.c_raw) > float(y.c_raw)
+			return str(x.bid) < str(y.bid)
+	)
+	for b_idx in eligible_entries.size():
+		var ent: Dictionary = eligible_entries[b_idx] as Dictionary
+		var rec: Dictionary = ent.rec as Dictionary
+		var bid: String = str(ent.bid)
+		compiled_beasts.append(rec)
+		compiled_beast_ids.append(bid)
+		var u_ratio: float = float(ent.u_ratio)
+		var natal_pct: float = float(ent.natal_pct)
+		var inj_mult: float = float(ent.inj_mult)
+		var dr_mult: float = 1.0
+		if not bool(ent.has_explicit_share):
+			dr_mult = float(mb_mults[b_idx]) if b_idx < mb_mults.size() else mb_floor
+		var c_comp: float = float(ent.c_raw) * dr_mult
 		var cd_base: float = basic_cd / maxf(0.01, 1.0 + natal_pct / 100.0)
 		var hook_scale: float = (
 			(sqrt(u_ratio) if int(rec.get("realm_index", 0)) > c.realm_index else u_ratio) * inj_mult
@@ -1652,7 +1865,8 @@ static func compile_companions(
 				"comp_id": comp_id,
 				"comp_name": display_name,
 				"comp_kind": "beast",
-				"count": 1
+				"count": 1,
+				"share_dr_applied": true,
 			}
 		)
 		(out["side_info_companions"] as Array).append(

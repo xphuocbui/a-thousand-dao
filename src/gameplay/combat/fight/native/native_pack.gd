@@ -597,6 +597,8 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 		if pel != "" and not CombatConstants.ELEMENT_SET.has(pel):
 			return {"refused": "pill unknown element %s" % pel}
 		pill_out = {"element": pel, "grade": int(p.pill.get("grade", 1)), "fail": float(p.pill.get("fail", 0.0))}
+		if p.pill.has("count"):
+			pill_out["count"] = int(p.pill.get("count", 1))
 	d["pill"] = pill_out
 	# Kept counted chances {id: {start, p}} (world-depth Stage 5; Playing Past the Break).
 	var meters_out: Dictionary = {}
@@ -1466,6 +1468,7 @@ static func _pack_art_base(k: CombatConstants, a: ArtDef) -> Dictionary:
 		"talisman_free_slot": a.talisman_free_slot,
 		"talisman_cost_cd_mult": float(a.talisman_cost_cd_mult),
 		"free_slot_kind": a.free_slot_kind,
+		"is_common_rolled": a.is_common_rolled,
 	}
 	for key in A_SCALARS:
 		ad[key] = float(a.get(key))

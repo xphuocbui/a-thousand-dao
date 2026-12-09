@@ -89,7 +89,7 @@
     },
     "Ageless Pine": {
       "name": "Ageless Pine",
-      "summary": "Hiệu ứng chiến đấu: Your Wood buff stacks never fall off during a fight. Closes: Fire resistance -25."
+      "summary": "Các tầng tăng ích Mộc của bạn không bao giờ hết hạn trong trận. Khi đang giữ ít nhất 1 tầng tăng ích Mộc, nhận +2,12 % hồi khí huyết/giây, 18 % giảm sát thương nhận vào và +10 % trị liệu. Khóa: Kháng Hỏa -25."
     },
     "Alchemist's Heart": {
       "name": "Alchemist's Heart",
@@ -117,7 +117,7 @@
     },
     "Answering Wave": {
       "name": "Answering Wave",
-      "summary": "Hiệu ứng chiến đấu: Pine Wave True Canon layer 4 passive art: each heal from your arts lays one Wood stack on the foe per 1 % of your health restored and gives you one Water stack."
+      "summary": "Bị động tầng 4 Tùng Đào Chân Kinh: mỗi lần hồi máu (hồi nội tại 1,5 giây) đặt 1 tầng Mộc lên địch mỗi 1 % khí huyết hồi phục (tối đa 4 tầng) và tặng bạn 1 tầng Thủy."
     },
     "Answers Twice": {
       "name": "Answers Twice",
@@ -785,7 +785,7 @@
     },
     "Fed in Blood": {
       "name": "Fed in Blood",
-      "summary": "Hiệu ứng chiến đấu: A Mother's Lamp (dm-sons-lamp): The lamp burns only on its holder's blood: each season it costs health that does not come back until it is put out. While it burns it speaks in the voice it holds, and that voice is cha..."
+      "summary": "Từ Mẫu Đăng (dm-sons-lamp): Ngọn đèn cháy bằng huyết của chủ nhân (-6 % khí huyết tối đa). Khi dưới 85 % khí huyết, ánh đèn tăng +12 % sát thương tầng L2 và +1,5 % hồi linh lực/giây; mỗi 3 giây khi trúng đòn, tiếng nói trong đèn quật lại đòn Hồn 0,45 c và hút về 1,5 % khí huyết."
     },
     "Ferry Across": {
       "name": "Ferry Across",

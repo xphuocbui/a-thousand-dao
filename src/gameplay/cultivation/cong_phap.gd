@@ -147,12 +147,20 @@ static func learn(c: Character, manual: Dictionary) -> bool:
 		def[k] = manual.get(k)
 	if manual.has("effects") and manual.get("effects") is Array and not (manual.get("effects") as Array).is_empty():
 		def["effects"] = (manual.get("effects") as Array).duplicate(true)
-	c.techniques[key] = {"def": def, "layer": 1, "mastery": 0.0, "seal_seasons": 0}
+	if bool(manual.get("adapted_copy", false)):
+		def["adapted_copy"] = true
+	var tech_entry := {"def": def, "layer": 1, "mastery": 0.0, "seal_seasons": 0}
+	if bool(manual.get("adapted_copy", false)):
+		tech_entry["adapted_copy"] = true
+	c.techniques[key] = tech_entry
 	return true
 
 
-## Rule 8 (amended 2026-11-27, user ruling): usable if the technique names nothing (body
-static func usable(c: Character, def: Dictionary) -> bool:
+## Rule 8 (amended 2026-11-27, user ruling) & 0.6 SYS-A14: usable if the technique names nothing (body/neutral),
+## matches at least one root element/variant, or is an adapted_copy family lineage manual (-10% efficiency).
+static func usable(c: Character, def: Dictionary, entry: Dictionary = {}) -> bool:
+	if bool(def.get("adapted_copy", false)) or bool(entry.get("adapted_copy", false)):
+		return true
 	var names: Array = def.get("names", [])
 	if names.is_empty():
 		return true
@@ -162,10 +170,28 @@ static func usable(c: Character, def: Dictionary) -> bool:
 	return false
 
 
+## True when [param def]/[param entry] is usable strictly via the adapted_copy lineage root bypass (-10% efficiency).
+static func is_adapted_bypass(c: Character, def: Dictionary, entry: Dictionary = {}) -> bool:
+	if not (bool(def.get("adapted_copy", false)) or bool(entry.get("adapted_copy", false))):
+		return false
+	var names: Array = def.get("names", [])
+	if names.is_empty():
+		return false
+	for id in names:
+		if c.linh_can.has(str(id)):
+			return false
+	return true
+
+
+## Efficiency multiplier: 0.90 (-10%) when using an adapted_copy bypass, 1.0 otherwise.
+static func efficiency_mult(c: Character, def: Dictionary, entry: Dictionary = {}) -> float:
+	return 0.90 if is_adapted_bypass(c, def, entry) else 1.0
+
+
 ## The technique entry in the main slot, or {} if the slot is empty or unusable.
 static func main_entry(c: Character) -> Dictionary:
 	var e: Dictionary = c.techniques.get(c.main_tech, {})
-	if e.is_empty() or not usable(c, e.def):
+	if e.is_empty() or not usable(c, e.def, e):
 		return {}
 	return e
 
@@ -190,7 +216,7 @@ static func set_slot(c: Character, gd: GameData, slot: String, index: int, key: 
 		var e: Dictionary = c.techniques.get(key, {})
 		if e.is_empty():
 			return {"ok": false, "reason": "You do not know that technique."}
-		if not usable(c, e.def):
+		if not usable(c, e.def, e):
 			return {"ok": false, "reason": "Your root lacks what %s names." % e.def.name}
 		var is_main: bool = str(e.def.tech_kind) == "main"
 		if (slot == "aux" and is_main) or (slot != "aux" and not is_main):
@@ -243,6 +269,8 @@ static func avg_purity(c: Character, def: Dictionary) -> float:
 		if c.linh_can.has(sid):
 			owned.append(sid)
 	if owned.is_empty():
+		if bool(def.get("adapted_copy", false)):
+			return c.linh_can.purity(c.linh_can.strongest_element())
 		return 0.0
 	return c.linh_can.average_purity(owned)
 
@@ -281,7 +309,9 @@ static func tech_one(c: Character, gd: GameData, entry: Dictionary) -> float:
 	else:
 		beyond = float(cfg.beyond_realm_mult)
 	var match_v: float = avg_purity(c, def) / 100.0
-	return float(cfg.tech_norm) / count_gain(c, gd) * edge * match_v * l * beyond
+	if match_v <= 0.0 and is_adapted_bypass(c, def, entry):
+		match_v = c.linh_can.purity(c.linh_can.strongest_element()) / 100.0
+	return float(cfg.tech_norm) / count_gain(c, gd) * edge * match_v * l * beyond * efficiency_mult(c, def, entry)
 
 
 ## The crude factor: no_cong_phap_mult x strongest base purity / 100.
@@ -305,7 +335,7 @@ static func speed_factor(c: Character, gd: GameData) -> Dictionary:
 		mult = floor_v
 		label += " [crude floor]"
 	var second: Dictionary = c.techniques.get(c.second_tech, {})
-	if not second.is_empty() and usable(c, second.def):
+	if not second.is_empty() and usable(c, second.def, second):
 		mult += float(gd.cong_phap_file().second_main_mult) * tech_one(c, gd, second)
 		label += " + %s" % second.def.name
 	return {"mult": mult, "label": label}
@@ -341,7 +371,12 @@ static func tech_power_for_main(gd: GameData, main_e: Dictionary, comp: float) -
 
 ## Formulas C: tech_power, read by spiritual power and Combat. [param comp] is effective ngộ
 static func tech_power(c: Character, gd: GameData, comp: float) -> float:
-	return tech_power_for_main(gd, main_entry(c), comp)
+	var me: Dictionary = main_entry(c)
+	var base_tp: float = tech_power_for_main(gd, me, comp)
+	if not me.is_empty() and is_adapted_bypass(c, me.def, me):
+		var no_tp: float = float(_cfg(gd).no_tech_power)
+		return maxf(no_tp, base_tp * 0.90)
+	return base_tp
 
 
 ## The base elements a name counts as for harmony: itself, a derived variant's required
@@ -388,25 +423,29 @@ static func bonus_lines(c: Character, gd: GameData, physique: float, comp: float
 	var main_names: Array = main.def.get("names", []) if not main.is_empty() else []
 	for key in slotted(c):
 		var e: Dictionary = c.techniques.get(key, {})
-		if e.is_empty() or not usable(c, e.def):
+		if e.is_empty() or not usable(c, e.def, e):
 			continue
 		var def: Dictionary = e.def
 		var is_body: bool = str(def.tech_kind) == "body"
 		var layers_i: int = int(def.layers)
 		var depth: float = 1.0 if layers_i <= 1 else float(int(e.layer) - 1) / float(layers_i - 1)
 		var b: float = float(cfg.bonus_layer_floor) + (1.0 - float(cfg.bonus_layer_floor)) * depth
+		var pur_v: float = avg_purity(c, def)
+		if pur_v <= 0.0 and is_adapted_bypass(c, def, e):
+			pur_v = c.linh_can.purity(c.linh_can.strongest_element())
 		var f: float = (
-			minf(float(cfg.body_factor_cap), 0.5 + physique / 100.0) if is_body else 0.5 + avg_purity(c, def) / 100.0
+			minf(float(cfg.body_factor_cap), 0.5 + physique / 100.0) if is_body else 0.5 + pur_v / 100.0
 		)
 		var h: float = 1.0
 		if str(def.tech_kind) == "secret":
 			h = harmony(gd, def.get("names", []), main_names)
+		var eff_m: float = efficiency_mult(c, def, e)
 		for bonus in def.get("bonuses", []):
 			out.append(
 				{
 					"source": "Công pháp: %s" % def.name,
 					"stat": str(bonus.stat),
-					"value": float(bonus.value) * b * f * h * (body_strength if is_body else art_strength)
+					"value": float(bonus.value) * b * f * h * (body_strength if is_body else art_strength) * eff_m
 				}
 			)
 	return out
@@ -440,7 +479,16 @@ static func _avg_purity_fast(lc: LinhCan, def: Dictionary, is_body: bool) -> flo
 		elif var_d.has(sid):
 			total_p += float(var_d[sid]) + float(rd_d2.get(sid, 0.0))
 			cnt += 1
-	return total_p / float(cnt) if cnt > 0 else 0.0
+	if cnt > 0:
+		return total_p / float(cnt)
+	if bool(def.get("adapted_copy", false)):
+		var best_p2: float = 0.0
+		for e_k in el_d2:
+			var p2: float = float(el_d2[e_k]) + float(rd_d2.get(e_k, 0.0))
+			if p2 > best_p2:
+				best_p2 = p2
+		return best_p2
+	return 0.0
 
 
 static func _harmony_fast(cfg: Dictionary, art_names: Array, main_names: Array) -> float:
@@ -499,10 +547,30 @@ static func _apply_entry_bonuses_numeric(
 	var depth: float = 1.0 if layers_i <= 1 else float(int(e.layer) - 1) / float(layers_i - 1)
 	var b_floor: float = float(cfg.bonus_layer_floor)
 	var b: float = b_floor + (1.0 - b_floor) * depth
+	var is_adapted_flag: bool = bool(def.get("adapted_copy", false)) or bool(e.get("adapted_copy", false))
+	var eff_m: float = 1.0
+	var pur_fast: float = _avg_purity_fast(lc, def, is_body)
+	if is_adapted_flag:
+		var names_chk: Variant = def.get("names")
+		if names_chk is Array and not (names_chk as Array).is_empty():
+			var matched_root := false
+			for nid in names_chk as Array:
+				if lc.elements.has(nid) or lc.variants.has(nid):
+					matched_root = true
+					break
+			if not matched_root:
+				eff_m = 0.90
+				if not is_body and pur_fast <= 0.0:
+					var best_el_p: float = 0.0
+					for ek_a in lc.elements:
+						var ep_a: float = float(lc.elements[ek_a]) + float(lc.road.get(ek_a, 0.0))
+						if ep_a > best_el_p:
+							best_el_p = ep_a
+					pur_fast = best_el_p
 	var f: float = (
 		minf(float(cfg.body_factor_cap), 0.5 + physique / 100.0)
 		if is_body
-		else (0.5 + _avg_purity_fast(lc, def, false) / 100.0)
+		else (0.5 + pur_fast / 100.0)
 	)
 	var h: float = 1.0
 	if tkind == "secret":
@@ -511,7 +579,7 @@ static func _apply_entry_bonuses_numeric(
 			h = _harmony_fast(cfg, a_names_v as Array, main_names)
 		else:
 			h = float(cfg.harmony_neutral)
-	var scale_mult: float = b * f * h * (body_strength if is_body else art_strength)
+	var scale_mult: float = b * f * h * (body_strength if is_body else art_strength) * eff_m
 	for bonus in bonuses_v as Array:
 		var bd: Dictionary = bonus as Dictionary
 		sheet.add_numeric_mod(bd.stat if bd.stat is String else str(bd.stat), float(bd.value) * scale_mult)
@@ -539,15 +607,17 @@ static func add_bonus_mods_numeric(c: Character, gd: GameData, physique: float, 
 			var md: Dictionary = mv as Dictionary
 			var mdef: Dictionary = md.def
 			var m_names_v: Variant = mdef.get("names")
-			var ok_m: bool = true
-			if m_names_v is Array and not (m_names_v as Array).is_empty():
-				ok_m = false
-				var el_d: Dictionary = lc.elements
-				var var_d: Dictionary = lc.variants
-				for id in m_names_v as Array:
-					if el_d.has(id) or var_d.has(id):
-						ok_m = true
-						break
+			var ok_m: bool = bool(mdef.get("adapted_copy", false)) or bool(md.get("adapted_copy", false))
+			if not ok_m:
+				ok_m = true
+				if m_names_v is Array and not (m_names_v as Array).is_empty():
+					ok_m = false
+					var el_d: Dictionary = lc.elements
+					var var_d: Dictionary = lc.variants
+					for id in m_names_v as Array:
+						if el_d.has(id) or var_d.has(id):
+							ok_m = true
+							break
 			if ok_m:
 				main_e = md
 				main_usable = true
@@ -578,7 +648,7 @@ static func add_bonus_mods_numeric(c: Character, gd: GameData, physique: float, 
 		if sv is Dictionary and not (sv as Dictionary).is_empty():
 			var sd: Dictionary = sv as Dictionary
 			var sb_v: Variant = sd.def.get("bonuses")
-			if sb_v is Array and not (sb_v as Array).is_empty() and usable(c, sd.def):
+			if sb_v is Array and not (sb_v as Array).is_empty() and usable(c, sd.def, sd):
 				_apply_entry_bonuses_numeric(sd, lc, cfg, main_names, physique, art_strength, body_strength, sheet)
 	for raw_k in aux_arr:
 		var ak: String = raw_k if raw_k is String else str(raw_k)
@@ -588,7 +658,7 @@ static func add_bonus_mods_numeric(c: Character, gd: GameData, physique: float, 
 		if av is Dictionary and not (av as Dictionary).is_empty():
 			var ad: Dictionary = av as Dictionary
 			var ab_v: Variant = ad.def.get("bonuses")
-			if ab_v is Array and not (ab_v as Array).is_empty() and usable(c, ad.def):
+			if ab_v is Array and not (ab_v as Array).is_empty() and usable(c, ad.def, ad):
 				_apply_entry_bonuses_numeric(ad, lc, cfg, main_names, physique, art_strength, body_strength, sheet)
 
 
@@ -649,7 +719,7 @@ static func season_tick(c: Character, gd: GameData, comp: float, cultivating: bo
 		c.main_tech = ""
 	for i in c.aux_tech.size():
 		var aux: Dictionary = c.techniques.get(str(c.aux_tech[i]), {})
-		if not aux.is_empty() and not usable(c, aux.def):
+		if not aux.is_empty() and not usable(c, aux.def, aux):
 			c.aux_tech[i] = ""
 	var gp_mult: float = float(GreatProjects.study_mastery_mult(gd, db, c, c.location_id).mult) if db != null else 1.0
 	for key in slotted(c):

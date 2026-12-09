@@ -334,7 +334,8 @@ inline bool is_allowed_art_key(std::string_view k) {
 		"pool", "convert", "hp_cost", "charges", "group", "steps", "empower", "escape", "movements",
 		"movement_counter", "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s",
 		"talisman_ward_dur", "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template",
-		"talisman_free_slot", "talisman_cost_cd_mult", "free_slot_kind", "extra_elements"
+		"talisman_free_slot", "talisman_cost_cd_mult", "free_slot_kind", "extra_elements", "is_common_rolled",
+		"adapted_copy"
 	};
 	return kSet.find(k) != kSet.end();
 }
@@ -351,7 +352,7 @@ inline bool is_allowed_effect_key(std::string_view k, bool allow_fixed) {
 
 inline bool is_allowed_companion_key(std::string_view k) {
 	return k == "c" || k == "dtype" || k == "cd" || k == "tags" || k == "comp_id" || k == "comp_name"
-			|| k == "comp_kind" || k == "count";
+			|| k == "comp_kind" || k == "count" || k == "share_dr_applied";
 }
 
 inline bool is_allowed_status_key(std::string_view k) {
@@ -2095,6 +2096,12 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 
 	std::string el_s = r.str_or(ad, "element", "");
 	a.element = fc::pack::index_of_name(k.el_names, el_s);
+	if (a.element < 0 && !el_s.empty()) {
+		auto sit = lib.scope_element.find(to_ascii_lower(el_s));
+		if (sit != lib.scope_element.end()) {
+			a.element = sit->second;
+		}
+	}
 	if (a.element < 0) {
 		err = a.id + ": element " + el_s + " is not an engine element";
 		return false;
@@ -2233,6 +2240,7 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 	a.talisman_free_slot = r.flag(ad, "talisman_free_slot");
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
 	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
+	a.is_common_rolled = r.flag(ad, "is_common_rolled");
 
 	Val extra_els_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(ad, "extra_elements", extra_els_v)) {
@@ -2298,8 +2306,16 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 		}
 	}
 
+	// 0.1 Elemental base weapon tag inheritance: ensure rolled common art carries its element tag
+	if (a.is_common_rolled && a.element > 0 && static_cast<size_t>(a.element) < k.el_names.size()) {
+		int32_t el_tid = k.intern_tag(k.el_names[static_cast<size_t>(a.element)]);
+		if (el_tid != TAG_NONE && std::find(a.tags.begin(), a.tags.end(), el_tid) == a.tags.end()) {
+			a.tags.push_back(el_tid);
+		}
+	}
+
 	// Build ctx before steps so step.art gets complete base fields + ctx.
-	rebuild_art_ctx(a);
+	rebuild_art_ctx(a, k);
 
 	Val mvs_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(ad, "movements", mvs_v) && Adapter::is_array(mvs_v)) {
@@ -3737,6 +3753,12 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 		} else if (ks == "element") {
 			std::string es = Adapter::as_string(val);
 			a.element = fc::pack::index_of_name(k.el_names, es);
+			if (a.element < 0 && !es.empty()) {
+				auto sit = lib.scope_element.find(to_ascii_lower(es));
+				if (sit != lib.scope_element.end()) {
+					a.element = sit->second;
+				}
+			}
 			if (a.element < 0) {
 				err = a.id + ": element " + es + " is not an engine element";
 				ok = false;
@@ -3941,6 +3963,12 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 		} else if (ks == "free_slot_kind") {
 			a.free_slot_kind = Adapter::as_string(val);
 			base_changed = true;
+		} else if (ks == "is_common_rolled") {
+			a.is_common_rolled = Adapter::as_bool(val);
+			base_changed = true;
+		} else if (ks == "adapted_copy") {
+			// Compile-time root-gate bypass flag (handled in expand_arts_arr)
+			return true;
 		} else if (ks == "extra_elements") {
 			a.extra_elements_mask = 0u;
 			if (Adapter::is_array(val)) {
@@ -3977,7 +4005,13 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 		} else {
 			a.cost = cur_cost_share / lib.cost_scale;
 		}
-		rebuild_art_ctx(a);
+		if (a.is_common_rolled && a.element > 0 && static_cast<size_t>(a.element) < k.el_names.size()) {
+			int32_t el_tid = k.intern_tag(k.el_names[static_cast<size_t>(a.element)]);
+			if (el_tid != TAG_NONE && std::find(a.tags.begin(), a.tags.end(), el_tid) == a.tags.end()) {
+				a.tags.push_back(el_tid);
+			}
+		}
+		rebuild_art_ctx(a, k);
 		// Propagate scalar changes (like m_mult from x) into step.art if steps existed on base library art.
 		for (ArtStepDef &step : a.steps) {
 			if (step.art) {
@@ -3987,11 +4021,12 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 				updated->cd = a.cd;
 				updated->element = a.element;
 				updated->extra_elements_mask = a.extra_elements_mask;
+				updated->is_common_rolled = a.is_common_rolled;
 				updated->group = a.group;
 				updated->group_hash = a.group_hash;
 				updated->id = a.id;
 				updated->id_hash = a.id_hash;
-				rebuild_art_ctx(*updated);
+				rebuild_art_ctx(*updated, k);
 				step.art = std::move(updated);
 			}
 		}
@@ -4679,13 +4714,21 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 						}
 					}
 				}
-				if (gate_fail) {
+				bool adapted_copy = r.flag(av, "adapted_copy");
+				if (gate_fail && !adapted_copy) {
 					return true;
 				}
 				ArtDef art = la.art;
 				if (!detail::apply_lib_art_overrides<Adapter>(k, lib, av, la, st.base_x, st.base_m, art, err)) {
 					ok = false;
 					return false;
+				}
+				if (gate_fail && adapted_copy) {
+					// 0.6 SYS-A14: adapted_copy lineage root bypass at -10% efficiency
+					art.m_mult *= 0.90;
+					art.heal *= 0.90;
+					art.soul_pct *= 0.90;
+					rebuild_art_ctx(art, k);
 				}
 				dst_arts.push_back(std::move(art));
 				if (add_extras) {
@@ -5003,7 +5046,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					}
 				}
 				if (changed) {
-					rebuild_art_ctx(a);
+					rebuild_art_ctx(a, k);
 					for (ArtStepDef &step : a.steps) {
 						if (step.art) {
 							auto updated = std::make_shared<ArtDef>(*step.art);
@@ -5020,7 +5063,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 									}
 								}
 							}
-							rebuild_art_ctx(*updated);
+							rebuild_art_ctx(*updated, k);
 							step.art = std::move(updated);
 						}
 					}
@@ -5458,10 +5501,12 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		}
 	}
 
-	// Companions + max_companions check
+	// Companions + max_companions check + 0.1 multi-beast power_share diminishing returns
 	Val comps_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "companions", comps_v) && Adapter::is_array(comps_v)) {
 		bool ok = true;
+		std::vector<size_t> beast_indices;
+		bool any_dr_applied = false;
 		Adapter::for_each_elem(comps_v, [&](const Val &cd) -> bool {
 			if (!Adapter::is_dict(cd)) {
 				err = who + ".companions: entry must be a Dictionary";
@@ -5490,11 +5535,18 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 			}
 			c.cd = r.num_or(cd, "cd", k.basic_cooldown);
 			c.comp_id = r.str_or(cd, "comp_id");
+			if (r.flag(cd, "share_dr_applied")) {
+				any_dr_applied = true;
+			}
+			bool is_beast_comp = (r.str_or(cd, "comp_kind") == "beast");
 			Val tgv;
 			if (fc::pack::detail::try_get_non_nil<Adapter>(cd, "tags", tgv)) {
 				std::vector<std::string> raw_tags;
 				if (r.read_strings(tgv, raw_tags)) {
 					for (const std::string &ts : raw_tags) {
+						if (ts == "beast") {
+							is_beast_comp = true;
+						}
 						int32_t tid = k.intern_tag(ts);
 						if (tid != TAG_NONE) {
 							c.tags.push_back(tid);
@@ -5502,11 +5554,25 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					}
 				}
 			}
+			if (is_beast_comp) {
+				beast_indices.push_back(p.companions.size());
+			}
 			p.companions.push_back(std::move(c));
 			return true;
 		});
 		if (!ok) {
 			return false;
+		}
+		if (!any_dr_applied && beast_indices.size() >= 2) {
+			static constexpr double kMultiBeastMults[3] = { 1.0, 0.75, 0.55 };
+			static constexpr double kMultiBeastFloor = 0.45;
+			std::stable_sort(beast_indices.begin(), beast_indices.end(), [&](size_t lhs, size_t rhs) {
+				return p.companions[lhs].c > p.companions[rhs].c;
+			});
+			for (size_t bi = 0; bi < beast_indices.size(); bi++) {
+				double mult = (bi < 3) ? kMultiBeastMults[bi] : kMultiBeastFloor;
+				p.companions[beast_indices[bi]].c *= mult;
+			}
 		}
 	}
 	Val max_c_v;
@@ -5523,23 +5589,30 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	Val pill_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "pill", pill_v) && Adapter::is_dict(pill_v)
 			&& !fc::pack::detail::dict_is_empty<Adapter>(pill_v)) {
-		std::string pel = r.str_or(pill_v, "element");
-		int smoke_el = -1;
-		if (pel == "water") {
-			smoke_el = k.el_ice;
-		} else if (pel.empty()) {
-			smoke_el = k.el_wood;
+		int pcount = static_cast<int>(r.num_or(pill_v, "count", 1.0));
+		if (pcount <= 0) {
+			p.has_pill = false;
+			p.pill_count = 0;
 		} else {
-			smoke_el = fc::pack::index_of_name(k.el_names, pel);
+			std::string pel = r.str_or(pill_v, "element");
+			int smoke_el = -1;
+			if (pel == "water") {
+				smoke_el = k.el_ice;
+			} else if (pel.empty()) {
+				smoke_el = k.el_wood;
+			} else {
+				smoke_el = fc::pack::index_of_name(k.el_names, pel);
+			}
+			if (smoke_el < 0) {
+				err = "pill unknown element: " + pel;
+				return false;
+			}
+			p.has_pill = true;
+			p.pill_smoke_el = smoke_el;
+			p.pill_grade = static_cast<int>(r.num_or(pill_v, "grade", 1.0));
+			p.pill_count = pcount;
+			p.pill_fail = r.num_or(pill_v, "fail", 0.0);
 		}
-		if (smoke_el < 0) {
-			err = "pill unknown element: " + pel;
-			return false;
-		}
-		p.has_pill = true;
-		p.pill_smoke_el = smoke_el;
-		p.pill_grade = static_cast<int>(r.num_or(pill_v, "grade", 1.0));
-		p.pill_fail = r.num_or(pill_v, "fail", 0.0);
 	}
 
 	// Tech layers
@@ -5797,6 +5870,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	p.has_art_guards = false;
 	p.has_art_steps_or_empower = false;
 	p.has_art_movements = false;
+	p.has_soul_art = false;
 	auto scan_art_flags = [&](const std::vector<ArtDef> &vec) {
 		for (const ArtDef &a : vec) {
 			if (!a.guards.empty()) {
@@ -5807,6 +5881,9 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 			}
 			if (!a.movements.empty()) {
 				p.has_art_movements = true;
+			}
+			if (a.soul_pct > 0.0 || a.soul_part > 0.0 || a.dtype == k.dt_soul) {
+				p.has_soul_art = true;
 			}
 		}
 	};

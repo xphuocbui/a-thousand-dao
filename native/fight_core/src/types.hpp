@@ -221,12 +221,23 @@ struct Constants {
 	int nel = 0;
 	int dt_phys = -1;
 	int dt_elem = -1;
+	int dt_fire = -1;
 	int dt_cold = -1;
+	int dt_lightning = -1;
+	int dt_force = -1;
 	int dt_chaos = -1;
 	int dt_soul = -1;
+	int dt_light = -1;
+	int el_fire = -1;
 	int el_water = -1;
+	int el_earth = -1;
+	int el_metal = -1;
 	int el_wood = -1;
 	int el_ice = -1;
+	int el_thunder = -1;
+	int el_wind = -1;
+	int el_light = -1;
+	int el_dark = -1;
 	std::vector<std::string> dt_names;
 	std::vector<std::string> el_names;
 
@@ -247,6 +258,18 @@ struct Constants {
 	int32_t tag_pressing = TAG_NONE;
 	int32_t tag_field = TAG_NONE;
 	int32_t tag_ward = TAG_NONE;
+	int32_t tag_sword = TAG_NONE;
+	int32_t tag_saber = TAG_NONE;
+	int32_t tag_sabre = TAG_NONE;
+	int32_t tag_heavy = TAG_NONE;
+	int32_t tag_slow = TAG_NONE;
+	int32_t tag_song = TAG_NONE;
+	int32_t tag_fire = TAG_NONE;
+	int32_t tag_water = TAG_NONE;
+	int32_t tag_lightning = TAG_NONE;
+	int32_t tag_wind = TAG_NONE;
+	int32_t tag_wood = TAG_NONE;
+	int32_t tag_light = TAG_NONE;
 
 	double buff_tab[MAXEL][NBK];
 	double debuff_tab[MAXEL][NDK];
@@ -498,6 +521,8 @@ struct ArtBase {
 	double talisman_cost_cd_mult = 1.0;
 	// R4: non-talisman free_slots[kind] tag ("" = ordinary slot)
 	std::string free_slot_kind;
+	// 0.1 / 0.2: rolled common base-weapon art flag (counter-safe & charge-safe)
+	bool is_common_rolled = false;
 	// Piece movements counter metadata (Nine Shao)
 	std::string movement_counter;
 	uint64_t movement_counter_hash = 0;
@@ -520,7 +545,7 @@ struct ArtDef : ArtBase {
 };
 
 // Rebuilds b.ctx from b's current fields while preserving b.group_hash (matches art_override.gd:92-93).
-inline void rebuild_art_ctx(ArtDef &b) {
+inline void rebuild_art_ctx(ArtDef &b, const Constants &k) {
 	b.ctx = Context();
 	b.ctx.dtype = b.dtype;
 	b.ctx.element = b.element;
@@ -529,8 +554,45 @@ inline void rebuild_art_ctx(ArtDef &b) {
 	b.ctx.kind = CK_ART;
 	b.ctx.art_id_hash = b.id_hash;
 	b.ctx.group_hash = b.group_hash;
+	b.ctx.is_common_rolled = b.is_common_rolled;
+	b.ctx.is_cheap_rolled = (b.is_common_rolled && b.cd <= 2.5 + 1e-9);
+	b.ctx.is_heavy_slow = (b.cd >= 5.0 - 1e-9);
 	for (int32_t tid : b.tags) {
 		b.ctx.add_tag(tid);
+	}
+	// 0.1 Conversion tag propagation: when an art has >= 15% Phys->Element conversion,
+	// propagate the target element into extra_elements_mask and ctx tags so [sword, hoa]/[fire] scoped mods match.
+	if (b.dtype == k.dt_phys && b.convert_share >= 0.15 - 1e-9 && b.convert_to >= 0) {
+		int conv_el = -1;
+		int32_t conv_tag = TAG_NONE;
+		if (b.convert_to == k.dt_fire) {
+			conv_el = k.el_fire;
+			conv_tag = k.tag_fire;
+		} else if (b.convert_to == k.dt_cold) {
+			conv_el = k.el_water;
+			conv_tag = k.tag_water;
+			if (k.el_ice >= 0 && k.el_ice < 32) {
+				b.ctx.extra_elements_mask |= (1u << k.el_ice);
+			}
+		} else if (b.convert_to == k.dt_lightning) {
+			conv_el = k.el_thunder;
+			conv_tag = k.tag_lightning;
+		} else if (b.convert_to == k.dt_force) {
+			conv_el = k.el_wind;
+			conv_tag = k.tag_wind;
+		} else if (b.convert_to == k.dt_chaos) {
+			conv_el = k.el_wood;
+			conv_tag = k.tag_wood;
+		} else if (b.convert_to == k.dt_light) {
+			conv_el = k.el_light;
+			conv_tag = k.tag_light;
+		}
+		if (conv_el >= 0 && conv_el < 32) {
+			b.ctx.extra_elements_mask |= (1u << conv_el);
+		}
+		if (conv_tag != TAG_NONE) {
+			b.ctx.add_tag(conv_tag);
+		}
 	}
 }
 
@@ -600,7 +662,7 @@ inline void apply_override(ArtDef &b, const ArtOverrideDef &ov, const Constants 
 	if (!ov.add_statuses.empty()) {
 		b.statuses.insert(b.statuses.end(), ov.add_statuses.begin(), ov.add_statuses.end());
 	}
-	rebuild_art_ctx(b);
+	rebuild_art_ctx(b, k);
 }
 
 struct CompanionDef {
@@ -682,7 +744,9 @@ struct Profile {
 	bool has_pill = false;
 	int pill_smoke_el = -1;
 	int pill_grade = 1;
+	int pill_count = -1; // -1 = unset (eligible for 0.6 NPC belt auto-preload), 0 = explicitly empty, >= 1 = stocked
 	double pill_fail = 0.0;
+	bool has_soul_art = false; // 0.3 dual-bar min(HP%, Soul%) threshold parity
 	std::vector<MeterDef> meters;
 	std::vector<TechLayerDef> tech_layers;
 	PhuBaoDef phu_bao;
@@ -946,7 +1010,15 @@ struct Side {
 	int64_t last_hit_t = 0;
 	// Slice 5 world-depth runtime state
 	bool pill_used = false;
+	int pills_left = 0;
 	bool pill_doubled = false;
+	// 0.3 / 0.4 runtime state: Soul-bar share, non-rolled payoff flag, Held Rest charge
+	double soul_bar_share = 1.0;
+	bool dealt_soul = false;
+	bool has_non_rolled_payoff = false;
+	int held_rest_counter_idx = -1;
+	double held_rest_charge = 0.0;
+	double held_rest_active_bonus = 0.0;
 	double life_cost_years = 0.0;
 	std::vector<int64_t> meters; // permille, indexed parallel to p->meters
 	bool window_on = false;

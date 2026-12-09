@@ -2788,7 +2788,7 @@
    "secret": "In 1162 Vi Thanh Âm played him a piece in the academy's tablature that was not music. He recognised the rhythm of the pines' unwritten canon and understood what she was writing. He has told no one, and he has not decided whether that was kindness or a crime against his lord.",
    "birthplace": 107,
    "content_level": 7,
-   "build_level": 8
+   "build_level": 9
   },
   {
    "key": "nghiem_linh_chi",
@@ -31759,7 +31759,7 @@
    "secret": "With every fare he scratches a tally on the keel board of the boat, and the board is nearly full; Cù Lô Nhi has seen it and has begun to read the marks.",
    "birthplace": 31,
    "content_level": 5,
-   "build_level": 6
+   "build_level": 5
   },
   {
    "key": "cat_chau_nuong",
@@ -47816,7 +47816,7 @@
    "birthplace": 384,
    "master": "mau_tri_vien",
    "content_level": 5,
-   "build_level": 7
+   "build_level": 5
   },
   {
    "key": "cuu_bat_ngu",
@@ -105945,7 +105945,7 @@
    "aux": [],
    "gear": [
     {
-     "base": "mao",
+     "base": "thuong",
      "grade": 3,
      "element": "thuy"
     },
@@ -118800,7 +118800,7 @@
    ],
    "gear": [
     {
-     "base": "mao",
+     "base": "thuong",
      "grade": 2,
      "element": "kim"
     },
@@ -121972,7 +121972,7 @@
    "aux": [],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 2,
      "element": "kim"
     },
@@ -121986,7 +121986,7 @@
    "tree": {
     "start": "kim"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "ngac_vien_son": {
    "root": {
@@ -123249,7 +123249,7 @@
    "aux": [],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 1,
      "element": "kim"
     }
@@ -126363,7 +126363,7 @@
    "tree": {
     "start": "kim",
     "targets": [
-     768,
+     4152,
      4272,
      734,
      4299
@@ -127973,7 +127973,9 @@
      "element": "thuy"
     },
     {
-     "named": "mf-way-out-knot"
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "thuy"
     }
    ],
    "skills": {},
@@ -129188,6 +129190,11 @@
      "base": "dao_bao",
      "grade": 1,
      "element": "moc"
+    },
+    {
+     "base": "cung",
+     "grade": 1,
+     "element": "kim"
     }
    ],
    "skills": {
@@ -130815,7 +130822,7 @@
    "aux": [],
    "gear": [
     {
-     "base": "mao",
+     "base": "thuong",
      "grade": 1,
      "element": "tho"
     }
@@ -131643,7 +131650,7 @@
    ],
    "gear": [
     {
-     "base": "mao",
+     "base": "thuong",
      "grade": 2,
      "element": "tho"
     },
@@ -142673,7 +142680,9 @@
      "element": "kim"
     },
     {
-     "named": "mf-way-out-knot"
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "kim"
     }
    ],
    "skills": {},
@@ -149540,7 +149549,9 @@
      "element": "thuy"
     },
     {
-     "named": "mf-way-out-knot"
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "thuy"
     },
     {
      "base": "dao_bao",
@@ -157028,7 +157039,7 @@
    ],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 2,
      "element": "moc"
     },
@@ -157042,7 +157053,7 @@
    "tree": {
     "start": "moc"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "doan_bat_mien": {
    "root": {
@@ -157094,7 +157105,7 @@
    "aux": [],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 1,
      "element": "moc"
     }
@@ -157103,7 +157114,7 @@
    "tree": {
     "start": "moc"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "lam_tieu_tien": {
    "root": {
@@ -157127,7 +157138,7 @@
    ],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 1,
      "element": "moc"
     }
@@ -157136,7 +157147,7 @@
    "tree": {
     "start": "moc"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "khau_toan_lo": {
    "root": {
@@ -157188,7 +157199,7 @@
    ],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 1,
      "element": "moc"
     }
@@ -157197,7 +157208,7 @@
    "tree": {
     "start": "moc"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "hua_van_cung": {
    "root": {
@@ -157250,7 +157261,7 @@
      4214
     ]
    },
-   "note": "A road warden: a staff for the pack and an arrow for its leader. Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "A road warden: a staff for the pack and an arrow for its leader."
   },
   "trang_thiet_cuoc": {
    "root": {
@@ -157322,7 +157333,7 @@
    ],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 2,
      "element": "moc"
     },
@@ -157353,7 +157364,7 @@
      6487
     ]
    },
-   "note": "Needle-arrows and an eagle. Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Arrows and an eagle."
   },
   "lac_tung_lang": {
    "root": {
@@ -157435,7 +157446,7 @@
    ],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 1,
      "element": "moc"
     }
@@ -157444,7 +157455,7 @@
    "tree": {
     "start": "moc"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "trang_tieu_da": {
    "root": {
@@ -157521,7 +157532,7 @@
    "aux": [],
    "gear": [
     {
-     "base": "cham",
+     "base": "cung",
      "grade": 1,
      "element": "moc"
     }
@@ -157530,7 +157541,7 @@
    "tree": {
     "start": "moc"
    },
-   "note": "Bow on the cham base (no bow base yet: Item DB open question)."
+   "note": "Bow archer of the pine road."
   },
   "nhiep_van_dao": {
    "root": {
@@ -160899,7 +160910,7 @@
      "named": "td-moon-lake-mirror"
     },
     {
-     "base": "mao",
+     "base": "thuong",
      "grade": 3,
      "element": "thuy"
     },
@@ -168020,7 +168031,7 @@
    ],
    "gear": [
     {
-     "base": "mao",
+     "base": "thuong",
      "grade": 1,
      "element": "phong"
     },
@@ -185386,7 +185397,7 @@
    "appearance": "A plump brown sparrow that smells of cinnamon bark and sleeps on her left shoulder.",
    "combat": {
     "strikes": "moc",
-    "power_share": 0.5,
+    "power_share": 0.375,
     "note": "Second of the three bonded birds (bvc-bird-mother)."
    },
    "bond": {
@@ -185429,7 +185440,7 @@
    "appearance": "A fork-tailed black bird with a red eye, the only one of the three that is ever awake.",
    "combat": {
     "strikes": "hoa",
-    "power_share": 0.5,
+    "power_share": 0.275,
     "note": "Third of the three bonded birds (bvc-bird-mother); the one that dives first."
    },
    "bond": {
@@ -185559,7 +185570,7 @@
    "appearance": "A big grey-white wolf with a black stripe down its spine and frost in its ruff.",
    "combat": {
     "strikes": "bang",
-    "power_share": 0.5,
+    "power_share": 0.375,
     "note": "The frost-wolf pack leader her build's companion health and power nodes are for."
    },
    "bond": {
@@ -185948,7 +185959,7 @@
    "appearance": "A hawk-sized red bird on his left shoulder whose tail feathers end in black char.",
    "combat": {
     "strikes": "hoa",
-    "power_share": 0.5,
+    "power_share": 0.375,
     "note": "His fighting bird: the other bird companion of The Birds Fight First (pm-wutong-court)."
    },
    "bond": {
@@ -186160,7 +186171,7 @@
    "appearance": "A small dark fur seal that barks at the Old Ivory and at no one else.",
    "combat": {
     "strikes": "thuy",
-    "power_share": 0.5,
+    "power_share": 0.375,
     "note": "Her second seal."
    },
    "bond": {

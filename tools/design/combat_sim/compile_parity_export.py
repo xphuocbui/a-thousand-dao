@@ -124,9 +124,52 @@ def tree_cases(lib):
     return out
 
 
+_LIB_SYNCED = False
+
+
+def _sync_library_from_shipped():
+    """Overlay shipped assets/data/combat_library.json onto fight.py's in-memory _LIB so compile parity fixtures
+    match the exact shipped arts and items compiled by BuildFileCompiler (GDScript) and FightCore (C++/WASM)."""
+    global _LIB_SYNCED
+    if _LIB_SYNCED:
+        return
+    F._library()
+    lib = json.load(open(os.path.join(ROOT, "assets", "data", "combat_library.json"), encoding="utf-8"))
+    for aid, art in lib.get("arts", {}).items():
+        F._LIB["arts"][aid] = copy.deepcopy(art)
+    bases = F._LIB.setdefault("bases", {})
+    items = F._LIB.setdefault("items", {})
+    for iid, lit in lib.get("items", {}).items():
+        role = lit.get("role", "")
+        role_base = "_shipped_role_%s" % role
+        if role_base not in bases:
+            bases[role_base] = {"id": role_base, "roles": [role] if role else []}
+        if iid in items:
+            cit = items[iid]
+            cit["name"] = lit.get("name", cit.get("name", iid))
+            cit["modifiers"] = copy.deepcopy(lit.get("modifiers", []))
+            cit["effects"] = copy.deepcopy(lit.get("effects", []))
+            if "art_tags" in lit:
+                cit["arts"] = [{"tags": list(t)} for t in lit.get("art_tags", [])]
+            if role and not (bases.get(cit.get("base"), {}).get("roles") or []):
+                cit["base"] = role_base
+        else:
+            items[iid] = {
+                "id": iid,
+                "name": lit.get("name", iid),
+                "base": role_base,
+                "modifiers": copy.deepcopy(lit.get("modifiers", [])),
+                "effects": copy.deepcopy(lit.get("effects", [])),
+                "arts": [{"tags": list(t)} for t in lit.get("art_tags", [])],
+                "wards": [],
+                "reserve_arts": copy.deepcopy(lit.get("reserve_arts", [])),
+            }
+    _LIB_SYNCED = True
+
+
 def compile_case(inp):
     d = copy.deepcopy(inp)
-    F._library()
+    _sync_library_from_shipped()
     F._LIB["techs"]["character"] = {"id": "character", "passives": d.pop("modifiers")}
     d["techniques"] = ["character"]
     try:

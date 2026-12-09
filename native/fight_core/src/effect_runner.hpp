@@ -595,6 +595,10 @@ struct Context {
 	bool emitted = false;
 	bool pass_shields = false;
 	bool strip = false;
+	// 0.1 / 0.2 / 0.4 runtime flags (zero heap alloc)
+	bool is_common_rolled = false;
+	bool is_cheap_rolled = false;
+	bool is_heavy_slow = false;
 
 	int32_t tags[MAX_CTX_TAGS];
 	int n_tags = 0;
@@ -992,6 +996,73 @@ struct ExtraCounter {
 
 // ---------------------------------------------------------------- EffectRunner (pure C++17 static templates)
 struct EffectRunner {
+	// 0.1 Weapon-family & heavy/slow tag aliasing helper
+	template <typename ConstantsT>
+	static bool ctx_has_tag_aliased(const ConstantsT &k, const Context &ctx, int32_t tg) {
+		if (ctx.has_tag(tg)) {
+			return true;
+		}
+		if (tg == k.tag_art && ctx.kind == CK_ART) {
+			return true;
+		}
+		if (tg == k.tag_sword && (ctx.has_tag(k.tag_saber) || ctx.has_tag(k.tag_sabre))) {
+			return true;
+		}
+		if ((tg == k.tag_saber || tg == k.tag_sabre)
+				&& (ctx.has_tag(k.tag_sword) || ctx.has_tag(k.tag_saber) || ctx.has_tag(k.tag_sabre))) {
+			return true;
+		}
+		if (tg == k.tag_slow && ctx.is_heavy_slow && ctx.has_tag(k.tag_heavy)) {
+			return true;
+		}
+		if (tg == k.tag_heavy && ctx.is_heavy_slow && ctx.has_tag(k.tag_slow)) {
+			return true;
+		}
+		return false;
+	}
+
+	// 0.2 Counter-safe rolled common base-weapon art exemption:
+	// exempts rolled vanilla pokes from resetting canon purity/sequence/alternation counters
+	// and breaking patience / no-hit / stillness clocks.
+	static bool is_counter_safe_exempt_effect(uint64_t id_hash) {
+		static const uint64_t kHandleDamaging = fnv1a_64("handle-damaging");
+		static const uint64_t kHandleLoseOrder = fnv1a_64("handle-lose-order");
+		static const uint64_t kRemnantBroken = fnv1a_64("remnant-broken");
+		static const uint64_t kCounterweightPanClear = fnv1a_64("counterweight-pan-clear");
+		static const uint64_t kServeTermHit = fnv1a_64("eff:Serve a Term:mark_hit");
+		static const uint64_t kServeTermEvaded = fnv1a_64("eff:Serve a Term:mark_evaded");
+		static const uint64_t kNotADropSpend = fnv1a_64("eff:Not a Drop Spilled:spend");
+		static const uint64_t kNotADropMark = fnv1a_64("eff:Not a Drop Spilled:mark_act");
+		static const uint64_t kScabbardMark = fnv1a_64("eff:Return to the Scabbard:mark_act");
+		return id_hash == kHandleDamaging || id_hash == kHandleLoseOrder || id_hash == kRemnantBroken
+				|| id_hash == kCounterweightPanClear || id_hash == kServeTermHit || id_hash == kServeTermEvaded
+				|| id_hash == kNotADropSpend || id_hash == kNotADropMark || id_hash == kScabbardMark;
+	}
+
+	// 0.4 Next-hit empower charge protection:
+	// prevents cheap (<= 2.5s) rolled vanilla weapon strikes from consuming limited-charge empowers
+	// when the fighter has a non-rolled canon payoff art.
+	static bool is_cheap_rolled_empower_spend_effect(uint64_t id_hash) {
+		static const uint64_t kThirdPriceSpend = fnv1a_64("third-price-spend");
+		static const uint64_t kSilentPlaceSpend = fnv1a_64("silent-place-spend");
+		static const uint64_t kAssaySpendCrit = fnv1a_64("assay-spend-crit");
+		static const uint64_t kPlActivateFull = fnv1a_64("pl-activate-full");
+		static const uint64_t kPlActivateHalf = fnv1a_64("pl-activate-half");
+		static const uint64_t kPlExpireActive = fnv1a_64("pl-expire-active");
+		return id_hash == kThirdPriceSpend || id_hash == kSilentPlaceSpend || id_hash == kAssaySpendCrit
+				|| id_hash == kPlActivateFull || id_hash == kPlActivateHalf || id_hash == kPlExpireActive;
+	}
+
+	static bool is_cheap_rolled_empower_mod_effect(uint64_t id_hash) {
+		static const uint64_t kThirdPriceMod = fnv1a_64("third-price-mod");
+		static const uint64_t kSilentPlaceIgnore = fnv1a_64("silent-place-ignore");
+		static const uint64_t kAssaySureCrit = fnv1a_64("assay-sure-crit");
+		static const uint64_t kPlModFull = fnv1a_64("pl-held-mod-full");
+		static const uint64_t kPlModHalf = fnv1a_64("pl-held-mod-half");
+		return id_hash == kThirdPriceMod || id_hash == kSilentPlaceIgnore || id_hash == kAssaySureCrit
+				|| id_hash == kPlModFull || id_hash == kPlModHalf;
+	}
+
 	// Matches EffectRunner.matches() (effect_runner.gd:245-288).
 	template <typename ConstantsT>
 	static bool matches(const ConstantsT &k, const FilterDef &filt, const Context *ctx) {
@@ -1002,7 +1073,7 @@ struct EffectRunner {
 			bool one = false;
 			if (ctx != nullptr) {
 				for (int32_t tg : filt.tags) {
-					if (ctx->has_tag(tg) || (tg == k.tag_art && ctx->kind == CK_ART)) {
+					if (ctx_has_tag_aliased(k, *ctx, tg)) {
 						one = true;
 						break;
 					}
@@ -1176,10 +1247,23 @@ struct EffectRunner {
 		}
 		SideT &x = (r.side == 0) ? s : f.foe_of(s);
 		switch (r.key) {
-			case RK_HP_SHARE:
-				return fmax_(0.0, x.hp) / x.hp_max;
-			case RK_HP_MISSING_SHARE:
-				return 1.0 - fmax_(0.0, x.hp) / x.hp_max;
+			case RK_HP_SHARE: {
+				double hp_sh = fmax_(0.0, x.hp) / x.hp_max;
+				// 0.3 Dual-bar min(foe_hp_share, foe_soul_share) parity for Soul-bar canons (e.g. add-a-voice)
+				if (r.side == 1 && (s.dealt_soul || s.p->has_soul_art)) {
+					double soul_sh = fmin_(x.soul_bar_share, fmax_(0.0, 1.0 - x.ts_spent));
+					return fmin_(hp_sh, soul_sh);
+				}
+				return hp_sh;
+			}
+			case RK_HP_MISSING_SHARE: {
+				double hp_sh = fmax_(0.0, x.hp) / x.hp_max;
+				if (r.side == 1 && (s.dealt_soul || s.p->has_soul_art)) {
+					double soul_sh = fmin_(x.soul_bar_share, fmax_(0.0, 1.0 - x.ts_spent));
+					return 1.0 - fmin_(hp_sh, soul_sh);
+				}
+				return 1.0 - hp_sh;
+			}
 			case RK_QI_SHARE:
 				return x.qi / f.qi_max(x);
 			case RK_QI_MISSING_SHARE:
@@ -1487,9 +1571,13 @@ struct EffectRunner {
 					}
 				}
 				if (!suppress_cond_l5) {
+					const bool skip_cheap_emp = (ctx != nullptr && ctx->is_cheap_rolled && s.has_non_rolled_payoff);
 					for (size_t i = nf; i < always.size(); i++) {
 						const AlwaysModEntry &entry = always[i];
 						const EffectDef &e = at_checked(s.p->effects, entry.eff_idx);
+						if (skip_cheap_emp && is_cheap_rolled_empower_mod_effect(e.id_hash)) {
+							continue;
+						}
 						if (!e.conds.empty() && !holds(f, s, e.conds, nullptr)) {
 							continue;
 						}
@@ -1667,6 +1755,13 @@ struct EffectRunner {
 		for (uint32_t eff_idx : listeners) {
 			const EffectDef &e = at_checked(s.p->effects, eff_idx);
 			if (is_down && e.is_down_special) {
+				continue;
+			}
+			// 0.2 Counter-safe rolled common weapons & 0.4 cheap-rolled empower charge protection
+			if (ev.is_common_rolled && is_counter_safe_exempt_effect(e.id_hash)) {
+				continue;
+			}
+			if (ev.is_cheap_rolled && s.has_non_rolled_payoff && is_cheap_rolled_empower_spend_effect(e.id_hash)) {
 				continue;
 			}
 			if (e.held) {
@@ -2145,8 +2240,30 @@ struct EffectRunner {
 							}
 						}
 					}
+					auto has_non_rolled_dmg_art = [&]() -> bool {
+						for (size_t i = 0; i < arts.size(); i++) {
+							if (i < s.art_removed.size() && s.art_removed[i] != 0) {
+								continue;
+							}
+							if (!arts[i].is_common_rolled && arts[i].c > 0.0 && arts[i].soul_pct == 0.0) {
+								return true;
+							}
+						}
+						return false;
+					};
+					auto fire_ink_reflection = [&]() {
+						int refl_dt = (k.dt_force >= 0) ? k.dt_force
+								: ((k.el_wood >= 0 && at_checked(k.elem_dt, static_cast<size_t>(k.el_wood)) >= 0)
+												  ? at_checked(k.elem_dt, static_cast<size_t>(k.el_wood))
+												  : k.dt_phys);
+						f.hit(s, o, 0.65 * n, refl_dt, nullptr, HK_ART, false, nullptr, false);
+					};
 					if (ai < 0 || static_cast<size_t>(ai) >= arts.size()
 							|| (static_cast<size_t>(ai) < s.art_removed.size() && s.art_removed[static_cast<size_t>(ai)] != 0)) {
+						// 0.2 0-c_art echo fallback (e.g. cloud-in-the-pool on pure-painter builds)
+						if (!has_non_rolled_dmg_art()) {
+							fire_ink_reflection();
+						}
 						continue;
 					}
 					const auto fa_copy = arts[static_cast<size_t>(ai)];
@@ -2159,6 +2276,9 @@ struct EffectRunner {
 							at_checked(s.tal_extra_fired, static_cast<size_t>(ai)) += 1;
 						}
 						f.hit(s, o, fa_copy.c * a.share * n, fa_copy.dtype, &fa_copy, HK_ART, false, nullptr, false);
+					} else if (!has_non_rolled_dmg_art()) {
+						// 0.2 0-c_art echo fallback: utility/summon cast echoed as 0.65c ink-reflection spirit strike
+						fire_ink_reflection();
 					}
 					break;
 				}
@@ -2379,10 +2499,13 @@ struct EffectRunner {
 					break;
 				}
 				case V_BURN_PILL: {
-					if (!s.p->has_pill || s.pill_used) {
+					if (!s.p->has_pill || s.pills_left <= 0) {
 						continue;
 					}
-					s.pill_used = true;
+					s.pills_left -= 1;
+					if (s.pills_left <= 0) {
+						s.pill_used = true;
+					}
 					int pel = s.p->pill_smoke_el;
 					int grade = s.p->pill_grade;
 					bool double_first = (!s.pill_doubled && f.m(s, MK_PILL_DOUBLE, nullptr) > 0.0);

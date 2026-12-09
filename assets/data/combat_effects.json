@@ -1676,7 +1676,7 @@
       ]
     },
     "Ageless Pine": {
-      "rule": "Your Wood buff stacks never fall off during a fight. Closes: Fire resistance -25.",
+      "rule": "Your Wood buff stacks never fall off during a fight. While you hold at least 1 Wood buff stack, gain +2.12 % health regeneration per second, 18 % damage reduction and +10 % healing. Closes: Fire resistance -25.",
       "source": "Đạo Đồ",
       "records": [
         {
@@ -1692,6 +1692,26 @@
                 "side": "own",
                 "kind": "buff",
                 "hold": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ageless Pine wood-held",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.buff.wood",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "hregen": 0.0212,
+                "dampen_taken": 18,
+                "healing": 10
               }
             }
           ]
@@ -2061,19 +2081,20 @@
       ]
     },
     "Answering Wave": {
-      "rule": "Pine Wave True Canon layer 4 passive art: each heal from your arts lays one Wood stack on the foe per 1 % of your health restored and gives you one Water stack.",
+      "rule": "Pine Wave True Canon layer 4 passive art: each heal from your arts (1.5 s internal cooldown) lays one Wood stack on the foe per 1 % of your health restored (up to 4 stacks) and gives you one Water stack.",
       "source": "world-depth:tung_dao",
-      "approx": "Fires on any heal_restored (at most once a pulse) because art heals (a.heal) emit before s.cur_ev is populated; Wood stacks scale uncapped by floor(event.share / 0.01) while Water buff is always 1 stack per heal.",
+      "approx": "Fires on any heal_restored with a 1.5 s internal cooldown because art heals (a.heal) emit before s.cur_ev is populated; Wood stacks scale by floor(event.share / 0.01) capped at 4 while Water buff is always 1 stack per proc.",
       "records": [
         {
           "id": "eff:Answering Wave",
           "on": "heal_restored",
           "limit": {
-            "per_pulse": 1
+            "cooldown": 1.5
           },
           "scale": {
             "read": "event.share",
-            "per": 0.01
+            "per": 0.01,
+            "cap": 4
           },
           "do": [
             {
@@ -2090,7 +2111,7 @@
           "id": "eff:Answering Wave water",
           "on": "heal_restored",
           "limit": {
-            "per_pulse": 1
+            "cooldown": 1.5
           },
           "do": [
             {
@@ -10167,10 +10188,49 @@
       "records": []
     },
     "Fed in Blood": {
-      "rule": "A Mother's Lamp (dm-sons-lamp): The lamp burns only on its holder's blood: each season it costs health that does not come back until it is put out. While it burns it speaks in the voice it holds, and that voice is changing.",
+      "rule": "A Mother's Lamp (dm-sons-lamp): The lamp burns on its holder's blood (-6 % max health). While below 85 % health, its pale wick grants +12 % more damage (L2) and +1.5 % linh lực regeneration per second; every 3 s when struck, the voice inside lashes back with a 0.45 c Soul hit and draws back 1.5 % health.",
       "source": "world-depth:demonic",
-      "not_run": "out-of-fight seasonal upkeep and narrative hook: its seasonal health cost occurs between seasons, not inside a duel",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Fed in Blood vigil",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.85
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L2": 12,
+                "regen": 0.015
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Fed in Blood light",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "soul"
+              }
+            },
+            {
+              "heal": {
+                "share": 0.015
+              }
+            }
+          ]
+        }
+      ]
     },
     "Ferry Across": {
       "rule": "The Ferryman's Remedy (2 pieces): when you heal below half health, you shed one Wood debuff stack and gain one Wood buff stack; once every 6 s.",
