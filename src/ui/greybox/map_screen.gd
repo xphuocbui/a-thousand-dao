@@ -227,6 +227,8 @@ const _SaveCoord := preload("res://src/ui/greybox/map_save_coordinator.gd")
 const _WindowRouter := preload("res://src/ui/greybox/map_window_router.gd")
 const _ShotHarness := preload("res://src/ui/greybox/map_shot_harness.gd")
 const _DebugConsole := preload("res://src/ui/debug/debug_console.gd")
+const _PlaceLandPlate := preload("res://src/ui/windows/place_land_plate.gd")
+const _MapContextMenu := preload("res://src/ui/windows/map_context_menu.gd")
 
 var gd: GameData
 var session: GameSession
@@ -238,6 +240,8 @@ var _last_turn_msec: int = -100000
 var _args: PackedStringArray = []
 
 var _map := MapView.new()
+var _continent_grid: ContinentGrid = null
+var _context_menu := _MapContextMenu.new()
 var _loading := ColorRect.new()
 var _loading_label := Label.new()
 const BAR_TOP := 16.0  # Z1's top edge: edge_margin (hud.md Layout Zones, safe zone)
@@ -877,6 +881,7 @@ func _on_world_ready(out: Dictionary) -> void:
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	var grid: ContinentGrid = out.grid
 	if grid.errors.is_empty():
+		_continent_grid = grid
 		_update_map_safe_margins()
 		_map.setup(grid, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
 	_loading.visible = false
@@ -922,12 +927,14 @@ func _build_layout() -> void:
 	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map.place_clicked.connect(_on_place_clicked)
 	_map.province_clicked.connect(_open_province)
+	_map.map_context_requested.connect(_on_map_context_requested)
 	_map.bubble_pressed.connect(_on_bubble_pressed)
 	_map.great_project_emblem_clicked.connect(_on_great_project_emblem_clicked)
 	_map.great_project_tooltip_requested.connect(_on_map_tooltip_requested)
 	_map.zoom_changed.connect(func(_r: bool): _refresh())
 	_map.navigation_started.connect(
 		func():
+			_close_context_menu()
 			if _tips != null and _tips.is_open() and not _tips.chain.is_locked():
 				_tips.close_all()
 	)
@@ -1443,20 +1450,21 @@ func _build_layout() -> void:
 	_panel.person_requested.connect(func(pid: String): _open_person(pid, _end_turn))
 	_panel.practice_fight_requested.connect(_open_practice_fight)
 	_panel.pin_toggled.connect(_on_pin)
-	_panel.link_activated.connect(
-		func(kind: String, target_id: String):
-			if kind == "sect" and target_id != "":
-				_open_window("sect", target_id, "", _end_turn)
-			elif kind == "place" and target_id != "":
-				_open_place_details(target_id)
-	)
+	_panel.travel_requested.connect(_on_panel_travel_requested)
+	_panel.action_requested.connect(_on_panel_action_requested)
+	_panel.link_activated.connect(_on_panel_link_activated)
 	_anchor_z6(_places)
 	_places.place_selected.connect(_on_places_selected)
 	_places.travel_requested.connect(func(id: String): _open_comparison(TurnController.FOCUS_TRAVEL, id))
-	_places.details_requested.connect(_open_place_details)
+	_places.details_requested.connect(func(id: String): _open_place_details(id, _places_button))
 	_places.action_requested.connect(func(kind: String): _on_bubble_pressed(kind, _here_id()))
 	_places.great_project_requested.connect(_on_great_project_emblem_clicked)
 	_places.closed.connect(func(): _refresh())
+
+	# Right-click map context menu (above HUD and Z6 panels, below Z7 modals and TooltipLayer)
+	_context_menu.option_selected.connect(_on_map_context_option)
+	_context_menu.right_clicked_outside.connect(_on_map_context_right_clicked_outside)
+	add_child(_context_menu)
 
 	# Z7 centre windows over dim
 	_dim.name = "CentreDim"
@@ -2602,24 +2610,521 @@ func _on_places_selected(place_id: String) -> void:
 		_map.centre_on(Vector2i(int(rec.tile[0]), int(rec.tile[1])))
 
 
-func _open_place_details(place_id: String) -> void:
+func _on_panel_travel_requested(place_id: String) -> void:
+	if _busy() or place_id == "":
+		return
+	_panel.close_panel()
+	_open_comparison(TurnController.FOCUS_TRAVEL, place_id)
+
+
+func _on_panel_action_requested(action: String, args: Array) -> void:
 	if _busy():
 		return
-	var rec: Dictionary = GameQuery.place(session, place_id)
-	var lines: Array = [str(rec.get("name", "")) + " — " + str(rec.get("kind", "")).replace("_", " "), ""]
-	var lore: Dictionary = GameQuery.place_lore(session, place_id)
-	for key in ["look", "lore", "history"]:
-		if str(lore.get(key, "")) != "":
-			lines.append_array([str(lore[key]), ""])
-	lines.append_array(GameQuery.place_lines(session, place_id))
+	match action:
+		"cultivate":
+			_panel.close_panel()
+			_open_comparison(TurnController.FOCUS_CULTIVATE, "")
+		"people":
+			var pid: String = str(args[0]) if not args.is_empty() else _here_id()
+			if pid != "":
+				_sync_compact_windows(false)
+				_open_people_here(pid)
+		"market":
+			var pid: String = str(args[0]) if not args.is_empty() else _here_id()
+			if pid != "":
+				_sync_compact_windows(false)
+				_open_market(pid)
+		"province":
+			if not args.is_empty():
+				_open_province(int(args[0]))
+		"sect":
+			var sid: String = str(args[0]) if not args.is_empty() else ""
+			if sid != "":
+				_open_window("sect", sid, "", _panel)
+
+
+func _on_panel_link_activated(kind: String, target_id: String) -> void:
+	if _busy() or target_id == "":
+		return
+	match kind:
+		"province":
+			_open_province(int(target_id))
+		"sect":
+			_open_window("sect", target_id, "", _panel)
+		"place":
+			_open_place_details(target_id)
+		"region":
+			for rg in GameQuery.regions(session):
+				if rg is Dictionary:
+					var rgd: Dictionary = rg as Dictionary
+					if str(rgd.get("id", "")) == target_id or str(rgd.get("name", "")) == target_id:
+						var ctr: Array = Array(rgd.get("centre", []))
+						if ctr.size() >= 2:
+							_map.centre_on(Vector2i(int(ctr[0]), int(ctr[1])))
+						break
+
+
+func _close_context_menu() -> void:
+	if _context_menu != null and _context_menu.is_open():
+		_context_menu.close_menu()
+
+
+func _on_map_context_requested(screen_pos: Vector2, info: Dictionary) -> void:
+	if _busy() or session == null or not bool(info.get("in_bounds", false)):
+		return
+	if (
+		(_menu != null and _menu.visible)
+		or (_fight != null and _fight.visible)
+		or (_full != null and _full.visible)
+		or (_dim != null and _dim.visible)
+	):
+		return
+	if _tips != null:
+		_tips.close_all()
+
+	var tile_v: Variant = info.get("tile", Vector2i(-1, -1))
+	if not (tile_v is Vector2i):
+		return
+	var tile: Vector2i = tile_v as Vector2i
+	var prov_id: int = int(info.get("province_id", 0))
+	var grid: ContinentGrid = _continent_grid if _continent_grid != null else _map.continent_grid()
+	var tile_d: Dictionary = GameQuery.tile_land_details(session, tile.x, tile.y, grid, prov_id)
+	if tile_d.is_empty():
+		return
+
+	var place_id: String = str(info.get("place_id", ""))
+	var place_name: String = str(info.get("place_name", ""))
+	var prov: Dictionary = GameQuery.province(session, prov_id) if prov_id > 0 else {}
+	var prov_name: String = str(prov.get("name", ""))
+	var region_id: String = str(tile_d.get("region_id", ""))
+	var region_name: String = str(tile_d.get("region_name", ""))
+	var holder_id: String = str(tile_d.get("holder_id", ""))
+	var holder_name: String = str(tile_d.get("holder_name", ""))
+	var biome_key: String = str(tile_d.get("biome", ""))
+	var biome_lbl: String = _PlaceLandPlate.biome_label(_loc(), biome_key)
+	var density: float = float(tile_d.get("density", 0.0))
+
+	var items: Array = []
+	if place_id != "" and place_name != "":
+		items.append(
+			{
+				"id": "place",
+				"label": place_name,
+				"tag": _t("ui.map.context.tag_place"),
+				"payload": {"place_id": place_id},
+			}
+		)
+	if holder_id != "" and holder_name != "":
+		items.append(
+			{
+				"id": "country",
+				"label": holder_name,
+				"tag": _t("ui.map.context.tag_country"),
+				"payload": {"sect_id": holder_id, "region_id": region_id},
+			}
+		)
+	elif region_name != "":
+		items.append(
+			{
+				"id": "region",
+				"label": region_name,
+				"tag": _t("ui.map.context.tag_region_unheld"),
+				"payload": {"region_id": region_id, "region_name": region_name},
+			}
+		)
+	if prov_id > 0 and prov_name != "":
+		items.append(
+			{
+				"id": "province",
+				"label": prov_name,
+				"tag": _t("ui.map.context.tag_province"),
+				"payload": {"province_id": prov_id},
+			}
+		)
+	var tile_tag: String = (
+		_t("ui.map.context.tag_tile_qi", {"p0": "%.2f" % density})
+		if density > 0.0
+		else _t("ui.map.context.tag_tile")
+	)
+	items.append(
+		{
+			"id": "tile",
+			"label": "%s (%d, %d)" % [biome_lbl, tile.x, tile.y],
+			"tag": tile_tag,
+			"payload": {"tile": [tile.x, tile.y], "province_id": prov_id},
+		}
+	)
+
+	var header_title: String = (
+		place_name if (place_id != "" and place_name != "") else (prov_name if prov_name != "" else biome_lbl)
+	)
+	var header_sub: String = (
+		"%s · (%d, %d)" % [region_name, tile.x, tile.y]
+		if region_name != ""
+		else "(%d, %d)" % [tile.x, tile.y]
+	)
+	var vp_sz: Vector2 = get_viewport_rect().size if is_inside_tree() else size
+	_context_menu.open_at(screen_pos, header_title, header_sub, items, vp_sz)
+
+
+func _on_map_context_right_clicked_outside(screen_pos: Vector2) -> void:
+	if _busy() or session == null or _map == null:
+		return
+	for blocker in _zones + [_panel, _win, _places]:
+		if blocker is Control and (blocker as Control).visible:
+			if (blocker as Control).get_global_rect().has_point(screen_pos):
+				return
+	var local_p: Vector2 = screen_pos - _map.global_position
+	if not Rect2(Vector2.ZERO, _map.size).has_point(local_p):
+		return
+	var info: Dictionary = _map.context_info_at(local_p)
+	if bool(info.get("in_bounds", false)):
+		_on_map_context_requested(screen_pos, info)
+
+
+func _on_map_context_option(action: String, payload: Dictionary) -> void:
+	if _busy() or session == null:
+		return
+	match action:
+		"place":
+			var pid: String = str(payload.get("place_id", ""))
+			if pid != "":
+				_open_place_details(pid, _map)
+		"country":
+			var sid: String = str(payload.get("sect_id", ""))
+			if sid != "":
+				_open_window("sect", sid, "", _map)
+		"region":
+			var rid: String = str(payload.get("region_id", payload.get("region_name", "")))
+			if rid != "":
+				_on_panel_link_activated("region", rid)
+		"province":
+			var prov_id: int = int(payload.get("province_id", 0))
+			if prov_id > 0:
+				_open_province(prov_id)
+		"tile":
+			var t_arr: Array = Array(payload.get("tile", []))
+			if t_arr.size() >= 2:
+				_open_tile_details(Vector2i(int(t_arr[0]), int(t_arr[1])), _map)
+
+
+func _format_tile_road(road_v: int) -> String:
+	match road_v:
+		ContinentGrid.ROAD_ROAD:
+			return _t("ui.tile.road.road")
+		ContinentGrid.ROAD_TRUNK:
+			return _t("ui.tile.road.trunk")
+		ContinentGrid.ROAD_LANE:
+			return _t("ui.tile.road.lane")
+		_:
+			return ""
+
+
+func _format_tile_feature(key: String) -> String:
+	var k: String = key.strip_edges().to_lower()
+	if k == "":
+		return ""
+	var lkey: String = "ui.tile.feature." + k
+	var tr_s: String = _t(lkey)
+	if tr_s != lkey:
+		return tr_s
+	return k.replace("_", " ").capitalize()
+
+
+## Opens the rich Tile Details inspector in Z6 [TextPanel] for grid coordinate [param tile], selecting a context-matched
+## 16:9 landscape painting via [method PortraitPicker.tile_painting_for] and rendering the 3-tier Geomantic Plate.
+func _open_tile_details(tile: Vector2i, opener: Control = null) -> void:
+	if _busy() or session == null:
+		return
+	var grid: ContinentGrid = _continent_grid if _continent_grid != null else _map.continent_grid()
+	var prov_id: int = _map.province_at(_map.tile_to_local(tile))
+	var tile_d: Dictionary = GameQuery.tile_land_details(session, tile.x, tile.y, grid, prov_id)
+	if tile_d.is_empty():
+		return
+	_close_context_menu()
+	if _tips != null:
+		_tips.close_all()
 	_places.close_panel()
+	_win.close_panel()
+
+	var biome_key: String = str(tile_d.get("biome", ""))
+	var biome_lbl: String = _PlaceLandPlate.biome_label(_loc(), biome_key)
+	var art_ctx: Dictionary = Dictionary(tile_d.get("art_context", {}))
+	var art: Texture2D = (
+		PortraitPicker.tile_painting_for(art_ctx)
+		if not art_ctx.is_empty()
+		else PortraitPicker.tile_painting(biome_key, tile.x, tile.y)
+	)
+	if art == null:
+		art = PortraitPicker.tile_painting(biome_key, tile.x, tile.y)
+	var is_water: bool = bool(tile_d.get("is_water", false))
+
+	var prov: Dictionary = GameQuery.province(session, prov_id) if prov_id > 0 else {}
+	var prov_name: String = str(prov.get("name", ""))
+	var region_id: String = str(tile_d.get("region_id", ""))
+	var region_name: String = str(tile_d.get("region_name", ""))
+	var holder_id: String = str(tile_d.get("holder_id", ""))
+	var holder_name: String = str(tile_d.get("holder_name", ""))
+
+	# Build localized terrain composition summary (biome blend + elevation, plus road/waterway & terrain features).
+	var mix_parts: PackedStringArray = []
+	for raw_bm in Array(tile_d.get("biome_mix", [])):
+		if raw_bm is Dictionary:
+			var bm: Dictionary = raw_bm as Dictionary
+			var b_lbl: String = _PlaceLandPlate.biome_label(_loc(), str(bm.get("key", "")))
+			var b_sh: int = int(bm.get("share", 0))
+			if b_lbl != "" and b_sh > 0:
+				mix_parts.append("%d%% %s" % [b_sh, b_lbl])
+	var elev_m: int = int(tile_d.get("elevation_m", 0))
+	var look_bits: PackedStringArray = []
+	if not mix_parts.is_empty():
+		look_bits.append(" · ".join(mix_parts))
+	look_bits.append(_t("ui.tile.elevation_m", {"p0": elev_m}))
+	var look_text: String = "\n".join(look_bits)
+
+	var lore_bits: PackedStringArray = []
+	var road_lbl: String = _format_tile_road(int(tile_d.get("road", ContinentGrid.ROAD_NONE)))
+	if road_lbl != "":
+		lore_bits.append(_t("ui.tile.route_status", {"p0": road_lbl}))
+	var feat_names: PackedStringArray = []
+	for fk in PackedStringArray(tile_d.get("features", PackedStringArray())):
+		var fn: String = _format_tile_feature(str(fk))
+		if fn != "":
+			feat_names.append(fn)
+	if not feat_names.is_empty():
+		lore_bits.append(_t("ui.tile.features_line", {"p0": ", ".join(feat_names)}))
+	var lore_text: String = "\n".join(lore_bits)
+
+	var links: Array = []
+	if prov_id > 0 and prov_name != "":
+		links.append({"label": _t_dyn("View Province") + ": " + prov_name, "kind": "province", "id": str(prov_id)})
+	if holder_id != "" and holder_name != "":
+		links.append({"label": holder_name, "kind": "sect", "id": holder_id})
+	for kp in Array(tile_d.get("known_places_here", [])):
+		if kp is Dictionary:
+			var kpd: Dictionary = kp as Dictionary
+			var kpid: String = str(kpd.get("id", ""))
+			var kpnm: String = str(kpd.get("name", ""))
+			if kpid != "" and kpnm != "":
+				links.append({"label": kpnm, "kind": "place", "id": kpid})
+
+	var payload: Dictionary = {
+		"name": "%s (%d, %d)" % [biome_lbl, tile.x, tile.y],
+		"kind": "water_tile" if is_water else "wilderness_tile",
+		"province_id": prov_id,
+		"province_name": prov_name,
+		"region": region_name,
+		"region_id": region_id,
+		"holder": holder_name,
+		"holder_id": holder_id,
+		"look": look_text,
+		"lore": lore_text,
+		"biome": biome_key,
+		"tile": [tile.x, tile.y],
+		"density": float(tile_d.get("density", 0.0)),
+		"land_match": float(tile_d.get("land_match", 0.0)),
+		"danger": int(tile_d.get("danger", 0)),
+		"temp_c": float(tile_d.get("temp_c", 0.0)),
+		"rain_mm": int(tile_d.get("rain_mm", 0)),
+		"shares_map": Dictionary(tile_d.get("shares_map", {})).duplicate(true),
+		"variants_map": Dictionary(tile_d.get("variants_map", {})).duplicate(true),
+		"density_breakdown": Dictionary(tile_d.get("density_breakdown", {})).duplicate(true),
+		"land_match_lines": Array(tile_d.get("land_match_lines", [])).duplicate(true),
+		"player_elements": PackedStringArray(tile_d.get("player_elements", PackedStringArray())),
+		"colourblind": _map.is_colourblind(),
+		"links": links,
+	}
+
 	_sync_compact_windows(false)
-	_panel.open_panel(_t("ui.map.place"), lines, _places_button, _map.place_art(int(rec.get("continent_id", -1))))
+	if _panel != null and _panel.has_method("set_colourblind"):
+		_panel.call("set_colourblind", _map.is_colourblind())
+	var eff_opener: Control = opener if opener != null else _map
+	_panel.open_place_details(payload, eff_opener, art)
+
+
+func _open_place_details(place_id: String, opener: Control = null) -> void:
+	if _busy() or place_id == "":
+		return
+	var rec: Dictionary = GameQuery.place(session, place_id)
+	if rec.is_empty():
+		return
+	_close_context_menu()
+	if _tips != null:
+		_tips.close_all()
+	_places.close_panel()
+	_win.close_panel()
+
+	var cid: int = int(rec.get("continent_id", -1))
+	var art: Texture2D = PortraitPicker.place_painting(cid)
+	if art == null and cid >= 0:
+		art = _map.place_art(cid)
+
+	var lore: Dictionary = GameQuery.place_lore(session, place_id)
+	var is_here: bool = place_id == _here_id()
+	var qi: Dictionary = Dictionary(rec.get("qi", {}))
+	var tile_arr: Array = Array(rec.get("tile", []))
+
+	# Resolve parent province from tile via MapView, falling back to GameQuery.provinces scan.
+	var prov_id: int = 0
+	var prov: Dictionary = {}
+	if tile_arr.size() >= 2:
+		prov_id = _map.province_at(_map.tile_to_local(Vector2i(int(tile_arr[0]), int(tile_arr[1]))))
+	if prov_id > 0:
+		prov = GameQuery.province(session, prov_id)
+	if prov.is_empty() and cid >= 0:
+		for raw_pr in GameQuery.provinces(session):
+			if not (raw_pr is Dictionary):
+				continue
+			var pr: Dictionary = raw_pr as Dictionary
+			for raw_pp in Array(pr.get("places", [])):
+				if raw_pp is Dictionary and int((raw_pp as Dictionary).get("id", -1)) == cid:
+					prov_id = int(pr.get("id", 0))
+					prov = GameQuery.province(session, prov_id)
+					break
+			if not prov.is_empty():
+				break
+	var prov_name: String = str(prov.get("name", ""))
+	var name_han: String = str(rec.get("name_han", ""))
+	var gloss: String = str(rec.get("gloss", ""))
+	if (name_han == "" or gloss == "") and not prov.is_empty() and cid >= 0:
+		for raw_pp in Array(prov.get("places", [])):
+			if raw_pp is Dictionary and int((raw_pp as Dictionary).get("id", -1)) == cid:
+				var pp: Dictionary = raw_pp as Dictionary
+				if name_han == "":
+					name_han = str(pp.get("name_han", ""))
+				if gloss == "":
+					gloss = str(pp.get("gloss", ""))
+				break
+
+	var land_d: Dictionary = GameQuery.place_land_details(session, place_id)
+	var shares_map: Dictionary = Dictionary(land_d.get("shares_map", qi.get("shares", {})))
+	var variants_map: Dictionary = Dictionary(land_d.get("variants_map", {}))
+	var density_bd: Dictionary = Dictionary(land_d.get("density_breakdown", {}))
+	var land_match_lines: Array = Array(land_d.get("land_match_lines", []))
+	var player_elements: PackedStringArray = PackedStringArray(land_d.get("player_elements", PackedStringArray()))
+	var layer3_items: Array = Array(land_d.get("layer3_items", []))
+	var site_data: Dictionary = Dictionary(land_d.get("site_data", rec.get("site", {})))
+	var great_project: Dictionary = Dictionary(land_d.get("great_project", {}))
+
+	var payload: Dictionary = {
+		"id": place_id,
+		"continent_id": cid,
+		"name": str(rec.get("name", "")),
+		"name_han": name_han,
+		"gloss": gloss,
+		"kind": str(rec.get("kind", "")),
+		"region": str(rec.get("region_name", "")),
+		"region_id": str(rec.get("region_id", "")),
+		"holder": str(rec.get("holder_name", "")),
+		"holder_id": str(rec.get("holder", "")),
+		"province_id": prov_id,
+		"province_name": prov_name,
+		"look": str(lore.get("look", "")),
+		"lore": str(lore.get("lore", "")),
+		"history": str(lore.get("history", "")),
+		"here": is_here,
+		"biome": str(qi.get("part_biome", rec.get("biome", ""))),
+		"tile": tile_arr,
+		"shares_map": shares_map,
+		"variants_map": variants_map,
+		"density_breakdown": density_bd,
+		"land_match_lines": land_match_lines,
+		"player_elements": player_elements,
+		"layer3_items": layer3_items,
+		"site_data": site_data,
+		"great_project": great_project,
+		"colourblind": _map.is_colourblind(),
+	}
+	if rec.has("density") or qi.has("land_density"):
+		payload["density"] = float(rec.get("density", float(qi.get("land_density", 1.0))))
+	if not qi.is_empty():
+		var lm_v: float = float(land_d.get("land_match", 0.0))
+		payload["land_match"] = lm_v if lm_v > 0.0 else float(rec.get("land_match", 0.0))
+	if rec.has("danger"):
+		payload["danger"] = int(rec.get("danger", 0))
+	if rec.has("temp_c"):
+		payload["temp_c"] = float(rec.get("temp_c", 0.0))
+		payload["rain_mm"] = int(rec.get("rain_mm", 0))
+	if not is_here:
+		var r_seasons: float = GameQuery.route_seasons(session, place_id)
+		if r_seasons >= 0.0:
+			payload["route_seasons"] = r_seasons
+		var fee_d: Dictionary = session.teleport_fee(place_id)
+		if not fee_d.is_empty() and int(fee_d.get("fee", -1)) >= 0:
+			payload["teleport_fee"] = int(fee_d.get("fee", -1))
+
+	var ended: bool = _is_ended_playthrough()
+	var blocked: bool = _has_blocking_event()
+	if ended:
+		payload["locked"] = true
+		payload["lock_reason"] = _t("ui.map.this_life_has_ended_actions_are_disabled_in")
+	elif blocked:
+		payload["locked"] = true
+		payload["lock_reason"] = _t("ui.text_panel.locked_while_an_event_waits_look_only")
+
+	var links: Array = []
+	if prov_id > 0 and prov_name != "":
+		links.append({"label": _t_dyn("View Province") + ": " + prov_name, "kind": "province", "id": str(prov_id)})
+	var holder_id_s: String = str(rec.get("holder", ""))
+	var holder_name_s: String = str(rec.get("holder_name", ""))
+	if holder_id_s != "" and holder_name_s != "":
+		links.append({"label": holder_name_s, "kind": "sect", "id": holder_id_s})
+	var nearby_added: int = 0
+	var prov_place_ids: Dictionary = Dictionary(prov.get("place_ids", {}))
+	for raw_pp in Array(prov.get("places", [])):
+		if nearby_added >= 3:
+			break
+		if not (raw_pp is Dictionary):
+			continue
+		var pp: Dictionary = raw_pp as Dictionary
+		var other_sid: String = str(prov_place_ids.get(str(int(pp.get("id", -1))), ""))
+		if other_sid != "" and other_sid != place_id:
+			var other_nm: String = str(pp.get("name", ""))
+			if other_nm != "":
+				links.append({"label": other_nm, "kind": "place", "id": other_sid})
+				nearby_added += 1
+	payload["links"] = links
+
+	if is_here:
+		payload["primary_action"] = "cultivate"
+		payload["primary_label"] = _t_dyn("Cultivate here")
+		var secondary: Array = []
+		var people_cnt: int = GameQuery.people_at(session, place_id).size()
+		if people_cnt > 0:
+			secondary.append({
+				"label": _t("ui.map.people_here") + " (%d)" % people_cnt,
+				"action": "people",
+				"args": [place_id],
+			})
+		var kinds: Dictionary = BubbleModel.kinds_for(
+			rec,
+			true,
+			people_cnt,
+			Advisor.can_work_here(session),
+			Array(_bubble_cfg().get("explore_kinds", []))
+		)
+		if kinds.has("market"):
+			secondary.append({
+				"label": _t("ui.map.market"),
+				"action": "market",
+				"args": [place_id],
+			})
+		payload["secondary_actions"] = secondary
+	else:
+		payload["primary_action"] = "travel"
+		payload["primary_label"] = _t("ui.map.travel_here")
+
+	_sync_compact_windows(false)
+	if _panel != null and _panel.has_method("set_colourblind"):
+		_panel.call("set_colourblind", _map.is_colourblind())
+	var eff_opener: Control = opener if opener != null else _places_button
+	_panel.open_place_details(payload, eff_opener, art)
 
 
 func _open_province(province_id: int) -> void:
 	if _busy() or province_id <= 0:
 		return
+	_close_context_menu()
 	if _tips != null:
 		_tips.close_all()
 	_places.close_panel()
@@ -2767,10 +3272,7 @@ func _busy() -> bool:
 
 func _on_place_clicked(place_id: String) -> void:
 	if not _busy():
-		_open_comparison(
-			TurnController.FOCUS_CULTIVATE if place_id == _here_id() else TurnController.FOCUS_TRAVEL,
-			"" if place_id == _here_id() else place_id
-		)
+		_open_place_details(place_id, _map)
 
 
 func _toggle_zoom() -> void:
@@ -2981,6 +3483,7 @@ func _on_talk_done(result: Dictionary) -> void:
 func _open_comparison(preselect: String, travel_place: String) -> void:
 	if _busy() or session.has_pending_event() or session.has_pending_mercy():
 		return
+	_close_context_menu()
 	if _is_ended_playthrough():
 		_toast_or_note(_t("ui.map.this_life_has_ended_actions_are_disabled_in"))
 		return
@@ -3043,8 +3546,25 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		if tax_note != "":
 			travel_note = (travel_note + tax_note) if travel_note != "" else tax_note.strip_edges()
 		var tp_pouch: Dictionary = GameQuery.talisman_pouch(session)
-		var held_u: Dictionary = Dictionary(tp_pouch.get("held_utilities", {}))
-		var tr_t: Dictionary = Dictionary(Dictionary(tp_pouch.get("utility_toggles", {})).get("travel", {}))
+		var held_u_raw: Variant = tp_pouch.get("held_utilities", [])
+		var held_suc_dia: int = 0
+		var held_an_than: int = 0
+		if held_u_raw is Dictionary:
+			held_suc_dia = int((held_u_raw as Dictionary).get("suc_dia", 0))
+			held_an_than = int((held_u_raw as Dictionary).get("an_than", 0))
+		elif held_u_raw is Array:
+			for u_item in (held_u_raw as Array):
+				if u_item is Dictionary:
+					var ud: Dictionary = u_item as Dictionary
+					var utpl: String = str(ud.get("template", ud.get("id", "")))
+					var uqty: int = int(ud.get("qty", ud.get("count", 1)))
+					if utpl == "suc_dia":
+						held_suc_dia += uqty
+					elif utpl == "an_than":
+						held_an_than += uqty
+		var ut_raw: Variant = tp_pouch.get("utility_toggles", {})
+		var tr_t_raw: Variant = (ut_raw as Dictionary).get("travel", {}) if ut_raw is Dictionary else {}
+		var tr_t: Dictionary = tr_t_raw as Dictionary if tr_t_raw is Dictionary else {}
 		var travel_opt := {
 			"id": TurnController.FOCUS_TRAVEL + ":" + dest,
 			"label": _t("ui.map.travel_to") + " " + str(rec.get("name", dest)),
@@ -3052,10 +3572,10 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 			"enabled": true,
 			"risk_band": rb_of.call("Travel")
 		}
-		if int(held_u.get("suc_dia", 0)) > 0 or int(held_u.get("an_than", 0)) > 0:
+		if held_suc_dia > 0 or held_an_than > 0:
 			travel_opt["travel_talismans"] = {
-				"held_suc_dia": int(held_u.get("suc_dia", 0)),
-				"held_an_than": int(held_u.get("an_than", 0)),
+				"held_suc_dia": held_suc_dia,
+				"held_an_than": held_an_than,
 				"suc_dia_on": bool(tr_t.get("suc_dia", false)),
 				"an_than_on": bool(tr_t.get("an_than", false)),
 				"is_teleport_array": bool(rec.get("teleport_array", false)),
@@ -3234,6 +3754,7 @@ func _on_turn_done(result: Dictionary) -> void:
 
 
 func _centre_summary(title: String, lines: Array) -> void:
+	_close_context_menu()
 	_tips.close_all()
 	turn.window_open = true
 	_summary_pending_event = session.has_pending_event() or session.has_pending_mercy()
@@ -3257,6 +3778,7 @@ func _on_centre_closed() -> void:
 func _show_event() -> void:
 	if not session.has_pending_event() and not session.has_pending_mercy():
 		return
+	_close_context_menu()
 	turn.window_open = true
 	var ev: Dictionary = GameQuery.pending_event(session, _event_preview_override)
 	var odds: Array = []
@@ -3612,6 +4134,7 @@ func _window_for_key(key: Key) -> String:
 func _open_window(kind: String, subject: String = "", section: String = "", opener: Control = null) -> void:
 	if _busy() or (_full.visible and opener is ResourceBox):
 		return
+	_close_context_menu()
 	for qk in [
 		"inventory", "relationships", "rankings", "codex", "quests", "news", "beasts", "market", "barter", "economy"
 	]:
@@ -4650,6 +5173,7 @@ func _on_locale_changed(new_locale: String) -> void:
 			)
 		)
 	_last_locale_switch_ms = float(Time.get_ticks_usec() - t0_usec) / 1000.0
+	_close_context_menu()
 
 
 func _sync_menu_session_header() -> void:
@@ -4724,6 +5248,8 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 			aw.set("colourblind", colourblind)
 	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
 		_dao_do_screen.set_accessibility(reduced_motion, colourblind)
+	if _panel != null and is_instance_valid(_panel) and _panel.has_method("set_colourblind"):
+		_panel.call("set_colourblind", colourblind)
 	if _toast_stack != null:
 		_toast_stack.reduced_motion_override = reduced_motion
 	if _active_map_mode == "goods" and session != null:
@@ -4738,6 +5264,7 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 	if _job.is_running() and page != "settings":
 		_toast_or_note(_t("err.busy.season_resolving"))
 		return
+	_close_context_menu()
 	_tips.close_all()
 	_menu.footer_text = ""
 	_menu.seed_text = ""
@@ -5245,6 +5772,7 @@ func _open_perk_picker_if_pending(resumed: bool = false) -> bool:
 	var pview: Dictionary = _build_pending_perk_view(resumed)
 	if Array(pview.get("perks", [])).is_empty():
 		return false
+	_close_context_menu()
 	_tips.close_all()
 	_centre.hide_window()
 	turn.window_open = true
@@ -5321,6 +5849,7 @@ func _open_way_glimpse_if_pending(resumed: bool = false) -> bool:
 		_way_effect_rules_map(),
 		{"name": str(cv.get("name", "")), "realm_label": str(cv.get("realm_label", "")), "resumed": resumed}
 	)
+	_close_context_menu()
 	_tips.close_all()
 	_centre.hide_window()
 	turn.window_open = true
@@ -5577,6 +6106,12 @@ func _on_panel_visibility() -> void:
 
 
 func _on_escape(owner_ctl: Control) -> void:
+	if _context_menu != null and _context_menu.is_open():
+		_context_menu.close_menu()
+		return
+	if _panel != null and _panel.is_lightbox_open():
+		_panel.close_lightbox()
+		return
 	var focus: String = (
 		"tooltip"
 		if _tips.owns(owner_ctl)
@@ -5970,6 +6505,10 @@ func _run_demo() -> void:
 	if target != "":
 		_on_place_clicked(target)
 		await _frames(5)
+		var travel_btn := _panel.find_child("PrimaryActionButton", true, false) as Button
+		if travel_btn != null and not travel_btn.disabled:
+			travel_btn.pressed.emit()
+		await _frames(5)
 		await _shot(dir, "08-comparison-travel", tag)
 		_comparison.confirm()
 		await _frames(5)
@@ -6005,10 +6544,17 @@ func _demo_real_input(dir: String, tag: String) -> void:
 		var at: Vector2 = _map.global_position + _map.tile_to_local(Vector2i(int(rec.tile[0]), int(rec.tile[1])))
 		await _click(at)
 		_check(
-			"clicking a place opens the focus comparison with Travel preselected",
-			_comparison.visible and _comparison.selected_id() == TurnController.FOCUS_TRAVEL + ":" + target
+			"clicking a place opens Place Details",
+			_panel.visible and _panel.mode() == "place"
 		)
 		await _shot(dir, "12-input-place-clicked", tag)
+		var travel_btn := _panel.find_child("PrimaryActionButton", true, false) as Button
+		if travel_btn != null:
+			await _click(travel_btn.get_global_rect().get_center())
+		_check(
+			"clicking Travel here opens the focus comparison with Travel preselected",
+			_comparison.visible and _comparison.selected_id() == TurnController.FOCUS_TRAVEL + ":" + target
+		)
 		var confirm_btn: Button = null
 		for b in _comparison.find_children("*", "Button", true, false):
 			if b.text == _t("ui.dao_do.confirm"):
@@ -6768,6 +7314,7 @@ func _prepare_full_screen(for_fixture: bool = false) -> void:
 func _open_full(kind: String, subject: String = "", section: String = "") -> void:
 	if _busy():
 		return
+	_close_context_menu()
 	_prepare_full_screen(false)
 	if _full.open(kind, subject, section):
 		_screen_open_id += 1

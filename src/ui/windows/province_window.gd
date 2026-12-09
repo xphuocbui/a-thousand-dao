@@ -27,6 +27,11 @@ signal works_wing_toggled(is_open: bool)
 
 const _ELEMENT_LABELS := {"kim": "Kim", "moc": "Mộc", "thuy": "Thủy", "hoa": "Hỏa", "tho": "Thổ"}
 const _NARROW_STACK_WIDTH := 900.0
+const _UNDISCOVERED_INK := Color("#624D36")
+const _UNDISCOVERED_DESC_INK := Color("#5E4B35")
+const _UNDISCOVERED_CARD_BG := Color("#DDD0B1")
+const _UNDISCOVERED_BADGE_BG := Color("#D6C8A8")
+const _UNDISCOVERED_BADGE_FG := Color("#5A4428")
 
 ## Mortals per settlement unit for the display (ui_hud.json greybox.mortals_per_unit; user decision 2026-11-24).
 var mortals_per_unit: float = 1000.0
@@ -934,10 +939,18 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 		)
 		return
 	var ids: Dictionary = v.get("place_ids", {})
-	for p in places:
+	for pi in places.size():
+		var p: Dictionary = places[pi] if places[pi] is Dictionary else {}
+		var is_known: bool = p.has("id") and ids.has(str(int(p.id)))
+		var pkey: String = str(int(p.id)) if p.has("id") else str(p.get("slot", str(pi)))
 		var card := PanelContainer.new()
+		card.name = "PlaceCard_" + pkey
 		var csb := Illustrated.recess(
-			Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0 if compact else 6.0, 2
+			Illustrated.PAPER_TILE if is_known else _UNDISCOVERED_CARD_BG,
+			Color(Illustrated.BRASS_DIM, 0.65) if is_known else Color(Illustrated.SEPIA, 0.50),
+			1,
+			5.0 if compact else 6.0,
+			2
 		)
 		if compact:
 			csb.content_margin_top = 4.0
@@ -954,34 +967,65 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 		var han: String = str(p.get("name_han", ""))
 		var kind_s: String = _kind_label(str(p.get("kind", "")), _loc())
 		var title_s: String = nm + ((" (" + han + ")") if han != "" else "")
-		if p.has("id") and ids.has(str(int(p.id))):
+		if is_known:
 			var cid_s: String = str(int(p.id))
 			var lb := _UI.link(null, title_s, Callable(), "PlaceLink_" + cid_s)
 			LinkStyle.apply(lb, "person", "neutral", "paper")
-			if not lb.has_theme_color_override(&"font_color"):
-				for cname in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
-					lb.add_theme_color_override(cname, Illustrated.CINNABAR)
-				for cname in [&"font_hover_color", &"font_hover_pressed_color"]:
-					lb.add_theme_color_override(cname, Illustrated.INK)
+			for cname in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
+				lb.add_theme_color_override(cname, Illustrated.CINNABAR)
+			for cname in [&"font_hover_color", &"font_hover_pressed_color"]:
+				lb.add_theme_color_override(cname, Illustrated.INK)
 			_UI.ctl(lb, {"fs": 14 if compact else 15, "sfv": Control.SIZE_SHRINK_CENTER})
 			lb.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+			var gloss_s: String = str(p.get("gloss", "")).strip_edges()
+			TooltipLayer.set_tip(
+				lb,
+				{
+					"title": title_s,
+					"fact": kind_s,
+					"summary": gloss_s if gloss_s != "" else _t("ui.places.details_enter")
+				}
+			)
 			lb.pressed.connect(_on_link.bind(cid_s))
 			title_flow.add_child(lb)
 		else:
-			var nl := _UI.lbl(title_flow, title_s, 14 if compact else 15, Illustrated.INK)
+			var nl := _UI.lbl(
+				title_flow, title_s, 14 if compact else 15, _UNDISCOVERED_INK, false, &"", "PlaceName_" + pkey
+			)
 			nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var kl := _UI.lbl(
-			title_flow, "— " + kind_s, 12 if compact else 13, Color(Illustrated.INK, 0.78), false, &"RowLabel"
-		)
+		var kind_col: Color = Color(Illustrated.INK, 0.78) if is_known else _UNDISCOVERED_INK
+		var kl := _UI.lbl(title_flow, "— " + kind_s, 12 if compact else 13, kind_col, false, &"RowLabel")
 		kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if not is_known:
+			var undisc_lbl: String = _t("ui.province.undiscovered")
+			var undisc_b := _badge(
+				undisc_lbl, _UNDISCOVERED_BADGE_BG, _UNDISCOVERED_BADGE_FG, compact, Illustrated.SEPIA
+			)
+			undisc_b.name = "UndiscoveredBadge_" + pkey
+			undisc_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			title_flow.add_child(undisc_b)
+			card.mouse_filter = Control.MOUSE_FILTER_PASS
+			card.focus_mode = Control.FOCUS_ALL
+			card.accessibility_name = "%s — %s (%s)" % [title_s, kind_s, undisc_lbl]
+			TooltipLayer.set_tip(
+				card,
+				{
+					"title": title_s,
+					"fact": "%s · %s" % [kind_s, undisc_lbl],
+					"summary": _t("ui.province.undiscovered_tip")
+				}
+			)
 		if bool(p.get("new", false)):
 			var new_b := _badge(_t("ui.province.new"), Illustrated.CINNABAR, Illustrated.BONE, compact)
 			new_b.size_flags_horizontal = Control.SIZE_SHRINK_END
 			head.add_child(new_b)
 		var desc_bb: String = _place_desc_bbcode(p)
 		if desc_bb != "":
-			var dt := _UI.rtl(col, desc_bb, Color(Illustrated.INK, 0.92), 13 if compact else 14, "", true)
+			var desc_col: Color = Color(Illustrated.INK, 0.92) if is_known else _UNDISCOVERED_DESC_INK
+			var dt := _UI.rtl(col, desc_bb, desc_col, 13 if compact else 14, "", true)
 			dt.add_theme_font_size_override("italics_font_size", 13 if compact else 14)
+			if not is_known:
+				dt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var pid_resolved: String = str(p.get("place_id", ""))
 		if pid_resolved == "" and p.has("id"):
 			pid_resolved = str(ids.get(str(int(p.id)), ""))
@@ -2224,9 +2268,11 @@ func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
 		box.add_child(card)
 
 
-static func _badge(text: String, bg: Color, fg: Color, is_compact: bool = false) -> PanelContainer:
+static func _badge(
+	text: String, bg: Color, fg: Color, is_compact: bool = false, border: Color = Illustrated.BRASS_DIM
+) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := Illustrated.recess(bg, Illustrated.BRASS_DIM, 1, 3.0, 3)
+	var sb := Illustrated.recess(bg, border, 1, 3.0, 3)
 	sb.content_margin_left = 5.0 if is_compact else 6.0
 	sb.content_margin_right = 5.0 if is_compact else 6.0
 	sb.content_margin_top = 1.0
@@ -2511,6 +2557,9 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 				var line: String = "%s %s — %s" % [nm, ("(" + han + ")") if han != "" else "", kind_s]
 				if p.has("id") and ids.has(str(int(p.id))):  # a known place opens its panel
 					line = "[color=#84191B][url=%d]%s[/url][/color]" % [int(p.id), line]
+				else:
+					var undisc_s: String = loc.t("ui.province.undiscovered") if loc != null else "Undiscovered"
+					line = "[color=#624D36]%s  [%s][/color]" % [line, undisc_s]
 				if bool(p.get("new", false)):
 					line += "  [color=#84191B][b]%s[/b][/color]" % loc.t("ui.province.new")
 				lines.append(line)

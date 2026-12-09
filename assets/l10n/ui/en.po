@@ -8461,6 +8461,12 @@ msgstr "This province holds more buildings than its current slot cap."
 msgid "ui.province.too_costly"
 msgstr "too costly"
 
+msgid "ui.province.undiscovered"
+msgstr "Undiscovered"
+
+msgid "ui.province.undiscovered_tip"
+msgstr "Travel nearby, follow road signposts, or hear a rumor to locate this place and inspect its details."
+
 msgid "ui.province.unnamed"
 msgstr "(unnamed)"
 
@@ -14479,3 +14485,261 @@ msgstr "Grade: {grade}"
 
 msgid "ui.wiki.trait.opposed"
 msgstr "Opposed: {id}"
+
+msgid "ui.text_panel.spirit_density"
+msgstr "Spirit Density"
+
+msgid "ui.text_panel.qi_match"
+msgstr "Qi Match"
+
+msgid "ui.text_panel.terrain_danger"
+msgstr "Terrain & Danger"
+
+msgid "ui.text_panel.five_element_qi"
+msgstr "Five-Element Qi"
+
+msgid "ui.text_panel.rare_qi"
+msgstr "Rare Qi"
+
+msgid "ui.text_panel.qi_resonance"
+msgstr "Qi Resonance"
+
+msgid "ui.text_panel.density_tier.thin"
+msgstr "Thin"
+
+msgid "ui.text_panel.density_tier.ordinary"
+msgstr "Ordinary"
+
+msgid "ui.text_panel.density_tier.rich"
+msgstr "Rich Vein"
+
+msgid "ui.text_panel.density_tier.apex"
+msgstr "Apex Vein"
+
+msgid "ui.text_panel.match_band.resonant"
+msgstr "Resonant"
+
+msgid "ui.text_panel.match_band.favorable"
+msgstr "Favorable"
+
+msgid "ui.text_panel.match_band.balanced"
+msgstr "Balanced"
+
+msgid "ui.text_panel.match_band.dissonant"
+msgstr "Dissonant"
+
+msgid "ui.text_panel.danger_tier.calm"
+msgstr "Calm"
+
+msgid "ui.text_panel.danger_tier.watchful"
+msgstr "Watchful"
+
+msgid "ui.text_panel.danger_tier.perilous"
+msgstr "Perilous"
+
+msgid "ui.text_panel.danger_tier.deadly"
+msgstr "Deadly"
+
+msgid "ui.text_panel.danger_tier.abyssal"
+msgstr "Abyssal"
+
+msgid "ui.text_panel.dominant_fmt"
+msgstr "{p0}-dominant · {p1}%"
+
+msgid "ui.text_panel.balanced_qi"
+msgstr "Balanced Qi"
+
+msgid "ui.text_panel.matches_spirit_root"
+msgstr "Matches your Spirit Root"
+
+msgid "ui.text_panel.dominant_element_note"
+msgstr "Dominant element of this land"
+
+msgid "ui.text_panel.density_tip_summary"
+msgstr "Cultivation speed scales directly with local Spirit Density."
+
+msgid "ui.text_panel.density_base_line"
+msgstr "Base land density: {p0}"
+
+msgid "ui.text_panel.density_effective_line"
+msgstr "Effective for you: {p0}"
+
+msgid "ui.text_panel.match_tip_summary"
+msgstr "How well this place's Five-Element and rare variant qi align with your Spirit Root."
+
+msgid "ui.text_panel.terrain_tip_summary"
+msgstr "Local terrain, climate, and encounter danger rating (1–5)."
+
+msgid "ui.text_panel.danger_of_5"
+msgstr "Danger {p0} / 5 · {p1}"
+
+msgid "ui.text_panel.spectrum_tip_summary"
+msgstr "The five base elements sum to 100% of this place's ambient qi."
+
+msgid "ui.text_panel.variant_tip_summary"
+msgstr "Rare variant qi is additive outside the 100% Five-Element base and empowers matching variant Spirit Roots and arts."
+
+msgid "ui.text_panel.density_bonus_pill"
+msgstr "+{p0} Density"
+
+msgid "ui.text_panel.reserve"
+msgstr "Reserve"
+
+msgid "ui.text_panel.last_season_output"
+msgstr "Last: {p0}/season"
+
+msgid "ui.text_panel.teleport_fee_pill"
+msgstr "Teleport {p0}"
+
+msgid "ui.text_panel.stage_of"
+msgstr "Stage {p0}/{p1}"
+
+msgid "ui.text_panel.route_tip_summary"
+msgstr "Estimated overland travel time from your current location."
+
+msgid "ui.text_panel.teleport_tip_summary"
+msgstr "Spirit stone fee to use a teleport array to reach this place."
+
+msgid "ui.text_panel.layer3_tip_summary"
+msgstr "Active Blessed Land or natural spiritual anomaly lifting this place's vein."
+
+msgid "ui.text_panel.site_tip_summary"
+msgstr "Active resource extraction site supplying regional production."
+
+msgid "ui.text_panel.gp_tip_summary"
+msgstr "Active Great Project monument standing at this place."
+
+msgid "ui.text_panel.biome.badlands"
+msgstr "Badlands"
+
+msgid "ui.text_panel.biome.bamboo_forest"
+msgstr "Bamboo Forest"
+
+msgid "ui.text_panel.biome.coastal_forest"
+msgstr "Coastal Forest"
+
+msgid "ui.text_panel.biome.desert"
+msgstr "Desert"
+
+msgid "ui.text_panel.biome.glacier"
+msgstr "Glacier"
+
+msgid "ui.text_panel.biome.grassland"
+msgstr "Grassland"
+
+msgid "ui.text_panel.biome.high_mountain"
+msgstr "High Mountain"
+
+msgid "ui.text_panel.biome.highland"
+msgstr "Highland"
+
+msgid "ui.text_panel.biome.jungle"
+msgstr "Jungle"
+
+msgid "ui.text_panel.biome.karst"
+msgstr "Karst"
+
+msgid "ui.text_panel.biome.lake"
+msgstr "Lake"
+
+msgid "ui.text_panel.biome.mangrove"
+msgstr "Mangrove"
+
+msgid "ui.text_panel.biome.salt_flats"
+msgstr "Salt Flats"
+
+msgid "ui.text_panel.biome.steppe"
+msgstr "Steppe"
+
+msgid "ui.text_panel.biome.swamp"
+msgstr "Swamp"
+
+msgid "ui.text_panel.biome.temperate_forest"
+msgstr "Temperate Forest"
+
+msgid "ui.text_panel.biome.tundra"
+msgstr "Tundra"
+
+msgid "ui.text_panel.biome.volcano"
+msgstr "Volcano"
+
+msgid "ui.text_panel.biome.miasma"
+msgstr "Miasma"
+
+msgid "ui.text_panel.biome.sea"
+msgstr "Open Sea"
+
+msgid "ui.text_panel.kind.wilderness_tile"
+msgstr "Wilderness tile"
+
+msgid "ui.text_panel.kind.water_tile"
+msgstr "Water tile"
+
+msgid "ui.map.context.tag_place"
+msgstr "Place"
+
+msgid "ui.map.context.tag_country"
+msgstr "Country"
+
+msgid "ui.map.context.tag_region_unheld"
+msgstr "Region"
+
+msgid "ui.map.context.tag_province"
+msgstr "Province"
+
+msgid "ui.map.context.tag_tile"
+msgstr "Tile"
+
+msgid "ui.map.context.tag_tile_qi"
+msgstr "Tile · Qi {p0}"
+
+msgid "ui.tile.elevation_m"
+msgstr "Elevation: {p0} m"
+
+msgid "ui.tile.route_status"
+msgstr "Route: {p0}"
+
+msgid "ui.tile.features_line"
+msgstr "Features: {p0}"
+
+msgid "ui.tile.road.road"
+msgstr "Road"
+
+msgid "ui.tile.road.trunk"
+msgstr "Trunk Road"
+
+msgid "ui.tile.road.lane"
+msgstr "Sea Lane"
+
+msgid "ui.tile.feature.lava"
+msgstr "Lava Flow"
+
+msgid "ui.tile.feature.hot_spring"
+msgstr "Hot Spring"
+
+msgid "ui.tile.feature.ice_field"
+msgstr "Ice Field"
+
+msgid "ui.tile.feature.river"
+msgstr "River"
+
+msgid "ui.tile.feature.lake"
+msgstr "Lake"
+
+msgid "ui.tile.feature.ore_vein"
+msgstr "Ore Vein"
+
+msgid "ui.tile.feature.karst_core"
+msgstr "Karst Formations"
+
+msgid "ui.tile.feature.spirit_vein"
+msgstr "Spirit Vein"
+
+msgid "ui.tile.feature.sacred_summit"
+msgstr "Sacred Summit"
+
+msgid "ui.tile.feature.deep_cave"
+msgstr "Deep Cave"
+
+msgid "ui.tile.feature.miasma_source"
+msgstr "Miasma Source"

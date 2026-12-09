@@ -427,6 +427,42 @@ static func run(ms: Variant, path: String) -> void:
 		await ms._frames(2)
 		await ms._key(KEY_Q)
 		await ms._key(KEY_ENTER)
+	var ctx_tile_s: String = ms._arg_value("--open-map-context", "")
+	if ctx_tile_s != "":
+		var parts: PackedStringArray = ctx_tile_s.split(",")
+		var target_tile := Vector2i(-1, -1)
+		if parts.size() >= 2:
+			target_tile = Vector2i(int(parts[0]), int(parts[1]))
+		else:
+			var here_d: Dictionary = GameQuery.here(ms.session)
+			if here_d.has("tile") and Array(here_d["tile"]).size() >= 2:
+				target_tile = Vector2i(int(here_d["tile"][0]), int(here_d["tile"][1]))
+		if target_tile.x >= 0 and target_tile.y >= 0:
+			if zpx > 0.0:
+				ms._map.set_region_zoom(true, Vector2(target_tile) + Vector2(0.5, 0.5))
+				ms._map.zoom_by(zpx / ms._map.tile_scale())
+				await ms._frames(4)
+			var local_p: Vector2 = ms._map.tile_to_local(target_tile)
+			var info: Dictionary = ms._map.context_info_at(local_p)
+			ms._on_map_context_requested(ms._map.global_position + local_p, info)
+			await ms._frames(4)
+	var tile_det_s: String = ms._arg_value("--open-tile-details", "")
+	if tile_det_s != "":
+		var parts: PackedStringArray = tile_det_s.split(",")
+		var target_tile := Vector2i(-1, -1)
+		if parts.size() >= 2:
+			target_tile = Vector2i(int(parts[0]), int(parts[1]))
+		else:
+			var here_d: Dictionary = GameQuery.here(ms.session)
+			if here_d.has("tile") and Array(here_d["tile"]).size() >= 2:
+				target_tile = Vector2i(int(here_d["tile"][0]), int(here_d["tile"][1]))
+		if target_tile.x >= 0 and target_tile.y >= 0:
+			if zpx > 0.0:
+				ms._map.set_region_zoom(true, Vector2(target_tile) + Vector2(0.5, 0.5))
+				ms._map.zoom_by(zpx / ms._map.tile_scale())
+				await ms._frames(4)
+			ms._open_tile_details(target_tile, ms._map)
+			await ms._frames(4)
 	await ms._frames(20)
 	await RenderingServer.frame_post_draw
 	print(

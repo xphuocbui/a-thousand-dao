@@ -8457,6 +8457,12 @@ msgstr "This province holds more buildings than its current slot cap."
 msgid "ui.province.too_costly"
 msgstr "too costly"
 
+msgid "ui.province.undiscovered"
+msgstr "Chưa khám phá"
+
+msgid "ui.province.undiscovered_tip"
+msgstr "Hãy du hành gần đó, lần theo biển chỉ đường hoặc nghe tin đồn để định vị địa điểm này và xem chi tiết."
+
 msgid "ui.province.unnamed"
 msgstr "(unnamed)"
 
@@ -14473,3 +14479,261 @@ msgstr "Phẩm chất: {grade}"
 
 msgid "ui.wiki.trait.opposed"
 msgstr "Đối nghịch: {id}"
+
+msgid "ui.text_panel.spirit_density"
+msgstr "Linh Khí"
+
+msgid "ui.text_panel.qi_match"
+msgstr "Tương Hợp"
+
+msgid "ui.text_panel.terrain_danger"
+msgstr "Địa Hình & Nguy Hiểm"
+
+msgid "ui.text_panel.five_element_qi"
+msgstr "Ngũ Hành Linh Khí"
+
+msgid "ui.text_panel.rare_qi"
+msgstr "Biến Dị Khí"
+
+msgid "ui.text_panel.qi_resonance"
+msgstr "Cộng Hưởng Linh Khí"
+
+msgid "ui.text_panel.density_tier.thin"
+msgstr "Mỏng"
+
+msgid "ui.text_panel.density_tier.ordinary"
+msgstr "Bình Thường"
+
+msgid "ui.text_panel.density_tier.rich"
+msgstr "Linh Địa"
+
+msgid "ui.text_panel.density_tier.apex"
+msgstr "Long Mạch"
+
+msgid "ui.text_panel.match_band.resonant"
+msgstr "Tương Hợp"
+
+msgid "ui.text_panel.match_band.favorable"
+msgstr "Thuận Lợi"
+
+msgid "ui.text_panel.match_band.balanced"
+msgstr "Bình Hòa"
+
+msgid "ui.text_panel.match_band.dissonant"
+msgstr "Khắc Chế"
+
+msgid "ui.text_panel.danger_tier.calm"
+msgstr "Yên Ổn"
+
+msgid "ui.text_panel.danger_tier.watchful"
+msgstr "Cảnh Giác"
+
+msgid "ui.text_panel.danger_tier.perilous"
+msgstr "Hiểm Nguy"
+
+msgid "ui.text_panel.danger_tier.deadly"
+msgstr "Chí Tử"
+
+msgid "ui.text_panel.danger_tier.abyssal"
+msgstr "Tuyệt Địa"
+
+msgid "ui.text_panel.dominant_fmt"
+msgstr "Chủ {p0} · {p1}%"
+
+msgid "ui.text_panel.balanced_qi"
+msgstr "Ngũ Hành Quân Bình"
+
+msgid "ui.text_panel.matches_spirit_root"
+msgstr "Hợp với Linh Căn của bạn"
+
+msgid "ui.text_panel.dominant_element_note"
+msgstr "Nguyên tố chủ đạo của địa mạch này"
+
+msgid "ui.text_panel.density_tip_summary"
+msgstr "Tốc độ tu luyện tăng theo mật độ Linh Khí tại địa mạch này."
+
+msgid "ui.text_panel.density_base_line"
+msgstr "Linh khí địa mạch gốc: {p0}"
+
+msgid "ui.text_panel.density_effective_line"
+msgstr "Hiệu dụng với bạn: {p0}"
+
+msgid "ui.text_panel.match_tip_summary"
+msgstr "Mức độ hòa hợp giữa Ngũ Hành và biến dị khí tại đây với Linh Căn của bạn."
+
+msgid "ui.text_panel.terrain_tip_summary"
+msgstr "Địa hình, khí hậu bản địa và mức độ hiểm nguy chạm trán (1–5)."
+
+msgid "ui.text_panel.danger_of_5"
+msgstr "Nguy hiểm {p0} / 5 · {p1}"
+
+msgid "ui.text_panel.spectrum_tip_summary"
+msgstr "Ngũ Hành cơ bản cộng thành 100% linh khí nền của địa mạch này."
+
+msgid "ui.text_panel.variant_tip_summary"
+msgstr "Biến dị khí cộng thêm bên ngoài 100% Ngũ Hành nền, cường hóa Linh Căn và công pháp biến dị tương ứng."
+
+msgid "ui.text_panel.density_bonus_pill"
+msgstr "+{p0} Linh Khí"
+
+msgid "ui.text_panel.reserve"
+msgstr "Trữ lượng"
+
+msgid "ui.text_panel.last_season_output"
+msgstr "Mùa trước: {p0}"
+
+msgid "ui.text_panel.teleport_fee_pill"
+msgstr "Truyền Tống {p0}"
+
+msgid "ui.text_panel.stage_of"
+msgstr "Bậc {p0}/{p1}"
+
+msgid "ui.text_panel.route_tip_summary"
+msgstr "Thời gian di chuyển đường bộ ước tính từ vị trí hiện tại của bạn."
+
+msgid "ui.text_panel.teleport_tip_summary"
+msgstr "Phí linh thạch để dùng truyền tống trận đến địa điểm này."
+
+msgid "ui.text_panel.layer3_tip_summary"
+msgstr "Phúc địa hoặc dị tượng thiên nhiên đang nâng tầm linh mạch nơi đây."
+
+msgid "ui.text_panel.site_tip_summary"
+msgstr "Điểm khai thác tài nguyên đang cung ứng sản lượng cho vùng."
+
+msgid "ui.text_panel.gp_tip_summary"
+msgstr "Kỳ Quan trọng điểm đang hiện hữu tại địa điểm này."
+
+msgid "ui.text_panel.biome.badlands"
+msgstr "Hoang Mạc Đá"
+
+msgid "ui.text_panel.biome.bamboo_forest"
+msgstr "Rừng Trúc"
+
+msgid "ui.text_panel.biome.coastal_forest"
+msgstr "Rừng Duyên Hải"
+
+msgid "ui.text_panel.biome.desert"
+msgstr "Sa Mạc"
+
+msgid "ui.text_panel.biome.glacier"
+msgstr "Băng Xuyên"
+
+msgid "ui.text_panel.biome.grassland"
+msgstr "Thảo Nguyên"
+
+msgid "ui.text_panel.biome.high_mountain"
+msgstr "Cao Sơn"
+
+msgid "ui.text_panel.biome.highland"
+msgstr "Cao Nguyên"
+
+msgid "ui.text_panel.biome.jungle"
+msgstr "Rừng Rậm"
+
+msgid "ui.text_panel.biome.karst"
+msgstr "Đá Vôi"
+
+msgid "ui.text_panel.biome.lake"
+msgstr "Hồ Nước"
+
+msgid "ui.text_panel.biome.mangrove"
+msgstr "Rừng Ngập Mặn"
+
+msgid "ui.text_panel.biome.salt_flats"
+msgstr "Bãi Muối"
+
+msgid "ui.text_panel.biome.steppe"
+msgstr "Thảo Nguyên Khô"
+
+msgid "ui.text_panel.biome.swamp"
+msgstr "Đầm Lầy"
+
+msgid "ui.text_panel.biome.temperate_forest"
+msgstr "Rừng Ôn Đới"
+
+msgid "ui.text_panel.biome.tundra"
+msgstr "Đài Nguyên"
+
+msgid "ui.text_panel.biome.volcano"
+msgstr "Núi Lửa"
+
+msgid "ui.text_panel.biome.miasma"
+msgstr "Chướng khí"
+
+msgid "ui.text_panel.biome.sea"
+msgstr "Biển cả"
+
+msgid "ui.text_panel.kind.wilderness_tile"
+msgstr "Ô hoang dã"
+
+msgid "ui.text_panel.kind.water_tile"
+msgstr "Ô thủy vực"
+
+msgid "ui.map.context.tag_place"
+msgstr "Địa điểm"
+
+msgid "ui.map.context.tag_country"
+msgstr "Thế lực"
+
+msgid "ui.map.context.tag_region_unheld"
+msgstr "Châu vực"
+
+msgid "ui.map.context.tag_province"
+msgstr "Tỉnh"
+
+msgid "ui.map.context.tag_tile"
+msgstr "Địa khối"
+
+msgid "ui.map.context.tag_tile_qi"
+msgstr "Địa khối · Khí {p0}"
+
+msgid "ui.tile.elevation_m"
+msgstr "Độ cao: {p0} m"
+
+msgid "ui.tile.route_status"
+msgstr "Đường đi: {p0}"
+
+msgid "ui.tile.features_line"
+msgstr "Địa mạo: {p0}"
+
+msgid "ui.tile.road.road"
+msgstr "Đường bộ"
+
+msgid "ui.tile.road.trunk"
+msgstr "Quan đạo"
+
+msgid "ui.tile.road.lane"
+msgstr "Hải lộ"
+
+msgid "ui.tile.feature.lava"
+msgstr "Dung nham"
+
+msgid "ui.tile.feature.hot_spring"
+msgstr "Suối nước nóng"
+
+msgid "ui.tile.feature.ice_field"
+msgstr "Băng nguyên"
+
+msgid "ui.tile.feature.river"
+msgstr "Sông ngòi"
+
+msgid "ui.tile.feature.lake"
+msgstr "Hồ nước"
+
+msgid "ui.tile.feature.ore_vein"
+msgstr "Mỏ khoáng"
+
+msgid "ui.tile.feature.karst_core"
+msgstr "Địa hình đá vôi"
+
+msgid "ui.tile.feature.spirit_vein"
+msgstr "Linh mạch"
+
+msgid "ui.tile.feature.sacred_summit"
+msgstr "Thánh phong"
+
+msgid "ui.tile.feature.deep_cave"
+msgstr "Thâm động"
+
+msgid "ui.tile.feature.miasma_source"
+msgstr "Nguồn chướng khí"

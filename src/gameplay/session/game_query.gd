@@ -583,10 +583,380 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 	return out
 
 
+## Pure read-only structured Land & Qi payload for Place Details (`TextPanel`, ADR-0006 deep copy, zero mutations).
+## Returns `{shares_map, variants_map, density_base, density_breakdown, land_match, land_match_lines, player_elements,
+## layer3_items, site_data, great_project}`. Returns `{}` when [param place_id] is unknown.
+static func place_land_details(s: GameSession, place_id: String) -> Dictionary:
+	if s == null or place_id == "":
+		return {}
+	var p: Dictionary = s.db.get_record("places", place_id)
+	if p.is_empty():
+		return {}
+	var qi: Dictionary = Dictionary(p.get("qi", {}))
+	var shares_map: Dictionary = Dictionary(qi.get("shares", {})).duplicate(true)
+	var variants_map: Dictionary = {}
+	for vk in Dictionary(qi.get("variants", {})):
+		var vv: float = float(qi["variants"][vk])
+		if vv > 0.0:
+			variants_map[str(vk)] = vv
+	var p_dens: float = float(p.get("density", float(qi.get("land_density", 1.0))))
+	var density_breakdown: Dictionary = {"base": p_dens, "total": p_dens, "lines": [], "cap": INF, "cap_lift": 0.0}
+	var land_match_val: float = 0.0
+	var land_match_lines: Array = []
+	var player_elements := PackedStringArray()
+	if s.player != null:
+		var lc: LinhCan = s.player.linh_can
+		if lc != null:
+			for el in lc.elements:
+				var es: String = str(el)
+				if es != "" and not player_elements.has(es):
+					player_elements.append(es)
+			for vl in lc.variants:
+				var vs: String = str(vl)
+				if vs != "" and not player_elements.has(vs):
+					player_elements.append(vs)
+		var sh: StatSheet = s.sheet()
+		var st: Dictionary = LandQi.stacked_density(
+			s.gd,
+			s.player,
+			qi,
+			p_dens,
+			sh.total("density_bonus"),
+			sh.total("home_array_density"),
+			sh.total("formation_power_pct"),
+			s.db,
+			place_id
+		)
+		density_breakdown = st.duplicate(true)
+		density_breakdown["base"] = p_dens
+		if not qi.is_empty():
+			var lm: Breakdown = LandQi.land_match(s.player, s.gd, qi, s.db, place_id)
+			land_match_val = float(lm.total)
+			var raw_lm: PackedStringArray = lm.lines()
+			for idx in range(1, raw_lm.size()):
+				var ln: String = str(raw_lm[idx]).strip_edges()
+				if ln != "":
+					land_match_lines.append(ln)
+	var layer3_items: Array = []
+	for item in LandQi.active_layer3(qi):
+		if item is Dictionary:
+			var it: Dictionary = item as Dictionary
+			layer3_items.append(
+				{
+					"name": str(it.get("name", "")),
+					"dD": float(it.get("dD", 0.0)),
+					"push": Dictionary(it.get("push", {})).duplicate(true),
+				}
+			)
+	var site_data: Dictionary = Dictionary(p.get("site", {})).duplicate(true)
+	var great_project: Dictionary = {}
+	for raw_gp in map_great_projects(s):
+		if raw_gp is Dictionary and str((raw_gp as Dictionary).get("place_id", "")) == place_id:
+			var gp: Dictionary = raw_gp as Dictionary
+			great_project = {
+				"id": place_id,
+				"kind": str(gp.get("kind", "")),
+				"name": str(gp.get("name", "")),
+				"name_key": str(gp.get("name_key", "")),
+				"stage": int(gp.get("stage", 0)),
+				"max_stage": int(gp.get("max_stages", 0)),
+				"standing_state": str(gp.get("standing_state", "")),
+			}
+			break
+	return {
+		"shares_map": shares_map,
+		"variants_map": variants_map,
+		"density_base": p_dens,
+		"density_breakdown": density_breakdown,
+		"land_match": land_match_val,
+		"land_match_lines": land_match_lines,
+		"player_elements": player_elements,
+		"layer3_items": layer3_items,
+		"site_data": site_data,
+		"great_project": great_project,
+	}
+
+
+## Read-only province art/context stats (`development`, `coast`, `main_good`) for [method tile_land_details].
+## Reads `world_provinces.json` and any live `WorldDB` province row directly without calling `flush_values`
+## or mutating session state (ADR-0006).
+static func _tile_province_art_stats(s: GameSession, province_id: int) -> Dictionary:
+	if s == null or s.gd == null or province_id <= 0:
+		return {}
+	var shapes_v: Variant = s.gd.file("world_provinces").get("provinces", [])
+	var shape: Dictionary = {}
+	if shapes_v is Array:
+		var shapes: Array = shapes_v as Array
+		if (
+			province_id >= 1
+			and province_id <= shapes.size()
+			and shapes[province_id - 1] is Dictionary
+			and int((shapes[province_id - 1] as Dictionary).get("id", -1)) == province_id
+		):
+			shape = shapes[province_id - 1] as Dictionary
+		else:
+			for r in shapes:
+				if r is Dictionary and int((r as Dictionary).get("id", -1)) == province_id:
+					shape = r as Dictionary
+					break
+	var live: Dictionary = (
+		s.db.get_record(Provinces.TABLE, Provinces.rid(province_id)) if s.db != null else {}
+	)
+	if shape.is_empty() and live.is_empty():
+		return {}
+	var stats: Dictionary = Dictionary(shape.get("stats", {}))
+	var dev: int = int(stats.get("development", 0))
+	var coast: bool = bool(shape.get("coast", false))
+	var mg_v: Variant = stats.get("main_good", null)
+	var main_good: String = "" if mg_v == null else str(mg_v)
+	if not live.is_empty():
+		if live.has("buildings") or live.has("population"):
+			var levels: int = 0
+			for b in Array(live.get("buildings", [])):
+				if b is Dictionary and str((b as Dictionary).get("state", "")) != "cancelled":
+					levels += int((b as Dictionary).get("level", 0))
+			dev = int(round(float(levels) + float(live.get("population", 0.0))))
+		elif live.has("development"):
+			dev = int(live.get("development", dev))
+		if live.has("coast"):
+			coast = bool(live.get("coast", coast))
+		if live.has("main_good"):
+			var lmg_v: Variant = live.get("main_good", null)
+			main_good = "" if lmg_v == null else str(lmg_v)
+	return {
+		"development": dev,
+		"coast": coast,
+		"main_good": main_good,
+	}
+
+
+## Pure read-only tile terrain, region, province context, and land-qi payload for Tile Details (ADR-0006 deep copy,
+## zero mutations, safe on null or out-of-bounds coordinates). Reuses [param grid_override] or the session's ephemeral
+## `_read_cache["continent_grid"]` to avoid redundant disk I/O. When [param province_id] > 0, enriches the payload
+## and `art_context` with read-only province development, coast, and trade-good hints for [PortraitPicker].
+## Returns `{}` when the grid is unavailable or `([param tx], [param ty])` is out of bounds.
+static func tile_land_details(
+	s: GameSession, tx: int, ty: int, grid_override: ContinentGrid = null, province_id: int = 0
+) -> Dictionary:
+	if s == null or s.gd == null:
+		return {}
+	var grid: ContinentGrid = grid_override
+	if grid == null:
+		var cached_g: Variant = s.cache_get("continent_grid", null)
+		if cached_g is ContinentGrid and (cached_g as ContinentGrid).errors.is_empty():
+			grid = cached_g as ContinentGrid
+		else:
+			var loaded_g: ContinentGrid = ContinentGrid.from_continent(s.gd)
+			if loaded_g != null and loaded_g.errors.is_empty():
+				grid = loaded_g
+				s.cache_put("continent_grid", grid)
+	if grid == null or not grid.errors.is_empty():
+		return {}
+	if tx < 0 or ty < 0 or tx >= grid.width or ty >= grid.height:
+		return {}
+
+	var main_biome_id: int = grid.main_biome(tx, ty)
+	var biome_key: String = grid.biome_name(main_biome_id).strip_edges().to_lower().replace(" ", "_")
+	var biome_mix: Array = []
+	for part in grid.biome_mix(tx, ty):
+		if part is Array and (part as Array).size() >= 2:
+			var b_id: int = int((part as Array)[0])
+			var share_pct: int = int((part as Array)[1])
+			biome_mix.append(
+				{
+					"id": b_id,
+					"key": grid.biome_name(b_id).strip_edges().to_lower().replace(" ", "_"),
+					"share": share_pct,
+				}
+			)
+	var is_water: bool = main_biome_id == ContinentGrid.SEA_ID or main_biome_id == ContinentGrid.LAKE_ID
+	var elevation_m: int = grid.elevation_m(tx, ty)
+	var temp_c: float = grid.temperature_c(tx, ty)
+	var rain_mm: int = grid.rainfall_mm(tx, ty)
+	var road_v: int = grid.road(tx, ty)
+	var feature_bits: int = grid.features(tx, ty)
+	var features := PackedStringArray()
+	if feature_bits != 0:
+		var legend_v: Variant = s.gd.file(ContinentData.DATA_FILE).get("legend", {})
+		var fb_map: Dictionary = Dictionary(legend_v.get("feature_bits", {})) if legend_v is Dictionary else {}
+		var matched_pairs: Array = []
+		for fk in fb_map:
+			var bit: int = int(fb_map[fk])
+			if bit > 0 and (feature_bits & bit) != 0:
+				matched_pairs.append([bit, str(fk)])
+		matched_pairs.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+		for pair in matched_pairs:
+			features.append(str((pair as Array)[1]))
+
+	var climate_band: String = "cold" if temp_c < 6.0 else ("warm" if temp_c > 17.0 else "mild")
+	var elevation_band: String = "low" if elevation_m < 350 else ("high" if elevation_m >= 1400 else "mid")
+	var has_river: bool = (feature_bits & 8) != 0 or features.has("river")
+	var has_road: bool = road_v > 0
+
+	var province_development: int = 0
+	var province_coast: bool = false
+	var province_main_good: String = ""
+	if province_id > 0:
+		var pstats: Dictionary = _tile_province_art_stats(s, province_id)
+		province_development = int(pstats.get("development", 0))
+		province_coast = bool(pstats.get("coast", false))
+		province_main_good = str(pstats.get("main_good", ""))
+
+	var is_coastal: bool = false
+	for off in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		var nx: int = tx + (off as Vector2i).x
+		var ny: int = ty + (off as Vector2i).y
+		if nx >= 0 and ny >= 0 and nx < grid.width and ny < grid.height:
+			if grid.main_biome(nx, ny) == ContinentGrid.SEA_ID:
+				is_coastal = true
+				break
+	if not is_coastal and not is_water and elevation_m < 250 and province_coast:
+		is_coastal = true
+
+	var dev_tier: String = "wild"
+	if not is_water:
+		if province_id > 0:
+			if province_development >= 7 or has_road:
+				dev_tier = "settled"
+			elif province_development >= 3:
+				dev_tier = "rural"
+			else:
+				dev_tier = "wild"
+		else:
+			dev_tier = "settled" if has_road else "wild"
+
+	var good_hint: String = ""
+	if province_id > 0:
+		var mg_norm: String = province_main_good.strip_edges().to_lower()
+		if mg_norm.begins_with("herb"):
+			good_hint = "herb"
+		elif mg_norm.begins_with("ore"):
+			good_hint = "ore"
+		elif mg_norm.begins_with("beast"):
+			good_hint = "beast"
+
+	var art_context: Dictionary = {
+		"tile": [tx, ty],
+		"tx": tx,
+		"ty": ty,
+		"biome": biome_key,
+		"climate_band": climate_band,
+		"elevation_band": elevation_band,
+		"has_river": has_river,
+		"has_road": has_road,
+		"is_coastal": is_coastal,
+		"dev_tier": dev_tier,
+		"features": Array(features),
+		"good_hint": good_hint,
+	}
+
+	var region_grid_id: int = grid.region(tx, ty)
+	var region_id: String = ""
+	var region_name: String = ""
+	var region_name_han: String = ""
+	var holder_id: String = ""
+	var holder_name: String = ""
+	if region_grid_id > 0 and s.db != null:
+		for rg in regions(s):
+			if rg is Dictionary and int((rg as Dictionary).get("grid_id", 0)) == region_grid_id:
+				var rgd: Dictionary = rg as Dictionary
+				region_id = str(rgd.get("id", ""))
+				region_name = str(rgd.get("name", ""))
+				region_name_han = str(rgd.get("name_han", ""))
+				holder_id = str(rgd.get("holder_id", ""))
+				holder_name = str(rgd.get("holder_name", ""))
+				break
+
+	var tile_qi: Dictionary = grid.tile_qi(tx, ty)
+	var density: float = float(tile_qi.get("density", 0.0))
+	var danger: int = int(tile_qi.get("danger", 0))
+	var shares_map: Dictionary = Dictionary(tile_qi.get("shares", {})).duplicate(true)
+	var variants_map: Dictionary = {}
+	for vk in Dictionary(tile_qi.get("variants", {})):
+		var vv: float = float(tile_qi["variants"][vk])
+		if vv > 0.0:
+			variants_map[str(vk)] = vv
+
+	var density_breakdown: Dictionary = {"base": density, "total": density, "lines": [], "cap": INF, "cap_lift": 0.0}
+	var land_match_val: float = 0.0
+	var land_match_lines: Array = []
+	var player_elements := PackedStringArray()
+	if s.player != null:
+		var lc: LinhCan = s.player.linh_can
+		if lc != null:
+			for el in lc.elements:
+				var es: String = str(el)
+				if es != "" and not player_elements.has(es):
+					player_elements.append(es)
+			for vl in lc.variants:
+				var vs: String = str(vl)
+				if vs != "" and not player_elements.has(vs):
+					player_elements.append(vs)
+		if not tile_qi.is_empty():
+			var lm: Breakdown = LandQi.land_match(s.player, s.gd, tile_qi)
+			land_match_val = float(lm.total)
+			var raw_lm: PackedStringArray = lm.lines()
+			for idx in range(1, raw_lm.size()):
+				var ln: String = str(raw_lm[idx]).strip_edges()
+				if ln != "":
+					land_match_lines.append(ln)
+
+	var known_places_here: Array = []
+	if s.db != null:
+		for kp in known_places(s):
+			if kp is Dictionary:
+				var kpd: Dictionary = kp as Dictionary
+				var pt: Array = Array(kpd.get("tile", []))
+				if pt.size() >= 2 and int(pt[0]) == tx and int(pt[1]) == ty:
+					known_places_here.append({"id": str(kpd.get("id", "")), "name": str(kpd.get("name", ""))})
+
+	return {
+		"tile": [tx, ty],
+		"main_biome_id": main_biome_id,
+		"biome": biome_key,
+		"biome_mix": biome_mix,
+		"is_water": is_water,
+		"elevation_m": elevation_m,
+		"temp_c": temp_c,
+		"rain_mm": rain_mm,
+		"road": road_v,
+		"feature_bits": feature_bits,
+		"features": features,
+		"climate_band": climate_band,
+		"elevation_band": elevation_band,
+		"has_river": has_river,
+		"has_road": has_road,
+		"is_coastal": is_coastal,
+		"province_id": province_id,
+		"province_development": province_development,
+		"province_coast": province_coast,
+		"province_main_good": province_main_good,
+		"dev_tier": dev_tier,
+		"good_hint": good_hint,
+		"art_context": art_context,
+		"region_grid_id": region_grid_id,
+		"region_id": region_id,
+		"region_name": region_name,
+		"region_name_han": region_name_han,
+		"holder_id": holder_id,
+		"holder_name": holder_name,
+		"tile_qi": tile_qi.duplicate(true),
+		"density": density,
+		"danger": danger,
+		"shares_map": shares_map,
+		"variants_map": variants_map,
+		"density_breakdown": density_breakdown,
+		"land_match": land_match_val,
+		"land_match_lines": land_match_lines,
+		"player_elements": player_elements,
+		"known_places_here": known_places_here,
+	}
+
+
 ## The regions for the map's names and the political map (art bible 7.14; hud.md Map zoom and the political map):
-## [{id, name, name_han, centre: [x, y] tile, grid_id (the grid's REGN value), holder_key and holder_name (the holding
-## great sect, "" when none)}], every region: names and great sects' holdings are common knowledge (travel-map.md
-## rule 14).
+## [{id, name, name_han, centre: [x, y] tile, grid_id (the grid's REGN value), holder_id, holder_key, and holder_name
+## (the holding great sect, "" when none)}], every region: names and great sects' holdings are common knowledge
+## (travel-map.md rule 14).
 static func regions(s: GameSession) -> Array:
 	return _QueryEconomy.regions(s)
 

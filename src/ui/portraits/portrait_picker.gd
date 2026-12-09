@@ -10,10 +10,12 @@ extends RefCounted
 
 const INDEX := "res://assets/portraits/portraits.json"
 const DIR := "res://assets/portraits/"
+const TILE_BIOME_ART_PATH := "res://assets/data/tile_biome_art.json"
 
 static var _index: Dictionary = {}
 static var _cache: Dictionary = {}
 static var _loaded_trib_ref: Array = []
+static var _tile_biome_art: Dictionary = {}
 
 
 ## Returns the life-phase portrait stage (0 = youth/base, 1 = prime/Core, 2 = transcendent/elder)
@@ -123,6 +125,267 @@ static func place_painting(continent_id: int) -> Texture2D:
 	return _cache[path]
 
 
+const TILE_ART_DIR := "res://assets/art/tiles/"
+
+static func _is_v2_tile_manifest(manifest: Dictionary) -> bool:
+	return int(manifest.get("schema_version", 1)) == 2 and manifest.get("tiles", null) is Array
+
+
+static func _tile_ctx_coords(ctx: Dictionary) -> Vector2i:
+	if ctx.has("tx") or ctx.has("ty"):
+		return Vector2i(int(ctx.get("tx", 0)), int(ctx.get("ty", 0)))
+	var tile_v: Variant = ctx.get("tile", null)
+	if tile_v is Vector2i:
+		return tile_v as Vector2i
+	if tile_v is Array and (tile_v as Array).size() >= 2:
+		return Vector2i(int((tile_v as Array)[0]), int((tile_v as Array)[1]))
+	return Vector2i.ZERO
+
+
+static func _score_tile_card(
+	card: Dictionary,
+	biome: String,
+	climate_band: String,
+	elevation_band: String,
+	has_river: bool,
+	has_road: bool,
+	is_coastal: bool,
+	dev_tier: String,
+	tile_features: Dictionary,
+	good_hint: String
+) -> int:
+	var score: int = 0
+	var card_climate: Array = Array(card.get("climate", []))
+	if climate_band != "":
+		if card_climate.has(climate_band):
+			score += 4
+		elif not card_climate.is_empty():
+			score -= 3
+
+	var card_dev: Array = Array(card.get("dev_tier", []))
+	var card_geo: Array = Array(card.get("geography", []))
+	var card_feats: Array = Array(card.get("features", []))
+	if dev_tier != "":
+		if card_dev.has(dev_tier):
+			score += 3
+		if dev_tier == "wild" and not has_road:
+			if (not card_dev.is_empty() and not card_dev.has("wild")) or card_geo.has("road"):
+				score -= 12
+		elif dev_tier == "rural" and not has_road:
+			if card_dev.has("settled") and not card_dev.has("rural") and not card_dev.has("wild"):
+				score -= 6
+
+	if card_geo.has("coastal"):
+		if is_coastal or biome == "sea":
+			score += 4
+		else:
+			score -= 10
+
+	if card_geo.has("river") or card_feats.has("river"):
+		if has_river:
+			score += 4
+		else:
+			score -= 8
+
+	if card_geo.has("road"):
+		if has_road:
+			score += 4
+		elif dev_tier == "wild":
+			score -= 10
+
+	if elevation_band != "" and Array(card.get("elevation", [])).has(elevation_band):
+		score += 2
+
+	for raw_fk in card_feats:
+		var fk: String = str(raw_fk).strip_edges().to_lower()
+		if fk == "" or fk == "river":
+			continue
+		if tile_features.has(fk):
+			score += 5
+		else:
+			score -= 10
+
+	if good_hint != "" and str(card.get("good_hint", "")).strip_edges().to_lower() == good_hint:
+		score += 1
+
+	return score
+
+
+## Selects the best-matching tagged v2 tile card record for tile context [param ctx] (as returned in
+## `GameQuery.tile_land_details(...)["art_context"]`). Pass [param manifest_override] in unit tests to score
+## against an in-memory v2 manifest without touching `assets/data/tile_biome_art.json` on disk.
+## Returns `{}` when the active manifest is legacy v1 (`schema_version != 2`) or has no cards.
+static func select_tile_card(ctx: Dictionary, manifest_override: Dictionary = {}) -> Dictionary:
+	var manifest: Dictionary = manifest_override
+	if manifest.is_empty():
+		_load_tile_biome_art()
+		manifest = _tile_biome_art
+	if not _is_v2_tile_manifest(manifest):
+		return {}
+
+	var tiles: Array = manifest["tiles"] as Array
+	if tiles.is_empty():
+		return {}
+
+	var biome: String = str(ctx.get("biome", "")).strip_edges().to_lower().replace(" ", "_")
+	var coords: Vector2i = _tile_ctx_coords(ctx)
+
+	var candidates: Array = []
+	for raw_card in tiles:
+		if raw_card is Dictionary:
+			var card: Dictionary = raw_card as Dictionary
+			var cb: String = str(card.get("biome", "")).strip_edges().to_lower().replace(" ", "_")
+			if cb == biome:
+				candidates.append(card)
+	if candidates.is_empty():
+		var def_v: Variant = manifest.get("default", null)
+		if def_v is Array and not (def_v as Array).is_empty():
+			var def_set: Dictionary = {}
+			for did in def_v as Array:
+				def_set[str(did)] = true
+			for raw_card in tiles:
+				if raw_card is Dictionary and def_set.has(str((raw_card as Dictionary).get("id", ""))):
+					candidates.append(raw_card as Dictionary)
+	if candidates.is_empty():
+		for raw_card in tiles:
+			if raw_card is Dictionary:
+				candidates.append(raw_card as Dictionary)
+	if candidates.is_empty():
+		return {}
+
+	var climate_band: String = str(ctx.get("climate_band", "")).strip_edges().to_lower()
+	if climate_band == "" and ctx.has("temp_c"):
+		var tc: float = float(ctx.get("temp_c", 12.0))
+		climate_band = "cold" if tc < 6.0 else ("warm" if tc > 17.0 else "mild")
+	var elevation_band: String = str(ctx.get("elevation_band", "")).strip_edges().to_lower()
+	if elevation_band == "" and ctx.has("elevation_m"):
+		var em: int = int(ctx.get("elevation_m", 0))
+		elevation_band = "low" if em < 350 else ("high" if em >= 1400 else "mid")
+
+	var has_river: bool = bool(ctx.get("has_river", false))
+	var has_road: bool = bool(ctx.get("has_road", false))
+	var is_coastal: bool = bool(ctx.get("is_coastal", false))
+	var dev_tier: String = str(ctx.get("dev_tier", "")).strip_edges().to_lower()
+	var good_hint: String = str(ctx.get("good_hint", "")).strip_edges().to_lower()
+	var tile_features: Dictionary = {}
+	var raw_feats: Variant = ctx.get("features", null)
+	if raw_feats is Array or raw_feats is PackedStringArray:
+		for rf in raw_feats:
+			var fn: String = str(rf).strip_edges().to_lower()
+			if fn != "":
+				tile_features[fn] = true
+	if tile_features.has("river"):
+		has_river = true
+
+	var best_score: int = -999999
+	var winners: Array = []
+	for c_v in candidates:
+		var card: Dictionary = c_v as Dictionary
+		var sc: int = _score_tile_card(
+			card,
+			biome,
+			climate_band,
+			elevation_band,
+			has_river,
+			has_road,
+			is_coastal,
+			dev_tier,
+			tile_features,
+			good_hint
+		)
+		if sc > best_score:
+			best_score = sc
+			winners = [card]
+		elif sc == best_score:
+			winners.append(card)
+
+	if winners.is_empty():
+		return {}
+	var h: int = absi(RngUtils.stable_hash("%s:%d:%d" % [biome, coords.x, coords.y]))
+	return (winners[h % winners.size()] as Dictionary).duplicate(true)
+
+
+## Returns a deterministic 16:9 landscape painting for tile context [param ctx] (as returned in
+## `GameQuery.tile_land_details(...)["art_context"]`). Uses tag-scored v2 card selection when
+## `assets/data/tile_biome_art.json` (or [param manifest_override]) is `schema_version: 2`, and falls back
+## seamlessly to legacy v1 [method tile_painting] otherwise.
+static func tile_painting_for(ctx: Dictionary, manifest_override: Dictionary = {}) -> Texture2D:
+	var manifest: Dictionary = manifest_override
+	if manifest.is_empty():
+		_load_tile_biome_art()
+		manifest = _tile_biome_art
+	if _is_v2_tile_manifest(manifest):
+		var card: Dictionary = select_tile_card(ctx, manifest)
+		var path: String = str(card.get("path", "")).strip_edges()
+		if path == "":
+			return null
+		if not _cache.has(path):
+			_cache[path] = _load_portrait_texture(path)
+		return _cache[path] as Texture2D
+	var biome: String = str(ctx.get("biome", ""))
+	var coords: Vector2i = _tile_ctx_coords(ctx)
+	return tile_painting(biome, coords.x, coords.y)
+
+
+## Picks a deterministic natural landscape place continent id for a tile of [param biome_key]
+## at coordinates ([param tx], [param ty]) from legacy v1 `assets/data/tile_biome_art.json`, or -1 when
+## unavailable or when using a v2 tagged tile art manifest.
+static func tile_painting_id(biome_key: String, tx: int, ty: int) -> int:
+	_load_tile_biome_art()
+	if _is_v2_tile_manifest(_tile_biome_art):
+		return -1
+	var norm: String = biome_key.strip_edges().to_lower().replace(" ", "_")
+	var biomes_v: Variant = _tile_biome_art.get("biomes", null)
+	var pool: Array = []
+	if biomes_v is Dictionary and (biomes_v as Dictionary).has(norm):
+		var raw_pool: Variant = (biomes_v as Dictionary)[norm]
+		if raw_pool is Array:
+			pool = raw_pool as Array
+	if pool.is_empty():
+		var def_v: Variant = _tile_biome_art.get("default", null)
+		if def_v is Array:
+			pool = def_v as Array
+	if pool.is_empty():
+		return -1
+	var h: int = absi(RngUtils.stable_hash("%s:%d:%d" % [norm, tx, ty]))
+	var picked: Variant = pool[h % pool.size()]
+	return int(picked) if (picked is int or picked is float) else -1
+
+
+## Returns a deterministic 16:9 landscape painting for a tile of [param biome_key]
+## at coordinates ([param tx], [param ty]), or null when unavailable. Supports both legacy v1
+## (place continent IDs) and v2 (tagged `assets/art/tiles/<id>.webp` cards).
+static func tile_painting(biome_key: String, tx: int, ty: int) -> Texture2D:
+	_load_tile_biome_art()
+	if _is_v2_tile_manifest(_tile_biome_art):
+		return tile_painting_for({"biome": biome_key, "tx": tx, "ty": ty, "dev_tier": "wild"})
+	var cid: int = tile_painting_id(biome_key, tx, ty)
+	return place_painting(cid) if cid >= 0 else null
+
+
+## Clears the cached tile biome art manifest and cached `res://assets/art/tiles/` textures (for tests or reload).
+static func clear_tile_art_cache() -> void:
+	_tile_biome_art = {}
+	for k in _cache.keys():
+		if str(k).begins_with(TILE_ART_DIR):
+			_cache.erase(k)
+
+
+static func _load_tile_biome_art() -> void:
+	if not _tile_biome_art.is_empty():
+		return
+	var f := FileAccess.open(TILE_BIOME_ART_PATH, FileAccess.READ)
+	if f == null:
+		_tile_biome_art = {"biomes": {}, "default": []}
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if parsed is Dictionary:
+		_tile_biome_art = parsed as Dictionary
+	else:
+		_tile_biome_art = {"biomes": {}, "default": []}
+
+
 static func _load_index() -> void:
 	if not _index.is_empty():
 		return
@@ -143,3 +406,4 @@ static func reset() -> void:
 	_index = {}
 	_cache = {}
 	_loaded_trib_ref = []
+	_tile_biome_art = {}

@@ -44,6 +44,10 @@ signal great_project_emblem_clicked(place_id: String, gp: Dictionary)
 signal great_project_tooltip_requested(source: Control)
 ## The player started dragging to pan or scrolling the wheel to zoom (lets the screen dismiss unlocked hover tooltips).
 signal navigation_started
+## The player right-clicked the map at [param screen_pos] (canvas/layout coordinates) without dragging.
+## [param info] holds `{tile: Vector2i, in_bounds: bool, place_id: String, place_name: String, province_id: int,
+## region_grid_id: int, local_pos: Vector2}`.
+signal map_context_requested(screen_pos: Vector2, info: Dictionary)
 
 const DRAG_THRESHOLD := 10.0
 const PAN_STEP := 40.0
@@ -118,6 +122,7 @@ var _region_font: Font = null
 ## The colour around the map image (the paper at continent zoom, the open sea at region zoom).
 var _backdrop_far := Color(0.08, 0.1, 0.14)
 var _backdrop_near := Color(0.08, 0.1, 0.14)
+var _grid: ContinentGrid = null
 var _grid_size := Vector2i.ZERO
 var _regn := PackedInt32Array()  # the grid's region id per tile (0 = sea)
 ## Known places: [{id, name, tile: Vector2i, kind}].
@@ -154,6 +159,8 @@ var _drag_from := Vector2.ZERO
 var _dragging: bool = false
 var _press_pos := Vector2.ZERO
 var _pressed: bool = false
+var _r_pressed: bool = false
+var _r_press_pos := Vector2.ZERO
 var _layer := Control.new()
 var _blocked: Array = []  # global Rect2s where bubbles are not drawn or clickable (the HUD zones)
 var _safe_margins := Vector4.ZERO  # (left, top, right, bottom) HUD safe insets in layout px
@@ -273,6 +280,7 @@ func setup(grid: ContinentGrid, cfg: Dictionary, region_factor: float) -> void:
 		var arr: Array = _zcfg.get(pair[0], [1.0, 1.0, 1.0, 1.0])
 		if arr.size() == 4:
 			set(pair[1], arr)
+	_grid = grid
 	_grid_size = Vector2i(grid.width, grid.height)
 	_center = Vector2(_grid_size) * 0.5
 	var colours: Dictionary = cfg.get("biome_colours", {})
@@ -3476,6 +3484,29 @@ func _load_province_index(path: String) -> void:
 		_prov_bounds[id] = Rect2i(bb[0], bb[1], bb[2] - bb[0] + 1, bb[3] - bb[1] + 1)
 
 
+## Returns the read-only [ContinentGrid] passed to [method setup], or null before setup.
+func continent_grid() -> ContinentGrid:
+	return _grid
+
+
+## Computes right-click context inspection metadata at local position [param local_pos] regardless of zoom level.
+func context_info_at(local_pos: Vector2) -> Dictionary:
+	var t: Vector2 = local_to_tile(local_pos)
+	var tx: int = int(floor(t.x))
+	var ty: int = int(floor(t.y))
+	var in_bounds: bool = _grid_size.x > 0 and _grid_size.y > 0 and tx >= 0 and ty >= 0 and tx < _grid_size.x and ty < _grid_size.y
+	var p: Dictionary = _place_at(local_pos) if in_bounds else {}
+	return {
+		"tile": Vector2i(tx, ty),
+		"in_bounds": in_bounds,
+		"place_id": str(p.get("id", "")),
+		"place_name": str(p.get("name", "")),
+		"province_id": province_at(local_pos) if in_bounds else 0,
+		"region_grid_id": _region_under(local_pos) if in_bounds else 0,
+		"local_pos": local_pos,
+	}
+
+
 func _region_under(pos: Vector2) -> int:
 	var t: Vector2 = local_to_tile(pos)
 	var x: int = int(floor(t.x))
@@ -3524,8 +3555,20 @@ func _gui_input(event: InputEvent) -> void:
 				_pressed = false
 				_dragging = false
 			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			if mb.pressed:
+				_r_pressed = true
+				_r_press_pos = mb.position
+			else:
+				if _r_pressed and mb.position.distance_to(_r_press_pos) <= DRAG_THRESHOLD:
+					var info: Dictionary = context_info_at(mb.position)
+					map_context_requested.emit(global_position + mb.position, info)
+				_r_pressed = false
+			accept_event()
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if _r_pressed and mm.position.distance_to(_r_press_pos) > DRAG_THRESHOLD:
+			_r_pressed = false
 		if _pressed and (_dragging or mm.position.distance_to(_press_pos) > DRAG_THRESHOLD):
 			if not _dragging:
 				navigation_started.emit()

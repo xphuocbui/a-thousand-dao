@@ -541,4 +541,111 @@ func test_eu4_works_wing_icons_picker_locked_slots_and_province_values_grid() ->
 	assert_true((pv_grid.find_child("PvTile_qi", true, false).find_child("TileValue", true, false) as Label).text.contains("Thổ 30%"), "Spirit-Qi tile displays dominant land_qi")
 
 
+func test_undiscovered_places_render_muted_with_badge_tooltip_and_locale_refresh() -> void:
+	var gd := game_data()
+	var loc := Loc.new(gd.file("l10n_config"), TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, "", gd)
+	loc.set_locale("en")
+	var v: Dictionary = _view({
+		"name": "Tô Du",
+		"name_han": "酥油",
+		"places": [
+			{
+				"id": 589,
+				"name": "Thanh Kim Khoáng",
+				"name_han": "青金礦",
+				"kind": "mine",
+				"new": false,
+				"gloss": "Lapis Mine",
+				"lore": "Lapis lazuli was once dug here."
+			},
+			{
+				"id": 590,
+				"name": "Lão Mã Bảo",
+				"name_han": "老馬堡",
+				"kind": "ruin",
+				"new": false,
+				"gloss": "Old Horse Fort",
+				"lore": "The Pivot bred remounts for its riders here."
+			},
+		],
+		"place_ids": {"589": "p_589"},
+	})
+	var w: ProvinceWindow = auto_free(ProvinceWindow.new())
+	w.loc = loc
+	add_child(w)
+	w.show_view(v, "", false)
+
+	var seen: Array = []
+	w.open_requested.connect(func(k: String, sub: String, sec: String): seen.append([k, sub, sec]))
+
+	# Known place (589): crisp clickable cinnabar link with hover TooltipLayer tip
+	var known_link: LinkButton = w.body.find_child("PlaceLink_589", true, false) as LinkButton
+	assert_true(known_link != null, "known place renders clickable PlaceLink_589")
+	assert_eq(known_link.get_theme_color(&"font_color"), Illustrated.CINNABAR, "known place link uses cinnabar ink")
+	assert_eq(known_link.tooltip_text, "", "known place link never uses built-in tooltip_text")
+	assert_true(known_link.has_meta(TooltipLayer.META), "known place link carries TooltipLayer hover tip")
+	known_link.pressed.emit()
+	assert_eq(seen, [["place", "p_589", ""]], "clicking known place emits open_requested(place, sid, '')")
+
+	# Undiscovered place (590 — Lão Mã Bảo): muted sepia, Undiscovered badge, no link, non-empty TooltipLayer tip
+	assert_true(w.body.find_child("PlaceLink_590", true, false) == null, "undiscovered place has no clickable PlaceLink")
+	w._on_link("590")
+	assert_eq(seen.size(), 1, "undiscovered place never emits open_requested")
+
+	var undisc_card: PanelContainer = w.body.find_child("PlaceCard_590", true, false) as PanelContainer
+	assert_true(undisc_card != null, "undiscovered place card rendered")
+	var undisc_name: Label = undisc_card.find_child("PlaceName_590", true, false) as Label
+	assert_true(undisc_name != null, "undiscovered place renders non-clickable Label")
+	assert_false(undisc_name.get_theme_color(&"font_color") == Illustrated.CINNABAR, "undiscovered name is not cinnabar")
+	assert_false(undisc_name.get_theme_color(&"font_color") == Illustrated.INK, "undiscovered name is muted sepia, not body ink")
+
+	var badge: PanelContainer = undisc_card.find_child("UndiscoveredBadge_590", true, false) as PanelContainer
+	assert_true(badge != null, "undiscovered place renders Undiscovered badge pill")
+	var badge_lbl: Label = badge.get_child(0) as Label
+	assert_eq(badge_lbl.text, "Undiscovered", "badge text in English")
+	var badge_sb: StyleBoxFlat = badge.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(badge_sb.bg_color, Color("#D6C8A8"), "Undiscovered badge uses #D6C8A8 parchment-mute bg")
+	assert_eq(badge_sb.border_color, Illustrated.SEPIA, "Undiscovered badge uses 1px sepia border")
+	assert_eq(badge_lbl.get_theme_color(&"font_color"), Color("#5A4428"), "Undiscovered badge uses #5A4428 ink")
+
+	# TooltipLayer metadata attached, zero built-in tooltip_text anywhere under places section
+	assert_true(undisc_card.has_meta(TooltipLayer.META), "undiscovered place card carries TooltipLayer tip")
+	var tip_en: Dictionary = Dictionary(undisc_card.get_meta(TooltipLayer.META, {}))
+	assert_true(str(tip_en.get("fact", "")).contains("Undiscovered"), "tooltip fact includes Undiscovered")
+	assert_true(str(tip_en.get("summary", "")).length() > 20, "tooltip summary explains how to locate the place")
+	for c in undisc_card.find_children("*", "Control", true, false):
+		assert_eq((c as Control).tooltip_text, "", "zero built-in tooltip_text on undiscovered place child")
+	assert_eq(undisc_card.tooltip_text, "", "zero built-in tooltip_text on undiscovered place card")
+
+	# Static section_lines(v, "places") stays consistent with [Undiscovered] tag
+	var static_txt: String = "\n".join(ProvinceWindow.section_lines(v, "places", loc))
+	assert_true(static_txt.contains("[url=589]"), "section_lines keeps clickable [url] for known place")
+	assert_false(static_txt.contains("[url=590]"), "section_lines has no [url] for undiscovered place")
+	assert_true(static_txt.contains("[Undiscovered]"), "section_lines appends [Undiscovered] tag for unknown place")
+
+	# Live locale switching updates badge and tooltip cleanly across vi and zh_CN
+	loc.set_locale("vi")
+	w.refresh_locale()
+	var card_vi: PanelContainer = w.body.find_child("PlaceCard_590", true, false) as PanelContainer
+	var badge_vi: PanelContainer = card_vi.find_child("UndiscoveredBadge_590", true, false) as PanelContainer
+	assert_eq((badge_vi.get_child(0) as Label).text, "Chưa khám phá", "refresh_locale updates badge to Vietnamese")
+	var tip_vi: Dictionary = Dictionary(card_vi.get_meta(TooltipLayer.META, {}))
+	assert_false(str(tip_vi.get("summary", "")).contains("[MISSING:"), "Vietnamese tooltip resolves cleanly")
+	assert_true(str(tip_vi.get("fact", "")).contains("Chưa khám phá"), "Vietnamese tooltip fact updated")
+
+	loc.set_locale("zh_CN")
+	w.refresh_locale()
+	var card_zh: PanelContainer = w.body.find_child("PlaceCard_590", true, false) as PanelContainer
+	var badge_zh: PanelContainer = card_zh.find_child("UndiscoveredBadge_590", true, false) as PanelContainer
+	assert_eq((badge_zh.get_child(0) as Label).text, "未探明", "refresh_locale updates badge to Chinese")
+	var tip_zh: Dictionary = Dictionary(card_zh.get_meta(TooltipLayer.META, {}))
+	assert_false(str(tip_zh.get("summary", "")).contains("[MISSING:"), "Chinese tooltip resolves cleanly")
+	assert_true(str(tip_zh.get("fact", "")).contains("未探明"), "Chinese tooltip fact updated")
+
+	# Resetting/rebuilding leaves 0 orphans (GdUnit4 tracks orphans automatically too)
+	w.reset_session()
+	assert_eq(w.body.get_child_count(), 0, "reset_session clears body cleanly")
+
+
+
 

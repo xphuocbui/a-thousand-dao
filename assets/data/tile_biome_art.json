@@ -1,0 +1,2757 @@
+{
+  "schema_version": 2,
+  "_doc": "Generic tile landscape art manifest (v2 tagged schema). Backed by 1536x864 WebP banners in assets/art/tiles/<id>.webp grouped into cohesive archetype families.",
+  "installed_at": "2026-12-09T13:40:52Z",
+  "default": [
+    "temperate_forest_cold_wild_v1",
+    "temperate_forest_cold_wild_v2",
+    "temperate_forest_cold_wild_v3",
+    "temperate_forest_mild_wild_v1",
+    "temperate_forest_mild_wild_v2",
+    "temperate_forest_mild_wild_v3",
+    "temperate_forest_warm_wild_v1",
+    "temperate_forest_warm_wild_v2",
+    "temperate_forest_mild_rural_v1",
+    "temperate_forest_mild_rural_v2",
+    "temperate_forest_warm_settled_v1",
+    "temperate_forest_warm_settled_v2",
+    "temperate_forest_river_valley_v1",
+    "temperate_forest_river_valley_v2",
+    "temperate_forest_coastal_headland_v1",
+    "temperate_forest_ore_woodland_v1"
+  ],
+  "biomes": {
+    "temperate_forest": [
+      "temperate_forest_cold_wild_v1",
+      "temperate_forest_cold_wild_v2",
+      "temperate_forest_cold_wild_v3",
+      "temperate_forest_mild_wild_v1",
+      "temperate_forest_mild_wild_v2",
+      "temperate_forest_mild_wild_v3",
+      "temperate_forest_warm_wild_v1",
+      "temperate_forest_warm_wild_v2",
+      "temperate_forest_mild_rural_v1",
+      "temperate_forest_mild_rural_v2",
+      "temperate_forest_warm_settled_v1",
+      "temperate_forest_warm_settled_v2",
+      "temperate_forest_river_valley_v1",
+      "temperate_forest_river_valley_v2",
+      "temperate_forest_coastal_headland_v1",
+      "temperate_forest_ore_woodland_v1"
+    ],
+    "grassland": [
+      "grassland_cold_wild_v1",
+      "grassland_cold_wild_v2",
+      "grassland_warm_wild_v1",
+      "grassland_warm_wild_v2",
+      "grassland_warm_wild_v3",
+      "grassland_rural_pasture_v1",
+      "grassland_rural_pasture_v2",
+      "grassland_warm_settled_v1",
+      "grassland_warm_settled_v2",
+      "grassland_river_floodplain_v1",
+      "grassland_river_floodplain_v2",
+      "grassland_coastal_bluffs_v1"
+    ],
+    "high_mountain": [
+      "high_mountain_alpine_wild_v1",
+      "high_mountain_alpine_wild_v2",
+      "high_mountain_alpine_wild_v3",
+      "high_mountain_granite_wild_v1",
+      "high_mountain_granite_wild_v2",
+      "high_mountain_warm_crags_wild_v1",
+      "high_mountain_warm_crags_wild_v2",
+      "high_mountain_pass_trail_v1",
+      "high_mountain_ore_cliffs_v1",
+      "high_mountain_ore_cliffs_v2"
+    ],
+    "steppe": [
+      "steppe_cold_wild_v1",
+      "steppe_cold_wild_v2",
+      "steppe_cold_wild_v3",
+      "steppe_warm_wild_v1",
+      "steppe_warm_wild_v2",
+      "steppe_foothill_wild_v1",
+      "steppe_foothill_wild_v2",
+      "steppe_rural_track_v1",
+      "steppe_rural_track_v2"
+    ],
+    "sea": [
+      "sea_cold_open_v1",
+      "sea_cold_open_v2",
+      "sea_temperate_open_v1",
+      "sea_temperate_open_v2",
+      "sea_warm_open_v1",
+      "sea_warm_open_v2",
+      "sea_coastal_shoals_v1",
+      "sea_coastal_shoals_v2"
+    ],
+    "jungle": [
+      "jungle_dense_wild_v1",
+      "jungle_dense_wild_v2",
+      "jungle_dense_wild_v3",
+      "jungle_river_gorge_v1",
+      "jungle_river_gorge_v2",
+      "jungle_rural_edge_v1"
+    ],
+    "bamboo_forest": [
+      "bamboo_forest_mild_wild_v1",
+      "bamboo_forest_mild_wild_v2",
+      "bamboo_forest_warm_wild_v1",
+      "bamboo_forest_warm_wild_v2",
+      "bamboo_forest_rural_grove_v1",
+      "bamboo_forest_rural_grove_v2"
+    ],
+    "tundra": [
+      "tundra_mossy_flats_wild_v1",
+      "tundra_mossy_flats_wild_v2",
+      "tundra_mossy_flats_wild_v3",
+      "tundra_rocky_ridge_wild_v1",
+      "tundra_rocky_ridge_wild_v2"
+    ],
+    "badlands": [
+      "badlands_ochre_ravines_wild_v1",
+      "badlands_ochre_ravines_wild_v2",
+      "badlands_ochre_ravines_wild_v3",
+      "badlands_ironstone_wild_v1",
+      "badlands_ironstone_wild_v2"
+    ],
+    "desert": [
+      "desert_cold_gravel_wild_v1",
+      "desert_cold_gravel_wild_v2",
+      "desert_warm_dunes_wild_v1",
+      "desert_warm_dunes_wild_v2",
+      "desert_warm_dunes_wild_v3"
+    ],
+    "highland": [
+      "highland_cold_plateau_wild_v1",
+      "highland_cold_plateau_wild_v2",
+      "highland_mild_hills_wild_v1",
+      "highland_mild_hills_wild_v2",
+      "highland_rural_terrace_v1"
+    ],
+    "swamp": [
+      "swamp_cold_marsh_wild_v1",
+      "swamp_cold_marsh_wild_v2",
+      "swamp_warm_bog_wild_v1",
+      "swamp_warm_bog_wild_v2",
+      "swamp_warm_bog_wild_v3"
+    ],
+    "karst": [
+      "karst_limestone_hills_wild_v1",
+      "karst_limestone_hills_wild_v2",
+      "karst_river_valley_wild_v1",
+      "karst_river_valley_wild_v2"
+    ],
+    "lake": [
+      "lake_cold_mountain_wild_v1",
+      "lake_cold_mountain_wild_v2",
+      "lake_warm_lowland_wild_v1",
+      "lake_warm_lowland_wild_v2"
+    ],
+    "glacier": [
+      "glacier_crevassed_wild_v1",
+      "glacier_crevassed_wild_v2",
+      "glacier_ice_field_wild_v1"
+    ],
+    "volcano": [
+      "volcano_basalt_slope_wild_v1",
+      "volcano_basalt_slope_wild_v2",
+      "volcano_lava_wild_v1",
+      "volcano_lava_wild_v2"
+    ],
+    "mangrove": [
+      "mangrove_estuary_wild_v1",
+      "mangrove_estuary_wild_v2"
+    ],
+    "salt_flats": [
+      "salt_flats_pan_wild_v1",
+      "salt_flats_pan_wild_v2"
+    ],
+    "miasma": [
+      "miasma_mist_hollow_wild_v1",
+      "miasma_mist_hollow_wild_v2"
+    ]
+  },
+  "tiles": [
+    {
+      "id": "temperate_forest_cold_wild_v1",
+      "path": "res://assets/art/tiles/temperate_forest_cold_wild_v1.webp",
+      "family": "temperate_forest_cold_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_cold_wild_v2",
+      "path": "res://assets/art/tiles/temperate_forest_cold_wild_v2.webp",
+      "family": "temperate_forest_cold_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_cold_wild_v3",
+      "path": "res://assets/art/tiles/temperate_forest_cold_wild_v3.webp",
+      "family": "temperate_forest_cold_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "temperate_forest_mild_wild_v1",
+      "path": "res://assets/art/tiles/temperate_forest_mild_wild_v1.webp",
+      "family": "temperate_forest_mild_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_mild_wild_v2",
+      "path": "res://assets/art/tiles/temperate_forest_mild_wild_v2.webp",
+      "family": "temperate_forest_mild_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_mild_wild_v3",
+      "path": "res://assets/art/tiles/temperate_forest_mild_wild_v3.webp",
+      "family": "temperate_forest_mild_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb"
+    },
+    {
+      "id": "temperate_forest_warm_wild_v1",
+      "path": "res://assets/art/tiles/temperate_forest_warm_wild_v1.webp",
+      "family": "temperate_forest_warm_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_warm_wild_v2",
+      "path": "res://assets/art/tiles/temperate_forest_warm_wild_v2.webp",
+      "family": "temperate_forest_warm_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb"
+    },
+    {
+      "id": "temperate_forest_mild_rural_v1",
+      "path": "res://assets/art/tiles/temperate_forest_mild_rural_v1.webp",
+      "family": "temperate_forest_mild_rural",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild",
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_mild_rural_v2",
+      "path": "res://assets/art/tiles/temperate_forest_mild_rural_v2.webp",
+      "family": "temperate_forest_mild_rural",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_warm_settled_v1",
+      "path": "res://assets/art/tiles/temperate_forest_warm_settled_v1.webp",
+      "family": "temperate_forest_warm_settled",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_warm_settled_v2",
+      "path": "res://assets/art/tiles/temperate_forest_warm_settled_v2.webp",
+      "family": "temperate_forest_warm_settled",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_river_valley_v1",
+      "path": "res://assets/art/tiles/temperate_forest_river_valley_v1.webp",
+      "family": "temperate_forest_river_valley",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_river_valley_v2",
+      "path": "res://assets/art/tiles/temperate_forest_river_valley_v2.webp",
+      "family": "temperate_forest_river_valley",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_coastal_headland_v1",
+      "path": "res://assets/art/tiles/temperate_forest_coastal_headland_v1.webp",
+      "family": "temperate_forest_coastal_headland",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "coastal",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "temperate_forest_ore_woodland_v1",
+      "path": "res://assets/art/tiles/temperate_forest_ore_woodland_v1.webp",
+      "family": "temperate_forest_ore_woodland",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore"
+    },
+    {
+      "id": "grassland_cold_wild_v1",
+      "path": "res://assets/art/tiles/grassland_cold_wild_v1.webp",
+      "family": "grassland_cold_wild",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_cold_wild_v2",
+      "path": "res://assets/art/tiles/grassland_cold_wild_v2.webp",
+      "family": "grassland_cold_wild",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "grassland_warm_wild_v1",
+      "path": "res://assets/art/tiles/grassland_warm_wild_v1.webp",
+      "family": "grassland_warm_wild",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_warm_wild_v2",
+      "path": "res://assets/art/tiles/grassland_warm_wild_v2.webp",
+      "family": "grassland_warm_wild",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_warm_wild_v3",
+      "path": "res://assets/art/tiles/grassland_warm_wild_v3.webp",
+      "family": "grassland_warm_wild",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "grassland_rural_pasture_v1",
+      "path": "res://assets/art/tiles/grassland_rural_pasture_v1.webp",
+      "family": "grassland_rural_pasture",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_rural_pasture_v2",
+      "path": "res://assets/art/tiles/grassland_rural_pasture_v2.webp",
+      "family": "grassland_rural_pasture",
+      "biome": "grassland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_warm_settled_v1",
+      "path": "res://assets/art/tiles/grassland_warm_settled_v1.webp",
+      "family": "grassland_warm_settled",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_warm_settled_v2",
+      "path": "res://assets/art/tiles/grassland_warm_settled_v2.webp",
+      "family": "grassland_warm_settled",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_river_floodplain_v1",
+      "path": "res://assets/art/tiles/grassland_river_floodplain_v1.webp",
+      "family": "grassland_river_floodplain",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_river_floodplain_v2",
+      "path": "res://assets/art/tiles/grassland_river_floodplain_v2.webp",
+      "family": "grassland_river_floodplain",
+      "biome": "grassland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "grassland_coastal_bluffs_v1",
+      "path": "res://assets/art/tiles/grassland_coastal_bluffs_v1.webp",
+      "family": "grassland_coastal_bluffs",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_alpine_wild_v1",
+      "path": "res://assets/art/tiles/high_mountain_alpine_wild_v1.webp",
+      "family": "high_mountain_alpine_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_alpine_wild_v2",
+      "path": "res://assets/art/tiles/high_mountain_alpine_wild_v2.webp",
+      "family": "high_mountain_alpine_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_alpine_wild_v3",
+      "path": "res://assets/art/tiles/high_mountain_alpine_wild_v3.webp",
+      "family": "high_mountain_alpine_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_granite_wild_v1",
+      "path": "res://assets/art/tiles/high_mountain_granite_wild_v1.webp",
+      "family": "high_mountain_granite_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_granite_wild_v2",
+      "path": "res://assets/art/tiles/high_mountain_granite_wild_v2.webp",
+      "family": "high_mountain_granite_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_warm_crags_wild_v1",
+      "path": "res://assets/art/tiles/high_mountain_warm_crags_wild_v1.webp",
+      "family": "high_mountain_warm_crags_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_warm_crags_wild_v2",
+      "path": "res://assets/art/tiles/high_mountain_warm_crags_wild_v2.webp",
+      "family": "high_mountain_warm_crags_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb"
+    },
+    {
+      "id": "high_mountain_pass_trail_v1",
+      "path": "res://assets/art/tiles/high_mountain_pass_trail_v1.webp",
+      "family": "high_mountain_pass_trail",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "pass",
+        "road"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "high_mountain_ore_cliffs_v1",
+      "path": "res://assets/art/tiles/high_mountain_ore_cliffs_v1.webp",
+      "family": "high_mountain_ore_cliffs",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore"
+    },
+    {
+      "id": "high_mountain_ore_cliffs_v2",
+      "path": "res://assets/art/tiles/high_mountain_ore_cliffs_v2.webp",
+      "family": "high_mountain_ore_cliffs",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore"
+    },
+    {
+      "id": "steppe_cold_wild_v1",
+      "path": "res://assets/art/tiles/steppe_cold_wild_v1.webp",
+      "family": "steppe_cold_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "steppe_cold_wild_v2",
+      "path": "res://assets/art/tiles/steppe_cold_wild_v2.webp",
+      "family": "steppe_cold_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "steppe_cold_wild_v3",
+      "path": "res://assets/art/tiles/steppe_cold_wild_v3.webp",
+      "family": "steppe_cold_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "steppe_warm_wild_v1",
+      "path": "res://assets/art/tiles/steppe_warm_wild_v1.webp",
+      "family": "steppe_warm_wild",
+      "biome": "steppe",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "steppe_warm_wild_v2",
+      "path": "res://assets/art/tiles/steppe_warm_wild_v2.webp",
+      "family": "steppe_warm_wild",
+      "biome": "steppe",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "steppe_foothill_wild_v1",
+      "path": "res://assets/art/tiles/steppe_foothill_wild_v1.webp",
+      "family": "steppe_foothill_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "steppe_foothill_wild_v2",
+      "path": "res://assets/art/tiles/steppe_foothill_wild_v2.webp",
+      "family": "steppe_foothill_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "steppe_rural_track_v1",
+      "path": "res://assets/art/tiles/steppe_rural_track_v1.webp",
+      "family": "steppe_rural_track",
+      "biome": "steppe",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "steppe_rural_track_v2",
+      "path": "res://assets/art/tiles/steppe_rural_track_v2.webp",
+      "family": "steppe_rural_track",
+      "biome": "steppe",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_cold_open_v1",
+      "path": "res://assets/art/tiles/sea_cold_open_v1.webp",
+      "family": "sea_cold_open",
+      "biome": "sea",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_cold_open_v2",
+      "path": "res://assets/art/tiles/sea_cold_open_v2.webp",
+      "family": "sea_cold_open",
+      "biome": "sea",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_temperate_open_v1",
+      "path": "res://assets/art/tiles/sea_temperate_open_v1.webp",
+      "family": "sea_temperate_open",
+      "biome": "sea",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_temperate_open_v2",
+      "path": "res://assets/art/tiles/sea_temperate_open_v2.webp",
+      "family": "sea_temperate_open",
+      "biome": "sea",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_warm_open_v1",
+      "path": "res://assets/art/tiles/sea_warm_open_v1.webp",
+      "family": "sea_warm_open",
+      "biome": "sea",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_warm_open_v2",
+      "path": "res://assets/art/tiles/sea_warm_open_v2.webp",
+      "family": "sea_warm_open",
+      "biome": "sea",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_coastal_shoals_v1",
+      "path": "res://assets/art/tiles/sea_coastal_shoals_v1.webp",
+      "family": "sea_coastal_shoals",
+      "biome": "sea",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "sea_coastal_shoals_v2",
+      "path": "res://assets/art/tiles/sea_coastal_shoals_v2.webp",
+      "family": "sea_coastal_shoals",
+      "biome": "sea",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "jungle_dense_wild_v1",
+      "path": "res://assets/art/tiles/jungle_dense_wild_v1.webp",
+      "family": "jungle_dense_wild",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "jungle_dense_wild_v2",
+      "path": "res://assets/art/tiles/jungle_dense_wild_v2.webp",
+      "family": "jungle_dense_wild",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb"
+    },
+    {
+      "id": "jungle_dense_wild_v3",
+      "path": "res://assets/art/tiles/jungle_dense_wild_v3.webp",
+      "family": "jungle_dense_wild",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "jungle_river_gorge_v1",
+      "path": "res://assets/art/tiles/jungle_river_gorge_v1.webp",
+      "family": "jungle_river_gorge",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "jungle_river_gorge_v2",
+      "path": "res://assets/art/tiles/jungle_river_gorge_v2.webp",
+      "family": "jungle_river_gorge",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "jungle_rural_edge_v1",
+      "path": "res://assets/art/tiles/jungle_rural_edge_v1.webp",
+      "family": "jungle_rural_edge",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "bamboo_forest_mild_wild_v1",
+      "path": "res://assets/art/tiles/bamboo_forest_mild_wild_v1.webp",
+      "family": "bamboo_forest_mild_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "bamboo_forest_mild_wild_v2",
+      "path": "res://assets/art/tiles/bamboo_forest_mild_wild_v2.webp",
+      "family": "bamboo_forest_mild_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb"
+    },
+    {
+      "id": "bamboo_forest_warm_wild_v1",
+      "path": "res://assets/art/tiles/bamboo_forest_warm_wild_v1.webp",
+      "family": "bamboo_forest_warm_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "bamboo_forest_warm_wild_v2",
+      "path": "res://assets/art/tiles/bamboo_forest_warm_wild_v2.webp",
+      "family": "bamboo_forest_warm_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "bamboo_forest_rural_grove_v1",
+      "path": "res://assets/art/tiles/bamboo_forest_rural_grove_v1.webp",
+      "family": "bamboo_forest_rural_grove",
+      "biome": "bamboo_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "bamboo_forest_rural_grove_v2",
+      "path": "res://assets/art/tiles/bamboo_forest_rural_grove_v2.webp",
+      "family": "bamboo_forest_rural_grove",
+      "biome": "bamboo_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "tundra_mossy_flats_wild_v1",
+      "path": "res://assets/art/tiles/tundra_mossy_flats_wild_v1.webp",
+      "family": "tundra_mossy_flats_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "tundra_mossy_flats_wild_v2",
+      "path": "res://assets/art/tiles/tundra_mossy_flats_wild_v2.webp",
+      "family": "tundra_mossy_flats_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "tundra_mossy_flats_wild_v3",
+      "path": "res://assets/art/tiles/tundra_mossy_flats_wild_v3.webp",
+      "family": "tundra_mossy_flats_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "tundra_rocky_ridge_wild_v1",
+      "path": "res://assets/art/tiles/tundra_rocky_ridge_wild_v1.webp",
+      "family": "tundra_rocky_ridge_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "tundra_rocky_ridge_wild_v2",
+      "path": "res://assets/art/tiles/tundra_rocky_ridge_wild_v2.webp",
+      "family": "tundra_rocky_ridge_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "badlands_ochre_ravines_wild_v1",
+      "path": "res://assets/art/tiles/badlands_ochre_ravines_wild_v1.webp",
+      "family": "badlands_ochre_ravines_wild",
+      "biome": "badlands",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "badlands_ochre_ravines_wild_v2",
+      "path": "res://assets/art/tiles/badlands_ochre_ravines_wild_v2.webp",
+      "family": "badlands_ochre_ravines_wild",
+      "biome": "badlands",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "badlands_ochre_ravines_wild_v3",
+      "path": "res://assets/art/tiles/badlands_ochre_ravines_wild_v3.webp",
+      "family": "badlands_ochre_ravines_wild",
+      "biome": "badlands",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "badlands_ironstone_wild_v1",
+      "path": "res://assets/art/tiles/badlands_ironstone_wild_v1.webp",
+      "family": "badlands_ironstone_wild",
+      "biome": "badlands",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "badlands_ironstone_wild_v2",
+      "path": "res://assets/art/tiles/badlands_ironstone_wild_v2.webp",
+      "family": "badlands_ironstone_wild",
+      "biome": "badlands",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore"
+    },
+    {
+      "id": "desert_cold_gravel_wild_v1",
+      "path": "res://assets/art/tiles/desert_cold_gravel_wild_v1.webp",
+      "family": "desert_cold_gravel_wild",
+      "biome": "desert",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "desert_cold_gravel_wild_v2",
+      "path": "res://assets/art/tiles/desert_cold_gravel_wild_v2.webp",
+      "family": "desert_cold_gravel_wild",
+      "biome": "desert",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "desert_warm_dunes_wild_v1",
+      "path": "res://assets/art/tiles/desert_warm_dunes_wild_v1.webp",
+      "family": "desert_warm_dunes_wild",
+      "biome": "desert",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "desert_warm_dunes_wild_v2",
+      "path": "res://assets/art/tiles/desert_warm_dunes_wild_v2.webp",
+      "family": "desert_warm_dunes_wild",
+      "biome": "desert",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "desert_warm_dunes_wild_v3",
+      "path": "res://assets/art/tiles/desert_warm_dunes_wild_v3.webp",
+      "family": "desert_warm_dunes_wild",
+      "biome": "desert",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "highland_cold_plateau_wild_v1",
+      "path": "res://assets/art/tiles/highland_cold_plateau_wild_v1.webp",
+      "family": "highland_cold_plateau_wild",
+      "biome": "highland",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "highland_cold_plateau_wild_v2",
+      "path": "res://assets/art/tiles/highland_cold_plateau_wild_v2.webp",
+      "family": "highland_cold_plateau_wild",
+      "biome": "highland",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "highland_mild_hills_wild_v1",
+      "path": "res://assets/art/tiles/highland_mild_hills_wild_v1.webp",
+      "family": "highland_mild_hills_wild",
+      "biome": "highland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "highland_mild_hills_wild_v2",
+      "path": "res://assets/art/tiles/highland_mild_hills_wild_v2.webp",
+      "family": "highland_mild_hills_wild",
+      "biome": "highland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast"
+    },
+    {
+      "id": "highland_rural_terrace_v1",
+      "path": "res://assets/art/tiles/highland_rural_terrace_v1.webp",
+      "family": "highland_rural_terrace",
+      "biome": "highland",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "swamp_cold_marsh_wild_v1",
+      "path": "res://assets/art/tiles/swamp_cold_marsh_wild_v1.webp",
+      "family": "swamp_cold_marsh_wild",
+      "biome": "swamp",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "swamp_cold_marsh_wild_v2",
+      "path": "res://assets/art/tiles/swamp_cold_marsh_wild_v2.webp",
+      "family": "swamp_cold_marsh_wild",
+      "biome": "swamp",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "swamp_warm_bog_wild_v1",
+      "path": "res://assets/art/tiles/swamp_warm_bog_wild_v1.webp",
+      "family": "swamp_warm_bog_wild",
+      "biome": "swamp",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "swamp_warm_bog_wild_v2",
+      "path": "res://assets/art/tiles/swamp_warm_bog_wild_v2.webp",
+      "family": "swamp_warm_bog_wild",
+      "biome": "swamp",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "swamp_warm_bog_wild_v3",
+      "path": "res://assets/art/tiles/swamp_warm_bog_wild_v3.webp",
+      "family": "swamp_warm_bog_wild",
+      "biome": "swamp",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb"
+    },
+    {
+      "id": "karst_limestone_hills_wild_v1",
+      "path": "res://assets/art/tiles/karst_limestone_hills_wild_v1.webp",
+      "family": "karst_limestone_hills_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "karst_limestone_hills_wild_v2",
+      "path": "res://assets/art/tiles/karst_limestone_hills_wild_v2.webp",
+      "family": "karst_limestone_hills_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core"
+      ],
+      "good_hint": "herb"
+    },
+    {
+      "id": "karst_river_valley_wild_v1",
+      "path": "res://assets/art/tiles/karst_river_valley_wild_v1.webp",
+      "family": "karst_river_valley_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core",
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "karst_river_valley_wild_v2",
+      "path": "res://assets/art/tiles/karst_river_valley_wild_v2.webp",
+      "family": "karst_river_valley_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core",
+        "river"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "lake_cold_mountain_wild_v1",
+      "path": "res://assets/art/tiles/lake_cold_mountain_wild_v1.webp",
+      "family": "lake_cold_mountain_wild",
+      "biome": "lake",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid",
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "lake_cold_mountain_wild_v2",
+      "path": "res://assets/art/tiles/lake_cold_mountain_wild_v2.webp",
+      "family": "lake_cold_mountain_wild",
+      "biome": "lake",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "lake_warm_lowland_wild_v1",
+      "path": "res://assets/art/tiles/lake_warm_lowland_wild_v1.webp",
+      "family": "lake_warm_lowland_wild",
+      "biome": "lake",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "lake_warm_lowland_wild_v2",
+      "path": "res://assets/art/tiles/lake_warm_lowland_wild_v2.webp",
+      "family": "lake_warm_lowland_wild",
+      "biome": "lake",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "glacier_crevassed_wild_v1",
+      "path": "res://assets/art/tiles/glacier_crevassed_wild_v1.webp",
+      "family": "glacier_crevassed_wild",
+      "biome": "glacier",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "glacier_crevassed_wild_v2",
+      "path": "res://assets/art/tiles/glacier_crevassed_wild_v2.webp",
+      "family": "glacier_crevassed_wild",
+      "biome": "glacier",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "glacier_ice_field_wild_v1",
+      "path": "res://assets/art/tiles/glacier_ice_field_wild_v1.webp",
+      "family": "glacier_ice_field_wild",
+      "biome": "glacier",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "volcano_basalt_slope_wild_v1",
+      "path": "res://assets/art/tiles/volcano_basalt_slope_wild_v1.webp",
+      "family": "volcano_basalt_slope_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "hot_spring"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "volcano_basalt_slope_wild_v2",
+      "path": "res://assets/art/tiles/volcano_basalt_slope_wild_v2.webp",
+      "family": "volcano_basalt_slope_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "volcano_lava_wild_v1",
+      "path": "res://assets/art/tiles/volcano_lava_wild_v1.webp",
+      "family": "volcano_lava_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "lava"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "volcano_lava_wild_v2",
+      "path": "res://assets/art/tiles/volcano_lava_wild_v2.webp",
+      "family": "volcano_lava_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "lava"
+      ],
+      "good_hint": ""
+    },
+    {
+      "id": "mangrove_estuary_wild_v1",
+      "path": "res://assets/art/tiles/mangrove_estuary_wild_v1.webp",
+      "family": "mangrove_estuary_wild",
+      "biome": "mangrove",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "mangrove_estuary_wild_v2",
+      "path": "res://assets/art/tiles/mangrove_estuary_wild_v2.webp",
+      "family": "mangrove_estuary_wild",
+      "biome": "mangrove",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "salt_flats_pan_wild_v1",
+      "path": "res://assets/art/tiles/salt_flats_pan_wild_v1.webp",
+      "family": "salt_flats_pan_wild",
+      "biome": "salt_flats",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "salt_flats_pan_wild_v2",
+      "path": "res://assets/art/tiles/salt_flats_pan_wild_v2.webp",
+      "family": "salt_flats_pan_wild",
+      "biome": "salt_flats",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "miasma_mist_hollow_wild_v1",
+      "path": "res://assets/art/tiles/miasma_mist_hollow_wild_v1.webp",
+      "family": "miasma_mist_hollow_wild",
+      "biome": "miasma",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    },
+    {
+      "id": "miasma_mist_hollow_wild_v2",
+      "path": "res://assets/art/tiles/miasma_mist_hollow_wild_v2.webp",
+      "family": "miasma_mist_hollow_wild",
+      "biome": "miasma",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": ""
+    }
+  ]
+}

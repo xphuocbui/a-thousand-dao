@@ -8396,6 +8396,12 @@ msgstr "此州郡现有建筑数量已超出当前槽位上限。"
 msgid "ui.province.too_costly"
 msgstr "耗费过高"
 
+msgid "ui.province.undiscovered"
+msgstr "未探明"
+
+msgid "ui.province.undiscovered_tip"
+msgstr "前往附近游历、沿路标探寻或打听传闻，即可探明此地位置并查看详情。"
+
 msgid "ui.province.unnamed"
 msgstr "（无名）"
 
@@ -14235,3 +14241,261 @@ msgstr "品质：{grade}"
 
 msgid "ui.wiki.trait.opposed"
 msgstr "相斥：{id}"
+
+msgid "ui.text_panel.spirit_density"
+msgstr "灵气浓度"
+
+msgid "ui.text_panel.qi_match"
+msgstr "灵脉契合"
+
+msgid "ui.text_panel.terrain_danger"
+msgstr "地形与危险"
+
+msgid "ui.text_panel.five_element_qi"
+msgstr "五行灵气"
+
+msgid "ui.text_panel.rare_qi"
+msgstr "异种灵气"
+
+msgid "ui.text_panel.qi_resonance"
+msgstr "灵气共鸣"
+
+msgid "ui.text_panel.density_tier.thin"
+msgstr "稀薄"
+
+msgid "ui.text_panel.density_tier.ordinary"
+msgstr "寻常"
+
+msgid "ui.text_panel.density_tier.rich"
+msgstr "灵脉"
+
+msgid "ui.text_panel.density_tier.apex"
+msgstr "龙脉"
+
+msgid "ui.text_panel.match_band.resonant"
+msgstr "大契"
+
+msgid "ui.text_panel.match_band.favorable"
+msgstr "相生"
+
+msgid "ui.text_panel.match_band.balanced"
+msgstr "平和"
+
+msgid "ui.text_panel.match_band.dissonant"
+msgstr "相冲"
+
+msgid "ui.text_panel.danger_tier.calm"
+msgstr "安宁"
+
+msgid "ui.text_panel.danger_tier.watchful"
+msgstr "戒备"
+
+msgid "ui.text_panel.danger_tier.perilous"
+msgstr "险峻"
+
+msgid "ui.text_panel.danger_tier.deadly"
+msgstr "绝险"
+
+msgid "ui.text_panel.danger_tier.abyssal"
+msgstr "死地"
+
+msgid "ui.text_panel.dominant_fmt"
+msgstr "{p0}主 · {p1}%"
+
+msgid "ui.text_panel.balanced_qi"
+msgstr "五行均衡"
+
+msgid "ui.text_panel.matches_spirit_root"
+msgstr "契合你的灵根"
+
+msgid "ui.text_panel.dominant_element_note"
+msgstr "此地灵脉主导五行"
+
+msgid "ui.text_panel.density_tip_summary"
+msgstr "修炼速度随此地灵气浓度直接提升。"
+
+msgid "ui.text_panel.density_base_line"
+msgstr "基础地脉浓度：{p0}"
+
+msgid "ui.text_panel.density_effective_line"
+msgstr "对你生效浓度：{p0}"
+
+msgid "ui.text_panel.match_tip_summary"
+msgstr "此地五行与异种灵气与你灵根的契合程度。"
+
+msgid "ui.text_panel.terrain_tip_summary"
+msgstr "当地地形、气候与遭遇危险等级（1–5）。"
+
+msgid "ui.text_panel.danger_of_5"
+msgstr "危险 {p0} / 5 · {p1}"
+
+msgid "ui.text_panel.spectrum_tip_summary"
+msgstr "基础五行合计占此地环境灵气的100%。"
+
+msgid "ui.text_panel.variant_tip_summary"
+msgstr "异种灵气独立叠加于100%基础五行之外，可强化对应异灵根与功法。"
+
+msgid "ui.text_panel.density_bonus_pill"
+msgstr "+{p0} 灵气"
+
+msgid "ui.text_panel.reserve"
+msgstr "储量"
+
+msgid "ui.text_panel.last_season_output"
+msgstr "上季：{p0}"
+
+msgid "ui.text_panel.teleport_fee_pill"
+msgstr "传送 {p0}"
+
+msgid "ui.text_panel.stage_of"
+msgstr "阶段 {p0}/{p1}"
+
+msgid "ui.text_panel.route_tip_summary"
+msgstr "从当前位置出发的预计行程时间。"
+
+msgid "ui.text_panel.teleport_tip_summary"
+msgstr "使用传送阵前往此地所需的灵石费用。"
+
+msgid "ui.text_panel.layer3_tip_summary"
+msgstr "正在加持此地灵脉的福地或天然灵异。"
+
+msgid "ui.text_panel.site_tip_summary"
+msgstr "正在供应地区产出的资源开采点。"
+
+msgid "ui.text_panel.gp_tip_summary"
+msgstr "矗立于此地的奇观工程。"
+
+msgid "ui.text_panel.biome.badlands"
+msgstr "恶地"
+
+msgid "ui.text_panel.biome.bamboo_forest"
+msgstr "竹林"
+
+msgid "ui.text_panel.biome.coastal_forest"
+msgstr "滨海林地"
+
+msgid "ui.text_panel.biome.desert"
+msgstr "沙漠"
+
+msgid "ui.text_panel.biome.glacier"
+msgstr "冰川"
+
+msgid "ui.text_panel.biome.grassland"
+msgstr "草原"
+
+msgid "ui.text_panel.biome.high_mountain"
+msgstr "高山"
+
+msgid "ui.text_panel.biome.highland"
+msgstr "高原"
+
+msgid "ui.text_panel.biome.jungle"
+msgstr "丛林"
+
+msgid "ui.text_panel.biome.karst"
+msgstr "喀斯特峰林"
+
+msgid "ui.text_panel.biome.lake"
+msgstr "湖泊"
+
+msgid "ui.text_panel.biome.mangrove"
+msgstr "红树林"
+
+msgid "ui.text_panel.biome.salt_flats"
+msgstr "盐碱滩"
+
+msgid "ui.text_panel.biome.steppe"
+msgstr "干草原"
+
+msgid "ui.text_panel.biome.swamp"
+msgstr "沼泽"
+
+msgid "ui.text_panel.biome.temperate_forest"
+msgstr "温带森林"
+
+msgid "ui.text_panel.biome.tundra"
+msgstr "冻原"
+
+msgid "ui.text_panel.biome.volcano"
+msgstr "火山"
+
+msgid "ui.text_panel.biome.miasma"
+msgstr "瘴气"
+
+msgid "ui.text_panel.biome.sea"
+msgstr "海域"
+
+msgid "ui.text_panel.kind.wilderness_tile"
+msgstr "荒野地块"
+
+msgid "ui.text_panel.kind.water_tile"
+msgstr "水域地块"
+
+msgid "ui.map.context.tag_place"
+msgstr "地点"
+
+msgid "ui.map.context.tag_country"
+msgstr "宗门领地"
+
+msgid "ui.map.context.tag_region_unheld"
+msgstr "州域"
+
+msgid "ui.map.context.tag_province"
+msgstr "郡省"
+
+msgid "ui.map.context.tag_tile"
+msgstr "地块"
+
+msgid "ui.map.context.tag_tile_qi"
+msgstr "地块 · 灵气 {p0}"
+
+msgid "ui.tile.elevation_m"
+msgstr "海拔：{p0} 米"
+
+msgid "ui.tile.route_status"
+msgstr "交通：{p0}"
+
+msgid "ui.tile.features_line"
+msgstr "地貌特征：{p0}"
+
+msgid "ui.tile.road.road"
+msgstr "道路"
+
+msgid "ui.tile.road.trunk"
+msgstr "官道"
+
+msgid "ui.tile.road.lane"
+msgstr "海路"
+
+msgid "ui.tile.feature.lava"
+msgstr "熔岩流"
+
+msgid "ui.tile.feature.hot_spring"
+msgstr "温泉"
+
+msgid "ui.tile.feature.ice_field"
+msgstr "冰原"
+
+msgid "ui.tile.feature.river"
+msgstr "河流"
+
+msgid "ui.tile.feature.lake"
+msgstr "湖泊"
+
+msgid "ui.tile.feature.ore_vein"
+msgstr "矿脉"
+
+msgid "ui.tile.feature.karst_core"
+msgstr "喀斯特峰林"
+
+msgid "ui.tile.feature.spirit_vein"
+msgstr "灵脉"
+
+msgid "ui.tile.feature.sacred_summit"
+msgstr "灵峰绝顶"
+
+msgid "ui.tile.feature.deep_cave"
+msgstr "幽深洞窟"
+
+msgid "ui.tile.feature.miasma_source"
+msgstr "瘴气之源"

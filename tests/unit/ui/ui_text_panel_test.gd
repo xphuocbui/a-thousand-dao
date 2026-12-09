@@ -156,7 +156,10 @@ func test_legacy_open_panel_place_details_and_close_returns_focus() -> void:
 	assert_eq(p.mode(), "place")
 	assert_eq(p.title_text(), "Bình Thủy Môn")
 	assert_true(p.body_text().contains("Stone pavilions perched over quiet mist."))
-	assert_true(p.body_text().contains("coastal forest"))
+	assert_true(p.body_text().to_lower().contains("coastal forest"))
+	assert_true(p.find_child("ElementSpectrumBar", true, false) != null, "legacy open_panel normalizes shares into ElementSpectrumBar")
+	assert_true(p.find_child("ElementChip_moc", true, false) != null)
+	assert_false(p.body_text().contains("shares Mộc 25"), "legacy raw shares string is promoted to structured widgets")
 
 	p.close_panel()
 	assert_false(p.visible)
@@ -521,5 +524,429 @@ func test_people_here_23_cultivators_opens_at_scroll_top_with_card_1_fully_visib
 			"card #1 top (%.1f) must not be clipped above BodyScroll top (%.1f, compact=%s)" % [card_top, scroll_top, str(is_compact)])
 		assert_true(card_bottom <= scroll_bottom + 0.5,
 			"card #1 bottom (%.1f) fits completely inside BodyScroll bottom (%.1f, compact=%s)" % [card_bottom, scroll_bottom, str(is_compact)])
+
+
+func test_place_banner_unobstructed_16_9_crisp_painting_and_province_link() -> void:
+	var p := _make_panel()
+	var links: Array = []
+	p.link_activated.connect(func(kind: String, tid: String): links.append([kind, tid]))
+
+	# continent_id 11 = Vạn Hác Viện (1536x864 landscape painting in assets/art/places/11.webp).
+	var expected_tex: Texture2D = PortraitPicker.place_painting(11)
+	assert_true(expected_tex != null, "PortraitPicker.place_painting(11) loads Vạn Hác Viện painting")
+	assert_true(expected_tex.get_width() >= 1024 and expected_tex.get_height() >= 576,
+		"place painting is high-resolution 16:9 (%dx%d)" % [expected_tex.get_width(), expected_tex.get_height()])
+
+	for is_compact in [false, true]:
+		p.compact = is_compact
+		p.size = Vector2(406, 540) if is_compact else Vector2(618, 868)
+		p.open_place_details({
+			"id": "p_van_hac",
+			"continent_id": 11,
+			"name": "Vạn Hác Viện",
+			"name_han": "萬壑院",
+			"gloss": "Ten-Thousand-Ravine Academy",
+			"kind": "minor_seat",
+			"province_id": 42,
+			"province_name": "Thâm Tùng Hải",
+			"region": "Tùng Đào",
+			"holder": "Tùng Đào Cung",
+			"holder_id": "s_tung_dao",
+			"overview": "Atop a solitary rock spire perches a hexagonal timber pavilion.",
+		}, null, null)
+		await get_tree().process_frame
+
+		var banner := p.find_child("PlaceBanner", true, false) as PanelContainer
+		var plate := p.find_child("BannerPlate", true, false) as PanelContainer
+		var art := banner.find_child("Art", true, false) as TextureRect if banner != null else null
+		assert_true(banner != null and plate != null and art != null, "PlaceBanner, Art, and BannerPlate exist")
+		assert_false(banner.is_ancestor_of(plate), "BannerPlate sits BELOW PlaceBanner, never overlapping artwork")
+		assert_true(plate.get_index() > banner.get_index(), "BannerPlate follows PlaceBanner in PlaceBannerGroup")
+		assert_eq(art.texture, expected_tex, "PlaceBanner renders crisp PortraitPicker.place_painting texture")
+		assert_eq(art.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "PlaceBanner uses mipmapped linear filter")
+		assert_true(banner.custom_minimum_size.y >= 170.0,
+			"PlaceBanner maintains generous 16:9-class height >= 170px (got %.1f, compact=%s)" % [banner.custom_minimum_size.y, str(is_compact)])
+
+	var prov_link := p.find_child("ProvincePill_Link", true, false) as LinkButton
+	assert_true(prov_link != null, "ProvincePill renders clickable link")
+	prov_link.pressed.emit()
+	assert_eq(links, [["province", "42"]])
+
+
+func test_place_banner_click_opens_lightbox_and_esc_dismisses_with_zero_orphans() -> void:
+	await get_tree().process_frame
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	var p := TextPanel.new()
+	add_child(p)
+	p.size = Vector2(618, 868)
+	var hero := _dummy_texture(1536, 864, Color("#3B4D36"))
+	p.open_place_details({
+		"id": "p_lb",
+		"name": "Vạn Hác Viện",
+		"name_han": "萬壑院",
+		"gloss": "Ten-Thousand-Ravine Academy",
+		"kind": "minor_seat",
+		"province_id": 42,
+		"province_name": "Thâm Tùng Hải",
+	}, null, hero)
+	await get_tree().process_frame
+
+	var banner := p.find_child("PlaceBanner", true, false) as PanelContainer
+	assert_true(banner != null)
+	assert_false(p.is_lightbox_open(), "lightbox starts closed")
+
+	# Left-clicking PlaceBanner opens the full-size lightbox overlay.
+	var click_ev := InputEventMouseButton.new()
+	click_ev.button_index = MOUSE_BUTTON_LEFT
+	click_ev.pressed = true
+	banner.gui_input.emit(click_ev)
+	await get_tree().process_frame
+	assert_true(p.is_lightbox_open(), "left-clicking PlaceBanner opens lightbox")
+	var lb_art := p.find_child("LightboxArt", true, false) as TextureRect
+	assert_true(lb_art != null and lb_art.texture == hero, "lightbox displays the exact hero painting")
+
+	# Pressing Esc dismisses only the lightbox while keeping Place Details open.
+	var esc_ev := InputEventKey.new()
+	esc_ev.keycode = KEY_ESCAPE
+	esc_ev.pressed = true
+	p._input(esc_ev)
+	assert_false(p.is_lightbox_open(), "Esc closes lightbox")
+	assert_true(p.visible, "Esc from lightbox leaves Place Details open")
+
+	# Re-open and dismiss via Close button.
+	p.open_lightbox()
+	assert_true(p.is_lightbox_open())
+	var close_btn := p.find_child("LightboxCloseButton", true, false) as Button
+	assert_true(close_btn != null)
+	close_btn.pressed.emit()
+	assert_false(p.is_lightbox_open(), "Close button dismisses lightbox")
+
+	# Re-open and close the panel directly; lightbox closes too.
+	p.open_lightbox()
+	assert_true(p.is_lightbox_open())
+	p.close_panel()
+	assert_false(p.is_lightbox_open(), "close_panel also closes lightbox")
+	assert_false(p.visible)
+
+	p.queue_free()
+	for _i in 4:
+		await get_tree().process_frame
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0,
+		"zero orphan nodes leaked after lightbox open/close teardown (before=%d, after=%d)" % [orphans_before, orphans_after])
+
+
+func test_map_screen_place_click_opens_place_details_travel_and_province_links() -> void:
+	await get_tree().process_frame
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	var base: GameData = TestFixtures.game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate(true)
+	var hud_cfg: Dictionary = base.file("ui_hud").duplicate(true)
+	var gb: Dictionary = Dictionary(hud_cfg.get("greybox", {})).duplicate(true)
+	for k in ["far_layer", "near_layer", "place_sprites", "near_hi"]:
+		gb[k] = ""
+	gb["terrain_shader"] = {}
+	gb["alive"] = {}
+	hud_cfg["greybox"] = gb
+	files_copy["ui_hud"] = hud_cfg
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
+
+	var packed: PackedScene = load("res://src/ui/greybox/map_screen.tscn") as PackedScene
+	assert_true(packed != null, "map_screen.tscn loads")
+	var ms: Control = packed.instantiate() as Control
+	ms.gd = gd
+	ms._args = PackedStringArray(["--windowed-run", "--ratings-off", "--seed=7331", "--locale=en"])
+	add_child(ms)
+
+	var waited: int = 0
+	while (ms.session == null or ms._loading.visible or ms._job.is_running()) and waited < 3600:
+		await get_tree().process_frame
+		waited += 1
+	assert_true(ms.session != null, "MapScreen booted GameSession")
+	for _i in 4:
+		await get_tree().process_frame
+	if ms._centre.visible:
+		ms._centre.hide_window()
+		ms._on_centre_closed()
+	if ms.session.has_pending_event():
+		ms.session.run(ms.session.choose.bind(0))
+	if ms.session.has_pending_mercy():
+		ms.session.run(ms.session.mercy.bind(0))
+	ms._refresh()
+	await get_tree().process_frame
+
+	var here_id: String = ms._here_id()
+	var other_id: String = ""
+	var other_cid: int = -1
+	for pl in GameQuery.known_places(ms.session):
+		var pid: String = str(pl.get("id", ""))
+		var cid: int = int(pl.get("continent_id", -1))
+		if pid != "" and pid != here_id and cid >= 0 and PortraitPicker.place_painting(cid) != null:
+			other_id = pid
+			other_cid = cid
+			break
+	assert_true(other_id != "", "found a known non-here place with a painted 16:9 artwork")
+
+	# 1) Left-clicking a place on the map opens Place Details directly (not comparison modal).
+	ms._on_place_clicked(other_id)
+	await get_tree().process_frame
+	assert_true(ms._panel.visible, "clicking a place opens TextPanel")
+	assert_eq(ms._panel.mode(), "place", "TextPanel opens in structured place mode")
+	assert_false(ms._comparison.visible, "clicking a place does not jump straight to travel comparison")
+
+	var banner := ms._panel.find_child("PlaceBanner", true, false) as PanelContainer
+	var plate := ms._panel.find_child("BannerPlate", true, false) as PanelContainer
+	var art := banner.find_child("Art", true, false) as TextureRect if banner != null else null
+	assert_true(banner != null and plate != null and art != null)
+	assert_false(banner.is_ancestor_of(plate), "MapScreen Place Details artwork is 100% unobstructed")
+	assert_eq(art.texture, PortraitPicker.place_painting(other_cid), "MapScreen wires crisp PortraitPicker.place_painting")
+
+	# 2) Clicking the parent Province link jumps cleanly to the Province window.
+	var prov_link := ms._panel.find_child("ProvincePill_Link", true, false) as LinkButton
+	assert_true(prov_link != null, "MapScreen resolves parent Province and exposes clickable Province link")
+	prov_link.pressed.emit()
+	await get_tree().process_frame
+	assert_true(ms._win.visible and ms._win.current_kind() == "provinces", "Province link opens ProvinceWindow")
+	assert_false(ms._panel.visible, "ProvinceWindow closes Place Details cleanly")
+
+	# 3) Re-opening Place Details and clicking Travel here opens Travel comparison modal.
+	ms._on_place_clicked(other_id)
+	await get_tree().process_frame
+	var travel_btn := ms._panel.find_child("PrimaryActionButton", true, false) as Button
+	assert_true(travel_btn != null and not travel_btn.disabled, "Travel here button enabled")
+	travel_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_false(ms._panel.visible, "Travel here closes Place Details")
+	assert_true(ms._comparison.visible, "Travel here opens comparison modal")
+	assert_eq(ms._comparison.selected_id(), TurnController.FOCUS_TRAVEL + ":" + other_id, "Travel destination preselected")
+	ms._comparison.cancel()
+	await get_tree().process_frame
+
+	# 4) Left-clicking current place opens Place Details with Cultivate here primary action.
+	ms._on_place_clicked(here_id)
+	await get_tree().process_frame
+	assert_true(ms._panel.visible and ms._panel.mode() == "place")
+	var cult_btn := ms._panel.find_child("PrimaryActionButton", true, false) as Button
+	assert_true(cult_btn != null and cult_btn.text.contains("Cultivate"), "here place shows Cultivate here primary action: %s" % (cult_btn.text if cult_btn != null else "null"))
+	cult_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(ms._comparison.visible, "Cultivate here opens cultivate comparison modal")
+	ms._comparison.cancel()
+
+	# Clean teardown with 0 leaked orphans.
+	ms._close_full()
+	ms._win.close_panel()
+	ms._places.close_panel()
+	ms._panel.close_panel()
+	ms._menu.close_menu()
+	ms._fight.close_screen()
+	for _i in 3:
+		await get_tree().process_frame
+	ms.queue_free()
+	for _i in 8:
+		await get_tree().process_frame
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0,
+		"zero orphan nodes leaked after MapScreen place details test (before=%d, after=%d)" % [orphans_before, orphans_after])
+
+
+static func _assert_zero_builtin_tooltips(root: Node) -> String:
+	for n in root.find_children("*", "", true, false):
+		if n is Control and (n as Control).tooltip_text != "":
+			return "%s has tooltip_text='%s'" % [n.name, (n as Control).tooltip_text]
+	return ""
+
+
+func test_geomantic_plate_standard_and_compact_no_overflow_and_zero_raw_shares_dump() -> void:
+	var p := _make_panel()
+	var payload := {
+		"id": "p_van_hac",
+		"continent_id": 11,
+		"name": "Vạn Hác Viện",
+		"name_han": "萬壑院",
+		"gloss": "Ten-Thousand-Ravine Academy",
+		"kind": "minor_seat",
+		"biome": "temperate_forest",
+		"tile": [215, 149],
+		"temp_c": 14.2,
+		"rain_mm": 980,
+		"density": 1.45,
+		"density_breakdown": {
+			"base": 1.45,
+			"total": 1.65,
+			"lines": ["layer 3 +0.20"],
+			"cap": INF,
+			"cap_lift": 0.0,
+		},
+		"land_match": 1.18,
+		"land_match_lines": ["Land = 1.00", "Elements of the ground (Formula A) +0.18 -> 1.18"],
+		"danger": 2,
+		"shares_map": {"moc": 23.54, "hoa": 7.16, "tho": 11.49, "kim": 47.85, "thuy": 9.97},
+		"variants_map": {},
+		"player_elements": PackedStringArray(["kim", "moc"]),
+		"layer3_items": [{"name": "Tùng Phong Cổ Mạch", "dD": 0.20, "push": {"kim": 15}}],
+		"site_data": {"resource": "malachite_ore", "grade": "rich", "reserve": 74.0, "reserve_max": 100.0, "last_output": 18},
+		"great_project": {"name": "Tụ Linh Đại Trận", "stage": 2, "max_stage": 4},
+		"route_seasons": 1.5,
+		"route_hops": 2,
+		"teleport_fee": 120,
+		"links": [{"label": "View Province: Vạn Hác", "kind": "province", "id": "42"}],
+	}
+
+	for cfg in [[false, Vector2(560, 868)], [true, Vector2(390, 520)]]:
+		var is_compact: bool = bool(cfg[0])
+		var sz: Vector2 = cfg[1] as Vector2
+		p.compact = is_compact
+		p.size = sz
+		p.open_place_details(payload)
+		await get_tree().process_frame
+
+		var stats_card := p.find_child("StatsCard", true, false) as PanelContainer
+		var body_host := p.find_child("BodyHost", true, false) as VBoxContainer
+		assert_true(stats_card != null and body_host != null, "StatsCard and BodyHost exist (compact=%s)" % str(is_compact))
+		assert_true(p.find_child("LandKpiBlock", true, false) != null, "Tier 1 LandKpiBlock rendered")
+		assert_true(p.find_child("KpiDensityCard", true, false) != null)
+		assert_true(p.find_child("DensityGauge", true, false) != null)
+		assert_true(p.find_child("KpiMatchCard", true, false) != null)
+		assert_true(p.find_child("ResonanceGauge", true, false) != null)
+		assert_true(p.find_child("DangerPipMeter", true, false) != null)
+		if is_compact:
+			assert_true(p.find_child("KpiTerrainStrip", true, false) != null, "compact uses full-width KpiTerrainStrip")
+		else:
+			assert_true(p.find_child("KpiTerrainCard", true, false) != null, "standard uses 3-up KpiTerrainCard")
+		assert_true(p.find_child("QiSpectrumCard", true, false) != null, "Tier 2 QiSpectrumCard rendered")
+		assert_true(p.find_child("ElementSpectrumBar", true, false) != null)
+		assert_true(p.find_child("ElementLegendGrid", true, false) != null)
+		for eid in ["moc", "hoa", "tho", "kim", "thuy"]:
+			assert_true(p.find_child("ElementChip_" + eid, true, false) != null, "ElementChip_%s rendered" % eid)
+		assert_true(p.find_child("VariantQiSection", true, false) == null, "VariantQiSection hidden when variants_map empty")
+		assert_true(p.find_child("LandFeaturesBlock", true, false) != null, "Tier 3 LandFeaturesBlock rendered")
+		assert_true(p.find_child("Layer3Card_0", true, false) != null)
+		assert_true(p.find_child("ResourceSiteCard", true, false) != null)
+		assert_true(p.find_child("RoutePill", true, false) != null)
+		assert_true(p.find_child("TeleportFeePill", true, false) != null)
+		assert_true(p.find_child("GreatProjectPill", true, false) != null)
+		assert_true(p.find_child("PlaceLinks", true, false) != null)
+
+		var txt: String = p.body_text()
+		assert_false(txt.contains("shares Mộc"), "zero raw shares dump in body_text: %s" % txt)
+		assert_false(txt.contains("land density 1."), "zero raw land density string dump")
+		assert_true(txt.contains("1.65") and txt.contains("+0.20"), "effective density & delta readable in body_text")
+		assert_true(txt.contains("×1.18"), "qi match multiplier readable in body_text")
+		assert_true(txt.contains("48%"), "dominant share percentage readable in body_text")
+
+		var bad_tip: String = _assert_zero_builtin_tooltips(p)
+		assert_eq(bad_tip, "", "ADR-0005 zero built-in tooltip_text across all descendants: %s" % bad_tip)
+
+		# No horizontal overflow at either 1280x720 compact or 1920x1080 standard.
+		var stats_min_x: float = stats_card.get_combined_minimum_size().x
+		assert_true(
+			stats_min_x <= body_host.size.x + 1.0,
+			"StatsCard min width %.1f fits BodyHost %.1f (compact=%s)" % [stats_min_x, body_host.size.x, str(is_compact)]
+		)
+		assert_true(
+			p.get_combined_minimum_size().x <= sz.x + 1.0,
+			"TextPanel min width %.1f fits %.1f (compact=%s)" % [p.get_combined_minimum_size().x, sz.x, str(is_compact)]
+		)
+
+
+func test_geomantic_plate_variant_vu_lau_hover_tooltip_cb_locale_and_zero_orphans() -> void:
+	await get_tree().process_frame
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	var loc_inst := Loc.new({"enabled_locales": ["en", "vi", "zh_CN"], "default_fallback_locale": "en"}, TranslationDomain.new())
+	loc_inst.set_locale("en")
+	var p := TextPanel.new()
+	p.loc = loc_inst
+	add_child(p)
+	p.size = Vector2(560, 868)
+
+	var vu_lau := {
+		"id": "p_vu_lau",
+		"continent_id": 7,
+		"name": "Vũ Lâu",
+		"gloss": "the Rain Tower",
+		"kind": "sect_hall",
+		"biome": "volcano",
+		"tile": [253, 249],
+		"density": 2.224,
+		"land_match": 0.89,
+		"danger": 4,
+		"shares_map": {"moc": 3.73, "hoa": 53.25, "tho": 17.48, "kim": 15.37, "thuy": 10.17},
+		"variants_map": {"bang": 6.11},
+		"player_elements": PackedStringArray(["hoa", "bang"]),
+		"colourblind": false,
+	}
+	p.open_place_details(vu_lau)
+	await get_tree().process_frame
+
+	assert_true(p.find_child("VariantQiSection", true, false) != null, "VariantQiSection shown for Vũ Lâu")
+	var bang_badge := p.find_child("VariantBadge_bang", true, false) as PanelContainer
+	assert_true(bang_badge != null, "VariantBadge_bang rendered")
+	assert_true(_all_visible_text(bang_badge).contains("+6.1"), "VariantBadge_bang formats +6.1")
+	var txt_en: String = p.body_text()
+	assert_true(txt_en.contains("Apex Vein"), "high density shows Apex Vein tier: %s" % txt_en)
+	assert_true(txt_en.contains("Dissonant"), "low match shows Dissonant band: %s" % txt_en)
+	assert_true(txt_en.contains("Deadly"), "danger 4 shows Deadly tier: %s" % txt_en)
+	assert_true(txt_en.contains("Volcano"), "biome localized in EN")
+
+	# Dynamic Callable tooltip on ElementSpectrumBar (segment hover vs keyboard Q/F2 Vector2.INF).
+	var bar := p.find_child("ElementSpectrumBar", true, false) as Control
+	assert_true(bar != null and bar.has_meta(TooltipLayer.META), "ElementSpectrumBar has TooltipLayer metadata")
+	var tip_cb: Variant = bar.get_meta(TooltipLayer.META)
+	assert_true(tip_cb is Callable, "ElementSpectrumBar tooltip is a dynamic Callable")
+	var kb_tip: Dictionary = (tip_cb as Callable).call(Vector2.INF)
+	assert_true(str(kb_tip.get("id", "")).begins_with("place_qi_bar:"), "keyboard open returns full spectrum summary")
+	# Fire occupies ~3.7%..57% of the bar -> x = 30% of width hits Fire ("hoa").
+	var fire_pos := Vector2(bar.size.x * 0.30, bar.size.y * 0.5)
+	var hover_tip: Dictionary = (tip_cb as Callable).call(fire_pos)
+	assert_true(str(hover_tip.get("id", "")).ends_with(":hoa"), "hovering Fire segment resolves hoa tip: %s" % str(hover_tip))
+	assert_true(str(hover_tip.get("fact", "")).contains("53.3") or str(hover_tip.get("fact", "")).contains("53.2"))
+
+	# Colourblind toggle updates bar & danger meter in place without built-in tooltips.
+	p.set_colourblind(true)
+	await get_tree().process_frame
+	var cb_bar := p.find_child("ElementSpectrumBar", true, false)
+	var cb_meter := p.find_child("DangerPipMeter", true, false)
+	assert_true(cb_bar != null and bool(cb_bar.get("colourblind")), "colourblind propagated to ElementSpectrumBar")
+	assert_true(cb_meter != null and bool(cb_meter.get("colourblind")), "colourblind propagated to DangerPipMeter")
+	assert_eq(_assert_zero_builtin_tooltips(p), "", "zero built-in tooltips after CB toggle")
+
+	# Live locale switch EN -> VI -> zh_CN updates headings, tiers, biomes, and chips with zero [MISSING:.
+	loc_inst.set_locale("vi")
+	p.refresh_locale()
+	await get_tree().process_frame
+	var txt_vi: String = p.body_text()
+	assert_true(txt_vi.contains("Long Mạch"), "VI density tier updated: %s" % txt_vi)
+	assert_true(txt_vi.contains("Khắc Chế"), "VI match band updated")
+	assert_true(txt_vi.contains("Chí Tử"), "VI danger tier updated")
+	assert_true(txt_vi.contains("Núi Lửa"), "VI biome updated")
+	assert_false(txt_vi.contains("[MISSING:"), "zero missing l10n markers in VI")
+
+	loc_inst.set_locale("zh_CN")
+	p.refresh_locale()
+	await get_tree().process_frame
+	var txt_zh: String = p.body_text()
+	assert_true(txt_zh.contains("龙脉"), "zh_CN density tier updated: %s" % txt_zh)
+	assert_true(txt_zh.contains("相冲"), "zh_CN match band updated")
+	assert_true(txt_zh.contains("绝险"), "zh_CN danger tier updated")
+	assert_true(txt_zh.contains("火山"), "zh_CN biome updated")
+	assert_false(txt_zh.contains("[MISSING:"), "zero missing l10n markers in zh_CN")
+
+	# Clean teardown with 0 leaked orphan nodes.
+	p.close_panel()
+	p.queue_free()
+	for _i in 6:
+		await get_tree().process_frame
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(
+		orphans_after - orphans_before,
+		0,
+		"zero orphan nodes leaked after Geomantic Plate lifecycle (before=%d, after=%d)" % [orphans_before, orphans_after]
+	)
+
 
 

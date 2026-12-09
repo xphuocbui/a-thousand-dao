@@ -1,0 +1,3036 @@
+{
+  "schema_version": 1,
+  "_doc": "Full generic wilderness/countryside tile landscape catalog for Tile Details inspection (steep bird's-eye aerial golden-hour painting style matching assets/art/places/). Cards are grouped into Archetype Families whose shared family_anchor ensures sibling tiles with matching biome/climate/geography/dev_tier look like neighboring stretches of the same landscape.",
+  "vocab": {
+    "biomes": [
+      "temperate_forest",
+      "bamboo_forest",
+      "jungle",
+      "grassland",
+      "steppe",
+      "desert",
+      "salt_flats",
+      "badlands",
+      "swamp",
+      "mangrove",
+      "highland",
+      "high_mountain",
+      "karst",
+      "volcano",
+      "tundra",
+      "glacier",
+      "miasma",
+      "lake",
+      "sea"
+    ],
+    "climate": [
+      "cold",
+      "mild",
+      "warm"
+    ],
+    "elevation": [
+      "low",
+      "mid",
+      "high"
+    ],
+    "geography": [
+      "inland",
+      "river",
+      "coastal",
+      "road",
+      "pass",
+      "hills",
+      "flats"
+    ],
+    "dev_tier": [
+      "wild",
+      "rural",
+      "settled"
+    ],
+    "features": [
+      "lava",
+      "hot_spring",
+      "ice_field",
+      "ore_vein",
+      "karst_core",
+      "river"
+    ],
+    "good_hint": [
+      "",
+      "herb",
+      "ore",
+      "beast"
+    ]
+  },
+  "families": {
+    "temperate_forest_cold_wild": {
+      "biome": "temperate_forest",
+      "label": "Cold Northern Conifer & Birch Forest (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of unbroken northern boreal forest filling nearly the entire frame. Dense dark spruce, larch, and scattered golden-autumn or silver-barked birches blanket broad rolling hills, interrupted only by mossy granite outcrops, needle-strewn hollows, and faint wisps of cold valley mist. Rich natural palette of deep spruce green, pale birch gold, cold grey granite, and deep pine-needle umber. Crisp cold golden-hour sunlight from the upper left rakes across treetop crowns and upper ridges while casting long cool blue-grey shadows toward the lower right in soft visible brushwork."
+    },
+    "temperate_forest_mild_wild": {
+      "biome": "temperate_forest",
+      "label": "Mild Mixed Broadleaf & Pine Woodland (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of continuous temperate mixed woodland filling nearly the entire frame. Mature oak, chestnut, elm, and tall red pine form a deep textured expanse of rounded crowns across rolling ridges and shallow leafy hollows, with occasional moss-dappled sandstone shelves and fern glades peeking through canopy gaps. Rich natural mineral palette of verdant woodland green, sun-warmed olive-gold crowns, earthy bark umber, and blue-green atmospheric depth on far ridges. Warm golden-hour sunlight from the upper left gilds tree crests and slopes while casting long soft forest shadows toward the lower right in refined painterly brushwork."
+    },
+    "temperate_forest_warm_wild": {
+      "biome": "temperate_forest",
+      "label": "Warm Southern Evergreen & Camphor Forest (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of lush southern broadleaf woodland filling nearly the entire frame. Broad-crowned camphor, evergreen oak, sweetgum, and dense ferny undergrowth drape softly rounded hills above terracotta-clay gullies and subtle wisps of warm valley haze. Rich natural palette of deep jade green, sunlit olive-amber foliage, warm reddish clay, and soft golden-blue distance haze. Warm golden-hour sunlight from the upper left washes across overlapping canopy ridges while casting long soft emerald-indigo shadows toward the lower right in soft visible brushwork."
+    },
+    "temperate_forest_mild_rural": {
+      "biome": "temperate_forest",
+      "label": "Mild Woodland Margin with Faint Country Track (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of rolling temperate oak, chestnut, and pine forest filling nearly the entire frame, crossed only by a thin unpaved tan-earth country track and a tiny natural grass margin occupying less than ten percent of the ground. Rich natural palette of sunlit woodland green, warm ochre-tan dirt track, deep pine shadow, and soft distant ridge haze. Warm golden-hour sunlight from the upper left catches canopy crowns and the narrow winding dirt line while casting long soft shadows toward the lower right, with zero buildings or settlements."
+    },
+    "temperate_forest_warm_settled": {
+      "biome": "temperate_forest",
+      "label": "Warm Wooded Vale with Quiet Terraced Slopes (Settled)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of broad warm-temperate wooded valley filling nearly the entire frame. Dense belts of camphor, cypress, and pine wrap around sunlit patchwork hillside terraces, low weathered dry-stone field walls, and a quiet narrow packed-earth and flagstone country road winding along the valley floor. Rich natural palette of deep evergreen, warm ochre tilled earth, verdant crop green, and sunlit grey stone. Warm golden-hour sunlight from the upper left casts long soft tree and terrace shadows toward the lower right across open countryside with zero buildings."
+    },
+    "temperate_forest_river_valley": {
+      "biome": "temperate_forest",
+      "label": "Forested River Valley (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of forested river valley filling nearly the entire frame. A wide winding freshwater river threads between dense banks of pine, willow, alder, and mixed broadleaf woods, revealing pale pebble gravel bars, mossy boulders, and sedge shoals along its inner bends. Rich natural palette of deep pine green, warm willow olive, river-cobble grey, and amber-glinting slate-blue water. Warm golden-hour sunlight from the upper left catches the curving river surface and upper crowns while casting long cool shadows toward the lower right."
+    },
+    "temperate_forest_coastal_headland": {
+      "biome": "temperate_forest",
+      "label": "Coastal Pine Headland (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of rugged forested headland and open coastal bay filling nearly the entire frame. Wind-sculpted coastal black pines and hardy scrub oak clothe steep weathered granite bluffs dropping into rocky coves, white surf ribbons, and deep blue-teal coastal water. Rich natural palette of dark conifer green, warm sunlit granite, foamy white surf, and rich maritime blue-green. Golden-hour sunlight from the upper left brightens headland crests and coastal cliffs while casting long cool shadows across the water toward the lower right."
+    },
+    "temperate_forest_ore_woodland": {
+      "biome": "temperate_forest",
+      "label": "Ore-Seamed Rocky Woodland Slope (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of rugged upland woodland filling nearly the entire frame. Gnarled mountain pines and sturdy oaks grow around broad exposed shelves of dark iron-stained slate, rust-ochre mineral veins, and pale fractured shale scree breaking through steep forest ridges. Rich natural mineral palette of deep pine green, oxidized rust-ochre ore seams, charcoal slate, and warm sunlit earth. Golden-hour sunlight from the upper left rakes cleanly across striated rock strata and treetops, casting long soft shadows toward the lower right."
+    },
+    "grassland_cold_wild": {
+      "biome": "grassland",
+      "label": "Cool Northern Wild Meadow (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of wide northern meadowland filling nearly the entire frame. Rolling swells of cool sage-green and golden-straw wild grass stretch across shallow hollows studded with grey glacial stones and sparse clusters of hawthorn or pale birch saplings. Rich natural palette of cool meadow sage, amber-gold grass tips, weathered grey stone, and soft blue-grey distance. Crisp cool golden-hour sunlight from the upper left sweeps brightly across grass crests while casting long cool blue-grey shadows toward the lower right in refined visible brushwork."
+    },
+    "grassland_warm_wild": {
+      "biome": "grassland",
+      "label": "Warm Rolling Open Plains (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of expansive rolling lowland plains filling nearly the entire frame. Lush sweeps of emerald-olive and sun-warmed tawny wild grasses undulate across shallow reed-tufted swales and scattered small copses of broad-crowned scrub trees fading into warm distant hills. Rich natural palette of vibrant meadow green, golden-ochre grass swells, rich loam earth, and warm hazy ridges. Golden-hour sunlight from the upper left gilds rolling grass waves while casting long soft shadows toward the lower right in soft painterly brushwork."
+    },
+    "grassland_rural_pasture": {
+      "biome": "grassland",
+      "label": "Rural Grass Pasture with Dirt Track (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of open rolling pastureland filling nearly the entire frame, traced by a thin unpaved twin-rutted dirt country track and irregular low earthen banks with occasional lone elm or mulberry trees. Rich natural palette of lush green grazed turf, warm tawny wild grass, sun-baked ochre dirt ruts, and rich olive scrub. Warm golden-hour sunlight from the upper left casts long soft shadows from lone trees and low banks toward the lower right, keeping the faint track under ten percent of the land with zero structures."
+    },
+    "grassland_warm_settled": {
+      "biome": "grassland",
+      "label": "Warm Settled Terraced Farmland & Country Road (Settled)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of sunlit lowland countryside filling nearly the entire frame. Neatly contoured patchwork grain terraces, alternating emerald shoot-green and golden-wheat plots, low weathered dry-stone field walls, and a quiet narrow stone-and-earth country road lined with sparse willow and mulberry trees span the broad valley floor. Rich natural palette of lush crop green, warm wheat gold, rich turned earth, and sunlit flagstone. Warm golden-hour sunlight from the upper left casts long soft tree and terrace shadows toward the lower right across open cultivated land with zero structures."
+    },
+    "grassland_river_floodplain": {
+      "biome": "grassland",
+      "label": "Grassland River Floodplain (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of wide grassy river floodplain filling nearly the entire frame. A broad slow meandering freshwater river curves through emerald meadows, flanked by golden-silt sandbars, pale sedge margins, willow thickets, and glassy crescent oxbow pools. Rich natural palette of verdant river-meadow green, warm ochre mudbanks, willow olive, and sunlit amber-blue reflecting water. Golden-hour sunlight from the upper left gleams across the winding river and willow tops while casting long soft shadows toward the lower right."
+    },
+    "grassland_coastal_bluffs": {
+      "biome": "grassland",
+      "label": "Coastal Grassy Bluffs (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of sweeping coastal grass downs and open bay filling nearly the entire frame. Rolling olive-and-gold coastal turf terminates in sunlit ochre-and-grey earth bluffs dropping onto narrow pebble shingle, white surf lines, and rich deep blue-teal coastal water. Rich natural palette of sun-warmed coastal grass, golden clay bluffs, crisp surf white, and deep maritime teal. Golden-hour sunlight from the upper left lights the bluff crests and turf swells while casting long cool shadows seaward toward the lower right."
+    },
+    "high_mountain_alpine_wild": {
+      "biome": "high_mountain",
+      "label": "Snowbound Alpine Ridges (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of soaring alpine mountain ranges filling nearly the entire frame. Jagged dark-grey granite ridges and razor-edged spurs rise through sweeping wind-packed white snowdrifts, glacial chutes, and drifting tendrils of pale valley cloud below. Rich natural alpine palette of crisp sunlit snow white, deep charcoal granite, glacial slate blue, and warm golden-rose ridge highlights. Crisp cold golden-hour sunlight from the upper left gilds upper snow crests and bare rock ribs while casting long cool blue-grey shadows toward the lower right."
+    },
+    "high_mountain_granite_wild": {
+      "biome": "high_mountain",
+      "label": "Bare Grey Granite Mountain Peaks (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of stark bare granite peaks filling nearly the entire frame. Steep weathered ridges of pale ash-grey and dark charcoal granite, sweeping talus fans, and lichen-speckled cliff bands interlock above deep stony clefts with rare gnarled pines clinging to lower crevices. Rich natural mineral palette of sunlit warm grey granite, deep slate shadow, olive-ochre lichen, and crisp blue-grey valley haze. Golden-hour sunlight from the upper left carves sharp ridge reliefs and casts long cool blue-grey shadows toward the lower right."
+    },
+    "high_mountain_warm_crags_wild": {
+      "biome": "high_mountain",
+      "label": "Warm Misty Green Mountain Crags (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of steep southern mountain crags filling nearly the entire frame. Towering limestone-and-shale ridges wrapped in dense dark emerald mountain laurel, moss, and gnarled pines plunge into deep ravines threaded with sunlit amber-lit strands of valley mist. Rich natural palette of deep mossy emerald, sunlit grey-ochre cliffs, dark pine green, and luminous warm mountain mist. Golden-hour sunlight from the upper left gilds upper crag faces and pine crests while casting long cool blue-green shadows toward the lower right."
+    },
+    "high_mountain_pass_trail": {
+      "biome": "high_mountain",
+      "label": "High Mountain Pass with Worn Stone Trail (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of high rocky mountain saddle filling nearly the entire frame. Steep grey scree slopes, boulder aprons, and sparse alpine turf pinch inward around a narrow natural notch threaded by a thin worn unpaved stone-and-gravel mountain footpath hugging the rock contour. Rich natural palette of sunlit slate grey, ochre gravel line, hardy juniper olive, and pale drifting cloud wisps. Crisp golden-hour sunlight from the upper left illuminates the upper ridge flanks and trail cut while casting long cool blue-grey shadows toward the lower right."
+    },
+    "high_mountain_ore_cliffs": {
+      "biome": "high_mountain",
+      "label": "Ore-Veined Rocky Mountain Cliffs (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of rugged mineral-rich mountain cliffs filling nearly the entire frame. Steep fractured escarpments and sprawling talus fans expose distinct natural strata of oxidized rust-red ironstone, dark metallic-grey ore seams, and pale quartz bands cutting through layered alpine slate. Rich natural mineral palette of warm oxidized rust, charcoal iron-grey, pale quartz ochre, and cool slate shadow. Crisp golden-hour sunlight from the upper left highlights the exposed geological veins while casting long cool shadows toward the lower right."
+    },
+    "steppe_cold_wild": {
+      "biome": "steppe",
+      "label": "Cold Dry Northern Steppe (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of vast northern steppe filling nearly the entire frame. Broad shallow swells of short dry sage-green bunchgrass, bleached straw turf, wind-scoured gravel pans, and sparse silver sagebrush roll endlessly across austere treeless country. Rich natural palette of cool dusty sage, pale golden straw, weathered gravel tan, and crisp blue distance. Crisp cool golden-hour sunlight from the upper left rakes low across grass swells and shallow washes while casting long cool blue-grey shadows toward the lower right."
+    },
+    "steppe_warm_wild": {
+      "biome": "steppe",
+      "label": "Warm Golden Windswept Steppe (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of expansive warm windswept steppe filling nearly the entire frame. Endless rolling swells of sun-cured tawny-ochre and dry olive grass sweep across shallow dry gully washes and scattered dark thornbrush clumps into hazy amber distance. Rich natural palette of rich wheat ochre, warm golden-tan grass, dusty olive scrub, and earthy sienna gullies. Warm golden-hour sunlight from the upper left bathes the broad grass waves while casting long soft umber shadows toward the lower right."
+    },
+    "steppe_foothill_wild": {
+      "biome": "steppe",
+      "label": "Rocky Foothill Steppe (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of dry transitional steppe rising into eroded rocky foothills filling nearly the entire frame. Sun-dried khaki bunchgrass flats and braided stony dry washes climb into broad treeless ridges studded with weathered boulders and hardy low scrub. Rich natural palette of warm dry khaki, weathered brown-grey stone, sunlit ochre gravel, and sienna earth. Golden-hour sunlight from the upper left defines every foothill ridge and dry wash while casting long soft shadows toward the lower right."
+    },
+    "steppe_rural_track": {
+      "biome": "steppe",
+      "label": "Rural Steppe Grazing Land & Dirt Track (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of wide dry steppe grassland filling nearly the entire frame, scored by a slender twin-rutted dusty earth track winding across shallow swells past sparse grazed bunchgrass and a tiny weathered stone cairn. Rich natural palette of warm straw gold, sage-green turf, pale ochre wheel-ruts, and dusty umber earth. Golden-hour sunlight from the upper left rakes across the vast open grass and faint track line, casting long soft shadows toward the lower right with zero buildings."
+    },
+    "sea_cold_open": {
+      "biome": "sea",
+      "label": "Icy Northern Dark Open Sea (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of open cold northern sea filling nearly the entire frame with no land in sight. Deep slate-indigo swells, wind-driven whitecap streaks, and scattered flat drift-ice floes drift across restless freezing water laced with thin mist. Rich natural maritime palette of deep iron-blue sea, crisp sunlit white ice edges, dark slate troughs, and cold silver-gold highlights. Crisp cold golden-hour sunlight from the upper left catches wave crests and drift-ice rims while casting long cool blue-grey shadows toward the lower right."
+    },
+    "sea_temperate_open": {
+      "biome": "sea",
+      "label": "Misty Temperate Open Sea (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of open temperate sea filling nearly the entire frame with no land or vessels anywhere. Broad rhythmic swells of rich teal-blue and deep steel-blue water roll steadily across the expanse, streaked with delicate white foam ribbons and warm shimmering surface ripples. Rich natural maritime palette of deep sea teal, Prussian slate blue, sunlit amber-gold sheen, and crisp foam white. Golden-hour sunlight from the upper left glints across rolling wave faces while leaving deep cool troughs shaded toward the lower right."
+    },
+    "sea_warm_open": {
+      "biome": "sea",
+      "label": "Warm Sunlit Southern Open Sea (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of sunlit southern open sea filling nearly the entire frame with no land or vessels. Wide luminous swells of rich turquoise, deep cerulean, and sapphire water roll smoothly beneath thin curling foam lines and sparkling sunlit wave ripples. Rich natural maritime palette of vivid southern turquoise, deep cerulean blue, warm gold surface glint, and clean sea-foam white. Warm golden-hour sunlight from the upper left catches the crests of endless swells while casting soft deep-blue wave shadows toward the lower right."
+    },
+    "sea_coastal_shoals": {
+      "biome": "sea",
+      "label": "Rocky Coastline Surf & Shoals (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of shallow rocky coastal waters filling nearly the entire frame. Dark sea-worn basalt reefs, kelp-shaded underwater shoals, and a rugged rocky headland edge break luminous jade-teal shallows into concentric white surf rings beside deeper offshore slate-blue water. Rich natural coastal palette of wet charcoal rock, jade-turquoise shallows, deep navy-teal offshore water, and sunlit white foam. Golden-hour sunlight from the upper left gilds wet reefs and surf crests while casting long cool shadows toward the lower right."
+    },
+    "jungle_dense_wild": {
+      "biome": "jungle",
+      "label": "Dense Tropical Rainforest Canopy (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of unbroken tropical rainforest filling nearly the entire frame. Multi-layered canopies of towering emergent broadleaf trees, liana-draped crowns, giant tree ferns, and wild palms carpet steep undulating hills with wisps of warm sunlit mist clinging to shaded hollows. Rich natural palette of deep emerald green, sunlit chartreuse-gold canopy tops, mossy jade, and cool teal-shadowed valleys. Warm golden-hour sunlight from the upper left rakes across lush treetop crowns while casting long deep forest shadows toward the lower right."
+    },
+    "jungle_river_gorge": {
+      "biome": "jungle",
+      "label": "Jungle River Gorge (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of steep tropical rainforest gorge filling nearly the entire frame. A broad winding silty ochre-amber tropical river snakes through dense emerald rainforest hills crowded with overhanging banyan crowns, wild palms, tree ferns, and moss-draped river boulders as thin sunlit valley mist rises from shaded bends. Rich natural palette of deep jungle emerald, sun-warmed khaki-amber river water, dark wet gorge rock, and luminous golden mist. Warm golden-hour sunlight from the upper left illuminates upper canopy ridges and the curving river while casting long deep shadows toward the lower right."
+    },
+    "jungle_rural_edge": {
+      "biome": "jungle",
+      "label": "Overgrown Rural Jungle Margin Trail (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of dense tropical rainforest hills filling nearly the entire frame, interrupted only along a lower valley fringe by a narrow unpaved red-clay footpath and a tiny irregular cleared grass margin hemmed in by towering trees, wild banana fronds, and ferns. Rich natural palette of rich emerald rainforest, warm terracotta-red clay track, sunlit olive brush, and deep canopy shadow. Warm golden-hour sunlight from the upper left catches treetops and the slender red-earth path while casting long soft shadows toward the lower right, with zero structures."
+    },
+    "bamboo_forest_mild_wild": {
+      "biome": "bamboo_forest",
+      "label": "Cool Misty Bamboo Hillside (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of steep misty bamboo hillsides filling nearly the entire frame. Dense feathered waves of tall celadon and jade bamboo sweep over rolling upland slopes dotted with occasional dark mountain pines and mossy grey boulders while luminous mist drifts through deep gullies. Rich natural palette of vibrant celadon green, sunlit yellow-green bamboo crowns, dark pine needles, and warm pearl mist. Crisp golden-hour sunlight from the upper left gilds feathery canopy slopes while casting long cool blue-green shadows toward the lower right."
+    },
+    "bamboo_forest_warm_wild": {
+      "biome": "bamboo_forest",
+      "label": "Warm Lush Bamboo Valley (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of lush southern bamboo valley filling nearly the entire frame. Unbroken thickets of tall swaying green bamboo and ferny slopes carpet overlapping hills above warm damp loam hollows filled with golden-lit valley haze. Rich natural palette of bright lush bamboo green, sunlit olive-gold culms, warm brown earth, and luminous amber haze. Warm golden-hour sunlight from the upper left washes across billowing bamboo ridges while casting long soft emerald shadows toward the lower right."
+    },
+    "bamboo_forest_rural_grove": {
+      "biome": "bamboo_forest",
+      "label": "Quiet Rural Bamboo Grove & Stone Footpath (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of steep misty bamboo hills filling nearly the entire frame, threaded along a lower hollow by a thin moss-edged worn flagstone and packed-earth rural footpath lined with fallen pale leaves and mossy stones. Rich natural palette of fresh celadon and olive bamboo, sunlit weathered flagstone, warm tan earth, and sunlit valley mist. Warm golden-hour sunlight from the upper left catches the feathered bamboo canopy and narrow winding path while casting long soft shadows toward the lower right, with zero buildings."
+    },
+    "tundra_mossy_flats_wild": {
+      "biome": "tundra",
+      "label": "Frozen Mossy Tundra Flats (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of vast flat subarctic tundra filling nearly the entire frame. Hummocky expanses of russet-brown peat moss, pale grey-green reindeer lichen, meandering frozen meltwater pools, and thin wind-scoured snow ribbons stretch uninterrupted across treeless permafrost flats. Rich natural subarctic palette of warm russet peat, sunlit pale lichen, silver-blue frozen pools, and crisp off-white snow. Crisp cold golden-hour sunlight from the upper left catches hummock crests and snow rims while casting long cool blue-grey shadows toward the lower right."
+    },
+    "tundra_rocky_ridge_wild": {
+      "biome": "tundra",
+      "label": "Subarctic Rocky & Icy Tundra Ridge (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of rugged subarctic tundra ridge filling nearly the entire frame. Frost-shattered dark charcoal stone ridges and windswept gravel slopes rise above frozen lichen-mottled hollows, laced with crisp white snowdrifts, rimed frost ledges, and russet dwarf heather. Rich natural polar palette of dark charcoal frost-rock, bright sunlit snow ribbons, oxidized rust lichen, and icy slate blue. Crisp cold golden-hour sunlight from the upper left gilds sharp stone crests and snowdrifts while casting long cool blue-grey shadows toward the lower right."
+    },
+    "badlands_ochre_ravines_wild": {
+      "biome": "badlands",
+      "label": "Ochre Eroded Clay Ravines (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of arid dissected badlands filling nearly the entire frame. Layered ochre, sun-baked terracotta, and pale buff clay mesas break into intricate branching dry ravines, fluted rain-carved slopes, and cracked alkali washes dotted with sparse hardy grey-green desert scrub. Rich natural mineral palette of warm golden ochre, burnt terracotta red, chalky buff strata, and deep sienna ravine shadows. Warm golden-hour sunlight from the upper left sculpts every eroded clay rib and casts long dramatic umber shadows toward the lower right."
+    },
+    "badlands_ironstone_wild": {
+      "biome": "badlands",
+      "label": "Dark Ironstone & Slate Badlands (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of stark dark ironstone badlands filling nearly the entire frame. Eroded ridges of purplish-brown shale, oxidized ironstone shelves, and fractured dark slate are carved by braided gravelly dry arroyos and angular scree fans. Rich natural mineral palette of deep rust-umber, dark ironstone charcoal, warm bronze-ochre highlights, and dusty ash shale. Crisp golden-hour sunlight from the upper left catches the sharp angular ridge crests while casting long deep slate-umber shadows toward the lower right."
+    },
+    "desert_cold_gravel_wild": {
+      "biome": "desert",
+      "label": "Cold Gravel Gobi Desert (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of windswept northern gravel Gobi desert filling nearly the entire frame. Broad pebble-strewn tan-grey desert pavement, low wind-carved clay yardangs, shallow braided dry stony washes, and rare dark saxaul scrub sweep toward barren distant stone hills. Rich natural cold-arid palette of sunlit pale ochre gravel, weathered slate-tan stone, warm buff clay ribs, and cool grey-blue shadows. Crisp cool golden-hour sunlight from the upper left rakes across low wind-carved ridges and casts long cool blue-grey shadows toward the lower right."
+    },
+    "desert_warm_dunes_wild": {
+      "biome": "desert",
+      "label": "Warm Rolling Sand Dunes (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of sweeping warm sand dunes filling nearly the entire frame. Continuous wind-rippled expanses of golden-ochre and warm amber sand form sinuous knife-edged crests, smooth sunlit windward backs, and deep sweeping slip-faces curving across vast arid troughs. Rich natural desert palette of luminous warm sand gold, rich apricot-ochre crests, warm sienna-umber shadows, and pale dusty amber haze. Warm golden-hour sunlight from the upper left illuminates every windward slope while carving long soft shadows down each slip-face toward the lower right."
+    },
+    "highland_cold_plateau_wild": {
+      "biome": "highland",
+      "label": "Cold Windswept Grassy Plateau (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of elevated cold highland tableland filling nearly the entire frame. Windswept treeless expanses of olive-ochre moor grass, weathered grey boulders, dark peat hollows, and broad upland swells end along high stepped plateau rims above misty valleys. Rich natural upland palette of golden-olive moor turf, cool grey moorstone, dark peat brown, and pale blue-grey valley haze. Crisp cold golden-hour sunlight from the upper left gilds grass swells and boulders while casting long cool blue-grey shadows toward the lower right."
+    },
+    "highland_mild_hills_wild": {
+      "biome": "highland",
+      "label": "Mild Rolling Highland Hills (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of rolling temperate highland hills filling nearly the entire frame. Smooth interlocking upland slopes clothed in rich green moor grass, warm russet bracken, flowering heather, exposed pale limestone ledges, and scattered wind-bent pines sweep across wide saddles. Rich natural palette of sunlit highland green, burnt-amber bracken, warm limestone grey, and blue-green distant ridges. Warm golden-hour sunlight from the upper left models every rounded ridge fold while casting long soft shadows toward the lower right."
+    },
+    "highland_rural_terrace": {
+      "biome": "highland",
+      "label": "Rural Highland Track & Sparse Hillside Terraces (Rural)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of open rolling highland hills filling nearly the entire frame, crossed by a slender unpaved stony hill track skirting a small sheltered cluster of weathered earthen pasture terraces and low dry-stone turf banks occupying under ten percent of the slope. Rich natural palette of sunlit upland olive-green, warm ochre dirt track, grey limestone outcrops, and russet bracken. Warm golden-hour sunlight from the upper left casts long soft shadows across ridges and low banks toward the lower right, with zero structures."
+    },
+    "swamp_cold_marsh_wild": {
+      "biome": "swamp",
+      "label": "Cold Misty Reed Marsh (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of flat northern reed marshland filling nearly the entire frame. Broad carpets of golden-tan and olive reed beds, bog sedge tussocks, dark peat mudbars, and tangled channels of sluggish reflective water weave around stunted bog alders and thin drifts of cold mist. Rich natural wetland palette of sunlit straw-gold reeds, bog-moss olive, dark peat umber, and silver-amber reflecting water. Crisp cold golden-hour sunlight from the upper left glints off winding marsh channels while casting long cool blue-grey shadows toward the lower right."
+    },
+    "swamp_warm_bog_wild": {
+      "biome": "swamp",
+      "label": "Warm Dark Cypress Bog (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of humid wooded lowland cypress bog filling nearly the entire frame. Dense stands of buttressed water-cypress and mossy willows rise from winding channels of dark amber-tea standing water, duckweed-filmed pools, and lush fern hummocks veiled in delicate warm mist. Rich natural wetland palette of deep swamp emerald, sunlit olive canopy tops, dark bronze-umber water, and warm misty gold. Warm golden-hour sunlight from the upper left catches cypress crowns and winding water glints while casting long deep shadows toward the lower right."
+    },
+    "karst_limestone_hills_wild": {
+      "biome": "karst",
+      "label": "Misty Limestone Karst Hills (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of iconic limestone karst hill country filling nearly the entire frame. Clusters of steep rounded and conical pale limestone peaks draped in lush dark emerald scrub, bamboo pockets, and exposed sunlit rock faces rise from verdant hollows laced with luminous drifts of valley mist. Rich natural palette of rich jade-emerald foliage, warm sunlit pale limestone, deep mossy hollows, and luminous golden-pearl mist. Warm golden-hour sunlight from the upper left gilds peak flanks while casting long cool blue-green shadows toward the lower right."
+    },
+    "karst_river_valley_wild": {
+      "biome": "karst",
+      "label": "Karst River Valley (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of winding limestone karst river valley filling nearly the entire frame. A broad calm jade-green river loops smoothly between steep wooded karst cones, flanked by sunlit pale gravel bars, bamboo groves, and overhanging green river banks catching soft wisps of valley mist. Rich natural palette of luminous jade-celadon water, rich hillside emerald, warm pale limestone cliffs, and sunlit river gravel. Warm golden-hour sunlight from the upper left gilds steep karst cones and river bends while casting long cool shadows toward the lower right."
+    },
+    "lake_cold_mountain_wild": {
+      "biome": "lake",
+      "label": "Cold Boreal & Mountain Lake (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of cold northern mountain lake and forested shoreline filling nearly the entire frame. Clear deep sapphire-slate water rippled lightly by breeze meets pale pebble beaches, dark spruce and larch woods, and rocky boreal ridges with faint wisps of shore mist. Rich natural palette of deep boreal lake blue, dark spruce green, sunlit granite shingle, and autumn-gold birch accents. Crisp cold golden-hour sunlight from the upper left glints across the water and wooded points while casting long cool blue-grey shadows toward the lower right."
+    },
+    "lake_warm_lowland_wild": {
+      "biome": "lake",
+      "label": "Warm Reedy Lowland Lake (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of broad warm lowland freshwater lake filling nearly the entire frame. Expansive shimmering teal-blue water meets sprawling golden-green reed marshes, curved silty shoals, drooping shoreline willows, and gentle distant wooded hills under warm golden haze. Rich natural palette of sunlit reed gold, verdant marsh olive, warm sandy silt, and amber-glinting lake blue. Warm golden-hour sunlight from the upper left catches the rippled lake surface and reed tips while casting long soft shadows toward the lower right."
+    },
+    "glacier_crevassed_wild": {
+      "biome": "glacier",
+      "label": "Crevassed Alpine Glacier (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of sweeping alpine valley glacier filling nearly the entire frame. A massive river of compacted white snow and crystalline glacial blue ice fractured by parallel shadowed crevasses and jagged seracs grinds between dark rock moraine ribbons and steep frozen cliff flanks. Rich natural glacial palette of crisp sunlit snow white, electric-pale glacial blue ice, dark charcoal moraine, and cool slate cliff rock. Crisp cold golden-hour sunlight from the upper left gilds snow crests and serac edges while casting long cool blue-grey shadows toward the lower right."
+    },
+    "glacier_ice_field_wild": {
+      "biome": "glacier",
+      "label": "Frozen High Ice Sheet Shelf (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of high-altitude frozen ice sheet filling nearly the entire frame. Broad wind-sculpted sastrugi snow waves and thick blue-white glacial shelf extend endlessly across high polar terrain, pierced only by scattered dark frost-rimmed basalt nunatak tips. Rich natural polar palette of warm-lit snow ivory, crystalline pale blue ice shadows, dark basalt outcrops, and crisp silver mist. Crisp cold golden-hour sunlight from the upper left carves long sculpted blue-grey wind-drift shadows across the ice sheet toward the lower right."
+    },
+    "volcano_basalt_slope_wild": {
+      "biome": "volcano",
+      "label": "Ash-Dusted Dark Basalt Volcanic Slope (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of barren volcanic mountainside filling nearly the entire frame. Rugged ropy flows of black-grey cooled basalt, sweeping dark ash-cinder aprons, jagged oxidized tuff ridges, and natural geothermal steam vents rising from rock cracks spread across stark vegetation-free slopes. Rich natural volcanic palette of matte charcoal basalt, warm oxidized rust-sienna tuff, dusty ash grey, and sunlit pale steam wisps. Golden-hour sunlight from the upper left rakes sharply across basalt ridges and steam plumes while casting long deep charcoal shadows toward the lower right."
+    },
+    "volcano_lava_wild": {
+      "biome": "volcano",
+      "label": "Smoldering Basalt Lava Fissure (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of active volcanic basalt slopes filling nearly the entire frame. Cracked black lava crusts and dark cinder ridges are split by narrow natural fissures of slow-moving fiery ember-orange molten lava cooling into dark ropy ridges, with thin sulfur-tinged steam wisps drifting upward. Rich natural geological palette of deep charcoal basalt, oxidized bronze-rust ash, rich molten ember-orange seams, and sunlit pale vapor. Golden-hour sunlight from the upper left rakes across the dark volcanic ridges while casting long deep shadows toward the lower right."
+    },
+    "mangrove_estuary_wild": {
+      "biome": "mangrove",
+      "label": "Tidal Muddy Mangrove Estuary (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of flat coastal mangrove estuary filling nearly the entire frame. Dense dark-emerald mangrove stands perched on tangled prop roots divide a labyrinth of winding brackish tidal channels, gleaming sunlit mudflats, and shallow silty creeks opening toward coastal teal water. Rich natural coastal palette of deep mangrove emerald, warm bronze-grey wet tidal silt, sunlit khaki-teal water channels, and golden coastal haze. Warm golden-hour sunlight from the upper left catches wet mudbars and canopy crowns while casting long soft shadows toward the lower right."
+    },
+    "salt_flats_pan_wild": {
+      "biome": "salt_flats",
+      "label": "White Crusted Salt Pan Plain (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of dead-flat arid alkali salt pan filling nearly the entire frame. Vast geometric networks of brittle polygonal cream-and-white salt crust surround shallow mirror-like amber-tinted brine pools and chalky ochre clay rims beside faint barren outer hills. Rich natural mineral palette of warm sunlit chalk white, pale cream-gold salt ridges, dusty ochre clay, and soft cool-blue brine reflections. Golden-hour sunlight from the upper left grazes the raised polygonal crust seams and casts fine crisp low shadows toward the lower right."
+    },
+    "miasma_mist_hollow_wild": {
+      "biome": "miasma",
+      "label": "Pale Grey-Green Stagnant Mist Hollow (Wild)",
+      "family_anchor": "Seen from a steep high-altitude bird's-eye aerial angle looking down across kilometres of sunken stagnant marsh hollow filling nearly the entire frame. Gaunt pale-barked deadwood stands, olive-grey bog ferns, dark sodden peat flats, and murky stagnant pools lie half-submerged beneath thick motionless pools of pale sage-green natural ground mist trapped between low forested rims. Rich eerie-natural palette of pale lichen-green marsh fog, dark wet peat umber, withered olive scrub, and soft amber-lit rim trees — strictly natural stagnant marsh fog with zero neon magic. Low golden-hour sunlight from the upper left grazes the surrounding ridge tops and mist surface while casting long cool shadows toward the lower right."
+    }
+  },
+  "tiles": [
+    {
+      "id": "temperate_forest_cold_wild_v1",
+      "family": "temperate_forest_cold_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "High overhead, a broad spruce-blanketed ridge curves from the upper left down into a shallow misty wooded hollow, where clusters of golden-leaved birches and mossy granite outcrops catch crisp low sun beside long cool tree shadows stretching toward the lower right."
+    },
+    {
+      "id": "temperate_forest_cold_wild_v2",
+      "family": "temperate_forest_cold_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "Seen from steep overhead, interlocking dark larch and spruce ridges sweep diagonally across the frame around a sunlit central stony dip dotted with silver birches and fallen weathered trunks, with forested boreal swells receding into crisp pale mist near the top edge."
+    },
+    {
+      "id": "temperate_forest_cold_wild_v3",
+      "family": "temperate_forest_cold_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Looking steeply down across a pair of rounded evergreen-clad upland hills, a sheltered moss-and-granite glade opens slightly left of center while bright golden birch bands streak the dark conifer flank on the right under long cool blue-grey shadows.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_mild_wild_v1",
+      "family": "temperate_forest_mild_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down over kilometres of continuous oak, chestnut, and red-pine woodland, broad undulating ridges curve diagonally from the upper left toward the lower right, with golden-hour sun gilding the upper canopy swells and casting long soft forest shadows into shallow leafy hollows.",
+      "pilot": true
+    },
+    {
+      "id": "temperate_forest_mild_wild_v2",
+      "family": "temperate_forest_mild_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across a wide shallow woodland basin, an unbroken expanse of rounded elm, oak, and pine crowns spreads gently from edge to edge around a small sunlit moss-dappled sandstone shelf near the lower left, with warm golden-hour raking light matching neighboring stretches of the same forest.",
+      "pilot": true
+    },
+    {
+      "id": "temperate_forest_mild_wild_v3",
+      "family": "temperate_forest_mild_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb",
+      "variant_composition": "Seen from high overhead, continuous mixed broadleaf and pine ridges fold gently around a damp shaded fern-and-moss hollow near center-left, with golden sunlight catching tall red-pine tops along the sunlit rim as forested hills roll steadily to the upper margin.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_warm_wild_v1",
+      "family": "temperate_forest_warm_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across broad rounded hills, lush camphor and evergreen oak canopies climb a warm-lit slope on the left and dip into a winding mist-veiled gully across the center, with deep emerald shadows trailing toward the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_warm_wild_v2",
+      "family": "temperate_forest_warm_wild",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb",
+      "variant_composition": "Seen from steep overhead, two converging southern forested spurs draped in dense broadleaf crowns and ferny undergrowth frame a narrow reddish-clay creek bed glimpsed through canopy gaps, while hazy sunlit wooded ridges layer across the upper frame.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_mild_rural_v1",
+      "family": "temperate_forest_mild_rural",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild",
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "From high overhead, a slender unpaved ochre-tan country track snakes quietly from the lower left through continuous oak and pine woods, skirting a small sunlit grassy clearing before vanishing beneath dense wooded ridges across the upper right."
+    },
+    {
+      "id": "temperate_forest_mild_rural_v2",
+      "family": "temperate_forest_mild_rural",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across a rolling wooded valley, a thin packed-earth rural footpath hugs the grassy rim along the right slope between low brushwood and tall sunlit pines before slipping back into unbroken broadleaf canopy.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_warm_settled_v1",
+      "family": "temperate_forest_warm_settled",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, a quiet narrow stone-and-earth country road winds along the left valley shoulder between dark camphor and pine belts, while neatly contoured earthen hillside terraces and low dry-stone field walls catch golden sun across the opposite slope.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_warm_settled_v2",
+      "family": "temperate_forest_warm_settled",
+      "biome": "temperate_forest",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down into a wide sunlit wooded vale, curved patches of terraced cropland edged with low mossy stone walls fill the central hollow between broad cypress-and-broadleaf tree belts, linked by a modest packed-earth country lane skirting the lower tree line.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_river_valley_v1",
+      "family": "temperate_forest_river_valley",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a broad shallow river curves in a sweeping S-bend from the lower right toward the upper left through dense pine and willow slopes, exposing a sunlit pale pebble gravel bar along its inner curve while golden light glints across the water.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_river_valley_v2",
+      "family": "temperate_forest_river_valley",
+      "biome": "temperate_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down a winding wooded valley, the clear river splits briefly around a low sedge-and-alder gravel islet near center frame before disappearing behind sunlit overlapping forested spurs bathed in warm golden-hour haze.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_coastal_headland_v1",
+      "family": "temperate_forest_coastal_headland",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "coastal",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, a rugged headland covered in wind-bent coastal black pines juts from the upper left over sunlit granite cliffs into deep blue-teal coastal water, edged by bright white surf ribbons curling around dark rocky shoals across the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "temperate_forest_ore_woodland_v1",
+      "family": "temperate_forest_ore_woodland",
+      "biome": "temperate_forest",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore",
+      "variant_composition": "Looking steeply down across a rugged upland forest ridge, broad fractured shelves of dark charcoal slate and oxidized rust-ochre iron ore seams break out across center-right, spilling pale stony scree through gnarled pines and oaks into long golden-hour shadows.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_cold_wild_v1",
+      "family": "grassland_cold_wild",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, wide swells of cool sage-green and sunlit straw meadow grass sweep across a shallow central hollow dotted with pale weathered glacial stones and a sparse cluster of hawthorn scrub casting long cool shadows toward the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_cold_wild_v2",
+      "family": "grassland_cold_wild",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Looking steeply down across long diagonal meadow undulations slanting from left to right, wind-combed northern grass and pale clover bands catch crisp golden sun while a handful of solitary pale birches cast slender blue-grey shadows along the right crest.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_warm_wild_v1",
+      "family": "grassland_warm_wild",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "Seen from high overhead, sweeping expanses of lush emerald-olive and golden-tawny lowland grass roll across a wide gentle swale toward warm hazy ridges at the top edge, punctuated only by two small copses of broad-crowned scrub trees casting long soft shadows."
+    },
+    {
+      "id": "grassland_warm_wild_v2",
+      "family": "grassland_warm_wild",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "Looking steeply down from above a gentle grassy rise on the right, open golden-green plains slope smoothly leftward across a shallow reed-tufted hollow with a lone sunlit scrub tree marking the ridge brow and casting a long shadow to the lower right."
+    },
+    {
+      "id": "grassland_warm_wild_v3",
+      "family": "grassland_warm_wild",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "From steep overhead, soft interlocking swells of tall sun-warmed meadow grass undulate evenly across the entire frame, with a slightly higher tawny-grass knoll on the left casting subtle golden-hour contour shadows across broad uninterrupted plains.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_rural_pasture_v1",
+      "family": "grassland_rural_pasture",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, a slender twin-rutted ochre dirt track meanders diagonally from the lower left toward the upper right across wide uneven green pastureland, bordered by a low weathered earthen bank and two scattered elm trees casting long shadows.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_rural_pasture_v2",
+      "family": "grassland_rural_pasture",
+      "biome": "grassland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across open grazed meadows, a faint unpaved country footpath curves gently along the crest of a broad grassy rise on the right beside sparse scrub hedges and shallow grassy ditches, while unbroken sunlit pasture stretches leftward.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_warm_settled_v1",
+      "family": "grassland_warm_settled",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": true,
+      "variant_composition": "Looking steeply down across kilometres of sunlit lowland valley, a quiet narrow stone-and-earth country road curves smoothly from the lower left toward the upper right through a tidy patchwork of emerald and golden-wheat terraces divided by low dry-stone field walls and sparse willow lines casting long warm shadows to the lower right."
+    },
+    {
+      "id": "grassland_warm_settled_v2",
+      "family": "grassland_warm_settled",
+      "biome": "grassland",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "settled"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, sweeping contoured hillside terraces banded in verdant green shoots and warm tilled earth step down from the right toward a quiet valley-floor country road, with low weathered stone walls and solitary boundary mulberries casting long afternoon shadows across open farmland.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_river_floodplain_v1",
+      "family": "grassland_river_floodplain",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a broad meandering river loops in a graceful S-curve from the lower right toward the upper center across emerald grassy flats, flanked by sunlit silt bars, golden sedge margins, and willow clusters casting long soft shadows.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_river_floodplain_v2",
+      "family": "grassland_river_floodplain",
+      "biome": "grassland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across a lush grassy floodplain, a calm willow-fringed river bends horizontally across the middle beside a shining crescent oxbow pool and damp sunlit meadow flats stretching toward the upper margin.",
+      "pilot": false
+    },
+    {
+      "id": "grassland_coastal_bluffs_v1",
+      "family": "grassland_coastal_bluffs",
+      "biome": "grassland",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, rolling golden-olive coastal grass downs fill the left half and terminate in sunlit ochre clay bluffs dropping onto narrow pebble shingle, white curling surf, and deep blue-teal coastal bay water across the right.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_alpine_wild_v1",
+      "family": "high_mountain_alpine_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "pilot": true,
+      "variant_composition": "Looking steeply down across kilometres of soaring snowbound peaks, a razor-edged snow-draped alpine ridge sweeps diagonally from the upper left across a deep shadowed snow saddle, with crisp golden-hour sun gilding exposed dark granite ribs and snow crests while cool valley cloud wisps cling to lower ravines."
+    },
+    {
+      "id": "high_mountain_alpine_wild_v2",
+      "family": "high_mountain_alpine_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, steep jagged dark granite faces striped with sunlit white snow ledges rise across the right half above a deep glacial snow cirque, while overlapping frosted alpine shoulders cast long cool blue-grey shadows leftward across thin valley mist.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_alpine_wild_v3",
+      "family": "high_mountain_alpine_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down from above a rocky snow-swept spur on the left, broad wind-packed snow slopes and scree-streaked grey cliff flanks plunge across interlocking alpine ridges gilded gold on their upper left crests and shaded cool blue-grey toward the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_granite_wild_v1",
+      "family": "high_mountain_granite_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, massive weathered ash-grey granite spurs and wide pale talus fans converge from the upper left into a deep stony mountain cleft, with crisp golden-hour light carving sharp ridge shadows across bare rocky peaks.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_granite_wild_v2",
+      "family": "high_mountain_granite_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across bare alpine rock country, tiered grey granite escarpments rise along the right above sprawling dry scree aprons and rare windswept pines, while a broad fractured ridge stretches leftward under long cool blue-grey shadows.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_warm_crags_wild_v1",
+      "family": "high_mountain_warm_crags_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, steep laurel-and-moss-cloaked mountain spurs plunge from both flanks into a narrow golden-mist ravine, with sunlit weathered limestone crags jutting cleanly above deep emerald-shaded gorges.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_warm_crags_wild_v2",
+      "family": "high_mountain_warm_crags_wild",
+      "biome": "high_mountain",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb",
+      "variant_composition": "Looking steeply down along a high gnarled-pine ridge on the left, dramatic vegetated cliff bands drop into curling sunlit wisps of valley mist as broad layered green mountain backs recede across the upper frame.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_pass_trail_v1",
+      "family": "high_mountain_pass_trail",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "pass",
+        "road"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a thin worn stone-and-gravel mountain footpath switches gently from the lower left across steep grey scree slopes, threading a narrow boulder-strewn alpine saddle between towering sunlit rock flanks before dropping away beyond the notch.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_ore_cliffs_v1",
+      "family": "high_mountain_ore_cliffs",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore",
+      "variant_composition": "Looking steeply down across a rugged alpine escarpment slanted through center-right, bold natural bands of oxidized rust-red ironstone and dark metallic-grey ore strata glint in crisp golden-hour sun above broad dark shale scree aprons.",
+      "pilot": false
+    },
+    {
+      "id": "high_mountain_ore_cliffs_v2",
+      "family": "high_mountain_ore_cliffs",
+      "biome": "high_mountain",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "high",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore",
+      "variant_composition": "Seen from high overhead, a rocky mountain gorge separates twin striated cliff shelves veined with pale quartz and rust-ochre mineral seams stepping down from the left into coarse dark talus fans and long cool ridge shadows.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_cold_wild_v1",
+      "family": "steppe_cold_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "Looking steeply down across kilometres of austere northern steppe, broad dry sage-and-straw grass flats and wind-scoured gravel sweeps surround a shallow pale-clay basin catching crisp low sunlight across wide treeless terrain."
+    },
+    {
+      "id": "steppe_cold_wild_v2",
+      "family": "steppe_cold_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, long wind-combed swells of bleached golden straw and silver sagebrush angle diagonally from upper left to lower right past a patch of pale stony earth, casting subtle crisp blue-grey contour shadows.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_cold_wild_v3",
+      "family": "steppe_cold_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Looking steeply down across endless cold grass plains, a shallow braided dry stony wash meanders subtly from the lower left toward the upper right through sparse dry brush tufts and sun-raked sage turf.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_warm_wild_v1",
+      "family": "steppe_warm_wild",
+      "biome": "steppe",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, sweeping swells of warm tawny-ochre and dry olive steppe grass roll broadly across the entire frame, broken only by scattered dark thornbrush clumps lining a shallow sunlit dry swale left of center.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_warm_wild_v2",
+      "family": "steppe_warm_wild",
+      "biome": "steppe",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down over sun-cured golden-tan steppe undulations, a winding dusty sienna dry gully cuts gracefully from right to left across rolling treeless slopes bathed in warm golden-hour raking light.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_foothill_wild_v1",
+      "family": "steppe_foothill_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, gravelly khaki bunchgrass flats on the left rise steadily into eroded stony foothills on the right, carved by shallow branching dry runoff channels and dotted with sunlit boulders casting long soft shadows.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_foothill_wild_v2",
+      "family": "steppe_foothill_wild",
+      "biome": "steppe",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Looking steeply down from above a boulder-strewn rise on the left, dry tawny steppe slopes dip into a dusty stony trough before climbing into broad treeless rocky upland ridges across the upper half.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_rural_track_v1",
+      "family": "steppe_rural_track",
+      "biome": "steppe",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a thin twin-rutted dusty earth track angles diagonally from the lower left across vast sun-warmed sage-and-straw steppe swells, passing a small weathered stone cairn near the lower bend and vanishing into the upper distance.",
+      "pilot": false
+    },
+    {
+      "id": "steppe_rural_track_v2",
+      "family": "steppe_rural_track",
+      "biome": "steppe",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "flats"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across wide sparsely grazed steppe swells, a pale worn dirt track curves lazily around a shallow golden-grass hollow on the right before trailing cleanly across endless open plains.",
+      "pilot": false
+    },
+    {
+      "id": "sea_cold_open_v1",
+      "family": "sea_cold_open",
+      "biome": "sea",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, long dark iron-blue northern swells roll diagonally across the frame past scattered flat white drift-ice floes floating in the left-center water, with crisp cold golden-hour sun catching every ice rim and wave crest.",
+      "pilot": false
+    },
+    {
+      "id": "sea_cold_open_v2",
+      "family": "sea_cold_open",
+      "biome": "sea",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across restless northern ocean swells angled from upper right to lower left, thin wind-driven foam streaks and a loose drifting band of pale ice floes gleam sharply against deep shaded slate troughs.",
+      "pilot": false
+    },
+    {
+      "id": "sea_temperate_open_v1",
+      "family": "sea_temperate_open",
+      "biome": "sea",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "Seen from high overhead, broad rhythmic swells of deep slate-teal water roll evenly from lower right toward upper left, laced with delicate white foam ribbons and warm amber-gold sun reflections across endless open sea."
+    },
+    {
+      "id": "sea_temperate_open_v2",
+      "family": "sea_temperate_open",
+      "biome": "sea",
+      "climate": [
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down over unbroken temperate ocean water, parallel wind ripples and gentle rolling steel-blue waves shimmer warmly from the upper left while deep shadowed troughs cross the broad expanse.",
+      "pilot": false
+    },
+    {
+      "id": "sea_warm_open_v1",
+      "family": "sea_warm_open",
+      "biome": "sea",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, luminous southern swells of rich cerulean and turquoise roll gently from the lower left toward the upper right, sparkling with warm golden-hour sun flecks and delicate curling white foam threads.",
+      "pilot": false
+    },
+    {
+      "id": "sea_warm_open_v2",
+      "family": "sea_warm_open",
+      "biome": "sea",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across open sunlit southern ocean water, wide rhythmic turquoise-and-sapphire waves stretch edge to edge with crisp sunlit crests and subtle deep-blue wave shadows.",
+      "pilot": false
+    },
+    {
+      "id": "sea_coastal_shoals_v1",
+      "family": "sea_coastal_shoals",
+      "biome": "sea",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, dark sea-worn rock reefs emerge in the lower left amid translucent jade-teal shallows and bright concentric surf rings, transitioning smoothly into deep offshore navy-slate water across the right.",
+      "pilot": false
+    },
+    {
+      "id": "sea_coastal_shoals_v2",
+      "family": "sea_coastal_shoals",
+      "biome": "sea",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down along shallow turquoise-jade waters washing over submerged dark rocky shoals along the right, curling white surf lines trace reef contours beside broad calm sunlit offshore sea on the left.",
+      "pilot": false
+    },
+    {
+      "id": "jungle_dense_wild_v1",
+      "family": "jungle_dense_wild",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, unbroken multi-layered emerald rainforest canopies blanket a broad ridge sloping from upper left into a mist-softened valley center, with golden-hour sun gilding towering emergent tree crowns.",
+      "pilot": false
+    },
+    {
+      "id": "jungle_dense_wild_v2",
+      "family": "jungle_dense_wild",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb",
+      "variant_composition": "Looking steeply down across two interlocking vine-draped rainforest spurs, wisps of sunlit golden mist curl gently inside the deep shaded green cleft while dense undulating jungle hills fill the entire frame.",
+      "pilot": false
+    },
+    {
+      "id": "jungle_dense_wild_v3",
+      "family": "jungle_dense_wild",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Seen from high overhead, a continuous carpet of dense lowland palm, banyan, and broadleaf rainforest crowns rolls across gentle humid undulations catching warm golden raking light and deep emerald canopy shadows.",
+      "pilot": false
+    },
+    {
+      "id": "jungle_river_gorge_v1",
+      "family": "jungle_river_gorge",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across kilometres of lush rainforest gorge, a broad silty khaki-amber tropical river bends smoothly from the lower right around a mossy boulder bar into a deep emerald ravine veiled with golden-lit mist, as warm upper-left sunlight gilds the towering canopy ridges.",
+      "pilot": true
+    },
+    {
+      "id": "jungle_river_gorge_v2",
+      "family": "jungle_river_gorge",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead looking along a winding tropical cleft, the olive-amber river gleams warmly between overhanging banyan and palm banks before disappearing around overlapping mist-draped rainforest spurs.",
+      "pilot": false
+    },
+    {
+      "id": "jungle_rural_edge_v1",
+      "family": "jungle_rural_edge",
+      "biome": "jungle",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, a slender damp terracotta-red clay footpath threads from the lower left along a tiny brush-cleared grassy margin tightly hemmed by towering sunlit rainforest crowns, wild banana fronds, and steep emerald hills.",
+      "pilot": false
+    },
+    {
+      "id": "bamboo_forest_mild_wild_v1",
+      "family": "bamboo_forest_mild_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across steep misty hills, dense feathered carpets of celadon bamboo sweep from the upper left into a luminous mist-filled hollow dotted with mossy grey boulders catching crisp golden light.",
+      "pilot": false
+    },
+    {
+      "id": "bamboo_forest_mild_wild_v2",
+      "family": "bamboo_forest_mild_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb",
+      "variant_composition": "Seen from steep overhead, dense jade-green bamboo groves and scattered dark mountain pines blanket a pair of rounded ridges framing a damp shaded fern hollow near the lower right, with warm sunlight raking across feathery crowns.",
+      "pilot": false
+    },
+    {
+      "id": "bamboo_forest_warm_wild_v1",
+      "family": "bamboo_forest_warm_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down into a lush southern valley, thick billowing waves of sunlit olive-green bamboo descend from both upper flanks into a golden-hazed hollow across continuous undulating hills.",
+      "pilot": false
+    },
+    {
+      "id": "bamboo_forest_warm_wild_v2",
+      "family": "bamboo_forest_warm_wild",
+      "biome": "bamboo_forest",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead above a bamboo-clad spur on the right, dense feathered green bamboo sweeps across a wide shallow southern basin with warm brown loam banks and ferns glimpsed through sunlit canopy gaps.",
+      "pilot": false
+    },
+    {
+      "id": "bamboo_forest_rural_grove_v1",
+      "family": "bamboo_forest_rural_grove",
+      "biome": "bamboo_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down into a quiet misty bamboo valley, a thin moss-edged flagstone and packed-earth footpath winds gently from the lower left along the hollow floor between tall sunlit celadon groves climbing both steep slopes.",
+      "pilot": false
+    },
+    {
+      "id": "bamboo_forest_rural_grove_v2",
+      "family": "bamboo_forest_rural_grove",
+      "biome": "bamboo_forest",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead across bamboo-blanketed hillsides, a modest packed-earth rural track with sparse weathered stepping stones skirts the lower right hollow before slipping beneath thick sunlit green groves.",
+      "pilot": false
+    },
+    {
+      "id": "tundra_mossy_flats_wild_v1",
+      "family": "tundra_mossy_flats_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across flat russet peat and pale grey-green lichen tundra, two irregular frozen meltwater pools gleam like pale silver glass near center frame amidst wind-scoured snow wisps and long cool hummock shadows.",
+      "pilot": false
+    },
+    {
+      "id": "tundra_mossy_flats_wild_v2",
+      "family": "tundra_mossy_flats_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, broad treeless tundra swells striped with crisp wind-blown snow ribbons roll from left to right across dark hummocky peat and endless sunlit lichen flats.",
+      "pilot": false
+    },
+    {
+      "id": "tundra_mossy_flats_wild_v3",
+      "family": "tundra_mossy_flats_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Looking steeply down across vast subarctic plains, a sluggish meandering frozen thaw channel curves from the lower right toward the upper center between russet moss hummocks and sunlit pale snow crust.",
+      "pilot": false
+    },
+    {
+      "id": "tundra_rocky_ridge_wild_v1",
+      "family": "tundra_rocky_ridge_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a frost-shattered charcoal stone ridge angles across the left with bright sunlit snowdrifts packed along its crest, casting long cool blue-grey shadows over flat lichen-mottled tundra on the right.",
+      "pilot": false
+    },
+    {
+      "id": "tundra_rocky_ridge_wild_v2",
+      "family": "tundra_rocky_ridge_wild",
+      "biome": "tundra",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across windswept gravel slopes studded with angular frost-heaved rocks on the right, barren stony ridges descend into a shallow icy tundra hollow laced with crisp snow ribbons.",
+      "pilot": false
+    },
+    {
+      "id": "badlands_ochre_ravines_wild_v1",
+      "family": "badlands_ochre_ravines_wild",
+      "biome": "badlands",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, fluted golden-ochre and burnt-terracotta clay mesas drop into a branching dendritic dry ravine slicing diagonally from lower left to upper right, sculpted in crisp golden-hour relief.",
+      "pilot": false
+    },
+    {
+      "id": "badlands_ochre_ravines_wild_v2",
+      "family": "badlands_ochre_ravines_wild",
+      "biome": "badlands",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down from above a sunlit buff-clay bench on the right, intricate rain-carved clay gullies and cracked alkali washes fan leftward between stepped rust-ochre mounds casting long sienna shadows.",
+      "pilot": false
+    },
+    {
+      "id": "badlands_ochre_ravines_wild_v3",
+      "family": "badlands_ochre_ravines_wild",
+      "biome": "badlands",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, overlapping striped bands of faded terracotta and golden ochre clay hills crowd a broad dry sandy wash flecked with sparse hardy desert scrub across the entire frame.",
+      "pilot": false
+    },
+    {
+      "id": "badlands_ironstone_wild_v1",
+      "family": "badlands_ironstone_wild",
+      "biome": "badlands",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across dark purplish-brown shale and fractured ironstone ridges, a sinuous stony dry arroyo winds through center frame flanked by dark scree aprons catching crisp golden-hour rim light.",
+      "pilot": false
+    },
+    {
+      "id": "badlands_ironstone_wild_v2",
+      "family": "badlands_ironstone_wild",
+      "biome": "badlands",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ore_vein"
+      ],
+      "good_hint": "ore",
+      "variant_composition": "Seen from steep overhead, exposed dark ironstone shelves and oxidized rust-umber strata rise sharply along the left above a broad barren gravel wash while eroded charcoal ridges cast long dark shadows rightward.",
+      "pilot": false
+    },
+    {
+      "id": "desert_cold_gravel_wild_v1",
+      "family": "desert_cold_gravel_wild",
+      "biome": "desert",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across vast tan-grey gravel Gobi pavement, a shallow braided dry stony wash cuts cleanly across the left toward low barren sunlit stone ranges along the upper margin.",
+      "pilot": false
+    },
+    {
+      "id": "desert_cold_gravel_wild_v2",
+      "family": "desert_cold_gravel_wild",
+      "biome": "desert",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, low wind-carved pale clay yardang ribs and pebble-strewn flats sweep diagonally across the frame with rare dark saxaul tufts casting crisp long blue-grey shadows toward the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "desert_warm_dunes_wild_v1",
+      "family": "desert_warm_dunes_wild",
+      "biome": "desert",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across kilometres of sweeping golden-ochre sand dunes, sinuous knife-edged crests curve diagonally from the lower left toward the upper right across wind-rippled troughs, with warm golden-hour sunlight illuminating every windward face and carving long soft sienna shadows down each slip-face.",
+      "pilot": true
+    },
+    {
+      "id": "desert_warm_dunes_wild_v2",
+      "family": "desert_warm_dunes_wild",
+      "biome": "desert",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead above a broad sweeping sand ridge on the right, interlocking star-and-crescent dunes display sharp golden sunlit crests and smooth warm umber slip-face shadows stretching seamlessly to every edge.",
+      "pilot": false
+    },
+    {
+      "id": "desert_warm_dunes_wild_v3",
+      "family": "desert_warm_dunes_wild",
+      "biome": "desert",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down over rhythmic parallel waves of warm buff and amber sand, fine wind ripples catch low golden-hour light across broad shallow desert hollows receding smoothly into warm dusty distance.",
+      "pilot": false
+    },
+    {
+      "id": "highland_cold_plateau_wild_v1",
+      "family": "highland_cold_plateau_wild",
+      "biome": "highland",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a vast cold windswept plateau of golden-olive moor grass and grey glacial boulders stretches evenly toward a sharp tableland rim near the upper edge overlooking misty blue-grey valleys.",
+      "pilot": false
+    },
+    {
+      "id": "highland_cold_plateau_wild_v2",
+      "family": "highland_cold_plateau_wild",
+      "biome": "highland",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across long treeless upland swells mottled with dark peat hollows and tough moor turf, crisp cold golden-hour sun models broad gentle ridges casting long blue-grey shadows rightward.",
+      "pilot": false
+    },
+    {
+      "id": "highland_mild_hills_wild_v1",
+      "family": "highland_mild_hills_wild",
+      "biome": "highland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, rounded highland hills clothed in emerald moor grass, warm russet bracken, and pale limestone ledges slope from the left into a sheltered hollow holding a few wind-bent pines catching golden sun.",
+      "pilot": false
+    },
+    {
+      "id": "highland_mild_hills_wild_v2",
+      "family": "highland_mild_hills_wild",
+      "biome": "highland",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "beast",
+      "variant_composition": "Looking steeply down across broad interlocking moorland ridges sweeping from the right across a wide grassy saddle, scattered pale weathered stones and heather patches cast long warm afternoon shadows.",
+      "pilot": false
+    },
+    {
+      "id": "highland_rural_terrace_v1",
+      "family": "highland_rural_terrace",
+      "biome": "highland",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "road",
+        "hills"
+      ],
+      "dev_tier": [
+        "rural"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a slender unpaved stony hill track climbs gently from the lower left across open highland grass swells, skirting a small sheltered pocket of weathered earthen pasture terraces and low dry-stone turf banks on the sunlit right slope.",
+      "pilot": false
+    },
+    {
+      "id": "swamp_cold_marsh_wild_v1",
+      "family": "swamp_cold_marsh_wild",
+      "biome": "swamp",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across wide golden-straw and olive reed beds, winding channels of silver-amber water weave from the lower right into thin cold mist past dark peat hummocks dotted with stunted bog alders.",
+      "pilot": false
+    },
+    {
+      "id": "swamp_cold_marsh_wild_v2",
+      "family": "swamp_cold_marsh_wild",
+      "biome": "swamp",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, sodden sedge tussocks and irregular reflective peat pools spread across a vast sun-raked marsh plain, bordered on the upper left by a dark alder thicket casting long cool shadows.",
+      "pilot": false
+    },
+    {
+      "id": "swamp_warm_bog_wild_v1",
+      "family": "swamp_warm_bog_wild",
+      "biome": "swamp",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down over dense water-cypress canopies, winding lanes of dark bronze-tea standing water and duckweed-filmed channels curve across the center between sunlit mossy fern hummocks and delicate warm mist.",
+      "pilot": false
+    },
+    {
+      "id": "swamp_warm_bog_wild_v2",
+      "family": "swamp_warm_bog_wild",
+      "biome": "swamp",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, a murky serpentine bog waterway threads between leaning lichen-draped willows and lush green sedge islets brightened softly at their sunlit upper-left rims.",
+      "pilot": false
+    },
+    {
+      "id": "swamp_warm_bog_wild_v3",
+      "family": "swamp_warm_bog_wild",
+      "biome": "swamp",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "herb",
+      "variant_composition": "Looking steeply down across thick fern-choked mossy bog hummocks breaking up stagnant olive-umber water, tangled cypress crowns catch warm golden-hour raking light and cast long deep shadows toward the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "karst_limestone_hills_wild_v1",
+      "family": "karst_limestone_hills_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, clusters of steep emerald-draped limestone karst cones rise cleanly from a luminous mist-veiled hollow, with warm sunlit pale rock cliffs gleaming on their upper-left flanks.",
+      "pilot": false
+    },
+    {
+      "id": "karst_limestone_hills_wild_v2",
+      "family": "karst_limestone_hills_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low",
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core"
+      ],
+      "good_hint": "herb",
+      "variant_composition": "Looking steeply down across densely packed conical karst peaks, warm golden valley mist pools in lush bamboo-and-scrub hollows while repeated limestone silhouettes cast long cool shadows toward the lower right.",
+      "pilot": false
+    },
+    {
+      "id": "karst_river_valley_wild_v1",
+      "family": "karst_river_valley_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core",
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, a wide calm jade-celadon river loops gracefully from the lower left around a sunlit pale gravel bar between steep emerald-and-limestone karst cones bathed in golden-hour light.",
+      "pilot": false
+    },
+    {
+      "id": "karst_river_valley_wild_v2",
+      "family": "karst_river_valley_wild",
+      "biome": "karst",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "river",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "karst_core",
+        "river"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down along a winding karst gorge, the shimmering jade river narrows between bamboo-lined banks and steep pale limestone spurs before curving out of sight among sunlit overlapping karst peaks.",
+      "pilot": false
+    },
+    {
+      "id": "lake_cold_mountain_wild_v1",
+      "family": "lake_cold_mountain_wild",
+      "biome": "lake",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid",
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a curving pale pebble shore and dense dark spruce woods frame the lower left edge of a wide deep sapphire-slate boreal lake whose rippled surface glints warmly toward forested northern ridges.",
+      "pilot": false
+    },
+    {
+      "id": "lake_cold_mountain_wild_v2",
+      "family": "lake_cold_mountain_wild",
+      "biome": "lake",
+      "climate": [
+        "cold",
+        "mild"
+      ],
+      "elevation": [
+        "mid"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down from above a rocky spruce-clad point on the right, deep clear mountain lake water fills the broad basin with crisp golden-hour sheen while dark conifer points cast long cool shadows.",
+      "pilot": false
+    },
+    {
+      "id": "lake_warm_lowland_wild_v1",
+      "family": "lake_warm_lowland_wild",
+      "biome": "lake",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, sprawling golden-olive reed marshes and shoreline willow belts fringe the lower edge of a wide shimmering lowland lake stretching smoothly toward warm sunlit distant hills.",
+      "pilot": false
+    },
+    {
+      "id": "lake_warm_lowland_wild_v2",
+      "family": "lake_warm_lowland_wild",
+      "biome": "lake",
+      "climate": [
+        "warm",
+        "mild"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down over expansive freshwater, a curved silty peninsula tufted with sunlit reeds extends from the right bank into calm amber-glinting lake water bordered by distant misty marsh shores.",
+      "pilot": false
+    },
+    {
+      "id": "glacier_crevassed_wild_v1",
+      "family": "glacier_crevassed_wild",
+      "biome": "glacier",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from steep overhead, a sweeping tongue of crisp white snow and pale glacial-blue ice scored by deep parallel crevasses flows downward from upper right between dark rock moraine bands and frozen cliff bases.",
+      "pilot": false
+    },
+    {
+      "id": "glacier_crevassed_wild_v2",
+      "family": "glacier_crevassed_wild",
+      "biome": "glacier",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across fractured snow-and-ice seracs, a broad crevassed glacier bends around a dark frost-rimmed granite spur on the left, gilded brightly on sunlit ice rims with cool blue-grey crevasse shadows.",
+      "pilot": false
+    },
+    {
+      "id": "glacier_ice_field_wild_v1",
+      "family": "glacier_ice_field_wild",
+      "biome": "glacier",
+      "climate": [
+        "cold"
+      ],
+      "elevation": [
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "ice_field"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, endless wind-sculpted white snow waves and thick pale-blue glacial ice sheet stretch across the entire frame, broken only by two dark frost-rimmed basalt tips casting long cool blue-grey shadows.",
+      "pilot": false
+    },
+    {
+      "id": "volcano_basalt_slope_wild_v1",
+      "family": "volcano_basalt_slope_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "hot_spring"
+      ],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across rugged black basalt flows and dark cinder aprons climbing toward the upper left, slender pale plumes of natural geothermal steam drift from volcanic rock cracks in crisp raking golden light.",
+      "pilot": false
+    },
+    {
+      "id": "volcano_basalt_slope_wild_v2",
+      "family": "volcano_basalt_slope_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, jagged ridges of charcoal basalt and oxidized rust-sienna volcanic tuff flank a wide ash-choked gully descending toward the lower right under deep golden-hour ridge shadows.",
+      "pilot": false
+    },
+    {
+      "id": "volcano_lava_wild_v1",
+      "family": "volcano_lava_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "lava"
+      ],
+      "good_hint": "",
+      "pilot": false,
+      "variant_composition": "Looking steeply down across cracked black basalt shelves, a winding natural fissure of slow-moving ember-orange molten lava crusted with dark cooling ribbons cuts from upper left to lower right beneath sunlit sulfur-grey steam wisps."
+    },
+    {
+      "id": "volcano_lava_wild_v2",
+      "family": "volcano_lava_wild",
+      "biome": "volcano",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "mid",
+        "high"
+      ],
+      "geography": [
+        "inland",
+        "hills"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [
+        "lava"
+      ],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead over a dark fractured basalt basin, two narrow branching seams of natural ember-orange lava ooze slowly through rough black cinder mounds on the right while pale geothermal vapor drifts upward.",
+      "pilot": false
+    },
+    {
+      "id": "mangrove_estuary_wild_v1",
+      "family": "mangrove_estuary_wild",
+      "biome": "mangrove",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across a coastal estuary, a winding brackish tidal creek snakes from the lower left between gleaming sunlit bronze-grey mudflats and dense emerald mangrove thickets propped on tangled roots.",
+      "pilot": false
+    },
+    {
+      "id": "mangrove_estuary_wild_v2",
+      "family": "mangrove_estuary_wild",
+      "biome": "mangrove",
+      "climate": [
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "coastal",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, branching tidal channels divide a mosaic of lush green mangrove islets across exposed low-tide silt bars shimmering in warm golden-hour coastal light.",
+      "pilot": false
+    },
+    {
+      "id": "salt_flats_pan_wild_v1",
+      "family": "salt_flats_pan_wild",
+      "biome": "salt_flats",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down across dead-flat polygonal white-and-cream salt crust, a broad shallow mirror-like brine pool gleams softly on the left while fine raised salt ridges catch crisp low sunlight to every edge.",
+      "pilot": false
+    },
+    {
+      "id": "salt_flats_pan_wild_v2",
+      "family": "salt_flats_pan_wild",
+      "biome": "salt_flats",
+      "climate": [
+        "cold",
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead, chalky ochre dry clay margins along the lower right give way to an endless alkali salt pan etched with delicate geometric polygonal seams gleaming in golden-hour raking light.",
+      "pilot": false
+    },
+    {
+      "id": "miasma_mist_hollow_wild_v1",
+      "family": "miasma_mist_hollow_wild",
+      "biome": "miasma",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Looking steeply down into a sunken stagnant basin, dense motionless pools of pale sage-green ground fog blanket dark sodden mud, murky ponds, and gaunt pale deadwood snags while low golden sun grazes the surrounding wooded rim.",
+      "pilot": false
+    },
+    {
+      "id": "miasma_mist_hollow_wild_v2",
+      "family": "miasma_mist_hollow_wild",
+      "biome": "miasma",
+      "climate": [
+        "mild",
+        "warm"
+      ],
+      "elevation": [
+        "low"
+      ],
+      "geography": [
+        "inland",
+        "flats"
+      ],
+      "dev_tier": [
+        "wild"
+      ],
+      "features": [],
+      "good_hint": "",
+      "variant_composition": "Seen from high overhead over a mist-choked marsh depression, withered olive-grey bog ferns and leafless trunks protrude from thick stagnant grey-green ground mist pooled beneath long cool rim shadows.",
+      "pilot": false
+    }
+  ]
+}

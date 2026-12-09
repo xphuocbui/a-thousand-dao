@@ -9,6 +9,7 @@ extends PanelContainer
 ## The panel was closed.
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+const _LandPlate := preload("res://src/ui/windows/place_land_plate.gd")
 
 var loc: Loc = null
 
@@ -63,6 +64,8 @@ const KIND_LABELS := {
 	"lava_vent": "Lava vent",
 	"lightning_wood": "Lightning wood",
 	"island": "Island",
+	"wilderness_tile": "Wilderness tile",
+	"water_tile": "Water tile",
 }
 
 const WELL_BG := Color("#D4C39B")
@@ -84,6 +87,23 @@ const SCROLL_THUMB_DOWN := Color("#7D602E")
 var _compact: bool = false
 var _compact_explicit: bool = false
 var _last_effective_compact: bool = false
+var _colourblind: bool = false
+
+## True when red-green colourblind palette is active (synced from MapScreen accessibility settings).
+var colourblind: bool:
+	get:
+		return _colourblind
+	set(value):
+		set_colourblind(value)
+
+
+## Updates red-green colourblind rendering in place and rebuilds active content when changed.
+func set_colourblind(on: bool) -> void:
+	if _colourblind == on:
+		return
+	_colourblind = on
+	if _has_content:
+		_rebuild_current()
 
 ## True in compact layouts (e.g. 1280×720): tightens spacing, banner height, medallions, and button padding so nothing
 ## overflows horizontally. When left unset, adapts automatically when anchored in a narrow (< 1500 px) viewport.
@@ -121,6 +141,9 @@ var _last_payload: Dictionary = {}
 var _first_focus_target: Control = null
 var _scroll_reset_token: int = 0
 var _initial_focus_pending: bool = false
+var _lightbox_layer: CanvasLayer = null
+var _lightbox_return_focus: Control = null
+var _banner_ref: Control = null
 
 
 func _init() -> void:
@@ -231,6 +254,8 @@ func open_place_details(place: Dictionary, opener: Control = null, image: Textur
 		_last_image = PortraitPicker.place_painting(int(place.get("continent_id", -1)))
 	_title_text = sanitize_text(str(place.get("title", place.get("name", _t("ui.map.place")))))
 	_locked = bool(place.get("locked", false))
+	if place.has("colourblind"):
+		_colourblind = bool(place.get("colourblind", _colourblind))
 	_has_content = true
 	_apply_compact()
 	_rebuild_current()
@@ -277,12 +302,172 @@ func open_people_here(data: Variant, opener: Control = null) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_lightbox_open() and event is InputEventKey and event.is_pressed() and not event.is_echo():
+		if (event as InputEventKey).keycode == KEY_ESCAPE:
+			close_lightbox()
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+			return
 	if visible and not _initial_focus_pending and event is InputEventKey and event.is_pressed():
 		_scroll.follow_focus = true
 
 
+## Returns true when the full-size place painting lightbox overlay is open.
+func is_lightbox_open() -> bool:
+	return _lightbox_layer != null and is_instance_valid(_lightbox_layer) and _lightbox_layer.visible
+
+
+## Opens a centered full-size 16:9 lightbox overlay for the current place painting.
+func open_lightbox() -> void:
+	if _last_image == null:
+		return
+	if _lightbox_layer == null or not is_instance_valid(_lightbox_layer):
+		_lightbox_layer = CanvasLayer.new()
+		_lightbox_layer.name = "PlaceLightboxLayer"
+		_lightbox_layer.layer = 900
+		_lightbox_layer.follow_viewport_enabled = false
+		add_child(_lightbox_layer)
+	_clear_children(_lightbox_layer)
+	_lightbox_return_focus = _banner_ref if (_banner_ref != null and is_instance_valid(_banner_ref)) else null
+
+	var root := Control.new()
+	root.name = "PlaceLightbox"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_lightbox_layer.add_child(root)
+
+	var scrim := ColorRect.new()
+	scrim.name = "LightboxScrim"
+	scrim.color = Color(0.04, 0.03, 0.02, 0.84)
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	scrim.gui_input.connect(
+		func(ev: InputEvent):
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+				if (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+					scrim.accept_event()
+					close_lightbox()
+	)
+	root.add_child(scrim)
+
+	var center := CenterContainer.new()
+	center.name = "LightboxCenter"
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+
+	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0)
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1280.0, 720.0)
+	var max_w: float = maxf(320.0, vp.x * 0.84 - 32.0)
+	var max_h: float = maxf(180.0, vp.y * 0.78 - 96.0)
+	var art_w: float = floorf(minf(max_w, max_h * (16.0 / 9.0)))
+	var art_h: float = floorf(art_w * (9.0 / 16.0))
+
+	var card := _UI.panel(
+		center,
+		Illustrated.box(Color("#1E120C"), Illustrated.BRASS, 2, 10.0, 4),
+		"PlaceLightboxCard",
+		false
+	)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var col := _UI.vbox(card, 8, "LightboxContent", true)
+
+	var hdr := _UI.hbox(col, 8, "LightboxHeader", true)
+	var title_box := _UI.vbox(hdr, 1, "LightboxTitleBox", true)
+	var place_name: String = sanitize_text(str(_last_payload.get("name", _title_text)))
+	var name_han: String = sanitize_text(str(_last_payload.get("name_han", "")))
+	var gloss: String = sanitize_text(str(_last_payload.get("gloss", "")))
+	_UI.wlbl(title_box, place_name, 20, Illustrated.BONE, &"WoodHeading", "LightboxTitle", true)
+	if name_han != "" or gloss != "":
+		var sub_txt: String = name_han + ((" · " + gloss) if (name_han != "" and gloss != "") else gloss)
+		_UI.wlbl(title_box, sub_txt, 13, Color(Illustrated.BONE, 0.80), &"WoodLabel", "LightboxSubtitle", true)
+	var close_btn := Button.new()
+	close_btn.name = "LightboxCloseButton"
+	close_btn.text = "×"
+	close_btn.custom_minimum_size = Vector2(30, 30)
+	_UI.ctl(close_btn, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
+	_style_chrome_button(close_btn)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close_btn.pressed.connect(close_lightbox)
+	hdr.add_child(close_btn)
+
+	var frame := _UI.panel(
+		col,
+		Illustrated.box(Color("#140D08"), Illustrated.BRASS, 2, 2.0, 2),
+		"LightboxArtFrame",
+		false
+	)
+	frame.custom_minimum_size = Vector2(art_w + 4.0, art_h + 4.0)
+	frame.clip_contents = true
+	var art := TextureRect.new()
+	art.name = "LightboxArt"
+	art.texture = _last_image
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.custom_minimum_size = Vector2(art_w, art_h)
+	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(art)
+
+	var cap_row := _UI.hbox(col, 8, "LightboxCaptionRow", true)
+	var bits: PackedStringArray = []
+	var kind_s: String = _human_kind(str(_last_payload.get("kind", "")))
+	if kind_s != "":
+		bits.append(kind_s)
+	var prov_s: String = sanitize_text(str(_last_payload.get("province_name", "")))
+	if prov_s != "":
+		bits.append(prov_s)
+	var reg_s: String = sanitize_text(str(_last_payload.get("region", "")))
+	if reg_s != "":
+		bits.append(reg_s)
+	var hold_s: String = sanitize_text(str(_last_payload.get("holder", "")))
+	if hold_s != "":
+		bits.append(_t("ui.places.held_by", {"p0": hold_s}))
+	var cap_lbl := _UI.wlbl(
+		cap_row,
+		" · ".join(bits) if not bits.is_empty() else place_name,
+		13,
+		Color(Illustrated.BONE, 0.86),
+		&"WoodLabel",
+		"LightboxCaption",
+		true
+	)
+	cap_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var hint_lbl := _UI.lbl(
+		cap_row,
+		_t_dyn("Click outside or press Esc to close"),
+		12,
+		Color(Illustrated.BONE, 0.65),
+		false,
+		&"WoodLabel",
+		"LightboxHint"
+	)
+	hint_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
+	hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	_lightbox_layer.visible = true
+	if close_btn.is_inside_tree() and close_btn.is_visible_in_tree():
+		close_btn.grab_focus()
+
+
+## Dismisses the full-size painting lightbox overlay and restores focus to the hero banner.
+func close_lightbox() -> void:
+	if _lightbox_layer == null or not is_instance_valid(_lightbox_layer):
+		return
+	var was_open: bool = _lightbox_layer.visible
+	_lightbox_layer.visible = false
+	if was_open and _lightbox_return_focus != null and is_instance_valid(_lightbox_return_focus):
+		if _lightbox_return_focus.is_inside_tree() and _lightbox_return_focus.is_visible_in_tree():
+			_lightbox_return_focus.grab_focus()
+	_lightbox_return_focus = null
+
+
 ## Closes the panel and returns focus to its opener.
 func close_panel() -> void:
+	close_lightbox()
 	if not visible:
 		return
 	_initial_focus_pending = false
@@ -367,6 +552,8 @@ func _apply_compact() -> void:
 
 
 func _rebuild_current() -> void:
+	close_lightbox()
+	_banner_ref = null
 	_clear_children(_header_badges)
 	_clear_children(_body_host)
 	_clear_children(_footer)
@@ -433,6 +620,8 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	var region_id: String = str(place.get("region_id", ""))
 	var holder_s: String = sanitize_text(str(place.get("holder", "")))
 	var holder_id: String = str(place.get("holder_id", ""))
+	var province_id: int = int(place.get("province_id", 0))
+	var province_name: String = sanitize_text(str(place.get("province_name", "")))
 	var is_here: bool = bool(place.get("here", false))
 	var is_locked_flag: bool = bool(place.get("locked", false))
 	var lock_reason: String = sanitize_text(
@@ -450,16 +639,77 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 		_header_badges.add_child(_make_locked_badge("HeaderLockedBadge", lock_reason, c))
 	var g: VBoxContainer = _make_ground(_body_host, c)
 
-	# 1) Hero illustration banner (when art image exists) OR brass-accented rosewood header cartouche.
+	# 1) Unobstructed 16:9 hero illustration banner ABOVE carved rosewood identity plate (or cartouche fallback).
 	if image != null:
-		var banner_h: float = 92.0 if c else 156.0
-		var banner := Illustrated.framed(image, Vector2(0, banner_h), place_name)
+		var group := _UI.vbox(g, 0, "PlaceBannerGroup", true)
+		var banner := PanelContainer.new()
 		banner.name = "PlaceBanner"
+		var bsb := _UI.sb(Color("#1A110B"), Illustrated.BRASS, 0, 0, 2.0)
+		bsb.border_width_top = 2
+		bsb.border_width_left = 2
+		bsb.border_width_right = 2
+		bsb.border_width_bottom = 1
+		bsb.corner_radius_top_left = 3
+		bsb.corner_radius_top_right = 3
+		bsb.corner_radius_bottom_left = 0
+		bsb.corner_radius_bottom_right = 0
+		banner.add_theme_stylebox_override("panel", bsb)
+		var base_banner_h: float = 196.0 if c else 265.0
+		banner.custom_minimum_size = Vector2(0, base_banner_h)
 		banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_child(banner)
-		var plate := _UI.panel(null, null, "BannerPlate")
-		var psb := Illustrated.box(Color(0.11, 0.07, 0.05, 0.88), Illustrated.BRASS, 1, 5.0 if c else 8.0, 2)
-		_UI.ctl(plate, {"sb": psb, "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_END})
+		banner.clip_contents = true
+		banner.mouse_filter = Control.MOUSE_FILTER_STOP
+		banner.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		banner.focus_mode = Control.FOCUS_ALL
+		banner.accessibility_name = place_name + " — " + _t_dyn("Click to view full painting")
+		TooltipLayer.set_tip(banner, _t_dyn("Click to view full painting"))
+		TooltipLayer.set_clickable(banner, true)
+		var art := TextureRect.new()
+		art.name = "Art"
+		art.texture = image
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.clip_contents = true
+		art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		banner.add_child(art)
+		banner.resized.connect(
+			func():
+				var inner_w: float = maxf(0.0, banner.size.x - 4.0)
+				if inner_w > 40.0:
+					var target_h: float = clampf(roundf(inner_w * 9.0 / 16.0) + 4.0, 176.0, 420.0)
+					if absf(banner.custom_minimum_size.y - target_h) >= 1.5:
+						banner.custom_minimum_size.y = target_h
+		)
+		banner.gui_input.connect(
+			func(ev: InputEvent):
+				if ev is InputEventMouseButton:
+					var mb := ev as InputEventMouseButton
+					if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+						banner.accept_event()
+						open_lightbox()
+				elif ev is InputEventKey:
+					var ke := ev as InputEventKey
+					if ke.pressed and not ke.echo and ke.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+						banner.accept_event()
+						open_lightbox()
+		)
+		_banner_ref = banner
+		group.add_child(banner)
+
+		var plate := _UI.panel(null, null, "BannerPlate", true)
+		var psb := _UI.sb(ROSEWOOD_BG, Illustrated.BRASS, 0, 0, 6.0 if c else 8.0, 5.0 if c else 7.0)
+		psb.border_width_top = 1
+		psb.border_width_left = 2
+		psb.border_width_right = 2
+		psb.border_width_bottom = 2
+		psb.corner_radius_top_left = 0
+		psb.corner_radius_top_right = 0
+		psb.corner_radius_bottom_left = 3
+		psb.corner_radius_bottom_right = 3
+		plate.add_theme_stylebox_override("panel", psb)
 		var pc := _UI.vbox(plate, 2 if c else 4)
 		_fill_place_identity_block(
 			pc,
@@ -475,10 +725,11 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 			is_locked_flag,
 			lock_reason,
 			true,
-			c
+			c,
+			province_name,
+			province_id
 		)
-		var pad := _UI.margin(banner, 6 if c else 10, 6 if c else 10, 4, 4 if c else 8)
-		pad.add_child(plate)
+		group.add_child(plate)
 	else:
 		var cc := _UI.panel_vbox(
 			g,
@@ -501,7 +752,9 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 			is_locked_flag,
 			lock_reason,
 			true,
-			c
+			c,
+			province_name,
+			province_id
 		)
 
 	# 2) Recessed parchment Overview card (1px sepia hairline #7A5C38).
@@ -511,66 +764,23 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 		for para in overview_paras:
 			ov_col.add_child(_make_body_label(para, Illustrated.INK, c))
 
-	# 3) Recessed parchment Stats & Land card (1px sepia hairline #7A5C38).
-	var stat_rows: Array = _extract_place_stat_rows(place)
+	# 3) Recessed parchment Stats & Land card — Imperial Cartographer's Geomantic Plate (1px sepia hairline #7A5C38).
+	var land_norm: Dictionary = _LandPlate.normalize_place_land(place)
+	var extra_rows: Array = Array(land_norm.get("extra_stats", []))
 	var links: Array = Array(place.get("links", []))
-	var has_quick_pills: bool = place.has("danger") or place.has("land_match") or place.has("density")
-	if has_quick_pills or not stat_rows.is_empty() or not links.is_empty():
+	var has_land_content: bool = _LandPlate.has_any_content(land_norm)
+	if has_land_content or not links.is_empty():
 		var st_col: VBoxContainer = _make_section_card(g, "StatsCard", _t("ui.text_panel.land_stats"), c)
-		if has_quick_pills:
-			var pill_flow := _UI.hflow(st_col, 4 if c else 6, 4, "PlaceStatPills")
-			if place.has("density"):
-				pill_flow.add_child(
-					_make_pill(
-						"DensityPill",
-						_t("ui.text_panel.density", {"p0": "%.2f" % (float(place.density))}),
-						Illustrated.PAPER_TILE,
-						Illustrated.SEPIA,
-						Illustrated.GILT,
-						c
-					)
-				)
-			if place.has("land_match"):
-				pill_flow.add_child(
-					_make_pill(
-						"QiMatchPill",
-						_t("ui.places.qi", {"p0": "%.2f" % (float(place.land_match))}),
-						JADE_BG,
-						Color(JADE_INK, 0.55),
-						JADE_INK,
-						c
-					)
-				)
-			if place.has("danger"):
-				var danger: int = int(place.danger)
-				var d_bg: Color = CINNABAR_BG if danger >= 4 else (AMBER_BG if danger >= 2 else Illustrated.PAPER_TILE)
-				var d_ink: Color = (
-					Illustrated.CINNABAR if danger >= 4 else (AMBER_INK if danger >= 2 else Illustrated.INK)
-				)
-				pill_flow.add_child(
-					_make_pill("DangerPill", _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.50), d_ink, c)
-				)
-			if place.has("route_seasons") and float(place.route_seasons) >= 0.0:
-				var route_txt: String = _t("ui.outliner.seasons", {"p0": "%.1f" % (float(place.route_seasons))})
-				if int(place.get("route_hops", 0)) > 0:
-					route_txt += " (%d %s)" % [int(place.route_hops), _t("ui.places.hops")]
-				pill_flow.add_child(
-					_make_pill("RoutePill", route_txt, Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.INK, c)
-				)
-			if int(place.get("teleport_fee", -1)) >= 0:
-				pill_flow.add_child(
-					_make_pill(
-						"FeePill",
-						_t("ui.text_panel.fee", {"p0": HudReadouts.stones_text(float(place.teleport_fee))}),
-						AMBER_BG,
-						Color(AMBER_INK, 0.50),
-						AMBER_INK,
-						c
-					)
-				)
-		for row in stat_rows:
+		st_col.add_theme_constant_override("separation", 6 if c else 8)
+		_LandPlate.build(st_col, land_norm, _loc(), _colourblind, c)
+		for row in extra_rows:
 			st_col.add_child(_make_stat_row(row, c))
 		if not links.is_empty():
+			if has_land_content:
+				var lrule := ColorRect.new()
+				lrule.color = Color(Illustrated.SEPIA, 0.45)
+				lrule.custom_minimum_size = Vector2(0, 1)
+				st_col.add_child(lrule)
 			var link_flow := _UI.hflow(st_col, 8, 4, "PlaceLinks")
 			for lk in links:
 				if lk is Dictionary:
@@ -654,7 +864,9 @@ func _fill_place_identity_block(
 	is_locked_flag: bool,
 	lock_reason: String,
 	on_dark: bool,
-	c: bool
+	c: bool,
+	province_name: String = "",
+	province_id: int = 0
 ) -> void:
 	_UI.wlbl(
 		parent,
@@ -676,6 +888,17 @@ func _fill_place_identity_block(
 	var pills := _UI.hflow(parent, 4 if c else 6, 3, "PlaceIdentityPills")
 	if kind_s != "":
 		pills.add_child(_make_pill("KindPill", kind_s, Illustrated.PAPER_TILE, Illustrated.BRASS, Illustrated.INK, c))
+	if province_name != "":
+		if province_id > 0:
+			var prov_pill := _make_link_pill(
+				"ProvincePill", _t("ui.dyn.province") + ": " + province_name, "province", str(province_id), c
+			)
+			TooltipLayer.set_tip(prov_pill, _t_dyn("View Province") + ": " + province_name)
+			pills.add_child(prov_pill)
+		else:
+			pills.add_child(
+				_make_pill("ProvincePill", province_name, Illustrated.PAPER, Illustrated.SEPIA, Illustrated.INK, c)
+			)
 	if region_s != "":
 		if region_id != "":
 			pills.add_child(_make_link_pill("RegionPill", region_s, "region", region_id, c))
@@ -1542,6 +1765,11 @@ func _human_kind(kind: String) -> String:
 	var k: String = kind.strip_edges().to_lower()
 	if k == "":
 		return ""
+	if k == "wilderness_tile" or k == "water_tile":
+		var key: String = "ui.text_panel.kind." + k
+		var tr_s: String = _t(key)
+		if tr_s != key:
+			return tr_s
 	if KIND_LABELS.has(k):
 		return _t_dyn(str(KIND_LABELS[k]))
 	var pretty: String = k.replace("_", " ")

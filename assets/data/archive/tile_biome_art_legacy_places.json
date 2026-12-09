@@ -1,0 +1,1714 @@
+{
+  "schema_version": 1,
+  "archived_at": "2026-12-09T10:15:46Z",
+  "source_file": "assets/data/tile_biome_art.json",
+  "reason": "Initial tile art reused authored Place paintings from assets/art/places/<id>.webp, which contain bespoke landmarks/structures such as cave dwellings, shrines, or ruins and feel too heroic for generic wilderness tiles. Retained here with metadata for reference; assets/art/places/*.webp remain untouched for their authored Places.",
+  "summary": {
+    "biome_pools": 19,
+    "includes_default": true,
+    "total_pool_slots": 166,
+    "unique_place_ids": 150
+  },
+  "biomes": {
+    "temperate_forest": [
+      {
+        "id": 200,
+        "path": "assets/art/places/200.webp",
+        "name": "Phản Cảnh Lâm",
+        "name_han": "返景林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 1,
+        "description": "Forest of the Returning Light (forest). From the outer trails, Phản Cảnh Lâm rises as a dark sea of ancient spruce and larch climbing gently toward a shadowed crest. At its core lies a cathedral hollow ringed by towering trunks where warm amber twilight lingers long after dusk has swallowed the rest of the woods."
+      },
+      {
+        "id": 201,
+        "path": "assets/art/places/201.webp",
+        "name": "Vô Tung Lâm",
+        "name_han": "無蹤林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 9,
+        "description": "Forest Without Tracks (forest). Dark rolling waves of spruce and fir bow heavy under deep snow, bisected by a frozen white ribbon of stream across which not a single footprint breaks the immaculate drifts."
+      },
+      {
+        "id": 258,
+        "path": "assets/art/places/258.webp",
+        "name": "Hạc Tê Lâm",
+        "name_han": "鶴棲林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 6,
+        "description": "Forest Where the Cranes Roost (forest). Tall pines crown a low rise above the marsh, their flattened boughs chalk-white with droppings wherever cranes settle in at dusk."
+      },
+      {
+        "id": 272,
+        "path": "assets/art/places/272.webp",
+        "name": "Thúy Bình Phong",
+        "name_han": "翠屏峰",
+        "kind": "peak",
+        "biome": "temperate_forest",
+        "region_id": 2,
+        "description": "Emerald Screen Peak (peak). A wooded hill presenting a long, flat curtain of dense foliage rises behind golden millet fields like a vast emerald screen."
+      },
+      {
+        "id": 274,
+        "path": "assets/art/places/274.webp",
+        "name": "Lão Tượng Lâm",
+        "name_han": "老橡林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 3,
+        "description": "Forest of Old Oaks (forest). Spreading old oaks march down to the shoreline below the crow ridge, their dusk boughs turning black with roosting birds."
+      },
+      {
+        "id": 276,
+        "path": "assets/art/places/276.webp",
+        "name": "Thiền Minh Lâm",
+        "name_han": "蟬鳴林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 3,
+        "description": "Forest of Singing Cicadas (forest). A sun-drenched wooded slope rises directly above the water conduit, ringing with unbroken cicada chorus all summer long."
+      },
+      {
+        "id": 277,
+        "path": "assets/art/places/277.webp",
+        "name": "Hồng Phong Đỉnh",
+        "name_han": "紅楓頂",
+        "kind": "peak",
+        "biome": "temperate_forest",
+        "region_id": 3,
+        "description": "Summit of the Red Maples (peak). A steep limestone peak cloaked in maples that ignites crimson from summit to base every autumn. Wood qi concentrates in the crest's maples, making leaves picked near the top the highest-priced bookmarks at Lam Yên Market—under the strict rule that only mortals of Thu Diệp may gather them."
+      },
+      {
+        "id": 280,
+        "path": "assets/art/places/280.webp",
+        "name": "Cổ Cái Lâm",
+        "name_han": "古蓋林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 4,
+        "description": "Forest of the Old Canopies (forest). Vast flat-crowned ancient pines interlock high overhead, shading a hushed woodland floor cushioned deep in fallen needles."
+      },
+      {
+        "id": 282,
+        "path": "assets/art/places/282.webp",
+        "name": "Thâm Tuyết Lâm",
+        "name_han": "深雪林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 5,
+        "description": "Deep Snow Forest (forest). Snow buries this fir wood deeper than a man's height all winter, leaving only dark green spires poking above white drifts."
+      },
+      {
+        "id": 283,
+        "path": "assets/art/places/283.webp",
+        "name": "Dã Mai Lâm",
+        "name_han": "野梅林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 5,
+        "description": "Wild Plum Wood (forest). Wild plum trees blanket the slope above the village, bursting into vivid crimson blossom straight through winter snow. Villagers of Hàn Mai insist the entire stand sprouted from seeds of their own ancient plum tree, and swordsmen of Ngạo Tuyết Phái drill beneath the boughs throughout blossom season."
+      },
+      {
+        "id": 291,
+        "path": "assets/art/places/291.webp",
+        "name": "Hàn Sam Lâm",
+        "name_han": "寒杉林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 7,
+        "description": "Cold Fir Wood (forest). Dark firs crowd the low ground tucked behind the shoreline, gripping beds of coarse black volcanic grit with stubborn roots."
+      },
+      {
+        "id": 292,
+        "path": "assets/art/places/292.webp",
+        "name": "Dã Liễu Lâm",
+        "name_han": "野柳林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 7,
+        "description": "Wild Willow Wood (forest). Grey willows and firs tangle across the sheltered valley floor, their winter-bare twigs hung with woven straw shelters for small birds."
+      }
+    ],
+    "bamboo_forest": [
+      {
+        "id": 202,
+        "path": "assets/art/places/202.webp",
+        "name": "Đả Diệp Lâm",
+        "name_han": "打葉林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 19,
+        "description": "Forest of the Beaten Leaves (forest). A dense grove of towering green bamboo over low hills where downpours hammer the canopy with a roar like ocean surf. At its heart opens a clearing studded with cut bamboo stumps of staggered heights planted in disciplined rows."
+      },
+      {
+        "id": 331,
+        "path": "assets/art/places/331.webp",
+        "name": "Tử Trúc Lâm",
+        "name_han": "紫竹林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 16,
+        "description": "Purple Bamboo Forest (forest). Dense stands of dark purple-stemmed bamboo shut out the noon sun until the forest floor lies in cool twilight, stalks whispering against one another even in dead calm above damp leaf-mould tinged with distant bay salt."
+      },
+      {
+        "id": 347,
+        "path": "assets/art/places/347.webp",
+        "name": "Địch Trúc Lâm",
+        "name_han": "笛竹林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 19,
+        "description": "Flute Bamboo Grove (forest). Across the hillside above the ferry landing stands a dense grove of slender dark-purple bamboo whose stems gleam like oiled lacquer after every shower."
+      },
+      {
+        "id": 429,
+        "path": "assets/art/places/429.webp",
+        "name": "Kim Trúc Lâm",
+        "name_han": "金竹林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 16,
+        "description": "Golden Bamboo Forest (forest). A hillside woodland of golden-yellow bamboo crowns the slopes above the port, its polished culms glowing brightly in slanting evening sun. Sea wind combs through the leaves with a dry rustle heard all the way down to the wharves."
+      },
+      {
+        "id": 437,
+        "path": "assets/art/places/437.webp",
+        "name": "Thanh Hoàng Lâm",
+        "name_han": "青篁林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 18,
+        "description": "Green Bamboo Grove (forest). Along the riverbank near Xuân Thảo City, giant bamboo rises so straight and densely packed that boatmen gliding past see an unbroken living wall of emerald."
+      },
+      {
+        "id": 475,
+        "path": "assets/art/places/475.webp",
+        "name": "Vạn Can Lâm",
+        "name_han": "萬竿林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 10,
+        "description": "Forest of Ten Thousand Canes (forest). An endless sea of bamboo packs so densely that filtered daylight glows soft emerald beneath the stalks and every passing gust sounds like falling rain."
+      },
+      {
+        "id": 730,
+        "path": "assets/art/places/730.webp",
+        "name": "Hàm Đan Phong",
+        "name_han": "含丹峰",
+        "kind": "peak",
+        "biome": "bamboo_forest",
+        "region_id": 16,
+        "description": "Peak That Holds the Cinnabar (peak). Clad head to foot in lush bamboo, the peak reveals bright crimson veins wherever rain-washed rock breaks through the green slope."
+      },
+      {
+        "id": 732,
+        "path": "assets/art/places/732.webp",
+        "name": "Lâm Hải Nhai",
+        "name_han": "臨海崖",
+        "kind": "peak",
+        "biome": "bamboo_forest",
+        "region_id": 16,
+        "description": "Cliff Above the Sea (peak). A sheer bamboo-crowned precipice plunges straight into the gulf surf, its ledges streaked chalk-white with thousands of nesting seabirds above booming spray."
+      },
+      {
+        "id": 887,
+        "path": "assets/art/places/887.webp",
+        "name": "Hải Trúc Lâm",
+        "name_han": "海竹林",
+        "kind": "forest",
+        "biome": "bamboo_forest",
+        "region_id": 19,
+        "description": "Sea Bamboo Grove (forest). Along the windy shoreline clings a thicket of tough, salt-stunted bamboo whose hard culms have been burnished pale silver by constant sea spray."
+      },
+      {
+        "id": 440,
+        "path": "assets/art/places/440.webp",
+        "name": "Lôi Trúc Lâm",
+        "name_han": "雷竹林",
+        "kind": "lightning_wood",
+        "biome": "bamboo_forest",
+        "region_id": 19,
+        "description": "Thunder Bamboo Grove (lightning_wood). Dense ranks of thick-walled dark bamboo crowd a humid coastal hollow, their leaves glistening with static dew even before thunderheads gather offshore. Split culms along the grove edge show faint violet scorch-lines running along their inner nodes."
+      },
+      {
+        "id": 1485,
+        "path": "assets/art/places/1485.webp",
+        "name": "Kiếp Trúc Lâm",
+        "name_han": "劫竹林",
+        "kind": "lightning_wood",
+        "biome": "bamboo_forest",
+        "region_id": 19,
+        "description": "Grove of the Tribulation Bamboo (lightning_wood). Twisted grey-green bamboo rises among ancient burial mounds, every single node encircled by a sharp ring of black scorch."
+      },
+      {
+        "id": 368,
+        "path": "assets/art/places/368.webp",
+        "name": "Tử Trúc Mạch",
+        "name_han": "紫竹脈",
+        "kind": "spirit_vein",
+        "biome": "bamboo_forest",
+        "region_id": 12,
+        "description": "Purple Bamboo Vein (spirit_vein). A hill-slope grove of purple-stemmed bamboo behind the city, its culms gleaming dark as antique lacquer in slanted sunlight."
+      }
+    ],
+    "jungle": [
+      {
+        "id": 453,
+        "path": "assets/art/places/453.webp",
+        "name": "Long Tu Lâm",
+        "name_han": "龍鬚林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 10,
+        "description": "Forest of the Dragon's Whiskers (forest). Towering banyans rule this ancient jungle, their hanging aerial roots thickened into secondary trunks until a single tree stands like an entire woodland."
+      },
+      {
+        "id": 455,
+        "path": "assets/art/places/455.webp",
+        "name": "Kỳ Nam Lâm",
+        "name_han": "奇楠林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 10,
+        "description": "Forest of the Kỳ Nam Agarwood (forest). Tall pale-barked giants crowd this old misty jungle, many trunks knotted with weathered red cords above old resin-cutting scars."
+      },
+      {
+        "id": 461,
+        "path": "assets/art/places/461.webp",
+        "name": "Nịch Tùng Lâm",
+        "name_han": "溺松林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 10,
+        "description": "Wood of the Drowned Pines (forest). Below sea level spreads a drowned forest where straight water pines stand knee-deep in dark tidal water alongside the mangroves."
+      },
+      {
+        "id": 744,
+        "path": "assets/art/places/744.webp",
+        "name": "Long Não Lâm",
+        "name_han": "龍腦林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 16,
+        "description": "Camphor Forest (forest). A lowland forest of towering, smooth-barked trees keeps the shade sharp, cool, and fragrant even at scorching noon. Crisp camphor vapour drifting from the canopy drives away biting insects and lowland miasma alike."
+      },
+      {
+        "id": 894,
+        "path": "assets/art/places/894.webp",
+        "name": "Đằng La Lâm",
+        "name_han": "藤蘿林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 19,
+        "description": "Forest of Hanging Vines (forest). Damp lowland jungle where tangled vines drape from every high bough in curtains so thick that noon barely filters down as greenish dusk."
+      },
+      {
+        "id": 981,
+        "path": "assets/art/places/981.webp",
+        "name": "Trầm Hương Lâm",
+        "name_han": "沉香林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 20,
+        "description": "Agarwood Forest (forest). Dim, humid jungle where scarred trunks ooze dark sticky resin, saturating the shaded air with warm temple-like incense. Its fine agarwood burns in Phượng Minh Palace's ceremonial halls."
+      },
+      {
+        "id": 987,
+        "path": "assets/art/places/987.webp",
+        "name": "Cổ Dung Lâm",
+        "name_han": "古榕林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 20,
+        "description": "Old Banyan Forest (forest). Deep jungle dominated by titanic banyans whose hanging roots have thickened into whole new trunks, turning a single ancient tree into a sprawling pillar-forest."
+      },
+      {
+        "id": 992,
+        "path": "assets/art/places/992.webp",
+        "name": "Mộc Miên Lâm",
+        "name_han": "木棉林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 20,
+        "description": "Kapok Forest (forest). A steep jungle hillside crowned with towering kapok trees that shed every leaf in early spring before exploding into huge scarlet blossoms along bare limbs."
+      },
+      {
+        "id": 999,
+        "path": "assets/art/places/999.webp",
+        "name": "Long Huyết Lâm",
+        "name_han": "龍血林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 20,
+        "description": "Dragon's Blood Forest (forest). Squat, umbrella-crowned trees dot a shaded jungle hillside, their scored bark weeping thick, slow beads of crimson-black resin."
+      },
+      {
+        "id": 1009,
+        "path": "assets/art/places/1009.webp",
+        "name": "Thanh Da Lâm",
+        "name_han": "青椰林",
+        "kind": "forest",
+        "biome": "jungle",
+        "region_id": 20,
+        "description": "Green Palm Forest (forest). A bright coastal grove of tall leaning coconut palms rustling directly behind a ribbon of white sand and clear surf. The palms supply village families with coir rope, lamp oil, and thatch roofing, and local boatmen insist no pirate band has ever managed to hide undetected beneath their trunks."
+      },
+      {
+        "id": 248,
+        "path": "assets/art/places/248.webp",
+        "name": "Chu Sa Tuyền",
+        "name_han": "朱砂泉",
+        "kind": "hot_spring",
+        "biome": "jungle",
+        "region_id": 20,
+        "description": "Cinnabar Spring (hot_spring). Inside a steam-pale jungle clearing, a single round hot spring boils up blood-crimson from bedrock, its overflow winding away through the trees in a bright vermilion creek."
+      },
+      {
+        "id": 342,
+        "path": "assets/art/places/342.webp",
+        "name": "Ôn Vũ Thang",
+        "name_han": "溫雨湯",
+        "kind": "hot_spring",
+        "biome": "jungle",
+        "region_id": 18,
+        "description": "Warm Rain Spring (hot_spring). Hidden among jungle ferns above the flower fields, this steaming pool hisses softly whenever rain falls on its surface, raising a delicate veil of warm mist."
+      }
+    ],
+    "grassland": [
+      {
+        "id": 294,
+        "path": "assets/art/places/294.webp",
+        "name": "Lục Ba Đàm",
+        "name_han": "綠波潭",
+        "kind": "lake",
+        "biome": "grassland",
+        "region_id": 8,
+        "description": "Green Ripple Pool (lake). Fed by a clean underground spring amid green turf, this broad pool ripples with wide clusters of bright lotus leaves along the desert fringe."
+      },
+      {
+        "id": 341,
+        "path": "assets/art/places/341.webp",
+        "name": "Long Nhãn Lâm",
+        "name_han": "龍眼林",
+        "kind": "forest",
+        "biome": "grassland",
+        "region_id": 18,
+        "description": "Longan Grove (forest). Ancient longan trees with tall, fissured, hollow trunks stand spaced widely across open grassland like a grand orchard gone gently wild."
+      },
+      {
+        "id": 343,
+        "path": "assets/art/places/343.webp",
+        "name": "Tân Lang Lâm",
+        "name_han": "檳榔林",
+        "kind": "forest",
+        "biome": "grassland",
+        "region_id": 18,
+        "description": "Areca Grove (forest). Ranks of tall, slender areca palms rise cleanly out of meadow grass, their high interlocking fronds catching summer rain so thickly that drops reach the earth long after a shower begins."
+      },
+      {
+        "id": 352,
+        "path": "assets/art/places/352.webp",
+        "name": "Thủy Tùng Lâm",
+        "name_han": "水松林",
+        "kind": "forest",
+        "biome": "grassland",
+        "region_id": 20,
+        "description": "Water Pine Forest (forest). A tall stand of water pines rises from wet riverbank grass, knobby breathing-roots thrusting up through black mud like rows of kneeling stones."
+      },
+      {
+        "id": 366,
+        "path": "assets/art/places/366.webp",
+        "name": "Lạc Nhạn Hồ",
+        "name_han": "落雁湖",
+        "kind": "lake",
+        "biome": "grassland",
+        "region_id": 11,
+        "description": "Lake Where the Geese Alight (lake). A broad, shallow lake cradled in open grassland with level sandy margins. Every autumn thousands of wild geese settle across the water in dense rafts, filling the dusk sky with echoing calls."
+      },
+      {
+        "id": 418,
+        "path": "assets/art/places/418.webp",
+        "name": "Bạch Du Lâm",
+        "name_han": "白榆林",
+        "kind": "forest",
+        "biome": "grassland",
+        "region_id": 11,
+        "description": "White Elm Wood (forest). A managed woodland of pale-barked elms marching in neat parallel rows across the riverside grass upstream of the weir, freshly cut lanes alternating with strips of young saplings."
+      },
+      {
+        "id": 433,
+        "path": "assets/art/places/433.webp",
+        "name": "Bạc Hà Đàm",
+        "name_han": "薄荷潭",
+        "kind": "lake",
+        "biome": "grassland",
+        "region_id": 17,
+        "description": "Mint Pool (lake). A spring-fed meadow pool whose shallow margins bristle with thick stands of wild, sharp-scented mint. Lễ Tuyền Phái's herb growers draw irrigation water here for their medicinal beds, and after every summer shower the surrounding pastures breathe cool mint."
+      },
+      {
+        "id": 457,
+        "path": "assets/art/places/457.webp",
+        "name": "Ba Tiêu Lâm",
+        "name_han": "芭蕉林",
+        "kind": "forest",
+        "biome": "grassland",
+        "region_id": 10,
+        "description": "Plantain Grove (forest). Dense thickets of wild plantains crowd the coastal grass, their broad wind-shredded fronds clattering steadily in the sea breeze."
+      },
+      {
+        "id": 624,
+        "path": "assets/art/places/624.webp",
+        "name": "Lục Bình Phong",
+        "name_han": "綠屏峰",
+        "kind": "peak",
+        "biome": "grassland",
+        "region_id": 14,
+        "description": "Green Screen Peak (peak). A broad grassy-topped mountain whose long emerald ridge unfolds like a jade screen gazing far out toward the distant coast."
+      },
+      {
+        "id": 671,
+        "path": "assets/art/places/671.webp",
+        "name": "Mục Đồng Phong",
+        "name_han": "牧童峰",
+        "kind": "peak",
+        "biome": "grassland",
+        "region_id": 15,
+        "description": "Herd-Boy Peak (peak). A gentle grass-cloaked mountain dotted across its breezy summit with small dry-stone wind shelters stacked by young herders."
+      },
+      {
+        "id": 679,
+        "path": "assets/art/places/679.webp",
+        "name": "Cô Tháp Phong",
+        "name_han": "孤塔峰",
+        "kind": "peak",
+        "biome": "grassland",
+        "region_id": 15,
+        "description": "Lone Tower Peak (peak). A solitary tower-like peak rises sheer above the sweeping grass plateau like an ancient watchspire. Most mornings, thick white cloud wraps its base in a cool collar, leaving the dry stone crown floating clear above the mist."
+      },
+      {
+        "id": 817,
+        "path": "assets/art/places/817.webp",
+        "name": "Dung Thụ Lâm",
+        "name_han": "榕樹林",
+        "kind": "forest",
+        "biome": "grassland",
+        "region_id": 18,
+        "description": "Banyan Wood (forest). Just inland from the river mouth, a handful of colossal banyans have merged into an entire shaded woodland whose aerial roots knit together into a grey labyrinth of living pillars."
+      }
+    ],
+    "steppe": [
+      {
+        "id": 289,
+        "path": "assets/art/places/289.webp",
+        "name": "Lão Du Lâm",
+        "name_han": "老榆林",
+        "kind": "forest",
+        "biome": "steppe",
+        "region_id": 6,
+        "description": "Old Elm Grove (forest). Old elms march along the steppe's rim, bent permanently away from the wind above deer paths worn smooth through the undergrass."
+      },
+      {
+        "id": 577,
+        "path": "assets/art/places/577.webp",
+        "name": "Mã An Phong",
+        "name_han": "馬鞍峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 14,
+        "description": "Saddle Peak (peak). A twin-humped steppe mountain dipping into a broad central saddle where the heavily rutted caravan highway cuts cleanly across the pass."
+      },
+      {
+        "id": 581,
+        "path": "assets/art/places/581.webp",
+        "name": "Hồi Thủ Phong",
+        "name_han": "回首峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 14,
+        "description": "Peak of the Backward Glance (peak). A solitary peak jutting from the western steppe rim where one glance back sweeps the entire green plain while the view ahead drops into ash-grey waste."
+      },
+      {
+        "id": 586,
+        "path": "assets/art/places/586.webp",
+        "name": "Tê Mã Phong",
+        "name_han": "嘶馬峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 14,
+        "description": "Peak of the Neighing Horses (peak). A stark, bare steppe summit looming above the grey verge of the wasteland, its weathered crags scoured clean of turf by relentless wind."
+      },
+      {
+        "id": 664,
+        "path": "assets/art/places/664.webp",
+        "name": "Lạc Đà Phong",
+        "name_han": "駱駝峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 15,
+        "description": "Camel-Hump Peak (peak). A bare, russet-brown twin-humped mountain rising cleanly above the dry steppe like a giant camel resting between earth and sky."
+      },
+      {
+        "id": 797,
+        "path": "assets/art/places/797.webp",
+        "name": "Vọng Vũ Phong",
+        "name_han": "望雨峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 18,
+        "description": "Peak Watching for Rain (peak). A solitary grey peak rises sheer from the dry steppe, its crown wrapped in cloud even while the surrounding grassland withers brown."
+      },
+      {
+        "id": 799,
+        "path": "assets/art/places/799.webp",
+        "name": "Thạch Nhân Phong",
+        "name_han": "石人峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 18,
+        "description": "Stone Man Peak (peak). A towering pillar of wind-sculpted rock crowns a steppe ridge, resembling from the west a lone figure standing with bowed head braced against the gale."
+      },
+      {
+        "id": 800,
+        "path": "assets/art/places/800.webp",
+        "name": "Hoàng Sa Đỉnh",
+        "name_han": "黃沙頂",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 18,
+        "description": "Yellow Sand Summit (peak). A broad summit towering over the steppe, its upper ledges drifted high with wind-borne yellow sand piled like snow against every boulder."
+      },
+      {
+        "id": 801,
+        "path": "assets/art/places/801.webp",
+        "name": "Kính Thủy Đàm",
+        "name_han": "鏡水潭",
+        "kind": "lake",
+        "biome": "steppe",
+        "region_id": 18,
+        "description": "Mirror Water Pool (lake). A small crystal-clear pool set in steppe grass and fed by a channel from the broad grey lake nearby, holding an inverted reflection of Listening-Rain Tower's spire without a ripple."
+      },
+      {
+        "id": 912,
+        "path": "assets/art/places/912.webp",
+        "name": "Lang Yên Phong",
+        "name_han": "狼煙峰",
+        "kind": "peak",
+        "biome": "steppe",
+        "region_id": 19,
+        "description": "Wolf-Smoke Peak (peak). A steppe-flanked peak wears the crumbling masonry base of an ancient signal beacon across its brow, its stones still blackened by fires dead for centuries."
+      },
+      {
+        "id": 339,
+        "path": "assets/art/places/339.webp",
+        "name": "Ngưu Dục Trì",
+        "name_han": "牛浴池",
+        "kind": "hot_spring",
+        "biome": "steppe",
+        "region_id": 17,
+        "description": "Ox Bath Pool (hot_spring). A broad thermal pool lying open on the steppe, its muddy banks pounded bare by generations of hooves. Herders from Hoàng Ngưu wash their horn-painted ceremonial ox in these warm shallows before leading it around the corrals on the first morning of spring."
+      },
+      {
+        "id": 407,
+        "path": "assets/art/places/407.webp",
+        "name": "Ôn Thạch Thang",
+        "name_han": "溫石湯",
+        "kind": "hot_spring",
+        "biome": "steppe",
+        "region_id": 8,
+        "description": "Warm Stone Bath (hot_spring). Steaming warm water brims inside a natural ring of smooth cobbles on the cold morning steppe. Merchants from Hồi Lan bathe here to rinse off desert grit, drawing relief from the spring's mild Fire qi that loosens joints stiffened by freezing desert nights."
+      }
+    ],
+    "desert": [
+      {
+        "id": 259,
+        "path": "assets/art/places/259.webp",
+        "name": "Xích Sa Mạch",
+        "name_han": "赤沙脈",
+        "kind": "spirit_vein",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Red Sand Vein (spirit_vein). A patch of deep red desert sand that holds furnace heat long after sundown, shimmering faintly against the dark. A Fire spirit vein runs just beneath the crimson grit."
+      },
+      {
+        "id": 648,
+        "path": "assets/art/places/648.webp",
+        "name": "Hôi Mãng Cương",
+        "name_han": "灰蟒崗",
+        "kind": "beast_lair",
+        "biome": "desert",
+        "region_id": 15,
+        "description": "Ridge of the Grey Pythons (beast_lair). A rolling ridge of ash-grey dunes scored by long, smooth, sinuous drag-tracks as broad as a skiff's hull. Boat-length grey spirit pythons bury themselves beneath these slopes to ambush passing camels."
+      },
+      {
+        "id": 1400,
+        "path": "assets/art/places/1400.webp",
+        "name": "Kim Hạt Cương",
+        "name_han": "金蠍岡",
+        "kind": "beast_lair",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Golden Scorpion Dunes (beast_lair). Pockmarked dunes of bright yellow sand stretch along this ridge, flashing with metallic gold carapaces beneath the blazing noon glare."
+      },
+      {
+        "id": 1401,
+        "path": "assets/art/places/1401.webp",
+        "name": "Phí Sa Thang",
+        "name_han": "沸沙湯",
+        "kind": "hot_spring",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Boiling Sand Spring (hot_spring). Amid red dunes and salt-crusted gravel, steaming spring water wells into a shallow limestone basin ringed by white mineral shelves and stacked cairns of clay water-jars. Camel bells clink softly beside low tamarisks at dusk as desert riders cool their leather flasks."
+      },
+      {
+        "id": 1402,
+        "path": "assets/art/places/1402.webp",
+        "name": "Dã Đà Nguyên",
+        "name_han": "野駝原",
+        "kind": "beast_lair",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Wild Camel Plain (beast_lair). Flat sandbars beside the desert river lie stamped with broad two-toed hoofprints and scattered droppings of wild herds. Wild spirit camels graze along the water's edge behind a towering white lead bull, while caravan breeders constantly try to cut out and rope its hardy calves."
+      },
+      {
+        "id": 1403,
+        "path": "assets/art/places/1403.webp",
+        "name": "Liệt Dương Huyệt",
+        "name_han": "烈陽穴",
+        "kind": "spirit_vein",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Hollow of the Fierce Sun (spirit_vein). A sunken bowl of bare red desert stone where heat-shimmer ripples upward through the air even on freezing winter days. A rising Fire vein bakes the stone basin."
+      },
+      {
+        "id": 1417,
+        "path": "assets/art/places/1417.webp",
+        "name": "Phong Sa Nhãn",
+        "name_han": "風沙眼",
+        "kind": "spirit_vein",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Eye of the Sandstorm (spirit_vein). A ring of weathered standing stones out in the dunes where tight little dust devils spin upward even on dead-calm days. A restless Earth vein churns beneath the stones."
+      }
+    ],
+    "salt_flats": [
+      {
+        "id": 531,
+        "path": "assets/art/places/531.webp",
+        "name": "Bạch Lỗ Hồ",
+        "name_han": "白鹵湖",
+        "kind": "lake",
+        "biome": "salt_flats",
+        "region_id": 12,
+        "description": "White Brine Lake (lake). A shallow brine lake sprawled across barren salt flats, ringed by a brittle white crust and far too saline to shelter a single fish."
+      },
+      {
+        "id": 259,
+        "path": "assets/art/places/259.webp",
+        "name": "Xích Sa Mạch",
+        "name_han": "赤沙脈",
+        "kind": "spirit_vein",
+        "biome": "desert",
+        "region_id": 8,
+        "description": "Red Sand Vein (spirit_vein). A patch of deep red desert sand that holds furnace heat long after sundown, shimmering faintly against the dark. A Fire spirit vein runs just beneath the crimson grit."
+      },
+      {
+        "id": 648,
+        "path": "assets/art/places/648.webp",
+        "name": "Hôi Mãng Cương",
+        "name_han": "灰蟒崗",
+        "kind": "beast_lair",
+        "biome": "desert",
+        "region_id": 15,
+        "description": "Ridge of the Grey Pythons (beast_lair). A rolling ridge of ash-grey dunes scored by long, smooth, sinuous drag-tracks as broad as a skiff's hull. Boat-length grey spirit pythons bury themselves beneath these slopes to ambush passing camels."
+      }
+    ],
+    "badlands": [
+      {
+        "id": 388,
+        "path": "assets/art/places/388.webp",
+        "name": "Quy Nhạn Phong",
+        "name_han": "歸雁峰",
+        "kind": "peak",
+        "biome": "badlands",
+        "region_id": 19,
+        "description": "Peak of the Returning Geese (peak). A russet badland peak rises behind the apricot market, its ridge cleft squarely in the centre like an open stone gateway."
+      },
+      {
+        "id": 816,
+        "path": "assets/art/places/816.webp",
+        "name": "Chu Nham Đỉnh",
+        "name_han": "朱巖頂",
+        "kind": "peak",
+        "biome": "badlands",
+        "region_id": 18,
+        "description": "Vermilion Crag Summit (peak). A blunt summit of vermilion stone bulges above the northern badlands, banded red and ochre and utterly bare of green. Heavy Earth Qi presses down over the bald crown."
+      },
+      {
+        "id": 866,
+        "path": "assets/art/places/866.webp",
+        "name": "Lạc Nhật Phong",
+        "name_han": "落日峰",
+        "kind": "peak",
+        "biome": "badlands",
+        "region_id": 19,
+        "description": "Sunset Peak (peak). A rugged peak of crimson badland rock stands sentinel over the salt-scoured plain, flaring deep scarlet every evening as the sun sinks."
+      },
+      {
+        "id": 1324,
+        "path": "assets/art/places/1324.webp",
+        "name": "Hồng Nha Phong",
+        "name_han": "紅牙峰",
+        "kind": "peak",
+        "biome": "badlands",
+        "region_id": 6,
+        "description": "Red Tooth Peak (peak). A solitary tooth of red stone juts clean out of the badland gullies, its base scooped into a cool hollow by centuries of grit-laden wind."
+      },
+      {
+        "id": 540,
+        "path": "assets/art/places/540.webp",
+        "name": "Phí Thạch Tuyền",
+        "name_han": "沸石泉",
+        "kind": "hot_spring",
+        "biome": "badlands",
+        "region_id": 13,
+        "description": "Boiling Stone Spring (hot_spring). A boiling spring churning up among jagged red crags, bubbling furiously through stones far too hot to touch bare-handed."
+      },
+      {
+        "id": 602,
+        "path": "assets/art/places/602.webp",
+        "name": "Hoàng Yên Tuyền",
+        "name_han": "黃煙泉",
+        "kind": "hot_spring",
+        "biome": "badlands",
+        "region_id": 14,
+        "description": "Yellow Smoke Spring (hot_spring). A scalding sulphur spring tucked into red badland rock, constantly veiled in pale yellow steam thick with a sharp mineral tang."
+      },
+      {
+        "id": 824,
+        "path": "assets/art/places/824.webp",
+        "name": "Thiết Tú Trì",
+        "name_han": "鐵銹池",
+        "kind": "hot_spring",
+        "biome": "badlands",
+        "region_id": 18,
+        "description": "Rust Pool (hot_spring). In cracked, arid badlands, a steaming pool of rust-red water fills an iron-stained rock basin edged with bright orange mineral crust."
+      },
+      {
+        "id": 533,
+        "path": "assets/art/places/533.webp",
+        "name": "Thiết Cốt Mạch",
+        "name_han": "鐵骨脈",
+        "kind": "spirit_vein",
+        "biome": "badlands",
+        "region_id": 13,
+        "description": "Iron Bone Vein (spirit_vein). A stark ridge of dark badland rock where seams of cold grey ore protrude like iron bones. A hard, chill Metal vein runs through the spine of the ridge."
+      },
+      {
+        "id": 539,
+        "path": "assets/art/places/539.webp",
+        "name": "Ngưng Tử Mạch",
+        "name_han": "凝紫脈",
+        "kind": "spirit_vein",
+        "biome": "badlands",
+        "region_id": 13,
+        "description": "Vein of the Gathered Purple (spirit_vein). A wind-sheltered hollow amid badland hills where deep violet twilight lingers long after the sun has dropped away. An Earth vein settles beneath the basin, holding the purple dusk hue longer than any ridge around it."
+      },
+      {
+        "id": 561,
+        "path": "assets/art/places/561.webp",
+        "name": "Địa Hỏa Mạch",
+        "name_han": "地火脈",
+        "kind": "spirit_vein",
+        "biome": "badlands",
+        "region_id": 14,
+        "description": "Earth Fire Vein (spirit_vein). Cracked red-ochre badlands steam softly into the chill plain air, crusted along shallow crevices with bright yellow sulphur crystals. Ground pebbles feel unmistakably warm through thick boot-soles even under winter frost."
+      },
+      {
+        "id": 591,
+        "path": "assets/art/places/591.webp",
+        "name": "Thổ Long Mạch",
+        "name_han": "土龍脈",
+        "kind": "spirit_vein",
+        "biome": "badlands",
+        "region_id": 14,
+        "description": "Earth Dragon Vein (spirit_vein). A long ochre badland spine winding beside the river like a sleeping earthen dragon. Heavy, deliberate Earth qi flows through the ridge like the slow river beside it."
+      },
+      {
+        "id": 710,
+        "path": "assets/art/places/710.webp",
+        "name": "Xích Long Mạch",
+        "name_han": "赤龍脈",
+        "kind": "spirit_vein",
+        "biome": "badlands",
+        "region_id": 15,
+        "description": "Red Dragon Vein (spirit_vein). A crimson badland spine coiling across the hills like a fire dragon, its bare red stone perpetually warm to the palm. Earth and Fire qi braid down its crest so hotly that not a blade of grass survives on the spine, and old herders claim the whole red ridge creeps slightly across the plain every century."
+      }
+    ],
+    "swamp": [
+      {
+        "id": 1273,
+        "path": "assets/art/places/1273.webp",
+        "name": "Tẩm Thủy Lâm",
+        "name_han": "浸水林",
+        "kind": "forest",
+        "biome": "swamp",
+        "region_id": 5,
+        "description": "Flooded Wood (forest). Alders and willows wade knee-deep through motionless brown swamp water, every trunk ringed with a dark stain marking the flood line."
+      },
+      {
+        "id": 977,
+        "path": "assets/art/places/977.webp",
+        "name": "Độc Thiềm Chử",
+        "name_han": "毒蟾渚",
+        "kind": "beast_lair",
+        "biome": "swamp",
+        "region_id": 1,
+        "description": "Poison Toad Shoals (beast_lair). Low mud shoals in a black marsh swarm with warty toads the size of a man's head, filling the damp air with a deep, continuous drone."
+      },
+      {
+        "id": 1478,
+        "path": "assets/art/places/1478.webp",
+        "name": "Độc Điệt Trạch",
+        "name_han": "毒蛭澤",
+        "kind": "beast_lair",
+        "biome": "swamp",
+        "region_id": 5,
+        "description": "Poison Leech Marsh (beast_lair). A chill marsh of ink-black water and grey reeds where hand-long leeches ripple instantly through the shallows toward any footfall."
+      }
+    ],
+    "mangrove": [
+      {
+        "id": 1024,
+        "path": "assets/art/places/1024.webp",
+        "name": "Bàn Căn Trấn",
+        "name_han": "盤根鎮",
+        "kind": "ruin",
+        "biome": "mangrove",
+        "region_id": 20,
+        "description": "Coiled-Root Town (ruin). Charred stilt pilings and crumbled walls tangle among coastal mangrove roots, half drowned beneath every incoming tide. Once a thriving mangrove settlement of fishers and charcoal burners, it was raided and put to the torch by Thôn Hải pirates in 767."
+      },
+      {
+        "id": 1273,
+        "path": "assets/art/places/1273.webp",
+        "name": "Tẩm Thủy Lâm",
+        "name_han": "浸水林",
+        "kind": "forest",
+        "biome": "swamp",
+        "region_id": 5,
+        "description": "Flooded Wood (forest). Alders and willows wade knee-deep through motionless brown swamp water, every trunk ringed with a dark stain marking the flood line."
+      },
+      {
+        "id": 977,
+        "path": "assets/art/places/977.webp",
+        "name": "Độc Thiềm Chử",
+        "name_han": "毒蟾渚",
+        "kind": "beast_lair",
+        "biome": "swamp",
+        "region_id": 1,
+        "description": "Poison Toad Shoals (beast_lair). Low mud shoals in a black marsh swarm with warty toads the size of a man's head, filling the damp air with a deep, continuous drone."
+      }
+    ],
+    "highland": [
+      {
+        "id": 257,
+        "path": "assets/art/places/257.webp",
+        "name": "Phong Văn Hồ",
+        "name_han": "風紋湖",
+        "kind": "lake",
+        "biome": "highland",
+        "region_id": 14,
+        "description": "Lake of the Wind Ripples (lake). A small, shallow plateau lake sitting just west of Tinh Lạc Hồ, its surface perpetually creased with tight wind-ripples under the highland breeze."
+      },
+      {
+        "id": 563,
+        "path": "assets/art/places/563.webp",
+        "name": "Bán Nguyệt Hồ",
+        "name_han": "半月湖",
+        "kind": "lake",
+        "biome": "highland",
+        "region_id": 14,
+        "description": "Half-Moon Lake (lake). A slender crescent lake curving just east of Tinh Lạc Hồ, its reed-choked shallows bustling with nesting wild geese. Fed by overflow from Tinh Lạc Hồ, the basin is far too thick with reeds to mirror the night stars."
+      },
+      {
+        "id": 587,
+        "path": "assets/art/places/587.webp",
+        "name": "Tẩy Giáp Trì",
+        "name_han": "洗甲池",
+        "kind": "hot_spring",
+        "biome": "highland",
+        "region_id": 14,
+        "description": "Pool Where Armour Was Washed (hot_spring). A steaming thermal basin cradled in a crease of the high plateau, rimmed by smooth stones stained deep rust-brown. Quý Trường Kích's soldiers washed blood and grit from their plate armour here across the five years they held Cố Lũy."
+      },
+      {
+        "id": 645,
+        "path": "assets/art/places/645.webp",
+        "name": "Sa Nhãn Tuyền",
+        "name_han": "沙眼泉",
+        "kind": "hot_spring",
+        "biome": "highland",
+        "region_id": 15,
+        "description": "Sand Eye Spring (hot_spring). A small, clear warm basin nestled among shifting sand dunes, bubbling cleanly up through bright white grit. As the sole dependable water across this drifting plain inside Phất Y Cốc's range, travelers plant a tall wooden marker pole beside the rim so blowing dunes cannot hide it—and every passerby who finds the pole toppled raises it anew."
+      },
+      {
+        "id": 666,
+        "path": "assets/art/places/666.webp",
+        "name": "Mã Ẩm Tuyền",
+        "name_han": "馬飲泉",
+        "kind": "hot_spring",
+        "biome": "highland",
+        "region_id": 15,
+        "description": "Horses' Drinking Spring (hot_spring). A warm spring rising on firm high ground above the sandy flats, its grassy margin trampled into a wide brown ring by generations of horses."
+      },
+      {
+        "id": 681,
+        "path": "assets/art/places/681.webp",
+        "name": "Thạch Căn Mạch",
+        "name_han": "石根脈",
+        "kind": "spirit_vein",
+        "biome": "highland",
+        "region_id": 15,
+        "description": "Stone Root Vein (spirit_vein). A grey rock outcrop breaking through the high plain, its stone webbed with raised mineral ribs like petrified roots. Deep, immovable Earth qi anchors the outcrop."
+      },
+      {
+        "id": 231,
+        "path": "assets/art/places/231.webp",
+        "name": "Phục Hổ Cương",
+        "name_han": "伏虎岡",
+        "kind": "beast_lair",
+        "biome": "highland",
+        "region_id": 19,
+        "description": "Crouching Tiger Ridge (beast_lair). A long low spine across the Kinh Trập highlands mimics a giant tiger crouched with chin upon its paws, its exposed rock striped yellow and charcoal while tall grass flattens into broad padded trails."
+      },
+      {
+        "id": 234,
+        "path": "assets/art/places/234.webp",
+        "name": "Bằng Sào Nhai",
+        "name_han": "鵬巢崖",
+        "kind": "beast_lair",
+        "biome": "highland",
+        "region_id": 6,
+        "description": "Roc's Nest Cliff (beast_lair). Pale sheer rock towers high above the timberline, holding on an upper ledge a farmhouse-sized nest woven from whole sun-bleached pine trunks. Feathers taller than a grown cultivator lie scattered across the scree below, and no other bird nests within sight."
+      },
+      {
+        "id": 236,
+        "path": "assets/art/places/236.webp",
+        "name": "Thương Ưng Đài",
+        "name_han": "蒼鷹臺",
+        "kind": "beast_lair",
+        "biome": "highland",
+        "region_id": 14,
+        "description": "Grey Hawk Terrace (beast_lair). A towering flat-topped stone mesa rising abruptly from the highland plain, its sheer cliff rim ringed with stick-built grey hawk nests while relentless gusts scour the summit to bare rock. Hawks wheel ceaselessly overhead from dawn until dusk."
+      },
+      {
+        "id": 237,
+        "path": "assets/art/places/237.webp",
+        "name": "Hắc Hùng Lĩnh",
+        "name_han": "黑熊嶺",
+        "kind": "beast_lair",
+        "biome": "highland",
+        "region_id": 18,
+        "description": "Black Bear Ridge (beast_lair). A forested highland ridge rising above the rainforest, strewn with mossy boulders. Beside a shadowed cave mouth leans a grey slab scored with deep parallel gouges—the black bears' scratching stone."
+      },
+      {
+        "id": 238,
+        "path": "assets/art/places/238.webp",
+        "name": "Thiết Bối Cốc",
+        "name_han": "鐵背谷",
+        "kind": "beast_lair",
+        "biome": "highland",
+        "region_id": 15,
+        "description": "Iron-Back Valley (beast_lair). A broad highland valley whose canyon walls are gnawed and scraped bare until raw ore seams gleam like polished steel along the slopes. Massive grey shapes move slowly among the boulders, their broad backs plated like hammered iron."
+      },
+      {
+        "id": 242,
+        "path": "assets/art/places/242.webp",
+        "name": "Hổ Khiếu Cương",
+        "name_han": "虎嘯岡",
+        "kind": "beast_lair",
+        "biome": "highland",
+        "region_id": 5,
+        "description": "Tiger's Roar Ridge (beast_lair). Between the river's bends rises a long bare ridge striped in alternating bands of dark and pale stone like a tiger's flank. Wind funnels through a crest notch in a low growl—occasionally answered by a genuine roar from the boulders below—and no footpath dares cross it."
+      }
+    ],
+    "high_mountain": [
+      {
+        "id": 182,
+        "path": "assets/art/places/182.webp",
+        "name": "Trích Tinh Phong",
+        "name_han": "摘星峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 6,
+        "description": "Peak Where One Picks the Stars (peak). Rising clean above the cloud deck as the roof of the heartland, this dark granite peak tapers to a slender stone needle streaming with wind-whipped strips of white cloth. Beneath the spire, a pilgrim stair of one thousand rock-cut steps climbs the spine, and on cloudless nights stars appear to rest right upon the needle's tip."
+      },
+      {
+        "id": 183,
+        "path": "assets/art/places/183.webp",
+        "name": "Hồi Lộ Phong",
+        "name_han": "迴路峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 7,
+        "description": "Peak of the Winding Road (peak). A sheer needle of blue ice wears a continuous switchback stair carved straight into its flank, doubling back so tightly that the steps resemble white thread wound round a spindle. Wind-driven snow packs every hairpin turn while climbers appear and vanish like ghosts from below."
+      },
+      {
+        "id": 185,
+        "path": "assets/art/places/185.webp",
+        "name": "Thanh Ải Phong",
+        "name_han": "青靄峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 15,
+        "description": "Peak of the Blue Haze (peak). The loftiest summit of Ngọc Hành Sơn towers above bare grey ridges, its upper crown swathed in a perpetual band of soft blue haze that never burns away in noon sun. Climbers note the mist looks solid from the valley yet dissolves to thin air once stepped into."
+      },
+      {
+        "id": 186,
+        "path": "assets/art/places/186.webp",
+        "name": "Cùng Mục Phong",
+        "name_han": "窮目峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 15,
+        "description": "Peak of the Farthest Sight (peak). A slender summit of pale granite piercing above the surrounding crests, so lofty that clear days lay both plains and the gleam of the inland sea right beneath a climber's boots. Its flat caprock is criss-crossed by deep, razor-sharp sword cuts looking fresh as yesterday."
+      },
+      {
+        "id": 187,
+        "path": "assets/art/places/187.webp",
+        "name": "Liệt Khuyết Phong",
+        "name_han": "列缺峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 19,
+        "description": "Peak of the Lightning Rift (peak). The loftiest crest of Kinh Trập Sơn is a sheer grey peak cleft from crown to shoulder by a vertical chasm as though split by a single stroke. Fused black glass lines the rift, and thunderheads crown its rock more often than any neighboring summit."
+      },
+      {
+        "id": 203,
+        "path": "assets/art/places/203.webp",
+        "name": "Viên Đề Hạp",
+        "name_han": "猿啼峽",
+        "kind": "gorge",
+        "biome": "high_mountain",
+        "region_id": 8,
+        "description": "Gorge of the Crying Gibbons (gorge). A knife-narrow gorge slices through high mountain walls hung with trailing vines above a roaring whitewater torrent. A creaking timber plank-road socketed directly into one sheer cliff carries mule-trains and walkers beneath troops of grey gibbons whose echoing cries never cease from bank to bank."
+      },
+      {
+        "id": 204,
+        "path": "assets/art/places/204.webp",
+        "name": "Vạn Trùng Hạp",
+        "name_han": "萬重峽",
+        "kind": "gorge",
+        "biome": "high_mountain",
+        "region_id": 15,
+        "description": "Gorge of Ten Thousand Mountains (gorge). A roaring whitewater river cuts through rank upon rank of steep ridges folded behind one another like painted screens. High above the boulders, a narrow cedar plank-road socketed into the sheer cliff carries upstream trackers while ore skiffs shoot the gorge rapids below."
+      },
+      {
+        "id": 212,
+        "path": "assets/art/places/212.webp",
+        "name": "Cao Cương Phong",
+        "name_han": "高岡峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 16,
+        "description": "Peak of the High Ridge (peak). Above the wutong ridges, a bare crest terminates in a flat crown of pale gold stone that catches dawn before any other peak in the south. A solitary stone pillar stands at the center, its weathered cap worn smoothly into the shape of a perch."
+      },
+      {
+        "id": 327,
+        "path": "assets/art/places/327.webp",
+        "name": "Quy Bối Sơn",
+        "name_han": "龜背山",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 15,
+        "description": "Turtle-Back Hill (peak). A low, rounded dome of grey coastal stone hunched along the shoreline like a giant turtle's carapace, its seaward flank permanently whitened with breaking spray."
+      },
+      {
+        "id": 379,
+        "path": "assets/art/places/379.webp",
+        "name": "Bình Minh Hồ",
+        "name_han": "平明湖",
+        "kind": "lake",
+        "biome": "high_mountain",
+        "region_id": 9,
+        "description": "Dawn Lake (lake). Tucked on the mountainside above the market rests a small still lake that mirrors the earliest gleam of daybreak. Travelers setting out at dawn pause by its quiet banks for one last look back."
+      },
+      {
+        "id": 385,
+        "path": "assets/art/places/385.webp",
+        "name": "Thạch Quyền Phong",
+        "name_han": "石權峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 14,
+        "description": "Stone Weight Peak (peak). A broad, squat flat-topped mountain brooding directly above the bustling market, its squared silhouette shaped uncannily like a steelyard counterweight."
+      },
+      {
+        "id": 386,
+        "path": "assets/art/places/386.webp",
+        "name": "Minh Cầm Phong",
+        "name_han": "鳴琴峰",
+        "kind": "peak",
+        "biome": "high_mountain",
+        "region_id": 16,
+        "description": "Peak of the Sounding Zither (peak). Above the mountain market rises a razor-sharp grey peak whose sheer cliff is scored with long, straight vertical fissures resembling the taut strings of an ancient zither."
+      }
+    ],
+    "karst": [
+      {
+        "id": 395,
+        "path": "assets/art/places/395.webp",
+        "name": "Hồi Âm Cốc",
+        "name_han": "回音谷",
+        "kind": "gorge",
+        "biome": "karst",
+        "region_id": 3,
+        "description": "Valley of the Echo (gorge). A deep, narrow limestone gorge opening onto the coast, its sheer walls pitched so close that every shout rebounds cleanly three times."
+      },
+      {
+        "id": 543,
+        "path": "assets/art/places/543.webp",
+        "name": "Oanh Hồi Hạp",
+        "name_han": "縈回峽",
+        "kind": "gorge",
+        "biome": "karst",
+        "region_id": 13,
+        "description": "Winding Gorge (gorge). A serpentine karst canyon doubles back upon itself between sheer grey limestone walls so symmetrically that travellers swear they pass the same lichened pinnacle three times over. Mossy ledges drip cold limestone water down into narrow boulder pools."
+      },
+      {
+        "id": 547,
+        "path": "assets/art/places/547.webp",
+        "name": "U Lan Cốc",
+        "name_han": "幽蘭谷",
+        "kind": "gorge",
+        "biome": "karst",
+        "region_id": 13,
+        "description": "Valley of Hidden Orchids (gorge). Damp grey karst cliffs close around a shaded gorge floor where wild blue-lipped orchids cling to wet limestone ledges far above a clear trickle. Mist lingers until mid-afternoon, keeping the air cool and sharp with crushed moss."
+      },
+      {
+        "id": 1148,
+        "path": "assets/art/places/1148.webp",
+        "name": "Tuyến Thiên Hạp",
+        "name_han": "線天峽",
+        "kind": "gorge",
+        "biome": "karst",
+        "region_id": 3,
+        "description": "Gorge of the Thread of Sky (gorge). Sheer pale limestone cliffs pinch together so tightly that the sky overhead narrows to a bright silver ribbon. Damp ferns cling to crevices high above the wet cobble floor, and every footstep echoes three times down the cold stone slot."
+      },
+      {
+        "id": 249,
+        "path": "assets/art/places/249.webp",
+        "name": "Ngọc Nhũ Tuyền",
+        "name_han": "玉乳泉",
+        "kind": "hot_spring",
+        "biome": "karst",
+        "region_id": 13,
+        "description": "Jade Milk Spring (hot_spring). Amid jagged grey karst needles, a terraced staircase of milky-jade mineral pools steps smoothly down a forested slope, each basin rimmed with pale travertine lips deposited over centuries. Warm mist threads between stone pillars every cool morning."
+      }
+    ],
+    "volcano": [
+      {
+        "id": 188,
+        "path": "assets/art/places/188.webp",
+        "name": "Chúc Long Sơn",
+        "name_han": "燭龍山",
+        "kind": "volcano",
+        "biome": "volcano",
+        "region_id": 7,
+        "description": "Mountain of the Torch Dragon (volcano). A stark black cinder cone spears out of endless glacier fields, its flanks ribbed with buried lava flows beneath skin-thin snow. Through a cracked ice lid sealing the crater, a sluggish crimson glow opens and dims like a sleeping dragon's half-lidded eye while steam plumes freeze into jagged rime."
+      },
+      {
+        "id": 189,
+        "path": "assets/art/places/189.webp",
+        "name": "Sương Diễm Sơn",
+        "name_han": "霜焰山",
+        "kind": "volcano",
+        "biome": "volcano",
+        "region_id": 9,
+        "description": "Mountain of Frost and Flame (volcano). A broad snow-capped volcano rises solitary out of dark boreal woodland. Down its eastern flank slices a jagged crimson fissure that refuses every snowfall, steaming steadily against frost-coated pines and glowing through winter nights like a wound of molten ember."
+      },
+      {
+        "id": 250,
+        "path": "assets/art/places/250.webp",
+        "name": "Xích Viêm Khẩu",
+        "name_han": "赤炎口",
+        "kind": "lava_vent",
+        "biome": "volcano",
+        "region_id": 15,
+        "description": "Red Flame Mouth (lava_vent). High on a bare black volcanic cone in Ngọc Hành Sơn, a wide molten throat breathes shimmering heat over lava crusts shot through with metallic sheen. Encircling the lower ash-slope stands a strict ring of carved grey stone warding pillars engraved with Pivot containment sigils."
+      },
+      {
+        "id": 251,
+        "path": "assets/art/places/251.webp",
+        "name": "Niết Hỏa Khẩu",
+        "name_han": "涅火口",
+        "kind": "lava_vent",
+        "biome": "volcano",
+        "region_id": 16,
+        "description": "Nirvana Fire Vent (lava_vent). High on a slope of black volcanic ash among the wutong hills, a geothermal vent yawns under shimmering waves of heat. Around its warm rim stand charred wutong stumps pushing bright green shoots straight out of blackened bark."
+      },
+      {
+        "id": 252,
+        "path": "assets/art/places/252.webp",
+        "name": "Hàn Diễm Khẩu",
+        "name_han": "寒焰口",
+        "kind": "lava_vent",
+        "biome": "volcano",
+        "region_id": 7,
+        "description": "Cold Flame Vent (lava_vent). High in the frozen ranges, a jagged fissure in blue glacier-ice breathes pale sapphire flames that lick across snowbanks without melting a single drift. Scorched black glass rims the crater mouth, while downwind snowfields lie dusted in pale yellow sulphur."
+      },
+      {
+        "id": 253,
+        "path": "assets/art/places/253.webp",
+        "name": "Chúc Dung Khẩu",
+        "name_han": "祝融口",
+        "kind": "lava_vent",
+        "biome": "volcano",
+        "region_id": 20,
+        "description": "Zhurong's Mouth (lava_vent). On the eastern shore of Đan Huyệt Châu, a black basalt cone opens in a wide jagged lip shaped like a roaring mouth, where orange lava pools and spills through a notch to hiss in white steam against wet sea-rock."
+      },
+      {
+        "id": 1007,
+        "path": "assets/art/places/1007.webp",
+        "name": "Luyện Vũ Huyệt",
+        "name_han": "煉羽穴",
+        "kind": "lava_vent",
+        "biome": "volcano",
+        "region_id": 20,
+        "description": "Feather-Forging Vent (lava_vent). A glowing crimson fissure high on the volcanic flank breathing blistering heat across a stark slope of black basalt. Held by Phượng Minh Cung, this furnace crack draws fire cultivators who say its searing updraft tempers feathers into living flame."
+      },
+      {
+        "id": 1080,
+        "path": "assets/art/places/1080.webp",
+        "name": "Lưu Hỏa Khẩu",
+        "name_han": "流火口",
+        "kind": "lava_vent",
+        "biome": "volcano",
+        "region_id": 2,
+        "description": "Mouth of Flowing Fire (lava_vent). High on a stark volcanic cone above the snowline, a jagged black fissure glows ember-orange against drifting sleet. A slow tongue of molten rock creeps down the cinder slope, crusting into glassy obsidian ribs that hiss whenever melting snow touches the rim."
+      },
+      {
+        "id": 210,
+        "path": "assets/art/places/210.webp",
+        "name": "Hỏa Ngọc Mạch",
+        "name_han": "火玉脈",
+        "kind": "spirit_vein",
+        "biome": "volcano",
+        "region_id": 2,
+        "description": "Fire Jade Vein (spirit_vein). Far out in the western swell, a stark volcanic spire vents pale steam from basalt ribs shot through with seams of fire jade. At dusk the fissures pulse dull ember-red through sea-green stone, as though a lantern burned inside the mountain."
+      }
+    ],
+    "tundra": [
+      {
+        "id": 1427,
+        "path": "assets/art/places/1427.webp",
+        "name": "Đoạn Băng Nhai",
+        "name_han": "斷冰崖",
+        "kind": "peak",
+        "biome": "tundra",
+        "region_id": 9,
+        "description": "Broken Ice Cliff (peak). A jagged cliff of grey slate crowned by towering walls of blue-veined ancient ice looms above empty tundra. Deep vertical crevasses split the face wide enough for a cloaked walker to slip inside out of the wind."
+      },
+      {
+        "id": 1468,
+        "path": "assets/art/places/1468.webp",
+        "name": "Lang Nha Phong",
+        "name_han": "狼牙峰",
+        "kind": "peak",
+        "biome": "tundra",
+        "region_id": 9,
+        "description": "Wolf-Fang Peak (peak). Out of the flat tundra springs a stark grey fang of rock pointed cleanly at the northern sky. Sharp Metal qi gathers through the jagged stone."
+      },
+      {
+        "id": 966,
+        "path": "assets/art/places/966.webp",
+        "name": "Hàn Lộ Huyệt",
+        "name_han": "寒露穴",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 1,
+        "description": "Cold Dew Hollow (spirit_vein). A shallow depression in the northern tundra where white rime coats every sprig of lichen even at midsummer noon and the air smells sharply of snow."
+      },
+      {
+        "id": 967,
+        "path": "assets/art/places/967.webp",
+        "name": "Vĩnh Đống Huyệt",
+        "name_han": "永凍穴",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 1,
+        "description": "Hollow of the Endless Frost (spirit_vein). A sunken pit in the tundra lined with blue ice that never yields to summer sun, breathing pale freezing mist across its rim."
+      },
+      {
+        "id": 969,
+        "path": "assets/art/places/969.webp",
+        "name": "Bạch Dạ Tuyền",
+        "name_han": "白夜泉",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 1,
+        "description": "Spring of the White Nights (spirit_vein). A cold spring wells up among stunted larches and threads across the tundra in a clear ribbon, catching the low silver light of midsummer white nights."
+      },
+      {
+        "id": 970,
+        "path": "assets/art/places/970.webp",
+        "name": "Ngưng Sương Mạch",
+        "name_han": "凝霜脈",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 1,
+        "description": "Vein of Gathered Frost (spirit_vein). A low tundra rise crusted with a long, unbroken ribbon of thick white frost, as though a frozen river ran inches beneath the lichen."
+      },
+      {
+        "id": 1076,
+        "path": "assets/art/places/1076.webp",
+        "name": "Huyền Băng Nhãn",
+        "name_han": "玄冰眼",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 2,
+        "description": "Eye of Black Ice (spirit_vein). A round basin of black ice lies set into white tundra snow, so glass-clear that a gaze plunges deep into the dark water below."
+      },
+      {
+        "id": 1090,
+        "path": "assets/art/places/1090.webp",
+        "name": "Hàn Lộ Tuyền",
+        "name_han": "寒露泉",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 2,
+        "description": "Spring of Cold Dew (spirit_vein). A small spring bubbles unfrozen among ice-locked tussocks, coating every surrounding stem with thick white frost feathers."
+      },
+      {
+        "id": 1120,
+        "path": "assets/art/places/1120.webp",
+        "name": "Hàn Uyên Nhãn",
+        "name_han": "寒淵眼",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 3,
+        "description": "Eye of the Cold Deep (spirit_vein). A dark round opening in the tundra ice drops straight into deep water that never freezes, exhaling a slender plume of mist."
+      },
+      {
+        "id": 1151,
+        "path": "assets/art/places/1151.webp",
+        "name": "Lăng Hàn Huyệt",
+        "name_han": "凌寒穴",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 3,
+        "description": "Hollow That Defies the Cold (spirit_vein). In the frozen tundra, a small pocket of unfrozen water steams gently beneath frost-laden pines. Upwelling Water qi keeps the hollow open all winter long."
+      },
+      {
+        "id": 1240,
+        "path": "assets/art/places/1240.webp",
+        "name": "Hàn Tinh Tuyền",
+        "name_han": "寒星泉",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 5,
+        "description": "Spring of the Cold Stars (spirit_vein). A cold spring on the open tundra whose mirror-still basin holds the winter stars like a second sky. Pure Water qi feeds the crystal pool."
+      },
+      {
+        "id": 1275,
+        "path": "assets/art/places/1275.webp",
+        "name": "Băng Lưu Huyệt",
+        "name_han": "冰流穴",
+        "kind": "spirit_vein",
+        "biome": "tundra",
+        "region_id": 5,
+        "description": "Hollow of the Ice Flow (spirit_vein). A tundra hollow where a frozen tongue of blue ice wells out of the earth and spreads into an eternal, unmelting fan. Water qi surfaces here so bitter that it freezes its own flow on contact with the air."
+      }
+    ],
+    "glacier": [
+      {
+        "id": 181,
+        "path": "assets/art/places/181.webp",
+        "name": "Phụ Tinh Phong",
+        "name_han": "輔星峰",
+        "kind": "peak",
+        "biome": "glacier",
+        "region_id": 6,
+        "description": "Peak of the Companion Star (peak). A stark glacier-crowned peak flanks taller ridges, blue-white ice clinging over dark ironstone. Cut cleanly into its upper shoulder sits a frozen drill-terrace bristling with orderly rows of rusted iron stakes where halberd-racks stood long ago, beneath a single dim companion star at midnight."
+      },
+      {
+        "id": 1362,
+        "path": "assets/art/places/1362.webp",
+        "name": "Băng Trụ Phong",
+        "name_han": "冰柱峰",
+        "kind": "peak",
+        "biome": "glacier",
+        "region_id": 7,
+        "description": "Ice Pillar Peak (peak). Out of a flat white expanse of wind-scoured glacier rises a lone spire of translucent blue ice, streaked with frozen snow-ribbons like a drawn sword. Around its base, hundreds of faint sword-notches score the glassy ice in neat vertical rows."
+      },
+      {
+        "id": 1381,
+        "path": "assets/art/places/1381.webp",
+        "name": "Bạch Thủ Phong",
+        "name_han": "白首峰",
+        "kind": "peak",
+        "biome": "glacier",
+        "region_id": 7,
+        "description": "Peak of the White Head (peak). At the very tip of the headland rises a rounded white dome of ice resembling the silvered crown of an old man. Seal hunters steer home by its pale rise and affectionately call it the Old Man."
+      },
+      {
+        "id": 1392,
+        "path": "assets/art/places/1392.webp",
+        "name": "Phong Tuyết Đỉnh",
+        "name_han": "風雪頂",
+        "kind": "peak",
+        "biome": "glacier",
+        "region_id": 7,
+        "description": "Summit of Wind and Snow (peak). A broad dome of glacial ice stands perpetually wrapped in driven snow, showing its true crown on only a handful of calm days each year."
+      },
+      {
+        "id": 1393,
+        "path": "assets/art/places/1393.webp",
+        "name": "Băng Bích Nhai",
+        "name_han": "冰壁崖",
+        "kind": "peak",
+        "biome": "glacier",
+        "region_id": 7,
+        "description": "Ice Wall Cliff (peak). Facing the cold sea stands a tall grey cliff sheathed from brow to foot in a solid curtain of translucent ice. Cold Water qi collects throughout the frozen sheet."
+      },
+      {
+        "id": 1444,
+        "path": "assets/art/places/1444.webp",
+        "name": "Cực Quang Phong",
+        "name_han": "極光峰",
+        "kind": "peak",
+        "biome": "glacier",
+        "region_id": 9,
+        "description": "Aurora Peak (peak). At the northern crest of the frost coast stands a glacier peak bathed during clear winter nights beneath rippling curtains of green aurora light."
+      }
+    ],
+    "miasma": [
+      {
+        "id": 977,
+        "path": "assets/art/places/977.webp",
+        "name": "Độc Thiềm Chử",
+        "name_han": "毒蟾渚",
+        "kind": "beast_lair",
+        "biome": "swamp",
+        "region_id": 1,
+        "description": "Poison Toad Shoals (beast_lair). Low mud shoals in a black marsh swarm with warty toads the size of a man's head, filling the damp air with a deep, continuous drone."
+      },
+      {
+        "id": 1478,
+        "path": "assets/art/places/1478.webp",
+        "name": "Độc Điệt Trạch",
+        "name_han": "毒蛭澤",
+        "kind": "beast_lair",
+        "biome": "swamp",
+        "region_id": 5,
+        "description": "Poison Leech Marsh (beast_lair). A chill marsh of ink-black water and grey reeds where hand-long leeches ripple instantly through the shallows toward any footfall."
+      },
+      {
+        "id": 1273,
+        "path": "assets/art/places/1273.webp",
+        "name": "Tẩm Thủy Lâm",
+        "name_han": "浸水林",
+        "kind": "forest",
+        "biome": "swamp",
+        "region_id": 5,
+        "description": "Flooded Wood (forest). Alders and willows wade knee-deep through motionless brown swamp water, every trunk ringed with a dark stain marking the flood line."
+      },
+      {
+        "id": 1473,
+        "path": "assets/art/places/1473.webp",
+        "name": "Vụ Trạch Phái",
+        "name_han": "霧澤派",
+        "kind": "ruin",
+        "biome": "swamp",
+        "region_id": 9,
+        "description": "School of the Misty Marsh (ruin). Tilted, rotting stilt halls stand abandoned inside a chilly coastal marsh wrapped perpetually in white mist. A small school settled here in 560 to cultivate marsh Water qi, but in 870 a bitter frost fever rose off the reeds and claimed all forty disciples before spring arrived."
+      }
+    ],
+    "lake": [
+      {
+        "id": 190,
+        "path": "assets/art/places/190.webp",
+        "name": "Hạo Nguyệt Hồ",
+        "name_han": "皓月湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 1,
+        "description": "Lake of the Bright Moon (lake). The vast northern lake stretches pale silver between dark spruce shores, its distant reaches dissolving into cold horizon haze. From one lonely shoreline shrine, a narrow dressed-stone causeway marches straight out into open water and ends abruptly above the deep."
+      },
+      {
+        "id": 191,
+        "path": "assets/art/places/191.webp",
+        "name": "Phiến Băng Hồ",
+        "name_han": "片冰湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 9,
+        "description": "Lake of the Piece of Ice (lake). Tucked inside a quiet forest hollow near Băng Tâm Các lies a small round lake that freezes as transparent as polished quartz every winter. Beneath the clear ice, pebbles and water-weeds show in crisp detail while dark-cloaked disciples sit spaced across the mirror sheet like ink-drops on white paper."
+      },
+      {
+        "id": 192,
+        "path": "assets/art/places/192.webp",
+        "name": "Tinh Lạc Hồ",
+        "name_han": "星落湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 14,
+        "description": "Lake Where the Stars Fall (lake). High on the rolling plain beside Củng Tinh Quán rests a perfectly circular pool of jet-black water rimmed by an unbroken collar of pale stones. On windless nights, the Northern Dipper hangs reflected star for star across the motionless glass."
+      },
+      {
+        "id": 194,
+        "path": "assets/art/places/194.webp",
+        "name": "Tàn Hà Hồ",
+        "name_han": "殘荷湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 18,
+        "description": "Lake of the Last Lotus (lake). At the foot of Thính Vũ Lâu's basalt spire spreads a brooding grey lake choked wall to wall with withered lotus: snapped brown stalks, curled parchment leaves, and dry rattling seedpods left uncut through high summer as though frozen in late autumn."
+      }
+    ],
+    "sea": [
+      {
+        "id": 195,
+        "path": "assets/art/places/195.webp",
+        "name": "Phù Chử Đảo",
+        "name_han": "鳧渚島",
+        "kind": "island",
+        "biome": "temperate_forest",
+        "region_id": 11,
+        "description": "Isle of the Wild Ducks (island). Off the windswept plain coast rises a low wooded islet wrapped in dark salt-cedars. Surrounding its gravel bars floats a shifting raft of thousands of wild mallards and teal, packed so thick the nearshore water appears upholstered in grey-green feathers."
+      },
+      {
+        "id": 196,
+        "path": "assets/art/places/196.webp",
+        "name": "Tịch Chiếu Đảo",
+        "name_han": "夕照島",
+        "kind": "island",
+        "biome": "grassland",
+        "region_id": 11,
+        "description": "Isle of the Evening Glow (island). The continent's westernmost isle rises as a low grass-capped knoll out in open water. Along its western bluff sits one long stone bench turned toward the sinking sun, backed by small grey cairns scattered through the sea-bent turf."
+      },
+      {
+        "id": 197,
+        "path": "assets/art/places/197.webp",
+        "name": "Tương Phi Đảo",
+        "name_han": "湘妃島",
+        "kind": "island",
+        "biome": "bamboo_forest",
+        "region_id": 16,
+        "description": "Isle of the Xiang Consorts (island). Out in the southern gulf rises a steep, uninhabited islet clothed shore to summit in thick groves of spotted bamboo whose olive canes wear purple-brown tear-shaped mottlings. Without pier or roof, the whispering stalks crowd straight down to the wave-washed rocks."
+      },
+      {
+        "id": 198,
+        "path": "assets/art/places/198.webp",
+        "name": "Dục Nhật Đảo",
+        "name_han": "浴日島",
+        "kind": "island",
+        "biome": "temperate_forest",
+        "region_id": 20,
+        "description": "Isle Where the Sun Bathes (island). Far in the warm south-eastern ocean, a lush wooded island opens its eastern shingle beach straight to the sunrise horizon. Rising from the surf stands a massive sea-carved stone arch framing the rising sun—the threshold where Phù Tang Cảnh opens—watched over by one modest thatched hut under coastal trees."
+      },
+      {
+        "id": 199,
+        "path": "assets/art/places/199.webp",
+        "name": "Đồ Nam Đảo",
+        "name_han": "圖南島",
+        "kind": "island",
+        "biome": "grassland",
+        "region_id": 20,
+        "description": "Isle of the Southward Flight (island). A low grass-clad island in the southern sea whose crown dips into a vast shallow hollow as though pressed down by something immense. Grass inside grows in sweeping swirled streaks like giant feather prints beneath wheeling thousands of seabirds."
+      },
+      {
+        "id": 190,
+        "path": "assets/art/places/190.webp",
+        "name": "Hạo Nguyệt Hồ",
+        "name_han": "皓月湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 1,
+        "description": "Lake of the Bright Moon (lake). The vast northern lake stretches pale silver between dark spruce shores, its distant reaches dissolving into cold horizon haze. From one lonely shoreline shrine, a narrow dressed-stone causeway marches straight out into open water and ends abruptly above the deep."
+      },
+      {
+        "id": 192,
+        "path": "assets/art/places/192.webp",
+        "name": "Tinh Lạc Hồ",
+        "name_han": "星落湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 14,
+        "description": "Lake Where the Stars Fall (lake). High on the rolling plain beside Củng Tinh Quán rests a perfectly circular pool of jet-black water rimmed by an unbroken collar of pale stones. On windless nights, the Northern Dipper hangs reflected star for star across the motionless glass."
+      },
+      {
+        "id": 194,
+        "path": "assets/art/places/194.webp",
+        "name": "Tàn Hà Hồ",
+        "name_han": "殘荷湖",
+        "kind": "lake",
+        "biome": "lake",
+        "region_id": 18,
+        "description": "Lake of the Last Lotus (lake). At the foot of Thính Vũ Lâu's basalt spire spreads a brooding grey lake choked wall to wall with withered lotus: snapped brown stalks, curled parchment leaves, and dry rattling seedpods left uncut through high summer as though frozen in late autumn."
+      }
+    ],
+    "default": [
+      {
+        "id": 200,
+        "path": "assets/art/places/200.webp",
+        "name": "Phản Cảnh Lâm",
+        "name_han": "返景林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 1,
+        "description": "Forest of the Returning Light (forest). From the outer trails, Phản Cảnh Lâm rises as a dark sea of ancient spruce and larch climbing gently toward a shadowed crest. At its core lies a cathedral hollow ringed by towering trunks where warm amber twilight lingers long after dusk has swallowed the rest of the woods."
+      },
+      {
+        "id": 201,
+        "path": "assets/art/places/201.webp",
+        "name": "Vô Tung Lâm",
+        "name_han": "無蹤林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 9,
+        "description": "Forest Without Tracks (forest). Dark rolling waves of spruce and fir bow heavy under deep snow, bisected by a frozen white ribbon of stream across which not a single footprint breaks the immaculate drifts."
+      },
+      {
+        "id": 258,
+        "path": "assets/art/places/258.webp",
+        "name": "Hạc Tê Lâm",
+        "name_han": "鶴棲林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 6,
+        "description": "Forest Where the Cranes Roost (forest). Tall pines crown a low rise above the marsh, their flattened boughs chalk-white with droppings wherever cranes settle in at dusk."
+      },
+      {
+        "id": 272,
+        "path": "assets/art/places/272.webp",
+        "name": "Thúy Bình Phong",
+        "name_han": "翠屏峰",
+        "kind": "peak",
+        "biome": "temperate_forest",
+        "region_id": 2,
+        "description": "Emerald Screen Peak (peak). A wooded hill presenting a long, flat curtain of dense foliage rises behind golden millet fields like a vast emerald screen."
+      },
+      {
+        "id": 274,
+        "path": "assets/art/places/274.webp",
+        "name": "Lão Tượng Lâm",
+        "name_han": "老橡林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 3,
+        "description": "Forest of Old Oaks (forest). Spreading old oaks march down to the shoreline below the crow ridge, their dusk boughs turning black with roosting birds."
+      },
+      {
+        "id": 276,
+        "path": "assets/art/places/276.webp",
+        "name": "Thiền Minh Lâm",
+        "name_han": "蟬鳴林",
+        "kind": "forest",
+        "biome": "temperate_forest",
+        "region_id": 3,
+        "description": "Forest of Singing Cicadas (forest). A sun-drenched wooded slope rises directly above the water conduit, ringing with unbroken cicada chorus all summer long."
+      }
+    ]
+  }
+}
