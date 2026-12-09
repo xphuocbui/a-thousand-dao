@@ -109,10 +109,21 @@ WEAPON_BASE_FAMILY_TAG: dict[str, str] = {
     "phu": "axe",
     "cung": "bow",
     "thuong": "spear",
+    "con": "staff",
     "cam": "song",
     "chung": "bell",
+    "chuong": "bell",
     "an": "seal",
     "phu_luc": "talisman",
+}
+
+DT_TO_EL: dict[str, str] = {
+    "fire": "fire",
+    "cold": "water",
+    "lightning": "thunder",
+    "force": "wind",
+    "chaos": "wood",
+    "light": "light",
 }
 
 SPECIFIC_FORM_TAGS: frozenset[str] = frozenset(
@@ -194,6 +205,22 @@ DEFENSIVE_SCOPED_STATS: frozenset[str] = frozenset(
 def canon_tag(tag: str) -> str:
     tl = str(tag).strip().lower()
     return TAG_CANON.get(tl, tl)
+
+
+def expand_aliased_tags(tags_canon: set[str], cooldown: float = 0.0) -> set[str]:
+    """0.1 Runtime tag aliasing: [saber]/[sabre] <-> [sword], and [heavy] <-> [slow] for >= 5.0s arts."""
+    out = set(tags_canon)
+    if "saber" in out or "sabre" in out:
+        out.add("sword")
+        out.add("saber")
+    elif "sword" in out:
+        out.add("saber")
+    if cooldown >= 5.0 - 1e-9:
+        if "heavy" in out:
+            out.add("slow")
+        if "slow" in out:
+            out.add("heavy")
+    return out
 
 
 def _short_eff_name(raw: Any) -> str:
@@ -615,10 +642,15 @@ def lint_character(
 
     active_arts: list[dict[str, Any]] = list(ctx.get("active_art_dicts") or [])
     rolled_arts: list[dict[str, Any]] = list(ctx.get("active_rolled_art_dicts") or [])
+    non_rolled_arts: list[dict[str, Any]] = [a for a in active_arts if not a.get("is_common_rolled")]
     all_combat_arts = active_arts + rolled_arts
     active_art_ids: set[str] = {str(a.get("id") or "") for a in active_arts if a.get("id")}
+    non_rolled_art_ids: set[str] = {str(a.get("id") or "") for a in non_rolled_arts if a.get("id")}
     all_combat_art_ids: set[str] = {str(a.get("id") or "") for a in all_combat_arts if a.get("id")}
     art_contexts: list[dict[str, Any]] = list(ctx.get("art_contexts") or [])
+    art_ctx_by_id: dict[str, dict[str, Any]] = {
+        str(ac.get("id") or ""): ac for ac in art_contexts if ac.get("id")
+    }
 
     active_stacks: set[tuple[str, str]] = set(ctx.get("active_stacks") or set())
     active_statuses: set[str] = set(ctx.get("active_statuses") or set())
@@ -1203,9 +1235,13 @@ def lint_character(
         )
 
     # =========================================================================
-    # LINT-B06 (P0): Damaging-art echo (cloud-in-the-pool) with 0 damaging arts (c_art > 0)
+    # LINT-B06 (P0): Echo starvation — cloud-in-the-pool has 0 other arts to echo
+    # (0.2 runtime grants cloud-in-the-pool a 0.65c ink-reflection echo fallback for 0-c_art kits)
     # =========================================================================
-    if ("cloud-in-the-pool" in active_art_ids or "Figure on the Clouds" in held_effect_set) and len(dmg_arts) == 0:
+    other_echoable_arts = [
+        a for a in all_combat_arts if str(a.get("id") or "") and str(a.get("id") or "") != "cloud-in-the-pool"
+    ]
+    if "cloud-in-the-pool" in active_art_ids and len(other_echoable_arts) == 0:
         warnings.append(
             make_warning(
                 rule_id="LINT-B06",
@@ -1214,37 +1250,67 @@ def lint_character(
                 ui_widget="red_strikethrough",
                 target_slot="art:cloud-in-the-pool",
                 culprit_ids=["art:cloud-in-the-pool"],
-                message_en="Zero-Damage Echo Starvation: `cloud-in-the-pool` echoes damaging arts, but 0 active arts have `c_art > 0`.",
-                message_vi="Phân thân vô ích: `Đàm Trung Vân` cần chiêu gây sát thương (`c_art > 0`) để phản chiếu, nhưng hiện có 0 chiêu.",
+                message_en="Echo Starvation: `cloud-in-the-pool` has 0 other active arts to copy or trigger its ink-reflection echo.",
+                message_vi="Phân thân vô ích: `Đàm Trung Vân` không có chiêu thức nào khác để phản chiếu hay kích hoạt thủy mặc ảnh.",
+            )
+        )
+    elif "Figure on the Clouds" in held_effect_set and "cloud-in-the-pool" not in active_art_ids:
+        warnings.append(
+            make_warning(
+                rule_id="LINT-B06",
+                severity="P0",
+                fix_layer="BUILD_AUTHOR_BUG",
+                ui_widget="red_strikethrough",
+                target_slot="effect:Figure on the Clouds",
+                culprit_ids=["effect:Figure on the Clouds"],
+                message_en="Orphaned Reflection Set: `Figure on the Clouds` requires `cloud-in-the-pool`, which is not on the bar.",
+                message_vi="Bộ hiệu ứng thiếu chiêu gốc: `Vân Thượng Hình` yêu cầu `Đàm Trung Vân` nhưng không có trên thanh chiêu.",
             )
         )
 
     # =========================================================================
-    # LINT-B07 (P0): Art requires.root_has / root_lacks unsatisfied (variant < 40)
+    # LINT-B07 (P0, or advisory P1 with adapted_copy): Art requires.root_has unsatisfied (variant < 40)
     # =========================================================================
     root_variants_map: dict[str, float] = ctx.get("root_variants_map") or {}
     root_elements_map: dict[str, float] = ctx.get("root_elements_map") or {}
+    adapted_art_ids: set[str] = set(ctx.get("adapted_art_ids") or ())
     for a in active_arts:
         req = a.get("requires")
         if not isinstance(req, dict):
             continue
         aid = str(a.get("id") or "")
+        is_adapted = (aid in adapted_art_ids) or bool(a.get("adapted_copy"))
         for req_el in req.get("root_has") or []:
             vk = VARIANT_KEY_BY_CANON.get(str(req_el).lower(), str(req_el).lower())
             val = float(root_variants_map.get(vk, root_elements_map.get(vk, 0.0)) or 0.0)
             if val < 40.0:
-                warnings.append(
-                    make_warning(
-                        rule_id="LINT-B07",
-                        severity="P0",
-                        fix_layer="BUILD_AUTHOR_BUG",
-                        ui_widget="padlock",
-                        target_slot=f"art:{aid}",
-                        culprit_ids=[f"art:{aid}", f"root:{vk}"],
-                        message_en=f"Unsatisfied Root Gate: `{aid}` requires `{req_el}` root >= 40 (current: {val:.0f}).",
-                        message_vi=f"Không đủ linh căn mở chiêu: `{aid}` yêu cầu linh căn `{req_el}` >= 40 (hiện tại: {val:.0f}).",
+                if is_adapted:
+                    # 0.6 adapted_copy bypasses root-gating at -10% efficiency (advisory P1 only, never P0)
+                    warnings.append(
+                        make_warning(
+                            rule_id="LINT-B07",
+                            severity="P1",
+                            fix_layer="BUILD_AUTHOR_BUG",
+                            ui_widget="amber_conflict_chip",
+                            target_slot=f"art:{aid}",
+                            culprit_ids=[f"art:{aid}", f"root:{vk}"],
+                            message_en=f"Adapted Lineage Copy (-10% eff): `{aid}` bypasses `{req_el}` root >= 40 via `adapted_copy` (current: {val:.0f}).",
+                            message_vi=f"Bản chép thích ứng (-10% hiệu suất): `{aid}` vượt cổng linh căn `{req_el}` >= 40 qua `adapted_copy` (hiện tại: {val:.0f}).",
+                        )
                     )
-                )
+                else:
+                    warnings.append(
+                        make_warning(
+                            rule_id="LINT-B07",
+                            severity="P0",
+                            fix_layer="BUILD_AUTHOR_BUG",
+                            ui_widget="padlock",
+                            target_slot=f"art:{aid}",
+                            culprit_ids=[f"art:{aid}", f"root:{vk}"],
+                            message_en=f"Unsatisfied Root Gate: `{aid}` requires `{req_el}` root >= 40 (current: {val:.0f}).",
+                            message_vi=f"Không đủ linh căn mở chiêu: `{aid}` yêu cầu linh căn `{req_el}` >= 40 (hiện tại: {val:.0f}).",
+                        )
+                    )
 
     # =========================================================================
     # LINT-B08 (P0): Phantom companion tree (Beast-bonded or >=2 companion mods, 0 beasts, 0 summons)
@@ -1340,14 +1406,33 @@ def lint_character(
         )
 
     # =========================================================================
-    # LINT-B11 (P1 ENGINE_SYSTEM_GAP): pill-smoke / Alchemist's Heart w/ 0 NPC combat pills
+    # LINT-B11 (P1 ENGINE_SYSTEM_GAP): pill-smoke / Alchemist's Heart w/ empty pill belt
+    # (0.6 runtime auto-preloads 2 realm-grade combat pills for NPCs carrying pill-smoke,
+    #  Alchemist's Heart, or dan_dao >= 5 + pill trigger; only flag when belt is explicitly empty)
     # =========================================================================
-    if "pill-smoke" in active_art_ids or "Alchemist's Heart" in ks_by_short:
+    has_pill_trigger = "pill-smoke" in active_art_ids or any(
+        "pill" in [str(t).lower() for t in (a.get("tags") or [])] for a in active_arts
+    )
+    has_alchemist_ks = "Alchemist's Heart" in ks_by_short
+    dan_dao_lv = int((ctx.get("skills") or {}).get("dan_dao") or 0)
+    needs_combat_pills = (
+        "pill-smoke" in active_art_ids
+        or has_alchemist_ks
+        or (dan_dao_lv >= 5 and has_pill_trigger)
+    )
+    belt_explicitly_empty = (
+        bool(ctx.get("no_pill_belt"))
+        or (ctx.get("pill_count") is not None and int(ctx.get("pill_count") or 0) <= 0)
+        or (bool(ctx.get("is_player")) and int(ctx.get("pill_count") or 0) <= 0)
+    )
+    if needs_combat_pills and belt_explicitly_empty:
         culprits = []
         if "pill-smoke" in active_art_ids:
             culprits.append("art:pill-smoke")
-        if "Alchemist's Heart" in ks_by_short:
+        if has_alchemist_ks:
             culprits.append(f"tree:{ks_by_short['Alchemist\'s Heart']}")
+        if not culprits:
+            culprits.append("pill:belt")
         warnings.append(
             make_warning(
                 rule_id="LINT-B11",
@@ -1356,14 +1441,15 @@ def lint_character(
                 ui_widget="amber_conflict_chip",
                 target_slot=culprits[0],
                 culprit_ids=culprits,
-                message_en="NPC Combat Pill Gap (SYS-A07): `pill-smoke` / `Alchemist's Heart` awaits NPC combat pill belt support.",
-                message_vi="Khoảng trống đan dược NPC (SYS-A07): `Đan Yên` / `Đan Tâm` đang chờ hệ thống túi đan chiến đấu cho NPC.",
+                message_en="Empty Combat Pill Belt: `pill-smoke` / `Alchemist's Heart` has 0 combat pills slotted in belt.",
+                message_vi="Túi đan chiến đấu trống: `Đan Yên` / `Đan Tâm` chưa nạp đan dược vào túi chiến đấu.",
                 badge="ENGINE_SYSTEM_GAP",
             )
         )
 
     # =========================================================================
-    # LINT-B12 (P1 -> P0 via sim): Multi-stance friction, rooted+thorn-rain, 1.0s coin-shot poacher
+    # LINT-B12 (P1 -> P0 via sim): Multi-stance friction, rooted+thorn-rain, non-rolled coin-shot poacher
+    # (0.4 runtime protects empowers from cheap rolled coin-shot & enforces <35% qi guard)
     # =========================================================================
     stance_arts = [
         str(a.get("id") or "")
@@ -1384,12 +1470,12 @@ def lint_character(
             "Thế đứng khóa chiêu: `Trát Căn Thế` tạm khóa `Kinh Cức Vũ` khi đang bật.",
             ["art:rooted-form", "art:thorn-rain"],
         ))
-    if "coin-shot" in all_combat_art_ids and "coin" not in all_art_tags_canon:
+    if "coin-shot" in non_rolled_art_ids and "coin" not in all_art_tags_canon:
         has_next_hit_empower = any(bool(a.get("empower")) for a in active_arts) or "assay-the-ore" in active_art_ids
         if has_next_hit_empower:
             b12_reasons.append((
-                "1.0s Charge Poacher: generic `coin-shot` consumes next-hit empowers/guaranteed crits.",
-                "Cướp cường hóa đòn kế: `Tiền Tiêu` hồi 1,0 giây dễ ăn mất cường hóa đòn kế/bạo kích chắc chắn.",
+                "1.0s Charge Poacher: non-rolled `coin-shot` consumes next-hit empowers/guaranteed crits.",
+                "Cướp cường hóa đòn kế: `Tiền Tiêu` chủ động hồi 1,0 giây dễ ăn mất cường hóa đòn kế/bạo kích chắc chắn.",
                 ["art:coin-shot"],
             ))
 
@@ -1564,34 +1650,40 @@ def lint_character(
         )
 
     # =========================================================================
-    # LINT-B17 (P0): Cross-art reset wipes (Dipper Handle, Remnant Score [song], plant-the-stele OOM)
+    # LINT-B17 (P0): Cross-art reset wipes from non-rolled authored arts
+    # (0.2 runtime exempts rolled common base weapons; 0.4 runtime caps plant-the-stele at >=3 / <35% qi)
     # =========================================================================
     if "the-handle-points-east" in active_art_ids:
-        non_metal = [
-            str(a.get("id") or "")
-            for a in all_combat_arts
-            if str(a.get("id") or "") != "the-handle-points-east"
-            and canon_tag(str(a.get("element") or "")) != "metal"
-            and "metal" not in {canon_tag(t) for t in (a.get("tags") or [])}
-        ]
+        non_metal: list[str] = []
+        for a in non_rolled_arts:
+            aid_s = str(a.get("id") or "")
+            if not aid_s or aid_s == "the-handle-points-east":
+                continue
+            ac_m = art_ctx_by_id.get(aid_s) or {}
+            els_c = set(ac_m.get("els_canon") or set())
+            if a.get("element"):
+                els_c.add(canon_tag(str(a["element"])))
+            tgs_c = set(ac_m.get("tags_canon") or set()) | {canon_tag(t) for t in (a.get("tags") or [])}
+            if "metal" not in els_c and "metal" not in tgs_c:
+                non_metal.append(aid_s)
         if non_metal:
             warnings.append(
                 make_warning(
                     rule_id="LINT-B17",
                     severity="P0",
-                    fix_layer="ENGINE_SYSTEM_GAP",
+                    fix_layer="BUILD_AUTHOR_BUG",
                     ui_widget="red_strikethrough",
                     target_slot="art:the-handle-points-east",
                     culprit_ids=["art:the-handle-points-east"] + [f"art:{x}" for x in non_metal[:3]],
-                    message_en=f"Cross-Art Counter Wipe: non-Metal art(s) ({', '.join(non_metal[:3])}) reset `the-handle-points-east`.",
-                    message_vi=f"Xóa bộ đếm chéo: chiêu phi-Kim ({', '.join(non_metal[:3])}) làm mất chuỗi `Đẩu Bính Chỉ Đông`.",
+                    message_en=f"Cross-Art Counter Wipe: authored non-Metal art(s) ({', '.join(non_metal[:3])}) reset `the-handle-points-east`.",
+                    message_vi=f"Xóa bộ đếm chéo: chiêu chủ động phi-Kim ({', '.join(non_metal[:3])}) làm mất chuỗi `Đẩu Bính Chỉ Đông`.",
                 )
             )
 
     if "remnant-next-movement" in active_art_ids:
         other_songs = [
             str(a.get("id") or "")
-            for a in all_combat_arts
+            for a in non_rolled_arts
             if str(a.get("id") or "") != "remnant-next-movement"
             and "song" in [str(t).lower() for t in (a.get("tags") or [])]
         ]
@@ -1600,28 +1692,14 @@ def lint_character(
                 make_warning(
                     rule_id="LINT-B17",
                     severity="P0",
-                    fix_layer="ENGINE_SYSTEM_GAP",
+                    fix_layer="BUILD_AUTHOR_BUG",
                     ui_widget="red_strikethrough",
                     target_slot="art:remnant-next-movement",
                     culprit_ids=["art:remnant-next-movement"] + [f"art:{x}" for x in other_songs[:3]],
-                    message_en=f"Sequence Reset Wipe: other `[song]` art(s) ({', '.join(other_songs[:3])}) reset `remnant-next-movement`.",
+                    message_en=f"Sequence Reset Wipe: other authored `[song]` art(s) ({', '.join(other_songs[:3])}) reset `remnant-next-movement`.",
                     message_vi=f"Đứt chuỗi nhạc phổ: chiêu `[âm luật]` khác ({', '.join(other_songs[:3])}) làm đứt `Tàn Phổ Kế Khúc`.",
                 )
             )
-
-    if "plant-the-stele" in active_art_ids and qi_restore_count == 0 and float(unscoped_totals.get("linh_luc_regen_inc_pct", 0.0)) < 20.0:
-        warnings.append(
-            make_warning(
-                rule_id="LINT-B17",
-                severity="P0",
-                fix_layer="ENGINE_SYSTEM_GAP",
-                ui_widget="red_strikethrough",
-                target_slot="art:plant-the-stele",
-                culprit_ids=["art:plant-the-stele"],
-                message_en="Exponential Cost OOM: uncapped `plant-the-stele` (1.5^N cost scaling) with 0 Qi-restore engines.",
-                message_vi="Cạn khí theo hàm mũ: `Lập Bi` tăng tốn khí 1,5^N không có trần và không có nguồn hồi linh lực.",
-            )
-        )
 
     # =========================================================================
     # LINT-B18 (P0): Wrong-holder unique named relic (holder == different living cast_id)
@@ -1646,18 +1724,19 @@ def lint_character(
 
     # =========================================================================
     # LINT-B19 (P0): Channel / unscoped tree disjointness
+    # (0.3 runtime evaluates min(foe_hp_share, foe_soul_share) for add-a-voice when caster has a Soul art)
     # =========================================================================
-    if "add-a-voice" in active_art_ids and len(dmg_arts) == 0:
+    if "add-a-voice" in active_art_ids and len(dmg_arts) == 0 and len(soul_arts) == 0:
         warnings.append(
             make_warning(
                 rule_id="LINT-B19",
                 severity="P0",
-                fix_layer="ENGINE_SYSTEM_GAP",
+                fix_layer="BUILD_AUTHOR_BUG",
                 ui_widget="red_strikethrough",
                 target_slot="art:add-a-voice",
                 culprit_ids=["art:add-a-voice"],
-                message_en="HP-vs-Soul Channel Catch-22: `add-a-voice` triggers on foe HP drops, but 0 active arts deal HP damage (`c_art > 0`).",
-                message_vi="Bế tắc kênh HP-Hồn: `Gia Thanh` chỉ kích khi địch tụt khí huyết, nhưng có 0 chiêu sát thương khí huyết (`c_art > 0`).",
+                message_en="Unreachable Threshold Trigger: `add-a-voice` triggers on foe HP or Soul drops, but 0 active arts deal HP or Soul damage.",
+                message_vi="Ngưỡng kích hoạt bất khả thi: `Gia Thanh` cần địch tụt khí huyết hoặc thần hồn, nhưng có 0 chiêu gây sát thương.",
             )
         )
 
@@ -1768,12 +1847,18 @@ def lint_character(
         raw_cd = float(art_dict.get("cooldown") or 0.0)
         if raw_cd <= 0.0:
             return 0.0
-        # Add matching scoped art_speed_pct if any
+        # Add matching scoped art_speed_pct if any (respecting 0.1 tag aliasing & converted elements)
         extra_spd = 0.0
-        a_tags = {canon_tag(t) for t in (art_dict.get("tags") or [])}
-        a_el = canon_tag(str(art_dict.get("element") or ""))
-        if a_el:
-            a_tags.add(a_el)
+        aid_k = str(art_dict.get("id") or "")
+        ac_k = art_ctx_by_id.get(aid_k)
+        if ac_k:
+            a_tags = set(ac_k.get("match_tags_canon") or ac_k.get("tags_canon") or set()) | set(ac_k.get("els_canon") or set())
+        else:
+            a_tags = {canon_tag(t) for t in (art_dict.get("tags") or [])}
+            a_el = canon_tag(str(art_dict.get("element") or ""))
+            if a_el:
+                a_tags.add(a_el)
+            a_tags = expand_aliased_tags(a_tags, raw_cd)
         for _src, sk, val, sc in scoped_rows:
             if sk == "art_speed_pct":
                 if all(canon_tag(t) in a_tags for t in sc):
@@ -1802,10 +1887,9 @@ def lint_character(
                 )
             )
 
-    # 2. the-pot-is-finished: 8s posture vs 6s buff/cycle starvation when sole seal/posture without extension
+    # 2. the-pot-is-finished: 8s posture vs 8.5s buff stack window (+Q data parity: 6.0s -> 8.5s)
     if "the-pot-is-finished" in active_art_ids:
         pot_cd = _eff_cd(arts_lib.get("the-pot-is-finished") or {})
-        # Check if build has fire+water arts that can fire within the 6s/8s exchange
         fw_cds = [
             _eff_cd(a)
             for a in active_arts
@@ -1813,24 +1897,23 @@ def lint_character(
             and canon_tag(str(a.get("element") or "")) in ("fire", "water")
             and float(a.get("cooldown") or 0.0) > 0.0
         ]
-        # Flag if only 1 fire/water art with effective CD >= 6.0s or missing either Fire or Water partner
         has_f_art = any(canon_tag(str(a.get("element") or "")) == "fire" and a.get("id") != "the-pot-is-finished" for a in active_arts)
         has_w_art = any(canon_tag(str(a.get("element") or "")) == "water" and a.get("id") != "the-pot-is-finished" for a in active_arts)
-        if not (has_f_art and has_w_art) or (pot_cd > 8.0 and len(fw_cds) < 2):
+        if not (has_f_art and has_w_art) or (pot_cd > 8.5 + 1e-6 and len(fw_cds) < 2):
             warnings.append(
                 make_warning(
                     rule_id="LINT-B21",
                     severity="P0",
-                    fix_layer="ENGINE_SYSTEM_GAP",
+                    fix_layer="BUILD_AUTHOR_BUG",
                     ui_widget="amber_conflict_chip",
                     target_slot="art:the-pot-is-finished",
                     culprit_ids=["art:the-pot-is-finished"],
-                    message_en="Clock/Posture Window Failure: `the-pot-is-finished` (8s posture / 6s exchange) lacks both Fire & Water cycle cadence.",
-                    message_vi="Lệch nhịp cửa sổ: `Ký Tế` (thế 8s / nhịp 6s) thiếu đủ cả chiêu Hỏa và Thủy xoay vòng kịp thời.",
+                    message_en="Clock/Posture Window Failure: `the-pot-is-finished` (8s posture / 8.5s stack window) lacks both Fire & Water cycle cadence.",
+                    message_vi="Lệch nhịp cửa sổ: `Ký Tế` (thế 8s / cửa sổ 8,5s) thiếu đủ cả chiêu Hỏa và Thủy xoay vòng kịp thời.",
                 )
             )
 
-    # 3. Solo a-branch-in-spring (5s CD > 4s growth/decay window with no other Wood debuff/poison art)
+    # 3. Solo a-branch-in-spring (+Q data parity: growth window widened 4.0s -> 5.5s)
     if "a-branch-in-spring" in active_art_ids:
         other_wood_poison = [
             a for a in active_arts
@@ -1841,17 +1924,17 @@ def lint_character(
             )
         ]
         branch_cd = _eff_cd(arts_lib.get("a-branch-in-spring") or {})
-        if not other_wood_poison and branch_cd > 4.0 + 1e-6:
+        if not other_wood_poison and branch_cd > 5.5 + 1e-6:
             warnings.append(
                 make_warning(
                     rule_id="LINT-B21",
                     severity="P0",
-                    fix_layer="ENGINE_SYSTEM_GAP",
+                    fix_layer="BUILD_AUTHOR_BUG",
                     ui_widget="amber_conflict_chip",
                     target_slot="art:a-branch-in-spring",
                     culprit_ids=["art:a-branch-in-spring"],
-                    message_en=f"Impossible Window Math: solo `a-branch-in-spring` ({branch_cd:.2f}s CD > 4.0s window) cannot refresh its own Wood poison cadence.",
-                    message_vi=f"Cửa sổ bất khả thi: `Xuân Chi` đơn lẻ (hồi {branch_cd:.2f}s > cửa sổ 4,0s) không thể tự duy trì nhịp độc Mộc.",
+                    message_en=f"Impossible Window Math: solo `a-branch-in-spring` ({branch_cd:.2f}s CD > 5.5s window) cannot refresh its own Wood poison cadence.",
+                    message_vi=f"Cửa sổ bất khả thi: `Xuân Chi` đơn lẻ (hồi {branch_cd:.2f}s > cửa sổ 5,5s) không thể tự duy trì nhịp độc Mộc.",
                 )
             )
 
@@ -1884,14 +1967,25 @@ def lint_character(
         ("fire", "debuff") in active_stacks
         or ("wood", "debuff") in active_stacks
         or "bleed" in active_statuses
+        or ("cloud-in-the-pool" in active_art_ids and len(other_echoable_arts) >= 1)
         or any(
-            isinstance(act, dict) and ("free_hit" in act or "return_damage" in act)
+            isinstance(act, dict)
+            and (
+                "free_hit" in act
+                or "return_damage" in act
+                or (isinstance(act.get("summon"), dict) and float(act["summon"].get("c") or 0.0) > 0.0)
+            )
             for a in active_arts
             for ef in (a.get("effects") or []) if isinstance(ef, dict)
             for act in (ef.get("do") or [])
         )
         or any(
-            isinstance(act, dict) and ("free_hit" in act or "return_damage" in act)
+            isinstance(act, dict)
+            and (
+                "free_hit" in act
+                or "return_damage" in act
+                or (isinstance(act.get("summon"), dict) and float(act["summon"].get("c") or 0.0) > 0.0)
+            )
             for en in held_effect_names
             for rec in ((effects_lib.get(en) or {}).get("records") or []) if isinstance(rec, dict)
             for act in (rec.get("do") or [])
@@ -1934,11 +2028,17 @@ def lint_character(
     dmg_els_canon: set[str] = set()
     for a in all_combat_arts:
         if float(a.get("c_art") or 0.0) > 0.0 or float(a.get("soul_pct") or 0.0) > 0.0:
-            el = str(a.get("element") or "").strip().lower()
-            if el:
-                dmg_els_canon.add(canon_tag(el))
-            for tg in a.get("tags") or []:
-                dmg_els_canon.add(canon_tag(tg))
+            aid_d = str(a.get("id") or "")
+            ac_d = art_ctx_by_id.get(aid_d)
+            if ac_d:
+                dmg_els_canon.update(ac_d.get("els_canon") or set())
+                dmg_els_canon.update(ac_d.get("match_tags_canon") or ac_d.get("tags_canon") or set())
+            else:
+                el = str(a.get("element") or "").strip().lower()
+                if el:
+                    dmg_els_canon.add(canon_tag(el))
+                for tg in a.get("tags") or []:
+                    dmg_els_canon.add(canon_tag(tg))
     false_clean_srcs: list[str] = []
     for src, sk, val, sc in scoped_rows:
         if sk == "attack_pct" and val > 0.0:
@@ -1962,54 +2062,41 @@ def lint_character(
         )
 
     # =========================================================================
-    # LINT-B24 (SPLIT P0 / P1): Fast weapon disruption, Wall-mode self-disable, Held Rest silence,
-    # pure-penalty unique relic, self-burn resisted by own status_resist_pct
+    # LINT-B24 (SPLIT P0 / P1): Authored fast-art disruption, Wall-mode self-disable,
+    # pure-penalty unique relic (0.2 exempts rolled common base weapons; 0.3 resolved Held Rest
+    # into Rest-as-Charge and bypassed self-debuff status_resist_pct)
     # =========================================================================
-    # 1. Fast rolled weapon breaking Counterweight Palm pans / Serve a Term / Bar the Gate
-    fast_rolled = [a for a in rolled_arts if 0.0 < float(a.get("cooldown") or 99.0) <= 2.5 and float(a.get("c_art") or 0.0) > 0.0]
-    if fast_rolled:
-        fr_ids = [str(a.get("id") or "") for a in fast_rolled]
+    # 1. Non-rolled authored fast damaging art breaking Counterweight Palm pans / Serve a Term / Bar the Gate
+    fast_authored = [
+        a for a in non_rolled_arts
+        if 0.0 < float(a.get("cooldown") or 99.0) <= 2.5 and float(a.get("c_art") or 0.0) > 0.0
+    ]
+    if fast_authored:
         if "counterweight-palm" in active_art_ids:
-            non_em_fast = [a for a in fast_rolled if canon_tag(str(a.get("element") or "")) not in ("earth", "metal")]
+            non_em_fast = []
+            for a in fast_authored:
+                aid_f = str(a.get("id") or "")
+                if aid_f == "counterweight-palm":
+                    continue
+                ac_f = art_ctx_by_id.get(aid_f) or {}
+                els_f = set(ac_f.get("els_canon") or set())
+                if a.get("element"):
+                    els_f.add(canon_tag(str(a["element"])))
+                if not (els_f & {"earth", "metal"}):
+                    non_em_fast.append(a)
             if non_em_fast:
                 warnings.append(
                     make_warning(
                         rule_id="LINT-B24",
                         severity="P0",
-                        fix_layer="ENGINE_SYSTEM_GAP",
+                        fix_layer="BUILD_AUTHOR_BUG",
                         ui_widget="red_strikethrough",
                         target_slot="art:counterweight-palm",
                         culprit_ids=["art:counterweight-palm"] + [f"art:{a['id']}" for a in non_em_fast],
-                        message_en=f"Fast Weapon Pan-Break: rolled `{non_em_fast[0]['id']}` empties `counterweight-palm` Earth/Metal pans.",
-                        message_vi=f"Vũ khí phá cân bằng: chiêu vũ khí `{non_em_fast[0]['id']}` làm rỗng đĩa cân `Thừa Trọng Chưởng`.",
+                        message_en=f"Fast Art Pan-Break: authored `{non_em_fast[0]['id']}` empties `counterweight-palm` Earth/Metal pans.",
+                        message_vi=f"Chiêu nhanh phá cân bằng: `{non_em_fast[0]['id']}` làm rỗng đĩa cân `Thừa Trọng Chưởng`.",
                     )
                 )
-        if "Serve a Term" in held_effect_set:
-            warnings.append(
-                make_warning(
-                    rule_id="LINT-B24",
-                    severity="P0",
-                    fix_layer="ENGINE_SYSTEM_GAP",
-                    ui_widget="red_strikethrough",
-                    target_slot="effect:Serve a Term",
-                    culprit_ids=["effect:Serve a Term"] + [f"art:{x}" for x in fr_ids],
-                    message_en=f"Fast Weapon Term-Break: rolled `{fr_ids[0]}` lands art hits that break `Serve a Term`'s no-hit pulse.",
-                    message_vi=f"Vũ khí phá điều khoản: `{fr_ids[0]}` đánh trúng liên tục phá điều kiện không ra đòn của `Hành Khoản`.",
-                )
-            )
-        if "bar-the-gate" in active_art_ids:
-            warnings.append(
-                make_warning(
-                    rule_id="LINT-B24",
-                    severity="P0",
-                    fix_layer="ENGINE_SYSTEM_GAP",
-                    ui_widget="red_strikethrough",
-                    target_slot="art:bar-the-gate",
-                    culprit_ids=["art:bar-the-gate"] + [f"art:{x}" for x in fr_ids],
-                    message_en=f"Fast Weapon Composed-Break: rolled `{fr_ids[0]}` breaks `bar-the-gate` Composed posture.",
-                    message_vi=f"Vũ khí phá Tĩnh Định: `{fr_ids[0]}` phá trạng thái Tĩnh Định của `Hoành Quan Kiếm`.",
-                )
-            )
 
     # 2. Wall-mode bind-the-flame disabling The Lamp Flares on low-damage bar (on_thu_dang, yen_thinh_dang)
     if "bind-the-flame" in active_art_ids and "The Lamp Flares" in held_effect_set:
@@ -2027,22 +2114,7 @@ def lint_character(
                 )
             )
 
-    # 3. Held Rest + Marching Dirge self-silence (cu_dong_moc)
-    if "the-held-rest" in active_art_ids and "marching-dirge" in active_art_ids:
-        warnings.append(
-            make_warning(
-                rule_id="LINT-B24",
-                severity="P0",
-                fix_layer="BUILD_AUTHOR_BUG",
-                ui_widget="red_strikethrough",
-                target_slot="art:the-held-rest",
-                culprit_ids=["art:the-held-rest", "art:marching-dirge"],
-                message_en="Self-Silence Deadlock: `the-held-rest` collides with `marching-dirge` haste loop.",
-                message_vi="Tự câm lặng bế tắc: `Ngưng Hưu` xung đột trực tiếp với vòng tăng tốc `Hành Quân Vãn Ca`.",
-            )
-        )
-
-    # 4. Pure-penalty unique item (negative HP/core stat + 0 runnable combat effect records, e.g. mat_thu_ninh)
+    # 3. Pure-penalty unique item (negative HP/core stat + 0 runnable combat effect records)
     for nid in equipped_named_ids:
         it = named_by_id.get(nid) or {}
         if it.get("unique") is not True:
@@ -2071,28 +2143,6 @@ def lint_character(
                         message_vi=f"Pháp bảo độc bản chỉ có phạt: `{nid}` trừ khí huyết nhưng không có hiệu ứng chiến đấu kích hoạt.",
                     )
                 )
-
-    # 5. Self-debuff resisted by own status_resist_pct (P1: Cool Ash burn resist vs into-the-vent)
-    # Note: only emit if self-burn resist is >= 25% OR explicitly from a burn-scoped status_resist_pct notable
-    # (Wait: Stress Test #20 checks doi_liet_cuong as solid / honest; keep B24 self-resist as P1 informational only when >= 25% or check exact impact!)
-    if "into-the-vent" in active_art_ids:
-        burn_res = sum(
-            val for _src, sk, val, sc in scoped_rows
-            if sk == "status_resist_pct" and val > 0.0 and any(canon_tag(t) in ("burn", "fire") for t in sc)
-        )
-        if burn_res >= 20.0:
-            warnings.append(
-                make_warning(
-                    rule_id="LINT-B24",
-                    severity="P1",
-                    fix_layer="ENGINE_SYSTEM_GAP",
-                    ui_widget="amber_conflict_chip",
-                    target_slot="art:into-the-vent",
-                    culprit_ids=["art:into-the-vent", "stat:status_resist_pct[burn]"],
-                    message_en=f"Self-Debuff Resist Friction: +{burn_res:.0f}% Burn status resist partially blocks your own `into-the-vent` self-Burn.",
-                    message_vi=f"Tự kháng hiệu ứng bản thân: +{burn_res:.0f}% kháng Thiêu Đốt cản trở tự đốt của `Nhập Phong Khẩu`.",
-                )
-            )
 
     # =========================================================================
     # LINT-B25 (P1): Locked-payoff orphaned stack, bio-exclusion contradiction, rigid root lockout
@@ -2151,9 +2201,10 @@ def lint_character(
                 )
                 break
 
-    # 3. Rigid CongPhap.usable() family-canon root lockout documented in build note
+    # 3. Rigid CongPhap.usable() family-canon root lockout documented in build note (unless adapted_copy is used)
     note_text = str(ctx.get("note") or "")
-    if "CongPhap.usable" in note_text or ("stand-in" in note_text.lower() and "lacks" in note_text.lower()):
+    has_adapted_copy = any(bool(t.get("adapted_copy")) for t in (ctx.get("all_tech_entries") or []))
+    if not has_adapted_copy and ("CongPhap.usable" in note_text or ("stand-in" in note_text.lower() and "lacks" in note_text.lower())):
         warnings.append(
             make_warning(
                 rule_id="LINT-B25",

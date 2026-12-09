@@ -580,7 +580,7 @@ def check_media_paths(v: Verifier) -> None:
     if grade_s_total != 14 or grade_s_apex != 14 or grade_s_bad:
         syn_errs.append(f"Grade-S v3.1 apex parity failed: {grade_s_apex}/{grade_s_total} apex (non-apex: {grade_s_bad})")
 
-    # Sentinel checks for key v3.1 archetypes
+    # Sentinel checks for key v3.1 archetypes (incl. Sprint-1 Tier-0 rescued sentinels)
     cms_syn = ((by_char_id.get("cung_mac_suong") or {}).get("build_audit") or {}).get("syn") or {}
     if cms_syn.get("mr") != "apex" or cms_syn.get("warns") or float(cms_syn.get("syn") or 0) < 8.5:
         syn_errs.append(f"sentinel cung_mac_suong unexpected v3.1 state: mr={cms_syn.get('mr')}, syn={cms_syn.get('syn')}, warns={len(cms_syn.get('warns') or [])}")
@@ -595,6 +595,12 @@ def check_media_paths(v: Verifier) -> None:
     bnt_syn = ((by_char_id.get("bao_nham_tinh") or {}).get("build_audit") or {}).get("syn") or {}
     if bnt_syn.get("stature") != "OVERTUNED":
         syn_errs.append(f"sentinel bao_nham_tinh expected stature=OVERTUNED, got {bnt_syn.get('stature')!r}")
+    svn_syn = ((by_char_id.get("sam_van_nuong") or {}).get("build_audit") or {}).get("syn") or {}
+    if any(w.get("sev") == "P0" for w in (svn_syn.get("warns") or [])):
+        syn_errs.append(f"sentinel sam_van_nuong still has P0 warns: {svn_syn.get('warns')}")
+    mtn_syn = ((by_char_id.get("mat_thu_ninh") or {}).get("build_audit") or {}).get("syn") or {}
+    if mtn_syn.get("mr") != "high" or any(w.get("sev") == "P0" for w in (mtn_syn.get("warns") or [])):
+        syn_errs.append(f"sentinel mat_thu_ninh unexpected v3.1 state: mr={mtn_syn.get('mr')}, warns={mtn_syn.get('warns')}")
 
     if syn_errs:
         v.fail(f"Pass 3 / v3.1 Synergy-First Build Scoring & Pre-Flight Lints verification failed: {'; '.join(syn_errs)}")
@@ -1035,11 +1041,15 @@ def check_cross_page_links(meta: dict[str, Any], v: Verifier) -> None:
         else:
             missing_refs["trib_boss->reward_tab"].add(f"{tb.get('id')}:{rw_tab}")
 
+    n_bases = len(codex_tabs["items"]["bases"])
+    if n_bases != 25:
+        missing_refs["codex_artifact_bases"].add(f"count={n_bases} (want 25)")
+
     if missing_refs:
         details = "; ".join(f"{k}:{len(vs)}({sorted(vs)[:4]})" for k, vs in sorted(missing_refs.items()))
         v.fail(f"Broken cross-page entity references: {details}")
     else:
-        v.ok("100% of cross-page entity references across all 6 data bundles resolve cleanly (including 22 artifact bases & 13 spiritual roots)")
+        v.ok(f"100% of cross-page entity references across all 6 data bundles resolve cleanly (including {n_bases} artifact bases & 13 spiritual roots)")
 
 
 def check_planner_engine_math(v: Verifier) -> None:

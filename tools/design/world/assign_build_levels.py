@@ -1009,6 +1009,9 @@ def _detect_synergy_links(
     # 4b. Valid Echo / Recast / Held-Combo Engine
     water_arts_cnt = sum(1 for a in active_arts if _canon_tag(str(a.get("element") or "")) == "water")
     has_valid_backwash = "backwash-seal" in active_art_ids and water_arts_cnt >= 2
+    has_valid_cloud_echo = "cloud-in-the-pool" in active_art_ids and (
+        len(active_art_ids - {"cloud-in-the-pool"}) >= 1 or len(ctx.get("active_rolled_art_dicts") or []) >= 1
+    )
     has_valid_held_or_echo = any(
         any(isinstance(ef, dict) and (ef.get("held") or any(isinstance(ac, dict) and "fire_art" in ac for ac in (ef.get("do") or []))) for ef in (a.get("effects") or []))
         for a in active_arts
@@ -1017,7 +1020,7 @@ def _detect_synergy_links(
     has_second_spring_chain = "second-spring" in active_art_ids and (
         sum(1 for a in active_arts if float(a.get("c_heal") or 0.0) > 0.0 or "event:heal" in art_produces.get(str(a.get("id") or ""), set())) >= 2
     )
-    if has_valid_backwash or has_valid_held_or_echo or has_second_spring_chain:
+    if has_valid_backwash or has_valid_cloud_echo or has_valid_held_or_echo or has_second_spring_chain:
         loops.append("loop:echo_recast_combo")
         loop_types.add("echo")
 
@@ -1926,9 +1929,14 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
             seen_rolled_arts: set[str] = set()
 
             all_tech_entries = ([main_obj] if main_tech else []) + aux_list
+            adapted_tech_ids: set[str] = set()
+            adapted_art_ids: set[str] = set()
             for tobj in all_tech_entries:
                 tid = str(tobj.get("tech") or "").strip()
                 lay = int(tobj.get("layer") or 1)
+                is_adapted_tech = bool(tobj.get("adapted_copy"))
+                if is_adapted_tech and tid:
+                    adapted_tech_ids.add(tid)
                 tpl = cp_by_id.get(tid)
                 if not tpl:
                     player_buildable = False
@@ -1938,6 +1946,8 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                 for ab in tpl.get("abilities") or []:
                     if isinstance(ab, dict) and int(ab.get("unlock_layer", 1)) <= lay:
                         aid = str(ab.get("ability_id") or "").strip()
+                        if aid and is_adapted_tech:
+                            adapted_art_ids.add(aid)
                         if aid and aid not in unlocked_tech_arts:
                             unlocked_tech_arts.append(aid)
                         if aid and aid in arts_lib and aid not in seen_lib_arts:
@@ -1975,7 +1985,25 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                         ca = str(bdef.get("common_art") or "")
                         if ca in arts_lib and ca not in seen_lib_arts and ca not in seen_rolled_arts:
                             seen_rolled_arts.add(ca)
-                            rolled_common_art_dicts.append(arts_lib[ca])
+                            # 0.1 Elemental base weapon tag inheritance & is_common_rolled parity
+                            art_copy = dict(arts_lib[ca])
+                            art_copy["is_common_rolled"] = True
+                            art_copy["tags"] = list(arts_lib[ca].get("tags") or [])
+                            raw_el = str(g.get("element") or g.get("el") or "").strip().lower()
+                            if raw_el:
+                                eng_el = _canon_tag(scope_el.get(raw_el, raw_el))
+                                if eng_el in ELEMENTS_CANON:
+                                    base_el = _canon_tag(str(art_copy.get("element") or ""))
+                                    if not base_el:
+                                        art_copy["element"] = eng_el
+                                    elif base_el != eng_el:
+                                        ex_els = list(art_copy.get("extra_elements") or [])
+                                        if eng_el not in ex_els:
+                                            ex_els.append(eng_el)
+                                        art_copy["extra_elements"] = ex_els
+                                    if eng_el not in [str(t).strip().lower() for t in art_copy["tags"]]:
+                                        art_copy["tags"].append(eng_el)
+                            rolled_common_art_dicts.append(art_copy)
             named_gear_count = len(equipped_named_ids)
 
             holder_bound_count = 0
@@ -2183,6 +2211,50 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                 if float(a.get("c_heal") or 0.0) > 0.0 or "heal" in [str(t).lower() for t in (a.get("tags") or [])]
             )
 
+            # 0.1 Sheet-level Phys -> Element conversion (>= 15%) tag propagation onto physical arts
+            conv_totals: dict[str, float] = defaultdict(float)
+
+            def _accum_convert(st_k_c: str, val_c: Any, sc_c: Any) -> None:
+                if st_k_c != "convert_pct" or not sc_c:
+                    return
+                fv = float(val_c or 0.0)
+                for sc_v in sc_c:
+                    scs = str(sc_v).strip().lower()
+                    if scs.startswith("physical>"):
+                        conv_totals[scs[9:]] += fv
+                    elif scs.startswith("phys>"):
+                        conv_totals[scs[5:]] += fv
+
+            for tid in valid_targets:
+                for mod in (nodes_by_id[tid].get("mods") or []):
+                    if isinstance(mod, dict):
+                        _accum_convert(str(mod.get("stat") or ""), mod.get("value"), mod.get("scope"))
+            for nid in equipped_named_ids:
+                for mod in (named_by_id[nid].get("modifiers") or []):
+                    if isinstance(mod, dict):
+                        _accum_convert(str(mod.get("key") or ""), mod.get("value"), mod.get("scope"))
+            for st in sets_list:
+                pcs = st.get("pieces") or []
+                matched_pcs = sum(1 for pc in pcs if pc in eq_named_set)
+                if matched_pcs >= set_min_pieces:
+                    for bn in st.get("bonuses") or []:
+                        if isinstance(bn, dict) and int(bn.get("pieces", 99)) <= matched_pcs:
+                            for mod in bn.get("modifiers") or []:
+                                if isinstance(mod, dict):
+                                    _accum_convert(str(mod.get("key") or ""), mod.get("value"), mod.get("scope"))
+            for tobj in all_tech_entries:
+                tpl_c = cp_by_id.get(str(tobj.get("tech") or "").strip()) or {}
+                for mod in tpl_c.get("passives") or []:
+                    if isinstance(mod, dict):
+                        _accum_convert(str(mod.get("key") or ""), mod.get("value"), mod.get("scope"))
+
+            sheet_convert_grant_els: set[str] = set()
+            for tgt_k, tot_v in conv_totals.items():
+                if tot_v >= 15.0 - 1e-9:
+                    c_el = _canon_tag(scope_el.get(tgt_k, lcb.DT_TO_EL.get(tgt_k, tgt_k)))
+                    if c_el in ELEMENTS_CANON:
+                        sheet_convert_grant_els.add(c_el)
+
             mechanic_arts_count = 0
             art_effects_count = 0
             art_contexts: list[dict[str, Any]] = []
@@ -2286,7 +2358,9 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                     if tags & {"curse", "poison", "bleed"}:
                         combat_roles.add("debuff_status")
 
-                extra_els: set[str] = set()
+                extra_els: set[str] = {
+                    str(xe).strip().lower() for xe in (a.get("extra_elements") or []) if str(xe).strip()
+                }
                 for rule in art_tag_grants:
                     if_tag = str(rule.get("if_tag") or "").lower()
                     if if_tag and (el == if_tag or if_tag in tags):
@@ -2295,6 +2369,20 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                         ae = str(rule.get("also_element") or "").lower()
                         if ae:
                             extra_els.add(ae)
+
+                # 0.1 Phys -> Element conversion (>= 15%) tag & element propagation
+                if art_kind == "phys" and sheet_convert_grant_els:
+                    for ge in sheet_convert_grant_els:
+                        extra_els.add(ge)
+                        tags.add(ge)
+                conv = a.get("convert")
+                if isinstance(conv, dict) and conv.get("to"):
+                    conv_to = str(conv["to"]).strip().lower()
+                    if art_kind == "phys" and float(conv.get("share") or 0.0) >= 0.15 - 1e-9:
+                        conv_el = _canon_tag(scope_el.get(conv_to, lcb.DT_TO_EL.get(conv_to, conv_to)))
+                        if conv_el in ELEMENTS_CANON:
+                            extra_els.add(conv_el)
+                            tags.add(conv_el)
 
                 els_raw = ({el} if el else set()) | extra_els
                 els_canon = {_canon_tag(e) for e in els_raw}
@@ -2306,7 +2394,6 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                     for e in els_raw:
                         if e in elem_type:
                             dtypes.add(elem_type[e])
-                conv = a.get("convert")
                 if isinstance(conv, dict) and conv.get("to"):
                     dtypes.add(str(conv["to"]).lower())
                 if float(a.get("soul_pct") or 0) > 0 or float(a.get("soul_part") or 0) > 0:
@@ -2378,14 +2465,20 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                     combat_roles,
                     distinct_mechs,
                 )
+                art_cd_val = float(a.get("cooldown") or 0.0)
+                match_tags_canon = lcb.expand_aliased_tags(canon_tags, art_cd_val)
                 art_contexts.append(
                     {
                         "id": a.get("id", ""),
+                        "kind": art_kind,
+                        "cooldown": art_cd_val,
+                        "is_common_rolled": bool(a.get("is_common_rolled")),
                         "els_raw": els_raw,
                         "els_canon": els_canon,
                         "dtypes": dtypes,
                         "tags_raw": tags,
                         "tags_canon": canon_tags,
+                        "match_tags_canon": match_tags_canon,
                     }
                 )
 
@@ -2601,7 +2694,7 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
 
             all_art_tags_canon = set(active_extra_tags)
             for ac in art_contexts:
-                all_art_tags_canon.update(ac["tags_canon"])
+                all_art_tags_canon.update(ac.get("match_tags_canon") or ac["tags_canon"])
             root_canon = {_canon_tag(e) for e in root_elements} | {_canon_tag(e) for e in root_variants}
 
             def _mod_matches(stat: str, scope: list[str]) -> bool | None:
@@ -2671,20 +2764,21 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                         return False
 
                 for ac in art_contexts:
+                    ac_match = ac.get("match_tags_canon") or ac["tags_canon"]
                     ok = True
                     if req_els_list:
                         if not any(
                             _canon_tag(e) in ac["els_canon"]
                             or e in ac["tags_raw"]
-                            or _canon_tag(e) in ac["tags_canon"]
+                            or _canon_tag(e) in ac_match
                             for e in req_els_list
                         ):
                             ok = False
                     if ok and req_dts_list:
-                        if not any(dt in ac["dtypes"] or _canon_tag(dt) in ac["tags_canon"] for dt in req_dts_list):
+                        if not any(dt in ac["dtypes"] or _canon_tag(dt) in ac_match for dt in req_dts_list):
                             ok = False
                     if ok and req_tags_list:
-                        if not any(rt in ac["tags_raw"] or _canon_tag(rt) in ac["tags_canon"] for rt in req_tags_list):
+                        if not any(rt in ac["tags_raw"] or _canon_tag(rt) in ac_match for rt in req_tags_list):
                             ok = False
                     if ok:
                         return True
@@ -2934,9 +3028,12 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                 **m,
                 "note": note,
                 "traits": traits,
+                "skills": skills_dict,
                 "root_elements_map": root_elements,
                 "root_variants_map": root_variants,
                 "all_tech_entries": all_tech_entries,
+                "adapted_tech_ids": adapted_tech_ids,
+                "adapted_art_ids": adapted_art_ids,
                 "gear_list": gear_list,
                 "equipped_named_ids": equipped_named_ids,
                 "valid_targets": valid_targets,
