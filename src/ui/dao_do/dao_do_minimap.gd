@@ -36,6 +36,7 @@ const PLAN := Color("#9fd3ff")
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE   # a mouse aid: the keyboard has Whole tree and My marks
+	TooltipLayer.set_clickable(self, true)
 	refresh_locale()
 
 

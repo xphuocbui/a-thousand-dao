@@ -926,6 +926,11 @@ func _build_layout() -> void:
 	_map.great_project_emblem_clicked.connect(_on_great_project_emblem_clicked)
 	_map.great_project_tooltip_requested.connect(_on_map_tooltip_requested)
 	_map.zoom_changed.connect(func(_r: bool): _refresh())
+	_map.navigation_started.connect(
+		func():
+			if _tips != null and _tips.is_open() and not _tips.chain.is_locked():
+				_tips.close_all()
+	)
 	add_child(_map)
 
 	var full_backdrop_host := Control.new()
@@ -2615,6 +2620,8 @@ func _open_place_details(place_id: String) -> void:
 func _open_province(province_id: int) -> void:
 	if _busy() or province_id <= 0:
 		return
+	if _tips != null:
+		_tips.close_all()
 	_places.close_panel()
 	_panel.close_panel()
 	_open_window("provinces", str(province_id), "", _map)
@@ -4004,6 +4011,8 @@ func _on_window_navigating_away(from_kind: String, _from_subject: String) -> voi
 
 
 func _on_window_shown(kind: String, subject: String) -> void:
+	if _tips != null:
+		_tips.close_all()
 	_audio.play_ui("window_open")
 	if kind != "barter" or subject != _barter_appraisal_npc:
 		_invalidate_barter_appraisal(false)

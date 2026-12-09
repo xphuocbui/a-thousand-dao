@@ -754,6 +754,7 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 			"a11y": "%s. %s. %s" % [pname, fx_fact, pdesc]
 		}
 	)
+	TooltipLayer.set_clickable(card, true)
 	card.gui_input.connect(_on_card_gui_input.bind(pid))
 	card.mouse_entered.connect(_on_card_hover.bind(pid, true))
 	card.mouse_exited.connect(_on_card_hover.bind(pid, false))

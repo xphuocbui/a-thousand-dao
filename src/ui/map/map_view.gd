@@ -42,8 +42,10 @@ signal zoom_changed(region: bool)
 signal great_project_emblem_clicked(place_id: String, gp: Dictionary)
 ## Gamepad Y (or keyboard tooltip open) requested on a focused Great Project landmark symbol or map bubble.
 signal great_project_tooltip_requested(source: Control)
+## The player started dragging to pan or scrolling the wheel to zoom (lets the screen dismiss unlocked hover tooltips).
+signal navigation_started
 
-const DRAG_THRESHOLD := 5.0
+const DRAG_THRESHOLD := 10.0
 const PAN_STEP := 40.0
 const MODE_TERRAIN := ""
 const MODE_DEV := "development"
@@ -246,6 +248,7 @@ func _init() -> void:
 	set_process(false)
 	clip_contents = true
 	focus_mode = Control.FOCUS_ALL
+	TooltipLayer.set_clickable(self, true)
 	_under_weaves.name = "EssenceWeaveLayer"
 	add_child(_under_weaves)  # strictly behind borders, icons, and place nameplates; sits right after _terrain
 	_under_vfx.name = "EssenceMoteLayer"
@@ -293,7 +296,7 @@ func setup(grid: ContinentGrid, cfg: Dictionary, region_factor: float) -> void:
 	_load_hi(str(cfg.get("near_hi", "")))
 	_load_symbols(cfg.get("place_symbols", {}))
 	_load_terrain(cfg.get("terrain_shader", {}), grid)
-	_load_alive(cfg.get("alive", {}))
+	_load_alive(cfg.get("alive", {}), grid)
 	_load_provinces(str(cfg.get("provinces_file", "")))
 	_load_province_index(str(cfg.get("province_ids_file", "")))
 	_backdrop_far = Color.from_string(str(cfg.get("backdrop_far", "#141A24")), Color(0.08, 0.1, 0.14))
@@ -2272,7 +2275,7 @@ func _load_terrain(cfg: Variant, grid: ContinentGrid = null) -> void:
 
 ## Builds the alive layer from [param cfg] (ui_hud.json greybox.alive): the terrain shader's clock and the chimney smoke,
 ## drawn above the map and below the bubbles, plus binds the below-label EssenceWeaveLayer and EssenceMoteLayer.
-func _load_alive(cfg: Variant) -> void:
+func _load_alive(cfg: Variant, grid: ContinentGrid = null) -> void:
 	if _alive != null:
 		_alive.set_weave_layer(null)
 		_alive.set_mote_layer(null)
@@ -2287,6 +2290,10 @@ func _load_alive(cfg: Variant) -> void:
 	add_child(_alive)
 	move_child(_alive, _layer.get_index())  # under the bubbles
 	_alive.setup(_alive_cfg, _terrain if terrain_active() else null)
+	if grid != null and grid.has_qi():
+		var qf: Dictionary = TerrainView.build_qi_density_field(grid)
+		if not qf.is_empty():
+			_alive.set_qi_field(int(qf["width"]), int(qf["height"]), qf["density_field"] as PackedFloat32Array)
 	_alive.set_weave_layer(_under_weaves)
 	_under_weaves.bind_alive(_alive)
 	_alive.set_mote_layer(_under_vfx)
@@ -3483,6 +3490,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and mb.pressed:
+			navigation_started.emit()
 			zoom_by(step if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / step, mb.position)
 			accept_event()
 		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
@@ -3519,6 +3527,8 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _pressed and (_dragging or mm.position.distance_to(_press_pos) > DRAG_THRESHOLD):
+			if not _dragging:
+				navigation_started.emit()
 			_dragging = true
 			_center -= (mm.position - _drag_from) / tile_scale()
 			_drag_from = mm.position
@@ -3998,6 +4008,7 @@ func _build_gp_emblem_control(pid: String, gp: Dictionary, place_rec: Dictionary
 	ctl.set_meta(&"gp_high_rank", is_high_rank)
 	ctl.accessibility_name = _gp_a11y_name(gp)
 	TooltipLayer.set_tip(ctl, _gp_tooltip_content(gp, place_rec))
+	TooltipLayer.set_clickable(ctl, true)
 	var gp_copy: Dictionary = gp.duplicate(true)
 	ctl.mouse_entered.connect(
 		func():

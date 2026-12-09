@@ -117,8 +117,22 @@ func has_qi_maps() -> bool:
 	return _qi_loaded
 
 
+## Builds (or reuses from static cache) the multi-pass smoothed continent qi-density field
+## (`{width: int, height: int, density_field: PackedFloat32Array}`) from [param grid], or `{}` when qi is absent.
+static func build_qi_density_field(grid: ContinentGrid) -> Dictionary:
+	var maps: Dictionary = build_qi_textures(grid)
+	if maps.is_empty() or not maps.has("density_field"):
+		return {}
+	return {
+		"width": int(maps["width"]),
+		"height": int(maps["height"]),
+		"density_field": maps["density_field"] as PackedFloat32Array,
+	}
+
+
 ## Builds and statically caches continuous `width x height` linear-filtered `qi_color_map` and `qi_flow_map`
-## `ImageTexture`s from [param grid] (`{color: ImageTexture, flow: ImageTexture}`, or `{}` when qi is absent).
+## `ImageTexture`s plus a multi-pass smoothed `density_field` (`PackedFloat32Array`) from [param grid]
+## (`{color, flow, density_field, width, height}`, or `{}` when qi is absent).
 static func build_qi_textures(grid: ContinentGrid) -> Dictionary:
 	if grid == null or not grid.has_qi() or grid.width <= 0 or grid.height <= 0:
 		return {}
@@ -203,6 +217,8 @@ static func build_qi_textures(grid: ContinentGrid) -> Dictionary:
 
 	var raw_a := PackedFloat32Array()
 	raw_a.resize(n)
+	var raw_den := PackedFloat32Array()
+	raw_den.resize(n)
 	var raw_r := PackedFloat32Array()
 	raw_r.resize(n)
 	var raw_g := PackedFloat32Array()
@@ -256,6 +272,7 @@ static func build_qi_textures(grid: ContinentGrid) -> Dictionary:
 		if w3 > 0:
 			den_num += float(den3_bytes.decode_u16(i2)) * float(w3)
 		var density: float = den_num / (float(tot_w) * 1000.0)
+		raw_den[i] = density
 		if density <= QI_DENSITY_MIN:
 			continue
 
@@ -471,14 +488,73 @@ static func build_qi_textures(grid: ContinentGrid) -> Dictionary:
 			flow_bytes[o + 2] = clampi(int(round(out_fb)), 0, 255)
 			flow_bytes[o + 3] = clampi(int(round(out_fa)), 0, 255)
 
+	var smooth_den: PackedFloat32Array = _smooth_qi_density_field(raw_den, w, h, 3)
 	var col_img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, col_bytes)
 	var flow_img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, flow_bytes)
 	var out := {
 		"color": ImageTexture.create_from_image(col_img),
 		"flow": ImageTexture.create_from_image(flow_img),
+		"density_field": smooth_den,
+		"width": w,
+		"height": h,
 	}
 	_qi_maps_cache[cache_key] = out
 	return out
+
+
+## Multi-pass separable radius-2 box smoothing (3 passes ~= Gaussian sigma 2.45 tiles, ~4-5 tile smooth span) so
+## continent qi gradients flow smoothly uphill from lower-qi plains/foothills into higher-qi Spirit Lands & Dragon Veins
+## with zero single-tile jitter.
+static func _smooth_qi_density_field(src: PackedFloat32Array, w: int, h: int, passes: int = 3) -> PackedFloat32Array:
+	var n: int = w * h
+	if n <= 0 or src.size() != n or passes <= 0:
+		return src.duplicate()
+	var cur: PackedFloat32Array = src.duplicate()
+	var tmp := PackedFloat32Array()
+	tmp.resize(n)
+	var dst := PackedFloat32Array()
+	dst.resize(n)
+	for _p in passes:
+		# Horizontal radius-2 pass (`cur` -> `tmp`)
+		if w >= 5:
+			for y in h:
+				var ro: int = y * w
+				var acc: float = cur[ro] * 3.0 + cur[ro + 1] + cur[ro + 2]
+				tmp[ro] = acc * 0.2
+				for x in range(1, w):
+					var add_x: int = mini(x + 2, w - 1)
+					var sub_x: int = maxi(x - 3, 0)
+					acc += cur[ro + add_x] - cur[ro + sub_x]
+					tmp[ro + x] = acc * 0.2
+		else:
+			for y in h:
+				var ro: int = y * w
+				for x in w:
+					var acc: float = 0.0
+					for dx in range(-2, 3):
+						acc += cur[ro + clampi(x + dx, 0, w - 1)]
+					tmp[ro + x] = acc * 0.2
+		# Vertical radius-2 pass (`tmp` -> `dst`)
+		if h >= 5:
+			for x in w:
+				var acc: float = tmp[x] * 3.0 + tmp[w + x] + tmp[2 * w + x]
+				dst[x] = acc * 0.2
+				for y in range(1, h):
+					var add_y: int = mini(y + 2, h - 1)
+					var sub_y: int = maxi(y - 3, 0)
+					acc += tmp[add_y * w + x] - tmp[sub_y * w + x]
+					dst[y * w + x] = acc * 0.2
+		else:
+			for x in w:
+				for y in h:
+					var acc: float = 0.0
+					for dy in range(-2, 3):
+						acc += tmp[clampi(y + dy, 0, h - 1) * w + x]
+					dst[y * w + x] = acc * 0.2
+		var swap: PackedFloat32Array = cur
+		cur = dst
+		dst = swap
+	return cur
 
 
 static func _dummy_1x1_texture() -> ImageTexture:

@@ -688,3 +688,190 @@ func test_dev_mode_strengthens_realm_name_halo_and_goods_cb_uses_okabe_ito_palet
 		"Development mode uses bright warm bone fill inside the dark ink halo")
 	v.set_province_colours({})
 	assert_eq(v.province_mode(), MapView.MODE_TERRAIN, "clearing province colours restores terrain mode")
+
+
+func test_map_view_small_jitter_emits_province_click_and_large_drag_pans_without_click() -> void:
+	var v := _view(true)
+	assert_true(bool(v.get_meta(TooltipLayer.CLICKABLE_META, false)), "MapView registers itself as TooltipLayer clickable")
+	assert_near(MapView.DRAG_THRESHOLD, 10.0, 0.01, "MapView.DRAG_THRESHOLD raised to 10 px")
+	assert_false(v._prov_at.is_empty(), "province inner anchors loaded")
+
+	# Pick a land province well inside the continent and zoom into near view so province_at() hits cleanly.
+	var target_prov: int = 0
+	var target_tile := Vector2.ZERO
+	for pid in v._prov_at:
+		var pt: Vector2 = v._prov_at[pid]
+		if pt.x > 60.0 and pt.x < 480.0 and pt.y > 60.0 and pt.y < 300.0:
+			target_prov = int(pid)
+			target_tile = pt
+			break
+	assert_true(target_prov > 0, "found interior land province %d" % target_prov)
+	v.set_region_zoom(true, target_tile)
+	v.zoom_by(14.0 / v.tile_scale(), v.size * 0.5)
+	var click_pos: Vector2 = v.tile_to_local(Vector2i(int(target_tile.x), int(target_tile.y)))
+	assert_eq(v.province_at(click_pos), target_prov, "click anchor resolves to target province %d" % target_prov)
+
+	var clicked_provs: Array[int] = []
+	var nav_starts: Array[int] = []
+	v.province_clicked.connect(func(pid: int): clicked_provs.append(pid))
+	v.navigation_started.connect(func(): nav_starts.append(1))
+
+	# 1. Small 7 px hand jitter (< DRAG_THRESHOLD 10 px) during left-click still emits province_clicked and does not pan.
+	var center_before: Vector2 = v._center
+	var dn1 := InputEventMouseButton.new()
+	dn1.button_index = MOUSE_BUTTON_LEFT
+	dn1.pressed = true
+	dn1.position = click_pos
+	v._gui_input(dn1)
+	var jitter := InputEventMouseMotion.new()
+	jitter.position = click_pos + Vector2(7.0, 0.0)
+	jitter.button_mask = MOUSE_BUTTON_MASK_LEFT
+	v._gui_input(jitter)
+	var up1 := InputEventMouseButton.new()
+	up1.button_index = MOUSE_BUTTON_LEFT
+	up1.pressed = false
+	up1.position = click_pos + Vector2(7.0, 0.0)
+	v._gui_input(up1)
+
+	assert_eq(clicked_provs, [target_prov], "7 px jitter click still emits province_clicked")
+	assert_true(v._center.is_equal_approx(center_before), "7 px jitter does not pan the map")
+	assert_eq(nav_starts.size(), 0, "7 px jitter does not emit navigation_started")
+
+	# 2. Real drag (24 px > DRAG_THRESHOLD 10 px) pans the map and does NOT emit province_clicked.
+	var dn2 := InputEventMouseButton.new()
+	dn2.button_index = MOUSE_BUTTON_LEFT
+	dn2.pressed = true
+	dn2.position = click_pos
+	v._gui_input(dn2)
+	var drag := InputEventMouseMotion.new()
+	drag.position = click_pos + Vector2(24.0, 0.0)
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	v._gui_input(drag)
+	var up2 := InputEventMouseButton.new()
+	up2.button_index = MOUSE_BUTTON_LEFT
+	up2.pressed = false
+	up2.position = click_pos + Vector2(24.0, 0.0)
+	v._gui_input(up2)
+
+	assert_eq(clicked_provs, [target_prov], "24 px drag does NOT emit province_clicked")
+	assert_false(v._center.is_equal_approx(center_before), "24 px drag pans the map center")
+	assert_eq(nav_starts.size(), 1, "24 px drag emits navigation_started once")
+
+
+func test_map_view_with_tooltip_layer_opens_two_provinces_on_first_click_each() -> void:
+	var svp: SubViewport = auto_free(SubViewport.new())
+	svp.size = Vector2i(1280, 720)
+	svp.handle_input_locally = true
+	svp.gui_disable_input = false
+	add_child(svp)
+	svp.notification(Viewport.NOTIFICATION_VP_MOUSE_ENTER)
+
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	cfg["far_layer"] = ""
+	cfg["near_layer"] = ""
+	cfg["place_sprites"] = ""
+	cfg["near_hi"] = ""
+	cfg["terrain_shader"] = {}
+	var v := MapView.new()
+	v.size = Vector2(1280, 720)
+	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	v.set_accessibility(true, false)
+	svp.add_child(v)
+
+	var layer := TooltipLayer.new()
+	layer.chain.configure({
+		"tooltip_delay": 0.3,
+		"tooltip_lock_delay": 1.0,
+		"tooltip_close_grace": 0.3,
+		"tooltip_lock": ["timer", "middle", "click"],
+	})
+	svp.add_child(layer)
+
+	# Zoom near the middle of the continent and pick two distinct visible named provinces on screen.
+	var anchor_tile := Vector2(240, 160)
+	for pid in v._prov_at:
+		var pt: Vector2 = v._prov_at[pid]
+		if str(v._prov_name_by_id.get(int(pid), "")) != "" and pt.x > 140.0 and pt.x < 400.0 and pt.y > 100.0 and pt.y < 260.0:
+			anchor_tile = pt
+			break
+	v.set_region_zoom(true, anchor_tile)
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+	await get_tree().process_frame
+
+	var prov_a: int = 0
+	var pos_a := Vector2.ZERO
+	var prov_b: int = 0
+	var pos_b := Vector2.ZERO
+	var safe_rect := Rect2(Vector2(80, 80), v.size - Vector2(160, 160))
+	for pid in v._prov_at:
+		var id_i: int = int(pid)
+		if str(v._prov_name_by_id.get(id_i, "")) == "":
+			continue
+		var pt: Vector2 = v._prov_at[pid]
+		var lp: Vector2 = v.tile_to_local(Vector2i(int(pt.x), int(pt.y)))
+		if not safe_rect.has_point(lp) or v.province_at(lp) != id_i:
+			continue
+		if prov_a == 0:
+			prov_a = id_i
+			pos_a = lp
+		elif id_i != prov_a and lp.distance_to(pos_a) > 40.0:
+			prov_b = id_i
+			pos_b = lp
+			break
+	assert_true(prov_a > 0 and prov_b > 0, "found two distinct visible named provinces (%d, %d)" % [prov_a, prov_b])
+
+	var clicked: Array[int] = []
+	v.province_clicked.connect(func(pid: int): clicked.append(pid))
+
+	# Hover province A until its hover tooltip opens, then left-click province A.
+	var mm_a := InputEventMouseMotion.new()
+	mm_a.position = pos_a
+	mm_a.global_position = pos_a
+	svp.push_input(mm_a)
+	await get_tree().process_frame
+	layer._process(0.35)
+	assert_true(layer.is_open() and not layer.chain.is_locked(), "province A hover tooltip opens unlocked")
+
+	var dn_a := InputEventMouseButton.new()
+	dn_a.button_index = MOUSE_BUTTON_LEFT
+	dn_a.pressed = true
+	dn_a.position = pos_a
+	dn_a.global_position = pos_a
+	svp.push_input(dn_a)
+	var up_a := InputEventMouseButton.new()
+	up_a.button_index = MOUSE_BUTTON_LEFT
+	up_a.pressed = false
+	up_a.position = pos_a
+	up_a.global_position = pos_a
+	svp.push_input(up_a)
+	await get_tree().process_frame
+
+	assert_eq(clicked, [prov_a], "province A opens on first click with hover tooltip open")
+	assert_false(layer.is_open(), "province A click closes unlocked tooltip without locking it")
+
+	# Hover province B until its hover tooltip opens, then left-click province B once.
+	var mm_b := InputEventMouseMotion.new()
+	mm_b.position = pos_b
+	mm_b.global_position = pos_b
+	svp.push_input(mm_b)
+	await get_tree().process_frame
+	layer._process(0.35)
+	assert_true(layer.is_open() and not layer.chain.is_locked(), "province B hover tooltip opens unlocked")
+
+	var dn_b := InputEventMouseButton.new()
+	dn_b.button_index = MOUSE_BUTTON_LEFT
+	dn_b.pressed = true
+	dn_b.position = pos_b
+	dn_b.global_position = pos_b
+	svp.push_input(dn_b)
+	var up_b := InputEventMouseButton.new()
+	up_b.button_index = MOUSE_BUTTON_LEFT
+	up_b.pressed = false
+	up_b.position = pos_b
+	up_b.global_position = pos_b
+	svp.push_input(up_b)
+	await get_tree().process_frame
+
+	assert_eq(clicked, [prov_a, prov_b], "province B opens on the very first click (no swallowed click)")
+	assert_false(layer.is_open(), "province B tooltip closed cleanly after click")

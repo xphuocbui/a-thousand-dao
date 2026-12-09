@@ -1,17 +1,18 @@
 extends DaoTestSuite
-## Verification for the Hybrid Map Linh Khí Pass (Subtle Terrain Ground Cradle + Below-Label Ink-Preserving
-## Undulating 512x512 Hand-Painted Silk Weaves + Sparse Independent Micro-Fireflies):
+## Verification for the Flowing Silk-Ribbon Qi Essence Pass (Subtle Terrain Ground Cradle + Below-Label Ink-Preserving
+## Batched Curved Silk Ribbons + Sparse Independent Micro-Fireflies):
 ## - `TerrainView` continuous `540x360` `qi_color_map` & `qi_flow_map` generation, static caching, shader uniform
 ##   binding, safe 1x1 transparent fallback without continent qi, and `set_qi_essence_enabled` / `is_qi_essence_enabled`;
-## - `map_essence_weave.gdshader` compilation/loading and all 13/13 raw 512x512 hand-painted weave textures;
+## - `map_essence_weave.gdshader` compilation/loading, 100% seamless tileable `map_qi_filament_tile.webp` (512x256),
+##   and retention of all 13/13 legacy `map_b_*.webp` textures on disk;
 ## - Strict `MapView` depth order: `TerrainView` (idx 0, `show_behind_parent`) -> `EssenceWeaveLayer` (idx 1,
-##   `show_behind_parent`, `MOUSE_FILTER_IGNORE`) -> `EssenceMoteLayer` (idx 2, `show_behind_parent`,
-##   `MOUSE_FILTER_IGNORE`) -> `BorderMesh` -> `MapView._draw()` (borders, icons, nameplates)
+##   `show_behind_parent`, `MOUSE_FILTER_IGNORE`, batched `ArrayMesh`) -> `EssenceMoteLayer` (idx 2,
+##   `show_behind_parent`, `MOUSE_FILTER_IGNORE`) -> `BorderMesh` -> `MapView._draw()` (borders, icons, nameplates)
 ##   -> `AliveLayer` (high-altitude clouds, world rings, smoke, ripples) -> `MapBubbles`;
 ## - `AliveLayer.resolve_essence_kind()` across all 10 elements (`quang`, `loi`, `bang`, `am`, `phong`, `moc`, `hoa`,
 ##   `thuy`, `kim`, `tho`) on both `0..100` and `0..1` scales;
-## - Hybrid density hierarchy (`<1.15` barren clean parchment, `1.15–1.55` Rich, `>=1.55` Apex), spatial clustering,
-##   below-label silk weave + micro-mote draw across zooms, `reduced_motion` `wave_time = 0.0` freeze, and 0 orphans;
+## - Density hierarchy (`<1.15` barren clean parchment, `1.15–1.55` Rich, `>=1.55` Apex), spatial clustering,
+##   below-label curved silk-ribbon + micro-mote draw across zooms, `reduced_motion` `wave_time = 0.0` freeze, and 0 orphans;
 ## - Drifting continent cloud-mist wisps, pulsing world-state landmark rings, and travel/season ink ripples.
 
 const DT := 1.0 / 60.0
@@ -21,7 +22,7 @@ func _make_alive(enabled: bool = true, reduced: bool = false) -> AliveLayer:
 	var a := AliveLayer.new()
 	a.size = Vector2(1280, 720)
 	a.setup({"enabled": enabled}, null)
-	a.set_map_view(Vector2.ZERO, 12.0, 1.0, Vector2i(540, 360))
+	a.set_map_view(Vector2.ZERO, 18.0, 1.0, Vector2i(540, 360))
 	a.set_reduced_motion(reduced)
 	return a
 
@@ -127,6 +128,13 @@ func test_map_view_depth_order_places_terrain_and_motes_strictly_below_borders_a
 	assert_eq(weaves.owner_alive(), alive, "EssenceWeaveLayer bound to AliveLayer")
 	assert_eq(alive.weave_layer(), weaves, "AliveLayer tracks EssenceWeaveLayer")
 	assert_true(weaves.weave_material() != null, "EssenceWeaveLayer attaches map_essence_weave.gdshader ShaderMaterial")
+	assert_true(weaves.weave_material().get_shader_parameter("filament_tex") != null, "EssenceWeaveLayer binds seamless filament_tex")
+	assert_eq(
+		weaves.weave_material().get_shader_parameter("element_lut"),
+		AliveLayer.essence_element_lut_texture(),
+		"EssenceWeaveLayer binds 10-element dual-gradient element_lut"
+	)
+	assert_true(weaves.ribbon_mesh() != null, "EssenceWeaveLayer pre-allocates single batched ArrayMesh")
 	assert_true(motes.show_behind_parent, "EssenceMoteLayer draws strictly behind MapView labels/icons/borders")
 	assert_eq(motes.mouse_filter, Control.MOUSE_FILTER_IGNORE, "EssenceMoteLayer ignores mouse input")
 	assert_false(motes.is_processing(), "EssenceMoteLayer adds zero extra _process loops")
@@ -273,20 +281,39 @@ func test_essence_indexing_skips_below_115_clusters_cleanly_and_preserves_essenc
 	assert_true(a.is_essence_atmosphere_enabled(), "public toggle re-enables essence atmosphere cleanly")
 
 
-func test_weave_shader_all_13_textures_and_10_element_specs_are_valid() -> void:
-	# Verify ink-preserving + UV-undulating silk-weave shader loads cleanly.
+func test_weave_shader_seamless_filament_tile_legacy_textures_and_10_element_specs_are_valid() -> void:
+	# Verify ink-preserving + flowing silk-ribbon shader loads cleanly.
 	assert_true(ResourceLoader.exists(AliveLayer.ESSENCE_WEAVE_SHADER_PATH), "map_essence_weave.gdshader exists")
 	var sh: Shader = AliveLayer._weave_shader()
 	assert_true(sh != null, "map_essence_weave.gdshader loads cleanly")
 
-	# Verify all 13/13 raw 512x512 hand-painted weave textures exist and load cleanly via direct ResourceLoader cache.
+	# Verify 100% seamless tileable RGB silk-filament texture exists, loads, caches statically, and wraps seamlessly in X.
+	assert_true(
+		FileAccess.file_exists(ProjectSettings.globalize_path(AliveLayer.TEX_QI_FILAMENT_TILE)),
+		"map_qi_filament_tile.webp exists on disk"
+	)
+	var ftex: Texture2D = AliveLayer.essence_filament_texture()
+	assert_true(ftex != null, "seamless silk-filament tile loads cleanly")
+	assert_eq(AliveLayer.essence_filament_texture(), ftex, "seamless silk-filament tile is statically cached")
+	assert_eq(ftex.get_width(), 512, "filament tile width is 512")
+	assert_eq(ftex.get_height(), 256, "filament tile height is 256")
+	var fimg: Image = ftex.get_image()
+	assert_true(fimg != null and not fimg.is_empty(), "filament tile exposes readable Image data")
+	if fimg.is_compressed():
+		fimg.decompress()
+	var seam_err: float = 0.0
+	for y in range(0, fimg.get_height(), 8):
+		var c0: Color = fimg.get_pixel(0, y)
+		var c1: Color = fimg.get_pixel(fimg.get_width() - 1, y)
+		seam_err += absf(c0.r - c1.r) + absf(c0.g - c1.g) + absf(c0.b - c1.b)
+	var avg_seam_err: float = seam_err / float((fimg.get_height() / 8) * 3)
+	assert_true(avg_seam_err < 0.03, "filament tile X seam error stays near zero (got %.4f)" % avg_seam_err)
+
+	# Verify all 13/13 legacy hand-painted weave textures remain untouched on disk.
 	var weave_paths: Array[String] = AliveLayer.essence_weave_textures()
-	assert_eq(weave_paths.size(), 13, "expected all 13 hand-painted weave textures registered")
+	assert_eq(weave_paths.size(), 13, "expected all 13 legacy hand-painted weave textures retained")
 	for p in weave_paths:
-		assert_true(ResourceLoader.exists(p), "weave texture exists: %s" % p)
-		var tex: Texture2D = AliveLayer._weave_texture(p)
-		assert_true(tex != null, "weave texture loads cleanly: %s" % p)
-		assert_eq(AliveLayer._weave_texture(p), tex, "weave texture is statically cached: %s" % p)
+		assert_true(ResourceLoader.exists(p), "legacy weave texture retained: %s" % p)
 
 	var weave_specs: Dictionary = AliveLayer.essence_weave_specs()
 	assert_eq(weave_specs.size(), 10, "expected silk-weave specs for all 10 elements")
@@ -301,10 +328,80 @@ func test_weave_shader_all_13_textures_and_10_element_specs_are_valid() -> void:
 		assert_true(float(sp.period_min) >= 3.5 and float(sp.period_max) <= 7.5, "lifecycle period within 3.5..7.5s for %s" % el)
 		assert_true(float(sp.radius_min) >= 1.0 and float(sp.radius_max) <= 2.5, "subtle micro-mote radius for %s" % el)
 
+	# Hue regression guards: every element palette must stay strictly true to its elemental hue (never cross-shifted).
+	var kim_t: Color = (weave_specs["kim"] as Dictionary).tint as Color
+	var kim_m: Color = (specs["kim"] as Dictionary).glow as Color
+	assert_true(kim_t.b > kim_t.g and kim_t.g > kim_t.r, "kim weave tint stays cool silver-azure (b > g > r)")
+	assert_true(kim_m.b > kim_m.g and kim_m.g >= kim_m.r, "kim mote glow stays cool silver-azure (b > g >= r)")
+
+	var tho_t: Color = (weave_specs["tho"] as Dictionary).tint as Color
+	var tho_a: Color = (weave_specs["tho"] as Dictionary).accent as Color
+	var tho_m: Color = (specs["tho"] as Dictionary).glow as Color
+	assert_true(tho_t.r > tho_t.g and tho_t.g > tho_t.b, "tho weave tint stays warm earthy amber (r > g > b)")
+	assert_true(tho_a.r > tho_a.g and tho_a.g > tho_a.b, "tho weave accent stays warm earthy ochre with zero green shift")
+	assert_true(tho_m.r > tho_m.g and tho_m.g > tho_m.b, "tho mote glow stays warm amber (r > g > b)")
+
+	var hoa_t: Color = (weave_specs["hoa"] as Dictionary).tint as Color
+	assert_true(hoa_t.r > hoa_t.g and hoa_t.g > hoa_t.b and (hoa_t.r - hoa_t.b) > 0.6, "hoa weave tint stays fiery red-orange")
+	var moc_t: Color = (weave_specs["moc"] as Dictionary).tint as Color
+	assert_true(moc_t.g > moc_t.r and moc_t.g > moc_t.b, "moc weave tint stays emerald jade")
+	var thuy_t: Color = (weave_specs["thuy"] as Dictionary).tint as Color
+	assert_true(thuy_t.b >= thuy_t.g and thuy_t.g > thuy_t.r, "thuy weave tint stays aqua-cyan")
+	var quang_t: Color = (weave_specs["quang"] as Dictionary).tint as Color
+	assert_true(quang_t.r >= quang_t.g and quang_t.g > quang_t.b, "quang weave tint stays radiant gold")
+	var loi_t: Color = (weave_specs["loi"] as Dictionary).tint as Color
+	assert_true(loi_t.b > loi_t.r and loi_t.r > loi_t.g, "loi weave tint stays thunder violet")
+	var bang_t: Color = (weave_specs["bang"] as Dictionary).tint as Color
+	assert_true(bang_t.b > bang_t.g and bang_t.g > bang_t.r, "bang weave tint stays icy glacier-blue")
+	var am_t: Color = (weave_specs["am"] as Dictionary).tint as Color
+	assert_true(am_t.b > am_t.r and am_t.r > am_t.g, "am weave tint stays shadow violet")
+	var phong_t: Color = (weave_specs["phong"] as Dictionary).tint as Color
+	assert_true(phong_t.g > phong_t.b and phong_t.b > phong_t.r, "phong weave tint stays wind turquoise")
+
 	assert_true(ResourceLoader.exists(AliveLayer.TEX_MIST_RIBBON), "continent cloud mist ribbon texture exists")
 	var cloud_tex: Texture2D = AliveLayer._vfx_texture(AliveLayer.TEX_MIST_RIBBON)
 	assert_true(cloud_tex != null, "luma-keyed cloud mist texture loads cleanly")
 	assert_eq(cloud_tex.get_image().get_pixel(0, 0).a, 0.0, "cloud mist corner stays 100%% transparent")
+
+	# Verify 10-element 64x20 radiant dual-gradient LUT builds cleanly, caches statically, and grades
+	# vivid luminous aura (Stop 0, never muddy dark) -> saturated glow -> incandescent near-white core (Stop 3).
+	var lut_a: ImageTexture = AliveLayer.essence_element_lut_texture()
+	var lut_b: ImageTexture = AliveLayer.essence_element_lut_texture()
+	assert_true(lut_a != null, "essence_element_lut_texture builds cleanly")
+	assert_eq(lut_a, lut_b, "essence_element_lut_texture is statically cached")
+	assert_eq(lut_a.get_width(), 64, "element LUT width is 64")
+	assert_eq(lut_a.get_height(), 20, "element LUT height is 20 (10 elements x 2 primary/harmonic rows)")
+	var lut_img: Image = lut_a.get_image()
+	assert_true(lut_img != null and not lut_img.is_empty(), "element LUT exposes readable Image data")
+	for el_i in AliveLayer.ELEMENT_ORDER.size():
+		var el_name: String = AliveLayer.ELEMENT_ORDER[el_i]
+		for band in 2:
+			var row_y: int = el_i * 2 + band
+			var c_edge: Color = lut_img.get_pixel(0, row_y)
+			var c_mid: Color = lut_img.get_pixel(24, row_y)
+			var c_bright: Color = lut_img.get_pixel(63, row_y)
+			var l_edge: float = c_edge.get_luminance()
+			var l_mid: float = c_mid.get_luminance()
+			var l_bright: float = c_bright.get_luminance()
+			assert_true(
+				l_edge < l_mid and l_mid < l_bright,
+				"%s row %d grades monotonically luminous aura (%.3f) -> saturated glow (%.3f) -> incandescent core (%.3f)" % [el_name, band, l_edge, l_mid, l_bright]
+			)
+			assert_true(
+				l_edge >= 0.25 and c_edge.s >= 0.45,
+				"%s row %d Stop 0 stays vividly luminous & saturated (luma=%.3f, sat=%.3f, never muddy dark)" % [el_name, band, l_edge, c_edge.s]
+			)
+			assert_true(
+				l_bright >= 0.94 and (l_bright - l_edge) >= 0.15,
+				"%s row %d climbs cleanly into incandescent core (%.3f -> %.3f)" % [el_name, band, l_edge, l_bright]
+			)
+		# Primary and harmonic midtones should differ distinctly for braided dual-hue elements (e.g. moc, loi, kim, thuy).
+		var p_mid: Color = lut_img.get_pixel(24, el_i * 2)
+		var h_mid: Color = lut_img.get_pixel(24, el_i * 2 + 1)
+		assert_true(
+			absf(p_mid.r - h_mid.r) + absf(p_mid.g - h_mid.g) + absf(p_mid.b - h_mid.b) > 0.08,
+			"%s primary and harmonic gradient rows carry distinct hues" % el_name
+		)
 
 
 func test_all_10_element_below_label_motes_draw_across_zooms_and_reduced_motion_with_zero_orphans() -> void:
@@ -341,7 +438,8 @@ func test_all_10_element_below_label_motes_draw_across_zooms_and_reduced_motion_
 	assert_false(mv.is_essence_atmosphere_enabled())
 	mv.set_essence_atmosphere_enabled(true)
 
-	# Drive AliveLayer + below-label EssenceWeaveLayer & EssenceMoteLayer across far overview, near zoom, and reduced_motion freeze.
+	# Drive AliveLayer + below-label EssenceWeaveLayer & EssenceMoteLayer across far zoom (disabled), near zoom (cached),
+	# zoom-out transition (single clear + zero churn), and reduced_motion freeze.
 	var alive: AliveLayer = mv.alive_layer()
 	var weaves: AliveLayer.EssenceWeaveLayer = mv.essence_weave_layer() as AliveLayer.EssenceWeaveLayer
 	var motes: AliveLayer.EssenceMoteLayer = mv.essence_mote_layer()
@@ -349,14 +447,65 @@ func test_all_10_element_below_label_motes_draw_across_zooms_and_reduced_motion_
 	assert_eq(alive.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_eq(weaves.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_eq(motes.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-	alive.set_clock(2.15)
-	assert_near(weaves.wave_time(), 2.15, 1e-4, "EssenceWeaveLayer syncs wave_time from AliveLayer clock")
-	alive._process(0.25)
-	assert_near(weaves.wave_time(), 2.40, 1e-4, "EssenceWeaveLayer advances wave_time with AliveLayer._process")
+
+	# 1. Below ESSENCE_MIN_PX_PER_TILE (far overview sc = 5.5 AND standard region zoom sc = 12.0): disabled cleanly with 0 ribbons, 0 motes & 0 redraw churn.
+	alive.set_map_view(Vector2.ZERO, 5.5, 0.0, Vector2i(540, 360))
 	await get_tree().process_frame
+	assert_false(alive.is_essence_visible_at_zoom(), "sc = 5.5 is below ESSENCE_MIN_PX_PER_TILE")
+	assert_eq(weaves.last_ribbon_count(), 0, "far zoom (sc = 5.5) emits 0 curved silk ribbons")
+	assert_eq(weaves.ribbon_mesh().get_surface_count(), 0, "far zoom emits 0 ArrayMesh surfaces (skips draw_mesh & backbuffer copy)")
+	assert_eq(motes.last_mote_count(), 0, "far zoom (sc = 5.5) emits 0 micro-motes")
+
 	mv.set_region_zoom(true, Vector2(180, 138))
-	alive._process(0.35)
+	mv._process(1.0)
+	assert_true(mv.tile_scale() >= 10.0 and mv.tile_scale() < AliveLayer.ESSENCE_MIN_PX_PER_TILE, "standard region zoom stays below ESSENCE_MIN_PX_PER_TILE (got %.2f)" % mv.tile_scale())
+	alive.set_map_view(Vector2(640.0 - 180.0 * 12.0, 360.0 - 138.0 * 12.0), 12.0, 0.0, Vector2i(540, 360))
 	await get_tree().process_frame
+	assert_false(alive.is_essence_visible_at_zoom(), "sc = 12.0 (standard region zoom) is below ESSENCE_MIN_PX_PER_TILE")
+	assert_eq(weaves.last_ribbon_count(), 0, "region zoom (sc = 12.0) emits 0 curved silk ribbons")
+	assert_eq(weaves.ribbon_mesh().get_surface_count(), 0, "region zoom (sc = 12.0) emits 0 ArrayMesh surfaces")
+	assert_eq(motes.last_mote_count(), 0, "region zoom (sc = 12.0) emits 0 micro-motes")
+
+	var far_weave_draws_0: int = weaves.draw_count()
+	var far_mote_draws_0: int = motes.draw_count()
+	var far_wave_t_0: float = weaves.wave_time()
+	for i in 5:
+		alive.set_map_view(Vector2(-float(i) * 18.0, -float(i) * 9.0), 12.0, 0.0, Vector2i(540, 360))
+		alive._process(DT)
+		await get_tree().process_frame
+	assert_eq(weaves.draw_count(), far_weave_draws_0, "panning + _process below ESSENCE_MIN_PX_PER_TILE causes 0 weave redraws")
+	assert_eq(motes.draw_count(), far_mote_draws_0, "panning + _process below ESSENCE_MIN_PX_PER_TILE causes 0 mote redraws")
+	assert_near(weaves.wave_time(), far_wave_t_0, 1e-5, "_process below ESSENCE_MIN_PX_PER_TILE emits 0 wave_time updates")
+
+	# 2. Near/high-detail zoom (sc = 18.0 >= ESSENCE_FADE_FULL_PX_PER_TILE): ribbons & motes render cleanly, cached stationary paths stay hot across panning frames.
+	alive.set_map_view(Vector2(640.0 - 180.0 * 18.0, 360.0 - 138.0 * 18.0), 18.0, 1.0, Vector2i(540, 360))
+	assert_true(alive.is_essence_visible_at_zoom(), "near zoom (sc = 18.0) enables qi ribbons & motes cleanly")
+	alive.set_clock(2.15)
+	assert_near(weaves.wave_time(), 2.15, 1e-4, "EssenceWeaveLayer syncs wave_time from AliveLayer clock at near zoom")
+	alive._process(0.25)
+	assert_near(weaves.wave_time(), 2.40, 1e-4, "EssenceWeaveLayer advances wave_time with AliveLayer._process at near zoom")
+	await get_tree().process_frame
+	var near_ribbons: int = weaves.last_ribbon_count()
+	assert_true(near_ribbons > 0, "batched curved silk ribbons draw at near zoom (got %d)" % near_ribbons)
+	assert_true(near_ribbons <= AliveLayer.MAX_TOTAL_RIBBONS, "total ribbons obey MAX_TOTAL_RIBBONS hard cap")
+	assert_eq(weaves.ribbon_mesh().get_surface_count(), 1, "near-zoom curved ribbons stay batched in 1 ArrayMesh surface")
+	assert_true(motes.last_mote_count() > 0, "micro-motes draw at near zoom")
+	var builds_after_warm: int = alive.stream_cache_rebuilds()
+	assert_true(builds_after_warm > 0, "initial near-zoom frame populates stationary stream cache")
+
+	# Pan & step 4 short frames (~66 ms): cached stationary paths are reused instead of re-traced every frame.
+	for i in 4:
+		alive.set_map_view(alive._map_origin + Vector2(6.0, -4.0), alive._px_per_tile, 1.0, Vector2i(540, 360))
+		alive._process(DT)
+		await get_tree().process_frame
+	var builds_delta: int = alive.stream_cache_rebuilds() - builds_after_warm
+	assert_true(
+		builds_delta <= 8,
+		"stationary stream cache avoids per-frame re-tracing during pan (rebuilds over 4 frames = %d, warm = %d)" % [builds_delta, builds_after_warm]
+	)
+	assert_true(weaves.last_ribbon_count() > 0, "ribbons remain drawn during near-zoom pan")
+
+	# 3. Reduced motion freezes wave_time at 0.0 and stops _process while keeping calm static ribbons drawn.
 	mv.set_accessibility(true, false)
 	assert_false(alive.is_running(), "reduced_motion stops alive clock")
 	assert_false(alive.is_processing(), "reduced_motion incurs 0 _process ticks")
@@ -364,6 +513,22 @@ func test_all_10_element_below_label_motes_draw_across_zooms_and_reduced_motion_
 	assert_false(motes.is_processing(), "below-label mote layer incurs 0 _process ticks")
 	assert_near(weaves.wave_time(), 0.0, 1e-4, "reduced_motion freezes EssenceWeaveLayer wave_time at 0.0")
 	await get_tree().process_frame
+	assert_true(weaves.last_ribbon_count() > 0, "calm static curved silk ribbons remain drawn under reduced_motion")
+
+	# 4. Zooming back out below ESSENCE_MIN_PX_PER_TILE (sc = 12.0) fires exactly 1 clear redraw, then 0 redraw churn.
+	mv.set_accessibility(false, false)
+	var draws_before_zoomout: int = weaves.draw_count()
+	alive.set_map_view(Vector2.ZERO, 12.0, 0.0, Vector2i(540, 360))
+	await get_tree().process_frame
+	assert_eq(weaves.draw_count(), draws_before_zoomout + 1, "crossing below ESSENCE_MIN_PX_PER_TILE triggers 1 clear redraw")
+	assert_eq(weaves.last_ribbon_count(), 0, "ribbons cleared cleanly on zoom-out")
+	assert_eq(weaves.ribbon_mesh().get_surface_count(), 0, "ArrayMesh surfaces cleared cleanly on zoom-out")
+	assert_eq(motes.last_mote_count(), 0, "micro-motes cleared cleanly on zoom-out")
+	var cleared_weave_draws: int = weaves.draw_count()
+	for i in 4:
+		alive._process(DT)
+		await get_tree().process_frame
+	assert_eq(weaves.draw_count(), cleared_weave_draws, "0 redraw churn after zoom-out clear")
 
 	remove_child(mv)
 	mv.free()
@@ -481,3 +646,96 @@ func test_travel_and_season_ink_ripples_progress_expire_and_leave_zero_orphans()
 	await get_tree().process_frame
 	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	assert_eq(orphans_after - orphans_before, 0, "ripple lifecycle leaves 0 orphan nodes")
+
+
+func test_qi_gradient_field_and_fallback_anchor_potential_flow_uphill() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# 1. Synthetic monotonic ramp field: density rises strictly eastward (+X) and slightly southward (+Y).
+	var a_syn := _make_alive(true, false)
+	var syn_w: int = 32
+	var syn_h: int = 32
+	var syn_den := PackedFloat32Array()
+	syn_den.resize(syn_w * syn_h)
+	for y in syn_h:
+		for x in syn_w:
+			syn_den[y * syn_w + x] = 0.40 + float(x) * 0.04 + float(y) * 0.015
+	a_syn.set_qi_field(syn_w, syn_h, syn_den)
+	assert_true(a_syn.has_qi_field(), "AliveLayer binds custom smoothed qi density field")
+	var g_syn: Vector2 = a_syn.sample_qi_gradient(Vector2(12.5, 14.5))
+	assert_true(g_syn.x > 0.03 and g_syn.y > 0.01, "synthetic gradient points strictly uphill (+X, +Y); got %s" % str(g_syn))
+	var path_syn: Array[Vector2] = a_syn.trace_uphill_qi_path(
+		Vector2(8.5, 12.5), Vector2(20.5, 16.5), Vector2(0.0, -1.0), 6.0, 1.0, 0.5, 0.4, 0.3, 0.5
+	)
+	assert_eq(path_syn.size(), 4, "uphill streamline returns cubic Bezier [p0, p1, p2, p3]")
+	assert_true(
+		a_syn.sample_qi_density(path_syn[3]) > a_syn.sample_qi_density(path_syn[0]) + 0.10,
+		"synthetic streamline climbs strictly uphill from lower qi to higher qi"
+	)
+	a_syn.free()
+
+	# 2. Fallback anchor-density potential (no ContinentGrid bound): flows uphill into stronger Dragon Vein.
+	var a_fb := _make_alive(true, false)
+	assert_false(a_fb.has_qi_field(), "standalone AliveLayer starts without ContinentGrid field")
+	a_fb.set_essence_places([
+		{"id": "p_t3", "tile": Vector2i(100, 100), "kind": "town", "rec": {"density": 1.30, "qi": {"shares": {"moc": 100.0}}}},
+		{"id": "p_t4", "tile": Vector2i(116, 100), "kind": "great_seat", "rec": {"density": 2.15, "qi": {"shares": {"tho": 100.0}}}},
+	])
+	# West of T3: gradient points east toward higher qi.
+	var g_west: Vector2 = a_fb.sample_qi_gradient(Vector2(92.5, 100.5))
+	assert_true(g_west.x > 0.02, "fallback gradient west of T3 points east uphill (got %s)" % str(g_west))
+	# Midpoint between weaker T3 (100,100) and stronger T4 (116,100): gradient points east toward stronger T4 Dragon Vein.
+	var g_mid: Vector2 = a_fb.sample_qi_gradient(Vector2(108.5, 100.5))
+	assert_true(g_mid.x > 0.01, "fallback gradient between T3 and stronger T4 points toward T4 Dragon Vein (got %s)" % str(g_mid))
+	var path_fb: Array[Vector2] = a_fb.trace_uphill_qi_path(
+		Vector2(91.5, 102.5), Vector2(100.5, 100.5), Vector2(0.0, -1.0), 6.0, 1.0, 0.5, 0.5, 0.3, 0.5
+	)
+	assert_true(
+		a_fb.sample_qi_density(path_fb[3]) >= a_fb.sample_qi_density(path_fb[0]),
+		"fallback streamline climbs uphill toward higher-qi anchor"
+	)
+	# Right on T4 summit (`|grad| -> 0`): produces a valid non-degenerate coiling swirl without crashing.
+	var path_peak: Array[Vector2] = a_fb.trace_uphill_qi_path(
+		Vector2(116.5, 100.5), Vector2(116.5, 100.5), Vector2(0.5, -0.86), 5.0, 1.0, 0.5, 0.5, 0.7, 0.5
+	)
+	assert_true(path_peak[0].distance_to(path_peak[3]) > 0.4, "summit stream coils gracefully with non-zero span")
+	a_fb.free()
+
+	# 3. Real ContinentGrid cached qi density field wired via MapView: climbs uphill into Thiên Xu Tông Dragon Vein.
+	var gd := game_data()
+	var grid: ContinentGrid = ContinentGrid.from_continent(gd)
+	if grid.has_qi():
+		var qf: Dictionary = TerrainView.build_qi_density_field(grid)
+		assert_false(qf.is_empty(), "TerrainView.build_qi_density_field builds cached smooth continent field")
+		assert_eq(int(qf["width"]), grid.width)
+		assert_eq(int(qf["height"]), grid.height)
+		var den_arr: PackedFloat32Array = qf["density_field"] as PackedFloat32Array
+		assert_eq(den_arr.size(), grid.width * grid.height)
+
+		var mv := _make_map_view(false, false)
+		add_child(mv)
+		var alive: AliveLayer = mv.alive_layer()
+		assert_true(alive != null and alive.has_qi_field(), "MapView wires smoothed ContinentGrid qi field into AliveLayer")
+		var peak_tile := Vector2(281.5, 182.5)
+		var peak_den: float = alive.sample_qi_density(peak_tile)
+		# Sample lower-qi plains/foothills to the east of Thiên Xu Tông's mountain spine; density must rise uphill.
+		var foothill_tile := Vector2(292.5, 182.5)
+		var foothill_den: float = alive.sample_qi_density(foothill_tile)
+		assert_true(peak_den > foothill_den + 0.15, "Thiên Xu Tông spine (%.3f) has higher qi than eastern foothills (%.3f)" % [peak_den, foothill_den])
+		var g_real: Vector2 = alive.sample_qi_gradient(foothill_tile)
+		assert_true(g_real.length() > 0.005, "real continent qi field has non-trivial smooth foothill gradient")
+		var step_up_den: float = alive.sample_qi_density(foothill_tile + g_real.normalized() * 2.0)
+		assert_true(step_up_den > foothill_den, "stepping along real continent qi gradient strictly increases qi density")
+		var path_real: Array[Vector2] = alive.trace_uphill_qi_path(
+			foothill_tile, peak_tile, Vector2(0.5, -0.86), 7.2, 1.0, 0.5, 0.45, 0.35, 0.5
+		)
+		assert_true(
+			alive.sample_qi_density(path_real[3]) >= alive.sample_qi_density(path_real[0]),
+			"real continent streamline climbs uphill from lower-qi foothills toward higher-qi spine"
+		)
+		remove_child(mv)
+		mv.free()
+
+	await get_tree().process_frame
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0, "qi gradient verification leaves 0 orphan nodes")

@@ -377,3 +377,132 @@ func test_fighter_card_view_builds_all_sections_and_graceful_fallbacks() -> void
 	var sect_lbl: Label = fb_card.find_child("FighterSectLabel", true, false) as Label
 	assert_true(sect_lbl != null and sect_lbl.text == "Rogue Cultivator", "falls back to Rogue Cultivator when sect_name is empty")
 	assert_true(fb_card.find_child("FighterPowerPill", true, false) == null, "omits power pill when power is empty")
+
+
+func _push_mouse_motion(vp: Viewport, pos: Vector2) -> void:
+	var mm := InputEventMouseMotion.new()
+	mm.position = pos
+	mm.global_position = pos
+	vp.push_input(mm)
+
+
+func _push_mouse_click(vp: Viewport, pos: Vector2, button: int = MOUSE_BUTTON_LEFT) -> void:
+	var dn := InputEventMouseButton.new()
+	dn.button_index = button
+	dn.pressed = true
+	dn.position = pos
+	dn.global_position = pos
+	vp.push_input(dn)
+	var up := InputEventMouseButton.new()
+	up.button_index = button
+	up.pressed = false
+	up.position = pos
+	up.global_position = pos
+	vp.push_input(up)
+
+
+func test_clickable_non_button_left_click_closes_tooltip_without_locking_or_swallowing() -> void:
+	var svp: SubViewport = auto_free(SubViewport.new())
+	svp.size = Vector2i(1280, 720)
+	svp.handle_input_locally = true
+	svp.gui_disable_input = false
+	add_child(svp)
+	svp.notification(Viewport.NOTIFICATION_VP_MOUSE_ENTER)
+
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	svp.add_child(root)
+
+	# Clickable non-BaseButton control (same shape as MapView) with dynamic tip text.
+	var clickable_ctrl := Control.new()
+	clickable_ctrl.position = Vector2(40, 120)
+	clickable_ctrl.size = Vector2(360, 240)
+	clickable_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	TooltipLayer.set_tip(clickable_ctrl, "Province A")
+	TooltipLayer.set_clickable(clickable_ctrl, true)
+	root.add_child(clickable_ctrl)
+
+	# Plain non-clickable non-BaseButton control (text/label readout) to verify click-to-lock still works there.
+	var static_ctrl := Control.new()
+	static_ctrl.position = Vector2(460, 120)
+	static_ctrl.size = Vector2(200, 120)
+	static_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	TooltipLayer.set_tip(static_ctrl, "Static Readout")
+	root.add_child(static_ctrl)
+
+	var layer := TooltipLayer.new()
+	layer.chain.configure({
+		"tooltip_delay": 0.3,
+		"tooltip_lock_delay": 1.0,
+		"tooltip_close_grace": 0.3,
+		"tooltip_lock": ["timer", "middle", "click"],
+	})
+	root.add_child(layer)
+
+	var clicks: Array[String] = []
+	var middle_clicks: Array[int] = []
+	clickable_ctrl.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed:
+			var mb := ev as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				clicks.append(str(clickable_ctrl.get_meta(TooltipLayer.META, "")))
+				clickable_ctrl.accept_event()
+			elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+				middle_clicks.append(1)
+				clickable_ctrl.accept_event())
+
+	await get_tree().process_frame
+	var p_a := Vector2(120, 200)
+	var p_b := Vector2(280, 220)
+
+	# 1. Hover clickable non-BaseButton until its unlocked tooltip opens, then left-click it.
+	_push_mouse_motion(svp, p_a)
+	await get_tree().process_frame
+	assert_eq(svp.gui_get_hovered_control(), clickable_ctrl, "clickable control hovered")
+	layer._process(0.35)
+	assert_true(layer.is_open(), "hover tooltip opens on clickable non-BaseButton")
+	assert_false(layer.chain.is_locked(), "hover tooltip starts unlocked")
+
+	_push_mouse_click(svp, p_a, MOUSE_BUTTON_LEFT)
+	await get_tree().process_frame
+	assert_false(layer.is_open(), "left-clicking clickable non-BaseButton closes unlocked tooltip")
+	assert_false(layer.chain.is_locked(), "left-clicking clickable non-BaseButton does NOT lock tooltip")
+	assert_eq(clicks, ["Province A"], "first left-click reaches clickable control without being swallowed")
+
+	# 2. Switch hovered target to Province B, hover until tooltip opens, then left-click once.
+	TooltipLayer.set_tip(clickable_ctrl, "Province B")
+	_push_mouse_motion(svp, p_b)
+	await get_tree().process_frame
+	layer._process(0.35)
+	assert_true(layer.is_open() and not layer.chain.is_locked(), "second province tooltip opens unlocked")
+
+	_push_mouse_click(svp, p_b, MOUSE_BUTTON_LEFT)
+	await get_tree().process_frame
+	assert_false(layer.is_open(), "second province tooltip closes cleanly on click")
+	assert_eq(clicks, ["Province A", "Province B"], "subsequent click on a different province opens on the very first click")
+
+	# 3. Middle-click locking remains 100% intact on clickable non-BaseButton controls.
+	_push_mouse_motion(svp, p_b)
+	await get_tree().process_frame
+	layer._process(0.35)
+	assert_true(layer.is_open() and not layer.chain.is_locked(), "tooltip reopened before middle-click check")
+	_push_mouse_click(svp, p_b, MOUSE_BUTTON_MIDDLE)
+	await get_tree().process_frame
+	assert_true(layer.is_open() and layer.chain.is_locked(), "middle-click still locks tooltip on clickable control")
+	assert_eq(middle_clicks.size(), 0, "middle-click lock consumes the middle-click press")
+	layer.close_all()
+
+	# 4. Non-clickable Control without TooltipLayer.set_clickable keeps left-click-to-lock behavior.
+	var p_static := Vector2(540, 170)
+	_push_mouse_motion(svp, p_static)
+	await get_tree().process_frame
+	layer._process(0.35)
+	assert_true(layer.is_open() and not layer.chain.is_locked(), "static control tooltip opens unlocked")
+	_push_mouse_click(svp, p_static, MOUSE_BUTTON_LEFT)
+	await get_tree().process_frame
+	assert_true(layer.is_open() and layer.chain.is_locked(), "non-clickable control still locks on left-click")
+
+	# 5. set_clickable(ctrl, false) cleanly removes the metadata flag.
+	TooltipLayer.set_clickable(clickable_ctrl, false)
+	assert_false(clickable_ctrl.has_meta(TooltipLayer.CLICKABLE_META), "set_clickable(false) removes metadata")

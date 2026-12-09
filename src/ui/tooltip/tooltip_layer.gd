@@ -41,6 +41,7 @@ signal tooltip_locked(level_count: int)
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const META := &"tip"
 const WORD_META := &"tip_word"
+const CLICKABLE_META := &"tip_clickable"
 
 ## The rules; configure it from ui_hud.json's "tooltips" block.
 var chain := TooltipChain.new()
@@ -112,6 +113,16 @@ static func set_tip(c: Control, tip: Variant) -> void:
 	c.set_meta(META, tip)
 	if c.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+## Marks [param c] as having its own left-click action so left-clicking it while its hover tooltip is open closes the
+## unlocked tooltip and passes the click through instead of locking the tooltip (for clickable non-[BaseButton]
+## controls like [MapView]).
+static func set_clickable(c: Control, clickable: bool = true) -> void:
+	if clickable:
+		c.set_meta(CLICKABLE_META, true)
+	elif c.has_meta(CLICKABLE_META):
+		c.remove_meta(CLICKABLE_META)
 
 
 ## Splits authored text where [[key|shown words]] marks a highlighted word into body segments.
@@ -317,7 +328,14 @@ func _input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event
 		if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			var hit: Dictionary = _hit(mb.position)  # the click's own position (layout coordinates at the root)
-			var clickable: bool = _root_source is BaseButton
+			var clickable: bool = (
+				_root_source is BaseButton
+				or (
+					_root_source != null
+					and is_instance_valid(_root_source)
+					and bool(_root_source.get_meta(CLICKABLE_META, false))
+				)
+			)
 			if chain.click(mb.button_index, hit, clickable):
 				get_viewport().set_input_as_handled()
 			_sync()

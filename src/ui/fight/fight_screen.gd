@@ -7478,6 +7478,7 @@ func _build_sidekick_emblems(
 			tip_lines.append(_tr("ui.fight.deployed", {"p0": cnt}))
 		TooltipLayer.set_tip(emb, {"title": cname, "fact": _tr("ui.fight.sidekick_emblems"), "lines": tip_lines})
 		if cid != "":
+			TooltipLayer.set_clickable(emb, true)
 			var sd: String = side
 			emb.gui_input.connect(
 				func(ev: InputEvent):
@@ -7566,6 +7567,7 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 			tile, {"title": cname, "fact": str(cd.get("role", _tr("ui.fight.companion"))), "lines": tip_lines}
 		)
 		if cid != "":
+			TooltipLayer.set_clickable(tile, true)
 			var sd: String = side
 			tile.gui_input.connect(
 				func(ev: InputEvent):

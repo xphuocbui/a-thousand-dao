@@ -762,6 +762,7 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 			}
 		)
 	_UI.ctl(card, {"a11y": _row_accessibility_name(r), "tip": _row_tooltip(r)})
+	TooltipLayer.set_clickable(card, true)
 	card.gui_input.connect(_on_row_gui_input.bind(pid))
 	card.mouse_entered.connect(_on_row_hover.bind(pid, true))
 	card.mouse_exited.connect(_on_row_hover.bind(pid, false))

@@ -32,7 +32,10 @@ var exhausted: bool = false
 ## Explicit 11 px tabular numeral badge (`×3` or `2/3`) on #0B0D10 plate (NO `● ● ○` pips on 32–50 px tiles).
 var corner_numeral: String = ""
 ## True when this slot is interactive (art slots click/Enter/Space to filter the Fight Log).
-var clickable: bool = false
+var clickable: bool = false:
+	set(v):
+		clickable = v
+		TooltipLayer.set_clickable(self, v)
 ## True when this slot is currently selected as the active Fight Log art filter.
 var is_selected: bool = false
 ## Optional side accent colour drawn as an inner rim when [member is_selected] is true.

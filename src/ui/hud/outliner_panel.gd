@@ -278,6 +278,7 @@ func _add_pin_card(
 			{"clip": false, "overrun": TextServer.OVERRUN_NO_TRIMMING, "mf": Control.MOUSE_FILTER_STOP, "tip": tip_data}
 		)
 		sub.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		TooltipLayer.set_clickable(sub, true)
 		sub.gui_input.connect(
 			func(e: InputEvent):
 				if (

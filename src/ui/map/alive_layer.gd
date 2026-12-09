@@ -1,28 +1,58 @@
 class_name AliveLayer
 extends Control
 ## The map's alive layer (user 2026-11-23: "animated water, cloud shadows, seasonal snow, chimney smoke"; design/ux/hud.md
-## Map zoom, Alive layer) paired with the Hybrid Map Linh Khí pass:
-## - Below-label hand-painted 512x512 undulating silk weaves rendered STRICTLY BELOW borders, settlement icons, and
-##   place nameplates on MapView's `EssenceWeaveLayer` child (using `map_essence_weave.gdshader` for GPU UV wind ripple,
-##   zero-halo black-void keying, and backbuffer ink-line preservation so dark mountain strokes stay crisp on top);
+## Map zoom, Alive layer) paired with the Flowing Silk-Ribbon Qi Essence pass:
+## - Below-label flowing curved silk-ribbon qi wisps rendered STRICTLY BELOW borders, settlement icons, and
+##   place nameplates on MapView's `EssenceWeaveLayer` child (1 batched `ArrayMesh` draw call using
+##   `map_essence_weave.gdshader` + 100% seamless tileable `map_qi_filament_tile.webp` for dual-speed GPU silk
+##   filament scrolling/braiding, wispy eroded edges, and backbuffer ink-line preservation so dark mountain strokes
+##   stay crisp on top);
 ## - Independent 10-element micro-fireflies / embers / frost-glints / static sparks rendered right above `EssenceWeaveLayer`
 ##   and still STRICTLY BELOW borders, settlement icons, and place nameplates on MapView's `EssenceMoteLayer` child
-##   (both driven by this layer's single clock so zero extra `_process()` loops exist), gated to Rich Spirit Lands
-##   (`>=1.15`) and Apex Dragon Veins (`>=1.55`);
+##   (both driven by this layer's single clock so zero extra `_process()` loops exist), subtly aligned with local qi
+##   currents and gated to Rich Spirit Lands (`>=1.15`) and Apex Dragon Veins (`>=1.55`);
 ## - Ultra-subtle high-altitude drifting continent cloud-mist wisps across the painted scroll (`alpha 0.05–0.07`);
 ## - Pulsing world-state landmark rings for active Great Projects, Sect Wars, and Calamities/Tribulations;
 ## - Soft concentric sumi-e ink + golden-jade ripples on player travel arrival and season settle.
 ## MapView owns this node above its own drawing and below MapBubbles, while `EssenceWeaveLayer` (child 1) and
 ## `EssenceMoteLayer` (child 2) sit immediately after `TerrainView` (child 0) and strictly behind `BorderMesh` and
 ## `MapView._draw()`. Under reduced motion the clock stands still (`wave_time = 0.0`, 0 `_process()` ticks), animated
-## drift/smoke/ripples stop, and only calm static single-layer silk weaves, delicate static specks, and crisp non-pulsing
+## drift/smoke/ripples stop, and only calm static curved silk wisps, delicate static specks, and crisp non-pulsing
 ## landmark rings remain. Display only.
 
 ## Painted black-backed Xianxia mist ribbon texture used for subtle continent-wide drifting clouds.
 const TEX_MIST_RIBBON := "res://assets/vfx/map/map_spirit_mist_ribbon.webp"
 
-## GPU ink-preserving + UV-undulating shader driving the below-label hand-painted silk weaves.
+## 100% seamless tileable RGB silk-filament texture (R = gossamer veil, G = braided silk threads, B = flow warp).
+const TEX_QI_FILAMENT_TILE := "res://assets/vfx/map/map_qi_filament_tile.webp"
+
+## GPU ink-preserving + flowing silk-filament shader driving the below-label curved qi ribbons.
 const ESSENCE_WEAVE_SHADER_PATH := "res://src/ui/map/map_essence_weave.gdshader"
+
+## Curved sinuous qi-stream spline tessellation & golden-angle scatter spacing.
+const RIBBON_SEGMENTS := 8
+const GOLDEN_ANGLE := 2.399963229728653
+
+## Zoom visibility thresholds aligned with MapView's high-detail zoom (`hi_from_px = 14.0`, keeping continent view and
+## broad region zoom `12.0` 100% clean): below `ESSENCE_MIN_PX_PER_TILE` both silk ribbons and micro-motes are completely
+## disabled (0 vertices, 0 draw_mesh, 0 Vulkan screen_tex backbuffer copies, 0 per-frame redraws); between `13.5` and
+## `17.5` they fade smoothly `0.0 -> 1.0`.
+const ESSENCE_MIN_PX_PER_TILE := 13.5
+const ESSENCE_FADE_FULL_PX_PER_TILE := 17.5
+
+## Stationary stream polyline cache sampling & sentinel cycle keys (rebuilt once per 5.6–10.2 s stream lifecycle).
+const STREAM_CACHE_SAMPLES := 17
+const STREAM_CACHE_INTERVALS := 16
+const CACHE_UNSET_CYCLE := -2147483648
+const CACHE_RM_CYCLE := -2147483647
+
+## Calmer flow tempo multipliers for micro-motes paired with the 5.6–10.2 s silk stream rhythm.
+const MOTE_PERIOD_SCALE := 1.40
+const MOTE_TWINKLE_SCALE := 0.78
+
+## Smooth uphill gradient slope thresholds (density units / tile) for ridge-climbing vs summit-coiling blend.
+const QI_GRAD_MIN_SLOPE := 0.004
+const QI_GRAD_FULL_SLOPE := 0.022
 
 ## All 13 raw 512x512 black-backed hand-painted elemental silk-weave & sparkle textures (sampled directly on GPU).
 const TEX_WEAVE_QUANG := "res://assets/vfx/map/map_b_quang_gold.webp"
@@ -59,25 +89,37 @@ const ESSENCE_WEAVE_TEXTURES: Array[String] = [
 
 ## Lightweight below-label canvas child mounted by MapView immediately after TerrainView (child 1) and strictly BEFORE
 ## EssenceMoteLayer, BorderMesh, and MapView's own drawing (borders, settlement icons, place nameplates). Attaches
-## `map_essence_weave.gdshader` to render undulating, ink-line-preserving 512x512 hand-painted silk weaves driven by
-## AliveLayer's single clock (zero extra `_process()` loops).
+## `map_essence_weave.gdshader` + seamless `map_qi_filament_tile.webp` and reuses a single batched `ArrayMesh` to draw
+## all flowing curved silk-ribbon qi wisps in 1 draw call, driven by AliveLayer's single clock (zero extra `_process()`).
 class EssenceWeaveLayer extends Control:
 	var _owner_alive: AliveLayer = null
 	var _weave_mat: ShaderMaterial = null
 	var _wave_time: float = 0.0
+	var _ribbon_mesh: ArrayMesh = null
+	var _last_ribbon_count: int = 0
+	var _draw_count: int = 0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		show_behind_parent = true
 		set_anchors_preset(Control.PRESET_FULL_RECT)
+		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_ribbon_mesh = ArrayMesh.new()
 		var sh: Shader = AliveLayer._weave_shader()
 		if sh != null:
 			_weave_mat = ShaderMaterial.new()
 			_weave_mat.shader = sh
 			_weave_mat.set_shader_parameter("wave_time", 0.0)
+			var ftex: Texture2D = AliveLayer.essence_filament_texture()
+			if ftex != null:
+				_weave_mat.set_shader_parameter("filament_tex", ftex)
+			var lut_tex: Texture2D = AliveLayer.essence_element_lut_texture()
+			if lut_tex != null:
+				_weave_mat.set_shader_parameter("element_lut", lut_tex)
 			material = _weave_mat
 
-	## Binds the owning [param alive] layer that drives clock, view transform, and silk-weave drawing.
+	## Binds the owning [param alive] layer that drives clock, view transform, and silk-ribbon drawing.
 	func bind_alive(alive: AliveLayer) -> void:
 		_owner_alive = alive
 		queue_redraw()
@@ -92,7 +134,7 @@ class EssenceWeaveLayer extends Control:
 		if _weave_mat != null:
 			_weave_mat.set_shader_parameter("wave_time", _wave_time)
 
-	## Returns the current `wave_time` uniform value driving UV silk undulation.
+	## Returns the current `wave_time` uniform value driving GPU silk filament scrolling and braiding.
 	func wave_time() -> float:
 		if _weave_mat != null:
 			return float(_weave_mat.get_shader_parameter("wave_time"))
@@ -102,9 +144,62 @@ class EssenceWeaveLayer extends Control:
 	func weave_material() -> ShaderMaterial:
 		return _weave_mat
 
+	## Returns the reused batched `ArrayMesh` holding all curved silk ribbons for the current frame.
+	func ribbon_mesh() -> ArrayMesh:
+		return _ribbon_mesh
+
+	## Returns the number of curved silk ribbons emitted during the most recent `_draw()` pass (for tests/inspection).
+	func last_ribbon_count() -> int:
+		return _last_ribbon_count
+
+	## Returns the total number of `_draw()` passes executed on this layer (for zero-churn tests while zoomed out).
+	func draw_count() -> int:
+		return _draw_count
+
+	## Uploads the batched curved-ribbon geometry into the single reused `ArrayMesh` and renders it in 1 draw call.
+	func draw_batched_ribbons(
+		verts: PackedVector2Array,
+		uvs: PackedVector2Array,
+		cols: PackedColorArray,
+		indices: PackedInt32Array,
+		ribbon_count: int,
+		tex: Texture2D
+	) -> void:
+		_last_ribbon_count = ribbon_count
+		if verts.is_empty() or indices.is_empty() or tex == null:
+			return
+		if _weave_mat != null:
+			if _weave_mat.get_shader_parameter("filament_tex") == null:
+				_weave_mat.set_shader_parameter("filament_tex", tex)
+			if _weave_mat.get_shader_parameter("element_lut") == null:
+				var lut_tex: Texture2D = AliveLayer.essence_element_lut_texture()
+				if lut_tex != null:
+					_weave_mat.set_shader_parameter("element_lut", lut_tex)
+		if _ribbon_mesh == null:
+			_ribbon_mesh = ArrayMesh.new()
+		_ribbon_mesh.clear_surfaces()
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = cols
+		arrays[Mesh.ARRAY_INDEX] = indices
+		_ribbon_mesh.add_surface_from_arrays(
+			Mesh.PRIMITIVE_TRIANGLES,
+			arrays,
+			[],
+			{},
+			Mesh.ARRAY_FLAG_USE_2D_VERTICES
+		)
+		draw_mesh(_ribbon_mesh, tex)
+
 	func _draw() -> void:
+		_draw_count += 1
+		_last_ribbon_count = 0
 		if _owner_alive != null:
 			_owner_alive.draw_essence_weaves_on(self)
+		if _last_ribbon_count == 0 and _ribbon_mesh != null and _ribbon_mesh.get_surface_count() > 0:
+			_ribbon_mesh.clear_surfaces()
 
 
 ## Lightweight below-label canvas child mounted by MapView immediately after EssenceWeaveLayer (child 2) and strictly
@@ -112,11 +207,16 @@ class EssenceWeaveLayer extends Control:
 ## AliveLayer's independent elemental micro-firefly renderer so zero extra `_process()` loops are created.
 class EssenceMoteLayer extends Control:
 	var _owner_alive: AliveLayer = null
+	var _mote_mesh: ArrayMesh = null
+	var _last_mote_count: int = 0
+	var _draw_count: int = 0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		show_behind_parent = true
 		set_anchors_preset(Control.PRESET_FULL_RECT)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_mote_mesh = ArrayMesh.new()
 
 	## Binds the owning [param alive] layer that drives clock, view transform, and micro-mote drawing.
 	func bind_alive(alive: AliveLayer) -> void:
@@ -127,20 +227,69 @@ class EssenceMoteLayer extends Control:
 	func owner_alive() -> AliveLayer:
 		return _owner_alive
 
+	## Returns the number of micro-motes drawn during the most recent `_draw()` pass (for tests/inspection).
+	func last_mote_count() -> int:
+		return _last_mote_count
+
+	## Returns the total number of `_draw()` passes executed on this layer (for zero-churn tests while zoomed out).
+	func draw_count() -> int:
+		return _draw_count
+
+	## Uploads all micro-mote glow & core quads into the single reused `ArrayMesh` and renders them in 1 draw call.
+	func draw_batched_motes(
+		verts: PackedVector2Array,
+		uvs: PackedVector2Array,
+		cols: PackedColorArray,
+		indices: PackedInt32Array,
+		mote_count: int,
+		tex: Texture2D
+	) -> void:
+		_last_mote_count = mote_count
+		if verts.is_empty() or indices.is_empty() or tex == null:
+			return
+		if _mote_mesh == null:
+			_mote_mesh = ArrayMesh.new()
+		_mote_mesh.clear_surfaces()
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = cols
+		arrays[Mesh.ARRAY_INDEX] = indices
+		_mote_mesh.add_surface_from_arrays(
+			Mesh.PRIMITIVE_TRIANGLES,
+			arrays,
+			[],
+			{},
+			Mesh.ARRAY_FLAG_USE_2D_VERTICES
+		)
+		draw_mesh(_mote_mesh, tex)
+
 	func _draw() -> void:
+		_draw_count += 1
+		_last_mote_count = 0
 		if _owner_alive != null:
 			_owner_alive.draw_essence_motes_on(self)
+		if _last_mote_count == 0 and _mote_mesh != null and _mote_mesh.get_surface_count() > 0:
+			_mote_mesh.clear_surfaces()
 
 ## Essence density tier thresholds (`<1.15` barren/ordinary = 0% weaves/motes — 100% clean parchment).
 const ESSENCE_VISIBLE_MIN_DENSITY := 1.15
 const TIER_3_MIN_DENSITY := ESSENCE_VISIBLE_MIN_DENSITY
 const TIER_4_MIN_DENSITY := 1.55
 
-## Spatial clustering minimum tile distances (540x360 continent grid, restrained natural density).
+## Spatial clustering minimum tile distances (540x360 continent grid, restrained natural density) & frame budgets.
 const CLUSTER_DIST_T4_TILES := 6.8
 const CLUSTER_DIST_T3_TILES := 8.4
 const MAX_STORED_ESSENCE_ANCHORS := 260
-const MAX_DRAWN_ESSENCE_ANCHORS := 52
+const MAX_DRAWN_ESSENCE_ANCHORS := 22
+const MAX_TOTAL_RIBBONS := 260
+const MAX_RIBBON_VERTS := MAX_TOTAL_RIBBONS * (RIBBON_SEGMENTS + 1) * 2
+const MAX_RIBBON_INDICES := MAX_TOTAL_RIBBONS * RIBBON_SEGMENTS * 6
+const MAX_TOTAL_MOTES := 220
+const MAX_MOTE_QUADS := MAX_TOTAL_MOTES * 3
+const MAX_MOTE_VERTS := MAX_MOTE_QUADS * 4
+const MAX_MOTE_INDICES := MAX_MOTE_QUADS * 6
 
 ## 10-element hand-painted silk-weave specifications reusing all 13 raw 512x512 sprites directly on GPU.
 const ELEMENT_WEAVE_SPECS := {
@@ -188,7 +337,7 @@ const ELEMENT_WEAVE_SPECS := {
 		"primary": [TEX_WEAVE_THO],
 		"secondary": [TEX_WEAVE_KIM_B, TEX_WEAVE_MOC_B],
 		"tint": Color(1.0, 0.84, 0.42, 1.0),
-		"accent": Color(0.86, 0.95, 0.62, 1.0),
+		"accent": Color(0.92, 0.72, 0.32, 1.0),
 		"drift_tiles": Vector2(0.58, -0.42),
 		"rot_speed": 0.14,
 	},
@@ -230,6 +379,56 @@ const ELEMENT_WEAVE_SPECS := {
 const VARIANT_ESSENCES := ["quang", "loi", "bang", "am", "phong"]
 const CORE_ESSENCES := ["moc", "hoa", "thuy", "kim", "tho"]
 const VARIANT_MIN_FRACTION := 0.08
+
+## Canonical 10-element row ordering for the `64x20` 2D dual-gradient LUT texture (`row 2*i = primary, 2*i+1 = harmonic`).
+const ELEMENT_ORDER: Array[String] = [
+	"quang", "moc", "hoa", "thuy", "kim", "tho", "loi", "bang", "am", "phong"
+]
+
+## 10-element 4-stop radiant dual-gradient stops (`t = 0.00, 0.42, 0.80, 1.00`):
+## vivid luminous aura -> vibrant saturated glow -> bright glowing harmonic transition -> incandescent near-white core.
+const ELEMENT_GRADIENT_STOPS := {
+	"hoa": {
+		"primary": [Color("#FF3B1A"), Color("#FF7424"), Color("#FFCA48"), Color("#FFF8DC")],
+		"harmonic": [Color("#FF681E"), Color("#FFA82E"), Color("#FFE278"), Color("#FFFDF0")],
+	},
+	"moc": {
+		"primary": [Color("#1ED484"), Color("#48F2A6"), Color("#C8FF98"), Color("#F4FFF8")],
+		"harmonic": [Color("#9CE83A"), Color("#D8F858"), Color("#F8FF9E"), Color("#FFFFEE")],
+	},
+	"loi": {
+		"primary": [Color("#7E42FF"), Color("#B678FF"), Color("#E4C8FF"), Color("#FAF2FF")],
+		"harmonic": [Color("#22B8FF"), Color("#68E6FF"), Color("#C4F8FF"), Color("#F6FEFF")],
+	},
+	"tho": {
+		"primary": [Color("#F09B24"), Color("#FFC43E"), Color("#FFE47C"), Color("#FFFCE8")],
+		"harmonic": [Color("#E8AD3A"), Color("#FFD460"), Color("#FFF0A8"), Color("#FFFFF0")],
+	},
+	"kim": {
+		"primary": [Color("#6CA8F2"), Color("#B4D8FF"), Color("#E4F2FF"), Color("#FFFFFF")],
+		"harmonic": [Color("#E8B84A"), Color("#FFDC74"), Color("#FFF0B0"), Color("#FFFFF4")],
+	},
+	"thuy": {
+		"primary": [Color("#1CA8F0"), Color("#4CE0FF"), Color("#A8F4FF"), Color("#F2FFFF")],
+		"harmonic": [Color("#1CE0BA"), Color("#5CF8D8"), Color("#B4FFF0"), Color("#F4FFFD")],
+	},
+	"bang": {
+		"primary": [Color("#3A96FF"), Color("#7AC8FF"), Color("#CCE8FF"), Color("#F8FCFF")],
+		"harmonic": [Color("#54C4FF"), Color("#9CE4FF"), Color("#DCF6FF"), Color("#FFFFFF")],
+	},
+	"am": {
+		"primary": [Color("#8A48E8"), Color("#B878FF"), Color("#E0C4FF"), Color("#FAF2FF")],
+		"harmonic": [Color("#5E64F0"), Color("#949CFF"), Color("#CED4FF"), Color("#F4F6FF")],
+	},
+	"phong": {
+		"primary": [Color("#2ED8AE"), Color("#6CF4D2"), Color("#D0FFF0"), Color("#F8FFFD")],
+		"harmonic": [Color("#6CE8A4"), Color("#B4FCD0"), Color("#E8FFEA"), Color("#FCFFFA")],
+	},
+	"quang": {
+		"primary": [Color("#FFB828"), Color("#FFD858"), Color("#FFF2A8"), Color("#FFFFF2")],
+		"harmonic": [Color("#F2D278"), Color("#FFE8A4"), Color("#FFF8D4"), Color("#FFFFFF")],
+	},
+}
 
 ## Fixed-size ring buffer capacity and duration for travel/season ink-ripples (zero per-frame allocations).
 const RIPPLE_CAPACITY := 8
@@ -392,7 +591,14 @@ const ELEMENT_MOTE_SPECS := {
 static var _vfx_tex_cache: Dictionary = {}
 ## Static direct ResourceLoader cache for all 13 raw 512x512 hand-painted weave sprites (zero CPU pixel baking).
 static var _raw_weave_tex_cache: Dictionary = {}
-## Static cached ink-preserving + UV-undulating weave shader.
+## Static cache for the 100% seamless tileable RGB silk-filament texture.
+static var _filament_tex_cache: Texture2D = null
+static var _filament_tex_tried: bool = false
+## Static cached 64x20 RGBA8 10-element dual-gradient LUT texture (2 horizontal 64-px rows per element, zero mipmaps).
+static var _element_lut_cache: ImageTexture = null
+## Static cached 32x32 antialiased soft-disc texture for 1-draw-call batched micro-motes (circles + diamonds).
+static var _mote_disc_tex_cache: ImageTexture = null
+## Static cached ink-preserving + flowing silk-ribbon shader.
 static var _weave_shader_cache: Shader = null
 static var _weave_shader_tried: bool = false
 
@@ -411,9 +617,115 @@ var _px_per_tile: float = 0.0
 var _near_weight: float = 0.0
 var _grid_size := Vector2i(540, 360)
 
-## 10-element below-label micro-mote state.
+## 10-element below-label silk-ribbon & micro-mote state.
 var _essence_enabled: bool = true
 var _essence_anchors: Array = []   # pre-indexed, clustered, sorted highest-density first
+var _essence_was_visible: bool = false
+var _essence_redraw_frame: int = -1
+var _stream_cache_rebuilds: int = 0
+var _mote_cache_rebuilds: int = 0
+
+## Pre-smoothed continent qi-density field (`width x height`, row-major) pushed by MapView for true uphill flow.
+var _qi_field_w: int = 0
+var _qi_field_h: int = 0
+var _qi_density_field := PackedFloat32Array()
+
+## Pre-sized scratch geometry buffers for single-draw-call batched curved silk ribbons (zero per-frame append churn).
+var _rib_verts := PackedVector2Array()
+var _rib_uvs := PackedVector2Array()
+var _rib_cols := PackedColorArray()
+var _rib_indices := PackedInt32Array()
+var _seg_frac := PackedFloat32Array()
+var _seg_width_env := PackedFloat32Array()
+var _seg_alpha_env := PackedFloat32Array()
+var _vis_anchors := PackedInt32Array()
+var _margin_anchors := PackedInt32Array()
+var _mote_verts := PackedVector2Array()
+var _mote_uvs := PackedVector2Array()
+var _mote_cols := PackedColorArray()
+var _mote_indices := PackedInt32Array()
+
+## Flat per-anchor essence lookup arrays (parallel to `_essence_anchors`; eliminates per-frame Dictionary lookups).
+var _ea_tile := PackedVector2Array()
+var _ea_tier := PackedByteArray()
+var _ea_rich := PackedFloat32Array()
+var _ea_seed := PackedInt32Array()
+var _ea_base_ang := PackedFloat32Array()
+var _ea_drift_norm := PackedVector2Array()
+var _ea_fast_mult := PackedFloat32Array()
+var _ea_stream_offset := PackedInt32Array()
+var _ea_stream_max := PackedInt32Array()
+var _ea_stream_rm := PackedInt32Array()
+var _ea_mote_offset := PackedInt32Array()
+var _ea_mote_max := PackedInt32Array()
+var _ea_mote_glow := PackedColorArray()
+var _ea_mote_core := PackedColorArray()
+var _ea_mote_sec_glow := PackedColorArray()
+var _ea_mote_sec_core := PackedColorArray()
+var _ea_mote_is_diamond := PackedByteArray()
+var _ea_mote_is_coil := PackedByteArray()
+
+## Flat stationary per-stream path cache (rebuilt once per 5.6–10.2 s cycle_idx instead of 60x/s).
+var _sc_class := PackedByteArray()
+var _sc_period := PackedFloat32Array()
+var _sc_u_ph := PackedFloat32Array()
+var _sc_el_r := PackedFloat32Array()
+var _sc_v_base := PackedFloat32Array()
+var _sc_u_tile_freq := PackedFloat32Array()
+var _sc_comp_idx := PackedInt32Array()
+var _sc_cycle_idx := PackedInt32Array()
+var _sc_valid := PackedByteArray()
+var _sc_span := PackedFloat32Array()
+var _sc_path_len := PackedFloat32Array()
+var _sc_wid_tiles := PackedFloat32Array()
+var _sc_alpha_mult := PackedFloat32Array()
+var _sc_u_seed := PackedFloat32Array()
+var _sc_flow_spd := PackedFloat32Array()
+var _sc_harm_start := PackedFloat32Array()
+var _sc_harm_end := PackedFloat32Array()
+var _sc_lum_start := PackedFloat32Array()
+var _sc_lum_end := PackedFloat32Array()
+var _sc_pts := PackedVector2Array()
+var _sc_nrms := PackedVector2Array()
+var _sc_pinch := PackedFloat32Array()
+var _sc_alpha_s := PackedFloat32Array()
+
+## Flat stationary companion filament cache (Class 0 heavy plumes only).
+var _cc_life_off := PackedFloat32Array()
+var _cc_span := PackedFloat32Array()
+var _cc_width_mult := PackedFloat32Array()
+var _cc_harm_start := PackedFloat32Array()
+var _cc_harm_end := PackedFloat32Array()
+var _cc_lum_start := PackedFloat32Array()
+var _cc_lum_end := PackedFloat32Array()
+var _cc_pts := PackedVector2Array()
+var _cc_nrms := PackedVector2Array()
+var _cc_pinch := PackedFloat32Array()
+var _cc_alpha_s := PackedFloat32Array()
+
+## Flat stationary per-mote uphill path cache (rebuilt once per 4.9–10.5 s cycle instead of 60x/s).
+var _mc_use_sec := PackedByteArray()
+var _mc_scat_ang := PackedFloat32Array()
+var _mc_scat_r := PackedFloat32Array()
+var _mc_u_ang := PackedFloat32Array()
+var _mc_u_vx := PackedFloat32Array()
+var _mc_u_vy := PackedFloat32Array()
+var _mc_u_ph := PackedFloat32Array()
+var _mc_u_sz := PackedFloat32Array()
+var _mc_u_tw := PackedFloat32Array()
+var _mc_u_sw := PackedFloat32Array()
+var _mc_period := PackedFloat32Array()
+var _mc_tw_rate := PackedFloat32Array()
+var _mc_r_base := PackedFloat32Array()
+var _mc_sway_freq := PackedFloat32Array()
+var _mc_sway_amp := PackedFloat32Array()
+var _mc_coil_r := PackedFloat32Array()
+var _mc_cycle_idx := PackedInt32Array()
+var _mc_valid := PackedByteArray()
+var _mc_p0 := PackedVector2Array()
+var _mc_p1 := PackedVector2Array()
+var _mc_p2 := PackedVector2Array()
+var _mc_perp := PackedVector2Array()
 
 ## Subtle continent-wide drifting cloud-mist wisps (8 pre-seeded deterministic wisps, alpha 0.05–0.07).
 var _cloud_wisps: Array = []
@@ -435,6 +747,7 @@ var _active_ripple_count: int = 0
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_init_ribbon_buffers()
 	_init_ripple_buffer()
 	_init_cloud_wisps()
 
@@ -451,8 +764,9 @@ func setup(cfg: Dictionary, terrain: TerrainView) -> void:
 func set_weave_layer(layer: EssenceWeaveLayer) -> void:
 	_weave_layer = layer
 	if _weave_layer != null:
-		_weave_layer.set_wave_time(_time if is_running() else 0.0)
-	_queue_redraw_all()
+		_weave_layer.set_wave_time(_time if (is_running() and _is_essence_visible()) else 0.0)
+	queue_redraw()
+	_sync_essence_visibility(true)
 
 
 ## Returns the currently attached below-label silk-weave canvas layer, or null when unset.
@@ -464,7 +778,8 @@ func weave_layer() -> EssenceWeaveLayer:
 ## strictly behind borders, settlement icons, and place nameplates using this layer's single clock.
 func set_mote_layer(layer: CanvasItem) -> void:
 	_mote_layer = layer
-	_queue_redraw_all()
+	queue_redraw()
+	_sync_essence_visibility(true)
 
 
 ## Returns the currently attached below-label mote canvas layer, or null when unset.
@@ -494,9 +809,16 @@ func set_clock(seconds: float) -> void:
 	_time = seconds
 	if _terrain != null:
 		_terrain.set_alive_time(_time)
-	if _weave_layer != null:
-		_weave_layer.set_wave_time(_time if not _reduced_motion else 0.0)
-	_queue_redraw_all()
+	queue_redraw()
+	var ess_vis: bool = _is_essence_visible()
+	if ess_vis:
+		_essence_was_visible = true
+		if _weave_layer != null:
+			_weave_layer.set_wave_time(_time if not _reduced_motion else 0.0)
+		_queue_essence_redraw_force()
+	elif _essence_was_visible:
+		_essence_was_visible = false
+		_queue_essence_redraw_force()
 
 
 ## Updates the current map-to-screen transform ([param origin], [param px_per_tile], [param near_w], [param grid_size])
@@ -507,7 +829,8 @@ func set_map_view(origin: Vector2, px_per_tile: float, near_w: float, grid_size:
 	_near_weight = clampf(near_w, 0.0, 1.0)
 	if grid_size.x > 0 and grid_size.y > 0:
 		_grid_size = grid_size
-	_queue_redraw_all()
+	queue_redraw()
+	_sync_essence_visibility(false)
 
 
 ## Enables or disables the below-label 10-element micro-mote atmosphere layer (defaults to true).
@@ -515,12 +838,28 @@ func set_essence_atmosphere_enabled(enabled: bool) -> void:
 	if _essence_enabled == enabled:
 		return
 	_essence_enabled = enabled
-	_queue_redraw_all()
+	queue_redraw()
+	_sync_essence_visibility(true)
 
 
 ## Returns true when the below-label 10-element micro-mote atmosphere layer is enabled.
 func is_essence_atmosphere_enabled() -> bool:
 	return _essence_enabled
+
+
+## Returns true when qi ribbons and micro-motes are active at the current zoom (`px_per_tile >= ESSENCE_MIN_PX_PER_TILE`).
+func is_essence_visible_at_zoom() -> bool:
+	return _is_essence_visible()
+
+
+## Returns cumulative stationary stream path cache rebuilds since creation (for tests and micro-benchmarks).
+func stream_cache_rebuilds() -> int:
+	return _stream_cache_rebuilds
+
+
+## Returns cumulative stationary mote path cache rebuilds since creation (for tests and micro-benchmarks).
+func mote_cache_rebuilds() -> int:
+	return _mote_cache_rebuilds
 
 
 ## Returns a shallow copy of the 10-element independent micro-mote specification dictionary (for tests and inspection).
@@ -533,9 +872,108 @@ static func essence_weave_specs() -> Dictionary:
 	return ELEMENT_WEAVE_SPECS.duplicate(true)
 
 
-## Returns all 13 raw 512x512 hand-painted weave texture resource paths reused by the Hybrid Linh Khí pass.
+## Returns all 13 raw 512x512 hand-painted weave texture resource paths retained on disk for compatibility.
 static func essence_weave_textures() -> Array[String]:
 	return ESSENCE_WEAVE_TEXTURES.duplicate()
+
+
+## Loads and statically caches the 100% seamless tileable RGB silk-filament texture (`map_qi_filament_tile.webp`).
+static func essence_filament_texture() -> Texture2D:
+	if _filament_tex_tried:
+		return _filament_tex_cache
+	_filament_tex_tried = true
+	if ResourceLoader.exists(TEX_QI_FILAMENT_TILE):
+		var loaded: Texture2D = ResourceLoader.load(TEX_QI_FILAMENT_TILE) as Texture2D
+		if loaded != null:
+			_filament_tex_cache = loaded
+			return _filament_tex_cache
+	var abs_path: String = ProjectSettings.globalize_path(TEX_QI_FILAMENT_TILE)
+	if FileAccess.file_exists(abs_path):
+		var img := Image.new()
+		if img.load(abs_path) == OK and not img.is_empty():
+			img.generate_mipmaps()
+			_filament_tex_cache = ImageTexture.create_from_image(img)
+	return _filament_tex_cache
+
+
+## Builds and statically caches the `64x20` RGBA8 10-element dual-gradient LUT texture (`ELEMENT_ORDER` order):
+## row `2 * i + 0` holds the primary 4-stop painterly gradient and row `2 * i + 1` holds the paired harmonic gradient.
+## Built without mipmaps so linear horizontal sampling never bleeds across neighboring element rows.
+static func essence_element_lut_texture() -> ImageTexture:
+	if _element_lut_cache != null:
+		return _element_lut_cache
+	const LUT_W := 64
+	const LUT_H := 20
+	var data := PackedByteArray()
+	data.resize(LUT_W * LUT_H * 4)
+	for el_i in ELEMENT_ORDER.size():
+		var el: String = ELEMENT_ORDER[el_i]
+		var entry: Dictionary = ELEMENT_GRADIENT_STOPS.get(el, ELEMENT_GRADIENT_STOPS["moc"]) as Dictionary
+		var prim_stops: Array = entry["primary"] as Array
+		var harm_stops: Array = entry["harmonic"] as Array
+		var row_p: int = el_i * 2
+		var row_h: int = el_i * 2 + 1
+		for x in LUT_W:
+			var t: float = float(x) / float(LUT_W - 1)
+			var cp: Color = _sample_4stop_gradient(prim_stops, t)
+			var ch: Color = _sample_4stop_gradient(harm_stops, t)
+			var op: int = (row_p * LUT_W + x) * 4
+			data[op] = clampi(int(round(cp.r * 255.0)), 0, 255)
+			data[op + 1] = clampi(int(round(cp.g * 255.0)), 0, 255)
+			data[op + 2] = clampi(int(round(cp.b * 255.0)), 0, 255)
+			data[op + 3] = 255
+			var oh: int = (row_h * LUT_W + x) * 4
+			data[oh] = clampi(int(round(ch.r * 255.0)), 0, 255)
+			data[oh + 1] = clampi(int(round(ch.g * 255.0)), 0, 255)
+			data[oh + 2] = clampi(int(round(ch.b * 255.0)), 0, 255)
+			data[oh + 3] = 255
+	var img: Image = Image.create_from_data(LUT_W, LUT_H, false, Image.FORMAT_RGBA8, data)
+	_element_lut_cache = ImageTexture.create_from_image(img)
+	return _element_lut_cache
+
+
+## Builds and statically caches a `32x32` RGBA8 antialiased white disc texture used to render all micro-motes
+## (soft aura, luminous body, orb core, and solid-center rotated diamond facets) in 1 batched `ArrayMesh` draw call.
+static func essence_mote_disc_texture() -> ImageTexture:
+	if _mote_disc_tex_cache != null:
+		return _mote_disc_tex_cache
+	const S := 32
+	var data := PackedByteArray()
+	data.resize(S * S * 4)
+	var half: float = float(S) * 0.5
+	for y in S:
+		var v: float = (float(y) + 0.5 - half) / half
+		for x in S:
+			var u: float = (float(x) + 0.5 - half) / half
+			var d: float = sqrt(u * u + v * v)
+			var a: float = clampf((1.0 - d) / 0.14, 0.0, 1.0)
+			var o: int = (y * S + x) * 4
+			data[o] = 255
+			data[o + 1] = 255
+			data[o + 2] = 255
+			data[o + 3] = clampi(int(round(a * 255.0)), 0, 255)
+	var img: Image = Image.create_from_data(S, S, false, Image.FORMAT_RGBA8, data)
+	img.generate_mipmaps()
+	_mote_disc_tex_cache = ImageTexture.create_from_image(img)
+	return _mote_disc_tex_cache
+
+
+static func _element_lut_index(el: String) -> int:
+	var idx: int = ELEMENT_ORDER.find(el)
+	return idx if idx >= 0 else 1
+
+
+static func _sample_4stop_gradient(stops: Array, t: float) -> Color:
+	var u: float = clampf(t, 0.0, 1.0)
+	var c0: Color = stops[0] as Color
+	var c1: Color = stops[1] as Color
+	var c2: Color = stops[2] as Color
+	var c3: Color = stops[3] as Color
+	if u <= 0.42:
+		return c0.lerp(c1, u / 0.42)
+	if u <= 0.80:
+		return c1.lerp(c2, (u - 0.42) / 0.38)
+	return c2.lerp(c3, (u - 0.80) / 0.20)
 
 
 ## Classifies land essence [param density] into the Path A hierarchy:
@@ -667,7 +1105,9 @@ func set_essence_places(places: Array) -> void:
 			"seed_angle": fposmod(float((h / 7) % 6283) / 1000.0, TAU),
 		})
 	_essence_anchors = kept
-	_queue_redraw_all()
+	_rebuild_essence_slot_tables()
+	queue_redraw()
+	_sync_essence_visibility(true)
 
 
 ## Returns the number of clustered essence-rich anchors currently indexed for below-label micro-mote rendering.
@@ -683,289 +1123,658 @@ func essence_anchors() -> Array:
 	return out
 
 
-## Draws undulating, ink-line-preserving 512x512 hand-painted elemental silk weaves onto [param canvas]
-## (normally MapView's below-label `EssenceWeaveLayer` mounted strictly behind EssenceMoteLayer, borders, icons,
-## and place nameplates). Strictly read-only; renders calm static single-layer silk weaves under reduced motion.
+## Binds a pre-smoothed continent qi-density field ([param w] x [param h], row-major `PackedFloat32Array`)
+## so silk streams and micro-motes flow strictly uphill from lower-qi valleys/foothills into higher-qi Spirit Lands
+## and Apex Dragon Veins. Pass an empty array to fall back to the smooth anchor-density Gaussian potential.
+func set_qi_field(w: int, h: int, density_field: PackedFloat32Array) -> void:
+	if w > 1 and h > 1 and density_field.size() == w * h:
+		_qi_field_w = w
+		_qi_field_h = h
+		_qi_density_field = density_field
+	else:
+		_qi_field_w = 0
+		_qi_field_h = 0
+		_qi_density_field = PackedFloat32Array()
+	_invalidate_essence_caches()
+	queue_redraw()
+	_sync_essence_visibility(true)
+
+
+## Returns true when a smoothed continent qi-density grid field is bound to this layer.
+func has_qi_field() -> bool:
+	return _qi_field_w > 1 and _qi_field_h > 1 and _qi_density_field.size() == _qi_field_w * _qi_field_h
+
+
+## Samples the smooth continuous qi density scalar at continent [param tile_pos] (tile-center coordinates).
+## Uses bilinear interpolation over the bound `ContinentGrid` density field when present, or falls back smoothly
+## to a multi-scale Gaussian anchor-density potential over indexed essence anchors.
+func sample_qi_density(tile_pos: Vector2) -> float:
+	if has_qi_field():
+		var fx: float = clampf(tile_pos.x - 0.5, 0.0, float(_qi_field_w - 1))
+		var fy: float = clampf(tile_pos.y - 0.5, 0.0, float(_qi_field_h - 1))
+		var x0: int = int(floor(fx))
+		var y0: int = int(floor(fy))
+		var x1: int = mini(x0 + 1, _qi_field_w - 1)
+		var y1: int = mini(y0 + 1, _qi_field_h - 1)
+		var tx: float = fx - float(x0)
+		var ty: float = fy - float(y0)
+		var r0: int = y0 * _qi_field_w
+		var r1: int = y1 * _qi_field_w
+		var d00: float = _qi_density_field[r0 + x0]
+		var d10: float = _qi_density_field[r0 + x1]
+		var d01: float = _qi_density_field[r1 + x0]
+		var d11: float = _qi_density_field[r1 + x1]
+		var top: float = d00 + (d10 - d00) * tx
+		var bot: float = d01 + (d11 - d01) * tx
+		return top + (bot - top) * ty
+
+	var acc: float = 0.0
+	for raw in _essence_anchors:
+		var a: Dictionary = raw as Dictionary
+		var d2: float = tile_pos.distance_squared_to(a.tile as Vector2)
+		if d2 > 2800.0:
+			continue
+		var w_den: float = float(a.density)
+		acc += w_den * (0.65 * exp(-d2 / 84.5) + 0.35 * exp(-d2 / 512.0))
+	return acc
+
+
+## Computes the smooth local uphill qi gradient `∇density` (density units / tile) at [param tile_pos] via central
+## differences (`step_tiles` default `1.6`). Points strictly from lower-qi terrain toward higher-qi Spirit Lands
+## and Apex Dragon Veins; magnitude approaches zero at flat summits/plateaus.
+func sample_qi_gradient(tile_pos: Vector2, step_tiles: float = 1.6) -> Vector2:
+	var h: float = clampf(step_tiles, 0.5, 3.0)
+	var inv_2h: float = 0.5 / h
+	var dx: float = (sample_qi_density(tile_pos + Vector2(h, 0.0)) - sample_qi_density(tile_pos - Vector2(h, 0.0))) * inv_2h
+	var dy: float = (sample_qi_density(tile_pos + Vector2(0.0, h)) - sample_qi_density(tile_pos - Vector2(0.0, h))) * inv_2h
+	return Vector2(dx, dy)
+
+
+## Traces a stationary sinuous uphill cubic-Bezier streamline `[p0, p1, p2, p3]` (tile coordinates) starting at
+## [param p0_tile] and climbing along the local qi gradient `∇density` (lower qi -> higher qi). Near a flat local
+## summit (`|∇density| -> 0`) or narrow ridge crest, smoothly transitions into a gentle coiling/rising swirl around
+## the peak instead of dead-ending or sliding downhill.
+func trace_uphill_qi_path(
+	p0_tile: Vector2,
+	anchor_tile: Vector2,
+	drift_norm: Vector2,
+	path_len: float,
+	bend_sign: float,
+	u_hd: float,
+	u_crv: float,
+	u_shape: float,
+	u_sw: float
+) -> Array[Vector2]:
+	var cur: Vector2 = p0_tile
+	var step_len: float = maxf(0.6, path_len / 3.0)
+	var heading_bias: float = (u_hd - 0.5) * 0.40
+	var pts: Array[Vector2] = [p0_tile]
+	var dirs: Array[Vector2] = []
+
+	for _st in 3:
+		var d_cur: float = sample_qi_density(cur)
+		var g0: Vector2 = sample_qi_gradient(cur, 1.6)
+		var g_mag: float = g0.length()
+		var slope_w: float = smoothstep(QI_GRAD_MIN_SLOPE, QI_GRAD_FULL_SLOPE, g_mag)
+
+		var from_anchor: Vector2 = cur - anchor_tile
+		var dist_a: float = from_anchor.length()
+		var rad_out: Vector2 = (from_anchor / dist_a) if dist_a > 0.08 else drift_norm
+		var swirl_tang := Vector2(-rad_out.y, rad_out.x) * bend_sign
+		var inward_pull: float = clampf((dist_a - 1.2) / 5.0, 0.10, 0.45)
+		var summit_dir: Vector2 = (swirl_tang * 0.78 - rad_out * inward_pull + drift_norm * 0.20).normalized()
+
+		var step_dir: Vector2
+		if g_mag > 1e-5:
+			var grad_dir: Vector2 = (g0 / g_mag).rotated(heading_bias * slope_w)
+			step_dir = summit_dir.lerp(grad_dir, slope_w).normalized()
+		else:
+			step_dir = summit_dir
+
+		if slope_w > 0.15:
+			var mid_pt: Vector2 = cur + step_dir * (step_len * 0.5)
+			var gm: Vector2 = sample_qi_gradient(mid_pt, 1.6)
+			var gm_mag: float = gm.length()
+			if gm_mag > QI_GRAD_MIN_SLOPE:
+				var gm_w: float = smoothstep(QI_GRAD_MIN_SLOPE, QI_GRAD_FULL_SLOPE, gm_mag)
+				var mid_dir: Vector2 = (gm / gm_mag).rotated(heading_bias * gm_w)
+				step_dir = step_dir.lerp(mid_dir, 0.55 * gm_w).normalized()
+
+		var next_pt: Vector2 = cur + step_dir * step_len
+		var d_next: float = sample_qi_density(next_pt)
+		if d_next < d_cur - 0.0015:
+			# Reached or crossed a narrow peak/ridge crest: transition into a gentle peak-coiling contour swirl.
+			var half_pt: Vector2 = cur + step_dir * (step_len * 0.48)
+			var coil_dir: Vector2 = (swirl_tang * 0.85 + drift_norm * 0.15).normalized()
+			if g_mag > 1e-5:
+				coil_dir = (coil_dir * 0.72 + (g0 / g_mag) * 0.28).normalized()
+			var coil_pt: Vector2 = cur + coil_dir * (step_len * 0.76)
+			var d_half: float = sample_qi_density(half_pt)
+			var d_coil: float = sample_qi_density(coil_pt)
+			if d_coil >= d_half and d_coil >= d_cur - 0.008:
+				next_pt = coil_pt
+				step_dir = coil_dir
+			elif d_half >= d_cur - 0.004:
+				next_pt = half_pt
+			else:
+				next_pt = cur + coil_dir * (step_len * 0.52)
+				step_dir = coil_dir
+
+		pts.append(next_pt)
+		dirs.append(step_dir)
+		cur = next_pt
+
+	var traced_len: float = (
+		pts[0].distance_to(pts[1])
+		+ pts[1].distance_to(pts[2])
+		+ pts[2].distance_to(pts[3])
+	)
+	var amp: float = maxf(traced_len, 1.8) * lerpf(0.20, 0.36, u_crv)
+	var perp1 := Vector2(-dirs[0].y, dirs[0].x)
+	var perp2 := Vector2(-dirs[1].y, dirs[1].x)
+	var p1: Vector2
+	var p2: Vector2
+	if u_shape < 0.64:
+		# Lush sinuous S-wave winding uphill through valleys and foothills toward higher qi.
+		p1 = pts[1] + perp1 * (amp * bend_sign)
+		p2 = pts[2] + perp2 * (-amp * lerpf(0.62, 0.98, u_sw) * bend_sign)
+	else:
+		# Sweeping curling J-hook arcing gracefully up the ridge and coiling into the peak.
+		p1 = pts[1] + perp1 * (amp * 0.54 * bend_sign)
+		p2 = pts[2] + perp2 * (amp * 1.10 * bend_sign)
+	return [pts[0], p1, p2, pts[3]]
+
+
+## Draws flowing, unstable multi-strand donghua qi streams onto [param canvas] (normally MapView's below-label
+## `EssenceWeaveLayer` mounted strictly behind EssenceMoteLayer, borders, icons, and place nameplates) in a single
+## batched `ArrayMesh` draw call. Each stream follows a cached STATIONARY sinuous cubic-Bezier flow path `B(s)`
+## (`s in 0..1`, rebuilt once per 5.6–10.2 s lifecycle instead of every frame) anchored from lower-qi valleys/foothills
+## uphill into Dragon Veins while an active slice `[tail_s..head_s]` spawns, streams along `B(s)`, frays, and dissolves.
+## Completely disabled below `ESSENCE_MIN_PX_PER_TILE` (0 vertices, 0 `draw_mesh`, 0 backbuffer copy); renders calm
+## staggered static wisps under reduced motion.
 func draw_essence_weaves_on(canvas: Control) -> void:
 	if canvas == null:
 		return
+	var sc: float = _px_per_tile
+	if sc < ESSENCE_MIN_PX_PER_TILE:
+		return
 	var enabled: bool = bool(_cfg.get("enabled", false))
 	var view_size: Vector2 = canvas.size
-	if not enabled or not _essence_enabled or _px_per_tile <= 0.0 or view_size.x <= 0.0 or view_size.y <= 0.0 or _essence_anchors.is_empty():
+	if not enabled or not _essence_enabled or view_size.x <= 0.0 or view_size.y <= 0.0 or _essence_anchors.is_empty():
 		return
 
-	var sc: float = _px_per_tile
+	var zoom_alpha: float = smoothstep(ESSENCE_MIN_PX_PER_TILE, ESSENCE_FADE_FULL_PX_PER_TILE, sc)
+	if zoom_alpha <= 0.004:
+		return
+
+	var filament_tex: Texture2D = essence_filament_texture()
+	if filament_tex == null:
+		return
+
 	var running: bool = is_running()
-	var is_far: bool = sc < 7.0
-	var far_t: float = clampf((sc - 3.0) / 4.8, 0.0, 1.0)
-	var zoom_alpha: float = lerpf(0.58, 1.0, far_t)
-	var zoom_scale_boost: float = lerpf(1.16, 1.0, far_t)
-	var view := Rect2(Vector2.ZERO, view_size).grow(clampf(sc * 16.0, 96.0, 280.0))
+	var zoom_density: float = clampf((sc - ESSENCE_MIN_PX_PER_TILE) / 6.0, 0.35, 1.0)
+	var vis_n: int = _gather_visible_anchors(view_size, sc, clampf(sc * 10.5, 64.0, 210.0))
+	if vis_n == 0:
+		return
 
-	var drawn_anchors: int = 0
-	var transformed: bool = false
-	for raw in _essence_anchors:
-		if drawn_anchors >= MAX_DRAWN_ESSENCE_ANCHORS:
+	var origin: Vector2 = _map_origin
+	var vi: int = 0
+	var ribbon_count: int = 0
+	for va_i in vis_n:
+		if ribbon_count >= MAX_TOTAL_RIBBONS:
 			break
-		var a: Dictionary = raw as Dictionary
-		var anchor_pos: Vector2 = _map_origin + (a.tile as Vector2) * sc
-		if not view.has_point(anchor_pos):
-			continue
-		drawn_anchors += 1
+		var ai: int = _vis_anchors[va_i]
+		var tier: int = _ea_tier[ai]
+		var rich: float = _ea_rich[ai]
+		var s_off: int = _ea_stream_offset[ai]
+		var smax: int = _ea_stream_max[ai]
+		var raw_count: int = smax if running else _ea_stream_rm[ai]
+		var stream_count: int = clampi(int(round(float(raw_count) * zoom_density)), 1, smax)
+		var base_alpha: float = (lerpf(0.84, 0.96, rich) if tier >= 4 else lerpf(0.62, 0.76, rich)) * zoom_alpha
 
-		var tier: int = int(a.tier)
-		var rich: float = float(a.richness)
-		var essence: String = str(a.essence)
-		var sec_el: String = str(a.get("secondary_essence", ""))
-		var spec: Dictionary = ELEMENT_WEAVE_SPECS.get(essence, ELEMENT_WEAVE_SPECS.moc) as Dictionary
-		var prim_paths: Array = spec.primary as Array
-		var sec_paths: Array = spec.secondary as Array
-		var prim_tint: Color = spec.tint as Color
-		var acc_tint: Color = spec.accent as Color
-		var base_drift: Vector2 = spec.drift_tiles as Vector2
-		var rot_speed: float = float(spec.rot_speed)
-		var seed_val: int = int(a.seed)
-		var base_ang: float = float(a.seed_angle)
-
-		# Calm static single-layer weave under reduced_motion; 2 weaves on T3, 2-3 dual-color weaves on T4.
-		var layer_count: int = 1
-		if running:
-			if tier >= 4:
-				layer_count = 2 if is_far else (3 if rich >= 0.25 else 2)
-			else:
-				layer_count = 1 if sc < 5.2 else 2
-
-		var base_width_tiles: float = (
-			lerpf(10.5, 14.0, rich) if tier >= 4 else lerpf(8.5, 11.5, rich)
-		) * zoom_scale_boost
-
-		for k in layer_count:
-			var salt: int = k * 97 + 31
-			var u_tex: float = _hash_unit(seed_val, salt + 1)
-			var u_ang: float = _hash_unit(seed_val, salt + 2)
-			var u_off_a: float = _hash_unit(seed_val, salt + 3)
-			var u_off_r: float = _hash_unit(seed_val, salt + 4)
-			var u_sz: float = _hash_unit(seed_val, salt + 5)
-			var u_ph: float = _hash_unit(seed_val, salt + 6)
-			var u_dr: float = _hash_unit(seed_val, salt + 7)
-
-			var tex_path: String = ""
-			var tint: Color = prim_tint
-			if k == 0:
-				tex_path = str(prim_paths[int(floor(u_tex * float(prim_paths.size()))) % prim_paths.size()])
-			elif k == 1:
-				if tier >= 4 and sec_el != "" and ELEMENT_WEAVE_SPECS.has(sec_el):
-					var s_spec: Dictionary = ELEMENT_WEAVE_SPECS[sec_el] as Dictionary
-					var s_prim: Array = s_spec.primary as Array
-					tex_path = str(s_prim[int(floor(u_tex * float(s_prim.size()))) % s_prim.size()])
-					tint = s_spec.tint as Color
-				elif prim_paths.size() > 1:
-					tex_path = str(prim_paths[(int(floor(u_tex * float(prim_paths.size()))) + 1) % prim_paths.size()])
-					tint = prim_tint.lerp(acc_tint, 0.35)
-				else:
-					tex_path = str(sec_paths[int(floor(u_tex * float(sec_paths.size()))) % sec_paths.size()])
-					tint = prim_tint.lerp(acc_tint, 0.55)
-			else:
-				# Apex T4 third complementary weave adds interlaced dual-color silk + sparkle cluster.
-				if sec_el != "" and ELEMENT_WEAVE_SPECS.has(sec_el) and u_tex < 0.48:
-					tex_path = TEX_WEAVE_SPARKLE
-					tint = (ELEMENT_WEAVE_SPECS[sec_el] as Dictionary).tint as Color
-				else:
-					tex_path = str(sec_paths[int(floor(u_tex * float(sec_paths.size()))) % sec_paths.size()])
-					tint = acc_tint
-
-			var tex: Texture2D = _weave_texture(tex_path)
-			if tex == null:
-				continue
-
-			var w_tiles: float = base_width_tiles * lerpf(0.86, 1.08, u_sz)
-			if k == 1:
-				w_tiles *= 0.90
-			elif k == 2:
-				w_tiles *= 0.80
-			var side_px: float = clampf(w_tiles * sc, 40.0, 340.0)
-
-			# Spread multi-layer weaves organically around the Dragon Vein rather than stacking on one pixel.
-			var off_ang: float = u_off_a * TAU + float(k) * 2.15
-			var off_dist: float = (
-				lerpf(0.35, 1.25, u_off_r) if k == 0 else lerpf(1.45, 3.15, u_off_r)
-			)
-			var layer_tile: Vector2 = (a.tile as Vector2) + Vector2(cos(off_ang), sin(off_ang)) * off_dist
-
-			var angle: float = fposmod(base_ang + float(k) * (1.25 + u_ang * 1.45), TAU)
-			var flip_h: bool = ((seed_val + k) & 1) == 1
-			var breath_scale: float = 1.0
-			var layer_alpha: float = (0.90 if tier >= 4 else 0.76) * zoom_alpha
-			if k == 1:
-				layer_alpha *= 0.90
-			elif k == 2:
-				layer_alpha *= 0.82
-
+		for k in stream_count:
+			if ribbon_count >= MAX_TOTAL_RIBBONS:
+				break
+			var slot: int = s_off + k
+			var u_ph: float = _sc_u_ph[slot]
+			var life_t: float = lerpf(0.16, 0.86, u_ph)
+			var cycle_idx: int = 0
 			if running:
-				var freq: float = lerpf(0.42, 0.76, u_dr)
-				var ph: float = float(a.phase) + u_ph + float(k) * 0.37
-				var wave_s: float = sin(_time * freq + ph * TAU)
-				var wave_c: float = cos(_time * (freq * 0.73) + (ph + 0.25) * TAU)
-				# Gentle multidirectional organic drift + slow counter-rotation + staggered breathing.
-				var drift_dir: Vector2 = base_drift.rotated((u_dr - 0.5) * 1.35 + float(k) * 1.10)
-				var perp_dir := Vector2(-drift_dir.y, drift_dir.x)
-				layer_tile += drift_dir * (wave_s * 0.62) + perp_dir * (wave_c * 0.38)
-				var rot_sign: float = 1.0 if ((seed_val + k * 7) & 1) == 0 else -1.0
-				angle += wave_c * rot_speed * 0.65 * rot_sign + sin(_time * 0.24 + ph * TAU) * 0.08
-				breath_scale = 0.95 + 0.10 * (0.5 + 0.5 * wave_s)
-				var breath_a: float = 0.82 + 0.18 * (0.5 + 0.5 * sin(_time * (freq * 1.15) + ph * TAU))
-				layer_alpha *= breath_a
-			else:
-				# Reduced motion: calm deterministic single-layer silk weave.
-				layer_alpha *= 0.92
+				var phase_tot: float = _time / _sc_period[slot] + u_ph
+				cycle_idx = int(floor(phase_tot))
+				life_t = phase_tot - float(cycle_idx)
 
-			if layer_alpha <= 0.03:
+			if _sc_cycle_idx[slot] != cycle_idx:
+				_rebuild_stream_slot_cache(ai, k, slot, cycle_idx)
+			if _sc_valid[slot] == 0:
 				continue
 
-			var pos: Vector2 = _map_origin + layer_tile * sc
-			var draw_side: float = side_px * breath_scale
-			var half_sz := Vector2(draw_side * 0.5, draw_side * 0.5)
-			var dst := Rect2(-half_sz, Vector2(draw_side, draw_side))
-			canvas.draw_set_transform(pos, angle, Vector2(-1.0 if flip_h else 1.0, 1.0))
-			canvas.draw_texture_rect(tex, dst, false, Color(tint.r, tint.g, tint.b, clampf(layer_alpha, 0.0, 0.92)))
-			transformed = true
+			var span: float = _sc_span[slot]
+			var progress: float = life_t * (1.0 + span)
+			var head_s: float = clampf(progress, 0.0, 1.0)
+			var tail_s: float = clampf(progress - span, 0.0, 1.0)
+			if head_s - tail_s <= 0.02:
+				continue
 
-	if transformed:
-		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var strand_class: int = _sc_class[slot]
+			var wid_tiles: float = _sc_wid_tiles[slot]
+			var width_px: float
+			if strand_class == 0:
+				width_px = clampf(wid_tiles * sc, 13.0 if tier >= 4 else 9.5, 30.0 if tier >= 4 else 22.0)
+			elif strand_class == 1:
+				width_px = clampf(wid_tiles * sc, 6.8 if tier >= 4 else 5.2, 16.0 if tier >= 4 else 12.0)
+			else:
+				width_px = clampf(wid_tiles * sc, 3.2 if tier >= 4 else 2.6, 7.2 if tier >= 4 else 5.8)
+
+			var path_len: float = _sc_path_len[slot]
+			var u_seed: float = _sc_u_seed[slot]
+			var u_flow_shift: float = (_time * _sc_flow_spd[slot]) if running else 0.0
+			var el_r: float = _sc_el_r[slot]
+			var stream_alpha: float = clampf(base_alpha * _sc_alpha_mult[slot], 0.0, 0.96)
+
+			vi = _append_cached_stream_slice(
+				_sc_pts, _sc_nrms, _sc_pinch, _sc_alpha_s, slot * STREAM_CACHE_SAMPLES,
+				tail_s, head_s, path_len, width_px,
+				u_seed, u_flow_shift, _sc_u_tile_freq[slot], _sc_v_base[slot],
+				el_r, _sc_harm_start[slot], _sc_harm_end[slot],
+				_sc_lum_start[slot], _sc_lum_end[slot], stream_alpha,
+				origin, sc, vi
+			)
+			ribbon_count += 1
+
+			# Pair each heavy billowing smoke plume (Class 0) with a peeling hair-fine glowing companion filament
+			# (Class 2, UV.y 4..5) carrying the element's bright harmonic glow.
+			if strand_class == 0 and ribbon_count < MAX_TOTAL_RIBBONS:
+				var comp_idx: int = _sc_comp_idx[slot]
+				if comp_idx >= 0:
+					var comp_life: float = life_t + _cc_life_off[comp_idx]
+					if comp_life > 0.0 and comp_life < 1.0:
+						var comp_span: float = _cc_span[comp_idx]
+						var comp_prog: float = comp_life * (1.0 + comp_span)
+						var comp_head: float = clampf(comp_prog, 0.0, 1.0)
+						var comp_tail: float = clampf(comp_prog - comp_span, 0.0, 1.0)
+						if comp_head - comp_tail > 0.025:
+							var c_width: float = clampf(width_px * _cc_width_mult[comp_idx], 2.6, 5.8)
+							vi = _append_cached_stream_slice(
+								_cc_pts, _cc_nrms, _cc_pinch, _cc_alpha_s, comp_idx * STREAM_CACHE_SAMPLES,
+								comp_tail, comp_head, path_len, c_width,
+								u_seed + 3.7, u_flow_shift * 1.25, 0.48, 4.0,
+								el_r, _cc_harm_start[comp_idx], _cc_harm_end[comp_idx],
+								_cc_lum_start[comp_idx], _cc_lum_end[comp_idx], clampf(stream_alpha * 0.94, 0.0, 0.95),
+								origin, sc, vi
+							)
+							ribbon_count += 1
+
+	if ribbon_count == 0 or vi == 0:
+		return
+
+	var ii: int = ribbon_count * RIBBON_SEGMENTS * 6
+	var verts_slice: PackedVector2Array = _rib_verts.slice(0, vi)
+	var uvs_slice: PackedVector2Array = _rib_uvs.slice(0, vi)
+	var cols_slice: PackedColorArray = _rib_cols.slice(0, vi)
+	var idx_slice: PackedInt32Array = _rib_indices.slice(0, ii)
+	if canvas is EssenceWeaveLayer:
+		(canvas as EssenceWeaveLayer).draw_batched_ribbons(
+			verts_slice, uvs_slice, cols_slice, idx_slice, ribbon_count, filament_tex
+		)
+	else:
+		var tmp_mesh := ArrayMesh.new()
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts_slice
+		arrays[Mesh.ARRAY_TEX_UV] = uvs_slice
+		arrays[Mesh.ARRAY_COLOR] = cols_slice
+		arrays[Mesh.ARRAY_INDEX] = idx_slice
+		tmp_mesh.add_surface_from_arrays(
+			Mesh.PRIMITIVE_TRIANGLES,
+			arrays,
+			[],
+			{},
+			Mesh.ARRAY_FLAG_USE_2D_VERTICES
+		)
+		canvas.draw_mesh(tmp_mesh, filament_tex)
+
+
+## Evaluates a stationary sinuous flow point on cubic Bezier [param p0]..[param p3] at path coordinate [param s]
+## (`0..1`) with stationary multi-harmonic lateral sinuosity baked into [param s].
+static func _eval_sinuous_path(
+	p0: Vector2,
+	p1: Vector2,
+	p2: Vector2,
+	p3: Vector2,
+	s: float,
+	sinu_amp_px: float,
+	sinu_freq: float,
+	sinu_ph: float,
+	fallback_tan: Vector2
+) -> Vector2:
+	var omt: float = 1.0 - s
+	var omt2: float = omt * omt
+	var s2: float = s * s
+	var base_pt: Vector2 = (
+		p0 * (omt2 * omt)
+		+ p1 * (3.0 * omt2 * s)
+		+ p2 * (3.0 * omt * s2)
+		+ p3 * (s2 * s)
+	)
+	var dpt: Vector2 = (
+		(p1 - p0) * (3.0 * omt2)
+		+ (p2 - p1) * (6.0 * omt * s)
+		+ (p3 - p2) * (3.0 * s2)
+	)
+	var tan_v: Vector2 = dpt.normalized() if dpt.length_squared() > 0.0001 else fallback_tan
+	var perp := Vector2(-tan_v.y, tan_v.x)
+	var wave: float = (
+		0.68 * sin(s * TAU * sinu_freq + sinu_ph)
+		+ 0.32 * sin(s * TAU * (sinu_freq * 1.85) + sinu_ph * 2.1)
+	) * sin(s * PI)
+	return base_pt + perp * (sinu_amp_px * wave)
+
+
+## Writes the active travelling slice `[tail_s..head_s]` of a cached stationary qi-stream polyline directly into the
+## pre-sized ribbon buffers at vertex cursor [param vi] (zero allocations, zero Bezier/trig per frame). Anchors UV.x
+## to stationary path arc-length `s * path_len_tiles * u_tile_freq + u_seed` so mist flows organically along the curve.
+func _append_cached_stream_slice(
+	pts_arr: PackedVector2Array,
+	nrms_arr: PackedVector2Array,
+	pinch_arr: PackedFloat32Array,
+	alpha_s_arr: PackedFloat32Array,
+	poly_base: int,
+	tail_s: float,
+	head_s: float,
+	path_len_tiles: float,
+	width_px: float,
+	u_seed: float,
+	u_flow_shift: float,
+	u_tile_freq: float,
+	v_base: float,
+	el_r: float,
+	harm_start: float,
+	harm_end: float,
+	lum_start: float,
+	lum_end: float,
+	stream_alpha: float,
+	origin: Vector2,
+	sc: float,
+	vi: int
+) -> int:
+	var span_s: float = head_s - tail_s
+	var u_base: float = u_seed - u_flow_shift
+	var u_scale: float = path_len_tiles * u_tile_freq
+	var harm_delta: float = harm_end - harm_start
+	var lum_delta: float = lum_end - lum_start
+	var v_top: float = v_base + 1.0
+	var ox: float = origin.x
+	var oy: float = origin.y
+	var max_idx: int = STREAM_CACHE_INTERVALS - 1
+	var f_intervals: float = float(STREAM_CACHE_INTERVALS)
+
+	for i in (RIBBON_SEGMENTS + 1):
+		var frac: float = _seg_frac[i]
+		var s: float = tail_s + span_s * frac
+		var f_idx: float = s * f_intervals
+		var idx0: int = int(f_idx)
+		if idx0 > max_idx:
+			idx0 = max_idx
+		var ft: float = f_idx - float(idx0)
+		var b0: int = poly_base + idx0
+		var b1: int = b0 + 1
+		var p0: Vector2 = pts_arr[b0]
+		var p1: Vector2 = pts_arr[b1]
+		var px: float = ox + (p0.x + (p1.x - p0.x) * ft) * sc
+		var py: float = oy + (p0.y + (p1.y - p0.y) * ft) * sc
+
+		var n0: Vector2 = nrms_arr[b0]
+		var n1: Vector2 = nrms_arr[b1]
+		var pin0: float = pinch_arr[b0]
+		var half_w: float = width_px * _seg_width_env[i] * (pin0 + (pinch_arr[b1] - pin0) * ft)
+		var dx: float = (n0.x + (n1.x - n0.x) * ft) * half_w
+		var dy: float = (n0.y + (n1.y - n0.y) * ft) * half_w
+
+		# CRITICAL UV RULE: Anchor UV.x to stationary path coordinate `s * path_len_tiles`, NOT `frac`.
+		var u_coord: float = u_base + s * u_scale
+		var al0: float = alpha_s_arr[b0]
+		var a_s: float = clampf(stream_alpha * (al0 + (alpha_s_arr[b1] - al0) * ft) * _seg_alpha_env[i], 0.0, 0.98)
+		var ct: float = clampf(((s * 0.65 + frac * 0.35) - 0.08) * 1.1904762, 0.0, 1.0)
+		var col_mix: float = ct * ct * (3.0 - 2.0 * ct)
+		var harm_s: float = clampf(harm_start + harm_delta * col_mix, 0.0, 1.0)
+		var lum_s: float = clampf(lum_start + lum_delta * col_mix, 0.0, 1.0)
+		var v_col := Color(el_r, harm_s, lum_s, a_s)
+
+		_rib_verts[vi] = Vector2(px - dx, py - dy)
+		_rib_verts[vi + 1] = Vector2(px + dx, py + dy)
+		_rib_uvs[vi] = Vector2(u_coord, v_base)
+		_rib_uvs[vi + 1] = Vector2(u_coord, v_top)
+		_rib_cols[vi] = v_col
+		_rib_cols[vi + 1] = v_col
+		vi += 2
+	return vi
 
 
 ## Draws independent 10-element micro-fireflies, embers, dew glints, and frost specks onto [param canvas]
-## (normally MapView's below-label `EssenceMoteLayer`). Strictly read-only; freezes into delicate static specks under
-## reduced motion.
+## (normally MapView's below-label `EssenceMoteLayer`) in 1 batched `ArrayMesh` draw call, riding cached per-cycle
+## uphill qi trajectories (zero per-frame gradient sampling, zero per-mote antialiased draw_circle churn).
+## Completely disabled below `ESSENCE_MIN_PX_PER_TILE`; freezes into delicate static specks under reduced motion.
 func draw_essence_motes_on(canvas: CanvasItem) -> void:
 	if canvas == null:
 		return
+	var sc: float = _px_per_tile
+	if sc < ESSENCE_MIN_PX_PER_TILE:
+		return
 	var enabled: bool = bool(_cfg.get("enabled", false))
 	var view_size: Vector2 = (canvas as Control).size if canvas is Control else size
-	if not enabled or not _essence_enabled or _px_per_tile <= 0.0 or view_size.x <= 0.0 or view_size.y <= 0.0 or _essence_anchors.is_empty():
+	if not enabled or not _essence_enabled or view_size.x <= 0.0 or view_size.y <= 0.0 or _essence_anchors.is_empty():
 		return
 
-	var sc: float = _px_per_tile
+	var zoom_alpha: float = smoothstep(ESSENCE_MIN_PX_PER_TILE, ESSENCE_FADE_FULL_PX_PER_TILE, sc)
+	if zoom_alpha <= 0.004:
+		return
+
+	var disc_tex: Texture2D = essence_mote_disc_texture()
+	if disc_tex == null:
+		return
+
 	var running: bool = is_running()
-	var is_far: bool = sc < 7.0
-	var radius_zoom: float = clampf(sc / 12.0, 0.56, 1.45)
-	var zoom_alpha: float = lerpf(0.68, 1.0, clampf((sc - 4.0) / 5.5, 0.0, 1.0))
-	var view := Rect2(Vector2.ZERO, view_size).grow(clampf(sc * 8.5, 48.0, 140.0))
+	var radius_zoom: float = clampf(sc / 12.0, 0.56, 1.42)
+	var zoom_density: float = clampf((sc - ESSENCE_MIN_PX_PER_TILE) / 6.0, 0.35, 1.0)
+	var vis_n: int = _gather_visible_anchors(view_size, sc, clampf(sc * 10.5, 64.0, 200.0))
+	if vis_n == 0:
+		return
 
-	var drawn_anchors: int = 0
-	for raw in _essence_anchors:
-		if drawn_anchors >= MAX_DRAWN_ESSENCE_ANCHORS:
+	var ox: float = _map_origin.x
+	var oy: float = _map_origin.y
+	var vw: float = view_size.x + 12.0
+	var vh: float = view_size.y + 12.0
+	var mvi: int = 0
+	var mote_drawn: int = 0
+	const UV_TL := Vector2(0.0, 0.0)
+	const UV_TR := Vector2(1.0, 0.0)
+	const UV_BR := Vector2(1.0, 1.0)
+	const UV_BL := Vector2(0.0, 1.0)
+	const UV_SOLID := Vector2(0.5, 0.5)
+
+	for va_i in vis_n:
+		if mote_drawn >= MAX_TOTAL_MOTES:
 			break
-		var a: Dictionary = raw as Dictionary
-		var anchor_pos: Vector2 = _map_origin + (a.tile as Vector2) * sc
-		if not view.has_point(anchor_pos):
-			continue
-		drawn_anchors += 1
-
-		var tier: int = int(a.tier)
-		var rich: float = float(a.richness)
-		var essence: String = str(a.essence)
-		var spec: Dictionary = ELEMENT_MOTE_SPECS.get(essence, ELEMENT_MOTE_SPECS.moc) as Dictionary
-		var glow_col: Color = spec.glow as Color
-		var core_col: Color = spec.core as Color
-		var base_vel: Vector2 = spec.vel as Vector2
-		var vel_spread: Vector2 = spec.vel_spread as Vector2
-		var sway_tiles: float = float(spec.sway_tiles)
-		var p_min: float = float(spec.period_min)
-		var p_max: float = float(spec.period_max)
-		var tw_hz: float = float(spec.twinkle_hz)
-		var r_min: float = float(spec.radius_min)
-		var r_max: float = float(spec.radius_max)
-		var is_diamond: bool = str(spec.shape) == "diamond"
-		var is_coil: bool = str(spec.motion) == "coil"
-		var seed_val: int = int(a.seed)
-
-		# 3-6 sparse independent drifting micro-fireflies per anchor (2-3 delicate specks at far overview).
-		var mote_count: int = (
-			(5 + int(round(rich))) if tier >= 4 else (3 + int(round(rich)))
-		)
-		if is_far:
-			mote_count = maxi(2, mote_count / 2)
-
-		var scatter_max: float = 6.0 if tier >= 4 else 5.2
+		var ai: int = _vis_anchors[va_i]
+		var tier: int = _ea_tier[ai]
+		var m_off: int = _ea_mote_offset[ai]
+		var mmax: int = _ea_mote_max[ai]
+		var mote_count: int = clampi(int(round(float(mmax) * zoom_density)), 1, mmax)
+		var glow_col: Color = _ea_mote_glow[ai]
+		var core_col: Color = _ea_mote_core[ai]
+		var sec_glow_col: Color = _ea_mote_sec_glow[ai]
+		var sec_core_col: Color = _ea_mote_sec_core[ai]
+		var is_diamond: bool = _ea_mote_is_diamond[ai] != 0
+		var is_coil: bool = _ea_mote_is_coil[ai] != 0
+		var tier_run_a: float = (0.88 if tier >= 4 else 0.70) * zoom_alpha
+		var tier_rm_a: float = (0.70 if tier >= 4 else 0.52) * zoom_alpha
 
 		for m in mote_count:
-			var salt: int = m * 131 + 17
-			var u_ang: float = _hash_unit(seed_val, salt + 1)
-			var u_rad: float = _hash_unit(seed_val, salt + 2)
-			var u_vx: float = _hash_unit(seed_val, salt + 3)
-			var u_vy: float = _hash_unit(seed_val, salt + 4)
-			var u_per: float = _hash_unit(seed_val, salt + 5)
-			var u_ph: float = _hash_unit(seed_val, salt + 6)
-			var u_sz: float = _hash_unit(seed_val, salt + 7)
-			var u_tw: float = _hash_unit(seed_val, salt + 8)
-			var u_sw: float = _hash_unit(seed_val, salt + 9)
-
-			# Polar scatter across ±6 tiles (square-root radius avoids clumping on the settlement marker).
-			var scat_ang: float = u_ang * TAU
-			var scat_r: float = (0.7 + sqrt(u_rad) * (scatter_max - 0.7))
-			var home_tile: Vector2 = (a.tile as Vector2) + Vector2(cos(scat_ang), sin(scat_ang)) * scat_r
-
-			var mote_tile: Vector2 = home_tile
-			var alpha: float = (0.70 if tier >= 4 else 0.56) * zoom_alpha
+			if mote_drawn >= MAX_TOTAL_MOTES:
+				break
+			var mslot: int = m_off + m
+			var u_ang: float = _mc_u_ang[mslot]
+			var u_ph: float = _mc_u_ph[mslot]
+			var u_tw: float = _mc_u_tw[mslot]
+			var u_sw: float = _mc_u_sw[mslot]
+			var alpha: float
 			var rot_ang: float = u_ang * PI
+			var mote_tile: Vector2
 
 			if running:
-				var period: float = lerpf(p_min, p_max, u_per)
-				var f: float = fposmod(_time / period + u_ph, 1.0)
+				var phase_tot: float = _time / _mc_period[mslot] + u_ph
+				var cyc: int = int(floor(phase_tot))
+				var f: float = phase_tot - float(cyc)
 				var life: float = pow(maxf(0.0, sin(f * PI)), 0.72)
-				var twinkle: float = 0.70 + 0.30 * sin(_time * (tw_hz * lerpf(0.78, 1.26, u_tw)) + u_ph * TAU)
-				alpha = life * twinkle * (0.94 if tier >= 4 else 0.80) * zoom_alpha
+				var twinkle: float = 0.68 + 0.32 * sin(_time * _mc_tw_rate[mslot] + u_ph * TAU)
+				alpha = life * twinkle * tier_run_a
 				if alpha <= 0.03:
 					continue
+				if _mc_cycle_idx[mslot] != cyc:
+					_rebuild_mote_slot_cache(ai, mslot, cyc, false)
+				if _mc_valid[mslot] == 0:
+					continue
 
-				var vel := Vector2(
-					base_vel.x + (u_vx - 0.5) * 2.0 * vel_spread.x,
-					base_vel.y + (u_vy - 0.5) * 2.0 * vel_spread.y
+				var omt: float = 1.0 - f
+				var w0: float = omt * omt
+				var w1: float = 2.0 * omt * f
+				var w2: float = f * f
+				var p0: Vector2 = _mc_p0[mslot]
+				var p1: Vector2 = _mc_p1[mslot]
+				var p2: Vector2 = _mc_p2[mslot]
+				var perp: Vector2 = _mc_perp[mslot]
+				var sway: float = sin(f * _mc_sway_freq[mslot] + u_tw * TAU) * _mc_sway_amp[mslot]
+				mote_tile = Vector2(
+					p0.x * w0 + p1.x * w1 + p2.x * w2 + perp.x * sway,
+					p0.y * w0 + p1.y * w1 + p2.y * w2 + perp.y * sway
 				)
+				var curl_sign: float = 1.0 if u_sw >= 0.5 else -1.0
 				if is_coil:
-					# Coiling ghostly lunar-lavender wisps orbit slowly while gently rising.
-					var coil_dir: float = 1.0 if u_sw >= 0.5 else -1.0
-					var coil_ang: float = u_ang * TAU + f * TAU * coil_dir
-					var coil_r: float = sway_tiles * lerpf(0.55, 1.15, u_sz)
-					mote_tile = home_tile + Vector2(cos(coil_ang), sin(coil_ang)) * coil_r + vel * (f - 0.5)
-				else:
-					var fwd: Vector2 = vel.normalized() if vel.length_squared() > 0.0001 else Vector2(0.0, -1.0)
-					var perp := Vector2(-fwd.y, fwd.x)
-					var sway: float = sin(f * TAU * lerpf(0.85, 1.55, u_sw) + u_tw * TAU) * sway_tiles * (0.55 + 0.45 * u_sw)
-					mote_tile = home_tile + vel * (f - 0.5) + perp * sway
-				rot_ang += f * 1.1 * (1.0 if u_sw >= 0.5 else -1.0)
+					var coil_ang: float = u_ang * TAU + f * TAU * curl_sign
+					var coil_r: float = _mc_coil_r[mslot]
+					mote_tile.x += cos(coil_ang) * coil_r
+					mote_tile.y += sin(coil_ang) * coil_r
+				rot_ang += f * 0.85 * curl_sign
 			else:
-				# Reduced motion: calm deterministic static specks (no drifting, no pulsing, 0 _process ticks).
-				alpha *= lerpf(0.75, 1.0, u_tw)
+				if _mc_cycle_idx[mslot] != CACHE_RM_CYCLE:
+					_rebuild_mote_slot_cache(ai, mslot, CACHE_RM_CYCLE, true)
+				mote_tile = _mc_p0[mslot]
+				alpha = tier_rm_a * lerpf(0.75, 1.0, u_tw)
 
-			var pos: Vector2 = _map_origin + mote_tile * sc
-			if pos.x < -12.0 or pos.y < -12.0 or pos.x > view_size.x + 12.0 or pos.y > view_size.y + 12.0:
+			var px: float = ox + mote_tile.x * sc
+			var py: float = oy + mote_tile.y * sc
+			if px < -12.0 or py < -12.0 or px > vw or py > vh:
 				continue
 
-			var r: float = lerpf(r_min, r_max, u_sz) * radius_zoom * (1.22 if tier >= 4 else 1.08)
-			r = clampf(r, 0.95, 3.6)
+			var use_sec: bool = _mc_use_sec[mslot] != 0
+			var m_glow: Color = sec_glow_col if use_sec else glow_col
+			var m_core: Color = sec_core_col if use_sec else core_col
+			var r: float = clampf(_mc_r_base[mslot] * radius_zoom, 0.95, 3.3)
 
-			# Soft jewel aura + luminous elemental body + crisp pinpoint core (zero dark smudges, zero '+' crosses).
-			canvas.draw_circle(pos, r * 2.65, Color(glow_col.r, glow_col.g, glow_col.b, alpha * 0.30), true, -1.0, true)
-			canvas.draw_circle(pos, r * 1.48, Color(
-				lerpf(glow_col.r, core_col.r, 0.34),
-				lerpf(glow_col.g, core_col.g, 0.34),
-				lerpf(glow_col.b, core_col.b, 0.34),
-				alpha * 0.66
-			), true, -1.0, true)
+			# Quad 0: Soft jewel outer aura (r * 2.65).
+			var r0: float = r * 2.65
+			var c0 := Color(m_glow.r, m_glow.g, m_glow.b, alpha * 0.36)
+			_mote_verts[mvi] = Vector2(px - r0, py - r0)
+			_mote_verts[mvi + 1] = Vector2(px + r0, py - r0)
+			_mote_verts[mvi + 2] = Vector2(px + r0, py + r0)
+			_mote_verts[mvi + 3] = Vector2(px - r0, py + r0)
+			_mote_uvs[mvi] = UV_TL
+			_mote_uvs[mvi + 1] = UV_TR
+			_mote_uvs[mvi + 2] = UV_BR
+			_mote_uvs[mvi + 3] = UV_BL
+			_mote_cols[mvi] = c0
+			_mote_cols[mvi + 1] = c0
+			_mote_cols[mvi + 2] = c0
+			_mote_cols[mvi + 3] = c0
+			mvi += 4
 
+			# Quad 1: Luminous elemental body (r * 1.46).
+			var r1: float = r * 1.46
+			var c1 := Color(
+				m_glow.r + (m_core.r - m_glow.r) * 0.34,
+				m_glow.g + (m_core.g - m_glow.g) * 0.34,
+				m_glow.b + (m_core.b - m_glow.b) * 0.34,
+				alpha * 0.74
+			)
+			_mote_verts[mvi] = Vector2(px - r1, py - r1)
+			_mote_verts[mvi + 1] = Vector2(px + r1, py - r1)
+			_mote_verts[mvi + 2] = Vector2(px + r1, py + r1)
+			_mote_verts[mvi + 3] = Vector2(px - r1, py + r1)
+			_mote_uvs[mvi] = UV_TL
+			_mote_uvs[mvi + 1] = UV_TR
+			_mote_uvs[mvi + 2] = UV_BR
+			_mote_uvs[mvi + 3] = UV_BL
+			_mote_cols[mvi] = c1
+			_mote_cols[mvi + 1] = c1
+			_mote_cols[mvi + 2] = c1
+			_mote_cols[mvi + 3] = c1
+			mvi += 4
+
+			# Quad 2: Crisp pinpoint orb core or rotated faceted diamond core.
+			var c2 := Color(m_core.r, m_core.g, m_core.b, alpha * 0.96)
 			if is_diamond:
-				var dr: float = r * 1.25
+				var dr: float = r * 1.26
 				var dw: float = r * 0.60
 				var ca: float = cos(rot_ang)
 				var sa: float = sin(rot_ang)
-				var ax := Vector2(ca, sa) * dr
-				var ay := Vector2(-sa, ca) * dw
-				var pts := PackedVector2Array([pos + ax, pos + ay, pos - ax, pos - ay])
-				canvas.draw_colored_polygon(pts, Color(core_col.r, core_col.g, core_col.b, alpha * 0.96))
+				var axx: float = ca * dr
+				var axy: float = sa * dr
+				var ayx: float = -sa * dw
+				var ayy: float = ca * dw
+				_mote_verts[mvi] = Vector2(px + axx, py + axy)
+				_mote_verts[mvi + 1] = Vector2(px + ayx, py + ayy)
+				_mote_verts[mvi + 2] = Vector2(px - axx, py - axy)
+				_mote_verts[mvi + 3] = Vector2(px - ayx, py - ayy)
+				_mote_uvs[mvi] = UV_SOLID
+				_mote_uvs[mvi + 1] = UV_SOLID
+				_mote_uvs[mvi + 2] = UV_SOLID
+				_mote_uvs[mvi + 3] = UV_SOLID
 			else:
-				canvas.draw_circle(pos, maxf(0.75, r * 0.78), Color(core_col.r, core_col.g, core_col.b, alpha * 0.96), true, -1.0, true)
+				var r2: float = maxf(0.78, r * 0.80)
+				_mote_verts[mvi] = Vector2(px - r2, py - r2)
+				_mote_verts[mvi + 1] = Vector2(px + r2, py - r2)
+				_mote_verts[mvi + 2] = Vector2(px + r2, py + r2)
+				_mote_verts[mvi + 3] = Vector2(px - r2, py + r2)
+				_mote_uvs[mvi] = UV_TL
+				_mote_uvs[mvi + 1] = UV_TR
+				_mote_uvs[mvi + 2] = UV_BR
+				_mote_uvs[mvi + 3] = UV_BL
+			_mote_cols[mvi] = c2
+			_mote_cols[mvi + 1] = c2
+			_mote_cols[mvi + 2] = c2
+			_mote_cols[mvi + 3] = c2
+			mvi += 4
+			mote_drawn += 1
+
+	if mote_drawn == 0 or mvi == 0:
+		return
+
+	var mii: int = mote_drawn * 18
+	var mv_slice: PackedVector2Array = _mote_verts.slice(0, mvi)
+	var muv_slice: PackedVector2Array = _mote_uvs.slice(0, mvi)
+	var mcol_slice: PackedColorArray = _mote_cols.slice(0, mvi)
+	var midx_slice: PackedInt32Array = _mote_indices.slice(0, mii)
+	if canvas is EssenceMoteLayer:
+		(canvas as EssenceMoteLayer).draw_batched_motes(
+			mv_slice, muv_slice, mcol_slice, midx_slice, mote_drawn, disc_tex
+		)
+	else:
+		var tmp_mesh := ArrayMesh.new()
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = mv_slice
+		arrays[Mesh.ARRAY_TEX_UV] = muv_slice
+		arrays[Mesh.ARRAY_COLOR] = mcol_slice
+		arrays[Mesh.ARRAY_INDEX] = midx_slice
+		tmp_mesh.add_surface_from_arrays(
+			Mesh.PRIMITIVE_TRIANGLES,
+			arrays,
+			[],
+			{},
+			Mesh.ARRAY_FLAG_USE_2D_VERTICES
+		)
+		canvas.draw_mesh(tmp_mesh, disc_tex)
 
 
 ## Returns the number of drifting continent cloud-mist wisps configured on this layer.
@@ -1069,12 +1878,598 @@ func smoke_from_px() -> float:
 	return float((_cfg.get("smoke", {}) as Dictionary).get("from_px", 12.0))
 
 
-func _queue_redraw_all() -> void:
-	queue_redraw()
+func _is_essence_visible() -> bool:
+	return (
+		bool(_cfg.get("enabled", false))
+		and _essence_enabled
+		and not _essence_anchors.is_empty()
+		and _px_per_tile >= ESSENCE_MIN_PX_PER_TILE
+	)
+
+
+func _queue_essence_redraw_once() -> void:
+	var frame_id: int = Engine.get_process_frames()
+	if _essence_redraw_frame == frame_id:
+		return
+	_essence_redraw_frame = frame_id
 	if _weave_layer != null:
 		_weave_layer.queue_redraw()
 	if _mote_layer != null:
 		_mote_layer.queue_redraw()
+
+
+func _queue_essence_redraw_force() -> void:
+	_essence_redraw_frame = Engine.get_process_frames()
+	if _weave_layer != null:
+		_weave_layer.queue_redraw()
+	if _mote_layer != null:
+		_mote_layer.queue_redraw()
+
+
+func _sync_essence_visibility(force_if_visible: bool = false) -> void:
+	var ess_vis: bool = _is_essence_visible()
+	if ess_vis:
+		var became_visible: bool = not _essence_was_visible
+		_essence_was_visible = true
+		if became_visible and _weave_layer != null:
+			_weave_layer.set_wave_time(_time if is_running() else 0.0)
+		if force_if_visible or became_visible:
+			_queue_essence_redraw_force()
+		else:
+			_queue_essence_redraw_once()
+	elif _essence_was_visible:
+		_essence_was_visible = false
+		_queue_essence_redraw_force()
+
+
+func _init_ribbon_buffers() -> void:
+	_rib_verts.resize(MAX_RIBBON_VERTS)
+	_rib_uvs.resize(MAX_RIBBON_VERTS)
+	_rib_cols.resize(MAX_RIBBON_VERTS)
+	_rib_indices.resize(MAX_RIBBON_INDICES)
+	var verts_per_ribbon: int = (RIBBON_SEGMENTS + 1) * 2
+	var ii: int = 0
+	for r in MAX_TOTAL_RIBBONS:
+		var base_v: int = r * verts_per_ribbon
+		for s in RIBBON_SEGMENTS:
+			var prev_row: int = base_v + s * 2
+			var curr_row: int = prev_row + 2
+			_rib_indices[ii] = prev_row
+			_rib_indices[ii + 1] = prev_row + 1
+			_rib_indices[ii + 2] = curr_row
+			_rib_indices[ii + 3] = prev_row + 1
+			_rib_indices[ii + 4] = curr_row + 1
+			_rib_indices[ii + 5] = curr_row
+			ii += 6
+	_seg_frac.resize(RIBBON_SEGMENTS + 1)
+	_seg_width_env.resize(RIBBON_SEGMENTS + 1)
+	_seg_alpha_env.resize(RIBBON_SEGMENTS + 1)
+	for i in (RIBBON_SEGMENTS + 1):
+		var frac: float = float(i) / float(RIBBON_SEGMENTS)
+		_seg_frac[i] = frac
+		var w_tail: float = lerpf(0.42, 1.0, smoothstep(0.0, 0.60, frac))
+		var w_head: float = lerpf(1.0, 0.32, smoothstep(0.62, 1.0, frac))
+		_seg_width_env[i] = 0.5 * w_tail * w_head
+		var tail_fade: float = pow(smoothstep(0.0, 0.44, frac), 1.10)
+		var head_fade: float = smoothstep(1.0, 0.82, frac)
+		_seg_alpha_env[i] = tail_fade * head_fade
+	_vis_anchors.resize(MAX_DRAWN_ESSENCE_ANCHORS)
+	_margin_anchors.resize(MAX_DRAWN_ESSENCE_ANCHORS)
+	_mote_verts.resize(MAX_MOTE_VERTS)
+	_mote_uvs.resize(MAX_MOTE_VERTS)
+	_mote_cols.resize(MAX_MOTE_VERTS)
+	_mote_indices.resize(MAX_MOTE_INDICES)
+	var mii: int = 0
+	for q in MAX_MOTE_QUADS:
+		var qb: int = q * 4
+		_mote_indices[mii] = qb
+		_mote_indices[mii + 1] = qb + 1
+		_mote_indices[mii + 2] = qb + 2
+		_mote_indices[mii + 3] = qb
+		_mote_indices[mii + 4] = qb + 2
+		_mote_indices[mii + 5] = qb + 3
+		mii += 6
+
+
+func _invalidate_essence_caches() -> void:
+	if not _sc_cycle_idx.is_empty():
+		_sc_cycle_idx.fill(CACHE_UNSET_CYCLE)
+	if not _mc_cycle_idx.is_empty():
+		_mc_cycle_idx.fill(CACHE_UNSET_CYCLE)
+
+
+func _rebuild_essence_slot_tables() -> void:
+	var n: int = _essence_anchors.size()
+	_ea_tile.resize(n)
+	_ea_tier.resize(n)
+	_ea_rich.resize(n)
+	_ea_seed.resize(n)
+	_ea_base_ang.resize(n)
+	_ea_drift_norm.resize(n)
+	_ea_fast_mult.resize(n)
+	_ea_stream_offset.resize(n)
+	_ea_stream_max.resize(n)
+	_ea_stream_rm.resize(n)
+	_ea_mote_offset.resize(n)
+	_ea_mote_max.resize(n)
+	_ea_mote_glow.resize(n)
+	_ea_mote_core.resize(n)
+	_ea_mote_sec_glow.resize(n)
+	_ea_mote_sec_core.resize(n)
+	_ea_mote_is_diamond.resize(n)
+	_ea_mote_is_coil.resize(n)
+
+	var total_streams: int = 0
+	var total_motes: int = 0
+	for ai in n:
+		var a: Dictionary = _essence_anchors[ai] as Dictionary
+		var tier: int = int(a.tier)
+		var rich: float = float(a.richness)
+		var essence: String = str(a.essence)
+		var sec_el: String = str(a.get("secondary_essence", ""))
+		var wspec: Dictionary = ELEMENT_WEAVE_SPECS.get(essence, ELEMENT_WEAVE_SPECS.moc) as Dictionary
+		var mspec: Dictionary = ELEMENT_MOTE_SPECS.get(essence, ELEMENT_MOTE_SPECS.moc) as Dictionary
+		var base_drift: Vector2 = wspec.drift_tiles as Vector2
+		var drift_norm: Vector2 = base_drift.normalized() if base_drift.length_squared() > 0.0001 else Vector2(0.5, -0.86)
+		var has_sec_m: bool = sec_el != "" and ELEMENT_MOTE_SPECS.has(sec_el)
+		var glow_col: Color = mspec.glow as Color
+		var core_col: Color = mspec.core as Color
+
+		_ea_tile[ai] = a.tile as Vector2
+		_ea_tier[ai] = tier
+		_ea_rich[ai] = rich
+		_ea_seed[ai] = int(a.seed)
+		_ea_base_ang[ai] = float(a.seed_angle)
+		_ea_drift_norm[ai] = drift_norm
+		_ea_fast_mult[ai] = 0.90 if (essence == "phong" or essence == "loi" or essence == "hoa") else 1.0
+		_ea_stream_offset[ai] = total_streams
+		var smax: int = (26 + int(round(rich * 10.0))) if tier >= 4 else (11 + int(round(rich * 5.0)))
+		var srm: int = (16 + int(round(rich * 6.0))) if tier >= 4 else (7 + int(round(rich * 2.0)))
+		_ea_stream_max[ai] = smax
+		_ea_stream_rm[ai] = srm
+		total_streams += smax
+
+		_ea_mote_offset[ai] = total_motes
+		var mmax: int = (10 + int(round(rich * 4.0))) if tier >= 4 else (5 + int(round(rich * 3.0)))
+		_ea_mote_max[ai] = mmax
+		total_motes += mmax
+
+		_ea_mote_glow[ai] = glow_col
+		_ea_mote_core[ai] = core_col
+		_ea_mote_sec_glow[ai] = (ELEMENT_MOTE_SPECS[sec_el] as Dictionary).glow as Color if has_sec_m else glow_col
+		_ea_mote_sec_core[ai] = (ELEMENT_MOTE_SPECS[sec_el] as Dictionary).core as Color if has_sec_m else core_col
+		_ea_mote_is_diamond[ai] = 1 if str(mspec.shape) == "diamond" else 0
+		_ea_mote_is_coil[ai] = 1 if str(mspec.motion) == "coil" else 0
+
+	_sc_class.resize(total_streams)
+	_sc_period.resize(total_streams)
+	_sc_u_ph.resize(total_streams)
+	_sc_el_r.resize(total_streams)
+	_sc_v_base.resize(total_streams)
+	_sc_u_tile_freq.resize(total_streams)
+	_sc_comp_idx.resize(total_streams)
+	_sc_cycle_idx.resize(total_streams)
+	_sc_cycle_idx.fill(CACHE_UNSET_CYCLE)
+	_sc_valid.resize(total_streams)
+	_sc_valid.fill(0)
+	_sc_span.resize(total_streams)
+	_sc_path_len.resize(total_streams)
+	_sc_wid_tiles.resize(total_streams)
+	_sc_alpha_mult.resize(total_streams)
+	_sc_u_seed.resize(total_streams)
+	_sc_flow_spd.resize(total_streams)
+	_sc_harm_start.resize(total_streams)
+	_sc_harm_end.resize(total_streams)
+	_sc_lum_start.resize(total_streams)
+	_sc_lum_end.resize(total_streams)
+	_sc_pts.resize(total_streams * STREAM_CACHE_SAMPLES)
+	_sc_nrms.resize(total_streams * STREAM_CACHE_SAMPLES)
+	_sc_pinch.resize(total_streams * STREAM_CACHE_SAMPLES)
+	_sc_alpha_s.resize(total_streams * STREAM_CACHE_SAMPLES)
+
+	_mc_use_sec.resize(total_motes)
+	_mc_scat_ang.resize(total_motes)
+	_mc_scat_r.resize(total_motes)
+	_mc_u_ang.resize(total_motes)
+	_mc_u_vx.resize(total_motes)
+	_mc_u_vy.resize(total_motes)
+	_mc_u_ph.resize(total_motes)
+	_mc_u_sz.resize(total_motes)
+	_mc_u_tw.resize(total_motes)
+	_mc_u_sw.resize(total_motes)
+	_mc_period.resize(total_motes)
+	_mc_tw_rate.resize(total_motes)
+	_mc_r_base.resize(total_motes)
+	_mc_sway_freq.resize(total_motes)
+	_mc_sway_amp.resize(total_motes)
+	_mc_coil_r.resize(total_motes)
+	_mc_cycle_idx.resize(total_motes)
+	_mc_cycle_idx.fill(CACHE_UNSET_CYCLE)
+	_mc_valid.resize(total_motes)
+	_mc_valid.fill(0)
+	_mc_p0.resize(total_motes)
+	_mc_p1.resize(total_motes)
+	_mc_p2.resize(total_motes)
+	_mc_perp.resize(total_motes)
+
+	var inv_el_count: float = 1.0 / float(ELEMENT_ORDER.size())
+	var total_comps: int = 0
+	for ai in n:
+		var a: Dictionary = _essence_anchors[ai] as Dictionary
+		var tier: int = _ea_tier[ai]
+		var rich: float = _ea_rich[ai]
+		var seed_val: int = _ea_seed[ai]
+		var base_ang: float = _ea_base_ang[ai]
+		var fast_mult: float = _ea_fast_mult[ai]
+		var essence: String = str(a.essence)
+		var sec_el: String = str(a.get("secondary_essence", ""))
+		var has_sec_w: bool = sec_el != "" and ELEMENT_GRADIENT_STOPS.has(sec_el)
+		var has_sec_m: bool = sec_el != "" and ELEMENT_MOTE_SPECS.has(sec_el)
+		var prim_el_idx: int = _element_lut_index(essence)
+		var sec_el_idx: int = _element_lut_index(sec_el) if has_sec_w else prim_el_idx
+		var sec_share: float = 0.34 if tier >= 4 else 0.28
+
+		var s_off: int = _ea_stream_offset[ai]
+		var smax: int = _ea_stream_max[ai]
+		for k in smax:
+			var slot: int = s_off + k
+			var life_salt: int = k * 97 + 31
+			var u_per: float = _hash_unit(seed_val, life_salt + 1)
+			var u_ph: float = _hash_unit(seed_val, life_salt + 2)
+			var u_col_pick: float = _hash_unit(seed_val, life_salt + 3)
+			var u_class: float = _hash_unit(seed_val, life_salt + 4)
+			var strand_class: int = 0 if u_class < 0.32 else (1 if u_class < 0.70 else 2)
+			var period: float
+			var v_base: float
+			var u_tile_freq: float
+			if strand_class == 0:
+				period = lerpf(7.2, 10.2, u_per) * fast_mult
+				v_base = 0.0
+				u_tile_freq = 0.28
+				_sc_comp_idx[slot] = total_comps
+				total_comps += 1
+			elif strand_class == 1:
+				period = lerpf(6.2, 9.2, u_per) * fast_mult
+				v_base = 2.0
+				u_tile_freq = 0.36
+				_sc_comp_idx[slot] = -1
+			else:
+				period = lerpf(5.6, 8.4, u_per) * fast_mult
+				v_base = 4.0
+				u_tile_freq = 0.46
+				_sc_comp_idx[slot] = -1
+			var stream_el_idx: int = sec_el_idx if (has_sec_w and u_col_pick < sec_share) else prim_el_idx
+			_sc_class[slot] = strand_class
+			_sc_period[slot] = period
+			_sc_u_ph[slot] = u_ph
+			_sc_el_r[slot] = (float(clampi(stream_el_idx, 0, ELEMENT_ORDER.size() - 1)) + 0.5) * inv_el_count
+			_sc_v_base[slot] = v_base
+			_sc_u_tile_freq[slot] = u_tile_freq
+
+		var mspec: Dictionary = ELEMENT_MOTE_SPECS.get(essence, ELEMENT_MOTE_SPECS.moc) as Dictionary
+		var sway_tiles: float = float(mspec.sway_tiles)
+		var p_min: float = float(mspec.period_min)
+		var p_max: float = float(mspec.period_max)
+		var tw_hz: float = float(mspec.twinkle_hz)
+		var r_min: float = float(mspec.radius_min)
+		var r_max: float = float(mspec.radius_max)
+		var scatter_max: float = lerpf(9.0, 11.8, rich) if tier >= 4 else lerpf(5.8, 8.0, rich)
+		var tier_r_mult: float = 1.18 if tier >= 4 else 1.04
+		var m_off: int = _ea_mote_offset[ai]
+		var mmax: int = _ea_mote_max[ai]
+		for m in mmax:
+			var mslot: int = m_off + m
+			var salt: int = m * 131 + 17
+			var u_ang: float = _hash_unit(seed_val, salt + 1)
+			var u_rad: float = _hash_unit(seed_val, salt + 2)
+			var u_vx: float = _hash_unit(seed_val, salt + 3)
+			var u_vy: float = _hash_unit(seed_val, salt + 4)
+			var u_per: float = _hash_unit(seed_val, salt + 5)
+			var u_ph: float = _hash_unit(seed_val, salt + 6)
+			var u_sz: float = _hash_unit(seed_val, salt + 7)
+			var u_tw: float = _hash_unit(seed_val, salt + 8)
+			var u_sw: float = _hash_unit(seed_val, salt + 9)
+			_mc_use_sec[mslot] = 1 if (has_sec_m and (m % 3 == 1)) else 0
+			_mc_scat_ang[mslot] = base_ang + float(m) * GOLDEN_ANGLE + (u_ang - 0.5) * 0.88
+			_mc_scat_r[mslot] = 1.4 + sqrt(u_rad) * (scatter_max - 1.4)
+			_mc_u_ang[mslot] = u_ang
+			_mc_u_vx[mslot] = u_vx
+			_mc_u_vy[mslot] = u_vy
+			_mc_u_ph[mslot] = u_ph
+			_mc_u_sz[mslot] = u_sz
+			_mc_u_tw[mslot] = u_tw
+			_mc_u_sw[mslot] = u_sw
+			_mc_period[mslot] = lerpf(p_min, p_max, u_per) * MOTE_PERIOD_SCALE
+			_mc_tw_rate[mslot] = tw_hz * MOTE_TWINKLE_SCALE * lerpf(0.78, 1.26, u_tw)
+			_mc_r_base[mslot] = lerpf(r_min, r_max, u_sz) * tier_r_mult
+			_mc_sway_freq[mslot] = TAU * lerpf(0.85, 1.45, u_sw)
+			_mc_sway_amp[mslot] = sway_tiles * (0.42 + 0.36 * u_sw)
+			_mc_coil_r[mslot] = sway_tiles * lerpf(0.32, 0.68, u_sz)
+
+	_cc_life_off.resize(total_comps)
+	_cc_span.resize(total_comps)
+	_cc_width_mult.resize(total_comps)
+	_cc_harm_start.resize(total_comps)
+	_cc_harm_end.resize(total_comps)
+	_cc_lum_start.resize(total_comps)
+	_cc_lum_end.resize(total_comps)
+	_cc_pts.resize(total_comps * STREAM_CACHE_SAMPLES)
+	_cc_nrms.resize(total_comps * STREAM_CACHE_SAMPLES)
+	_cc_pinch.resize(total_comps * STREAM_CACHE_SAMPLES)
+	_cc_alpha_s.resize(total_comps * STREAM_CACHE_SAMPLES)
+
+
+func _gather_visible_anchors(view_size: Vector2, sc: float, pad_px: float) -> int:
+	var n: int = _ea_tile.size()
+	if n == 0:
+		return 0
+	var ox: float = _map_origin.x
+	var oy: float = _map_origin.y
+	var vw: float = view_size.x
+	var vh: float = view_size.y
+	var min_x: float = -pad_px
+	var min_y: float = -pad_px
+	var max_x: float = vw + pad_px
+	var max_y: float = vh + pad_px
+	var vis_n: int = 0
+	var mar_n: int = 0
+	for ai in n:
+		var t: Vector2 = _ea_tile[ai]
+		var px: float = ox + t.x * sc
+		var py: float = oy + t.y * sc
+		if px >= 0.0 and px <= vw and py >= 0.0 and py <= vh:
+			_vis_anchors[vis_n] = ai
+			vis_n += 1
+			if vis_n >= MAX_DRAWN_ESSENCE_ANCHORS:
+				return vis_n
+		elif mar_n < MAX_DRAWN_ESSENCE_ANCHORS and px >= min_x and px <= max_x and py >= min_y and py <= max_y:
+			_margin_anchors[mar_n] = ai
+			mar_n += 1
+	var take: int = mini(mar_n, MAX_DRAWN_ESSENCE_ANCHORS - vis_n)
+	for mi in take:
+		_vis_anchors[vis_n] = _margin_anchors[mi]
+		vis_n += 1
+	return vis_n
+
+
+static func _bake_stationary_polyline(
+	p0: Vector2,
+	p1: Vector2,
+	p2: Vector2,
+	p3: Vector2,
+	sinu_amp_tiles: float,
+	sinu_freq: float,
+	sinu_ph: float,
+	pinch_freq: float,
+	pinch_ph: float,
+	strand_class: int,
+	pts_out: PackedVector2Array,
+	nrms_out: PackedVector2Array,
+	pinch_out: PackedFloat32Array,
+	alpha_s_out: PackedFloat32Array,
+	poly_base: int
+) -> void:
+	var fallback_tan: Vector2 = (p3 - p0).normalized() if p0.distance_squared_to(p3) > 0.001 else Vector2(1.0, 0.0)
+	var inv_int: float = 1.0 / float(STREAM_CACHE_INTERVALS)
+	for j in STREAM_CACHE_SAMPLES:
+		var s: float = float(j) * inv_int
+		pts_out[poly_base + j] = _eval_sinuous_path(p0, p1, p2, p3, s, sinu_amp_tiles, sinu_freq, sinu_ph, fallback_tan)
+		var billow_wave: float = (
+			0.66 * sin(s * TAU * pinch_freq + pinch_ph)
+			+ 0.34 * cos(s * TAU * (pinch_freq * 1.71) + pinch_ph * 1.9)
+		)
+		if strand_class == 0:
+			pinch_out[poly_base + j] = clampf(1.00 + 0.48 * billow_wave, 0.52, 1.48)
+		elif strand_class == 1:
+			pinch_out[poly_base + j] = clampf(0.94 + 0.34 * billow_wave, 0.60, 1.28)
+		else:
+			pinch_out[poly_base + j] = clampf(0.94 + 0.24 * billow_wave, 0.70, 1.18)
+		var path_end_fade: float = smoothstep(0.0, 0.15, s) * smoothstep(1.0, 0.85, s)
+		var uphill_alpha_lift: float = 0.80 + 0.28 * smoothstep(0.0, 0.82, s)
+		alpha_s_out[poly_base + j] = path_end_fade * uphill_alpha_lift
+	for j in STREAM_CACHE_SAMPLES:
+		var dpt: Vector2
+		if j == 0:
+			dpt = pts_out[poly_base + 1] - pts_out[poly_base]
+		elif j == STREAM_CACHE_INTERVALS:
+			dpt = pts_out[poly_base + STREAM_CACHE_INTERVALS] - pts_out[poly_base + STREAM_CACHE_INTERVALS - 1]
+		else:
+			dpt = pts_out[poly_base + j + 1] - pts_out[poly_base + j - 1]
+		var tan_v: Vector2 = dpt.normalized() if dpt.length_squared() > 1e-6 else fallback_tan
+		nrms_out[poly_base + j] = Vector2(-tan_v.y, tan_v.x)
+
+
+func _rebuild_stream_slot_cache(anchor_idx: int, k: int, slot: int, cycle_idx: int) -> void:
+	_stream_cache_rebuilds += 1
+	_sc_cycle_idx[slot] = cycle_idx
+	var tier: int = _ea_tier[anchor_idx]
+	var seed_val: int = _ea_seed[anchor_idx]
+	var base_ang: float = _ea_base_ang[anchor_idx]
+	var anchor_tile: Vector2 = _ea_tile[anchor_idx]
+	var drift_norm: Vector2 = _ea_drift_norm[anchor_idx]
+	var fast_mult: float = _ea_fast_mult[anchor_idx]
+	var strand_class: int = _sc_class[slot]
+
+	var wisp_seed: int = (seed_val ^ ((cycle_idx * 1664525 + k * 1013904223) & 0x7fffffff)) & 0x7fffffff
+	var u_ang: float = _hash_unit(wisp_seed, 11)
+	var u_rad: float = _hash_unit(wisp_seed, 13)
+	var u_hd: float = _hash_unit(wisp_seed, 17)
+	var u_len: float = _hash_unit(wisp_seed, 19)
+	var u_wid: float = _hash_unit(wisp_seed, 23)
+	var u_crv: float = _hash_unit(wisp_seed, 29)
+	var u_shape: float = _hash_unit(wisp_seed, 31)
+	var u_span: float = _hash_unit(wisp_seed, 37)
+	var u_sw: float = _hash_unit(wisp_seed, 41)
+	var u_uv: float = _hash_unit(wisp_seed, 43)
+	var u_spd: float = _hash_unit(wisp_seed, 47)
+	var u_pinch: float = _hash_unit(wisp_seed, 53)
+	var u_harm: float = _hash_unit(wisp_seed, 59)
+
+	var start_ang: float = base_ang + float(k) * GOLDEN_ANGLE + (u_ang - 0.5) * 0.95 + float(cycle_idx % 17) * 0.67
+	var r_t: float = pow(u_rad, 0.50)
+	var r_start: float = lerpf(1.5, 13.5, r_t) if tier >= 4 else lerpf(1.2, 9.0, r_t)
+	var p0_tile: Vector2 = anchor_tile + Vector2(cos(start_ang), sin(start_ang)) * r_start
+	if has_qi_field():
+		if sample_qi_density(p0_tile) <= 0.04:
+			p0_tile = anchor_tile.lerp(p0_tile, 0.48)
+			if sample_qi_density(p0_tile) <= 0.04:
+				_sc_valid[slot] = 0
+				return
+
+	var span: float
+	var harm_start: float
+	var harm_end: float
+	var lum_start: float
+	var lum_end: float
+	var wid_tiles: float
+	var alpha_mult: float
+	if strand_class == 0:
+		span = lerpf(0.46, 0.64, u_span)
+		harm_start = lerpf(0.05, 0.22, u_harm)
+		harm_end = lerpf(0.50, 0.78, u_harm)
+		lum_start = 0.28 if tier >= 4 else 0.22
+		lum_end = 0.90 if tier >= 4 else 0.78
+		wid_tiles = lerpf(0.76, 1.32, u_wid) if tier >= 4 else lerpf(0.56, 0.96, u_wid)
+		alpha_mult = lerpf(0.96, 1.08, u_wid)
+	elif strand_class == 1:
+		span = lerpf(0.45, 0.62, u_span)
+		var harm_mid: bool = ((wisp_seed >> 3) & 1) == 1
+		harm_start = lerpf(0.32, 0.54, u_harm) if harm_mid else lerpf(0.06, 0.24, u_harm)
+		harm_end = lerpf(0.76, 0.96, u_harm) if harm_mid else lerpf(0.54, 0.82, u_harm)
+		lum_start = 0.34 if tier >= 4 else 0.26
+		lum_end = 0.94 if tier >= 4 else 0.82
+		wid_tiles = lerpf(0.38, 0.64, u_wid) if tier >= 4 else lerpf(0.28, 0.48, u_wid)
+		alpha_mult = lerpf(0.94, 1.06, u_wid)
+	else:
+		span = lerpf(0.48, 0.66, u_span)
+		var harm_lean: bool = ((wisp_seed >> 3) & 1) == 1
+		harm_start = lerpf(0.48, 0.70, u_harm) if harm_lean else lerpf(0.10, 0.28, u_harm)
+		harm_end = lerpf(0.88, 1.00, u_harm) if harm_lean else lerpf(0.58, 0.86, u_harm)
+		lum_start = 0.42 if tier >= 4 else 0.34
+		lum_end = 0.98 if tier >= 4 else 0.88
+		wid_tiles = lerpf(0.18, 0.30, u_wid) if tier >= 4 else lerpf(0.14, 0.24, u_wid)
+		alpha_mult = lerpf(0.98, 1.10, u_wid)
+
+	var bend_sign: float = 1.0 if ((wisp_seed + k) & 1) == 0 else -1.0
+	var want_len: float = lerpf(4.8, 8.8, u_len) if tier >= 4 else lerpf(3.2, 6.0, u_len)
+	var ctrl_pts: Array[Vector2] = trace_uphill_qi_path(
+		p0_tile, anchor_tile, drift_norm, want_len, bend_sign, u_hd, u_crv, u_shape, u_sw
+	)
+	var p0_tr: Vector2 = ctrl_pts[0]
+	var p1_tr: Vector2 = ctrl_pts[1]
+	var p2_tr: Vector2 = ctrl_pts[2]
+	var p3_tr: Vector2 = ctrl_pts[3]
+	var path_len: float = maxf(2.0, p0_tr.distance_to(p3_tr) * 0.55 + want_len * 0.45)
+
+	var sinu_amp_tiles: float = clampf(path_len * lerpf(0.035, 0.085, u_sw), 0.14, 0.72) * bend_sign
+	var sinu_freq: float = lerpf(1.15, 2.35, u_crv)
+	var sinu_ph: float = u_uv * TAU
+	var pinch_freq: float = lerpf(1.3, 2.6, u_pinch)
+	var pinch_ph: float = u_sw * TAU
+
+	_sc_valid[slot] = 1
+	_sc_span[slot] = span
+	_sc_path_len[slot] = path_len
+	_sc_wid_tiles[slot] = wid_tiles
+	_sc_alpha_mult[slot] = alpha_mult
+	_sc_u_seed[slot] = u_uv * 13.0 + float(k) * 0.41
+	_sc_flow_spd[slot] = lerpf(0.05, 0.15, u_spd) / fast_mult
+	_sc_harm_start[slot] = harm_start
+	_sc_harm_end[slot] = harm_end
+	_sc_lum_start[slot] = lum_start
+	_sc_lum_end[slot] = lum_end
+
+	_bake_stationary_polyline(
+		p0_tr, p1_tr, p2_tr, p3_tr,
+		sinu_amp_tiles, sinu_freq, sinu_ph,
+		pinch_freq, pinch_ph, strand_class,
+		_sc_pts, _sc_nrms, _sc_pinch, _sc_alpha_s, slot * STREAM_CACHE_SAMPLES
+	)
+
+	var comp_idx: int = _sc_comp_idx[slot]
+	if comp_idx >= 0:
+		var peel_dir: Vector2 = (p3_tr - p0_tr).normalized() if p0_tr.distance_squared_to(p3_tr) > 0.001 else drift_norm
+		var peel_perp := Vector2(-peel_dir.y, peel_dir.x) * (-bend_sign)
+		var peel_tiles: float = lerpf(0.32, 0.78, u_crv)
+		var c_p0: Vector2 = p0_tr + peel_perp * (peel_tiles * 0.28)
+		var c_p1: Vector2 = p1_tr + peel_perp * (peel_tiles * 0.95)
+		var c_p2: Vector2 = p2_tr - peel_perp * (peel_tiles * 0.65)
+		var c_p3: Vector2 = p3_tr + peel_perp * (peel_tiles * 0.88)
+		_cc_life_off[comp_idx] = lerpf(0.05, 0.13, u_spd) * (1.0 if ((wisp_seed >> 2) & 1) == 0 else -1.0)
+		_cc_span[comp_idx] = clampf(span * lerpf(0.86, 1.14, u_pinch), 0.30, 0.58)
+		_cc_width_mult[comp_idx] = lerpf(0.26, 0.38, u_pinch)
+		_cc_harm_start[comp_idx] = lerpf(0.54, 0.70, u_harm)
+		_cc_harm_end[comp_idx] = lerpf(0.86, 0.99, u_harm)
+		_cc_lum_start[comp_idx] = minf(1.0, lum_start + 0.16)
+		_cc_lum_end[comp_idx] = minf(1.0, lum_end + 0.10)
+		_bake_stationary_polyline(
+			c_p0, c_p1, c_p2, c_p3,
+			-sinu_amp_tiles * 0.85, sinu_freq * 1.25, sinu_ph + 1.9,
+			pinch_freq * 1.18, pinch_ph + 2.4, 2,
+			_cc_pts, _cc_nrms, _cc_pinch, _cc_alpha_s, comp_idx * STREAM_CACHE_SAMPLES
+		)
+
+
+func _rebuild_mote_slot_cache(anchor_idx: int, slot: int, cyc: int, is_rm: bool) -> void:
+	_mote_cache_rebuilds += 1
+	var anchor_tile: Vector2 = _ea_tile[anchor_idx]
+	var scat_ang: float = _mc_scat_ang[slot]
+	var scat_r: float = _mc_scat_r[slot]
+	if is_rm:
+		_mc_cycle_idx[slot] = CACHE_RM_CYCLE
+		var home_tile: Vector2 = anchor_tile + Vector2(cos(scat_ang), sin(scat_ang)) * scat_r
+		if has_qi_field() and sample_qi_density(home_tile) <= 0.04:
+			home_tile = anchor_tile.lerp(home_tile, 0.48)
+		_mc_p0[slot] = home_tile
+		_mc_valid[slot] = 1
+		return
+
+	_mc_cycle_idx[slot] = cyc
+	var cyc_ang: float = scat_ang + float(cyc % 13) * 0.71
+	var cyc_home: Vector2 = anchor_tile + Vector2(cos(cyc_ang), sin(cyc_ang)) * scat_r
+	if has_qi_field() and sample_qi_density(cyc_home) <= 0.04:
+		cyc_home = anchor_tile.lerp(cyc_home, 0.48)
+		if sample_qi_density(cyc_home) <= 0.04:
+			_mc_valid[slot] = 0
+			return
+
+	var drift_norm: Vector2 = _ea_drift_norm[anchor_idx]
+	var u_vx: float = _mc_u_vx[slot]
+	var u_vy: float = _mc_u_vy[slot]
+	var u_sz: float = _mc_u_sz[slot]
+	var u_sw: float = _mc_u_sw[slot]
+	var curl_sign: float = 1.0 if u_sw >= 0.5 else -1.0
+
+	var g0: Vector2 = sample_qi_gradient(cyc_home, 1.8)
+	var g_mag: float = g0.length()
+	var slope_w: float = smoothstep(QI_GRAD_MIN_SLOPE, QI_GRAD_FULL_SLOPE, g_mag)
+	var from_a: Vector2 = cyc_home - anchor_tile
+	var dist_a: float = from_a.length()
+	var rad_out: Vector2 = (from_a / dist_a) if dist_a > 0.08 else drift_norm
+	var swirl_tang := Vector2(-rad_out.y, rad_out.x) * curl_sign
+	var summit_dir: Vector2 = (swirl_tang * 0.78 - rad_out * 0.25 + drift_norm * 0.22).normalized()
+	var dir0: Vector2 = (
+		summit_dir.lerp((g0 / g_mag).rotated((u_vx - 0.5) * 0.46), slope_w).normalized()
+		if g_mag > 1e-5
+		else summit_dir
+	)
+	var travel_tiles: float = lerpf(2.2, 4.5, u_sz)
+	var mid_tile: Vector2 = cyc_home + dir0 * (travel_tiles * 0.5)
+	var gm: Vector2 = sample_qi_gradient(mid_tile, 1.8)
+	var gm_mag: float = gm.length()
+	var dir1: Vector2 = dir0
+	if gm_mag > QI_GRAD_MIN_SLOPE:
+		dir1 = dir0.lerp((gm / gm_mag).rotated((u_vy - 0.5) * 0.40), 0.55).normalized()
+	var end_tile: Vector2 = mid_tile + dir1 * (travel_tiles * 0.5)
+	if sample_qi_density(end_tile) < sample_qi_density(mid_tile) - 0.002:
+		end_tile = mid_tile + summit_dir * (travel_tiles * 0.42)
+
+	var fwd: Vector2 = (end_tile - cyc_home).normalized() if cyc_home.distance_squared_to(end_tile) > 0.001 else dir0
+	_mc_p0[slot] = cyc_home
+	_mc_p1[slot] = mid_tile
+	_mc_p2[slot] = end_tile
+	_mc_perp[slot] = Vector2(-fwd.y, fwd.x)
+	_mc_valid[slot] = 1
 
 
 func _init_ripple_buffer() -> void:
@@ -1314,17 +2709,16 @@ func _apply_motion() -> void:
 			_terrain.set_alive_time(0.0)
 		if _weave_layer != null:
 			_weave_layer.set_wave_time(0.0)
-	elif _weave_layer != null:
+	elif _weave_layer != null and _is_essence_visible():
 		_weave_layer.set_wave_time(_time)
-	_queue_redraw_all()
+	queue_redraw()
+	_sync_essence_visibility(true)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if _terrain != null:
 		_terrain.set_alive_time(_time)
-	if _weave_layer != null:
-		_weave_layer.set_wave_time(_time)
 	var had_ripples: bool = _active_ripple_count > 0
 	if had_ripples:
 		var alive_n: int = 0
@@ -1339,11 +2733,15 @@ func _process(delta: float) -> void:
 		_active_ripple_count = alive_n
 	if not _sources.is_empty() or not _cloud_wisps.is_empty() or not _world_markers.is_empty() or had_ripples:
 		queue_redraw()
-	if _essence_enabled and not _essence_anchors.is_empty():
+	var ess_vis: bool = _is_essence_visible()
+	if ess_vis:
+		_essence_was_visible = true
 		if _weave_layer != null:
-			_weave_layer.queue_redraw()
-		if _mote_layer != null:
-			_mote_layer.queue_redraw()
+			_weave_layer.set_wave_time(_time)
+		_queue_essence_redraw_once()
+	elif _essence_was_visible:
+		_essence_was_visible = false
+		_queue_essence_redraw_force()
 
 
 func _draw() -> void:

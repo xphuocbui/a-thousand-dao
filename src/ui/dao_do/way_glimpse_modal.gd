@@ -755,6 +755,7 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 		)
 		_W.ctl(cap_lbl, {"sfv": Control.SIZE_EXPAND_FILL, "valign": VERTICAL_ALIGNMENT_BOTTOM})
 
+	TooltipLayer.set_clickable(card, true)
 	card.gui_input.connect(_on_card_gui_input.bind(wid))
 	card.mouse_entered.connect(_on_card_state.bind(wid, &"hovered", true))
 	card.mouse_exited.connect(_on_card_state.bind(wid, &"hovered", false))
