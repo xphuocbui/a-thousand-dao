@@ -387,45 +387,47 @@
   box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow);
 }
 
-/* Square Framed Painted Sprite Container */
+/* 16:9 Framed Landscape Painting Container */
 .place-art-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at 50% 48%, rgba(235, 214, 175, 0.24) 0%, rgba(164, 130, 82, 0.10) 48%, rgba(16, 12, 9, 0.92) 88%),
-    #14100c;
+  background: #14100c;
   border-bottom: 1px solid var(--border);
 }
 [data-theme="light"] .place-art-frame {
-  background:
-    radial-gradient(circle at 50% 48%, #fbf5e6 0%, #ede2c9 56%, #d9cab0 96%),
-    #e8dcc4;
+  background: #e8dcc4;
 }
 .place-art-frame::after {
   content: "";
   position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  border: 1px solid rgba(213, 163, 86, 0.20);
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 12, 9, 0.36) 0%,
+    rgba(16, 12, 9, 0.0) 34%,
+    rgba(16, 12, 9, 0.0) 64%,
+    rgba(16, 12, 9, 0.44) 100%
+  );
   pointer-events: none;
 }
 .place-art-frame img {
   position: relative;
   z-index: 1;
-  width: 92%;
-  height: 92%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   display: block;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
-  transition: opacity 0.28s ease, transform 0.22s ease;
+  transition: opacity 0.28s ease, transform 0.25s ease;
 }
 .place-card:hover .place-art-frame img {
-  transform: scale(1.045);
+  transform: scale(1.04);
 }
 
 /* Warm Rosewood Shimmer Skeleton & Smooth Painting Fade-in */
@@ -678,14 +680,11 @@ a.sect-pill:hover {
 .dossier-art-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: 310px;
+  aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--brass-border);
-  background:
-    radial-gradient(circle at 50% 48%, rgba(235, 214, 175, 0.26) 0%, rgba(164, 130, 82, 0.12) 48%, rgba(14, 10, 8, 0.94) 90%),
-    #120e0b;
+  background: #120e0b;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -693,17 +692,33 @@ a.sect-pill:hover {
   cursor: zoom-in;
 }
 [data-theme="light"] .dossier-art-stage {
-  background:
-    radial-gradient(circle at 50% 48%, #fbf5e6 0%, #ece0c6 56%, #d5c5a8 96%),
-    #e6d8be;
+  background: #e6d8be;
 }
 .dossier-art-stage img {
   position: relative;
   z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.dossier-art-stage.is-sprite {
+  aspect-ratio: 1 / 1;
+  max-height: 310px;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(235, 214, 175, 0.26) 0%, rgba(164, 130, 82, 0.12) 48%, rgba(14, 10, 8, 0.94) 90%),
+    #120e0b;
+}
+[data-theme="light"] .dossier-art-stage.is-sprite {
+  background:
+    radial-gradient(circle at 50% 48%, #fbf5e6 0%, #ece0c6 56%, #d5c5a8 96%),
+    #e6d8be;
+}
+.dossier-art-stage.is-sprite img {
   width: 92%;
   height: 92%;
   object-fit: contain;
-  display: block;
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
 }
 .dossier-zoom-hint {
@@ -1068,6 +1083,13 @@ a.sect-pill:hover {
   filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
   transition: opacity 0.28s ease;
 }
+.gp-stage-hero img.is-painting {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+}
 .gp-stage-hero img.gp-stage-img-prev {
   z-index: 1;
   pointer-events: none;
@@ -1172,6 +1194,10 @@ a.sect-pill:hover {
   aspect-ratio: 1 / 1;
   object-fit: contain;
   display: block;
+}
+.gp-thumb.is-painting img {
+  object-fit: cover;
+  border-radius: 4px;
 }
 .gp-thumb-lbl {
   font-family: var(--font-mono);
@@ -1508,22 +1534,22 @@ a.sect-pill:hover {
   z-index: 12;
   pointer-events: none;
   display: none;
-  width: 256px;
+  width: 288px;
   background: var(--bg-elev);
   border: 1px solid var(--brass-border);
   border-radius: 9px;
   box-shadow: var(--shadow-lg);
   padding: 9px 10px;
-  gap: 9px;
+  gap: 10px;
   align-items: center;
 }
 .map-tooltip.show { display: flex; }
 .map-tooltip-thumb {
-  width: 54px;
-  height: 54px;
-  border-radius: 7px;
+  width: 88px;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
   flex-shrink: 0;
-  background: radial-gradient(circle, rgba(235, 214, 175, 0.25), rgba(16, 12, 9, 0.92));
+  background: #14100c;
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -1531,9 +1557,10 @@ a.sect-pill:hover {
   overflow: hidden;
 }
 .map-tooltip-thumb img {
-  width: 94%;
-  height: 94%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .map-tooltip-body {
   min-width: 0;
@@ -1643,8 +1670,8 @@ a.sect-pill:hover {
 
     <select id="regionSelect" class="filter-select" aria-label="Filter by region"></select>
 
-    <div class="segmented" role="group" aria-label="Scope">
-      <button type="button" id="scopeIllustrated" class="active">Illustrated (254)</button>
+    <div id="atlasScopeGroup" class="segmented" role="group" aria-label="Scope">
+      <button type="button" id="scopeIllustrated" class="active">Painted (1,494)</button>
       <button type="button" id="scopeAll">All (1,494)</button>
     </div>
 
@@ -1685,7 +1712,7 @@ a.sect-pill:hover {
           </div>
           <select id="mapRegionFocus" class="filter-select" aria-label="Focus region"></select>
           <div class="segmented" role="group" aria-label="Map scope">
-            <button type="button" id="mapScopeIllustrated" class="active">254 Illustrated</button>
+            <button type="button" id="mapScopeIllustrated" class="active">Landmarks</button>
             <button type="button" id="mapScopeAll">All 1,494</button>
           </div>
         </div>
@@ -1950,6 +1977,20 @@ a.sect-pill:hover {
   /* ========================================================================
    * Localized Helper Strings
    * ======================================================================== */
+  const MAJOR_PLACE_KINDS = new Set([
+    "great_seat", "minor_seat", "sect_hall", "city", "market"
+  ]);
+  function isMajorLandmark(p) {
+    return Boolean(p.great_project || hasFlag(p, "special") || MAJOR_PLACE_KINDS.has(p.kind));
+  }
+  function isAllPainted() {
+    const c = META.counts || {};
+    return (c.places_total || 0) > 0 && (c.places_illustrated || 0) >= (c.places_total || 0);
+  }
+  function isLandscapePainting(rel) {
+    return Boolean(rel && (String(rel).startsWith("art/places/") || String(rel).endsWith(".webp")));
+  }
+
   function kindLabel(kid) {
     const k = kindById.get(kid);
     return k ? S.t(k.en, k.vi) : kid;
@@ -2115,10 +2156,17 @@ a.sect-pill:hover {
       'Places &amp; <span class="accent">Great Projects</span>',
       'Địa Danh &amp; <span class="accent">Đại Công Trình</span>'
     );
-    document.getElementById("heroSub").textContent = S.t(
-      "Survey all 20 regions, 254 hand-painted landmarks (1,494 total places), and 10 multi-stage Great Projects across Continent 11 — with lore, residents, chronicle history, and interactive map positioning.",
-      "Khám phá toàn bộ 20 châu vực, 254 địa danh vẽ tay (1.494 địa điểm toàn lục địa) và 10 Đại Công Trình đa giai đoạn trên Châu Lục Thập Nhất — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác."
-    );
+    const allPainted = isAllPainted();
+    const majorCount = PLACES.filter(isMajorLandmark).length;
+    document.getElementById("heroSub").textContent = allPainted
+      ? S.t(
+          `Survey all ${S.fmtNum(c.regions)} regions, all ${S.fmtNum(c.places_illustrated)} hand-painted places, and ${S.fmtNum(c.great_projects)} multi-stage Great Projects across Continent 11 — with lore, residents, chronicle history, and interactive map positioning.`,
+          `Khám phá toàn bộ ${S.fmtNum(c.regions)} châu vực, đủ ${S.fmtNum(c.places_illustrated)} địa danh vẽ tay và ${S.fmtNum(c.great_projects)} Đại Công Trình đa giai đoạn trên Châu Lục Thập Nhất — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác.`
+        )
+      : S.t(
+          `Survey all ${S.fmtNum(c.regions)} regions, ${S.fmtNum(c.places_illustrated)} hand-painted landmarks (${S.fmtNum(c.places_total)} total places), and ${S.fmtNum(c.great_projects)} multi-stage Great Projects across Continent 11 — with lore, residents, chronicle history, and interactive map positioning.`,
+          `Khám phá toàn bộ ${S.fmtNum(c.regions)} châu vực, ${S.fmtNum(c.places_illustrated)} địa danh vẽ tay (${S.fmtNum(c.places_total)} địa điểm toàn lục địa) và ${S.fmtNum(c.great_projects)} Đại Công Trình đa giai đoạn trên Châu Lục Thập Nhất — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác.`
+        );
 
     document.getElementById("kpiStrip").innerHTML = `
       <div class="kpi-chip">
@@ -2127,8 +2175,8 @@ a.sect-pill:hover {
       </div>
       <div class="kpi-chip">
         <span class="kpi-val">${S.fmtNum(c.places_illustrated)}</span>
-        <span class="kpi-lbl">${S.esc(S.t("Named Places", "Địa Danh Vẽ Tay"))}</span>
-        <span class="kpi-note">(${S.fmtNum(c.places_total)} ${S.esc(S.t("total", "tổng"))})</span>
+        <span class="kpi-lbl">${S.esc(S.t("Painted Places", "Địa Danh Vẽ Tay"))}</span>
+        <span class="kpi-note">(${allPainted ? "100%" : `${S.fmtNum(c.places_total)} ${S.esc(S.t("total", "tổng"))}`})</span>
       </div>
       <div class="kpi-chip">
         <span class="kpi-val">${S.fmtNum(c.great_projects)}</span>
@@ -2151,9 +2199,11 @@ a.sect-pill:hover {
       "Search places, regions, sects, lore...",
       "Tìm địa danh, châu vực, tông môn, truyền thuyết..."
     );
+    const scopeGroup = document.getElementById("atlasScopeGroup");
+    if (scopeGroup) scopeGroup.style.display = allPainted ? "none" : "";
     document.getElementById("scopeIllustrated").textContent = S.t(
-      `Illustrated (${c.places_illustrated})`,
-      `Minh Họa (${c.places_illustrated})`
+      `Painted (${S.fmtNum(c.places_illustrated)})`,
+      `Vẽ Tay (${S.fmtNum(c.places_illustrated)})`
     );
     document.getElementById("scopeAll").textContent = S.t(
       `All (${S.fmtNum(c.places_total)})`,
@@ -2168,8 +2218,13 @@ a.sect-pill:hover {
 
     document.getElementById("btnLayerPaper").textContent = S.t("Paper (HD)", "Bản Đồ Giấy (HD)");
     document.getElementById("btnLayerRelief").textContent = S.t("Relief (HD)", "Địa Hình (HD)");
-    document.getElementById("mapScopeIllustrated").textContent = S.t("254 Illustrated", "254 Minh Họa");
-    document.getElementById("mapScopeAll").textContent = S.t("All 1,494", "Toàn bộ 1.494");
+    document.getElementById("mapScopeIllustrated").textContent = allPainted
+      ? S.t(`Landmarks (${S.fmtNum(majorCount)})`, `Danh Thắng (${S.fmtNum(majorCount)})`)
+      : S.t(`${S.fmtNum(c.places_illustrated)} Illustrated`, `${S.fmtNum(c.places_illustrated)} Minh Họa`);
+    document.getElementById("mapScopeAll").textContent = S.t(
+      `All ${S.fmtNum(c.places_total)}`,
+      `Toàn bộ ${S.fmtNum(c.places_total)}`
+    );
     document.getElementById("mapLayersLbl").textContent = S.t("Layers:", "Lớp bản đồ:");
     document.getElementById("mapToggleSectBorders").textContent = S.t("Sect Borders", "Biên Giới Tông Môn");
     document.getElementById("mapToggleWash").textContent = S.t("Territory Wash", "Sắc Lãnh Thổ");
@@ -2654,8 +2709,9 @@ a.sect-pill:hover {
     let artStageHtml = "";
     if (activeArt) {
       const url = S.mediaUrl(activeArt);
+      const isSprite = !isLandscapePainting(activeArt);
       artStageHtml = `
-        <div class="dossier-art-stage img-shimmer-host is-loading" data-lightbox-src="${S.esc(url)}" data-lightbox-cap="${S.esc(activeArtCaption)}">
+        <div class="dossier-art-stage${isSprite ? " is-sprite" : ""} img-shimmer-host is-loading" data-lightbox-src="${S.esc(url)}" data-lightbox-cap="${S.esc(activeArtCaption)}">
           <img class="fade-img" src="${S.esc(url)}" alt="${S.esc(activeArtCaption)}" decoding="async">
           <span class="dossier-zoom-hint">&#128269; ${S.esc(S.t("Expand Art", "Phóng to tranh"))}</span>
         </div>
@@ -3118,7 +3174,10 @@ a.sect-pill:hover {
 
     // Resolve current stage visual & caption
     const stObj = curStage === 0 ? null : g.stages[curStage - 1];
-    const activeArt = stObj ? S.mediaUrl(stObj.art) : S.mediaUrl(g.before_art);
+    const activeRel = stObj ? stObj.art : g.before_art;
+    const activeArt = S.mediaUrl(activeRel);
+    const activeIsPainting = isLandscapePainting(activeRel);
+    const beforeIsPainting = isLandscapePainting(g.before_art);
     const stageBadgeTxt = curStage === 0
       ? S.t("BEFORE", "TRƯỚC KHI XÂY")
       : S.t(`STAGE ${curStage} / ${g.max_stage}`, `GIAI ĐOẠN ${curStage} / ${g.max_stage}`);
@@ -3135,7 +3194,7 @@ a.sect-pill:hover {
     // Filmstrip thumbnails (0 = Before, 1..N = Stages)
     const thumbs = [];
     thumbs.push(`
-      <button type="button" class="gp-thumb img-shimmer-host is-loading${curStage === 0 ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="0">
+      <button type="button" class="gp-thumb${beforeIsPainting ? " is-painting" : ""} img-shimmer-host is-loading${curStage === 0 ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="0">
         <img class="fade-img" src="${S.esc(S.mediaUrl(g.before_art))}" alt="Before" loading="lazy" decoding="async">
         <span class="gp-thumb-lbl">${S.esc(S.t("Base", "Gốc"))}</span>
       </button>
@@ -3208,7 +3267,7 @@ a.sect-pill:hover {
           <div class="gp-visual-col">
             <div class="gp-stage-hero img-shimmer-host is-loading" data-lightbox-src="${S.esc(activeArt)}" data-lightbox-cap="${S.esc(`${primaryTitle} — ${stageBadgeTxt} (${g.host_place_name})`)}">
               <img class="gp-stage-img-prev" src="" alt="" aria-hidden="true" style="opacity:0;">
-              <img class="gp-stage-img-cur fade-img" src="${S.esc(activeArt)}" alt="${S.esc(primaryTitle)} ${S.esc(stageBadgeTxt)}" decoding="async">
+              <img class="gp-stage-img-cur fade-img${activeIsPainting ? " is-painting" : ""}" src="${S.esc(activeArt)}" alt="${S.esc(primaryTitle)} ${S.esc(stageBadgeTxt)}" decoding="async">
               <span class="gp-stage-badge">${S.esc(stageBadgeTxt)}</span>
               <span class="dossier-zoom-hint">&#128269; ${S.esc(S.t("Zoom", "Phóng to"))}</span>
             </div>
@@ -3285,7 +3344,9 @@ a.sect-pill:hover {
 
     const primaryTitle = S.t(g.name_en, g.name_vi);
     const stObj = clamped === 0 ? null : g.stages[clamped - 1];
-    const nextArt = stObj ? S.mediaUrl(stObj.art) : S.mediaUrl(g.before_art);
+    const nextRel = stObj ? stObj.art : g.before_art;
+    const nextArt = S.mediaUrl(nextRel);
+    const nextIsPainting = isLandscapePainting(nextRel);
     const stageBadgeTxt = clamped === 0
       ? S.t("BEFORE", "TRƯỚC KHI XÂY")
       : S.t(`STAGE ${clamped} / ${g.max_stage}`, `GIAI ĐOẠN ${clamped} / ${g.max_stage}`);
@@ -3311,11 +3372,13 @@ a.sect-pill:hover {
       const oldSrc = curImg.getAttribute("src") || "";
       if (oldSrc && oldSrc !== nextArt && !prefersReducedMotion()) {
         prevImg.src = oldSrc;
+        prevImg.classList.toggle("is-painting", curImg.classList.contains("is-painting"));
         prevImg.style.opacity = "1";
       }
       const token = String((Number(curImg.dataset.xfadeToken || "0") || 0) + 1);
       curImg.dataset.xfadeToken = token;
       curImg.alt = `${primaryTitle} ${stageBadgeTxt}`;
+      curImg.classList.toggle("is-painting", nextIsPainting);
       curImg.classList.remove("loaded");
       if (hero) hero.classList.add("is-loading");
 
@@ -3481,8 +3544,11 @@ a.sect-pill:hover {
 
   function getMapVisiblePlaces() {
     const out = [];
+    const allPainted = isAllPainted();
     for (const p of PLACES) {
-      if (state.mapScope === "illustrated" && !p.art) continue;
+      if (state.mapScope === "illustrated") {
+        if (allPainted ? !isMajorLandmark(p) : !p.art) continue;
+      }
       if (state.mapOnlyGP && !p.great_project) continue;
       if (state.mapKind && p.kind !== state.mapKind) continue;
       out.push(p);
@@ -3522,7 +3588,8 @@ a.sect-pill:hover {
 
   function drawJewelDot(ctx, sx, sy, p, zoomBoost, isSel, isHov) {
     const color = kindColor(p.kind);
-    let r = p.art ? (4.4 * zoomBoost) : (2.7 * zoomBoost);
+    const isMaj = isMajorLandmark(p);
+    let r = isMaj ? (4.4 * zoomBoost) : (2.7 * zoomBoost);
     if (p.kind === "great_seat") r = 6.2 * zoomBoost;
     else if (p.great_project) r = 5.8 * zoomBoost;
     if (isHov || isSel) r += 2.2;
@@ -3540,7 +3607,7 @@ a.sect-pill:hover {
       ctx.fill();
     }
 
-    ctx.lineWidth = isSel ? 2.4 : (p.art ? 1.45 : 0.85);
+    ctx.lineWidth = isSel ? 2.4 : (isMaj ? 1.45 : 0.85);
     ctx.strokeStyle = isSel ? "#fff9eb" : (isHov ? "#ffffff" : "rgba(18, 12, 8, 0.88)");
     ctx.stroke();
 
@@ -3612,7 +3679,7 @@ a.sect-pill:hover {
         const p = visible[i];
         const isSel = state.selectedPlaceId === p.id;
         const isHov = state.mapHoveredId === p.id;
-        const isMajor = Boolean(p.art || p.great_project || p.kind === "great_seat");
+        const isMajor = isMajorLandmark(p);
 
         if (pass === 0 && (isMajor || isSel || isHov)) continue;
         if (pass === 1 && (!isMajor || isSel || isHov)) continue;
@@ -3654,7 +3721,7 @@ a.sect-pill:hover {
         }
 
         // Draw place name label when zoomed in, hovered, or selected
-        if (isSel || isHov || (view.zoom >= 2.55 && p.art) || (view.zoom >= 1.75 && (p.great_project || p.kind === "great_seat"))) {
+        if (isSel || isHov || (view.zoom >= 2.55 && isMajor) || (view.zoom >= 1.75 && (p.great_project || p.kind === "great_seat"))) {
           ctx.save();
           ctx.font = `${isSel || isHov ? "700" : "600"} 11.5px 'Segoe UI', sans-serif`;
           ctx.textAlign = "center";
@@ -3685,7 +3752,7 @@ a.sect-pill:hover {
   function focusMapOnPlace(placeId) {
     const p = placeById.get(Number(placeId));
     if (!p || !mapEngine) return;
-    if (!p.art) {
+    if (state.mapScope === "illustrated" && (isAllPainted() ? !isMajorLandmark(p) : !p.art)) {
       state.mapScope = "all";
       document.getElementById("mapScopeIllustrated").classList.remove("active");
       document.getElementById("mapScopeAll").classList.add("active");
@@ -3720,7 +3787,7 @@ a.sect-pill:hover {
       const isSymbolized = shouldDrawPaintedSymbol(p, view.zoom, state.selectedPlaceId === p.id, state.mapHoveredId === p.id);
       const maxHitR = isSymbolized ? Math.max(15, symbolSizeForPlace(p, view.zoom, false, false) * 0.56) : 14;
       if (d <= maxHitR) {
-        const score = d - (p.art ? 1.8 : 0) - (p.great_project ? 2.2 : 0) - (p.kind === "great_seat" ? 1.5 : 0);
+        const score = d - (isMajorLandmark(p) ? 1.8 : 0) - (p.great_project ? 2.2 : 0) - (p.kind === "great_seat" ? 1.5 : 0);
         if (score < bestScore) {
           bestScore = score;
           best = p;
@@ -3752,7 +3819,7 @@ a.sect-pill:hover {
         <div class="map-tooltip-stats">${S.esc(S.t("Qi", "Linh"))} ${p.density.toFixed(2)} · ${S.esc(S.t("Danger", "Hiểm"))} ${p.danger}</div>
       </div>
     `;
-    const left = sx + 16 + 260 > view.width ? Math.max(8, sx - 270) : sx + 16;
+    const left = sx + 16 + 292 > view.width ? Math.max(8, sx - 302) : sx + 16;
     const top = sy + 12 + 86 > view.height ? Math.max(8, sy - 92) : sy + 12;
     tip.style.left = left + "px";
     tip.style.top = top + "px";
@@ -3762,8 +3829,9 @@ a.sect-pill:hover {
   function renderMapLegend() {
     const host = document.getElementById("mapLegend");
     const counts = {};
+    const allPainted = isAllPainted();
     for (const p of PLACES) {
-      if (state.mapScope === "illustrated" && !p.art) continue;
+      if (state.mapScope === "illustrated" && (allPainted ? !isMajorLandmark(p) : !p.art)) continue;
       if (state.mapOnlyGP && !p.great_project) continue;
       counts[p.kind] = (counts[p.kind] || 0) + 1;
     }

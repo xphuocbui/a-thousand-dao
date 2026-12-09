@@ -7,7 +7,7 @@ media path on disk under assets/, and writes:
   - site/data/places.data.js   (window.PLACES_DATA = ...;)
   - site/data/places.json      (optional with --json)
 
-All media paths are stored relative to `assets/` (e.g. `map/places/place_1.png`,
+All media paths are stored relative to `assets/` (e.g. `art/places/1.webp`,
 `map/places/stages/tu_linh_dai_tran_39_5.png`, `map/map_far_paper.jpg`) so
 `SiteShell.mediaUrl()` resolves them identically in repo mode and `--dist` mode.
 
@@ -838,7 +838,7 @@ def build_places_payload() -> dict[str, Any]:
     for ev_list in events_by_place.values():
         ev_list.sort(key=lambda e: (e["year"], e["id"]))
 
-    # Build places list (all 1,494 places, with verified art for the 254 illustrated landmarks)
+    # Build places list (all 1,494 places with verified 16:9 paintings under assets/art/places/)
     wc_places_by_id: dict[int, dict[str, Any]] = {int(p["id"]): p for p in wc["places"]}
     places_out: list[dict[str, Any]] = []
     region_place_coords: dict[int, list[tuple[float, float]]] = {}
@@ -866,10 +866,14 @@ def build_places_payload() -> dict[str, Any]:
         if kind in ("great_seat", "minor_seat", "sect_hall"):
             rs["seats"] += 1
 
-        # Verify art if listed in places/manifest.json
+        # Prefer 16:9 place painting assets/art/places/{pid}.webp; fallback to legacy map/places manifest PNG
         art_rel = ""
-        if pid_s in places_manifest:
+        webp_rel = f"art/places/{pid}.webp"
+        if asset_rel(webp_rel)[0]:
+            art_rel = _verify_asset(webp_rel)
+        elif pid_s in places_manifest:
             art_rel = _verify_asset(f"map/places/{places_manifest[pid_s]['file']}")
+        if art_rel:
             illustrated_count += 1
             rs["illustrated"] += 1
 
@@ -999,7 +1003,11 @@ def build_places_payload() -> dict[str, Any]:
                     }
                     break
 
-        before_art = _verify_asset(f"map/places/{places_manifest[str(host_pid)]['file']}")
+        before_webp = f"art/places/{host_pid}.webp"
+        if asset_rel(before_webp)[0]:
+            before_art = _verify_asset(before_webp)
+        else:
+            before_art = _verify_asset(f"map/places/{places_manifest[str(host_pid)]['file']}")
         stage_art_map = {int(sa["stage"]): sa["art"] for sa in stage_arts}
         vi_stages = GP_STAGE_VI.get(k) or []
         c0 = int(spec["c0"])
@@ -1172,10 +1180,12 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
 
     if len(regions) != 20:
         errors.append(f"Expected 20 regions, got {len(regions)}")
-    if counts["places_illustrated"] != 254:
-        errors.append(f"Expected 254 illustrated places, got {counts['places_illustrated']}")
     if len(places) < 1494:
         errors.append(f"Expected >= 1494 total places, got {len(places)}")
+    if counts["places_illustrated"] != len(places):
+        errors.append(
+            f"Expected all {len(places)} places illustrated, got {counts['places_illustrated']}"
+        )
     if len(gps) != 10:
         errors.append(f"Expected 10 Great Projects, got {len(gps)}")
     if counts["starting_projects"] != 8:

@@ -30,11 +30,11 @@ jobs:
         with:
           lfs: false
 
-      - name: Pull site media from Git LFS (maps & portraits only)
+      - name: Pull site media from Git LFS (maps, portraits & painted places)
         shell: bash
         run: |
           set -euo pipefail
-          git lfs pull --include="assets/map/**/*.jpg,assets/portraits/**/*.webp"
+          git lfs pull --include="assets/map/**/*.jpg,assets/portraits/**/*.webp,assets/art/places/*.webp"
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5

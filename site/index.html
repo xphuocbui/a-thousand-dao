@@ -1269,11 +1269,11 @@
       accent: "#5ea987",
       en: "Places & Great Projects",
       vi: "Địa Danh & Đại Công Trình",
-      descEn: "Survey 20 regions and 254 hand-painted landmarks (1,494 total places) on seamless 6K HD Cartography with Live Sect Borders, woodblock symbols, spiritual veins, residents, and 10 multi-stage Great Projects.",
-      descVi: "Khảo sát 20 châu vực và 254 địa danh vẽ tay (1.494 địa điểm) trên Bản Đồ HD 6K kèm Biên Giới Tông Môn Động, biểu tượng khắc gỗ, linh mạch, nhân vật cư trú và 10 Đại Công Trình đa giai đoạn.",
-      tagsEn: ["HD Cartography", "Live Sect Borders", "254 Illustrated", "10 Great Projects"],
-      tagsVi: ["Bản Đồ HD 6K", "Biên Giới Tông Môn", "254 Địa Danh Vẽ Tay", "10 Đại Công Trình"],
-      stat: (c) => `${fmtNum(c.places_illustrated || 254)} ${t("painted", "vẽ tay")} · ${fmtNum(c.places || 1494)} ${t("total", "tổng")}`,
+      descEn: "Survey 20 regions and all 1,494 hand-painted places on seamless 6K HD Cartography with Live Sect Borders, woodblock symbols, spiritual veins, residents, and 10 multi-stage Great Projects.",
+      descVi: "Khảo sát 20 châu vực và toàn bộ 1.494 địa danh vẽ tay trên Bản Đồ HD 6K kèm Biên Giới Tông Môn Động, biểu tượng khắc gỗ, linh mạch, nhân vật cư trú và 10 Đại Công Trình đa giai đoạn.",
+      tagsEn: ["HD Cartography", "Live Sect Borders", "1,494 Painted Places", "10 Great Projects"],
+      tagsVi: ["Bản Đồ HD 6K", "Biên Giới Tông Môn", "1.494 Địa Danh Vẽ Tay", "10 Đại Công Trình"],
+      stat: (c) => `${fmtNum(c.places_illustrated || 1494)} ${t("painted", "vẽ tay")} · ${fmtNum(c.regions || 20)} ${t("regions", "châu vực")}`,
       renderMedia: (sm) => sm.places_art
         ? `<img class="dest-media-img" loading="lazy" src="${esc(S.mediaUrl(sm.places_art))}" alt="">`
         : `<div class="dest-motif dest-motif-planner">${PLANNER_MOTIF_SVG}</div>`
@@ -1419,7 +1419,7 @@
     // Live World Stats Strip (clickable!)
     const statItems = [
       { val: fmtNum(c.characters_total || 1930), en: "Cast & Spirit Beasts", vi: "Nhân Vật & Linh Thú", href: "./characters/index.html" },
-      { val: fmtNum(c.places_illustrated || 254), en: "Painted Places", vi: "Địa Danh Vẽ Tay", href: "./places/index.html" },
+      { val: fmtNum(c.places_illustrated || 1494), en: "Painted Places", vi: "Địa Danh Vẽ Tay", href: "./places/index.html" },
       { val: fmtNum((c.sects || 50) + (c.fallen_sects || 11)), en: "Active & Fallen Sects", vi: "Tông Môn (Hiện & Cổ)", href: "./history/index.html#tab=sects" },
       { val: fmtNum(c.dao_ways || 301), en: "Authored Đạo Ways", vi: "Đạo Lộ Tu Hành", href: "./dao/index.html" },
       { val: fmtNum(c.dao_do_nodes || 8051), en: "Đạo Đồ Nodes", vi: "Điểm Nút Đạo Đồ", href: "./dao-do/index.html" },
@@ -1447,8 +1447,8 @@
         eyebrowVi: "Bước 1 · Khởi Đầu",
         titleEn: "The World & Sects",
         titleVi: "Thế Giới & Tông Môn",
-        descEn: `${fmtNum(yr)} years of Continent 11 history, ${fmtNum(sectTotal)} sects, and ${fmtNum(c.places_illustrated || 254)} painted landmarks.`,
-        descVi: `${fmtNum(yr)} năm biên niên sử Châu Lục Thập Nhất, ${fmtNum(sectTotal)} tông môn và ${fmtNum(c.places_illustrated || 254)} địa danh vẽ tay.`,
+        descEn: `${fmtNum(yr)} years of Continent 11 history, ${fmtNum(sectTotal)} sects, and ${fmtNum(c.places_illustrated || 1494)} hand-painted places.`,
+        descVi: `${fmtNum(yr)} năm biên niên sử Châu Lục Thập Nhất, ${fmtNum(sectTotal)} tông môn và ${fmtNum(c.places_illustrated || 1494)} địa danh vẽ tay.`,
         links: [
           { href: "./history/index.html", en: "World History →", vi: "Thế Giới Sử →" },
           { href: "./places/index.html", en: "Places & Atlas →", vi: "Địa Danh →" }

@@ -25,8 +25,9 @@ CLI flags:
                      for buildMode: "dist".
   --web-optimize     Used with --dist: apply sharpness-preserving web optimization
                      (0 map/icon downscales, progressive JPEG maps, lossless PNG icons/places,
-                     full 1024x1536 WebP for Tier-A/Apex/Beast portraits, retina 768x1152 WebP
-                     for Tier-B/C portraits, verbatim sprites/fonts/WASM/code).
+                     full 1024x1536 WebP for Tier-A/Apex/Beast/Tribulation portraits, retina
+                     768x1152 WebP for Tier-B/C portraits, crisp 1280x720 WebP for 16:9 place
+                     paintings, verbatim sprites/fonts/WASM/code).
   --jobs N           Worker threads for --web-optimize (default: min(8, os.cpu_count() or 4)).
   --dry-run          Used with --dist: compute exact file counts & byte totals without copying.
 """
@@ -124,13 +125,17 @@ WEB_OPT_PORTRAIT_FULLRES_QUALITY: int = 88
 WEB_OPT_PORTRAIT_RETINA_QUALITY: int = 86
 WEB_OPT_PORTRAIT_WEBP_METHOD: int = 5
 WEB_OPT_PORTRAIT_RETINA_MAX_SIZE: tuple[int, int] = (768, 1152)
+WEB_OPT_PLACE_BANNER_QUALITY: int = 82
+WEB_OPT_PLACE_BANNER_WEBP_METHOD: int = 5
+WEB_OPT_PLACE_BANNER_MAX_SIZE: tuple[int, int] = (1280, 720)
 DEFAULT_WEB_OPT_JOBS: int = min(8, os.cpu_count() or 4)
 
 WEB_OPT_CATEGORIES: tuple[tuple[str, str, str], ...] = (
     ("map_jpeg", "Maps (JPEG, native px, prog q=86)", "native px, prog JPEG q=86 (>=5% saved)"),
-    ("lossless_png", "Icons/Symbols/Places (PNG, lossless)", "native px, lossless PNG optimize"),
-    ("portrait_fullres", "Tier-A/Beast Portraits (WebP native)", "native 1024x1536 WebP q=88"),
+    ("lossless_png", "Icons/Symbols/Stages (PNG, lossless)", "native px, lossless PNG optimize"),
+    ("portrait_fullres", "Tier-A/Beast/Trib Portraits (native)", "native 1024x1536 WebP q=88"),
     ("portrait_retina", "Tier-B/C Portraits (WebP retina)", "768x1152 LANCZOS WebP q=86"),
+    ("place_banner", "Place Paintings (WebP 1280x720)", "1280x720 LANCZOS WebP q=82"),
     ("verbatim", "Verbatim Media (sprites/fonts/other)", "byte-for-byte verbatim copy"),
 )
 
@@ -430,6 +435,8 @@ def build_site_meta() -> dict[str, Any]:
         return ""
 
     places_art = _first_valid([
+        "art/places/39.webp",
+        "art/places/34.webp",
         "map/places/place_39.png",
         "map/places/place_34.png",
         next((str(pl["art"]) for pl in places_data.get("places", []) if pl.get("art")), ""),
@@ -549,7 +556,7 @@ def build_site_meta() -> dict[str, Any]:
             f"history/index.html#sect={sid}",
         )
 
-    # 3. 10 Great Projects + 20 Regions + 254 Illustrated Places
+    # 3. 10 Great Projects + 20 Regions + All 1,494 Illustrated Places
     for g in places_data.get("great_projects", []):
         gk = str(g["key"])
         host_p = str(g.get("host_place_name") or "")
@@ -1000,6 +1007,13 @@ def classify_media_for_web_optimize(rel: str, fullres_portraits: set[str]) -> st
     ):
         return "lossless_png"
 
+    # Place & Tile 16:9 paintings: crisp 1280x720 LANCZOS WebP q=82 (keeps original if smaller)
+    if ext == ".webp" and (
+        rel_norm.startswith("art/places/")
+        or rel_norm.startswith("art/tiles/")
+    ):
+        return "place_banner"
+
     # Portraits: Tribulation bosses & Tier-A / Apex / Spirit Beast stay native fullres; Tier-B/C retina 768x1152
     if rel_norm.startswith("portraits/tribulation/") and ext == ".webp":
         return "portrait_fullres"
@@ -1103,6 +1117,29 @@ def optimize_media_file(
                 format="WEBP",
                 quality=WEB_OPT_PORTRAIT_RETINA_QUALITY,
                 method=WEB_OPT_PORTRAIT_WEBP_METHOD,
+            )
+            cand_bytes = buf.getvalue()
+            use_cand = len(cand_bytes) < orig_bytes
+            if use_cand:
+                out_size = cand_size
+
+        elif cat == "place_banner":
+            # Place/tile 16:9 paintings: crisp 1280x720 via LANCZOS (never upscale).
+            max_w, max_h = WEB_OPT_PLACE_BANNER_MAX_SIZE
+            if orig_size[0] > max_w or orig_size[1] > max_h:
+                scale = min(max_w / orig_size[0], max_h / orig_size[1])
+                tw = max(1, round(orig_size[0] * scale))
+                th = max(1, round(orig_size[1] * scale))
+                img_out = im.resize((tw, th), lanczos)
+                cand_size = (tw, th)
+            else:
+                img_out = im
+                cand_size = orig_size
+            img_out.save(
+                buf,
+                format="WEBP",
+                quality=WEB_OPT_PLACE_BANNER_QUALITY,
+                method=WEB_OPT_PLACE_BANNER_WEBP_METHOD,
             )
             cand_bytes = buf.getvalue()
             use_cand = len(cand_bytes) < orig_bytes
@@ -1332,8 +1369,9 @@ def package_dist(
     )
     lines.append(
         f"  Sharpness   : 0 map/icon downscales "
-        f"(Tier-A/Beast native downscales={cat_stats['portrait_fullres']['downscaled']}, "
-        f"Tier-B/C retina={cat_stats['portrait_retina']['downscaled']:,})"
+        f"(Tier-A/Beast/Trib native downscales={cat_stats['portrait_fullres']['downscaled']}, "
+        f"Tier-B/C retina={cat_stats['portrait_retina']['downscaled']:,}, "
+        f"Place banners 1280x720={cat_stats['place_banner']['downscaled']:,})"
     )
     lines.append(f"  WASM assets : {wasm_label}")
     lines.append(f"  GitHub Pages: wrote {nojekyll_dst}")
