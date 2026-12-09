@@ -1,0 +1,504 @@
+{
+  "syntheses": {
+    "mac_quy_khu": {
+      "headline_en": "Undisputed #1 benchmark (9.30): mythic Ice-Fire Chaos convergence; only idle Wood-buff keystones to prune.",
+      "en": "Unanimous panel masterpiece (9.0–9.5 across all five advisors, spread 0.5) and Global #1 Elo without breaking the Hóa Thần curve (1.036x median). Before the Sects, All Rivers Return to the Abyss, and the 2/2 Vase time-stop fuse pre-sect hermit lore with an airtight convergence engine; the only blemish is running three Wood/Water buff-chain keystones (9013/9016/9002) with no Water/Wood buff feeder alongside a -50% stacked max-qi cap.",
+      "vi": "Kiệt tác đồng thuận tuyệt đối của cả 5 cố vấn (9.0–9.5, độ lệch chỉ 0.5) và Hạng #1 Toàn Cầu mà vẫn giữ chuẩn Hóa Thần (1.036x trung vị). Before the Sects, All Rivers Return to the Abyss và bộ 2/2 Quy Khư Bình ngưng thời gian hòa quyện hoàn hảo truyền thuyết ẩn sĩ tiền tông môn với cỗ máy hội tụ Băng-Hỏa-Hỗn Độn; vết gợn duy nhất là 3 keystone chuỗi buff Thủy→Mộc→Hỏa (9013/9016/9002) không có chiêu tạo buff Thủy/Mộc đi kèm tổng mức cắt -50% linh lực tối đa.",
+      "priority_actions": [
+        "Swap the unhooked Water/Wood buff-chain keystones (Water Begets Wood, Wood Begets Fire, Ageless Pine) for Frost Seal / Fire Feeds Fire—or replace vanilla chaos-bolt with a Water/Wood buff feeder.",
+        "Drop Earthen Armour (-20% max linh lực) and prune duplicate/generic forest notables (Taproot, Seedling, Oak Grove) to restore mana headroom and austere sea-abyss theming.",
+        "Author a BL10 'Abyssal Convergence' Formation Diagram gating Stilled Instant / Heat Haze at >=10 Ice / >=20 Burn and chaining low-CD bursts inside the 2s Vase time-stop."
+      ]
+    },
+    "tu_nhat_minh": {
+      "headline_en": "Polarizing #1 Nguyên Anh carry (spread 3.0): electric 6-art Eclipse core buried under 7 clashing keystones & G4 bloat.",
+      "en": "Major panel split (spread 3.0): StS (8.5) and Autobattler (8.5) praise his ultra-tight 6-card Blind->Evade->Crit->Corona Lance loop, while Lore, GM, and PoE (all 5.5) penalize egregious G4 sword stat bloat (18 lines, 1.504x realm median), an off-theme Vajra-Hide Armour (-20% healing with zero HP-cost arts), and four self-sabotaging keystones (Open Sky at 0 empty slots, Utmost Yin -20% hit dmg, Ageless Pine with 0 Wood arts, and double -30% ward penalties).",
+      "vi": "Bản build gây tranh cãi lớn (độ lệch 3.0): StS (8.5) và Autobattler (8.5) khen ngợi vòng lặp 6 chiêu Nhật Thực Mù→Né→Chí Mạng cực gọn, trong khi Lore, GM và PoE (đều 5.5) phê bình nặng sự phình chỉ số trên kiếm G4 (18 dòng, 1.504x trung vị Nguyên Anh), giáp Kim Cang lạc tông (-20% hồi máu dù không có chiêu tốn HP) và 4 keystone tự bóp (Open Sky với 0 ô trống, Utmost Yin -20% sát thương đòn đánh, Ageless Pine không chiêu Mộc, và chồng hai lớp -30% hộ thuẫn).",
+      "priority_actions": [
+        "Strip four self-sabotaging keystones immediately (Open Sky, Utmost Yin, Utmost Yang, Ageless Pine) and add an Exposed source if retaining Heaven's Eye.",
+        "Replace body-vajra-hide-armour with a bespoke Bắc Thần Eclipse Robe, normalizing Eclipse Heaven-Light Blade to a standard 5–6 mod G4 budget and uniting his relics into a 2pc/3pc Eclipse Array set.",
+        "Author a BL10 'Totality Eclipse' Formation Diagram gating Corona Lance on foe_blinded + umbra >= 2 and Twin-Orb Convergence on shadow_veil >= 3."
+      ]
+    },
+    "nhiep_tan_sa": {
+      "headline_en": "Gold-standard Nguyên Anh Grand Elder (8.90): 22/22 coherent Burn-Ash-Rebirth fortress; trim Nirvana & Burn-spender race.",
+      "en": "Near-unanimous masterpiece (8.0–9.5, #2 overall) that marries grief-soaked volcanic vigil lore with a fair, sandbox-healthy 87.5% Nguyên Anh attrition engine (22/22 matched mods). All five advisors agree the only friction lies in Nirvana's redundant death-refusal (-30% healing taken), competing Burn consumers (Furnace Heart / Heat Haze / Ash Rebirth), and a dormant Birds Pay Court passive with no bonded bird.",
+      "vi": "Kiệt tác gần như đồng thuận tuyệt đối (8.0–9.5, Hạng #2 toàn bảng) kết hợp xuất sắc truyền thuyết thủ hỏa sơn với cỗ máy bào mòn Nguyên Anh chuẩn mực (87.5% Elo, 22/22 chỉ số khớp). Cả 5 cố vấn cùng chỉ ra 3 điểm gợn nhẹ: keystone Nirvana trùng lặp cứu tử và cắt -30% hồi máu, 3 chiêu tiêu thụ Burn tranh chấp chồng ấn, và nội tại Bách Điểu Triều Phượng bị bỏ không do chưa có linh cầm.",
+      "priority_actions": [
+        "Swap Nirvana (-30% healing taken) for Fire Feeds Fire or Fire Lotus, letting Ash Rebirth + The Ash Seat 3pc handle clutch revives without taxing his heals.",
+        "Author a BL10 'Ash-Vent Cycle' Formation Diagram cycling all 5 Plumage categories and gating Furnace Heart at enemy_burn >= 25 after Heat Haze (or trim one competing Burn spender).",
+        "Bond an ash-sparrow/phoenix Spirit Beast—or allow The Censer Remembers to echo one—so Five-Virtue Phoenix Canon's Birds Pay Court passive activates."
+      ]
+    },
+    "su_hoanh_duc": {
+      "headline_en": "PoE crit-burn clinic (9.5 PoE, 8.40 comp): split-feather Fire Lotus prints Burn; solve -30% crit dmg & Nhiếp kit overlap.",
+      "en": "Strong-to-masterpiece across the panel (spread 2.0): PoE (9.5) and GM (9.0) applaud his 25/25 coherent Hundred Plumes + Fire Lotus + Burning Feathers Burn-printing loop and lore-locked 1/2 Twin Wings hook, while Lore (8.5), StS (7.5), and Autobattler (7.5) note that Fire Lotus's -30% crit damage cancels his wife's Pendant (+30% crit dmg), his 10-art loadout mirrors Nhiếp Tẫn Sa's, and three Burn consumers race under auto-pilot.",
+      "vi": "Đánh giá từ mạnh đến kiệt tác (độ lệch 2.0): PoE (9.5) và GM (9.0) ca ngợi vòng lặp 25/25 khớp giữa Hundred Plumes + Fire Lotus + Burning Feathers cùng bộ 1/2 Song Dực đầy chất cốt truyện, còn Lore (8.5), StS (7.5) và Autobattler (7.5) chỉ ra Fire Lotus (-30% sát thương chí mạng) triệt tiêu chính Ngọc Bội của vợ (+30%), bộ 10 chiêu trùng khít Nhiếp Tẫn Sa và 3 chiêu đốt Burn giẫm chân nhau khi tự đánh.",
+      "priority_actions": [
+        "Differentiate one auxiliary technique from Nhiếp Tẫn Sa (cutting one competing Burn spender like Heat Haze) and replace the ungrounded Lightning-scarred trait with a 1154 vendetta scar.",
+        "Author a BL10 'Single-Wing Flurry' Formation Diagram opening Flint Volley -> Hundred Plumes (10+ Burn batches for Hall Stands) and gating Furnace Heart at enemy_burn >= 20.",
+        "Add Fire Feeds Fire or Wildfire to stabilize Burn stacks and preserve the questline payoff to reunite Right Wing Fan for Two Wings Beat."
+      ]
+    },
+    "dam_tung_lai": {
+      "headline_en": "Tight 100%-coherent Heal-Wave-Echo Sect Head (8.30, spread 0.5): smooth Composed-vs-Palm clash & bolster vs. subordinates.",
+      "en": "High-consensus strong build (8.0–8.5, spread 0.5) where Pine Waves Regalia 3pc, Answering Wave, Water Begets Wood, and Sun and Rain create a self-funding sustain-retaliation engine. The panel converges on three polish targets: mild sect-hierarchy inversion below two subordinate elders, Composed-vs-rapid-Palm tempo friction with Hundred Echo Palm, and four low-combat cultivation/resistance filler notables.",
+      "vi": "Bản build mạnh với sự đồng thuận rất cao (8.0–8.5, độ lệch 0.5), nơi bộ 3/3 Tùng Đào Pháp Khí, Answering Wave, Water Begets Wood và Sun and Rain tạo vòng hồi-phản tự nuôi cực mượt. Hội đồng thống nhất 3 điểm cần tinh chỉnh: thứ bậc Elo hơi thấp hơn hai trưởng lão dưới quyền, xung đột nhịp giữa Tĩnh Tâm (Composed) với Bách Hồi Chưởng đánh dồn, và 4 điểm Đạo Đồ phụ thiên về tu luyện/kháng độc ít giá trị thực chiến.",
+      "priority_actions": [
+        "Swap 3–4 low-impact cultivation/poison-resist notables (5000, 6169, 6166) for Wood-debuff/healing nodes or Strangling Vines (unlocking Slowed Time for Echo Palm) so a stage-2 Sect Head clears ~78–85% Nguyên Anh.",
+        "Author a BL10 two-phase 'Listening Tide' Formation Diagram holding Composed for Regalia waves/Springs (qi_pct >= 35%) before pivoting into Rolling Barrage -> Answering Palm.",
+        "Align the Regalia New-Year reluctance lore in his thesis and consider upgrading AUX_1 to a reactive Wave/Water canon (or Ageless Pine) to eliminate Composed-vs-spam tension."
+      ]
+    },
+    "doan_thuong_hai": {
+      "headline_en": "Lore & StS masterpiece (9.5/9.0) vs. PoE/AB friction (6.5, spread 3.0): Still Water halves his own heals.",
+      "en": "Sharp panel divergence (spread 3.0): Lore (9.5) and StS (9.0) hail this blind Hóa Thần tribulation survivor as a poetic, zero-filler 7-card Watcher-style deck, whereas PoE (6.5) and Autobattler (6.5) penalize Still Water halving his own Water heals (-50% non-overflow), Rising Tide's 50% qi cliff, Deep Lake's -30% damage clash with Echo Palm, and Lightning-narrow relic triggers holding him at 60% Nguyên Anh Elo.",
+      "vi": "Phân hóa rõ rệt giữa các cố vấn (độ lệch 3.0): Lore (9.5) và StS (9.0) tôn vinh ẩn sĩ mù sống sót qua lôi kiếp Hóa Thần với bộ 7 chiêu siêu gọn và giàu cảm xúc, nhưng PoE (6.5) và Autobattler (6.5) chấm thấp vì Still Water cắt -50% chính các chiêu hồi máu Thủy của ông, vách đá 50% linh lực của Rising Tide, Deep Lake (-30% sát thương) chọi với Bách Hồi Chưởng, và bộ pháp khí quá phụ thuộc kèo Lôi khiến Elo chỉ dừng ở 60% Nguyên Anh.",
+      "priority_actions": [
+        "Swap Still Water for Ebb Tide (guaranteeing >50% linh lực for Rising Tide without halving Water heals) OR add a second mana-flood source to keep overflow healing live.",
+        "Author a BL10 'Overflow Mirror' Formation Diagram firing Brimming Cup at qi >= 85% and exiting Deep Lake Stance before Rolling Barrage -> Answering Palm bursts.",
+        "Replace Dao in Dreams / unsupported Mirror Lake notables with Water/Slowed-Time combat nodes (9–10 total) to elevate his tribulation-survivor Elo to 70–80% Nguyên Anh."
+      ]
+    },
+    "thang_vo_ta": {
+      "headline_en": "Apex Lv9 keystone trap (5.30): Ten Thousand Swords Return strips 3 core arts—including his own sect's Brush the Sleeve!",
+      "en": "Unanimous warning across all five advisors (4.5–6.0): wearing an Apex Lv9 badge, Thang Vô Tạ is bricked by Ten Thousand Swords Return (only_tag='sword'), which deletes 3 of his 9 arts—including Flurry Stance, Triple Draw (his Bleed source), and Phất Y Cốc's eponymous Brush the Sleeve—while yielding only +8 L5 from a single sword artifact and dragging a famed duelist to 51% Kết Đan Elo.",
+      "vi": "Cảnh báo đồng thuận từ cả 5 cố vấn (4.5–6.0): mang mác Apex Lv9 nhưng Thang Vô Tạ bị tự hủy bởi Ten Thousand Swords Return (only_tag='sword'), xóa sổ 3/9 chiêu gồm Flurry Stance, Triple Draw (nguồn Xuất Huyết) và chính chiêu Phất Y (Brush the Sleeve) làm nên tên tuổi Phất Y Cốc, trong khi chỉ nhận +8 L5 từ 1 thanh kiếm duy nhất và tụt Elo xuống 51% Kết Đan.",
+      "priority_actions": [
+        "Remove Ten Thousand Swords Return immediately (swap to Keen Edge or a Wind/Evade keystone)—or tag Brush the Sleeve with 'sword', swap Afterimage's saber arts, and equip a 2nd sword artifact.",
+        "Replace generic Thousand-Cut Returning Sword with a bespoke Phất Y sword referencing his Cùng Mục Phong duel and add a sustain/qi-recovery valve for 60s duels.",
+        "Author a BL10 'Scabbard & Term' Formation Diagram holding 3.1s non-damaging Step Back windows to simultaneously build Terms and re-arm Return to the Scabbard for Final Count."
+      ]
+    },
+    "han_tu_nguu": {
+      "headline_en": "Iconic 9.5 Lore / 9.0 StS wandering swordsman vs. 6.0 AB (spread 3.5): 35% crit cap & missing 3pc set drag Hóa Thần Elo.",
+      "en": "High-profile split (spread 3.5): Lore (9.5), StS (9.0), PoE (8.5), and GM (8.0) adore Gale-Edge Sword Heart's Metal->Wind tag bridge and his zero-strip 7-card Evade->Crit->Wine loop, but Autobattler (6.0) flags why he trails Hóa Thần (33.3% realm Elo): Called Blow hard-caps crit at 35% (wasting stacked crit), Ten Thousand Swords Return taxes wards -30% for 1 sword (+8 L5), his three bespoke relics lack a 3pc Set bonus, and auto-AI wastes guaranteed crits on Quick Draw Cut.",
+      "vi": "Phân hóa lớn (độ lệch 3.5): Lore (9.5), StS (9.0), PoE (8.5) và GM (8.0) mê mẩn cơ chế chuyển tag Kim→Phong của Gale-Edge Sword Heart cùng vòng Né→Chí Mạng→Rượu 7 chiêu không bị cắt chiêu nào, nhưng Autobattler (6.0) chỉ rõ lý do ông đứng cuối nhóm Hóa Thần (33.3%): Called Blow khóa trần chí mạng ở 35%, Ten Thousand Swords Return trừ -30% hộ thuẫn mà chỉ có 1 kiếm, 3 bảo vật biên ải chưa ghép thành bộ 3/3 và auto-AI hay phí chí mạng chắc chắn vào Quick Draw Cut.",
+      "priority_actions": [
+        "Unite Blunt-Back Iron Blade, Cracked Sorghum Wine Gourd, and Rain-Weathered Bamboo Hat into a 3/3 'Frontier Wanderer' Artifact Set (bringing him within ~5% of Mạc Quy Khư).",
+        "Drop Called Blow's 35% crit cap (or convert excess crit above 35% into crit damage) and remove single-sword Ten Thousand Swords Return (-30% wards for +8 L5); add Sundered/Temper for Sheathed Edge.",
+        "Author a BL10 'One Straight Cut' Formation Diagram locking Quick Draw Cut while Notched Iron Answers is armed so guaranteed +25% crits route strictly into Through the Mountain."
+      ]
+    },
+    "ung_hac_minh": {
+      "headline_en": "PoE Hall-of-Fame enabler (9.5 PoE, 8.60 comp): Phantom Dodge + Crane King engine; fix 1 dead Wood node & Hunter trait.",
+      "en": "Top-6 panel favorite (8.0–9.5) celebrating one of the game's best build-defining interactions: Nine-Gale Heron Fan's Phantom Dodge converts basic attacks into counted evades to flood Feathers, Breaths, Echoes, and Thanh Điền crane counter-strikes (79.3% Kết Đan Elo). Only minor cleanup remains: one dead Wood-speed notable (Swaying Bamboo 6145), a lore-contradictory Hunter trait on a beast-loving mistress, and Swallow Stance / Echo targeting under auto-AI.",
+      "vi": "Ứng viên top 6 toàn bảng (8.0–9.5) nhờ một trong những cơ chế định hình lối chơi hay nhất game: Phantom Dodge biến đòn đánh thường thành lần né để kích hoạt liên hoàn Lông Vũ, Hơi Thở, Dư Âm và đòn phản kích của Hạc Vương Thanh Điền (79.3% Elo Kết Đan). Chỉ cần dọn vài chi tiết nhỏ: 1 điểm Đạo Đồ Mộc chết (6145), đặc tính Thợ Săn trái ngược với tính cách yêu linh thú, và khóa mục tiêu cho Echo of the Dodge khi tự đánh.",
+      "priority_actions": [
+        "Swap dead notable Swaying Bamboo (6145, art_speed_pct['moc']) for a Wind/Evade/Companion node (e.g., Mirror Lake) to hit 100% coherence, and replace her contradictory Hunter trait.",
+        "Author a BL10 'Nine-Marsh Tempest' Formation Diagram opening Crane Descends -> Cry in the Nine Marshes inside The King Answers 8s double-cast window and routing Echo of the Dodge onto high-value casts.",
+        "Toggle Swallow Stance off during burst windows (avoiding -25% art speed drag) and trim 1–2 overlapping Wind spenders or slot a defensive ward against anti-evade burst."
+      ]
+    },
+    "ho_tung_nguyet": {
+      "headline_en": "Silky 84% Kết Đan Water-Rain fortress (8.30, spread 0.5): add Water Begets Wood & 1 heavy Water echo strike.",
+      "en": "Rock-solid consensus strong build (8.0–8.5, spread 0.5) whose Rain over the Long Lake 3pc + Answering Wave + Backwash Seal loop keeps linh lực locked above Rising Tide's 50% floor for 83.8% Kết Đan Elo on pure G3 regalia. Every advisor zeroes in on the exact same two upgrades: add Water Begets Wood to revive her dead Wood-buff duration mod, and slot one heavy damaging Water strike for Backwash Seal to echo (while ensuring Pine Rain fires before Rooted Form).",
+      "vi": "Bản build mạnh cực kỳ đồng thuận (8.0–8.5, độ lệch 0.5), nơi bộ 3/3 Mưa Hồ Dài + Answering Wave + Backwash Seal giữ linh lực luôn vượt ngưỡng 50% của Rising Tide để đạt 83.8% Kết Đan chỉ với trang bị G3. Cả 5 cố vấn đều chỉ đúng 2 nâng cấp cốt lõi: thêm Water Begets Wood để kích hoạt dòng thời lượng buff Mộc đang chết, và thêm 1 chiêu Thủy sát thương lớn cho Backwash Seal hồi âm (đồng thời đảm bảo Pine Rain mở trước Rooted Form).",
+      "priority_actions": [
+        "Add Water Begets Wood (9013) as a second keystone—instantly turning doubled Water buffs into Wood buffs, fixing Pine Wave True Canon's dead ['moc', 'buff'] mod and scaling Rooted Form Poison.",
+        "Replace one zero-damage card (e.g., The Wave Comes Back) with a heavy Water strike (Swelling Tide Palm) so Backwash Seal's 3rd-art echo deals real burst, and add a subtle espionage/dream beat for Way mong.",
+        "Author a BL10 'Long Lake Monsoon' Formation Diagram forcing Rain Through the Needles at t=0 (before Rooted Form) and triggering Brimming Cup at qi <= 60% to protect Rising Tide."
+      ]
+    },
+    "doan_thanh_lang": {
+      "headline_en": "Gold-standard Kết Đan bruiser (8.70, #4 overall): 93% Elo pure-G3 Harpoon Bound loop; guard Deep Lake vs. Wash the Feet.",
+      "en": "Top-4 Mastercraft showcase (8.0–9.5) uniting Khuất Nguyên maritime poetry with a razor-clean Throw the Iron -> Bound -> Haul In physical bruiser engine (92.9% Kết Đan Elo, 100% coherence, pure G3 gear). Minor refinement elevates it to BL9/BL10 perfection: add a 7th Physical/Body notable (replacing cold-resist filler) and author a diagram synchronizing Throw->Haul while guarding Wash the Feet from Deep Lake overwrites.",
+      "vi": "Kiệt tác Kết Đan hạng 4 toàn bảng (8.0–9.5), kết hợp chất thơ hàng hải Khuất Nguyên với vòng khóa Lao Móc → Trói → Kéo Vào cực bén (92.9% Kết Đan, 100% đồng nhất, thuần đồ G3). Chỉ cần tinh chỉnh nhẹ để chạm mốc BL9/BL10 hoàn hảo: thêm điểm Đạo Đồ thứ 7 thiên Thể/Vật Lý (thay kháng Băng thừa) và viết Trận Đồ đồng bộ nhịp Trói→Kéo cũng như ngăn Deep Lake đè mất Wash the Feet.",
+      "priority_actions": [
+        "Add a 7th Đạo Đồ notable (Physical spear/body grit, replacing cold-resist filler 5403/7692) to unlock BL9 mastery without inflating his healthy Kết Đan Elo cap.",
+        "Author a BL10 'Old Ivory Harpoon' Formation Diagram linking Throw the Iron -> 1.5s delay -> Haul In for 100% Bound uptime and wiring Ninth Fathom reactively to heavy enemy windups.",
+        "Guard Deep Lake Stance off while Wash the Feet's parry is armed (or cut one competing stance) so its -30% damage penalty never clips Haul In bursts."
+      ]
+    },
+    "hung_phan_vu": {
+      "headline_en": "Adrenaline-pumping self-Burn brawler (8.60, spread 0.5): 93% Kết Đan Elo; drop redundant Nirvana (-30% heal) & add shield refresh.",
+      "en": "Unanimously acclaimed top-5 Mastercraft (8.5–9.0, spread 0.5) whose Eye-of-Innocence self-ignite loop (Into the Vent + Red Cloud Banner -> Feather Heat -> Scorch Fist + shield-break bursts) crushes 92.9% of Kết Đan with 100% coherence. Every advisor calls out the exact same flaw: stacking THREE death-refusals (Red Wall Rebirth, Standing in the Fire 3pc, and Nirvana keystone), making Nirvana's -30% healing-taken penalty pure self-tax.",
+      "vi": "Tác phẩm top 5 toàn bảng với đồng thuận cực cao (8.5–9.0, độ lệch 0.5): vòng tự thiêu đốt để tích Nhiệt Lông Vũ và phản đòn vỡ khiên nghiền nát 92.9% Kết Đan với 100% đồng nhất. Cả 5 cố vấn đều chỉ ra đúng một lỗi duy nhất: chồng 3 cơ chế cứu tử (Hồng Thành Niết Bàn, bộ 3/3 Đứng Trong Lửa và keystone Nirvana), khiến mức trừ -30% hồi máu của Nirvana thành thuế tự phạt vô ích.",
+      "priority_actions": [
+        "Drop Nirvana keystone (9007) for Earthen Armour (9010, refilling body shield for repeat 3pc bursts) or Fire Feeds Fire (8998), instantly reclaiming +30% healing taken.",
+        "Add a 7th combat art or body-shield cast ward / reserve art to cross the BL9 interactive-loop threshold and trigger Standing in the Fire's shield-break retaliation repeatedly.",
+        "Author a BL10 'Volcanic Anvil' Formation Diagram opening Wall of Red Rock -> Into the Vent -> Feathers Burn -> Scorch Fist and gating Stand in the Ash at HP <= 33%."
+      ]
+    },
+    "quan_hoai_son": {
+      "headline_en": "Global #7 Earth-Vein bastion (7.70, 92% Elo): brutal 5-keystone wall; needs bespoke Tomb-Keeper set & keystone declutter.",
+      "en": "Strong mechanical powerhouse (7.5–8.5 from GM/PoE/StS/AB; 6.5 Lore, spread 2.0) proving how formidable Layered Earth + Earth Vein Tap + Iron Skin shield-break scaling is (#7 Global, zero set bonus). Lore and GM flag that a 615-year-old Grand Elder wears three generic catalogue pieces with no Thái Nhất Phong Tomb-Keeper set, while all mechanics advisors note 12-card sprawl, Immovable Mountain voiding Anchor's +12% speed, and Earthen Armour taxing -20% max qi on a zero-evade frontline.",
+      "vi": "Pháo đài cơ học cực khủng (7.5–8.5 từ GM/PoE/StS/AB; 6.5 Lore, độ lệch 2.0), chứng minh sức mạnh của Layered Earth + Earth Vein Tap + phản đòn vỡ khiên (Hạng #7 Toàn Cầu dù không có bộ set). Lore và GM phê bình đại trưởng lão 615 tuổi lại mặc toàn đồ phổ thông không có bộ Hộ Lăng Thái Nhất Phong, còn các cố vấn cơ chế chỉ ra bộ 12 chiêu cồng kềnh, Immovable Mountain vô hiệu hóa +12% tốc độ của Mỏ Neo, và Earthen Armour cắt -20% linh lực tối đa không đáng.",
+      "priority_actions": [
+        "Author a bespoke G4 2pc/3pc Thái Nhất Phong Tomb-Keeper set (replacing generic G3 Boulder-Ring Mail and Anchor) to unlock BL9 and honor founder Chung Hoài Cực's tomb lore.",
+        "Prune Earthen Armour (-20% max qi) and consolidate Immovable Mountain vs. Mountain's Weight (reclaiming Anchor speed or replacing Anchor), trimming 2–3 bloated arts.",
+        "Author a BL10 'Tomb-Peak Bastion' Formation Diagram locking Pivot on pulse 0, capping Plant the Stele at 2–3 steles (qi >= 45%), and gating Bastion Reprisal on shield + >=8 Earth stacks."
+      ]
+    },
+    "thai_le_tuyet": {
+      "headline_en": "Masterpiece Kết Đan Frost-Seal benchmark (8.80, #3 overall, spread 0.5): 26/26 coherent lockdown; guard 10-Ice floor.",
+      "en": "The highest-ranked Mastercraft Lv8 build (#3 overall, 8.5–9.0 across all five advisors, spread 0.5) and a model of Kết Đan discipline: 26/26 matched mods, non-clashing stances/fields, uncapped Pear-Blossom Vigil dampening, and deeply moving cave-seal abbess lore. Only tiny polish separates her from BL10 perfection: expand her 77-char thesis, swap stray melee notable Crossguard, and protect Frost Seal's 10-Ice floor from premature Shatter Palm/Moon Stills consumption.",
+      "vi": "Bản build Mastercraft Lv8 đứng cao nhất (Hạng #3 toàn bảng, 8.5–9.0 từ cả 5 cố vấn, độ lệch 0.5) và là hình mẫu chuẩn mực của Kết Đan: 26/26 chỉ số khớp, thế-trường không xung đột, giảm sát thương vô hạn từ bộ 3/3 Lê Hoa và cốt truyện ni cô canh hang băng đầy ám ảnh. Chỉ cần vài nét chấm phá nhỏ để chạm BL10: mở rộng build_note từ 77 ký tự, thay điểm Crossguard lạc tông và bảo vệ ngưỡng 10 ấn Băng của Frost Seal khỏi bị tiêu thụ sớm.",
+      "priority_actions": [
+        "Expand her build_note past 80 chars (unlocking BL9) and give Moonrime Flying Sword a Lê Hoa Am inscription tying it to Hoắc Hàn Quang's gate sword.",
+        "Swap off-axis notable Crossguard (4272) for a Cold/ward/cast-speed node (e.g., Frozen Ward 7677) and add a minor sustain/cleanse valve against ward-bypassing Chaos burst.",
+        "Author a BL10 'Sealed Cave Vigil' Formation Diagram opening Deep Winter -> Sit Against the Door -> Lay the Seal -> Black Ice Glaze -> One Branch of Pear, gating Shatter Palm at enemy_ice >= 20."
+      ]
+    },
+    "khuat_dinh_cuong": {
+      "headline_en": "Solid 68% Nguyên Anh Stele warden (6.60): swap dead Five-Phase Flag & Layered Earth vs. Read the Water clash.",
+      "en": "Consensus solid build (6.0–7.5) with 100% static coherence and healthy 67.5% Nguyên Anh hierarchy standing, held back from Mastercraft greatness by three clear leaks: all-generic G3 catalogue gear (no Giới Bi Phong set), Five-Phase Flag's completely unprocced multi-element buff clause, and Layered Earth zeroing evade to brick Read the Water's evasion half while Weigh the Heart wastes its guaranteed crit.",
+      "vi": "Bản build ở mức ổn định với đồng thuận cao (6.0–7.5), đạt 100% đồng nhất tĩnh và thứ bậc 67.5% Nguyên Anh hợp lý, nhưng bị kìm chân bởi 3 lỗ hổng rõ rệt: mặc toàn đồ G3 phổ thông (chưa có bộ Giới Bi Phong), cờ Ngũ Hành không có buff đa hệ để kích hoạt, và Layered Earth đưa Né về 0 làm hỏng một nửa chiêu Read the Water trong khi Weigh the Heart không thể chí mạng lại hay ăn nhầm đòn chí mạng chắc chắn.",
+      "priority_actions": [
+        "Replace generic G3 Five-Phase Flag with a bespoke G4 Giới Bi Phong Stele Banner (building a 2pc Compact Boundary set) that scales off planted Steles instead of 5-element self-buffs.",
+        "Swap AUX_2 Star-Lake Mirror for Deep Vein Scripture (or cut Read the Water and Stone Warden Call) to eliminate the Layered Earth vs. evasion conflict and trim 11-card sprawl.",
+        "Author a BL10 'Boundary Stele Grid' Formation Diagram forcing Pivot on pulse 0, capping Plant the Stele at 2 charges to avoid exponential OOM, and routing guaranteed crits away from Weigh the Heart."
+      ]
+    },
+    "diep_to_quyen": {
+      "headline_en": "Lore masterpiece (9.0) vs. 0-damage combat turtle (5.5 AB, spread 3.5): add 1 damaging Water art & drop Still Water.",
+      "en": "One of the sharpest Lore-vs-Mechanics splits in Pilot 50 (spread 3.5): Lore (9.0) treasures her painterly Reflection Double and founder-tribute Sky of a Moment Ago, while PoE (6.0), StS (6.5), and Autobattler (5.5) uncover two fatal combat leaks pinning her at 52% Kết Đan Elo: ALL SEVEN arts have c_art=0 (leaving Cloud in the Pool's 50% damaging-art echo dead!), and Still Water slashes her own rewind/set/stance heals by -50% without a fast qi-overflow feeder.",
+      "vi": "Một trong những pha phân hóa Lore vs Cơ Chế mạnh nhất bảng (độ lệch 3.5): Lore (9.0) hết lời khen ngợi Bóng Phản Chiếu đậm chất họa sư và chiêu hồi tưởng bầu trời tổ sư, nhưng PoE (6.0), StS (6.5) và Autobattler (5.5) chỉ ra 2 lỗi chiến đấu chí mạng ghìm Elo ở 52% Kết Đan: CẢ 7 CHIÊU đều có c_art=0 (khiến hiệu ứng nhân bản chiêu gây sát thương 50% bị chết đứng!) và Still Water cắt -50% chính các chiêu hồi máu của bộ trang bị mà không có nguồn tràn linh lực.",
+      "priority_actions": [
+        "Swap Still Water (5508) for Rising Tide (9003) or Sun and Rain—or add Brimming Cup—so her rewind, stance, and 3pc Paint It Back heals stop getting halved.",
+        "Add at least one genuine damaging Water/Wood art (e.g., Swelling Tide Palm or Harvest Bloom) so Cloud in the Pool's 50% art echo actually deals kill pressure.",
+        "Author a BL10 'Living Reflection' Formation Diagram opening Cloud in the Pool -> Door Guardian (3 decoys shielding the 6% double) -> Ink Sediment -> gated Deep Lake exit, and expand build_note past 80 chars."
+      ]
+    },
+    "tham_bac_than": {
+      "headline_en": "Atmospheric Star-Diviner (8.5 Lore) stuck at 45% Nguyên Anh Elo (6.0 AB, spread 2.5): needs timed Armillary diagram & 2nd keystone.",
+      "en": "Notable Lore-vs-Execution split (spread 2.5): Lore (8.5) loves his Bowing Stars + Star-Lake Mirror astronomical fantasy, and PoE/StS (7.5) appreciate his 5s Armillary hour-ring engine, but GM (6.5) and Autobattler (6.0) flag why 'the finest formation master alive' languishes at 45.0% Nguyên Anh Elo: unguided AI misses the tight 0s/5.5s/10.5s Three-Hours ring window, Read the Water evades reset Fixed Pole's Composed timer, and thin utility notables + missing Tuyền Cơ Nghi armillary sap combat output.",
+      "vi": "Chênh lệch đáng chú ý giữa Lore và thực chiến (độ lệch 2.5): Lore (8.5) mê mẩn chất tinh tượng sư của Củng Tinh cùng Kính Hồ Sao Rơi, PoE/StS (7.5) đánh giá cao cơ chế vòng giờ Hỗn Thiên Nghi, nhưng GM (6.5) và Autobattler (6.0) chỉ rõ lý do 'đệ nhất trận sư' lại tụt xuống 45.0% Nguyên Anh: auto-AI lệch nhịp khung 0s/5.5s/10.5s của Thập Nhị Thời Thần, Read the Water né đòn làm gãy Tĩnh Tâm của Fixed Pole, còn cây Đạo Đồ nặng điểm phụ và thiếu bảo vật Tuyền Cơ Nghi.",
+      "priority_actions": [
+        "Author a BL10 'Armillary Twelve-Hour' Formation Diagram casting Ring of the Hour at t=0s & t=5.5s and The Handle Turns at t=10.5s to guarantee The Twelve Hours refresh, following Mirror parry with doubled The Stars Bow.",
+        "Replace thin utility notables (6977, 3019) with Layered Earth or Mountain's Weight plus Crushed Stone, and replace Read the Water with a Composed ward/Earth feeder so Fixed Pole never resets.",
+        "Replace generic Mountain-Pressing Seal with a bespoke Tuyền Cơ Nghi (Armillary Sphere) artifact completing a 3/3 Củng Tinh set and raising his Elo to 70–80% Nguyên Anh."
+      ]
+    },
+    "chau_phi_van": {
+      "headline_en": "Creative Dawn-Half talisman banker (6.80): time-gate spenders past 10s ripen, drop Song aux & fix dead Wood-buff seal.",
+      "en": "Consistent mid-pack review (7.0–7.5 across Lore/GM/PoE/StS; 5.5 AB, spread 2.0): all advisors love her 'lay paper -> ripen 10s -> detonate' Dawn Half talisman engine, but auto-combat exposes why she stalls at 50% Kết Đan Elo: Painted Rain/Dusk Curtain fire immediately before Paper Laid at Dawn can ripen for 10s, off-tone Thorn and Ink Verses collides with Field stances and eats Thousand Talismans' -30% non-talisman tax (while its +2 stock upside is unimplemented), and Southern Shore Cloud Seal has a dead ['moc', 'buff'] mod.",
+      "vi": "Đánh giá đồng đều ở mức khá (7.0–7.5 từ Lore/GM/PoE/StS; 5.5 AB, độ lệch 2.0): các cố vấn đều thích cơ chế 'dán phù -> ủ 10 giây -> kích nổ' của bộ Nửa Vầng Bình Minh, nhưng thực chiến tự đánh phơi bày lý do Elo kẹt đúng 50% Kết Đan: Painted Rain/Dusk Curtain xả ngay trước khi phù kịp chín 10 giây, bộ phụ Thorn and Ink Verses vừa lệch tông vừa tranh ô Trường và ăn thuế -30% từ Thousand Talismans (khi phần thưởng +2 phù chưa cài đặt), cùng 1 dòng ['moc', 'buff'] chết trên ấn.",
+      "priority_actions": [
+        "Author a BL10 'Dawn-to-Dusk Tally' Formation Diagram opening Morning Cloud -> Dawn Flight -> Paper Beam and strictly gating Painted Rain / Dusk Curtain behind fight_time >= 12s (or dawn_growth >= 2).",
+        "Replace off-tone Thorn and Ink Verses (especially Marching Dirge) with a pure Talisman/Ferry-Ward auxiliary so zero arts clash with Fields or pay Thousand Talismans' -30% penalty.",
+        "Retarget np-southern-cloud-seal from ['moc', 'buff'] to ['moc', 'debuff'] for 100% coherence, and either implement Thousand Talismans' stock rule or swap to Strangling Vines."
+      ]
+    },
+    "manh_da_vu": {
+      "headline_en": "Paranoid Thính Vũ master (8.0 Lore vs. 5.5 StS, spread 2.5): split 3 ways—drop root-locked Thunder & Gathering Rain clash.",
+      "en": "Lore-vs-Deckbuilder tension (spread 2.5): Lore (8.0) admires his incomplete 2/3 Night Rain Regalia and paranoid Listening Rain flavor, but StS (5.5), PoE/AB (6.0), and GM (6.5) warn that the demonic Great Sect Master sits at a soft 57.5% Nguyên Anh Elo due to severe 3-way split bloat: investing a G4 Drum (-8% crit on non-4th arts) and 20% reserved qi into Thunder with NO Thunder root (locking Chain Carries It Down), while 6 non-Metal arts constantly wipe Gathering Rain stacks.",
+      "vi": "Căng thẳng giữa Lore và cấu trúc bộ chiêu (độ lệch 2.5): Lore (8.0) khen bộ 2/3 Dạ Vũ Pháp Khí khuyết dây xích đầy chất đa nghi của Lâu Chủ Thính Vũ Lâu, nhưng StS (5.5), PoE/AB (6.0) và GM (6.5) cảnh báo đại ma đầu lại chỉ đạt 57.5% Nguyên Anh do chia ba lối đánh: đốt 1 ô G4 Trống Lôi (-8% chí mạng) và giữ 20% linh lực cho Lôi dù không có Lôi căn (khóa cứng chiêu chủ lực), trong khi 6 chiêu phi-Kim liên tục xóa sạch tầng Gathering Rain.",
+      "priority_actions": [
+        "Commit to one lane: swap Heartbeat of Heaven Drum + 20% Lightning reserve + root-locked Chain Carries It Down for a pure Metal/Water Night Rain kit (completing 3/3 Regalia or a bespoke Thính Vũ thunder-mimic relic)—or grant him a Thunder variant root.",
+        "Replace dead notable Rain Curtain (5335, ['quick', 'thuy']) and unused Water-healing notables (5340, 5316) with Metal crit/pierce nodes, lifting this demonic Sect Master to 75–85% Nguyên Anh.",
+        "Author a BL10 'Night Rain Ambush' Formation Diagram disabling Deep Lake Stance (-30% dmg), syncing 4th-art crits onto Bronze Answers/Chain Arc, and protecting Gathering Rain phases."
+      ]
+    },
+    "phan_vat_hoa": {
+      "headline_en": "9.0 Lore auction-house gem trapped at 38% Nguyên Anh Elo (5.5 AB, spread 3.5): respec 5 crafting nodes & gate 10-Metal Hammer.",
+      "en": "Striking panel split (spread 3.5): Lore (9.0) and PoE (7.5) rave over her Hammer Price -> Sold -> Going Once, Going Twice -> Bought Fate auction engine, yet GM (6.0), StS (6.5), and Autobattler (5.5) reveal why she craters to 37.5% Nguyên Anh Elo despite 3×G4 gear: 5 of 7 tree notables are non-combat crafting/fortune nodes, Hundred Refinements imposes -20% art speed, Grown Red Pearl has a dead ['kim', 'buff'] mod, and unguided auto-AI fires Hammer Price below 10 Metal stacks—whiffing her entire 3pc set!",
+      "vi": "Phân hóa lớn (độ lệch 3.5): Lore (9.0) và PoE (7.5) trầm trồ trước cỗ máy đấu giá Hammer Price → Sold → Going Once → Bought Fate, nhưng GM (6.0), StS (6.5) và Autobattler (5.5) chỉ rõ lý do Elo tụt thảm xuống 37.5% Nguyên Anh dù mặc đủ 3 món G4: 5/7 điểm Đạo Đồ là nghề luyện khí/cơ duyên phi chiến đấu, Hundred Refinements giảm -20% tốc độ chiêu, Hồng Châu có 1 dòng ['kim', 'buff'] chết, và auto-AI hay xả Hammer Price dưới 10 ấn Kim làm trượt toàn bộ hiệu ứng bộ 3/3.",
+      "priority_actions": [
+        "Author a BL10 'Ten-Stack Auction' Formation Diagram strictly gating Hammer Price behind enemy_metal_stacks >= 10 and chaining Treasure Answers -> Third Price -> Hammer Price -> Last Coin Flick.",
+        "Respec 3–5 pure crafting/economy notables (3860, 4085, 4071, 4463, 4296) into Metal speed/pierce/crit nodes and fix Grown Red Pearl's ['kim', 'buff'] to ['kim', 'debuff'] for 100% coherence.",
+        "Swap Hundred Refinements (-20% speed with thin artifact_power scaling) for Keen Edge or a Metal tempo keystone, and replace redundant Pawn the Pearl with a fast Metal stacker."
+      ]
+    },
+    "nghe_hong_dau": {
+      "headline_en": "96.5% Kết Đan Poison-Charm queen (8.30, 9.0 PoE): gate Gather More as execute & wake swordless Phi Hồng.",
+      "en": "Strong-to-masterpiece consensus (7.5–9.0) on one of Kết Đan's deadliest bosses (96.5% realm Elo, #50 Global): Ten Thousand Poisons + Strangling Vines + Tea at the Manor 2pc suffocate opponents in permanent Poison, Slows, and automatic Charms. Three targeted fixes turn her spotless: gate Gather More as an execute so auto-AI stops wiping permanent poison stacks, resolve Phi Hồng's 2 dead sword mods (either add a Wood-petal sword art or rescope), and cut off-tone Marching Dirge.",
+      "vi": "Đồng thuận mạnh đến kiệt tác (7.5–9.0) cho một trong những boss nguy hiểm nhất Kết Đan (96.5% Elo, Hạng #50 Toàn Cầu): Ten Thousand Poisons + Strangling Vines + bộ 2/2 Trà Trang bóp nghẹt đối thủ bằng Độc vĩnh viễn, Làm Chậm và Mê Hoặc tự động. Ba điểm sửa gọn sẽ giúp cô hoàn hảo: khóa Gather More làm chiêu kết liễu để auto-AI không xóa sạch độc vĩnh viễn, xử lý 2 dòng kiếm chết của Phi Hồng và bỏ Marching Dirge lệch tông.",
+      "priority_actions": [
+        "Author a BL10 'Ripening Red Bean' Formation Diagram strictly gating Gather More as an execute (foe_hp_pct <= 30% OR poison_age >= 18s) and Bloodroot Pact at enemy_poison >= 15.",
+        "Replace Thorn and Ink Verses (especially Marching Dirge's +20% cost) with a graceful Wood/Poison petal-sword art so Phi Hồng's 2 sword mods and Half-of-a-Pair activate (or rescope Phi Hồng to Wood/Poison).",
+        "Add a 7th Poison notable (e.g., Deep Rot 6383) to unlock BL9 mastery and review her 3×G4 Kết Đan loot budget."
+      ]
+    },
+    "hinh_trong_son": {
+      "headline_en": "85% Kết Đan Miasma-Watch wall (8.00, spread 1.0): fix dead Millstone notable, grant Anchor Drop & stagger Fields.",
+      "en": "Tight, high-consensus strong build (7.5–8.5, spread 1.0) delivering textbook Kết Đan s2 war-elder balance (84.9% Elo, pure G3 Miasma Watch 3pc, Glow Deepens + 6-Earth time-stops). Advisors converge cleanly on three polish items: replace dead notable Millstone (3327, zero 'slow' arts), add the Anchor Drop art his own 3pc set explicitly buffs, and sequence Sunset Cloud vs. One Colour so their Field stances stop blocking each other.",
+      "vi": "Bản build mạnh có đồng thuận rất khít (7.5–8.5, độ lệch 1.0), đạt chuẩn cân bằng trưởng lão chiến trận Kết Đan tầng 2 (84.9% Elo, thuần bộ 3/3 G3 Miasma Watch, Glow Deepens + ngưng thời gian ở 6 ấn Thổ). Hội đồng thống nhất 3 chỉnh sửa gọn: thay điểm Millstone chết (3327, không có chiêu 'slow'), cấp chiêu Anchor Drop mà chính bộ 3/3 nhắc tới, và phân tách nhịp Sunset Cloud với One Colour để không đè Trường nhau.",
+      "priority_actions": [
+        "Swap dead notable Millstone (3327, ['tho', 'slow']) for an unconditional Earth/HP/Block node to hit 100% coherence, and add Anchor Drop (on Anchor of the Ruin Warden or a 2nd aux) to wake Outlast the Grey's anchor line.",
+        "Author a BL10 'Miasma Watch Line' Formation Diagram alternating Sunset Cloud -> One Colour (preventing Field collision) and gating Last Light on the Field at glow_clock >= 24s + enemy_earth >= 12.",
+        "Add a second Earth/Body keystone (e.g., Layered Earth) or a cheaper Earth/qi-sustain art to reach BL9 while holding his healthy ~85% Kết Đan band."
+      ]
+    },
+    "do_tinh_ha": {
+      "headline_en": "Flawed former Thiên Xu Head (5.70, 50% Elo): Keen Edge voids +45 block, 3pc wipes Earth stacks & 3s spam breaks Composed.",
+      "en": "Cross-panel consensus 'flawed' despite solid veteran-marshal lore (7.0 Lore vs. 5.0–5.5 across all four mechanical advisors, spread 2.0). Three severe mechanical collisions drag a legendary former Sect Head to 50.0% Nguyên Anh median: Keen Edge deletes +45 of his own block rating for block-ignore his spear ALREADY has, Army-Breaker's Harness 3pc spends Earth stacks BEFORE Seventh Star Falls reads Pivot's Metal bonus, and 3s spam arts from Drawn-Out Edge constantly break his Composed Momentum wait.",
+      "vi": "Hội đồng cơ chế đồng thuận 'flawed' dù cốt truyện lão nguyên soái rất ổn (7.0 Lore so với 5.0–5.5 ở 4 cố vấn còn lại, độ lệch 2.0). Ba va chạm nghiêm trọng kéo cựu Tông Chủ Thiên Xu xuống đúng trung vị 50.0% Nguyên Anh: Keen Edge xóa sạch +45 chỉ số đỡ đòn trong khi thương đã sẵn xuyên đỡ, bộ 3/3 Phá Quân đốt hết ấn Thổ TRƯỚC khi chiêu Thất Tinh kịp đọc hệ số Kim của Thiên Xu, và các chiêu 3 giây liên tục phá vỡ trạng thái Tĩnh Tâm.",
+      "priority_actions": [
+        "Drop Keen Edge (9000) immediately—reclaiming +45 block rating without losing block-ignore on his spear/Seventh Star—and fix 3pc 'The Called Thrust' to read Earth stacks before consuming them.",
+        "Replace AUX_1 Drawn-Out Edge Canon (eliminating 3s spam arts and the dead ['slow'] mod) with a Composed summon/ward canon, and retarget Army-Breaker Spear's dead ['kim', 'debuff'] mod to Earth/Spear.",
+        "Author a BL10 'Marshal Waits' Formation Diagram suppressing damaging attacks during 4–6s Composed summon-stacking windows and unleashing only The Seventh Star Falls at Momentum >= 8."
+      ]
+    },
+    "ve_van_co": {
+      "headline_en": "Snappy 6-card Portable Armillary mercenary (7.70, 8.5 StS): flip 2 dead Earth-buff mods & add timed ring diagram + 7th art.",
+      "en": "Well-liked runaway-craftsman build (7.5–8.5 Lore/GM/PoE/StS; 6.5 AB, spread 2.0) whose 3pc Carried Array solves Earth Vein Tap from pulse 0 while Relay the Grid's +60% speed and -1.5s CDR make piloting Armillary rings feel electric. Only two dead ['tho', 'buff'] mods (Flag + 2pc), low direct-damage density (6 arts, 0 wards), and unaligned 5s Armillary hour timing under auto-AI keep him at 58.6% Kết Đan Elo.",
+      "vi": "Bản build trận sư lang thang rất được yêu thích (7.5–8.5 từ Lore/GM/PoE/StS; 6.5 AB, độ lệch 2.0), khi bộ 3/3 Trận Mang Theo giải quyết bài toán Earth Vein Tap ngay giây 0 và Relay the Grid (+60% tốc độ, -1.5s hồi chiêu) tạo nhịp xoay Hỗn Thiên Nghi cực mượt. Chỉ vướng 2 dòng ['tho', 'buff'] chết (Cờ + bộ 2/2), ít chiêu sát thương trực tiếp (6 chiêu, 0 hộ thuẫn) và nhịp giờ 5 giây dễ lệch khi tự đánh khiến Elo dừng ở 58.6% Kết Đan.",
+      "priority_actions": [
+        "Rescope mf-carried-array-flag and Carried Array 2pc from ['tho', 'buff'] to ['tho', 'debuff'] (or slot Quarry Offering) to jump straight from 89.5% to 100% coherence.",
+        "Add a 7th art or Earth/ward skill (e.g., an Earth finisher or Paid Shield cast ward) to clear BL9 interactive-loop depth and raise kill speed.",
+        "Author a BL10 'Carried Armillary' Formation Diagram firing Ring of the Hour at t=0s/5.5s -> Handle Turns at t=10.5s for The Twelve Hours and holding 3s Composed before Fixed Pole."
+      ]
+    },
+    "thoi_khinh_hong": {
+      "headline_en": "Global #2 Hóa Thần retiree (7.80): graceful Sash-Slip -> Wolf Fang loop; add Water Begets Wood to wake Ageless Pine!",
+      "en": "Graceful Global #2 Hóa Thần pillar (7.0–8.5 across the panel) whose Sash-Slip -> Regrowth -> Anti-Evade -> White Wolf Fang chain embodies Lạc Thần Phú elegance. Yet GM, PoE, and StS catch a glaring structural omission for a Hóa Thần titan: she has only 6 Đạo Đồ targets, 1 aux technique, slow 8–12s cooldowns, and runs Ageless Pine + a dead ['moc', 'buff'] canon mod with ZERO Wood-buff generators—a flaw solvable in a single keystone!",
+      "vi": "Trụ cột Hóa Thần Hạng #2 Toàn Cầu đầy thanh thoát (7.0–8.5 từ hội đồng), với chuỗi Lách Đòn → Tái Sinh → Chống Né → Lang Vương Nha đậm chất Lạc Thần Phú. Tuy nhiên GM, PoE và StS phát hiện thiếu sót cấu trúc lớn so với tầm vóc Hóa Thần: chỉ có 6 điểm Đạo Đồ, 1 công pháp phụ, hồi chiêu 8–12 giây chậm chạp, và mang Ageless Pine cùng dòng ['moc', 'buff'] chết dù KHÔNG có chiêu nào tạo buff Mộc—lỗi có thể hóa giải chỉ bằng một keystone!",
+      "priority_actions": [
+        "Add Water Begets Wood (9013) as her 7th tree target (expanding to 10–12 Hóa Thần nodes + 2nd aux)—instantly converting Answering Wave's Water buffs into permanent Wood buffs under Ageless Pine and fixing her dead canon mod.",
+        "Swap off-theme block notable Thorn Hedge (6252) for an evasion/Wood/qin-stillness node and add a fast 2–5s Wood/Water bridge (Seed of Spring or Backwash Seal) plus Fire-resist mitigation.",
+        "Author a BL10 'Goose Over Pine Waves' Formation Diagram chaining The Goose Rises -> The White Wolf Falls inside regrowth/Sash-slip anti-evade windows."
+      ]
+    },
+    "luc_thanh_sam": {
+      "headline_en": "Reigning #1 Kết Đan monster (1.82x median, spread 3.0): 9.5 AB / 9.0 PoE praise vs. 6.5 GM cross-realm balance alarm.",
+      "en": "Sharpest Balance-vs-Buildcraft clash in Pilot 50 (spread 3.0): Autobattler (9.5) and PoE (9.0) celebrate his razor-lean 6-art Ageless Pine + rooted-bark combined-stance engine, while GM (6.5) sounds the loudest cross-realm alarm in the cast—at 64,451 Elo (1.821x Kết Đan median, Global #12!), a minor-sect Kết Đan forester crushes Great Sect Masters a full realm above him even with his 3pc First Light 'Mountain Cleave' axe trigger completely missing!",
+      "vi": "Cuộc đối đầu gay gắt nhất giữa Cân Bằng và Kỹ Thuật Build (độ lệch 3.0): Autobattler (9.5) và PoE (9.0) tung hô cỗ máy 6 chiêu siêu tinh gọn Ageless Pine + thế gộp rooted-bark, nhưng GM (6.5) gióng hồi chuông báo động phá vỡ phân tầng cảnh giới—ở 64,451 Elo (1.821x trung vị Kết Đan, Hạng #12 Toàn Cầu!), một lâm chủ Kết Đan lại đè bẹp hàng loạt Tông Chủ Nguyên Anh ngay cả khi hiệu ứng bộ 3/3 kích hoạt theo rìu Mountain Cleave còn chưa có chiêu để nổ!",
+      "priority_actions": [
+        "Dial back stacked Wood regen / Ageless Pine / Bark Closes scaling so a Kết Đan s2 forester settles into the ~45k–50k Kết Đan apex cap (1.25–1.40x median) rather than beating Nguyên Anh heads.",
+        "Grant Mountain Cleave as an artifact art on The Asking Axe (or retarget First Light 3pc to heavy Wood hits) so his signature 3pc set climax fires cleanly and unlocks a 7th art.",
+        "Author a BL10 'First Light Canopy' Formation Diagram sequencing Rooted Form -> Seed of Spring -> Bark Closes -> Forest Listens -> Harvest Bloom (poison >= 12 or seeds >= 4) and add Sun and Rain / Fire ward."
+      ]
+    },
+    "ninh_truc_thuc": {
+      "headline_en": "Deceptive 92% Kết Đan farmer (7.10, spread 2.5): Verdant Cycle carries hard, but The Flowering seals 100% of his 6 Wood arts!",
+      "en": "Classic Surface-vs-Execution split (spread 2.5): GM (8.5) and Lore (7.5) praise his pure-G3 91.9% Kết Đan stature and Sixty-Year Bamboo tragedy, while StS (6.0), PoE (6.5), and Autobattler (7.0) uncover a notorious self-brick hidden underneath: The Flowering permanently seals ALL Wood arts when 6 of 6 cards are Wood, Forced to Seed 3pc demands a Fire art every 10s despite ZERO Fire arts in his kit, and Spirit Garden is a 100% non-combat farming keystone.",
+      "vi": "Bản build đánh lừa ở mức 92% Kết Đan (độ lệch 2.5): GM (8.5) và Lore (7.5) khen ngợi thứ bậc chuẩn G3 và bi kịch trúc sáu mươi năm trổ hoa, nhưng StS (6.0), PoE (6.5) và Autobattler (7.0) vạch trần bẫy tự khóa chí mạng: chiêu The Flowering phong ấn vĩnh viễn toàn bộ chiêu Mộc trong khi 6/6 chiêu đều là Mộc, bộ 3/3 đòi chiêu Hỏa mỗi 10 giây nhưng lại có 0 chiêu Hỏa, còn Spirit Garden là keystone trồng trọt thuần phi chiến đấu.",
+      "priority_actions": [
+        "Slot 1–2 cheap Fire arts (matching his hoa:54 root and lore of forcing the grove with Fire) so Forced to Seed becomes controllable AND he keeps live offense after The Flowering seals Wood.",
+        "Author a BL10 'Sixty-Year Harvest' Formation Diagram gating The Flowering strictly as an execute/last-gasp (foe_hp <= 25% OR self_hp <= 25% with bloom >= 6) and firing Harvest Bloom before the 10s forced wipe.",
+        "Swap out-of-combat Spirit Garden + herb filler for Ageless Pine or Wood Begets Fire (7th target for BL9) while preserving his ~45k Kết Đan ceiling."
+      ]
+    },
+    "gia_hoi_xuan": {
+      "headline_en": "Benchmark 89% Kết Đan rogue healer (8.40, 9.0 GM): spotless poison-reversal loop; scrub dev filename & add Sun and Rain.",
+      "en": "Top-7 panel standout (7.5–9.0) praised across every lens as the gold standard for Kết Đan non-sect specialists: 100% coherence, fair G4/G3 Apricot Clinic 3pc turning drawn poisons/curses into healing, and Life-and-Death Way giving an overhealing acupuncturist real pressure (89.4% Elo). Only polish items remain: remove a dev filename leak in build_note, add a heal-to-damage/qi valve for non-poison matchups, and align 3-Spring replays onto Harvest Bloom.",
+      "vi": "Điểm sáng top 7 toàn bảng (7.5–9.0), được cả 5 cố vấn tôn vinh là hình mẫu cho tán tu Kết Đan: 100% đồng nhất, bộ 3/3 Hạnh Lâm G4/G3 chuyển độc/nguyền thành hồi máu cực độc đáo, và Đạo Sinh Tử giúp y tu hồi máu vượt mức vẫn gây sát thương thực (89.4% Elo). Chỉ cần đánh bóng vài chi tiết: xóa tên file dev lọt vào build_note, thêm nguồn chuyển hồi máu thành sát thương/linh lực cho kèo phi-độc, và căn hồi âm 3-Spring rơi đúng Harvest Bloom.",
+      "priority_actions": [
+        "Rewrite build_note in clean diegetic prose (removing 'market-folk.techniques.json') and add a 7th art/notable (e.g., Sun and Rain keystone or Ten Thousand Pines Answer) to cross BL9.",
+        "Author a BL10 'Apricot Spring Cycle' Formation Diagram chaining Draw the Poison / Second Spring directly into Harvest Bloom for 3-Spring 4x replays and gating Draw the Poison reactively on debuffs.",
+        "Add a Fire-resist or cast ward contingency to cover Ageless Pine's -25% Fire penalty against burst openers."
+      ]
+    },
+    "so_ngoc_ho": {
+      "headline_en": "Spotless 22/22 coherent Nguyên Anh Ice-lock Sect Head (8.20, spread 1.0): guard 10-Ice floor & lift from 65% to 75%+.",
+      "en": "Highly consistent strong build (7.5–8.5, spread 1.0) showcasing 22/22 coherent Frost Seal + Deep Freeze Ring + Sleet Volley lockdown and poignant 2/3 Ice Heart Regalia succession lore. The panel aligns on three targeted upgrades: prevent Heart in the Jade Vessel from wiping Ice stacks below 10 prematurely, gate/swap matchup-narrow Clear-Heart Mirror, and add a 2nd aux or keystone to elevate Băng Tâm's Sect Head from 65% to ~75–85% Nguyên Anh.",
+      "vi": "Bản build mạnh đồng thuận rất cao (7.5–8.5, độ lệch 1.0) với cơ chế khóa Băng 22/22 chỉ số khớp từ Frost Seal + Deep Freeze Ring + Sleet Volley cùng bộ 2/3 Băng Tâm Pháp Khí giàu câu chuyện kế thừa. Hội đồng thống nhất 3 nâng cấp trọng tâm: tránh để Heart in the Jade Vessel xả sạch ấn Băng tụt dưới ngưỡng 10, khóa điều kiện hoặc đổi chiêu Clear-Heart Mirror quá kén kèo, và thêm 1 công pháp phụ/keystone để đưa Các Chủ Băng Tâm từ 65% lên ~75–85% Nguyên Anh.",
+      "priority_actions": [
+        "Author a BL10 'Jade Vessel Freeze' Formation Diagram opening Sleet Volley -> Rime Lotus -> Shattering Mantle, gating Heart in the Jade Vessel so Stilled Instant never loses its 10-Ice floor, and gating Clear-Heart Mirror to soul foes.",
+        "Add a 2nd Ice/Array aux technique (or 2nd keystone + 10th tree target) and a Pavilion-bound 3rd relic (preserving 2/3 Regalia split) to lift her to 75–85% Nguyên Anh.",
+        "Add a modest tran_phap skill rank + qi-sustain option (e.g., Brimming Cup) to offset Deep Freeze Ring's +10% art cost and reflect her Jade Vessel Array secret."
+      ]
+    },
+    "dong_hong_lo": {
+      "headline_en": "8.5 Lore / 8.0 GM alchemist vs. 5.5 AB (spread 3.0): Ký Tế self-explodes at 6s, 3 Burn spenders clash & Volcano is dead.",
+      "en": "Clear Flavor-vs-Combat divergence (spread 3.0): Lore (8.5) and GM (8.0) applaud his Ký Tế Water-Over-Fire alchemy mythos and fair 56.6% Kết Đan balance, but PoE/StS (6.5) and Autobattler (5.5) catch three nasty mechanical leaks: The Pot Is Finished inevitably self-detonates for 0.6c damage at second 6 for lack of a Water-buff refresh, three Burn spenders cannibalize a shallow Burn pile, and Volcano notable ('costly' >=10% Fire arts) is 100% dead alongside five non-combat alchemy nodes.",
+      "vi": "Phân hóa rõ giữa Chất Liệu và Thực Chiến (độ lệch 3.0): Lore (8.5) và GM (8.0) khen ngợi màu sắc đan tu Ký Tế (Thủy Hỏa Ký Tế) và vị thế 56.6% Kết Đan hợp lý, nhưng PoE/StS (6.5) và Autobattler (5.5) phát hiện 3 lỗi cơ chế khó chịu: thế The Pot Is Finished chắc chắn tự nổ 0.6c vào giây thứ 6 vì không có chiêu làm mới buff Thủy, 3 chiêu đốt Burn tranh giành nhau, và điểm Volcano (đòi chiêu Hỏa tốn >=10% linh lực) chết cứng cùng 5 điểm luyện đan phi chiến đấu.",
+      "priority_actions": [
+        "Add a Water-buff art (e.g., Brimming Cup) so The Pot Is Finished stops self-destructing at 6s—or disable it in auto-combat—and upgrade his G2 gourd to G3 (or complete Snow-Melt Gourd 3pc).",
+        "Replace dead notable Volcano (2739) and 2+ pure alchemy nodes with Burn-duration / Wildfire / Fire Feeds Fire combat scaling.",
+        "Author a BL10 'Ký Tế Furnace' Formation Diagram staggering Burn spenders: hold Steam from the Jacket strictly for self_hp <= 55% and gate Furnace Heart at enemy_burn >= 20."
+      ]
+    },
+    "doan_ngoc_hanh": {
+      "headline_en": "Spotless 100%-coherent Thiên Xu Head (7.40), but Seven-Star Flag can't hit 7 casts & plain G3 robe undersells his rank.",
+      "en": "Clean, consistent strong-to-solid review (6.5–8.0) praising his lore-faithful 2/3 split Regalia of the Pivot and crisp North Star Seal + Stone Warden + Weigh the Heart loop. Every advisor spots the exact same two gaps holding the hegemonic Great Sect Head at 55% Nguyên Anh behind three of his own elders: Seven-Star Array Flag asks for 7 formation casts when he owns only ONE toggle formation art, and he wears an unnamed base G3 armour.",
+      "vi": "Đánh giá đồng đều từ khá đến mạnh (6.5–8.0), khen ngợi bộ 2/3 Thiên Xu Pháp Khí đúng chất chính trị tông môn cùng vòng North Star Seal + Thạch Vệ + Weigh the Heart sạch sẽ. Cả 5 cố vấn cùng chỉ ra 2 lỗ hổng khiến Tông Chủ đệ nhất đại tông lại dừng ở 55% Nguyên Anh sau 3 trưởng lão dưới quyền: Cờ Thất Tinh đòi 7 lần thi triển trận nhưng ông chỉ có 1 chiêu trận duy nhất, và mặc một bộ giáp G3 trắng không tên.",
+      "priority_actions": [
+        "Add a repeatable formation art (e.g., Boundary Stele Array Canon's Plant the Stele or Ring of the Hour) so Seven-Star Array Flag's 7-lamp ward-doubler can actually trigger.",
+        "Replace his plain base G3 armour with a bespoke G4 Thiên Xu Head ceremonial robe (preserving the 2/3 Regalia split) and advance Heavenly Pivot to L12–13 + a 10th notable to reach ~68–75% Nguyên Anh.",
+        "Author a BL10 'Seven-Star Court' Formation Diagram locking Pivot on pulse 0 -> North Star Writ -> Stone Warden Call -> Quarry Offering and routing Aftershock Slam's 3rd-heavy echo onto Weigh the Heart."
+      ]
+    },
+    "diem_tu_to": {
+      "headline_en": "Widest panel split in Pilot 50 (spread 4.0: 9.5 Lore vs. 5.5 AB): poetic unlit-furnace grief bricks Sun & Rain in auto-combat.",
+      "en": "Largest disagreement across all 50 builds (spread 4.0): Lore (9.5) crowns this grieving alchemist's unlit Cold Furnace hoarding heals until 40% HP an all-time storytelling masterpiece, while Autobattler (5.5) and PoE (6.0) expose lethal auto-pilot collisions pinning him at 48.5% Kết Đan Elo: The Haze Gathers suspends ALL HP regen for 10s (shutting off his own Sun and Rain mana engine while heals are withheld until 40% HP!), Bank the Furnace strips Wood buffs prematurely, and half his tree sits in lifespan/pill filler.",
+      "vi": "Độ chênh lệch lớn nhất toàn bảng Pilot 50 (độ lệch 4.0): Lore (9.5) tôn vinh câu chuyện Lò Lạnh chưa nhóm lửa tích trữ toàn bộ hồi máu đến ngưỡng 40% HP là kiệt tác tự sự, nhưng Autobattler (5.5) và PoE (6.0) vạch trần va chạm chí mạng khi thực chiến khiến Elo tụt còn 48.5% Kết Đan: The Haze Gathers ngắt toàn bộ hồi máu nội tại 10 giây (tắt luôn động cơ linh lực Sun and Rain đúng lúc đang nhịn hồi máu tới 40%!), Bank the Furnace ăn sớm buff Mộc, và nửa cây Đạo Đồ là điểm luyện đan/thọ nguyên.",
+      "priority_actions": [
+        "Swap Sun and Rain (6619) for Ageless Pine (9002)—so The Haze Gathers never kills his mana engine and Wood buffs stack permanently—and swap 2–3 lifespan/pill notables for Wood-poison/HP scaling.",
+        "Author a BL10 'Cold Furnace Bank' Formation Diagram forbidding The Haze Gathers while Cold Furnace is unlit at HP <= 60%, and gating Bank the Furnace strictly at haze_sec <= 1 or post-lighting.",
+        "Expand his 50-char build_note past 80 chars (honoring Vi's pill tragedy) and add a 3rd offensive Wood/Poison payoff art so his massive delayed-heal bank closes fights."
+      ]
+    },
+    "nhiep_co_tan": {
+      "headline_en": "PoE eureka juggernaut (8.40, Global #6, 95% Elo): Strangling Vines unlocks Echo Palm; differentiate from Đàm & add 9013.",
+      "en": "Breakout star of Pilot 50 (7.5–9.0; 9.0 PoE & AB): using the exact same two techniques as his Sect Head Đàm Tùng Lại, Nhiếp Cô Tân leaps +11.4k Elo to Global #6 (95% Nguyên Anh) purely because Strangling Vines' automatic Slowed Time every 5 Wood stacks unlocks Hundred-Fist Rain and Thousand Echo with zero micro! Lore (7.5) and GM (8.0) note two polish priorities: visually differentiate his kit from Đàm Tùng Lại (and narrow the 11.4k hierarchy gap) and add Water Begets Wood to fix his single dead canon mod.",
+      "vi": "Ngôi sao đột phá của Pilot 50 (7.5–9.0; 9.0 PoE & AB): dùng y hệt hai công pháp của Tông Chủ Đàm Tùng Lại nhưng Nhiếp Cô Tân vượt tới +11.4k Elo lên Hạng #6 Toàn Cầu (95% Nguyên Anh) chỉ nhờ Strangling Vines tự động gây Làm Chậm mỗi 5 ấn Mộc để mở khóa toàn bộ đòn kết liễu Bách Hồi Chưởng không cần vi điều khiển! Lore (7.5) và GM (8.0) đề nghị tách biệt phong cách chiến đấu khỏi Đàm Tùng Lại (thu hẹp chênh lệch thứ bậc) và thêm Water Begets Wood để sửa dòng Mộc chết duy nhất.",
+      "priority_actions": [
+        "Add Water Begets Wood (9013) as a second keystone to fix Pine Wave True Canon's dead ['moc', 'buff'] mod and unlock BL9 Deep Đạo Đồ Mastery.",
+        "Differentiate his martial silhouette from Đàm Tùng Lại (e.g., swap Hundred Echo Palm for a bespoke Coiled Root war-patrol aux or align Hold the Quay's Off-Guard/Bound trigger) and calibrate his Elo gap vs. his stage-2 Sect Head.",
+        "Author a BL10 'Coiled Root Assault' Formation Diagram stacking Wood/Slow in Rooted Form + Twin Shadow Fist before pivoting out into Rolling Barrage -> Thousand Echo."
+      ]
+    },
+    "du_tinh_luu": {
+      "headline_en": "Rhythmic 75% Nguyên Anh Water-echo engine (8.10, spread 0.5): add 1 heavy Water strike, reserve art & fix dead curse ring.",
+      "en": "Ultra-consistent strong build (8.0–8.5 across all five advisors, spread 0.5) whose Lamp of Still Water + Nine-Bend Ring + Backwash Seal + Water Begets Wood loop creates one of the cleanest zero-mana-stress echo engines in Nguyên Anh (75.0% Elo). Every advisor flags the exact same tidy polish checklist: fix Nine-Bend Ring's dead curse-duration mod, equip a Water reserve art (waking her two dead reserve notables), and slot one heavy Water strike (plus dike-warden flavor) for her 3rd/9th echoes.",
+      "vi": "Bản build mạnh cực kỳ ổn định (8.0–8.5 từ cả 5 cố vấn, độ lệch 0.5), nơi Đèn Tĩnh Thủy + Nhẫn Cửu Khúc + Backwash Seal + Water Begets Wood tạo thành một trong những vòng hồi âm không lo cạn linh lực mượt nhất Nguyên Anh (75.0% Elo). Cả hội đồng cùng chốt danh sách tinh chỉnh gọn: sửa dòng thời lượng nguyền chết trên Nhẫn, lắp 1 chiêu Bảo Lưu hệ Thủy (đánh thức 2 điểm Đạo Đồ đang chết) và bổ sung 1 đòn Thủy sát thương lớn cho nhịp hồi âm thứ 3 và thứ 9.",
+      "priority_actions": [
+        "Replace status_duration_pct['curse'] on Ring of the Nine Bends with a Water/Echo/qi modifier to reach 100% coherence.",
+        "Equip a Water Reserve Art (waking dead notables Deep Pearl 4907 & Heavy Water 4910) and add a 2nd Water/Dike-Ward aux with a heavy Water finisher (Swelling Tide Palm) to unlock BL9.",
+        "Author a BL10 'Nine-Bend Current' Formation Diagram routing the 10s free Lamp cast onto high-cost waves and landing every 3rd (Backwash) / 9th (Ninth Bend) echo on heavy crests."
+      ]
+    },
+    "to_van_chieu": {
+      "headline_en": "9.0 Lore masterwork vs. 5.5 PoE dead-gear drag (spread 3.5): sleeping Lightning sword (3 dead mods) & -20% speed trap.",
+      "en": "Classic Lore-vs-Mechanics split (spread 3.5): Lore (9.0) adores how her pawned 2/3 Sunset Regalia, sleeping twin sword Tử Điện, excavated Deep Vein Scripture, and Go Way of Sacrifice narrate Lạc Hà's crisis, while PoE (5.5), StS/AB (6.0), and GM (6.5) warn that carrying 4 dead mods (3 sleeping Lightning mods on Tử Điện + 1 dead Wood-buff robe mod), Hundred Refinements (-20% speed with 0 artifact power), and 2 economy notables leave a Great Sect Master stuck at 52.5% Nguyên Anh.",
+      "vi": "Pha phân hóa kinh điển giữa Cốt Truyện và Chỉ Số (độ lệch 3.5): Lore (9.0) hết lời khen cách bộ 2/3 Lạc Hà bị cầm cố, song kiếm Tử Điện ngủ yên, Địa Mạch bí truyền và Đạo Kỳ Khí Tử kể trọn cuộc khủng hoảng tông môn, nhưng PoE (5.5), StS/AB (6.0) và GM (6.5) chỉ ra 4 dòng chết (3 dòng Lôi ngủ trên Tử Điện + 1 dòng buff Mộc trên áo), Hundred Refinements (-20% tốc độ) và 2 điểm thương nhân kéo một Tông Chủ Đại Tông xuống chỉ còn 52.5% Nguyên Anh.",
+      "priority_actions": [
+        "Fix Robe of the Drifting Glow's dead ['moc', 'buff'] mod to Earth/healing, and give sleeping Tử Điện a usable solo Earth/Metal fallback (or reunite Thanh Sương / swap until awakened).",
+        "Swap Hundred Refinements (-20% speed) and pure economy notables (Spirit Coin, Buried Vault) for Mountain's Weight or Earth/Metal tempo nodes, lifting Lạc Hà's Head to 65–75% Nguyên Anh.",
+        "Author a BL10 'Drifting Sunset Blades' Formation Diagram sequencing Sunset Cloud -> Stone Warden -> Flying Blade -> Sundering Wedge and gating Last Light at glow_clock >= 24s + enemy_earth >= 10."
+      ]
+    },
+    "tham_trung_binh": {
+      "headline_en": "Stealth Nguyên Anh trap (5.30, 32% Elo, spread 0.5): Open Sky nerfs artifact power -30% for 0 empty slots + 12-card bloat.",
+      "en": "Unanimous panel warning (5.0–5.5, spread 0.5) proving 100% static coherence can mask a broken build: despite three Tier-3 canons, this Thiên Xu Senior Judge sinks to 32.5% Nguyên Anh Elo because Open Sky taxes -30% artifact power with ZERO empty slots, generic G3 gear lacks any Bridge Court set, 12 sprawling arts bury his cool Nine Seal Ledger cooldown engine, and Earth Vein Tap starves his drain ward whenever his lone formation art drops.",
+      "vi": "Cảnh báo đồng thuận của cả 5 cố vấn (5.0–5.5, độ lệch 0.5), chứng minh 100% đồng nhất tĩnh vẫn có thể che giấu bản build hỏng: dù cầm 3 công pháp Tầng 3, Thẩm Trọng Bình tụt xuống 32.5% Nguyên Anh vì Open Sky trừ -30% sức mạnh pháp khí khi cả 3 ô đồ đều kín, mặc toàn đồ G3 phổ thông không bộ set, 12 chiêu cồng kềnh vùi lấp mạch ấn Nine Seal Ledger, và Earth Vein Tap làm cạn linh lực khi chiêu trận duy nhất bị ngắt.",
+      "priority_actions": [
+        "Remove Open Sky (3726) immediately (pure -30% artifact power self-nerf with 3 equipped items!) and expand his 6-node tree to 8–10 Seal/Earth notables.",
+        "Cut Deep Vein Scripture's expensive 8%-qi clutter to tighten the kit into an 8–9 art Pivot + Nine Seal Ledger core, and swap generic G3 gear for a G4 2pc Bridge Court set (replacing the drain ward).",
+        "Author a BL10 'Bridge Court Ledger' Formation Diagram forcing Pivot on pulse 0 (locking Earth Vein Tap) and chaining Ambush Talisman -> Frozen Hour -> Ledger Stamp -> Branding Seal."
+      ]
+    },
+    "uy_thuong_dien": {
+      "headline_en": "Tidy 67% Kết Đan Flood-Garden engine (7.50): fix 2 dead Water-buff notables, contradictory trait & 1s flood drift.",
+      "en": "Broadly praised Kết Đan s0 elder build (7.0–8.0, spread 1.0) whose 6-second Rain-Measure Gourd flood cleanly coexists with Rooted Form to shred -80 Chaos/Poison resistance and power Paddy Mud + 3pc Wood-buff heals. Every advisor flags the exact same quick fix: she has ZERO Water-buff generators, leaving both Rising Tide/Moon over the Tide notables (dead mods) and Water Begets Wood's conversion idle—plus a lore-contradictory One-element devotee trait.",
+      "vi": "Bản build trưởng lão Kết Đan tầng 0 được khen đồng đều (7.0–8.0, độ lệch 1.0), khi trận Lũ 6 giây từ bầu đo mưa cùng tồn tại mượt với Rooted Form để phá 80 kháng Độc/Hỗn Độn và nuôi Paddy Mud + hồi máu bộ 3/3. Cả hội đồng chỉ ra đúng một lỗi cần sửa nhanh: cô có 0 chiêu tạo buff Thủy, khiến 2 điểm Đạo Đồ buff Thủy bị chết và Water Begets Wood không chuyển hóa được—kèm đặc tính 'Đơn Hệ' mâu thuẫn với song căn Thủy-Mộc.",
+      "priority_actions": [
+        "Add Brimming Cup as a 7th art (instantly activating Water Begets Wood + both dead ['thuy', 'buff'] notables and unlocking BL9)—OR swap 5003/5012 to Water-debuff/Poison and Water Begets Wood to Ageless Pine.",
+        "Replace her contradictory One-element devotee trait with a dual-element/tide-watcher path trait and expand her 78-char build_note past 80 chars.",
+        "Author a BL10 'Flooded Terrace' Formation Diagram gating Paddy Mud strictly while flood_sec > 0 (eliminating the 1s dry gap) and timing Harvest Bloom into the -80 Chaos penetration window."
+      ]
+    },
+    "on_trong_luong": {
+      "headline_en": "99% Kết Đan Block-Vampire wall (8.10, 9.0 AB vs. 6.5 GM, spread 2.5): tune cross-realm outlier & lock Mountain Stance.",
+      "en": "Second major Balance-vs-Buildcraft clash (spread 2.5): Autobattler (9.0), PoE (8.5), and StS (8.5) marvel at how 110+ block + Twin Bridges mana drain + zero-downside Immovable Mountain suffocate 99.0% of Kết Đan (1.479x median, 52.3k Elo), while GM (6.5) flags cross-realm inflation (a T1/T0 no-Way clan head tying Nguyên Anh elders!). All advisors also flag his dead Immovable Mountain ['slow'] mod, Mountain vs. Mountain Root stance clash, and dev-filename build_note.",
+      "vi": "Pha đối đầu Cân Bằng vs Thực Chiến lớn thứ hai (độ lệch 2.5): Autobattler (9.0), PoE (8.5) và StS (8.5) thán phục pháo đài 110+ đỡ đòn hút cạn linh lực đối thủ bằng bộ Song Kiều để thống trị 99.0% Kết Đan (1.479x trung vị, 52.3k Elo), còn GM (6.5) cảnh báo vượt cấp (tộc trưởng công pháp T0/T1 chưa mở Đạo lại ngang ngửa trưởng lão Nguyên Anh!). Hội đồng cũng ghi nhận dòng ['slow'] chết, xung đột hai thế Sơn và lỗi tên file dev trong build_note.",
+      "priority_actions": [
+        "Trim Twin Bridges block-to-qi-drain scaling slightly so a Kết Đan s1 clan head lands in the healthy ~40k–45k (80–90% Kết Đan) band instead of matching Nguyên Anh elders.",
+        "Fix his dead Immovable Mountain ['slow'] mod (add a slow-tagged pillar slam or swap to Layered Earth), rewrite build_note cleanly (or author Twin Span Pillar Method), and unlock Way tho.",
+        "Author a BL10 'Twin Bridges Toll' Formation Diagram locking Mountain Stance primary (preventing Mountain Root overwrites) and chaining Sinking Weight -> Bastion Reprisal -> 8-Strata Collapse."
+      ]
+    },
+    "tham_chieu_anh": {
+      "headline_en": "Flagship heroine stuck at 25.5% Trúc Cơ Elo (5.10): Heaven's Eye cuts wards -30% with 0 Exposed + plain gear & 0 formations.",
+      "en": "Consensus 'flawed' across the panel (4.5–6.0) on Từ Nhật Minh's prodigy heroine: while her 3-card Blind->Starlight Lance->Aegis loop is 100% coherent, she sinks to 25.5% Trúc Cơ Elo (0.684x median) because Heaven's Eye slashes her wards -30% with ZERO Exposed applicators, she wears three blank G1–G2 base items (missing her blackened bronze shard), and despite being a tran_su she owns zero formation arts.",
+      "vi": "Đồng thuận 'flawed' toàn hội đồng (4.5–6.0) dành cho nữ chính thiên tài dưới trướng Từ Nhật Minh: dù vòng 3 chiêu Mù→Thương Sao→Khiên 100% đồng nhất, Elo tụt xuống 25.5% Trúc Cơ (0.684x trung vị) vì Heaven's Eye cắt -30% hộ thuẫn trong khi có 0 chiêu gây Exposed, mặc toàn đồ trắng G1–G2 (thiếu mảnh đồng cháy đen cốt truyện) và là Trận Sư nhưng không có lấy một chiêu trận pháp.",
+      "priority_actions": [
+        "Replace Heaven's Eye keystone—or add an Exposed applicator (e.g., on Umbral Pivot Veil or a 4th Seven-Star formation art)—so she stops eating -30% ward strength for zero payoff.",
+        "Grant a signature G2 Blackened Halo Bronze Shard / Eclipse Mirror keepsake, a 4th formation-tagged art (matching tran_su and unlocking BL7), and a scripted Way nhat_thuc trigger to reach ~65–80% Trúc Cơ.",
+        "Author a BL10 'Rim-Shadow Mirror' Formation Diagram strictly ordering Umbral Pivot Veil -> Star-Plucked Lance (guaranteed 1.45x Blinded empower) -> Starlight Pivot Aegis."
+      ]
+    },
+    "to_cam_loan": {
+      "headline_en": "Charismatic flagship heroine capped at 43% Kết Đan (6.40): 0 named gear/keystones & Phoenix Song resets Shao Score!",
+      "en": "Consistent Lore-over-Mechanics warmth (7.5 Lore vs. 6.0–6.5 GM/PoE/StS/AB, spread 1.5): all advisors adore her 100%-coherent Five-Colour Plumage + Shao Remnant Score dance fantasy, yet three sharp issues pin this Great Sect Envoy-Mistress at 42.9% Kết Đan Elo: ZERO named artifacts, sets, or keystones; Phoenix Sings on the High Ridge (tagged song) constantly resets Remnant Next Movement back to Movement 1 under auto-AI; and the 8th movement backlashes 65% of the time.",
+      "vi": "Cốt truyện tỏa sáng hơn chỉ số (7.5 Lore so với 6.0–6.5 từ GM/PoE/StS/AB, độ lệch 1.5): cả hội đồng đều yêu thích lối múa Ngũ Sắc Vũ + Thiều Nhạc Tàn Phổ 100% đồng nhất, nhưng 3 vấn đề rõ ràng ghìm nữ chính Chân Truyền Kết Đan ở 42.9% Elo: KHÔNG có pháp khí định danh, bộ set hay keystone nào; chiêu Phượng Minh Cao Cương (tag song) liên tục đặt lại Thiều Nhạc về chương 1 khi tự đánh; và chương 8 có tới 65% tỉ lệ phản phệ.",
+      "priority_actions": [
+        "Resolve the Song reset clash (exempt Phoenix Sings from resetting Shao Remnant Score, or suppress it during movements 1–7 in a BL10 'Seven-Beat Phoenix Dance' Diagram) and cut vanilla Fan Gust.",
+        "Forge a signature G3 2pc Vermilion Pavilion set (Brocade Luan Fan + Wutong Ritual Bell) and add Fire Lotus keystone (lifting her from 43% to 70–80% Kết Đan).",
+        "Bond a small vermilion luan/songbird companion so Five-Virtue Phoenix Canon's Birds Pay Court passive finally lights up her Five-Colour Plumage."
+      ]
+    },
+    "ve_tinh_han": {
+      "headline_en": "Worst heroine collapse (3.70, 2.5% Nguyên Anh Elo!): plain base gear, 2 self-harming keystones & 3-way split kit.",
+      "en": "Urgent unanimous triage alert (3.0–5.0, spread 2.0): a flagship Nguyên Anh stage-1 Elder sits DEAD LAST in Nguyên Anh (2.5% Elo, 0.744x median—losing to Kết Đan fighters!) due to wearing three plain base G4 items (0 named gear/sets), running two self-sabotaging keystones (non-combat Sun That Never Sets -30% heart-demon res + Heaven's Eye -30% wards with unreachable Exposed), and a 3-way Light/Earth/Physical split where her Light tree scales only 2 of 11 arts.",
+      "vi": "Báo động đỏ khẩn cấp toàn hội đồng (3.0–5.0, độ lệch 2.0): nữ chính trưởng lão Nguyên Anh tầng 1 lại ĐỨNG ĐỘI SỔ Nguyên Anh (2.5% Elo, 0.744x trung vị—thua cả hàng loạt Kết Đan!) do mặc 3 món đồ trắng G4 (0 bảo vật định danh/bộ set), mang 2 keystone tự bóp (Sun That Never Sets phi chiến đấu -30% tâm ma + Heaven's Eye -30% hộ thuẫn mà không tạo được Exposed) và bộ 11 chiêu xé làm 3 hệ Quang/Thổ/Vật Lý khiến cây Quang chỉ hỗ trợ 2 chiêu.",
+      "priority_actions": [
+        "Equip a bespoke 2–3pc G4 'Star-Frost Sword-Scribe' set (including her Star-Frost Decree Sword & secret Pocket Jade Reed-Pipe) so a Nguyên Anh flagship heroine stops wearing plain base gear.",
+        "Pick ONE coherent axis—Light/Eclipse Sword (adding Blind + Exposed enablers to wake Heaven's Eye) OR Metal/Pivot Sword—dropping Drawn-Out Edge's orphaned spear/slow clutter and non-combat Sun That Never Sets.",
+        "Author a BL10 'Starlight Decree' Formation Diagram locking a tight Blind/Exposed -> Star-Plucked Lance -> Sword loop and re-benchmarking into the 65–80% Nguyên Anh tier."
+      ]
+    },
+    "bach_ngung_lo": {
+      "headline_en": "Sneaky 95% Luyện Khí combo gem (6.80, 8.0 GM / 7.5 AB vs. 5.5 Lore, spread 2.5): Deep Winter + 6-hit Needles; add frost array.",
+      "en": "Fun Lore-vs-Mechanics contrast (spread 2.5): GM (8.0), Autobattler (7.5), and StS (7.0) delight in her sneaky 95.3% Luyện Khí exploit—Deep Winter Form turning 6-hit Needle Rain into a 12-Ice-stack bomb on disciplined G1 starter gear—while Lore (5.5) flags that a lake-ice formation prodigy (tran_su) has ZERO formation arts, uses Metal Bleed needles, and lacks her cracked celadon steam tea-bowl.",
+      "vi": "Tương phản thú vị giữa Lore và Thực Chiến (độ lệch 2.5): GM (8.0), Autobattler (7.5) và StS (7.0) thích thú với mẹo đạt 95.3% Luyện Khí cực sắc—Deep Winter Form biến 6 kim Needle Rain thành bom 12 ấn Băng ngay trên đồ G1 chuẩn mực—nhưng Lore (5.5) chỉ ra thiên tài khắc trận băng trên mặt hồ (Trận Sư) lại có 0 chiêu trận, dùng kim Xuất Huyết hệ Kim và thiếu chiếc chén sứ rạn ủ hơi nước.",
+      "priority_actions": [
+        "Swap base Metal Needle Rain for a Cold/Ice Frost-Lattice Needle or entry-level ice-formation art so her tran_su Calling and Ice tree scale 100% of her kit.",
+        "Add a G1/G2 Cracked Celadon Tea-Bowl keepsake (or outer-disciple robe) plus a scripted Hoarfrost Way trigger for her Trúc Cơ breakthrough into Shatter Palm / Frost Seal.",
+        "Author a BL10 'Frost-Lattice Needle' Formation Diagram locking Deep Winter Form ON during Needle Rain casts and exiting only at >=15 Ice / >=5 frost for the thaw-break nuke."
+      ]
+    },
+    "trieu_xich_ha": {
+      "headline_en": "Scrappy 91% Luyện Khí aggro prodigy (6.30, spread 2.5): drop Flurry vs. Brazier clash & add real Lạc Hà Dusk-Sword flavor.",
+      "en": "Mid-tier early-game split (spread 2.5): GM (7.5) and Autobattler (7.0) appreciate her punchy 91.0% Luyện Khí Fire-sword aggro tempo, while Lore (5.0) and PoE (5.5) flag a structural disconnect: a Lạc Hà inner disciple chasing the Seventh Dusk-Sword Stance runs ZERO Lạc Hà techniques, her Fire tree and Physical sword kit have no tag bridge, and saber Flurry Stance overwrites Brazier Form while literally suppressing her own Flying Sword Strike.",
+      "vi": "Phân hóa ở phân khúc đầu game (độ lệch 2.5): GM (7.5) và Autobattler (7.0) ghi nhận nhịp đánh hỏa lực 91.0% Luyện Khí rất bén, nhưng Lore (5.0) và PoE (5.5) chỉ ra sự đứt gãy cấu trúc: đệ tử nội môn Lạc Hà mê kiếm thức Hoàng Hôn lại có 0 công pháp Lạc Hà, cây Hỏa và kiếm Vật Lý không có cầu nối tag, còn thế Đao Flurry Stance vừa đè Brazier Form vừa khóa chính chiêu Phi Kiếm của cô.",
+      "priority_actions": [
+        "Drop Flurry Stance (replacing Afterimage's saber clutter with a Lạc Hà Fire-Metal Dusk-Sword primer or Twin Flame Echo) so she stops self-suppressing sword arts and overwriting Brazier Form.",
+        "Add a Fire-Sword tag bridge (or G1/G2 Sunset-Edge Practice Blade + missing inner-disciple robe + scripted Sword Way trigger) so Fire notables and sword crits scale together into Fire Lotus.",
+        "Author a BL10 'Crimson Dusk Tempo' Formation Diagram locking Brazier Form ON -> Flint Volley (3 charges) -> Furnace Heart and routing Phantom Sword replays onto Furnace Heart."
+      ]
+    },
+    "ta_thanh_loan": {
+      "headline_en": "Pure joy Trúc Cơ Bird Mother (7.70, 1.55x median, spread 0.5): 3 bonded birds shine; assign missing Beast Way & 4th art.",
+      "en": "Unanimously beloved BL6 standout (7.5–8.0 across all five advisors, spread 0.5): even with only 3 active arts and zero keystones, Tạ Thanh Loan crushes Trúc Cơ at 1.552x median Elo (84.3%, 20/20 coherence) via three bonded spirit birds feeding All Birds Bow's extra burning feathers and Slows. Every advisor flags the exact same clean graduation path: assign her missing canonical Way thu, fill her empty body-gear slot, and add a 4th fan/Phoenix art (literally waking Birds Pay Court!).",
+      "vi": "Viên ngọc BL6 được cả 5 cố vấn yêu thích đồng đều (7.5–8.0, độ lệch 0.5): dù chỉ có 3 chiêu chủ động và 0 keystone, Tạ Thanh Loan áp đảo Trúc Cơ ở mức 1.552x trung vị (84.3%, 20/20 khớp) nhờ 3 linh cầm gắn kết liên tục bơm thêm lông vũ lửa và Làm Chậm qua bộ 2/2 Điểu Mẫu. Hội đồng thống nhất lộ trình nâng cấp cực sáng: gán lại Đạo Thú đang bị bỏ trống, lắp ô giáp thân và thêm chiêu thứ 4 (thậm chí kích hoạt hoàn hảo Bách Điểu Triều Phượng!).",
+      "priority_actions": [
+        "Assign her missing canonical Beast Way ('thu', with a scripted Trúc Cơ-late/Kết Đan unlock) and fill her empty body_gear slot with a G2 feather-cloak ward.",
+        "Add a 4th active Fire/Fan or Bird art (e.g., Hundred Plumes or Five-Virtue Phoenix Canon to trigger Birds Pay Court off her 3 bonded birds!) to unlock BL7 and scale into Fire Lotus.",
+        "Author a BL10 'Flock & Feather' Formation Diagram opening Loose the Flock -> 1.5s bird-attack stack window -> Shed Feathers Burn while looping Under the Wing decoys on cooldown."
+      ]
+    },
+    "to_duong_chi": {
+      "headline_en": "Textbook broken 'only_tag' trap (2.40, #49): Ten Thousand Swords Return deletes 8 of 12 arts—her entire T3 Main Canon!",
+      "en": "Unanimous 'broken' benchmark (2.0–3.0 across all five advisors): Ten Thousand Swords Return (only_tag='sword') performs a total build lobotomy—deleting 8 of her 12 unlocked arts, including ALL FIVE arts of her Tier-3 Heavenly Pivot Main Canon—for a measly +8 L5 on one sword, while Keen Edge zeroes Ironwall Plate's block, Hundred Refinements cuts speed -20%, and Called Blow caps crit at 35% on generic G3 gear (27.5% Nguyên Anh Elo).",
+      "vi": "Hình mẫu lỗi tự hủy 'only_tag' đồng thuận tuyệt đối (2.0–3.0 từ cả 5 cố vấn, hạng #49): Ten Thousand Swords Return (only_tag='sword') xóa sổ 8/12 chiêu—bao gồm TOÀN BỘ 5 chiêu của công pháp chính Tầng 3 Thiên Xu—chỉ để đổi lấy +8 L5 từ 1 thanh kiếm, trong khi Keen Edge xóa đỡ đòn của giáp Thiết Bích, Hundred Refinements giảm -20% tốc độ, và Called Blow khóa trần chí mạng 35% trên bộ đồ G3 trắng (27.5% Nguyên Anh).",
+      "priority_actions": [
+        "Remove Ten Thousand Swords Return (4677) IMMEDIATELY—restoring all 8 stripped arts and +30% ward strength—or replace Heavenly Pivot with 100% sword-tagged canons and 2–3 sword artifacts.",
+        "Drop Hundred Refinements (-20% speed), Called Blow (35% crit cap), and resolve Keen Edge vs. Ironwall Plate block; replace generic G3 gear with a bespoke G4 Xu Trụ Phong 2–3pc sword set.",
+        "Once restored, author a BL10 'Seven Columns Sword' Formation Diagram opening Pivot -> Sundering Wedge -> Flying Blade Retinue -> Hundred-Edge Flight -> Phantom Sword (targeting 75–85% Nguyên Anh)."
+      ]
+    },
+    "co_da_lan": {
+      "headline_en": "Broken undefeated-duelist trap (3.90, 40% Elo): 6 of 11 arts stripped by only_tag + 3s spam ruins her 3s Scabbard set.",
+      "en": "Unanimous flawed/broken verdict (3.5–4.5) on a tragic half-brick: beneath the wreckage sits an awesome G4 iaijutsu suite (Dạ Lan + The Undefeated 2pc + Ring of Unbroken Edges), but pairing a Thunder main canon (on a pure Metal root!) with Ten Thousand Swords Return strips 6 of her 11 arts for +8 L5, Called Blow overcaps her crit, and 3s sword spam destroys her signature 3s Return to the Scabbard wait window under auto-AI.",
+      "vi": "Đồng thuận lỗi nặng (3.5–4.5) cho một bản build đáng tiếc: bên dưới lớp vỏ vỡ vụn là bộ pháp khí G4 nhất kiếm tuyệt luân (Dạ Lan + Bất Bại 2/2 + Nhẫn Kiếm Bất Đoạn), nhưng ghép công pháp chính Lôi (trên thuần Kim căn!) với Ten Thousand Swords Return đã cắt bỏ 6/11 chiêu chỉ vì +8 L5, Called Blow thừa trần chí mạng, và chiêu 3 giây xả liên tục phá hỏng hoàn toàn khung chờ 3 giây thu kiếm của bộ trang bị.",
+      "priority_actions": [
+        "Replace Thunder in the Rain Canon (and Drawn-Out Edge's spear/slow clutter) with pure Metal sword-tagged canons so 0 arts are stripped under Ten Thousand Swords Return—OR drop 4677 to restore Sundering Wedge/Needle Rain.",
+        "Drop Called Blow (35% crit cap, redundant with No Second Cut guaranteed crits) and add a defensive evade/ward step so an 'undefeated' War Elder reaches 80–90% Nguyên Anh.",
+        "Author a BL10 'One Cut Drawn Out' Formation Diagram enforcing deliberate 3.2s Composed hold cycles (letting sword summons attack) before releasing a single guaranteed-crit Rain Before the Peal / Bronze Answers nuke."
+      ]
+    },
+    "ngu_tran_bac": {
+      "headline_en": "Marshal without an army (4.50, 15% Nguyên Anh, spread 3.0): 6.5 Lore vs. 3.5 PoE/AB—huge companion gear, 1 starved summon.",
+      "en": "Sharp Lore-vs-Mechanics collapse (spread 3.0): Lore (6.5) appreciates his Drum, Flag and Spear military kit, but PoE/AB (3.5) and GM/StS (4.5) expose why a 95.8%-coherent Nguyên Anh marshal crashes to 15.0% realm Elo: stacking +43% companion attack / +10% power & speed with ZERO Spirit Beasts and ONE 9s summon art (lacking Earth buffs for steps 2–3), Earth Vein Tap OOMing on a single formation art, two colliding stances, 6 spam arts breaking Momentum, and a mismatched Sealing Way.",
+      "vi": "Sụp đổ nặng giữa cốt truyện và thực chiến (độ lệch 3.0): Lore (6.5) ghi nhận bộ Trống-Cờ-Thương đậm chất quân doanh, nhưng PoE/AB (3.5) và GM/StS (4.5) vạch rõ lý do tướng quân 95.8% đồng nhất lại tụt xuống 15.0% Nguyên Anh: dồn +43% công linh thú/triệu hồi mà có 0 linh thú và duy nhất 1 chiêu gọi Thạch Vệ 9 giây (thiếu buff Thổ mở tầng 2–3), Earth Vein Tap cạn mana vì chỉ có 1 chiêu trận, hai thế Sơn đè nhau, 6 chiêu xả liên tục phá Momentum, và Đạo Phong Ấn lạc tông.",
+      "priority_actions": [
+        "Replace Tier-0 Mountain Bone Body Art with Deep Vein Scripture (Quarry Offering unlocks double/triple Stone Wardens + wakes War Flag!) and/or bond an armored war-steed companion so his companion gear pays off.",
+        "Reassign canonical Way from tran_seal to thuong or tran_array, give Spear of the Seventh File a real spear art (fixing Seventh-Star Drum's dead ['artifact'] speed mod), add a body ward, and scrub dev text in build_note.",
+        "Author a BL10 'Dao Quang Volley' Formation Diagram forcing Pivot at t=0 -> Stone Warden -> North Star Writ, locking 4–5s Composed holds before Seventh Star Falls."
+      ]
+    },
+    "tram_tich_duong": {
+      "headline_en": "Misflagged 80% Nguyên Anh gem (7.10, Global #13, spread 3.0): 8.5 Lore / 7.5 AB vs. 5.5 GM—just fix 3 dead stat scopes!",
+      "en": "Biggest pleasant surprise in the flagged_trap cohort (spread 3.0): despite a BL6 trap label and 70% coherence, Lore (8.5), Autobattler (7.5), and PoE/StS (7.0) recognize a deeply moving, auto-pilot-proof block-retaliation powerhouse crushing 80.0% of Nguyên Anh (#13 Global) via Debt and Wall 3pc + Ruin Ledger + Glow Deepens. GM (5.5) flags the easy-to-fix data smudges keeping him trapped: two ['tho', 'buff'] item mods with 0 Earth buffs, a dead ['slow'] mod, and Immovable Mountain negating Ruin Ledger's +12% curse speed.",
+      "vi": "Bất ngờ tích cực lớn nhất nhóm bị gắn cờ bẫy (độ lệch 3.0): dù mang nhãn BL6 và 70% đồng nhất, Lore (8.5), Autobattler (7.5) và PoE/StS (7.0) đều công nhận đây là pháo đài phản đòn cực kỳ xúc động và miễn nhiễm lỗi auto-AI, càn quét 80.0% Nguyên Anh (Hạng #13 Toàn Cầu) nhờ bộ 3/3 Nợ & Tường + Sổ Đổ Nát + Glow Deepens. GM (5.5) chỉ ra vết xước dữ liệu rất dễ vá: 2 dòng ['tho', 'buff'] trên bảo vật không có nguồn buff Thổ, 1 dòng ['slow'] chết và Immovable Mountain chặn tốc độ nguyền của Sổ Đổ Nát.",
+      "priority_actions": [
+        "Retarget Vô Định Tally and Father's Copper from ['tho', 'buff'] to ['tho', 'debuff'] (or add Quarry Offering as AUX_2) to jump instantly from 70% to >90% coherence and shed the trap flag.",
+        "Resolve keystone friction: swap Earthen Armour (-20% max qi on zero-evade frontline) for Mountain's Weight, or swap Immovable Mountain so Ruin Ledger's +12% curse art speed works cleanly.",
+        "Author a BL10 'Debt Collector's Wall' Formation Diagram sequencing Sunset Cloud -> Fraying Thread -> Ripening Curse -> Gathered Ruin Verdict (debt >= 4 & fray >= 4) and gating Last Light late."
+      ]
+    },
+    "lang_hong_tieu": {
+      "headline_en": "Dead-last broken trap (2.30, #50, 31% coherence): art-less T3 Fire Main + 9 dead Fire mods on an all-Physical sword bar!",
+      "en": "Unanimous #50 worst build in Pilot 50 (2.0–2.5 across all five advisors, spread 0.5): her Tier-3 Fire Main Canon (Xích Diễm Thiên Kinh, L13) unlocks ZERO combat arts, leaving Fire Feeds Fire + five Fire notables (9 of 13 scoped mods!) 100% DEAD on an all-Physical/Metal sword kit wearing three plain base G4 items—complete with off-theme mercenary Contract Sword, Flurry Stance self-suppression, and vanilla Gourd Spout filler.",
+      "vi": "Bản build hỏng nặng nhất bảng Pilot 50 (2.0–2.5 từ cả 5 cố vấn, hạng #50, độ lệch 0.5): công pháp chính Hỏa Tầng 3 (Xích Diễm Thiên Kinh, tầng 13) mở khóa ĐÚNG 0 CHIÊU, khiến toàn bộ Fire Feeds Fire + 5 điểm Hỏa (9/13 chỉ số!) chết 100% trên thanh chiêu thuần Kim/Vật Lý mặc 3 món đồ trắng G4—lại còn ghép Contract Sword lạc tông lính đánh thuê, Flurry Stance tự khóa kiếm và chiêu rác Gourd Spout.",
+      "priority_actions": [
+        "Emergency rebuild: populate Xích Diễm Thiên Kinh with real Fire-Wind sword arts (or swap to a live Fire-Sword / Gale-Edge canon so Fire Feeds Fire actually has Burn stacks)—OR respec her entire tree to Kim/Phong Sword + Keen Edge.",
+        "Replace plain G4 base gear (removing Gourd Spout) and off-theme Contract Sword with a bespoke 2–3pc G4 Crimson-Cloud Sword + Plum-Wine Gourd set and Wind-Sword / Wine aux.",
+        "Once realigned, drop Flurry Stance's suppression clash and author a BL10 'Crimson Afterimage' Formation Diagram (targeting 70–80% Nguyên Anh for a three-region legend)."
+      ]
+    },
+    "tieu_lac_anh": {
+      "headline_en": "Broken Fire-tree / Earth-field mismatch (3.40, #48, 50% coherence): 8 dead Fire mods + slow defensive kit on a sword duelist.",
+      "en": "Unanimous broken/flawed verdict (3.0–4.0) mirroring Lăng Hồng Tiêu's dead-tree trap: her entire Fire Feeds Fire keystone and four Fire notables (8 of 16 mods, 50% coherence) are 100% DEAD because her 11 Earth/Metal/Wood arts contain ZERO Fire arts! Worse, a reckless Sunset-Edge sword duelist heroine is trapped in slow defensive Earth fields (only 2 sword arts for Way kiem!) with plain G3 base gear, Field collisions, and Earth-stack cannibalization.",
+      "vi": "Đồng thuận lỗi nặng (3.0–4.0), lặp lại đúng cái bẫy cây Hỏa chết của Lăng Hồng Tiêu: toàn bộ Fire Feeds Fire và 4 điểm Hỏa (8/16 chỉ số, 50% đồng nhất) chết 100% vì bộ 11 chiêu Thổ/Kim/Mộc không có lấy 1 chiêu Hỏa! Tệ hơn, nữ kiếm tu Lạc Hà nổi tiếng xung kích dữ dội lại bị nhốt trong bộ trận Thổ thủ chậm (chỉ có 2 chiêu kiếm cho Đạo Kiếm!) cùng đồ trắng G3, đụng độ Trường và tranh giành ấn Thổ.",
+      "priority_actions": [
+        "Realign tree and canons cleanly: either swap slow Earth-field Autumn Water / Sunset Cloud for an aggressive Fire-Metal Sunset-Edge sword canon (waking her Fire tree & Way kiem) OR respec her tree from dead Fire into Earth/Metal/Sword.",
+        "Forge a bespoke G3 2pc Crimson-Sash Patrol set (Sunset-Edge Sword + Patrol Sash) and cut 3–4 bloated/vanilla cards (Flying Sword Strike, Quarry Offering) to restore duelist identity.",
+        "Author a BL10 'Sunset Blade Array' Formation Diagram resolving any Field stance collision and gating heavy cash-out finishers cleanly (targeting 75–85% Kết Đan)."
+      ]
+    }
+  }
+}

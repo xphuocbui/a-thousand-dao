@@ -1,0 +1,456 @@
+{
+  "advisor": "poe-vet",
+  "batch": "batch_01",
+  "reviews": {
+    "mac_quy_khu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Textbook PoE convergence engine: Before the Sects (2 Ice + 2 Fire stacks every 2s) plus sleet-volley and ashen-phoenix-canon reliably lock on All Rivers Return to the Abyss (+50% total more damage, +200 pen, +40 incoming dampening, and Withering).",
+        "hs-what-the-old-man-kept 2pc (The World Before) turns hs-quy-khu-vase's <=50% HP spill into a 2s enemy time stop where every cast prints all 7 elemental debuffs, supercharging both ice/fire thresholds and force-chaos-primordial-mirror's buff stripping.",
+        "Sun and Rain (6619) paired with heavy Wood-branch health_regen_pct investment cleanly converts life regen into linh lực sustain for his HP-cost pacts (frozen-marrow-pact, blood-fed-pyre), while Keen Edge (9000) gives free block-ignore and +83% crit damage with zero downside."
+      ],
+      "weaknesses": [
+        "Three of his six keystones — Water Begets Wood (9013), Wood Begets Fire (9016), and Ageless Pine (9002) — have zero active feeder because none of his 10 arts generate Water or Wood buff stacks, wasting their headline stack-conversion and persistence rules.",
+        "Stacking Sun and Rain (6619, -30% max linh lực) and Earthen Armour (9010, -20% max linh lực) cuts his max linh lực pool by 50%, while Ageless Pine adds -25 Fire resistance for pure stat padding."
+      ],
+      "improvements": [
+        "Swap one low-impact chaos filler (chaos-bolt) or AUX slot for a Water/Wood buff generator (such as brimming-cup or seed-of-spring) so 9013 -> 9016 -> 9002 becomes a real infinite Fire-buff multiplier, or drop 9013/9016/9002 for Frost Seal (9001) and Fire Feeds Fire (8998) to make his Ice+Fire convergence stacks permanent.",
+        "Drop Earthen Armour (9010) to reclaim +20% max linh lực and protect his ward pool, since shattering-mantle already refreshes his body shield on cooldown."
+      ],
+      "summary": "An authentic chase-unique endgame convergence engine (#1 Global Elo) where Ice, Fire, Chaos, time-stop spills, and regen-to-qi sustain multiply the same combat axis. Its only blemish from a PoE theorycraft lens is running the three-keystone Water->Wood->Fire buff chain (9013/9016/9002) with no Water or Wood buff generator; swapping those keystones for permanent Ice/Fire debuff locks would make this an indisputable 10/10 Compendium flagship."
+    },
+    "tu_nhat_minh": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Core Eclipse art-and-mirror loop is crisp: umbral-eclipse-shroud banks Umbra and applies Blinded/Shadow Erosion, nhat_nguyet_thuc_kinh (Dark of the Moon) turns evades into guaranteed crits, and corona-lance-of-totality plus eclipse-heaven-light-slash detonate Blinded foes for 1.8x-2.15x damage and 45% ward bypass.",
+        "100% scoped-mod coherence across 14 Light/Dark modifiers and huge self-sustain on crit/evade from eclipse-heaven-light-slash."
+      ],
+      "weaknesses": [
+        "Severe 7-keystone anti-synergy pile-up: Open Sky (3726) inflicts -30% artifact power with 0 empty slots (nerfing his G4 blade's +120% artifact_attack_pct for zero benefit), Utmost Yin (9006) inflicts -20% less hit damage on a 2-element kit, and Utmost Yang (9005) + Heaven's Eye (8994) double-nerf his own wards by -60%.",
+        "Heaven's Eye (8994) requires Exposed (he only applies Blinded and Eroded, zero Exposed sources), Ageless Pine (9002) has zero Wood buff stacks (-25 Fire res for nothing), and body-vajra-hide-armour (Shield Pays the Blood) eats -20% healing despite having zero hp_cost arts while Nirvana (9007) cuts healing taken by another -30%.",
+        "His 100% Nguyên Anh Elo is carried purely by overtuned G4 weapon/canon stat-sticks (nhat_thuc_thien_quang_kiem has 18 massive stat lines), masking a self-sabotaging passive tree that would actively mislead players who copy it."
+      ],
+      "improvements": [
+        "Strip four anti-synergistic keystones immediately — Open Sky (3726), Utmost Yin (9006), Utmost Yang (9005), and Ageless Pine (9002) — and keep only Keen Edge (9000) plus either Nirvana (9007) or Heaven's Eye (8994) once an Exposed source (e.g., exposing-thread) is added.",
+        "Replace body-vajra-hide-armour with an evasion/Light-Dark robe or a matching Eclipse 2pc/3pc armor set so he stops paying -20% healing for a dead hp_cost passive.",
+        "Upgrade AUX_1 am_anh_bi_thuat (stealth-only Tier 1 filler) to a Darkness/evasion combat canon that adds Exposed and real crit/evade scaling."
+      ],
+      "summary": "A classic PoE stat-stick trap masquerading as an Apex Lv9 build: while his Light/Dark Blind->Evade->Crit core loop is genuinely cool, four of his seven keystones (3726, 9006, 9005, 9002) and his body-armour unique actively cannibalize his own artifact power, wards, healing, and damage. Cutting the dead keystones and replacing the Vajra armour would turn raw G4 stat bloat into a truly mimicable Eclipse crit engine."
+    },
+    "nhiep_tan_sa": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Rock-solid 5-layer Burn->Ash->Rebirth engine: multi-hit fire feeders (flint-volley, hundred-plumes) and Wildfire (notable 2642, rekindling expired Burn batches at 50%) sustain high Burn counts that simultaneously feed furnace-heart (venting up to 60 Burn stacks), ash-rebirth (uncapped Ash -> 5x Phoenix Pyre), and pm-ash-seat 3pc.",
+        "The Censer Remembers (pm-ash-seat 3pc) is peak PoE unique design, banking 0.5% max HP per second the foe burns and paying it out as a massive post-rebirth ward or <=25% HP heal.",
+        "100% coherence across 22 matched Fire/Burn scoped modifiers and 10 mechanic arts with zero dead mods and strong 88% Nguyên Anh Elo."
+      ],
+      "weaknesses": [
+        "Birds Pay Court to the Phoenix (five-virtue-phoenix-canon passive) generates zero plumage value because he owns no bonded bird companions.",
+        "Nirvana (9007) overlaps ash-rebirth's once-per-fight Down refusal while inflicting -30% healing taken, mildly taxing his blood-fed-pyre leech, ash-rebirth heal, and censer sustain.",
+        "furnace-heart and heat-haze both consume enemy Burn stacks, creating minor burn-consumption tension if cast back-to-back."
+      ],
+      "improvements": [
+        "Swap Nirvana (9007) for Fire Feeds Fire (8998, Burn never expires while hitting every 3s) or Fire Lotus (9008) to remove the -30% healing-taken penalty and make his Burn-to-Ash/Censer bank unstoppable.",
+        "Either bond a Fire spirit bird to activate Birds Pay Court to the Phoenix or lean fully into plumage rotation via perch-on-the-wutong and wing-screen."
+      ],
+      "summary": "A deeply cohesive, highly mimicable PoE Burn-Ash-Immortality build where every second of Burn feeds three distinct payoffs (Furnace Heart vents, Ash Rebirth, and the Censer's banked ward). Replacing the redundant Nirvana keystone with Fire Feeds Fire would remove its only healing friction and push this engine into pure perfection."
+    },
+    "su_hoanh_duc": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "strengths": [
+        "S-tier PoE crit-ailment printing engine: hundred-plumes (4->6 independent split-hit feathers) multiplies Fire Lotus (9008: +37.5% Fire crit, +100% Fire debuff effect, +2 Burn per crit) and pm-hall-stands 2pc (Burning Feathers: +1 Burn batch per fan crit and +10% Fire crit at 10+ batches) for exponential Burn stacking.",
+        "Smart tradeoff mitigation: pm-dan-huynh-pendant (+30% crit dmg) plus Crow Over the Sun (2506) and Sun Disc (2205) (+40% Fire crit dmg) directly offset Fire Lotus's -30% crit damage downside, turning a scary keystone penalty into pure upside.",
+        "Zero dead mods across 25 matched Fire/crit/Burn scoped modifiers, with furnace-heart (60-stack Burn vent) and ash-rebirth (Phoenix Pyre) converting the crit-printed Burn deluge into lethal burst."
+      ],
+      "weaknesses": [
+        "pm-twin-wings sits at 1/2 partial (lore-locked missing right wing fan), leaving a free 2pc bonus on the table.",
+        "five-virtue-phoenix-canon's Birds Pay Court to the Phoenix passive is unused without a bonded bird companion."
+      ],
+      "improvements": [
+        "Add Fire Feeds Fire (8998) as a second keystone (or Wildfire notable 2642) so his crit-printed Burn piles never fall off between furnace-heart vents.",
+        "Give players an aspirational questline path to reunite pm-right-wing-fan and trigger Two Wings Beat alongside Fire Lotus for true endgame mirror-tier ceiling."
+      ],
+      "summary": "One of the finest Path of Exile-style build engines in Ten Thousand Daos: split-hit fan feathers multiplying Fire Lotus and Burning Feathers into runaway Burn stacks that fuel Furnace Heart and Phoenix Pyre detonations. Every single one of his 25 scoped mods pulls in the same direction, and even his keystone downside is deliberately solved on gear and tree — instant Compendium copy material."
+    },
+    "dam_tung_lai": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Genuine multi-layer Heal-Trigger loop: pine-wave-true-canon (Answering Wave) + td-pine-regalia 3pc (The Sea Answers) convert every heal into Wood debuffs and Water buff stacks, which Water Begets Wood (9013) turns into Wood buffs for rooted-form and second-spring.",
+        "Sun and Rain (6619) cleanly solves the escalating 2% linh lực upkeep on The Sea Answers past wave 5 by piping his Wood health regen straight into linh lực.",
+        "ten-thousand-pines-answer and second-spring turn every healing pulse into free retaliation waves, qi recovery, and art echoes with 100% scoped-mod coherence."
+      ],
+      "weaknesses": [
+        "AUX_1 hundred-echo-palm-scripture (Physical crit/fist/palm package) lacks physical, crit, or Slowed Time support on his tree and gear, making it feel bolted onto an otherwise pure Wood/Water Composed engine.",
+        "Four of his six tree notables (6169, 6166, 6170, 5000) are low-combat-impact cultivation, can_cot, or poison-resist filler rather than healing or Wood-debuff multipliers."
+      ],
+      "improvements": [
+        "Swap low-impact tree notables (5000, 6169, 6166) for Wood-debuff or healing scaling (such as Timely Rain 5351, Nourishing Rain 5374, or Strangling Vines 9015 to unlock Slowed Time for answering-palm and rolling-barrage-fist).",
+        "Either add Ageless Pine (9002) so Water Begets Wood turns Answering Wave's Water stacks into permanent Wood buffs, or swap AUX_1 to pine-rain-canon for a pure heal-wave fortress."
+      ],
+      "summary": "An authentic PoE heal-trigger engine where The Sea Answers, Answering Wave, Water Begets Wood, and Sun and Rain lock together into a self-funding sustain loop. Tightening his low-impact tree notables and bridging the Physical echo-palm sidecar (via Strangling Vines Slowed Time or a pure Wood/Water AUX) would elevate this from strong to masterpiece."
+    },
+    "doan_thuong_hai": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Distinct mana-threshold Water identity: Rising Tide (9003) doubles Water stacks while above 50% linh lực, pairing naturally with brimming-cup (+10% qi restore + overflow damage), deep-lake-stance, and swelling-tide-palm.",
+        "100% scoped-mod coherence and strong defensive anti-Lightning theming (hs-mirror-of-seas-and-fields + hs-still-pool 3pc decoy/qi return)."
+      ],
+      "weaknesses": [
+        "Still Water (5508) cuts healing taken from all other sources by -50%, directly gutting deep-lake-stance's 5% heal, gathering-wave's 2%/wave heal, brimming-cup's shield-break heal, and his own +24% healing_pct passives, while his only consistent qi-overflow trigger is brimming-cup on a 6s cooldown.",
+        "Two of his unique item/set rules (Mirror of Seas and Fields + Still Pool 3pc qi restore) are narrowly matchup-locked against Thunder foes, leaving dead trigger equity in general Nguyên Anh matchups.",
+        "Mirror Lake (4947, +15 L5 after evade) is under-supported with only +5.2% evade on tree and a single fight-start decoy, while hundred-echo-palm-scripture sits unscaled by Water/mana modifiers."
+      ],
+      "improvements": [
+        "Drop Still Water (5508) unless adding heavy mana-flood sources (like backwash-seal or rain-through-the-needles) to stay capped at 100% linh lực; otherwise swap 5508 for Ebb Tide (9004) to guarantee >50% linh lực uptime for Rising Tide without halving his healing.",
+        "Replace Mirror Lake (4947) and Dao in Dreams (5000) with Water stack/speed notables, or add real evasion/Slowed Time support so Mirror Lake and Echo Palm actually fire."
+      ],
+      "summary": "A memorable PoE mana-threshold concept (staying above 50% linh lực for Rising Tide while overflowing Brimming Cup), but Still Water's -50% external-healing penalty actively fights his own Water-healing canon and his Thunder-counter relics are too matchup-narrow. Dropping Still Water or adding a real qi-flood feeder would immediately stabilize his Nguyên Anh ceiling."
+    },
+    "thang_vo_ta": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Strong conceptual Vanish->Burst chassis underneath: py-grey-seal 2pc (The Last Step + Return to the Scabbard) combined with step-back, a-thousand-sleeves, and final-count creates a clean hit-and-fade sword cadence.",
+        "High raw sword crit/speed stacking across afterimage-sword-canon, blade-thousand-cut-sword, and Kim notables (100% scoped-mod coherence on surviving arts)."
+      ],
+      "weaknesses": [
+        "Fatal Keystone self-brick: Ten Thousand Swords Return (4677) enforces only_tag='sword', stripping 3 of his 9 arts — flurry-stance, triple-draw, and his own sect's signature decoy generator brush-the-sleeve.",
+        "Terrible Keystone ROI: he carries only ONE sword artifact (blade-thousand-cut-sword; his other two slots are robe and pendant), so he sacrifices 33% of his kit and -30% ward strength for a measly +8 L5.",
+        "Stripping triple-draw removes his Bleed source, starving blade-thousand-cut-sword's Marked Prey (+4 L5 per distinct status) and phantom-sword's Bleed/Flurry step triggers, dragging an Apex Lv9 build down to 51% Kết Đan Elo."
+      ],
+      "improvements": [
+        "Remove Ten Thousand Swords Return (4677) immediately — his build instantly regains brush-the-sleeve (decoy -> +25% Metal cast speed!), triple-draw (Bleed + 3-charge burst), and flurry-stance, jumping in both depth and Elo.",
+        "Replace 4677 with Keen Edge (9000, free block-ignore + 83% crit damage with zero downside on an evade build) or add a second sword artifact + sword-tagged AUX canon if committed to 4677."
+      ],
+      "summary": "A textbook PoE Keystone trap wearing an Apex Lv9 badge: Ten Thousand Swords Return (4677) deletes three core arts (including his own Brushed Sleeve decoy engine) and taxes his wards -30% in exchange for only +8 L5 on a single-sword loadout. Simply unspeccing 4677 for Keen Edge would unlock the genuinely slick Vanish->Afterimage->Final Count assassin buried underneath."
+    },
+    "han_tu_nguu": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Brilliant PoE tag-conversion enabler: Gale-Edge Sword Heart (one-cut-wandering-sword-canon) grants [wind, phong] to every [metal] art, letting ALL his Metal sword strikes trigger hs-cracked-sorghum-gourd (3.5% HP + 3.5% qi + 12 evade on wind-art crit) and scale off every Wind notable.",
+        "Tight Evade->Crit->Wine Sustain feedback loop: hs-blunt-back-iron-blade (evade -> guaranteed crit + 25% more) feeds Sorghum Gourd (+12 evade on wind crit) and hs-rain-weathered-bamboo-hat (evade -> 2 Wind buffs + 15% DR), while bare-winter rewards solo play (-15% cost, +15% more sword damage).",
+        "Unlike other 4677 users, all 7 of his unlocked arts carry the sword tag (0 stripped) and all 26 scoped modifiers match cleanly (100% coherence)."
+      ],
+      "weaknesses": [
+        "Ten Thousand Swords Return (4677) yields only +8 L5 because he carries just one sword artifact (hs-blunt-back-iron-blade) while still imposing -30% ward strength.",
+        "Called Blow (4678) lowers the crit chance cap from 0.50 to 0.35, wasting significant excess crit chance stacked across his blade (+10%), canons (+14%), notables (+14.5%), and Sword Heart trait (+3%).",
+        "Zero Artifact Set bonus across his three custom frontier relics leaves Hóa Thần endgame scaling (33% realm Elo) behind set-enabled peers like Mạc Quy Khư."
+      ],
+      "improvements": [
+        "Link his three unique frontier relics (Blunt-Back Blade, Sorghum Gourd, Bamboo Hat) into a 3/3 Wandering Straight-Cut Artifact Set that rewards guaranteed counter-crits or converts excess crit above Called Blow's 35% cap into crit damage.",
+        "Drop Ten Thousand Swords Return (4677) — or trim redundant crit-chance notables (4270, 4250) into pierce/evade/crit-damage — so his Hóa Thần tree stops overcapping Called Blow and paying -30% wards for +8 L5."
+      ],
+      "summary": "Gale-Edge Sword Heart is pure Path of Exile buildcraft gold — a single tag-granting rule that turns Metal sword strikes into Wind crit-sustain triggers with 0 stripped arts and 100% coherence. Fixing his single-sword 4677 under-utilization, Called Blow crit overcap, and missing 3pc set bonus would effortlessly push this hyper-mimicable wandering-swordsman engine into 9.5 masterpiece territory."
+    },
+    "ung_hac_minh": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Premier PoE build-defining unique interaction: wind-heron-fan's Phantom Dodge turns every basic attack (up to 2/pulse, boosted by +30% basic speed) into a counted 'evade' for art counters, turbo-printing Feathers (hundred-feather-flurry), Breath (held-breath), Echoes (echo-of-the-dodge), Wind buffs (swallow-stance), and timer delays (trailing-gale).",
+        "Deep companion-rider multiplication: bonded Crane King thanh_dien feeds Wind buffs via crane-bond-rite, cc-green-field-bell doubles all crane arts for 8s, and cc-green-field-riders 2pc converts real evades into Crane King counter-strikes plus 1% HP/s regen.",
+        "Sun and Rain (6619) converts her set/robe health regen into linh lực to sustain rapid 10-art cycling, cleanly offsetting Phantom Dodge's -10pp evade downside with +36pp stacked evasion across gear, stances, and arts."
+      ],
+      "weaknesses": [
+        "One dead scoped modifier on the tree: Swaying Bamboo (notable 6145) grants +10% art_speed_pct ['moc'] despite having zero Wood arts.",
+        "Phantom Dodge's -10pp real evade penalty slightly trims the real-evade trigger frequency of cc-green-field-riders 2pc compared to pure evade stacking."
+      ],
+      "improvements": [
+        "Swap Swaying Bamboo (6145) for a pure Wind or Companion speed/evade notable to achieve 100% scoped-mod coherence.",
+        "Add a second Keystone or evade-crit finisher (such as Mirror Lake 4947 for +15 L5 after evade) to push echo-of-the-dodge replays even harder."
+      ],
+      "summary": "A hall-of-fame PoE build engine: Phantom Dodge hijacking basic attacks to count as evades across five separate evade-counter arts while Thanh Điền multiplies Wind buffs and counter-strikes is the exact kind of 'rule-bending enabler' theorycrafters dream of copying. Swapping one stray Wood-speed notable (6145) makes this an almost spotless 10/10 archetype."
+    },
+    "ho_tung_nguyet": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Self-locking Water-Rain sustain engine: rain-through-the-needles + td-rain-over-long-lake 3pc (Voice in the Rain) + pine-wave-true-canon (Answering Wave) convert every healing tick into Water buff stacks, Wood debuffs, and +1% max linh lực.",
+        "The constant mana inflow from Voice in the Rain, brimming-cup, and backwash-seal keeps her permanently above 50% linh lực, turning Rising Tide (9003, double Water stacks >50% qi) into a virtually free 2x multiplier.",
+        "ten-thousand-pines-answer, second-spring, and backwash-seal (2s CD Water echo) convert defensive heals into steady offensive pressure (84% Kết Đan Elo)."
+      ],
+      "weaknesses": [
+        "One dead scoped modifier: pine-wave-true-canon's stack_duration_pct ['moc', 'buff'] is unprocced because her arts generate Water buffs and Wood debuffs, never Wood buffs.",
+        "Lacks a heavy Water strike (like swelling-tide-palm) to maximize backwash-seal's every-3rd-Water-art echo payoff, and carries three low-impact tree notables (6169, 6166, 5000)."
+      ],
+      "improvements": [
+        "Add Water Begets Wood (9013) as a second Keystone: it instantly turns her doubled Water buff stacks into Wood buff stacks, reviving her dead Wood-buff duration mod and supercharging rooted-form (+2 Poison/10 Wood stacks) and second-spring's 6-Wood-stack threshold.",
+        "Swap filler notables (5000, 6169, 6166) for Water attack/stack-effect nodes and consider slotting a heavy Water payoff art for backwash-seal to echo."
+      ],
+      "summary": "A slick, reliable PoE mana-threshold heal-echo loop where Pine Rain and Voice in the Rain keep Rising Tide permanently online while Backwash Seal and Ten Thousand Pines Answer grind foes down. Adding Water Begets Wood (9013) is a single-node masterstroke that would immediately revive her dead Wood-buff mod and push this build into masterpiece territory."
+    },
+    "doan_thanh_lang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Crisp Bound-window melee engine: throw-the-iron (3s Bound + 2s Slowed Time) activates ta-canglang-harpoon (3% leech while Bound), ta-old-ivory-hunt 3pc (+1% HP/s and +4% more Physical damage per Bound second), and haul-in (+60% base + 15%/s Bound + 0.3s delay).",
+        "Cross-technique synergy works cleanly: throw-the-iron's Slowed Time enables gathering-wave cresting, while wash-the-feet (hit-to-body-shield) and ninth-fathom (1s invuln + cleanse) give rock-solid frontline survivability (93% Kết Đan Elo, 100% coherence)."
+      ],
+      "weaknesses": [
+        "Mild two-axis split between Physical Harpoon payoffs and Water Main Canon scaling: Ebb Tide (9004) boosts Water attack (+37.5%) and Water speed (+62.5%) rather than multiplying his signature Physical haul-in burst.",
+        "Thin Đạo Đồ tree (only 6 targets, 1 keystone) with two matchup-narrow cold-resist filler notables (5403 Ice Pupil, 7692 Plate Ice)."
+      ],
+      "improvements": [
+        "Replace the two cold-resist filler notables (5403, 7692) with Physical spear/pierce/crit notables (such as Long Spear 4379 or Keen Edge 9000 if dropping block) to maximize haul-in damage inside the Bound window.",
+        "Add a second Keystone or status-duration notable so Bound reliably holds long enough to stack full Drag It to the Ice ramps and land a double-empowered haul-in."
+      ],
+      "summary": "A proven, 100%-coherent Mastercraft Lv8 bruiser (93% realm Elo) built around a clean Harpoon Bind -> Leech -> Escalating Physical Execute window backed by Water/Body sustain. Focusing his tree away from cold-resist filler and aligning a second Keystone with his Physical Bound payoff would push his ceiling from strong to apex."
+    },
+    "hung_phan_vu": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Exhilarating PoE self-ignite engine (pure Eye of Innocence energy): into-the-vent (10 self-Burn stacks + 30% healing while burning) and pvd-xich-ha-ky (1 Fire fury + 1 self-Burn every 3s) fuel uncapped feather_heat on feathers-burn, adding a 0.10 Fire free hit per heat stack to every fist art and supercharging stand-in-the-ash healing.",
+        "Smart elemental bridging: Kiln Hill (notable 3366, Burning Ground) turns Earth art stand-in-the-ash into Burn generation, scorch-fist upgrades to 100% Fire conversion at 12+ Burn, and pvd-standing-fire 3pc turns body-shield breaks into 15% heals + 2.0 Fire fist procs (93% Kết Đan Elo, 100% coherence)."
+      ],
+      "weaknesses": [
+        "Triple-overlapping Down-refusal anti-synergy: nirvana-of-the-red-wall (50% rise + 2s stop), pvd-standing-fire 3pc (33% rise), and Nirvana keystone (9007, 30% rise) all compete for the once-per-fight refusal budget, while 9007 inflicts -30% healing taken that directly taxes his self-Burn heal loop.",
+        "Stacks +48% body_shield_pct for pvd-standing-fire's shield-break burst, yet runs zero active body-shield generator arts to repeatedly proc Burn and Get Back Up during long fights."
+      ],
+      "improvements": [
+        "Drop Nirvana (9007) for Earthen Armour (9010, body shield refills 10%/pulse) or Fire Feeds Fire (8998): removing 9007 instantly restores +30% healing taken while Earthen Armour lets him repeatedly break shields for pvd-standing-fire's 15% heal + 2.0 Fire fist proc.",
+        "Slot a 7th art with active body-shield or Fire-fist tempo (or a cast shield ward) to unlock BL9 and turn Burn and Get Back Up into a repeatable loop."
+      ],
+      "summary": "One of the most creative PoE concepts in the cast: lighting yourself on fire to stack uncapped feather_heat for fist-proc scaling and shield-break counter-bursts (93% Kết Đan Elo). Cutting the redundant Nirvana keystone (-30% healing taken) and adding a repeatable body-shield refresher would turn this self-ignite brawler into an unforgettable 9.5 masterpiece."
+    },
+    "quan_hoai_son": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Masterclass in PoE Keystone downside stacking: Unmoved Stance (earth-unmoving-gate-shield) and Layered Earth (8999) both set evade to 0 (no double penalty), while the-pivot-does-not-turn and plant-the-stele guarantee permanent formation uptime to solve Earth Vein Tap (3839) for +50% linh lực regen.",
+        "Interlocking shield-break and Earth-Weight engine: earth-boulder-ring-mail (Phys art -> +2% body shield) feeds bastion-reprisal and Shattering Ward bursts into Earth stacks + Strata, scaling both earth-mooring-drop and Pivot-amplified weigh-the-heart (+7% per Earth stack combined).",
+        "Dominates Nguyên Anh at 92.5% Elo (#7 Global, 100% coherence) with zero Artifact Set bonus, proving the raw structural power of his 5-keystone fortress."
+      ],
+      "weaknesses": [
+        "Immovable Mountain (3838, art speed modifiers do nothing) bricks the +12% art_speed_pct ['tho'] on earth-mountain-mooring-anchor and renders Unmoved Stance's stance-speed-penalty immunity redundant.",
+        "Earthen Armour (9010, refill body shield after 3s without being hit) rarely triggers on a zero-evade frontline tank, forcing him to pay -20% max linh lực mainly for flat body_shield_pct.",
+        "Zero Artifact Set bonus across three catalogue items limits his top-end BL9 ceiling."
+      ],
+      "improvements": [
+        "Drop Earthen Armour (9010) to recover +20% max linh lực (since Boulder-Ring Mail + Bastion Reprisal already refresh his body shield), and add two Earth/formation notables to hit 10 tree targets for BL9 Apex Keystone Web.",
+        "Either keep Immovable Mountain (3838) and swap Mooring Anchor for a non-speed Earth weapon, or drop 3838 if he wants Unmoved Stance + Mooring Anchor's +12% Earth speed to accelerate his 12-art rotation."
+      ],
+      "summary": "A PoE Keystone-stacking clinic that layers five Keystones, zero-evade block scaling, permanent formation qi regen, and shield-break Earth-Weight explosions to reach #7 Global Elo without even wearing a set. Trimming Earthen Armour (-20% max qi) and resolving the minor Immovable Mountain vs art-speed overlap would polish this juggernaut to perfection."
+    },
+    "thai_le_tuyet": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Air-tight 5-layer Perma-Frost Lock engine: Frost Seal (9001: +150% Ice debuff effect, +300 Cold pen, Ice stacks >=10 never fall off) permanently arms rime-lock-seal, one-branch-of-pear (+30% dmg, 50% ward bypass, -120 res), ice-moon-stills-tide, and shatter-palm with zero Fire-penalty downside.",
+        "lh-pear-blossom-vigil 3pc (Until It Stops Wanting) creates an uncapped control ratchet: every Winter Toll art cast on a sealed foe extends seal_hold +1s and stacks -5% enemy damage taken, paired with lh-bolt-ice-bell's 0.5s clock-stop every 5th cast and lay-the-seal's 4th-seal 1s freeze.",
+        "100% coherence across 26 matched Ice/seal/sword modifiers with zero dead mods and strong 78% Kết Đan Elo."
+      ],
+      "weaknesses": [
+        "shatter-palm and ice-moon-stills-tide both consume Ice stacks, risking a temporary dip below Frost Seal's 10-stack persistence floor if fired without deep-winter-form or black-ice-glaze ready to restack.",
+        "Crossguard (notable 4272: +6% sword crit, +10 block) is a slightly off-axis melee notable on a seal-control caster who otherwise runs no block or crit scaling."
+      ],
+      "improvements": [
+        "Swap Crossguard (4272) for a Cold/seal cast-speed or ward notable (such as Frozen Ward 7677) to accelerate Winter Toll cycles for lh-bolt-ice-bell and Until It Stops Wanting.",
+        "Add a second Keystone (such as Deep Freeze Ring's clock-lock style or an Ice-ward keystone) and sequence black-ice-glaze -> shatter-palm in an authored diagram so Ice stacks stay locked >=10."
+      ],
+      "summary": "A pristine, 26/26-coherent PoE frost-lock showcase where Frost Seal, Bell of the Frozen Bolt, and Pear-Blossom Vigil compound into uncapped damage dampening and clock stops while One Branch of Pear slices through frozen wards. Swapping one stray melee notable (Crossguard) and sequencing stack consumption makes this an effortless Compendium favorite."
+    },
+    "khuat_dinh_cuong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Cohesive Earth-Stele formation chassis: the-pivot-does-not-turn, plant-the-stele, and no-crossing-the-line rapidly pile Earth Weights and Slowed Time while keeping Earth Vein Tap (3839, +50% qi regen) permanently active.",
+        "metal-tortoise-scale-armour (Iron Skin Renewed: Phys art -> +2% body shield) neatly feeds bastion-reprisal bursts and weighs into weigh-the-heart (+7%/Earth stack combined, 68% Nguyên Anh Elo)."
+      ],
+      "weaknesses": [
+        "Dead unique item effect: general-five-phase-flag (Wheel in the Flag: +5% more damage per element whose buff stacks you hold) is 100% unprocced because none of his 11 arts generate elemental buff stacks.",
+        "Direct Keystone-vs-Art anti-synergy: Layered Earth (8999) sets his evade to 0, bricking the +25pp evasion and evade-crit half of read-the-water (from AUX_2 star-lake-mirror, whose +4% evade passive is also nullified).",
+        "No Artifact Set bonus and zero healing sustain beyond body-shield refills."
+      ],
+      "improvements": [
+        "Replace general-five-phase-flag with an Earth-debuff or formation flag (or slot quarry-offering to generate Earth buff stacks), turning a dead G3 utility slot into a real damage multiplier.",
+        "Swap AUX_2 star-lake-mirror for deep-vein-scripture (matching Quản Hoài Sơn's proven Pivot+Stele+Deep Vein triad) to eliminate the Layered Earth vs read-the-water evasion conflict."
+      ],
+      "summary": "A solid Pivot+Stele Earth-Weight controller with 100% scoped-mod coherence on paper, but two textbook PoE anti-synergies drag down its theorycraft value: Five-Phase Flag has zero buff-stack feeders, and Layered Earth deletes Read the Water's evasion engine. Swapping the flag and replacing Star-Lake Mirror with Deep Vein Scripture would cleanly unlock its BL9 potential."
+    },
+    "diep_to_quyen": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Highly original PoE ward-banking unique engine: cloud-in-the-pool paints a Reflection Double, ink-sediment's Composed Stillness grows its ward, nv-plain-silk-scroll records it, and nv-idle-cloud 3pc (Paint It Back) transfers the accumulated scroll_ward straight to the player when the double falls.",
+        "100% scoped-mod coherence with rich defensive layering (upside-down-sky debuff transfer, door-guardian 3-hit decoys, ink-rain Slowed Time, and Paint It Back <=50% HP/qi rewind)."
+      ],
+      "weaknesses": [
+        "Zero dedicated damaging arts: all seven unlocked arts have c_art=0, leaving cloud-in-the-pool's 'echoes any damaging art at 50%' rule starved of real damage to copy outside exiting deep-lake-stance (explaining her 52% Kết Đan Elo).",
+        "Still Water (5508) cuts all external healing by -50%, directly gutting sky-of-a-moment-ago, nv-idle-cloud 3pc's emergency heal, deep-lake-stance's 5% heal, and old-reflection-art's +10% healing — while she lacks a fast qi-overflow art like brimming-cup to reliably trigger Still Water's overflow-to-heal.",
+        "Mirror Lake (4947, +15 L5 after evade) has minimal evade support (+5.2% total) and almost no damaging arts to empower."
+      ],
+      "improvements": [
+        "Swap Still Water (5508) for Rising Tide (9003, double Water stacks >50% qi) — or add brimming-cup if keeping Still Water — so she stops halving her own rewind heals.",
+        "Add one high-impact Water or Wood damaging art (such as swelling-tide-palm or harvest-bloom) so her Reflection Double's 50% art-copy trigger actually converts her huge ward tankiness into real kill speed."
+      ],
+      "summary": "An imaginative PoE defensive contraption where a painted double farms stance wards and hands them back via the Plain Silk Scroll set, but it stalls out in practice because all seven arts have c_art=0 and Still Water halves her own rewind healing. Swapping Still Water and adding a single real damaging art for the double to echo would transform this turtle into a killer."
+    },
+    "tham_bac_than": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Distinct PoE clock-scaling engine: armillary-array-canon (The Twelve Hours) counts 5s hours so standing rings from 3 different hours refresh all rings/Earth stacks and add escalating +6% damage and Slowed Time every hour, actively accelerated by the-handle-turns and the-stars-bow.",
+        "Clean opening ambush-counter combo: ct-star-lake-mirror fully wards the foe's first art and marks them for ct-pole-star-court 2pc (The Field Turns), doubling his next array art damage while Earth Vein Tap (3839) fuels +50% qi regen with 100% formation uptime.",
+        "100% scoped-mod coherence across 18 matched Earth/formation modifiers, with earth-mountain-presses-sky (4.2x Sunder slam consuming 10 Earth stacks) and fixed-pole giving real Earth finishers."
+      ],
+      "weaknesses": [
+        "Low raw offensive density on his Đạo Đồ tree: several notables are thin utility nodes (6977 +0.4 ngo_tinh, 3019 +2% formation_power) with only one Keystone (3839), contributing to a below-median 45% Nguyên Anh Elo.",
+        "Mild stance/trigger friction: read-the-water grants +25pp evasion, but evading breaks Composed and resets fixed-pole's 3s Composed damage bonus (L5 +25 and 1.5x hit) as well as The Field Turns' Composed pulses.",
+        "earth-mountain-presses-sky requires 10 Earth stacks plus Slowed 3 deep (since he has no Deep Vein arts), making its 4.2x payoff slower to arm."
+      ],
+      "improvements": [
+        "Replace low-impact notables (6977, 3019) with Mountain's Weight (9009) or Layered Earth (8999) plus Crushed Stone (3324) to inject real Nguyên Anh damage scaling and lock Composed uptime.",
+        "Add a fast Slowed Time/Earth feeder (or swap star-lake-mirror's evade-reliant read-the-water for a Composed ward/Earth art) so fixed-pole and earth-mountain-presses-sky fire reliably on curve."
+      ],
+      "summary": "A super creative 5-second Armillary Hour-Ring array engine with 100% coherence and a slick Mirror-Mark double-damage opener. It falls just short of apex Nguyên Anh performance (45% Elo) due to thin non-combat tree notables and Read the Water's evasion breaking his Composed timer; upgrading the tree with a second scaling Keystone would immediately make it pop."
+    },
+    "chau_phi_van": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Authentic PoE stockpile-and-detonate engine: catch-the-morning-cloud, dawn-flight, and paper-beam accumulate laid_talisman charges (costing ~0 qi via np-dawn-half 3pc) that ripen into Dawn Growth (+10% more talisman damage + 1 Wood stack per 10s unspent) before painted-rain detonates them all for massive Chaos bursts.",
+        "np-southern-cloud-seal (Dawn Ink) extends opening Wood debuffs +50% and refunds 2% max qi on unspent batches, neatly funding long fights alongside dusk-curtain's heal/cleanse."
+      ],
+      "weaknesses": [
+        "Keystone anti-synergy with AUX_1: Thousand Talismans (5586) cuts non-talisman art damage by -30%, directly penalizing marching-dirge and thorn-lullaby (neither carries the talisman tag), while marching-dirge also competes for the Field stance slot and hikes art costs +20%.",
+        "Thousand Talismans (5586)'s flagship rule (free talisman stock on first two uses) is pending unimplemented Talismans stock rules, reducing it to a raw stat node with a -30% non-talisman tax.",
+        "One dead scoped mod (np-southern-cloud-seal: stack_effect_pct ['moc', 'buff']) with zero Wood buff generators, contributing to middling 50% Kết Đan Elo."
+      ],
+      "improvements": [
+        "Swap AUX_1 thorn-and-ink-verses for a pure talisman or Wood-poison canon (such as nine-seal-ledger for ambush-talisman or rotting-canopy-canon) so 100% of her kit scales with Thousand Talismans and avoids stance conflicts.",
+        "Add Strangling Vines (9015) or Ten Thousand Poisons (6618) once non-talisman filler is removed, turning her Wood debuff flood into Slowed Time and infinite-duration rot that multiplies painted-rain's +5%/Wood stack scaling."
+      ],
+      "summary": "A genuinely exciting PoE 'plant traps, let them ripen, detonate all at once' talisman engine via The Dawn Half 3pc and Painted Rain. Clearing out the non-talisman Song filler penalized by Thousand Talismans and fixing the dead Wood-buff seal mod would unlock its true Kết Đan ceiling."
+    },
+    "manh_da_vu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Cool cross-element bridge in Metal Begets Water (9011): every Metal blade hit grants a Water buff stack, feeding deep-lake-stance and Ebb Tide (9004) while tvl-tuong-phi-tan neutralizes Lightning hits into linh lực.",
+        "High raw kit depth (12 mechanic arts, 8 roles) with strong Metal Sunder/Blade Summon pressure (sundering-wedge, flying-blade-retinue, needle-rain)."
+      ],
+      "weaknesses": [
+        "Severe Lightning root/gear mismatch: he has NO Thunder root (only thuy/kim/phong), locking out the-chain-carries-it-down and rain-before-the-peal's Lightning bolt, yet he spends a G4 slot (thunder-heartbeat-of-heaven-drum) and 20% reserved linh lực (heavens-pulse) purely to buff just two Lightning arts.",
+        "Internal trigger friction: rain-before-the-peal loses ALL Gathering Rain stacks whenever he casts any non-Metal art (half his kit!), while Drumbeat's -8% crit penalty on non-4th arts actively hurts multi-hit crit fishers needle-rain (6 hits) and chain-arc (5 hits).",
+        "Dead scoped mod on Rain Curtain (5335: attack_pct ['quick', 'thuy'], zero quick Water arts), three healing notables (5340, 5335, 5316) supporting almost zero healing arts, and an incomplete 2/3 tvl-night-rain-regalia set."
+      ],
+      "improvements": [
+        "Commit to ONE lane: either replace thunder-heartbeat-of-heaven-drum with tvl-founders-rain-chain (completing Night Rain Regalia 3pc!) and drop the dead Lightning reserve/arts for pure Metal+Water Echoes, or give him a Thunder variant root to actually unlock his Main canon's Lightning payoffs.",
+        "Replace the three Water-healing notables (5340, 5335, 5316) with Metal crit/pierce or Water stack nodes to eliminate the dead quick-Water mod and match his real DPS."
+      ],
+      "summary": "Rich in lore ('using a borrowed drum in place of a Thunder root'), but from a PoE buildcraft lens it splits awkwardly across three half-supported axes — reserving 20% mana for two Lightning arts, running healing notables without heals, and breaking Gathering Rain with non-Metal casts. Dropping the Lightning drum to complete Night Rain Regalia 3pc would immediately focus this into a crisp Metal-Water assassin."
+    },
+    "phan_vat_hoa": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Exquisite 4-piece PoE Rube Goldberg engine: assay-the-ore + crucible-guard + the-treasure-answers stack >=10 Metal debuffs -> hammer-price consumes them (+14%/stack uncapped + Sunder + Artifact Silence) -> tb-land-riches-seal (Sold) drains 25% enemy qi and grants a 25% max-HP stance ward -> tb-hammer-pearl-eye 3pc (Going Once, Going Twice) refunds 1/3 of Metal stacks AND uses that stance ward to pay for Bought Fate crit-flips and absorb lethal blows without cracking the Pearl!",
+        "Tightly synchronized 8-art Metal-artifact rotation (name-the-flaw + third-price + the-treasure-answers stacking resistance ignore and artifact grade scaling)."
+      ],
+      "weaknesses": [
+        "Severe non-combat tree bloat: 5 of her 7 Đạo Đồ notables (3860, 4085, 4071, 4463, 4296) are crafting/economy filler (refining_success, co_duyen_pct), starving her Nguyên Anh combat stats and dragging her Elo down to 38%.",
+        "Hundred Refinements (9012) imposes -20% art speed (slowing her crucial 10-Metal-stack ramp for Hammer Price) while her tree only supplies +12% artifact_power_pct to convert into attack.",
+        "One dead scoped mod: tb-grown-red-pearl grants +24% stack_effect_pct ['kim', 'buff'] with zero Metal buff stack generators in her kit."
+      ],
+      "improvements": [
+        "Respec the 5 crafting notables (3860, 4085, 4071, 4463, 4296) into real Metal/Physical combat notables (Metal Marrow 723, Serpent Spear 4141, Crushed/Pierce/Crit nodes) — her gear+set engine will immediately skyrocket from 38% to 75%+ Nguyên Anh Elo.",
+        "Either stack real artifact_power_pct to justify Hundred Refinements (9012) or swap 9012 for Keen Edge (9000) / a Metal speed keystone so Hammer Price hits its 10-stack threshold far faster."
+      ],
+      "summary": "The Hammer Price -> Sold -> Going Once, Going Twice -> Bought Fate gear loop is honestly 9.5/10 Path of Exile unique-interaction design. Its only downfall is a passive tree stuffed with five non-combat crafting notables and a -20% speed keystone that starves her 10-stack ramp; respeccing those five points turns a 38%-Elo merchant into an endgame terror."
+    },
+    "nghe_hong_dau": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Brutally focused PoE Poison DoT engine: Ten Thousand Poisons (6618: +100% Wood debuff effect, +50% poison atk, Poison batches never expire) + Strangling Vines (9015: +120% Wood debuff effect, Slowed Time every 5 Wood stacks) combine for +220% Wood debuff effect while 6618's -25% hit-damage downside barely dents a DoT/Poison/Summon kit.",
+        "Hyper-efficient Poison feeders and payoff: a-branch-in-spring (self-growing poison), thorn-rain (6 split hits), thornling-grove (poison-seeding summons), and blight-canker (Stagnation -> Withering) trigger hd-tea-at-the-manor 2pc (auto-Charm 2s + Poison refresh + Heavy Breath at 8+ stacks) and ripen gather-more's age-scaled Chaos harvest.",
+        "All four tree notables (6375, 6199, 6388, 6386) multiply the exact same Poison/Wood-debuff axis, propelling her to 96.5% Kết Đan Elo (#50 Global)."
+      ],
+      "weaknesses": [
+        "Two dead scoped mods plus a dead unique effect on hd-phi-hong (+22% attack [sword], +8% crit [sword], and Half of a Pair) because she runs zero sword arts.",
+        "marching-dirge (non-poison Song stance) adds +20% art cost and sits slightly outside her Poison/Charm core, while gather-more/blight-canker partially consume the infinite-duration Poison stacks enabled by 6618."
+      ],
+      "improvements": [
+        "Replace hd-phi-hong with a Wood/Poison staff, censer, or needle artifact (or add a Wood-poison sword art once Tàn Hồng is reunited) to turn her weapon slot from a partial stat-stick into 100% coherence.",
+        "Add one more Poison/Wood notable (e.g., Deep Rot 6383) to reach 7 tree targets for BL9 Deep Đạo Đồ Mastery and cut marching-dirge from the rotation."
+      ],
+      "summary": "A relentless, 96.5%-Elo Path of Exile poison-stacker that turns Ten Thousand Poisons and Strangling Vines into an unstoppable rot-and-Charm engine where every notable multiplies the exact same DoT axis. Fixing her swordless Phi Hồng weapon slot and adding a 7th tree notable would make this one of the deadliest mimicable builds in Kết Đan."
+    },
+    "hinh_trong_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "High-impact Earth ramp engine: The Glow Deepens (sunset-cloud-canon: uncapped +4% Earth damage per 6s glow clock, accelerated by blows taken) multiplies Mountain's Weight (9009: +50% HP, +4 L5 per 10% HP lead) and one-colour's 1.3x Earth art echoes into devastating last-light-on-the-field and sinking-weight finishers.",
+        "lh-miasma-watch 3pc (Outlast the Grey) converts every 6th Earth stack into a 1.5s clock stop + 2s Bind every 12s while geese-startled-by-the-cold adds +25% Earth debuff duration and 15% instant damage mending, powering 85% Kết Đan Elo."
+      ],
+      "weaknesses": [
+        "Dead notable and dead effect: Millstone (notable 3327) grants +10% attack_pct ['tho', 'slow'] and Grinding Weight (slow arts apply Slowed Time), but he has ZERO slow-tagged arts.",
+        "long-sky-one-colour's Geese Line passive (+8 block per anchor with Standard/Geese Stance) is unprocced without a Standard/Geese Stance art, and his Lantern's poison-shedding half is purely matchup-dependent."
+      ],
+      "improvements": [
+        "Swap Millstone (3327) for an unconditional Earth/HP notable (or equip a slow-tagged Earth art like earth-mooring-drop) to achieve 100% scoped-mod coherence.",
+        "Add a second Keystone such as Layered Earth (8999) or a second AUX canon (deep-vein-scripture) to hit BL9 Deep Đạo Đồ Mastery and add real Earth-buff scaling."
+      ],
+      "summary": "A mean, proven 85%-Elo Earth bruiser that stacks Glow Clock, Mountain's Weight, One Colour echoes, and Miasma Watch clock-stops into massive Last Light bursts. Swapping the dead Millstone notable (zero slow-tagged arts) and adding a second Keystone or AUX canon would cleanly graduate this build to BL9."
+    },
+    "do_tinh_ha": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Very cool Composed-Wait spear concept: stone-warden-call and flying-sword keep attacking while he waits without breaking Composed, feeding Momentum for the-seventh-star-falls (+5%/Momentum, 50% ward bypass) and arming tx-pha-quan-spear's 3s guaranteed crit.",
+        "Strong physical crit-damage ceiling from Called Blow (4678), tx-waiting-stone, and tx-breaker-harness 2pc."
+      ],
+      "weaknesses": [
+        "Glaring Keystone-vs-Gear anti-synergy: Keen Edge (9000) sets his own block rating to 0, completely deleting +45 block rating across tx-breaker-scale-coat (+15), army-breaker-spear (+10), Sky Halberd (4625, +10), and Forest of Halberds (4660, +10), while its upside (ignore foe block) is already built into BOTH the-seventh-star-falls and tx-pha-quan-spear!",
+        "Set-vs-Main-Canon cannibalization: tx-breaker-harness 3pc (The Called Thrust) explicitly consumes all Earth stacks BEFORE the-seventh-star-falls lands, wiping out the-pivot-does-not-turn's +4%/Earth stack Metal multiplier on his own signature thrust.",
+        "Two dead scoped mods (tx-pha-quan-spear: stack_effect_pct ['kim', 'debuff'] with zero Metal debuff arts; drawn-out-edge-canon: art_speed_pct ['slow'] with zero slow arts), plus 3s spam arts (phantom-sword, coiling-thrust) constantly resetting his 3s Composed wait clock."
+      ],
+      "improvements": [
+        "Drop Keen Edge (9000) immediately — he instantly recovers +45 block rating without losing block-ignore on his spear finishers — and swap the two block notables only if pivoting away from block, or pair that +45 block with Layered Earth (8999) instead.",
+        "Replace AUX_1 drawn-out-edge-canon (whose 3s spam arts break his Composed timer and bring a dead slow-speed mod) with a Composed summon/ward canon, and change tx-pha-quan-spear's dead Metal-debuff mod to Earth-debuff or Spear crit."
+      ],
+      "summary": "A tragic PoE case of great thematic parts actively sabotaging each other: Keen Edge deletes 45 block rating for a block-ignore effect his spear already has, his 3pc Harness wipes out Pivot's Earth-Weight multiplier before his own thrust lands, and 3s spam arts break his Composed wait clock. Dropping Keen Edge and cutting the fast-spam AUX would easily rescue this 50%-Elo build."
+    },
+    "ve_van_co": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Tight PoE cooldown-reduction formation loop: relay-the-grid (+60% formation art speed, -1.5s off longest CD) + mf-loom-of-letters-seal (re-laid formations cast in half time + Field refresh) turbo-cycle ring-of-the-hour and the-handle-turns to unlock armillary-array-canon's The Twelve Hours (3-hour refresh + escalating +6% dmg/hour + Slowed Time).",
+        "mf-carried-array 3pc (The Array Comes With Me) guarantees fight-start formation uptime (solving Earth Vein Tap 3839's 0-regen downside completely) while turning incoming hits into array retaliations."
+      ],
+      "weaknesses": [
+        "Two dead scoped mods: mf-carried-array-flag (+24%) and mf-carried-array 2pc (+10%) both boost stack_effect_pct ['tho', 'buff'], yet he has ZERO Earth buff stack generators (only Earth debuffs).",
+        "Light direct kill pressure (only 6 arts total, with fixed-pole and relay-the-grid carrying direct hits alongside 0.4c ring ticks), and his 3pc diagram retaliation awaits an authored Combat Formation Diagram."
+      ],
+      "improvements": [
+        "Slot quarry-offering (from deep-vein-scripture) or retarget his Flag/2pc mods from ['tho', 'buff'] to ['tho', 'debuff'] so all 19 scoped mods go live and boost his Earth debuff engine.",
+        "Add a 7th art (either a heavy Earth-debuff payoff like sinking-weight/earth-mountain-presses-sky or a cast ward) to unlock BL9 Interactive Loop and turn his fast ring cycling into faster kills."
+      ],
+      "summary": "A crisp, super mimicable PoE formation-CDR engine where Relay the Grid and Carried Array spin up Twelve-Hours rings while guaranteeing 100% Earth Vein Tap uptime. Fixing the two dead Earth-buff mods (or slotting Quarry Offering) and adding one heavy Earth finisher will elevate this runaway formation master straight into top Kết Đan contention."
+    },
+    "thoi_khinh_hong": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Slick defensive-to-offensive unique chain: td-wandering-dragon-sash slips half of a >10% HP hit (15s CD) -> td-goose-and-dragon 3pc regrows 4% HP and stops enemy evasion for 1s -> activates td-white-wolf-fang (-15% Wood resistance ignore vs non-evading foes) and empowers the-white-wolf-falls (+35% damage during regrowth).",
+        "Sun and Rain (6619) converts her massive Wood health regeneration (+2.52% base + 126.6% increased) into seamless linh lực sustain for pine-wave-true-canon's heal-wave engine (#2 Global Elo via Hóa Thần scaling)."
+      ],
+      "weaknesses": [
+        "Flagship Keystone unhooked: Ageless Pine (9002: 'Wood buff stacks never fall off') AND pine-wave-true-canon's stack_duration_pct ['moc', 'buff'] (flagged dead) have ZERO Wood buff stack generators — Answering Wave grants Water buffs and Wood debuffs, leaving her paying -25 Fire resistance for stats only.",
+        "Thorn Hedge (notable 6252: +12 block, thorns on block) clashes with her evasion/Sash-slip defensive axis, and the 1s cannot-evade window on td-goose-and-dragon 3pc (15s CD) rarely aligns cleanly with the-white-wolf-falls (12s CD) without diagram sequencing."
+      ],
+      "improvements": [
+        "Add Water Begets Wood (9013) as a third Keystone (taking her to 7 targets for BL9): it is a single-node PoE masterstroke that turns Answering Wave's Water buff stacks into permanent Wood buffs via Ageless Pine, reviving her dead canon mod and permanently arming rooted-form (+2 Poison/10 Wood buffs), second-spring, and the-white-wolf-falls!",
+        "Swap Thorn Hedge (6252) for an evasion or Wood-debuff notable (like Bending Reed 6673 or Creeping Vine 5780) to eliminate the stray block investment."
+      ],
+      "summary": "A classic Hóa Thần powerhouse with a clever Sash-Slip -> Wolf Fang -> White Wolf Falls combo, yet from a PoE buildcraft lens she leaves half her Keystone identity completely unhooked by running Ageless Pine with zero Wood-buff feeders. Adding Water Begets Wood (9013) as her 7th tree target would instantly snap four separate mechanics together into a 9.5 masterpiece."
+    }
+  }
+}

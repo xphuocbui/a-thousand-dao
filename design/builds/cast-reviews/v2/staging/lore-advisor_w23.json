@@ -1,0 +1,340 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w23",
+  "reviews": {
+    "phuong_toan_ngoc": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Phương Toán Ngọc ('Counting Jade') is an endearing, stubbornly incorruptible Lạc Hà Tông clerk who acts as the ideal moral foil to slick caravan-boss Tăng Vân Tiêu. `Honest`, `Stubborn`, `Impatient`, `Steward`, `Merchant's child`, `Quick-minded` (`ngo_tinh: 76`), she wants nothing more than to open the sect's treasury vault with her own hands and count every stone honestly—and secretly copies the trading purse's payment book line by line into a backup ledger stashed inside Tả Mặc Trù's desk drawers because he never checks his own desk! Her crisp build thesis—*'A clerk's fight: count, then collect'*—comes alive immediately across her zero-dead-mod sheet (7 matched, 0 dead).\n\nLook how cleverly her two techniques double down on ledger-keeping: `Mountain Heart Canon` brings **`Debt Stone`** (counting every 20% health lost and collecting it back as a crisp physical strike!) alongside `Mountain Stance`, `Sinking Weight`, and `Bastion Reprisal`, while `Ruin Ledger Scripture` brings **`Written in the Ledger`** (marking a Debt counter on every blow taken!) plus `Fraying Thread` and `Ripening Curse` auditing every Earth stack and status into Chaos bursts! Paired with her Earth `Tiền Tiêu` (`Coin Shot` flicking 1-second counting coppers!) and stubborn stone notables (`Solid Ground`, `Gate of Faith`, `Blessed Basin`, `Mountain Hollow`, **`Stubborn Stone`**), she feels like a diminutive accountant planting her heels behind an oak counter and refusing to budge until every copper balances.\n\nTwo modest omissions hold her just shy of masterpiece territory: first, like Tăng Vân Tiêu, stopping `Ruin Ledger Scripture` at Layer 4 omits `Gathered Ruin Verdict`—leaving `Written in the Ledger`'s carefully counted Debt stacks with no foreclosure strike to *'collect'* them; second, generic `Tiền Tiêu` and `Nhẫn` miss her secret desk-drawer ledger or a jade counting-abacus.",
+      "how_to_improve": "Grant Phương Toán Ngọc access to `Gathered Ruin Verdict` (or a counting-house Debt-collection art) so `Written in the Ledger` actually fulfills the *'then collect'* half of her thesis alongside `Debt Stone`! Upgrade her generic `Tiền Tiêu` into a named Jade Abacus-Coin relic that mechanically rewards her meticulous honesty.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Audit the Vault (Kiểm Khố Thanh Trướng) — Honest clerk's `earth`/`chaos` Debt-collector art: spends all `Written in the Ledger` Debt counters to deal crisp bonus damage and strip 1 stolen/borrowed buff per 2 Debts spent, letting an honest auditor collect cleanly.",
+          "Hidden Drawer Backup (Tịch Ám Lục Bản) — Stubborn reserve ward nodding to her secret backup book in Tả Mặc Trù's desk: once per fight when a curse or debuff tries to strip her buffs or ward, restores the previous pulse's body shield intact."
+        ],
+        "new_items_or_sets": [
+          "Counting-House Jade Abacus (Toán Ngọc Bàn) — Named G2 utility/coin weapon replacing her generic `Tiền Tiêu`: clicks beads with every `Coin Shot`; every 5th `Coin Shot` automatically marks +1 Debt counter and triggers a miniature `Debt Stone` collection hit."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Ledger Audit Arc (Song Trướng Đối Chiếu) — A Lạc Hà Tông intrigue chain where Phương Toán Ngọc's honest backup copy in Tả Mặc Trù's desk directly exposes Tăng Vân Tiêu's shady Hà Khúc caravan scrip racket!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Debt Stone` + `Written in the Ledger` + `Coin Shot` + `Stubborn Stone` turns an honest, stubborn counting-house clerk into a delightfully tactile ledger-fighter with zero dead mods.",
+        "biggest_gap": "Stopping `Ruin Ledger` before `Gathered Ruin Verdict` leaves `Written in the Ledger`'s Debt stacks with no way to 'collect,' alongside plain coin/ring gear."
+      }
+    },
+    "dam_van_chung": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Đàm Vãn Chung ('The Evening Bell') is a fiercely devoted, deeply touching bodyguard-disciple inside the sinister halls of Thính Vũ Lâu. Mạnh Lưu Ly's first disciple and keeper of the evening bell—`Loyal`, `Cautious`, `Gregarious`, `Steward`, `Steady`, and **`Lightning-scarred`** (`loi: 46` variant root)—she quietly copied her master's mother's letters in her own hand and hid the copy inside the evening bell's tongue-case in case the originals are ever burned. Where Tôn Tuyệt Bích left `Rain-Chain Sword Scripture`'s `[loi]` bonus dead, Đàm Vãn Chung brings the entire Thunder-Rain sword fantasy roaring to life!\n\nPairing `Rain-Chain Sword Scripture` (`Sheathed Edge`, `Blood-Quench Blade`, `Where the Drop Falls`) with **`Lightning-Rod Sword Method`** (`Overload Form`, `Capacitor Palm`, `Sword Raised to the Cloud`) achieves an immaculate **12 matched scoped mods and ZERO dead mods!** Every `Lightning-scarred` spark, every `[loi]` bonus, and every `[sword]` notable (`Edge of Autumn`, `Sword Rainbow`, `Sword Bow`) clicks seamlessly into place. Even better, her gear (`Base phi_kiem` + `Base chuong` Golden Bell!) and final two Đạo Đồ notables (**`Great Bell Toll`** and **`Golden Bell`**) weave her evening-bell stewardship and *'Guards her master's back'* thesis directly into sturdy sword-and-bell defense!\n\nTwo gentle seams keep her from a 9.0 masterpiece: first, packing six active attacks (including 2-second `Flying Sword Strike`) makes it hard for `Rain-Chain Sword Scripture`'s 3-second waiting passives (`Not a Drop Spilled`, `Return to the Scabbard`) to breathe, and `Overload Form`'s `-25 evade` + lightning backlash feels slightly daredevil for a `Cautious` steward (though her `Lightning-scarred` history sells the hum!); second, her generic `Chuông` misses the poignant narrative gold of those copied letters hidden inside the bell's tongue-case.",
+      "how_to_improve": "Upgrade her generic `Chuông` into a named Evening-Bell Relic containing the hidden letters (granting a protective bell-ward or waiting-cup synergy that reinforces *'Guards her master's back'*), and consider trimming 2-second `Flying Sword Strike` spam or adding a bell-brace window so `Not a Drop Spilled` and `Where the Drop Falls` feel calmer and more watchful.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Toll for the Master's Back (Vãn Chung Hộ Bối) — Defensive `lightning`/`bell` ward honoring her thesis (0 direct damage so it charges `Not a Drop Spilled` and `Return to the Scabbard`!): rings the evening bell to draw enemy strikes onto herself, raising a Thunder-charged ward that stores +2 Charges for `Capacitor Palm` when hit.",
+          "Cloud-Caught Strike (Dẫn Lôi Trích Lạc) — Synergy passive letting `Where the Drop Falls` immediately call down `Sword Raised to the Cloud`'s waiting lightning bolt without risking the foe moving out of its beat."
+        ],
+        "new_items_or_sets": [
+          "Evening Bell of the Tongue-Case (Vãn Chung Thiệt Hạp) — Named G2–G3 defensive bell replacing her generic `Chuông`, cradling the hidden copies of Mạnh Lưu Ly's mother's letters: grants +10% ward efficiency, +50 Lightning resistance, and prevents `Overload Form`'s lightning backlash while her `Golden Bell` ward stands."
+        ],
+        "new_effects_or_systems": [
+          "Bodyguard Intercept Stance (Hộ Chủ Chi Thế) — A loyal-disciple combat tag (`Guards her master's back`) allowing disciples like Đàm Vãn Chung in multi-unit or ally encounters to absorb incoming status curses and lightning bolts aimed at their master."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Uniting `Rain-Chain Sword`, `Lightning-Rod Sword`, `Lightning-scarred`, and `Great Bell Toll` / `Golden Bell` with 12 matched / 0 dead mods brings Thính Vũ Lâu's Thunder-Sword fantasy fully alive.",
+        "biggest_gap": "Generic `Chuông` misses her poignant bell-case letters secret, while 6 active attacks crowd `Rain-Chain`'s waiting passives."
+      }
+    },
+    "nhiem_thua_nghiep": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Nhiễm Thừa Nghiệp ('Inherits the Work') pulls off one of the cheekiest, most self-aware pieces of character-build humor in *Ten Thousand Daos*! Công Tôn Duẫn's cruel, ambitious disciple and Doãn Hi Hòa's bitter open rival at Thiên Xu Tông—the petty saboteur who greased the third rung of the heir's practice ladder right in front of mute Cừu Bất Ngữ—carries a build thesis that literally confesses his own combat flaw: ***'Rushes the handle and loses the count.'***\n\nAnd by heaven, his build performs that exact flaw like live slapstick theater! Look at `The Handle Points East`: it only advances 1 star per breath (a second Metal art within 1 second moves none!) and loses its entire star count the moment you throw a non-Metal damaging strike. Now look at Nhiễm Thừa Nghiệp: he stacks **`+33%` combined sword/Metal art speed** (`Dipper Handle` + `Hundred-Blades` + **`Myriad Cuts`** + **`Autumn Wind`**) AND swings a 2-second untagged Physical **`Flying Sword Strike`** (`Base phi_kiem`)—so he genuinely rushes his Dipper stars too fast and trips over his own hasty blade just like an over-eager rival trying too hard to flatten Doãn Hi Hòa! That deliberate alignment of a known mechanical trap with a petty rival's impatient personality is genuinely inspired (while still matching 14 scoped mods!).\n\nThree modest rough spots keep him from climbing higher: stopping `Hundred-Blades Canon` at Layer 5 leaves its `status_duration_pct +15 [curse]` dead (zero curse arts), taking `Serpent Spear` notable feels visually off-weapon for a flying-sword duelist, and his generic `Phi Kiếm` + `Giáp` lack any dirty-trick flair reflecting his cruel ladder-greasing sabotage.",
+      "how_to_improve": "Keep his hilarious hasty-rushing identity intact, while replacing the off-weapon `Serpent Spear` notable with a sword-precision notable and swapping or fixing `Hundred-Blades Canon`'s dead `[curse]` stat (or unlocking `Sundering Wedge` / a dirty-trick sabotaging curse) so his cruelty shows up cleanly in combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Greased Third Rung (Hoạt Thê Ám Toán) — Petty, cruel `metal`/`curse` sabotage art honoring his secret (waking up `Hundred-Blades`' dead `[curse]` duration!): trips a pressing foe for 2 s of Off-Guard and Slowed Time, exposing them right as he rushes in.",
+          "Impatient Handle-Snap (Cấp Bính Đoạn Tinh) — Self-aware rival passive/art honoring *'Rushes the handle and loses the count'*: whenever `The Handle Points East` loses its star count early, converts the spilled stars into a wild, reckless +15% haste burst for 3 s instead of losing them silently!"
+        ],
+        "new_items_or_sets": [
+          "Oil-Smeared Trial Blade (Du Đao Thí Luyện Kiếm) — Named G2 sword replacing his generic `Phi Kiếm`: grants +8% crit chance against higher-ranked sect rivals (`chan_truyen`) and applies a brief 1 s Slip/Off-Guard on opening strikes."
+        ],
+        "new_effects_or_systems": [
+          "Character-Flaw Mechanic Payoffs (Đạo Tâm Phá Trận) — Turning deliberately flawed disciple habits (like rushing the Dipper Handle and spilling stars) into recognizable dramatic telegraphs with chaotic mini-payoffs so rival fights teach players how *not* to pilot a sect canon."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hilariously deliberate self-aware design: stacking hyper-haste (`Myriad Cuts`, `Autumn Wind`) and hasty non-Metal swings to literally perform 'Rushes the handle and loses the count.'",
+        "biggest_gap": "A dead `[curse]` modifier on `Hundred-Blades`, off-weapon `Serpent Spear` notable, and generic gear miss his nasty ladder-greasing rival persona."
+      }
+    },
+    "boc_thu_chung": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Bộc Thủ Chung ('He Who Keeps the Bell') has a wonderfully warm, humane outer-gate biography that makes even sinister Thính Vũ Lâu feel like it holds good souls. A 100-year-old `Patient`, `Just`, `Humble`, `Born teacher` steward who rings the Kinh Trập Bell Test at the outer gate—and for three springs has been quietly ringing the bronze bell a hair louder for young Nhiêu Hạ Lôi (who hasn't quite reached Metal 45!) hoping she'll hear it and walk through the gate, even as Tưởng Lậu Thanh grows suspicious and starts testing his bronze.\n\n**And then you inspect his actual gear and combat arts—and his entire identity evaporates!!** The man literally named *'He Who Keeps the Bell,'* whose job is ringing the Kinh Trập Bell Test and whose thesis is ***'Teaches more than he fights,'*** owns **NO BELL (`Chuông`), ZERO bell arts, and ZERO defensive/teaching wards!** Instead, his auxiliary technique is the hyper-aggressive **`Hundred Echo Palm Scripture`** (`Answering Palm`, `Twin Shadow Fist` summoning a shadow clone, 4-charge flurry `Rolling Barrage Fist`) bolted onto self-bleeding `Rain-Chain Sword Scripture` (`Blood-Quench Blade`) + 2-second `Flying Sword Strike`! Watching a patient, humble, bell-ringing outer-gate teacher unleash shadow-clone flurry fists and bleed his own HP with a sword—while starving `Rain-Chain`'s waiting passives AND carrying two dead scoped mods (`Earth and Metal`'s `attack_pct [tho]` and `Rain-Chain`'s `attack_pct [loi]`)—feels completely disconnected from his story. Literally only one notable (`Dawn Toll`) remembers that he ever touched a bell!",
+      "how_to_improve": "Strip away the bizarrely bolted-on `Hundred Echo Palm Scripture` shadow-fists completely and replace it with a resonant Bell-ward or teaching-parry technique (like `Singing Luan Bell Canon`'s `Ward Peal` or a Kinh Trập Bronze Bell canon!), equip him with an actual `Chuông` bell, and swap out the dead `Earth and Metal` `[tho]` notable for bell-defense or teacher-patience nodes that honor *'Teaches more than he fights.'*",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Kinh Trập Bell Test (Kinh Trập Khấu Chung) — Signature `metal`/`bell`/`ward` art honoring his outer-gate office: strikes a resonant bronze bell (0 direct attack so it charges `Rain-Chain`'s waiting bronze cups!), raising a sturdy ward and testing the foe's footing (if the foe presses through the toll, slows their next art by 0.5 s and strengthens his counter-cut).",
+          "Ring a Hair Louder (Đa Khấu Nhất Phân) — Warm `Born teacher` narrative buff nodding to his secret for Nhiêu Hạ Lôi: lowers his own lethal burst slightly while granting +15% accuracy, +15% status resistance, and mentoring clarity."
+        ],
+        "new_items_or_sets": [
+          "Kinh Trập Testing Bell (Kinh Trập Khảo Chung) — Named G2 bronze bell replacing his off-theme `Đạo Bào` or paired with a blunt teaching-sword: slightly thinned at one rim so it rings louder for borderline pupils; grants +10% ward efficiency and turns every `Where the Drop Falls` counter into a resonant bell-echo."
+        ],
+        "new_effects_or_systems": [
+          "Sparring-Master Restraint (Điểm Đáo Vi Chỉ) — A `Born teacher` combat stance for outer-gate examiners who 'teach more than they fight,' trading shadow-fist aggression for clean counter-parries (`Where the Drop Falls`), ward tests, and patient bronze-cup discipline."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tender outer-gate examiner lore (secretly ringing the Kinh Trập bell louder for a borderline girl) echoed faintly by `Dawn Toll` and `Where the Drop Falls`.",
+        "biggest_gap": "Zero bell gear, zero bell arts, two dead elemental mods, and an aggressive `Hundred Echo Palm` shadow-fist flurry that utterly contradicts 'He who keeps the bell / Teaches more than he fights.'"
+      }
+    },
+    "ninh_hoa_van": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Ninh Họa Vân ('Paints the Clouds') is an intoxicating, razor-sharp portrait of wounded artistic pride—a Trúc Cơ rival who immediately feels like she belongs in the center of a prestige xianxia tournament arc! Champion scribe of Nam Phố Đường (`phu_luc: 6`, `Calligrapher`, `Talisman maker`), `Diligent`, `Vengeful`, `Cruel`, `Humbled`, `Obsessive training`, burning over losing the prize seal to Tô Mộ Vân in 1190—secretly paying Ứng Triêu Hồng to spy on Tô's brushwork at market stalls without realizing her spy is quietly falling in love with her rival's strokes! Every single line of her combat kit drips with wet ink, fluttering cloud-paper, and bitter obsession.\n\nLook at how seamlessly her two canons weave calligraphy, paper wards, and vindictive soul-thorns together with **6 matched scoped mods and ZERO dead mods!** Her main **`Southern Shore Cloud Canon`** paints combat like a scroll: `Catch the Morning Cloud` lays a drifting morning-cloud talisman field (1 Wood debuff/sec + 1% heal/sec + 1 laid talisman charge); `Paper Beam` folds a 12% health paper-beam ward that heals 40% of absorbed damage (+1 laid talisman charge); and **`Painted Rain (Họa Vũ)`** detonates EVERY laid talisman charge into a gorgeous Wood-Chaos downpour scaling with enemy Wood stacks! Now look at the genius stroke of her auxiliary **`Thorn and Ink Verses`**: **`Thorn Lullaby`** fires soul-piercing thorns *every single time she is healed from any source*—meaning every 1-second heal tick of `Catch the Morning Cloud` AND every absorbed blow on `Paper Beam` automatically rains bitter ink-thorns straight into her rival's soul, accelerated by `Marching Dirge` and anchored by her heavy scribe's seal (`Base ấn` -> `Seal Slam`)! Backed by `Creeping Vine`, `Clinging Tendril`, `Binding Vine`, and `Hollow Bamboo`, *'The champion who lost'* plays like an artist weaponizing every single brush-stroke.\n\nOnly tiny polish items sit on the table: `Marching Dirge` competes briefly with `Catch the Morning Cloud` for stance space, and plain generic `Ấn` + `Đạo Bào` miss the poetic irony of giving her a bespoke Ink-Brush or her spy's stolen Stroke-Notebook.",
+      "how_to_improve": "Keep her inspired `Southern Shore Cloud` + `Thorn Lullaby` heal-to-soul-thorn engine untouched! Simply ensure `Catch the Morning Cloud` and `Marching Dirge` coexist cleanly without overwriting each other, and upgrade her generic `Ấn` into a named Nam Phố Runner-Up Seal or Cloud-Brush relic honoring her quest to win the prize seal back honestly.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Re-Draw the Winning Stroke (Phục Họa Đoạt Ấn) — Obsessive `Calligrapher` talisman art: copies her own last `Painted Rain` or `Paper Beam` stroke at 60% power if she holds 2+ laid talismans, banking 1 extra talisman charge on crit.",
+          "Bitter-Ink Blotting (Ám Mặc Phá Bi) — `Vengeful` / `Humbled` debuff talisman: splashes dark pine-soot ink over an opponent's guard, lowering their healing received and amplifying `Thorn Lullaby`'s soul-thorn punctures."
+        ],
+        "new_items_or_sets": [
+          "Ứng's Sleeve Stroke-Notebook (Tụ Trung Mô Bản) — Named G2 utility/talisman keepsake honoring her delicious secret: grants +8% talisman speed and +10% accuracy/crit against opponents who share a technique or realm tier ('studying the rival's hand').",
+          "Nam Phố Second-Place Ink Seal (Nam Phố Á Khôi Ấn) — Named G2 Wood seal replacing her generic `Ấn`: grants +10% `[talisman]`/`[seal]` power and causes `Seal Slam` to lay 1 bonus `laid_talisman` charge for `Painted Rain`!"
+        ],
+        "new_effects_or_systems": [
+          "Laid-Talisman Calligraphy Combos (Phù Chương Liên Họa) — Expanding `Southern Shore Cloud Canon`'s `laid_talisman` charges into a full ink-painter archetype where different painted talismans (Cloud, Beam, Ink-Thorn) combine into distinct scroll-detonations when `Painted Rain` falls."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Catch the Morning Cloud` and `Paper Beam` simultaneously feeding `Painted Rain` talisman detonations AND `Thorn Lullaby` heal-triggered soul-thorns with zero dead mods is pure calligrapher artistry.",
+        "biggest_gap": "Generic `Ấn`/`Đạo Bào` miss her coveted prize-seal obsession and spy-notebook intrigue, alongside minor stance overlap between `Morning Cloud` and `Marching Dirge`."
+      }
+    },
+    "pho_ngao_suong": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Phó Ngạo Sương ('Defies the Frost') is classical, austere, soul-stirring xianxia swordsmanship at its purest. First disciple and finest blade of the minor Ngạo Tuyết Phái—`Patient`, `Honest`, `Ambitious`, `Duelist`, `Sword heart`, still carrying the quiet scar of a past rout (`Shaken`), longing for a master beyond Trúc Cơ—she hides one of the loveliest secrets in the cast: every month she slips a short sword-form into letters mailed to Ninh Hàn Chi, a rejected girl living in the pines, teaching her the plum blade by post! Her modest thesis (*'The school's best sword'*) blooms into breathtaking sword-opera in combat.\n\nWatch how her two bespoke winter-plum sword canons lock into an unforgettable solo-duelist arc backed by **20 MATCHED SCOPED MODS**: **`Lone Branch Sword`** opens with `Bare Winter` (*fighting completely alone with no companion makes all her sword arts cost 15% less linh lực and deal 15% more damage!*), while **`Plum Through Snow Sword Canon`** layers five rapid thrusts (`Five Petals`, seeding Wood stacks and Petal stacks) and summoning steel `Flying Sword` afterimages. As the duel turns desperate and she drops below half health, **`Bloom in the Snow`** awakens (+15% sword crit chance and 2.5% HP restored on every sword crit!). And if a foe finally lands a fatal stroke, **`Last Blossom (Tàn Mai)`** triggers one of the coolest cinematic payoffs in the entire game: **she refuses death at 1 health, freezes the opponent's clock solid for 1 second, and deals DOUBLE sword damage in one blinding last winter bloom!** Paired with five glittering sword notables (`Sword Rainbow`, `Sword Heart`, `Sword Intent`, `Myriad Cuts`, `Ten Thousand Edges`), she feels like a solitary sword-saint carving plum petals into freezing wind.\n\nTwo minor blemishes keep her at 8.5 rather than 9.5: her final notable `Falling Leaves` leaves its `attack_pct +6 [moc]` half dead (her sword cuts are Metal/Physical even though `Five Petals` lays Wood debuffs), and plain generic `Phi Kiếm` + `Đạo Bào` miss a named winter-plum blade or a keepsake of her mailed sword-letters.",
+      "how_to_improve": "Replace `Falling Leaves`'s dead `[moc]` attack half with a pure sword-pierce or cold-endurance notable (or let `Five Petals` carry a `[moc]` tag alongside `[metal]`) so all 21 scoped modifiers ignite! Give her a modest named Lone-Branch Plum Sword to crown *'The school's best sword'* and memorialize her secret lessons by post.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sword-Form Sent by Post (Thư Trung Mai Kiếm) — Poignant utility/buff art nodding to her letters to Ninh Hàn Chi: traces a spare, honest three-stroke diagram in the air, granting +12 accuracy, cleansing `Shaken`/fear penalties, and priming her next `Five Petals` thrust with 2 bonus Petal stacks.",
+          "Petal-Burst Finish (Tuyết Mai Tận Phóng) — Payoff art spending accumulated `plum_petal` stacks from `Five Petals` during `Last Blossom`'s 1-second time-freeze for a blistering flurry of winter petals."
+        ],
+        "new_items_or_sets": [
+          "Defying-Frost Plum Blade (Ngạo Sương Mai Kiếm) — Named G2 sword replacing her generic `Phi Kiếm`: forged thin as a winter branch; grants +8% sword crit damage and restores 3% health if she lands a killing or heavy strike during `Last Blossom`'s 1-second freeze."
+        ],
+        "new_effects_or_systems": [
+          "Solo-Swordsman Pride (`Lone Branch` Archetype) — Expanding `Bare Winter`'s no-companion pact into a celebrated martial philosophy for solitary sword disciples who refuse spirit beasts and allies in exchange for pristine 1v1 blade economy and 1-HP climax windows."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Bare Winter` + low-HP `Bloom in the Snow` + 1-HP time-freezing double-damage `Last Blossom` backed by 20 matched sword mods is breathtaking solo-swordswoman cinema.",
+        "biggest_gap": "`Falling Leaves` strands one dead `[moc]` attack mod, and generic sword/robe gear misses a signature winter-plum blade or her secret mailed lessons."
+      }
+    },
+    "kien_muc_hai": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Kiển Mục Hải ('Shepherd of the Sea') is wonderfully atmospheric, lonely coastal-watchtower storytelling. Keeper of the northern lamp in the crumbling sea-fort of Liệu Phàm Bảo—100 years old, `Reclusive`, `Patient`, `Paranoid`, `Formation master`, `Deep`, `Chronicler` (`tran_phap: 4`)—waiting in vain for a winter relief that never comes, secretly trimming the fort lamp's wick dim so unlit smuggler sails think the watchtower empty while he quietly sketches their hulls onto the stone stairs for the palace admiral!\n\nWhat makes his compact 4-art kit work so much better than `yen_thinh_dang`'s similar setup in w20 is **restraint**: he takes `Lamp-Ward Seal Canon` (`Set the Lamp`, `Line of Lamps`, `Lamp-Ward`, `The Lamp Flares`) and `Tide-Reading Gaze` (`Read the Swell`, `Far Watch`)—**without** Wall-mode `Bind the Flame` shutting off his own `The Lamp Flares` retaliation! As a result, his Ward Seals genuinely turn blows and flare back with Force light and Slowed Time, while his Đạo Đồ tree is pure maritime-watchtower poetry: `Water Eye`, `Still Pond`, **`Mirror Lake`** (`Reflection`: *after you evade, your next art deals bonus damage*—locking directly into `Read the Swell`'s +15 evade and guaranteed crit!), **`Pole Star`**, and **`Lunar Mansion`**! Carrying a Water `Đăng` (Lantern) and Metal `Kính` (Spyglass/Mirror) with zero dead mods nails *'The northern lamp'* to a tee.\n\nWhere his kit feels slightly under-armed is offensive conversion: with `scoped_mods_matched = 0` and only one castable damaging art (`Line of Lamps`, gated behind holding 3+ Ward Seals), his clever `Read the Swell` + `Mirror Lake` guaranteed-crit evade spikes fire infrequently—and his generic `Đăng` and `Kính` miss the gripping espionage flavor of his dimmed-wick trap and stair-etched ship drawings.",
+      "how_to_improve": "Upgrade his generic `Đăng` into a named Dimmed-Wick Fort Lantern (enhancing stealth/evade and letting `The Lamp Flares` benefit from `Mirror Lake`'s `Reflection` bonus!) and give him one crisp spyglass-watch Force/Water strike so he can reliably cash in `Read the Swell`'s guaranteed crit without waiting solely on 3-Seal `Line of Lamps`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Trim the Wick Dim (Tiễn Tâm Ám Đăng) — Stealth-trap art honoring his secret at Liệu Phàm Bảo: dims his lantern for 3 s (+15 evade, +10 stealth) to lure the foe into striking carelessly; the first blow evaded or turned by a Ward Seal triggers an instant double-strength `The Lamp Flares` crack!",
+          "Chart the Unlit Hull (Thạch Giai Họa Hạm) — `Chronicler` watchtower debuff: records the foe's repeating art pattern after `Far Watch` lands, stripping 100 resistance and dealing crisp Force damage scaled by `than_thuc`."
+        ],
+        "new_items_or_sets": [
+          "Liệu Phàm Northern Fort Lantern (Bắc Đẩu Thủ Đăng) — Named G2 lantern replacing his generic `Đăng`: burned down to a deliberate low wick; grants +8% ward efficiency, +4 evade, and makes every `Mirror Lake` evade refund 1 Ward Seal charge."
+        ],
+        "new_effects_or_systems": [
+          "Watchtower Intelligence Sketching (Đài Giai Ký Hạm) — A coastal-fort world system where lonely sentries like Kiển Mục Hải trade stair-etched enemy ship profiles to fleet admirals, unlocking naval ambush bonuses and relief-garrison storylines."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lonely coastal-watchtower atmosphere realized cleanly through `Lamp-Ward`, `Tide-Reading Gaze`, `Pole Star`/`Lunar Mansion`, and `Mirror Lake` syncing with `Read the Swell` evades.",
+        "biggest_gap": "Generic lantern/mirror miss his dimmed-wick trap and stair-sketched pirate hulls, while having only one gated attack (`Line of Lamps`) limits his evade-crit payoffs."
+      }
+    },
+    "sam_lac_thiet": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Sầm Lạc Thiết ('Fallen Iron') has a crusty, grounded minor-sect mine-steward premise that slots neatly into Củng Tinh Quán's web of corruption. Keeper of Vẫn Tinh Khoáng—the abbey's mine of true star iron—`Deceitful`, `Stubborn`, `Temperate`, `Steward`, `Sturdy` (`tran_phap: 3, luyen_khi: 3`), he wants enough barley so his miners never go hungry and one honest seat at the abbey's table, while wryly padding Thối Tinh's buyer's sack with plain iron painted dark! Meanwhile, elder Phó Cương Đẩu (w21 #12) is skimming 1 in 10 of the very discs Sầm ships up the mountain!\n\nBecause he runs Củng Tinh Quán's **`Bowing Stars Canon`** + **`Armillary Array Canon`** (`The Twelve Hours`), his core celestial-array gameplay still packs solid clockwork charm. **The problem is that he is an exact 5-for-5 combat-art clone of Phó Cương Đẩu (`The Stars Bow`, `Fixed Pole`, `Ring of the Hour`, `The Handle Turns`, `Seal Slam`), only strictly weaker and messier!** Worse, look at his fourth Đạo Đồ notable: **`Three-Pointed Blade (Tam Tiêm Đao)` (`attack_pct +6 [kim]`, `crit_chance_pct +6 [kim]`)**—**BOTH halves are 100% DEAD** because he has zero `[kim]`-tagged attacks (all four canon arts are Earth and `Seal Slam` is untagged Physical!), AND a three-pointed polearm notable makes zero visual sense on a stubborn iron-mine steward swinging an office seal! Add generic `Base ấn` + `Base giáp` with no star-iron ore or painted-iron trickery, and his rich *'True star iron'* miner identity gets swallowed whole by Phó's shadow.",
+      "how_to_improve": "Immediately replace the 100%-dead, off-theme `Three-Pointed Blade` notable with a star-iron forging, body-shield, or array-speed notable (`Ore Vein` or `Quicksand Array`)! Differentiate him from Phó Cương Đẩu by giving his `el: kim` `Base ấn` a bespoke Star-Iron Ingot Stamp (carrying `[metal]` + `[earth]` tags!) or swapping one array slot for a rugged miner's iron-skin or star-ore strike.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Painted-Iron Decoy Disc (Hắc Tât Giả Thiết) — Cheeky `Deceitful` miner's array art honoring his secret: tosses a cheap painted plain-iron disc to soak an enemy blow (+1 decoy / +8% body shield), while reserving his real star-iron ring for a +25% stronger `Fixed Pole` crush.",
+          "Star-Ore Seam Crack (Vẫn Thiết Khai Mạch) — Heavy `metal`/`earth` miner's strike honoring *'True star iron'* (`luyen_khi: 3`): cleaves with raw meteoric iron, applying both 2 Earth stacks and 2 Metal stacks (finally justifying his `kim: 50` primary root!)."
+        ],
+        "new_items_or_sets": [
+          "Vẫn Tinh Raw Star-Iron Stamp (Vẫn Tinh Nguyên Ấn) — Named G2 Metal-Earth seal replacing his generic `Ấn`: heavy enough to make Lỗ Tinh Sa wonder where the real discs went; grants +10% `Fixed Pole` damage and tags `Seal Slam` as `[earth]` + `[metal]`."
+        ],
+        "new_effects_or_systems": [
+          "Supply-Chain Sect Intrigue (Khoáng Mạch Tham Mặc) — Connecting Sầm Lạc Thiết's painted-iron mine fraud with Phó Cương Đẩu's 1-in-10 disc skimming so players auditing Củng Tinh Quán uncover a hilarious double-layer embezzlement ring!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Inherits Củng Tinh Quán's cool `The Twelve Hours` armillary clockwork and sits at the heart of a gritty star-iron mine economy.",
+        "biggest_gap": "Cloning Phó Cương Đẩu's exact 5 arts while taking a 100%-dead, off-silhouette `Three-Pointed Blade` notable (`[kim]` x2) erases his star-iron miner identity."
+      }
+    },
+    "can_tri_vi": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Cận Tri Vị ('One Who Knows the Taste') is wonderfully eerie, morally twisted xianxia characterization—the dark mirror inside gentle Lễ Tuyền Phái! Blind since 1150 (`Blind`: `accuracy -4, than_thuc +6`), `Cruel`, `Vengeful`, `Deceitful`, `Alchemist`, `Pill-taster` (`dan_dao: 6`), she tastes every cask, pill, and poison in the school—and has been 'teaching' her apprentice Bạc Triều Âm to recognize toxins by secretly slipping a drop of foxglove into the girl's tea every month, leaving her sick for a week without ever explaining why! You can practically see her sniffing a wine gourd with sightless, smiling eyes.\n\nHer build achieves **7 matched scoped mods and ZERO dead mods**, and makes two smart tweaks over heroic sect-sister Hà Thanh Tô (w22 #12): instead of `Needle Rain`, Cận Tri Vị carries a Water **`Hồ Lô` tasting gourd** (`Gourd Spout`) + `Ngọc Bội`, and her Đạo Đồ tree opens in `thuy` with **`Brimming Cup` (`Mãn Bôi`)** and **`Water Eye` (`Thủy Nhãn`, `+3% than_thuc`)**—neatly honoring her wine-tasting craft and her blind divine-sense perception (`than_hon: 72`)! `Hundred-Herb Mending Scripture` (`Bitter Root` Withering!) + `Sweet Spring Wine Rite` (`Open the Cask` + `Last Cup` Drunk/Heavy Breath) gives her a distinctly toxic, intoxicating alchemist flow.\n\nStill, two noticeable gaps keep her from masterpiece level: first, **her four sect combat arts are 100% identical to noble road-healer Hà Thanh Tô's**, with zero cruel foxglove-poisoning twist to capture her sinister edge; second, `Nourishing Rain` and `Full Moon` notables sound strangely tender for a `Cruel`, `Vengeful`, `Deceitful` blind poisoner, and her `Blind` (`-4 accuracy`) flaw has no signature blind-taster payoff.",
+      "how_to_improve": "Swap the overly gentle `Nourishing Rain` and `Full Moon` notables for bitter-herb, poison-potency, or divine-sense accuracy nodes (`Bitter Berries`, `Mirror Lake`), and give her a named Foxglove-Tasting Gourd (or a subtle poisoned-cup passive) so her cruel apprentice-testing secret clearly separates her combat feel from heroic Hà Thanh Tô.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Drop of Foxglove in the Tea (Độc Hoa Điểm Trà) — Cruel `Pill-taster` poison art honoring her chilling secret: secretly taints the foe's next heal or linh lực regen tick—when they next heal, the hidden foxglove blooms into 4 Poison stacks and 3 s of Withering!",
+          "Taste the Flaw Blind (Manh Thiệt Biện Độc) — `Blind` divine-sense counter-art: sniffs the enemy's incoming art with `than_thuc`, neutralizing her `-4 accuracy` penalty for 5 s and reflecting 25% of incoming Poison/Curse duration back onto the attacker."
+        ],
+        "new_items_or_sets": [
+          "Blind Taster's Foxglove Gourd (Tri Vị Độc Hồ) — Named G2 gourd replacing her generic `Hồ Lô`: grants +8% `than_thuc` (countering `Blind`), +10% poison/curse potency, and lets `Gourd Spout` spit a tasting-dregs spray that applies 2 Water or Wood debuff stacks."
+        ],
+        "new_effects_or_systems": [
+          "Blind Master's Divine Sense (Hồi Tâm Dĩ Thức) — A character-flaw mastery interaction for `Blind` cultivators with high `than_hon` (70+): turns their `-4 accuracy` flaw into immunity to visual Blind/Mirage/Decoy effects ('she cannot be fooled by what she does not see')."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Atmospheric blind wine-and-poison taster characterization backed by a fitting `Hồ Lô` gourd, `Brimming Cup`, `Water Eye` divine-sense tree, and zero dead mods.",
+        "biggest_gap": "Sharing the exact same 4 sect arts as noble road-healer Hà Thanh Tô (plus gentle `Nourishing Rain`/`Full Moon` notables) under-expresses her cruel foxglove-poisoning menace."
+      }
+    },
+    "thang_phuc_tuyet": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Thang Phục Tuyết ('Lies in the Snow') is a painfully recognizable piece of petty human psychology. A bitter ex-Pavilion outer disciple who failed the Frost Test three times—`Wrathful`, `Diligent`, `Arbitrary`, `Teacher`, `Embittered`, `Unlucky`, `Born teacher`—now teaching at Tầm Kiếm Đường and secretly inflicting his own cruel solstice Frost Test on the lodge pond so he can arbitrarily fail his own pupils and prevent any of them from leaving him for the Pavilion! His stark thesis, *'Three solstice nights,'* carries frostbite and resentment in every syllable.\n\nMechanically, however, his build completely flattens that gripping bitterness into a copy-paste template! **He carries the exact same 5 combat arts—art for art—as warm, patient, lovestruck mountain-guide Tịch Lang Tung (`w22 #13`): `Ask`, `The Blade Answers`, `Mountain Root Stance`, `Bone-Turning Palm`, and `Flying Sword Strike`!** Even more jarring, look at his two Water Đạo Đồ notables: **`Nourishing Rain (Cam Lâm)`** and **`Flowing Thought (Lưu Tư)`**! Gentle, nourishing spring rain and serene scholarly thought on a **`Wrathful`, `Embittered`, `Arbitrary` frost-traumatized taskmaster holding solstice pond trials?!** Zero Cold resistance, zero Frost-Test grit, zero `Unlucky` edge, and generic `Base phi_kiem` + `Base đạo bào` make him indistinguishable from warm Tịch Lang Tung despite being his exact emotional opposite.",
+      "how_to_improve": "Swap out the tonally dissonant `Nourishing Rain` and `Flowing Thought` notables immediately for harsh Cold-water/frost endurance notables (`Snowdrift`, `Ice Mirror`, `Heavy Water`) that actually reflect *'Three solstice nights'*! Differentiate his combat feel from Tịch Lang Tung by replacing `Mountain Bone Body Art` with a bitter winter-endurance or cold-sword primer so his resentment and pond-trial obsession cut through.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Solstice Pond Trial (Đông Chí Trì Khảo) — Bitter `water`/`cold`/`sword` endurance art honoring *'Three solstice nights'*: chills both himself and the foe for 4 s—gaining +150 Cold resistance and +2 `Ask` marks if he endures an incoming hit without evading, testing whether the foe breaks first.",
+          "Arbitrary Fail-Stroke (Vọng Đoạn Phế Kiếm) — Cruel `Embittered` teacher's sword cut: strikes a foe carrying 3+ `Ask` marks to inflict 2 s of Slowed Time and strip their morale/haste buffs ('no one passes my test')."
+        ],
+        "new_items_or_sets": [
+          "Three-Solstice Frosted Practice Blade (Tam Chí Hàn Kiếm) — Named G2 Water-attuned sword replacing his generic `Phi Kiếm`: chilled in the lodge pond every winter solstice; causes `Flying Sword Strike` to deal Cold+Physical damage and apply 1 Slowed Time stack on crit."
+        ],
+        "new_effects_or_systems": [
+          "Trauma-Echo Stance (Túc Khổ Phản Chấn) — A flavorful combat perk for `Embittered` / `Unlucky` rejects who turn harsh elemental trials they failed (like the Frost Test) into brutal, spiteful defensive resistances and grudge crits against elite sect (`great`) opponents."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Psychologically sharp, bitter-teacher backstory backed by clean `Asking the Blade` sword mechanics (`Sword Heart`/`Sword Intent`, zero dead mods).",
+        "biggest_gap": "Being an exact 5-art clone of warm, lovestruck Tịch Lang Tung with gentle `Nourishing Rain` notables erases every trace of his bitter solstice-pond cruelty."
+      }
+    },
+    "muc_hong_sa": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Mục Hồng Sa ('Red Sand') is wonderfully earthy, gritty, blue-collar xianxia realism! Foreman of Hoa Cái Đường's cinnabar-digging lease at Thần Sa Khoáng—`Loyal`, `Brave`, `Callous`, `Steward`, `Sturdy`, `Poison-proofed`—wanting a full ore trough every day and a ten-year renewal in her own name, while humorously raising contraband spirit-geese behind the drying sheds on spilled washer rice for the governor's table (and paying off a nosy drover for his silence!).\n\nCompared to Master Refiner Thiệu Ngân Hống's high-alchemy mercury room (w22 #09), Mục Hồng Sa nails the rough-handed **mine-foreman** angle of Hoa Cái Đường with **5 matched scoped mods and ZERO dead mods!** Pairing `Canopy Furnace Canon` (`Spread the Canopy`, `Lift the Lid`, `Pill Smoke`) with **`Sulphur Lung Breath` (`Hold the Fume`)**—hardening her breath for 4 seconds to become completely immune to Poison, Burn, and Corpse Rot ticks while recovering health—feels *100% authentic* to a cinnabar-mine boss breathing red mineral dust all day! Her Đạo Đồ tree (`Clay Furnace`, `Earthen Gate`, `Watching the Fire`, `Bone-Breaker`, `Mountain Hollow`) fits a tough, callous foreman who swings hard and takes a hit without blinking.\n\nTwo clear blemishes keep her from jumping higher: first, **`Base mao` rolls `Anchor Drop` (*'The anchor drops on its chain'*)**—the `mao` homograph strikes again, handing an inland cinnabar-mine foreman a literal ship's anchor instead of a miner's sledge, pickaxe, or ore-maul! Second, `Hold the Fume`'s bonus healing scales per **Poison** stack on the foe, yet Mục Hồng Sa has zero Poison-applying arts on her bar (unless `Pill Smoke` burns a Wood pill she isn't carrying), leaving half of `Hold the Fume`'s rule dormant against non-poison foes.",
+      "how_to_improve": "Replace her ship-anchor `Base mao` (`Anchor Drop`) with an inland mining tool or heavy Earth/Metal maul/spade weapon so she stops dropping naval anchors inside a cinnabar quarry! Give her a cinnabar-dust Poison/Earth rider (or a pre-loaded cinnabar smoke pill for `Pill Smoke`) so `Hold the Fume`'s per-Poison-stack heal reliably triggers in every fight.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinnabar-Trough Wash (Thần Sa Tẩy Tào) — Gritty `earth`/`poison` mining art fitting *'The diggings'*: hurls red cinnabar ore-slurry across the pit, laying 2 Earth stacks and 2 Poison stacks (instantly fueling BOTH `Lift the Lid`'s stack-scaling AND `Hold the Fume`'s per-Poison healing!).",
+          "Foreman's Heavy Tamping (Kháng Trưởng Trọng Chùy) — Replaces nautical `Anchor Drop` with a slow, earth-cracking quarry-sledge blow that breaks enemy block."
+        ],
+        "new_items_or_sets": [
+          "Thần Sa Cinnabar Pick-Maul (Thần Sa Quật Chùy) — Named G2 mining weapon replacing her jarring nautical `Mao`: grants +10% physical/earth pierce and automatically loads 1 raw Cinnabar-Poison lump for `Pill Smoke` to burn each fight.",
+          "Spilled-Rice Goose-Whistle (Tào Mễ Nga Địch) — Hilarious G2 secret trinket nodding to her drying-shed spirit-geese: grants +6% mission income and once per fight summons an indignant fat spirit-goose to peck the foe for 1 s of Off-Guard!"
+        ],
+        "new_effects_or_systems": [
+          "Mining/Quarry Weapon Variant (`chuy` / Maul & Pick) — Separating inland heavy mining/forging mauls from nautical ship-anchors (`mao`) so quarry foremen and smiths keep heavy `3.45c` slams with authentic mountain-digging visuals."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Authentic cinnabar-mine foreman grit: `Canopy Furnace` + `Sulphur Lung Breath` (`Hold the Fume`) + `Clay Furnace`/`Bone-Breaker` with zero dead mods.",
+        "biggest_gap": "Dropping a literal ship's anchor (`Anchor Drop` from `Base mao`) inside an inland cinnabar mine, while `Hold the Fume`'s Poison-stack heal lacks a Poison source."
+      }
+    },
+    "cat_thoi_phong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Cát Thối Phong ('The Quenched Edge') is a boisterous, delightfully distinct breath of forge-smoke inside Thiên Xu Tông! Guest armourer (`khach_khanh`) of the seat and proud son of Thối Tinh Môn's head—`Gregarious`, `Greedy`, `Arrogant`, `Refiner`, `Clan heir`, `Sturdy`, `Forge-scarred`, `Drinker`, `luyen_khi: 6`—dreaming of reforging the legendary `Trầm Sa Kích` in his own name while cheekily double-selling worn guard blade-steel back to the smelters so his father's accounts record the ingots twice! His build thesis—*'Outside the lineage: a Thối Tinh smith's method and a forge-scarred hide'*—is executed with refreshing independence.\n\nUnlike every orthodox Thiên Xu disciple running `Dipper Handle Canon`, Cát Thối Phong proudly fights with his own family's smithing traditions and **8 matched scoped mods (ZERO dead mods!)**: full Layer 6/6 **`Nine-Temper Scripture`** (`Whetstone Pass`, `Blood-Quench Blade`, `Sheathed Edge`, `Shatter-Edge Cleave`) paired with **`Iron Hide Manual`** (`Iron Hide Stance` — literally *'a forge-scarred hide'*, granting +120 resistance, +35 block, and banking Metal buff stacks on every blow taken!). His Đạo Đồ tree is pure smithy craft (`Bronze Spade`, `Ore Vein`, `Iron Shirt`, `Jade Carving`, `Moon Blade`), and pairing a Metal `Phi Kiếm` with Fire-attuned `Giáp` armor evokes red-hot steel plunged into quenching water!\n\nTwo modest blemishes hold him just below masterpiece: first, `Iron Hide Stance` explicitly **suppresses `Shatter-Edge Cleave`** while active—which makes awesome rhythmic sense *if* he toggles out of Iron Hide once 8 Metal buff stacks accumulate to unleash a 4x Shattering Blow, though in practice locking his own Layer 6 capstone finisher can feel clunky; second, plain generic `Phi Kiếm` + `Giáp` miss his dream of reforging `Trầm Sa Kích` or his wine-soaked smithy swagger.",
+      "how_to_improve": "Add a clear release interaction between `Iron Hide Stance` and `Shatter-Edge Cleave` (e.g., reaching 8 Metal buff stacks automatically drops `Iron Hide` to swing an empowered `Shatter-Edge Cleave`!) so his two techniques dance instead of stepping on each other, and upgrade his generic `Phi Kiếm` into a named Thối Tinh Quenching Blade or Halberd-Blank.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Quench the Forge-Hide (Thối Hỏa Xuất Lô) — Stance-release smithing art bridging `Iron Hide` into `Shatter-Edge Cleave`: automatically drops `Iron Hide Stance` once he holds 6+ Metal buff stacks, venting forge-steam (+10% Fire/Metal crit) and unlocking an instant 4x `Shatter-Edge Cleave`!",
+          "Double-Counted Ingot (Nhị Kế Phế Thiết) — Cheeky `Greedy` / `Refiner` passive nodding to his worn-steel racket: every Metal buff stack spent by `Shatter-Edge Cleave` refunds half its duration as fresh Temper stacks."
+        ],
+        "new_items_or_sets": [
+          "Unfinished Trầm Sa Halberd-Blank (Trầm Sa Phôi Kích) — Named G2–G3 weapon replacing his generic `Phi Kiếm`, representing his burning ambition to reforge Trầm Sa Kích: grants +8% `artifact_power_pct`, +6% `[kim]` crit, and lets `Blood-Quench Blade` restore 1% extra health when he wears Fire-element armor."
+        ],
+        "new_effects_or_systems": [
+          "Forge-Master Stance Release (Xuất Lô Phá Thế) — An AI/stance rule for self-suppressing tank stances (`Iron Hide` suppressing `Shatter-Edge`, `Rooted Form` suppressing `Thorn Rain`) that auto-toggles off once the finisher's breakpoint stack threshold is reached, rewarding deliberate build-up-and-release play!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Refreshingly authentic *'Outside the lineage'* guest-armourer build: Thối Tinh `Nine-Temper` + `Iron Hide` + smithing tree (`Ore Vein`, `Iron Shirt`, `Moon Blade`) with zero dead mods.",
+        "biggest_gap": "`Iron Hide Stance` suppressing his own Layer 6 `Shatter-Edge Cleave` creates awkward friction, and generic sword/armor gear misses his `Trầm Sa Kích` reforging ambition."
+      }
+    },
+    "tu_tri_tiet": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Từ Tri Tiết ('Knows the Measure') deserves so much better than the copy-paste combat sheet she was handed! Clerk of Thiên Xu Tông's Bridge Court and disciple of the corrupt junior judge Trọng Khắc Kỷ—`Honest`, `Cautious`, `Diligent`, `Steward`, `Scholar's child`, `Keen`—she wants to leave her master's dirty service with her own name clean, and bravely copies one of his bought rulings every week into a secret second ledger hidden inside the Court's rice jar with the exact date the bribe arrived! And look at her wonderfully evocative build thesis: ***'A clerk's guard and a seal she has never used.'***\n\n**Now compare her actual build to slimy, faithless wax-key thief `hoang_phu_tich` (w22 #06): SHE IS AN EXACT 5-ART, GEAR-FOR-GEAR, DEAD-MOD-FOR-DEAD-MOD CLONE OF HIM!!** Same `Dipper Handle Canon` (`The Handle Points East`, `Sheathed Edge`, `Flying Blade Retinue`), same `Hundred-Blades Canon` (`Needle Rain`, with the exact same dead `status_duration_pct +15 [curse]` mod!), same `Base ấn` (`Seal Slam`) + `Base đạo bào`, same off-weapon `Serpent Spear` notable, AND the exact same fatal mechanical bug where non-Metal `Seal Slam` wipes her own `Dipper Handle` star count every 5 seconds! Worst of all, **her build directly contradicts her own thesis**: she carries **ZERO defensive guard or ward arts** (*'A clerk's guard'*) and spends the entire fight furiously slamming the exact seal she supposedly *'has never used'* while showering enemies in `Needle Rain` bleed-needles! Only her last two notables (`Ritual Bell`, `Soul-Calming Jade`) even whisper of an honest, cautious Bridge Court scholar.",
+      "how_to_improve": "Tear out the off-character `Hundred-Blades Canon` (`Needle Rain` bleed spam + dead `[curse]`) and `Serpent Spear` notable immediately! Give Từ Tri Tiết genuine defensive guard/ward arts (such as a Bridge-Court scholar's barrier or `Iron Hide` / protective `Boundary Stele` guard) to actually deliver *'A clerk's guard,'* and replace her Dipper-wiping `Seal Slam` with an unused passive court-seal trinket that fortifies her guard instead of slamming every 5 seconds!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Measure of the Court (Tri Tiết Hộ Bích) — Pure defensive `metal`/`ward` clerk's art literally delivering *'A clerk's guard'* (0 direct damage so it never breaks `Dipper Handle`!): raises a measured 12% ward and grants +15% status resistance and +15 block for 4 s, reflecting a clean scholar's composure.",
+          "The Unused Seal's Weight (Vị Dụng Chi Ấn) — Poignant reserve art honoring *'a seal she has never used'*: remains deliberately inactive throughout ordinary exchanges (granting passive +10% defense while untouched), and fires ONLY once per fight if she drops below 30% health to slam down a massive, clean judicial Metal verdict!"
+        ],
+        "new_items_or_sets": [
+          "Rice-Jar Bribe Ledger (Mễ Vượng Mật Sổ) — Hidden G2 scholar's charm honoring her courageous whistleblower secret: grants +10% soul resistance, +8% evade, and +15% damage dampening against `Greedy` or `Deceitful` opponents."
+        ],
+        "new_effects_or_systems": [
+          "Unspent-Relic Restraint Mechanic (Tàng Ấn Bất Phát) — A cool lore-combat rule for honest clerks and restrained judges who carry an official seal they refuse to abuse: keeping an artifact's active skill uncast builds passive 'Clean Measure' defense and soul-clarity stacks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Courageous Bridge-Court whistleblower lore (hiding copied bribe-rulings in the Court's rice jar) echoed quietly by `Ritual Bell` and `Soul-Calming Jade`.",
+        "biggest_gap": "Exact 5-art, gear, and dead-mod clone of slimy `hoang_phu_tich`—packing zero guard arts and slamming a Dipper-wiping seal despite thesis 'A clerk's guard and a seal she has never used.'"
+      }
+    },
+    "sai_thanh_phong": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Sài Thanh Phong ('Green Maple') made me grin from ear to ear with his biography! A 75-year-old `Gregarious`, `Arrogant`, `Patient`, `Long-secluded` Maple Hall alchemist at Lạc Hà Tông—'the Wood root the move saved' (`moc: 70, tho: 46`, `dan_dao: 4`)—who longs to argue in favor of the sect's move at the high table and secretly mails impassioned essays to elder Ngạc Viễn Sơn under the pseudonym of an invented outer-gate steward, receiving polite replies to his imaginary alter ego for two whole winters! And his auxiliary `Evening Song of the Boats` (`Coming Home at Dusk`, `Oars Together`, `The Ninth Verse`) hilariously captures half of his build thesis (*'A healer who talks through the whole fight'*): he literally sings non-stop verses across the entire fight!\n\n**Now check the other half of his thesis—*'A HEALER'*—and blink in disbelief!!** Look at his stats: **`moc: 70` primary Wood root**, `Archetype: dan_su`, `dan_dao: 4`, and a Đạo Đồ tree pouring THREE full notables (`Spirit Berries`, `Healing Herbs`, `Spreading Canopy`) plus `Evening Song` into **`+29% healing_pct`!!** **AND YET HE HAS ZERO ACTIVE HEALING ARTS!!** His ONLY heal in the entire 7-art bar is a once-per-fight 1%/sec trickle after dropping Wounded (`The Ninth Verse`)! Why? Because instead of a Wood healing canon fitting a `moc: 70` Maple Hall alchemist, his main technique is Layer 8/9 **`Mountain Heart Canon`**—a brutal, rock-crushing Earth juggernaut (`Mountain Stance`, `Sinking Weight`, `Bastion Reprisal`, and a colossal `3.8c` **`Strata Hammer`**)! Watching a long-secluded Maple Hall 'healer' with `+29% healing_pct` and zero heals lecture his opponent while crushing their skull with a `Strata Hammer` is unintentionally comedic—but it completely contradicts his healer identity and wastes almost his entire healing tree!",
+      "how_to_improve": "Swap out the off-fantasy, zero-heal `Mountain Heart Canon` for a genuine Wood-Earth healing canon—such as `Verdant Cycle Scripture` or Lạc Hà's `Sunset Cloud Canon` (which at least brings `Second Spring` and continuous `Lone Duck` healing!)—so his `moc: 70` primary root, `dan_su` alchemy, and `+29% healing_pct` tree actually heal while he talks nonstop through `Evening Song of the Boats`!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lecture While Bandaging (Thuyết Lý Phù Thương) — Comedic `Gregarious` / `Arrogant` Wood-song heal art realizing *'A healer who talks through the whole fight'*: restores health (finally activating his `+29% healing_pct`!) while delivering an unstoppable 4-second speech that grants +10% art speed and irritates the foe into taking +10% more Earth/Wood damage.",
+          "Pseudonym's Reply (Hư Danh Hồi Thư) — Witty reserve buff nodding to his two-winter fake-steward letters with Ngạc Viễn Sơn: echoes the buff effect of his last `Evening Song` verse under a second 'voice,' extending its duration by 3 s."
+        ],
+        "new_items_or_sets": [
+          "Imaginary Steward's Correspondence Censer (Hư Thư Hương Lô) — Named G2 Wood censer replacing his generic `Hương Lô`: stuffed with Ngạc Viễn Sơn's polite letters; grants +10% `healing_pct` and adds a 2% health heal every time he casts any `[song]` art!"
+        ],
+        "new_effects_or_systems": [
+          "Song-Triggered Healing Scaling (Ca Khúc Dưỡng Sinh) — A fun bardic-alchemist synergy where casting non-damaging `[song]` verses automatically pulses small Wood healing ticks, making chatterbox healers like Sài Thanh Phong genuinely sustain through conversation."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Laugh-out-loud fake-steward pen-pal secret and non-stop `Evening Song of the Boats` chatter nails 'talks through the whole fight' (0 dead scoped mods).",
+        "biggest_gap": "A `moc: 70` 'healer' stacking `+29% healing_pct` across 3 Wood notables who has ZERO healing arts—instead swinging a brutal Earth `Strata Hammer`!"
+      }
+    },
+    "uong_tam_pham": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Uông Tầm Phàm ('Looking for the Sail') is salt-spray, blue-collar xianxia storytelling with a big, quiet heart. A 50-year-old street-orphan wreck-diver of empty Bích Không Cảng—`Stubborn`, `Reclusive`, `Generous`, `Wanderer`, `Sturdy`, `Collector`, `Obsessive training`—whose father sailed away on the first lost boat, quietly leaving his best salvaged treasures unsigned on shipbuilder Hầu Bách Chu's doorstep to fund the third boat's hull while hoping for one berth and the last chart of his father's course. His build thesis (*'A diver's Water method and a wake verse for coming back up'*) is realized with wonderful, unpretentious charm.\n\nLook how authentically every piece fits a deep-harbor wreck-diver with **zero dead mods**: **`Pearl Diver's Breath`** gives him `Gathering Wave` and **`Empty Lungs (Không Phế)`**—holding an empty-lung breath for 5 seconds to become completely immune to Heavy Breath, Silence, Sealed Meridian, and timer delays with +50 status resistance and +3% linh lực regen! **`Returning Wake Verse`** (`Backwash Seal`) literally gives him *'a wake verse for coming back up,'* echoing every third Water art! And for once, **`Base mao` (`Anchor Drop`: *'The anchor drops on its chain'*)** is **100% lore-accurate** on a harbor wreck-diver sinking down a chain to salvage sunken hulls! Even his deep-water Đạo Đồ notables (`Heavy Water`, `Dark Water`) evoke crushing harbor depths.\n\nTwo modest gaps keep him from reaching masterpiece status: first, `Gathering Wave`'s empowered crest requires `2–3 Tide`, `Deep Lake`, or `2 Slowed Time`, yet Uông has **zero Tide generators and zero Slowed Time**, capping `Gathering Wave` at plain un-crested wave banks; second, generic `Base mao` and `Base đạo bào` miss his poignant salvaged treasures (especially the bronze ring's twin he sold to Lận Viễn Phàm!).",
+      "how_to_improve": "Give `Empty Lungs` or `Backwash Seal` a small Tide-generation rider (e.g., holding `Empty Lungs` builds 2 Tide as he surfaces!) so `Gathering Wave` can actually crest as he comes back up! Upgrade his generic `Đạo Bào` or `Mao` into a salvaged harbor-diver keepsake referencing his father's lost ship or the twin bronze ring.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Break the Surface (Phá Lãng Thượng Phù) — Diver's surfacing finisher from `Pearl Diver's Breath`: firing a Water art right after `Empty Lungs` ends adds 3 instant Tide stacks and crests `Gathering Wave` upward with a burst of +20% crit chance ('coming back up').",
+          "Salvage-Chain Hook (Trầm Chu Câu Tác) — Harbor wreck-diver physical/water strike: drags the foe's guard down like a sunken hull, applying 2 Slowed Time stacks (also unlocking `Gathering Wave`'s crest condition!)."
+        ],
+        "new_items_or_sets": [
+          "Twin of the Sold Bronze Ring (Cô Phàm Đồng Hoàn) — Named G2 salvaged trinket/ring honoring his secret sale to Lận Viễn Phàm: grants +10% `co_duyen_pct`, +10% Water speed, and turns `Empty Lungs` into a 2-Tide generator.",
+          "First-Boat Salvaged Anchor (Sơ Phàm Trầm Mao) — Named G2 diver's anchor replacing his generic `Mao`: grants +10% Cold resistance and lets `Anchor Drop` count as a `[water]` art so `Backwash Seal` can echo its heavy drop!"
+        ],
+        "new_effects_or_systems": [
+          "Breath-Hold Depth Gauge (Tiềm Uyên Tức Độ) — A unique diver-cultivator mechanic where holding `Empty Lungs` builds 'Depth' stacks each second without attacking, then converts every Depth stack into a surfacing surge (`Tide` + speed + crit) the instant the diver strikes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Pearl Diver's Breath` (`Empty Lungs`), `Returning Wake Verse`, `Heavy Water`/`Dark Water`, and a genuinely lore-accurate harbor-diver `Anchor Drop` nail his thesis word-for-word.",
+        "biggest_gap": "Having zero Tide or Slowed Time prevents `Gathering Wave` from ever cresting, while plain gear misses his poignant doorstep salvage finds and sold bronze ring."
+      }
+    }
+  }
+}

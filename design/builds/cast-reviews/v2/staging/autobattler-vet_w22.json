@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w22",
+  "reviews": {
+    "tang_van_tieu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Tăng Vân Tiêu (77.0% Trúc Cơ, 7/7 matched scoped mods, 0 dead) stitches together a surprisingly clever **Sunset-Cloud-Feeds-Fray** status engine! Trace his 0–10s timeline: `The Sunset Clouds Fly with the Lone Duck` (4s) lays a 10-second Earth Field that drops 1 Earth debuff stack every second (and 1 Slowed Time per second once the foe hits 5 Earth) while ticking `The Glow Deepens` (+4% Earth damage every 6s, uncapped). Every single one of those Earth/Slowed-Time ticks automatically writes **Fray** for `Fraying Thread` (3s, lays Sundered!) and stacks four distinct statuses (Earth, Slowed Time, Sundered, Stagnation) to unlock `Ripening Curse`'s **Blooming Curse (3x)** and `Fraying Thread`'s **6-Fray (3x) tear**! Meanwhile, `Sinking Weight` (6s, 2.6c -> 3.5x + 2s universal delay) and his relentless **1.0-second `Coin Shot` (1.48c Physical)** pound straight through that Sundered (-150 resistance) defense.\n\nSo why does this fun merchant-schemer settle into a solid 6.5 instead of an 8.0+ standout? Two big missing finishers and an economy-bloated tree cap his ceiling: first, **his `Ruin Ledger Scripture` passive (`Written in the Ledger`) is 100% orphaned!** It faithfully tracks Debt counters every time he takes a hit so that **`Gathered Ruin Verdict`** can spend them for +15% damage per Debt—yet at Layer 5/9 he hasn't unlocked `Gathered Ruin Verdict`, leaving his entire passive Debt bank unspendable! Likewise, at Layer 3/15 of Sunset Cloud Canon he lacks `Last Light on the Field`, and `Fraying Thread` (`0.25c`) + `Ripening Curse` (`0.4c`) have tiny base coefficients without `Gathered Ruin Verdict` to cash out the setup. Second, three of his five Đạo Đồ notables (`Gate of Faith`, `Ore Seam`, `Spirit Coin`) are non-combat crafting/economy stats on a `can_cot: 56` frame.",
+      "how_to_improve": "Push `Ruin Ledger Scripture` up one tier (or swap `Ripening Curse` for `Gathered Ruin Verdict`) so `Written in the Ledger`'s on-hit Debt counters finally have their explosive finisher! Swap `Ore Seam` and `Spirit Coin` for Earth/Chaos combat notables (or give him a Caravan Chit-Coin artifact that converts `Coin Shot` crits into +1 Fray or spends Debt counters at half rate).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Foreclosure Chit (Tịch Thu Phiếu): 5s `[chaos, curse, artifact]` art bridging his missing `Gathered Ruin Verdict`—spends active `Written in the Ledger` Debt counters to deal bonus Chaos/Physical damage and force the foe to pay +20% more mana on their next 2 arts."
+        ],
+        "new_items_or_sets": [
+          "Caravan Chit-Purse (Thương Đội Tiền Đại — G2 Unique Utility): +6% max HP, +8% Chaos/Earth attack; Passive 'Keep Count': every 3rd `Coin Shot` counts as an Earth/Curse status batch for `Fraying Thread`, guaranteeing 6-Fray tears on every single 3s cycle!"
+        ],
+        "new_effects_or_systems": [
+          "Orphaned-Passive Linter Check: Automatically flag technique passives whose payoff art is not yet unlocked at the character's current layer (like `Written in the Ledger` banking Debt for an unlocked-only-at-L6+ `Gathered Ruin Verdict`), so passive text either scales into a fallback payoff or unlocks at the right layer."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sunset Cloud's per-second Earth + Slowed Time ticks automatically feed `Fraying Thread` (6 Fray) and 4-status `Ripening Curse` while 1s `Coin Shot` pounds Sundered targets.",
+        "biggest_gap": "`Written in the Ledger` banks Debt counters for `Gathered Ruin Verdict`—an art he does not have unlocked—while 3 of 5 tree notables are non-combat crafting/economy stats."
+      }
+    },
+    "ton_tuyet_bich": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Tôn Tuyệt Bích (76.7% Trúc Cơ, **18 matched Sword/Metal scoped mods!**) is a blistering, high-octane **Crit-Sword Shredder** that hits like a buzzsaw—yet hides one hilariously ironic timeline contradiction right in the heart of his main scripture! First, celebrate why his 0–10s offensive cascade is awesome: between `Sword heart` (+6% Sword atk, +3% crit), `Rain-Chain` (+5% Metal, +5% Sword, +3% Sword crit), `Hundred-Blades` (+4% Metal crit, +7% Metal speed), and **SIX pure Sword notables** (`Edge of Autumn`, `Sword Rainbow`, `Sword Bow`, `Sword Heart`, `Point of the Blade`, `Sword Intent` = **+31.5% Sword atk, +16.5% Sword crit, +40% Sword crit dmg!**), he swings with nearly **30% Sword crit chance and +40% crit damage**! `Sundering Wedge` (5s) drops **2 Sundered (-300 resistance!)**, instantly unlocking `Sheathed Edge` Step 2 (2x draw!) and feeding `Flying Blade Retinue`! Every crit on `Blood-Quench Blade` (4s, +5 Metal buffs) heals 2% HP and stacks Temper, `Needle Rain` (6 independent-crit needles!) + `Flying Blade Retinue` bury the foe in Metal debuffs, and `Where the Drop Falls` (4s) punishes enemy attacks with a sure-hit Metal cut dealing **+8% per Metal stack**!\n\n**NOW CATCH THE GLARING TIMELINE CONTRADICTION**: Read his build note (*'Waits, then one cut'*) and his main scripture's TWO signature passives: **`Not a Drop Spilled`** (*'Each second in which you fire **no damaging art** fills a bronze cup...'*) and **`Return to the Scabbard`** (*'After **3 s in which you fire no damaging art**, the foe counts as unstruck again...'*). **ALL SEVEN OF HIS ARTS ARE RAPID-FIRE DAMAGING ARTS (`2s`, `3s`, `4s`, `4s`, `5s`, `8s`, `9s`)!** He literally NEVER goes 3 seconds without firing a damaging art—meaning `Return to the Scabbard` triggers **ZERO times per fight** and `Not a Drop Spilled` starves completely! Toss in **ZERO armor/wards/shields** (only base `phi_kiem` + `nhan`) while paying `-6% HP` every 4s on `Blood-Quench Blade` (plus dead `attack_pct +6 [loi]`), and this glass-cannon duelist wins fast or shatters fast!",
+      "how_to_improve": "Either lean into his `Rain-Chain` wait-and-cut fantasy by trimming `Needle Rain` + `Flying Sword Strike` and slotting 2 non-damaging defensive wards/stances so `Return to the Scabbard` (3s wait -> un-evadable first-strike re-arm!) and `Not a Drop Spilled` actually charge up into massive one-cut executions—OR swap his base ring for Body Armor (`giap`) and swap `Rain-Chain` for `Nine-Temper Scripture` (`Whetstone Pass`) so his 7-attack Crit-Sword shredder has real Temper scaling and survival!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sheathed Stance — Listening to Rain (Thính Vũ Liễm Phong): 6s `[metal, sword, ward]` non-damaging parry stance that holds for 3s (+25 block, +20 evade), deliberately triggers BOTH `Not a Drop Spilled` (3 bronze cups!) AND `Return to the Scabbard`, and unleashes an empowered counter-draw!"
+        ],
+        "new_items_or_sets": [
+          "Red-Stitch Duelist Scabbard (Hồng Châm Kiếm Sao — G2 Unique Utility): +8% max HP, +6% Sword crit; Passive 'Third Lesson': allows `Where the Drop Falls` to count as a non-damaging wait until triggered, letting `Not a Drop Spilled` cups accumulate while waiting for the foe's strike!"
+        ],
+        "new_effects_or_systems": [
+          "Wait-Passive Compatibility Warning: Warn in build diagnostics when a fighter slots `Not a Drop Spilled` / `Return to the Scabbard` / `The Seventh Star Falls` (requiring 3s+ without firing damaging arts) alongside 5–7 short-CD damaging arts (`2s–4s`), preventing dead wait-passives."
+        ]
+      },
+      "highlights": {
+        "best_thing": "18 matched Sword/Metal modifiers (~30% Sword crit, +40% crit damage) driving Sundered `Sheathed Edge`, `Blood-Quench` Temper crits, `Flying Blade Retinue`, and `Where the Drop Falls` counters.",
+        "biggest_gap": "Seven non-stop damaging arts (`2s–5s` CDs) completely starve both `Not a Drop Spilled` and `Return to the Scabbard`, while zero armor + 6% HP self-costs leave him glassy."
+      }
+    },
+    "ta_khac_thach": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Tả Khắc Thạch (75.1% Trúc Cơ, 10/10 matched scoped mods, 0 dead) pairs two super cool Heavenly Pivot canons—`Dipper Handle` + `Boundary Stele Array`—yet trips face-first into the exact same **Dipper Handle Star-Wipe trap** we caught on Chử Bình Quân! First, credit the genuinely awesome half of his build: **`Boundary Stele Array Canon`** is a delight to watch! `Plant the Stele` (3s, non-damaging!) stacks Stele charges (+8% ward strength per Stele, and at 2+ Steles lays 1 Earth stack + 1 Slowed Time every second!). Once 2 Steles stand, `No Crossing the Line` (8s, non-damaging!) lights the boundary for 6s—punishing every single enemy action with **+1 Slowed Time and +3 Earth stacks**! Then `Bastion Reprisal` (9s) pops a 12% max-HP body shield that bursts for 2.5c + 6 Earth if broken, OR slams for **3x (and 2.5x more by spending 8 Earth!)** if the shield holds! Paired with `Flying Blade Retinue` flying swords, that's a super tanky, flavorful Stele-Warden core.\n\n**NOW CATCH THE TWO BROKEN `DIPPER HANDLE` PAYOFFS**:\n1. Read `The Handle Points East`'s rule: *'Before the seventh star the handle loses count, and its stars are cleared, when you fire a damaging art that is not Metal.'* **He has `Seal Slam` (5s CD, `c_art=3.2`, NON-METAL!) AND `Bastion Reprisal` (9s CD, `c_art=2.2`, EARTH/NON-METAL!) right on his bar!** Every 5 seconds `Seal Slam` fires and **INSTANTLY WIPES HIS DIPPER HANDLE STARS BACK TO ZERO**—meaning he literally NEVER reaches 7 stars in live simulation!\n2. Just like Chử Bình Quân, he has **ZERO Temper and ZERO Sundered**, freezing `Sheathed Edge` (3s) permanently on Step 1! Plus `Calm` (-6 status resist) and `Stubborn` (+6 status resist) cancel each other out, and `+9.2% formation_power_pct` lacks direct scaling inside his Stele arts.",
+      "how_to_improve": "Swap base `an` (`Seal Slam`) for a Metal-tagged stele-carving chisel or drop `Dipper Handle` for a pure Earth/Formation Stele-Breaker technique—and clarify whether `Bastion Reprisal` (an Earth ward-slam) can be excluded from wiping `The Handle Points East` (or swap `Dipper Handle` for `Bowing Stars Canon` so `Fixed Pole` + `Boundary Stele` forms a 100%-pure, zero-conflict Earth Stele fortress!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Carve the Boundary (Khắc Giới Trảm): 4.5s `[metal, earth, seal]` strike replacing generic `Seal Slam`—carries the `[metal]` tag so it ADVANCES `The Handle Points East` instead of wiping it, lays 1 Sundered when 2+ Steles stand (helping unlock `Sheathed Edge`!), and refreshes Stele duration by 2s!"
+        ],
+        "new_items_or_sets": [
+          "Giới Bi Rope-and-Chisel (Giới Bi Thằng Tạc — G2 Unique Seal/Utility): +10% body shield, +8% Metal/Earth attack; Passive 'Measured Step': `Bastion Reprisal` gains the `[metal]` tag while 2+ Steles stand, stopping it from resetting `The Handle Points East`."
+        ],
+        "new_effects_or_systems": [
+          "Stele-Line Visual Perimeter & Escalating Cost Warning: Render active Steles as glowing carved stone pillars linked by golden tripwires that flash whenever `No Crossing the Line` punishes an enemy cast, and cap auto-cast Stele mana-escalation at 3 Steles so the AI doesn't accidentally OOM itself."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Plant the Stele` + `No Crossing the Line` punishes enemy casts with 3 Earth stacks/sec and Slowed Time straight into massive `Bastion Reprisal` shield slams.",
+        "biggest_gap": "Non-Metal `Seal Slam` (5s) and Earth `Bastion Reprisal` (9s) wipe `The Handle Points East` back to 0 stars before it can ever hit 7, while zero Temper/Sundered freeze `Sheathed Edge` at Step 1."
+      }
+    },
+    "ha_tinh_can": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "STOP EVERYTHING AND APPLAUD **Hà Tĩnh Cần (71.2% Trúc Cơ, 1.32x Realm Median)**! This 160-year-old, **Sickly (`can_cot: 36`, `-4% HP`), Waning-Years (`-6% HP`)**, 3-notable hermit elder wearing zero named gear and **ZERO DAMAGING ARTS (`c_art=0` on all 3 skills!)** still beats **71.2% of Trúc Cơ**—and tracing *HOW* her 3-art engine works is pure auto-battler magic!\n\nHer entire offense lives inside TWO sublime `Canon of the Good Rain` passives: **`Moistens Without a Sound`** (each heal restored to you—up to 3/pulse—adds **+1 Wood buff stack for 8s!**) and **`Water Wears the Stone`** (each heal restored to you—up to 3/pulse—**drips on the foe as a free Physical hit of `0.15 + 0.01` per Wood buff stack held!**). Now watch her 0–15s combat timeline unfold:\n- **0–5s Opening**: `Follows the Wind Into the Night` (8s) calls a 6s soft rain Field (+2% HP/s, +1 Wood buff/s, +1 Slowed Time every 2s). Every single second of rain healing immediately triggers BOTH passives: stacking Wood buffs AND dripping scaling Physical raindrops onto the foe!\n- **6–15s Ramp**: `Call the Grain Rain` (10s, 4s channel) overlaps right on top of the rain Field—now she's triggering **multiple heals per second**, cleansing **1 debuff AND 1 curse EVERY SECOND** (shrugging off Poison, Curses, and even anti-heal `Withering`!), slapping **Off-Guard (cannot evade!)** on the foe so every single `Water Wears the Stone` raindrop hits guaranteed, and watching her Wood buff stacks rocket toward 12–20+!\n\n**THE ONLY REAL FLAW KEEPING THIS 3-ART MASTERCLASS FROM A 9.0**: Look at her 3rd art, **`When the Season Comes`** (7s CD): *'When you hold at least 4 Wood buff stacks and **95% health or less**, spends **ALL your Wood buff stacks** to restore 2% max HP per stack...'* Because its HP gate is **95%**, the instant she takes a single scratch, `When the Season Comes` **EATS EVERY SINGLE WOOD BUFF STACK SHE JUST BUILT**, slashing `Water Wears the Stone`'s scaling right back to `0.15`! Combine that with her fragile `can_cot: 36` + `-10% HP` traits against burst assassins (and a modest 3-notable tree), and she's one smart threshold tweak away from a true masterpiece!",
+      "how_to_improve": "Lower `When the Season Comes`'s cash-out trigger from `95% HP` down to `<=55% HP` (or let it spend only HALF her Wood buff stacks!) so she stays at 15–25+ Wood buff stacks raining heavy `0.35c–0.40c` `Water Wears the Stone` drops every pulse instead of cannibalizing her own offense at 94% HP! Also add a 4th Wood shield/HP notable to protect her fragile `can_cot: 36` opening.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ditch-Reed Raincoat (Tĩnh Cần Vũ Y): Reserve ward triggered once per fight below 50% HP—raises a 15% max-HP Wood barrier scaled by active Wood buff stacks WITHOUT consuming them, protecting her Sickly `can_cot: 36` frame long enough for `Call the Grain Rain` to stabilize."
+        ],
+        "new_items_or_sets": [
+          "Cut-Pole Rain Banner (Đoạn Can Vũ Kỳ — G2 Unique Banner): +10% max HP, +12% Wood buff duration; Passive 'Unpaid Rain': when `Call the Grain Rain` burns HP instead of mana (below 3% linh lực), each second channeled doubles `Water Wears the Stone`'s drip damage!"
+        ],
+        "new_effects_or_systems": [
+          "Raindrop-Erosion Stack Counter (`Water Wears the Stone`): Add a visible stone-cracking counter on the opponent that gains +1% Physical vulnerability for every 10 raindrops landed, giving zero-attack-art drip builds a thrilling, inevitable 15s+ 'stone finally splits!' climax."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-attack-art 3-skill engine where `Follows the Wind` + `Call the Grain Rain` cleanse curses every second and turn heal ticks into Off-Guard `Water Wears the Stone` Physical drips (71.2% Trúc Cơ at `can_cot: 36`!).",
+        "biggest_gap": "`When the Season Comes` triggers at `<=95% HP` and devours ALL her Wood buff stacks, constantly resetting `Water Wears the Stone`'s per-stack damage ramp."
+      }
+    },
+    "lam_ham_suong": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lam Hàm Sương (70.4% Trúc Cơ, 3/3 matched scoped mods, 0 dead) runs a respectable Water sustain-and-delay package—`Moon-Holding Scripture` + `Undertow Litany` + `3.2c Seal Slam`—that survives nicely through mid-Trúc Cơ via `The Moon in the Water` (8s: 4s decoy restoring 8% mana when hit), `Seep-Through Palm` (3s, 2c 50% Phys/Water, -0.4s CD shaving), and `Drag of the Deep` (5s, Slowed Time + 1s slowest-art delay). That steady tempo-control core keeps her comfortably above the realm median (1.32x).\n\nUnder an auto-battler microscope, however, **her two halves quietly work against each other** and leave several stats stranded:\n1. **`Full Pool`'s Stillness Scaling Is Permanently Reset!** Look at `Full Pool` (7s): *'4 s of pool-restoration: 1.5% max HP/sec **plus 0.5% per second since your last damaging or movement act** (uncapped).'* That mechanic is designed for patient stillness builds—yet `Undertow Litany` + `Seal Slam` fire damaging arts every **3s (`Seep-Through Palm`), 5s (`Drag of the Deep`), and 5s (`Seal Slam`)**, constantly resetting her stillness clock to 0–2s!\n2. **No Tide Spender & Clipped `Deep Lake` Damage**: Without `Swelling Tide Palm` or `Gathering Wave`, her ONLY Tide payoff is exiting `Deep Lake Stance`—whose 3s auto-toggle and **-30% damage dealt** penalty weaken her `Seep-Through Palm` and `3.2c Seal Slam` whenever she's inside!\n3. **Unused Tree & Trait Stats**: `Deep Pearl` gives **`reserve_eff_pct +5` with ZERO reserve arts**, `Hidden Pearl` + `Still Pond` spend half their budgets on `breakthrough_chance`, `Go player` adds `+3% formation_power_pct` with zero formations, and `Diligent` taxes her healing by `-4.8%`.",
+      "how_to_improve": "Commit to one coherent Moon-Holding identity: either lean into patient stillness + `The Moon in the Water` decoy by replacing fast-spam `Seep-Through Palm` / `Seal Slam` with a reserve Water counter-art (activating `Deep Pearl`'s `reserve_eff_pct`!) and letting `Full Pool` tick for huge 4%+ HP/s heals—OR drop `Moon-Holding` stillness for `Still Moon Tide` (`Gathering Wave` + `Swelling Tide Palm`) so `Undertow Litany` feeds a true Water cascade!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bowl of Secret Frost (Băng Oản Ấn): Reserve art (`[water, cold]`, finally activating `Deep Pearl`'s `reserve_eff_pct +5`!) triggered when `The Moon in the Water`'s decoy is struck—fires a 1.8c Cold counter-wave that lays 2 Slowed Time WITHOUT resetting `Full Pool`'s stillness clock (honoring her secret of freezing bowls of pool water at night!)."
+        ],
+        "new_items_or_sets": [
+          "Copied Ice-Scroll Slip (Băng Quyển Sao — G2 Unique Utility): +6% Water attack, +6% evade; Passive 'No Frost Yet': while `Full Pool` is active, your Water arts do not reset `Full Pool`'s stillness bonus and apply 1 stack of Cold/Slowed Time."
+        ],
+        "new_effects_or_systems": [
+          "Reserve-Efficiency Linter Check (`reserve_eff_pct` with 0 Reserve Arts): Flag tree notables like `Deep Pearl` when a character has `reserve_arts=0`, ensuring reserve-focused notables only sit on builds with actual reserve arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`The Moon in the Water` decoy + 8% mana restore paired with `Seep-Through Palm`'s -0.4s CD shaving and `Drag of the Deep` delays gives her clean defensive tempo.",
+        "biggest_gap": "Spamming 3s–5s damaging arts (`Seep-Through Palm`, `Drag of the Deep`, `Seal Slam`) continuously resets `Full Pool`'s stillness-healing bonus, while `Deep Pearl`'s `reserve_eff_pct` sits unused on 0 reserve arts."
+      }
+    },
+    "hoang_phu_tich": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Hoàng Phủ Tịch (70.0% Trúc Cơ, 10 matched mods, 1 dead) is a **textbook tragic victim of base-weapon sabotage**—just ONE gear slot away from a super slick 5-art pure-Metal sword-storm! Look at his core 4 technique arts: `The Handle Points East` (3s, 2.3c Metal), `Sheathed Edge` (3s, 1.1c Metal), `Flying Blade Retinue` (9s, Metal flying swords stacking Metal debuffs -> 3x + extra blades!), and `Needle Rain` (8s, 6 Metal needles laying Bleed + Metal debuffs on crit!). All four are 100% `[metal]`—which SHOULD smoothly advance `The Handle Points East` straight up to **7 stars** by t=10–12s for a devastating double-strike climax!\n\n**EXCEPT HE EQUIPPED BASE `an`, WHICH ROLLS NON-METAL `Seal Slam` (5s CD, 3.2c Physical)!** Because `Seal Slam` is a **non-Metal damaging art** on a 5-second cooldown, every 5 seconds it **INSTANTLY WIPES `The Handle Points East`'s STARS BACK TO ZERO** and locks counting out for 3 seconds! One generic base weapon literally bricks his main canon's headline mechanic! On top of that: (1) stopping `Hundred-Blades Canon` at Layer 4/9 leaves him ONE layer short of `Sundering Wedge`—meaning `Sheathed Edge` has **zero Temper and zero Sundered** (permanently frozen at Step 1!) AND `Hundred-Blades Canon`'s `status_duration_pct +15 [curse]` is **100% dead**! (2) A paper-thin `can_cot: 46` frame with zero heals or wards (even with `Mountain Hollow` +125 phys res and `Gong Stroke`/`Clear Gong` soul res) struggles to survive 15s+ brawls.",
+      "how_to_improve": "Fix TWO tiny things and this jumps from 5.5 straight to 8.0+: first, replace base `an` (`Seal Slam`) with a pure-Metal weapon/utility (or a non-damaging ward like `thuan`/`chuong`!) so `The Handle Points East` NEVER loses count and reliably hits 7 stars every cycle! Second, bump `Hundred-Blades Canon` from Layer 4 to Layer 5/6 to unlock `Sundering Wedge`—instantly activating his dead `[curse]` duration mod AND unlocking `Sheathed Edge` Step 2 + `Flying Blade Retinue`'s Sundered bonus!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wax-Key Archive Seal (Lạp Thược Kim Ấn): 5s `[metal, seal, curse]` art replacing non-Metal `Seal Slam`—deals 2.0c Metal damage (advancing `The Handle Points East`!), inflicts 2 Sundered (unlocking `Sheathed Edge` Step 2 AND his dead `[curse]` duration mod!), and silences a foe's ward for 2s."
+        ],
+        "new_items_or_sets": [
+          "Soft-Wax Key Impression (Nhuyễn Lạp Thược Ấn — G2 Unique Utility): +8% Metal crit chance, +8% max HP; Passive 'Stolen Shelf': the first time `The Handle Points East` reaches 7 stars each fight, immediately bank 4 keen strikes onto `Sheathed Edge` and fire a free `Flying Blade Retinue` sword!"
+        ],
+        "new_effects_or_systems": [
+          "Auto-Check Base-Weapon Tag Conflicts: During cast generation/compilation, block non-Metal weapon-rolled arts (`Seal Slam`, `Gourd Spout`, `Flying Sword Strike`) from auto-rolling onto `dipper-handle-canon` characters, or inherit the weapon's `el: kim` as a `[metal]` art tag so a Metal Seal (`an`, `el: kim`) doesn't count as non-Metal!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "His 4 technique arts (`Handle Points East`, `Sheathed Edge`, `Flying Blade Retinue`, `Needle Rain`) form an all-Metal sword/needle storm backed by +13% Metal speed and +8% Metal crit.",
+        "biggest_gap": "Base `an` (`el: kim`!) rolling non-Metal `Seal Slam` wipes `The Handle Points East` back to 0 stars every 5s, while stopping 1 layer short of `Sundering Wedge` bricks both `Sheathed Edge` Step 2 and his `[curse]` passive."
+      }
+    },
+    "tham_tinh_sa": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Thẩm Tịnh Sa (69.2% Trúc Cơ, Stage 1, 4/4 matched scoped mods, 0 dead) is a quietly clean, super-focused **5-Art Evade-Haste Verdant Cycle** build that punches right up to his exact character fantasy (`'A clerk who can run'`) without a single wasted art slot! Look at why his 5-art bar feels so much smoother than bloated 8–9 art Verdant Cycle variants: he runs ONLY the four core `Verdant Cycle Scripture` arts (`Seed of Spring`, `Rooted Form`, `Second Spring`, `Harvest Bloom`) plus **`Step into the Green`** (6s: +20 evade, 1 decoy, and **-2 seconds off every other art's cooldown!**)—and carries **NO base weapon**, which means NO off-plan `Needle Rain` or slow `Seal Slam` clogging his rotation!\n\nTrace his 0–12s timeline: `Step into the Green` dodges an opening blow with its decoy, shaves 2 seconds off `Seed of Spring` (5s -> 3s!), `Harvest Bloom` (6s -> 4s!), and `Second Spring` (8s -> 6s!), AND sprouts banked Seeds immediately! Meanwhile, `+10%` Wood art speed (`Verdant Cycle` + `Haze Walk`) cuts `Rooted Form`'s -20% speed tax in half, keeping Seeds, Wood buffs, and Poison ramping cleanly into 4x Empowered `Harvest Blooms` and `Second Spring` echoes!\n\nWhy does such a tidy 5-art loop sit at 69.2% Elo instead of 90%+? Purely **stat-budget and Stage-1 fragility**: he has `can_cot: 48`, a Grade-1 base robe, no weapon stat stick, `Diligent` (-4.8% healing taken), and spends two of his four tree notables on out-of-combat farming/travel (`New Leaf`, `Cardinal Points`)! Mechanically, though, the 5-art core is rock-solid.",
+      "how_to_improve": "Keep the ultra-clean 5-art skeleton intact! Upgrade his Grade-1 robe to Grade 2, swap `New Leaf` and `Cardinal Points` for Wood-debuff or evade/HP notables (`Willow Dance`, `Taproot`, `Bamboo Grove`), and give him a stealthy Port-Book Abacus utility that grants a small shield or mana/heal kick whenever `Step into the Green`'s decoy absorbs a hit.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Second-Ledger Slip (Nhị Sổ Bộ): Reserve evade art triggered once per fight below 40% HP—pops a free `Step into the Green` decoy (+20 evade, -2s all CDs!) and plants 2 Seeds so the fleeing clerk swings straight into an immediate `Second Spring` + `Harvest Bloom` comeback."
+        ],
+        "new_items_or_sets": [
+          "Port-House Double Ledger (Bạch Sa Song Sổ — G2 Unique Utility): +6% evade, +8% Wood art speed; Passive 'Two Parts in a Hundred': every time `Step into the Green` or `Water Ring Step` evades a hit, steal 2% of the foe's linh lực and add 1 Poison stack."
+        ],
+        "new_effects_or_systems": [
+          "Weaponless Caster Bonus ('Empty-Handed Agility'): Give `phap_tu` builds that intentionally equip ring/utility + robe with zero weapon (preserving a hyper-thin 5-art bar!) a small +5% art speed or +3% evade bonus so thin-deck spellcasters aren't just down a stat slot."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Refusing weapon-art bloat keeps a hyper-clean 5-art `Verdant Cycle + Step into the Green` (-2s all CDs!) loop with zero dead mods and zero stance clashes.",
+        "biggest_gap": "Stage-1 `can_cot: 48` fragility, G1 robe, `Diligent` (-4.8% healing taken), and two non-combat farming/travel notables cap his raw stat floor."
+      }
+    },
+    "ha_lang_han": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Hạ Lăng Hàn (67.8% Trúc Cơ, Stage 1) brings one of the flashiest, most visually exciting **Ice-Shatter + Clock-Freeze** kits in Wave 22—a Băng Tâm Các sword prodigy who turns a single combo pulse into a blizzard of brittle fractures! Trace her dream 0–10s sequence: `Deep Winter Form` (4s toggle: +20 res, +1 Frost/pulse, **EVERY HIT — even basics! — lays +2 Ice stacks!**) comes online alongside `Hidden Fragrance` (5s: Cold cut + decoy laying +2 Ice when struck!). Then `Black Ice Glaze` (7s) glazes the target so her next art inflicts **Exposed (-100 resistance!) + 8 Ice stacks + a Cold free hit**, right into **`Five Petals of Cold`** (4s: 5 rapid Cold cuts that lay 1 Ice each + 2 Ice each from `Deep Winter` = **15 ICE STACKS IN ONE CAST** plus a scaling 5th-petal Cold burst!)! Follow that with **`Shatter Palm`** (5s: shatters all 10–15+ Ice stacks into a massive hit + 1 Cold free hit per stack!) OR **`Plum Falls on Snow`** (7s: eats Ice stacks for a huge cut + **1.0-second FULL CLOCK-STOP FREEZE!**), all juiced by `+26%` Ice (`bang`) attack, `+20%` Ice debuff effect, `+10.5%` Cold crit, and `+11%` Sword crit!\n\n**SO WHY IS THIS THRILLING ICE-SWORD ENGINE ONLY AT 67.8% ELO?** Three very real auto-battler simulation snags:\n1. **Three-Way Ice-Stack Cannibalization!** `Plum Falls on Snow` eats ALL Ice stacks at >=5, `Shatter Palm` wants 10 Ice + 2 Frost to shatter ALL Ice, AND `Rime-Lock Seal` wants 10–15 Ice stacks *staying on the foe* to inflict Heavy Breath and delay enemy arts! In auto-play, `Plum Falls on Snow` eating 5–6 Ice stacks right before `Shatter Palm` or `Rime-Lock Seal` fires constantly starves her biggest payoffs!\n2. **`2.0s Flying Sword Strike` Steals `Black Ice Glaze`!** Her plain Physical base sword strike fires every 2s—constantly consuming `Black Ice Glaze`'s next-art buff (wasting her `+26% [bang]` attack and `+10.5% [cold]` crit!) instead of letting `Shatter Palm` or `Plum Falls on Snow` smash the Exposed target!\n3. **100%-Dead `Mill Race` Notable**: `tree:5304:Mill Race` (`+10% [thuy]` speed, `-10% [thuy]` cost) is completely DEAD because all 7 of her elemental arts are `elem/ice` (`[cold]`), NOT Water (`[thuy]`)!",
+      "how_to_improve": "Swap dead `Mill Race` (`['thuy']`) for an Ice/Sword haste or crit-damage notable, drop `Flying Sword Strike` (or upgrade her sword to an Ice-tagged blade) so it stops stealing `Black Ice Glaze` from her Cold finishers, and teach `Plum Falls on Snow` to preserve half the foe's Ice stacks (or wait for 10+ stacks) so it stops cannibalizing `Shatter Palm` and `Rime-Lock Seal`!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "White-Plum Flash (Bạch Mai Thiểm): 2.5s `[cold, sword, quick]` weapon art replacing generic Physical `Flying Sword Strike`—deals 1.5c Cold/Sword damage (scaling with all her `+26% [bang]` & `+10.5% [cold]` crit!), adds 2 Ice stacks, and does NOT consume `Black Ice Glaze` so heavy finishers always claim the Exposed brittle burst!"
+        ],
+        "new_items_or_sets": [
+          "White-Plum Cold-Wrist Blade (Bạch Mai Hàn Kiếm — G2 Unique Sword): +10% Ice attack, +8% Sword art speed; Passive 'Brittle Petals': whenever `Plum Falls on Snow` eats 5+ Ice stacks to Freeze the foe, leave 4 Ice stacks behind as 'Rime Shards' so `Shatter Palm` and `Rime-Lock Seal` never get starved!"
+        ],
+        "new_effects_or_systems": [
+          "Elemental Variant Inheritance Check (`bang` vs `thuy`): Clarify or warn when Ice (`bang`) cultivators pick Water (`thuy`) notables like `Mill Race`—either allow Ice arts to inherit 50% of `thuy` haste/cost or auto-flag dead `['thuy']` mods on pure-`elem/ice` kits."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Deep Winter Form` + `Black Ice Glaze` + 5-hit `Five Petals of Cold` explodes straight to 15+ Ice stacks in a single burst, setting up huge `Shatter Palm` avalanches and 1s `Plum Falls` Freezes.",
+        "biggest_gap": "`Plum Falls`, `Shatter Palm`, and `Rime-Lock Seal` cannibalize each other's Ice stacks, 2s Physical `Flying Sword Strike` steals `Black Ice Glaze`, and `Mill Race` (`['thuy']`) is 100% dead."
+      }
+    },
+    "thieu_ngan_hong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Thiệu Ngân Hống (66.0% Trúc Cơ, **10/10 matched scoped mods, 0 dead!**) is my absolute favorite sleeper design gem of Wave 22! Ignore the modest 66% Elo for a second and watch how absurdly clever his **Sealed-Crucible Mercury-Roast** engine is in motion:\n\n- **0–5s Opening**: `Spread the Canopy` (5s) throws up a beefy **15% max-HP Earth stance ward**, drops 2 Earth debuffs, triggers **`Kiln Hill`'s `Burning Ground` (+2 Burn stacks!)**, AND activates one of the coolest passives in the game: ***'each second the ward holds, ALL debuff batches you laid on the foe are REFRESHED so they do not fade!'*** Right behind it, `Quicksilver` (6s) lays 2 Mercury (Metal debuff) stacks AND coats all his strikes for 5 seconds so every basic attack and every **3-second `Gourd Spout` (2.46c Physical)** applies +1 more Mercury stack!\n- **6–15s Ramp (The Mercury Room)**: Because `Spread the Canopy`'s ward keeps **refreshing EVERY debuff batch every single second**, his Earth stacks, his `Kiln Hill` Burn stacks, AND his `Quicksilver` Mercury stacks NEVER DECAY! By t=6–8s, the foe crosses **9+ Mercury stacks**—automatically triggering **Withering (-50% healing taken — crushing Verdant Cycle healers!)** PLUS scaling Metal DoT (`0.06/Mercury/sec`, boosted by `+12%` Mercury effect & `+16%` duration!). Then **`Lift the Lid`** (7s) blows the crucible open—triggering ANOTHER +2 Burn (`Kiln Hill`), detonating his ward for **1.6x damage + +0.06 per Earth + Mercury stack**! That's a 10/10 thematic and mechanical home run!\n\nWhy does this brilliant alchemist only sit at 66.0% Trúc Cơ? Two clean fixes explain it completely: (1) **`Pill Smoke` (6s, 0.6c Chaos) is dead weight without a prepared pill in his pill slot**, burning a full art cast every 6s for a tiny 0.6c puff; (2) `Lift the Lid` immediately *breaks* his Canopy ward (ending the debuff refresh until `Spread the Canopy` comes back up), and his frail `can_cot: 52` + `Cautious` (-4% HP) + `Alchemist` (-2% HP) + non-combat `Watching the Fire` leave him thin against fast burst.",
+      "how_to_improve": "Give `dan_su` Alchemists (`dan_dao >= 5`) an automatic virtual Grade-2 Mercury/Earth Smoke Pill in duels so `Pill Smoke` actually erupts once per fight into an **8-stack Mercury/Earth cloud** (rocketing him straight past 9 Mercury stacks into Withering at t=4s!), and swap `Watching the Fire` for a ward-efficiency or block notable so his Canopy Ward holds longer!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Seal the Seam (Phong Phùng): Reserve ward triggered when `Lift the Lid` shatters your Canopy ward—preserves the debuff-refresh aura for 3 extra seconds and leaves a 6% residual Earth shield so his debuff stacks never drop between cycles!"
+        ],
+        "new_items_or_sets": [
+          "Mercury-Room Leather Gloves (Hống Thất Bì Thủ Sáo — G2 Unique Utility): +8% max HP, +10% ward efficiency; Passive 'Prepared Censer': automatically loads 1 virtual Grade-2 Metal Smoke Pill at fight start so `Pill Smoke` bursts for +8 Mercury stacks (instantly triggering Withering at t=5s!) and heals you for 1% HP per Mercury stack on the foe!"
+        ],
+        "new_effects_or_systems": [
+          "Virtual Combat Pill Slot for Alchemist NPCs: Any NPC with `dan_dao >= 5` and a pill-consuming art (`Pill Smoke`, `Pill Smoke Ward`) should auto-stock a matching realm-grade combat pill in simulation so pill-censer arts aren't permanently crippled to 0.6c stubs."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Spread the Canopy` continuously refreshing `Quicksilver` Mercury stacks (into 9-stack Withering!), Earth debuffs, and `Kiln Hill` Burns straight into a 1.6x stack-scaled `Lift the Lid` explosion is pure alchemy genius.",
+        "biggest_gap": "`Pill Smoke` wastes every 6s cycle as a 0.6c stub with no prepared pill slotted, while `can_cot: 52` + `-6% HP` traits leave him fragile whenever `Lift the Lid` breaks his ward."
+      }
+    },
+    "cuu_bat_ngu": {
+      "score": 4.0,
+      "verdict": "broken",
+      "deep_dive": "Cừu Bất Ngữ (65.7% Trúc Cơ, 8/8 matched scoped mods) is the **most shocking four-way mechanical pile-up in Wave 22**—surviving to 65.7% purely by stat-checking weaker Trúc Cơ foes with a monstrous `can_cot: 84`, `Robust`, `Body-tempered`, `Mountain Hollow` (+125 Physical res), and `Black Tortoise Shell` while **EVERY SINGLE ONE of his signature payoffs actively bricks another art on his bar!**\n\nCount all FOUR broken mechanics in his 6-art timeline:\n1. **`The Handle Points East` (3s) — PERMANENTLY WIPED!** Needs 7 Metal-only casts without firing a non-Metal damaging art—yet **`Flying Sword Strike` (2s, NON-METAL!)** and **`Coiling Thrust` (3s, NON-METAL!)** fire every 2–3 seconds, resetting his Dipper Handle stars straight back to ZERO for the entire fight!\n2. **`The Seventh Star Falls` (6s) — MOMENTUM STARVED!** Requires you to **WAIT (fire ZERO damaging arts!)** to build Momentum (even while `Flying Blade Retinue` summons strike)—yet his other 5 arts are ALL non-stop 2s/3s/3s/3s damaging spammers! His Momentum stays glued near 0–1 all duel, so he NEVER hits 10 Momentum for the Exposed guard-break!\n3. **`Sheathed Edge` (3s) — FROZEN AT STEP 1!** Zero Temper and zero Sundered anywhere in his kit!\n4. **`Coiling Thrust` (3s) — STEP 3 IMPOSSIBLE!** Step 3 demands 6 Coils AND (**4 Slowed Time** OR a **Nocked Arrow**)—he has ZERO Slowed Time and ZERO Arrows! Even his hefty `+43.3%` crit damage (`Army-Breaker Spear` +30% `[physical]` + `Plum Blossom Spear` +13.3% + mana-on-crit) sits on a tiny `+4%` Metal crit chance!\n\nOn paper he looks like an elite `can_cot: 84` spearman; in live simulation, 4 of his 6 arts are completely hollowed-out shells firing plain base coefficients!",
+      "how_to_improve": "Rebuild him around ONE coherent Martial-Spear identity! To honor his `Army-Breaker Spear` lore: drop `Dipper Handle` (or keep ONLY `Flying Blade Retinue` + non-damaging wards/stances so `The Seventh Star Falls` actually waits while flying blades build 10+ Momentum for a devastating block-ignoring, ward-piercing Exposed spear nuke!), replace base `phi_kiem` with a Shield/Ward, and add a Slowed-Time/Arrow or Metal-tag onto `Coiling Thrust` plus real crit chance (`+12%`) to ignite his `+43.3%` crit damage!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dao-Quang Guard-Stance (Dao Quang Thủ Thế): 6s `[spear, metal, ward]` non-damaging defensive stance replacing `Flying Sword Strike` and `Sheathed Edge`—grants +20 block and +15% crit chance while waiting, lets `Flying Blade Retinue` hits stack `The Seventh Star Falls` Momentum up to 10+, and triggers a massive block-ignoring Exposed spear-crit!"
+        ],
+        "new_items_or_sets": [
+          "Black-Iron Name Ingot (Hắc Thiết Đĩnh — G2 Unique Utility): +10% Physical crit chance, +8% max HP; Passive 'Unspoken Order': gives `Coiling Thrust` the `[metal]` tag (so it stops wiping `The Handle Points East`!) and lets 10-Momentum `Seventh Star Falls` count as 4 Slowed Time to unlock `Coiling Thrust` Step 3!"
+        ],
+        "new_effects_or_systems": [
+          "Composite Anti-Synergy Score Warning: Flag builds where 2+ core mechanics simultaneously contradict each other (`Metal-only streak` + `non-Metal 2s spam` + `Wait-for-Momentum` + `unreachable Step 3`), so high `can_cot` stat-sticks don't disguise 4-way broken kits."
+        ]
+      },
+      "highlights": {
+        "best_thing": "In theory, `Flying Blade Retinue` summons striking while you wait to charge `The Seventh Star Falls` Momentum is a super cool 'army fights while the marshal waits' concept.",
+        "biggest_gap": "Non-Metal 2s/3s spammers simultaneously wipe `The Handle Points East`, starve `The Seventh Star Falls`' Momentum wait, and leave `Sheathed Edge` and `Coiling Thrust` Step 3 permanently unreachable."
+      }
+    },
+    "ong_hai_linh": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Ông Hải Linh (65.2% Trúc Cơ, 8 matched mods, 1 dead) is a **delightfully tight, cohesive 4-Art Bell-Chime Control Fortress**! Every single button on her compact bar feeds directly into the next, creating a super readable, rhythmic combat timeline that is a joy to watch resolve.\n\nTrace her **0–15s Bell-Wharf cadence**:\n- **0–5s Opening**: `Hang the Bells` (8s) strings up **4 Bell charges (10s)** and `Carriage Bell` (6s) rings for 6 seconds. The instant an aggressive opponent starts casting (`foe_pressed`) or evading, BOTH bells start tolling every single second: `Carriage Bell` pings for `0.45c` Physical + 1 Metal debuff, while `Hang the Bells` slaps **1 Slowed Time (3s)** AND **ESCALATING Metal debuff stacks (1 -> 2 -> 3 -> 4+ stacks/sec!)**, all stretched by **+31% `['kim', 'debuff']` duration** and boosted by `+12%` Metal debuff effect!\n- **6–15s Lockout & Shield Wall**: By t=6–7s, the enemy is buried under 10–15+ Metal debuffs (taking +18–27%+ extra Physical damage!). Now **`Ward Peal`** (7s) lands like a thunderclap: **delaying the foe's soonest art by a MASSIVE 2.0 SECONDS** AND raising an **uncapped stance ward worth `6% + 1.5% per Metal stack` (easily 22%–30%+ max-HP shield!)**, backed by `Golden Bell` (+100 all res), `Bell Rim` (+10 block), and `Golden Hum`/`Golden Bell` notables! Right after that, **`Alarm Line`** (7s) rings EVERY hung Bell without spending them—laying 2 Earth debuffs, **stopping the foe's clock for ANOTHER 0.5 seconds**, and hammering them for `0.25c` Physical per Bell charge (scaling up to `2.0c` at 8 Bells!) straight into their Metal-shredded armor!\n\nWhy does this slick 4-art control engine sit at 65.2% Elo instead of 85%+? Three clear tuning limits: (1) **Modest kill speed**: 3 of her 4 arts have `c_art=0`, so against passive/Composed healers who rarely trigger `foe_pressed` (and heal through `Carriage Bell`'s 0.45c pings), she lacks a crisp finisher; (2) `can_cot: 50` + `Grieving` leave her vulnerable if burst hits before her first `Ward Peal`; (3) `Metal and Water` carries a dead `attack_pct +6 [thuy]` mod (zero Water arts!).",
+      "how_to_improve": "Swap `Metal and Water` (`['thuy']`) for a Metal crit/penetration or HP notable, and give her a Bell-Wharf Clapper weapon or a 5th `Bell-Toll` finisher that detonates (or scales heavily off) her uncapped Metal debuff stacks so she actually closes out 15s+ matches against Verdant Cycle healers!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Harbor-Fog Toll (Hải Vụ Đại Chung): 6s `[metal, bell, song, heavy]` closer—strikes for 1.8c Physical (+10% per hung Bell charge and +10% if the foe is currently Slowed or clock-stopped) and applies 3s of Withering if the foe carries 8+ Metal debuffs, closing her healer matchup!"
+        ],
+        "new_items_or_sets": [
+          "Nhạc Hải Âm's Wharf Bell (Hải Âm Độ Chung — G2 Unique Bell/Ward): +10% ward efficiency, +8% Metal attack; Passive 'Foreseen Tide': starts every duel with **2 Bell charges already hung** at t=0s (partial `tag.foreseen` access!), protecting her fragile 0–5s opening and accelerating `Alarm Line` immediately!"
+        ],
+        "new_effects_or_systems": [
+          "Bell-Toll Acoustic Escalation VFX/SFX: Play progressively deeper harmonic bell chimes as `Hang the Bells` escalates (1 -> 2 -> 3 -> 4 stacks) and ring a giant bronze gong flash when `Ward Peal` delays an enemy bar by 2.0s—pure audio-visual auto-battler perfection."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat 4-art bell-control symphony where `Hang the Bells` + `Carriage Bell` stack escalating Metal debuffs and Slowed Time straight into massive uncapped `Ward Peal` shields (+2.0s delay!) and `Alarm Line` clock-stops.",
+        "biggest_gap": "Modest offensive closing DPS against passive Composed healers (3 of 4 arts have `c_art=0`), plus a fragile 50 `can_cot` opener and one dead `['thuy']` notable mod."
+      }
+    },
+    "ha_thanh_to": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Hà Thanh Tô (64.5% Trúc Cơ, **7/7 matched scoped mods, 0 dead!**) is a super charming, meta-smart **Anti-Healer Wine-and-Herb Tech Comp** that looks tailor-made to crash Trúc Cơ's Verdant Cycle healing party! Trace her 0–12s combat timeline and see how well her two techniques mesh:\n\n- **0–5s Opening**: `Hundred-Herb Draught` (5s) heals and grants **3 Wood buff stacks (10s)**—every 3 Wood buffs held amplifies ALL her Wood buffs by +10%, scaling nicely with `+10% ['moc', 'buff']` effect and duration! Simultaneously, `Bitter Root` (5s, 1.2c Wood) lays 2 Wood debuffs AND inflicts **4 pulses of Withering (-50% healing taken!)**—on a 5s cooldown (accelerated by `+6% [moc]` speed), that's **~80% uptime on anti-heal!** Right alongside it, `Open the Cask` (8s) unleashes a 6s spirit-wine mist (+20 status res, +15 soul res, +1.5% HP/s, +1 Water debuff/s, +1 Drunk every 2s!).\n- **6–15s Lock & Attrition**: Because `Open the Cask` lays 1 Water debuff every second (stretched +14% duration!), by t=5–6s the target hits **5 Water debuff stacks**, empowering **`Last Cup`** (5s, 1.6c Cold) to slam them with **+2 MORE Drunk stacks AND Heavy Breath (+25% art cost!)**! Watching enemy healers try to cast expensive skills through Heavy Breath, whiffing through Drunk, while Withering slashes their healing in half is super satisfying!\n\nWhy does this smart, 0-dead-mod road healer sit at 64.5% instead of 80%+? Two clear leaks: (1) **Her 5th art is off-plan `Needle Rain`** (from base `cham`, 8s CD, 0.35c Physical/Metal crit-fishing on a 0%-crit `dan_su`!)—burning 5% mana and a cast slot without advancing Wood buffs, Water stacks, Withering, or Drunk! (2) Low closing burst (`1.2c` + `1.6c`) and zero wards/block/shields (`Battle-hardened` -2.4% healing taken, `Brave` -1.6% evade) let pure Physical rushdown brawlers punch through her HoTs before Drunk + Heavy Breath lock them out.",
+      "how_to_improve": "Ditch `Needle Rain` immediately! Swap her base `cham` for a Herb-Gourd or Wine-Cup catalyst that either scales damage per Drunk/Water/Withering stack on the foe or throws up an emergency herbal ward, turning her awesome anti-healer debuff control into a real 12–15s kill clock!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bitter-Lees Splash (Khổ Trát Tát): 4s `[wood, water, curse]` closer replacing `Needle Rain`—hits for 1.5c hybrid Wood/Cold damage (+20% per active Drunk, Withering, or Heavy Breath status on the foe!) and refreshes `Bitter Root`'s Withering by 2s."
+        ],
+        "new_items_or_sets": [
+          "Dawn-Hall Fever Satchel (Hiểu Đường Dược Nang — G2 Unique Utility): +8% max HP, +10% healing; Passive 'Road Healer's Tonic': whenever you inflict Withering or Drunk, gain 1 Wood buff stack for 10s—supercharging `Hundred-Herb Draught`'s per-3-stack Wood buff scaling!"
+        ],
+        "new_effects_or_systems": [
+          "Drunk-Plus-Withering Reaction ('Bitter Hangover'): When a foe simultaneously suffers `Withering` and 3+ `Drunk` stacks, convert 25% of their blocked/reduced healing directly into Poison/Cold damage—giving Sweet Spring + Hundred-Herb comps an unforgettable signature win-con!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Near-permanent `Bitter Root` Withering (-50% healing) paired with `Open the Cask` -> 5-Water-stack `Last Cup` (Drunk + Heavy Breath) and scaling `Hundred-Herb Draught` HoTs (0 dead mods) is killer anti-healer tech.",
+        "biggest_gap": "An off-plan 8s `Needle Rain` wastes her 5th slot on a zero-crit `dan_su`, and modest `1.2c/1.6c` damage + zero shields leave her vulnerable to fast Physical burst."
+      }
+    },
+    "tich_lang_tung": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Tịch Lang Tung (61.7% Trúc Cơ **at Stage 0**, **7/7 matched scoped mods, 0 dead!**) is a super crisp, deceptive sleeper—his Stage-0 stats and common gear make his Elo look humble, yet his **5-Art 'Ask & Answer' Crit-Pierce Duelling Engine** is cleaner and more watchable than half the 85% Trúc Cơ field! Trace his exact 0–10s rhythm:\n\n- **0–7s Probing Setup (`Ask`)**: `Ask` fires on an electric **1.4-second cooldown** (~1.75s inside `Mountain Root Stance`), tagging the foe with uncapped **`Ask` marks**—every single mark grants **+5 percentage points of crit chance!** Alongside his `2.0s Flying Sword Strike` (1.97c) and `4.0s Bone-Turning Palm` (2.3c 50% Force + Qi Disruption), by t=7–8s he effortlessly piles **4–5 Ask marks** onto the target—pushing his Sword crit chance from ~10.5% (`Asking Blade` + `Sword Intent`) all the way up to **~35%–40%**, backed by **+40% Sword crit damage** (`Asking Blade` + `Sword Heart`)!\n- **7–10s The Execution (`The Blade Answers`)**: Now **`The Blade Answers`** (7.2s CD) drops like a guillotine! Consuming 5 `Ask` marks boosts its 2.0c base slash by **+75% damage (`3.5c`!) AND +40% armor pierce** (+45% total pierce!), with a massive ~35%–40% chance to crit for +40% bonus crit damage! Watching the enemy's `Ask` marks tick 1 -> 2 -> 3 -> 4 -> 5 and then detonate in one armor-splitting sword answer while `Mountain Root Stance` (+23 block, -20% DR, double thorns counter-hits) + `Taproot`/`Climbing Vine` regen hold the line is *peak* auto-battler clarity!\n\nHis only drawbacks are humble Stage-0 scaling (`Asking Blade` Layer 5/9, only 4 tree notables, generic gear), `Mountain Root`'s -20% speed stretching his cycle slightly (though keeping the Ask-to-Answer ratio intact), and `Patient` (-8% travel) canceling `Gregarious` (+8% travel).",
+      "how_to_improve": "Keep this ultra-clean 5-art loop untouched—just raise his scaling ceiling! Give him a humble G2 Larch-Wood Sword or Mushroom-Basket Talisman that preserves 2 `Ask` marks after `The Blade Answers` crits (accelerating his 2nd and 3rd answers!), and let `Flying Sword Strike` or `Mountain Root` counter-hits occasionally add 1 `Ask` mark so his crit-pierce payoff ramps even faster.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Follow the Track (Tầm Tung Bộ): Reserve art triggered when `The Blade Answers` lands a critical hit—immediately places 2 fresh `Ask` marks on the foe and restores 5% linh lực, accelerating his second guillotine cycle!"
+        ],
+        "new_items_or_sets": [
+          "Larch-Hut Seeker's Blade (Tầm Kiếm Lạc Diệp — G2 Unique Sword): +8% Sword crit chance, +8% Sword art speed; Passive 'Wolf Tracks': `Ask` marks also reduce the foe's evade by 3% per mark, ensuring a stacked 5-mark `The Blade Answers` never whiffs on Mist/Evade comps!"
+        ],
+        "new_effects_or_systems": [
+          "Stacking Target-Mark Reticle (`Ask` Marks): Visually etch glowing tally marks onto the target as `Ask` stacks climb (1..5+) and flash a bright silver slash line when `The Blade Answers` consumes them—turning a simple, clean 2-art combo into an iconic spectator moment."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Ultra-readable 1.4s `Ask` (+5% crit/mark) -> 7.2s `The Blade Answers` (+15% dmg & +8% pierce/mark!) with 7/7 matched Sword mods (+40% crit dmg) behind sturdy `Mountain Root` sustain.",
+        "biggest_gap": "Stage-0 base stats (4 notables, Layer 5/9 canon, generic gear) and no crit/mark carryover keep his raw Elo at 61.7% despite S-tier mechanical clarity."
+      }
+    },
+    "ham_thanh_dang": {
+      "score": 4.0,
+      "verdict": "broken",
+      "deep_dive": "Hàm Thanh Đăng (61.1% Trúc Cơ) falls straight into the exact same **Zero-Win-Condition Stall-Bot Trap** as Yến Thính Đăng! Count the damage output across her entire 5-art bar: `Lock the Road` (`c_art=0`), `Lantern-Stone` (`c_art=0`), `Haze on the Path` (`c_art=0`), `Step into the Green` (`c_art=0.5`, 6s CD), and `Deep Lake Stance` (`c_art=0` on enter—ONLY dealing damage on exit if she holds **6 Water stacks, 4 Tide, or <=50% HP!**).\n\n**NOW TRACE WHAT ACTUALLY HAPPENS IN HER SIMULATION TIMELINE—IT IS A THREE-WAY SELF-DESTRUCTION!**\n1. **`Step into the Green`'s `-2s CD` Breaks `Deep Lake Stance`'s Ramp!** `Deep Lake Stance` already has a short **3.0-second cooldown**—when `Step into the Green` (accelerated by `+27.5% [moc]` art speed!) cuts 2 seconds off its cooldown, `Deep Lake Stance` toggles OFF after just **1–2 seconds**—long before she can EVER stack 4 Tide or 6 Water stacks for her ONLY real damaging burst! So she barely ever even gets a `Deep Lake` exit blast!\n2. **`Step into the Green` (`movement` tag) Breaks `Lantern-Stone`!** Read `Lantern-Stone`: *'while you hold one and are **Composed**, your mist field does not fade.'* Firing `Step into the Green` (`tags=[wood, movement, quick]`) breaks Composed—undermining the very Lantern-Stone anchor she spent 4% mana to place!\n3. **Zero Duel Payoff From Her L5 Main Passive & Stats**: `Lost on the Road` (her L5 signature passive) rewards 5 evades with... **a guaranteed escape art** (useless for winning a duel!), `status_duration_pct +5 [curse]` is **DEAD** (0 curses!), `+9.2% formation_power_pct` has no scaling hook, and `The Wind Lifts the Mist` hands any Wind-element foe an instant hard-counter delete button! She hits 61.1% solely by stacking +65% evade + decoys until basic attacks slowly poke down low-accuracy opponents.",
+      "how_to_improve": "Give this Mist-Lantern guardian an ACTUAL combat payoff for evading inside her Mist Field! First, change `Lost on the Road` so at 5 `Lost` (5 missed foe arts) in a duel, instead of only readying escape, the foe is **Lost in the Mist (Bound + Off-Guard + takes a 2.5c Wood/Water ambush strike!)**. Second, lock `Deep Lake Stance` from exiting before 4 Tide (or swap it for an actual Mist-ambush Water/Wood finisher that doesn't break Composed!) and replace her dead `[curse]` passive with evade-triggered Mist damage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Crossroads Ambush (Ngã Lộ Phục Kích): 5s `[wood, mist, curse]` closer replacing `Deep Lake Stance`—strikes for 1.8c Wood (+25% per `Lost` stack currently on the foe!), inflicts 2 Slowed Time (activating her dead `[curse]` duration mod!), and deals double damage if `Lantern-Stone` is still intact!"
+        ],
+        "new_items_or_sets": [
+          "Crossroads Green Lantern (Thanh Lộ Đăng — G2 Unique Lantern): +6% evade, +8% Wood attack; Passive 'Lead Astray': whenever a foe misses you inside `Lock the Road` or `Haze on the Path`, deal a 0.6c Wood-mist free hit and bank 1 `Lost`—giving her an actual evade-thorns win condition!"
+        ],
+        "new_effects_or_systems": [
+          "Duel-Mode Fallback for Escape Passives (`Lost on the Road`, `The Way Out`, `Lamp on the Road`): Whenever an art or set passive grants 'guaranteed/free escape', automatically specify a parallel **In-Duel Ambush/Counter** payoff so escape-themed sects (`Vụ Ẩn Môn`) aren't missing an entire L5 passive inside arena duels!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layering `Lock the Road` (+18+2/s evade + avoid) + `Lantern-Stone` + `Haze on the Path` + `Step into the Green` creates an infuriatingly slippery +65%-evade mist mirage.",
+        "biggest_gap": "4 of 5 arts deal zero damage, `Step into the Green` both breaks `Lantern-Stone`'s Composed hold and forces 3s `Deep Lake` to toggle off before charging its exit burst, and `Lost on the Road` only fuels escape."
+      }
+    },
+    "tien_ngu_phan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Tiền Ngũ Phân (60.4% Trúc Cơ, **7/7 matched scoped mods, 0 dead!**) has one of the most flavorful, high-ceiling **'Going Once, Going Twice, SOLD!' Gavel-Drop** kits in Wave 22—a Thiên Bảo Trai auction steward whose entire 6-art loop builds toward one colossal armor-shredded `Hammer Price`!\n\nTrace his **0–10s Auction-Floor Timeline**:\n- **0–5s (Opening Bid)**: `Crucible Guard` (6.5s) enters a 5s Composed stance (+12 block, +40 resistance, +2 Earth buffs, 8% max-HP body shield) whose counter-hits strike back up to twice a pulse laying **1 Earth + 1 Metal stack** on attackers! Immediately, **`Assay the Ore` (2.5s!)** spots that Earth stack and dumps **3 Metal debuff stacks** every 2.5 seconds (boosted by `+12%` effect and `+14%` duration)! Right beside it, **`Name the Flaw` (5s)** adds 1 more Metal stack AND wraps the foe in 5 seconds of **20% ward pierce, -50 resistance ignore, and +12% MORE damage**!\n- **6–10s (`Third Price` -> `Hammer Price`!)**: By t=7–8s, the foe sits on **8–12+ Metal debuff stacks** (+14–22% Physical damage taken!). **`Third Price` (6s)** lowers their guard for the next **3 art hits** (**-120 resistance ignore AND +25% MORE damage!**), setting up **`Hammer Price` (8s)** to consume ALL 10+ Metal stacks for **+140%+ uncapped bonus damage**, **Sundered (4s)**, AND **3s Artifact Silence** (shutting down enemy weapon arts!)!\n\n**NOW LOOK AT THE THREE BOTTLENECKS HOLDING THIS AWESOME ENGINE AT 60.4% ELO:**\n1. **`1.0s Coin Shot` STEALS `Third Price`'s 3 Buffed Hits!** Because `Coin Shot` fires every **1.0 second**, it immediately gobbles up 2–3 charges of `Third Price` (+25% MORE, -120 res) on small 1.48c coin flicks BEFORE 8-second `Hammer Price` ever lands!\n2. **100% Crafting/Economy Tree**: ALL FOUR Đạo Đồ notables (`Spirit Coin`, `Bronze Spade`, `Silver Ingot`, `Sifting Gold`) are `+8 refining_success` / `+13.3% co_duyen_pct`—contributing ZERO HP, ZERO attack_pct, ZERO crit, and ZERO block!\n3. **Paper-Thin `can_cot: 40` + `Cautious` (-4% HP)**: Without defensive notables, fast burst deletes him during the 1.5s gap when `Crucible Guard` drops!",
+      "how_to_improve": "Fix the `Third Price` charge-stealing immediately—either make `Third Price` buff your next 3 **heavy or >=2.5s CD** art hits (ignoring 1s `Coin Shot`!), or swap base `tien_tieu` for a heavier Metal/Shield artifact so `Hammer Price` + `Name the Flaw` + `Assay the Ore` ALWAYS claim `Third Price`! Then swap at least two of his four crafting notables for HP/block or Metal crit notables to shore up his `can_cot: 40` body and ignite his `+18% [kim]` crit damage!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reserve Bid Guard (Đáy Giá Hộ): Reserve ward triggered when `Crucible Guard`'s 8% body shield breaks—immediately applies 2 Metal debuff stacks to the attacker and grants +15% crit chance on your next `Hammer Price` (paying off `Appraiser's Eye`'s `+18% [kim]` crit damage!)."
+        ],
+        "new_items_or_sets": [
+          "Vật Hoa Auction Gavel (Vật Hoa Mộc Chùy — G2 Unique Seal/Weapon): Replaces 1s `Coin Shot` (stopping it from stealing `Third Price` charges!) with a 3s `[metal, artifact]` gavel tap that lays 2 Metal debuffs and refunds 2s off `Hammer Price` whenever `Name the Flaw` is active!"
+        ],
+        "new_effects_or_systems": [
+          "High-Value Charge Protection (`Third Price` / `Black Ice Glaze` / `Read the Swell`): Add a 'heavy-priority' or `cd >= 2.5s` tag option on limited-charge next-hit amp buffs so 1.0s–2.0s filler weapon arts (`Coin Shot`, `Flying Sword Strike`) stop accidentally eating signature 8-second nuke buffs!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Crucible Guard` counter-Earth feeding 3-stack `Assay the Ore` + `Name the Flaw` + `Third Price` into an uncapped 10-stack Sunder/Silence `Hammer Price` gavel drop is peak thematic comp design.",
+        "biggest_gap": "1.0s `Coin Shot` constantly steals `Third Price`'s 3 amplified hits before 8s `Hammer Price` fires, while 4 pure-crafting tree notables and `can_cot: 40` leave him paper-thin."
+      }
+    }
+  }
+}

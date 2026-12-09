@@ -1,0 +1,331 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w30",
+  "reviews": {
+    "mat_thu_ninh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Mật Thu Ninh ('Autumn calm') possesses one of the most chilling, heartbreaking bespoke artifacts in *Ten Thousand Daos*—which makes the jarring chaos of the rest of her build hurt all the more! A mortal-noble widow of Hòe Âm haggling with Hám Tàn Chung to pour thirty years of her own life-breath into a lamp beside her dead son's (the very boy Tòng Bích Linh secretly plans to ring free!), her thesis gives you goosebumps: **'Not ma đạo by her own lights. The lamp is.'** And her unique G3 heirloom, **A Mother's Lamp (`dm-sons-lamp`)**, is 10/10 Xianxia gothic brilliance: it permanently costs **`khi_huyet_pct -6`** and reads: *'The lamp burns only on its holder's blood: each season it costs health that does not come back until it is put out. While it burns it speaks in the voice it holds, and that voice is changing.'*\n\nThen your eyes drop to the rest of her combat sheet and you do a double-take! First, why on earth is a fragile (`can_cot:44`), devout, mortal-noble talisman-making widow (`phu_luc:4`) swinging a **massive lumberjack battle-axe (`phu` -> `mountain-cleave`, 3.2c slow Physical chop)**?! Second, her Đạo Đồ tree invests into talisman calligraphy (**`Ink Trace`** and **`Ink Stick`**) plus reserve efficiency (`Water Film`)—resulting in **3 out of 4 scoped modifiers sitting 100% DEAD** because `still-moon-tide-scripture` has **zero `[talisman]` arts** and **zero reserve arts**! Third, despite being the emotional epicenter of her entire build, **A Mother's Lamp** has no active combat trigger at all—just `-6%` HP while she swings a huge axe and casts serene lake water.",
+      "how_to_improve": "Immediately remove the absurd `phu` battle-axe and give her a delicate talisman brush or mourning ribbon matching her `phu_luc:4` mortal-noble widow silhouette! Replace `still-moon-tide-scripture` (or add a Water/Talisman auxiliary scripture) so `Ink Trace` and `Ink Stick` actually function, and give **A Mother's Lamp** a haunting blood-cost combat trigger so the lamp's changing voice is actually heard in battle.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "The Changing Voice in the Wick (Đăng Trung Biến Thanh — Blood/Soul Reserve Art on `dm-sons-lamp`): Once per fight when dropping below 60% HP, pays 5% HP in mother's blood to let the lamp's altering voice cry out—inflicting a haunting Slowed Time and Soul chill while shielding her like a desperate prayer.",
+          "Paper-Talisman Mourning Slip (Tế Tử Thủy Phù — Water/Talisman Art): Replaces `mountain-cleave`; floats an ink-written mourning talisman that wakes up `Ink Trace` and `Ink Stick` while feeding her Water pool."
+        ],
+        "new_items_or_sets": [
+          "Thirty-Year Bargaining Contract (Tam Thập Niên Khế — Named Keepsake): Honors her desperate haggling with Hám Tàn Chung—lets her trade a portion of max health (`Found faith` + `Stubborn` grit) for temporary soul-shielding and `than_thuc_pct`."
+        ],
+        "new_effects_or_systems": [
+          "Haunted-Relic Blood-Cost Triggers (Huyết Dưỡng Tà Khí): Cursed lore heirlooms that carry permanent max-HP penalties (`khi_huyet_pct -6` on `dm-sons-lamp`) should always grant a matching eerie combat manifestation—otherwise the character feels punished by lore flavor with zero gothic payoff."
+        ]
+      },
+      "highlights": {
+        "best_thing": "**A Mother's Lamp (`dm-sons-lamp`)**—permanently draining `-6%` max HP with *Fed in Blood* ('While it burns it speaks in the voice it holds, and that voice is changing')—is unforgettable gothic Xianxia tragedy.",
+        "biggest_gap": "Equipping a fragile mortal-noble widow with a giant lumberjack axe (`mountain-cleave`) alongside three dead `[talisman]` tree mods and zero combat trigger on her haunted lamp shatters her immersion."
+      }
+    },
+    "mieu_thach_lan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Miêu Thạch Lan ('Orchid in the stone') delivers a sturdy, grounded, authentically textured portrait of a Lạc Hà Tông Bridge Hall array runner! Reclusive, diligent, honest, plain-faced (`mi_luc:44`), and **`Array-bound`** (`tran_phap:5`, `formation_power_pct +10`), she tends the stone galleries beneath the sect seat—while on new moons secretly taking wax impressions of the locked gallery door so Mạch Ngân Sương can file a silver-pine key! Look how seamlessly her Đạo Đồ tree and canon execute her terse thesis (**'Lays a ward and keeps it'**): Layer 6/9 **`mountain-heart-canon`** gives her the complete four-art stone-bulwark loop (`mountain-stance`, `sinking-weight`, **`bastion-reprisal`** raising and detonating a 12% body shield wall, and `strata-hammer`), backed by a formation banner (`ky`), stone seal (`an`), and a pitch-perfect 6-notable bastion tree (**`Solid Ground`**, **`Gate of Faith`**, **`Blessed Basin`**, **`Gatehouse`**, **`Keeper's Watch`**, **`Array Keeper`**, zero dead mods!).\n\nWhat keeps this disciplined stone-gallery warden from climbing into masterpiece territory are three modest gaps: first, she stacks **+19.2% `formation_power_pct`** across `Formation master`, `Array-bound`, `Gatehouse`, and `Keeper's Watch`, yet `mountain-heart-canon` contains **no `[formation]`-tagged art** to actively showcase her `tran_phap:5` array craft; second, both her banner (`ky`) and seal (`an` -> untagged `seal-slam`) are generic unnamed base gear; and third, her wonderfully sneaky new-moon secret—carving a **silver-pine wax-impression key**—has no keepsake or ward-picking echo.",
+      "how_to_improve": "Upgrade her generic `ky` banner into a named **Bridge Hall Gallery-Array Pennant** that grants a `[formation, earth]` ward-tethering passive (actually paying off her `+19%` `formation_power_pct` and `Array-bound` trait!), and tuck in a subtle **Wax-Impression Key Blank** keepsake that lets `sinking-weight` unlock enemy wards faster.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lock the Gallery Stone-Gate (Thạch Lang Phong Trận — Earth/Formation Ward): Plants an array pillar scaling directly with `formation_power_pct`—reinforcing `bastion-reprisal`'s body shield and adding +1 Stratum whenever an attacker strikes the wall."
+        ],
+        "new_items_or_sets": [
+          "Silver-Pine Key Blank & Wax Tin (Ngân Tùng Mật Thược — Named G2 Keepsake/Seal): Replaces generic `an`; gives `seal-slam` the `[earth]` tag so it adds Strata for `strata-hammer`, and bypasses 25% of enemy ward shields ('opening the locked gallery')."
+        ],
+        "new_effects_or_systems": [
+          "Array-Bound Home-Turf Scaling (Hộ Tông Trận Mạch): Making `Array-bound` (`formation_power +10, travel_speed -6`) visibly empower shield-wall and gallery-defense arts like `bastion-reprisal` so formation keepers feel genuinely formidable on their own stone turf."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking `Gatehouse`, `Keeper's Watch`, and `Array Keeper` behind `mountain-heart-canon`'s `bastion-reprisal` shield wall creates an honest, solid stone-gallery warden.",
+        "biggest_gap": "Her `+19.2%` `formation_power_pct` has no `[formation]` combat art to express it, her gear is generic, and her secret new-moon silver-pine key leaves no mechanical trace."
+      }
+    },
+    "tham_tho_bich": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Thẩm Thổ Bích ('Jade in the earth,' directly echoing Tang poet Lý Hạ's haunting tomb-verse) walks onto the page draped in eerie, unforgettable gothic atmosphere! Ambitious, greedy, callous, `Array-bound` (`tran_phap:4`) true disciple of **Thu Phần Các (Pavilion of the Autumn Graves)** and keeper of the grave-jade beds, she schemes to cheat Tiết Ấn Sương out of her share while coveting one whole stone of grave jade for her Golden Core. And her sect scripture, **`autumn-grave-canon` (*Thu Phần Kinh*)**, is **spine-tingling necromantic poetry**: **`ghosts-sing-old-poems` (*Quỷ Xướng*)** sings soul damage scaling +25% per chorus voice, **`add-a-voice` (*Thêm Thanh*)** draws new ghosts into the chorus as the foe weakens or breaks, and **`autumn-comes` (*Thu Lai*)** spends the chorus to **stop the foe's clock** and strike their soul!\n\nYet when you inspect how the build actually operates against her biography and thesis (**'A warden first; sings only to set the ward'**), three real fissures crack the grave-jade surface. First, she is an `Array-bound` `Formation master` warden who supposedly sings *to set wards*—yet she has **zero ward or formation arts** and carries generic unnamed gear (`ky`, `dao_bao`) with **no grave-jade relic**! Second, both her canon's own `status_duration_pct['curse']` (a dead scoped mod!) and `Binding Vine`'s `curse_effect_pct +7.5` sit unused because none of her three arts lays a curse. Third, **`add-a-voice` waits for enemy HP thresholds (80/60/40/20%)** while **100% of her ghost-songs strike the soul bar (`c_art=0`)**—meaning her chorus barely gathers voices unless basic hits or `Thorn Hedge` thorns chip HP down!",
+      "how_to_improve": "Fix the soul-vs-HP disconnect by letting `add-a-voice` also gather chorus voices at enemy *soul-bar* thresholds (or when a ward absorbs a hit!), add a Thu Phần Các grave-jade ward/curse art so her dead `['curse']` passive and `Binding Vine` awaken while fulfilling 'a warden first,' and replace generic `ky` with a named **Grave-Jade Bed Marker Banner**.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Set the Grave-Jade Boundary (Thổ Bích Định Phần — Formation/Soul Ward & Curse): Raises a cold jade-bed formation ward (`tran_phap` scaling!) that curses attackers with Autumn Chill (`[curse]` — immediately waking up her dead canon passive and `Binding Vine`!) and adds +1 chorus voice when struck."
+        ],
+        "new_items_or_sets": [
+          "Unclaimed Bed of Grave-Jade (Thu Phần Mộ Bích — Named G2 Banner/Relic): Replaces generic `ky`; lets `ghosts-sing-old-poems` deal minor collateral HP chill alongside soul damage so `add-a-voice` triggers reliably, honoring her obsession with grave jade."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Bar Threshold Triggering (Hồn Huyết Đồng Đếm): Ensuring soul-attacking canons like `autumn-grave-canon` trigger HP-threshold passives (`add-a-voice` at 80/60/40/20%) off *either* enemy HP or enemy Soul bar drops, preventing thematic ghost-song kits from starving their own counters."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lý Hạ-inspired `autumn-grave-canon` (`ghosts-sing-old-poems`, `add-a-voice`, clock-stopping `autumn-comes`) drips with unforgettable gothic autumn-tomb atmosphere.",
+        "biggest_gap": "Zero formation/ward arts contradict 'a warden first,' her canon's own `['curse']` passive is dead, and `add-a-voice` waits on HP thresholds while her songs attack the soul bar."
+      }
+    },
+    "bang_tran_nhac": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Bàng Trấn Nhạc ('Holding the mountain') is a wonderfully stoic, noble wuxia caravan captain whose combat rhythm captures his two-word thesis—**'Draws second'**—with clean, satisfying discipline! Husband to the head of **Trấn Sa Đường (Hall That Holds the Sand)**, calm, loyal, generous, battle-hardened, and rock-sturdy (`can_cot:74`), he dreams of keeping the hall out of war until his wife's hair turns white and walking the Hồi Lan road with her unarmed—secretly tipping off Dạ Quang Môn's one honest escort captain **Ô Liệt Phong (#449)** two days ahead so innocent caravans avoid Viên Cô Yên's traps!\n\nLook at how tightly every number and rule on his sheet embodies a defensive master who never starts a fight, yet ends it in one draw: **`hold-the-sand` (*Trấn Sa*)** lays a permanent heavy sand-ring Field that piles Earth stacks and Slowed Time onto raiders every second and delays Pressing foes by 0.4 s; **`answering-cut` (*Ứng Đao*)** waits patiently behind his guard until he **blocks a hit**—then flashes out for +50% Physical damage (2.4 c) and snaps the attacker's stance wide open (`Off Guard` for 2 s)! And look how earnestly his Đạo Đồ tree commits to that exact counter-block identity: **`Earth Root`** (+10 block), **`Earth and Metal`**, **`River Pebble`** (+10 block), **`Five Peaks`** (+10 block), plus `+10 block` from his canon and a shield (`thuan`)—stacking **+40 Block Rating** with **7/7 matched mods and ZERO dead!**\n\nOnly two modest details keep this grounded wuxia gem from a 9.5 masterpiece: he carries a generic flying sword (`phi_kiem` -> `flying-sword-strike`) rather than a heavy caravan-guard **sabre** (matching `sand-holding-sabre-canon`!), and his generic base gear misses a named **Hồi Lan Peace-Keeper's Sabre** or secret rota-scroll token.",
+      "how_to_improve": "Keep his spotless +40 Block, `hold-the-sand`, and `answering-cut` counter-draw identity completely untouched! Simply swap his generic `phi_kiem` for a named **Trấn Sa Caravan Sabre** (giving `flying-sword-strike` or a short guard-tap the `[metal, sabre]` feel) and optionally add a defensive Iron Hide auxiliary stance so `hold-the-sand`'s guarded sand-ring combo unlocks cleanly.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Walk the Hồi Lan Road Unarmed (Hồi Lan Định Bộ — Defensive Guard Stance): Plants his shield and sabre scabbard to raise Block Rating and trigger `hold-the-sand`'s combined guarded-ring state—rewarding a veteran who refuses to strike first."
+        ],
+        "new_items_or_sets": [
+          "Captain's Scabbarded Sand-Sabre (Trấn Sa Hộ Tiêu Đao — Named G2 Sabre): Replaces generic `phi_kiem`; adds a subtle Metal-and-Earth weight to his counter-draw, extending `Off Guard` by 1 s whenever `answering-cut` triggers off a blocked hit.",
+          "Two-Days-Ahead Rota Slip (Tiền Nhị Nhật Lộ Đơn — Named Keepsake): Honors his quiet secret with Ô Liệt Phong—grants opening block chance and evasion against ambush or Pressing foes on the first pulse of combat."
+        ],
+        "new_effects_or_systems": [
+          "Dedicated Sabre Base Weapon Class (`dao` — Đao): Giving sabre cultivators (`bang_tran_nhac`, `hang_luu_hoa`, `o_liet_phong`, `hang_minh_sa`) an authentic base sabre weapon rather than forcing every blade-bearer onto aristocratic `phi_kiem` flying swords!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +40 Block Rating across `Earth Root`/`River Pebble`/`Five Peaks` and a shield to anchor `hold-the-sand`'s caravan ring and trigger `answering-cut`'s counter-draw nails 'Draws second' cleanly.",
+        "biggest_gap": "Equipping a Trấn Sa Sabre captain with a generic `phi_kiem` flying sword and unnamed gear misses the tactile weight of a true caravan captain's sabre."
+      }
+    },
+    "nguy_dan_chu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Ngụy Đan Chu ('Cinnabar red') is a hot-blooded, razor-focused demonstration of how cleanly `red-sun-scripture` shines when nothing clutters its rotation! Servant-born, greedy, ambitious, deceitful, `Fire-tempered`, `Duel-seeker` true disciple of **Hồng Lô Cốc (Valley of the Red Furnace)** (`hoa:72, dan_dao:6`), he champions 'the old Red Sun way'—plotting to strip the cautious snow jackets off the furnace while secretly carving a counterfeit Red Sun seal in the cellar to forge old one-batch patents! Read his thesis: **'The Red Sun's four forms in quick succession, and nothing held back.'**\n\nAnd look at his build sheet: **zero bloated weapon arts!** By equipping a utility censer (`huong_lo`) and Fire robe (`dao_bao`) instead of a physical gourd or fan, he runs the **exact, uninterrupted four-art `red-sun-scripture` symphony** (`brazier-form`, `flint-volley`, `furnace-heart`, `twin-flame-echo`)—so every quick `flint-volley` hastens his entire furnace cycle into blistering `twin-flame-echo` blooms and 60-Burn `furnace-heart` vents! Better still, his 5-notable Đạo Đồ tree walks the exact tightrope between his Hồng Lô alchemist calling and his duel-seeking ambition: **`Furnace Heart`** and **`Pill Cauldron`** lead straight into **`Noon Heat`**, **`True Flame` (+60 Fire pen!)**, and **`Fire Poison` (+16% Burn debuff!)**—**9 out of 9 scoped modifiers matched, zero dead!**\n\nWhat keeps this fiery build at 8.0 (`strong`) instead of a 9.0 masterpiece is simply generic gear: wearing unnamed `huong_lo` and `dao_bao` misses the juicy opportunity for his **Cellar-Carved Counterfeit Red Sun Seal** or a named **Unjacketed Red Furnace Censer**!",
+      "how_to_improve": "Preserve his spotless 4-art `red-sun-scripture` purity (do NOT add an off-tag weapon attack!) and upgrade his generic G2 `huong_lo` into a named **Cellar-Carved Red Sun Seal** or **Strip-the-Jacket Censer** that turns his `dan_dao:6` alchemy skill and high-risk ambition into extra opening Heat or volatile Burn bursts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Strip Off the Snow Jacket (Bác Tuyết Lộ Lô — High-Risk Fire Buff): Honors his rebellious Want—temporarily sheds 15% of his own Fire/Cold defense to double Heat generation from `flint-volley` and `furnace-heart` for 6 s, truly holding nothing back!"
+        ],
+        "new_items_or_sets": [
+          "Cellar-Carved Counterfeit Red Sun Seal (Ám Khắc Xích Nhật Ấn — Named G2/G3 Censer/Seal): Replaces generic `huong_lo`; dusted in cinnabar ground by Khổng Viêm Sinh—grants +1 starting Heat and converts `alchemy_success` from `Furnace Heart`/`Pill Cauldron` into +1% Burn potency per point!",
+          "One-Batch Cinnabar Robe (Nhất Lô Chu Bào — Named Fire Robe): Triggers a brief `Duel-seeker` haste burst whenever `twin-flame-echo` blooms."
+        ],
+        "new_effects_or_systems": [
+          "Alchemy-to-Furnace Combat Conversion (Đan Hỏa Đồng Nguyên): Allowing `dan_su` fire duelists like Ngụy Đan Chu to convert `alchemy_success` into hotter Burn stacks or faster Heat accrual so furnace notables (`Furnace Heart`, `Pill Cauldron`) feel fiery in duels too."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Running an uncluttered 4-art `red-sun-scripture` rotation behind `Furnace Heart` -> `Noon Heat` -> `True Flame` -> `Fire Poison` (9/9 matched, zero weapon-art jams) nails 'nothing held back.'",
+        "biggest_gap": "Wearing two completely generic base items (`huong_lo`, `dao_bao`) leaves his juicy secret—carving a counterfeit Red Sun seal in the cellar—completely unrepresented."
+      }
+    },
+    "hang_luu_hoa": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Hạng Lưu Hỏa ('Flowing fire' — the falling star of the seventh month) bursts off the screen with swagger, crimson sand, and clinking wine-cups! Daughter of Hạng Dạ Bôi, ambitious, deceitful, wine-loving leader of **Dạ Quang Môn's** young blades—and half-sister to hostage **Hạng Minh Sa** (curious to see once whether the hostage is soft!)—she secretly skims a tenth of every road toll into a jar buried behind the cup tent to buy her own loyal riders. Her terse thesis—**'The cups again'**—unlocks one of the coolest sect mechanics in the game!\n\nLook at **`night-glow-blood-sabre-canon` (*Dạ Quang Huyết Đao Kinh*)**: passive **Wine in the Night-Glow Cup (*Dạ Quang Bôi Tửu*)** fills a five-step cup every time she pays 5% HP for arts or deals 5% HP in Bleed (or breaks a foe!)—and on the fifth fill she **drinks the cup**, making her next art FREE and healing 20% of all health spent since her last drink! Every single art she runs pours blood straight into that cup: **`crescent-of-red-sand`** slashes a half-Fire, half-Physical sabre arc laying 2 Bleed (and boosting her next cut +25% on bleeding foes), **`pay-in-blood`** shifts 90% of art costs onto HP for +25% Fire damage, and her auxiliary **`debt-ledger-blade`** adds +20% leech (total **+35% life-leech**!) plus **`debt-blade`**, paying 5% HP for brutal extra strikes per 15% HP missing! Backed by `Warm Blood`, `Heated Steel`, `Flint Spark`, and `Sun Crow's Wing`, you genuinely feel a fearless young desert blood-raider drinking victory out of a glowing cup!\n\nOnly two blemishes keep this exhilarating build at 8.5 (`strong`) instead of a 9.5 masterpiece: first, **`Burning Blade`'s `attack_pct['sword', 'hoa']` is a DEAD MOD** (hilariously the exact same family curse that hit her half-brother Hạng Minh Sa, because `crescent-of-red-sand` is `[sabre]` and her Fire `phi_kiem` doesn't tag `flying-sword-strike` as `[hoa]`!); second, she wields a generic `phi_kiem` flying sword and generic armor instead of a named **Red-Sand Sabre** or **Night-Glow Cup** heirloom.",
+      "how_to_improve": "Fix the dead `Burning Blade ['sword', 'hoa']` notable (either let Fire weapons tag `[hoa]` / let `[sabre]` match sword-blade notables, or swap `Burning Blade` for a bleed/fire notable), and upgrade her generic `phi_kiem` into a named **Young-Blades Red-Sand Sabre** or **Skimmed-Toll Night-Glow Cup** relic so her desert-raider silhouette matches her intoxicating blood-cup loop.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pour One for the Young Blades (Châm Bôi Hô Đao — Blood/Sabre Finisher): Can be cast freely whenever *Wine in the Night-Glow Cup* hits 5—sweeping a fiery desert crescent that splashes Bleed and converts missing HP into extra attack speed for 4 s."
+        ],
+        "new_items_or_sets": [
+          "Heir's Flowing-Fire Sabre (Lưu Hỏa Xích Đao — Named G2 Sabre): Replaces generic `phi_kiem`; grants a quick `[fire, sabre, bleed]` cut instead of untagged `flying-sword-strike` so every blade swing feeds both `crescent-of-red-sand` and *Wine in the Night-Glow Cup*.",
+          "Buried Tenth-Toll Wine Jar (Thập Nhất Tàng Tửu Quán — Named Keepsake): Honors her secret rider-buying jar—whenever she drinks the Night-Glow Cup, pockets 1 'Skimmed Draught' stack increasing crit damage for the rest of the fight."
+        ],
+        "new_effects_or_systems": [
+          "Sabre-and-Sword Blade-Notable Parity (Đao Kiếm Tương Thông): Allowing general fire-blade notables like `Burning Blade` (`Hỏa Nhận`) to empower `[sabre]` arts as well as `[sword]`, curing the repeated Dạ Quang Môn dead-mod bug across Hạng Lưu Hỏa and Hạng Minh Sa."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chaining `pay-in-blood`, `debt-blade`, and `crescent-of-red-sand` to literally fill and drink **Wine in the Night-Glow Cup** behind +35% life-leech is exhilarating desert-raider fantasy.",
+        "biggest_gap": "`Burning Blade` (`attack_pct['sword', 'hoa']`) is a dead mod on her untagged `phi_kiem`, and wielding a generic flying sword instead of a named Dạ Quang sabre softens her raider silhouette."
+      }
+    },
+    "cu_luc_truc": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Cù Lục Trúc ('Green bamboo') has a lovely, sly artisan's story tucked inside the peaceful Abbey of the Idle Clouds (*Nhàn Vân Quán*): diligent, reclusive, slightly deceitful steward of the Lục Trúc Thôn paper mill who wants his grandson handed a scholar's brush instead of mill labor—and secretly grinds a quarter of the abbey's finest silver-pine inkstick straight into his paper-sizing vat so his bamboo sheets take ink better than any other (smiling quietly while Khương Trầm Mặc blames her apprentices!). His Đạo Đồ tree pays sweet tribute to that exact world: **`Pale Ink (Đạm Mặc)`**, `Still Pond`, `Mirror Lake` (*Reflection*), `Seedling`, and `Strong Sapling` (the bamboo canes of Vạn Can Lâm!).\n\nYet his actual combat sheet suffers a glaring mechanical-and-thematic hole. All three arts of Layer 5/9 **`idle-cloud-reflection-canon`** (`cloud-in-the-pool`, `upside-down-sky`, `deep-lake-stance`) are **zero-direct-damage (`c_art=0`)** reflection/stance arts! Because he carries a utility banner (`ky`) and robe (`dao_bao`) with **no damaging art at all**, `cloud-in-the-pool`'s thrilling core hook (*'echoing any damaging art at 50%'*) has **nothing to copy** except the burst from exiting `deep-lake-stance`! Worse, nothing in his gear or reflection-water tricks visually evokes a **bamboo papermaker sizing sheets with stolen silver-pine inkstick**.",
+      "how_to_improve": "Give Cù Lục Trúc at least one crisp damaging Water/Paper art (such as an ink-sized paper-sheet cut or a named **Silver-Pine Sized Paper Fan/Scroll** weapon) so `cloud-in-the-pool`'s reflection-double actually has a thematic damaging art to echo at 50%—and finally brings his papermaker and stolen-inkstick lore into the fight!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Press the Silver-Pine Sheet (Ngân Tùng Áp Chỉ — Water/Talisman Damaging Art): Slaps a wet, ink-sized bamboo sheet across the foe (`c_art=1.4`, `[water, talisman]`), giving `cloud-in-the-pool`'s reflection-double a crisp damaging art to echo while applying ink-blur evasion."
+        ],
+        "new_items_or_sets": [
+          "Sized-With-Stolen-Ink Paper Ream (Thâu Mặc Trúc Chỉ — Named G2 Banner/Scroll): Replaces generic `ky`; boosts `phu_luc` and lets `upside-down-sky` blot transferred debuffs into dark ink-splashes that deal Water damage back to the caster.",
+          "Lục Trúc Mill Vat-Screen (Lục Trúc Liêm — Named Utility): Grants extra decoy ward thickness on `cloud-in-the-pool`, evoking fresh wet paper lifted from the bamboo screen."
+        ],
+        "new_effects_or_systems": [
+          "Echo-Canon Damaging-Art Requirement Check: Ensuring `idle-cloud-reflection-canon` builds always carry at least one active damaging Water/Paper art (`c_art > 0`) so reflection-double echoing never sits starved on a 3/3 zero-`c_art` loadout."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His sly, prideful secret—grinding stolen silver-pine inkstick into his paper sizing—paired with `Pale Ink`, `Mirror Lake`, and bamboo sapling notables is wonderfully grounded artisan lore.",
+        "biggest_gap": "Running three zero-`c_art` arts (`cloud-in-the-pool`, `upside-down-sky`, `deep-lake-stance`) leaves his reflection-double's art-echo starved of damaging arts, and his generic gear shows zero papermaker craft."
+      }
+    },
+    "kha_toan_chau": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Kha Toán Châu ('Counting pearls') is a wonderfully neat, cohesive slice of **Hàm Nguyệt Trang (Manor That Holds the Moon)** character craft! Cautious, loyal-yet-deceitful, Go-playing, `Hoarding` shore-house steward managing the pearl ledgers and pine tithes, he quietly shaves one pearl in a hundred into an unwritten third pouch buried under the shore house's third stair. Read his crisp thesis—**'A counter of pearls with a seal for a paperweight'**—and then smile at how faithfully his entire sheet answers it!\n\nHis sect canon, **`moon-holding-scripture` (*Hàm Nguyệt Kinh*)**, feels serene, shrewd, and slippery: `deep-lake-stance` banks quiet Tide, **`full-pool`** ripples with healing that swells stronger the longer he abstains from attacking or rushing, and **`the-moon-in-the-water`** projects a shimmering reflection decoy that absorbs a direct blow and returns 8% linh lực! Right beside those pearl-pool arts sits his heavy shore-house paperweight seal (`an` -> `seal-slam`), crowned by a **100% pearl-and-clam Đạo Đồ tree**: **`Deep Pearl (Thâm Châu)`**, **`Hidden Pearl (Ẩn Châu)`** (literally winking at his buried third-stair pouch!), **`Clam Shell (Bạng Xác)`**, and **`Water Ring Step`**—zero dead mods!\n\nThree minor seams keep this charming steward at 7.5 (`strong`) instead of a 9.0 masterpiece: first, **`Deep Pearl` grants `reserve_eff_pct +5`** when this `Hoarding` steward has **zero reserve arts** (what a missed chance for his hidden third-stair pearl pouch!); second, casting his heavy `seal-slam` paperweight every 5 seconds resets `full-pool`'s *'per second since your last damaging act'* healing bonus; and third, his seal and armor are generic unnamed base gear.",
+      "how_to_improve": "Give Kha Toán Châu a **Third-Stair Pearl Pouch** reserve art (finally paying off both `Deep Pearl`'s `reserve_eff_pct +5` and his `Hoarding` trait!) and upgrade his generic `an` into a named **Nguyệt Tân Pearl-Ledger Paperweight** whose calm press either doesn't reset `full-pool`'s stillness timer or triggers a bonus ripple off `the-moon-in-the-water`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Under the Third Stair (Tam Giai Ẩn Châu — Water Reserve Art): Quietly shaves 1 Pearl counter every 8 s of combat (awakening `Deep Pearl`'s `reserve_eff_pct`!); when dropping below 40% HP, cracks open the unwritten pouch for an instant burst of healing, evasion, and a fresh `the-moon-in-the-water` decoy."
+        ],
+        "new_items_or_sets": [
+          "Shore-House Jade Paperweight Seal (Ngạn Phòng Trấn Chỉ Ấn — Named G2 Seal): Replaces generic `an`; heavy enough to hold two ledgers flat—lets `seal-slam` deal Water/Physical hybrid damage and preserve half of `full-pool`'s stillness bonus.",
+          "Clam-Shell Abacus Ring (Bạng Xác Toán Hoàn — Named Keepsake): Rewards `Go player` + `Hoarding` prudence by boosting `defense_pct` and `evade_pct` each time `the-moon-in-the-water`'s decoy is struck."
+        ],
+        "new_effects_or_systems": [
+          "Hoarding-Steward Reserve Triggers (Tàng Trữ Khải Phong): A dedicated reserve-art family for `Hoarding` stewards and merchants (`kha_toan_chau`, `tu_tich_coc`, `on_sa_ngoc`) that turns `reserve_eff_pct` notables like `Deep Pearl` into secret-stash comeback mechanics."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An all-pearl Đạo Đồ tree (`Deep Pearl`, **`Hidden Pearl`**, `Clam Shell`, `Water Ring Step`) married to `moon-holding-scripture` and a paperweight seal delivers a delightfully cohesive shore-house steward.",
+        "biggest_gap": "His `Deep Pearl` notable invests in `reserve_eff_pct` with zero reserve arts, `seal-slam` resets `full-pool`'s stillness healing ramp, and his gear lacks a named pearl-ledger relic."
+      }
+    },
+    "hau_thiet_anh": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hầu Thiết Anh ('Iron flower') has a punchy, crooked, larger-than-life rogue-overseer hook: arbitrary, gregarious, deceitful `Gambler` overseeing **Thiên Ngoại Khoáng**—Thối Tinh Môn's mine of **iron fallen from beyond the sky**—who skims one meteoric ingot in thirty into a disused mine gallery to fund her escape if the Pivot's weighers ever come knocking! Her crisp three-word thesis (**'Sells the sky'**) and her 5-notable Đạo Đồ tree actually ground her cleanly in the mine's dark shafts: **`Bronze Spade`**, **`Ore Vein`**, **`Iron Shirt`**, **`Mine Gallery (Khoáng Động)`** (literally matching her secret disused smuggling gallery!), and **`Bone-Breaker`** (+50% Physical penetration!), with zero dead mods.\n\nWhere she falls into `solid` rather than `strong`—especially when contrasted with fellow Thối Tinh Môn `chap_su` **Bàng Lãnh Tôi (#421)**—is a lack of bespoke gear and personal combat spark. She runs the **exact same three combat arts** as Bàng Lãnh Tôi (`quench-strike`, `ninth-blow`, `flying-sword-strike`), yet carries only generic unnamed base gear (`phi_kiem` + `giap`)—no **Sky-Iron Ingot Blade**, no **Rigged Gallery Tally-Stick**, and zero expression of her `Gambler` streak (hoping for 'one long run of good dice')! Without Bàng's *River Tongs* (`+15 block`), she also barely blocks enough to make `star-quench-canon`'s *Brittle from Its Own Blow* shine.",
+      "how_to_improve": "Distinguish Hầu Thiết Anh from Bàng Lãnh Tôi by upgrading her generic `phi_kiem` into a named **Skimmed Sky-Iron Sword** with volatile `Gambler` crit-or-fold variance (e.g., rolling 1 or 2 extra folds toward `ninth-blow`!), and swap one passive mining notable for a dice-gambler fortune or sky-iron ward touch that truly 'sells the sky.'",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Roll the Sky-Iron Dice (Thiên Thiết Đổ Cửu — Gambler/Metal Art): Bets 2 active `ninth-blow` folds on a bold strike—if it crits, jumps straight to fold 8 with bonus Quench marks; if it misses crit, refunds linh lực and grants stealth evasion, capturing her `Gambler` + `Arbitrary` streak."
+        ],
+        "new_items_or_sets": [
+          "One-in-Thirty Sky-Iron Ingot Blade (Thiên Ngoại Tư Kiếm — Named G2 Sword): Replaces generic `phi_kiem`; forged from skimmed meteoric ore—adds `[metal]` to `flying-sword-strike` so `quench-strike`'s +35% Metal buff hits it, and adds heavy `Bone-Breaker` armor pierce.",
+          "Altered Gallery Tally-Sticks (Cải Trù Khoáng Tích — Named Keepsake): Honors her secret with Mẫn Hắc Châu—grants bonus `co_duyen_pct` and shields her first missed fold or bad roll each fight."
+        ],
+        "new_effects_or_systems": [
+          "Meteoric Sky-Iron Property (Thiên Ngoại Tinh Thiết): A rare Thối Tinh Môn material modifier on named weapons from Thiên Ngoại Khoáng that lets physical/metal sword swings bypass elemental wards—making 'iron from beyond the sky' feel mythic instead of ordinary steel."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her mining-overseer Đạo Đồ tree (`Bronze Spade`, `Ore Vein`, **`Mine Gallery`**, `Bone-Breaker`) ties neatly into `star-quench-canon` and her secret disused gallery of skimmed meteoric ingots.",
+        "biggest_gap": "Running the exact same three arts as Bàng Lãnh Tôi on generic base gear leaves her meteoric 'Sells the sky' swagger and `Gambler` streak completely muted."
+      }
+    },
+    "khuc_liet_duong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Khúc Liệt Dương ('The blazing sun') is a rugged, deeply admirable contrast figure inside Phất Y Cốc! Returning from twenty dusty years guarding caravan roads—brave, wrathful, honest, `Fire-tempered`, carrying an `Old wound`—she is quietly piecing together the names of the **nine southern dead** that her own boss **Lam Khế Ngôn (#424)** buried in cooked road-books, keeping seven names folded on a list in her saddlebag! Seeing her run Phất Y Cốc's exact mercenary pair (**`contract-sword-canon`** + **`debt-ledger-blade`**) while swapping Lam Khế Ngôn's cold Metal-and-Blood office tree for sun-baked Fire-and-Ash grit (**`Cinder Petals`**, **`Warm Ash`**, **`Heated Steel`**, **`Burning Blade`**) is genuinely clever faction storytelling.\n\nHowever, three sharp mechanical-and-flavor snags hold this grizzled road-veteran back. First, **`Burning Blade` (`attack_pct['sword', 'hoa']`) is a DEAD MOD** because her Fire-element `phi_kiem` (`flying-sword-strike`) doesn't carry `[hoa]`—and worse, her **`Fire-tempered` path (`attack_pct +5 [fire]`)** ALSO has **ZERO Fire-tagged arts** across her entire four-art kit! Second, swinging a fast 2-second generic `flying-sword-strike` actually steps on *Serve a Term*'s *'landed no art hit'* counter on `contract-sword-canon`. Third, generic base gear (`phi_kiem`, `giap`) misses the emotional punch of a named **Saddlebag List of Seven Names** or **Blazing-Sun Road Sword**!",
+      "how_to_improve": "Fix both her dead `Burning Blade ['sword', 'hoa']` mod and her idle `Fire-tempered` trait by replacing generic `phi_kiem` with a named **Sun-Baked Caravan Sword** that imbues `final-count` or her sword slash with `[fire, sword]` (without disrupting *Serve a Term*), and give her a keepsake honoring the seven names of her fallen comrades.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Caravan-Sun Vengeance Cut (Liệt Dương Khế Trảm — Fire/Sword Art): Replaces generic `flying-sword-strike`; carries `[fire, sword]` (waking up both `Burning Blade` AND `Fire-tempered`!), deals extra damage per missing HP (`Old wound` + `debt-blade` synergy), and never interrupts *Serve a Term*."
+        ],
+        "new_items_or_sets": [
+          "Saddlebag List of Seven Names (Thất Danh Hành Nang Lục — Named G2 Keepsake): A wine-stained paper roll of the southern dead—each enemy hit she endures builds righteous `Wrathful` + `Honest` resolve, protecting her `Term` count from being struck off when below 60% HP.",
+          "Twenty-Year Road Cuirass (Nhị Thập Niên Chinh Giáp — Named G2 Armor): Replaces generic `giap`; eases her `Old wound` penalty and sparks `Warm Ash` healing when `debt-blade` lands."
+        ],
+        "new_effects_or_systems": [
+          "Faction-Element Cross-Infusion (Liệt Hỏa Nhập Khế): Allowing `Fire-tempered` disciples of Metal sword sects (`contract-sword-canon`, `dipper-handle-canon`) to ignite their heavy finisher (`final-count`) with Fire conversion and tags, letting hot-blooded road warriors stand visually apart from cold sect brokers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Acting as the honest, sun-baked caravan foil to her scheming boss Lam Khế Ngôn on Phất Y Cốc's `contract-sword` + `debt-blade` foundation—collecting the seven names of the southern dead—is terrific faction storytelling.",
+        "biggest_gap": "Both `Burning Blade` (`['sword', 'hoa']`) and her `Fire-tempered` (`[fire]`) path have zero matching arts, while generic `flying-sword-strike` disrupts *Serve a Term* on unnamed gear."
+      }
+    },
+    "luc_ke_dien": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lục Kế Điền ('Heir to the fields') is a quietly devastating piece of family worldbuilding when read beside his formidable father **Lục Thương Lẫm**! Whereas Lục Thương Lẫm hoarded the drought-bought Tier 1 `verdant-cycle-scripture` and all three pieces of *The Granary* set for himself at Kết Đan, his diligent, patient, unlucky 140-year-old heir is trapped at Trúc Cơ stage 2 in his **`Waning years` (`khi_huyet_pct -6`)**, training until he bleeds (`Obsessive training`) and secretly forging harvest tallies a sack a week just to scrape together pill money before his father's grain tax swallows it again! Seeing him stuck on the humble Tier 0 clan **`seed-store-method` (*Tàng Chủng Pháp*)**—literally the exact clan starter his father outgrew—with **`opened-granary`** (a desperate once-per-fight emergency heal, linh lực restore, and +30% speed burst!) tells an entire generational tragedy in one glance!\n\nYet judging the build on its own merits as a Trúc Cơ stage 2 encounter, it is simply **too bare-bones**. Once `opened-granary` fires its single charge per fight, his entire combat rotation shrinks to hitting plain Physical **`gourd-spout`** every three seconds! Add a stale dev stub in `build_note` (*'the id is a stand-in'*), only three generic Wood notables (`Growth Rings`, `Seedling`, `Spirit Spring`), and zero named relics (no **Forged Harvest Tally** or **Waning-Years Breakthrough Pill Pouch**), and a heartbreaking character feels mechanically half-empty.",
+      "how_to_improve": "Clean up the stand-in note in `build_note`, add a second active Tier 0/1 clan paddy-work art to `seed-store-method` so he isn't reduced to spamming `gourd-spout` after `opened-granary` fires once, and give him a named **Altered Harvest Tally** keepsake that expresses his desperate `Waning years` + `Obsessive training` race against time.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Skim One Sack a Week (Mỗi Tuần Tàng Nhất Đại — Repeatable Wood Art on `seed-store-method`): A patient paddy-steward strike that deals Wood damage and banks 1 Stored Grain counter—each counter strengthening `opened-granary`'s burst or letting him re-open a smaller emergency reserve below 30% HP."
+        ],
+        "new_items_or_sets": [
+          "Forged Phong Đăng Harvest Tally (Ngụy Thống Hòa Trù — Named G2 Keepsake/Gourd): Replaces generic `ho_lo`; grants minor `breakthrough_chance` and converts his `Obsessive training` + `Waning years` desperation into faster art speed when below half health."
+        ],
+        "new_effects_or_systems": [
+          "Waning-Years Last Stand (Mộ Niên Bất Phục): Giving `Waning years` elders who are racing death for a breakthrough a poignant low-HP grit surge—turning their `-6%` max HP frailty into fierce, stubborn refusal to yield."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Keeping this `Waning years` clan heir stuck on Tier 0 `seed-store-method` (`opened-granary`) while his ruthless father Lục Thương Lẫm hoards Tier 1 scriptures and *The Granary* set is savage, unforgettable family lore.",
+        "biggest_gap": "After `opened-granary` fires once per fight, he is reduced to spamming generic Physical `gourd-spout` with only 3 basic notables, generic gear, and a dev-stub `build_note`."
+      }
+    },
+    "lo_niem_ca": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Lô Niệm Ca ('Remembering the song') carries a dark, chillingly compelling twist on Lạc Hà Tông's gentle riverside aesthetics! Grandson of Lô Xướng Vãn in the Boat Hall, this 50-year-old `Vengeful`, `Cruel`, `Grieving`, `Rage flares` youth longs to refight the Ferry War—and secretly keeps a captured Tùng Đào raider chained inside a drowned cellar beneath the old boathouse, interrogating him every new moon over who held the ropes when his mother died! Look how evocative his dual-technique pairing is: his grandfather's nostalgic **`evening-song-of-the-boats` (*Ngư Chu Xướng Vãn Khúc*: `coming-home-at-dusk`, `oars-together`)**—literally echoing his name *Remembering the song*—collides darkly with heavy, grinding **`mountain-heart-canon`** (`mountain-stance`, `sinking-weight`, `bastion-reprisal`) and a brutal **Earth anchor (`mao` -> `anchor-drop`, 3.45c)** backed by `Heavy as a Mountain` and `Loose Scree`!\n\nThree tangible flaws keep this darkly atmospheric Boat Hall avenger at `solid` rather than `strong`. First, **`Landslide` (`attack_pct +10 [slow, tho]`) is a DEAD MOD** because his Earth-element `mao` anchor doesn't inherit `[tho]` onto `anchor-drop`! Second, his terse thesis (**'Swings first'**) and `Rage flares` temperament rub slightly against a slow, reactive defensive shell (`mountain-stance` slowing his own casts + 6s `anchor-drop` + two non-damaging sustain/utility boat songs). Third, both `coming-home-at-dusk` and `oars-together` explicitly reference bonuses from the **Stern Lamp of the Evening Boats**—which he does not own, wearing only generic base gear (`mao`, `giap`)!",
+      "how_to_improve": "Fix the dead `Landslide ['slow', 'tho']` mod by upgrading his generic `mao` into a named **Drowned-Cellar Iron Anchor** whose `anchor-drop` carries `[earth, slow]` (and opens fights fast to honor 'Swings first'!), and give him a dark variant or heirloom **Boathouse Lamp-Oil Lantern** (the oil Hình Trọng Sơn quietly lends him!) so his `evening-song-of-the-boats` verses feel personally anchored.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cut the Mooring Rope First (Tiên Trảm Hệ Thằng — Aggressive Opening Art): A fierce `Rage flares` opening Earth/Water lunge that immediately honors 'Swings first,' applying Slowed Time to prime `sinking-weight` before he hunkers down."
+        ],
+        "new_items_or_sets": [
+          "Old Boathouse Drowned Anchor (Cựu Chu Đình Trầm Mao — Named G2 Earth Anchor): Replaces generic `mao`; adds `[tho]` to `anchor-drop` (waking up `Landslide`!) and deals extra damage to Slowed foes—evoking the drowned cellar under the boathouse.",
+          "Watchman's Borrowed Lamp-Oil Flask (Tá Du Đăng Hồ — Named Keepsake): Honors Hình Trọng Sơn's quiet breach of the 1175 peace—partially activates the *Stern Lamp* duration bonus on `oars-together` while feeding his `Vengeful` glare."
+        ],
+        "new_effects_or_systems": [
+          "Heirloom-Dependent Canon Callouts (Khí Công Tương Ứng): When canon arts explicitly scale off a named sect lantern like the *Stern Lamp of the Evening Boats*, offering minor apprentice-grade lamp tokens lets disciples like Lô Niệm Ca and Giang Vọng Phàm feel connected to their Boat Hall lineage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Twisting his grandfather's nostalgic `evening-song-of-the-boats` beside crushing `mountain-heart-canon` and a heavy `anchor-drop` captures a grieving, cruel Boat Hall avenger haunted by the Ferry War.",
+        "biggest_gap": "`Landslide` (`['slow', 'tho']`) is a dead mod on his untagged anchor, his slow defensive stance fights against 'Swings first,' and his generic gear lacks any *Stern Lamp* or boathouse-cellar relic."
+      }
+    },
+    "cat_chau_nuong": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Cát Châu Nương ('Pearl lady') has the sharp, lacquered menace of a veteran harbor underworld boss: 140-year-old `Greedy`, `Callous`, `Deceitful`, `Gambler` keeper of the Cold Ford quay's dice house in her `Waning years`, buying debts and gossip for Tùng Đào's first elder while preparing to evict Luyện Đắc Bảo at first frost! Her build thesis sketches an evocative personal kit—**'A mirror for faces and a ring for luck; the Hồ family's pearl brokers' breathing'**—and her superficial frame hits every prop: she carries a mirror (`kinh`), a ring (`nhan`), **`moon-holding-scripture`** (`deep-lake-stance`, `full-pool`, `the-moon-in-the-water`), and a fitting 4-notable Đạo Đồ tree (`Lingering Ripples`, `Still Pond`, **`Mirror Lake`**, and **`Wind Rose`** for `co_duyen` gambler's fortune!).\n\nOnce you look at how she actually fights, however, that cutthroat dice-house madam turns into a completely **weaponless, serene moon-pond staller!** All three of her unlocked arts (`deep-lake-stance`, `full-pool`, `the-moon-in-the-water`) have **`c_art=0`**—zero direct attack arts, relying purely on basic attacks and exiting `deep-lake-stance`! Worse still, both her 'mirror for faces' (`kinh`) and 'ring for luck' (`nhan`) are **completely generic unnamed base gear** with zero gambling, debt-foreclosure, or face-reading mechanics—making a sharp-tongued quay shark feel almost indistinguishable from a peaceful moonlit recluse.",
+      "how_to_improve": "Upgrade her generic `kinh` and `nhan` into a named 2-piece **Quay Dice-House Pair** (*Face-Reading Mirror* + *First-Frost Lucky Ring*) that adds a sharp, sneaky Water/Fortune active art (giving her a real damaging cast beyond `3/3 c_art=0`!) and turns `the-moon-in-the-water`'s decoy strikes into punishing `Gambler` counter-rolls.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Read the Tell in the Mirror (Kính Sát Nhân Nhan — Water/Gambler Art): Studies the foe's face in her mirror to deliver a crisp Water strike (`c_art=1.5`) that deals double crit damage if `the-moon-in-the-water`'s decoy was just struck—bringing her cold schemer's eye into battle."
+        ],
+        "new_items_or_sets": [
+          "Hàn Tân Face-Reading Mirror & Lucky Jade Ring (Hàn Tân Đổ Quán Song Bảo — 2pc Set): Replaces generic `kinh` and `nhan`; boosts `evade_pct` (so `Mirror Lake`'s *Reflection* reliably fires!) and adds a `Gambler` fortune rider that steals a sliver of linh lực or strips a buff whenever she evades."
+        ],
+        "new_effects_or_systems": [
+          "Gambler Fortune-Roll Riders (Đổ Đồ Khí Vận): Allowing `Gambler`-trait cultivators (`cat_chau_nuong`, `hau_thiet_anh`, `vien_chuoc`) to convert `co_duyen_pct` (`Wind Rose`) into occasional lucky high-roll crits or dodge streaks, making dice-house bosses feel excitingly unpredictable."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Matching her 'mirror for faces and ring for luck' props with `Mirror Lake`, `Wind Rose`, and `the-moon-in-the-water` decoy evasion creates a sly quay-madam outline.",
+        "biggest_gap": "Running three zero-`c_art` serene pond arts with generic unnamed mirror/ring gear completely washes out her callous, scheming dice-house debt-shark edge."
+      }
+    },
+    "o_liet_phong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Ô Liệt Phong ('Fierce wind') is a masterclass in **character differentiation through Đạo Đồ and silhouette**! Serving as Captain of Dạ Quang Môn's caravan escorts since 1121—pragmatic, honest, temperate, `Scarred`, `Go player`, and literally titled **'The honest raider'** (the exact man Trấn Sa Đường's Bàng Trấn Nhạc secretly warns with stolen rotas!)—he secretly posts false caravan legs on the Đà Linh board to smoke out Đồ Xích Linh's masked raiders. Now look at how brilliantly his build contrasts with fellow Dạ Quang Môn blood-raider **Hạng Lưu Hỏa (#441)** on the **exact same `night-glow-blood-sabre-canon`**:\n\nWhere Hạng Lưu Hỏa runs wild with `debt-ledger-blade`, `Flint Spark`, and `Sun Crow's Wing` like a berserker, Ô Liệt Phong drops the reckless second blood-ledger, picks up a sturdy **shield (`thuan`)**, and builds an ironclad, pragmatic caravan-escort Đạo Đồ tree: `Warm Blood`, `Heated Steel`, **`Ember Armour`**, **`Molten Shell`**, and the wonderfully evocative **`Winding Path (Khúc Kính)`** (`block_rating +10, resist +125 [physical]` — echoing his clever false-leg traps on the Đà Linh road!)—with **6 out of 6 matched mods and ZERO dead!** Every single choice whispers: *this is the steady, battle-scarred veteran who brings small traders home alive.*\n\nOnly two misses keep this admirable build at 7.5 (`strong`) instead of a 9.0 masterpiece: wielding a generic `phi_kiem` flying sword (instead of a rugged caravan-captain sabre) and generic `thuan` shield misses a named heirloom moment, and without `debt-ledger-blade`, his slower 2-art blood-spend (`pay-in-blood` 9s cd + `crescent-of-red-sand` Bleed) takes longer to fill *Wine in the Night-Glow Cup*.",
+      "how_to_improve": "Keep his spotless defensive-Dạ-Quang contrast (`Ember Armour`, `Molten Shell`, `Winding Path` + shield) completely intact! Upgrade his generic `phi_kiem` and `thuan` into a named **Đà Linh Escort Sabre** and **False-Leg Bait Buckler** whose block-counter lays Bleed stacks—helping this honest captain fill *Wine in the Night-Glow Cup* through steady caravan defense rather than reckless self-harm.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Post a False Leg on the Board (Đà Linh Hư Lộ — Go-Player Counter Ward): A shrewd caravan-captain decoy guard (`Go player` + `Winding Path` synergy) that baits Pressing raiders—when struck, blocks cleanly and slashes back with 2 Bleed stacks to feed *Wine in the Night-Glow Cup*."
+        ],
+        "new_items_or_sets": [
+          "Honest Raider's Escort Sabre (Nghĩa Đạo Hộ Tiêu Đao — Named G2 Sabre): Replaces generic `phi_kiem`; delivers a crisp `[fire, sabre, bleed]` guard-cut so every swing feeds `crescent-of-red-sand` and builds his Night-Glow Cup honestly."
+        ],
+        "new_effects_or_systems": [
+          "Defensive Cup-Filling Variant (Thủ Đao Châm Bôi): Letting sturdy shield-bearing Dạ Quang escorts like Ô Liệt Phong fill *Wine in the Night-Glow Cup* via blocked strikes and counter-Bleed, rewarding a 'temperate, honest raider' variant alongside wild berserkers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Building the exact same `night-glow-blood-sabre-canon` as Hạng Lưu Hỏa into a pragmatic, shield-bearing tank via `Ember Armour`, `Molten Shell`, and `Winding Path` (6/6 matched, zero dead) nails 'The honest raider.'",
+        "biggest_gap": "Generic base `phi_kiem` (instead of a sabre) and unnamed shield leave his clever Đà Linh false-route ambush and caravan-captain dignity without a signature relic."
+      }
+    },
+    "giang_vong_pham": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Giang Vọng Phàm ('Watching for sails') carries a thrilling, mythic pedigree tied straight into the wider world's maritime mysteries: brave, fickle, gregarious `Wanderer` and `Pilgrim` in Lạc Hà Tông's Island Hall, **the last blood of Cô Phàm Các's founder** (the legendary southern fleet lost in 705!), secretly stowing away in the third boat's hold at night on bread brought by Luân Hải Yến so her master can't drag her off the quay as 'ballast' again! Parts of her sheet genuinely catch that ocean breeze: she masters all three verses of **`evening-song-of-the-boats`** (`coming-home-at-dusk`, `oars-together`, and the rousing Wounded comeback anthem **`the-ninth-verse`**!) and weaves nimble sea-skimming notables (**`Water Ring Step`**, **`Clam Shell`**, **`Hidden Pearl`**) into her tree.\n\nYet her actual combat build suffers from painful **8-art bloat and identity tug-of-war**! Her primary Layer 9/9 canon is ponderous, immovable **`mountain-heart-canon`** (`mountain-stance` slowing her casts, `sinking-weight`, `bastion-reprisal`, `strata-hammer`)—making a restless, fickle sailor who hates being treated like ballast literally fight like **heavy rock ballast**! Piling three Boat Songs (all asking for a *Stern Lamp* she doesn't own!) PLUS a generic scholar's folding fan (**`phien` -> `fan-gust`**—why is a stowaway sailor waving a delicate fan?!) on top creates a cluttered 8-art sprawl with zero Cô Phàm Các founder's relic to anchor her glorious heritage.",
+      "how_to_improve": "Trim the bloated 8-art sprawl so her restless sailor spirit actually leads: swap the out-of-place `phien` scholar's fan for a named **Cô Phàm Founder's Rudder-Talisman / Stern Lamp** (which empowers all three verses of `evening-song-of-the-boats`!) and either shift her primary focus toward agile Water/Boat combat or lean purposefully into a leaner 'rock-anchor & rising-sail' contrast.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Stow Away Before Sailing Day (Ẩn Thương Xuất Hải — Sailor Mobility/Reserve Art): Channels her `Wanderer`/`Pilgrim` restlessness—lets her shed `mountain-stance`'s heavy cast-speed penalty for 5 s, surging forward with `Water Ring Step` evade and an immediate `oars-together` burst!"
+        ],
+        "new_items_or_sets": [
+          "Splinter of the 705 Flagship (Cô Phàm Tàn Chúc — Named G2 Sea-Relic/Lamp): Replaces out-of-place `phien`; counts as a miniature *Stern Lamp of the Evening Boats* so `coming-home-at-dusk`, `oars-together`, and `the-ninth-verse` all gain their full extended durations—honoring the last blood of Cô Phàm Các's founder!"
+        ],
+        "new_effects_or_systems": [
+          "Trimmed-Deck Combat Focus for Dual-Canon Cultivators: Encouraging 4–5 tight interlocking arts over bloated 8-art kitchen-sink loadouts when pairing an Earth main canon with a 3-verse Boat Song auxiliary, keeping a sailor's rhythm crisp and punchy."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her mythic lineage as the last blood of Cô Phàm Các's lost 705 fleet paired with all three verses of `evening-song-of-the-boats` (`the-ninth-verse`) and nimble sea notables (`Water Ring Step`, `Clam Shell`) has great adventure spirit.",
+        "biggest_gap": "An 8-art sprawl anchored on sluggish rock-ballast `mountain-heart-canon`, an out-of-place scholar's fan (`fan-gust`), and no Cô Phàm relic or *Stern Lamp* drags 'a sailor's fight' down."
+      }
+    }
+  }
+}

@@ -1,0 +1,325 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w19",
+  "reviews": {
+    "nghieu_vong_kinh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "On paper, Nghiêu Vọng Kình pitches one of my favorite Backpack Battles archetypes: a dual-element Steam Harpoon bruiser that pins a target in place, slows their cooldown bars, and converts Water hits into Burn stacks that heal him back through Brazier Form. In the 0–5s opening, Bank the Coal (3s) primes a Coal counter while Line on the Whale (7s) delays the enemy's soonest art by 0.3s, silences movement for 6s, and ties the Whale Line so subsequent Water hits stack Slowed Time. If the timing lined up, watching an enemy's art icons stutter backward while Burn ticks quietly top off his HP bar would be super satisfying.\n\nIn actual combat simulation, though, the timeline cannibalizes itself. Toggling Brazier Form slams him with -15% art speed, stretching Bank the Coal to ~3.5s, Drag of the Deep to ~5.9s, and Line on the Whale to ~8.2s. Because the Whale Line only holds for 6 seconds and Drag of the Deep is his ONLY other Water art, he gets at most a single extra Slowed Time stack during the tether window—so he crawls toward Drag of the Deep's 3-stack Step 2 undertow and can literally NEVER trigger Step 3 (which demands 5 Slowed Time AND two Undertow Litany arts in the same pulse, a trait he does not even have unlocked). Adding insult to injury, his unique Whale Road Spear carries a completely dead `stack_duration_pct['thuy', 'debuff']` mod because neither Water art lays elemental Water debuff stacks, and half his Đạo Đồ tree (Furnace Heart, Pill Cauldron) is pure alchemy stats that contribute zero combat power. The result is a sluggish 31.7% Trúc Cơ bruiser whose cooldown delays are too sparse to lock out fast tempo comps and whose Burn ticks are too thin to out-heal real DPS.",
+      "how_to_improve": "Give him a fast 2.5s–3s Water jab (or swap Snow Hearth Primer's self-slowing Brazier Form for a non-slowing Steam/Hearth trigger) so he actually lands 2–3 Water hits inside Line on the Whale's 6s tether window. Retarget Whale Road Spear's dead `['thuy', 'debuff']` duration mod into `status_duration_pct['curse']` or `stack_duration_pct['hoa', 'debuff']`, and replace his two alchemy notables with combat Water/Curse haste or block nodes so his cooldown-delay win condition hits critical mass by 10s.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Boiling Wake (Phí Lãng): 2.5s quick Water/Fire hybrid harpoon thrust that deals light damage, counts as both a Fire and Water hit to bank and immediately spend a Coal, and applies 1 Slowed Time while Whale Line holds.",
+          "Keel-Haul Reel (Thu Tiêu): Reserve art triggered automatically if the foe tries to fire a movement or escape art while silenced by Whale Line—yanks them for a free 1.4c Water hit and refreshes Whale Line by 2s."
+        ],
+        "new_items_or_sets": [
+          "Ash-Boat Captain's Tackle (2pc Set — Whale Road Spear + Rib-Chart Talisman): 2pc effect 'Taut Line' grants +20% art speed on Water arts whenever the foe has at least 2 Slowed Time stacks, offsetting Brazier Form's self-slow."
+        ],
+        "new_effects_or_systems": [
+          "Steam Scald (Cross-Element Reaction): When a Water art consumes a banked Coal or hits a Burning target, trigger a visible Steam burst that converts 1 Burn stack into +0.4s cooldown delay on the foe's next ready art, unifying his two halves into one iconic timeline payoff."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bank the Coal converting Fire-into-Water sequencing into Burn stacks plus mana return gives him a genuinely clever dual-element trigger skeleton.",
+        "biggest_gap": "Brazier Form's -15% art speed starves Line on the Whale's 6s tether down to a single Drag of the Deep follow-up, leaving his Step 3 undertow unreachable and his signature spear's debuff mod dead."
+      }
+    },
+    "dong_kien_luy": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đổng Kiên Lũy feels like a classic front-line TFT Vanguard bruiser whose job is to absorb an entire opening barrage, bang his war drum when he hits half health, and grind the enemy down in the 15s+ slugfest. His 0–5s opening stacks formidable defensive layers: Geese Stance (-18% damage taken, 15% blow healback once per pulse, 3% HP ward every 3s) coexists cleanly as a formation counter, backed by Trading the Point's 4-second -30% damage window and curse cleanse, plus a thick block and health-regen tree (Earthen Gate, Five Peaks, Nourishing Rain, Rain on Bamboo). When enemies finally chip him to Wounded, Close the File pops a juicy once-per-fight 5-second rally (+25% art/basic speed, -10% damage taken) that gives his mid-fight a real momentum swing, while Bone-Turning Palm (4s, 2.3c 50% Force + Qi Disruption) prevents pure Physical armor walls from stonewalling him.\n\nWhat holds this solid 60.6% Kết Đan brick wall back from being a true monster is a glaring stance-slot tug-of-war in the heart of his kit. Marching Dirge (`states=[march]`) wants to stay active for 10+ seconds building Measures at +20% speed so its finale unleashes a screen-shaking barrage of free hits, whereas Mountain Root Stance (`states=[mountain-root]`) actively competes for that exact stance slot while imposing -20% art speed! Even without Mountain Root interrupting it, Marching Dirge's 3s cooldown causes it to auto-toggle off after just 2–3 pulses in simulation, turning what should be an epic crescendo finisher into tiny 2-hit drum taps. Add two dead `attack_pct['tho']` mods (Earth Root and Wild Geese Formation Canon) plus a wasted +12% companion speed bonus on Close the File, and he ends up winning mostly through raw EHP attrition rather than his advertised war-drum ramp.",
+      "how_to_improve": "Give Marching Dirge a smart toggle threshold (only release the finale at 8+ Measures, Wounded, or when the foe is below 35% HP) and either let `march` coexist with `mountain-root` via a combined war-formation stance or replace Mountain Root with a non-stance body ward so his stances stop canceling each other. Swap the two dead `['tho']` attack mods for `['physical']` or `['force']`, and add a levy-banner summon or convert Close the File's companion speed into extra Measure generation.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Spring Levy Standard (Xuân Điểm Kỳ): Summons a frontline Levy Spearman companion for 10s that strikes on every Marching Dirge pulse and inherits Close the File's +12% companion speed rally.",
+          "Hold the Drumbeat (Hộ Cổ Thế): Ward art that prevents Marching Dirge from being dropped by stance swaps for 6s and grants +1 bonus Measure whenever you block a hit."
+        ],
+        "new_items_or_sets": [
+          "Lạc Nhạn Levy Regalia (2pc Set — Drum of Lạc Nhạn Hồ + Lake-Water Wine Cask): 2pc effect 'Double Time' halves Marching Dirge's +20% mana penalty and makes every 4th Measure automatically trigger a free Close the File brace."
+        ],
+        "new_effects_or_systems": [
+          "Auto-Battler Toggle Threshold Rules: Allow stance-release finishers like Marching Dirge to carry an authored cadence rule (e.g., 'hold until 6 Measures or Wounded') so simulation AI actually builds dramatic crescendos instead of firing every 3s on cooldown."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Geese Stance's non-clashing mitigation plus Close the File's Wounded speed rally creates a super tanky frontline bruiser floor that refuses to fold to early burst.",
+        "biggest_gap": "Mountain Root Stance (-20% speed) and Marching Dirge (+20% speed, 3s auto-toggle) clash over both stance slot and tempo, strangling his uncapped Measure finale."
+      }
+    },
+    "uc_diep_thanh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Úc Diệp Thanh is a textbook cautionary tale in auto-battler comp building: a Tier-A Sect Head with three unique G3/G4 artifacts, a completed 2-piece set, and 7 unlocked arts who still crashes to 15.7% Kết Đan Elo because his kit is torn cleanly in half across two non-synergizing engines. Engine A is a Pressing Staff + Evade-Shock archetype: Walk Slowly (1.8s) stacks +6% Physical damage per second while Pressing, Founder's Bamboo Staff adds an extra Walk Slowly stack whenever he's hit, and his completed Son of Thủ Lôi Bảo 2-piece (Step Before the Strike) turns every evade into an unblockable staff strike with a 30% Lightning shock. That sounds awesome—until you look at his art bar and realize he only has ONE staff strike (Who Is Afraid, 5.5s CD) to ever cash out those stacks and procs!\n\nEngine B bolts the entire Hundred Echo Palm Scripture (Answering Palm, Twin Shadow Fist, Rolling Barrage Fist) onto the side. Those three arts want tight palm/fist crit spam, fast Tempo stacking, and zero dead casts—yet every time he spends GCDs on One Straw Cape (8s), Neither Wind Nor Rain (9s), Walk Slowly (1.8s), or Who Is Afraid (5.5s), his Palm Echo and Tempo ramp stalls out, and none of his palm or shadow-double hits can trigger Step Before the Strike's staff-only Lightning shock! Worse yet, because his lore says his Thunder root is 'untaught', he brings ZERO `[lightning]` and ZERO `[moc]` arts—turning FIVE scoped modifiers on his Đạo Đồ tree and Pendant of the Pass (Flash Step, Lightning Dodge, Willow Dance, Bamboo Joint, Pendant lightning crit) into completely dead weight. Even his Brave trait (-1.6% evade) chips away at his own evade set. Watching his timeline is painful: First Thunder fires his opener fast, then 0–15s turns into a muddy soup of half-stacked Walk Slowly buffs, un-critting Rolling Barrage charges, and under-fed Shadow Doubles.",
+      "how_to_improve": "Commit to one coherent carry loop instead of straddling two half-built engines. Either add a second low-cooldown Staff art (2.5s–3s) and drop Hundred Echo Palm for a Thunder-infused body/staff auxiliary so his 5 dead Lightning/Wood tree mods actually fire and Step Before the Strike procs constantly, OR allow Step Before the Strike's Lightning shock to tag his fists and convert his dead `[lightning]`/`[moc]` crit notables into generic `crit_chance_pct` or `[palm]`/`[physical]` stats.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rain-Split Staff (Phân Vũ Trượng): 2.8s quick `[physical, staff]` jab that deals light damage without consuming Walk Slowly stacks (letting stacks keep climbing for Who Is Afraid) while still proccing Step Before the Strike's unblockable Lightning shock.",
+          "Untaught Thunder-Step (Vô Sư Lôi Bộ): Passive/reserve art representing his latent Thunder root—every 3rd evade or Walk Slowly spend discharges an untaught `[lightning]` arc that scales with his Lightning crit chance and refreshes Twin Shadow Fist."
+        ],
+        "new_items_or_sets": [
+          "Calming the Wind and Waves (Completed 2pc Upgrade — Staff + Cape): Add a combat proc 'Walk Through the Storm' where cleansing a curse with Who Is Afraid converts each spent Walk Slowly stack into +3% art speed for 5s."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Tag Bridging Keystone ('Storm in the Bamboo'): Lets `[staff]` arts inherit 50% of your `[lightning]` and `[moc]` scoped modifiers, rewarding multi-root martial artists whose elemental roots are untaught in formal spells."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Son of Thủ Lôi Bảo's Step Before the Strike (evade -> unblockable staff hit + 30% Lightning shock) paired with Founder's Bamboo Staff is a slick reactive counter-strike core.",
+        "biggest_gap": "Five completely dead `[lightning]`/`[moc]` scoped mods and a diluted 7-art split between a 1-strike Staff engine and a 3-art Palm/Fist engine drag this Sect Head to 15.7% Kết Đan Elo."
+      }
+    },
+    "dinh_pha_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Đinh Phá Sơn is proof that in an auto-battler, a razor-sharp 4-art timeline with real armor shred beats flashy gear every single day of the week. Wearing nothing but Grade-1 base armor and a base shield, this nineteen-year-old quarry prodigy hits 70.9% Trúc Cơ Elo because every single cooldown in his kit clicks together like clockwork. In the 0–5s opening, Whetstone Pass fires on a blistering 1.5s base cooldown (still under 1.9s even inside Mountain Root Stance!), banking uncapped +1% Metal crit Temper stacks every cycle while Mountain Root locks in -20% damage taken, +15 block, passive regen, and up to two counter-strikes per pulse. Right around t=4–5s, Sundering Wedge drops 2 stacks of Sundered (-300 resistance!), and Bone-Turning Palm (4s, 2.3c split 50% Physical / 50% Force + Qi Disruption) slams directly into those cracked defenses.\n\nThe 6–15s ramp is genuinely thrilling to watch resolve on screen. Around t=9–11s, Whetstone Pass crosses the 6-Temper breakpoint right as Sundering Wedge comes back off its 5s cooldown. When those two Bich Ngoc Chisel Canon arts fire in the same pulse—or into an already-Sundered foe—the whole screen lights up: Sundering Wedge upgrades to Step 2 (2.5x force + Exposed for -100 ALL resistances for 3 pulses!), while Whetstone Pass flips into Honed Pass (2.5x hit + 4 Metal buff stacks for 8s). Suddenly every Mountain Root counter-hit and every 4-second Bone-Turning Palm is carving through an Exposed, Sundered opponent whose mana is also leaking from Qi Disruption! His only real ceiling limits are two dead `attack_pct['tho']` Earth tree notables, zero named gear or set hooks, and the fact that Sundering Wedge's Step 3 stack-break relies on either same-pulse alignment or 6 Metal debuff stacks that he cannot apply himself.",
+      "how_to_improve": "Swap his two dead `attack_pct['tho']` tree notables (Earth Start, Earth Root) for `attack_pct['physical']`, `attack_pct['kim']`, or block/body-shield notables so 100% of his Đạo Đồ budget lands in combat. Give him a humble Grade-2 named quarry artifact (like Cold Mineral Marrow Bracers) that adds 1 Metal debuff stack on Mountain Root counter-hits so Sundering Wedge's Step 3 shatter pops reliably in 15s+ brawls.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Quarry-Split Elbow (Phá Thạch Trửu): 3.5s `[metal, body]` counter-strike that applies 2 Metal debuff stacks whenever you counterattack inside Mountain Root Stance, bridging directly into Sundering Wedge's 6-stack Step 3 shatter."
+        ],
+        "new_items_or_sets": [
+          "Cold Mineral Marrow Wraps (Hàn Khoáng Quyền Đới — G2 Unique Gloves): +10% Physical attack, +12 block rating; Passive 'Granite Knuckle': every Honed Pass hit grants a 4% max-HP body shield that fuels Mountain Root's body-shield resistance bonus."
+        ],
+        "new_effects_or_systems": [
+          "Pulse-Sync Telegraph Indicator: Highlight simultaneous-pulse canon combos (like Whetstone Pass + Sundering Wedge firing together) with a crisp 'Chisel Strike!' resonance flash and +10% armor ignore so players feel the exact cadence breakpoint paying off."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His ultra-lean 4-art 1.5s/4s/5s/6s loop chains Whetstone Pass Temper into Sundering Wedge Sunder+Exposed straight into 2.3c split-Force Bone-Turning Palms with zero wasted casts.",
+        "biggest_gap": "Two dead `['tho']` attack notables and no native way to stack 6 Metal debuffs on the foe keep Sundering Wedge's explosive Step 3 shatter from firing consistently."
+      }
+    },
+    "ninh_da_dang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Ninh Dạ Đăng is an absolute terror in Luyện Khí (88.6% Realm Percentile) and a textbook example of an auto-battler Stall-and-Toll win condition that punches way above its realm weight. With only three arts, her rotation has zero fat and an unmistakable two-axis win condition that plays out beautifully from second zero. In the 0–5s opening, Set the Lamp starts with 3 stored charges—so she immediately layers Ward Seals (reducing incoming damage by 15% + 3% per Seal, with Lamp-Ward passive extending how many blows each Seal absorbs) and immediately unlocks Line of Lamps' 3-Seal gate! Meanwhile, Tolling Bell Requiem begins chiming on a crisp 3-second metronome, stacking uncapped Tolls and quietly gnawing straight through the enemy's Soul bar regardless of their Physical armor or body shields.\n\nFrom 6–15s, opponents fall into a brutal catch-22 that is awesome to watch. If they try to rush her down with rapid hits, popping a Ward Seal triggers The Lamp Flares—cracking them with Force retaliation scaled by blows turned AND slapping Slowed Time on them. If they play slow, Line of Lamps (5s) hits for 100% Force, applies Slowed Time + Leaking Ward, burns 5% of their max mana, and hikes their ward upkeep by 25%, starving Luyện Khí casters dry! All the while, Tolling Bell Requiem ramps from plain chimes into Great Peal (spending 3 Tolls for a massive Soul chunk), and if the enemy ever manages to crack her Seals and drop her to 40% HP in the 15s+ endgame, that threshold actually UNLOCKS Death Knell for a dramatic clutch Soul execution! Her only flaws are mechanical cleanup: two dead `attack_pct['chaos']` mods on her Shadow tree (Night Eye, Dark Root), Brave and Cautious personality traits literally canceling each other out (`+4/-4% HP`, `+1.6/-1.6% evade`), and having no second Soul art to apply Slackened Soul proactively.",
+      "how_to_improve": "Replace her two dead `['chaos']` attack notables with `than_thuc_pct`, `x_soul`, or `ward_efficiency_pct` nodes so her tree actually boosts Tolling Bell Requiem and Ward Seals. Resolve the Brave/Cautious trait cancellation, and consider adding a small G1 river-lantern passive that inflicts 1 Slackened Soul whenever The Lamp Flares pops so Death Knell can trigger offensively instead of only at <=40% HP.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ferryman's Tally Ward (Độ Phù Ấn): Reserve ward triggered when a Ward Seal pops—applies 1 Slackened Soul for 5s and grants +1 Toll, bridging her Lamp-Ward defense directly into Tolling Bell Requiem's Death Knell condition."
+        ],
+        "new_items_or_sets": [
+          "Wreck-Jar Oil Lantern (Trầm Bình Đăng — G1 Unique Utility): +6% Soul power, +8% ward efficiency; Passive 'Night Crossing': the first time each fight you burn a foe's linh lực with Line of Lamps, gain +1 free Ward Seal charge."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Bar Pressure HUD Callout: Visually pulse the opponent's Soul bar and Mana bar together when a comp attacks both non-HP axes (Mana Burn + Soul Toll), making stall-and-toll win conditions pop with drama on screen."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Starting with 3 Set the Lamp charges instantly turns on Ward Seal damage damping, Lamp Flares retaliation, and Line of Lamps mana-burn while Tolling Bell Requiem quietly executes the enemy's Soul bar.",
+        "biggest_gap": "Two dead `['chaos']` notables on her Shadow tree, mutually cancelling Brave/Cautious traits, and zero Slackened Soul applicators force Death Knell to wait until she drops below 40% HP."
+      }
+    },
+    "ngu_lam_son": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Ngu Lam Sơn (#14 Global, 77.5% Nguyên Anh) is an absolute masterpiece of auto-battler comp design—a 'Pacifist Overheal Artillery' engine that turns refusing to strike first into an unstoppable, hypnotic win condition. Trace his 0–5s opening and watch how every single rule snaps into place: because he runs zero early attack arts, No One Is Seen immediately rewards his 2 seconds of stillness with Hiding (+30 evade and a massive +200 art speed burst on his next cast), plus a decoy and -3 seconds off every other art's cooldown! That slingshots him straight into Empty Green Wets the Robe (8s Haze Field: 2.5% HP + 2.5% mana/s + 1 Wood stack/s on foe) and Rooted Form (which coexists cleanly via the `rooted-haze` combined stance for +2 Poison/pulse, Seeds, and huge DR/healing) before most Nguyên Anh foes even finish their first cycle.\n\nFrom 6–15s, his signature payoff—The Empty Mountain's Answer—makes this build electric to watch. Because his health bar sits near 100% under Haze Field, Rooted Form, Moss in the Returning Light, World Tree regen, and +40% regen from Robe of the Empty Green, every single point of overhealing pours into a glowing 'Green' reservoir. At t=5s, Haze Field hits 5 Wood stacks on the opponent, simultaneously stripping their evasion with Off-Guard AND triggering The Empty Mountain's Answer to drop all that stored Green onto their head as a crushing Wood strike every 3 seconds! Meanwhile, if an enemy bursts him hard, they trigger a triple anti-burst trap: Moss in the Returning Light immediately blooms for double its remaining heal, Returning Light records 6s of hits and converts them into 6s of sustained counter-healing, and Second Spring ramps into its huge Step 2/3 strike + full art echo, echoed AGAIN by Voices on the Empty Mountain! Even his classic hard counter—Fire/Burn—is pre-answered by Robe of the Empty Green halving Burn duration and extinguishing the first Burn outright, while White Cloud Whisk converts a debuff into a ward every 20s.\n\nThe only blemishes keeping this from a spotless 10.0 are two dead `stack_effect_pct['moc', 'buff']` mods (Seal of the Emerald Haze and Emerald Haze Canon—he has no Wood self-buff stacks in his arts), no Keystone on an 8-notable Nguyên Anh tree, and an understandable vulnerability to heavy anti-heal (`Withering`) windows if White Cloud Whisk's 20s cleanse is on cooldown.",
+      "how_to_improve": "Fix the dead `['moc', 'buff']` scoped mods on Seal of the Emerald Haze and Emerald Haze Canon (either convert them to `['moc', 'debuff']` or let Empty Green Wets the Robe / Rooted Form grant 1 Wood self-buff stack per pulse so the stats ignite!). Adding a Sinh Tử Đạo / Wood Keystone that partially protects overheal conversion against Withering would cement his endgame matchup spread.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ridge-Mist Mirror (Lam Kính Hộ): Reserve ward that triggers once per fight when afflicted by anti-heal (Withering), instantly converting 50% of currently stored Green into a pure Wood barrier instead of letting the reservoir decay."
+        ],
+        "new_items_or_sets": [
+          "Emerald Haze Regalia (3pc Completion Hook — Founder's Seed Gourd): Let the locked 3pc 'The Green Comes Back' also trigger whenever Voices on the Empty Mountain echoes a heal, granting 2 Wood buff stacks so his Seal's `['moc', 'buff']` mod comes alive."
+        ],
+        "new_effects_or_systems": [
+          "Visible 'Green Reservoir' Charge Meter: Render The Empty Mountain's Answer as a rising emerald halo behind the caster that visibly swells with every overheal tick and crashes down as a beam every 3s—pure spectator magic in auto-battler replays."
+        ]
+      },
+      "highlights": {
+        "best_thing": "No One Is Seen's stillness-haste opener into combined Rooted-Haze overheal stacking turns passive healing into an unmistakable 3-second Green Wood-artillery win condition.",
+        "biggest_gap": "Two dead `stack_effect_pct['moc', 'buff']` mods across his signature Seal and Canon leave free stat budget unactivated, and sustained anti-heal (`Withering`) can bottleneck his Green engine between 20s whisk cleanses."
+      }
+    },
+    "nhac_chinh_hanh": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Nhạc Chính Hành is one of the coolest pleasant surprises in the entire cast: a Tier-B Elder wearing ZERO named artifacts and ZERO set bonuses who rockets to **96.0% Kết Đan Elo (#51 Global)** purely on the strength of a breathtakingly cohesive triple-stance Avalanche engine! Look at his 0–5s opening: Rooted Form, Empty Green Wets the Robe, and Pine Against the Wind ALL combine cleanly into `rooted-pine-haze` with zero stance clashes. Within seconds he becomes an immovable mountain ridge—packing +30 block rating from his Earth tree, Rooted Form DR/regen/Poison, Haze Field 2.5% HP+mana/s + 1 Wood/s, AND Pine Against the Wind's +25 dampen against Physical/Metal hits that quietly banks +10% next-art damage and `pine_hits` every single time the foe swings at him!\n\nThen comes the 6–15s 'Avalanche' payoff, and it is pure auto-battler dopamine to watch. By t=5–6s, Haze Field plus Root in the Crack push the opponent to 6 Wood stacks. Suddenly three dominoes fall in one pulse: (1) Haze Field slaps Off-Guard so the enemy cannot evade, (2) Root in the Crack strips 30+ resistance and triggers Cliff Split—inflicting 4s of Sundered AND detonating Pine Against the Wind (while keeping Rooted-Haze intact!) for a massive scaling Physical blow (`0.8c + 0.15c` per hit absorbed!), and (3) either that Cliff Split or his 3.2c Seal Slam lands with all his banked +10% Pine damage stacks directly into a Sundered, Off-Guard target! From 15s onward, he simply re-enters Pine Against the Wind, heals back up with Second Spring (whose Step 2/3 can even echo Seal Slam or Root in the Crack!), and triggers another Avalanche every 8–10 seconds.\n\nHis only weaknesses are structural polish: two dead scoped mods (`tree:715:attack_pct['tho']` and `emerald-haze-canon:stack_effect_pct['moc', 'buff']`), Calm (-6 status resist) and Stubborn (+6 status resist) canceling each other out, and noticeable matchup polarity against pure Elemental/Soul casters who bypass Pine Against the Wind's Physical/Metal-only dampening.",
+      "how_to_improve": "Give this 96th-percentile juggernaut at least one signature Hall of Rules named seal (upgrading his base `an` with a Gravity/Block interaction instead of generic Seal Slam, or enhancing Seal Slam against Sundered targets). Swap his dead `['tho']` attack notable and `['moc', 'buff']` mod for `physical` or `wood debuff` scaling, and give Pine Against the Wind a modest 10% non-physical dampen or ward trigger so Elemental casters don't bypass his signature stance.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Law-Weighing Seal (Hoành Luật Ấn): 5s `[wood, seal, heavy]` upgrade over generic Seal Slam that deals 2.8c Physical/Force and automatically adds +2 `pine_hits` when cast during Pine Against the Wind, ensuring slow-hitting caster opponents still face a lethal Cliff Split."
+        ],
+        "new_items_or_sets": [
+          "Avalanche Judge's Seal (Tuyết Băng Pháp Ấn — G3 Unique Seal): +16% Physical attack, +15 block rating; Passive 'No Exception': whenever Cliff Split triggers Sundered, your next Seal strike gains +25% Force conversion and ignores wards."
+        ],
+        "new_effects_or_systems": [
+          "Visual 'Stored Avalanche' Stack Aura: Display Pine Against the Wind's banked `pine_hits` as gathering snow/boulders above the fighter that physically crash onto the target when Root in the Crack triggers Cliff Split—making this already-elite build unforgettable to watch."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-clash triple combined stance (`rooted-pine-haze`) banking enemy hits into a guaranteed Off-Guard + Sundered Cliff Split + 3.2c Seal Slam avalanche hits 96% Kết Đan with zero named gear.",
+        "biggest_gap": "Pine Against the Wind only dampens Physical and Metal damage—leaving him noticeably softer against Elemental/Soul casters—and two dead `['tho']`/`['moc', 'buff']` mods waste passive power."
+      }
+    },
+    "muc_han_nhan": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Mục Hàn Nhạn (90.9% Kết Đan, #61 Global) is the undisputed king of the 'Unbreakable Formation Wall' archetype—and studying him side-by-side with Đổng Kiên Lũy shows exactly what happens when a tank kit has ZERO stance conflicts and a fully realized 3-piece artifact set. Right at t=0s before a single cooldown ticks, his Banner of the First File is already raised (`One Goose`: -15% damage taken + 30% healback on one hit every 6s, `Geese Line`: +8 block standing and +8 more once Geese Stance fires, plus 3pc `Last Man in the File`: +20 block rating!). By t=5–6s, Geese Stance (non-clashing formation counter: -18% DR, 15% hit healback, 3% ward every 3s) and Mountain Root Stance (-20% DR, +15 block, regen, up to 2 thorns counter-hits/pulse) lock together cleanly on top of his 7-notable Earth block/body-shield tree.\n\nWhat makes his 6–15s midgame genuinely terrifying for opponents is how thoroughly he closes the usual tank counter-play. Normally you beat an infinite-block fortress with Poison, Corpse Rot, Bleed, or Curses—except Mục Hàn Nhạn brings One Breath Down the File (clears 2 debuffs + 1 curse immediately, +30% status resist for 8s, sheds 1 debuff every second), Trading the Point (cleanses 1 curse every rotation plus 4s of -30% DR), AND his 3pc set `Last Man in the File` shedding 1 Poison AND 1 Corpse Rot on every blocked hit (every 3s)! Watching DoT comps desperately try to stick stacks while his shield sheds them on block and Mountain Root punches them back twice a pulse is awesome. Meanwhile, The Rear Guard Faces Back (7s: +20 evade, 8% ward, 1.8c free hit) and Bone-Turning Palm (4s: 2.3c 50% Force + Qi Disruption) quietly grind the opponent's HP and mana to zero.\n\nHis only real flaws keep him half a step below a 9.5: his kill clock is slow against pure overheal-artillery titans (Thúy Vi mirrors), his own traits (`Diligent` -4.8% healing taken, `Callous` -4.8% healing) slightly tax his Geese/Banner sustain, two `attack_pct['tho']` mods are dead, and his unlocked `tran_array` Way + `Array mind` (`formation_power_pct +8`) have no array-power scaling arts to leverage.",
+      "how_to_improve": "Convert the two dead `['tho']` attack mods into `['physical']` or `['force']`, and add a Formation-Power scaling hook onto Geese Stance or The Rear Guard Faces Back (e.g., scaling its 1.8c counter-strike or Mountain Root's thorns by `formation_power_pct`) so his `tran_array` Way and `Array mind` trait actually accelerate his 15s+ kill clock against sustain comps.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Close the Phalanx (Hợp Trận Phản Kích): 8s `[formation, physical]` closer that deals Physical/Force damage scaling with total blows blocked over the last 6s and briefly applies 3s of anti-heal ('Pinned File'), giving him a clean win-con against Thúy Vi sustain walls."
+        ],
+        "new_items_or_sets": [
+          "Out of the Grey (3pc Polish — Last Man in the File): Add a minor offensive counter-trigger: whenever you shed a Poison or Corpse Rot stack by blocking, your next Bone-Turning Palm gains +25% Force penetration."
+        ],
+        "new_effects_or_systems": [
+          "Formation Anchor Counter Scaling: Let `formation_power_pct` directly amplify formation-tag wards and counter-hits (such as Geese Stance's 3% periodic ward and Rear Guard's 1.8c strike) so `tran_su` array commanders get full value from their archetype stats."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-conflict stacking of Banner of the First File + Geese Stance + Mountain Root + 3pc Out of the Grey creates an anti-DoT, high-block thorns fortress that dismantles both burst and poison comps.",
+        "biggest_gap": "Slow attrition kill clock against hyper-healers, compounded by two dead `['tho']` attack mods and zero combat payoff for his `tran_array` Way and `formation_power_pct` trait."
+      }
+    },
+    "tuong_bach_luyen": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Tưởng Bách Luyện breaks my auto-battler designer heart because his *concept* is a 9/10 tech-counter fantasy—the Grand Assayer who strips every borrowed buff, melts wards, and punishes stat-inflated enemies—yet his *actual simulation math* sabotages itself at every turn, dragging a Tier-A Sect Head with a complete 3-piece set and Keystone down to 34.8% Kết Đan Elo! Look at what happens in the 0–15s timeline: first, he only has **3 unlocked arts** (`3.5s`, `5s`, `7s`), which is already low APM for Kết Đan. Then he takes **Keystone 9012 Hundred Refinements (-20% art speed)** on top of his **Scarred Meridians trait (-4% art speed)**! That brutal -24% art speed penalty stretches his cooldowns to ~4.6s, ~6.6s, and ~9.2s—which directly murders his own core damage engine, **Part the Dross**, whose stacks only last **4.0 seconds**! Unless constant basic hits or buff-strip procs keep refreshing `dross`, his stacks literally fall off between his own art casts!\n\nSecond, look at the modifier audit: **FIVE scoped mods** across True Gold Canon, Hundred-Fold Crucible, Hallmark Seal, and his 2pc Assayer's Tools set boost `stack_effect_pct` or `stack_duration_pct` for `['kim', 'debuff']` / `['debuff']`—yet NONE of his three arts apply a single elemental Metal debuff stack! Assay, The Furnace Shows, and Part the Dross only inflict Exposed (a status, not a Metal debuff stack) and self-buff `dross`! Third, his matchup polarity is razor-thin: against buff-stacking comps, `Touchstone` + `Tried and Stamped` + `True Gold Does Not Fear the Furnace` pops off for mana, wards, and Dross stacks; against raw Physical/Force/Soul strikers who don't stack buffs, half his 3-piece set goes dark, and his Keystone's huge `+66.6% crit damage` sits idle because Assay's guaranteed crit only fires when the foe has ZERO buffs AND less than 5% mana!",
+      "how_to_improve": "Fix the broken 4s Part the Dross timer immediately—either extend `dross` duration to 6–7s or drop Hundred Refinements' -20% art speed penalty (or swap in a 4th low-CD Metal art like Whetstone Pass that lays Metal debuffs AND feeds his 5 dead debuff mods!). Also make Assay and The Furnace Shows apply 2–3 Metal debuff stacks on hit (or on every buff stripped) so all five of his `['kim', 'debuff']` modifiers ignite and his slow heavy hits actually hit like a crucible.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Crucible Skim (Lược Tra): 2.5s quick `[metal, seal]` art that applies 2 Metal debuff stacks (4 if the foe currently holds Exposed or zero buffs), activating his 5 dead debuff mods and keeping Part the Dross stacks alive through Hundred Refinements' -20% speed downside."
+        ],
+        "new_items_or_sets": [
+          "Assayer's Tools (3pc Rework — Tried and Stamped): Keep the anti-buff stamp, AND add a fallback clause ('Pure Ore Test'): if the target holds NO buffs when hit, apply 2 Metal debuff stacks and grant +15% crit chance for 4s so his +66.6% Keystone crit damage actually connects in buffless matchups."
+        ],
+        "new_effects_or_systems": [
+          "Buff-Strip-to-Debuff Conversion ('Dross Fallout'): Whenever any dispel strips a buff stack or ward share, automatically convert it into 1 elemental debuff stack matching the caster's primary weapon element—giving anti-buff comps a universal offensive scaling bridge."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His complete Assayer's Tools 3pc set plus The Furnace Shows creates an unforgettable anti-buff inquisitor identity that completely shuts down buff-stacking comps.",
+        "biggest_gap": "-24% combined art speed on a 3-art kit causes his 4-second Part the Dross stacks to expire between casts, while five `['kim', 'debuff']` mods sit completely dead with zero Metal debuff applicators."
+      }
+    },
+    "trieu_huyet_y": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Triệu Huyết Y's lore is killer—a hunted demonic rogue carrying an unfinished Blood-Ink canon—but in live auto-battler simulation, that 'unfinished' state creates a brutal three-way self-sabotage that leaves a Tier-A character with 7 arts and a Keystone languishing at 25.2% Kết Đan Elo. First, look at her dead stats: her signature Ink-Drawing Needle (`Draw the Ink`), Blood-Red Robe, and Blood-Ink Study 2pc set carry **+34% `attack_pct['am']`** plus `stack_effect_pct['debuff']` AND a unique proc specifically buffing *Blood-Ink Writ*—an art she does not possess! Having four dead mods and a completely inert weapon passive on a Kết Đan rogue is already a massive handicap.\n\nSecond, and far more lethal in the 0–10s combat timeline, is the **suicide math** between her Keystone and her art costs. She took **Keystone 8997 Hidden Moon** (evade = crit chance, **CLOSES: block & body shield = 0, maximum health -20%!**) while running **Debt Blade** (3s CD, pays **5% HP** per cast!) and **Marrow to Dew** (6s CD, pays **5% HP** per cast!). Worse, her main scripture—Hollow Tide—is a *slow* 10–15s mana-drain engine (`Marrow-Siphon Palm` + `Hollowing Strike` want the foe below 35–40% mana, and `Hollow Husk Stance` hikes every art's mana cost by +35%, forcing even more Marrow to Dew HP burns!). On a -20% max-HP frame with zero block or body shield, spending ~15% of your own health every 6 seconds means she blows right past Blood-Red Robe's single once-per-fight half-damage threshold by t=6s and gets deleted by any accurate striker or guaranteed-hit caster long before the foe's mana drops below 40%. Meanwhile, Hidden Moon + New Moon give her ~30%+ crit chance with almost zero crit-damage multiplier to cash it out!",
+      "how_to_improve": "Either commit her to the Blood-Drain Evade-Crit Assassin fantasy by giving her an actual `[am, blood]` Blood-Ink Writ art (activating +34% dead `['am']` attack and Draw the Ink!) plus crit-damage scaling and a Blood-Shield mechanic instead of Hidden Moon's -20% max-HP downside, OR drop Debt Blade/Hidden Moon and build her as a durable Hollow Tide mana-drain control bruiser who actually survives to 15s to land 3.5x Hollowing Blows and 4x Draining Gulps.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Blood-Ink Writ (Huyết Mặc Thư): 4.5s `[am, curse, blood]` art (costs 6% HP, free + double duration after Ink-Drawing Needle's Draw the Ink!) that applies a bleeding dark-ink curse returning 40% of its damage as leech and draining 3% foe mana per pulse—bridging her lore, dead `[am]` gear, and Hollow Tide engine in one stroke!"
+        ],
+        "new_items_or_sets": [
+          "The Blood-Ink Study (2pc/3pc Update): Add a life-leech overflow buffer ('Inkwell of Blood') on the 2pc so over-leech converts into a temporary Shadow Ward (exempt from Hidden Moon's body-shield closure) to keep her -20% HP frame alive through burst."
+        ],
+        "new_effects_or_systems": [
+          "Evade-to-Blood-Crit Keystone Synergy: Add a Blood-Dao notable ('Crimson Eclipse') granting +40% crit damage on arts that cost HP (`hp_cost`), giving Debt Blade + Hidden Moon an explosive 0–8s assassin win-con that justifies the self-damage risk."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Blood-Red Robe's 50% threshold damage-halving plus +40% total health leech paired with Debt Blade's missing-HP multi-strike creates a thrilling high-wire berserker concept.",
+        "biggest_gap": "Hidden Moon (-20% max HP, zero shield/block) plus frequent 5% HP self-costs gets her burst down before Hollow Tide's slow mana-drain ramp comes online, while +34% `['am']` gear mods and Draw the Ink sit completely dead."
+      }
+    },
+    "cu_dong_moc": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Cù Đồng Mộc sits at **9.6% Kết Đan Elo** (dead bottom decile), and tracing his second-by-second combat timeline immediately exposes a classic, brutal auto-battler mechanical pile-up. His centerpiece loop is supposed to be a musical crescendo: Marching Dirge accelerates his casting (+20% speed) and stacks Measures every pulse, then ends in a multi-hit finale that automatically triggers The Monk's Rest (`The Earned Rest`: silences himself for `0.5s * Measures`, slaps Heavy Breath +25% art cost on the foe, and primes his Stringless Zither's `The Unplayed Note` so the next song art is free) into a Resonance-detonating Ten Thousand Ravines!\n\nIn actual simulation, EVERY piece of that loop trips over the next piece: (1) **Marching Dirge has a 3-second cooldown**, so the AI starts the march at t=0s and immediately toggles it OFF ~2.5–3s later for a pathetic **2–3 Measure finale**—never building a real crescendo! (2) Even worse, every tiny finale auto-triggers The Held Rest self-silence, AND he ALSO casts The Held Rest actively on its 5s cooldown for ANOTHER 2 seconds of doing zero damage while only applying 1 measly Slowed Time stack! He literally spends a shocking chunk of every fight sitting muted while opponents beat his face in! (3) **Dead Soul Itemization**: His unique Stringless Zither of Cầm Tượng grants `x_soul +10` and `art_cost_pct -8 [soul]`, and The Monk's Rest grants `x_soul +4` and `art_speed_pct +6 [soul]`—yet he has **ZERO `[soul]` arts**! All his damage is Force (`Ten Thousand Ravines`, `Empty Ravine`) or basic hits! (4) Finally, his only sustain—Echo Wall (25% healback of art hits for 4s)—is taxed by `Diligent` (-4.8% healing taken) and cannot save a fragile `phap_tu` body with zero shields or block from dying while self-silenced.",
+      "how_to_improve": "First, fix Marching Dirge's cadence by gating its finale recast (e.g., hold at least 6–8 Measures or until 8 Resonance stacks are on the foe) and remove the redundant manual silence lock from The Held Rest—turn The Held Rest into a 1.5s defensive parry/ward rest that reflects damage or doubles Resonance gained on the next cast! Second, add the `[soul]` tag (or partial Soul conversion) to Ten Thousand Ravines or Empty Ravine—or swap his zither/technique `[soul]` mods to `[song]`/`[force]`—so his signature instrument actually empowers his damage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Resonant Soundboard (Đồng Mộc Hưởng): 4s `[song, soul]` art that deals hybrid Force/Soul damage scaled by current Measures WITHOUT ending Marching Dirge, adds +2 Resonance stacks, and activates every single `x_soul` and `[soul]` mod on his zither and aux technique."
+        ],
+        "new_items_or_sets": [
+          "Stringless Zither Rework ('The Unplayed Note'): During The Held Rest silence, instead of passively waiting for one free cast afterward, emit a silent 0.6c Soul shockwave every 0.5s of silence and gain +30% damage reduction—turning his self-silence from a suicide trap into an iconic zen counter-phase!"
+        ],
+        "new_effects_or_systems": [
+          "Conducted Crescendo Stance Rule: Allow stance-finishers like Marching Dirge to lock their release trigger behind a stack breakpoint (e.g., 6+ Measures) or pair cleanly with a Resonance check so auto-battler simulation lets musical ramp comps actually reach their climax."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The poetic fantasy of a Marching Dirge finale flowing into The Monk's Rest silence and a free Stringless Zither nuke is deeply original.",
+        "biggest_gap": "3s auto-toggling Marching Dirge plus manual The Held Rest locks him in constant low-payoff self-silence while his Soul zither and Soul aux technique sit on a 0-Soul-art Force kit (9.6% Kết Đan Elo)."
+      }
+    },
+    "phi_thoa_y": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Phí Thoa Y (94.4% Kết Đan, #54 Global) is the ultimate auto-battler clinic on why **less is more**. Put her right next to her own Sect Head Úc Diệp Thanh (15.7% Elo) and the lesson jumps off the screen: by stripping away all the cluttered palm/fist side-engines and running a laser-focused **4-art Walk-Slowly + Evade-Lamp + Thorns-Block** comp, she outperforms him by nearly 80 percentile points! Trace her 0–5s opening: with only 4 arts in rotation, Walk Slowly (1.8s) stays locked in effortlessly while One Straw Cape (8s: 10% ward + 4s damage/status mitigation + block meets half of status ticks!) and Neither Wind Nor Rain (9s: status/soul/timer res + curse cleanse + once-per-fight auto-cleanse of any control effect) wrap her in a weatherproof cocoon alongside Do Not Listen's passive Soul/Charm ward.\n\nHer 6–15s ramp and 15s+ finish are a joy to watch because **every single defensive roll converts into forward momentum**. Because Who Is Afraid (5.5s) is her ONLY staff art, Walk Slowly reliably hits **5+ stacks every single cast**, giving every sweep a +30%+ Physical spike AND an automatic curse cleanse! Meanwhile, she runs a three-layer survival fortress: (1) `+30% basic_speed_pct` (Bamboo Joint + Bamboo Staff) and `+28 accuracy` (Guide's Lamp + Bamboo Staff) keep constant anti-stealth basic pressure on the foe; (2) every attack she evades lights **The Lamp Does Not Go Out** (2pc set) for 3s of 1% HP/s regen (jumping to **2% HP/s** automatically below 25% HP!), scaled on top of World Tree + Deep Roots + Evergreen flat regen by +55% `health_regen_inc_pct`; and (3) every attack she blocks triggers **Thorn Hedge** (30% of blocked damage reflected back as Physical!). Opponents literally exhaust themselves hitting a regenerating, thorns-reflecting rain cape.\n\nHer only real flaws are a narrow offensive ceiling (one damaging art means long clocks and tough mirrors against hyper-healers or heavy anti-heal), two dead `['moc']` tree mods (Willow Dance, Bamboo Joint), and Guide's Lamp's once-per-fight free escape being pure world-map flavor in arena duels.",
+      "how_to_improve": "Swap her two dead `['moc']` tree mods (`art_speed_pct['moc']`, `crit_chance_pct['moc']`) for `[physical]` or `block_rating`/`evade_pct` nodes, and give Guide's Lamp a small in-duel payoff (such as granting +2 Walk Slowly stacks when its anti-stealth accuracy catches an evading/hidden foe) so all three unique pieces contribute fully inside combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Weathered Pace (Phong Vũ Bộ): Reserve art triggered whenever you drop below 50% HP or block a heavy hit—instantly grants 3 Walk Slowly stacks and fires an unblocked counter-sweep that applies 4s of 30% healing reduction ('Mire on the Road') to help close out healer mirrors."
+        ],
+        "new_items_or_sets": [
+          "The Lamp and the Road (2pc Polish — The Lamp Does Not Go Out): While the Lamp is lit, let Thorn Hedge's blocked-damage reflection also scale by +15% per active Walk Slowly stack so her patient wall accelerates into a real 15s+ threat."
+        ],
+        "new_effects_or_systems": [
+          "Patience Escalation Counter (`nhan` Way Visual): Display a subtle golden rain-bead counter on Forbearance cultivators that increments every 5s survived, converting endurance into +5% staff penetration/thorns damage per bead so marathon tanks have a clean late-fight closer."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat 4-art shell layering 5-stack Walk Slowly cleanses, Thorn Hedge block-reflect, +30% basic speed, and The Lamp Does Not Go Out's 1%–2% HP/s regen hits 94.4% Kết Đan.",
+        "biggest_gap": "Having only one active attacking art creates long attrition clocks against top healers, while two `['moc']` notables and Guide's Lamp's escape proc go unused in straight duels."
+      }
+    },
+    "thieu_thanh_dai": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Thiệu Thanh Đài (91.4% Kết Đan, #60 Global) is an absolute gem of an auto-battler comp—taking her master Ngu Lam Sơn's iconic Overheal-Artillery concept and re-engineering it into a snappy, agile **Evade-Haste Double-Airbag** package for Kết Đan! Her 0–5s opening is super clean: Step into the Green (6s) pops a decoy, +20 evade, AND **cuts every other art's cooldown by 2 seconds**, while Haze on the Path (9s) adds +18 evade for 6s. That instant -2s CD acceleration gets Empty Green Wets the Robe (8s Haze Field: 2.5% HP + 2.5% mana/s + 1 Wood/s) and Rooted Form (`rooted-haze` combined stance: +2 Poison/pulse + Seeds + massive heal/regen boost) online faster than opponents can set up their burst.\n\nFrom 6–15s, watch why her itemization is so thrilling: her unique **Green Moss Mirror** embeds **The Empty Mountain's Answer** right onto her gear! She doesn't need a Tier-3 sutra to convert her absurd healing engine (Second Spring + Moss in the Returning Light + Haze Field + 5 healing/regen tree notables + 3pc Poria Under Pine) into automatic 3-second **Green Wood-nuke artillery** the moment Haze Field hits 5 Wood stacks and strips the foe's evade with Off-Guard! Even better, Step into the Green's constant -2s cooldown shaving accelerates Second Spring's Spring-counter echoes AND Haze Field uptime, keeping the emerald bombardment rolling non-stop.\n\nAnd if a high-accuracy burst assassin DOES punch through her evade mist in the 10–15s window? They slam straight into **two stacked emergency airbags**: dropping below 50% HP detonates **Light on the Moss** (instantly releasing 25% of all healing received so far in one huge burst!), and if they push her below 25% HP, 3pc **Nobody Falls** triggers a 10% max-HP Wood ward on her next heal—which immediately swings her back toward full HP and overflows right back into Green damage! Her only blemishes are **three dead `['moc', 'buff']` mods** (Green Moss Mirror, Poria Gourd, Emerald Haze Canon—none of her arts grant Wood self-buff stacks) and vulnerability to sustained anti-heal (`Withering`) comps.",
+      "how_to_improve": "Fix the systemic Thúy Vi `['moc', 'buff']` dead-mod bug on Green Moss Mirror, Poria Gourd, and Emerald Haze Canon (either retarget to `['moc', 'debuff']` or let Moss in the Returning Light / Haze Field grant 2 Wood self-buff stacks so all three items pay off!). Add a single curse/Withering cleanse hook onto Poria Under Pine 3pc so anti-heal doesn't hard-shut her entire engine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dew on the Moss (Đài Lộ Tịnh): Reserve cleanse art triggered once per fight when anti-heal (Withering) cuts your healing by 30%+—sheds Withering and converts stored Light on the Moss healing into a pure Wood barrier instead."
+        ],
+        "new_items_or_sets": [
+          "Poria Under Pine (3pc Enhancement — Nobody Falls): When Light on the Moss triggers at 50% HP, also grant 4 Wood buff stacks for 8s so her Mirror's `stack_effect_pct['moc', 'buff']` and Gourd's `stack_duration_pct['moc', 'buff']` spring to life mid-fight!"
+        ],
+        "new_effects_or_systems": [
+          "Double-Airbag Threshold Visuals: Render Light on the Moss (50% HP mark) and Nobody Falls (25% HP mark) as visible notched pips on her health bar that glow brighter as stored healing grows, making comeback swings super readable and hype to watch."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Step into the Green's -2s cooldown acceleration feeding Green Moss Mirror's overheal-into-Green artillery behind twin 50%/25% emergency airbags is peak auto-battler engineering.",
+        "biggest_gap": "Three dead `['moc', 'buff']` modifiers across her Mirror, Gourd, and Canon leave substantial gear stats unused, and prolonged anti-heal (`Withering`) remains a sharp counter."
+      }
+    },
+    "khong_duong_quy": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Khổng Đương Quy (74.8% Kết Đan) brings a genuinely exciting twist to the Thúy Vi chassis: instead of passively stalling for overheal artillery, she runs an **active Poison/Seed Detonation Bomber** that turns Rooted Form into an explosive mid-fight combo! Trace her 0–5s opening: she snaps into combined `rooted-haze` (Rooted Form + Empty Green Wets the Robe) behind Pill Smoke Ward (12% HP ward, cleanse, +50% status resistance for 5s), while Green Fire Eats Dead Wood (5s) immediately slaps **3 Wood stacks** onto the target—accelerating Haze Field's 5-Wood Off-Guard threshold from t=5s all the way down to **t=2–3s**! That fast Wood-stack spike is a huge tempo win.\n\nFrom 6–15s, the detonation engine lights up: Rooted Form drops 2 Poison stacks and 1 Seed every pulse, so by the time Harvest Bloom (6s CD) cycles around, she readily meets either the **4-Seed** or **12-Poison** harvest threshold—unleashing a **4x Empowered Wood nuke**, cascading **Chaos bloom hits + heals** (which also charge Second Spring's Spring counter!), and an extra ripple! Once that first Harvest Bloom shoves the opponent below 50% HP, Green Fire Eats Dead Wood switches into execute mode (+50% damage and 5 Wood stacks, re-applying half on Broken), chaining straight into the next 12-Poison Harvest Bloom for a crisp 15s finish.\n\nSo why is she at 74.8% instead of joining Thiệu/Nhạc in the 90%+ club? Two super clear auto-battler leaks: (1) **8-art deck bloat with an off-plan weapon art**—her base needle (`cham`) injects **Needle Rain** (8s CD, 0.35c Physical/Metal crit-fishing) onto a zero-crit `dan_su` healer! Every time she casts Needle Rain, she burns 5% mana and an art cycle without adding Wood stacks, Poison, Seeds, or healing; (2) She sits on an incomplete 1/3 `Field and Garden` set (no set bonus!), carries two dead `['moc', 'buff']` mods (Hundred Herb Gourd, Emerald Haze Canon), and has a fragile `can_cot: 46` + `Cautious` (-4% HP) frame that can get burst down before her first Harvest Bloom fires.",
+      "how_to_improve": "Cut Needle Rain immediately by swapping her base `cham` for a Wood-synergy ward/utility or a Poison/Herb catalyst so her rotation tightens to a deadly 7-art (or 6-art) pure Wood/Poison loop. Fix the two dead `['moc', 'buff']` mods on Hundred Herb Gourd and Emerald Haze Canon, and give her a 2-piece Herbalist/Garden set bonus (or body ward) to shore up her fragile 46 `can_cot` opening against assassins.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Angelica Poultice (Đương Quy Tán): Replace Needle Rain with a 4s `[wood, poison, heal]` herb-throw that heals 4% HP, plants 1 Seed, and adds 2 Poison stacks—tightening her 6s Harvest Bloom breakpoint to trigger reliably on every single cycle!"
+        ],
+        "new_items_or_sets": [
+          "Bách Thảo Compendium (Bách Thảo Dược Điển — G3 Unique Book/Utility): Pairs with Gourd of a Hundred Herbs as a standalone 2pc 'Lost Academy Garden' set granting +10% max HP and +1 Poison stack whenever Green Fire Eats Dead Wood lands."
+        ],
+        "new_effects_or_systems": [
+          "Prepared Combat Pill Belt (`dan` Way Integration): Let Pill Smoke Ward's 'burns a prepared pill's smoke if one is carried' clause automatically stock 1 virtual Herbal Smoke Pill per fight for Alchemists (`dan_dao >= 5`), rewarding her high alchemy skill with a free 4-Poison toxic cloud on cast!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Green Fire Eats Dead Wood accelerates Haze Field's 5-Wood Off-Guard threshold to t=2–3s, setting up devastating 4x Empowered Harvest Bloom Poison/Seed Chaos detonations by t=6s.",
+        "biggest_gap": "An off-plan 8th art (crit-fishing Needle Rain on a zero-crit healer), a partial 1/3 set with zero set bonus, and two dead `['moc', 'buff']` mods dilute an otherwise lethal Poison-Harvest engine."
+      }
+    },
+    "phan_co_dang": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Phàn Cổ Đăng (62.6% Kết Đan) is sitting on one of the most exhilarating 7-art combat engines in the entire wave—**Still Moon Tide + Undertow Litany**—held back by a signature artifact set that barely helps her fight! First, admire why her Water engine is so fun to watch: every piece feeds a bubbling, cascading resource wheel. In the 0–5s opening, Marrow to Dew (6s, -5% HP -> +20% mana + 2 Water stacks + heal-to-mana passive) and Brimming Cup (6s, +10% mana, 10% body shield, +2 Water stacks, **mana overflow spills as a free hit!**) intentionally overfill her mana bar to trigger free spillover blasts while Seep-Through Palm (3s, 2c 50% Phys/Water) shaves 0.4s off all her other cooldowns! Meanwhile, Drag of the Deep (5s) slaps Slowed Time and delays enemy arts so Gathering Wave (5s) can immediately crest for big surge damage and multi-wave heals, while every single Water art and heal piles up uncapped **Tide** for Swelling Tide Palm (4s: spends 5 Tide + 3 Water for FIVE waves + free hits per Water stack!).\n\nSo why is this dazzling Water-cascade engine stuck at 62.6% Kết Đan instead of tearing up the top 10%? Three clear simulation bottlenecks: (1) **Her 3-piece Signature Set (`The Digger's Kit`) is a combat dud!** Old Bronze Lamp's `Flame Leans` is pure dungeon exploration, Lock-Breaker Seal's `attack_pct +12 [seal]` and the 2pc `attack_pct +6 [seal]` are **completely dead** (she has ZERO `[seal]` arts!), and 3pc `The Way Out` either auto-escapes below 33% HP (useless for winning a duel) or breaks array nodes on seal hits (again, zero seal arts!). (2) **Internal Resource Contention**: Deep Lake Stance (3s toggle CD, **-30% damage dealt while inside!**) wants to hold Water/Tide for its exit burst, while Swelling Tide Palm (4s) and Drag of the Deep Step 3 also try to eat her Water stacks—and firing Swelling Tide Palm while stuck inside Deep Lake eats a brutal -30% damage penalty! (3) Her `Cold toxin` (-6% mana regen) and exploration notables (Misty Rain, Array Foundation) starve her ceiling compared to pure combat trees.",
+      "how_to_improve": "Rework The Digger's Kit into a real combat set for her Water engine: change the dead `['seal']` attack mods to `['water']` or `['palm']` (or add a `[water, seal]` lock-breaking art that applies Slowed Time and 2 Water stacks), and give 3pc `The Way Out` an in-duel below-33%-HP tide surge (e.g., instant Deep Lake exit + 10% shield) instead of just auto-fleeing! Also synchronize Deep Lake Stance so it exits automatically BEFORE Swelling Tide Palm fires, avoiding the -30% damage self-penalty.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Frost-Lock Tide Seal (Hàn Tỏa Triều Ấn): 4.5s `[water, seal, curse]` art that cracks the foe's ward/array, grants 2 Water stacks + 1 Tide, and activates both her Lock-Breaker Seal mods AND The Digger's Kit's 3pc array-node breaking!"
+        ],
+        "new_items_or_sets": [
+          "The Digger's Kit (3pc Combat Clause — 'Cold Passage'): When dropping below 33% HP in a duel where escape is disabled, instead of fleeing, instantly break Deep Lake Stance at full power (+4 free Water stacks) and restore 20% linh lực to trigger a Brimming Cup overflow counter-burst."
+        ],
+        "new_effects_or_systems": [
+          "Stance-Exit Finisher Priority Rule: Teach auto-battler stance AI that damage-penalizing charge stances like Deep Lake (-30% damage dealt) should queue their exit burst immediately before firing a stacked spender like Swelling Tide Palm—turning clumsy overlap into a jaw-dropping 1-2 tidal wave combo."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still Moon Tide + Undertow Litany's mana-overflow bursts, Seep-Through Palm cooldown shaving, and 5-wave Swelling Tide cascades create an electric, hyper-watchable Water combo wheel.",
+        "biggest_gap": "Her complete 3-piece Digger's Kit set brings two dead `['seal']` attack mods and an exploration/auto-flee 3pc effect, while Deep Lake Stance's -30% damage penalty collides with Swelling Tide Palm."
+      }
+    }
+  }
+}

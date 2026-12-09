@@ -1,0 +1,338 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w31",
+  "reviews": {
+    "cu_van_ly": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Cừ Vân Lý is the kind of evade-tempo combo deck that makes a Slay the Spire Silent player grin from ear to ear. Every piece of his six-art Wind core feeds a single, electric feedback loop: his bonded grey crane Hàn Vũ lands Wind strikes that trigger A Crane for the Rider for free Wind buff stacks, Swallow Stance turns his dodge rating and faster basics into a Feather and Wind-stack faucet, and Three-Step Chase gives him three rapid-fire +20 evade burst charges that both keep him untouched and hit the 'three courier arts in one pulse' accelerator. Once evades start rolling, both Hundred-Feather Flurry (uncapped Feather barrage plus a 3.5x Wind-burning finisher) and Held Breath (banked Breath burst up to 10 stacks) turn every dodged enemy swing into lethal counter-tempo.\n\nWhat elevates this deck above a greedy glass-cannon loop is how cleanly Crane Descends and Cry in the Nine Marshes lock down the opponent's clock. A 0.3s delay with Off Guard plus a 0.8s delay that refreshes all his own buff batches means his Wind stacks never decay between cycles, and his unique Winter Terrace Cloak (+10% art speed, +5% evade, +14% HP) directly patches the biggest tax in the kit: Swallow Stance's -25% art speed penalty. Zero dead scoped modifiers across seven matched layers confirms how tightly drafted the core is.\n\nThere are only two real blemishes keeping this from a clean 9.5 masterpiece. First, Fan Gust from his base Earth fan is classic Act 2 Strike bloat—a plain 2.5s Physical sweep with no Wind, quick, or courier tag that steals cast tempo and linh lực without advancing Feathers, Breath, or Wind stacks. Second, taking Earthen Gate (+10 block) on his Đạo Đồ tree hedges into off-plan mitigation when his whole engine wants evades, not blocks, and a little extra cast speed to completely erase Swallow Stance's drag.",
+      "how_to_improve": "Strip Fan Gust by swapping the base Earth fan for a Wind utility artifact or a named Wind fan whose art carries the wind and quick tags, eliminating the dead Physical cast from his rotation. Replace Earthen Gate on the tree with an art-speed or evade notable like Open Sky Breath or Cloud Step so Swallow Stance never bottlenecks his 3-courier-arts-in-one-pulse threshold, and add a Wind ward or evade-triggered reserve art as a safety net against undodgeable bursts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Updraft Pivot (Reserve Art): When you evade twice in a single pulse while in Swallow Stance, immediately reset 1 charge of Three-Step Chase and bank 2 Feathers without breaking tempo.",
+          "Terrace Wind-Veil (Ward): A thin Wind ward that absorbs one unavoidable strike; when broken, it counts as an evade for Breath, Feather, and Swallow Stance triggers."
+        ],
+        "new_items_or_sets": [
+          "Tin of Spring Toys (Unique Accessory / 2pc Set with Winter Terrace Cloak — 'Winter Terrace Rider'): Every 3rd evade in a fight gives your bonded crane an immediate bonus strike, and Wind buff stacks last 2s longer."
+        ],
+        "new_effects_or_systems": [
+          "Tailwind Refund (Deck Tempo Effect): Firing 3 quick-tagged arts within a single pulse refunds 50% of the linh lực spent on the third art and trims 0.5s off your next stance toggle.",
+          "Gale Momentum Keystone: Your first non-stance Wind art after leaving Swallow Stance inherits Swallow Stance's bonus conditions for 3s, rewarding active stance-dancing instead of camping one stance."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-sharp evade-to-damage engine where a bonded crane, Three-Step Chase burst-dodge, and Cry in the Nine Marshes buff-refreshing turn enemy aggression straight into 3.5x Feather and Breath nukes.",
+        "biggest_gap": "Fan Gust acts like an unremoved starter Strike cluttering a tight 6-card combo cycle, and Swallow Stance's -25% art speed still slightly taxes his burst velocity."
+      }
+    },
+    "doi_tam_nuong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Look at Đới Tàm Nương's four-card combat core and you see textbook deckbuilder discipline: zero vanilla weapon Strikes, 100% elem/fire coherence, and a ferocious Red Sun Scripture engine that flows like an Ironclad Corruption-plus-Double-Tap loop. Brazier Form sets up damage amplification, damage reduction, thorns Burn on hit, and Burn-tick healing; Flint Volley's three charges dump Burn stacks while stacking +4% art speed per quick Fire cast to neutralize Brazier Form's -15% cast slowdown; Furnace Heart turns every Fire hit into uncapped Heat scaling before venting up to 60 Burn stacks as free hits; and Twin Flame Echo blooms every third Fire cast to replay the last art at 75% power. Layer her unique Golden Reeling Needle on top—whose Drawn Thread strips 2% foe evade per Fire hit—and her multi-hit volleys shred evasive targets that normally counter heavy Burn decks.\n\nSo why is this a 7.5 instead of a 9.0? Because her prized 2-piece unique set, Reeling Thread, has a glaring mechanical trap at its capstone. Pulled Tight says: 'when a foe carries 6 or more of your Burn stacks, your next needle art consumes all Fire debuff stacks to deal immediate fire damage.' The problem is twofold. First, she owns ZERO needle-tagged combat arts—her four Red Sun arts are palm, seal, and stance, and her unique needle has no common art—meaning her entire 2-piece set bonus literally cannot trigger in combat. Second, even if you handed her a needle art, auto-consuming all Burn at 6 stacks would actively cannibalize Furnace Heart (which wants 15+ Burn to vent up to 60 stacks), Brazier Form (which heals on Burn ticks), and Twin Flame Echo (which checks 30 Burn)!\n\nOn top of that, her tree dips into Wood/curse territory—Creeping Vine leaves a dead [moc, over_time] modifier and Binding Vine's curse_effect_pct has no curses to scale—and without any Fire buff stack generator, Flint Volley's Flashfire mode has to wait on the slower 15-Burn threshold.",
+      "how_to_improve": "Fix the Reeling Thread set bridge by adding a cheap, fast needle-tagged Fire finisher art (or tagging a dedicated Fire-Silk Needle aux art) AND gating Pulled Tight so it only detonates at 15+ Burn or triggers without stripping Burn stacks when Furnace Heart is on cooldown. Trim the dead Wood/curse tree branch (Creeping Vine and Binding Vine) in favor of Fire art speed, crit, or a Fire buff generator so Flint Volley hits Flashfire early.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fire-Silk Stitch (Needle/Fire Art, 3.5s cd): Fires 3 quick Fire needle stitches that each extend existing Burn stacks by 1.5s and grant 1 Fire buff stack on hit, cleanly unlocking both Flashfire and Pulled Tight.",
+          "Bobbin-Snap Detonation (Conditional Finisher): A needle-tagged Fire art that only consumes Burn stacks when the foe has 20+ Burn or is below 35% HP, turning Pulled Tight into an intentional execute instead of an accidental sabotage."
+        ],
+        "new_items_or_sets": [
+          "Reeling Thread Set Rework — 'Pulled Tight (Spun Hot)': Instead of wiping Burn at 6 stacks, your needle arts copy 25% of the foe's current Burn stacks as immediate Fire damage while leaving the Burn intact to feed Furnace Heart and Brazier healing."
+        ],
+        "new_effects_or_systems": [
+          "Cauterize vs. Kindle Stance Split (Keystone): Choose whether Burn detonation arts consume stacks for 1.5x burst (Cauterize) or leave 50% of consumed Burn behind as lingering Embers (Kindle) so multi-detonator decks never cannibalize themselves."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat four-art Red Sun engine supercharged by Drawn Thread's per-hit evade shred, turning multi-hit Fire volleys into unavoidable Heat-and-Echo chains.",
+        "biggest_gap": "Her unique 2-piece set bonus Pulled Tight requires a needle-tagged art she does not possess—and would cannibalize her own Furnace Heart Burn stacks even if it could trigger."
+      }
+    },
+    "ho_tam_ky": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Hồ Tầm Kỳ pilots one of the most satisfying setup-and-cash-in decks in this wave—pure Ironclad Bash-into-Heavy-Blade discipline with a genuine thorns defensive valve. Her two techniques fit together like clockwork gears: Crucible Guard puts up a 5-second Composed stance (+12 block, +40 resistance, 8% max HP body shield) whose artifact counterattacks strike back and tag the attacker with both Earth and Metal debuff stacks. That Earth stack immediately upgrades Assay the Ore (2.5s cd) from 2 Metal stacks to 3 per cast! Meanwhile, Name the Flaw opens a 5-second pierce-and-amplify window, Third Price supercharges her next 3 art hits (+25% damage, ignoring 120 resistance), and Hammer Price cashes out every Metal stack on the foe at +14% uncapped damage—while inflicting Sundered and a brutal 3-second Silence on enemy artifact arts once she hits 10 stacks.\n\nWhat makes this deck genuinely fun to pilot is the tension between rapid Metal stacking and lining up her two damage multipliers with her heavy finishers. Landing Third Price + Name the Flaw into a 10-stack Hammer Price or a chunky 3.45c Anchor Drop delivers a massive, earned payoff, and zero dead scoped mods across nine matched layers shows real structural intent.\n\nTwo deckbuilding rough edges keep her from the 8.5+ tier. First, Third Price suffers from classic Slay the Spire Pen Nib waste: because it empowers your next 3 art hits unconditionally, firing a 1.5c Assay the Ore or 1.4c Name the Flaw right after Third Price burns premium +25% / -120 resistance charges that belong on Hammer Price or Anchor Drop. Second, three of her five Đạo Đồ notables (Spirit Coin, Bronze Spade, Silver Ingot) are crafting/economy filler giving only tiny +3% artifact power stubs, starving a high-crit Metal kit of real combat scaling and leaving her without any named gear or set enabler.",
+      "how_to_improve": "Swap the three crafting notables (Spirit Coin, Bronze Spade, Silver Ingot) for Metal crit, physical pierce, or block-scaling combat nodes so Appraiser's Eye's +18% Metal crit damage actually explodes on Hammer Price. Either replace Anchor Drop with a Metal-tagged heavy weapon art so it inherits all her Metal attack and crit bonuses, or add a reserve/priority rule that reserves Third Price charges for heavy-tagged arts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Gavel Fall (Metal/Artifact Heavy Weapon Art): A Metal-tagged replacement for Anchor Drop (3.1c) that consumes 0 Metal stacks but deals +10% damage per Earth stack on the foe, keeping Hammer Price's pile intact while catching every Metal crit bonus.",
+          "Appraisal Lock (Reserve Art): When Third Price is active, your quick-tagged arts do not consume Third Price charges, letting Assay the Ore keep stacking Metal while saving all 3 charges for Hammer Price and heavy slams."
+        ],
+        "new_items_or_sets": [
+          "Auctioneer's Ivory Mallet (Unique G3 Artifact): Increases Hammer Price's artifact-Silence threshold window—at 8+ Metal stacks consumed, Hammer Price also refunds 40% of its linh lực cost and deals guaranteed crit damage."
+        ],
+        "new_effects_or_systems": [
+          "Heavy-Priority Empower (Combat System Rule): Allow charge-based empowers like Third Price to optionally filter by tag (e.g., heavy/finisher only) or grant a Keystone ('Patient Bidder') that restricts empowers to arts with c_art >= 1.8 in exchange for +10% bonus damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Crucible Guard's Earth-and-Metal counterattacks seamlessly accelerate Assay the Ore into 10-stack Hammer Price nukes that Silence enemy artifacts.",
+        "biggest_gap": "Three out of five Đạo Đồ notables are non-combat refining filler, and Third Price charges are easily wasted on low-coefficient setup pokes."
+      }
+    },
+    "tieu_thu_dao": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Tiêu Thủ Đạo plays like a cozy, no-frills Slay the Spire turtle deck—three cards, a reliable thickening block engine, and a gentle lifesteal poke. Shade of the Road gives him a respectable Water ward (5% max HP up to 15% over 5 pulses while Composed), and Falling Locust Flowers delivers four quick Wood strikes on a 5-second cooldown that heal 3.2% max HP and bank Wood buff stacks. Paired with his Nourishing Rain and Bell Rim notables, he simply out-attritions sloppy mid-tier builds through sheer regen and ward uptime, which explains his surprisingly steady 54% Elo.\n\nFrom a deckbuilder's seat, however, there is barely an engine to pilot here. Falling Locust Flowers generates up to four Wood buff stacks per cast and his technique explicitly boosts Wood buff duration by +8%, yet nothing in his kit spends, scales off, or cares about Wood buff stacks! He has no second Wood art, no burst payoff, and no way to turn his thickening Water ward into offensive pressure (no Body Slam or Blur-style conversion). Worse still, he carries a glaring silver-bullet weakness: the instant any Fire opponent lands a single Burn stack on him, Falling Locust Flowers' entire 3.2% heal shuts completely off—and he runs zero cleanse.\n\nSeal Slam from his base seal fills the third slot as a heavy 3.2c Physical hammer, which at least gives him some damage per cycle, but it doesn't interact with his Composed state, his Water ward, or his Wood stacks, and sits clumsily on a slow 5-second cooldown with a 0.05 cost.",
+      "how_to_improve": "Give his Wood buff stacks a real payoff—either an auxiliary Wood art that converts stacked Wood buffs into shield thickness or damage, or a cleanse valve so a single stray Burn stack cannot shut down his core healing loop. Replace Seal Slam with a Composed-friendly Water or Wood art (or a ward-scaling bash) so all three slots pull in the same direction instead of grafting an off-element Physical slam onto a sustain shell.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dew-Wash Tea (Water/Wood Cleanse Reserve Art): Automatically triggers when you hold a Fire debuff stack while Shade of the Road is active, spending 2% of your Water ward to cleanse up to 4 Burn stacks and preserve Falling Locust Flowers' heal.",
+          "Root-Anchored Palm (Wood/Composed Finisher): Consumes up to 6 Wood buff stacks to deal bonus Wood damage per stack and immediately add +2 pulses of thickness to Shade of the Road."
+        ],
+        "new_items_or_sets": [
+          "Locust-Road Lantern (Unique G2 Utility): While Shade of the Road holds, each Wood buff stack you carry adds +2% ward efficiency and causes your basics to deal bonus Water damage equal to 10% of your remaining ward."
+        ],
+        "new_effects_or_systems": [
+          "Composed Momentum (Keystone): After remaining Composed for 6 consecutive seconds, your next ward or heal art triggers twice at 60% effectiveness, rewarding pure defensive patience with real late-fight scaling."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Shade of the Road and Falling Locust Flowers form a clean, low-maintenance defensive floor that quietly wins attrition races against non-Fire opponents.",
+        "biggest_gap": "He generates Wood buff stacks with zero payoff, lacks any cleanse against the single Burn stack that shuts off his healing, and relies on an unscaled vanilla Seal Slam for offense."
+      }
+    },
+    "ta_tri_xuan": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Tạ Tri Xuân's deck feels like walking into Act 2 of Slay the Spire with one upgraded Quick Slash, one unupgraded Heavy Blade, and zero Defends. To give credit where it's due, Swallow's Return is a legitimately snappy bread-and-butter tempo card: 1.7c Wood plus an immediate 0.85c bonus Chaos echo on hit (2.55c total on a 3-second cooldown!) accelerated by +26% Wood art speed across his technique, Young Branch, and Whirling Leaves. When he gets rolling, that one card puts out crisp, honest pressure with zero dead scoped modifiers.\n\nThe problem is that two arts do not make a build—especially when the second art is a vanilla 5-second Physical Seal Slam that ignores every single Wood speed and attack modifier he invested in. There is no stance, no counter, no trigger loop, no ward, no heal, and not even a piece of body armor (he wears only a pendant and carries a seal, sitting on a fragile 48 căn cốt). He's literally just racing the opponent's health bar with one good spam button and hoping he wins before he folds.\n\nHis named Returning Ink Pendant is also a mechanical tease: it sits at 1/3 of The Old Hall set, keeping both the 2-piece (+6% Wood art speed) and the 3-piece capstone (The Swallow Returns to Its Nest) permanently locked. Great clan-politics storytelling, but as a playable kit it leaves him feeling like a third of a character.",
+      "how_to_improve": "Add at least one defensive/tempo Wood or talisman art (he has phu_luc: 3!) plus a piece of body gear so his fragile 48 căn cốt isn't completely naked in combat. Give him a payoff for the Wood debuff stacks Swallow's Return applies every 3 seconds, and swap Seal Slam for a Wood or Talisman weapon art that actually inherits his +26% Wood speed and talisman skills.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Spring-Eaves Talisman (Wood/Talisman Ward, 6s cd): Raises a light ink-paper ward and banks 1 Nest mark; whenever Swallow's Return lands its bonus Chaos hit, the ward refreshes 20% of its value.",
+          "Second Circuit (Wood/Quick Art, 4s cd): Deals light Wood damage and triggers a bonus Chaos echo for every Wood debuff stack on the foe (up to 4), giving Swallow's Return's debuff a crisp payoff."
+        ],
+        "new_items_or_sets": [
+          "Forged-Hand Letter Case (Unique Accessory — Lore Bridge): Counts as a 'borrowed' 2nd piece of The Old Hall set while he holds Returning Ink Pendant, unlocking the 2pc Wood speed bonus at the cost of -5% tâm ma resist."
+        ],
+        "new_effects_or_systems": [
+          "Echo Mastery (Keystone): Whenever an art triggers a bonus follow-up hit (like Swallow's Return's Chaos circle-back), trim 0.5s off the cooldown of your next Wood art, turning minimalist 2-3 art kits into tight rhythmic engines."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Swallow's Return stacked with +26% Wood art speed is a legitimately crisp, fast-cycling Chaos-echo strike.",
+        "biggest_gap": "A barebones two-card kit with zero defense, zero body gear, a locked 1/3 set, and an off-element Seal Slam leaves no real engine to pilot."
+      }
+    },
+    "la_tiem_da": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Now THIS is creative deckbuilding! Even with only two combat arts, Lã Tiềm Dạ plays like a slick Slay the Spire Juggernaut-meets-Self-Repair pacifist engine—zero weapon equipped, zero vanilla Strike bloat, and a genuine 'my healing IS my weapon' loop. Canon of the Good Rain's two passives do all the heavy lifting: Moistens Without a Sound converts every heal tick (up to 3 per pulse) into a Wood buff stack, and Water Wears the Stone converts every heal tick into a free Physical drip hit scaling at 0.15 + 0.01 per Wood buff stack. Pop Follows the Wind Into the Night (a 6-second rain Field ticking 2% max HP heal, +1 Wood stack every second, and Slowed Time every 2 seconds) and suddenly your rain clouds are passively stacking Wood buffs, slowing the enemy's clock, healing you, and machine-gunning free drip hits every pulse!\n\nWhere this really smart design trips over its own shoelaces is in the interaction between her second art and her own damage passive. When the Season Comes requires you to be at or below 95% HP with 4+ Wood stacks, and then SPENDS ALL YOUR WOOD BUFF STACKS for a burst heal! In Slay the Spire terms, that's like playing a card that clears all your Focus just to evoke one Frost Orb—every time When the Season Comes fires, it wipes out the very Wood-stack scaling that makes Water Wears the Stone actually hurt. Meanwhile, if she's full HP, her second card sits completely dead in hand.\n\nHer scaling also hits a hard ceiling against armored foes: Water Wears the Stone deals tiny 0.15–0.35c Physical drips with zero armor penetration, crit, or attack investment on her tree (two of her four notables are breakthrough_chance filler), and Follows the Wind's cool fusion with Rooted Form sits completely unused.",
+      "how_to_improve": "Add Rooted Form (or a cheap heal-tick aux art) to unlock Follows the Wind's Field fusion and increase heal instances per pulse—since Water Wears the Stone scales on heal count, multiple tiny heals beat one big heal! Swap Lingering Ripples and Reed Root for pierce, Physical/Wood scaling, or a small reactive heal ward, and adjust When the Season Comes (or add a passive) so it spends at most half your Wood stacks instead of wiping your whole damage ramp.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Eaves-Drip Canopy (Wood/Heal Ward, 6s cd): Raises a thin rain ward that triggers a tiny 0.5% max HP micro-heal every time you are struck (up to 3/pulse), turning incoming multi-hits into instant Moistens + Water Wears the Stone machine-gun procs.",
+          "Gentle Soak (Wood/Field Aux Art, 5s cd): Fires 3 micro-heals of 0.6% max HP over 1.5s without spending Wood stacks, giving her an active button to press while at >95% HP."
+        ],
+        "new_items_or_sets": [
+          "Rain-Seller's Brass Measure (Unique G2 Utility Banner): Every 5th drip hit from Water Wears the Stone ignores 100% of Physical resistance and splashes a 2s Slowed Time stack, solving her armored-target wall."
+        ],
+        "new_effects_or_systems": [
+          "Overheal Overflow (Keystone): Healing received while above 95% max HP still triggers on-heal passives at 100% rate and converts 50% of excess healing into a temporary 4s Water ward, eliminating dead heal casts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat pacifist heal-to-damage engine where every rain tick simultaneously heals, slows, stacks Wood buffs, and fires free drip hits.",
+        "biggest_gap": "When the Season Comes wipes all her Wood buff stacks—resetting her own Water Wears the Stone damage scaling—and leaves her tiny Physical drips walled by high armor."
+      }
+    },
+    "to_binh_chu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Tô Bình Chu might call himself 'a teacher, not a fighter,' but his Mountain Heart Canon is a legitimately thrilling Ironclad Barricade-and-Body-Slam juggernaut. What makes this four-card deck feel so good to pilot is its win-win defensive architecture. Mountain Stance trades speed for damage reduction, banking an Earth buff stack on yourself, a Stratum counter, and a free 0.6c Physical counter-hit every time the enemy swings at you—while Debt Stone quietly counts chunks of lost HP to arm free 0.75c retaliation hits. Then Bastion Reprisal puts the opponent in an agonizing fork: break his 12% max HP body shield and it explodes in their face for a 2.5c Physical burst, 6 Earth stacks, and 2 Strata; fail to break it (or let him stay in Mountain Stance) and the slam hits 3x as hard—escalating another 2.5x if he cashes in 8 self-Earth stacks!\n\nEven better, there's clean resource separation between his two finishers: Bastion Reprisal spends YOUR Earth stacks while Sinking Weight spends the FOE'S Earth stacks (escalating through two steps into a massive 3.5x seal drop that slaps 3 Slowed Time and a crushing 2-second delay onto every foe art). His Earth tree backs this fortress up cleanly with Granite Skin (+125 Physical and Force resist), Five Peaks, and Blessed Basin.\n\nWhat keeps this from an 8.5+ score is a classic heavy-Ironclad energy crunch. Every offensive art costs 0.05–0.06 linh lực on long 5–9s cooldowns while Mountain Stance slows his casting, yet he has ZERO linh lực regeneration anywhere in his kit, gear, or tree. Seal Slam compounds that mana tax by eating 0.05 linh lực every 5 seconds without generating shields, Strata, or Earth stacks—plus Debt Stone's bonus hook for Fished from the Shallows sits orphaned, and Gate of Faith is non-combat tree filler.",
+      "how_to_improve": "Cut Seal Slam (swap his base seal for a defensive utility artifact or a cheaper Earth-stacking weapon) to free up 0.05 linh lực per cycle and keep his mana pool healthy for Bastion Reprisal and Sinking Weight. Replace Gate of Faith on the tree with a linh lực regen or block-to-qi notable, and add Fished from the Shallows (or a cheap Earth shield-refresh art) to complete Debt Stone's loop.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bedrock Breath (Earth/Qi Art, 5s cd, 0 cost): While in Mountain Stance, converts 2 Strata into 12% max linh lực and refreshes 4% max HP of body shield, fixing his heavy-cost energy bottleneck.",
+          "Threshold Stone (Earth Reserve Ward): Whenever your linh lực drops below 25% while a body shield is active, your next Sinking Weight or Bastion Reprisal costs 0 linh lực."
+        ],
+        "new_items_or_sets": [
+          "Old-Gate Ferry Lantern (Unique G2 Utility): Whenever Mountain Stance's 0.6c counter-hit triggers, restore 3% max linh lực and extend your self-Earth buff stacks by 2s so you reliably reach the 8-stack Bastion Reprisal nuke."
+        ],
+        "new_effects_or_systems": [
+          "Overburdened Echo (Keystone): Arts costing 0.05+ linh lực gain +15% damage and refund 1% linh lực per Stratum held, rewarding slow high-cost juggernaut decks instead of punishing them with mana starvation."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bastion Reprisal creates a genuine win-win shield dilemma while Sinking Weight turns Strata and Earth stacks into a 3.5x nuke with a 2-second enemy art lockdown.",
+        "biggest_gap": "Heavy 0.05–0.06 linh lực costs paired with zero mana regen and an expensive off-loop Seal Slam risk starving the engine mid-fight."
+      }
+    },
+    "tong_phi_thu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Comparing Tống Phi Thư directly against his sect elder Cừ Vân Lý (#451) is an instant masterclass in why deckbuilding details matter. On paper, they run the exact same seven-art Wind core (Gale Courier Scripture + Crane Bond Rite + Fan Gust), and Tống Phi Thư actually makes one super smart tree choice that Cừ Vân Lý missed: stacking Open Sky Breath, Cloud Step, and Riding the Wind gives him +21.5% raw art speed, almost completely erasing Swallow Stance's -25% cast-speed penalty! That keeps his Three-Step Chase, Held Breath, and Hundred-Feather Flurry rotation feeling snappy and playable.\n\nThen you check his roster and spot the giant hole in the middle of the deck: HE OWNS NO SPIRIT BEAST! Look at how much of his build budget assumes a permanent bonded crane: Beast-bonded (+12% companion HP), Wild-raised (+6% companion HP), Beast Den (+10% companion power, +15% companion HP), and Crane Bond Rite (+8% companion attack and A Crane for the Rider). Without a bonded crane, his ONLY companion is the temporary 8-second crane spirit summoned by Crane Descends on a 20-second cooldown—meaning 60% of every fight, four whole companion modifiers and his Wind-stack battery sit completely idle! That's the exact Slay the Spire trap of drafting Dark Embrace and Feel No Pain with only one Exhaust card in your deck.\n\nStack Fan Gust's dead Physical Strike bloat and -6% HP from Indulgent + Diplomat on top of a lack of unique gear, and you have a fun baseline engine lugging around a pile of phantom-companion dead weight.",
+      "how_to_improve": "First and foremost, bond a real Wind crane companion (or swap Crane Bond Rite, Beast Den, and Beast-bonded out entirely for a pure solo-courier Wind/evade auxiliary technique) so 40% of his passive budget stops pointing at an empty sky. Second, ditch the base Fire fan's Fan Gust for a Wind utility artifact or Wind/quick weapon to tighten his 6-art courier cycle, and patch his -6% HP trait penalty with a defensive Wind ward.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Relay Horn (Wind/Crane Aux Art, 7s cd): Cuts the cooldown of A Crane for the Rider's spirit-crane summon by 6s and grants +15 evade for 2s, making riderless Crane Bond builds actually viable.",
+          "Post-Bag Decoy (Wind Reserve Art): When struck while holding no active companion, drops a decoy feather-bundle that absorbs 50% of the blow and banks 2 Breath."
+        ],
+        "new_items_or_sets": [
+          "Pivot's Brass Whistle (Unique G2 Utility): Summoned spirit cranes last +4s longer and start combat already circling for 6s, bridging the gap for courier riders who fly borrowed mounts."
+        ],
+        "new_effects_or_systems": [
+          "Lone Rider Adaptation (Keystone): If you begin combat with no bonded spirit beast, convert all companion_power_pct and companion_attack_pct bonuses into personal basic_speed_pct and evade_pct at 50% rate."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +21.5% art speed from his Đạo Đồ tree cleanly neutralizes Swallow Stance's cast-speed penalty, keeping the 6-art Wind courier engine brisk.",
+        "biggest_gap": "Four separate companion modifiers and A Crane for the Rider are invested in a build that owns zero spirit beasts, leaving them idle 60% of the fight."
+      }
+    },
+    "dong_tinh_ho": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Đổng Tịnh Hồ's two-card kit has a serene, minimalist elegance that I genuinely respect from a design standpoint. Carrying a utility mirror instead of a weapon eliminates vanilla Strike bloat completely, and her two Bowing Stars Canon arts interlock cleanly around the Composed clock: The Stars Bow raises an 8-second Field that keeps her Composed, ticks 1 Earth stack and 1 Slowed Time per second, and delays the foe's soonest art by 0.3s every 3 seconds; staying Composed for 3 seconds arms Fixed Pole so it drops for +25% Earth damage, 1.5x heavy impact, and +25% timer resistance. With zero movement arts to break Composed, her two cards sing in quiet harmony.\n\nThe trouble is that quiet harmony gets run over in a real fight when your entire deck consists of two buttons on 8-second and 7-second cooldowns. You drop The Stars Bow, wait seven long seconds, drop Fixed Pole, and pray your bare robes survive the gaps. There is no active ward or body shield to cushion burst damage, nothing in her kit spends or detonates the mountain of Earth stacks The Stars Bow accumulates, and The Stars Bow's Armillary Ring fusion sits untouched.\n\nWorse, her Đạo Đồ tree falls into a classic card-tag trap: Heavy as a Mountain grants attack_pct +6 [slow], which is 100% DEAD because Fixed Pole is tagged [earth, heavy], not [slow]! Combined with two pure soul-resistance notables (Valley Echo, Bronze Bell) that don't help against Physical or Elemental rushdown, her tree leaves way too much combat tempo on the table.",
+      "how_to_improve": "Swap Heavy as a Mountain immediately for a real Earth or heavy-tagged damage notable so she stops wasting a skill-tree slot on a dead [slow] mod. Add a third art—ideally the Armillary Ring partner or a Composed-friendly Earth ward—to fill the huge 7-second tempo dead zones and give her a real payoff for all the Earth stacks The Stars Bow lays down.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Armillary Ring (Earth/Formation Ward, 7s cd): Raises a Composed-safe planetary ward that fuses with The Stars Bow; while fused, every 0.3s art delay also fires a 0.6c Earth pulse scaled by the foe's Earth stacks.",
+          "Pole-Star Alignment (Earth/Heavy Finisher, 6s cd): Consumes up to 8 Earth debuff stacks on the foe to deal bonus damage and extend Composed immunity through your next evade or hit."
+        ],
+        "new_items_or_sets": [
+          "Lake-Watcher's Slate (Unique G2 Utility Mirror): While The Stars Bow is active, every 2s spent Composed trims 0.5s off Fixed Pole's cooldown, turning her glacial 7s cadence into an escalating metronome."
+        ],
+        "new_effects_or_systems": [
+          "Still Water (Keystone): While Composed and holding fewer than 4 combat arts, your arts gain +15% art speed and +12% damage, rewarding lean, meditative 2–3 card control decks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-bloat Composed synergy where The Stars Bow smoothly protects and empowers Fixed Pole while dragging the enemy's clock with Slowed Time and art delays.",
+        "biggest_gap": "A glacial two-card 7s/8s cooldown loop with no active ward, no Earth-stack payoff, and a dead [slow] notable on the tree."
+      }
+    },
+    "lang_mac_khanh": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Lăng Mặc Khanh runs one of the punchiest two-card combo clocks in this entire bracket—think Slay the Spire's Double Tap plus a 7-tick Pressure Points bomb! Carrying a utility lantern instead of a weapon keeps his rotation 100% pure: Seven-Star Talisman (2.5s cd) slings 1.4c Wood Chaos damage, lays a 10-second Wood debuff, and paints a Star on the foe (refreshing a 12-second timer), detonating at 7 Stars for a 2.8c Chaos burst. Handle Points (5s cd) locks the opponent down with 2s Bound and 2s Slowed Time while making his next Seven-Star Talisman echo at 100% strength—painting TWO stars in a single cast! His Đạo Đồ tree is razor-focused with zero dead mods: Young Branch (+10% Wood art speed), Cursive Script (+10% talisman art speed), Ink Pool (+6% talisman attack), and both Vine notables juicing his Wood DoTs and control effects.\n\nWhy does this crisp, zero-bloat bomb deck stop at 6.5 instead of soaring into the 8s? First, it has a massive glass-jaw counter: Seven-Star Talisman explicitly states that ANY enemy cleanse wipes all painted stars unless The Rain Does Not Take It, Rainfast Ink, or Seven Stars in One Stroke is active—and he has NONE of those! Watching 6 painted stars evaporate to a single enemy Whistle Home or cleanse turns his whole deck into wet paper. Second, two cards leave zero tactical flexibility or defensive depth: with Old Wound (-4% HP) and only base armor, he has no ward, no heal, and no backup line if a burst deck races him before Star 7.",
+      "how_to_improve": "Push Painted Dipper Canon (or add an ink-locking aux art/relic) to unlock Rainfast Ink or The Rain Does Not Take It so enemy cleanses cannot erase his entire win condition. Add a third talisman art—ideally a defensive ink-ward that also paints a Star when broken—to protect his Old Wound HP pool and speed up his 7-star detonation clock.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Kiln-Soot Seal (Talisman/Wood Ward, 6s cd): Raises a smoky talisman ward; while it holds, painted Dipper Stars become Rainfast (immune to cleanse), and when the ward breaks it paints 1 Star on the attacker.",
+          "Vermilion Flourish (Talisman/Quick Art, 4s cd): Fires a fast Wood talisman that paints 1 Star (2 if the foe is Bound or Slowed) and extends Wood debuffs by 3s."
+        ],
+        "new_items_or_sets": [
+          "Burnt-Town Inkstone (Unique G3 Talisman Utility): Each 7-Star detonation leaves 2 'Residual Soot' Stars permanently charred onto the foe (starting your next count at 2/7) and cannot be cleansed."
+        ],
+        "new_effects_or_systems": [
+          "Permanent Ink (Keystone): Whenever a cleanse attempts to wipe your countdown marks, retain half of them (rounded up) and deal immediate Chaos backlash per mark saved."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat, hyper-accelerated talisman echo loop where Handle Points doubles Seven-Star Talisman to race straight toward a 2.8c Chaos detonation.",
+        "biggest_gap": "Zero cleanse protection means a single enemy dispel wipes his entire 7-star countdown, and a two-card kit offers no defensive ward."
+      }
+    },
+    "an_thuy_vu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "An Thúy Vũ gets huge deckbuilder style points for discovering one of the slickest cross-archetype relic bridges in the wave! Anyone who plays stock Red Sun Scripture knows its secret bottleneck: Flint Volley's explosive 4-hit Flashfire mode wants either 15 Burn on the foe (slow!) or 6 Fire buff stacks—yet Red Sun Scripture has NO Fire buff stack generator of its own. Enter An Thúy Vũ's unique Wutong Twig Ring ('The Birds Bring the Fire'): every strike her bonded spirit kingfisher Ngư Cẩu lands feeds her 1 Fire buff stack for 4 seconds! With zero weapon Strikes clogging her four-card Red Sun core, her bird becomes an automated Fire-stack battery fueling Flashfire volleys, which instantly build 4 Heat for Furnace Heart vents and feed Twin Flame Echo blooms. That is pure Slay the Spire relic-enables-archetype magic.\n\nUnfortunately, the math and stat allocation keep this brilliant idea just shy of truly breaking open. First, Ngư Cẩu is only a luyen_khi stage 3 bird fighting in a truc_co stage 1 arena! Even with +15% companion speed from Beast Claw, a single bird has a brutal time landing 6 hits inside a tight 4.16-second buff window—meaning she often hovers at 3–4 Fire stacks, juicing her damage passively while falling inches short of the 6-stack Flashfire trigger. Second, she puts 100% of her Đạo Đồ tree (all four notables!) into companion HP/power/attack for that single under-realmed bird, leaving her actual Red Sun Fire arts with zero tree scaling and exposing her whole game plan if the bird gets sniped.",
+      "how_to_improve": "Fix the 4-second Fire-stack expiration cliff—either add a second bird summon/multi-hit companion art so her flock reliably breaks 6 Fire stacks inside 4 seconds, or add a Fire buff duration/refresh piece (like a 1-art Wood/Fire bridge). Rebalance her tree by swapping one or two redundant companion HP notables (like Ancestor Beast) for Fire stack duration or Fire art speed so both halves of her bird-and-flame loop scale together.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wutong Perch Call (Wood/Bird Aux Art, 6s cd): Commands your bonded bird to make 3 rapid diving pecks (each triggering on-hit bird effects like Wutong Twig Ring!) and extends your current Fire buff stacks by 3s.",
+          "Feather-Spark Screen (Fire/Bird Ward, 6s cd): Shields both you and your bonded bird; whenever the bird avoids or absorbs a hit, gain 2 Fire buff stacks."
+        ],
+        "new_items_or_sets": [
+          "Fallen Wutong Seed (Unique G3 Accessory / 2pc Set with Wutong Twig Ring — 'Nest of Living Fire'): Your bird companions' strikes count as Fire hits for Heat and extend all Fire buff stacks by 1.5s, letting a single kingfisher effortlessly sustain 6+ stacks for Flashfire."
+        ],
+        "new_effects_or_systems": [
+          "Shared Flame Bond (Keystone): Whenever your companion lands a hit, transfer 20% of your own Fire attack_pct to the companion—and whenever you spend Fire buff stacks (like Flashfire), heal your companion for 3% max HP per stack spent."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Wutong Twig Ring cleverly turns a bonded kingfisher into a Fire buff battery that solves Red Sun Scripture's missing Flashfire enabler with zero weapon-art bloat.",
+        "biggest_gap": "A single under-realmed luyen_khi bird struggles to hit 6 stacks inside a 4-second window, and sinking all four tree notables into companion stats leaves her Fire arts unscaled."
+      }
+    },
+    "su_pha_bang": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Sử Phá Băng is the textbook Slay the Spire 'all Energy generation, zero X-cost payoff' deck—like drafting Ice Cream, Turbo, and Bloodletting, and then forgetting to pick up Whirlwind or Tempest! Count his mana engines: Sitting in the Snow stays up all fight regenerating +2.5% max linh lực per second; Line Through the Ice drains another 1.5% of the foe's max linh lực per second; Marrow to Dew pays 5% of his own HP to dump +20% linh lực into his bar (plus 1.5% on heals); and half his Đạo Đồ tree (Calm Pool and Flowing Thought) piles on EVEN MORE linh lực and linh lực regen!\n\nNow ask the deckbuilder's favorite question: what is he spending all that infinite mana on? Almost nothing! His Lone Line Sitting Canon stops at Layer 5, meaning he DOES NOT HAVE Landing the Fish—so every ounce of Catch built by Line Through the Ice evaporates into thin air! Meanwhile, Marrow to Dew bleeds 5% of his HP every 6 seconds for redundant mana, and its 'every heal returns 1.5% linh lực' rider is dead because he owns zero healing arts! To top it off, Undertow Litany carries two completely dead [curse] modifiers (art_speed_pct +9, status_duration_pct +6) since neither of its unlocked arts is a curse.\n\nThe only thing keeping this build out of the 'broken' tier is a genuinely neat little two-card tempo pair at the bottom of his bar: Seep-Through Palm (3s cd, 2.0c hybrid Phys/Water) trims 0.4s off his other cooldowns per hit, accelerating his chunky 3.45c Anchor Drop on a hardy 70 căn cốt thể tu frame.",
+      "how_to_improve": "Unlock Landing the Fish (push Lone Line Sitting Canon) so Line Through the Ice's Catch counter finally has a real win-condition payoff, OR cut Marrow to Dew and swap Undertow Litany for a high-cost Water/Physical nuke or mana-spending ward that actually burns his overflowing linh lực pool. Replace Calm Pool and Flowing Thought on the tree with Physical/Water damage or a Water curse art if he keeps Undertow Litany.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Harpoon Overspend (Water/Physical Finisher, 5s cd): Drains up to 25% of your current linh lực above 50%, dealing +12% bonus Physical/Water damage per 5% linh lực spent—finally giving his triple-regen battery an X-cost nuke.",
+          "Rime-Ice Undertow (Water/Curse Art, 5s cd): Applies Chilled and Slowed Time while healing 3% max HP per active hook, activating both Undertow Litany's dead [curse] mods and Marrow to Dew's heal-to-mana rider."
+        ],
+        "new_items_or_sets": [
+          "Whale-Bone Harpoon Chain (Unique G3 Anchor/Mao): When your linh lực is above 80%, Anchor Drop fires 30% faster and converts excess linh lực regeneration into bonus Cold damage on hit."
+        ],
+        "new_effects_or_systems": [
+          "Overflow Conduit (Keystone): Whenever you would gain linh lực while at 100% capacity, convert 100% of the overflow into a stacking Water Shield (up to 25% max HP) or bonus damage on your next heavy art."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Seep-Through Palm trimming 0.4s off cooldowns per hit smoothly accelerates his heavy 3.45c Anchor Drop on a tough 70 căn cốt body.",
+        "biggest_gap": "Triple linh lực generation with no X-cost payoff, an orphaned Catch counter missing Landing the Fish, HP-draining Marrow to Dew with no heals, and two dead curse passives."
+      }
+    },
+    "dinh_hoa_lan": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Đinh Hỏa Lân is a fascinating 'almost there' deck: the three-card sword cadence actually feels crisp and fun to time, while half of his passive and skill-tree identity is completely disconnected by a subtle rules gap. Start with what sings: Flying Sword Strike (2s cd, 1.97c), Quench (3s cd, 1.5c), and Ninth Blow (4s cd, 1.8c) create a tight, low-cost, high-tempo Slay the Spire Pen Nib minigame! Every direct hit—basics and all three fast sword arts—ticks up Ninth Blow's Fold counter so your 9th direct hit explodes for +120% damage. Simultaneously, Quench stacks Metal marks until hit #3 procs Sundered (-150 resistance for 4s) and +35% on your next Metal art. Lining up Fold 9 inside a Sundered +35% window feels great and keeps him competitive despite a lean three-card bar.\n\nNow look at the two-layer deckbuilding disconnect holding him back. First, his Layer 4 passive Brittle from Its Own Blow wants to consume Burn stacks on the foe to convert them into extra Quench marks (1 per 3 Burn)—and his Đạo Đồ tree clearly tried to bridge that via Heated Steel and Burning Blade (+16% Physical-to-Fire damage conversion). The catch? Elemental damage conversion does NOT apply Burn stacks! He has ZERO Burn applicators, so half of Brittle from Its Own Blow never fires, AND Burning Blade's attack_pct +6 [sword, hoa] is completely dead because all three of his sword arts are Metal/Physical, not Fire-tagged! Second, the OTHER half of Brittle from Its Own Blow grants Quench marks when you block—yet he wears NO armor or shield (carrying only a utility branding iron), leaving him on a measly +8 block rating, while two refining notables (Bronze Spade, Ore Vein) dilute his combat tree.",
+      "how_to_improve": "Bridge the orphaned Burn-to-Quench passive immediately by adding a cheap Fire/Burn auxiliary art or a Fire-tagged sword art (which also revives Burning Blade's dead [sword, hoa] mod and his Fire-tempered trait!). Equip a real piece of body armor or a buckler to trigger Brittle from Its Own Blow's block-to-Quench half, and replace Bronze Spade and Ore Vein with sword crit or attack speed to race through Ninth Blow's 9-hit folds even faster.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Forge-Coal Slash (Fire/Sword Quick Art, 3s cd): A Fire-tagged sword cut that lays 3 Burn stacks and counts as 2 direct hits toward Ninth Blow, reviving Burning Blade's [sword, hoa] mod and feeding Brittle from Its Own Blow in one slot.",
+          "Tongs-Parry (Metal/Fire Ward, 5s cd): Grants +25 block rating for 3s; every blocked strike lays 2 Burn stacks on the attacker in addition to Brittle's Quench mark."
+        ],
+        "new_items_or_sets": [
+          "Steppe-Smith's Branding Iron (Unique G2 Lac Thiet): Whenever converted Fire damage deals a critical hit (or every 3rd direct hit), lay 2 Burn stacks on the foe—turning his Physical-to-Fire conversion notables into a genuine Burn engine."
+        ],
+        "new_effects_or_systems": [
+          "Incandescent Conversion (Keystone): Whenever you convert at least 15% of Physical damage into Fire, every direct sword hit has a 100% chance to lay 1 Burn stack, unifying Fire-conversion trees with Burn-consuming passives."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A snappy three-card sword cadence where fast 2s–4s strikes race Ninth Blow's 9th-hit +120% Fold spike right into Quench's Sundered +35% window.",
+        "biggest_gap": "His Burn-to-Quench passive has zero Burn applicators, Burning Blade's [sword, hoa] mod is dead, and he wears no armor or shield to trigger his block-to-Quench half."
+      }
+    },
+    "au_duong_kien": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Âu Dương Kiên is a textbook lesson in why you MUST read the fine print on your engine's core condition before adding a cheap spam card! Contract Sword Canon actually has a super cool, high-skill Slay the Spire patience-nuke premise—like Watcher's Windmill Strike paired with Footwork. Step Back (1.55s cd, 0 damage) keeps you Pressing with +18 evade; Serve a Term banks 1 Term every pulse you are Pressing (or evade an attack) AND LANDED NO ART HIT, while losing 1 Term whenever an enemy art hits you; and Final Count (7s cd) cashes out all Terms at +18% damage and +6% crit each—erupting at 5+ Terms for 1.6x damage, 40% ward bypass, and 80 defense penetration!\n\nNow watch how two self-sabotaging choices blow that entire clock to smithereens. First, his base weapon rolls Flying Sword Strike—a 2-second cooldown damaging art! Because Serve a Term ONLY ticks on pulses where you 'landed no art hit,' auto-firing Flying Sword Strike every two seconds literally cancels his own Term generation over and over! It's putting Anger into a patience deck: the cheap 0-cost poke ruins your 5-Term mega-nuke. Second, look at his Đạo Đồ tree: taking an enemy art hit strips a Term, whereas EVADING an enemy art hit GRANTS a Term. So his entire defensive life depends on stacking EVADE—yet he invests half his tree into Iron Shirt, Golden Armour (+10 block), and Bronze Shield (+12 block) with ZERO evade notables! Blocking doesn't protect your Terms like evading does, leaving him stuck firing weak 1–2 Term Final Counts.",
+      "how_to_improve": "Remove Flying Sword Strike immediately—swap his base flying sword for a utility/defensive artifact or a non-damaging Pressing/evade tool so his 'no art hit' pulses actually bank 5+ Terms reliably between 7-second Final Count windows. Respec his three Block notables (Iron Shirt, Golden Armour, Bronze Shield) into pure Evade and Sword Crit Damage so every dodged enemy swing accelerates Final Count instead of stripping Terms.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Measure the Seam (Metal/Sword Non-Damaging Art, 4s cd): Deals no hit (preserving Serve a Term!), grants +25 evade for 2.5s, and banks +1 bonus Term if you evade during the window.",
+          "Contract Clause: Forfeit (Reserve Art): When Final Count fires with 5+ Terms, immediately trigger Step Back for free and lock your next 2s of Terms against being stripped."
+        ],
+        "new_items_or_sets": [
+          "Can Tương Assaying Pestle (Unique G2 Utility): While holding 3+ Terms, gain +12% evade and +25% crit damage on Final Count; basic attacks do not break Pressing and gain +10% accuracy."
+        ],
+        "new_effects_or_systems": [
+          "Hold the Edge (Auto-Cast Priority Toggle): Let patience-based decks suppress low-priority weapon arts while building a 'no art hit' counter like Serve a Term or Return to the Scabbard, preventing base weapons from sabotaging core mechanics."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Step Back into a 5-Term Final Count (1.6x damage, +90% dmg, +30% crit, 40% ward bypass) is a thrilling patience-and-payoff sniper concept.",
+        "biggest_gap": "A 2-second-cooldown Flying Sword Strike constantly breaks Serve a Term's 'no art hit' rule, while a Block-focused tree fails to protect or feed his Evade-driven Terms."
+      }
+    },
+    "tang_tuc_lac": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Tang Tục Lạc is the purest 'out-of-the-box' control case for Red Sun Scripture in this wave—and comparing him to Đới Tàm Nương (#452) and An Thúy Vũ (#461) shows exactly how strong the base four-card engine is, and where a stock build hits its ceiling. By carrying a utility banner instead of a weapon, he enjoys a spotless four-card Fire rotation with zero Strike bloat: Brazier Form, Flint Volley, Furnace Heart, and Twin Flame Echo all feed each other smoothly. Where he puts a mild personal spin on the template is his Phoenix-themed sustain tree—Phoenix Nest (+0.4 regen, +8% healing taken), Phoenix Down (+6.6% HP, +8% healing taken), and Molten Shell (+5% defense, +112 Fire resist) noticeably fatten up Brazier Form's Burn-tick healing and let him brawl comfortably while reflecting Burn on hits taken.\n\nWhat keeps this squarely in 'solid' territory rather than 'strong' is a complete lack of an accelerator or personal twist. His authored thesis calls him a formation master with 'a Banner charge and a ward,' yet he has zero formations, zero wards, and zero banner arts—making his tran_su archetype and tran_phap: 3 pure window dressing. Without a Fire buff generator (like An Thúy Vũ's ring) or Burn duration/effect multipliers (like Đới Tàm Nương's tree), hitting the 15-Burn threshold for Flashfire and Furnace Heart venting is sluggish, and Brazier Form's -15% art speed goes uncompensated. Dry Kindling also wastes half its budget on a dead [moc] attack mod, and Kindled Wood is non-combat filler.",
+      "how_to_improve": "Lean into his actual tran_su banner-and-ward identity by adding a Fire formation or banner ward art that pulses Burn stacks or Fire buff stacks—accelerating Flashfire and Furnace Heart while giving him a real reason to be a formation master. Replace Dry Kindling's half-dead Wood mod and Kindled Wood's breakthrough filler with Fire art speed and Burn duration/effect notables.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Silk-Splice Banner (Fire/Formation Ward, 7s cd): Plants a woven Fire banner for 6s that grants a 10% max HP ward; every 2s it pulses 2 Burn stacks to the foe and 1 Fire buff stack to you, bridging his tran_su identity directly into Red Sun Scripture.",
+          "Kindled Loom (Fire/Formation Reserve Art): When Brazier Form's Burn-tick heal restores health 5 times, immediately gain +15% art speed for 4s to cancel Brazier's cast slowdown."
+        ],
+        "new_items_or_sets": [
+          "Chức Hà Silk-Reel Banner (Unique G2 Ky): While in Brazier Form, every Fire art cast weaves a Silk Ward equal to 2% max HP and extends Burn stacks by 1s."
+        ],
+        "new_effects_or_systems": [
+          "Formation Conduit (Keystone): Banners and utility artifacts gain a passive Formation Aura based on their element—Fire banners grant +1 Fire buff stack every 3s in combat, rewarding tran_su casters who forgo weapon arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero weapon-art bloat lets the four-card Red Sun engine cycle cleanly while Phoenix Nest and Phoenix Down amplify Brazier Form's Burn-tick sustain.",
+        "biggest_gap": "Completely stock Red Sun Scripture with no Flashfire accelerator, a dead [moc] mod on Dry Kindling, and zero formations or wards despite his tran_su identity."
+      }
+    }
+  }
+}

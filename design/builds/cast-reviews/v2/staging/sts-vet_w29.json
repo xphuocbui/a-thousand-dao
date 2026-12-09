@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w29",
+  "reviews": {
+    "bang_lanh_toi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Bàng Lãnh Tôi is a gloriously crunchy, rhythmic **Slay the Spire Pen-Nib meets Block-Mark** three-card sword build that earns every drop of its **84.0% Trúc Cơ Elo (1.550x median)** without touching Verdant Cycle! Look at how cleanly all three arts, his unique G3 **River Tongs**, and his Star-Quench Canon passives mesh with zero dead mods (6/6 matched): between `+23` block rating (`Star-Quench` +8, `River Tongs` +15), **Brittle from Its Own Blow** (every blocked hit paints 1 Quench mark on the attacker!), 3-second **Quench**, and an insane **`+46%` Metal debuff duration** (`Star-Quench` +16%, `River Tongs` +30% -> Quench lasts ~11.7s!), he hits 3+ Quench marks effortlessly—locking the foe under **Sundered (-150 resistance)** and arming **`+35%` bonus damage on his next Metal art!**\n\nEven better, his generic G2 Flying Sword (`flying-sword-strike`, 2s CD) is actually a **huge tempo asset** here instead of bloat! Why? Because **Ninth Blow** counts **EVERY direct hit (arts and basic attacks)** toward its fold counter—so 2-second Flying Sword Strikes sprint straight to the **9th direct hit (+120% damage!!)**, smashing straight into Sundered, `+35%` Quench amp, and `+26.6%` crit damage (`Frost Moon` + `Snow Blade`)! Only three small blemishes keep this awesome forge-quench deck from a 9.0 masterpiece: two of his six notables (`Bronze Spade`, `Ore Vein`) spend budget on refining economy, his Burn-eating Quench clause sits idle without a Burn source, and River Tongs' `<33%` HP `+60%` ward boost has no body-ward item behind it.",
+      "how_to_improve": "Swap one of his refining notables (`Bronze Spade` or `Ore Vein`) for a block or crit-chance notable so both Brittle from Its Own Blow and Snow Blade fire even more reliably. Adding a small Fire-Burn auxiliary (or a heated-tongs Fire jab!) would suddenly wake up Star-Quench Canon's dormant 'consume 3 Burn -> +1 extra Quench mark' clause, turning his quench-pool theme into a blazing red-hot-to-cold-water combo!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Forge-Heat Dip (Fire/Metal Quick Art, 3.5s cd): A searing 1.3c `[fire, metal]` tong-pinch that lays 3 Burn stacks right before Quench strikes—instantly activating Star-Quench Canon's Burn-to-Quench conversion AND counting as a direct hit for Ninth Blow!"
+        ],
+        "new_items_or_sets": [
+          "Snow-Melt Quench Blade (Named G2 Phi Kiếm): Replaces generic Flying Sword Strike with a `[metal, sword]` 2s quick strike that also benefits from Quench's `+35%` next-Metal-art buff and +28% Metal attack!"
+        ],
+        "new_effects_or_systems": [
+          "Fold-Count Synergy (Ninth Blow QoL): Display or bank 1 extra fold whenever you block a strike with Brittle from Its Own Blow, tightly tying his defensive quench-tongs blocking straight into his 9th-hit finisher."
+        ]
+      },
+      "highlights": {
+        "best_thing": "River Tongs (+15 block, +30% Quench duration) feeding Block-to-Quench Sundered while 2s Flying Swords race Ninth Blow to its +120% Pen-Nib finisher feels super crisp.",
+        "biggest_gap": "Two refining tree notables dilute his combat ceiling, and Star-Quench Canon's Burn-consumption trigger has zero Burn appliers in his deck."
+      }
+    },
+    "te_vong_quy": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Tề Vong Quy shows just how hard the humble **Tier 0 Wutong Dawn Breath** engine can punch when scaled up with a sharp Fire/Physical crit tree—cruising to an impressive **83.4% Trúc Cơ Stage 2 Elo (1.538x median!)**! His three-card rotation is fast, snappy, and practically zero-downtime: 5-second **Seed of Spring** banks a Seed and prints +4 Wood buffs -> immediately sprouted by either 2.0-second **Flying Sword Strike** (1.97c Physical, converted 9% to Fire and critting off `Forge Arm`!) or 2.5-second **Dawn Call** (1.5c Fire, spending 1 abundant Wood stack for **+25% Fire damage** while critting off `Noon Heat` + `Sun Disc` -> `+10.5%` Fire crit, `+20%` Fire crit dmg, `+11.5%` Fire atk!). Every Seed sprout dumps +4 more Wood buffs, +3 Poison, and a 1.5% heal, letting him pressure enemies nonstop while ticking toward Seed of Spring's 8-Poison Chaos detonation.\n\nTwo clear deckbuilder catches hold this scrappy gardener-swordsman at a solid 7.0: first, **Burning Blade's `attack_pct +6 [sword, hoa]` is 100% DEAD** (the exact same conversion tag bug we caught on Hạng Minh Sa—Dawn Call is `[fire, palm]` and Flying Sword Strike is `[sword]` without `[hoa]`). Second, running a Tier 0 manual with G1 base armor, `Soul wound (-10% soul res)`, and zero defensive arts leaves his ceiling vulnerable to real Trúc Cơ burst and soul casters.",
+      "how_to_improve": "Fix Burning Blade's dead `[sword, hoa]` mod immediately by equipping a named Phượng Minh Fire-Sword (carrying BOTH `sword` and `fire` tags!) so he finally gets the 'Phượng Minh sword' promised by his build note and wakes up Burning Blade! Replacing his outdated G1 armor with G2 gear or adding a light Fire/Wood ward will shore up his fragile Soul Wound.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Red-Bean Dawn Cut (Fire/Sword Quick Art, 2.5s cd): A crisp 1.6c `[fire, sword]` blade draw that spends 1 Wood buff stack for +25% Fire damage, sprouts Seeds, and scales with ALL FOUR of his Fire/Sword crit notables!"
+        ],
+        "new_items_or_sets": [
+          "Trellis-Hidden Phượng Blade (Named G2 Phi Kiếm): Grants the `[hoa]` tag to Flying Sword Strike (activating Burning Blade, Noon Heat, and Sun Disc simultaneously!) and converts 25% of Physical damage to Fire."
+        ],
+        "new_effects_or_systems": [
+          "Half-Forgotten Sword Mastery: Allow characters wielding an `el=hoa` Flying Sword alongside `convert_pct[physical>fire]` notables to inherit `[hoa]` on `[sword]` arts so hybrid fire-sword trees never brick."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Rapid 2s/2.5s/5s sequencing where Flying Sword Strike and crit-boosted Dawn Call constantly sprout Seed of Spring punches way above a Tier 0 primer.",
+        "biggest_gap": "Burning Blade's `[sword, hoa]` modifier is completely dead across his kit, and his outdated G1 armor plus Soul Wound leave thin late-fight defenses."
+      }
+    },
+    "ke_thinh_dao": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Kê Thính Đào is proof that a **zero-bloat, zero-`c_art` triggered Water deck** can still sing at Trúc Cơ (82.8% Elo, 1.524x median, 0 dead mods)! Wearing Bell + Robe (double common wards and ZERO off-tag base-weapon bricks!), all three of her Layer-5 **Still Moon Tide Scripture** arts weave a smooth defensive-to-burst tidal cycle: **Deep Lake Stance** builds +1 Water stack and +1 Tide every pulse while healing faster -> **Gathering Wave** immediately satisfies its `2 Tide + Deep Lake` Crest to strike and bank two surge waves -> **Brimming Cup** restores 10% mana, raises a 10% shield, and spills excess linh lực as free hits (supported by `+0.17` mana regen from **Rising Tide**!) -> and leaving Deep Lake unleashes every banked Water stack as a barrage of free hits supercharged by **`+32%` Water buff effect** (`Rising Tide` + `Moon over the Tide`) right on **Moon over the Tide's** `+20` tidal peak!\n\nTwo genuine gaps keep this clean three-card sailor deck from reaching 8.5–9.0: first, stopping at Layer 5 leaves her without **Swelling Tide Palm**, meaning her only Tide generator is passively pulsing inside Deep Lake (slowing her wave-crest and cup-crash cadence). Second, her entire bio revolves around the lightning bolt that awakened her **`loi:40` Thunder variant root** (`Lightning-scarred` `+5%` lightning attack + `Storm Heart` notable), yet she owns **ZERO Thunder arts** to turn that storm into combat payoff—and `+2.6%` evade barely ever procs Mirror Lake!",
+      "how_to_improve": "Push Still Moon Tide Scripture one layer up to Layer 6 to unlock Swelling Tide Palm (skyrocketing her Tide generation and adding a massive 5-wave Water-stack spender!), OR slot a cheap Tier-0 Thunder auxiliary (like Chain Arc or a Storm-Strait lightning bell art) so her 40 Thunder root and Lightning-scarred trait actually spark inside her Water waves!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Strait-Squall Bolt (Water/Thunder Quick Art, 4s cd): A crisp 1.5c `[water, lightning]` squall strike that pops banked Gathering Waves, adds +1 Tide, and scales off her 40 Thunder root and Lightning-scarred trait—fusing her storm-fisher bio straight into Still Moon Tide!"
+        ],
+        "new_items_or_sets": [
+          "Blind-Master's Weather Bell (Named G2 Chuông): Whenever Moon over the Tide hits its peak pulse, calls down a 1.2c Lightning strike that also grants +10pp evade for 3s (reliably arming Mirror Lake's Reflection!)."
+        ],
+        "new_effects_or_systems": [
+          "Wet-Conductivity Synergy (Water+Thunder Effect): Water arts landing on a target increase incoming Lightning damage by +15% for 4s (and vice versa), giving Water+Thunder variant-root cultivators a signature storm combo."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero weapon bloat plus double wards, +32% Water buff effect, and Moon over the Tide's tidal cycle make her 3-card Deep Lake / Wave / Cup loop remarkably clean.",
+        "biggest_gap": "Missing Swelling Tide Palm bottlenecks her Tide generation to Deep Lake pulses, while her 40 Thunder root and Lightning-scarred trait have zero Thunder arts."
+      }
+    },
+    "lam_khe_ngon": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Lam Khế Ngôn has one of the coolest mechanical fantasies in the entire Trúc Cơ bracket—a ruthless mercenary contract-keeper dancing between evasive Term-stacking and blood-soaked execution—and backs it with a complete 2-piece unique set (**Hired Sword's Pair**: `py-contract-seal` + `py-contract-blade`), zero weapon bloat, **7/7 matched sword mods**, `+46%` sword attack, `+19%` sword crit, `+35%` life leech, and `+1.43%` mana-on-crit (82.0% Elo)! Watching 1.55-second **Step Back** hold near-permanent +22 evade while banking Terms for **Final Count's** monstrous 5-Term ward-piercing nuke (`1.6x`, bypass 40% wards, -80 def) feels super slick.\n\nYet once you inspect the deckbuilder wiring closely, **two spicy internal tensions** stop this strong kit from being a 9.5 masterpiece! First, **Debt Blade** (3s CD, pays 5% HP, deals an extra strike per 15% missing HP) actively **fights BOTH halves of her own deck**: casting Debt Blade every 3 seconds lands art hits, which blocks **Serve a Term** ('each pulse you are Pressing and landed NO art hit serves 1 Term') from reliably reaching 5 Terms for Final Count—AND her massive **35% life leech** + `+36.6%` HP regen immediately heals her right back to full HP, shutting down Debt Blade's missing-HP extra strikes! Second, both her unique Contract Seal DR (`-20%`) and 2-piece set bonus (`+2%` HP heal on crit) are strictly gated behind **'while protecting a hirer,'** leaving those cool passives silent in solo 1v1 duels!",
+      "how_to_improve": "Harmonize the two sword lines! Either let Debt Blade's 5% self-HP cost count as 'blood paid' toward Serve a Term (so it accelerates Final Count instead of stealing non-hit pulses!) or replace Debt Ledger Blade with an evasion/crit auxiliary that never breaks Serve a Term. Also give Hired Sword's Pair a 50%-strength solo-duel fallback ('when fighting under your own contract') so her 2-piece set effect actually shines outside escort fights.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Breach-of-Contract Riposte (Metal/Sword Reserve Art): Automatically triggers when Step Back evades an attack, granting +1 bonus Term immediately without counting as an art hit that interrupts Serve a Term!"
+        ],
+        "new_items_or_sets": [
+          "Hired Sword's Pair — Self-Contract Clause (Set Tuning): While fighting solo without a hirer, still grant half the protective bonus (-10% DR and +1% HP heal on crit) so her unique 2-piece set isn't dormant in standard arena duels."
+        ],
+        "new_effects_or_systems": [
+          "Deferred Leech / Blood-Escrow Keystone (Blood+Sword Keystone): Life leech is banked as a 4-second delayed 'Escrow Shield' instead of immediate HP—letting Debt Blade stay at low HP for massive multi-hit chains while keeping her safe!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-bloat unique Contract gear with +46% sword attack, +19% crit, +1.43% mana-on-crit, and near-permanent Step Back evade creates a super slick mercenary duelist.",
+        "biggest_gap": "3-second Debt Blade both interrupts Serve a Term's no-hit pulses and gets its missing-HP bonus erased by her 35% leech, while her set passives require a hirer."
+      }
+    },
+    "sam_dao_huong": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Sầm Đạo Hương is another stark reminder of how **Verdant Cycle Scripture** masks an incomplete, half-empty Trúc Cơ build behind an inflated 81.4% Elo! Look at what she actually brings to a fight: a bare-bones Layer-4 three-card Verdant Cycle loop (`seed-of-spring`, `rooted-form`, `second-spring`) plus generic base-weapon **Gourd Spout** (3s, 2.46c) and a plain G2 pendant—leaving her with **ZERO body armor, ZERO common ward, and NO Harvest Bloom!**\n\nWorse still, look at her four-node Đạo Đồ tree: while **Bamboo Grove** (`+12.5%` Wood speed, `+6%` accuracy) is genuinely great for counteracting Rooted Form's slowdown and `Seedling Field` adds `+13.3%` regen, **HALF HER TREE (`2/4` notables)**—**Drifting Seed** (`+13.3%` fortune, `+13.3%` travel) and **Laurel Leaf** (`+4` charm, `+5.7%` mission income)—contributes **ZERO combat stats!** Add `Diplomat (-2% HP)` on a `can_cot: 52` armorless body and zero named tribute-cart relics, and you have a stock Layer-4 Verdant Cycle template missing half its combat budget.",
+      "how_to_improve": "Swap her blank G2 pendant for a body-armor ward robe so she doesn't enter Trúc Cơ duels completely unarmored, and replace at least one of her two pure diplomacy/travel notables (`Drifting Seed` or `Laurel Leaf`) with real combat HP or Poison duration (`Deep Roots` / `Clinging Tendril`). Giving her a named Seed-Tribute Gourd that turns Gourd Spout into a Wood-tagged tribute splash would also give this palace diplomat her own mechanical hook.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tribute-Tea Bribe (Wood/Water Quick Art, 5s cd): A subtle 1.3c tea-mist art that plants 1 Seed, lowers the foe's accuracy/speed for 3s, and heals 2% HP—bringing her Tea Master diplomat identity into combat!"
+        ],
+        "new_items_or_sets": [
+          "Autumn-Tribute Seed Gourd (Named G2 Hồ Lô): Converts 35% of `mi_luc` and `mission_income_pct` from Laurel Leaf into bonus Poison tick damage and Seed-sprout healing, making her diplomat tree live in combat."
+        ],
+        "new_effects_or_systems": [
+          "Armorless Caster Alert: Warn during NPC build review when a Trúc Cơ Stage 0+ build equips zero `body_gear`/`ward_gear` alongside `-HP` traits and non-combat tree notables."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bamboo Grove (+12.5% Wood art speed) keeps her Layer-4 Seed of Spring and Rooted Form cycle brisk alongside 3s Seed-sprouting Gourd Spouts.",
+        "biggest_gap": "Half her Đạo Đồ tree gives zero combat stats, she wears zero body armor or wards, and she lacks Harvest Bloom or any bespoke gear."
+      }
+    },
+    "do_suong_nhi": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đỗ Sương Nhi pilots a crisp, **zero-bloat four-card Winter Toll Canon** deck (`rime-lock-seal`, `deep-winter-form`, `black-ice-glaze`, `shatter-palm`) with zero off-tag weapon bricks—letting her clean Deep Winter -> Black Ice Glaze -> Shatter Palm / Rime-Lock sequence carry her smoothly to **80.2% Trúc Cơ Elo (1.467x median)**! Backed by `+300` Cold resistance (`Still Ice` + `Frost Shield`) and `+20%` Ice debuff effect (`Frost Seed`), her core four-card Ice lockdown feels snappy, coherent, and genuinely fun to play.\n\nHowever, look past `scoped_mods_dead=0` and you immediately catch a sneaky **unscoped dead-stat trap**: she invested two of her five tree notables into **Timely Rain** (`+8% healing_pct`, `+13.3%` regen inc) and **Moonlit Rain** (`+8% healing_pct`, `+6.6%` HP)—stacking **`+23.2%` total `healing_pct`** alongside `Compassionate` and `Teacher`—in a deck with **LITERALLY ZERO HEALING ARTS!** Every single point of that `+23.2%` healing stat does nothing! Plus, carrying generic `ky` + `ngoc_boi` leaves her with **ZERO body armor and ZERO common ward**, and zero named Frost-Test gear despite her heartwarming secret of keeping a warm kettle behind the reeds for frozen novices.",
+      "how_to_improve": "Either slot a Water/Ice healing auxiliary (like a warm-kettle thaw heal!) so her `+23.2%` healing investment actually comes alive on theme, OR swap Timely Rain and Moonlit Rain into Ice-debuff duration (`Frost Bloom`) and Ice-curse scaling (`Ice Ring Seal`) while trading her generic pendant for a defensive robe/ward!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reeds-Kettle Thaw (Water/Heal Quick Art, 6s cd): Heals 5% max HP (finally activating her +23.2% `healing_pct`!), cleanses 1 Cold/Slow debuff, and grants +2 Frost for Shatter Palm—honoring her heartwarming secret kettle!"
+        ],
+        "new_items_or_sets": [
+          "Hàn-Giao Frost-Test Banner (Named G2 Kỳ): Every time Deep Winter Form executes a thaw break, heals you for 4% max HP (scaling off `healing_pct`!) and grants a 6% frost ward."
+        ],
+        "new_effects_or_systems": [
+          "Unscoped Dead-Stat Linter (`healing_pct` w/ 0 heals): Catch builds stacking `>=15%` `healing_pct` across tree notables with zero healing arts (`c_heal` or heal rules), just like dead scoped mods."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero off-tag weapon bloat lets all four Winter Toll Canon Ice arts chain cleanly behind +300 Cold resist and +20% Ice debuff effect.",
+        "biggest_gap": "She stacks +23.2% `healing_pct` across two tree notables and traits despite having literally zero healing arts, and carries no body armor or wards."
+      }
+    },
+    "ung_le_am": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "NOW THIS IS HOW YOU BUILD A TWO-SCRIPTURE HYBRID IN A DECKBUILDER!! Ứng Lê Âm fuses **Winter Toll Canon (Layer 7)** and **Pear Blossom Snow Sword (Layer 3)** into one seamless, zero-dead-mod **14/14 matched Ice-Sword symphony** (80.0% Trúc Cơ Elo at Stage 1!) with **zero off-tag weapon bricks** (wearing Bell + Robe double wards!). Every single rule of her auxiliary was practically custom-engineered to supercharge Winter Toll Canon:\n\nFirst, **Eighth-Month Snow** scatters a 4-second frost-petal field that explicitly **leaves Deep Winter Form intact**, handing her **`+8%` cast speed** (directly countering Deep Winter's cast slowdown!), `+4pp` evade, +1 Ice stack on cast, AND **+1 Ice stack EVERY SECOND an aggressive opponent presses**—amplified across `+56%` Ice debuff effect (`Winter Toll`, `Pear Blossom`, `Frost Seed`, `Ice Ring Seal`) and **`+37%` Ice debuff duration** (`Winter Toll`, `Frost Bloom`)! Second, **One Branch of Pear** (4s CD, 2.0c Physical-Metal thrust) gives Winter Toll Canon something it desperately loves: an **anti-ward, mixed-damage sword executioner**! Against any foe carrying 5+ Ice stacks (effortless here!), it hits **+30% harder (2.6c), bypasses 50% of ward shields, ignores 120 armor**, and crits off `+11%` sword crit (`Pear Blossom` + `Crossguard`)! The only minor trade-offs keeping this gorgeous 6-card hybrid just below a 9.5 masterpiece are slightly slower cycling across six cards (with One Branch of Pear occasionally consuming Black Ice Glaze) and generic G2 gear with zero named Lê Hoa Am bell/sword relics.",
+      "how_to_improve": "Polish this already stellar hybrid by crafting a named Lê Hoa Am Pear-Blossom Bell or Sword-Charm that grants a small mana/Frost refund when One Branch of Pear hits an Ice-stacked foe, and tune Black Ice Glaze to buff One Branch of Pear with bonus Cold damage so any sequence order feels awesome. Pushing her fragile `can_cot: 48` / `Cautious (-4% HP)` HP pool slightly higher will also help her survive burst openers.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Quiet-Wall Evening Toll (Ice/Bell Reserve Art): Once every 10s when Eighth-Month Snow applies an Ice stack to a Pressing foe, rings a soft bell that grants +1 Frost and restores 3% linh lực—smoothly powering her 6-card rotation."
+        ],
+        "new_items_or_sets": [
+          "Upper-Hermitage Pear Bell (Named G2 Chuông): When One Branch of Pear bypasses an enemy ward at 5+ Ice stacks, it ALSO lays 2 Ice stacks and refunds 1s off Rime-Lock Seal's cooldown."
+        ],
+        "new_effects_or_systems": [
+          "Mixed-Element Hybrid Mastery (Ice+Metal Synergy): Hitting an Ice-chilled foe with a piercing Metal-Sword art causes 'Brittle Fracture' (+10% Cold damage taken for 4s), rewarding elegant dual-scripture builds like Ứng Lê Âm."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Eighth-Month Snow stacking alongside Deep Winter Form (+8% cast speed, pressing Ice punish) to arm One Branch of Pear's 50% ward-piercing thrust across 14/14 matched mods is hybrid deckbuilding perfection.",
+        "biggest_gap": "Six active arts slightly stretch her cycle on a fragile 48-can_cot body, and generic base gear leaves this standout hermitage disciple without a signature bell."
+      }
+    },
+    "hau_bach_chu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Hầu Bách Chu runs the same clean, zero-bloat Layer-4 three-card **Still Moon Tide Scripture** core (`deep-lake-stance`, `gathering-wave`, `brimming-cup`) backed by double common wards (Shield + Robe) that carried Kê Thính Đào to 82.8% Elo—still enough to keep him floating solidly at **78.5% Trúc Cơ Stage 0 Elo (1.440x median)**! Having zero off-tag weapon bricks means his Deep Lake -> crested Gathering Wave -> Brimming Cup shield loop never gets jammed.\n\nPut him right beside Kê Thính Đào, though, and you immediately see why this build feels half-finished: **HALF HIS ĐẠO ĐỒ TREE (`2/4` notables)** is sunk into pure overworld travel (**Misty Rain** `+13.3%` travel/`+4%` escape and **Cardinal Points** `+13.3%` travel/`+4%` escape—literally zero combat impact!), leaving him with **ZERO Water buff scaling and ZERO mana regeneration** to fuel Brimming Cup's overflow hits! Add missing Swelling Tide Palm (Layer 6), `Diligent (-4.8% healing taken)` working against Deep Lake's sustain, and zero named shipwright/hull gear, and you have a decent Tier-2 scripture chassis coasting on half a tree.",
+      "how_to_improve": "Swap both travel notables (`Misty Rain`, `Cardinal Points`) into real Water combat nodes (`Rising Tide`, `Dark Water`, or `Moon over the Tide`) so his Water stacks hit harder and Brimming Cup actually overflows! Giving this Tide Hall shipwright a named hull-keel shield (mini version of Bào Tế Hải's Composed anchor!) would inject real personality and fix his flat damage curve.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tarred-Sail Caulk (Water/Ward Quick Art, 6s cd): Repairs your active body shield by 6% max HP, grants +2 Water stacks, and adds +1 Tide—accelerating his Layer-4 Gathering Wave Crests and honoring his shipwright craft!"
+        ],
+        "new_items_or_sets": [
+          "Cypress-Hull Figurehead Shield (Named G2 Thuẫn): While Brimming Cup's shield holds, restores 1.5% linh lực per second (unlocking Brimming Cup overflows!) and increases Gathering Wave's release damage by +20%."
+        ],
+        "new_effects_or_systems": [
+          "Navigator's Tidewind (Travel-to-Water Bridge): Convert 20% of `travel_speed_pct` on Water builds into bonus Water art speed during the first 10 seconds of combat so sailor/shipwright trees aren't dead in duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero weapon bloat plus double common wards (Shield + Robe) and +13.2% HP keep his 3-card Still Moon Tide cycle sturdy and uncluttered.",
+        "biggest_gap": "Two of his four Đạo Đồ notables are pure overworld travel speed with zero Water scaling or mana regen to power Brimming Cup overflows."
+      }
+    },
+    "tong_bich_linh": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "OH, WHAT A RAZOR-TIGHT, SLEEK LITTLE TWO-CARD SOUL ENGINE!! Tòng Bích Linh shows everyone what a **Tier 0 Hollow Bell Canon** looks like when BOTH halves of the deck lock together with zero bloat—hitting a killer **76.4% Trúc Cơ Stage 2 Elo (1.405x median)** with generic gear and zero weapon clutter! Remember how Văn Nhân Hưởng (`w26`) had Lamp-Oil Lance stranded without a bell partner? Tòng Bích Linh pairs **Tolling Bell Requiem** (3s CD, paid in linh lực) directly with **Lamp-Oil Lance** (3s CD, paid in **thần thức**!) in a spotless, perpetual **dual-resource ping-pong loop**!\n\nWatch the turns click like clockwork: Tolling Bell Requiem rings (3s CD) -> immediately arms Lamp-Oil Lance's **'Bell rang in last 2s' Fully Lit condition!** -> Fully Lit Lamp-Oil Lance costs ZERO linh lực, blasts the foe's soul with **double Slackened Soul**, AND refunds **+8–12% linh lực** -> completely paying for Tolling Bell Requiem forever! Meanwhile, EVERY soul hit from BOTH cards prints **Tolls** -> escalating Tolling Bell Requiem's uncapped extra soul hits straight into **Great Peal** and **Death Knell**, backed by `Demonic path` (`+6%` atk, `+3%` leech), double common wards (Bell + Robe), and four crisp bell-defense notables (`+19.8%` soul res, `+13%` def, `+8%` timer res)! Only her thin `can_cot: 40` HP pool, zero `than_thuc_pct` tree nodes to extend her divine-sense tank in long fights, and lack of a named bell/ledger relic keep this beauty below a 9.0!",
+      "how_to_improve": "Swap one of her four redundant defense notables (`Golden Hum`) into a divine-sense pool/regen notable (`Lake Trigram` / `Soul-Calming Jade`) so Lamp-Oil Lance never runs dry of thần thức in drawn-out Trúc Cơ attrition battles! Giving her a named Freed-Breath Ledger or Jade Bell that converts Tolls spent by Death Knell into a small HP shield will also patch her fragile 40-can_cot body.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Freed-Breath Release (Soul/Ward Reserve Art): Automatically triggers when Death Knell spends 6 Tolls, restoring 8% divine sense (thần thức) and raising a 10% max HP ghost-lamp ward—fixing both her thin HP and long-fight thần thức cap!"
+        ],
+        "new_items_or_sets": [
+          "Spoiled-Entry Jade Bell (Named G2 Chuông): Every Slackened Soul stack applied by Lamp-Oil Lance restores +3% divine sense and adds +1 bonus Toll toward Great Peal."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Resource Soul Equilibrium: When a Lamp-Oil Lance linh lực refund overflows 100% max linh lực, convert 50% of the overflow back into divine sense (thần thức), rewarding crisp Tolling-Bell <-> Lamp-Oil pacing!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tolling Bell Requiem arming Fully Lit Lamp-Oil Lance every 3 seconds—which then refunds linh lực and stacks Tolls for Death Knell—is a spotless Tier-0 dual-resource loop.",
+        "biggest_gap": "Her fragile 40-can_cot HP pool and lack of `than_thuc_pct` tree investment risk running dry of divine sense in long tank matchups."
+      }
+    },
+    "yen_thu_hong": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Yến Thu Hồng gets caught in the **exact same incomplete Pine Wave True Canon trap** we diagnosed in Wave 25—only at **Layer 3/15**, which is even more bare-bones! Because she hasn't even reached Layer 4 (**Answering Wave**) or Layer 5 (**Ten Thousand Pines Answer**), her three scripture arts (`second-spring`, `rooted-form`, `gathering-wave`) sit around with **half their text boxes completely disabled**: `stack_duration_pct['moc', 'buff']` is **DEAD** (zero Wood buff generators anywhere!), Rooted Form's extra-Poison-per-10-Wood is dead, Second Spring's 6-Wood check is dead, AND Gathering Wave's entire Tide Crest is dead (zero Tide generators!).\n\nAll that actually functions is slow Rooted Form Poison, Second Spring healing, and banked Gathering Waves popped by generic base-weapon **Gourd Spout** (3s, 2.46c)—carried to 75.9% Trúc Cơ Elo almost entirely by Tier-3 scripture base passives (`+16%` mana, `+12%` HP, `+10%` heal, `+12%` mana regen) and **Swaying Bamboo's** `+10%` Wood art speed! Add a paper-thin **`can_cot: 36` (`Frail -6`)** HP pool, a half-wasted `Grove Shade` (`+2.6` stealth) notable, and zero named tea/retreat relics, and piloting this deck feels dull and half-wired.",
+      "how_to_improve": "Either swap her main scripture to Verdant Cycle Scripture at Trúc Cơ (where `seed-of-spring` immediately unlocks Wood buffs and makes every line of Rooted Form and Second Spring work!) OR add a Wood-buff + Tide auxiliary (or a named Tea-Watered Pine Gourd) so Pine Wave's dead Wood-buff mod and Gathering Wave's Tide Crest actually activate!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Night-Tea Pour (Wood/Water Quick Art, 4s cd): Waters the young pine—granting 3 Wood buff stacks (waking up Pine Wave's dead mod and Rooted Form!) and +1 Tide (unlocking Gathering Wave's Crest!) while healing 2% HP."
+        ],
+        "new_items_or_sets": [
+          "Answering-Pine Tea Gourd (Named G2 Hồ Lô): Replaces plain Physical Gourd Spout with a Wood-Water tea splash that sprouts 1 Seed, grants 2 Wood buff stacks, and shields her frail 36-can_cot body for 5% HP."
+        ],
+        "new_effects_or_systems": [
+          "Pine Wave Low-Layer Fix: Give Pine Wave True Canon Layer 3 a baseline Wood-buff trigger (e.g., entering Rooted Form or popping Gathering Wave grants 2 Wood buff stacks) so early-layer Pine Wave disciples don't suffer four dead clauses."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier-3 Pine Wave passives plus Swaying Bamboo (+10% Wood speed) and fast 3s Gourd Spout pops give her a smooth enough Trúc Cơ sustain baseline.",
+        "biggest_gap": "Missing Layer 4/5 passives, zero Wood buff sources (dead scoped mod!), zero Tide for Gathering Wave Crest, and a frail 36-can_cot body leave half her kit inert."
+      }
+    },
+    "hoang_phu_duyen": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Hoàng Phủ Duyên has terrific 'slippery matchmaker who refuses to fight fair' flavor, and her core **Tier-2 Still Moon Tide Scripture** (`deep-lake-stance`, `gathering-wave`, `brimming-cup`) paired with **+22% Water art speed** (`Still Moon` +12%, `Dry in the Rain` +10%) and a snappy 2.5-second **Fan Gust** (great for quickly popping banked Gathering Waves!) glides cleanly to **71.7% Trúc Cơ Elo (1.336x median)** with zero dead scoped mods.\n\nPut on your combat deckbuilder goggles, though, and several real holes appear: first, her unique named charm **Way-Out Knot (Know the Way Out)** ONLY boosts escape chance after a failed escape—meaning its unique effect is **100% blank text** in any fight to the finish! Second, equipping Fan + Pendant leaves her with **ZERO body armor and ZERO common ward** on a super-squishy `can_cot: 42` (`Diplomat -2% HP`) frame, while `Callous (-4.8% healing_pct)` actively taxes her Deep Lake and Gathering Wave heals! Third, she spends a notable on `Misty Rain` (pure travel/escape), lacks Swelling Tide Palm (so Tide builds slowly), and carries zero mana regen to feed Brimming Cup overflows.",
+      "how_to_improve": "Give her evasive broker chassis an actual combat payoff for dodging (`Mirror Lake`!) and trade `Misty Rain` for a Water mana-regen notable (`Dark Water` / `Rising Tide`) so Brimming Cup starts overflowing. Upgrading Way-Out Knot to also grant a small combat evade/counter proc—and swapping generic Fan Gust for a Water-tagged fan—would turn this slippery go-between into a genuinely fun evade-Water tempo deck!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Broker's Tenth-Cut (Water/Evade Quick Art, 4s cd): A slippery 1.3c Water fan-flick that pops banked Gathering Waves, grants +12pp evade for 2.5s, and steals 3% of the foe's linh lực (fueling Brimming Cup overflows!)!"
+        ],
+        "new_items_or_sets": [
+          "Way-Out Knot — Slip the Grip Upgrade: In addition to escape scaling, whenever you evade an attack in combat, immediately bank +1 Gathering Wave and +1 Tide so the charm actually shines in duels!"
+        ],
+        "new_effects_or_systems": [
+          "Non-Duel Relic Combat Fallback: Escape-only relics like `mf-way-out-knot` should carry a secondary combat evade/disengage trigger (e.g., first time you drop below 40% HP, gain +20pp evade for 3s) so they aren't blank in arena fights."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +22% Water art speed with snappy 2.5s Fan Gust pops makes her 3-card Deep Lake / Gathering Wave / Brimming Cup loop nimble and fluid.",
+        "biggest_gap": "Her unique Way-Out Knot passive is blank in duels, she has zero body armor on a 42-can_cot body, and she lacks Swelling Tide Palm or mana regen."
+      }
+    },
+    "dinh_van_do": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Comparing Đinh Vãn Độ directly against Nghiêm Quy Khứ (`w25 #01`) is a glorious Slay the Spire deck-tightness vindication! Both run **Calm Wind Staff Canon** (`walk-slowly`, `who-is-afraid`, `one-straw-cape`)—yet where Nghiêm Quy Khứ ruined his rotation by shuffling in a clashing Palm auxiliary (crashing to 7.6% Elo!), Đinh Vãn Độ keeps it **pure, disciplined, and three-card tight**, jumping all the way to **70.7% Trúc Cơ Elo (1.318x median)!** Watch how cleverly his tree backs up that patient Pressing staff stance: while he stacks Walk Slowly for 5+ seconds (getting mana discounts via **The Long Road** and arming **Who Is Afraid's** +30%+ hit + curse cleanse!), his **`+30%` basic attack speed** (`Bamboo Joint` + `Bamboo Staff`) and **`+22` block + `Thorn Hedge` 30% block-reflect** (synergizing cleanly with **One Straw Cape** letting block soak half of status ticks!) grind the enemy down during his non-casting seconds without ever breaking Pressing stance!\n\nTwo clear deckbuilder blemishes keep this neat ferry-warden deck from scoring a 7.5+: first, **TWO dead `[moc]` scoped mods**—`Willow Dance` (`art_speed_pct +10 [moc]`) and `Bamboo Joint` (`crit_chance_pct +6 [moc]`) do **NOTHING** because all three Calm Wind Staff arts are pure `phys/-`! Second, having literally ONE damaging combat art (`who-is-afraid` on a 5.5s CD for 1.8c) puts a hard ceiling on his offense once enemies stop feeding his Thorns.",
+      "how_to_improve": "Fix the two dead Wood mods immediately—either swap Willow Dance and Bamboo Joint into Physical/Block notables (`Steel Frame`, `Tempered Bone`, `Bone-Breaker`) OR add a quick Pressing Wood-Staff pole-thrust art that doesn't consume Walk Slowly stacks until 5+! Giving him a named Ferry-Pole artifact would also elevate his low 1-attack ceiling.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "River-Pole Push (Wood/Staff Quick Art, 3s cd): A crisp 1.2c `[wood, physical, staff]` pole jab usable while Pressing that does NOT consume Walk Slowly stacks below 5—instantly waking up both dead `[moc]` tree mods and doubling his active attack cadence!"
+        ],
+        "new_items_or_sets": [
+          "Hà-Châu Ferry Pole (Named G2 Lôi Trượng): While holding Walk Slowly stacks, each basic attack deals +4% bonus Physical damage per stack and grants +1 block rating, supercharging his +30% basic-speed + Thorn Hedge gameplan!"
+        ],
+        "new_effects_or_systems": [
+          "Pressing Momentum Payoff (Staff System): Spending 5+ Walk Slowly stacks on Who Is Afraid should also reset 1.5s off One Straw Cape's cooldown, tightening the Pressing-ward loop."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pure 3-card Calm Wind Staff discipline backed by +30% basic attack speed, +22 block, and Thorn Hedge block-reflect turns Walk Slowly downtime into real damage.",
+        "biggest_gap": "Willow Dance and Bamboo Joint both carry dead `[moc]` modifiers on pure-Physical staff arts, and having only one 5.5s attack card caps his offensive ceiling."
+      }
+    },
+    "giai_bach_bo": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Giải Bách Bộ runs straight into the **exact same double-weapon bloat + zero-armor trap** we just flagged on Nhiêu Tử Uyển (`w28 #15`), only on an even thinner two-art scripture! Her **Satchel Hall Healing Canon** (Layer 8/9) unlocks ONLY **Seed of Spring** and **Second Spring**—completely lacking **Rooted Form** (no passive Seed/Poison engine, no DR stance) and **Harvest Bloom** (no Poison closer)! On top of that bare two-card base, she equipped **TWO generic base weapons**—a G2 Needle (`cham`) AND a G2 Gourd (`ho_lo`)—leaving her with **ZERO body armor and ZERO common ward** on a `Cautious (-4% HP)` `can_cot: 50` frame!\n\nWorse yet, that G2 Needle dumps **Needle Rain** (`phys/metal`, **8s CD**, `0.05` mana, `0.35c` split across 6 needles that rely on crits to lay Metal Physical-vulnerability stacks) into a pure healing deck with **ZERO crit chance** and **zero physical/metal scaling**! Needle Rain clogs her rotation, eats mana, and threatens to hijack Second Spring's 3-Spring echo away from 2.46c Gourd Spout or empowered Seed of Spring! She only holds 69.5% Trúc Cơ Elo because `+28.8%` total healing_pct + `+36.6%` regen inc + `+40%` poison resist drags out fights behind Gourd Spout.",
+      "how_to_improve": "Immediately ditch the generic G2 Needle for a defensive body-armor robe (restoring a ward valve and cutting crit-less 8s Needle Rain from her hand!). Add a third Satchel Hall combat art—such as a Wood/Poison-cleanse or sleeping-herb control spell—so Seed of Spring isn't her sole Wood card trying to build 4 Seeds alone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lame-Marten Sleeping Herb (Wood/Heal Art, 5.5s cd): Tosses sleeping-herb mist that lays 2 Poison + 1 Slowed Time (3s), plants 1 Seed, and heals 3% HP—accelerating Seed of Spring's 4-Seed threshold and honoring her secret lame marten pup!"
+        ],
+        "new_items_or_sets": [
+          "Satchel-Hall Acupuncture Kit (Named G2 Utility, non-weapon): Replaces Physical Needle Rain with a passive effect where every Second Spring heal lays 2 Poison stacks on the foe and restores 3% linh lực."
+        ],
+        "new_effects_or_systems": [
+          "Healer-Canon Minimum 3-Art Standard: Ensure Layer-8 Tier-1 healing scriptures like `satchel-hall-healing-canon` unlock a third defensive/cleanse art rather than forcing NPCs to pad their hand with off-tag Metal weapons."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Heavy healing (+28.8%), regen (+36.6%), and +40% poison resist keep her Seed of Spring and Second Spring sustain loop stubbornly durable.",
+        "biggest_gap": "Equipping two generic weapons (zero armor!) injects an 8-second crit-less Metal Needle Rain brick into a 2-art healing canon missing Rooted Form."
+      }
+    },
+    "thu_ngan_hanh": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Thư Ngạn Hành pilots a quirky, surprisingly tanky **defensive-tree Red Sun Scripture** build (68.1% Trúc Cơ Elo, 0 dead mods)—far more functional in combat than Viên Chước's blank alchemy tree (`w26 #04`), yet still tripped up by a classic off-tag weapon hijack! On the bright side, all four Layer-8 **Red Sun Scripture** arts (`brazier-form`, `flint-volley`, `furnace-heart`, `twin-flame-echo`) form an inherently crisp Fire haste-burn-echo loop, and his four Phoenix/resistance Đạo Đồ notables (`Phoenix Nest`, `Phoenix Down`, `Second Breath`, `Water in Fire` -> `+16%` healing taken, `+0.8%/s` flat HP regen, `+5%` mana regen, `+150` Fire & Cold resist!) actually pair nicely with **Brazier Form's** Burn-tick lifesteal and damage reduction.\n\nNow spot the two clear tempo leaks holding him to 68.1% Elo: first, his generic G2 Fan injects **2.5-second Physical Fan Gust** (`phys/-`, non-Fire, non-Red-Sun!) straight into a tight Echo/chain deck—every time Fan Gust slips in before **Twin Flame Echo** blooms, your 75% Echo copies a plain Physical sweep instead of Furnace Heart or Flint Volley, AND Fan Gust fails to advance his 3-second Red Sun combo chains! Second, with **ZERO Fire attack, ZERO crit, ZERO Fire penetration**, and zero Fire-buff sources (locking out Flint Volley's Fire-buff Flashfire branch) off a modest `hoa:48` root, his Burn ramp lacks real kill pressure.",
+      "how_to_improve": "Upgrade his generic G2 Fan into a named Fire-tagged Road Fan so Fan Gust counts as a Fire art (feeding Twin Flame Echo cleanly and building Furnace Heart Heat!) and lays 1 Burn stack to accelerate 15-Burn vents. Swap at least one pure resist notable (`Water in Fire`) into Fire attack/speed (`First Spark` / `Flint Spark`) so his combo engine actually hits hard.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Northern-Pepper Spark Fan (Fire/Fan Quick Art, 3s cd): A crisp 1.4c `[fire, fan, quick]` fan sweep that triggers Flint Volley's quick-Fire haste (+4% global art speed!), builds 1 Heat, and lays 2 Burn stacks—fixing his off-tag fan hijack completely!"
+        ],
+        "new_items_or_sets": [
+          "Hall-of-Trust Envoy Fan (Named G2 Phiến): Retags Fan Gust as `[fire]` and grants 2 Fire buff stacks whenever Twin Flame Echo blooms, unlocking Flint Volley's Fire-buff Flashfire branch."
+        ],
+        "new_effects_or_systems": [
+          "Echo Tag-Lock (Twin Flame Echo QoL): Restrict Twin Flame Echo's 75% repeat to Fire arts only so generic Physical base weapons never steal a 3-flame bloom."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +16% healing taken, +0.8%/s regen, and +150 Fire/Cold resist underneath Brazier Form's Burn lifesteal turns Red Sun into a hardy fire bruiser.",
+        "biggest_gap": "Off-tag 2.5s Physical Fan Gust hijacks Twin Flame Echo blooms and breaks Red Sun chains, while zero Fire offense notables dull his burst."
+      }
+    },
+    "on_thuc_ha": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Ôn Thục Hà actually conceals a super cute **Slay the Spire Barricade-Thorns micro-gimmick** inside a bare-bones Tier-0 two-card deck—helping her punch up to **67.4% Trúc Cơ Stage 2 Elo (1.259x median)**! Look at the block math: **Pillar in the Current** (`cd=6s`) hands her **`+40` Block Rating** (Composed!) ON TOP OF `+40` passive Block (`Twin Span` +8, `Wood Grain` +10, `Leaf Shield` +10, `Thorn Hedge` +12 = **`+80` BLOCK RATING!!**) and `+218` Physical resistance! Every single physical strike slammed into that `+80` block wall eats **`Thorn Hedge`'s 30% block-reflect damage** AND gets its next art delayed by **0.5 seconds** (up to 3 times per stance)! Against physical rushdown decks, this toll-keeper is a hilarious brick bridge.\n\nYet as a complete Trúc Cơ Stage 2 deck, it has glaring structural holes: first, **Wood Grain's `attack_pct +6 [moc]` is 100% DEAD** because she owns ZERO Wood arts! Second, her entire active offense consists of **ONE sluggish 5-second generic Physical Seal Slam** (`3.2c, 0.05 mana`) with zero scaling, zero Earth attacks, and **ZERO body armor/wards** (wearing a plain G1 ring!). Against any non-physical elemental/DoT/Soul opponent who bypasses physical block and Thorns, her two-card bridge has zero plan B.",
+      "how_to_improve": "Fix dead `Wood Grain` by swapping it into an Earth or Shield notable (`Earthen Gate` / `Wall Brick`) and trade her blank G1 ring for body armor or a named Toll-Ledger Shield! Most importantly, give Twin Span Pillar Method a second unlocked art—an Earth 'Toll-Bridge Slam' that scales off her massive +80 Block Rating—so she has a real active closer against elemental/DoT foes.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bridge-Pier Drop (Earth/Block Art, 5s cd): A Body-Slam style Earth strike dealing 1.2c plus bonus damage scaling off your current Block Rating—turning her +80 Pillar in the Current block wall into a devastating active win condition!"
+        ],
+        "new_items_or_sets": [
+          "North-Toll Flood Seal (Named G2 Ấn): Retags Seal Slam as `[earth]`, refunds 2% linh lực whenever Pillar in the Current delays an enemy art, and extends Thorn Hedge's 30% reflect to elemental hits absorbed while Composed."
+        ],
+        "new_effects_or_systems": [
+          "Composed Block-to-Ward Valve (Block Keystone): When Pillar in the Current ends after 3 blocked hits, convert 50% of total damage blocked into a lingering Earth body shield, patching her zero-armor gap."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +80 Block Rating inside Pillar in the Current with +218 Physical resist, triple 0.5s cast delays, and Thorn Hedge 30% block-reflect creates a wickedly clever anti-physical wall.",
+        "biggest_gap": "Wood Grain's `[moc]` attack mod is dead, she wears zero body armor, and a single sluggish generic Seal Slam leaves zero offense against non-physical foes."
+      }
+    }
+  }
+}

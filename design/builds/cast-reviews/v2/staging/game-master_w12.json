@@ -1,0 +1,332 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w12",
+  "reviews": {
+    "khuong_luu_ly": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "On paper, Khương Lưu Ly has the makings of a memorable Băng Tâm Các rival duel: a crisp 6-art pure Ice-sword kit, 24 matched scoped modifiers with zero dead mods, unlocked Ice Way (Băng Đạo), and a complete G3 3-piece heirloom set ('Clear Glaze') whose 'Every Fifth a Star' effect turns every fifth Ice stack into a guaranteed critical sword strike with 50% ward bypass. When the Snow Plum side of her kit takes center stage — 'five-petals-of-cold' stacking five cuts, 'hidden-fragrance' punishing attackers with afterimage Ice stacks, 'rime-lotus' freezing the foe's clock on every fifth petal, and 'plum-falls-on-snow' consuming 5+ Ice stacks for a second clock-stop shatter — the rhythm feels icy, surgical, and deeply faithful to an arrogant 250-year-old heir candidate demanding to know why the Regalia still has not passed to her.\n\nThe encounter design stumbles, however, on the exact same mechanical self-lock that drags down other Jade Vessel builds: 'heart-in-the-jade-vessel' holds all of her damaging Ice arts in suspension while waiting for its frost ward to crawl to 25% max HP or for the foe to accumulate 10 Ice stacks. Worse, 'plum-falls-on-snow' actively consumes all Ice stacks the moment the target reaches 5, creating a tug-of-war between her main canon's slow turtle payoff and her auxiliary sword's fast 5-stack shatter loop. For a Kết Đan Stage 2 heir candidate wearing a full G3 3-piece named set, sitting at 45.0% Realm Pct (0.972x median) with zero wards and no Keystone feels underwhelming — a player who has read her political ambition expects a lethal Stage 2 gatekeeper, not a sub-median duelist stalling herself inside her own stance.",
+      "how_to_improve": "Resolve the Jade Vessel vs. Snow Plum friction by either letting her hold a dedicated Ice ward so she does not rely on 'heart-in-the-jade-vessel' stalling her offensive cycle, or updating 'heart-in-the-jade-vessel' (or an Heir-specific passive) so sword cuts can still fire during the stance or so its release triggers at 5–6 Ice stacks instead of 10. Give her a proper G3 cast ward and a Frost-duelist Keystone or higher Layer (10/12) on 'jade-vessel-ice-heart-canon' to lift her to a rightful 65%–75% Stage 2 heir benchmark.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reserve Art 'Glazed Mirror Riposte' (Lưu Ly Phản Kính): Triggers once per fight when a foe's Frozen Clock ends, immediately firing an empowered 50% ward-bypassing sword cut that reapplies 3 Ice stacks so her shatter never leaves the foe bare.",
+          "Cast Ward 'Rime-Plum Veil' (Sương Mai Hộ Tráo): An Ice ward (18% max HP) that does not lock damaging arts; whenever it absorbs a hit, it adds 1 Ice stack and advances 'rime-lotus' and 'five-petals-of-cold' petal counters by 1."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Regalia Envy' on 'bt-glazed-frost-sword': When 'plum-falls-on-snow' consumes Ice stacks, half of the consumed stacks still count toward 'heart-in-the-jade-vessel' release and 'Every Fifth a Star' thresholds."
+        ],
+        "new_effects_or_systems": [
+          "Keystone 'Five-Cut Glacier' (Ngũ Kiếm Băng Hà): Every fifth Ice stack applied in a fight cannot be cleansed and immediately grants +15% sword art speed for 4s; Closes: your frost wards hold 25% less capacity."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero dead modifiers and a clean 6-art Ice-sword chassis whose 'Every Fifth a Star' 3-piece set turns 5-stack freezes into guaranteed ward-piercing crits.",
+        "biggest_gap": "'heart-in-the-jade-vessel' stalls her damaging Ice arts chasing 10 stacks while 'plum-falls-on-snow' eats them at 5, pinning a Stage 2 heir to 45.0% Realm Pct."
+      }
+    },
+    "nghiem_thach_tru": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Nghiêm Thạch Trụ is a breath of fresh air inside Thiên Xu Tông's crowded Kết Đan roster: instead of being yet another Pivot-plus-Hundred-Blades copy, he leans into 'boundary-stele-array-canon' and unlocked Array Way (Trận Đạo) to create a genuinely distinct territorial boss fight. His mechanical engine is surprisingly cohesive and carries zero dead scoped modifiers. 'The Pole Draws from the Vein' directly solves the steep exponential linh lực cost (1.5^n) of stacking 'plant-the-stele', turning Earth Weights into fuel for more Steles. Once two Steles stand, 'no-crossing-the-line' turns the player's own aggression against them — punishing every damaging art, movement art, or evade with Slowed Time and 3 Earth stacks — while 'bastion-reprisal' layers a 12% max-HP body shield that explodes for massive Physical slams inside 'mountain-stance'. Paired with Keystone 'Layered Earth' (+75 block, +20% defense, stacking +3% defense per block up to +30%), he genuinely feels like trying to uproot an ancient boundary monolith on a mountain ridge.\n\nWhat keeps this strong concept from reaching a true Stage 2 boss peak (he sits at 41.9% Realm Pct despite being Kết Đan Stage 2 with a Keystone) is loadout bloat and missing gear identity. Carrying 9 arts — including the clumsy base-weapon 'seal-slam' and an awkward 'stone-warden-call' — dilutes how often he refreshes Steles, triggers 'no-crossing-the-line', and detonates 'bastion-reprisal'. Even more glaring, 'plant-the-stele' explicitly buffs ward capacity by +8% per Stele and he wears a G3 Earth 'giap' carrying 'Black Tortoise Shell', yet his compiled kit has zero active wards! Finally, his 'Cautious' trait grants +1.6% evade at the cost of -4% max HP even though 'Layered Earth' sets evade to zero, and an Elder-grade Eastern Stele Warden carrying zero named artifacts or sets feels like an unfinished progression reward.",
+      "how_to_improve": "Trim his kit from 9 arts to a razor-sharp 6–7 by dropping the generic base 'an' ('seal-slam') and cutting 'stone-warden-call' so his rotation focuses relentlessly on Steles, 'no-crossing-the-line', 'bastion-reprisal', 'mountain-stance', and 'weigh-the-heart'. Wire his G3 Earth 'giap' to grant an active ward so 'plant-the-stele's +8% ward scaling actually pays off, replace 'Cautious' with a non-evade defensive trait, and give him at least one named Boundary Stele relic or 2-piece Warden set.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cast Ward 'Boundary-Line Bulwark' (Giới Bi Hộ Trận): An Earth formation ward whose strength scales directly with active Stele charges; whenever it blocks a hit, it adds 1 second to every standing Stele's duration.",
+          "Reserve Art 'Uprooted Siphon Nail' (Trừ Mạch Đinh): Triggers once when the foe exceeds 10 Earth stacks, yanking a spirit-vein nail free to steal 12% of the foe's linh lực and plant 1 free Stele charge."
+        ],
+        "new_items_or_sets": [
+          "2-Piece Set 'Eastern Compact Steles' (Đông Giới Bi — Named Banner 'Boundary Survey Flag' + Named Plate 'Weathered Granite Cuirass'): 2pc 'Hold the Ridge' — each Stele charge also adds +10 block rating and reduces 'plant-the-stele' exponential cost scaling from 1.5x to 1.3x."
+        ],
+        "new_effects_or_systems": [
+          "Encounter System 'Territorial Array Telegraph': Display active Stele count and lit 'No Crossing the Line' laser-threads as a visible arena perimeter ring so players learn to hold back movement/evade bursts during the 6-second punishment window."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A genuinely unique Thiên Xu Stele-Warden build where 'The Pole Draws from the Vein' fuels exponential Stele stacking and 'no-crossing-the-line' punishes enemy action spam.",
+        "biggest_gap": "Nine-art clutter, zero active wards despite Stele ward-scaling, and all-base gear leave a clever Stage 2 Warden languishing at 41.9% Realm Pct."
+      }
+    },
+    "phuong_doan_vu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Phương Đoạn Vũ's narrative profile is terrific — a grim, battle-hardened Thính Vũ Lâu War Hall Drillmaster who survived the rear guard at Đan Sơn Mạch and quietly writes out Kỷ Vãn Tình's last order a line a month for Mạnh Lưu Ly. Mechanically, however, his build falls into a frustrating identity trap that undercuts both his lore and his combat stature. He is built on the overused 9-art 'thunder-in-the-rain-canon' plus 'hundred-blades-canon' chassis, except he has a pure Metal-Earth root ('kim:80, tho:36') with ZERO Thunder root! That immediately renders 'the-chain-carries-it-down' root-locked dead clutter, while 'answering-peal' and 'chain-arc' sit in his rotation starved of Thunder stacks and Overload support.\n\nCompounding the Thunder deadweight is severe rotation interference: he wears a generic base G3 'phi_kiem' that adds 'flying-sword-strike' (2s CD) as a ninth art, even though 'rain-before-the-peal' explicitly demands staying Composed and firing only Metal arts to build Gathering Rain — casting non-Metal Lightning arts or spamming filler constantly resets his own signature setup. With all-base gear, zero named relics, zero wards, zero Keystones, and a generic sword-tree spread, he plays as a slightly watered-down clone of Thạch Liên Hoàn and Chử Trì Âm, settling at a forgettable 39.9% Kết Đan Pct despite being Stage 1 with unlocked Sword Way (Kiếm Đạo) and 78 căn cốt.",
+      "how_to_improve": "Strip out the dead Thunder baggage by either giving him a dedicated non-Thunder Metal-Sword drill auxiliary (or filtering out Thunder-only arts like 'the-chain-carries-it-down', 'answering-peal', and 'chain-arc' when compiling a non-Thunder Thính Vũ root) and dropping the base 'phi_kiem' filler art so 'rain-before-the-peal' and 'bronze-answers' shine cleanly. Forge him a named War Hall Drillmaster sword (with a unique Rear-Guard counter effect) and an active Metal ward to distinguish him from other Tower elders.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Where the Drop Falls' (Vũ Lạc Xứ): A Metal counter-stance explicitly referenced in 'bronze-answers' that blocks incoming strikes and answers with a sharp Metal riposte generating 1 Peal and 2 Metal stacks without breaking Gathering Rain.",
+          "Reserve Art 'Rear-Guard Stand' (Đoạn Hậu Trận): Once per fight below 40% HP, converts all current Bleed and Metal stacks on the foe into a brief 4-second unbreakable Metal ward and instantly refreshes 'bronze-answers'."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon 'Drillmaster's Rain-Cleaver' (Đoạn Vũ Đốc Kiếm, G3 phi_kiem): 'Bronze Without Thunder' — when the wielder has no Thunder root, Metal sword arts gain +15% pierce and every third Metal art counts as two canon arts in the same pulse for 'bronze-answers' and 'sundering-wedge'."
+        ],
+        "new_effects_or_systems": [
+          "Engine Rule 'Root-Gated Art Auto-Prune': Automatically exclude root-locked arts (such as 'the-chain-carries-it-down' on non-Thunder roots or 'bronze-answers' on Thunder roots) from compiled combat rotations so NPCs never waste slots on unusable arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Gritty rear-guard Drillmaster lore backed by strong Metal-sword tree scaling and an unlocked Sword Way foundation.",
+        "biggest_gap": "A non-Thunder root dragged down by three dead or starved Thunder arts plus generic 9-art clone clutter and zero named gear."
+      }
+    },
+    "luc_tien_phong": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Lục Tiên Phong should be one of the coolest mid-tier martial encounters in Thiên Xu Tông: a scarred Stage 2 Vanguard Captain secretly drilling disciples after dusk in the forbidden 'army-breaker-spear' alongside 'mountain-bone-body-art', with the Spear Way (Thương Đạo) unlocked and 78 căn cốt. Instead, his compiled build is a textbook case of catastrophic four-way self-sabotage that drags a Stage 2 Keystone-bearing captain down to 38.9% Realm Pct.\n\nFirst, his Keystone 'Keen Edge' sets his own block rating to ZERO — completely erasing +10 block from 'army-breaker-spear', +8 block from 'mountain-bone-body-art', AND +15 block from 'mountain-root-stance' (+33 wasted block rating across two entire auxiliary manuals!). Second, he packs an extreme 11-art rotation containing two mutually competing slow defensive stances ('mountain-stance' and 'mountain-root-stance') that both slow his cast speed while fighting for his single stance slot. Third, despite being a Spear Way vanguard captain, he equips a generic base 'phi_kiem' ('flying-sword-strike', 2s CD) instead of a spear! That 2-second sword spam actively sabotages 'the-seventh-star-falls', whose entire Momentum mechanic depends on holding back damaging arts while Composed so his companions/summons charge a devastating waited spear thrust. Fourth, 'weigh-the-heart' explicitly cannot crit (wasting 'Keen Edge's +83.3% crit damage), and 'coiling-thrust's Step 2 requires either 4 Slowed Time or a Nocked Arrow — neither of which exists anywhere in his 11 arts!",
+      "how_to_improve": "Cut his bloat in half to a lethal 5–6 art Spear-Vanguard kit: drop 'mountain-bone-body-art' (eliminating the second stance and palm clutter) and replace the base 'phi_kiem' with a named G3 Spear whose effect synergizes with 'the-seventh-star-falls' Momentum or applies Slowed Time so 'coiling-thrust' Step 2 is actually reachable. Either swap 'Keen Edge' for a Spear-charge Keystone that preserves his block rating, or remove block-granting techniques so his Keystone stops cannibalizing his manuals.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Pinning Spear-Shaft' (Định Quân Thương): A Spear-tagged opener that deals crisp Metal damage, applies 2 stacks of Slowed Time (4s), and counts as 2 Coils — unlocking 'coiling-thrust' Step 2 cleanly without needing a bow.",
+          "Cast Ward 'Vanguard Banner-Wall' (Tiên Phong Thuẫn Trận): A Metal body-ward that lets 'the-seventh-star-falls' gain +2 Momentum whenever the ward absorbs a hit while Composed."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon 'Dao Quang Vanguard Halberd' (Dao Quang Tiên Phong Thương, G3 thương/mao): 'The Marshal's Patience' — while holding 'the-pivot-does-not-turn', each Stone Warden hit grants +1 extra Momentum and every Spear art fired at 6+ Momentum gains +35% crit chance."
+        ],
+        "new_effects_or_systems": [
+          "Build Audit Rule 'Keystone Downside Clash Detector': Flag any character whose Keystone 'closes' stat (e.g., block=0, evade=0) nullifies more than 20 points of stats granted by their equipped manuals or gear during compilation."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An evocative secret-spear Vanguard Captain identity pairing 'heavenly-pivot-true-canon' summons with 'the-seventh-star-falls' waited Momentum thrusts.",
+        "biggest_gap": "Severe four-way self-sabotage: 11-art bloat, two fighting stances, a generic flying sword breaking his spear Momentum, and 'Keen Edge' deleting +33 block from his own manuals."
+      }
+    },
+    "manh_luu_ly": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Mạnh Lưu Ly has one of the most electrifying boss concepts in the entire cast: the secret daughter of Thính Vũ Lâu's head, burning her own meridians to claim the whole Thunder lineage before her mother steps down. The signature items and Keystone nail this tragic glass-cannon fantasy with jaw-dropping flair. Her complete G3 3-piece 'Glass Storm' set ('Thin as Glass': above 50% HP Lightning crits chain extra bolts; taking >10% HP in one hit makes her next Lightning art instant; healing -20%), her 'tvl-glass-flying-sword' ('Glass Rings': double lightning-rod strikes at the cost of 5% self-HP), and Keystone 'Glass Meridians' (+37.5% lightning attack, +41.6% art speed, -25% max HP, half-strength body shields) promise a white-knuckle rocket-tag duel where every pulse feels like standing inside a shattering chandelier.\n\nYet in live combat telemetry she sits at a modest 37.9% Kết Đan Pct (0.938x median), because the build buries its razor-sharp Thunder-rod combo beneath catastrophic 12-art bloat and unfinished tree plumbing. Grafting 'hundred-echo-palm-scripture' (3 Physical palm/fist arts) onto a Thunder-sword kit — on top of root-locked dead 'bronze-answers' (she has 'loi:66') and 'rain-before-the-peal' (whose Gathering Rain breaks on non-Metal casts!) — starves her 'Glass Storm' lightning crits and 'sword-raised-to-the-cloud' double bolts. On top of that, notable '8096 Heaven's Hammer' carries a dead scoped mod ('attack_pct[loi, slow]') and a dead effect ('Heaven's Verdict' requires slow Thunder arts, of which she has zero!), notable '7790 Burning Life to Break Through' is completely empty ('none'), and stacking '-25% max HP', 'Frail (-6 can_cot)', '-25 evade' in Overload Form, '-5% HP' self-hits, '-20% healing', and zero wards leaves her shattering before her 12-art deck even cycles once.",
+      "how_to_improve": "Cut her bloated 12-art deck down to a blistering 6–7 pure Thunder-and-Sword rotation by dropping 'hundred-echo-palm-scripture', removing root-locked 'bronze-answers', and keeping only 'overload-form', 'capacitor-palm', 'sword-raised-to-the-cloud', 'chain-arc', 'answering-peal', and 'the-chain-carries-it-down'. Replace dead notable 'Heaven's Hammer' with a crit/lightning-chain notable, implement a real risk-reward effect on 'Burning Life to Break Through', and give her a fragile one-hit lightning ward or 'Nghịch Đạo' survival threshold so she reliably explodes before she breaks.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reserve Art 'Shattered Meridian Surge' (Toái Mạch Kinh Lôi): Triggers once when dropping below 35% HP, capping the killing blow at 10% max HP (synergizing with Way 'nghich') and firing an instant, zero-cost empowered 'capacitor-palm' plus 'sword-raised-to-the-cloud' volley."
+        ],
+        "new_items_or_sets": [
+          "Narrative Mechanic 'The Smith's Hidden Flaw' on 'tvl-glass-flying-sword': Keeps 'Glass Rings' double-bolt power in normal duels, while introducing a special scripted story event against Thính Vũ's head where Thạch Liên Hoàn's deliberate flaw cracks the blade unless the player helped her reforge it."
+        ],
+        "new_effects_or_systems": [
+          "Notable Effect 'Burning Life to Break Through' (Thiêu Thọ Phá Cảnh, node 7790): Actually implement this empty node — sacrifice 2% max HP on every third Lightning art cast to gain +18% crit damage and +10% art speed for 5s, turning self-damage into fuel for 'Thin as Glass' instant-cast triggers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An unforgettable glass-cannon Thunder-rod fantasy where 'Glass Meridians', 'Glass Rings', and 'Thin as Glass' turn speed and self-damage into lethal chain-lightning bursts.",
+        "biggest_gap": "Extreme 12-art bloat (grafted Physical palms + dead 'bronze-answers'), a dead slow-Thunder notable, and an empty tree node waste her explosive set and leave her at 37.9% Pct."
+      }
+    },
+    "tra_ham_tuyen": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Tra Hàm Tuyền is a genuinely chilling rogue demonic encounter — the kind of wandering Kết Đan villain players remember long after leaving the western wastes. Sitting on zero dead scoped modifiers, unlocked Devouring Way (Phệ Đạo), five stacked linh lực-leech tree notables, and a named G3 gourd ('The Bitter Well Gourd' — once per fight restoring 30% linh lực plus 5 seconds of drain immunity), his kit builds an oppressive, thematic mana-vampire loop. 'hollow-husk-stance' supercharges his basic attacks to inflict Qi Disruption on every hit, 'marrow-siphon-palm' converts burned enemy linh lực into Drink stacks and returns mana to him, 'drag-of-the-deep' spikes in potency the moment the foe is 'nearly dry' while delaying their arts, and 'hollowing-strike' executes starved targets below 40% linh lực for a 3.5x Hollowing Blow. Fighting him forces players to manage their linh lực economy in a completely different way than standard DPS races.\n\nAt 34.3% Kết Đan Pct despite being Stage 2, however, his execution has a few clear cracks holding him back from true rogue-boss terror. First, carrying a generic Water-element base 'cham' adds 'needle-rain' (a Metal Bleed split attack!) that clashes sharply with his Force/Water drain identity and dilutes his Qi Disruption cadence. Second, 'marrow-to-dew' burns 5% of his already fragile HP ('can_cot:50', zero wards, base G2 robe) for mana he rarely lacks once his drain loop starts rolling. Third, 'hollow-husk-stance' taxes every art he casts by +35% linh lực, which combined with zero artifact set bonuses and zero defensive wards lets bursty Kết Đan foes simply blow through his thin 50-căn-cốt frame before their mana bar empties.",
+      "how_to_improve": "Swap out his base 'cham' ('needle-rain') for a dedicated Water/Force drain weapon or named Well-Drinker staff, and cut 'marrow-to-dew' (or give him a defensive ward/leech shield so self-HP spend doesn't suicide him). Pair 'dm-bitter-well-gourd' with a second Bitter-Well relic to form a 2-piece set that grants him a mana-shield or converts stolen enemy linh lực into temporary body-shield health, lifting this Stage 2 demonic rogue cleanly into the 55%–65% bracket.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cast Ward 'Dry-Well Husk' (Khô Tỉnh Khí Tráo): A Force/Water ward that absorbs damage using stolen linh lực; while active, every point of enemy linh lực drained by Qi Disruption restores 50% of that amount to the ward.",
+          "Combat Art 'Salt-Spring Draught' (Hàm Tuyền Ẩm): Replaces off-theme 'needle-rain' with a Water/Force curse that applies 2 Qi Disruption and prevents the target from recovering linh lực via regen or pills for 3 seconds."
+        ],
+        "new_items_or_sets": [
+          "2-Piece Set 'The Bitter Well' (Khổ Tỉnh — 'dm-bitter-well-gourd' + Named Robe 'Salt-Stained Shroud'): 2pc 'Drink to the Bottom' — whenever the foe drops below 40% linh lực, 'hollow-husk-stance's +35% art cost penalty is waived and all Force/Water arts gain +6% health leech."
+        ],
+        "new_effects_or_systems": [
+          "Status Interaction 'Parched Meridians': When a combatant hits 0% linh lực against a Phệ Đạo user, they suffer a 3-second Parched debuff (+20% Force damage taken, -20% ward efficiency) so mana-drain archetypes have a dramatic, readable climax."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A uniquely tense demonic mana-vampire boss loop pairing Qi Disruption basics, Drink-stacking siphons, and 'nearly dry' executions with zero dead mods.",
+        "biggest_gap": "Off-theme Metal Bleed 'needle-rain', fragile 50 căn cốt with zero wards, and self-damaging 'marrow-to-dew' cap a Stage 2 rogue at 34.3% Realm Pct."
+      }
+    },
+    "thach_lien_hoan": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Thạch Liên Hoàn's lore and thesis promise something wonderfully distinct inside Thính Vũ Lâu: the 270-year-old Forge Master at Tử Kim Khoáng who cast Mạnh Lưu Ly's glass sword with a secret flaw, described as 'a smith who fights like one: heavy, slow, hard to knock down.' Yet when you open his build sheet, you find yet another 9-art 'thunder-in-the-rain-canon' plus 'hundred-blades-canon' clone sitting at an embarrassing 23.7% Kết Đan Pct — even though he is Stage 1 with unlocked Metal Way (Kim Đạo), 74 căn cốt, and Level 8 Refining.\n\nAlmost every piece of his build contradicts his fantasy. His signature G3 named weapon 'tvl-storm-forge-hammer' is pure stat padding with ZERO unique forge effect, and right beside a heavy smith's hammer he equips a random Fire-element base 'phi_kiem' rolling fast 'flying-sword-strike'! Worse, he spends three of his six Đạo Đồ tree notables ('Edge of Autumn', 'Sword Rainbow', 'Sword Bow') chasing '[sword]' attack and crit chance while wielding a Hammer and carrying 'Fire-tempered (+5% [fire])' with zero Fire arts! Meanwhile, because he has a 'loi:58' Thunder root, 'bronze-answers' is root-locked dead clutter in his 9-art deck, he has zero active wards despite his G3 Metal 'giap' and defensive 'Horse Stance' / 'Bronze Shield' notables, and nothing in his kit feels heavy, grounded, or anvil-tough.",
+      "how_to_improve": "Rebuild him around his actual Forge Master thesis: drop the generic Fire 'phi_kiem' ('flying-sword-strike') and replace 'hundred-blades-canon' with a heavy Metal/Earth or Forge-body auxiliary (or a hammer-and-anvil defensive manual) while pruning dead 'bronze-answers'. Swap his three '[sword]' notables for Metal/Physical block, body-shield, and hammer/artifact power nodes, activate his 'Black Tortoise Shell' ward, and give 'tvl-storm-forge-hammer' a real signature anvil-strike effect.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Quench-Trough Slam' (Thối Hỏa Chùy): A slow, heavy Metal/Lightning hammer blow that converts active Lightning stacks on the smith into a 15% max-HP Tempered Anvil body shield and inflicts 2 Sundered.",
+          "Cast Ward 'Lightning-Rod Grounding' (Dẫn Lôi Địa Hộ): A Forge-Master ward that absorbs Lightning damage at double efficiency and reflects 30% of blocked damage back as Physical shockwaves."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Strike the Hot Iron' on 'tvl-storm-forge-hammer': Blocking a hit grants 1 Tempered Heat (up to 5); your next heavy Physical or Metal art consumes all stacks for +12% damage per stack and cannot be evaded."
+        ],
+        "new_effects_or_systems": [
+          "Craftsman Combat Scaling 'Refiner's Temper': Allow high 'luyen_khi' (Refining) skill ranks on smith NPCs and players to grant +1.5% artifact power and +2% ward durability per skill level so grandmaster crafters genuinely punch harder with their own gear."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Memorable Forge Master lore and solid physical-block tree roots ('Horse Stance', 'Bronze Shield', 'Bronze Cauldron') paired with unlocked Metal Way.",
+        "biggest_gap": "An effect-less hammer, three wasted '[sword]' notables, an off-theme Fire flying sword, and another 9-art Tower clone crash him to 23.7% Realm Pct."
+      }
+    },
+    "tan_dinh_hanh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Tần Định Hành is the seventh near-identical Thiên Xu Tông 'heavenly-pivot-true-canon' plus 'hundred-blades-canon' plus base 'an' ('seal-slam') clone we have encountered — literally sharing the exact same 9-art list as Stage 0 elder Đặng Quân Bình back in wave w07! Even more damning from a world-progression standpoint, despite being Kết Đan Stage 2 with Keystone 'Keen Edge' and unlocked Metal Way (Kim Đạo), Tần Định Hành crashes all the way down to 21.7% Kết Đan Pct (Elo 30,427, 0.860x median), actually performing WORSE than his Stage 0 clone!\n\nWhy does a Stage 2 Deputy Hall Master and Chief Auditor of the Song Kiều ore scales fall flat on his face? First, his Keystone 'Keen Edge' grants +83.3% crit damage and block-ignore at the cost of zeroing his own block rating — a terrible trade for a 9-art Pivot chassis whose centerpiece finisher 'weigh-the-heart' explicitly CANNOT CRIT, while leaving his 60-căn-cốt 'phap_tu' frame completely exposed with zero wards and zero defensive sets. Second, he wastes notable 'Edge of Autumn' (+6% [sword]) when literally only 1 of his 9 arts ('flying-blade-retinue') carries the sword tag. Third, his charming lore about keeping master standard weights to catch Chân Kim Các assayers cheating the ore scales has ZERO mechanical expression: all-base gear, no named scale-or-weight relic, no ward, and no unique judgement rhythm.",
+      "how_to_improve": "Break him out of the Pivot-Blades clone mold and match his 'exact Metal seals and sturdy Earth defenses' thesis: swap Keystone 'Keen Edge' for 'Layered Earth' (or a precision Seal Keystone) so he keeps his sturdy defense, trim his 9-art clutter down to 6 by dropping 'needle-rain' and 'stone-warden-call', replace 'Edge of Autumn' with a Metal/Seal notable, activate his G3 Earth armor ward, and craft him a named Song Kiều Standard Weight artifact that amplifies 'weigh-the-heart' and 'north-star-writ'.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'True-Weight Audit' (Định Hành Ấn): A Metal seal art that inspects the foe's active buff stacks; if the foe carries more buff stacks than Earth debuff stacks, it immediately strips 3 buffs and converts them into 3 Earth Weights."
+        ],
+        "new_items_or_sets": [
+          "Named Relic 'La Trọng Tín's Master Weights' (Chuẩn Quyền Cổ Chùy, G3 an/ngoc_boi): 'No Shaved Scales' — 'weigh-the-heart' gains +25% base damage and deals an extra 15% pure Physical bonus whenever it strips at least 2 buff stacks from the foe."
+        ],
+        "new_effects_or_systems": [
+          "Roster Diversity Cap 'Sect Chassis Budget': Enforce that no more than 2–3 elders in a great sect share an identical Main+Aux manual pair; secondary hall deputies must differentiate via a distinct auxiliary manual, weapon art, or signature relic."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Charming ore-scale auditor lore and an unlocked Metal Way that naturally fits a buff-stripping judgement specialist.",
+        "biggest_gap": "The seventh identical 9-art Thiên Xu Pivot+Blades clone, whose 'Keen Edge' Keystone strips his defense while his signature 'weigh-the-heart' cannot even crit, sinking him to 21.7% Pct."
+      }
+    },
+    "chu_tri_am": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Chử Trì Âm's story is heartbreaking — an exiled Thính Vũ Lâu swordsman sheltering as a guest elder inside Phượng Minh Cung, sculpting clay figures of Kỷ Vãn Tình in his window every night — and his combat telemetry is heartbreaking for all the wrong reasons. Sitting at an alarming 3.5% Kết Đan Pct (Elo 26,314, 0.744x realm median), this Kết Đan Stage 1 guest elder loses by nearly 5,000 Elo to top Trúc Cơ disciples! From a world-balance and progression perspective, that is a broken realm boundary: a Stage 1 Kết Đan swordsman with unlocked Feeling Way (Tình Đạo — Sorrow) should never feel weaker than Trúc Cơ juniors.\n\nThe root cause is a brutal mechanical miswiring hidden beneath a fourth Thính Vũ + Hundred-Blades clone shell. Look closely at his Đạo Đồ tree: ALL FIVE of his notables ('Edge of Autumn', 'Sword Rainbow', 'Sword Bow', 'Sword Heart', 'Sword Intent') invest heavily into the '[sword]' tag (+31.5% sword attack, +16.5% sword crit chance, +20% sword crit damage). Yet because he has a tiny 'loi:26' variant root, the engine treats him as a Thunder root — locking out 'bronze-answers' (one of his only three sword-tagged arts)! That strands his ENTIRE five-node sword tree on just TWO arts: 'rain-before-the-peal' (6s CD, whose Gathering Rain stacks are constantly destroyed by his three Lightning arts!) and 'flying-blade-retinue' (9s CD, 0.6 base coefficient)! Meanwhile, his unique named sword 'pm-tower-rain-chain-sword' has zero unique effect, his unlocked Sorrow Way has zero synergy with his kit, and he has zero wards, zero sets, and zero Keystones.",
+      "how_to_improve": "Fix the root-vs-tree catastrophe immediately: either remove his tiny 'loi:26' root (or let him unlock a true Metal-Sword auxiliary like 'snow-plum-sword' or a dedicated Tower sword style) so 'bronze-answers' works and 4–5 of his arts carry the '[sword]' tag to feed his 5 sword notables, OR strip the 3 Thunder arts and give 'pm-tower-rain-chain-sword' a powerful unique effect that turns Metal sword crits into Sorrow/Echo strikes. Add a G3 Metal ward and trim his rotation to 5–6 focused sword arts so he lands cleanly in the 45%–55% Stage 1 Kết Đan band.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Late Note in the Rain' (Trì Âm Kiếm): A Metal-Sword art that echoes his 'note that comes late' name — strikes twice, with the second cut arriving 2 seconds later guaranteed to crit if the foe suffered any Sorrow, Bleed, or Metal debuff in the interim."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Rain-Chain Echo' on 'pm-tower-rain-chain-sword': All 'thunder-in-the-rain-canon' and 'hundred-blades-canon' arts gain the '[sword]' tag, and every non-sword Lightning art fired no longer wipes 'rain-before-the-peal' Gathering Rain stacks."
+        ],
+        "new_effects_or_systems": [
+          "Realm Floor Guardrail: Flag any Stage 1+ Kết Đan combatant falling below 20% Realm Pct (or below the top 5% of Trúc Cơ Elo) as a mandatory balance defect so elder-tier encounters never collapse below junior realms."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Poignant exiled-swordsman lore and a focused 5-notable Sword tree that would hit like a truck if his arts actually carried the sword tag.",
+        "biggest_gap": "His tiny 'loi:26' root locks out 'bronze-answers', stranding all five '[sword]' notables on two weak/clashing arts and crashing a Stage 1 elder to 3.5% Realm Pct."
+      }
+    },
+    "bach_vong_ngon": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Bách Vong Ngôn holds an unenviable crown across the entire Kết Đan tier: at 2.5% Realm Pct (Elo 25,536, 0.722x median), this Kết Đan envoy of Thiên Xu Tông is practically tied with Trúc Cơ Sect Head Tào Mộ Tử (25,416) and represents a complete structural breakdown of both encounter balance and lore-to-mechanics integrity. He is the EIGHTH Thiên Xu 'heavenly-pivot-true-canon' plus 'hundred-blades-canon' clone, running both manuals at underleveled Layer 5 (missing 'sundering-wedge' entirely!) on a paper-thin 44-căn-cốt frame further crippled by 'Indulgent (-4% HP)' and 'Diplomat (-2% HP)' with zero wards and zero sets.\n\nEven worse than his bottom-of-the-barrel combat rating is the glaring broken wiring on his signature heirloom: his build thesis declares 'A zither among the flying edges; the sect thinks it is a lute case for documents', and he is a guqin player secretly composing hidden Shao airs. Yet he has ZERO music, zither, sound, or soul arts anywhere in his 7-art list! And his sole unique named weapon, 'tx-hidden-string-zither', carries TWO 100% DEAD scoped modifiers ('attack_pct +14 [artifact]' and 'art_speed_pct +10 [artifact]') because not a single one of his seven unlocked arts has the '[artifact]' tag — plus zero unique item effect! A Kết Đan elder whose signature zither literally cannot buff any of his arts and who gets steamrolled by Trúc Cơ disciples needs a ground-up rescue.",
+      "how_to_improve": "Rebuild Bách Vong Ngôn into the hidden-blade guqin duelist his lore promises: swap 'hundred-blades-canon' for a Zither/Sound or Flying-Artifact auxiliary manual (or give 'tx-hidden-string-zither' an active 'artifact'-tagged Zither Blade art plus a real unique effect that tags his flying blades as '[artifact]' so both dead mods ignite!). Raise his main manual to Layer 7–8, replace his generic G2 robe with a proper G3 warded robe to offset his 44 căn cốt, and let his unlocked 'tieu_dao' Way fuel nimble evasion rather than sluggish 'mountain-stance' facetanking.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Fifth-Bar Hidden Wire' (Ngũ Tiết Tàng Huyền): An '[artifact, metal, sound]' zither art that fires invisible Metal-string cuts which scale with 'than_hon', apply 2 Metal stacks, and trigger 'the-pivot-does-not-turn' companion Earth stacking.",
+          "Combat Art 'Open-Sky Air' (Thiên Ngoại Cầm Khúc): A Tiêu Dao sound-stance replacing 'mountain-stance' that grants +16% evade and speeds up all '[artifact]' arts by 20% while soothing tam_ma."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Strings in the Document Case' on 'tx-hidden-string-zither': Grants the '[artifact]' tag to 'flying-blade-retinue' and 'needle-rain', and every third Metal art played chimes a resonant soul-note dealing bonus Cold/Soul damage."
+        ],
+        "new_effects_or_systems": [
+          "Item Validation Gate 'Zero-Hit Weapon Mod Check': Fail build compilation whenever a character's unique named weapon has 100% of its offensive scoped modifiers matching zero unlocked combat arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Delightful Trang Tử-inspired carefree diplomat lore with a secret zither disguised as a document case.",
+        "biggest_gap": "Eighth Thiên Xu clone with zero zither arts, two 100% dead '[artifact]' mods on his unique zither, and a catastrophic 2.5% Kết Đan Pct."
+      }
+    },
+    "tao_mo_tu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Tào Mộ Tử is the absolute gold standard for what a minor-sect Trúc Cơ Sect Head encounter should be. Look at how honestly he earns his commanding 97.4% Trúc Cơ Pct (Elo 25,416, 1.991x median): he sits on a modest, totally grounded 346 Thiên Phú total, uses ZERO broken Keystones (no 'Ageless Pine' cheese!), carries zero dead scoped modifiers, and runs a razor-tight 6-art kit pairing 'verdant-cycle-scripture' with 'evening-haze-furnace'. In a realm where several disciples accidentally inflate past their masters via busted Keystones or bloated stats, Tào Mộ Tử proves that clean mechanical synergy and bespoke item design can make a 120-year-old alchemist head feel truly formidable without cheating the stat budget.\n\nWhy is this encounter so memorable to fight and imitate? Because his complete 2-piece heirloom set 'Evening Glow' turns the fight into a thrilling two-act dusk clock! Before the 20-second mark, 'Banked Till Dusk' extends his Wood healing-over-time stacks by +50%, letting 'seed-of-spring', 'rooted-form', and 'dusk-haze' bank huge reservoirs of Seeds, Wood stacks, and Poison while 'bank-the-furnace' offers emergency burst healing. The moment the battle crosses 20 seconds, the furnace burns hotter ('Lit at Dusk' buffs Wood stacks by +20%) AND every expiring Wood buff automatically cleanses a Poison stack from him — mirroring his secret lore of testing lethal miasma antidotes on himself every week! Players fighting him immediately feel the tactical imperative: burst him down before dusk falls at 20 seconds, or bring heavy heal-cut/Withering to survive his Phase 2 bloom.",
+      "how_to_improve": "He is already a 9.0 benchmark encounter; only minor polish would elevate him to perfection. Giving him a modest active Wood/Alchemy ward or letting one of his three pure-alchemy notables ('Lingzhi Cap', 'Fairy Ring', 'Lingzhi Ring') carry a subtle combat pill-toxicity bonus would tighten his tree without breaking his fair Trúc Cơ ceiling, and fixing 'Ageless Pine' elsewhere ensures his 35-year-old junior disciples never eclipse their own Sect Head.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reserve Art 'Taster's Antidote Sip' (Thử Độc Giải Đan): Once per fight after the 20-second mark (or when afflicted by 6+ Poison/Curse stacks), converts all Poison stacks on himself into equal Wood buff stacks and drops a brief 3-second miasma-immunity veil."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Swaddling Stopper' on 'yq-purple-haze-gourd': Whenever 'bank-the-furnace' ends 'dusk-haze' early, the gourd stores 2 of the spent Wood stacks and immediately blooms them as a lingering 6-second Poison mist on the foe."
+        ],
+        "new_effects_or_systems": [
+          "Boss Phase Indicator 'Dusk-Clock Telegraph': Display a subtle glowing brazier timer above furnace-clock enemies counting down to the 20-second 'Lit at Dusk' ignition so players intuitively read the Phase 1 vs. Phase 2 shift."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An honest-stat, zero-Keystone Trúc Cơ Sect Head whose 20-second 'Evening Glow' dusk clock creates an unforgettable two-phase alchemist boss fight.",
+        "biggest_gap": "Three of his six tree notables are purely non-combat pill/lifespan nodes, and he lacks an active ward despite his furnace-guardian identity."
+      }
+    },
+    "huong_van_chu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Hướng Vãn Chu is a fascinating Game Master case study in how raw Elo alone can mask a completely broken build wire-up. On telemetry she towers at 95.1% Trúc Cơ Pct (Elo 23,677, 1.855x median) with just 4 unlocked arts — which simultaneously reveals two serious issues. First, from a world-balance lens, a Layer 2 'emerald-haze-canon' plus Layer 4 'haze-walk' 4-art sustain-evade loop ('second-spring' + 'rooted-form' + 'step-into-the-green' + 'haze-on-the-path') is wildly overtuned in Trúc Cơ, allowing a half-baked kit to attrition almost the entire realm to death.\n\nSecond, and much worse for build craft and fantasy integrity, her entire authored identity and complete 2-piece heirloom set are 100% DEAD! Her build thesis proudly states 'A coast fighter with a pole: the foe cannot evade and is Bound (it cannot flee)', and her complete 2-piece 'Evening Ferry' set ('Reach and Root') triggers ONLY when 'a foe that cannot evade from a pole art of yours' takes extra duration per 3 Wood stacks! Yet look at her 4 compiled arts: she has ZERO pole arts, ZERO evade-denial (Layer 2 Emerald Haze does not even unlock higher-layer offensive arts!), and ZERO Bound arts! Add in 'tech:emerald-haze-canon:stack_effect_pct[moc, buff]' sitting dead because none of her 4 arts grant standard Wood buff stacks, and you have a character whose unique punt-pole and signature set bonus literally never trigger once in a thousand fights.",
+      "how_to_improve": "Give her actual pole combat arts! Equip 'tv-punt-pole' (base 'mao') with a real signature Wood pole art (applying Off-Guard / cannot-evade and Bound) or raise 'emerald-haze-canon' to Layer 5–6 and add a Wood-Pole auxiliary so 'Reach and Root' actually fires in combat. At the same time, trim the baseline evasion/healing synergy between 'rooted-form' and 'haze-walk' slightly so her power comes from executing her clever coast-pole lockdown combo rather than passively timing foes out.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Salt-Marsh Punt Sweep' (Diêm Trạch Trường Cao): A Wood '[pole, wood]' art unlocked by 'tv-punt-pole' or a Cold Ford manual that strikes for solid Wood damage, inflicts 3 Wood Poison stacks, and applies 'Cannot Evade' (2s) plus 'Bound' (4s), directly igniting 'Reach and Root'.",
+          "Combat Art 'Tide-Stake Pin' (Triều Cọc Đinh): A pole-thrust finisher that deals bonus damage to Bound or non-evading foes and grants 3 Wood buff stacks (waking up 'emerald-haze-canon's currently dead '[moc, buff]' modifier)."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Quay-Man's Leverage' on 'tv-punt-pole': Grants 'Salt-Marsh Punt Sweep' as a weapon art and lets every 'step-into-the-green' cooldown reduction also prime the next pole art to ignore 30% of the foe's defense."
+        ],
+        "new_effects_or_systems": [
+          "Set Trigger Linter: Automatically flag any complete 2pc/3pc artifact set whose trigger condition references an art tag or status (e.g., 'pole art', 'cannot evade', 'needle art') absent from the wielder's unlocked combat arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Poetic Cold Ford salt-marsh lore and a slick 4-art mist-and-root survival shell that proves how potent 'haze-walk' cooldown cycling is.",
+        "biggest_gap": "Her signature 2-piece 'Evening Ferry' set ('Reach and Root') is 100% dead because she has zero pole arts, zero evade-denial, and zero Bound arts."
+      }
+    },
+    "du_diem_ca": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Du Diễm Ca is a sheer delight — a brisk, well-tuned Trúc Cơ Stage 1 Fire-Fan duelist who hits a super healthy 83.1% Realm Pct (Elo 19,527, 1.530x median) on an honest 392 Thiên Phú budget with zero Keystone crutches. What makes this build work so well as both a rival encounter and an aspirational early-mid player template is how cleanly all six of his arts interlock. Having all four 'red-sun-scripture' arts unlocked means none of his triggers are orphaned: 'flint-volley' stacks quick-fire haste and Burn, 'hundred-plumes' upgrades from 4 to 6 burning feathers once the target holds 5+ Burns, 'brazier-form' punishes attackers with Burn while healing off Burn ticks, 'furnace-heart' builds Heat and detonates massive Burn stacks into cascading free hits, and 'twin-flame-echo' repeats his biggest payload at 75% strength. Meanwhile, 'wing-screen' adds just enough crisp fan-guard defense to make him feel like a dashing court duelist.\n\nOnly two small blemishes keep him a half-step shy of masterpiece territory. First, notable '1463 Fire and Earth' leaves a dead scoped mod ('attack_pct[tho]') since he has zero Earth arts. Second, his charming 2-piece 'Yellow Chrysanthemums' set ('Petal Feint': after evading a hit, your next fan art fires 30% faster and Burns last +2s) is slightly starved by his low ~7% total evade (base +2% manual, +4% leather, +3% 2pc, +0.8% Duelist, minus -1.6% Brave), meaning players fighting him do not see his signature evasive fan counter flash often enough.",
+      "how_to_improve": "Swap dead-Earth notable '1463 Fire and Earth' for a Fire-evade or Fire-crit notable so he sits at 0 dead mods and bumps his evade into the 12%–15% sweet spot (or add a 1-decoy/evade rider to 'wing-screen' or 'pm-chrysanthemum-fan') so 'Petal Feint' reliably sparks during a duel. Keep his honest stats and tight 6-art count untouched — his pacing is already exemplary.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Chrysanthemum Fold' (Cúc Diệp Triết Phiến): A quick Fire fan-feint that grants +20% evade for 1.5s; if it dodges a hit, it instantly triggers 'Petal Feint' and throws 2 free burning feathers."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Signed Cúc' on 'pm-chrysanthemum-fan': Blocking or mitigating a hit with 'wing-screen' also triggers 'Petal Feint', ensuring his mother's painted fan shines even against high-accuracy foes."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Sect Story Duel Event 'The Red Plum Letter': Allow players who uncover his secret 'Cúc' correspondence with Băng Tâm Các to spar Du Diễm Ca in an open-handed friendly fan duel that rewards his 'Yellow Chrysanthemums' pattern without lethal hostility."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A super-clean 6-art Red Sun + Feather Fan synergy loop where every Burn, Heat, Echo, and 6-feather upgrade fires seamlessly on honest Trúc Cơ stats.",
+        "biggest_gap": "Low ~7% net evade starves his 2-piece 'Petal Feint' evade trigger, and notable 'Fire and Earth' carries a dead Earth modifier."
+      }
+    },
+    "bang_yen_toa": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Bàng Yên Tỏa is one of the most original, memorable encounter designs across all twelve waves reviewed so far. True to his thesis — 'Lays the mist, holds it, and leaves. He has not won a fight in fifty years and has not needed to' — this 115-year-old Vụ Ẩn Môn Sect Head reaches 82.3% Trúc Cơ Pct (Elo 19,360) on a totally honest 338 Thiên Phú budget with zero Keystones by weaponizing pure mist-evasion geometry! 'lock-the-road' erects an escalating mist field (+18 evade climbing +2/sec plus 1 avoid) while preserving his stance slot for 'deep-lake-stance'; 'lantern-stone' anchors that field against fading; 'the-gate-is-not-there' folds space for an avoid and 0.3s art delay; 'haze-walk' stacks another +18/+20 evade and 2-second cooldown cuts; and his complete 2-piece 'Road Mist' set ('Nobody Looked': first art aimed every 8s misses, mist +3s) plus 'va-mist-lock-lantern' locks the arena in impenetrable fog until 'deep-lake-stance' unleashes a massive Tide deluge.\n\nWhat elevates Bàng Yên Tỏa from a frustrating dodge-tank into a genuine Game Master masterpiece is his built-in elemental counterplay: 'The Wind Lifts the Mist'! Bringing ANY Wind-tagged art explicitly strips his mist field before damage lands (unless a 'lantern-stone' sacrifices itself to absorb the gust). That single rule transforms him into a classic wuxia puzzle boss — reckless brawlers whiff endlessly into the fog, while observant players pack a Wind fan, Wind talisman, or Wind sword art to shatter his Lantern-Stones, blow away the road mist, and corner the slippery toll-seller!",
+      "how_to_improve": "Close two small mechanical loose ends: (1) 'Lost on the Road' readies and guarantees 'your escape art' at 5 misses, yet he currently has no escape-tagged art in his 6-art deck — add an explicit Mist-Escape art (or tag 'the-gate-is-not-there' as his escape art for encounter flee logic); (2) replace the dead 'status_duration_pct[curse]' passive on 'mist-lock-array-canon' with mist/evade duration and wire a light ward so 'va-mist-lock-lantern's +20% 'cast_ward_duration_pct' does not sit unused.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Escape Art 'Vanish Past the Milestone' (Ẩn Lý Bi): An explicit '[wood, mist, escape]' art that lets Bàng Yên Tỏa trigger 'Lost on the Road' in overworld/story encounters, slipping away with his ledger unless the player cleared his mist with Wind first.",
+          "Cast Ward 'Lantern-Wick Shroud' (Đăng Tâm Vụ Tráo): A thin mist ward that benefits from 'va-mist-lock-lantern's +20% ward duration and adds +1 Lantern-Stone wear resistance while active."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Toll Ledger' on 'va-milestone-flag': Every time a foe's art misses while 'lock-the-road' holds, Bàng Yên Tỏa gains +1 Tide inside 'deep-lake-stance', tying his evasion shell even tighter to his sole win condition."
+        ],
+        "new_effects_or_systems": [
+          "World-Encounter Win Condition 'Slip Away / Prevent Escape': Support non-lethal boss encounters like Bàng Yên Tỏa where the boss tries to stack 5 'Lost' counters and flee with intel, giving players a thrilling chase-and-dispel objective beyond draining HP to zero."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An ingenious mist-evasion puzzle boss with explicit Wind-element counterplay ('The Wind Lifts the Mist') that rewards tactical preparation over raw stat checks.",
+        "biggest_gap": "'Lost on the Road' empowers an escape art he does not carry, while '+20% cast_ward_duration' and 'status_duration[curse]' go unused."
+      }
+    },
+    "tan_dao_anh": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Tần Đảo Ảnh is an enchanting, deeply distinctive Trúc Cơ Stage 1 encounter whose mechanics bring her character secret directly onto the battlefield. Just as she secretly paints a reflection-double to sit through morning brushwork lessons while she hunts for the sail in the pool, her tight 5-art, zero-dead-mod kit revolves around 'cloud-in-the-pool' painting an 8-second Cold brush-echo companion with a decoy and 6% max-HP ward, paired with 'upside-down-sky' swapping places with the double to dump curses and debuffs onto it, 'door-guardian' unrolling a Wood companion that eats 3 enemy hits, and 'ink-rain' laying a 4-second Slowed Time and Poison scroll field. Backed by her complete 2-piece 'Mother's Sky' set ('Figure on the Clouds': double +3s, Water arts -10% cost, +2 Water buffs when the double falls) and an honest 366 Thiên Phú, she lands smoothly at 63.3% Trúc Cơ Pct — a spot-on Stage 1 heir benchmark.\n\nOne clever mechanical oversight prevents her painted-double engine from firing on all cylinders, however: 'cloud-in-the-pool' specifically promises to echo 'your next two damaging arts at 50%', yet ALL FIVE of her unlocked arts have a base 'c_art' of 0! Her only direct damaging art release is exiting 'deep-lake-stance' — meaning her double's signature 50% spell-echo mechanic mostly sits idle while her companions and 'ink-rain' do the work, and two of her six Đạo Đồ tree notables ('Celestial Ring' and 'Star Chart') are pure travel/cultivation utility rather than combat payoff.",
+      "how_to_improve": "Give her one crisp, low-cooldown damaging Water brush art (either by raising 'idle-cloud-reflection-canon' to Layer 6–7 or giving 'nv-mothers-portrait-brush' a painted Water-bolt weapon art) so 'cloud-in-the-pool's 50% double-echo actually duplicates real Water strikes and fuels 'Mirror Lake' (+15% next art after evade)! Swapping 'Celestial Ring' for a Water-companion or evade notable will also sharpen her dueling tempo without pushing her past her rightful Stage 1 band.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art 'Painted Sail-Wave' (Họa Phàm Lãng): A quick 3.5s CD damaging Water brush stroke ('c_art=1.4') that deals Cold/Water damage and gains +25% strength when echoed by a reflection-double, finally activating 'cloud-in-the-pool's core copy loop.",
+          "Reserve Art 'Wet-Ink Smudge' (Thấp Mặc Tán): Triggers when her reflection-double's ward breaks, splashing the attacker with 2 Slowed Time and immediately refreshing 'upside-down-sky's cooldown."
+        ],
+        "new_items_or_sets": [
+          "Unique Item Effect 'Mother's Stroke' on 'nv-mothers-portrait-brush': Allows 'ink-rain' and 'deep-lake-stance' release to trigger 'cloud-in-the-pool' echoes, and extends 'Mirror Lake's post-evade damage bonus to the double's next brush strike."
+        ],
+        "new_effects_or_systems": [
+          "Visual Encounter Polish 'Swap-Place Silhouette': When 'upside-down-sky' trades positions with the reflection-double, invert the arena water reflection and visibly transfer curse icons onto the ink silhouette so players immediately understand why their debuffs vanished."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Magical lore-to-gameplay harmony where her painted reflection-double, place-swapping debuff dumps, and living scroll guardian create a truly unique Trúc Cơ duel.",
+        "biggest_gap": "Every one of her five unlocked arts has zero base 'c_art', leaving 'cloud-in-the-pool's signature 50% damaging-art echo almost completely unused."
+      }
+    }
+  }
+}

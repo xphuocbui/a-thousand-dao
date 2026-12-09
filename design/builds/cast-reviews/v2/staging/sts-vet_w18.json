@@ -1,0 +1,331 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w18",
+  "reviews": {
+    "trinh_quang_chieu": {
+      "score": 2.0,
+      "verdict": "broken",
+      "deep_dive": "Trịnh Quang Chiếu hits rock bottom at **0.5% Kết Đan Percentile (0.666x median — literally the single lowest Kết Đan percentile across Waves 13–18!)**, and one look at his Đạo Đồ tree exposes a jaw-dropping **quadruple self-sabotage**: he bolted a 100%-dead Light-Crit Keystone tree onto Thiện Thừa Củ's slow 8-card Heavenly Pivot + Boundary Stele Earth fortress!\n\nCount every way his tree actively murders his own deck: (1) **ALL FOUR OF HIS TREE NODES CARRY DEAD `[light]` ATTACK MODS!** Keystone `Heaven's Eye` (`+37.5% [light]` — DEAD!), `Morning Ray` (`+6% [light]` — DEAD, PLUS `+8% healing_pct` with ZERO healing arts!), `Clear Sight` (`+6% [light]` — DEAD!), and `Radiance` (`+6% [light]` — DEAD!) throw **+55.5% Light attack** onto an 8-card deck containing **ZERO LIGHT ARTS!** (2) **Keystone `Heaven's Eye (8994)` Actively Sabotages His Own Kit!** Its effect (*'Your crits against an Exposed foe deal L5 +20'*) is **100% UNTRIGGERABLE** because he has **ZERO `Exposed` applicators** in all 8 cards—and his primary Metal finisher **Weigh the Heart CANNOT CRIT**, wasting `+29%` crit chance on his flagship nuke! Meanwhile, its downside (**CLOSES: your ward strength is 30% lower!**) directly kneecaps his **Plant the Stele** (`+8% ward per Stele!`) and **Bastion Reprisal** defensive wall! (3) On top of that, he still suffers from every tempo bottleneck of the 8-card Stele fortress—5/8 `c_art=0` setup buttons slowed by Mountain Stance, exponential 1.5x^n Stele mana burn, self-Earth-stack starvation between Stone Warden Call and Bastion Reprisal, `Cautious` (`-4% HP`), `Calm` (`-6% status res`), and zero named Light-beacon gear!",
+      "how_to_improve": "Either rebuild his canons to ACTUALLY use his awesome Light-Metal beacon-mirror scout fantasy (swap Boundary Stele or Heavenly Pivot for a Light-Metal Beacon/Exposed canon so +55.5% Light attack, Exposed, and Heaven's Eye crits actually fire!)—OR rip out the entire Light tree immediately and replace it with Layered Earth / Metal-Earth notables! Leaving Heaven's Eye (-30% ward strength, Exposed crits, +55.5% dead Light attack) on an Earth-Stele fortress with 0 Light arts and 0 Exposed is pure self-destruction.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Snowfield Beacon Mirror (Tuyết Dã Minh Kính): A 4s CD Light+Metal+Formation art honoring his build_note ('locks flanks with beacon mirrors') that deals Light+Metal damage (finally waking up ALL +55.5% of his dead `[light]` tree!), applies Exposed for 3 s (turning ON Heaven's Eye's L5 +20 crit bonus!), and counts as a Stele-line anchor.",
+          "Star-Marrow Flare (Tinh Tủy Diệu): A 5s CD Light+Earth crit-capable judgment beam replacing non-critting Weigh the Heart on Light-root watch officers, scaling off enemy Earth stacks AND critting cleanly with Heaven's Eye!"
+        ],
+        "new_items_or_sets": [
+          "Tinh Tủy Beacon Mirror & Frost-Watch Mail (Tinh Tủy Minh Kính — 2pc Named Set for Trịnh Quang Chiếu): G3 Light Mirror + G3 Metal Armor — 2pc 'Clear Watch': While 2+ Steles stand, your Metal and Earth arts convert 50% to Light (unlocking every `[light]` notable!) and apply Exposed for 2 s whenever No Crossing the Line punishes a foe."
+        ],
+        "new_effects_or_systems": [
+          "Keystone-Requirement Linter (`Heaven's Eye`): Hard-flag any build taking `Heaven's Eye` without at least one `[light]` art AND at least one `Exposed` applicator—and warn whenever its `-30% ward strength` downside collides with ward-scaling canons like Boundary Stele!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still inherits the underlying Pivot + Mountain Stance + Stele Earth-stack generation loop beneath the tree wreckage.",
+        "biggest_gap": "ALL FOUR tree nodes waste +55.5% `[light]` attack on zero Light arts while Keystone `Heaven's Eye` deletes 30% of his own Stele ward strength, checks nonexistent Exposed, and adds crit to non-critting Weigh the Heart (0.5% Kết Đan)."
+      }
+    },
+    "ong_te_do": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Ông Tế Độ is living proof of just how absurdly strong the 5-card mono-Water **Still Moon Tide + Returning Wake** engine is—even WITHOUT Bạc Hải Âm's Rising Tide Keystone, this humble Trúc Cơ 2 strait ferryman rockets to **94.4% Realm Percentile (1.832x REALM MEDIAN!!)** with ZERO dead scoped mods! Every single piece of his 5-card Water core hums in gorgeous Slay the Spire rhythm: **Deep Lake Stance** stacks Water, Tide, and regen before exploding out; **Brimming Cup** restores +10% linh lực, raises a 10% body shield, hands out 2 Water stacks, AND spills overflowing mana as free hits; **Gathering Wave** banks free hits, heals 2% per wave (fueling Tide!), and Crests inside Deep Lake; **Swelling Tide Palm** generates uncapped Tide on EVERY Water art and heal, cashing out 5 Tide + 3 Water stacks for five waves + free hits + 3% mana; and **Backwash Seal** (2s CD!) echoes every 3rd Water art at half power and refunds +2% mana!\n\nOnly three cleanable rough spots keep this 1.832x Trúc Cơ powerhouse a notch below Bạc Hải Âm's 9.0 masterpiece: (1) generic **Anchor Drop** (6s slow Physical brick) bloats slot 6, ignores all +21% of his Water art speed, and neither advances Backwash Seal nor builds Tide; (2) HALF of his 4-node Water tree (`Misty Rain`, `Cardinal Points`) burns slots on pure out-of-combat travel speed and escape instead of Water attack/mana-regen; and (3) his unique G2 **Stern Lamp of the Crossing** has no unique item effect, while `Diligent` + `Battle-hardened` shave `-7.2% healing_taken_pct` (though `Nourishing Rain` cancels it back to net positive!).",
+      "how_to_improve": "Drop vanilla Anchor Drop (or give his Stern Lamp of the Crossing a Water-tagged Boat-Hook art!) so he runs a pure 5-card or 6-card 100% mono-Water engine where every single button generates Tide and ticks Backwash Seal! Swap Misty Rain and Cardinal Points for Water attack or mana-regen notables (helping Brimming Cup overflow even faster), and add a fun weighted-die or crossing-log passive to his Stern Lamp.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Strait-Ferry Boat-Hook (Tế Độ Thiết Câu): A 4.5s CD Water+Heavy art replacing vanilla Anchor Drop — counts as a Water art for Swelling Tide Palm's Tide counter AND Backwash Seal's 3rd-cast echo, deals 2.4c Cold-Water damage, and pulls +1 Tide on hit."
+        ],
+        "new_items_or_sets": [
+          "Stern Lamp of the Crossing Passive — 'No Day Missed in the Log': Every 3rd Water art echoed by Backwash Seal restores +3% linh lực (feeding Brimming Cup's mana-overflow damage!) and heals 2% HP.",
+          "Keel-Cut Weighted Die (Chú Xúc Xắc — 2pc Set with Stern Lamp): G2 Water charm honoring his secret gambling die — 2pc 'Count the Odds': Grants +15% Water crit chance on Backwash Seal echoes."
+        ],
+        "new_effects_or_systems": [
+          "Travel-Notable Combat Dividend: Give pure travel/escape notables (`Misty Rain`, `Cardinal Points`) a tiny live-combat perk (+3% evade or +4% art speed during the first 6 s of a fight) so ferryman/wanderer flavor trees don't feel like dead slots in duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Packs the complete 5-card Still Moon Tide + Backwash Seal Tide-and-mana-overflow engine with zero dead mods, dominating Trúc Cơ at 94.4% (1.832x median).",
+        "biggest_gap": "Vanilla Physical Anchor Drop clogs slot 6 outside his Water loop, two of four notables are pure travel/escape, and his unique Stern Lamp lacks any item effect."
+      }
+    },
+    "cat_doan_nhac": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "OH YES!! Cát Đoán Nhạc is pure, crunchy, zero-nonsense Slay the Spire Ironclad perfection—a **4-card Block-Quench-Fold Anvil Crusher** with ZERO dead scoped mods that smashes Trúc Cơ at **93.3% Realm Percentile (1.787x REALM MEDIAN!!)**! Everything in his 4-card deck reads in five seconds and hits like a sledgehammer on cold iron:\n\n1. **Anvil Defense Generates Offense!** **Iron Hide Stance** (+120 resistance, +35 block, +1 Metal buff stack every hit taken!) combines with Star-Quench Canon (+8 block) and Iron Hide Manual (+9 block) for a hefty **+52 Block Rating**—and Star-Quench Canon's passive **Brittle from Its Own Blow** turns **EVERY BLOCKED HIT into 1 Quench mark (Metal debuff stack, 8s) on the attacker!** 2. **Crisp 3s Sunder & Amp Loop!** **Quench (`quench-strike`, 3s CD!)** stacks another Quench mark (stretched by +20% Metal debuff duration!)—and the moment the foe carries 3+ Quench marks (practically permanent once blocking!), it slams **Sundered (-150 res for 4s) AND amps his NEXT Metal art hit by +35% damage!** 3. **Exhilarating 9-Hit Fold Payoff!** **Ninth Blow (4s CD!)** counts EVERY direct hit he lands—including basic swings AND his snappy 2s **Flying Sword Strike**, turning a normally-filler base weapon into an active Fold-counter accelerator!—until his **9th hit explodes for +120% MORE DAMAGE!** Lining up that +120% Ninth Fold onto a Sundered, +35%-amped, Jade-Carving-critting (+6% crit, +20% crit dmg `[kim]`) Metal blow feels electric! Backed by his G3 Coal-Black Apron (+18% HP, +10% def, +120 Fire res, +20% regen) and Iron Shirt/Vajra Bones/Iron Blood, he is an absolute cold-iron juggernaut!\n\nOnly three minor touches keep him shy of a 9.5: `flying-sword-strike` is `phys/-` (not `[metal]`, so it can't use `[kim]` crit/attack), his Coal-Black Apron lacks a unique item effect, and `Brittle from Its Own Blow`'s Burn-spending clause is deliberately unused because of his 'no Fire' backstory (awesome lore, slight unused rule line).",
+      "how_to_improve": "Give his signature Coal-Black Apron a cold-forge passive honoring his 'hammer without the fire' thesis—such as 'Whenever you block a hit while in Iron Hide Stance, gain +1 Fold toward Ninth Blow (once per pulse), and your base weapon sword strikes inherit `[metal]`!' That lets his Anvil-Block defense accelerate BOTH Quench marks AND Ninth Blow's +120% Fold counter while waking up Jade Carving on every swing.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cold-Anvil Fold Strike (Lãnh Châm Điệp Kích): A 2.5s CD Metal+Sword quick strike replacing vanilla Flying Sword Strike — inherits `[metal]` (fully benefiting from Jade Carving's +20% Metal crit dmg and Star-Quench's +8% Metal atk!) and adds +2 Folds toward Ninth Blow when striking a Sundered foe!"
+        ],
+        "new_items_or_sets": [
+          "Coal-Black Apron Passive — 'The Hammer Without the Fire': Blocking a hit in Iron Hide Stance adds +1 Fold toward Ninth Blow (1/pulse), and if a foe carries 5+ Quench marks (with zero Burn!), Quench Strike deals +20% cold-iron brittle bonus damage.",
+          "Hidden-Cellar Coal Tally (Ám Khanh Thán Bài — 2pc Set with Apron): G2 Metal trinket — 2pc 'Ten Sacks Held Back': Every 9th-Fold strike refreshes Iron Hide's Metal buff stacks and grants a 6% body shield."
+        ],
+        "new_effects_or_systems": [
+          "Cold-Forge Alternate Branch: Give fireless smiths (`cat_doan_nhac`) an explicit alternate trigger on Fire-synergy passives like `Brittle from Its Own Blow` (e.g. 'if foe has 0 Burn and 6+ Quench marks, apply +1 extra Sundered'), rewarding pure-Metal lore constraints mechanically."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-tight 4-card cold-iron engine where +52 block stacks Quench marks into Sundered + +35% Metal amp while 2s Flying Sword Strike sprints Ninth Blow to +120% Fold crits (1.787x Trúc Cơ).",
+        "biggest_gap": "His unique G3 Coal-Black Apron has no item effect, vanilla Flying Sword Strike lacks the `[metal]` tag, and two notables (`Bronze Spade`, `Ore Vein`) lean into out-of-combat refining."
+      }
+    },
+    "doan_to_ba": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Đoàn Tố Ba storms Trúc Cơ at **89.5% Realm Percentile (1.677x median)** with ZERO dead scoped mods—propelled by an awesome coastal-diver arsenal that includes **TWO OWNED SPIRIT FUR SEALS (`Lãng Nhi` + `Tiềm Nhi`, `power_share=0.5` EACH = +1.0 free companion power!!)**! Beneath the surface sits a ton of genuinely fun mechanics: the complete 4-card **Still Moon Tide** engine (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, `swelling-tide-palm`), a punchy 2-card **Whale-Line Harpoon** combo (`throw-the-iron` lays 3s Bound + 2s Slowed Time -> `haul-in` deals **+60% + 15%/s Bound damage** + 0.3s art delay!), AND slick diving survival from **Canglang Washing Body Canon** (`wash-the-hat-strings` 2.5% HP/s + half Cold damage; `ninth-fathom` 1s full invulnerability + Slowed Time/Drunk cleanse!).\n\nFrom a strict Slay the Spire deck-tightness eye, however, **10 CARDS across three separate canons + vanilla `anchor-drop`** is noticeably overstuffed! Two specific mechanical warts jump out: (1) **Stance Collision!** Both **Deep Lake Stance** (`states=[deep-lake]`) AND **Wash the Feet** (`states=[wash-the-feet]`) fight over the single stance slot—so trying to convert a blow into a body shield kicks her out of Deep Lake! (2) **Diluted Scaling & Unbuffed Seals:** Splitting 10 cards across Water Tide spells, Physical Harpoons, Body wards, and a 6s vanilla **Anchor Drop** thins her cooldown cycling, while her TWO adorable spirit seals receive ZERO companion notables or companion-synergy cards (just `+3%` companion HP from Beast Tamer!).",
+      "how_to_improve": "Trim this 10-card pile down to a sleek 6–7 card Diver-Harpoon-and-Seals deck! Cut generic `anchor-drop` and the stance-clashing `wash-the-feet` (or allow `wash-the-feet` to use a non-stance self-counter like `wrap-the-grain` so it stops colliding with Deep Lake Stance!), swap 1–2 generic Spear/Ice notables for `Beast Pen` / `Spirit Lantern` to supercharge her TWO owned spirit seals, and let `haul-in` trigger bonus seal bites against Bound foes!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sixth-Boat Seal-Dive (Lục Chu Hãi Bào): A 5s CD Water+Companion art replacing vanilla Anchor Drop — commands both `Lãng Nhi` and `Tiềm Nhi` to strike a Bound foe immediately for Water damage (generating +1 Tide per seal hit!) and applying 1 Slowed Time.",
+          "Under-Ice Breath Hold (Băng Hạ Tức): Update `wash-the-feet` into a non-stance Composed ward counter so it never kicks Đoàn Tố Ba out of Deep Lake Stance."
+        ],
+        "new_items_or_sets": [
+          "Dark-Moon Whale Harpoon & Seal-Skin Belt (Hải Tác Song Bảo — 2pc Named Set for Đoàn Tố Ba): G2 Water/Physical Harpoon + G2 Water Armor — 2pc 'The Sixth Boat': While a foe is Bound by Throw the Iron, your spirit seals deal +30% damage and every seal hit extends Bound by 0.5 s (supercharging Haul In!)."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Companion Diminishing-Returns + Command Balance: Slightly normalize double `power_share=0.5` raw stats while rewarding players who actively build companion notables and Bound-target commands (`haul-in` + seals) instead of passive 10-card stat-balling."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Two owned Water spirit seals plus Still Moon Tide, Throw-the-Iron -> Haul-In harpoon bursts, and Ninth Fathom's 1s invulnerability push her to 89.5% Trúc Cơ (1.677x median).",
+        "biggest_gap": "10-card 3-canon sprawl with vanilla Anchor Drop, direct stance collision between Deep Lake and Wash the Feet, and zero companion notables for her two spirit seals."
+      }
+    },
+    "trac_thiet_can": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Trác Thiết Cán is an absolute Slay the Spire joy—a lean, ferocious **5-card Tank-into-Sub-50%-Crit-Leech Sword Swarm** with ZERO dead scoped mods that crushes Trúc Cơ at **86.9% Realm Percentile (1.610x median at Stage 1!!)**! Watch how tightly all five cards and every notable lock together into one unforgettable comeback loop:\n\n1. **Dense `[sword]` Tag Alignment!** Four of his five arts (`five-petals`, `flying-sword`, `bloom-in-the-snow`, `flying-sword-strike`) carry the `[sword]` tag—meaning his Plum Through Snow Sword Canon + three Sword notables (`Sword Rainbow`, `Sword Heart`, `Sword Intent`) pour **+24.5% `[sword]` attack, +15.5% `[sword]` crit chance, and +32% `[sword]` crit damage** across practically his ENTIRE rotation! 2. **Hit-Density Blizzard!** **Five Petals** (4s CD, FIVE quick Metal sword thrusts laying 5 Wood stacks!) + **Flying Sword** (8s CD, summons uncapped flying swords hitting every 1.5s and leaving Afterimages -> **2.8x + 2 EXTRA SWORDS** at 3 Afterimages + 10s!) + 2s **Flying Sword Strike** generate an absurd flood of Sword crit rolls! 3. **Unbreakable Sub-50% Comeback Wall!** The moment an enemy chips through his massive **+56 Block Rating** (`iron-hide-stance` +35 block / +120 res / Metal buffs on hit! + Iron Hide Manual +9 + G3 **Hide of the Thạch Khẩu Tiger** +12 block / +14% HP / +1s enemy first-attack delay!), **Bloom in the Snow** flips on: **+15% BONUS SWORD CRIT CHANCE (~30.5% total!) AND EVERY SWORD CRIT HEALS 2.5% MAX HP (up to 5% MAX HP PER PULSE!!)**! Against his 5-thrust Petals and swarming Flying Swords, he turns into an immortal sub-50%-HP sword blender!\n\nOnly two small quirks keep this 1.61x masterpiece from a 9.5: his G3 Tiger Hide gives `+18% body_shield_pct` with ZERO body-shield generators, and Five Petals banks Petal stacks with no Petal-spending closer yet.",
+      "how_to_improve": "Keep this 5-card Iron-Hide Plum-Sword engine razor-tight! Just give his G3 Hide of the Thạch Khẩu Tiger a tiny body-shield bridge (e.g., 'Blocking a hit while Iron Hide holds converts 5% of your max HP into a Tiger-Hide body shield, 1/5 s'—immediately activating its unused `+18% body_shield_pct`!), and add a Petal-consuming trigger onto Bloom in the Snow so Five Petals' Petal stacks cash out for bonus crit damage!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Last-Seam Travelling Sword (Hàn Thiết Hành Kiếm): A 3s CD Metal+Sword art honoring his secret sword forged for Phó Ngạo Sương (replacing vanilla Flying Sword Strike) — consumes 5 Petal stacks from Five Petals to launch a guaranteed-crit Metal cut that raises a 6% body shield (waking up Tiger Hide's `+18% body_shield_pct`!)."
+        ],
+        "new_items_or_sets": [
+          "Hide of the Thạch Khẩu Tiger Polish — 'The Tiger's Weight': Keep the awesome 1 s opening hesitation AND add 'Whenever Bloom in the Snow triggers its sub-50% crit heal, gain a 5% max-HP body shield (1/4 s),' making its `+18% body_shield_pct` mod 100% live!"
+        ],
+        "new_effects_or_systems": [
+          "Dead-Stat Audit for `body_shield_pct`: Flag items/passives granting `body_shield_pct` on kits with zero body-shield generators (just like `reserve_eff_pct` on 0-reserve kits), ensuring defensive item lines always connect."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Four `[sword]` multi-hit/summon arts stacked with +56 block Iron Hide and Bloom in the Snow's sub-50% +15% crit / 5%-per-pulse crit-heal turn him into an immortal Trúc Cơ sword blender (1.61x median).",
+        "biggest_gap": "Hide of the Thạch Khẩu Tiger's `+18% body_shield_pct` has zero body-shield generators, and Five Petals's Petal stacks have no spender."
+      }
+    },
+    "bien_am_pham": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Biện Ám Phàm is a wonderfully sneaky, high-tempo Slay the Spire **HP-to-Mana-Overflow + Cooldown-Shred Water Engine**—climbing to **85.1% Trúc Cơ Percentile (1.569x median at Stage 1!)**! Look at the super clever cross-canon combo between Still Moon Tide Scripture and Undertow Litany:\n\n1. **HP-Paid Mana-Overflow Loop!** **Marrow to Dew** (6s CD!) pays 5% HP to dump **+20% linh lực (+3% per 10% missing HP) + 2 Water stacks** straight into her mana pool AND makes every subsequent heal restore +1.5% mana! That directly supercharges **Brimming Cup** (which restores +10% mana, raises a 10% body shield, AND **spills overflowing linh lực as FREE HITS!!**) AND feeds **Swelling Tide Palm**'s Water-stack detonations—while Deep Lake, Gathering Wave, and broken Brimming Cup shields immediately heal that 5% HP right back! 2. **Crisp Tempo & Disruption!** **Seep-Through Palm** (3s CD, 2.0c hybrid Phys/Water) **shortens all other art cooldowns by 0.4s every hit**, keeping her busy rotation humming, while **Drag of the Deep** (5s CD, boosted by Undertow's +60 Cold pen and Tangled Current's +13.3% curse duration!) lays Slowed Time (unlocking Gathering Wave's Crest surge!) and delays enemy timers by 1s! 3. **Smuggler Opener:** Her unique G2 **Unlit Sail (`Dark on Dark Water`)** forces the foe's very first art to MISS cleanly on top of +13.2% evade!\n\nThree tidy fixes would push this awesome 1.57x smuggler from 7.5 straight to 9.0: (1) generic **Needle Rain** (8s CD Metal/Bleed/Crit base weapon) is totally off-color in an otherwise 7-card 100% mono-Water engine; (2) **Unlit Sail** carries a dead `+14% stack_effect_pct['thuy', 'debuff']` (she generates Water buffs and Slowed Time, zero Ice/Water debuff stacks!) plus an escape-only `Know the Way Out` line; and (3) 8 cards is slightly wide with `Callous` (`-4.8% healing`).",
+      "how_to_improve": "Cut off-archetype Metal `needle-rain` immediately (giving her a crisp 7-card 100% mono-Water deck where every single button builds Tide!) and swap Unlit Sail's dead `[thuy, debuff]` mod for `+14% [thuy, buff]` or `[cold]` penetration! That single cleanup removes her dead mod, tightens her `seep-through-palm` CDR loop, and keeps her HP-to-mana-overflow engine firing nonstop.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fish-Oil Smokescreen (Ngư Du Yên Châm): A 5s CD Water+Curse needle art replacing off-color Metal Needle Rain — throws 4 murky water-oil needles that lay 2 Ice debuff stacks (finally waking up Unlit Sail's dead `[thuy, debuff]` mod!) and blind the foe (-15% accuracy for 3 s, honoring her secret fish-oil lighthouse sabotage!)."
+        ],
+        "new_items_or_sets": [
+          "Unlit Sail Revision — 'Dark on Dark Water': Swap dead `+14% [thuy, debuff]` for `+14% [thuy, buff]` AND add 'The first art that misses you grants +15% linh lực,' immediately triggering a turn-1 Brimming Cup mana-overflow free hit!",
+          "Night-Rain Pearl-Cask (Dạ Vũ Châu Hạp — 2pc Set with Unlit Sail): G2 Water charm — 2pc 'Smuggler's Undertow': Whenever Marrow to Dew overflows your linh lực past 100%, deal the overflow as Cold damage and gain +1 Tide."
+        ],
+        "new_effects_or_systems": [
+          "Universal Mana-Overflow Spill: Allow mana overflow triggered by `marrow-to-dew` to automatically proc `brimming-cup`'s overflow spill even when Brimming Cup is on cooldown, creating a dedicated Blood-to-Flood Water archetype."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Marrow to Dew turns 5% HP into +20% linh lực and Water stacks straight into Brimming Cup's mana-overflow hits, accelerated by Seep-Through Palm's 0.4s CDR for 1.57x Trúc Cơ tempo.",
+        "biggest_gap": "Off-color Metal Needle Rain dilutes an otherwise 100% mono-Water deck, and Unlit Sail's `+14% [thuy, debuff]` mod is dead."
+      }
+    },
+    "tan_thien_ly": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Tần Thiên Lý pilots one of the most original, joyful Slay the Spire companion-combo engines in the entire game—a **Mounted Steppe-Cavalry Stampede** that actually brings his real spirit mare **`Hồng Tông` (`truc_co s0`, `strikes=tho`, `power_share=0.5`)** into combat and storms Trúc Cơ at **75.6% Realm Percentile (1.389x median)** with ZERO dead scoped mods!\n\nLook at how every piece of his cavalry kit interacts dynamically with `Hồng Tông`: (1) **The Long Ride** enters a non-clashing riding stance where **EVERY pulse YOU OR YOUR COMPANIONS land a hit adds +1 uncapped Momentum (+L5+2 Physical damage each!) AND +0.5% body shield!** Meanwhile, **Two-Bucket Haul** (4s CD, +4% body shield) and Five Peaks (+10 block) protect his HP bar so he avoids taking unblocked health hits that halve his Momentum! (2) **The Herd Turns** (8s CD) summons a **SECOND spirit horse** for 5s, buffs ALL companions by **+25% damage and +25% speed**, AND makes every companion strike lay **Slowed Time (2s)**! (3) **Bridle Hand** (7s CD) Bounds the foe for 2s, **stops its clock for 1 full second**, AND buffs companions by **+35% damage**! (4) **Run With the Herd** (5s CD) cashes out Momentum—**speeding `Hồng Tông` by +100% so she strikes alongside him**, adding `0.20c` bonus damage per Momentum spent, and delaying the foe's soonest art by 0.5s! (5) **Whistle Home** heals, cleanses curses, and grants +15% companion speed—all amplified by `+14%` companion attack, `+18%` companion HP, `+10%` companion power (`Beast Pen`), and `+8%` companion speed!\n\nOnly two blemishes keep this exhilarating horse-lord below a 9.0 masterpiece: the hilarious **`mao` homograph bug** (`build_note`: *'A lance and a felt coat'*, yet base `mao` rolls **Anchor Drop**—a slow 6s **marine ship's anchor** on a prairie horse-breeder!!), plus running a Tier-0 Main Canon (`river-ice-groom-breath`) with `-9.6%` combined heal penalties (`Diligent` + `Callous`) and zero named gear.",
+      "how_to_improve": "Replace the accidental ship's anchor (`mao` -> `anchor-drop`) with a real Cavalry Lance weapon art (tagged `[body, charge, spear]`!) that benefits from The Long Ride's Momentum AND grants +2 Momentum on hit! Swap `river-ice-groom-breath` out of his Main slot (promoting Tier-1 Cloud-Herding Body Canon to Main so his stat chassis scales cleanly!) and give him a named Felt Riding Coat & Steppe Lance set.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Thousand-Li Cavalry Lance (Thiên Lý Kỵ Thương): A 4.5s CD Physical+Charge+Companion weapon art replacing accidental ship's anchor `anchor-drop` — gains +10% damage per Momentum WITHOUT spending it (letting you weave lance strikes before Run With the Herd cashes out!) and commands `Hồng Tông` to charge for a free follow-up kick."
+        ],
+        "new_items_or_sets": [
+          "North-Paddock Lance & Felt Coat (Mục Vân Song Bảo — 2pc Named Set for Tần Thiên Lý): G2 Earth Lance + G2 Earth Coat — 2pc 'The Long Ride': Your body shield absorbs hits BEFORE The Long Ride's 'lose half Momentum on health damage' check, and when The Herd Turns ends, keep 3 Momentum!"
+        ],
+        "new_effects_or_systems": [
+          "Homograph Weapon Base Audit (`mao` Anchor vs `mau` Spear/Lance): Create a dedicated `thuong`/`mau` Spear/Lance base so mounted steppe lancers (`tan_thien_ly`) and wind-spear scouts (`han_truy_phong`) stop swinging marine ship anchors!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "An exhilarating mounted-cavalry stampede where owned mare `Hồng Tông`, The Herd Turns's second spirit horse, Bridle Hand's 1s clock-stop, and The Long Ride's Momentum turn Run With the Herd into a double-striking charge.",
+        "biggest_gap": "The `mao` homograph bug puts a 6s marine ship's anchor (`anchor-drop`) in the hands of a prairie lancer, alongside a Tier-0 Main Canon and `-9.6%` combined heal penalties."
+      }
+    },
+    "diem_lac_nhan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Diêm Lạc Nhạn is a crisp, super-readable **5-card Eagle-Spotter + Needle-Arrow Sniper** that punches nicely above her Trúc Cơ stage 1 weight at **75.0% Realm Percentile (1.373x median)**! Look at how cleanly all her moving parts connect: first, she **actually owns her northern spirit eagle `Thương Mục` (`luyen_khi s3`, `strikes=phong`, `power_share=0.5`)**, activating BOTH **Warden Geese Line**'s companion `+8 block` anchor AND **+36% companion HP / +10% companion power** across her traits and `Beast Pen`! Second, her 4-card Pine Warden + Wolf-Winter bow engine (`pinning-arrow`, `wolf-ring`, `nocked-arrow`, `the-leader-first`) brings relentless Slowed Time, timer delays, 25% ward bypass, and free nocked-arrow barrages! Third, unlike other builds where temporary `cham` base's **Needle Rain** feels awkward, here **Needle Rain's 6 independent crit-rolling needles ACTUALLY SUPERCHARGE `nocked-arrow`** (*'Every hit and every crit leaves a nocked arrow, up to 4!'*)—instantly loading all 4 nocked arrows while laying Metal debuff stacks (+1.8% Physical damage taken each) that amplify ALL of her Physical bow & staff strikes! Plus `+30% basic_speed_pct` (`Bamboo Staff` + `Bamboo Joint`) fires even more arrows!\n\nThree modest rough edges keep this sleek northern hunter out of the 8.5+ masterpiece tier: (1) **1 dead scoped mod**—`Bamboo Joint`'s `+6% crit_chance_pct['moc']` does nothing because she has ZERO Wood arts; (2) **Nocked Arrow**'s step-3 4-arrow Volley is locked behind missing Spear Coils; and (3) she wears two plain G2 base items (still using temporary `cham` needle base) with no unique eagle-bow relic yet.",
+      "how_to_improve": "Swap `Bamboo Joint` (dead `[moc]` crit mod!) for a Physical crit-chance or companion-attack notable so her Needle Rain + Pinning Arrow crit triggers fire far more often! Give her a named Northern Goose-Felling Bow (on a real `cung` base!) with a passive letting `Thương Mục`'s eagle strikes apply 1 Marked-Prey crit bonus or 1 Coil—bridging her eagle directly into Nocked Arrow's step-3 Volley!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Eagle-Spotted Backshot (Ưng Nhãn Ám Tiễn): A 5s CD Physical+Bow+Companion art honoring her secret 'shot from behind' pelt bounty — whenever `Thương Mục` hits a Slowed foe, fires a guaranteed-crit needle-arrow that lays 1 Coil (unlocking Nocked Arrow's step-3 Volley!) and 2 Bleed."
+        ],
+        "new_items_or_sets": [
+          "Goose-Felling Needle-Bow (Lạc Nhạn Châm Cung — Named G2 Physical Bow for Diêm Lạc Nhạn): Grants +8% Physical crit chance, counts Needle Rain hits as `[bow]` hits (inheriting her +25% ward bypass from The Leader First!), and commands `Thương Mục` to dive for +30% bonus damage whenever Pinning Arrow crits."
+        ],
+        "new_effects_or_systems": [
+          "Spotter-Companion Crit Mark: Give hunter/falconer spirit beasts (`Thương Mục`) a signature 'Spotted' debuff on hit (+10% crit chance taken by the foe for 2 s), mechanically connecting aerial scouting companions directly into crit-hungry archer canons like Pinning Arrow and Nocked Arrow!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Needle Rain's 6 crit-rolling hits instantly fill Nocked Arrow's 4-arrow bank and lay Metal vulnerability for her Physical bow strikes alongside real eagle `Thương Mục` (1.373x Trúc Cơ).",
+        "biggest_gap": "Bamboo Joint's `+6% [moc]` crit notable is dead on a 0-Wood kit, Nocked Arrow's step-3 Volley lacks Coils, and she has no named bow or eagle-spotter synergy yet."
+      }
+    },
+    "phong_bach_ke": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Phòng Bách Kế is a textbook Slay the Spire A/B proof of how **ONE careless 5th card can completely shatter a pristine 4-card mono-color engine**! Compare him directly to Thích Minh Thư (#181): both run the EXACT same 4-card mono-Metal core (`the-handle-points-east`, `sheathed-edge`, `flying-blade-retinue`, `needle-rain`). On Thích Minh Thư, all 4 cards are Metal, so **The Handle Points East** NEVER loses count and reliably builds to its 7-star double strike! On Phòng Bách Kế, equipping a generic base Fan (**Fan Gust, 2.5s CD, `phys/-` NON-METAL!!**) **WIPES The Handle Points East's star count back to ZERO every 2.5 seconds**—and because he fires damaging arts every 2–3s, it can NEVER complete its 3-second Composed recovery clock, making the 7-star payoff **100% IMPOSSIBLE TO TRIGGER!**\n\nPile on three more sloppy assembly errors: (1) he equips **Way-Out Knot (`mf-way-out-knot`, `holder=hoang_phu_duyen`)**—another character's unique trinket whose sole effect buffs failed Escape attempts! (2) **TWO dead scoped mods:** `Dry in the Rain` (`+10% art_speed_pct['thuy']` with ZERO Water arts!) and Hundred-Blades Canon's `+15% [curse]` duration! (3) **Zero Temper/Sundered** for Sheathed Edge's upper steps, `can_cot:44` with `-6% HP` (`Cautious` + `Diplomat`), and zero defensive wards! He only stumbles to 69.4% Trúc Cơ Elo because the underlying 3-card `needle-rain` + `flying-blade-retinue` + `sheathed-edge` crit-summon loop is strong enough to win despite his broken Dipper Handle!",
+      "how_to_improve": "Un-equip or replace his non-Metal base Fan immediately! Swapping `fan-gust` for a Metal-tagged Iron Envoy Fan (or simply removing the base-weapon attack so he runs a clean 4-card mono-Metal deck!) instantly restores The Handle Points East's 7-star double-strike engine! Remove the wrong-holder escape knot (`mf-way-out-knot`) for a proper Thiên Xu counter-ledger trinket, and replace dead `Dry in the Rain` (`[thuy]` speed) with a Metal crit-chance notable so Needle Rain supercharges Flying Blade Retinue.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pressed-Leaf Counter-Fan (Áp Diệp Thiết Phiến): A 4s CD Metal+Sword+Ward fan art replacing non-Metal `fan-gust` — carries `[metal]` (NEVER breaks Dipper Handle's star count!), raises a 6% ward (+12 evade), and stamps 1 Sundered on attackers (unlocking Sheathed Edge's 2x draw!)."
+        ],
+        "new_items_or_sets": [
+          "Third-Count Iron Fan (Đệ Tam Sổ Thiết Phiến — Named G2 Metal Fan for Phòng Bách Kế): Replaces `fan-gust` with Pressed-Leaf Counter-Fan and replaces wrong-holder `mf-way-out-knot` with an envoy's decoy charm that triggers 1 evade without breaking Dipper Handle's Composed recovery."
+        ],
+        "new_effects_or_systems": [
+          "Wrong-Holder Relic Linter: Flag any NPC carrying a `[unique]` item whose `holder` field points to a different character (`mf-way-out-knot` on `hua_thanh_diem` and `phong_bach_ke`) unless explicitly marked as stolen/shared."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still inherits the strong 3-card Needle Rain -> Sheathed Edge crit-bank + Flying Blade Retinue Metal-summon loop at Trúc Cơ 2.",
+        "biggest_gap": "Equipping 2.5s non-Metal `fan-gust` permanently wipes The Handle Points East's star count forever, compounded by a wrong-holder escape trinket and two dead `[thuy]`/`[curse]` mods."
+      }
+    },
+    "trang_thiet_cuoc": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Trang Thiết Cước runs a sturdy, zero-bloat **4-card Defensive Pine-Warden Treasurer** build with ZERO dead scoped mods and a really cool signature bell—holding a clean **54.7% Trúc Cơ Percentile (1.066x median at Stage 1)**! Look at his solid defensive loop: **Pinning Arrow** (3s CD, Slowed Time + timer delays), **Wolf Ring** (3.5s CD, 0.5s art delay), **Nocked Arrow** (3s CD, free arrows + 1.8x at 2 Slowed Time), and **Second Night** (light heal + 30s glow-clock `+1.5% HP/s` regen & `+15%` staff/bow damage!) sit behind a surprisingly beefy block wall (**+48 Block Rating** from Three Nights +8, Caravan Bell +14, Bell Rim +10, and Warden Geese Line +16 from BOTH braced file AND his Caravan Bell rally!)! Every 10 seconds, his unique G3 **Caravan Bell of the Wolf Nights (`Ring for the Wardens`)** triggers a 3-second rally cutting all incoming damage by **20%**!\n\nThree clear limits keep this pleasant 4-card treasurer firmly in `solid` territory rather than `strong`: (1) **Half of his G3 Caravan Bell's unique effect (`+20% companion damage`) is UNUSED** because he owns ZERO companions! (2) Without Wolf-Winter Arrow (`the-leader-first`), he has ZERO ward bypass and no heavy closer, while Nocked Arrow's step-3 Volley stays locked behind missing Coils; and (3) his weapon sits on a temporary `loi_truong` utility base (`no staff base yet`) with no Shield item despite his thesis saying `'A bell and a shield'`!",
+      "how_to_improve": "Give his Caravan Bell rally a real payoff in 1v1 duels! Either grant him a loyal Caravan Guard-Hound / Wagon-Ox spirit beast (waking up BOTH `Ring for the Wardens`'s +20% companion damage AND `Warden Geese Line`'s 3rd +8 block anchor!) OR let `Ring for the Wardens` convert its unused companion damage buff into +20% Staff/Bow damage during the 3s rally! Adding a true Iron-Staff defensive bash art that applies 1 Coil or ward-shred would also give him a real finisher.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Caravan-Master's Iron Staff (Đà Chủ Thiết Côn): A 5s CD Physical+Staff+Block art honoring his 'bell and shield' thesis — slams for 2.2c Physical damage (+20% while Caravan Bell rallies!), raises an 8% body shield, and adds +1 Coil toward Nocked Arrow's step-3 Volley!"
+        ],
+        "new_items_or_sets": [
+          "The Caravan Bell of the Wolf Nights Revision — 'Ring for the Wardens': Keep the 3 s `-20%` DR and `+20%` companion damage, AND add 'When fighting solo without companions, summon a 3 s Spectral Caravan Guard (or grant +20% self Staff/Bow damage) during the rally' so half of his G3 relic isn't idle in 1v1s!",
+          "1190 Wagon-Wheel Buckler (Thương Xa Thuẫn — 2pc Set with Caravan Bell): G2 Earth/Metal Shield — 2pc 'Iron Feet': Blocking a hit during a Bell rally reduces Second Night's 30 s glow-clock threshold by 2 s."
+        ],
+        "new_effects_or_systems": [
+          "Solo-Rally Fallback Rule: Allow party/companion rally relics (`ttg-caravan-bell`) to automatically grant half their companion buff directly to the wearer (or spawn a temporary spirit guard) when the holder has no owned beast, preventing wasted relic halves in 1v1 duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A clean, zero-dead-mod 4-card Pine-Warden core backed by +48 block rating and Caravan Bell's every-10s -20% damage reduction rally.",
+        "biggest_gap": "His G3 Caravan Bell's +20% companion damage bonus sits completely unused with zero companions, and he lacks a heavy ward-piercing closer or shield item."
+      }
+    },
+    "an_thu_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "HOLD EVERYTHING—Ân Thủ Sơn is the **hidden deckbuilding gem of Wave 18!** Do NOT let his 51.1% Trúc Cơ Elo (1.009x median) fool you for one second: he is achieving parity at Trúc Cơ 1 wearing **TWO TIER-0 MANUALS, ZERO NAMED GEAR, AND ONLY 3 NOTABLES**—because from a pure Slay the Spire card-synergy perspective, his 5-card deck is **100% MECHANICALLY COMPLETE!!**\n\nLook at what Ân Thủ Sơn pulls off that NEITHER Hứa Vãn Cung (#231) NOR Hàn Truy Phong (#240) could do: **HE ACTUALLY UNLOCKS EVERY SINGLE STEP-3 TEXT BOX IN HIS ENTIRE DECK!** (1) **Pinning Arrow** (3s CD) stacks Slowed Time + delays enemy timers AND adds **1 Coil**! (2) **Nocked Arrow** (3s CD) banks up to 4 free arrows on EVERY hit and crit AND adds **1 Coil**! (3) **Coiling Thrust** (3s CD) builds Coils from ALL THREE Hunter's Reach arts—and because he has BOTH **Coils** AND **Slowed Time** AND **Nocked Arrow**, he legitimately fires BOTH **Nocked Arrow's 4-Coil 4-Arrow 3x VOLLEY** AND **Coiling Thrust's 6-Coil + Nocked Arrow 5-Thrust 3.5x EXPOSED FINISHER!!** (4) Now look at card #5—**Coin Shot (`tien_tieu`, 1.0-SECOND COOLDOWN!!)**! That 1s CD flicked coin triggers Nocked Arrow's 'every hit leaves a nocked arrow and fires all banked arrows with your next art' practically every heartbeat! (5) Wrap that in **Iron Hide Stance** (+120 res, +35 block, Metal buffs on hit!) AND an **ACTUAL OWNED GREY RIDGE HOUND (`Bất Phệ`, `luyen_khi s3`, `strikes=kim`, `power_share=0.5`)** buffed by `+36% companion HP` and `+10% companion power` (`Beast Den`) with **ZERO DEAD SCOPED MODS**!\n\nThe ONLY reason this exquisitely engineered 5-card hunter isn't at 85%+ Trúc Cơ Elo is pure **Tier-0 passive budget** (and only 3 notables + zero named hunter gear + `Maimed` -4% evade).",
+      "how_to_improve": "Reward this spotless 5-card mechanical synergy with a proper Trúc Cơ stat chassis! Add 2 more Đạo Đồ notables (Physical crit chance to supercharge Pinning Arrow's crit-Slowed-Time + Nocked Arrow crit-banking, plus block/HP!), and give him a named Tiger-Hunter's Coin-Sling & Hound-Collar 2pc set that lets `Bất Phệ`'s Metal hound bites also bank Nocked Arrows or Coils—instantly vaulting this hidden 8.0 engine into Trúc Cơ's top 15%!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ridge-Hound Flank-Pin (Hồi Cương Khuyển Khốn): Reserve art triggered automatically when Coiling Thrust lands its 5-thrust Exposed finisher, sending `Bất Phệ` leaping for 2 guaranteed-crit Metal bites that refresh Slowed Time by 2 s!"
+        ],
+        "new_items_or_sets": [
+          "Kinh Trập Hunter's Coin-Sling & Iron Hound-Collar (Phục Hổ Song Bảo — 2pc Named Set for Ân Thủ Sơn): G2 Metal Sling + G2 Earth Armor — 2pc 'Keeper of the Mountain': Every 3rd `coin-shot` grants +1 Coil (accelerating both step-3 Volleys and 5-Thrusts!), and `Bất Phệ`'s attacks apply 1 Metal debuff stack."
+        ],
+        "new_effects_or_systems": [
+          "Tier-0 Synergy Mastery Bonus: Consider a Keystone ('Self-Taught Mastery') that grants +15% global stats and +10% crit chance when your Main Canon is Tier 0 at Layer 6/6—honoring gritty rogue hunters like Ân Thủ Sơn who master basic manuals into lethal engines!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "The ONLY build in the cast to complete BOTH step-3 megacombos of Pinning Arrow + Nocked Arrow + Coiling Thrust alongside 1s-CD Coin Shot, Iron Hide (+35 block), and real ridge hound `Bất Phệ`.",
+        "biggest_gap": "Purely bottlenecked by double Tier-0 manual stat ceilings, only 3 tree notables, and zero named gear holding his Elo at 51.1% despite spotless card synergy."
+      }
+    },
+    "nhac_hoa_bi": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Nhạc Hoa Bì pilots a charming, super distinctive **5-card Birch-Paper Ward-Flag & Marching-Thorn** control deck that hits a steady **50.8% Trúc Cơ Percentile (1.007x median at Stage 1)**! What makes her deck genuinely fun to pilot is how cleanly her unique G3 **Flag of a Hundred Wards (`Sheets in the Wind`)** turns defensive ward buttons into active disruption: every time she casts **Laid Ward** (7s CD, hangs 3 Ward charges triggering Off Guard + 0.5c Chaos whenever the foe acts!) or **Frost on the Pine** (5s CD, ~37.5% damage reduction + 1 Slowed Time on next hit!), a blank birch sheet snaps out for a free `0.35c` hit + **1 Slowed Time (2s)**! Even better, **Lamp-Oil Lance** (paid in divine sense, refunding linh lực per Slackened Soul!) pays for BOTH Laid Ward's `0.2%/pulse` upkeep AND **Marching Dirge**'s +20% cost (+20% art speed -> uncapped Measure finale, with ZERO stance clash here!), while **Thorn Lullaby** converts heals and 15% leech into Soul thorns!\n\nThree tidy rough spots keep this clever paper-mistress from hitting 8.0+: (1) **Two dead Wood-DoT scoped mods**—her G3 Flag carries `+14% stack_effect_pct['moc', 'debuff']` and `Creeping Vine` carries `+8% attack_pct['moc', 'over_time']`, both 100% DEAD because she lays ZERO Wood debuffs or Poison! (2) **3 of her 5 arts deal zero direct base damage (`c_art=0`)**, while `lamp-oil-lance` has no Bell/Toll partner (requiring 2 casts to trigger Fully Lit) and `laid-ward` lacks the `Cold Night Lamp` bonus (0.5c instead of 0.7c); and (3) `Diligent` takes `-4.8% healing_taken_pct`, slightly softening Thorn Lullaby.",
+      "how_to_improve": "Clean up the two dead Wood-DoT mods immediately: swap `Flag of a Hundred Wards`'s `+14% [moc, debuff]` for `+14% [talisman]` or `[seal]` attack (boosting Laid Ward's Chaos procs and Sheets in the Wind!) and replace `Creeping Vine` with a Soul or Talisman-speed notable! Adding a small 'Cold-Bark Sheet' line on her Flag that upgrades Laid Ward's procs from 0.5c to 0.7c AND applies 1 Wood stack on Sheets in the Wind would make every line on her sheet sing.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Birch-Resin Paper-Cut (Hoa Bì Chỉ Trảm): Reserve art triggered automatically when Marching Dirge ends its march finale, firing 1 free birch-paper sheet per Measure spent that lays 1 Wood debuff stack (waking up her Flag and Creeping Vine!) and heals 1% HP (triggering Thorn Lullaby!)."
+        ],
+        "new_items_or_sets": [
+          "Flag of a Hundred Wards Revision — 'Sheets in the Wind': Swap dead `+14% [moc, debuff]` for `+14% [talisman]` attack (or make each flying birch sheet apply 2 Wood Poison stacks so both dead mods immediately turn ON!), and let the Flag count as a Cold Night Lamp for Laid Ward's 0.7c upgrade.",
+          "Sương Tùng Bark-Press Robe (Sương Tùng Hoa Bào — 2pc Set with Flag): G2 Wood/Water robe — 2pc 'Smell the Maker': Every time Frost on the Pine dampens a blow, restore 3% HP (firing Thorn Lullaby's soul thorns!) and add 1 Ward charge to Laid Ward."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Item Reference Linter: Flag canon arts that check a named item (`Cold Night Lamp` in `laid-ward`) when the wielder carries a different sect unique (`st-hundred-wards-flag`), ensuring alternate sect elders either share the flag or get their own scaling bonus."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Flag of a Hundred Wards (`Sheets in the Wind`) turns Laid Ward and Frost on the Pine into free Slowed Time pokes while Lamp-Oil Lance funds Marching Dirge and Laid Ward upkeep with zero stance clash.",
+        "biggest_gap": "Two dead Wood-DoT mods across her unique Flag and Creeping Vine, 3/5 `c_art=0` arts, and missing `Cold Night Lamp` bonus cap her Trúc Cơ Elo at 50.8%."
+      }
+    },
+    "tieu_van_phong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "STOP AND APPLAUD A **TRUE 3-CARD CRIT-EXECUTE MASTERPIECE IN THE MAKING!!** Tiêu Vấn Phong is one of the sleekest, most focused Slay the Spire decks in Waves 13–18—**ONLY THREE CARDS, ZERO FILLER, ZERO DEAD SCOPED MODS, COMPLETE 2pc UNIQUE SET (`The Map Wall`)**, AND finally a build where **Keystone `Keen Edge (9000)` is 100% LIVE WITH ZERO WASTED BLOCK!!**\n\nTrace how cleanly all three buttons read in two seconds: (1) **Ask (`ask`, 1.4s CD!!)** slices relentlessly, stacking uncapped **Ask marks** on the foe—EACH mark raises his crit chance by **+5 percentage points** AND (via 2pc **The Map Wall: `The Answer`**) adds **+10% crit damage** to his finisher! (2) **The Silent Place** (5s CD) primes his next landing hit to **bypass 35% of wards and ignore 80 resistance**! (3) **The Blade Answers** (7.2s CD) cashes in EVERY Ask mark—growing **+15% damage and +8% pierce per mark**, and at **5+ Ask marks** `The Answer` **IGNORES 50% OF ALL WARD SHIELDS (engine cap!)**—ALL detonating with **Keystone `Keen Edge` (`+83.3% crit damage`, `+25% pierce`, IGNORES ENEMY BLOCK!!)** + `+60% [sword]` crit damage across his canon and notables = **~+193% CRIT DAMAGE at ~50%+ crit chance!!**\n\nSo why is this jaw-dropping 3-card sniper sitting at only **45.0% Trúc Cơ Percentile (0.933x median)**? Two super crisp StS sequencing/survival flaws! First, **1.4s `ask` (or basic attacks!) constantly SNIPES `the-silent-place`'s 'your next hit that lands' 35%-ward-bypass buff** right before 7.2s `the-blade-answers` fires! Second, he is a **pure glass cannon with ZERO active defense** (zero wards, zero decoys, zero evade, and block closed by `Keen Edge`!)—relying solely on passive HP regen (`Map Coat`, `Nourishing Rain`, `Rain on Bamboo`) while waiting 7.2s for `the-blade-answers` (which often lands at 4 Ask marks, 1 mark shy of `The Answer`'s 5-mark 50%-bypass threshold!).",
+      "how_to_improve": "Fix the `the-silent-place` buff-sniping bug and add one clean defensive valve! Change `the-silent-place` so its 35% ward bypass + 80 resistance ignore applies ONLY to your next **`[heavy]`** art (`the-blade-answers`, never wasted on a 1.4s `ask` poke or basic swing!), and drop `the-blade-answers`'s 5-mark bypass threshold to 4 Ask marks (matching his natural 7.2s / 1.4s cadence) OR let `the-silent-place` also stamp +1 Ask mark and grant 1 brief parry/decoy so this awesome 3-card duelist survives to deliver his answer!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Shut-Gate Riposte (Bế Môn Hồi Phong): Reserve art (zero deck bloat!) triggered the first time you drop below 50% HP, granting 1 evade/decoy and immediately stamping 2 Ask marks on the attacker so your next The Blade Answers hits the 5-mark cap!"
+        ],
+        "new_items_or_sets": [
+          "The Asking Blade Passive — '412 Notches': Add 'The Silent Place only triggers on Heavy arts (`the-blade-answers`) and also stamps +1 Ask mark on cast,' eliminating accidental buff-sniping by 1.4s `ask` and guaranteeing 5+ Ask marks every single cycle!",
+          "Hunter's Map Coat Revision: Swap +20% `health_regen_inc_pct` (thin on a 0-heal glass cannon) for +10% evade or an 8% opening ward so Keen Edge's no-block downside doesn't leave him exposed."
+        ],
+        "new_effects_or_systems": [
+          "Heavy-Only Buff Scoping (`[heavy]` Tag Lock): Update single-hit armor-pierce prep arts like `the-silent-place` to explicitly wait for `[heavy]` or highest-coefficient canon arts rather than vanishing on 1.4s pokes and basic attacks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-lean 3-card zero-bloat Ask -> The Blade Answers sniper where 2pc Map Wall and Keystone Keen Edge (+83.3% crit dmg, ignores block, zero wasted block) align with surgical purity.",
+        "biggest_gap": "1.4s `ask` and basic attacks constantly snipe `the-silent-place`'s next-hit ward-bypass buff away from 7.2s `the-blade-answers`, while zero active defense leaves him fragile at 45.0% Trúc Cơ."
+      }
+    },
+    "ta_thanh_thuoc": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Tạ Thanh Thước brings a wonderfully tidy, zero-bloat **3-card Magpie-and-Feather-Fan** deck to Trúc Cơ 1—boasting **18 matched / 0 dead scoped mods** and an **ACTUAL OWNED BLUE MAGPIE (`Quy Thước`, `luyen_khi s3`, `strikes=moc`, `power_share=0.5`)** supercharged by ALL THREE companion notables (**Beast Pen, Beast Claw, Spirit Lantern** = +51% companion HP, +10% power, +18% companion attack, +15% companion speed)! Her three cards feel brisk and clear: **Loose the Flock** (4s CD) fires 3 rapid Wood bird strikes laying 3 Wood stacks; **Under the Wing** (5s CD) uses a bird **decoy** to block an incoming blow AND **heal 5% max HP when struck** (awesome defensive valve!); and **Shed Feathers Burn** (4.5s CD) fans 4 burning feathers laying 4 Fire stacks stretched by a massive **+76% Fire debuff duration** across her G3 Fan of Ninety-Nine Feathers, Moulted Feather Fan, Wutong Perch, and Broad Leaf!\n\nSo why is this super clean 18-matched-mod build sitting at only **39.5% Trúc Cơ Percentile (0.857x median)**? Classic Slay the Spire **'All Setup, No Payoff'** syndrome! She piles on Wood debuffs and super-long Fire Burn stacks, yet has **ZERO Burn detonation, ZERO Wood harvest, NO `Call of the Luan` (`loose-the-flock` explicitly checks for it!), and NO unique item effect on her G3 `Fan of Ninety-Nine Feathers`!** With 50 `can_cot`, low base split-hit multipliers (1.4c and 1.5c), and no closer to cash in her stacked Wood+Fire DoTs, she simply gets out-raced by Trúc Cơ bruisers.",
+      "how_to_improve": "Give her G3 Fan of Ninety-Nine Feathers a real Wood+Fire detonation passive (honoring her quest for the 100th feather!)—such as 'Whenever `Quy Thước` or `loose-the-flock` strikes a foe holding 6+ Burn stacks, ignite 1 instant double-tick of Burn and gain +1 Feather toward the 100th Feather burst!' Adding a 4th card—`Call of the Luan` or a Feather-Harvest finisher—immediately turns her 18 matched mods from gentle DoT chip into a lethal Trúc Cơ threat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hundredth-Feather Ignition (Bách Vũ Phần): A 6s CD Fire+Wood+Bird finisher (card #4) that counts both Wood AND Fire stacks on the foe—dealing +12% more damage per combined stack and triggering 1 immediate strike from `Quy Thước` per 5 stacks!",
+          "Call of the Luan (Loan Minh): Slotting the referenced Luan call (or folding a mini-Luan trigger into `under-the-wing` when the decoy heals!) so `loose-the-flock` unlocks its bonus extra bird strike."
+        ],
+        "new_items_or_sets": [
+          "Fan of Ninety-Nine Feathers Passive — 'One Socket Left': Whenever `shed-feathers-burn` hits a foe carrying 4+ Wood stacks, trigger 1 instant tick of all active Burn and Wood Poison stacks and command `Quy Thước` to strike at +30% speed for 3 s—finally giving her massive +76% Fire duration a real payoff!"
+        ],
+        "new_effects_or_systems": [
+          "Duration-Overcap Flare (`Hundred-Feather Fan` Synergy): For Wood+Fire DoT hybrids stacking +70% debuff duration without a vent art, automatically flare 1 bonus DoT tick every time fresh stacks refresh an already-active pile above 6 stacks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An ultra-tidy 3-card magpie-and-fan core with 18 matched / 0 dead mods, a charming 5%-heal decoy (`under-the-wing`), and owned magpie `Quy Thước` boosted by all three companion notables.",
+        "biggest_gap": "Piles on Wood and +76%-duration Fire stacks with zero detonation or payoff closer, an effectless G3 signature fan, and missing `Call of the Luan`—leaving her at 39.5% Trúc Cơ."
+      }
+    },
+    "lieu_da_thai": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Liễu Đa Thải has wickedly memorable flavor—a Red-Bean Manor hostess pouring charmed tea while ripening slow poison—and a genuinely inventive 6-card **Poison-Ripening + Charm + Heal-Thorn** concept! Look at the intended combo: **A Branch in Spring** (5s CD) plants a growing Red Bean Poison (+1 Wood stack EVERY second while un-cleansed!); **Gather More** (8s CD) harvests all Wood Poison at 4+ stacks for Chaos damage AND healing scaling off BOTH stack count AND seconds ripened (which in turn fires **Thorn Lullaby**'s soul thorns!); **The Second Cup** (12s CD) Charms the foe for 2s (3s after 20s via her G3 **Fan of the Gracious Door**) and cuts their next art's damage by 20%; **Marching Dirge** speeds her arts by +20% with zero stance clash; and **Blood-Ink Writ** lays Withering + Stagnation!\n\nYet three sneaky mechanical traps drag this alluring Trúc Cơ 2 schemer down to **37.5% Realm Percentile (0.827x median)**: (1) **`a-branch-in-spring` stops growing after 4 seconds on a 5-second cooldown!** Because her ONLY other Wood poison art is `gather-more` (which WIPES all Poison!), `a-branch-in-spring` constantly hits its 4-second drought wall and freezes growth unless `marching-dirge`'s +20% haste is active! (2) **`the-second-cup` freezes HER OWN damaging arts for 2–3 seconds while Charmed**—which can literally trigger `a-branch-in-spring`'s 4s growth drought while stalling her DPS—AND `gather-more` immediately cashes out at just 4 Poison stacks before `poison_age` ripens! (3) **Paper-Thin Self-Harm (`can_cot:42`!) + 20s Fan Delay + Dead Mod:** Paying **8% max HP** on 3s `blood-ink-writ` with `42 can_cot` and zero evade/wards gets her melted long before her Fan's **20-second** passive (`The Second Cup Is Poured`) even activates—and `Reed Spear`'s `+6% [thuy]` is a DEAD MOD while `Lingering Ripples` wastes a slot on breakthrough!",
+      "how_to_improve": "Fix the 4s-vs-5s drought math and stop `blood-ink-writ` from killing a 42-`can_cot` schemer! Stretch `a-branch-in-spring`'s growth-drought timer from 4 s to 6 s (or let `the-second-cup`'s Charm pause the drought clock while STILL letting the Red Bean ripen +1 stack/s during the 2–3s tea-cup pause—turning Charm into a brilliant Poison-aging incubator!!). Lower her G3 Fan's activation timer from 20 s to 10 s, replace dead `Reed Spear` (`[thuy]`) and `Lingering Ripples` with HP/evade notables, and swap 8%-HP `blood-ink-writ` for a non-self-harm Poison-Curse art.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sleeping-Draught Second Pour (Miên Dược Nhị Chước): A 4s CD Wood+Poison+Curse art replacing 8%-HP `blood-ink-writ` (honoring her secret sleeping draught in Tề Vong Quy's night tea!) — lays 2 Wood Poison stacks (keeping `a-branch-in-spring`'s 4s growth clock permanently alive!) and 1 Stagnation without bleeding her fragile 42-`can_cot` HP bar!"
+        ],
+        "new_items_or_sets": [
+          "Fan of the Gracious Door Revision — 'The Second Cup Is Poured': Drop the activation delay from 20 s to 10 s (actually relevant in Trúc Cơ!), AND while a foe is Charmed by The Second Cup, `a-branch-in-spring`'s Red Bean grows TWICE as fast (+2 Wood stacks/s) and never hits its 4 s drought—turning Charm into an incredible Poison-ripening setup!"
+        ],
+        "new_effects_or_systems": [
+          "Charm-Incubator Synergy & Ripen Threshold Guard: Let `Charmed` pause offensive drought clocks while doubling `poison_age` ripening speed, and give `gather-more` an AI hold guard (wait until >= 6s age or >= 8 Poison stacks unless below 50% HP) so it stops harvesting unripe 4-stack beans."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A uniquely poetic Red-Bean Poison-ripening (`a-branch-in-spring` -> `gather-more`) + Charm (`the-second-cup`) + heal-to-soul-thorn (`thorn-lullaby`) loop backed by zero stance clash.",
+        "biggest_gap": "A Branch in Spring's 4s drought timer fights its own 5s CD and The Second Cup's self-pause, 8%-HP Blood-Ink Writ shreds her 42 `can_cot`, and her Fan's 20s trigger + dead `[thuy]` notable leave her at 37.5% Trúc Cơ."
+      }
+    }
+  }
+}

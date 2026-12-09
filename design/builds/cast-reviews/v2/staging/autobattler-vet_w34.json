@@ -1,0 +1,154 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w34",
+  "reviews": {
+    "on_song_ngoc": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Ôn Song Ngọc represents the rock-bottom Trúc Cơ floor of the entire review cohort (5.5% Elo, 4639)—a textbook perfect storm of an anti-buff hate-bear stripped of armor, payoff, and combat tree stats! Trace her 0–15s timeline: True Gold Canon opens with Assay (5s, 1.2) and The Furnace Shows (7s, 1.0, Exposed -100 all res for 3s + 4s buff-suppression lock), while her base weapon `tien_tieu` fires Coin Shot (1s, 1.48 Physical, Metal) every second. In theory, spamming Coin Shot into -100 resistance Exposed + Assay's guaranteed critical hit looks mildly scrappy—except in practice Coin Shot wastes Assay's guaranteed crit on a tiny 1.48 poke with ZERO crit-damage scaling while feeding every enemy thorns, block-counter, and dodge trigger on the roster!\n\nNow inspect why she loses 94.5% of her Trúc Cơ matches: (1) ZERO body armor or ward gear (`tien_tieu` + generic `ngoc_boi` necklace on a fragile `can_cot: 48`, Diplomat `-2% HP` body!); (2) TWO DEAD PASSIVES on True Gold Canon (`stack_effect_pct +12 [kim, debuff]` and `stack_duration_pct +16 [kim, debuff]`—neither art applies Metal debuffs!); and (3) FIVE STRAIGHT NON-COMBAT / DEAD ĐẠO ĐỒ NOTABLES (`scoped_mods_matched = 0`): Sifting Gold (refining_success), Lake Trigram & Soul-Calming Jade (soul_res/than_thuc), Nourishing Rain (`+8% healing_taken` with ZERO heals!), and Wind Rose (`+13.3% travel_speed, +13.3% co_duyen` = literally zero combat effect!). She is fighting Trúc Cơ warriors with an empty tree, no armor, and a coin-flicker.",
+      "how_to_improve": "Equip real body armor or a ward immediately so she survives past second eight! Replace at least four of her five non-combat notables (especially dead Wind Rose and Nourishing Rain) with Metal/Seal attack, crit damage, and HP/block, and give True Gold Canon a real heavy Seal/Metal finisher that applies Metal debuffs (activating her 2 dead passives) and actually cashes in Exposed and Assay's guaranteed crit.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "True Gold Payoff Art — Double-Toll Reckoning (Song Thuế Phán Quyết, cd 6s, tags=[metal,seal,heavy]): fires a heavy 2.5 Metal/Seal strike that applies 2 Metal debuffs (activating her 2 dead passives!) and deals +40% crit damage if the foe is Exposed or stripped of buffs."
+        ],
+        "new_items_or_sets": [
+          "Named Necklace — Twin-Bridge Jade Tally (Song Kiều Ngọc Bội, G2 Metal/Water Ward): replaces her blank necklace with a 10% HP ward and prevents 1-second Coin Shots from consuming Assay's guaranteed crit so only Seal/Heavy arts cash it in."
+        ],
+        "new_effects_or_systems": [
+          "Guaranteed-Crit Priority Rule: single-hit guaranteed-crit buffs (like Assay's `assay_crit`) should prioritize the highest-coefficient or Seal-tagged art instead of getting eaten immediately by a 1.0-second generic Coin Shot."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Furnace Shows' 4-second buff lock plus -100 resistance Exposed briefly annoys buff-heavy opponents before she falls.",
+        "biggest_gap": "Zero body armor, zero heavy finisher, two dead Metal debuff passives, and five non-combat/dead tree notables (including Wind Rose and Nourishing Rain with zero heals) crash her to 5.5% Elo."
+      }
+    },
+    "bao_thinh_trieu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Bào Thính Triều is an absolute Luyện Khí raid boss (97.7% Realm Elo!) and a shining example of why crystal-clear two-phase stance-and-cashout engines feel SO exhilarating to watch in live simulation! Look at her foundation first: she brings a Tier-2 Still Moon Tide Scripture (L3/12) into a Luyện Khí stage-2 bracket—stacking +12% Water art speed, +14% healing, +18% HP regen, +10% HP, and +10% stack duration onto a beefy `can_cot: 64`, Sturdy, Brave (+4% HP) chassis!\n\nNow trace her electric 0–15s combat timeline: in the 0–5s opening, she drops into Deep Lake Stance (3s), turbo-charging her regeneration and healing while banking +1 Water stack and +1 Tide every single pulse (accepting -30% damage briefly while she loads the tidal wave!). Right as Tide hits 2 inside Deep Lake around second 4–5, Gathering Wave (5s) CRESTS—slamming immediately for a big Water hit AND banking a surge of TWO extra waves (up to 4 total)! Then around second 6, her heavy Anchor Drop (3.45 Physical!) crashes down and INSTANTLY RELEASES every banked wave as a torrent of free Water hits plus a massive 2%-HP-per-wave heal (4–8% instant burst healing)! And when Deep Lake Stance flows out (at 6 Water stacks, 4 Tide, or <=50% HP), it unleashes ANOTHER huge tidal burst plus one free hit per Water stack spent plus another 5% heal!\n\nPast 15s, her repeatable Crest -> Anchor Release -> Flow-Out heal-and-nuke cadence simply drowns Luyện Khí opponents. Only three modest polish gaps keep her at 8.0 instead of 9.0: she wears no body armor/ward gear (just a G1 `mao`), Deep Lake Stance's 3-second cooldown risks toggling out early at 3 Tide before the 4-Tide Flow-Out threshold, and all three Đạo Đồ notables (Calm Pool, Flowing Thought, Lingering Ripples) are pure mana/breakthrough utility rather than Water damage or heal scaling.",
+      "how_to_improve": "Guard Deep Lake Stance so it never toggles off before reaching 4 Tide, 6 Water stacks, or <=50% HP—ensuring every single Flow-Out hits its full burst-and-heal payoff! Swap Lingering Ripples (breakthrough fluff) for a Water damage or healing-taken notable (like Moonlit Rain or Timely Rain) and give her a G1 Water robe/ward for tougher Trúc Cơ promotion fights.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Water Reserve Art — Ebb-Tide Recovery (Thoái Triều Hồi Khí): triggers once below 45% HP to force an immediate Empowered Flow-Out from Deep Lake Stance while banking 2 bonus waves for Gathering Wave."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Yard-Born Iron Anchor (Thuyền Trường Thiết Mao, G1/G2 Water Anchor): counts as a Water-tagged slow strike so Anchor Drop benefits from Still Moon Tide Scripture's +12% Water art speed and adds +1 Tide when it releases banked waves."
+        ],
+        "new_effects_or_systems": [
+          "Stance-Exit Threshold Lock: allow charge-and-release stances like Deep Lake Stance to hold active until their empower threshold (4 Tide / 6 Water / 50% HP) is satisfied instead of toggling off prematurely at 3 seconds."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Deep Lake Stance's Tide/Water accumulation feeding instant Gathering Wave Crests into a 3.45 Anchor Drop wave-release plus Flow-Out burst-heal creates an unstoppable 97.7%-Elo Luyện Khí tidal loop.",
+        "biggest_gap": "Zero body armor, three pure mana/breakthrough tree notables, and Deep Lake Stance's 3-second toggle CD risk cutting short her 4-Tide Flow-Out threshold."
+      }
+    },
+    "chuc_du_am": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Chúc Dư Âm is the jaw-dropping masterclass of Wave 34—and the single sharpest A/B proof in all 502 builds of what makes a Soul-damage auto-battler comp SING instead of bricking like Autumn Grave Canon (`co_ky_am`, `on_tich_nhai`)! Despite wielding a Tier-0 Hollow Bell Canon (L4/6) with only two combat arts and a G1 necklace, he rockets to 85.3% Luyện Khí Elo on a terrifying, self-feeding exponential Soul-Toll snowball!\n\nTrace his 0–12s combat timeline second by second—it is pure Backpack Battles perfection: backed by a monstrous Vast-Souled T3 talent (`than_hon: 80`, `ngo_tinh: 84`, `+12% soul_res`, `+6% than_thuc`) and zero wasted scoped mods (`4/4` matched!), Lamp-Oil Lance (3s, paid in thần thức!) opens at 0–3s with a 3.6% Soul strike that applies Slackened Soul (5s) and refunds +2% linh lực on every Soul hit! That single hit immediately adds +1 Toll to Tolling Bell Requiem (3s)—which then rings the foe's Soul TWICE (base + 1 Toll), and because EVERY Soul hit adds ANOTHER Toll (fading slowly at 1/4 pulses!), his Toll counter begins compounding exponentially! On second 6, Lamp-Oil Lance sees that the Bell rang within 2 seconds and upgrades into FULLY LIT—firing an extra heavy Soul strike, restoring 8% linh lực, and stacking a second Slackened Soul!\n\nBy 6–12s, Tolling Bell Requiem explodes through Step 1 Great Peal (spending 3 Tolls for a heavy extra Soul nuke) straight into Step 2 DEATH KNELL (spending 6 Tolls at 2 Slackened Soul for a colossal Soul execution that rings 4–6+ bonus strikes!), while his three cohesive Bell defense notables (Ritual Bell, Dawn Toll, Great Bell Toll = +12% def, +10 block, +10% status resist, +6.6% soul resist) hold his fragile `can_cot: 40` frame upright long enough to shatter the opponent's Soul bar! Only glass-cannon HP (`can_cot: 40`, no body armor) against fast physical burst keeps him shy of a 9.5.",
+      "how_to_improve": "Equip a G1/G2 defensive robe or Bell ward (like Golden Bell ward gear) to protect his paper-thin `can_cot: 40` body against high-burst physical Luyện Khí duelists during the 0–6s Toll ramp. As he advances to Trúc Cơ, add a single Soul-shield or evade reserve art so physical assassins cannot kill him right before Death Knell tolls.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bell Soul Ward — Broken-Chime Resonance (Toái Khánh Hộ Hồn, cd 6s, tags=[soul,song,bell,ward]): converts each held Toll into a 2% max-HP ward (up to 10%) and deals 1 free Soul echo when the ward breaks—giving his `can_cot: 40` frame clean burst protection."
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Kích Khánh Broken-Chime Pendant (Kích Khánh Toái Khánh, G1/G2 Soul Bell): starts combat with 1 Toll pre-stacked and prevents Toll decay while the foe carries Slackened Soul, making Death Knell arrive 2 seconds sooner."
+        ],
+        "new_effects_or_systems": [
+          "Soul-Bar Tension Audio/VFX Telegraph: escalate bell chime harmonics on screen as Tolls climb from 1 -> Great Peal (3) -> Death Knell (6), making exponential Soul-snowball comps as unforgettable to watch as HP-crit nukes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every Soul hit feeds Tolls that multiply Tolling Bell Requiem hits—which fuel Fully Lit Lamp-Oil Lances and self-refund linh lực straight into an explosive Death Knell Soul execution at 85% Realm Elo.",
+        "biggest_gap": "Paper-thin 40 căn cốt and zero body armor leave him vulnerable to fast early physical burst before his 6–12s Death Knell snowball completes."
+      }
+    },
+    "quan_than_ngon": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Quản Thận Ngôn brings a surprisingly sturdy, honest Luyện Khí mini-juggernaut timeline (70.1% Realm Elo!) even with Mountain Heart Canon only at Layer 3/9 (before Bastion Reprisal unlocks). Trace his 0–15s loop: in the 0–5s opening, Mountain Stance (4s) anchors his defenses while adding an Earth stack, a Stratum, and a free 0.6 Physical counter-hit (3s ICD) every time he's struck, backed by three super clean Earth notables—Earth Root (+6% Earth atk, +10 block), Solid Ground (+6.6% HP), and Earthen Gate (+10 block, +6.6% HP) = +26 total Block Rating and +25.2% HP! Meanwhile, his base `tien_tieu` fires Coin Shot (1.0s CD, 1.48 Physical) nonstop for relentless early chip pressure.\n\nIn the 6–15s midgame, Mountain Stance and accumulated Strata shortcut Sinking Weight (6s) straight to Step 1 (4 Strata -> heavier hit + 2 Slowed Time) and Step 2 (in Mountain Stance -> massive 3.5x Earth slam + 3 Slowed Time + 2-second delay on ALL enemy arts!), punctuated by Debt Stone's 0.75 Physical revenge procs every 20% HP lost. Four real gaps cap him at a solid 6.5: he has no body armor (only a G1 `tien_tieu`), low base `can_cot: 40` + Cautious (`-4% HP`) shrinks his raw HP pool, Mountain Stance lacks Bastion Reprisal's shield-break catch-22 at Layer 3, and Mountain Stance slows down Coin Shot's attack cadence while also risking 4-second toggle-off errors.",
+      "how_to_improve": "Advance Mountain Heart Canon to Layer 5 to unlock Bastion Reprisal (adding the 12% HP body-shield explosion that turns this shell into an 8.0 juggernaut!) or transition him onto a true Metal-Earth ledger canon once his roots allow. Equip a basic G1/G2 Earth robe/armor piece to shore up his `can_cot: 40` base HP.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Earth/Clerk Art — Ledger-Weight Counter (Trướng Quyền Ấn, cd 5s, tags=[earth,seal,ward]): grants an 8% HP body shield and adds +1 Stratum whenever you block an attack—bridging Layer-3 Mountain Heart builds before Bastion Reprisal unlocks."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Nhạn Thanh Brass Tally-Coins (Nhạn Thanh Đồng Tiền, G1/G2 Earth): tags Coin Shot as `[earth]` and grants +1 Earth debuff stack every 3rd coin, accelerating Sinking Weight's 6/9-stack Step-2 global art delay."
+        ],
+        "new_effects_or_systems": [
+          "Root-Flex Stand-In Technique Variant: create a Water-Earth 'Sub-Clerk Ledger Primer' so Quản clerks without a Metal root can run authentic ledger-tax/abacus mechanics instead of borrowing a mountain juggernaut canon."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Mountain Stance's Strata generation + 3 clean Earth/Block notables shortcut Sinking Weight into a ferocious 3.5x slam with a 2-second global enemy art delay at Luyện Khí.",
+        "biggest_gap": "Missing Bastion Reprisal at Layer 3, zero body armor on a 40 căn cốt / -4% HP frame, and Mountain Stance's cast-slow drag fighting his 1-second Coin Shot tempo."
+      }
+    },
+    "chiem_thinh_phong": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Chiêm Thính Phong is a crisp, readable starter Wind-dodge skirmisher sitting right at 57.0% Luyện Khí Elo—showing how clean Gale Courier Scripture feels even at Layer 3/9! Trace his 0–15s timeline: backed by an impressive `phong: 54` variant root, Gale Courier Scripture (+5% evade, +10% basic speed, +8% Wind stack effect, +6% quick art speed), Light Feet (+2.6% evade, +6.6% art speed), and Wind Rider (+2.6% evade), he toggles Swallow Stance (+12 evade, +10% basic speed, Wind stacks on evade) in the 0–5s opening and begins stacking Feathers on every landed basic attack and evade! Notably, because he hasn't unlocked Held Breath yet at Layer 3, his base weapon's Fan Gust (2.5s, 2.09 Physical) actually acts as solid clean filler DPS here instead of sabotaging Breath stacks!\n\nIn the 6–15s payoff window, Hundred-Feather Flurry (6s) cashes out banked Feathers at 2x force inside Swallow Stance—and on the following cast, with 8 Feathers in Swallow Stance, burns 3 Wind stacks for bonus 0.4 hits and a juicy 3.5x burst! What keeps him strictly in mid-tier 6.0 territory: without Three-Step Chase (+20 evade bursts) or a crane companion, his base evade isn't high enough to guarantee 3 Wind stacks before every Flurry; Brave (`-1.6% evade`) and Fickle (`-6% status resist`) work against his dodge/tempo frame; Misty Rain (`+13.3% travel_speed, +4% escape`) wastes a full third of his 3-notable tree on zero combat value; and he wears zero body armor on a fragile `can_cot: 44` chassis.",
+      "how_to_improve": "Swap Misty Rain immediately for Wind Sickle (`+2.6% evade, +8% phong attack`) or Wind Edge (`+8% phong attack, +4% crit`) so all three of his tree notables actually contribute to combat! Equip a G1/G2 Wind cloak/armor piece and advance Gale Courier Scripture to Layer 5 for Three-Step Chase's +20 evade bursts so Hundred-Feather Flurry hits its 8-Feather / 3-Wind-stack 3.5x payoff reliably.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wind Skirmisher Art — Ruin-Draught Sense (Cổ Huyệt Tri Phong, cd 5s, tags=[wind,step,quick]): a Layer-3 starter Wind dash that grants +12 evade for 2s and +2 Feathers, letting early Wind scouts actually fuel Step-2 Hundred-Feather Flurry."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Draught-Testing Bamboo Fan (Trắc Phong Trúc Phiến, G1/G2 Wind Fan): imparts the `wind` and `quick` tags onto Fan Gust so it scales with Gale Courier Scripture and generates 1 Feather on hit."
+        ],
+        "new_effects_or_systems": [
+          "Starter Evade Floor Smoothing: give Swallow Stance a guaranteed 'First Wind' stack on stance activation so low-layer Wind scouts with moderate evade aren't completely locked out of Step-2 Flurry's 3-Wind-stack burn against high-accuracy foes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A 54 Wind root plus Swallow Stance, Light Feet, and Wind Rider gives Hundred-Feather Flurry a punchy 2x-to-3.5x Feather cash-out without Fan Gust sniping Held Breath.",
+        "biggest_gap": "Misty Rain wastes one-third of his tree on travel/escape stats, Brave (-1.6% evade) undercuts his dodge core, and zero body armor leaves his 44 căn cốt frame brittle."
+      }
+    },
+    "mong_thuy_huong": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Mông Thủy Hương has a tidy little 3-second Cold timer-delay jab that gets completely undercut by a glaring build contradiction: she stacks +20.8% HEALING POWER WITH ZERO HEALS IN HER ENTIRE KIT! Trace her 0–15s timeline first: Clear Frost Breathing Primer (+4% Cold atk, +4% Cold art speed) drops Frost-Breath Palm (3s -> ~2.88s, 1.5 Cold) every three seconds, shaving 0.5 seconds off the opponent's next ready art on every hit! Paired with Gourd Spout (3s, 2.46 Physical), that rhythmic 0.5s timer-tax every 3 seconds is actually annoying enough against sluggish Luyện Khí opponents to keep her floating at 55.8% Realm Elo.\n\nBeyond that simple 2-button rhythm, however, the build has ZERO depth and massive stat waste: Moonlit Rain (`healing_pct +8`), Full Moon (`healing_pct +8, breakthrough_chance +0.8`), AND Compassionate (`healing_pct +4.8`) waste two of her three Đạo Đồ notables (plus a trait!) on +20.8% healing power when she owns ZERO healing arts, ZERO regen-to-heal procs, and ZERO defensive wards! Add zero body armor (just a G1 `ho_lo`), Cautious (`-4% HP`), `can_cot: 48`, and zero late-fight scaling or Cold debuff synergy, and her timeline flatlines completely after second three.",
+      "how_to_improve": "Give her a single Water/Frost healing ward or regen-palm art so her +20.8% healing_pct across Moonlit Rain, Full Moon, and Compassionate immediately turns on—OR swap Moonlit Rain and Full Moon for Cold attack, Slowed Time, and HP/ward notables! Equip a basic G1/G2 Water robe so she isn't fighting unarmored.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cold/Heal Art — Dew-on-the-Grave Balm (Sương Lộ Hồi Xuân, cd 5.5s, tags=[water,cold,heal]): heals 5% max HP (activating her +20.8% healing_pct!) and chills the foe for 1 Slowed Time (2s), turning her timer-delay palm into a real frost-sustain skirmisher."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Ngư Đàm Frost-Water Gourd (Ngư Đàm Sương Hồ Lô, G1/G2 Water): replaces generic Gourd Spout with a Cold-tagged splash that heals 2% max HP whenever it strikes a foe delayed by Frost-Breath Palm within the last 3s."
+        ],
+        "new_effects_or_systems": [
+          "Timer-Delay Stacking Payoff (Frostbite Snap): when a foe's arts have been delayed >=1.5s within 6 seconds (3 Frost-Breath Palms), automatically trigger a 1.2 Cold shatter + 1s Frozen pause so Tier-0 Cold delay primers have a crisp mid-fight climax."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Frost-Breath Palm's 0.5-second enemy art delay every ~2.9 seconds creates a scrappy early tempo tax in Luyện Khí.",
+        "biggest_gap": "Stacking +20.8% healing power across Moonlit Rain, Full Moon, and Compassionate with ZERO heals in her kit—plus zero body armor and zero scaling—wastes two-thirds of her tree."
+      }
+    },
+    "gia_chi_lo": {
+      "score": 1.5,
+      "verdict": "broken",
+      "deep_dive": "Giả Chỉ Lộ—the 502nd and final build of the entire handcrafted cast—is the purest definition of a broken auto-battler build: HE LITERALLY HAS ZERO DAMAGING COMBAT ARTS! Check his entire kit: Straw Sandal Step Primer (Tier 0, L5/6) unlocks ONLY Lighter Than a Horse (5s CD, `c_art = 0`: enters Pressing for 4s, +15% art & basic speed, +10 evade, and delays the enemy's first art in that window by 0.5s), and his lone piece of gear is a generic utility mirror (`kinh`) with NO weapon art! That means from 0s to 30s+, he NEVER FIRES A SINGLE DAMAGING ART—his entire offensive output consists of basic auto-attacks swung by a `Frail` (`can_cot: 38`!) `tan_tu` with ZERO attack, crit, or penetration modifiers!\n\nTo make the disaster complete, look at his Đạo Đồ tree (`scoped_mods_matched = 0, scoped_mods_dead = 2`): TWO OF HIS THREE NOTABLES—Young Branch (`art_speed_pct +10 [moc]`) and Willow Dance (`art_speed_pct +10 [moc]`)—are 100% DEAD because his one movement art is `phys/-` (`[physical,movement]`), NOT Wood! And his third notable, Hidden Glade, wastes half its budget on `breakthrough_chance +0.8`! Even his `phu_luc: 2` skill and Calligrapher trait go completely unused with zero talismans. Watching him sprint in circles at +15% speed, poke with wet basic attacks on 38 căn cốt, and get flattened at 22.2% Luyện Khí Elo is the textbook floor of our 1–10 scale.",
+      "how_to_improve": "Give him at least one actual damaging combat art immediately—ideally a Wood/Talisman weapon or Peach-Spring talisman art that matches his `moc: 36` root, `phu_luc: 2` skill, Calligrapher trait, AND activates BOTH dead `[moc]` art-speed notables (Young Branch and Willow Dance)! Equip a basic defensive cloak or dagger so he stops relying solely on 38 căn cốt basic attacks.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wood/Talisman Art — False-Turn Paper Talisman (Ngộ Đạo Mộc Phù, cd 3.5s, tags=[wood,talisman,quick]): throws a Wood talisman for 1.4 damage that applies Off Guard and resets Lighter Than a Horse's 0.5s delay trip—instantly activating his 2 dead Wood haste notables and `phu_luc: 2`!"
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Peach-Spring Mirror-Brush (Đào Nguyên Kính Bút, G1 Wood/Metal): adds a Wood/Talisman common art to his utility mirror (`kinh`) and triggers a free 0.9 Wood counter-bolt whenever Lighter Than a Horse delays an enemy art."
+        ],
+        "new_effects_or_systems": [
+          "Hard Zero-Damage-Art Compiler Block: reject any combat-compiled NPC build with zero damaging combat arts (`sum(c_art) == 0` and `sum(soul_pct) == 0` and zero passive damage triggers) unless explicitly tagged as a non-combat civilian pacifist."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lighter Than a Horse's 4-second +15% speed, +10 evade, and 0.5s art-delay trip is a nimble movement engine begging for a real attack art to drive.",
+        "biggest_gap": "Zero damaging combat arts (only 38 căn cốt basic attacks!), zero armor, and two of three tree notables 100% dead on unused Wood haste make him completely non-functional."
+      }
+    }
+  }
+}

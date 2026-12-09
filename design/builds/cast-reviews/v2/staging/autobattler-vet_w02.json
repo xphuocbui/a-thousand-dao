@@ -1,0 +1,343 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w02",
+  "reviews": {
+    "khuat_dinh_cuong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Khuất Định Cương brings the core Thiên Xu Stele-Lock + Weigh the Heart package to the arena, and when his Earth-Weight engine spins up it delivers a sturdy, methodical control duel. Over a 45-second fight, The Pivot Does Not Turn, Plant the Stele (dropping +1 Earth stack and +1 Slowed Time every second once two Steles stand), No Crossing the Line, Stone Warden Call, and his 3-second Earthbind Drop continuously bury the enemy under Weights while Tortoise-Scale Armour's Iron Skin Renewed repairs +2% body shield on every Physical art. Add The Star Goes Out stripping three buffs and laying Exposed right before Weigh the Heart's uncapped +7%-per-Earth-stack verdict lands, and you can see how he holds 67.5% Nguyên Anh Elo with a real cast ward.\n\nBeneath that solid floor, however, three jarring auto-battler disconnects stop him from feeling like a tight machine. First, Five-Phase Flag's headline effect (Wheel in the Flag: +5% more damage per element whose BUFF stacks you hold) is 100% dead—not a single one of his 11 arts generates an elemental buff stack! Second, Layered Earth ('Closes: your evade counts nothing') flat-out deletes the +25pp evasion line on Read the Water, and when Read the Water does hand him a guaranteed crit after taking a hit, his flagship nuke Weigh the Heart literally CANNOT crit, downgrading the payoff to a 1.6c anchor drop. Third, unlike Quản Hoài Sơn, he lacks Unmoved Stance to negate Mountain Stance's speed penalty, and with 11 arts plus exponential Plant the Stele Qi costs under Earth Vein Tap, naive auto-AI can easily stumble into slow, Qi-starved middle rounds.",
+      "how_to_improve": "Replace Five-Phase Flag with an Earth-debuff or Formation-buff relic that actually fires in his kit (or add a dual-element buff generator), and swap out Star-Lake Mirror's Read the Water if keeping Layered Earth—its evade is wasted and Weigh the Heart cannot crit. In the Formation Diagram, cap Plant the Stele strictly at 2–3 active Steles so exponential Qi costs never break Earth Vein Tap's upkeep, latch Mountain Stance ON permanently, and sequence The Star Goes Out immediately before Weigh the Heart so the Exposed window amplifies the uncapped verdict.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Compact Boundary Plate (Reserved Ward, 12% Qi, earth/formation): Raises a 22% HP ward and counts as an active formation for Earth Vein Tap from second 0, eliminating any opening Qi-regen blackout.",
+          "Anchor-Line Rebuke (Reactive Ward, metal/earth): Triggers when you block a hit while >=2 Steles stand, firing a free 0.9c Physical Earthbind Drop that procs Iron Skin Renewed."
+        ],
+        "new_items_or_sets": [
+          "Stele-Keeper's Iron Kit (2-piece set for Tortoise-Scale Armour + Earthbind Anchor — 'Pinned to the Border'): Blocking an attack refreshes active Stele timers by 1.5s and applies 1 Earth debuff stack, letting the 2-Stele lock hold without exponential recasting."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Guaranteed-Crit Router': Automatically prevents guaranteed-crit buffs (like Read the Water) from being consumed by non-crittable arts (Weigh the Heart) or routes them straight onto a designated crit-eligible strike."
+        ]
+      },
+      "highlights": {
+        "best_thing": "3-second Earthbind Drop feeding Iron Skin Renewed alongside 2-Stele Slowed Time lock and The Star Goes Out's Exposed strip sets up crunchy Weigh the Heart verdicts.",
+        "biggest_gap": "Five-Phase Flag's buff-element scaling is completely dead with zero buff-stack generators, while Layered Earth zeroes Read the Water's evasion and Weigh the Heart cannot use its guaranteed crit."
+      }
+    },
+    "so_ngoc_ho": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Sở Ngọc Hồ is a sleek 7-art mono-Ice freeze-lock engine that feels like playing a TFT Frozen-Heart / Glacial perma-stun comp—right up until one sneaky art rule trips over its own feet! First, look at why this machine is pure watchability gold: Frost Seal locks her Ice stacks permanently on the opponent once they hit 10 stacks (+150% Ice debuff effect, +300 Cold pen, and a totally FREE Fire-damage downside since she slots zero Fire arts!). With 3-charge Sleet Volley firing five icicles per volley—and Deep Freeze Ring granting +1 extra Ice stack per hit—she rockets past 10, 20, and 30 permanent Ice stacks in seconds! Every multiple of 10 crossed triggers Deep Freeze Ring's 1-second delay on the foe's soonest art; every 5th Rime Lotus petal freezes the foe's clock for 1 full second; Stilled Instant adds +0.5s delay to EVERY enemy art per 10 Ice stacks; and 3-second Frozen Marrow Pact pays 6% HP to launch six-plus free Cold hits and heal 6%+ HP (turning net-positive while shredding the enemy!).\n\nSo why is this terrifying permastack Ice engine only at 65% Nguyên Anh Elo? Spot the silent auto-AI sabotage inside Heart in the Jade Vessel! That stance states: 'When the ward reaches 25% of your health OR the foe carries 10 Ice stacks, the stance ends and the ward is released as Cold damage... consuming ALL Ice stacks.' Because Sleet Volley immediately pushes the foe past 10 permanent Ice stacks, every 6 seconds auto-AI casts Heart in the Jade Vessel, immediately hits the >=10 Ice stacks exit trigger while the frost ward is still at a tiny 3% HP, and WIPES ALL OF HER PERMANENT FROST SEAL ICE STACKS BACK TO ZERO! That instantly starves Frozen Marrow Pact's healing (making her bleed 6% HP!) and resets Stilled Instant's timer-freeze math! Combine that with Clear-Heart Mirror whiffing into non-Soul matchups and zero equipped wards despite +31% ward efficiency, and you see exactly why her Elo lags her kit's true ceiling.",
+      "how_to_improve": "Fix the Heart in the Jade Vessel stack-wipe immediately via Formation Diagram gating: either bench Heart in the Jade Vessel once Frost Seal locks >=10 stacks (letting Frozen Marrow Pact + Stilled Instant + Deep Freeze Ring snowball forever), OR add a guard so Heart in the Jade Vessel only releases when its ward reaches >=20% HP AND foe Ice stacks >= 25 (making the detonation a true match-ending shatter!). Equip a Cold reserved ward to cash in her +31% ward efficiency, and swap Clear-Heart Mirror out in non-Soul fights.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Glacier Vessel Shell (Reserved Ward, 12% Qi, cold): Grants a 24% max-HP Ice ward that counts as a stance ward for Jade Vessel's Composed regen (+2%/s) and activates her +31% ward efficiency.",
+          "Permafrost Latch (Reserve Art, 10% Qi, cold): Whenever an art would consume all Ice stacks on the foe, Frost Seal preserves 10 baseline Ice stacks on the target so the permastack floor never resets to zero."
+        ],
+        "new_items_or_sets": [
+          "Ice Heart Regalia 3pc clarity ('The Keeper's Stillness'): While Heart in the Jade Vessel is active, consuming Ice stacks deals double shatter scaling and leaves behind 10 Frost-Sealed stacks so Shattering Mantle and Frozen Marrow Pact never stall."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Anti-Wipe Guard' (Do not cast stack-consuming arts while permastack keystone is active unless stacks >= X): Vital for Frost Seal / Ten Thousand Poisons builds whose own finishers accidentally delete permanent stacks too early."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Frost Seal + Deep Freeze Ring + 3-charge Sleet Volley turns Frozen Marrow Pact into a self-healing Cold gatling gun while Rime Lotus and Stilled Instant freeze the foe's entire cooldown bar.",
+        "biggest_gap": "Every time auto-AI casts Heart in the Jade Vessel against a 10+ Ice target, it ends early on a tiny ward and wipes all of her permanent Frost Seal Ice stacks back to zero."
+      }
+    },
+    "manh_da_vu": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Mạnh Dạ Vũ plays like a greedy TFT player who tried to pivot from Metal-Water Rain into Thunder-Crit at Stage 4 and forgot to sell half his old board. Look at the genuinely awesome ideas hiding inside this 12-art pile first: Heartbeat of Heaven Drum (Drumbeat: every 4th art is a guaranteed crit AND hands him 1 Thunder buff stack!) cleverly bootstraps Thunder stacks for a cultivator without a Thunder root, letting Chain Arc burn 2 Thunder stacks for an 8-hit 2.5x lightning storm and feeding Answering Peal, Bronze Answers, and Echo of the Dodge on every 4th beat! Meanwhile, Metal Begets Water converts his multi-hit Needle Rain and Flying Blade Retinue strikes into Water buff stacks, while The Night Is Long blankets the duel in 10s of Slowed Time, Stagnation, and +2% Qi/sec.\n\nNow watch why this 12-art kitchen sink stalls at 57.5% Nguyên Anh Elo (1.003x median). First, brutal rotation bloat and mechanical friction: Rain Before the Peal begs for Composed stillness and loses ALL Gathering Rain the instant you cast ANY non-Metal art—in a kit where half his arts are Water, Wind, and Lightning! Deep Lake Stance flickers on/off every 3 seconds under naive auto-AI, eating -30% damage for nothing. Second, harsh resource and crit cannibalization: reserving 20% Qi for Heaven's Pulse ON TOP OF Ebb Tide's -15% max Qi crunches him down to 65% usable Qi across 12 arts, while Drumbeat's -8% crit chance penalty directly neuters Needle Rain's individual needle crits and Chain Arc's 5-hit crit rolls. Third, he carries both root-mutually-exclusive arts (Bronze Answers and The Chain Carries It Down), a dead Rain Curtain notable, an anti-Thunder-only Umbrella passive, and an incomplete 2/3 Night Rain Regalia.",
+      "how_to_improve": "Cut this 12-art sprawl down to a razor-focused 7–8 art loop! Bench Deep Lake Stance and Rain Before the Peal immediately so Composed/stance jank stops sabotaging his tempo, and remove the Thunder-root-gated art he cannot properly use. Wire a Formation Diagram 4-beat Drumbeat synchronizer so cast #4 (guaranteed crit + Thunder stack) ALWAYS lands on Chain Arc or Sundering Wedge, and cast Echo of the Dodge immediately after a 2.5x Chain Arc or Flying Blade Retinue burst.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Umbrella-Rim Deflection (Reactive Ward, water/metal): Broadens Spotted-Bamboo Umbrella's defense—once per 10s absorbs the first heavy elemental hit (any element, double Qi return vs Lightning) and immediately grants 1 Heard stack + 1 Peal.",
+          "Borrowed Bolt Cadence (Reserve Art, 15% Qi, metal/lightning): Replaces Heaven's Pulse for non-Thunder roots; every 4th Metal art hit fires a 0.6c Drumbeat lightning fork that triggers Chain Arc's Thunder-stack threshold."
+        ],
+        "new_items_or_sets": [
+          "Founder's Rain Chain (Missing 3pc for Night Rain Regalia — 'The Rain Answers'): While The Night Is Long stands, every Metal hit chains a 0.35c Water-Thunder arc and removes the non-Metal reset penalty on Rain Before the Peal."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Every-Nth-Cast Slot' (Bind Art X to Beat #4): Essential for rhythmic relics like Heartbeat of Heaven Drum so players deterministically aim the guaranteed crit instead of wasting it on a 0-damage setup art."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Heartbeat of Heaven Drum cleverly bootstraps guaranteed crits and Thunder buff stacks onto a non-Thunder cultivator to fuel 8-hit Chain Arcs alongside Metal Begets Water.",
+        "biggest_gap": "12-art sprawl jams Composed Rain Before the Peal, 3s-flickering Deep Lake Stance, -8% crit Drumbeat tax, and a 35% Qi squeeze (Ebb Tide + Heaven's Pulse) into one noisy, self-interfering rotation."
+      }
+    },
+    "doan_ngoc_hanh": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Doãn Ngọc Hành is the Head of Thiên Xu Tông, yet in a live auto-duel he plays like an unfinished prototype compared to his own Grand Elder Quản Hoài Sơn—sitting 10,000 Elo lower at 55% Nguyên Anh (1.002x median). His baseline 8-art Heavenly Pivot + Deep Vein kit does have a crisp opening punch: North Star Seal (Sealed Writ) triggers on his very first North Star Writ cast, cracking the enemy's guard with 4s of Exposed while stripping their largest buff pile every second AND Naming them for +30% Stone Warden damage and Withering. From there, Stone Wardens + Millstone Palm + Quarry Offering + Mountain Stance stack Weights toward Weigh the Heart and Aftershock Slam.\n\nNow look at the glaring auto-battler brick right in the middle of his signature Regalia: his G4 Seven-Star Array Flag (Seven Lamps Turn) requires firing SEVEN formation-tagged arts to double his ward for 5 seconds and lay 2 Earth stacks. Count how many formation-tagged arts Doãn Ngọc Hành actually owns in his 8-art kit: ONE! Literally just The Pivot Does Not Turn—a zero-damage stance-like toggle on a 4s cooldown! Even if auto-AI foolishly recasts it every 4 seconds on cooldown (burning Qi for nothing), it takes 28 full seconds to light the 7th lamp—and when it finally lights up to 'double your ward for 5s,' he has ZERO compiled wards! Worse, Array Gate's +6% formation attack does zero damage on a 0c formation art, Mountain Stance slows all his casts without Unmoved Stance, his 3/3 Pivot Regalia is locked at 2/3, and he's wearing a generic common G3 armour piece.",
+      "how_to_improve": "Swap Deep Vein Scripture (or add Boundary Stele Array Canon) so he actually owns spammable formation arts like Plant the Stele and No Crossing the Line to light his Seven-Star Array Flag in 10–12 seconds instead of 28! Equip a real reserved or cast Earth ward (like Gate Screen or Boulder Shell) so doubling his ward on Lamp #7 actually protects him instead of whiffing into thin air. In the Formation Diagram, open with The Pivot Does Not Turn -> North Star Writ (proccing Sealed Writ) -> Mountain Stance (latched ON), and align Aftershock Slam's 3rd heavy beat strictly onto Weigh the Heart.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dipper-Lamp Array (Formation Art, earth/formation, cd 3.5s, c_art 1.2): Fires a quick formation beam that lays 2 Earth debuffs and lights 1 Star-Lamp—giving Seven-Star Array Flag a real engine without requiring Boundary Steles.",
+          "North Star Aegis (Reserved Ward, 10% Qi, earth): Grants a 25% HP ward that immediately doubles to 50% HP whenever Seven Lamps Turn reaches Lamp #7, finally giving his Flag a payoff."
+        ],
+        "new_items_or_sets": [
+          "Seven-Star Array Flag tuning ('Seven Lamps Turn'): Also light 1 Star-Lamp whenever a Stone Warden lands its 2nd hit or a Seal art fires, so a 2-scripture Pivot Head can actually trigger his signature G4 relic within a normal 30s duel."
+        ],
+        "new_effects_or_systems": [
+          "Formation UI 'Trigger Reachability Estimator': Computes the minimum seconds required to trigger an item effect like Seven Lamps Turn given the build's actual art cooldowns and flags >20s dead triggers in red."
+        ]
+      },
+      "highlights": {
+        "best_thing": "North Star Seal turns his opening North Star Writ into a brutal 4-second Exposed + continuous buff-strip + Withering lockdown that boosts his Stone Wardens.",
+        "biggest_gap": "His signature Seven-Star Array Flag needs seven formation casts to double his ward, yet he only owns ONE zero-damage formation art and ZERO compiled wards."
+      }
+    },
+    "to_van_chieu": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Tô Vãn Chiếu owns one of the coolest auto-battler win-condition clocks in Wave 2—buried beneath a mountain of dead gear mods, non-combat merchant notables, and Earth-stack cannibalization! First, give credit to her Sunset Cloud Canon core: The Glow Deepens tracks a combat clock that speeds up by +1.5 seconds EVERY TIME she takes a damaging hit, granting +4% uncapped Earth damage every 6 seconds while Robe of the Drifting Glow ramps +15%/+30% healing and regen at seconds 20 and 40. Watching fast multi-hit opponents accidentally accelerate her Sunset Cloud field into a gigantic late-game Last Light on the Field detonation (+12% uncapped Earth damage per Earth stack consumed!) is an awesome 'don't poke the sleeping sunset' fantasy.\n\nNow look at why her compiled build flounders at 52.5% Nguyên Anh Elo (1.001x median). First, FOUR dead scoped mods—three of them on her G4 weapon Tử Điện, Purple Lightning! Because she lacks a Thunder root and is missing its twin sword Thanh Sương, her G4 weapon's +20% Lightning attack, +10% Lightning crit, +12% Lightning speed, and Lightning fork are ALL asleep, reducing her main weapon slot to a bare +10% pierce stick! Her Robe also carries a dead +20% Wood-buff mod. Second, severe Earth-stack cannibalization in auto-combat: Sinking Weight eats 6–9 Earth stacks on a 6s CD while Last Light on the Field eats ALL Earth stacks on a 7s CD, so auto-AI constantly fires Last Light into 2–3 leftover stacks instead of a 15-stack supernova! Third, three of her six tree notables are non-combat economy stats (Spirit Coin, Buried Vault, Gate of Faith), Hundred Refinements slaps -20% art speed onto a bloated 10-art kit, and her Callous/Diligent traits actively cut her own healing by -4.8% each!",
+      "how_to_improve": "Either commit to the Sunset Cloud + Deep Vein Earth-clock shell (benching Hundred-Blades Canon so the 10-art rotation tightens to 7 fast Earth arts, and holding Last Light on the Field via Formation Diagram until Glow Clock >= 24s AND foe Earth stacks >= 12 while holding Sinking Weight after t=15s), OR replace sleeping Tử Điện with an active Earth/Metal seal or wake the Twin Swords set. Drop Hundred Refinements (-20% art speed) unless paired with heavy artifact-power investment, and respec non-combat economy notables for combat defense/wards to reliably reach the 40-second Sunset spike.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dusk-Horizon Ward (Reserved Ward, 12% Qi, earth): Grants a 20% HP ward that absorbs incoming hits while STILL letting those absorbed hits advance The Glow Deepens clock by +1.5s each—making her safe enough to reach 40s.",
+          "Amber Sunset Hold (Reserve Art, 10% Qi, earth): While reserved, Sinking Weight no longer consumes Earth stacks if Last Light on the Field has <=4s cooldown remaining."
+        ],
+        "new_items_or_sets": [
+          "Lone Duck Ring (Missing 3pc for Sunset Regalia — 'The Sky Goes One Colour'): Doubles the Glow Clock bonus on Last Light on the Field and converts 100% of dead Lightning mods on a sleeping Twin Sword into Earth stack-effect while held.",
+          "Merchant's Escrow Charm (G4 Utility Relic): Converts excess co_duyen_pct and mission_income_pct from economic notables into combat ward efficiency and Qi regen so merchant-built elders aren't stat-starved in duels."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Clock & Stack Dual Gate' (Cast Last Light only when Glow Clock >= 20s AND Earth stacks >= 10): Mandatory for Ascension/Time-Bomb nukers so auto-AI doesn't blow the climax on second 10 for 3 stacks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Glow Deepens turning enemy multi-hit aggression into +1.5s/hit clock acceleration for an uncapped Last Light on the Field nuke is a super memorable late-game scaling fantasy.",
+        "biggest_gap": "Her G4 weapon sleeps with three dead Lightning mods, three tree notables are non-combat merchant stats, -20% art speed bogs down 10 arts, and Sinking Weight cannibalizes Last Light's Earth stacks."
+      }
+    },
+    "do_tinh_ha": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Đỗ Tinh Hà is the single most heartbreaking '10/10 dream concept, 4/10 auto-combat execution' build in Wave 2. Read the fantasy first because it is glorious: 'The Army Fights, the Marshal Waits.' Stand completely Composed while your summoned Stone Wardens and Flying Swords hammer the foe, piling up +2 Momentum per second, stacking Earth Weights via Pivot and Army-Breaker's Harness, and arming Army-Breaker Spear's 3-second Called Blow (guaranteed crit + ignore block!). Then unleash ONE cataclysmic Seventh Star Falls backed by ~300% total crit damage, 50% ward bypass, and 4s pre-hit Exposed to split the enemy in half!\n\nNow watch what ACTUALLY happens in a real auto-duel—four stacked self-sabotages blow the whole dream apart! Sabotage #1: His 10-art kit is packed with fast damaging spammers—3s Phantom Sword, 3s Coiling Thrust, 5s Sundering Wedge, 6s Weigh the Heart! Under auto-AI, he NEVER goes 3 seconds without casting a damaging art, permanently resetting his Composed clock so Momentum, The Called Blow, and his 3/3 Harness Earth stacks barely ever charge! Even if The Called Blow DOES arm, 3s Coiling Thrust (spear!) immediately poaches the guaranteed crit away from 6s Seventh Star Falls! Sabotage #2: Read his 3/3 Harness rule carefully—The Seventh Star Falls spends ALL Earth stacks BEFORE striking, explicitly setting Pivot's uncapped +4%/Weight Metal bonus to ZERO on his own finisher (and robbing Weigh the Heart too)! Sabotage #3: He stacks +45 block rating across his Scale Coat, Army-Breaker Spear, Sky Halberd, and Forest of Halberds—then takes Keen Edge, which ZEROES ALL HIS BLOCK RATING while giving an ignore-block effect that his spear and finisher ALREADY HAVE! Sabotage #4: Two dead scoped mods (Kim debuff effect with zero Metal debuffers; Slow art speed with zero Slow arts).",
+      "how_to_improve": "First, DROP Keen Edge immediately—it deletes +45 invested block rating for a redundant ignore-block bonus! Second, strip out or bench the Composed-breaking spammers (Phantom Sword, Coiling Thrust, Sundering Wedge) in a Formation Diagram 'Marshal's Hold' cycle: only cast summons (Stone Warden Call, Flying Sword) and Pivot/Mountain Stance, hold ALL damaging arts for 5–6 seconds until Momentum >= 10 AND The Called Blow is armed, then fire ONLY The Seventh Star Falls as a guaranteed 300%-crit-damage execution! Finally, let Army-Breaker's Harness preserve Pivot's Weight scaling on the thrust that consumes those Earth stacks.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Marshal's Silence (Stance/Reserve Art, 10% Qi, metal/spear): Automatically suppresses all non-summon damaging arts until Momentum reaches >=8 (or 3s Composed), then immediately fires The Seventh Star Falls—making the 'Wait and Strike Once' auto-battler fantasy 100% reliable!",
+          "Spear-Wall Brace (Reactive Ward, spear/physical): Triggers when you block while waiting Composed, adding +2 Momentum and +1 Flying Sword without breaking Composed."
+        ],
+        "new_items_or_sets": [
+          "Army-Breaker's Harness 3pc fix ('The Called Thrust'): Apply Pivot's +4%/Earth-stack Metal bonus to The Seventh Star Falls BEFORE consuming the Earth stacks for Exposed, turning a punishing anti-synergy into an unforgettable climax."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Summon-Only Wait Mode' (Hold all direct damaging arts until Counter >= N): Unlocks an entire archetype of patient one-shot auto-battlers where summons do the poking while the hero charges a mega-blow.",
+          "Engine Anti-Synergy Lint: Warn when Keen Edge (block = 0) is combined with >=30 invested block_rating."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The 'Army Fights, Marshal Waits' blueprint—summoning Stone Wardens and Flying Swords to build Momentum while holding for one 300%-crit-damage armor-piercing thrust—is an incredible auto-battler concept.",
+        "biggest_gap": "3s spammers constantly break his Composed wait clock, Coiling Thrust poaches his Called Blow crit, Keen Edge deletes +45 invested block rating, and his 3pc set wipes Pivot's Earth bonus right before his spear lands."
+      }
+    },
+    "tham_bac_than": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Thẩm Bắc Thần is an auto-battler clockwork masterpiece in the making—a tight, zero-dead-mod 7-art star-array engine whose tempo feels completely unlike anything else in the game! Watch his 12-Hour Armillary spin up across a 45-second auto-duel: at second 0, Mirror of the Star-Fallen Lake (Seen in the Water) reads and COMPLETELY REFUNDS the enemy's very first landed art, marking them so Pole Star Court (The Field Turns) doubles his formation and ring strikes for 6 seconds! Meanwhile, Ring of the Hour drops a 14-second orbital ring every 5-second 'hour' (each ring reducing damage taken by 8% and pulsing 0.4c Earth strikes every second). The moment Hour 3 hits (t=10–15s), rings from three different hours stand simultaneously and THE ARMILLARY TURNS: every ring refreshes, Earth stacks refresh, a fresh 12s pulse joins, and every hour beyond two adds +6% more damage AND +1 Slowed Time EVERY SINGLE SECOND!\n\nOn top of that orbital lightshow, The Stars Bow (which explicitly keeps Composed!) and The Handle Turns loop Earth stacks, ring refreshes, and 0.3s timer delays nonstop—guaranteeing 100% formation uptime so Earth Vein Tap's +50% Qi regen never drops! Then Read the Water hands him a guaranteed crit right as The Star Goes Out lays Exposed, setting up Mountain Presses the Sky (4.2x Sunder slam + 2 Slowed Time when foe carries 10 Earth stacks and 3 Slowed Time—met effortlessly by the Armillary!).\n\nTwo clear gaps explain why such an inventive machine sits at 45% Nguyên Anh Elo instead of 85%: first, he has a glass-astrologer frame (can_cot 52) with ZERO equipped wards—wasting +17% ward efficiency on his canon/mirror AND +40% live ward strength on Read the Water—so aggressive burst killers can chunk him before Hour 3 comes online! Second, naive auto-AI casting Fixed Pole, The Star Goes Out, and Mountain Presses the Sky freely breaks his 3-second Composed window for Fixed Pole's +50% bonus and The Field Turns' 4-second ticks.",
+      "how_to_improve": "Slot a real Earth reserved or cast ward immediately (or add a ward onto Flag of the Turning Dipper) to protect his fragile 52 can_cot frame through Hours 1–2 and actually cash in his +57% ward efficiency! In the Formation Diagram, strictly open with Ring of the Hour -> The Stars Bow -> Ring of the Hour -> The Handle Turns so Hour 3 triggers like clockwork at t=10s, and hold Mountain Presses the Sky until Read the Water's guaranteed crit + The Star Goes Out's Exposed are both live so the 4.2x slam one-shots.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Armillary Dome Ward (Reserved Ward, 12% Qi, earth/formation): Raises an 18% max-HP ward that grows by +6% max HP each time a new 5-second Hour begins—activating his wasted +57% ward efficiency and getting him safely to Hour 3.",
+          "Polaris Alignment (Reserve Art, 10% Qi, earth): While reserved, casting The Handle Turns or Ring of the Hour does not reset Fixed Pole's 3s Composed clock, and Fixed Pole inherits 25% of active Ring damage."
+        ],
+        "new_items_or_sets": [
+          "Flag of the Turning Dipper upgrade: Attach a cast/reserved Earth ward directly to the Flag so Pole Star Court users don't enter duels wardless despite stacking ward_efficiency_pct."
+        ],
+        "new_effects_or_systems": [
+          "Armillary Hour Dial HUD widget: A rotating 12-hour brass dial around the arena ring showing active hour-rings (1/3, 2/3, TURNING!) so watching The Twelve Hours lock in at second 10 feels like peak auto-battler spectacle."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Seen in the Water refunding the foe's opener into double-damage rings while The Twelve Hours locks three staggered 5-second rings at t=10s for an escalating Slowed-Time orbital bombardment.",
+        "biggest_gap": "His fragile 52 can_cot frame equips ZERO wards despite stacking +57% ward efficiency, leaving him exposed to fast burst before Hour 3 turns on."
+      }
+    },
+    "phan_vat_hoa": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Phan Vật Hoa runs one of the most brilliantly engineered, interconnected 3-piece relic machines in the entire cast—pure Backpack Battles economy-turned-combat genius! Watch the auction gavel drop in a 45-second auto-duel: 2.5-second Assay the Ore (+2–3 Metal stacks), Crucible Guard (8% body shield + twice-per-pulse Earth/Metal counter-strikes), Name the Flaw (20% ward pierce + 50 pen + +12% dmg), Third Price (next 3 hits ignore 120 res + +25% dmg), and The Treasure Answers (+50% Metal debuff duration + L3 +35 artifact power) rapidly stack 10+ Metal debuffs onto the foe. Then HAMMER PRICE slams down for +14% uncapped damage per stack, Silencing enemy artifact arts for 3s—and triggering a gorgeous four-way relic cascade!\n\nFirst, Seal of the Land's Riches (Sold) rips 25% of the foe's max Qi straight out of their pool AND wraps Phan in a massive 25% max-HP stance ward! Second, 3/3 Hammer, Pearl and Coin (Going Once, Going Twice) refunds ONE-THIRD of the consumed Metal stacks back onto the foe so the next gavel charges even faster! Third, that 25% stance ward pays 4% HP to fuel Heaven-Purchasing Coin's Bought Fate—letting her flip TWO enemy crits per fight! Fourth, if she takes a killing blow while holding that stance ward, the stance ward takes the fatal hit INSTEAD of cracking her Grown Red Pearl—preserving her Pearl's cheat-death AND full stats for a second lethal save! And once she dips below 60% HP, 2.5s Last Coin Flick goes ballistic at 4x strength (8.0c!)!\n\nWhy does this glorious 8-art machine only sit at 37.5% Nguyên Anh Elo? Look at her Đạo Đồ tree: FIVE of her seven notables are non-combat refining/loot stats (Spirit Coin, Bronze Spade, Silver Ingot, Treasure Nurtured Within, Buried Vault), while Hundred Refinements slaps -20% art speed onto her stack ramp! That speed cut means naive auto-AI risks firing 8s Hammer Price at 7–9 Metal stacks instead of >=10—instantly whiffing Sold, Artifact Silence, AND Going Once, Going Twice all at once!",
+      "how_to_improve": "Wire ONE mandatory Formation Diagram gate and her winrate skyrockets: HOLD Hammer Price strictly until foe Metal debuff stacks >= 10 (never fire at 8 or 9!), and line up The Treasure Answers + Third Price immediately before Hammer Price (or below-60% 4x Last Coin Flick) so 2.5s Assay the Ore doesn't burn Third Price's 3-hit buff. Swap out Hundred Refinements (-20% art speed) or replace at least 3 crafting-only tree notables with Metal speed/HP/crit, and fix the Grown Red Pearl's dead Metal-buff mod.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bidding-War Counter (Reactive Ward, metal/artifact): Triggers when Bought Fate flips an enemy crit, immediately applying 3 Metal debuff stacks to the attacker so the next 10-stack Hammer Price arrives right on schedule.",
+          "Appraisal Lock (Reserve Art, 10% Qi, metal): While reserved, Third Price's 3-hit penetration buff applies exclusively to [heavy] or empowered arts (Hammer Price and 4x Last Coin Flick), never filler pokes."
+        ],
+        "new_items_or_sets": [
+          "The Grown Red Pearl fix: Swap its dead stack_effect_pct +24 [kim, buff] mod to stack_effect_pct +24 [kim, debuff] or art_speed_pct +10 [artifact], directly accelerating her 10-stack Hammer Price threshold."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Strict Threshold Hold' (Hold Hammer Price until Metal stacks >= 10): Non-negotiable for all-or-nothing 10-stack cashout arts where firing at 9 stacks loses an entire 3-piece set bonus.",
+          "Craft-to-Combat Stat Bridge for Way of Craft (ky_craft): Convert 100% of refining_success points into +2% artifact_power_pct / +1.5% artifact art speed in combat so master refiners don't lose duels for investing in their own Way."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A 10-stack Hammer Price triggering Sold (25% Qi drain + 25% HP stance ward) -> fueling double Bought Fate crit-flips -> shielding her Grown Red Pearl from cracking is peak 3-piece set synergy.",
+        "biggest_gap": "Five non-combat crafting notables and Hundred Refinements' -20% art speed slow her ramp so naive auto-AI risks firing Hammer Price at 8–9 stacks and whiffing the entire 3-piece cascade."
+      }
+    },
+    "tham_trung_binh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Thẩm Trọng Bình has a genuinely spicy cross-school hook—North Star Writ carries the seal tag, bridging Heavenly Pivot straight into Nine Seal Ledger's 5-seal Soul-and-Time engine alongside Echoing Ring's 25% free-repeat chance! When Frozen Hour Seal drops 3 Slowed Time and shaves 1 full second off all his cooldowns, right before Branding Seal slams for 3x pure ward-bypassing Soul damage and Ambush Talisman springs a 5x Death Trap, you can see a sharp judicial executioner trying to break out.\n\nSadly, the rest of his build actively drags him to the bottom third of Nguyên Anh (32.5% Elo, 0.969x median) via three glaring auto-battler blunders. Blunder #1: He takes the Open Sky keystone (+5% ward per EMPTY item slot, Closes: -30% artifact power) despite wearing THREE FULL ARTIFACTS (0 empty slots!) including his signature Ledger Seal! He literally paid -30% artifact power for zero empty-slot scaling! Blunder #2: Severe Qi suffocation! He runs Long-Road Ward (draining 0.377 Qi/s nonstop), Earth Vein Tap (ZERO Qi regen while no formation stands—and his ONLY formation art among 12 arts is The Pivot Does Not Turn!), AND expensive 7–8% Qi Deep Vein Earth arts! Blunder #3: 12-art rotation bloat and Seal cannibalization! All four Ledger Seal arts fight over the same Seal counter (spending 2–4 Seals each) while Deep Vein arts dilute his Seal generation, Mountain Stance slows his casts with no speed negation, and ZERO arts in his 12-art kit apply Slackened Soul for Branding Seal or Ledger Stamp!",
+      "how_to_improve": "Drop Open Sky immediately to stop burning -30% artifact power with 0 empty slots, and cut Deep Vein Scripture completely (shrinking from a clunky 12 arts to a lethal 8-art Pivot + Nine Seal Ledger core, which also stops Qi-starving Long-Road Ward!). Replace Deep Vein with a Slackened-Soul applicator or a real formation art for Earth Vein Tap, and wire a Formation Diagram Seal priority: build 4 Seals via Ambush Talisman + North Star Writ + Ledger Stamp -> cast Frozen Hour Seal (for 1s global CDR!) -> cash out Branding Seal into low-HP/Exposed foes.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Docket-Weighing Seal (Soul/Seal Art, cd 4s, c_art 1.3): Applies 2 Slackened Soul (6s) and 1 Seal—finally enabling Branding Seal's 3x pure-Soul strike and Ledger Stamp's empower cleanly.",
+          "Equilibrium Scale Ward (Reserved Ward, 12% Qi, can_bang): Replaces Qi-draining Long-Road Ward; grants a 20% HP ward that reflects 15% of damage exceeding your opponent's HP lead."
+        ],
+        "new_items_or_sets": [
+          "Bridge Court Ledger Set (2-piece set for Ledger Seal + Echoing Ring — 'Double Entry'): Whenever Echoing Ring's 25% free-echo procs on a Seal art, refund 1 Seal and 3% max Qi—solving both Seal starvation and Qi drain."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Resource Spender Priority' list: Lets multi-spender builds (like 4-spender Nine Seal Ledger) assign rank 1/2/3 priority (e.g., Frozen Hour Seal > Branding Seal > Ambush Talisman) so low-value spenders don't steal Seals from the best finisher."
+        ]
+      },
+      "highlights": {
+        "best_thing": "North Star Writ feeding Nine Seal Ledger's 5-seal Soul/Time loop with Echoing Ring's 25% free double-strikes is a cool judicial combo core.",
+        "biggest_gap": "Open Sky nerfs his artifact power by -30% with zero empty item slots, while a 12-art Deep Vein splice + Qi-draining ward under Earth Vein Tap starves both his Qi and his Seals."
+      }
+    },
+    "on_trong_luong": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Ôn Trọng Lương is an absolute blast to watch—a ruthless, compact 6-art Kết Đan Bridge-Troll Juggernaut sitting at 99.0% of his realm (1.479x median Elo!) who literally taxes the opponent's mana bar to zero every time they dare swing at him! Look at the sheer beauty of this focused Backpack Battles / TFT Mana-Reaver Thornmail machine: he stacks a staggering +137 block rating across Keystone Toll Seal (+30), Immovable Mountain (+25), East Pillar Shield (+15), Mountain Root Stance (+15), and three block notables. Every single attack he blocks triggers Keystone Toll Seal (stealing 1% enemy Qi into his own!) AND every 5th block triggers 3/3 Twin Bridges (burning ANOTHER 3% of enemy max Qi into his own!)—while 4s Bone-Turning Palm slaps them with Qi Disruption and 50% Force damage!\n\nEven smarter: Immovable Mountain makes him 100% immune to Slowed Time and timer delays—AND its downside ('art speed modifiers do nothing') actually shields him from Mountain Root Stance's -20% art speed penalty! Meanwhile, Debt Stone fires free 0.75c counters every 6 hits taken, Bastion Reprisal's beefy body shield (+47% body_shield_pct!) bursts for 2.5c + 6 Earth + 2 Strata when cracked, Sinking Weight delays every foe art by 2 seconds, and Strata Hammer escalates from Fault Line (2.5x) straight into a catastrophic 5.0x Sundering Collapse! Watching a greedy bridge merchant casually shrug off an entire combo, steal 20% of the enemy's Qi bar, and then crush an OOM opponent with a 5x hammer is top-shelf auto-battler joy.\n\nOnly ONE real auto-AI snag prevents a 9.5 masterpiece: he carries BOTH Mountain Stance (4s cd) AND Mountain Root Stance (6s cd). Because they share the stance slot, naive auto-AI toggles between them—and every time Mountain Root Stance overwrites Mountain Stance, he loses his Strata-on-hit and the Mountain Stance unlock for 3x Bastion Reprisal, 3.5x Sinking Weight, and 5x Strata Hammer Collapse! (Plus Immovable Mountain's +22.5% [slow] attack mod is dead since none of his 6 arts carry the slow tag.)",
+      "how_to_improve": "Solve the dual-stance collision in one Formation Diagram click: latch Mountain Stance ON permanently (and bench Mountain Root Stance, or only toggle Mountain Root on when Strata >= 8 is already banked and HP < 40%) so Strata Hammer's 5x Collapse and Bastion Reprisal's 3x slam NEVER miss their stance trigger! Adding one slow-tagged Earth art or swap-in relic (like Mountain-Mooring Anchor) would also wake up Immovable Mountain's dead +22.5% [slow] attack modifier.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Toll-Gate Crush (Heavy Earth/Slow Art, cd 7s, c_art 2.8): Carries the [slow] tag (waking Immovable Mountain's dead +22.5% mod!), deals +15% more damage per 10% Qi the foe is missing, and adds 2 Strata.",
+          "Pillar-Cap Ward (Reactive Ward, earth/block): Triggers every 5th block alongside Pillar in the Flood, restoring 10% body shield so Bastion Reprisal can burst multiple times per duel."
+        ],
+        "new_items_or_sets": [
+          "Twin Bridges 3pc synergy tweak ('Pillar in the Flood'): Allow Mountain Stance and Mountain Root Stance to coexist as a combined 'Bridge-Pillar Stance' (like rooted-bark!), completely eliminating his dual-stance overwrite risk."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Primary Stance Lock' (Never allow Stance B to overwrite Stance A): Essential for any build with two stance arts so auto-AI doesn't erase its own finisher conditions.",
+          "Live 'Qi Stolen' floating purple counter on blocked hits so the toll-collector fantasy pops visually on every parry!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "+137 block rating feeding Keystone Toll Seal and 3/3 Twin Bridges turns every enemy swing into a Qi-draining toll tax that starves opponents right into a 5x Strata Hammer Collapse.",
+        "biggest_gap": "Mountain Stance and Mountain Root Stance overwrite each other in naive auto-combat, breaking his Mountain Stance unlocks for 5x Strata Hammer and 3x Bastion Reprisal."
+      }
+    },
+    "nghe_hong_dau": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Nghê Hồng Đậu is a gloriously sadistic auto-battler horror show—sitting at 96.5% Kết Đan (1.360x median Elo!) by combining permanent infinite-duration Poison, a swarming army of Chaos-spitting Thornlings, double 2-second Charms, and Heal-to-Soul-Thorn nukes! Look at how brilliantly her two keystones lock together: Ten Thousand Poisons makes EVERY Poison batch last UNTIL THE FIGHT ENDS (+100% Wood debuff effect, +50% Poison attack, and its -25% hit damage downside barely scratches a Poison/Chaos-tick queen!), while Strangling Vines (+120% Wood debuff effect, Slowed Time at 5 Wood stacks) has its -15% art speed penalty cleanly offset by Marching Dirge's +20% art speed!\n\nWatch a 40-second auto-duel dissolve into pure venomous dopamine: A Branch in Spring plants a red bean that automatically grows +1 PERMANENT Poison stack every single second, backed by 6-thorn Thorn Rain and Blight Canker (which turns Chaos ticks into Stagnation -> Withering!). The moment the foe hits 8 Poison stacks around second 5, her 2/2 Tea at the Manor set auto-triggers The Second Cup: a free 2-second Charm + Poison refresh + 2 Heavy Breath, followed later by her manual Second Cup Charm! Meanwhile, Thornling Grove ramps into an army of up to FIVE Chaos-spitting Thornlings that EACH seed another permanent Poison stack every 2 seconds! Every Chaos tick triggers Bloodroot Pact healing -> and EVERY SINGLE HEAL triggers Thorn Lullaby to stab the foe's SOUL up to THREE TIMES PER PULSE! Then Gather More cashes out the aged Poison mountain for huge Chaos burst and %HP healing.\n\nThree specific execution wrinkles keep this from a 9.5 masterpiece: first, naive auto-AI fires Gather More (8s cd, triggers at >=4 Poison!) WAY too early—wiping her permanent Poison farm at 10 stacks right before Thornling Grove (wants 25 Poison!) or Bloodroot Pact (wants 15 Poison to repay its 6% HP cost!) can pop off! Second, Marching Dirge on a 3s CD risks toggling on/off instead of sustaining its +20% speed aura. Third, her G4 sword Phi Hồng carries two dead sword-tagged mods (+22% sword attack, +8% sword crit) with zero sword arts in her 10-art kit.",
+      "how_to_improve": "Add two crucial Formation Diagram locks: (1) Hold Gather More strictly as an EXECUTE (fire ONLY when foe HP <= 40% OR Poison stacks >= 30 AND poison_age >= 12s) so her permanent Ten Thousand Poisons farm always fuels 5-Thornling swarms and full Bloodroot Pact refunds before the big harvest! (2) Latch Marching Dirge ON until Measure >= 8 (only pop its finale when bursting or low on Qi). Swap Phi Hồng's dead sword mods or slot a Wood-poison sword art once Tàn Hồng is found.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Red-Bean Thorn Strike (wood/sword/poison, cd 3.5s, c_art 1.4): A graceful Poison-laced sword cut that lays 2 Poison stacks and activates both dead sword mods on Phi Hồng while counting as a Wood poison refresher for A Branch in Spring.",
+          "Velvet Tea Veil (Reactive Ward, wood/charm): Triggers when hit while below 50% HP, granting a 12% HP ward and applying 1s Charm + 3 Poison stacks (12s cd) to cover her fragile 52 can_cot frame."
+        ],
+        "new_items_or_sets": [
+          "Tàn Hồng, Fallen Red (Missing 2pc Twin Sword with Phi Hồng — 'Scattered Petals'): Allows all [thorn] and [poison] arts to count as [sword] hits for Half of a Pair, waking Phi Hồng's +22% attack and +8% crit across her whole kit."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Execute-Only Cashout' Rule (Hold Gather More until Poison >= 30 or lethal): Essential for every DoT-detonation build so auto-AI stops wiping its own scaling engine on second 8.",
+          "Live 'Poison Age & Lethal Harvest Preview' glow on Gather More's icon when a harvest would deal lethal Chaos damage!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Permanent growing Red-Bean Poison spawning up to five Chaos Thornlings while Bloodroot Pact healing triggers triple-pulse Thorn Lullaby soul stabs and double Charms is pure venomous bliss.",
+        "biggest_gap": "Naive auto-AI fires Gather More far too early at 8–12 Poison stacks, wiping the permanent Poison farm needed by Thornling Grove and Bloodroot Pact, while Phi Hồng has two dead sword mods."
+      }
+    },
+    "hung_phan_vu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Hùng Phần Vũ is an absolute 10/10 auto-battler dopamine masterpiece—a razor-tight 6-art, zero-dead-mod self-immolating volcano brawler (92.9% Kết Đan, 1.311x median!) where EVERY SINGLE ART, RELIC, NOTABLE, AND KEYSTONE interlocks with zero wasted clicks and zero auto-AI brick risk! Watch this glorious furnace roar to life from second 0: Into the Vent literally SETS HIMSELF ON FIRE with 10 self-Burn stacks while Red Cloud Banner adds +1 Fire Fury buff and +1 MORE self-Burn every 3 seconds! Because he stacks an absurd +840 Fire resistance and Cool Ash burn resist, his own flames barely singe him—yet EVERY SINGLE SELF-BURN TICK pumps up to FIVE uncapped feather_heat stacks per pulse into his fists (3 from Into the Vent + 2 from Feathers Burn's tempering window!), AND carrying self-Burn boosts his healing by +30%—cleanly canceling out Nirvana's -30% healing taken downside!\n\nBy second 12, his punches turn nuclear: Feathers Burn's passive triggers on EVERY fist cast (including 3-second Scorch Fist!), firing an extra FREE Fire explosion of 0.10 x feather_heat! At 30+ heat, every 3-second jab casually detonates a +3.0c bonus Fire bomb while Wall of Red Rock paints Burn + Slowed Time to turn Scorch Fist 100% Fire! Now try to kill him—good luck! When his thick +48% body shield finally cracks, 3/3 Standing in the Fire (Burn and Get Back Up) instantly heals him for 15% HP AND arms his next punch for a +2.0c Fire haymaker! When he hits 33% HP, Stand in the Ash triggers a 3-second mega-heal scaling off his uncapped feather_heat (easily +50–70% max HP!) AND procs Kiln Hill's Burning Ground! And when a lethal blow FINALLY lands, Nirvana of the Red Wall refuses death, rises at 50% HP with all debuffs cleansed, STOPS THE FOE'S CLOCK FOR 2 FULL SECONDS, and blasts a 2.2c + 6-Burn counter-nova—with Standing in the Fire (33% rise) and Nirvana (30% rise) standing behind it! Watching a scarred brawler light himself on fire, heal off the ashes, and punch through a 2-second time-stop rebirth is pure auto-battler perfection!",
+      "how_to_improve": "This machine is already near-flawless; the only two polish tweaks are (1) clarifying/guaranteeing sequential trigger priority across his three lethal-refusal sources (Nirvana of the Red Wall 50% time-stop rise -> Standing in the Fire 33% -> Nirvana 30%, or swapping Nirvana keystone for a Fire-shield/block keystone if the refusal budget only allows one rise!), and (2) adding a small repeatable body-shield refresh so Burn and Get Back Up's 15% heal + 2.0c fist proc can fire more than once per duel.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinder-Hide Reforge (Reactive Ward, fire/body): Triggers when Stand in the Ash finishes its 3s heal or when feather_heat exceeds 20, regenerating a fresh 12% max-HP body shield so Burn and Get Back Up can detonate a second and third time!",
+          "Vent-Draft Stoker (Reserve Art, 10% Qi, fire/body): While reserved, feather_heat never decays below 8 stacks and every 10 feather_heat grants +10% block rating."
+        ],
+        "new_items_or_sets": [
+          "Standing in the Fire 3pc polish ('Burn and Get Back Up'): Explicitly stack its 33% rise AFTER Nirvana of the Red Wall's 50% time-stop rise (or convert a redundant second refusal into +25% body shield + 10 feather_heat on rise)."
+        ],
+        "new_effects_or_systems": [
+          "Visible 'Furnace Heat Gauge' blazing around the character's fists as feather_heat climbs past 15 / 30 / 50—maximum visual clarity for self-burn berserker dopamine!",
+          "Refusal-Budget Conflict Tooltip: Clearly shows in the loadout UI whether multiple cheat-death effects chain sequentially or compete for one shared per-fight refusal budget."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lighting himself on fire with Into the Vent and Red Cloud Banner to stack uncapped +0.10/heat bonus explosions on every 3s Scorch Fist, fuel a huge Stand in the Ash mega-heal, and cancel Nirvana's penalty is pure 6-art auto-battler perfection.",
+        "biggest_gap": "Nirvana of the Red Wall, 3pc Standing in the Fire, and Nirvana keystone may compete for the same single per-fight refusal budget, and his body shield has no way to refresh for repeat Burn-and-Get-Back-Up procs."
+      }
+    },
+    "doan_thanh_lang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Đoàn Thanh Lãng is one of the most distinctive, readable, and satisfying bruisers in the entire game—a 92.9% Kết Đan (1.311x median!) frost-coast whale hunter whose harpoon-line loop feels ripped straight out of a top-tier Backpack Battles bleed/tether build! Look at the crisp math that makes his kit hum with zero dead mods: Throw the Iron sits on a 4-second cooldown (~3.8s with physical speed) and applies 3s Bound + 2s Slowed Time. Stack his +24% status duration from Canglang Harpoon and Sworn-Ice Ring, and Bound stretches to ~3.72 seconds—giving him NEAR-100% BOUND UPTIME on pure autopilot! That single tether lights up his entire build simultaneously: 5s Haul In ALWAYS lands empowered (+60% + 15%/sec Bound damage + 0.3s delay!), Canglang Harpoon gives permanent 3% damage leech, 3/3 Old Ivory Hunt heals 1% HP/sec AND ramps +4% MORE Physical damage every second Bound holds, AND Throw the Iron's 2s Slowed Time immediately unlocks Gathering Wave's cresting surge!\n\nOn defense, Canglang Body Canon feels awesome to watch in action: Wash the Hat Strings pumps 2.5% HP/s for 4s while halving Cold damage; Wash the Feet turns the second incoming hit into BOTH a heal AND a fresh body shield; and Ninth Fathom cleanses Slow/Drunk with a clutch 1-second full-damage-immunity dive! Add Ebb Tide's blazing +62.5% Water art speed and +30% emergency Qi refill fueling Swelling Tide Palm and Brimming Cup, and he plays like a relentless sea-hunting juggernaut.\n\nOnly one real auto-AI wrinkle keeps him from 9.0: Ebb Tide's +62.5% Water art speed accelerates 3s Deep Lake Stance down to a frantic ~1.8s cooldown! Without Formation Diagram stance locking, Deep Lake Stance flickers on and off constantly (eating -30% damage inside and overwriting Wash the Feet right before it can absorb the second hit into a shield!).",
+      "how_to_improve": "Add two simple Formation Diagram rules: (1) Bench Deep Lake Stance (or lock it to exit ONLY at >=6 Water stacks / <=50% HP and never overwrite an active Wash the Feet stance!) so Ebb Tide's hyper-fast Water speed pours straight into Swelling Tide Palm, Brimming Cup, and Gathering Wave instead of flickering stances; (2) Sequence Throw the Iron -> Haul In -> Swelling Tide Palm so Haul In always lands at the 3rd second of Bound (+105% bonus damage!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Floe Anchor Ward (Reactive Ward, physical/water): Triggers when Wash the Feet absorbs a hit into body shield, immediately extending Bound on the attacker by 1.5s and adding 2 Tide—bridging Canglang Body directly into Still Moon Tide!",
+          "Taut-Line Tether (Reserve Art, 12% Qi, physical): While reserved, Bound never drops below 1s remaining while you fire Water arts, letting Drag It to the Ice's +4%/sec Physical shred ramp unbroken across a 40-second hunt."
+        ],
+        "new_items_or_sets": [
+          "Old Ivory Hunt 3pc bonus spice ('Drag It to the Ice'): Also let Swelling Tide Palm count as Physical-benefiting for the +4%/sec Bound vulnerability so his Water waves scale off the harpoon line too."
+        ],
+        "new_effects_or_systems": [
+          "Visual 'Harpoon Qi-Line' tether graphic connecting hero and foe during Bound, glowing brighter as Drag It to the Ice stacks +4%/+8%/+12% vulnerability each second—huge watchability upgrade!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Status-duration stacking stretches Throw the Iron into near-100% Bound uptime on autopilot, permanently powering Haul In, leech, Old Ivory Hunt's escalating Physical shred, and Gathering Wave crests.",
+        "biggest_gap": "Ebb Tide's +62.5% Water art speed turns 3s Deep Lake Stance into a frantic ~1.8s auto-toggle trap that overwrites Wash the Feet before it can convert incoming hits into shield."
+      }
+    },
+    "ninh_truc_thuc": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Ninh Trúc Thực is easily the wildest high-wire gamble in Wave 2—a 6-art, zero-dead-mod bamboo farmer sitting at 91.9% Kết Đan (1.297x median!) whose signature mechanic is a literal ALL-IN SUICIDE-BLOOM TIME BOMB! First, marvel at the clever unintended clockwork of his 3/3 The Yearly Seed set (Forced to Seed): 'If you go 10s without casting a Fire art while carrying Wood buff stacks, all your Wood buff stacks flower at once: each heals 3% of max HP and the 10s clock restarts.' Because he carries ZERO Fire arts in his 6-art kit, Forced to Seed automatically fires on a strict 10-second metronome—converting his Seed of Spring Wood stacks into massive 24–36% max-HP burst heals every 10 seconds while Seed-Warming Censer paints +1 Fire buff and +0.5% HP/sec regen on every Wood-buff gain! Combine that with Verdant Cycle's tight 4-art core (Seed of Spring + Rooted Form + Second Spring + Harvest Bloom) and Store the Culm's +45 resist / 8% dampen storing window, and he bulldozes the opening 15 seconds.\n\nNow brace for the terrifying auto-AI cliff buried in The Flowering: the moment he has >=2 stored bloom layers AND either he drops to <=65% HP OR the foe drops to <=45% HP, The Flowering detonates all stored bloom (6% HP heal + 3 Poison + 1 Wood buff per layer)—AND PERMANENTLY SEALS ALL WOOD ARTS FOR THE REST OF THE FIGHT! Because ALL SIX of his arts are Wood arts, if an aggressive opponent pokes him to 65% HP at second 10 when he only has 2 bloom layers, The Flowering pops for a measly 12% heal + 6 Poison stacks and PERMANENTLY SILENCES HIS ENTIRE KIT into a basic-attack stick! Add zero combat keystone (Spirit Garden is 100% farm-plot economy!) and Forced to Seed wiping his Wood stacks right before Harvest Bloom checks for 10 Wood stacks, and you have a high-variance rollercoaster!",
+      "how_to_improve": "Put an ironclad Formation Diagram safety catch on The Flowering: NEVER allow it to fire below 7–10 stored bloom layers (or until foe HP <= 30%), so that when the grove finally flowers and seals his Wood arts, the 24–30 Poison detonation is a guaranteed checkmate instead of a 2-layer self-brick! Consider slotting one cheap Fire ember art (or a Fire-tagged reserve) if you want to delay Forced to Seed until after Harvest Bloom finishes spending Wood stacks, and swap Spirit Garden for a real combat Wood keystone like Ageless Pine or Strangling Vines.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Censer-Smoke Spark (Fire/Wood Art, cd 8s, c_art 1.2): A quick Fire ember flick that resets Forced to Seed's 10s dry clock on demand, refreshes all Wood buff stacks, and adds +1 Wood buff—letting the player actually play the 'prevent flowering' minigame!",
+          "Withered-Culm Last Stand (Passive/Reserve Art, 10% Qi, physical): Activates ONLY while in the 'flowered' Wood-sealed state, tripling basic-attack speed and causing basic attacks to detonate 1 Poison stack as Chaos damage so a post-Flowering bamboo elder still has an exciting endgame."
+        ],
+        "new_items_or_sets": [
+          "Bell of the Flowering item effect ('Sixty-Year Toll'): While you remain un-flowered, each completed 10s Forced-to-Seed cycle adds +2 permanent stored bloom layers automatically—making a 30-second patience payoff truly cataclysmic."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Lethal / Min-Stack Lock' for irreversible once-per-fight self-seal arts like The Flowering (e.g., 'Lock until bloom >= 8 OR foe HP <= 25%'), preventing auto-AI from accidentally bricking all 6 arts at 65% HP."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Having zero Fire arts turns 3/3 Forced to Seed into a hilarious, rock-solid 10-second metronome of massive 24–36% max-HP Wood-buff heal bursts feeding Verdant Cycle.",
+        "biggest_gap": "Triggering The Flowering at 65% HP with just 2 bloom layers permanently silences all six of his Wood arts for the rest of the duel, and Spirit Garden contributes zero combat keystone power."
+      }
+    },
+    "gia_hoi_xuan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Giả Hồi Xuân is the ultimate anti-meta specialist of Kết Đan—a super clean, zero-dead-mod 6-art apothecary sitting at 89.4% of her realm (1.249x median Elo!) who makes Poison and Curse builds (like Nghê Hồng Đậu!) wish they had stayed home. Look at why her compact 6-art loop runs like silk: unlike so many casters who take Ageless Pine with zero Wood buff generators, Giả Hồi Xuân feeds Ageless Pine from TWO separate engines—Seed of Spring (+4 permanent Wood buffs + Seed -> +4 MORE!) AND Apricot Second Spring (+2 permanent Wood buffs + 5s escalating HoT!). By second 15, her unexpiring Wood buff pile cranks Rooted Form into an automatic 6–8 Poison/pulse factory while THREE dedicated heal arts (Second Spring, Draw the Poison, Apricot Second Spring) rapidly tick Second Spring's 3-Spring echo counter to double-fire Harvest Bloom's 4x Chaos-bloom ripple!\n\nOn top of that tight core, Draw the Poison cleanses 2 debuffs and 1 curse every 5 seconds, and her 3/3 Apricot Clinic set (Apricot Clinic's Spring) flips any Poison or Curse her Needles draw into HEALING OVER TIME! Watching an enemy poison-assassin accidentally heal her to full while her own Rooted Form poisons them to death is pure counter-pick satisfaction.\n\nTwo real auto-battler limitations hold her at 7.5 instead of 8.5–9.0. First, matchup polarization: against clean Physical/Sword/Earth/Water opponents who apply zero Poisons or Curses, BOTH her signature Second Spring Needles effect AND her entire 3/3 Apricot Clinic set bonus sit completely idle! Second, echo dilution: with 4 of her 6 arts dealing zero direct damage (3 heals + 1 stance), naive auto-AI firing Second Spring's 3-Spring repeat ('fires your last art again') has a high chance of wasting the full-power repeat on a redundant heal or Rooted Form toggle instead of Harvest Bloom!",
+      "how_to_improve": "Lock two surgical Formation Diagram wires: (1) Latch Rooted Form ON permanently after cast #1 so it never toggles off or gets echoed; (2) Force Harvest Bloom to fire IMMEDIATELY ahead of Second Spring's 3rd-Spring repeat so the full-power echo ALWAYS doubles Harvest Bloom's 4x Chaos ripple instead of a 0-damage cleanse! Give her 3/3 Apricot Clinic set a baseline non-Poison trigger (e.g., overhealing converts into a small Poison/Light pulse aligned with her Way of Life and Death) so she doesn't lose her 3-piece set in non-DoT matchups.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tasted Venom Needle (wood/poison/needle, cd 5s, c_art 1.4): Draws 1 stack of her own dormant meridian poison onto the foe (3 Poison + 1 Curse) and triggers Apricot Clinic's Spring self-heal—making her 3/3 set reliably fire in EVERY matchup!",
+          "Apricot-Bark Poultice (Reactive Ward, wood/heal): Triggers when taking Fire damage (patching Ageless Pine's -25% Fire resist weakness), cleansing 3 Burn stacks and converting them into a 15% HP ward."
+        ],
+        "new_items_or_sets": [
+          "Apricot Clinic 3pc broaden ('Apricot Clinic's Spring'): In addition to turning drawn poisons/curses into healing, convert 35% of any overheal from needle arts into a Light/Chaos pulse (bridging directly into her Way of Life and Death!)."
+        ],
+        "new_effects_or_systems": [
+          "Formation Diagram 'Echo Target Lock' (Ensure Art X is always the 'last art fired' before Second Spring's 3rd Spring): Essential for healer-heavy kits so full-power repeats never waste themselves on a 0-damage cleanse."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Dual permanent Wood-buff generators (Seed of Spring + Apricot Second Spring) supercharge Ageless Pine and Rooted Form while 3-heal Spring echoes double-detonate Harvest Bloom and counter-heal off enemy Poisons.",
+        "biggest_gap": "Her signature Needles and 3/3 Apricot Clinic set do literally nothing against non-Poison/Curse opponents, and naive auto-AI frequently wastes Second Spring's repeat on a heal instead of Harvest Bloom."
+      }
+    }
+  }
+}

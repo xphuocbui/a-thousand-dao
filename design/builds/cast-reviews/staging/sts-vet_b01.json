@@ -1,0 +1,465 @@
+{
+  "advisor": "sts-vet",
+  "batch": "batch_01",
+  "reviews": {
+    "mac_quy_khu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Before the Sects acts like an S-tier Slay the Spire energy-and-draw engine (every 2s on cast: +2 Ice, +2 Fire, +4% HP/LL, +15 dampen), effortlessly funding dual HP-cost payoffs (frozen-marrow-pact 6% HP, blood-fed-pyre 5% HP) while activating All Rivers Return to the Abyss (+30% more dmg, Withering).",
+        "Multi-axis setup-to-payoff rhythm shines in play: sleet-volley (3 charges x 5 icicles) + exposing-thread (-100 res) chain cleanly into shearing-palm crit-tears, stilled-instant timer freezes, and shattering-mantle shield slams.",
+        "Vase of the Abyss + What the Old Man Kept 2pc creates a dramatic 2s time-stop turn-skip combo window at <=50% HP, backed by ash-rebirth death refusal for unmatched late-fight clutch."
+      ],
+      "weaknesses": [
+        "At 10 active arts, plain chaos-bolt (2s/0.03) is vanilla filler that dilutes an otherwise razor-sharp rotation.",
+        "stilled-instant, shattering-mantle, heat-haze, and ash-rebirth can cannibalize Ice/Burn stacks if mis-sequenced, while Sun and Rain (-30% max LL) + Earthen Armour (-20% max LL) + 15% reserve leave a tight linh lực ceiling.",
+        "Water Begets Wood, Wood Begets Fire, and Ageless Pine keystones have minimal self-buff fuel outside the 2pc Vase spill."
+      ],
+      "improvements": [
+        "Cut vanilla chaos-bolt (or swap it for a Water/Wood self-buff generator) to trim the deck to 9 cards and actually fuel the Five-Element Generating Cycle keystones.",
+        "Drop Earthen Armour (-20% max LL) since shattering-mantle already refreshes shields and Before the Sects wants continuous casting rather than 3s no-hit waits.",
+        "Pilot stilled-instant and heat-haze strictly after sleet-volley reloads so Ice/Fire stacks never dip below the 6/6 Abyss threshold."
+      ],
+      "summary": "A flagship tempo-combo masterpiece whose passive 2s sustain/stack pulse turns a 10-card Ice-Fire-Chaos toolbox into a nonstop HP-spend, time-stop, and resistance-shred engine. Trimming vanilla chaos-bolt and the redundant -20% max-LL Earthen Armour keystone would make this deck virtually flawless to pilot."
+    },
+    "tu_nhat_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Ultra-tight 6-card active art deck with zero filler: umbral-eclipse-shroud (3.5s) banks Umbra, Shadow Veil, Shadow Erosion, and Blinded to supercharge all four Light/Dark payoffs (corona-lance-of-totality 2.15x/45% bypass, twin-orb-convergence 1.6x, eclipse-heaven-light-slash 1.8x, eclipse-mirror-reflection 1.5x).",
+        "Crisp offense-defense cadence via penumbra-mirror-ward (+18% evade, heal, 14% ward, Light counter-flare) feeding Dark of the Moon (evade -> guaranteed crit) and blade crit/evade heals, wards, and linh lực returns.",
+        "Sustainable 30-60s tempo: crit linh lực returns on corona-lance-of-totality and eclipse-heaven-light-slash plus twin-orb-convergence's 2.5% LL siphon cover 0.045-0.06 art costs even with 15% reserved."
+      ],
+      "weaknesses": [
+        "Passive gear and keystones pile on bizarre self-sabotaging curses: body-vajra-hide-armour cuts healing -20% for an hp_cost shield effect with zero hp_cost arts, and Open Sky taxes -30% artifact power with 0 empty gear slots.",
+        "Stacking Heaven's Eye (-30% ward), Utmost Yang (-30% ward), Utmost Yin (-20% hit dmg), Nirvana (-30% healing taken), and Ageless Pine (zero Wood buffs) blunts the deck's sleek ward-and-burst rhythm.",
+        "No Exposed applicator in the 6-card kit leaves Heaven's Eye's Exposed-crit L5+20 trigger dormant."
+      ],
+      "improvements": [
+        "Replace body-vajra-hide-armour with an evade/ward robe that does not impose a wasted -20% healing penalty.",
+        "Drop Open Sky (-30% artifact power), Utmost Yin (-20% damage), and Ageless Pine to stop taxing a clean 6-card Eclipse engine with dead downsides.",
+        "Add an Exposed debuff trigger (or swap Heaven's Eye) so every keystone pays off the Blinded/Shadow Erosion loop."
+      ],
+      "summary": "From a pure active-deck perspective, this 6-card Eclipse engine is one of the tightest, highest-joy-to-pilot combo loops in the game—evade into guaranteed crit into twin-beam ward-bypassing detonations. It stops just short of a 9.0 masterpiece only because its armor and keystone web carry multiple self-inflicted downsides with zero payoff."
+    },
+    "nhiep_tan_sa": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Deep Burn-to-Ash endurance loop: flint-volley (3 charges, stacking +4% art speed) and hundred-plumes (4->6 feathers) rapidly print Burn stacks, feeding ash-rebirth (death refusal + 5x Phoenix Pyre) and The Ash Seat 3pc ward/heal bank.",
+        "five-colour-plumage creates genuine Slay the Spire sequencing skill across all 5 distinct art types (canon, fan, song, Wood, ward) for un-repeated +L5+20 damage and 30% lifesteal payoffs.",
+        "Prairie Fire's Wildfire rekindling preserves Burn uptime between detonations, while wing-screen and perch-on-the-wutong provide defensive pacing."
+      ],
+      "weaknesses": [
+        "10-card spender congestion: furnace-heart (burns up to 60 Burn), heat-haze (burns up to 25 Burn), and ash-rebirth (wants 20 Burn) actively fight over the same Burn pile, while flint-volley's Flashfire wants Red Sun arts he lacks.",
+        "Nirvana keystone (-30% healing taken) duplicates ash-rebirth's fight refusal while directly taxing blood-fed-pyre, five-colour-plumage, and The Ash Seat healing.",
+        "Birds Pay Court to the Phoenix passive is completely dormant with zero bonded bird companions, and perch-on-the-wutong's Composed ramp fights high-tempo Fire casting."
+      ],
+      "improvements": [
+        "Drop Nirvana keystone immediately to eliminate the redundant -30% healing tax while relying on ash-rebirth + The Ash Seat for clutch revives.",
+        "Prune 1-2 competing Burn spenders (cut heat-haze or furnace-heart) to tighten the rotation to 8 cards and prevent accidental Burn-pile starvation before Phoenix Pyre.",
+        "Add a bonded bird companion or bird-summon art so Birds Pay Court to the Phoenix accelerates Five-Colour Plumage cycles."
+      ],
+      "summary": "A rewarding, skill-expressive Fire attrition deck with a great 5-colour plumage minigame and clutch Ash Rebirth sustain. Trimming redundant Burn spenders and dropping the self-taxing Nirvana keystone would turn a slightly crowded 10-card kit into an elite tight loop."
+    },
+    "su_hoanh_duc": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Fire Lotus (+37.5% Fire crit, +2 Burn on crit) paired with The Hall Stands 2pc (fan crits add Burn batches; +10% Fire crit at 10+ batches) turns hundred-plumes (4->6 individually crit-rolling feathers) into an explosive Burn generator.",
+        "Natural 5-category art spread cleanly triggers five-colour-plumage's full un-repeated +L5+20/30% heal bonus without filler casts.",
+        "Avoids Nirvana's -30% healing penalty, letting ash-rebirth, blood-fed-pyre, and five-colour-plumage keep HP stable across 30-60s skirmishes."
+      ],
+      "weaknesses": [
+        "Same 10-card Burn-consumer bottleneck as Nhiếp Tẫn Sa (furnace-heart, heat-haze, and ash-rebirth competing for Burn stacks; flint-volley missing Red Sun arts; dormant Birds Pay Court passive).",
+        "Fire Lotus's -30% crit damage downside directly cancels out heavy crit-damage investments on pm-dan-huynh-pendant (+30%) and Crow Over the Sun/Sun Disc (+40%).",
+        "Linh lực sustain leans heavily on phoenix-sings-high-ridge (6s cd) across 10 active casts, and Twin Wings sits incomplete at 1/2."
+      ],
+      "improvements": [
+        "Cut heat-haze and blood-fed-pyre to tighten the deck to an 8-card Fan-Crit -> Burn -> Furnace Heart/Ash Rebirth loop.",
+        "Lean into DoT/stack scaling (or swap Fire Lotus if keeping crit-damage burst gear) so the keystone isn't canceling his signature pendant's crit multiplier.",
+        "Add a cheap qi-restore tool or bird companion to stabilize 60s mana cadence and wake the canon's passive."
+      ],
+      "summary": "A punchy fan-crit Burn engine where hundred-plumes multi-hit crits rapidly stack Burn batches for The Hall Stands and furnace-heart vents. However, 10-card spender overlap and Fire Lotus's -30% crit damage tax blunt its ceiling compared to tighter burst decks."
+    },
+    "dam_tung_lai": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Tight 8-card Heal-Wave-Echo engine where Pine Waves Regalia 3pc, second-spring, gathering-wave, and the-wave-comes-back continuously proc Answering Wave (+Wood debuff, +Water buff) and ten-thousand-pines-answer (free Physical wave + Wood debuff + 1.5% LL).",
+        "Water Begets Wood + Sun and Rain keystones lock the resource economy completely: Water buffs double-dip into Wood-scaled rooted-form Poison, while massive HP regen fuels infinite linh lực.",
+        "rolling-barrage-fist (4 charges, crit CDR) + twin-shadow-fist + answering-palm inject snappy active tempo and cooldown shaving so the 8-12s healing arts cycle briskly."
+      ],
+      "weaknesses": [
+        "Mild cadence tension between Pine Waves Regalia 3pc (wants Composed seconds for escalating 3s waves) and rapid rolling-barrage-fist / answering-palm casting.",
+        "gathering-wave lacks deep-lake-stance or Slowed Time to crest reliably above 70% HP, and Sun and Rain (-30% max LL) narrows the mana margin once 3pc waves cost 2% LL past wave 5."
+      ],
+      "improvements": [
+        "Swap the-wave-comes-back (slow 12s reactive mark) for deep-lake-stance or brimming-cup to unlock Gathering Wave crests and cushion the -30% max-LL cap.",
+        "Batch rolling-barrage-fist charge dumps inside second-spring echo windows rather than breaking Composed right before a 3s Pine Waves pulse."
+      ],
+      "summary": "A cohesive, deeply satisfying 8-card sustain-combo deck that converts every heal into offensive waves, Poison scaling, and mana recovery while using Barrage/Echo palms to keep tempo crisp. Only minor Composed-vs-Palm rhythm friction keeps it from a full 9.0."
+    },
+    "doan_thuong_hai": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Textbook 7-card Slay the Spire Watcher/Silent hybrid deck with zero dead weight: swelling-tide-palm bridges BOTH Water and Palm tags, stacking answering-palm echoes while cashing Tide + Water stacks for 5 waves and +3% LL.",
+        "brimming-cup (+10% LL, 10% shield, 2 Water) synergizes brilliantly with Rising Tide (2x Water stacks above 50% LL) and Still Water (overflow LL heals HP), turning mana management into a high-skill offensive/defensive lever.",
+        "rolling-barrage-fist (4 charges, crit CDR) + twin-shadow-fist accelerate the entire 7-card cycle toward Ringing Palm and Thousand Echo finishers, while The Still Pool 3pc + Mirror Lake reward evades with Cold tide counters and L5+15 spikes."
+      ],
+      "weaknesses": [
+        "Still Water's -50% non-overflow healing penalty cuts into native heals from deep-lake-stance, gathering-wave, and brimming-cup shield bursts, punishing sloppy LL dips below full.",
+        "Lacks a direct Slowed Time applicator, so rolling-barrage-fist relies on Tempo and multi-art tempo rather than its Slowed shortcut."
+      ],
+      "improvements": [
+        "Sequence brimming-cup into deep-lake-stance exits right before swelling-tide-palm -> answering-palm Thousand Echo to maximize Rising Tide and overflow heals.",
+        "Consider swapping Still Water only against mana-drain matchups where maintaining a full LL pool is unreliable."
+      ],
+      "summary": "One of the cleanest, most skill-expressive 7-card decks in the entire cast—every art feeds both Water Tide/Overflow and Palm Echo/Tempo chains without a single wasted slot. Managing Rising Tide's 50% mana floor and Still Water overflow makes this an absolute blast to pilot."
+    },
+    "thang_vo_ta": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Surviving 6-card sword core has a sharp evade-to-finisher line: step-back (1.55s) + a-thousand-sleeves build Terms for final-count (1.6x, 40% bypass at 5+ Terms) while triggering Grey Sleeve and Seal 2pc (+30% sword damage after evade/vanish).",
+        "flying-sword + blade-thousand-cut-return stack Afterimages and Metal debuffs toward a 4x Thousand-Cut Return detonation."
+      ],
+      "weaknesses": [
+        "Ten Thousand Swords Return (only_tag='sword') cannibalizes 3 of his 9 unlocked arts—deleting flurry-stance, triple-draw, and his own sect signature brush-the-sleeve—which also strands phantom-sword and flying-sword without Flurry/Bleed step triggers.",
+        "Carries only ONE sword artifact (blade-thousand-cut-sword), capturing just L5+8 of Ten Thousand Swords Return's +32 cap while paying the full 3-art deletion and -30% ward tax.",
+        "Zero healing, zero cleanse, and zero linh lực restoration arts leave the 6-card shell fragile across 45-60s attrition fights."
+      ],
+      "improvements": [
+        "Drop Ten Thousand Swords Return immediately (or give brush-the-sleeve the sword tag and replace afterimage-sword-canon with a pure sword-tagged canon) to stop deleting 33% of his deck.",
+        "Equip a second sword artifact only if retaining Ten Thousand Swords Return; otherwise pivot to Keen Edge or Wind/Evade keystones.",
+        "Slot a sustain or qi-recovery tool so long duels don't hinge solely on evade RNG."
+      ],
+      "summary": "A sleek evade-and-vanish duelist shell severely sabotaged by its own keystone: Ten Thousand Swords Return strips a third of his drafted deck (including his own sect's brush-the-sleeve) for a quarter of its damage cap and leaves zero sustain. Dropping the keystone or aligning all 3 techniques to sword-tagged arts would instantly transform this build."
+    },
+    "han_tu_nguu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Razor-tight 7-card deck with ZERO stripped arts under Ten Thousand Swords Return, while Gale-Edge Sword Heart adds wind/phong to all 6 Metal arts so every swing triggers Cracked Sorghum Wine Gourd (+3.5% HP, +3.5% LL, +12 evade on wind crit every 3s).",
+        "Exhilarating 4-beat StS cadence: quick-draw-cut (1.5s Shiv) + a-thousand-sleeves (decoy/+20 evade) -> evade arms Blunt-Back Iron Blade (guaranteed crit +25% dmg) + Bamboo Hat (Wind buffs + 15% DR) -> notch-the-foe (+3 Metal) + sheathed-edge banked strikes -> through-the-mountain (5.15 c_art nuke).",
+        "bare-winter grants a permanent -15% cost/+15% dmg solo discount that effortlessly pays for through-the-mountain's 0.10 cost, and last-blossom delivers an unforgettable 1s time-stop double-damage last stand."
+      ],
+      "weaknesses": [
+        "sheathed-edge step 2/3 upgrades look for Temper or Sundered, neither of which the 7-card kit generates directly.",
+        "Ten Thousand Swords Return only reads 1 sword artifact (L5+8 of +32), and Called Blow's 35% crit cap slightly throttles quick-draw-cut crits between Blunt-Back evade windows."
+      ],
+      "improvements": [
+        "Swap notch-the-foe or a tree slot to inject Sundered/Temper so sheathed-edge unlocks its 2x and 3.5x step bursts.",
+        "Drop Called Blow (or carry a second sword artifact if keeping Ten Thousand Swords Return) to remove the 35% crit cap on quick-draw-cut wine procs."
+      ],
+      "summary": "One of the most joyful, tightest 7-card combat decks in the entire game—turning every evade into a guaranteed wine-healing crit that loads up one massive straight cut. Fixing sheathed-edge's missing Temper/Sundered trigger and Called Blow's crit cap would make it an undisputed 10/10."
+    },
+    "ung_hac_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "High-APM Silent-style Wind/Evade engine: Nine-Gale Heron Fan's Phantom Dodge makes basic attacks count as up to 2 evades per pulse, flooding hundred-feather-flurry (Feathers), held-breath (Breaths), echo-of-the-dodge (Echoes), trailing-gale (timer pushback), gale-sprite (haste), and Rider of the Green Field 2pc (free crane strikes + 1% HP/s).",
+        "Sun and Rain converts the 2pc 1%/s heal and regen into nonstop linh lực, while Green Field Bell doubles crane arts for 8s and cry-in-the-nine-marshes refreshes all buff batches.",
+        "Rich skill expression deciding when to cash out Echoes, Breaths, and Feathers into trailing-gale lockouts or massive echo-of-the-dodge replays."
+      ],
+      "weaknesses": [
+        "10 active arts create minor spender bloat (wind-heron-takes-wing and hundred-feather-flurry both burn Wind stacks/Feathers), and Swallow Stance's -25% art speed slows cycling a 10-card hand.",
+        "Phantom Dodge's -10pp evade penalty plus zero ward/shield/cleanse cards and Sun and Rain's -30% max LL leave her vulnerable to guaranteed-hit bursts.",
+        "Swaying Bamboo notable carries a dead art_speed_pct['moc'] mod."
+      ],
+      "improvements": [
+        "Cut 1-2 overlapping spenders (wind-heron-takes-wing or three-step-chase) to tighten the Swallow -> Crane -> Trailing Gale -> Echo/Flurry loop to 8 cards.",
+        "Swap dead Swaying Bamboo for a Wind/Evade notable and slot a defensive cast ward or cleanse contingency for anti-evade matchups."
+      ],
+      "summary": "An electric, combo-dense evade-and-companion engine where Phantom Dodge turns basic attacks into an avalanche of Feathers, Breaths, Echoes, and crane counter-strikes. Trimming two redundant Wind spenders and patching its zero-ward vulnerability would elevate it to masterpiece tier."
+    },
+    "ho_tung_nguyet": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Relentless mana-and-heal attrition engine: rain-through-the-needles (+1% HP/LL/s, Ice debuffs, 2x Wood duration) + Rain over the Long Lake 3pc (heals in rain -> +1 Water stack + 1% LL) + brimming-cup (+10% LL, shield) keep linh lực permanently above 50% so Rising Tide doubles Water stacks all duel.",
+        "backwash-seal (2s cd) echoes every 3rd Water art at 50% + 2% LL while ten-thousand-pines-answer turns her nonstop heals into free Physical waves + Wood debuffs + 1.5% LL.",
+        "the-road-in-a-dream supplies a crisp built-in CC-break/cleanse + 12% ward and cooldown-delay immunity."
+      ],
+      "weaknesses": [
+        "Severe strike starvation: 8 of her 9 arts deal c_art=0 direct damage (backwash-seal is her ONLY damaging card), wasting backwash-seal's heavy-art echo potential and leaving gathering-wave without deep-lake-stance.",
+        "pine-wave-true-canon's stack_duration_pct['moc', 'buff'] is dead because she generates Water buffs and Wood debuffs without Water Begets Wood keystone."
+      ],
+      "improvements": [
+        "Replace the-wave-comes-back or gathering-wave with a heavy Water strike (swelling-tide-palm or deep-lake-stance) so backwash-seal echoes genuine burst damage.",
+        "Add Water Begets Wood keystone so her abundant Water buffs count as Wood buffs, fixing the dead duration mod and turbo-charging rooted-form Poison."
+      ],
+      "summary": "A silky-smooth Water-Rain attrition machine that solves Rising Tide's 50% linh lực floor effortlessly and turns every heal into offensive ripples. Adding one heavy Water strike for backwash-seal to echo and picking up Water Begets Wood would complete the combo loop."
+    },
+    "doan_thanh_lang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Iconic 2-card harpoon setup-and-payoff loop: throw-the-iron (4s, Bound 3s + Slowed Time 2s) chains into haul-in (+60% base + 15%/s Bound + 0.3s delay), supercharged by Old Ivory Hunt 3pc (+1% HP/s, +4%/s Physical dmg while Bound) and Canglang Harpoon (3% lifesteal).",
+        "Bulletproof 30-60s tempo and sustain: brimming-cup (+10% LL, shield) + Ebb Tide (+30% emergency LL) + Whale Drinks (LL leech) + wash-the-hat-strings + ninth-fathom (cleanse + 1s invulnerability) answer nearly every threat.",
+        "throw-the-iron's Slowed Time neatly bridges into gathering-wave crests, tying the harpoon and Water halves together."
+      ],
+      "weaknesses": [
+        "Stance clash inside a 9-card deck: deep-lake-stance (-30% damage dealt while active!) directly competes for the stance slot with wash-the-feet and actively weakens throw-the-iron -> haul-in burst windows if poorly timed.",
+        "Six of 9 cards have c_art=0 direct damage, creating occasional low-pressure lulls between harpoon cooldowns."
+      ],
+      "improvements": [
+        "Cut wash-the-feet (or wash-the-hat-strings) to remove the stance conflict with deep-lake-stance and trim the rotation to a punchier 7-8 cards.",
+        "Pilot deep-lake-stance exits right before throw-the-iron -> haul-in so the -30% damage penalty never clips the harpoon payoff."
+      ],
+      "summary": "A proven, cohesive sea-hunter deck with an unforgettable Bound-and-Haul payoff, rock-solid mana sustain, and panic-button invulnerability/cleanse answers. Dropping the redundant second stance would tighten its offensive-defensive cadence even further."
+    },
+    "hung_phan_vu": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Visceral, ultra-tight 6-card Ironclad Rupture/Self-Burn deck: into-the-vent + Red Cloud Banner light himself up to pump feather_heat and +30% healing, fueling feathers-burn and scorch-fist (3s cd) with uncapped +0.10/heat Fire free hits every pulse.",
+        "Smart cross-layer polish: wall-of-red-rock avoids overwriting stances while laying 2 Burn + 1 Slow/s, Kiln Hill makes Earth-tagged stand-in-the-ash lay 2 Burn, and Standing in the Fire 3pc turns body-shield breaks into a 15% heal + 2.0 Fire haymaker.",
+        "Lean 0.03-0.04 art costs keep offensive rhythm blazing hot across 30-60s brawls."
+      ],
+      "weaknesses": [
+        "Triple overlapping cheat-death redundancy (nirvana-of-the-red-wall, Standing in the Fire 3pc, AND Nirvana keystone), where Nirvana keystone's -30% healing taken directly taxes stand-in-the-ash, into-the-vent's +30% heal boost, and 3pc shield-break heals.",
+        "Zero active linh lực restoration arts and no cast body-shield art to manually re-arm Standing in the Fire's shield-break proc."
+      ],
+      "improvements": [
+        "Drop Nirvana keystone (swap for Fire Feeds Fire or Earthen Armour) to remove the -30% healing penalty while keeping nirvana-of-the-red-wall's far superior 50%-HP + cleanse + 2s time-stop revive.",
+        "Add a cast body-shield ward or 7th shield-refresh art so Standing in the Fire 3pc pops repeatedly over a 60s fight."
+      ],
+      "summary": "A super tight, adrenaline-pumping 6-card self-burn brawler where taking your own Burn ticks directly scales both fist damage and healing. Ditching the redundant, self-taxing Nirvana keystone is the one easy tweak separating this kit from masterpiece status."
+    },
+    "quan_hoai_son": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Unmovable Earth fortress with smart downside mitigation: Unmoved Stance erases mountain-stance's speed penalties, while Immovable Mountain + Layered Earth make him immune to Slow/delays and stack +30% defense on blocks.",
+        "Strong mana engine for expensive 0.06-0.08 Earth casts: The Pole Draws from the Vein (+0.2% LL/s per 3 foe Earth stacks) + Earth Vein Tap (+50% LL regen while formation stands) keep the array running.",
+        "Iron Skin Renewed (+2% shield per Physical art) + Shattering Ward + bastion-reprisal turn shield breaks into crushing counter-slams."
+      ],
+      "weaknesses": [
+        "Classic 12-card (+2 wards) deck bloat: long cooldown queues and heavy self-Earth-stack cannibalization across stone-warden-call, quarry-offering, and bastion-reprisal, while plant-the-stele's exponential mana tax (1.5x/2.25x/3.375x) clashes with Earthen Armour (-20% max LL) and reserved gate-screen.",
+        "Immovable Mountain ('art speed modifiers do nothing') wastes earth-mountain-mooring-anchor's +12% Earth art speed."
+      ],
+      "improvements": [
+        "Trim 3-4 redundant cards (cut millstone-palm, aftershock-slam, and either the Stele pair or quarry-offering) to tighten the deck to a crisp 8-card Pivot + Mountain Stance + Stone Warden + Bastion Reprisal + Weigh the Heart core.",
+        "Drop Earthen Armour (-20% max LL) or Immovable Mountain so mana ceilings and anchor speed modifiers aren't undermined."
+      ],
+      "summary": "A brutally durable, high-Elo Earth bastion whose defensive triggers and mana-from-Weights engine carry hard, but its 12-card + 2-ward sprawl suffers from stack competition and self-canceling art-speed modifiers. Cutting 3-4 redundant arts would make it vastly cleaner and faster to pilot."
+    },
+    "thai_le_tuyet": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Masterfully harmonized stance/field kit: sit-against-the-door (frost ward regen + longer seals) and eighth-month-snow (+evade, +speed, Ice on foe press) both explicitly preserve deep-winter-form without overwriting it.",
+        "Crisp setup-to-shatter combo lines: black-ice-glaze (next art lands Exposed + 8 Ice + free cold hit) tees up devastating one-branch-of-pear (50% bypass, 120 pen at 5+ Ice) or shatter-palm finishers.",
+        "Frost Seal locks Ice stacks permanently at 10+, while Bell of the Frozen Bolt (0.5s clock stop every 5th canon art) and Pear-Blossom Vigil 3pc (uncapped -5% enemy damage dampening) create oppressive tempo lockdown."
+      ],
+      "weaknesses": [
+        "Three competing Ice stack consumers (shatter-palm eats all stacks, rime-lock-seal eats 10, ice-moon-stills-tide eats 6) can accidentally knock the foe below 10 Ice and break Frost Seal's no-decay lock.",
+        "Zero direct HP healing, zero cleanse, and zero active linh lực restoration arts across 9 casts—if an enemy punches past sit-against-the-door's ward, she has no HP recovery."
+      ],
+      "improvements": [
+        "Trim one Ice consumer (cut ice-moon-stills-tide or hold shatter-palm strictly as an execute) so Ice stacks stay safely above 10 for Frost Seal and one-branch-of-pear.",
+        "Add a cast heal/cleanse or qi-restore art to backstop her ward-only sustain in long attrition fights."
+      ],
+      "summary": "A deeply tactical Frost-Seal control deck whose non-clashing field/stance layers, clock-stops, and Black Ice Glaze setups feel awesome to pilot. Tightening Ice-stack consumption and adding one HP/LL safety valve would push it into 9.0 territory."
+    },
+    "khuat_dinh_cuong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Strong Earth-Stele debuff lockdown engine: the-pivot-does-not-turn, plant-the-stele, no-crossing-the-line, metal-earthbind-drop (3s cd), and the-star-goes-out (strip 3 buffs + Exposed) pile massive debuffs for weigh-the-heart and The Pole Draws from the Vein.",
+        "bastion-reprisal + Tortoise-Scale Armour (Iron Skin Renewed +2% shield per Physical art) + Earth Vein Tap create steady block-and-shield tempo."
+      ],
+      "weaknesses": [
+        "Bloated 11-card (+1 ward) kit with direct keystone antisynergy: Layered Earth zeroes out evade, gutting read-the-water's +25pp evade window.",
+        "Five-Phase Flag's Wheel in the Flag scales per elemental self-buff type (up to 5), yet his kit barely generates 1 self-buff type (Earth on hit taken in Mountain Stance); stone-warden-call step 3 asks for Deep Vein arts he does not own.",
+        "Zero HP healing or cleanse arts leave him exposed to Chaos/Soul damage bypassing shields."
+      ],
+      "improvements": [
+        "Cut read-the-water (clashes with Layered Earth) and stone-warden-call (slow, orphaned step 3) to tighten the deck to 8-9 focused Stele/Pivot/Reprisal cards.",
+        "Replace Five-Phase Flag with an Earth/Formation flag whose effect actually procs, and slot a defensive heal/cleanse."
+      ],
+      "summary": "A sturdy Earth-Stele debuff controller dragged down by 11-card bloat, an evade card bricked by Layered Earth, and a 5-element flag with almost no self-buffs to count. Pruning 2-3 dead cards and swapping the flag would immediately sharpen its tempo."
+    },
+    "diep_to_quyen": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Inventive 7-card Reflection-Double ward engine: ink-sediment and ink-rain cleanly coexist with deep-lake-stance, while Plain Silk Scroll + The Idle Cloud 3pc grow the double's ward every Composed pulse and hand the accumulated scroll_ward back when the double falls.",
+        "upside-down-sky transfers curses/debuffs onto the double and door-guardian absorbs 3 hits as decoys, creating super unique defensive play patterns."
+      ],
+      "weaknesses": [
+        "Severe 'zero attacks in hand' problem: ALL SEVEN arts have c_art=0 direct damage, which means cloud-in-the-pool's 50% damaging-art echo almost never triggers and her win condition crawls on summon/poison ticks.",
+        "Still Water keystone slashes non-overflow healing by -50%, actively undermining sky-of-a-moment-ago (which already costs 5% HP and permanently shrinks max healable HP by 5%!) and The Idle Cloud 3pc's emergency 50%-HP heal."
+      ],
+      "improvements": [
+        "Swap sky-of-a-moment-ago (or ink-sediment) for a genuine damaging Water/Wood art (swelling-tide-palm or harvest-bloom) so cloud-in-the-pool echoes real hits and closes fights.",
+        "Replace Still Water with Rising Tide or Sun and Rain so her set and rewind heals stop getting halved."
+      ],
+      "summary": "One of the most creative defensive deck concepts in the cast—sculpting a reflection-double's ward and inheriting it on break—but having seven 0-damage arts leaves cloud-in-the-pool's echo starved and Still Water cripples her own heals. Adding one true payoff strike would unlock its full charm."
+    },
+    "tham_bac_than": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Skill-expressive 7-card Celestial Clockwork deck: ring-of-the-hour (5s cd, 14s duration) + the-handle-turns (6s cd, rotates/refreshes rings & the-stars-bow) build rings across three 5s hours to trigger The Twelve Hours (full refresh, +6%/hr dmg, +1 Slowed Time/s).",
+        "Mirror of the Star-Fallen Lake + Pole Star Court 2pc negate the foe's opening art and double the next formation burst, chaining cleanly into the-star-goes-out (strip 3 buffs + Exposed) -> earth-mountain-presses-sky (4.2x Sunder) and fixed-pole (+L5+25 Composed slam)."
+      ],
+      "weaknesses": [
+        "Sluggish early-fight tempo (45% realm Elo): 4 of 7 arts carry 7-9s cooldowns, and Earth Vein Tap grants ZERO linh lực regen before a formation is up.",
+        "read-the-water (+25pp evade -> guaranteed crit) actively fights fixed-pole's 3s Composed clock (evading resets Composed!), and zero HP healing/cleanse cards leave him vulnerable once the opening mirror ward is spent."
+      ],
+      "improvements": [
+        "Replace read-the-water with a non-evade Composed ward/heal (walking-ward or geese-startled-by-the-cold) so fixed-pole stays permanently online during the 15s Twelve Hours ramp.",
+        "Add a cheap 3-4s Earth filler art (or relay-the-grid) to accelerate ring setup and reach 10 Earth stacks faster for earth-mountain-presses-sky."
+      ],
+      "summary": "A genuinely clever 7-card Armillary ramp deck with a rewarding 3-hour celestial payoff and strong opening foresight, held back by slow 7-9s cooldowns, zero HP recovery, and an evade card that breaks its own Composed bonus. Swapping read-the-water for a Composed ward/sustain card would smooth the whole curve."
+    },
+    "chau_phi_van": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Distinctive 8-card 'Lay Paper -> Ripen -> Detonate' talisman cadence: catch-the-morning-cloud, paper-beam, and dawn-flight bank laid_talisman charges at -95% cost via The Dawn Half 3pc, growing +10% dmg/+1 Wood stack every 10s unspent.",
+        "Flexible dual cashouts (painted-rain for Chaos burst vs dusk-curtain for heal/cleanse/Cold burst), while thorn-lullaby turns passive heals from morning-cloud and paper-beam into up to 3 soul-thorn strikes per pulse."
+      ],
+      "weaknesses": [
+        "Thousand Talismans keystone penalizes non-talisman arts by -30% damage, directly nerfing marching-dirge and thorn-lullaby.",
+        "marching-dirge (+20% art cost, stance) clashes with catch-the-morning-cloud / dawn-flight Field stances, while blood-ink-writ bleeds 8% HP every 3s without heavy burst healing.",
+        "np-southern-cloud-seal carries a dead stack_effect_pct['moc', 'buff'] mod (her deck applies Wood debuffs, zero Wood buffs)."
+      ],
+      "improvements": [
+        "Drop marching-dirge (and consider replacing thorn-and-ink-verses with a pure Talisman/Seal aux) to remove the stance clash, +20% cost tax, and -30% non-talisman damage penalty.",
+        "Retarget np-southern-cloud-seal from moc, buff to moc, debuff so every piece of The Dawn Half amplifies her core Poison/Talisman loop."
+      ],
+      "summary": "A super flavorful talisman-banking deck with great zero-cost setup tempo and choice between burst or cleanse cashouts, currently bogged down by a non-talisman song/blood aux that eats Thousand Talismans's -30% penalty and clashes with her Field stances."
+    },
+    "manh_da_vu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Heartbeat of Heaven Drum (every 4th art guaranteed crit + Thunder stack) creates fun spike turns on multi-hitters like chain-arc (5->8 hits) and needle-rain (6 needles -> Bleed + Metal debuffs).",
+        "the-night-is-long (+2% LL/s, Slowed Time, Stagnation) + Ebb Tide (+30% LL) + Metal Begets Water provide reliable mana sustain even with 20% reserved."
+      ],
+      "weaknesses": [
+        "Severe 12-card split-identity bloat: he lacks a Thunder root, yet slots the-chain-carries-it-down ('Open only to a root that has formed Thunder' — dead!) alongside bronze-answers (non-Thunder only).",
+        "Direct internal self-sabotage: rain-before-the-peal loses ALL Gathering Rain stacks whenever he casts ANY non-Metal art—and 6 of his 12 arts are Water, Wind, or Thunder!",
+        "deep-lake-stance (-30% damage) fights his high-tempo crit-echo plan, Drumbeat cuts -8% crit from non-4th arts, and Rain Curtain has a dead quick+thuy mod."
+      ],
+      "improvements": [
+        "Remove dead the-chain-carries-it-down and cut 3-4 off-theme cards (deep-lake-stance, answering-peal, chain-arc) to commit cleanly to an 8-card Metal-Water Blade/Echo deck—or awaken a Thunder root and cut bronze-answers.",
+        "Choose either Composed Metal bursts (rain-before-the-peal) OR rapid multi-hit spam (needle-rain + echo-of-the-dodge) instead of wiping Gathering Rain every 2 seconds."
+      ],
+      "summary": "A classic bloated 12-card deck trying to pilot three incompatible archetypes at once—dragging a root-locked Thunder card and constantly erasing its own Gathering Rain stacks with Water/Wind casts. Cutting 4 clashing cards to pick one clear identity would dramatically boost both fun and Elo."
+    },
+    "phan_vat_hoa": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Super thematic 8-card Auctioneer Detonation loop: assay-the-ore (2.5s), crucible-guard (counter-strikes lay Earth + Metal), and name-the-flaw stack Metal debuffs -> the-treasure-answers + third-price (+25% dmg, 120 pen) -> hammer-price (consumes 10+ stacks for massive hit + Sundered + artifact Silence).",
+        "Hammer, Pearl and Coin 3pc + Seal of the Land's Riches add awesome tactical payoff: 10+ stack Hammer Price drains 25% foe LL, grants a 25% HP stance ward, refunds 1/3 Metal stacks, and spends that ward to fuel Bought Fate flips and protect the Pearl from cracking."
+      ],
+      "weaknesses": [
+        "Sluggish tempo (38% realm Elo): 4 of 8 arts deal c_art=0 direct damage (the-treasure-answers, third-price, pawn-the-pearl, crucible-guard), and Hundred Refinements keystone slaps -20% art speed onto an already setup-heavy rotation.",
+        "pawn-the-pearl duplicates The Grown Red Pearl's exact once-per-fight crack-to-survive mechanic, tb-grown-red-pearl carries a dead kim, buff mod, and 4 tree notables are pure crafting/economy nodes with zero combat effect.",
+        "Zero HP healing or linh lực restoration arts make recovery brutal if Hammer Price misses its 10-stack threshold."
+      ],
+      "improvements": [
+        "Drop Hundred Refinements (-20% art speed) for Keen Edge or a faster Metal keystone so assay-the-ore and hammer-price cycle rapidly.",
+        "Cut redundant pawn-the-pearl for a multi-hit Metal stacker (needle-rain or sundering-wedge) to reach 10+ Metal stacks reliably, and swap crafting notables for combat sustain/tempo."
+      ],
+      "summary": "A wonderfully flavored 'Going Once, Going Twice' Metal-detonation deck whose 3pc ward-to-fate-flip payoff is super cool when it lands, but four 0-damage setup cards plus a -20% art-speed keystone make the loop far too slow in practice."
+    },
+    "nghe_hong_dau": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Lethal Poison-Charm engine (96% Kết Đan realm Elo): a-branch-in-spring (self-growing poison) + thorn-rain (6 thorns) + thornling-grove (escalating summons) flood permanent Poison stacks under Ten Thousand Poisons, automatically popping Tea at the Manor 2pc (8+ Poison -> 2s Charm + refresh + 2 Heavy Breath) and Strangling Vines Slows.",
+        "Clever sustain-to-damage bridge: bloodroot-pact (repays 6% HP at 15+ Poison + heals per Chaos tick) and gather-more harvests directly trigger thorn-lullaby's soul-thorn strikes on every heal pulse."
+      ],
+      "weaknesses": [
+        "Stack-consumption trap inside a 10-card deck: gather-more consumes ALL Wood poison stacks, actively undoing Ten Thousand Poisons and starving blight-canker (wants 15), bloodroot-pact (wants 15), and thornling-grove (wants 25) if cast prematurely.",
+        "hd-phi-hong carries two dead sword mods (+22% attack, +8% crit) with zero sword arts in the kit, while marching-dirge (+20% cost) and blood-ink-writ (8% HP cost) add awkward bleed alongside Strangling Vines (-15% speed) and Ten Thousand Poisons (-25% hit damage)."
+      ],
+      "improvements": [
+        "Cut marching-dirge and blood-ink-writ to tighten the deck to 8 pure Poison/Charm/Lullaby cards and eliminate unnecessary +20% LL and 8% HP drain.",
+        "Hold gather-more strictly as an execute closer so Ten Thousand Poisons stays stacked for blight-canker and thornling-grove, and replace hd-phi-hong's dead sword mods (or slot a Wood sword art)."
+      ],
+      "summary": "A vicious, high-performing Poison-Charm attrition deck whose permanent Poison batches trigger automatic Charms, Heavy Breath, Slows, and soul-thorn heal loops. Pruning two clunky song/blood filler cards and guarding gather-more timing would tighten it into an S-tier engine."
+    },
+    "hinh_trong_son": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Cohesive 7-card 'Outlast & Detonate' Earth wall (85% realm Elo): the-sunset-clouds-fly-with-the-lone-duck (glow_clock + Earth/s + 1% HP/s + Slow) + one-colour (+15% evade, 30% Earth echoes) + geese-startled-by-the-cold (-8% dmg, +25% Earth duration, 15% blow mend) scale relentlessly.",
+        "The Miasma Watch 3pc adds awesome tempo control (6th Earth stack -> 1.5s time-stop + 2s Bound every 12s) while converting enemy Poison/Miasma into self-healing.",
+        "Mountain's Weight (+50% HP, +L5 dmg while higher max HP) pairs cleanly with second-spring and quarry-offering sustain."
+      ],
+      "weaknesses": [
+        "Competing Earth-stack spenders (sinking-weight eats 6/9 foe Earth vs last-light-on-the-field eats ALL foe Earth) and Field-stance overlap between sunset-clouds and one-colour.",
+        "Millstone notable (attack_pct['tho', 'slow'] + Grinding Weight) is completely dead with zero slow-tagged arts, and Geese Line tech passive wants a Standard/Geese Stance he lacks.",
+        "Mountain's Weight (-20% art speed) plus expensive 0.05-0.08 LL casts and zero active qi-restore arts make the rotation feel heavy."
+      ],
+      "improvements": [
+        "Replace dead Millstone notable with a non-slow Earth or block notable, and add Anchor Drop (which his own 3pc explicitly buffs!) to give his Lantern shed stacks a live payoff.",
+        "Stagger sinking-weight and last-light-on-the-field—or cut quarry-offering for a cheaper Earth debuffer with qi recovery—to smooth out the -20% speed drag."
+      ],
+      "summary": "A sturdy, high-Elo 7-card Earth attrition deck with crisp Miasma-Watch time-stop payoffs and satisfying late-fight glow scaling. Cleaning up the dead Millstone notable, missing Anchor Drop link, and Earth-spender overlap would sharpen its rhythm."
+    },
+    "do_tinh_ha": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Awesome conceptual 'Marshal Waits' mechanic: stone-warden-call and flying-sword summon strikes build Momentum for the-seventh-star-falls without breaking his Composed wait, pairing with Army-Breaker Spear's 3s-wait guaranteed crit.",
+        "The Pole Draws from the Vein restores linh lực passively while Composed, and sundering-wedge cracks tough wards."
+      ],
+      "weaknesses": [
+        "Brutal set-vs-canon self-sabotage: Army-Breaker's Harness 3pc consumes ALL Earth stacks BEFORE the-seventh-star-falls lands—zeroing out the-pivot-does-not-turn's +4% Metal damage per Earth stack on his signature finisher.",
+        "Keen Edge keystone deletes his own block rating, bricking +45 total block rating across tx-breaker-scale-coat (+15), army-breaker-spear (+10), Sky Halberd (+10), and Forest of Halberds (+10) even though his spear already ignores block!",
+        "10-card tempo contradiction: rapid 3s spammers (phantom-sword, coiling-thrust—both missing Flurry/Bleed/Nocked Arrow triggers) constantly break his 3s Composed wait, alongside zero HP healing/wards and 2 dead scoped mods."
+      ],
+      "improvements": [
+        "Drop Keen Edge immediately (his spear and Seventh Star already ignore block!) to reclaim +45 wasted block rating.",
+        "Cut drawn-out-edge-canon's spammy/orphaned arts (phantom-sword, coiling-thrust) so he actually stays Composed for Momentum and Called Blow, and add a defensive ward/heal.",
+        "Rework or sequence around the 3pc Earth-stack consumption so it stops wiping Pivot's Metal multiplier before Seventh Star hits."
+      ],
+      "summary": "A great thematic 'wait and strike once' marshal concept crippled by three harsh mechanical collisions: a 3pc set that deletes his own Pivot damage stacks, Keen Edge bricking +45 block rating, and 3s spam cards breaking his 3s Composed wait."
+    },
+    "ve_van_co": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Ultra-tight, zero-filler 6-card Portable Armillary deck where every single card accelerates The Twelve Hours 3-hour ring payoff.",
+        "relay-the-grid (5s cd) is an S-tier StS engine card: grants permanent +60% formation art speed after first cast and shaves 1.5s off his longest cooldown every cast, turning 6-9s array timers into a snappy loop.",
+        "The Carried Array 3pc (array open at fight start + counter-strikes every hit taken) + walking-ward (+14% ward, -12% dmg, refresh) + Loom of Letters Seal completely solve Earth Vein Tap's 'formation standing' requirement from second zero."
+      ],
+      "weaknesses": [
+        "Two dead scoped mods (mf-carried-array-flag +24% and 2pc +10% both boost tho, buff, yet his 6 arts generate zero Earth self-buffs).",
+        "Only 2 direct-damage cards (fixed-pole, relay-the-grid) and zero HP healing or cleanse leave him reliant on ring pulses and walking-ward shields if a fight goes 60s."
+      ],
+      "improvements": [
+        "Retarget mf-carried-array-flag and the 2pc bonus from tho, buff to tho, debuff (or add a 7th Earth-buff card like bastion-reprisal) to eliminate both dead mods.",
+        "Slot a minor cleanse/heal contingency or defensive ward so persistent Chaos/Poison ticks cannot grind down his non-healing HP bar."
+      ],
+      "summary": "One of the cleanest, most satisfying 6-card combo-control decks in the cast—relay-the-grid's permanent +60% speed and -1.5s CDR makes rotating Armillary rings feel snappy and skill-expressive. Fixing two dead Earth-buff mods and adding a sustain backup would push it to 9.0."
+    },
+    "thoi_khinh_hong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Ultra-resilient 7-card 'Slip & Regrow' Hóa Thần deck (Global Rank #2): Wandering Dragon Sash (slips half of >10% HP hits every 15s) + Swan Goose and Swimming Dragon 3pc (+4% HP regrow + 1s anti-evade) feed straight into White Wolf King's Fang (ignore 15% res vs unevadable) and the-white-wolf-falls (+35% harder while regrowing, 2s Off-Guard).",
+        "the-goose-rises-from-the-reeds (decoy +30% next art dmg) sets up clean, hard-hitting the-white-wolf-falls slams.",
+        "Sun and Rain + ten-thousand-pines-answer turn nonstop regrowth heals into steady linh lực and free Physical waves."
+      ],
+      "weaknesses": [
+        "Ageless Pine keystone ('Wood buff stacks never fall off') and pine-wave-true-canon's moc, buff duration mod have ZERO Wood buff generators in her 7-card kit (Answering Wave grants Water buffs, and she lacks Water Begets Wood!).",
+        "Very slow cooldown curve (the-goose-rises 8s, second-spring 8s, ten-thousand-pines 10s, the-wave-comes-back 12s, the-white-wolf-falls 12s/0.09 cost) amplified by rooted-form (-20% speed) and Sun and Rain (-30% max LL) creates clunky dead windows."
+      ],
+      "improvements": [
+        "Swap Ageless Pine for Water Begets Wood so Answering Wave's Water buffs count as Wood buffs—instantly fixing the dead moc, buff mod and unlocking the-white-wolf-falls's 4-Wood-buff empower.",
+        "Replace slow the-wave-comes-back (12s) with a fast 2-5s Wood/Water bridge (seed-of-spring or backwash-seal) to smooth out cooldown gaps and keep tempo flowing."
+      ],
+      "summary": "A formidable, flavorful Hóa Thần survival-counter deck with an awesome Sash-slip into White Wolf Fang punish line, held back from higher deckbuilder marks by heavy 8-12s cooldown gaps and an Ageless Pine keystone with zero Wood-buff generators."
+    }
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "schema_version": 2,
+  "advisor": "poe-vet",
+  "wave": "w30",
+  "reviews": {
+    "mat_thu_ninh": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Mật Thu Ninh is a heartbreaking Path of Building trainwreck where virtually her entire passive tree and her bespoke G3 unique lamp actively fail or hurt her in combat—leaving Tier-2 Still Moon Tide Scripture to drag a broken shell to 66.2% Trúc Cơ stage 0 (15,744 Elo)! Look at the mechanical carnage line by line:\n\nFirst, her three-notable Đạo Đồ tree is almost 100% dead weight: `Ink Trace` (+6% `[talisman]` attack—DEAD!), `Ink Stick` (+6% `[talisman]` attack, +10% `[talisman]` art speed—BOTH DEAD!), and `Water Film` (+5% `reserve_eff_pct`—DEAD with `reserve_arts=0`!, +4% defense)! That's THREE dead scoped `[talisman]` mods plus a dead reserve-efficiency mod, reducing her entire Trúc Cơ passive tree to `+4% defense` and `+3% than_thuc_pct`! Second, look at her signature G3 unique, A Mother's Lamp (`dm-sons-lamp`): `+4% than_thuc, +15% soul_res`, and **`khi_huyet_pct -6`**—stacked with `Lingering poison` (`-3% HP, -4% status resist`) on a fragile `44 can_cot` frame wearing **ZERO BODY ARMOR / ZERO COMMON WARDS**! Third, her blank G2 axe rolls `Mountain Cleave` (5s CD, `[slow]`, 3.2c Physical)—which gets penalized by -30% damage inside Deep Lake Stance, fails to generate Tide, and sits completely unscaled while she is missing Swelling Tide Palm at Layer 5/12!",
+      "how_to_improve": "Fix both her dead `[talisman]` tree AND her blood-fed lamp's pure combat downside! Either swap `Ink Trace` and `Ink Stick` for real Water/HP notables (`Rising Tide`, `Strong Sapling`, `Dark Water`) and replace her slow axe with a G2 Dao Robe (gaining a common ward!)—OR give `A Mother's Lamp` a real Soul/Talisman combat art (turning her `-6% HP` blood sacrifice into an offensive Soul-Talisman payoff that wakes up her dead `Ink Trace` / `Ink Stick` tree!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Blood-Wick Talisman (Huyết Tâm Phù Đăng): A 4s-CD `[water, soul, talisman]` art granted by `dm-sons-lamp`—spends 3% HP to deal Water+Soul hybrid damage, bank +1 Tide, and instantaneously wake up ALL THREE dead `[talisman]` mods on `Ink Trace` and `Ink Stick`!",
+          "Borrowed-Breath Reserve (Tá Tức Hộ Đăng): A Water/Soul reserve art locking 15% linh lực (activating `Water Film`'s dead `+5% reserve_eff_pct`!) that converts `soul_res_pct` (+15% from the lamp!) into a protective 10% HP water film."
+        ],
+        "new_items_or_sets": [
+          "A Mother's Lamp Combat Payoff (`dm-sons-lamp`): Keep the poignant `-6% max HP` blood-cost flaw, but add 'Whenever you heal from Still Moon Tide arts, the lamp speaks: firing a free Soul bolt scaled by `than_thuc_pct` that counts as a `[talisman]` art!'—turning a pure penalty lamp into a haunting PoE build-around unique!",
+          "Hòe Âm Widow's Mourning Coat (Hòe Âm Tố Bào): Unique G2 Water body gear replacing her jarring G2 battleaxe with a common Force ward and +12% max HP."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Blood-Fed Wick (Huyết Dưỡng Hồn Đăng): Negative `khi_huyet_pct` modifiers on your gear or health traits grant +3% MORE Soul and Water damage per -1% max HP (turning `-9% HP` into +27% MORE damage!); Closes: -15% evade chance.",
+          "Pure-Downside Unique Guardrail: Flag unique combatant items carrying negative combat stats (`khi_huyet_pct -6`) with zero combat trigger so lore curses still carry an exciting high-risk mechanical upside."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier-2 `Still Moon Tide Scripture` (Deep Lake + Cresting Gathering Wave + Brimming Cup shields) still carries her past 66.2% of Trúc Cơ stage 0.",
+        "biggest_gap": "3 dead `[talisman]` mods + dead `reserve_eff_pct` leave her tree giving +4% defense, paired with a `-6% HP` lamp, zero body armor, and a jarring slow Physical battleaxe."
+      }
+    },
+    "mieu_thach_lan": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Miêu Thạch Lan packs an AWESOME full 4-art Mountain Heart Canon (Layer 6/9)—one of the crunchiest Path of Exile Earth-Shield-Slam kits in the game—yet gets dragged down to 64.6% Trúc Cơ stage 1 (15,577 Elo, 1.220x median) by an egregious unscoped-stat trap and missing armor! First, appreciate her core canon engine: `Mountain Stance` builds Earth stacks and Strata on hit while reducing damage taken; `Sinking Weight` drops 3.5x + 3 Slowed Time + 2s all-art delays; `Bastion Reprisal` raises a 12% HP body shield that bursts on break into 2.5c + 6 Earth + 2 Strata and slams for up to **7.5x** (3x in Mountain Stance × 2.5x spending 8 Earth!); and `Strata Hammer` ramps Strata into a **5x Collapse + Sundered**!\n\nNow look at what sabotages this monster Earth bruiser: (1) **+19.2% DEAD `formation_power_pct`!!** Across `Array-bound` (+10%), `Formation master` (+1.2%), `Gatehouse` (+4%), and `Keeper's Watch` (+4%), she invested two traits and two passive notables into `formation_power_pct`—**YET SHE HAS ZERO `[formation]` ARTS IN HER ENTIRE KIT!!** (2) **ZERO BODY ARMOR / ZERO COMMON WARD!** Carrying a blank G2 utility banner (`ky`) and a G2 Seal leaves her without body armor on a 52-`can_cot` frame! (3) `Gate of Faith` (+0.8% breakthrough, +1.33 dao_tam) is dead combat filler, `Blessed Basin` (+13.3% `regen_inc`) has ZERO flat HP regen to multiply, `Diligent` (-4.8% `healing_taken`) chips sustain, and generic Physical `Seal Slam` (5s CD, `[slow]`) does NOT carry `[earth]`—meaning it fails to build Strata for `Strata Hammer`!",
+      "how_to_improve": "Immediately swap her blank utility banner (`ky`) for a G2 Body Armor or Shield (giving her a real common ward!), respec `Gate of Faith`, `Gatehouse`, and `Keeper's Watch` into Earth attack/penetration (`Earth Root`, `Crushed Stone`) and flat HP regen (`Deep Roots`—turning on `Blessed Basin`'s +13.3% regen_inc!), OR give her an actual Earth `[formation]` art (like `Hold the Sand` or a Bridge-Hall Array Ward) so her +19.2% `formation_power_pct` actually scales combat!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bridge-Hall Keystone Array (Kiều Đường Thạch Trận): A 6s-CD `[earth, formation, ward]` art matching her array-runner lore—raises a 10% HP body shield scaled directly by `formation_power_pct` (+19.2%!) that triggers `Bastion Reprisal`'s 2.5c/6-Earth burst when broken!",
+          "Wax-Key Strata Pulse (Lạp Thược Tầng Chấn): A 3s-CD `[earth, formation]` quick art laying 2 Earth stacks and 1 Stratum (replacing non-Earth `Seal Slam` so `Strata Hammer` reaches 8 Strata reliably!)."
+        ],
+        "new_items_or_sets": [
+          "Silver-Pine Lockpick Seal (Ngân Tùng Thược Ấn): Unique G2 Earth seal nodding to her secret gallery key—adds the `[earth]` and `[formation]` tags to `Seal Slam` and makes `Bastion Reprisal` scale with `formation_power_pct`!",
+          "Gallery-Warden's Array Flag (Thạch Lan Trận Kỳ): Unique G2 Earth banner granting 'While you hold a body shield from `Bastion Reprisal`, gain +15% max HP and +1% Earth damage per 1% `formation_power_pct`'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Living Array Anchor (Nhân Trận Định Nhạc): Your `formation_power_pct` (+19.2%!) also applies to `body_shield_pct` and `Mountain Heart Canon` shield-burst damage at 150% efficiency; Closes: -25% travel speed (mirroring `Array-bound`!).",
+          "Unscoped `formation_power_pct` Linter: Flag combatants accumulating >=10% `formation_power_pct` across tree/traits when their compiled kit contains 0 `[formation]` arts (`mieu_thach_lan`, `tham_tho_bich`)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Full 4-art Layer-6 `Mountain Heart Canon` (`Mountain Stance` + 7.5x `Bastion Reprisal` shield burst + 5x `Strata Hammer` Collapse) is a legitimately terrifying Earth slammer.",
+        "biggest_gap": "+19.2% completely dead `formation_power_pct` (0 `[formation]` arts!), zero body armor, dead `Gate of Faith`, zero flat regen under `Blessed Basin`, and non-Earth `Seal Slam`."
+      }
+    },
+    "tham_tho_bich": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Thẩm Thổ Bích is a jaw-dropping PoE theorycraft catch—there is a brutal **HP-BAR vs SOUL-BAR SPLIT NONBO** hidden right inside Canon of the Autumn Graves, on top of TWO dead curse modifiers and dead formation power! Let's trace why this Tier-1 Layer-7/9 true disciple stalls at 63.0% Trúc Cơ stage 2 (15,134 Elo, 1.185x median):\n\nRead `Add a Voice` verbatim: *'Gains 1 chorus voice the first time the **foe's HEALTH** falls to or below 80, 60, 40 and 20%, when the foe is Broken, and when you are first Wounded.'* Now look at BOTH of her offensive arts—`Ghosts Sing Old Poems` (`c_art=0`, `soul_pct=0.035`, +25% soul dmg/voice) and `Autumn Comes` (`c_art=0`, `soul_pct=0.032`, spends voices for 1s freeze per 2 voices + 30% soul dmg/voice)! BOTH ARTS DEAL **100% SOUL-BAR DAMAGE (`c_art=0`)** AND ZERO HP DAMAGE! That means her ONLY way to push the opponent's HP bar down through 80/60/40/20% to actually generate Chorus voices is plain unscaled basic attacks + `Thorn Hedge`'s 30% block-reflect! Her own win condition (Soul kill) doesn't even feed her own resource generator (HP thresholds)!\n\nPile three more structural leaks on top: (1) **Dead Scoped Mod on her own canon** (`tech:autumn-grave-canon:status_duration_pct['curse']`) AND **dead `Binding Vine` (`+7.5% curse_effect_pct`)** because NONE of her three arts inflict a curse! (2) **+11.2% dead `formation_power_pct`** (`Array-bound` + `Formation master`) with zero `[formation]` arts! (3) `Callous` (-4.8% `healing_pct`) and blank G2 gear with zero `than_thuc` or Soul speed on her tree!",
+      "how_to_improve": "Fix `Add a Voice`'s split-bar nonbo immediately by letting it ALSO trigger at 80/60/40/20% of the foe's **SOUL BAR** (or pairing Autumn Grave Canon with a fast HP-damaging/Curse auxiliary art that reliably breaks HP thresholds AND activates both her canon's dead `[curse]` duration and `Binding Vine`!). Swap `Binding Vine` and `Thorn Hedge` for Soul scaling (`Lake Trigram`, `Soul-Calming Jade`) or add a Grave-Jade Formation Ward so her +11.2% `formation_power_pct` actually works.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grave-Jade Mourning Curse (Phần Ngọc Sầu Chú): A 4s-CD `[soul, curse, formation]` art that inflicts a 5s Soul-Vulnerability curse (instantly reviving BOTH `autumn-grave-canon`'s dead `[curse]` duration AND `Binding Vine`'s `+7.5% curse_effect_pct` AND her `+11.2% formation_power_pct`!) while granting +1 Chorus voice!",
+          "Autumn-Mound Ward (Thu Phần Mộ Thuẫn): A Soul/Formation ward raising a 10% HP shield scaled by `formation_power_pct` that adds +1 Chorus voice when broken."
+        ],
+        "new_items_or_sets": [
+          "Whole-Stone Grave-Jade Banner (Thu Phần Ngọc Kỳ): Unique G2 Soul/Formation banner granting 'Add a Voice ALSO grants 1 Chorus voice each time the foe's SOUL bar falls below 80/60/40/20%—doubling her Chorus ceiling and curing the HP-vs-Soul split!'",
+          "Lý Hạ Poetry Robe (Quỷ Thi Đạo Bào): Unique G2 Soul robe granting '+10% soul art speed and every Chorus voice held grants +2% physical/elemental damage reduction'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Chorus of the Dual Bars (Âm Dương Cộng Xướng): Your Soul arts also deal 25% of their soul-bar % as direct Chaos HP damage (pushing HP thresholds for `Add a Voice`!), and `Autumn Comes`'s clock-stop counts as a `[curse]` (scaling with `Binding Vine`!); Closes: -20% Physical block rating.",
+          "Split-Bar Trigger Audit (`LINT` rule): Automatically flag builds whose core resource generator (`add-a-voice`) triggers on HP% thresholds while 100% of their active arts have `c_art=0` (`soul_pct` only)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lyrical Grave-Chorus escalation (`Ghosts Sing Old Poems` +25%/voice -> `Autumn Comes` clock-stop freeze & +30%/voice soul burst) backed by `Thorn Hedge` + `Evergreen` defense.",
+        "biggest_gap": "Severe HP-vs-Soul split nonbo (`Add a Voice` triggers on enemy HP% while both nukes are `c_art=0` pure Soul damage!), plus dead `[curse]` duration on her own canon, dead `Binding Vine`, and +11.2% dead `formation_power_pct`."
+      }
+    },
+    "bang_tran_nhac": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Bàng Trấn Nhạc is a super clean, zero-dead-mod Path of Exile **Block-Counter Gladiator** (`7/7` matched scoped mods, 62.5% Trúc Cơ stage 1, 15,094 Elo, 1.182x median)—and every single stat on his sheet fits his crisp two-word thesis ('Draws second')! Trace why this caravan captain feels so tight and cohesive:\n\nFirst, **Hold the Sand** (5s CD, Earth/Field) drops a **permanent sand-ring Field for the entire fight**! Every single second, it automatically lays 1 Earth debuff stack (stretched by +15% duration from his canon!) + 1 Slowed Time stack (2s) AND delays any Pressing or freshly-acting foe's next ready art by **0.4s**! Second, his entire defensive core feeds his counter-draw: stacking a massive **+40 Block Rating** (`+10` canon + `+30` across Earth Root, River Pebble, and Five Peaks) + +10% defense + Golden Light Shield + `Robust` (`74 can_cot`, +4% HP) guarantees nonstop blocks! Every block arms **Answering Cut** (4s CD, Metal/Sabre) for **+50% MORE Physical damage (2.4c) AND `Off Guard` for 2s**—while fast 2s `Flying Sword Strike` (`+6% [physical]` from canon) capitalizes directly on those 2-second `Off Guard` windows!\n\nWhy 7.5 Strong instead of an 8.5–9.0 Masterpiece? Three clear room-to-grow gaps: (1) `+18% [tho] attack` across his tree (`Earth Root`, `Earth and Metal`, `River Pebble`) ONLY buffs `Hold the Sand`'s passive Earth debuff ticks because `Hold the Sand` has `c_art=0` and both of his active hitters are Metal/Physical—he lacks an Earth-stack spender (like `Sinking Weight` or an Earth-Sabre slam) to cash out the constant Earth stacks `Hold the Sand` prints! (2) He doesn't have `Iron Hide Stance` to unlock `Hold the Sand`'s special combined `hold-the-sand-iron` guarded sand ring! (3) Blank G2 gear, only 4 notables, and `Calm` (-6% status resist) / `Battle-hardened` (-2.4% healing taken).",
+      "how_to_improve": "Give him a real payoff for `Hold the Sand`'s nonstop Earth stacks! Either add an auxiliary Earth-stack spender (`Sinking Weight` or `Iron Hide Stance`, unlocking the combined guarded sand ring!) so his +18% `[tho]` attack and 1-Earth/sec field actually detonate, OR upgrade his blank G2 Sword and Shield into a named Trấn Sa Sabre-and-Buckler set adding Thorn-Block reflection and +5% damage per Earth stack on `Answering Cut`!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Iron-Sand Guard Stance (Thiết Sa Hộ Thể): A 6s-CD `[earth, body, stance]` art satisfying `Hold the Sand`'s Iron Hide combination—grants +15 block, +10% DR, and lets `Answering Cut` spend 5 Earth stacks on the foe to deal +40% MORE Earth+Physical damage!",
+          "Hồi Lan Counter-Sweep (Hồi Lan Hồi Đao): A 4s-CD `[earth, metal, sabre]` art dealing hybrid Earth/Metal damage (finally double-dipping `Earth and Metal`'s +6% Earth + +6% Metal!) that extends `Off Guard` by +1s."
+        ],
+        "new_items_or_sets": [
+          "Caravan-Captain's Sand-Sabre (Trấn Sa Hộ Đao): Unique G2 Metal/Earth sabre replacing `Flying Sword Strike` with a `[metal, earth, sabre]` quick cut that scales with his +18% Earth + +6% Metal tree and deals bonus damage to `Off Guard` foes!",
+          "Hold-the-Sand Buckler (Trấn Sa Kim Thuẫn): Unique G2 Earth shield granting 'Blocking an attack inside `Hold the Sand` deals 20% of blocked damage as Earth Thorns and lays +1 bonus Earth stack'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Draws Second, Strikes Last (Hậu Phát Chế Nhân): Your `Answering Cut` counter-bonus (+50% MORE) increases by +8% MORE per Earth debuff stack on the foe, and blocked hits refund 1s of `Answering Cut`'s cooldown; Closes: -15% art speed while Pressing (peak PoE Counter-Gladiator!).",
+          "Off-Guard Window Synergy Tag: Let `Off Guard` (+damage taken / guard break) also amplify Earth/Physical Thorns and `Hold the Sand` delays so defensive counter-sabre kits snowball smoothly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-dead-mod Block-Counter Gladiator: `+40 Block Rating` continuously arms +50% MORE `Answering Cut` + `Off Guard` inside a permanent `Hold the Sand` Earth/Slowed-Time/delay Field!",
+        "biggest_gap": "`+18% [tho]` tree attack has no active Earth hitter or Earth-stack spender (`Hold the Sand` is `c_art=0`), and he lacks `Iron Hide` for the combined guarded sand ring."
+      }
+    },
+    "nguy_dan_chu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Ngụy Đan Chu is the cleanest, punchiest pure Red Sun Scripture blaster we have seen across the entire review batch—and compare him directly to Viên Chước (w26, 4.5) and Thư Ngạn Hành (w29, 6.0) to see WHY his buildcraft actually sings (`9/9` matched scoped mods, `0` dead, 62.2% Trúc Cơ stage 1 on blank G2 gear)! First, by equipping a utility censer (`huong_lo`, NO weapon art!) and a G2 Dao Robe, his bar is a **100% pure, unclogged 4-art Red Sun Scripture rotation** (`Brazier Form`, `Flint Volley`, `Furnace Heart`, `Twin Flame Echo`)—meaning `Twin Flame Echo` ALWAYS echoes a 2.5x Furnace Heart vent or a 4-hit Flashfire, NEVER a stray gourd or fan!\n\nSecond, look at his three-notable Fire offensive core—this is textbook PoE multiplicative scaling: `True Flame` (+6% Fire attack, **+60% Fire resist penetration!!**), `Fire Poison` (+6% Fire attack, **+16% `[hoa, debuff]` Burn effect**, total +24%!), and `Noon Heat` (+7.5% Fire attack, +4.5% Fire crit), stacked onto `Fire-tempered` (+5% Fire, +3% global art speed), `Duel-seeker` (+2% attack), `hoa:72` root, and Red Sun's +10% Fire speed / +3% MORE Fire! Punching 60-Burn Furnace Heart vents and 75% Twin Flame Echoes through **+60% Fire penetration** melts armored targets.\n\nTwo clear blemishes keep him at 7.5 Strong instead of an 8.5–9.0 Masterpiece: (1) TWO of his five notables (`Furnace Heart` +1.4 alchemy, +1.33 than_hon; `Pill Cauldron` +4% pill effect, +1.4 alchemy) are dead out-of-combat alchemy filler; (2) ZERO defensive HP/regen/ward notables on his tree (`Alchemist` -2% HP, `-4.8% tam_ma_resist`), leaving him vulnerable to fast burst before his Burn ramp peaks.",
+      "how_to_improve": "Swap the two dead alchemy notables (`Furnace Heart` and `Pill Cauldron`) for `First Spark` (+10% Fire art speed—completely erasing `Brazier Form`'s -15% speed penalty!) and flat HP/regen (`Warm Blood` or `Phoenix Nest`, boosting `Brazier Form`'s Burn-tick healing!), or craft a bespoke Hồng Lô Cốc Censer that converts `alchemy_success` and `pill_effect_pct` directly into Burn duration and Heat generation!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "One-Batch Cinnabar Flare (Nhất Lô Chu Viêm): A 3s-CD `[fire, quick]` Red-Sun-compatible art nodding to his secret one-batch patents—lays 3 Burn stacks, triggers `Flint Volley`'s +4% quick-Fire haste, and scales Burn damage off `dan_dao` and `alchemy_success`!",
+          "Strip-the-Snow Furnace Ward (Thoát Tuyết Hỏa Giáp): A Fire ward art granting a 10% max HP shield that explodes into 4 Burn stacks when broken and grants +15% Fire speed while standing."
+        ],
+        "new_items_or_sets": [
+          "Forged Red-Sun Cinnabar Censer (Ngụy Ấn Xích Lô): Unique G2 Fire censer granting '+2% Burn duration and +1% Fire crit chance per 1% `alchemy_success` / `pill_effect_pct` (instantly bringing `Furnace Heart` and `Pill Cauldron` to life!)' and +10% max HP.",
+          "Red-Furnace True-Disciple Robe (Hồng Lô Chân Truyền Bào): Unique G2 Fire robe granting '+25% Fire crit multiplier and every `Twin Flame Echo` bloom heals 4% max HP'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Unjacketed Furnace (Bất Tráo Xích Lô): Your `Brazier Form` no longer slows your art speed (-15% penalty removed!) and grants +15% MORE Burn damage, while `True Flame`'s Fire penetration applies to Burn ticks at 35% efficiency; Closes: -20% Cold and Water resistance (fitting his wish to 'strip the snow jackets off the Red Furnace'!).",
+          "Identical-Name Notable Clarity: Rename notable 2297 (`Furnace Heart` / alchemy) or distinguish its icon from the combat art `furnace-heart` (`Red Sun Scripture`) so builders don't accidentally pick an alchemy notable thinking it buffs the combat art!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "100% unclogged 4-art `Red Sun Scripture` supercharged by `+60% Fire resist penetration` (`True Flame`), `+24% Burn effect` (`Fire Poison`), and `Noon Heat` (`9/9` matched, zero weapon sabotage!).",
+        "biggest_gap": "Two of five notables (`Furnace Heart`, `Pill Cauldron`) are dead out-of-combat alchemy filler, paired with zero HP/defensive notables and `-4.8% tam_ma_resist`."
+      }
+    },
+    "hang_luu_hoa": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Hạng Lưu Hỏa is an absolute blast of Path of Exile **Blood-Magic / Low-Life Slayer** theorycraft—easily the standout mechanical rush of `w30` (`10/11` matched mods, 61.9% Trúc Cơ stage 2 on blank generic gear)! Trace the exhilarating self-damage feedback loop between `Night-Glow Blood Sabre Canon` (Layer 4/12) and `Debt Ledger Blade` (Layer 3/6):\n\n(1) **35% Combined Life Leech (+15% canon + +20% Debt Ledger!)** fuels an aggressive HP-spending economy! (2) Casting **Pay in Blood** (9s CD, 4% HP up front) shifts **90% of EVERY art's linh lực cost to health for 5 seconds** AND gives **+25% MORE Fire damage**! (3) Casting **Debt Blade** (3s CD, 1.9c, 5% HP cost) drops her HP deliberately into low-life territory where it strikes **AGAIN FOR EVERY 15% HP MISSING (NO CAP!)**—and every multi-strike leeches 35% life right back! (4) Simultaneously, ALL that health paid by `Pay in Blood`, `Debt Blade`, and her canon's `+10% art_cost_health_pct`—PLUS every Bleed tick from **Crescent of Red Sand** (2.1c, 50% Fire/Phys, 2 Bleeds, and +25% MORE on her next cut vs a bleeding foe!)—rapidly fills her Layer-4 passive **Wine in the Night-Glow Cup** (5 stacks -> **next art is FREE AND heals 20% of all health paid since the last drink!!**)! Layer `Sun Crow's Wing` (+12.5% Fire art speed) + 16% Phys->Fire conversion (`Heated Steel` + `Burning Blade`) on top, and every single cast accelerates the blood-cup engine!\n\nOnly three concrete PoE flaws keep this thrilling berserker at 8.0 Strong instead of a 9.0 Masterpiece: (1) **Dead Scoped Mod (`tree:2767:attack_pct['sword', 'hoa']`)**—the exact `Burning Blade` conversion bug again (`Crescent` is `[sabre]`, `Debt Blade`/`Flying Sword` lack `[hoa]`); (2) **Blank G2 `Flying Sword Strike`** (2s CD) can accidentally snipe `Crescent of Red Sand`'s '+25% MORE on next cut' buff away from a multi-hit `Debt Blade`; (3) Low crit chance (`+6% Hoa` only) beneath her canon's `+15% [physical]` crit multi, plus blank G2 gear!",
+      "how_to_improve": "Fix the `Burning Blade` `[sword, hoa]` dead mod and `Flying Sword Strike` buff-sniping by upgrading her blank G2 sword into a named Night-Glow Blood-Sabre (either removing generic `Flying Sword Strike` or giving it `[fire, bleed]` scaling so it never wastes `Crescent`'s +25% MORE!). Swap `Flint Spark` (+6% Fire crit) for Physical/Bleed crit chance or flat HP/leech-rate so her `+15% [physical]` crit multi actually triggers on `Debt Blade`!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Seventh-Month Falling Star (Thất Nguyệt Lưu Hỏa): A 4s-CD `[fire, sword, sabre, bleed]` finisher nodding to her name gloss—spends a full Night-Glow Cup drink to deal +40% MORE Fire+Physical damage, refresh Bleed, AND activate `Burning Blade`'s dead `[sword, hoa]` mod!",
+          "Buried-Toll Blood Ward (Tàng Thuế Huyết Giáp): A Blood/Fire ward converting 50% of excess 35%-life-leech overhealing into a 15% max HP Crimson Shield (classic PoE Slayer Overleech!)."
+        ],
+        "new_items_or_sets": [
+          "Night-Glow Raider's Blood Sabre (Dạ Quang Huyết Nhận): Unique G2 Fire/Metal sabre granting 'Your `[sword]` and `[sabre]` arts inherit `[hoa]` and `[bleed]` scaling, and Drinking from the Night-Glow Cup grants +25% crit chance for 4s (turning on her canon's +15% Phys crit multi!)'.",
+          "Cup-Tent Skimmer's Plate (Bôi Trướng Hồng Giáp, 2pc): Sabre + Armor granting 'While below 60% HP, `Pay in Blood`'s +25% MORE Fire damage also applies to Physical and Bleed hits (scaling `Debt Blade`'s multi-hits!)'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Bottomless Night-Glow Cup (Bất Kiệt Dạ Quang Bôi): You count as being at 30% missing HP (minimum) for `Debt Blade` even while at full HP after drinking from the Night-Glow Cup, and `Pay in Blood` has 100% uptime; Closes: you cannot recover health from external healing arts (pure leech + Cup refund sustain!).",
+          "Sabre/Sword Tag Unification on `Burning Blade`: Allow `Burning Blade`'s `+6% [sword, hoa]` to match `[sabre, fire]` arts like `crescent-of-red-sand` (and converted swords) so Dạ Quang Môn blood-sabre builds stop tripping a dead mod."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Thrilling PoE Blood-Magic Slayer loop: `Pay in Blood` (90% HP-cost shift + +25% MORE Fire) + `Debt Blade` (5% HP cost -> uncapped missing-HP multi-hits) rapidly fill *Wine in the Night-Glow Cup* while sustaining via 35% life leech!",
+        "biggest_gap": "`Burning Blade`'s +6% `[sword, hoa]` mod is dead, blank 2s `Flying Sword Strike` can snipe `Crescent`'s +25% MORE cut buff, and +15% Phys crit multi has 0% Physical crit chance."
+      }
+    },
+    "cu_luc_truc": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Cù Lục Trúc is our FIFTH caught case of the infamous **`0 c_art` `Cloud in the Pool` Painter Brick**—and seeing it up close makes the mechanical breakdown crystal clear! Read `Cloud in the Pool`'s signature rule: *'Paints a reflection-double for 8s (a Cold brush-echo companion striking every 2s, 1 decoy, and a 6% max-HP double ward); while it stands, **it copies your next two arts at half strength (echoing any damaging art at 50% and adding 1 Water buff stack)**.'*\n\nNow check ALL THREE arts in Cù Lục Trúc's compiled kit: (1) `Cloud in the Pool` (`c_art=0`), (2) `Upside-Down Sky` (`c_art=0`, debuff-transfer decoy), and (3) `Deep Lake Stance` (`c_art=0`, toggle stance that deals damage ONLY when exiting after 6 pulses!). And he carries a blank utility banner (`ky`) + Dao Robe—meaning **ZERO weapon art and ZERO direct damaging spells!** His reflection-double literally stands there waiting to copy damaging arts that DO NOT EXIST, reducing his entire offense to a 2s companion poke, basic attacks, and a slow Deep Lake exit!\n\nPile on a brutally passive Đạo Đồ tree: TWO dead breakthrough notables (`Pale Ink` + `Still Pond` = +1.6% breakthrough, +13.2% soul res), an orphan `Mirror Lake` (+2.6% evade = dead Reflection L5 +15, with zero damaging arts to buff anyway!), and `Diligent` (-4.8% `healing_taken`) cutting into his Deep Lake recovery! Only `Seedling` + `Strong Sapling` (+13.2% HP, +0.4% HP/s regen) + decoy stall drag him to 61.4% Trúc Cơ s2.",
+      "how_to_improve": "IMMEDIATELY give `Idle Cloud Reflection Canon` at least ONE direct damaging Water art (or equip a Water-tagged brush/weapon art!) so `Cloud in the Pool`'s 50% double-echo mechanic actually fires on cooldown! Respec both dead breakthrough notables (`Pale Ink`, `Still Pond`) and the 2.6%-evade `Mirror Lake` into Water damage/stack_effect (`Rising Tide`, `Moon over the Tide`) or companion power (scaling his reflection-double!) so his tree actually contributes to combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Silver-Pine Ink-Splash (Ngân Tùng Bát Mặc): A 3.5s-CD `[water, wood, art]` direct Water nuke (2.0c) nodding to his secret silver-pine inkstick—immediately giving `Cloud in the Pool` a juicy damaging art to echo at 50% + generate Water buff stacks!",
+          "Paper-Mill Press-Wave (Chỉ Phường Thủy Ấn): A 5s-CD `[water, wood]` heavy wave (2.6c) that echoes at 75% power instead of 50% when copied by a reflection-double."
+        ],
+        "new_items_or_sets": [
+          "Sized-Sheet Bamboo Brush (Trúc Chỉ Bút): Unique G2 Wood/Water weapon replacing his blank utility banner (`ky`) with a 2.5s Water-tagged brush strike that counts as a damaging art for `Cloud in the Pool` echoes and restores 2% HP on echo!",
+          "Vạn Can Papermaker's Robe (Vạn Can Chỉ Bào): Unique G2 Water robe granting 'Your reflection-double inherits 100% of your `ward_efficiency_pct` and `+15% evade` while standing (finally turning on `Mirror Lake`!)'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Ink-Reflected Sky (Mặc Ảnh Đảo Thiên): When `Upside-Down Sky` transfers debuffs onto your reflection-double, the double explodes for 1.2c Cold damage per debuff transferred and immediately echoes your next basic attack twice; Closes: -15% armor/defense (turns a zero-damage stall canon into a hilarious debuff-bomb reflection build!).",
+          "Zero-`c_art` Echo Compiler Linter: Hard-flag any character running `cloud-in-the-pool` (or any art-echo mechanic) with 0 non-stance `c_art > 0` arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Triple-decoy stall defense (`Cloud in the Pool` + `Upside-Down Sky` debuff-shedding + `Deep Lake Stance` + `Seedling` regen) keeps him irritatingly hard to kill.",
+        "biggest_gap": "Catastrophic 3/3 `c_art=0` kit: zero direct damaging arts for `Cloud in the Pool`'s 50% echo mechanic to copy, compounded by two breakthrough filler notables and a 2.6%-evade `Mirror Lake`."
+      }
+    },
+    "kha_toan_chau": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Kha Toán Châu rides Tier-2 Moon-Holding Scripture (Layer 5/12) to 61.3% Trúc Cơ stage 1 (14,878 Elo, 1.165x median), and dissecting his kit reveals both a sneaky internal anti-synergy AND a weirdly half-dead passive tree! First, look at Moon-Holding Scripture's core identity: `Deep Lake Stance` builds Water/Tide stacks for an exit burst, `The Moon in the Water` drops a 4s decoy that eats the next direct hit and restores 8% mana, and **`Full Pool`** gives a 4s HoT of **1.5% HP/sec PLUS +0.5%/sec for every second since your last damaging or movement act (uncapped!)**—rewarding a patient, non-attacking stall-turtle.\n\nNow catch the friction with his blank G2 Seal (`Seal Slam`, 5s CD, `[slow]`, 3.2c Physical): every time `Seal Slam` fires, it resets `Full Pool`'s idle-heal escalation timer—yet without `Seal Slam` he would have ZERO direct damaging arts outside Deep Lake exit! Meanwhile, inspect his four-notable Đạo Đồ tree: `Deep Pearl` sinks half its budget into **`reserve_eff_pct +5` (100% DEAD with `reserve_arts=0`!)**, `Hidden Pearl` wastes half its budget on `+0.8% breakthrough_chance`, and he accumulates **+9.4% evade** (`Cautious` + 3 notables) with **ZERO evade payoff** (no `Mirror Lake`!), ZERO Water offense/stack_effect, ZERO flat HP regen under his canon's `+12% regen_inc`, and `-4% HP` (`Cautious`) on a fragile `44 can_cot` body!",
+      "how_to_improve": "Fix his half-finished evade/stall tree! Swap `Deep Pearl` (dead `reserve_eff_pct`) and `Hidden Pearl` (breakthrough filler) for `Mirror Lake` (finally paying off his evade stack with L5 +15 procs!) and `Rising Tide` / `Moon over the Tide` (+32% Water buff effect + L5 +20 wave for his Deep Lake exit burst!). Give him either a Water reserve art (activating `Deep Pearl`) or a named Pearl-Abacus relic that lets `Full Pool`'s idle-healing timer keep ticking through passive Water/decoy counters!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Unwritten-Pouch Pearl Counter (Ám Nang Trân Châu): A 5s-CD `[water, ward]` art nodding to his secret third pearl pouch—fires a delayed Water pearl hit 3s later WITHOUT resetting `Full Pool`'s 'since last damaging act' timer, solving Moon-Holding's core stall dilemma!",
+          "Moon-Tide Pearl Reserve (Hàm Nguyệt Trữ Châu): A Water reserve art locking 15% linh lực (immediately activating `Deep Pearl`'s dead `+5% reserve_eff_pct`!) that grants +10% evade and converts excess mana from `The Moon in the Water` decoys into a stacking Water shield!"
+        ],
+        "new_items_or_sets": [
+          "Third-Stair Pearl Paperweight (Tam Giai Trấn Châu Ấn): Unique G2 Water seal replacing sluggish Physical `Seal Slam` with a Water-tagged strike that does NOT break `Full Pool`'s idle timer and deals bonus Water damage equal to 2x your last `Full Pool` tick!",
+          "Shore-House Clam Plate (Nguyệt Tân Bạng Giáp): Unique G2 Water/Earth armor granting '+12% max HP (rescuing his 44 `can_cot` / -4% HP body!) and whenever a decoy is struck, trigger `Mirror Lake` Reflection'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Counting Beneath the Moon (Nguyệt Hạ Toán Châu): Your `Full Pool` idle timer is NOT reset by Water arts or decoys (only by Physical/movement acts), and 40% of `Full Pool` overhealing reflects onto the foe as Cold damage; Closes: -25% Physical weapon damage.",
+          "Decoy-to-Evade Synergy Rule: Count `decoy_struck` avoids from `The Moon in the Water` as Evades for evasion-payoff notables like `Mirror Lake`, unifying Hàm Nguyệt Trang's decoy+evade theme."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer-5 Tier-2 `Moon-Holding Scripture` (`Deep Lake` + `Full Pool` + `The Moon in the Water` decoy) backed by +9.4% evade and `Black Tortoise Shell` creates a slippery Trúc Cơ stall shell.",
+        "biggest_gap": "Dead `reserve_eff_pct +5` on `Deep Pearl`, breakthrough filler on `Hidden Pearl`, un-payoffed evade, zero Water offense, and generic `Seal Slam` resetting `Full Pool`'s idle heal ramp."
+      }
+    },
+    "hau_thiet_anh": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Hầu Thiết Anh is a razor-sharp side-by-side lesson when compared directly against her sect-mate Bàng Lãnh Tôi (w29 #421): exact same `Star-Quench Canon` (`Quench Strike` + `Ninth Blow` + *Brittle from Its Own Blow*) and exact same `Flying Sword Strike` (`phi_kiem`), PLUS she even snagged the glorious notable **Bone-Breaker (`+5% [physical]` attack, `+50% [physical]` resist penetration!!)**! Stacking +50% Physical penetration onto `Quench Strike`'s Sundered (-150 res) + +35% MORE into `Ninth Blow`'s +120% MORE is legitimately wicked armor-shred burst!\n\nSo why did she drop 23 full percentile points behind Bàng Lãnh Tôi (60.8% / 14,812 Elo vs 84.0% / 19,784 Elo)? Open her passive tree and gear and spot the two huge leaks immediately: (1) **THREE OF HER FIVE NOTABLES ARE MINING/CRAFTING FILLER!** `Bronze Spade` (`refining +2, artifact_power +3`), `Ore Vein` (`refining +2, can_cot +1.33`), and `Mine Gallery` (`refining +2, soul_res +6.6`) dump 60% of her tree into `+6 refining_success` with virtually zero combat output! (2) **ZERO BLOCK INVESTMENT!** Star-Quench Canon's Layer-4 passive *Brittle from Its Own Blow* lays Quench marks whenever you BLOCK a hit—Bàng Lãnh Tôi stacked `+23 block` and `+46%` Quench duration via River Tongs to keep enemies pinned at 3+ Quench marks; Hầu Thiết Anh has ONLY her canon's baseline `+8 block` and zero duration gear, so her Sundered/+35% MORE threshold procs far less reliably! Add blank G2 gear and zero Burn for the Burn-to-Quench half of her passive, and `Bone-Breaker` is doing all the heavy lifting alone.",
+      "how_to_improve": "Keep `Bone-Breaker` (+50% Physical pen!) and `Iron Shirt`, and immediately respec at least two of the three dead mining notables (`Bronze Spade`, `Ore Vein`, `Mine Gallery`) into Block Rating (`Bell Rim`, `Golden Armour`, `Tempered Bone`—waking up *Brittle from Its Own Blow*!) and Metal crit/attack! Adding a named Meteoric-Iron Blade (converting her `Thiên Ngoại Khoáng` sky-iron lore into block-on-hit or Burn-to-Quench procs) would immediately rocket her past 80%.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sky-Iron Skim (Thiên Ngoại Tàng Thiết): A 3.5s-CD `[metal, fire, sword]` strike nodding to her secret skimmed meteoric ingots—lays 2 Fire Burn stacks (finally unlocking *Brittle from Its Own Blow*'s dormant 'spend 3 Burn for +1 Quench mark' burst!) and counts as a fast Fold hit for `Ninth Blow`!",
+          "Mine-Gallery Timber Guard (Khoáng Động Thạch Thuẫn): A Metal/Earth defensive art granting +20 block rating for 4s (guaranteeing Quench-on-block procs!) and a 6% HP shield."
+        ],
+        "new_items_or_sets": [
+          "Meteoric-Ingot Tally Sword (Thiên Ngoại Thiết Kiếm): Unique G2 Metal Flying Sword adding `[metal]` to `Flying Sword Strike` (so it benefits from Quench Strike's +35% MORE Metal buff and +8% Metal attack!) and granting +12 block rating.",
+          "Sky-Mine Overseer's Gambler Dice (Khoáng Chủ Đổ Xúc): Unique G2 Metal charm nodding to her Gambler trait—every 3rd Fold hit rolls 1–3 bonus Folds (racing straight to `Ninth Blow`'s +120% MORE through `+50%` `Bone-Breaker` penetration!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Sky-Fallen Penetration (Thiên Ngoại Phá Giáp): Your Physical penetration (`+50%` from `Bone-Breaker`!) also increases Sundered's flat resistance shred by 1% per 1% pen (`-225` res instead of `-150`!), and every 2 points of `refining_success` (+6!) grant +3% Metal attack; Closes: -15% evade chance.",
+          "Mining/Refining Notable Combat Floor: Give `Ore Vein` and `Mine Gallery` small baseline Physical block or armor bonuses so mine-overseer NPCs don't waste 60% of their tree on out-of-combat refining."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`Bone-Breaker` (+50% Physical resist penetration!) multiplying `Quench Strike`'s Sundered + +35% MORE and 2s-sword-accelerated `Ninth Blow` (+120% MORE) delivers crisp armor-shred burst.",
+        "biggest_gap": "Three of five notables (`Bronze Spade`, `Ore Vein`, `Mine Gallery`) are near-dead refining filler, with zero extra block rating to reliably proc *Brittle from Its Own Blow*."
+      }
+    },
+    "khuc_liet_duong": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Khúc Liệt Dương shares the exact same `Contract Sword Canon` + `Debt Ledger Blade` core as Lam Khế Ngôn (w29 #424), yet drops 21 percentile points below her (60.5% / 14,770 Elo vs 82.0% / 19,310 Elo)—and inspecting her Path of Building sheet reveals TWO super interesting mechanical frictions!\n\nFirst, look at the classic `Serve a Term` anti-synergy caused by her blank G3 Flying Sword: `Contract Sword Canon`'s passive *Serve a Term* grants 1 Term *'each pulse you are Pressing (or evade an attack) **and landed no art hit**'*. Carrying BOTH `Debt Blade` (3s CD) AND `Flying Sword Strike` (2s CD!) means she lands an art hit almost EVERY SINGLE SECOND, choking off idle Pressing Term generation! Even worse, her `Brave` trait (`-1.6% evade`) directly cuts into `Step Back`'s evade-Term engine, making it far harder to reach `Final Count`'s 5-Term 1.6x/40%-ward-bypass/80-pen threshold!\n\nSecond, look at her Fire-conversion tree (`Heated Steel` + `Burning Blade` = 16% Phys->Fire conversion): **DEAD SCOPED MOD (`tree:2767:attack_pct['sword', 'hoa']`)** because NONE of her four sword arts carry the `[fire]`/`[hoa]` tag—and beyond `Fire-tempered` (+5% Fire attack), she has **ZERO Fire attack, Fire crit, or Fire penetration notables** to reward converting 16% of her Physical sword hits to Fire! At least her chunky tank core (`70 can_cot`, `Warm Ash` +0.4% HP/s regen, `Cinder Petals` +150 Fire res, +13.2% HP, G3 Sword + 20% Leech) makes her a respectable Trúc Cơ s0 bruiser.",
+      "how_to_improve": "Fix BOTH frictions cleanly: first, swap her generic G3 Flying Sword for a Fire-tagged or non-cluttering utility/defensive relic (stopping 2s `Flying Sword Strike` from choking *Serve a Term* AND stopping `Burning Blade` from bricking!), OR commit fully to a high-tempo Fire-Conversion Sword Slayer by adding `Noon Heat` / `Sun Disc` (Fire crit) + an `[hoa, sword]` Fire-Sword art so her `hoa:58` primary root and 16% Phys->Fire conversion actually explode!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Blazing-Sun Retribution (Liệt Dương Đòi Nợ): A 4s-CD `[fire, sword, blood]` art honoring her name and the list of nine dead riders—converts 50% of `Debt Blade`'s damage to Fire, activates `Burning Blade`'s dead `[sword, hoa]` mod, and adds +1 Term whenever you spend HP!",
+          "Caravan-Dust Feint (Sa Lộ Thoái Kiếm): A Fire/Movement upgrade to `Step Back` granting +10% evade (offsetting `Brave`) and guaranteeing +1 Term even if a basic/sword strike landed."
+        ],
+        "new_items_or_sets": [
+          "Nine-Names Blazing Sword (Cửu Danh Liệt Kiếm): Unique G3 Fire Flying Sword adding `[hoa]` to `Flying Sword Strike` and `Debt Blade` (instantly waking up `Burning Blade` and `Fire-tempered`!) and granting 'Evading an attack while Pressing adds +2 Terms'.",
+          "Caravan-Guard's Ash Coat (Tiêu Lộ Tẫn Giáp): Unique G2 Fire/Earth armor converting 50% of `Cinder Petals`'s +150 Fire resistance into flat Physical/Fire attack when below 70% HP (synergizing straight into `Debt Blade`!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Scorched Contract (Hỏa Chước Khế Ước): Your `Debt Blade` and `[sword]` arts convert 50% of Physical damage to Fire, inherit `[hoa]` tags, and spending HP on `Debt Blade` grants +1 Term even if you landed an art hit; Closes: -20% Cold resistance.",
+          "Term-Conflict Telemetry Note: Surface average Terms reached before `Final Count` fires in combat telemetry so players immediately see when 2s weapon spammers choke *Serve a Term*."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sturdy `70 can_cot` + `Warm Ash` regen + `20% Leech` `Debt Blade` + G3 Flying Sword chassis makes a durable Trúc Cơ s0 frontliner.",
+        "biggest_gap": "2s `Flying Sword Strike` constantly interrupts *Serve a Term*'s no-hit Pressing ticks, `Burning Blade`'s +6% `[sword, hoa]` mod is dead, and 16% Phys->Fire conversion lacks Fire tree scaling."
+      }
+    },
+    "luc_ke_dien": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Lục Kế Điền is one of the funniest—and most painfully barebones—Trúc Cơ stage 2 sheets in the cast: stripped down to brass tacks, he is literally a **one-button generic `Gourd Spout` spammer with a once-per-fight heal potion**! Look at his entire combat kit: Tier-0 `Seed Store Method` unlocks ONLY ONE ART—**Opened Granary** (8s CD, **ONCE PER FIGHT** once below 75% HP or after 10s: 2.2 c_heal, +15% mana, 2 Wood buffs, +30% speed for 6s!). The moment that single potion pops, for the ENTIRE rest of the duel his ONLY active button is generic Physical `Gourd Spout` (3s CD, 2.46c) + basic attacks!\n\nWhy does he still manage a 60.1% Realm Pct (14,684 Elo, 1.150x median) instead of bottoming out? Give genuine credit to his tidy, zero-dead-mod 3-notable regen trio (`Growth Rings` + `Seedling` + `Spirit Spring` = **+1.2% flat max HP/sec regen** multiplied by +13.3% regen_inc = ~1.36% HP/s passive recovery!) plus `+30%` speed on his 2.46c Gourd Spout during his 6s Granary window! Even so, for a **Trúc Cơ stage 2** clan heir, running a Tier-0 once-per-fight canon, **ONLY 3 passive notables** (missing 2–3 vs peers!), a **G1 armor**, ZERO offensive modifiers (`scoped_mods_matched=0`), `Waning years` (-6% HP), and `Diligent` (-4.8% `healing_taken` weakening his ONE heal!) is painfully under-kitted.",
+      "how_to_improve": "Immediately give `Seed Store Method` a repeatable second combat art (or graduate him to `Verdant Cycle Scripture` like his father Lục Thương Lẫm!) so he isn't reduced to spamming blank `Gourd Spout` after second 10! Upgrade his G1 armor to G2+, expand his Trúc Cơ stage 2 tree from 3 to 5–6 notables (adding Wood/Poison offense or flat HP to cancel `Waning years` -6% HP), and craft a named Lục-Heir Tally Gourd that rewards his clean +1.2% flat HP/s regen.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Skimmed-Sack Seed Toss (Tàng Cốc Tán Chủng): A 3.5s-CD `[wood, quick]` repeatable second art for `Seed Store Method` nodding to his forged harvest tallies—deals 1.4c Wood damage, lays 2 Poison stacks, and banks +1 Granary Seed (each banked Seed increases `Opened Granary`'s haste duration by +1s!).",
+          "Paddy-Dike Mud Ward (Điền Ngạn Nê Thuẫn): A Wood/Water ward art raising an 8% max HP barrier and healing 2% HP while `Opened Granary`'s +30% speed window is active."
+        ],
+        "new_items_or_sets": [
+          "Lục-Heir's Forged-Tally Gourd (Ẩn Trướng Hồ Lô): Unique G2 Wood gourd replacing plain `Gourd Spout` with a Wood-tagged spray that triggers `Opened Granary` a SECOND time at 35% HP and scales +10% MORE damage per 0.4% flat `health_regen_pct` (+30% MORE from his 3 notables!).",
+          "Waning-Years Straw Vest (Mộ Niên Thảo Giáp): Unique G2 Wood armor (upgrading his G1 armor!) granting '+15% max HP (offsetting `Waning years` -6%!) and +15% Poison stack duration'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Granary Re-Opened (Tái Khai Thương Lẫm): Once-per-fight arts like `Opened Granary` instead have a 24s cooldown (repeatable in long attrition fights!) and grant +20% Wood/Physical attack while active; Closes: -15% evade chance.",
+          "Once-Per-Fight Solo-Art Guardrail: Flag any Trúc Cơ+ build whose main canon provides ONLY 1 art and that art is once-per-fight (`luc_ke_dien`), ensuring every stage-2 combatant has a real repeatable rotation."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tidy 3-notable flat-regen core (`Growth Rings` + `Seedling` + `Spirit Spring` = +1.2% flat HP/s regen) + 6s +30% speed surge on `Opened Granary` sustains a surprisingly stubborn 60.1% duel floor.",
+        "biggest_gap": "Once `Opened Granary` pops once per fight, he is a 1-button generic `Gourd Spout` spammer with 0 matched offensive mods, only 3 notables at Trúc Cơ s2, G1 armor, and `-6% HP` (`Waning years`)."
+      }
+    },
+    "lo_niem_ca": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lô Niệm Ca has a genuinely clever cross-scripture synergy buried inside a messy, partially dead `[slow]` passive tree—and tracing both sides explains his dead-average 59.0% Trúc Cơ stage 0 finish (14,347 Elo, 1.124x median)! First, applaud the smart interplay between `Mountain Heart Canon` (Layer 5/9: `Mountain Stance`, `Sinking Weight`, `Bastion Reprisal`) and `Fishing Boats Sing at Dusk` (Layer 3/9): casting **Oars Together** hands him **+20% art speed for 4s** (completely neutralizing `Mountain Stance`'s slow casting!) AND slaps **2 Slowed Time stacks** on the foe—directly helping `Sinking Weight` hit its 'Slowed 4 deep' 3.5x + 2s full-bar delay step! Meanwhile, **Coming Home at Dusk** (+2% mana/s, +33% timer resist, +15% status resist) keeps his heavy 6%-cost Earth slams funded, and `Heavy as a Mountain` + `Loose Scree` (+12% `[slow]` attack, +7% pierce) amp his chunky **3.45c `Anchor Drop`**!\n\nNow dissect the four real PoE warts keeping him at 6.0 Solid: (1) **Dead Scoped Mod (`tree:3637:attack_pct['slow', 'tho']`)**—`Anchor Drop` is `phys/-` (`[artifact, slow]`, NO `[tho]`!), while `Sinking Weight` and `Bastion Reprisal` are `[earth]` (NO `[slow]`!)—bricking half of `Landslide`! (2) **Heavy single-art over-investment:** He spent THREE of his six notables (`Heavy as a Mountain`, `Loose Scree`, `Landslide`) trying to scale ONE generic 6s-CD `Anchor Drop`, leaving his actual `Mountain Heart` Earth slams (`Sinking Weight`, 7.5x `Bastion Reprisal`) completely unscaled! (3) **Zero flat HP regen** under **+26.6% `health_regen_inc_pct`** (`Blessed Basin` + `Fishing Boats`), a dead `Gate of Faith` breakthrough notable, **G1 armor**, and `-6.4% tam_ma_resist`!",
+      "how_to_improve": "Fix `Landslide`'s dead `[slow, tho]` mod immediately by upgrading his G2 Anchor into an Earth-tagged Anchor (adding `[tho]` to `Anchor Drop` so `Landslide`, `Mountain Heart`'s +2% MORE Earth, and `Sinking Weight` ALL align!)—OR respec `Landslide` and `Gate of Faith` into Earth attack (`Earth Root`, `Crushed Stone`) and flat HP regen (`Deep Roots`, actually feeding his +26.6% `regen_inc`!). Push `Mountain Heart` by 1 layer to unlock `Strata Hammer` and upgrade his G1 armor to G2+.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ferry-War Iron Chain (Độ Chiến Thiết Xích): A 5s-CD `[earth, slow]` heavy strike nodding to his Ferry War vengeance—applies 2 Earth stacks + 1 Stratum while activating ALL THREE `[slow]` and `[slow, tho]` notables (`Heavy as a Mountain`, `Loose Scree`, `Landslide`) cleanly!",
+          "Drowned-Cellar Bell-Song (Thủy Lao Vãn Ca): A Wood/Earth song-ward that counts as holding the *Stern Lamp of the Evening Boats* (extending `Oars Together` to 6s and `Coming Home at Dusk` to 8s!) and triggers `Bastion Reprisal`'s shield burst."
+        ],
+        "new_items_or_sets": [
+          "Ngư Ca Bank Heavy Anchor (Ngư Ca Trọng Mao): Unique G2 Earth anchor adding the `[tho]` tag to `Anchor Drop` (instantly fixing `Landslide`'s dead `[slow, tho]` mod!) and granting '+15% damage per Slowed Time stack on the foe (fusing `Oars Together` + `Sinking Weight` + `Anchor Drop`!)'.",
+          "Boat-Hall Stern Lamp (Chu Đường Vĩ Đăng): Unique G2 Water/Wood offhand activating the hidden *Stern Lamp* bonus clauses on both `Coming Home at Dusk` and `Oars Together`!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Heavy Anchor, Rising Song (Trầm Mao Tề Trạo): Your `[slow]` arts inherit `[tho]` scaling (and vice versa), and casting a `[song]` art reduces the cooldown of your next `[slow]` art by 1.5s; Closes: -20% evade chance (turning a clunky 6s anchor + boat-song mashup into a buttery tempo slammer!).",
+          "Earth-Base Anchor Tag Inheritance: Allow `el=tho` `mao` (anchor) weapons to inherit `[tho]` on `anchor-drop` so Earth anchors naturally satisfy `[slow, tho]` notables like `Landslide` and `Millstone`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Smart cross-scripture synergy: `Oars Together` (+20% speed + 2 Slowed Time) cancels `Mountain Stance`'s slowdown and feeds `Sinking Weight`'s 3.5x step while `Coming Home at Dusk` funds heavy Earth costs.",
+        "biggest_gap": "`Landslide`'s +10% `[slow, tho]` mod is 100% dead, 3/6 notables over-invest in 1 generic 6s `Anchor Drop`, zero flat regen under +26.6% `regen_inc`, dead `Gate of Faith`, and G1 armor."
+      }
+    },
+    "cat_chau_nuong": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Cát Châu Nương is a shocking Path of Building catastrophe hiding behind a deceptively passable 58.4% Elo (14,166 Elo, purely propped up by Tier-2 Layer-8 Moon-Holding Scripture decoy/heal stalling!): look at her actual compiled sheet and count the total structural collapse:\n\n(1) **ALL THREE OF HER COMBAT ARTS HAVE `c_art = 0` AND SHE CARRIES ZERO WEAPONS!** `Deep Lake Stance` (`c_art=0`), `Full Pool` (`c_art=0`), and `The Moon in the Water` (`c_art=0`), paired with a blank utility mirror (`kinh`) and a blank ring (`nhan`)! Her ENTIRE offensive output is literally plain basic attacks plus exiting `Deep Lake Stance` every 6+ seconds! (2) **ZERO BODY ARMOR / ZERO COMMON WARDS** on a paper-thin **`40 can_cot`**, **`Waning years` (`-6% max HP`)**, **`Callous` (`-4.8% healing_pct`)** body! (3) **A FUNCTIONALLY DEAD 4-NOTABLE PASSIVE TREE:** `Wind Rose` (+13.3% travel speed, +13.3% `co_duyen`—**100% ZERO COMBAT!**), `Lingering Ripples` (+4% mana, +0.8% breakthrough), `Still Pond` (+6.6% soul res, +0.8% breakthrough), and `Mirror Lake` (+6.6% soul res, **+2.6% evade**—an orphan `Reflection` L5 +15 proc that almost NEVER triggers AND has no damaging spell to buff!)—ZERO HP, ZERO defense, ZERO flat regen, ZERO Water damage across all four notables! Mechanically, this Trúc Cơ stage 2 build is completely broken.",
+      "how_to_improve": "Give this dice-house broker an actual build! Equip a G2 Dao Robe or Armor (fixing her zero-armor `-6% HP` fragility!) AND add at least one real Water damaging art (or named Mirror weapon art!), then respec her completely dead passive tree (`Wind Rose`, `Lingering Ripples`, `Still Pond`) into real Water combat scaling (`Rising Tide`, `Moon over the Tide`), evade (if keeping `Mirror Lake`), and flat HP/regen!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Loaded-Dice Reflection (Đổ Xúc Đảo Ảnh): A 4s-CD `[water, curse]` art nodding to her Hàn Tân dice house—deals 1.8c Cold damage, randomly rolls 1–3 Water buff stacks or 1–3 Slowed Time stacks (scaled by `khi_van` and `co_duyen_pct`!), finally giving `Mirror Lake` and `Wind Rose` a real target!",
+          "Cold-Ford Pledge-Lock (Hàn Tân Đương Ấn): A Water/Debt ward art converting `The Moon in the Water`'s decoy breaks into a 1.6c Cold counter-splash and stealing 5% enemy linh lực."
+        ],
+        "new_items_or_sets": [
+          "Dice-House Face-Mirror (Hàn Tân Diện Kính): Unique G2 Water mirror granting 'Whenever `The Moon in the Water` absorbs a hit via decoy, immediately fire a 2.0c Cold reflection bolt enhanced by `Mirror Lake` (L5 +15) and gain +10% evade!'",
+          "Pearl-Broker's Luck Ring (Châu Nương Vận Hoàn): Unique G2 Wood/Water ring converting 100% of `co_duyen_pct` (+15.3% from `Wind Rose` + `Gambler`!) into Water `stack_effect_pct` and +1% evade per 2% `co_duyen_pct`!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — House Always Collects (Sòng Bạc Tất Thắng): Your `Full Pool` heals above 85% HP convert 100% of overhealing into Cold damage dealt to the foe, and your `co_duyen_pct` grants flat crit chance; Closes: -15% Physical resistance (giving pacifist `Moon-Holding` gamblers a slick overheal-nuke win condition!).",
+          "Zero-Weapon + Zero-Armor + Zero-`c_art` Compiler Block: Hard-flag any combatant whose kit has 0 `c_art > 0` arts, 0 weapon arts, AND 0 body/ward gear (`cat_chau_nuong`)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer-8 Tier-2 `Moon-Holding Scripture`'s unbroken `Full Pool` idle-healing ramp and `The Moon in the Water` decoy stall still squeeze past 58.4% of Trúc Cơ.",
+        "biggest_gap": "Total structural collapse: 3/3 `c_art=0` arts with 0 weapons, 0 body armor on a `40 can_cot` / `-6% HP` / `-4.8% heal` body, and a dead 4-notable tree (`Wind Rose` + double breakthrough + 2.6% `Mirror Lake`)."
+      }
+    },
+    "o_liet_phong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Ô Liệt Phong is an honest, tidy, zero-dead-mod Path of Exile **Tanky Blood-Sabre Bruiser** (`6/6` matched scoped mods, 57.8% Trúc Cơ stage 1, 14,003 Elo, 1.097x median)—and credit him for doing one super smart thing his faction peer Hạng Lưu Hỏa missed: he **DODGED** the `Burning Blade` `[sword, hoa]` dead-mod trap! Look at how clean his five-notable Đạo Đồ tree is instead: `Warm Blood` (+6.6% HP), `Heated Steel` (+5% Physical attack, +7% Phys->Fire conversion), `Ember Armour` (+6% Fire attack, +4% defense), `Molten Shell` (+5% defense, +112 Fire res), and `Winding Path` (+10 block, +125 Physical res)!\n\nStacked with `Temperate` (+4% HP), `Sturdy` (`68 can_cot`), `Night-Glow Blood Sabre Canon` (+12% HP, +15% life leech, +10% attack), and `Golden Light Shield`, he has a rock-solid bruiser shell! Offensively, `Crescent of Red Sand` (2.1c, 50% Fire/Phys, 2 Bleeds, +25% MORE on next cut vs bleeding foe!) + `Pay in Blood` (+25% MORE Fire + 90% HP-cost shift for 5s!) + snappy 2s `Flying Sword Strike` (getting `+5% Phys` + `7% Phys->Fire`) flow cleanly with zero wasted points.\n\nWhy 6.5 Solid instead of 7.5–8.0 Strong? Two clear PoE ceiling limits: (1) Unlike Hạng Lưu Hỏa (who added `Debt Ledger Blade`'s 5% HP-cost `Debt Blade` and +20% extra leech), Ô Liệt Phong has **no auxiliary HP-spending art**, meaning his Layer-4 passive *Wine in the Night-Glow Cup* (needs 25% total HP paid or Bleed!) fills much more slowly! (2) His canon's `+15% [physical] crit_damage_pct` has **ZERO crit chance** anywhere in his build, plus blank G2 gear and `Scarred` (-5.3% `tam_ma_resist`).",
+      "how_to_improve": "Give his Night-Glow Cup a faster fuel source—either add a quick Bleed/HP-spend auxiliary art (like `Debt Blade` or a custom Caravan-Escort Blood Parry) OR invest in Physical/Fire crit chance so his canon's `+15% [physical]` crit multi actually lands! Upgrading his blank G2 Sword and Shield into a named Honest-Escort Sabre-and-Buckler set with Bleed-on-block would make his sturdy bruiser tree truly sing.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "False-Leg Ambush Cut (Giả Lộ Đoạn Đao): A 4s-CD `[fire, metal, sabre, bleed]` counter-art nodding to his secret Đà Linh board traps—pays 4% HP (accelerating *Wine in the Night-Glow Cup*!) to deal 2.0c hybrid damage, lay 2 Bleeds, and trigger guaranteed crit if the foe is Pressing!",
+          "Escort-Train Iron-Wall (Hộ Tiêu Huyết Thuẫn): A Fire/Physical shield art raising a 10% HP shield that grants +10% crit chance (activating his canon's `+15%` crit multi!) and fills 1 Cup stack on block."
+        ],
+        "new_items_or_sets": [
+          "Đà Linh Escort Sabre (Đà Linh Hộ Đao): Unique G2 Fire/Metal sabre replacing `Flying Sword Strike` with a `[fire, sabre, quick]` slash that costs 2% HP (feeding the Cup!), applies 1 Bleed, and benefits from `Pay in Blood`'s +25% MORE Fire!",
+          "Honest-Raider's Buckler (Đạo Nghĩa Kim Thuẫn): Unique G2 Earth/Fire shield granting 'Blocking a hit (with `Winding Path` +10 block!) fills 1 Night-Glow Cup stack and heals 2% HP'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Tempered in Fair Trade (Công Đạo Luyện Đao): Blocking a hit grants +15% crit chance on your next sabre/sword art and counts as paying 5% HP toward *Wine in the Night-Glow Cup*; Closes: -15% evade chance (bridges his defensive `Winding Path`/`Molten Shell` tree right into his Blood-Cup passive!).",
+          "Sabre-Base Weapon Option (`dao`): Add a dedicated `dao` (Sabre) base weapon rolling a `[sabre, bleed]` common art so sabre specialists (`o_liet_phong`, `bang_tran_nhac`, `hang_luu_hoa`) stop defaulting to `phi_kiem` Flying Swords."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-dead-mod Fire/Phys Blood-Sabre bruiser (`6/6` matched, cleanly dodging the `Burning Blade` trap!) with layered armor, +10 block, +125 Phys/+112 Fire res, and 15% leech.",
+        "biggest_gap": "No auxiliary HP-spender slows down *Wine in the Night-Glow Cup* filling, `+15% [physical]` crit multi sits on 0% crit chance, and blank G2 `Flying Sword Strike` misses `Pay in Blood`'s +25% MORE Fire."
+      }
+    },
+    "giang_vong_pham": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Giang Vọng Phàm is a textbook Path of Exile **8-Art Action-Bar Bloat** cautionary tale—and seeing a Trúc Cơ stage 2 disciple with **Layer 9/9 `Mountain Heart Canon` AND Layer 6/9 `Fishing Boats Sing at Dusk`** slip all the way down to **56.4% Realm Pct (13,765 Elo, 1.078x median)** proves that more buttons do NOT equal more DPS!\n\nFirst, credit the genuine cross-scripture synergy hiding underneath the clutter: `Oars Together` (+20% art speed for 4s + 2 Slowed Time!) cancels `Mountain Stance`'s slow casting and directly unlocks `Sinking Weight`'s and `Strata Hammer`'s Slowed-Time Collapse steps, while `Coming Home at Dusk` (+2% mana/s, +33% timer res) pays for `Strata Hammer`'s steep 8% mana cost and `The Ninth Verse` provides a clutch 10s Wounded survival window!\n\nNow see why eight arts wreck her output: (1) **Severe Rotation Dilution!** FOUR of her eight arts (`Mountain Stance`, `Coming Home at Dusk`, `Oars Together`, `The Ninth Verse`) have **`c_art = 0`**, and her 8th art is a generic 2.5s Physical **`Fan Gust`**! Spending half her cooldowns singing zero-damage Wood songs and waving an unscaled Physical fan dramatically slows down her Earth-art cadence, starving `Strata Hammer`'s strict 8-Strata 5x Collapse chain (remember: *'a failed step starts the chain over!'*)! (2) **A Passive, Zero-Offense 6-Notable Tree:** ZERO Earth/Physical attack, crit, or penetration anywhere on her tree; TWO dead breakthrough notables (`Gate of Faith`, `Hidden Pearl`); **+26.6% `health_regen_inc_pct`** (`Blessed Basin` + `Fishing Boats`) with **ZERO flat HP regen**; and **6.2% net evade** (`+7.8%` tree minus `Brave -1.6%`) with ZERO evade payoff (no `Mirror Lake`!), plus `Fickle` (-6% status resist)!",
+      "how_to_improve": "Trim the 8-art bloat immediately by dropping her generic G2 Phiên (removing unscaled Physical `Fan Gust` so every damaging cast is an Earth art stacking Strata for `Strata Hammer`!) and give her a named Stern-Lamp offhand (boosting all three Boat-Song durations by +2s!). On her 6-notable tree, respec `Gate of Faith`, `Hidden Pearl`, and `Water Ring Step` into real Earth offense (`Earth Root`, `Crushed Stone`), Block Rating, and flat HP regen (`Deep Roots`—turning on her +26.6% `regen_inc`!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Third-Boat Ballast Slam (Tam Chu Áp Thạch): A 4s-CD `[earth, water, song]` art nodding to her secret hold-stowing lore—deals 2.2c Earth/Water damage, builds +2 Strata (keeping `Strata Hammer`'s chain alive!), AND extends active Boat Songs by +2s!",
+          "Cô Phàm Sea-Wall Ward (Cô Phàm Hộ Lãng): A Water/Earth body-shield art raising a 12% HP shield that triggers `Bastion Reprisal`'s 2.5c/6-Earth shatter burst and counts as holding the *Stern Lamp*."
+        ],
+        "new_items_or_sets": [
+          "Founder's Stern Lamp of Cô Phàm (Cô Phàm Vĩ Đăng): Unique G2 Water/Earth relic (replacing blank `phien`!) that activates ALL THREE *Stern Lamp* bonus clauses on `Coming Home at Dusk`, `Oars Together`, and `The Ninth Verse` AND makes every Boat Song grant +1 Stratum for `Strata Hammer`!",
+          "Stowaway's Salt-Stained Coat (Thuyền Khoang Đạo Bào): Unique G2 Earth/Water robe granting '+0.6% flat health_regen_pct (activating her +26.6% `regen_inc`!) and converting 100% of `travel_speed_pct` (+17% from Gregarious/Wanderer/Pilgrim!) into Earth attack_pct!'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Song-Driven Strata (Ca Thanh Tích Nham): Casting a `[song]` art grants +1 Stratum and pauses `Strata Hammer`'s chain-failure reset for 4s, while your songs do not interrupt Earth cadence; Closes: -20% Physical weapon damage (perfectly fuses `Mountain Heart` + `Evening Song of the Boats`!).",
+          "8-Art Dilution & `c_art=0` Ratio Linter: Flag builds packing >=7 arts where >=50% are `c_art=0` alongside a generic weapon art (`giang_vong_pham`), preventing rotation choking."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer-9 `Mountain Heart Canon` paired with `Oars Together` (+20% speed + 2 Slowed Time) and `Coming Home at Dusk` (+2% mana/s) creates a neat Song-supported Earth-Strata engine.",
+        "biggest_gap": "Severe 8-art dilution (four `c_art=0` songs/stances + off-tag `Fan Gust`) chokes `Strata Hammer`'s chain, compounded by a zero-offense tree with two breakthrough bricks and zero flat regen under +26.6% `regen_inc`."
+      }
+    }
+  }
+}

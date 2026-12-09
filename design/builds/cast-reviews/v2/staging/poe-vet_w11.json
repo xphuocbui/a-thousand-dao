@@ -1,0 +1,323 @@
+{
+  "schema_version": 2,
+  "advisor": "poe-vet",
+  "wave": "w11",
+  "reviews": {
+    "lang_dap_tuyet": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Lăng Đạp Tuyết is an exhilarating Path of Exile Low-Life Crit-Leech-Cheat-Death sword berserker that shreds Trúc Cơ at 89.9th percentile (1.689x realm median!) with 26 matched scoped modifiers all singing in harmony. Trace the tightly braided low-life crit engine: Bare Winter hands him a permanent -15% sword cost and +15% MORE sword damage while fighting solo (explicitly compatible with Flying Sword's orbiting summons!). Five Petals lands 5 quick Metal thrusts laying 5 Wood debuffs and banking 5 Petals -> and his signature unique sword, Plum in the Snow (One Flower on Iron), spends those 5 Petals on his next sword crit to slap DOUBLE Wood debuffs (10 Poison stacks!) onto the target! Meanwhile, he stacks a monstrous **+45.5% sword crit chance** (leaping to **+60.5% below half health** via Bloom in the Snow!) and **+155.3% sword crit damage** across canons, gear, and six sharp Metal/Sword tree notables!\n\nWhere the build becomes pure player-chase cinema is its sub-50%-HP climax: the moment he drops below half health, Bloom in the Snow gives +15% crit chance AND **heals 2.5% max HP on every sword crit** (up to 5% HP per pulse!), while his 2-piece Plum and Snow set (Bare Branch Blooms) adds +6% MORE sword crit damage per Petal held (+30% at 5 Petals = +185% crit multi!). If the enemy finally lands a killing blow, **Last Blossom** refuses death at 1 HP, stops the foe's clock for 1s, DOUBLES his sword damage during that breath, AND Bare Branch Blooms immediately refills 5 Petals—unleashing a 60.5%-crit, double-damage, +185%-crit-multi burst that leeches him straight back out of danger! Top it off with Iron Hide Stance (+120 phys resist, +35 block, +1.2% Phys damage stack per hit taken!), and he's a complete Trúc Cơ duelist masterpiece. The only minor blemishes stopping a 9.5 are one dead scoped mod (`Falling Leaves` +6% `[moc]` attack with zero Wood arts), a tiny tension where One Flower on Iron spends Petals right when Bare Branch Blooms wants to hold them below 50% HP, and no Keystone yet.",
+      "how_to_improve": "Respec Falling Leaves (`tree:5606`, dead `+6% [moc]` attack) into Physical resistance penetration or a block/armor notable so every passive point lands cleanly on his Metal swords. Consider adding a slight interaction safeguard so Petals gained during Last Blossom's 1-second double-damage window aren't immediately consumed by One Flower on Iron until the 1-second burst finishes, letting him keep the +30% crit multi for the full freeze.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Snow-Tread Riposte (Đạp Tuyết Phản Kiếm): A 4s CD Metal-and-Sword counter cut that triggers off Iron Hide Stance's +35 block, granting 2 Petals on block and applying Bleed to unlock Flying Sword's 4-Bleed 2.8x empowerment."
+        ],
+        "new_items_or_sets": [
+          "Thạch Khẩu Marrow-Jade Ring (Thạch Khẩu Tủy Ngọc, 3rd-piece Kết Đan upgrade for Plum and Snow): Makes One Flower on Iron spend at most 3 Petals when below half health (keeping Bare Branch Blooms active!) and grants +15% Physical penetration per 5 Wood debuffs on the foe."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Lone Plum in Winter (Độc Mai Ngạo Tuyết): While you fight solo and below 50% health, your Wood debuffs laid by sword crits deal Physical+Chaos damage scaled by 50% of your `crit_damage_pct [sword]`. Closes: you cannot summon non-sword companions or use healing-tagged arts (keeping Bloom in the Snow's crit-leech intact!)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Last Blossom's 1-HP clock-stop double-damage save triggers Bare Branch Blooms' 5 Petals straight into a 60.5%-crit, +185%-crit-multi, crit-leeching Bloom in the Snow comeback.",
+        "biggest_gap": "Carries one dead `+6% [moc]` attack mod on Falling Leaves, and One Flower on Iron spends Petals immediately even when Bare Branch Blooms wants to hold them for crit damage below 50% HP."
+      }
+    },
+    "van_han_dang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Văn Hàn Đăng is a super clever, zero-dead-mod (7 matched) Trúc Cơ Trap-Lantern + Heal-to-Soul-Thorn attrition builder cruising at 84.5th percentile (1.554x realm median!). Look at how tightly his two G3/G2 uniques and 2-piece Lamp and Brush set transform a humble Tier 1 talisman kit into an oppressive action-punishing engine: Cold Night Lamp normally lights a lantern for 8 pulses, but The Lamp on a Cold Night (The Light That Stays) DOUBLES it to **16 full pulses**! For 16 straight seconds, he heals **2.5% max HP EVERY SECOND**, gains +100 Cold resist, boosts `[ward]` art damage by **+25% MORE**, slows the foe every 3s, AND upgrades Laid Ward from 0.5c to **0.7c Chaos + Off-Guard (0 evade)**! Now layer on his 2-piece set (Ward Written Inside): every Laid Ward charge laid while the 16s lantern holds is **WRITTEN TWICE**—and The Light That Stays spares the very first ward from burning out—turning a single Laid Ward cast into **SEVEN 0.7c Chaos + Off-Guard traps** that punish every enemy action!\n\nEven sneakier is the cross-canon Soul-bar payoff hiding in his auxiliary: because Cold Night Lamp heals him 2.5% HP EVERY SINGLE SECOND (backed by +33% healing_pct and Thorn-and-Ink's +15% health leech!), **EVERY SINGLE PULSE TRIGGERS THORN LULLABY'S SOUL THORNS**! Combine that relentless Soul chip with divine-sense-paid Lamp-Oil Lance (applying Slackened Soul -> Fully Lit heavy Soul burst + +8% mana return!) and Frost on the Pine (37.5% hit damping + Slow), and foes bleed both HP and Soul every time they press a button! What keeps him at 8.0 Strong rather than 9.0 Masterpiece is a completely defensive/duration 6-node tree (zero `x_soul`, zero Chaos/talisman damage, zero Keystones!), plus Blood-Ink Writ burning 8% of his thin `can_cot: 46` HP and Marching Dirge's +20% cost penalty adding mana stress on top of Laid Ward's per-charge upkeep.",
+      "how_to_improve": "Swap out two redundant defensive notables (`Fir Needles` or `Winter Green`—he already has +38.5% status resist!) for `x_soul` or Talisman/Chaos damage scaling so Lamp-Oil Lance, Thorn Lullaby's Soul thorns, and his 7x Laid Ward traps close fights faster. Watch Blood-Ink Writ's 8% HP cost and Marching Dirge's +20% mana cost on his 46-can_cot frame—either add a Ward-mana rebate or trim Marching Dirge when advancing to Kết Đan.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pine-Resin Warding Paper (Tùng Chi Phù Chướng): A 5s CD Wood/Talisman ward art that converts 100% of Cold Night Lamp's overhealing into a stacking resin barrier and triggers 1 Laid Ward charge whenever the barrier breaks."
+        ],
+        "new_items_or_sets": [
+          "Founder's Sealed Box (Tổ Sư Mật Hạp, 3rd-piece Kết Đan upgrade for Lamp and Brush): Lets Laid Ward traps deal half their damage as Soul damage (inheriting `x_soul` and triggering Lamp-Oil Lance's 2% mana-per-Slackened-Soul refund!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Lantern Along the Lake (Hàn Hồ Trường Đăng): Your triggered `ward` traps (`laid-ward`) count as `soul` hits for Lamp-Oil Lance's mana refund and scale with `status_duration_pct` as increased Chaos damage. Closes: your direct non-Talisman hits deal 40% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "16-pulse Cold Night Lamp doubles Laid Ward into 7 Chaos+Off-Guard traps per cast while its 2.5% HP/s heals continuously fire Thorn Lullaby's Soul thorns alongside Lamp-Oil Lance.",
+        "biggest_gap": "His 6-node tree has zero offensive or `x_soul` scaling and no Keystone, while Blood-Ink Writ drains 8% of his fragile 46-can_cot HP."
+      }
+    },
+    "ky_ngao_mai": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Kỷ Ngạo Mai takes her sect founder Lăng Đạp Tuyết's Plum-Through-Snow + Lone Branch solo-sword shell and adapts it into a clean, zero-dead-mod (13 matched) Trúc Cơ **Keystone 9000 Keen Edge** glass-cannon striker—cruising to an 82.5th percentile (1.522x realm median!) in pure white G2 gear! First, credit the sharp Keystone synergy: Keen Edge hands her +25% pierce, +83.3% crit damage, and block-ignoring strikes while setting her block rating to 0—she invests ZERO points in block rating anywhere, pocketing 100% free endgame crit multi! Pair that with Bare Winter (+15% MORE solo sword damage, -15% sword cost), Bloom in the Snow (+15% crit chance and 2.5% HP heal per crit below 50% HP!), Last Blossom (1-HP cheat-death, 1s clock stop, double sword damage!), Five Petals (5 rapid thrusts), Flying Sword (orbiting summons), and fast 2s CD `flying-sword-strike` (which actually carries the `sword` tag and benefits from her sword crit suite!), and she hits `+24.5%` crit chance (`+39.5%` below 50% HP) with **`+110.3%` crit damage**!\n\nWhy does she land a full point below her master (7.5 Strong vs 8.5 Masterpiece)? Two clear gaps show up under a PoE microscope. First, **Five Petals generates `plum_petal` stacks with ZERO PAYOFF!** Without her master's named sword (`One Flower on Iron`) or 2-piece set (`Bare Branch Blooms`), her `plum_petal` counter is a completely orphaned resource that does nothing! Second, wearing generic white G2 gear (zero uniques, zero Artifact Sets) leaves her missing a defensive layer beyond Last Blossom and Bloom in the Snow's sub-50% leech—plus `flying-sword-strike` and `flying-sword` (`phys/-`) miss her `[kim]` tree mods (`Fine Steel` +6% crit, `Metal Root` +7.5% atk/+4.5% crit).",
+      "how_to_improve": "Give her a named Thạch Khẩu winter-ore sword unique and 2-piece set that actually spends `five-petals`' orphaned `plum_petal` stacks (e.g., consuming 5 Petals for Physical penetration or guaranteed Bleed to unlock Flying Sword's 4-Bleed 2.8x empowerment!) and converts `flying-sword-strike` to a true `metal`-tagged cut so Fine Steel and Metal Root scale her entire 6-art kit.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tailings-Ore Thrust (Thiết Xỉ Trực Đột): A 3s CD `metal` + `sword` art that consumes up to 5 `plum_petal` stacks for +12% MORE damage and 1 Bleed stack per Petal, instantly weaponizing her orphaned Petal counter and feeding Flying Sword's 4-Bleed trigger!"
+        ],
+        "new_items_or_sets": [
+          "Frost-Split Winter-Plum Blade (Ngạo Mai Thiết Kiếm): Named G2/G3 Metal sword replacing white `phi_kiem`—grants `metal` tag inheritance to Flying Sword Strike and adds +4% crit chance per `plum_petal` stack held.",
+          "Plum-Stair Challenger's Guard (Mai Giai Song Bảo, 2-piece set): While facing a higher-HP or shielded foe (matching her Unbowed Pride Way `ngao`!), your sword crits ignore 30% of ward shields and refresh Last Blossom's 1s double-damage window by 0.5s."
+        ],
+        "new_effects_or_systems": [
+          "Orphaned Counter Diagnostic: Flag builds that generate a custom art counter (`plum_petal`, `tempo`) with zero consumer arts, uniques, or set effects reading that counter."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-downside Keen Edge (+83.3% crit damage, +25% pierce) fuses with Bare Winter (+15% solo MORE), Bloom in the Snow's sub-50% crit-leech, and Last Blossom's 1-HP double-damage burst for 82.5% Trúc Cơ Elo in white gear.",
+        "biggest_gap": "Generates `plum_petal` stacks via Five Petals with zero Petal consumer anywhere in her kit or gear, and wears generic white G2 gear whose `phys/-` attacks miss `[kim]` tree crit nodes."
+      }
+    },
+    "nhiep_van_dao": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Nhiếp Vãn Đào is a textbook Path of Exile warning against judging a build by Elo alone: she posts an 82.2nd Trúc Cơ percentile at Stage 0 purely off raw Tier 3 `pine-wave-true-canon` stats and `answering-palm` echoes, while hiding **FOUR SEVERE MECHANICAL BRICKS** underneath the hood! Start with the biggest catastrophe: her complete 2-piece Cut Bridges set (**The Last Bridge**) reads: 'the first time in a fight a foe falls below half health from your hits, **your next flying-sword hit is a certain crit** and the foe cannot evade for 1s.' NOW CHECK HER 5 COMBAT ARTS (`second-spring`, `rooted-form`, `gathering-wave`, `answering-palm`, `twin-shadow-fist`): **SHE HAS ZERO FLYING-SWORD ARTS!** Because `td-bridge-cutter` is a named `phi_kiem` unique, it does NOT grant `flying-sword-strike`—rendering her entire 2-piece set capstone **100% DEAD!**\n\nNow trace brick #2—an equally shocking tree-to-kit mismatch! Look at her gear and passive tree: Bridge-Cutter (`+12% [moc]`), 2-piece (`+6% [moc]`), Bamboo Joint (`+6% crit [moc]`), Green Bamboo Strike (`+7.5% crit / +15% crit dmg [moc]`), and Autumn Maple (`+4.5% crit / +25% crit dmg [moc]`) stack **`+18% crit chance [moc]`, `+40% crit damage [moc]`, and `+28% attack [moc]`**! NOW CHECK HER WOOD ARTS: `rooted-form` has `c_art = 0` and `second-spring` has `c_art = 0` (only striking at step 1/2)! Her ACTUAL damaging attacks—`answering-palm` (`phys/-`), `twin-shadow-fist` (`phys/-`), and `gathering-wave` (`elem/water`)—are **NOT WOOD-TAGGED**, meaning her entire Wood crit/crit-multi tree misses 90% of her actual damage! Add dead `tech:pine-wave-true-canon:stack_duration_pct['moc', 'buff']` (zero Wood buff stacks!), orphaned `Tempo` stacks written by `twin-shadow-fist` for an unlocked-at-L5 `rolling-barrage-fist`, `rooted-form`'s -20% speed slowing her palms, and being 1 layer shy of `Answering Wave` (L4), and this Stage 0 duelist needs a major tune-up.",
+      "how_to_improve": "Fix the bricked Cut Bridges 2-piece set immediately—make Bridge-Cutter grant a Wood-and-Sword flying-blade art (immediately turning on BOTH `The Last Bridge`'s guaranteed flying-sword crit AND her entire `+18% crit / +40% crit dmg [moc]` Wood tree!!). Push Pine Wave True Canon to Layer 4 (unlocking `Answering Wave`) and Hundred Echo Palm to Layer 5 (unlocking `rolling-barrage-fist` to spend `twin-shadow-fist`'s orphaned Tempo), or swap her Wood-crit tree to Physical/Palm crit.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bridge-Cutter Flying Arc (Đoạn Kiều Phi Kiếm): A 3s CD `wood` + `sword` flying-sword art granted by Bridge-Cutter that lays 2 Wood stacks and counts as a flying-sword hit—instantly reviving BOTH her bricked 2-piece set AND her entire Wood-crit passive tree!"
+        ],
+        "new_items_or_sets": [
+          "Cut Bridges 2-Piece Rework (`The Last Bridge`): Trigger its guaranteed crit and 1s Off-Guard on your next `sword` OR `palm` art (or grant Bridge-Cutter an innate Wood flying-sword strike) so the heirloom set never bricks on palm-hybrid disciples."
+        ],
+        "new_effects_or_systems": [
+          "Effectively-Dead Crit-Tag Validator: Warn when a build invests `+15%+ crit_chance` or `+30%+ crit_damage` scoped to an element (`[moc]`) whose only slotted arts have `c_art == 0`!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairs Tier 3 Pine Wave True Canon's sustain/waves with Hundred Echo Palm's Answering Palm echoes and crit-accelerated Twin Shadow Fist summons.",
+        "biggest_gap": "Her complete 2-piece Cut Bridges set requires a `flying-sword` hit with ZERO sword arts, and her entire `+18% crit / +40% crit dmg [moc]` Wood tree misses her Physical palms and Water waves."
+      }
+    },
+    "so_han_y": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Sở Hàn Y is a super clean, disciplined 5-art Trúc Cơ Stage 1 Ice-Sword stacker hitting 80.8th realm percentile (1.478x median!) with ZERO dead scoped mods across 16 matched modifiers and zero filler bloat. Trace why her compact 5-button kit flows so smoothly: Deep Winter Form makes every hit (including basic attacks!) lay 2 Ice stacks and drops a big Cold hit + 10 MORE Ice stacks on thaw-break; Black Ice Glaze primes her next art to apply Exposed (-100 resist), 8 Ice stacks, and a Cold free hit; Hidden Fragrance adds a decoy that lays 2 Ice stacks when struck; and her 2-piece Step for Step set (Master's Road) **DOUBLES Ice stack duration while her ward holds**—stacking atop a huge +93.2% Ice duration across gear, canon, Frost Bloom, and Snow Lotus! That guarantees massive, practically permanent Ice stack piles right at Trúc Cơ, which directly supercharge BOTH Five Petals of Cold (5 quick cuts = 5 Ice stacks + an uncapped `0.05 * Ice` 5th-cut Cold nuke that NEVER consumes stacks!) AND Rime-Lock Seal (stacking Heavy Breath at 10/20 Ice and full-bar art delays at 15 Ice!).\n\nWhat keeps this crisp Trúc Cơ apprentice at 7.5 Strong instead of 8.5–9.0 Masterpiece is mostly early-realm scaling headroom and slight stat over-concentration. Specifically, she stacks `+93.2%` Ice duration ON TOP OF Master's Road's 2x duration (~4x duration!) AND `+400%` Cold resistance (`Winter Robe` +100, `Still Ice` +150, `Frost Shield` +150), while investing **ZERO Cold resistance penetration, ZERO crit damage, and ZERO Keystones**! In addition, at Layer 5/3 she hasn't yet unlocked Shatter Palm or Plum Falls on Snow as a secondary Ice payoff (though relying on non-consuming Five Petals of Cold is genuinely slick!).",
+      "how_to_improve": "Trim her massively over-invested Cold resistance (`Still Ice` or `Frost Shield`) and excessive Ice duration (since Master's Road already doubles Ice duration!) in favor of Cold resistance penetration or Keystone 9001 Frost Seal (+300% Cold pen + +150% Ice stack effect!) as she advances toward Kết Đan. Pushing Snow Plum Sword to Layer 7 (unlocking Plum Falls on Snow's 1s clock-stop freeze) will give her a devastating second finisher.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Eleven-Node Frost Step (Thập Nhất Tiết Băng Bộ): A 5s CD Cold-and-Sword ward-step honoring her secret study of the Jade Vessel Array—raises a 10% HP frost ward (keeping Master's Road's double-duration active!) and adds +2 Ice stacks whenever your ward absorbs a blow."
+        ],
+        "new_items_or_sets": [
+          "Step for Step 3-Piece Kết Đan Upgrade — Keeper's Hairpin (Ngọc Hồ Trâm): Converts 25% of your `stack_duration_pct [bang, debuff]` above 50% into flat Cold resistance penetration (immediately weaponizing her +93% Ice duration stack!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Endless Frost-Petal (Vô Tận Hàn Biện): Five Petals of Cold's 5th-cut bonus scales at `0.08` per Ice stack instead of `0.05` and applies 1s Slowed Time whenever the foe holds 15+ Ice stacks. Closes: you cannot consume Ice stacks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-filler 5-art Cold-Sword ramp where Deep Winter, Black Ice Glaze, and Master's Road's double-duration Ice stacks feed non-consuming Five Petals of Cold nukes and 15-stack Rime-Lock delays.",
+        "biggest_gap": "Over-invests into ~4x Ice duration and +400% Cold resistance while carrying zero Cold resistance penetration, zero crit damage, and zero Keystones."
+      }
+    },
+    "lu_doc_dieu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Lư Độc Điếu is one of the most original, mechanically cohesive archetype designs in all of *Ten Thousand Daos*—a genuine Path of Exile Mana-Burn / Drain-Execute 'Ice-Fishing' build with ZERO dead scoped mods (`6 matched, 0 dead`) beating the Trúc Cơ median by 1.289x (68.6th percentile)! Trace the gorgeous mechanical loop: Sitting in the Snow enters a permanent Composed stance (+2.5% mana/s, -20% Cold taken). Line Through the Ice hooks the foe for 6s draining **1.5% max mana/sec**—AND his signature G3 unique Ice Hook (A Bite on the Line) drains ANOTHER **1% max mana/sec** while Sitting in the Snow! Every single mana-drain pulse banks **+1 uncapped `Catch`**! Meanwhile, his 2-piece Lone Line set (The Line Is Patient) converts his mana leech (`+8.7%` across Hook, 2pc, and Whale Drinks!) into **+3% health leech** while Sitting AND guarantees that every 5s his next hook art **cannot miss**! Then Landing the Fish reels in ALL `Catch` stacks as a single Water burst (**`0.35c` per Catch, DOUBLED to `0.70c` per Catch when the foe drops below 20% linh lực!!**)! Best of all, Tier 0 Undertow Litany plugs into this like a custom puzzle piece: Seep-Through Palm shaves **0.4s CD on every hit** (accelerating Hooks and Landings!), Drag of the Deep specifically escalates against **nearly dry** foes (paying off his mana drain!), and Marrow to Dew refunds mana on every leech heal!\n\nWhat keeps such an inspired Trúc Cơ engine at 8.0 Strong rather than 9.0 Masterpiece is classic passive-tree redundancy and zero penetration. Because Sitting in the Snow (+2.5%/s), dual mana drains (+2.5%/s), +8.7% mana leech, and Marrow to Dew ALREADY pin his own linh lực near 100%, spending THREE of his six tree notables (`Calm Pool`, `Flowing Thought`, `Dark Water`) on even more flat mana/regen is pure overkill—leaving him with zero Water penetration, zero Keystones, and only +24% Water attack!",
+      "how_to_improve": "Respec at least two of his three redundant mana-regen tree notables (`Calm Pool`, `Flowing Thought`, `Dark Water`) into Water resistance penetration, `attack_pct [thuy]`, or Keystone 9003 Rising Tide (doubling Marrow to Dew's Water stacks while his infinite mana sits pinned above 50%!). Add a small defensive ward or damage reduction hook while Sitting so bursty Trúc Cơ strikers can't race him before the foe's mana hits 20%.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Hole Rim Ward (Băng Huyệt Chướng): A Water/Hook ward art (6s CD) that raises a stance ward equal to 1% max HP per `Catch` stack currently banked and prevents Sitting in the Snow from breaking on movement."
+        ],
+        "new_items_or_sets": [
+          "Hàn Giang Reed-Cloak (Hàn Giang Xoa Y, 3rd-piece Kết Đan upgrade for Lone Line): Deals bonus Cold/Water damage equal to 150% of any excess linh lực you drain above your own 100% mana cap—converting his massive mana-regen overkill directly into lethal DPS!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Empty River, Full Creel (Khô Giang Mãn Lâu): Every 10% of maximum linh lực the foe is missing grants you +8% MORE Water damage and +15 Water resistance penetration against them, and `Catch` stacks persist at 25% after Landing the Fish. Closes: your Water arts deal 20% less damage to foes above 80% linh lực."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Dual mana-drain hooks (`Line Through the Ice` + `Ice Hook`) bank uncapped `Catch` stacks into a sub-20%-mana doubled `Landing the Fish` execute, seamlessly feeding Undertow Litany's 'nearly dry' Drag of the Deep.",
+        "biggest_gap": "Spends three of six tree notables on redundant mana regen when his sitting stance and mana drains already pin him at 100% linh lực, leaving zero Water penetration or Keystone."
+      }
+    },
+    "lu_tan_chu": {
+      "score": 4.0,
+      "verdict": "broken",
+      "deep_dive": "Lữ Tẫn Chu is a heartbreaking textbook postmortem of a completely bricked signature Artifact Set dragging a Trúc Cơ prodigy all the way down to **37.8th percentile (`10574` Elo)**! Read his build thesis ('Throws needles from behind a song; patient, and accurate') and his complete 2-piece Nails of Đào Sa set (**Fished from the Shallows**) verbatim: 'each **needle hit (Needle Rain or any needle-tagged art)** on a foe with 3 or more Earth stacks lays 1 more Earth stack (8s); whenever **Debt Stone** is ready, **your next needle volley is a certain crit across every needle in the volley!**' NOW INSPECT HIS 7 COMBAT ARTS (`mountain-stance`, `sinking-weight`, `bastion-reprisal`, `strata-hammer`, `coming-home-at-dusk`, `oars-together`, `the-ninth-verse`): **HE HAS ZERO `needle`-TAGGED ARTS!!** Because `lh-dao-sa-nail-needles` is a named `cham` unique, it does NOT grant `needle-rain`!\n\nWatch the entire domino chain collapse from that one missing `needle` art: (1) His entire **2-piece Nails of Đào Sa set (`Fished from the Shallows`)** is **100% DEAD!** (2) Mountain Heart Canon's L1 passive (**Debt Stone**) explicitly 'arms Fished from the Shallows when ready'—half of its signature synergy is **100% DEAD!** (3) Look at his tree and set bonuses: Crushed Stone (`+20% crit_damage [tho]`), Mountain Crashes Down (`+20% crit_damage [tho]`), and 2-piece (`+10% crit_damage`) stack a hefty **+50% crit damage** specifically designed to cash in on `Fished from the Shallows`'s guaranteed-crit needle volley—yet without it, **HE HAS ZERO `crit_chance_pct` ANYWHERE IN HIS BUILD**, stranding +50% crit multi at base crit! (4) Add all three Boat Songs missing the Stern Lamp, `Gate of Faith` burning a notable on breakthrough chance, `Water Ring Step` adding random evade onto an on-hit `mountain-stance`/`Debt Stone` tank, and three heavy Earth arts fighting over Earth stacks/Strata!",
+      "how_to_improve": "Fix the catastrophic missing-needle brick immediately: make Đào Sa Nail Needles grant an Earth-and-Needle volley art (`Đào Sa Iron-Nail Volley` or upgraded `needle-rain` with the `earth` tag!)—instantly reviving `Fished from the Shallows`, `Debt Stone`, AND his entire `+50%` Earth crit-damage investment in one stroke! Respec Gate of Faith and Water Ring Step into crit chance or Earth penetration/Keystone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Đào Sa Nail Volley (Đào Sa Đinh Vũ): A 4s CD `earth` + `needle` + `split` art (5 nails) granted by Đào Sa Nail Needles—triggers Fished from the Shallows' guaranteed full-volley crit whenever Debt Stone procs AND scales off his `+40% crit_damage [tho]` Earth tree!"
+        ],
+        "new_items_or_sets": [
+          "Burnt-Boat Iron Stern-Lamp (Tẫn Chu Vĩ Đăng): Named Trúc Cơ/Kết Đan utility curio that satisfies Evening Song of the Boats' Stern Lamp requirement AND converts 20% of damage absorbed by Bastion Reprisal's body shield into Debt Stone progress."
+        ],
+        "new_effects_or_systems": [
+          "Named Weapon Art Inheritance Rule (`cham` -> `needle` art): Named unique needles (`lh-dao-sa-nail-needles`, `tv-polygala-needle`) MUST grant an element-matched `needle` art whenever their paired set references `needle-tagged arts`!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Mountain Heart Canon's Strata/Shield-Burst loop paired with Boat Songs' mana/speed sustain has a gritty bruiser foundation.",
+        "biggest_gap": "His entire 2-piece Nails of Đào Sa set and Debt Stone volley-crit hook are 100% bricked with ZERO `needle`-tagged arts in his kit, stranding +50% crit damage on 0% crit chance."
+      }
+    },
+    "huong_da_dang": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Hướng Dạ Đăng proves just how terrifying a zero-filler, hyper-durable `emerald-haze-canon` + `haze-walk` + 3-piece anti-stealth chassis becomes when backed by real Stage 2 stats and a complete set—blasting all the way to **95.5th Kết Đan percentile (#52 global!!)**! Compare him directly to Biện Vãn Tình (#130, 4.0) on the exact same two canons: Hướng Dạ Đăng drops the generic white filler (`tv-dong-lam-spear` is a named `mao` unique, so no clunky `anchor-drop`!), unlocks Moss in the Returning Light (2x reactive bloom heal when hit!), layers legal combined stances (`rooted-haze`: Rooted Form DR/regen/2 Poison/pulse + Empty Green Wets the Robe 2.5% HP/mana/s + Off-Guard every 2s!), adds +42% evade + decoys + -2s CDR (`Step into the Green` + `Haze on the Path`), AND plugs in his complete 3-piece Cold Ford Watch set! Lamp on the Quay strips enemy stealth whenever his Field stands, while No Hiding on the Quay turns EVERY second the foe cannot evade (from Empty Green's Off-Guard!) into **+8% MORE damage on his next Wood art**, amplified by `+46%` Wood/over-time attack, `+24%` Wood debuff duration, `+28.5%` status duration, and unlocked Radiance Way (`quang`).\n\nYet as a PoE buildcrafter looking past raw 95.5% Elo, three very real flaws cap him at 7.5 Strong instead of 9.0 Masterpiece! First, **WHO ACTUALLY SPENDS `No Hiding on the Quay`'s +8%/s BONUS?!** Inspect all 6 arts: `rooted-form`, `empty-green-wets-the-robe`, `moss-in-the-returning-light`, and `haze-on-the-path` all have `c_art = 0`! His ONLY direct Wood hits are **`step-into-the-green` (a puny `0.5c` dodge!)** and `second-spring`'s step 1/2! That means a 0.5c movement art constantly eats his 3-piece damage multiplier—proving his 95.5% Elo comes overwhelmingly from near-immortal sustain + Stage 2 stats + Poison ticks rather than clean burst payoffs! Second, he runs **ZERO Keystones**, carries a dead `[moc, buff]` passive on Emerald Haze Canon, and burns TWO of his seven tree notables (`Growth Rings` breakthrough, `New Leaf` cult/herb) on non-combat stats.",
+      "how_to_improve": "Give Spear of the Quay a true Wood-and-Spear payoff strike (2.2c+ Wood thrust!) so No Hiding on the Quay's +8%/s anti-evade bonus cashes out into a devastating hit instead of getting eaten by 0.5c `step-into-the-green`! Respec Growth Rings and New Leaf into Keystone 6618 Ten Thousand Poisons (or a Radiance-Wood Exposed Keystone) plus Wood/Chaos penetration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cold-Ford Quay Thrust (Hàn Tân Thương Đột): A 5s CD Wood-and-Spear heavy strike (2.2c) granted by Spear of the Quay that deals +25% MORE damage to Off-Guard foes and NEVER lets `step-into-the-green` consume No Hiding on the Quay's stacked bonus."
+        ],
+        "new_items_or_sets": [
+          "Cold Ford Watch 3-Piece Polish (`No Hiding on the Quay`): Let the +8%/s anti-evade bonus ALSO boost your Wood Poison tick damage while the foe is Off-Guard (instead of being consumed only by a tiny 0.5c `step-into-the-green` poke!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Lantern Over the Ice (Hàn Tân Chiếu Ám): Enemies afflicted with Off-Guard also suffer Exposed (-100 resistance) for the duration, and every second an enemy stays Off-Guard increases your Wood Poison tick rate by +10% (up to +50%). Closes: your evade_pct is reduced by 15%."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-filler combined `rooted-haze` + Moss Bloom + -2s CDR + Cold Ford Watch 3-piece creates a near-immortal anti-stealth Wood attrition fortress hitting 95.5% Kết Đan Elo (#52 global).",
+        "biggest_gap": "Has no true heavy Wood attack to cash in `No Hiding on the Quay`'s +8%/s bonus (0.5c `step-into-the-green` eats it), carries zero Keystones, a dead `[moc, buff]` mod, and two herb/breakthrough notables."
+      }
+    },
+    "yen_boi_ngoc": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Yến Bội Ngọc is an absolute **Path of Exile Wardloop / Cast-When-Stunned Thorns-Autobomber MASTERPIECE**—the single tightest, most delightfully oppressive engine across waves 07–11, crushing Kết Đan at **93.9th percentile (#55 global!)** with ZERO dead scoped mods (`12 matched, 0 dead`) and ZERO filler across 6 laser-focused arts! Trace how FIVE interlocking triggers turn the opponent's own actions into instant self-destruction:\n\n1. **Five-Source Metal Debuff Avalanche:** Hang the Bells banks 4+ uncapped Bell charges (punishing every foe action with 1 Slowed Time + ESCALATING Metal stacks: 1, 2, 3, 4...); Carriage Bell punishes every foe action or evade with 0.45c Phys + 1 Metal stack; her G4 Singing Luan Bell (Rings as It Moves) punishes every foe action or evade with ANOTHER 0.4c Phys + 1 Metal stack; her 3-piece Pendant and Bell set (Struck, She Rings) rings the Luan Bell on EVERY HIT SHE TAKES (0.4c Phys + 1 Metal stack + **1% max HP heal/sec**!); and Struck, It Answers reflects **35% of ALL incoming damage—INCLUDING damage absorbed by her wards!—back as Physical damage + 1 MORE Metal stack**!\n2. **Perpetual Passive Autobomber (`the-bell-that-rings-itself`):** Within ~3 seconds, those five layers rocket the foe past 8 Metal debuff stacks—activating The Bell That Rings Itself's passive **0.45c Physical tick EVERY SINGLE SECOND** until Metal stacks vanish (which they NEVER do under +47% Metal duration and five refreshers!)—AND every single thorns hit, bell ring, and 35% reflection is multiplied by **`+58% stack_effect_pct [kim, debuff]`**, turning each Metal stack into ~+2.85% MORE Physical damage taken!\n3. **Uncapped Shield-Reflect Fortress + Clock-Stop:** Ward Peal delays the foe's soonest art by **2 FULL SECONDS** and raises an uncapped stance ward of **`6% + 1.5% per Metal stack`** (easily 35%+ max HP wards that STILL reflect 35% damage via Struck, It Answers!), while Alarm Line rings every hung Bell without spending them + stops the foe's clock for 0.5s, all layered over +32 block, +41% defense, +39% HP, +53% soul_res, and the unlocked Music Way (`cam`)! Literally the only things left to wish for are a bespoke Resonance-Thorns Keystone and a touch of Physical penetration.",
+      "how_to_improve": "This build is already near-perfection—the only real upgrades are adding a bespoke Metal/Bell Keystone (converting excess defense/block or Earth stacks into Physical penetration so ultra-armored body tanks melt just as fast as casters) and letting Jade Pendants' `+16% [tho, debuff]` do more than scale Alarm Line's 2 Earth stacks.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hundred-Bell Resonance (Bách Chung Cộng Minh): A reserve/ward capstone art that consumes 2 Earth debuffs on the foe (finally paying off her +28% `[tho, debuff]`!) to pulse every active Bell charge at 100% power and strip 150 Physical resistance for 4s."
+        ],
+        "new_items_or_sets": [
+          "803-Dead Bronze Clapper (Bát Linh Tam Đồng Thiệt): Named curio whose effect lets `the-bell-that-rings-itself`'s passive 1/s strike scale its base coefficient by `+0.03` per Metal stack above 8 and inherit `ward_efficiency_pct` as Physical penetration."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Unstruck Hundred-Bell Eaves (Bách Chung Tự Minh): Your passive bell strikes (`Rings as It Moves`, `The Bell That Rings Itself`, `Struck, It Answers`) can trigger critical strikes and ignore 25% of Physical resistance whenever the foe holds 12+ Metal debuff stacks. Closes: your direct manual `c_art` strikes deal 35% less damage (zero downside for an autobomber!)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Five overlapping action/hit/evade bell triggers flood +58%-amplified Metal vulnerability in seconds, fueling perpetual passive `the-bell-that-rings-itself` ticks, 35%-reflecting uncapped `ward-peal` shields, and Jade Pendant heals.",
+        "biggest_gap": "Has zero Keystones and zero flat Physical penetration (relying purely on Metal debuff stacking), and +28% Earth debuff effect only scales Alarm Line's 2 Earth stacks."
+      }
+    },
+    "trinh_hi_quang": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Trình Hi Quang finally shows what the Five-Virtue Phoenix Canon + Morning Sun Feather Fan dual-canon looks like when someone actually builds it cleanly—shooting up to **76.3rd Kết Đan percentile** with ZERO dead scoped mods (`13 matched, 0 dead`), ZERO white-weapon filler bloat, and a genuine self-accelerating 3-piece Artifact Set! Contrast him with the bricked white-gear Phoenix clones (#120, #124, #126): because Dawn-Plume Fan is a named `phien` unique, he has NO untagged `fan-gust` or `coin-shot` stealing his Five-Colour Plumage buffs! All 5 distinct Plumage colours are cleanly covered across his 7 arts, AND his complete 3-piece Small Morning set (A Copy in Small) creates an awesome feedback loop: **every 5-colour Plumage spent grants a 4% max HP ward, and while that ward holds, Plumage stacks build 25% faster!** Faster Plumage cycles -> faster +20 L5 / 30% damage-to-heal bursts (supercharged by a massive **+40% `healing_pct` and +24% `healing_taken_pct`** across gear, canons, and tree!) -> smoother Burn ramping via Hundred Plumes (6 feathers) and Flint Volley (3 charges) into Furnace Heart's 60-Burn Vent -> all backed by `hoa: 78` and the unlocked Fire Way (`hoa`).\n\nWhy 7.5 Strong instead of 8.5–9.0 Masterpiece? He still inherits the two structural Phượng Minh canon blemishes plus a defensive-heavy tree: (1) **100% DEAD L5 Passive (`Birds Pay Court to the Phoenix`)**—zero bird companions! (2) **100% UNTRIGGERABLE `flint-volley` Flashfire**—requires firing a Red Sun Scripture art, which he does not own! (3) He stacks `+32% stack_effect [hoa, buff]` (Dawn-Plume Fan +18, Dawn Jade +14) solely for Five-Colour Plumage's 2 Fire buffs (with no Fire-buff spender!), Dry Kindling's `+6% [moc]` attack is effectively dead on 0-damage `perch-on-the-wutong`, and he runs ZERO Keystones and ZERO Fire resistance penetration across a 6-node healing/regen tree.",
+      "how_to_improve": "Give Trình Hi Quang a bonded Crimson Phoenix-Chick companion (or let `A Copy in Small` summon a miniature flame-bird while his 4% Plumage ward holds!) to finally turn on Birds Pay Court to the Phoenix! Swap one redundant healing-taken notable (`Rekindled`) and effectively dead `Dry Kindling` for Fire resistance penetration and a Fire/Plumage Keystone (such as a gentler mana-safe Fire Keystone), and fix Flint Volley's Red-Sun Flashfire lock.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Five-Virtue Harmony Ward (Ngũ Đức Hộ Chướng): A Fire-and-Ward art that refreshes A Copy in Small's 4% Plumage ward, scales off his `+32% [hoa, buff]` Fire buff stacks, and grants +2% Fire penetration per active Plumage colour."
+        ],
+        "new_items_or_sets": [
+          "Right-Wing Treaty Fan (Hữu Dực Hòa Phiến): Named upgrade/variant for Dawn-Plume Fan whose effect lets every spent 5-colour Plumage summon a 6s Ember-Bird spirit (activating Birds Pay Court to the Phoenix!) and count as a Red Sun art for Flint Volley's Flashfire."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Radiant Patience (Hi Quang Ngũ Đức): While your Plumage ward from A Copy in Small or Perch on the Wutong holds, your Fire arts gain +25% Fire resistance penetration and spending 5 colours refunds 1 random colour immediately. Closes: your Fire arts deal 15% less damage when you hold no ward."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-filler 7-art Five-Virtue Phoenix kit where 3-piece A Copy in Small converts spent 5-colour Plumages into wards that accelerate the next Plumage cycle by 25%, backed by +40% healing and +24% healing taken.",
+        "biggest_gap": "Still inherits a 100% dead L5 bird-companion passive and untriggerable Red-Sun Flashfire, carries zero Keystones or Fire penetration, and wastes Dry Kindling's `[moc]` attack on 0-damage Wutong Perch."
+      }
+    },
+    "vi_thanh_am": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Vi Thanh Âm is a wildly creative Path of Exile 'Zero-Direct-Hit Trigger-Heal Autobomber' that climbs all the way to **72.2nd Kết Đan percentile** even though **ALL SEVEN OF HER COMBAT ARTS HAVE `c_art = 0`!!** Trace the mesmerizing chain reaction that deals real damage without a single standard nuke: Tier 3 Pine Wave True Canon (Layer 7/15) unlocks **Answering Wave** (L4 passive: EVERY heal from your arts lays **1 Wood debuff stack per 1% HP restored** AND grants **1 Water buff stack**!) alongside **Ten Thousand Pines Answer** (8s window: EVERY heal sends a free escalating Physical wave—`0.55c` +10% per wave—lays 1 Wood stack, AND restores 1.5% mana!). Now feed BOTH triggers nonstop with five overlapping heal engines: Second Spring (heals + echoes last art at 40% or IN FULL every 3 heals!), Gathering Wave (releases banked waves for Water hits + 2% heal/wave!), The Wave Comes Back (marks 10s, returns **4% max HP per hit taken**!), Brimming Cup (10% mana overflow free hits + 10% body shield breaking for burst + 3% heal!), and Rain Through the Needles (10s rain field healing 1% HP/mana/s, laying Ice stacks every 2s, AND **DOUBLING THE DURATION OF ALL WOOD STACKS LAID**!). Stack `+48.5%` Wood cast speed (Zither, Pendant, 2pc, Swaying Bamboo, Bamboo Grove), unlocked Music Way (`cam`), and 92 `ngo_tinh` / 81 `moc` / 80 `than_hon`, and she floods the screen with Poison and cascading waves!\n\nFour crisp mechanical caveats keep her at 7.5 Strong instead of 9.0 Masterpiece: (1) **Tight `Keep Singing` 3-Piece Chaining!** Her 3-piece Unwritten Score set builds uncapped Song stacks (+2% Wood speed, +3% Soul res) ONLY while casting **Wood arts with no gap over 1.5s**—yet she has only THREE Wood arts (`second-spring` 8s, `rooted-form` 6s toggle, `ten-thousand-pines-answer` 10s) mixed with FOUR Water arts, making uninterrupted 1.5s Wood chains very hard to sustain! (2) **Non-Combat Unique Effect**—Zither of Clear Sound's `Heard Once` is purely out-of-combat voice learning (+20%). (3) **Dead Scoped Mod (`tech:pine-wave-true-canon:stack_duration_pct['moc', 'buff']`)** with zero Wood buff stacks, `rooted-form` competing with `rain-through-the-needles`'s Field state, and `Diligent` (-4.8% healing taken) nibbling at her heal triggers! (4) **ZERO Keystones** (missing Keystone 9003 Rising Tide or a Wood/Poison Keystone!).",
+      "how_to_improve": "Make `Keep Singing` count BOTH Wood and Water arts (or add a quick 2.5s CD Wood/Song art!) so her Unwritten Score 3-piece stacks cleanly to 10+ Song stacks instead of dropping on 6–10s Wood cooldowns! Give Zither of Clear Sound a real combat effect (e.g., triggering a Soul chime on every Answering Wave heal), add Keystone 9003 Rising Tide (doubling Answering Wave's Water buff stacks!) or a Poison Keystone, and replace Pine Bark/Pine Strength with Wood/Poison penetration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Twelfth-Tablature Pluck (Thập Nhị Phổ Huyền): A 2.5s CD Wood-and-Song quick art (1.2c) that counts as a heal for Answering Wave/Ten Thousand Pines Answer (1% HP heal) and keeps Unwritten Score's 1.5s Wood chain alive effortlessly!"
+        ],
+        "new_items_or_sets": [
+          "Cipher-Inscribed Zither Upgrade (`Heard Once` Combat Hook): Every time Answering Wave lays 3+ Wood stacks from a heal, your zither resonates for a 0.6c Soul/Wood pulse and extends `Keep Singing`'s chain window from 1.5s to 3.5s."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Song of Ten Thousand Pines (Vạn Tùng Vô Tự): Your `ten-thousand-pines-answer` heal-triggered waves inherit `art_speed_pct [moc]` as increased Physical/Wood damage and ignore 20% resistance per 3 Song stacks held. Closes: your arts with base `c_art > 0` deal 50% less damage (zero downside for a 0-c_art autobomber!)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every heal across her five healing arts simultaneously triggers Answering Wave (Wood stacks + Water stacks), Ten Thousand Pines Answer (escalating free waves + mana), and Second Spring full echoes while Rain Through the Needles doubles Wood duration.",
+        "biggest_gap": "3-piece Keep Singing requires chaining Wood arts within 1.5s gaps despite having only three 6–10s CD Wood arts, Zither of Clear Sound has no combat effect, `[moc, buff]` duration is dead, and she has zero Keystones."
+      }
+    },
+    "uy_dan_duong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Úy Đan Dương—the blind founder of Hoa Cái Đường and master of wave 07 standout La Tử Vi—takes the exact same Canopy Furnace + Nine-Cycle Mercury + Sulphur Lung 5-art chassis and twists it into an awesome Path of Exile **Self-Curse-Redirect & Passive Mercury-Aura** alchemy build hitting 70.2nd Kết Đan percentile! Trace the nasty G4 + 3-piece set synergy: his 3-piece Sealed Room set (A Room Full of Fume) passively applies **+1 Mercury (Metal debuff) stack EVERY SINGLE SECOND** onto the foe—boosted by a whopping **`+78% stack_effect_pct [kim, debuff]`** and **`+66% stack_duration_pct [kim, debuff]`** across G4 Nine-Cycle Gourd (+30/+30), Fume Censer (+26/+20), 2-piece (+10), and Nine-Cycle Mercury (+12/+16)! Because Spread the Canopy's 15% HP ward refreshes ALL debuffs every second, he races past 9+ Mercury stacks even faster than La Tử Vi, locking permanent Withering (-50% enemy healing) and a brutally amplified Metal DoT!\n\nEven cooler is his **Self-Poison Redirect** combo: at <=75% HP or 8s, G4 Nine-Cycle Gourd (The Unfinished Pill) automatically heals **33% max HP + +30 flat attack for 10s** and tries to saddle him with 4 permanent uncleansable Poison stacks—EXCEPT A Room Full of Fume **SENDS THOSE 4 PERMANENT UNCLEANSABLE POISON STACKS ONTO THE FOE INSTEAD!!** Those 4 permanent Poison stacks immediately supercharge BOTH Hold the Fume (+4% extra max HP heal on every cast!) AND Lift the Lid (+0.24c bonus damage + 1.6x detonation straight into +78%-amplified Mercury Phys vulnerability!). Add Keystone 2978 Alchemist's Heart (`+25% pill_effect`, `+1 pill slot`, first pill counts TWICE, with its slower toxicity-fade downside shrugged off by `+66% dan_doc_resist_pct`!) and unlocked Alchemy Way (`dan`). Why 8.0 Strong instead of La Tử Vi's 9.0? Three clear cracks: (1) Unlike La Tử Vi's 5%/sec regenerating Canopy Ward, Úy Đan Dương has **ZERO ward regeneration**, so bursty Kết Đan foes can break Spread the Canopy and interrupt his debuff refresh; (2) **Dead Scoped Mod (`tree:2306 Furnace Fire`: `attack_pct +6 [hoa]`)** with zero Fire arts; (3) Both `Alchemist's Heart` and `pill-smoke` depend on a pre-loaded combat pill slot (otherwise the Keystone's double-pill trigger sits idle in arena duels!), and two tree notables go to crafting stats.",
+      "how_to_improve": "Respec dead Furnace Fire (`attack_pct +6 [hoa]`) and Watching the Fire into ward regeneration/efficiency or Physical/Metal penetration so Spread the Canopy stays alive longer against Kết Đan burst and Lift the Lid crushes armored foes! Ensure he enters fights with a real high-grade Mercury or Poison pill pre-loaded in his free `Alchemist's Heart` pill slot so both his Keystone and `pill-smoke` fire reliably.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sealed-Room Ward-Seal (Phong Thất Hộ Lô): An Earth-and-Metal ward art (6s CD) that restores 4% of your Spread the Canopy stance ward whenever a Mercury or Poison DoT ticks on the foe (giving him the ward durability he lacks compared to La Tử Vi!)."
+        ],
+        "new_items_or_sets": [
+          "Châu Dĩ An's Smuggled Ninth-Turn Pill (Cửu Chuyển Đan Hoàn): A combat-loaded signature pill interacting with `Alchemist's Heart` (counted twice!) that fires automatically through `pill-smoke` to lay 8 Mercury + 4 Poison stacks."
+        ],
+        "new_effects_or_systems": [
+          "Keystone Synergy Upgrade — Alchemist's Heart (`2978`): Explicitly treat Nine-Cycle Gourd's `The Unfinished Pill` drink as a 'pill taken' so `Alchemist's Heart` doubles its +30 attack buff and sends **8 permanent uncleansable Poison stacks** onto the foe even without a manual pill slot!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sealed Room 3-piece passively stacks +78%-amplified Mercury every second AND redirects Nine-Cycle Gourd's 4 permanent uncleansable Poison stacks onto the foe to power up Hold the Fume and Lift the Lid.",
+        "biggest_gap": "Lacks La Tử Vi's stance-ward regeneration to protect Spread the Canopy's refresh loop, carries a dead `+6% [hoa]` notable on Furnace Fire, and leaves Alchemist's Heart reliant on a pre-loaded pill slot."
+      }
+    },
+    "phi_nhan_tam": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Phí Nhạn Tâm hides a genuinely cool cross-canon **Palm-and-Water Echo** bridge underneath an unwieldy **11-art action-bar pileup** and bare-bones gear! Look at the neat interaction that actually lifts him to 69.7th Kết Đan percentile: `swelling-tide-palm` carries BOTH the `palm` and `water` tags (`tags=[palm, water, heavy]`), linking Still Moon Tide Scripture directly into Hundred Echo Palm Scripture (`answering-palm` counts EVERY `palm` art toward its 3rd-cast 60% echo -> echoing `swelling-tide-palm` or `rolling-barrage-fist`!) and his unlocked Palm Way (`chuong`)! Meanwhile, Canglang Washing Body Canon layers great survival (`wash-the-hat-strings` 2.5% HP/s regen + half Cold taken, `wash-the-feet` converting a blow into body shield to feed `brimming-cup`'s shield-break burst, `ninth-fathom` 1s invulnerability + Slow/Drunk cleanse) while every heal feeds `swelling-tide-palm`'s uncapped Tide counter!\n\nNow dissect the four PoE buildcraft sins holding this monk back at 6.0 Solid: (1) **EXTREME 11-ART BLOAT + `gourd-spout` ECHO THEFT!** Packing ELEVEN arts onto one bar—including a generic white G2 `gourd-spout` (3s CD plain untagged Physical spit!)—grossly slows his rotation and lets `gourd-spout` steal `answering-palm`'s 60% / full Thousand Echo replays away from `swelling-tide-palm` and `rolling-barrage-fist`! (2) **STANCE COLLISION & DAMAGE PENALTY:** `deep-lake-stance` and `wash-the-feet` fight over the stance slot, AND `deep-lake-stance`'s **-30% damage dealt** actively nerfs his entire Hundred Echo Palm physical burst whenever he sits in Deep Lake! (3) **ZERO UNIQUE EFFECT, ZERO ARTIFACT SET, ZERO KEYSTONE!** His sole named item (`ta-goose-bone-beads`) is a plain stat stick with zero effect, paired with white G2/G3 gear, redundant +150 Cold resist (`Ice Pupil` on top of Canglang's +75 + 50% Cold reduction!), and **ZERO crit chance** on his tree/gear to feed Hundred Echo Palm's `+20% crit_damage [palm]`! (4) Double `-6% status_resist` traits (`Calm` + `Forgiving` = -12%!) leave him exposed to curses.",
+      "how_to_improve": "Cut the white G2 Gourd (`gourd-spout` echo theft!) and trim Canglang Body Canon down to a lean 7–8 art Water-Palm Echo engine (resolving the Deep Lake vs Wash the Feet stance conflict). Give Roosting Geese Beads a real combat effect + 2-piece Tê Nhạn Abbey set that boosts Palm crit chance and triggers Answering Palm echoes off Water heals, and respec redundant `Ice Pupil` into a Palm or Water Keystone (`Rising Tide`!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Goose-Wing Washing Palm (Nhạn Dực Trạc Chưởng): A 4s CD `water` + `palm` + `heal` bridge art that cleanses 1 curse, counts as both a Palm echo step and a Tide heal, and does NOT suffer Deep Lake Stance's -30% damage penalty."
+        ],
+        "new_items_or_sets": [
+          "Roosting Geese Beads Rework (`Echoes of Tê Nhạn`) + Abbey Robe (2-piece set): Grants `+12% crit_chance_pct [palm]` and causes `answering-palm`'s 3rd-cast echo to ALSO trigger `gathering-wave`'s banked Water waves, unifying all three canons!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Calm Water, Heavy Palm (Tĩnh Thủy Trọng Chưởng): Removes Deep Lake Stance's -30% damage penalty for `palm`-tagged arts and converts 100% of `wash-the-feet`'s absorbed body shield into bonus Physical/Water damage on your next `answering-palm`. Closes: your non-Palm direct attacks deal 50% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`swelling-tide-palm` bridges Still Moon Tide and Hundred Echo Palm via shared `palm` tags while Canglang's regen and shield conversions feed Tide counters and Brimming Cup bursts.",
+        "biggest_gap": "Massive 11-art rotation bloat with untagged `gourd-spout` stealing Answering Palm echoes, `deep-lake-stance` clashing with `wash-the-feet` while nerfing palm damage by 30%, and zero unique effects, sets, or Keystones."
+      }
+    },
+    "bo_tan_chieu": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Bồ Tàn Chiếu is the third `sunset-cloud-canon` + `evening-song-of-the-boats` clone across waves 07–11 (identical 7 arts to Hách Ánh Hà #093 and Lận Viễn Phàm #127, and identical to Chử Hồng Diệp #165 right after him!)—outscoring Lận Viễn Phàm (60.1% vs 49.5%) purely thanks to Stage 2 stats and one stat-stick G3 unique (`lh-last-ferry-anchor`: +14% Earth attack, +26% Earth debuff effect, +30% Earth debuff duration). Yes, the underlying Sunset Cloud Glow Clock + Boat Songs + Second Spring + Last Light on the Field stall engine is competent on its own, and having no white weapon filler keeps his 7-art bar tidy.\n\nFrom a Path of Exile buildcraft lens, however, his passive tree and itemization are riddled with dead links and wasted points: (1) **DEAD SCOPED MOD & DEAD NOTABLE EFFECT (`tree:3327 Millstone`):** Millstone grants **`+10% attack [tho, slow]`** AND **Grinding Weight** ('Your `slow` arts apply a stack of Slowed Time')—BOTH ARE **100% DEAD** because his named Anchor does NOT grant `anchor-drop`, leaving him with ZERO `slow`-tagged arts! Worse, Millstone's other half (`+15% crit_damage [tho]`) sits on **ZERO crit chance** anywhere in his kit! (2) **TWO WASTED BREAKTHROUGH NOTABLES:** A 480-year-old `Waning years` (-6% HP) elder spends a third of his 6-node tree (`Gate of Faith`, `Pilgrim Trail`) on `+1.6 breakthrough_chance`! (3) **ZERO UNIQUE EFFECT, ZERO ARTIFACT SET, ZERO KEYSTONE, NO STERN LAMP!** All three Boat Songs miss their Stern Lamp upgrades, his Anchor has zero unique effect, his G2 white armor/pendant are outdated at Kết Đan Stage 2, and his unlocked Other Shore Way (`bi_ngan`—Fire/Chaos spider-lily low-HP bursts!) has zero mechanical overlap with Earth/Boat Songs.",
+      "how_to_improve": "Give Anchor of the Last Ferry an actual combat effect—and an Earth-and-Slow heavy anchor strike (`Last Ferry Drop`)—so Millstone's `+10% [tho, slow]` and Grinding Weight actually fire! Respec Gate of Faith, Pilgrim Trail, and Millstone's 0%-crit multi (or add a guaranteed-crit Earth/Other-Shore mechanic!) into Earth penetration and a Keystone, and pair his Anchor with a named Stern-Lamp Ferry Oar 2-piece set.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Last-Ferry Crossing (Mạt Độ Chi Trạo): An Earth-and-Slow `song` art (6s CD) that activates Millstone's Grinding Weight, extends Sunset Cloud Field by 3s, and converts Glow Clock seconds into `bi_ngan` Red Petals for his unlocked Other Shore Way!"
+        ],
+        "new_items_or_sets": [
+          "Anchor of the Last Ferry Rework (`Drop the Mooring`) + Evening-Isle Oar (2-piece set): Counts as the Stern Lamp of the Evening Boats for all three Boat Songs AND causes Last Light on the Field to deal half its damage as Chaos Spider-Lily fire (bridging Sunset Cloud into Way `bi_ngan`!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Far-Shore Glow (Bỉ Ngạn Tàn Chiếu): Your `Waning years` / lost-health thresholds double Glow Clock's blow-acceleration (+3s per blow taken) and let Last Light on the Field ignore 35% of resistances when cast after 20s. Closes: your healing from non-Song arts is halved."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Clean 7-art Sunset Cloud + Boat Songs stall chassis bolstered by Anchor of the Last Ferry's hefty +26% Earth debuff effect and +30% duration.",
+        "biggest_gap": "Third Sunset Cloud + Boat Songs clone with a completely dead Millstone (`[tho, slow]` + Grinding Weight + 0%-crit multi), two wasted breakthrough notables, an effect-less unique, and no Stern Lamp or Keystone."
+      }
+    },
+    "chu_hong_diep": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Chử Hồng Diệp is the **FOURTH** identical 7-art `sunset-cloud-canon` + `evening-song-of-the-boats` clone across waves 07–11—and carries the worst passive tree and itemization mismatch of the entire quartet! While Tier 3 Sunset Cloud's Glow Clock + Second Spring + Boat Songs stall engine still drags her Stage 1 body to a flat 54.5% Kết Đan percentile (1.014x median), every single character-specific choice around those two canons either bricks or contributes zero combat power.\n\nAudit her gear and passive tree line by line: (1) **DEAD SCOPED MOD ON HER SOLE UNIQUE (`item:lh-red-maple-gourd`):** Her only named item carries **`stack_effect_pct +18 [moc, buff]`**—100% DEAD because she generates ZERO Wood buff stacks across all 7 arts!—AND has **ZERO unique combat effect**, paired with generic white G3 Censer and Dao Robe! (2) **ZERO-OFFENSE, NON-COMBAT 6-NODE TREE:** Solid Ground (HP), **Gate of Faith (`+0.8 breakthrough_chance`)**, Blessed Basin (HP/regen), Spirit Berries (heal/HP), Healing Herbs (heal/pill), and **Hundred Herbs Kept Alive (LITERALLY ONLY `+2.2% herb_growth_pct`—a 100% ZERO-COMBAT PASSIVE POINT!)**! Across SIX tree notables she takes literally ZERO `attack_pct`, ZERO Earth scaling, ZERO penetration, ZERO Keystones, and ZERO Artifact Sets! (3) Even her unlocked Wood Way (`moc`—Poison/Blossom growth) and `dan_dao: 6` alchemy skill are completely disconnected from her Earth-detonator main canon, and all three Boat Songs miss the Stern Lamp!",
+      "how_to_improve": "Differentiate Chử Hồng Diệp from Lạc Hà's three other Boat-Song clones immediately by replacing Evening Song of the Boats with Verdant Cycle Scripture (or Green Furnace Canon)—instantly giving her real Wood buff stacks (reviving Red Maple Gourd's dead `+18% [moc, buff]`!), real Poison/Seed synergy for her unlocked Wood Way, and a unique Maple-Hall herbalist identity! Give Red Maple Gourd a combat effect + 2-piece set, and respec Gate of Faith and zero-combat Hundred Herbs Kept Alive into Wood/Earth scaling and Keystone 9002 Ageless Pine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grafted-Maple Sap (Hồng Phong Tiếp Chi): A 5s CD Wood-and-Earth hybrid art that grants 3 Wood buff stacks (activating Red Maple Gourd's dead `[moc, buff]` mod!), lays 2 Earth stacks, and heals 1% HP per active Earth stack on the foe."
+        ],
+        "new_items_or_sets": [
+          "Red Maple Gourd Rework (`Birch-Grafted Cuttings`) + Maple-Hall Censer (2-piece set): Every time Second Spring or Sunset Cloud heals you, gain 1 Wood buff stack and lay 1 Wood Poison stack on the foe (bridging her Earth cloud, dead `[moc, buff]` mod, and unlocked Wood Way!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Autumn Canopy Bloom (Phong Lâm Tàn Chiếu): Your Earth debuff stacks on the foe also count as Wood Poison stacks for healing and Wood Way triggers, and `healing_pct` increases your Last Light on the Field damage at 50% value. Closes: your Earth hits cannot crit."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her massive healing stack (`+30%` regen inc, `+31%` healing_pct) keeps the Sunset Cloud + Second Spring stall engine alive through long fights.",
+        "biggest_gap": "Fourth Sunset Cloud + Boat Songs clone whose sole unique has a dead `+18% [moc, buff]` mod and no combat effect, paired with a zero-offense tree wasting points on breakthrough chance and pure `+2.2% herb_growth_pct`."
+      }
+    }
+  }
+}

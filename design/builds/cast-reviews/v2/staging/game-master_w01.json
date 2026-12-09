@@ -1,0 +1,339 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w01",
+  "reviews": {
+    "mac_quy_khu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "As the 1,440-year-old apex hermit standing at Global #1 (113,201 Elo, 1.036x Hóa Thần median), Mạc Quy Khư nails the macro world-balance silhouette of a final mythic boss: he leads the continent without making fellow Hóa Thần peers look obsolete. What makes fighting him genuinely unforgettable is his three-act encounter choreography. First, he establishes relentless elemental attrition via Hundred Arts Sage Canon's Before the Sects and All Rivers Return to the Abyss, bridging Stilled Hour Sutra's Ice stacks and Ashen Phoenix Canon's Fire stacks into Withering, +50% more damage, +200 penetration, and +40 incoming dampening. Second, the moment a challenger cracks him below two-thirds health, the Vase of the Abyss refunds the blow completely, and at half health it spills 4 Ice and 4 Fire while triggering What the Old Man Kept's two-second enemy time-stop so he paints the player with every element he owns. Third, just when you survive the time-stop, Ash Rebirth refuses death and drags him back into the fight. That is peak mythic boss staging.\n\nWhere the build loses structural elegance under a Game Master's microscope is his bloated 32-node, 6-keystone Đạo Đồ tree. His build thesis promises a Five-Element Generating Cycle (Water Begets Wood, Wood Begets Fire, Ageless Pine), yet not a single one of his 10 combat arts generates Water or Wood buff stacks—those three keystones function purely as raw stat sticks for +7.56% health regen, +41.6% HP, and +37.5% Fire attack while their actual cycling mechanics sit dormant. Worse, stacking Sun and Rain (-30% max linh lực) alongside Earthen Armour (-20% max linh lực) and Still Reflection's 15% Qi reserve leaves the world's oldest sage weirdly Qi-starved, while +24% ward efficiency across his canon and vase goes unused because he slots zero wards. He feels formidable as an encounter, but his passive tree cheats the theme instead of executing it.",
+      "how_to_improve": "Prune the dormant Generating Cycle keystones (Water Begets Wood, Wood Begets Fire, Ageless Pine) or actually slot a Water/Wood buff engine so his Five-Element thesis fires mechanically instead of acting as a regen stat-stick pile. Drop either Sun and Rain or Earthen Armour to stop taxing 50% of his maximum linh lực, and give him a signature primordial reserved ward so his +24% ward efficiency on Hundred Arts Sage Canon and Vase of the Abyss pays off. Consider trimming 1–2 redundant direct-damage arts (such as Chaos Bolt) to sharpen his Ice-Fire convergence cadence.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Primordial Floodgate (Hồng Mông Tả Khẩu) — Reserved Chaos-Water ward (reserves 12% Qi, shield 28% HP) that converts 10% of damage absorbed into 1 alternating Water, Wood, or Fire buff stack, finally powering his Generating Cycle keystones.",
+          "Cycle of the First Spring (Tiên Thiên Tương Sinh) — Chaos stance/seal art that rotates one elemental buff stack every 3 s (Water -> Wood -> Fire) and detonates into an All-Element Erosion pulse when all three coexist."
+        ],
+        "new_items_or_sets": [
+          "Three-Piece Upgrade to What the Old Man Kept (add Primordial Mirror Synergy) — Optional 3-piece resonance 'Echo of Year Zero': stripping an enemy buff stack with Mirror of Primordial Chaos grants Mạc 1 random owned-element buff stack for 8 s."
+        ],
+        "new_effects_or_systems": [
+          "World-Boss Phase Telegraphing System — Formalize multi-threshold boss triggers (2/3 Vase refund, 1/2 Time-Stop Spill, 0 HP Ash Rebirth) as visible encounter phase banners with distinct arena ambience (snow-and-fire weather shift) so players can learn and prepare counter-windows.",
+          "Dormant Keystone Audit Rule — Flag builds in world-gen/balance tooling when a keystone's primary effect has zero valid triggers in the compiled kit so NPCs cannot treat downside-heavy keystones as generic stat sticks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Vase refund, half-HP time-stop spill, and Ash Rebirth create a true three-phase mythic boss fight at a healthy 1.036x Hóa Thần apex Elo.",
+        "biggest_gap": "Three of his six keystones (Water Begets Wood, Wood Begets Fire, Ageless Pine) have zero buff-stack generators in his kit, reducing his Five-Element thesis to stat-stick padding."
+      }
+    },
+    "han_tu_nguu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Hàn Tử Ngưu is a masterclass in readable, high-skill encounter design and mechanical storytelling. Sitting at Global #3 (102,508 Elo, 0.938x Hóa Thần median), he has the exact right stature for a humble, wine-soaked rogue Hóa Thần who refuses sect regalia yet can split a desert rift in one stroke. What makes him so exhilarating to fight—and so deeply tempting for players to imitate—is how tightly every single gear piece, technique, and trait locks into one unmistakable kinetic loop. One-Cut Wandering Sword Canon's Gale-Edge Sword Heart tags all his Metal sword arts as Wind, which turns his entire 7-art deck into live triggers for Cracked Sorghum Wine Gourd. From there, the duel becomes a rhythmic dance: he evades your strike (firing Notched Iron Answers for a guaranteed crit with +25% more damage and Shedding the Storm for Wind buffs and 15% DR), answers with a Wind-tagged sword crit that banks Sheathed Edge strikes while A Mouthful of Frontier Wine heals 3.5% HP/Qi and grants +12 evade to loop the cycle, and punishes openings with Through the Mountain.\n\nHis encounter pacing also nails the cinematic climax. Bare Winter authentically rewards his lone-drifter fantasy (+15% sword damage, -15% cost with no companion), while Last Blossom turns the final second of the fight into a heart-stopping duel moment: you drop the laughing old drunk to 1 HP, time freezes for one second, and his sword arts deal double damage for one final straight cut. Even his downsides are brilliantly negotiated—Called Blow caps his rolled crit at 35%, yet Notched Iron Answers bypasses that cap via guaranteed counter-crits, and Ten Thousand Swords Return enforces pure sword discipline with zero stripped arts. My only GM reservations are minor: he carries only one sword artifact (leaving three-quarters of Ten Thousand Swords Return's +32 L5 cap unused), and his three interlocking frontier relics lack an official set bonus despite acting like one.",
+      "how_to_improve": "Keep his 7-art core untouched—it is already near-flawless. To bring him from 0.938x up toward ~1.00x Hóa Thần parity and reward his iconic relics, formalize his three frontier items into a 3-piece Artifact Set ('Frontier Drifter's Three Things') with a payoff for evading and immediately landing a heavy cut, and consider swapping Ten Thousand Swords Return for a single-blade mastery keystone (or letting his blade count as a 'Singular Edge' doubled artifact) so he is not penalized for carrying only one worn iron sword.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dust-Curtain Breath (Sa Mạc Tức) — A 12% Qi Reserve Art tailored to lone swordsmen that grants +6% evade and causes the first evaded attack every 8 s to extend active Wind buff stacks by 2 s."
+        ],
+        "new_items_or_sets": [
+          "Artifact Set: Frontier Drifter's Three Things (Tái Ngoại Tam Vật, 3pc for Blunt-Back Iron Blade + Cracked Sorghum Wine Gourd + Rain-Weathered Bamboo Hat) — 2pc: +6% evade, +10% sword crit damage; 3pc 'One Straight Cut': when Notched Iron Answers triggers on a heavy sword art (Through the Mountain or Last Blossom), it gains +25% ward bypass and cleanses 1 movement-impairing debuff."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Singular Blade (Độc Kiếm) — Alternative to Ten Thousand Swords Return for one-sword purists: grants +24% L5 sword damage and +15% pierce while carrying exactly one sword artifact and no companion (closes: cannot summon flying swords or companions).",
+          "Sparring / Mentor Duel Mode — Special non-lethal duel ruleset for rogue mentors like Hàn Tử Ngưu where surviving his Last Blossom 1-second time-stop unlocks his hidden straight-cut enlightenment event."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Evade -> Guaranteed Crit -> Wine Sustain -> Sheathed Edge -> Last Blossom time-stop loop is the cleanest, most cinematic mentor/boss encounter in the wave.",
+        "biggest_gap": "Ten Thousand Swords Return scales per sword artifact carried, leaving 75% of its signature cap wasted on a swordsman who famously owns only one blunt-backed blade."
+      }
+    },
+    "tu_nhat_minh": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Từ Nhật Minh is a textbook cautionary tale of how stat-bloat and keystone-soup can sabotage an otherwise thrilling boss concept and crack open world progression balance. On paper, the Eclipse Grand Arbiter fantasy is awesome: shrouding the battlefield in Umbral Eclipse Shroud to stack Blinded and Shadow Erosion, baiting misses into Penumbra Mirror Stance's counter Light flare, and shattering blinded foes with Corona Lance of Totality and Twin-Orb Convergence. If tuned to Nguyên Anh stage 3 standards, this would be a show-stopping faction pinnacle duel.\n\nIn practice, his sheet breaks every itemization and progression budget in the game, propelling him to 86,613 Elo—a staggering 1.504x the Nguyên Anh median and nearly 13,000 Elo clear of every other peer in his realm. The culprit is blatant power-budget inflation: his Tier 3 canon carries 18 passive modifiers (including unconditional +18% damage_more, +240 resist, +36% healing, and +34% ward efficiency), and his single G4 blade (Eclipse Heaven-Light Blade) packs 18 lines of stats (+120% artifact attack, +50% artifact power, +36% attack, +28% Light, +28% Dark, +260 resist, +32% HP, +20% leech, +35% healing, +16% evade, +18% art speed)—more raw stats than an entire Hóa Thần 3-piece regalia set! Worse still, his Đạo Đồ tree is a chaotic 7-keystone soup full of self-contradictions: Open Sky rewards empty item slots and cuts artifact power -30% while he wears three G4 relics; Ageless Pine protects Wood buffs he never generates; Utmost Yin cuts his own damage -20%; Heaven's Eye and Utmost Yang combine for -60% ward strength; Vajra-Hide Armour's Shield Pays the Blood cuts his healing -20% despite zero HP-cost arts, stacking with Nirvana's -30% healing taken; and Keen Edge nullifies his armor's +15 block rating. If a player ever loots that sword, the campaign economy evaporates.",
+      "how_to_improve": "Rebuild his stat budget to standard Tier 3 / G4 ceilings so he lands around ~70k–74k Elo (~1.22x–1.28x Nguyên Anh median) before any scripted Hóa Thần breakthrough. Trim Eclipse Heaven-Light Blade and Eclipse Profound Radiance Canon down to 5–6 focused Light/Dark/Crit/Evade lines each, replace Vajra-Hide Armour with a dedicated Thiên Xu Eclipse Robe that completes a 2–3 piece Eclipse Artifact Set, and cut his Đạo Đồ tree from 7 contradictory keystones down to 2 coherent ones (such as Heaven's Eye plus a true Eclipse or Evade keystone) backed by focused Light/Dark notables.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Total Eclipse Veil (Toàn Thực Hộ Mạc) — Reserved Light/Dark ward (reserves 12% Qi, shield 18% HP) that grants +12% evade while standing and inflicts 1 Blinded stack on the attacker when shattered, replacing the off-theme Vajra Shell."
+        ],
+        "new_items_or_sets": [
+          "Robe of the Pivot's Umbra (Thiên Xu Thực Bào, G4) + Artifact Set: Eclipse Regalia (Nhật Thực Tam Bảo, 3pc) — Replaces Vajra-Hide Armour; 3pc 'Diamond Ring': when you land a guaranteed crit from Dark of the Moon against a Blinded foe, your next Darkness art casts 25% faster and restores 4% linh lực."
+        ],
+        "new_effects_or_systems": [
+          "Hard Tier/Grade Stat-Budget Validator — Automated GM balance gate enforcing maximum modifier counts and point budgets per Technique Tier (T1–T3) and Artifact Grade (G1–G4) so boss NPCs cannot silently carry 3x-budget 'developer cheat' weapons.",
+          "Dynamic Ascension Power-Up System — Instead of giving a pre-ascension Nguyên Anh s3 quasi-Hóa Thần stats at start, keep him within the Nguyên Anh ceiling and unlock an 'Eclipse Ascended' phase/item awakening only in seeds where his 40% Hóa Thần breakthrough actually succeeds."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His core Umbral Blind -> Evade Counter-Flare -> Corona Lance detonation loop is a genuinely exciting, visually distinct boss mechanic.",
+        "biggest_gap": "A massively overbudget 18-line G4 sword and 7 self-contradictory keystones push him to an unfair 1.504x Nguyên Anh median and break loot/progression integrity."
+      }
+    },
+    "nhiep_tan_sa": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Nhiếp Tẫn Sa is an exemplary Grand Elder encounter—dignified, oppressive in the right way, and calibrated right on the money for a Nguyên Anh stage 1 pillar of a great sect (65,861 Elo, 87.5% realm, 1.144x median). His combat loop translates his lore as the stoic keeper of the Ash Seat into an unforgettable war of attrition. Every piece of his kit pulls cleanly in one direction (5 Fire focal layers, zero dead scoped mods): Morning Sun Feather Fan and Ashen Phoenix Canon rapidly pile Burn stacks onto the player, Prairie Fire's Wildfire notable rekindles expired Burn batches so the flames never truly die out, Furnace Heart converts massive Burn piles into explosive multi-hit vents, and Heat Haze throttles enemy cooldowns once 25 Burn sticks. Remarkably, his 10-art kit naturally spans all five categories required by Five-Colour Plumage (Fire canon, fan, song, Wood/heal via Perch on the Wutong, and ward via Wing Screen), giving him authentic Five-Virtue mastery.\n\nWhat elevates him into elite boss design is The Ash Seat 3-piece Artifact Set. The Censer Remembers banks 0.5% of his max HP for every second the challenger burns, and leaks 2% per second when they deny his Fire—creating a crystal-clear counterplay objective for the player (cleanse Burn or freeze his tempo!). If you fail to stop the burn clock, the banked ash erupts into a massive ward the moment he rises from death. Even his out-of-combat Sit Beside censer effect enriches world simulation by anchoring Phượng Minh Cung's breakthroughs. The main mechanical friction keeping him from a pure masterpiece is his double cheat-death overlap (Ash Rebirth plus Nirvana) where Nirvana's -30% healing taken actively taxes his own Phoenix Nest/Down/Undying Ember sustain nodes, alongside a dead bird-companion clause on Five-Virtue Phoenix Canon and zero slotted wards or reserve arts.",
+      "how_to_improve": "Clarify or streamline his cheat-death stack by replacing Nirvana with a Fire/Burn-endurance keystone (or ensuring Ash Rebirth triggers first and cleanly hands off to The Censer Remembers without suffering a -30% healing-taken penalty on his core sustain tree). Give him a bonded elder fire-bird or ember crane if you want Birds Pay Court to live, or accept Five-Colour Plumage as self-fueled and add one Fire-aligned reserve art or ward to reflect his tran_phap:5 Grand Elder preparedness.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinder-Curtain Reserve (Tro Tàn Hộ Tức) — Fire Reserve Art (reserves 10% Qi) that grants +12% Fire resistance penetration and lets Burn ticks restore 0.25% body shield per pulse while his Censer bank is above 10% HP."
+        ],
+        "new_items_or_sets": [
+          "Folded Red-Ink Note (Hồng Mặc Di Thư) — Narrative quest keepsake (non-combat or story relic) tied to his secret about Phó Thanh Mai: revealing it in a duel with Phó Ám Hương triggers a unique 'Guilt of Cô Thành' encounter modifier that lowers Nhiếp's aggression while exposing his Ash Seat."
+        ],
+        "new_effects_or_systems": [
+          "Cheat-Death Priority Stack & UI — Explicit combat rule defining trigger order when a fighter owns multiple death-refusal effects (e.g., Ash Rebirth -> Nirvana -> Relic saves), with a small flame-pip indicator so players know how many 'lives' a Phoenix boss still holds.",
+          "Sect Sanctuary Breakthrough Buffs — Surface world-effects like Sit Beside on the sect map so players who earn Phượng Minh Cung's favor can physically travel to Chúc Dung Khẩu to attempt safer breakthroughs beside Nhiếp's lit censer."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Censer Remembers banking enemy burn-time into a post-rebirth ward gives players a thrilling, readable counterplay clock in a properly tuned Grand Elder boss fight.",
+        "biggest_gap": "Nirvana's -30% healing taken clashes with his sustain notables and muddies death-refusal pacing alongside Ash Rebirth, while his tier-2 canon's bird-companion passive goes unused."
+      }
+    },
+    "su_hoanh_duc": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "As a Game Master and world designer, I immediately love the narrative hook embedded in Sử Hoành Dực's equipment: wearing his completed 2-piece Hall Stands set alongside a heartbreakingly incomplete 1/2 Twin Wings set (Left Wing without his late wife's stolen Right Wing, held by rival Thính Vũ). That single partial-set slot does more world-building than three pages of dialogue, creating an organic questline where recovering or seizing the Right Wing physically rewrites an elder's combat profile. His realm stature is also well placed at Nguyên Anh stage 0 (62,654 Elo, 72.5% realm, 1.088x median), making him a credible frontline War Elder.\n\nHowever, once the duel actually begins, two major structural flaws flatten his encounter identity. First, he suffers from severe clone-kit syndrome: he runs the exact same three techniques and the exact same 10 combat arts as fellow Phượng Minh elder Nhiếp Tẫn Sa. A player fighting through Phượng Minh Cung expects the patient Ash-Seat hermit and the vengeful War Hall commander to feel like night and day, yet their art rotations are identical. Second, his build thesis and gear ('finishes with the crit the pair was built for', Pendant of Dụ Đan Huỳnh +30% crit damage, Crow Over the Sun +20%, Sun Disc +20%) collide directly with his chosen keystone, Fire Lotus, which imposes -30% crit damage in exchange for +37.5% Fire crit chance and +2 Burn stacks per crit. Mechanically he still scores fine as a crit-driven Burn hose via Hundred Plumes and Burning Feathers, but his promised crit-finisher fantasy gets muffled—and his canonical Way of Hatred (Hận Đạo) has zero mechanical presence in his arts or items.",
+      "how_to_improve": "Differentiate his combat kit sharply from Nhiếp Tẫn Sa by dropping Ashen Phoenix Canon (the slow ash-rebirth sustain canon) in favor of an aggressive Metal-Fire war-fan or vengeance scripture so he plays like a fast, vengeful blitz elder rather than a second Ash-Seat tank. Either swap Fire Lotus for a high-crit-damage burst keystone that matches his pendant and thesis, or update his pendant and thesis to embrace a relentless 'hundred burning feathers' crit-Burn barrage. Add at least one Hatred/Vengeance combat trigger tied to taking damage or facing rival-sect foes.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "One-Winged Severance (Độc Dực Đoạn) — Aggressive Fire-Metal war-fan finisher that deals +50% crit damage if you carry only one wing/fan artifact and inflicts a 'Vengeful Brand' debuff boosting follow-up feather crits.",
+          "Oath of Đan Sơn (Đan Sơn Huyết Thệ) — Hatred-aligned Fire art that converts incoming damage taken over 4 s into Vengeance stacks, granting flat crit damage and art speed at the cost of lower defense."
+        ],
+        "new_items_or_sets": [
+          "Dynamic World-State Quest: Reuniting Twin Wings (Song Dực Phiến) — Allow players to either return Right Wing to Sử Hoành Dực (upgrading him into a raid-tier 'Reunited Wings' ally/boss with a new dual-fan burst phase) or loot Left Wing to complete the set themselves."
+        ],
+        "new_effects_or_systems": [
+          "Faction Kit Diversity Audit — World-balance rule requiring Elders within the same Great Sect to share at most 1 main canon and maintain distinct auxiliary arts so sect wars do not devolve into fighting identical 10-art rotations."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Carrying 1/2 Twin Wings alongside his 2/2 Hall Stands set turns his gear sheet into an immediate, playable faction-war quest hook.",
+        "biggest_gap": "Sharing all 10 combat arts with Nhiếp Tẫn Sa erases his War Elder identity, while Fire Lotus's -30% crit damage undercuts his crit-finisher pendant and thesis."
+      }
+    },
+    "dam_tung_lai": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Đàm Tùng Lại carries wonderful narrative weight as Tùng Đào Cung's reluctant, peace-minded Sect Head, and his signature 3-piece Pine Waves Regalia (The Sea Answers) is a poetic mechanical translation of his patient philosophy: stand Composed, let escalating healing and Wood waves wash out every three seconds, and refuse to strike first. His Robe of the Listening Dawn (Hear It Coming negating the first stun/root) and Pine-Heart Censer (seasonal disciple cultivation boost) also make him feel like a genuine mentor figure in the living sandbox.\n\nFrom a Game Master and world-hierarchy standpoint, though, his build is quietly tripping over its own feet. Despite being a Nguyên Anh stage 2 Sect Head wearing an intact 3-piece G4 sect regalia, he sits at 62,449 Elo (70.0% realm, 1.084x median)—noticeably weaker than his own stage 0 war elder Nhiếp Cô Tân (73,899 Elo!) and slightly behind stage 1 River Hall mistress Dụ Tĩnh Lưu (62,783 Elo). Part of that hierarchy inversion stems from direct mechanical anti-synergy: The Sea Answers demands staying Composed and collapses the moment he breaks Composed or runs out of Qi after wave 5, yet his auxiliary canon is Hundred Echo Palm Scripture—a rapid-fire multi-charge palm/fist barrage (Rolling Barrage Fist, Twin Shadow Fist, Answering Palm) that constantly breaks Composed! Simultaneously, Sun and Rain chops 30% off his maximum linh lực right when his escalating wave tax needs a deep pool, three of his six tree notables are non-combat cultivation speed nodes (Spring Shoots, Spring Rain, Dao in Dreams), and he duplicates the exact 8-art loadout of Nhiếp Cô Tân.",
+      "how_to_improve": "Resolve the Composed-vs-Barrage conflict so the Sect Head's kit works as a unified defensive counter-puncher: either give him a Composed-preserving counter palm (or replace Hundred Echo Palm with a true Water/Wood counter-wave or Teaching-lineage auxiliary canon that differentiates him from Nhiếp Cô Tân), and replace Sun and Rain with a deep-pool or Composed-defense keystone so The Sea Answers can scale past wave 5 without starving his Qi. Swap 2 of his non-combat cultivation notables for defensive/Wood-wave notables so a stage 2 Great Sect Head reliably commands ~68k–72k Elo.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Still-Pine Counter Palm (Tĩnh Tùng Ứng Chưởng) — A defensive counter-palm that explicitly preserves Composed status when triggered in response to an enemy hit, fulfilling his 'palm that only answers' thesis without resetting The Sea Answers.",
+          "Shelter Under the Pines (Tùng Ấm Hộ Tông) — Reserved Wood ward (reserves 10% Qi) granting Composed damage reduction and restoring 1.5% linh lực whenever an enemy art breaks against his poise."
+        ],
+        "new_items_or_sets": [
+          "Teaching Scroll of the Cold Ford (Hàn Tân Di Thư) — Way of Teaching (Sư Đạo) lineage keepsake that grants passive combat poise (+8% ward efficiency, +10% healing) for every mentored disciple who reaches Core Formation in the world."
+        ],
+        "new_effects_or_systems": [
+          "Composed-Safe Counter Tag — Introduce an engine tag (`reactive_only`) for counter-strike arts that fire only after being attacked and do not break Composed state, unlocking an entire pacifist/reactive martial archetype.",
+          "Sect-Hierarchy Power Sanity Check — World-balance telemetry alert whenever a Great Sect's Tong Chu wearing full sect regalia trails a junior-stage subordinate by >10% Elo without an explicit 'figurehead/wounded' lore flag."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pine Waves Regalia's escalating Composed waves and Hear It Coming stun-negation beautifully express a calm, patient Sect Head.",
+        "biggest_gap": "Hundred Echo Palm's rapid-fire barrage constantly breaks Composed (killing his 3-piece regalia) while Sun and Rain starves his Qi, leaving a stage 2 Sect Head below two junior elders."
+      }
+    },
+    "doan_thuong_hai": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Đoạn Thương Hải is a deeply atmospheric rogue-master encounter—the blind survivor of a Hóa Thần lightning tribulation sitting quietly beside the pool of Đàm Ảnh Thành, guarding a secret mirror every Nascent Soul on the continent would kill for. Mechanically, his build shows real craft and inventive puzzle-box thinking. Pairing Still Moon Tide Scripture's Brimming Cup (which restores 10% linh lực and turns overflow into free hits) with Rising Tide (double Water buff stacks above 50% Qi) and Still Water (overflow Qi heals for half that amount) creates a cool 'keep the cup full' resource mini-game. Meanwhile, his complete 3-piece Still Pool set and Mirror of Seas and Fields make him an extraordinary specialist counter-boss: his opening decoy punishes first-strike ambushers with a Cold tide palm, and against any Lightning/Thunder cultivator he becomes a near-impenetrable nightmare (+378 lightning resistance, full refund on the first Thunder strike, and +3% max Qi per Thunder hit taken).\n\nWhat keeps him at strong rather than masterpiece is internal friction and narrow matchup weighting. Taking Still Water imposes a brutal -50% healing taken from all other sources, which directly kneecaps the direct healing baked into Deep Lake Stance, Gathering Wave, Brimming Cup's shield-break, and the +24% healing_pct on his canon and Scorched Robe. In non-Thunder matchups, a large share of his G4 artifact budget sits completely dormant, anchoring him at 57,861 Elo (60.0% realm, 1.005x median)—a touch modest for a mythic tribulation survivor carrying three G4 uniques. Finally, his auxiliary Hundred Echo Palm Scripture makes him the third Nguyên Anh in this single wave running the exact same Answering Palm / Twin Shadow Fist / Rolling Barrage Fist sub-kit, diluting his distinct blind water-sage identity.",
+      "how_to_improve": "Resolve the Still Water vs direct-healing tension by either swapping Still Water for a Water-shield/evade keystone or letting his Scorched Robe convert direct healing bonuses into extra linh lực regeneration so every stat feeds his overflow loop. Give him a unique blind-sense or tribulation-scarred auxiliary canon instead of reusing Hundred Echo Palm Scripture, and allow Mirror of Seas and Fields's Thunder-refund to work at partial strength (e.g., 50% refund) against non-Thunder elemental nukes so he retains mythic stature in neutral matchups.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ripples Hear the Footstep (Ba Văn Túc Thanh) — Blind-master Water-Sense stance/seal art that converts Divine Sense (thần thức) into +15% evade and triggers a Cold counter-ripple whenever an enemy uses a movement or heavy art.",
+          "Tribulation Echo Palm (Kiếp Dư Thủy Chưởng) — Hybrid Water-Lightning palm art born from his lightning scar, applying Water stacks while spending a Calamity Mark to bypass 20% resistance."
+        ],
+        "new_items_or_sets": [
+          "Upgraded Still Pool 3pc Clause ('Still Water Reflects Heaven') — In addition to absorbing Thunder for Qi, allow the Mirror's once-per-fight absorption to reflect any single heavy elemental strike exceeding 15% max HP so his iconic relic shines outside Lightning matchups."
+        ],
+        "new_effects_or_systems": [
+          "Matchup Skew Telemetry (Neutral vs Counter Elo) — Track both overall Elo and elemental-matchup spread in balance reports so deliberate anti-element bosses like Đoạn Thương Hải are evaluated fairly without starving their neutral power.",
+          "Blind-Sight / Divine-Sense Combat Scaling — Let the Blind trait's +6% thần thức unlock special 'cannot be Blinded' immunity and Divine-Sense accuracy/evade conversions."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Rising Tide + Still Water + Brimming Cup Qi-overflow engine and tribulation-forged anti-Thunder mirror create a memorable, lore-drenched hidden-master encounter.",
+        "biggest_gap": "Still Water's -50% non-overflow healing tax undercuts his own healing arts and robe mods, while reusing Hundred Echo Palm dilutes his unique blind-master silhouette."
+      }
+    },
+    "ho_tung_nguyet": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Hồ Tùng Nguyệt is a model of how to build a senior Kết Đan elder who feels genuinely distinct within her sect and sits at the exact right spot on the world power curve. At Kết Đan stage 2 with 42,199 Elo (83.8% realm, 1.193x median), she commands real authority—tough enough to wall impatient challengers and demand healing-reduction or burst planning, without ever encroaching on Nguyên Anh territory. Unlike Đàm Tùng Lại and Nhiếp Cô Tân, she diverges meaningfully from the Tùng Đào baseline by layering Rain on the Pine Sea Canon and Returning Wake Verse over Pine Wave True Canon. Every piece of her sustain-and-echo engine reinforces the others: Rain Through the Needles establishes a 10-second Pine Rain field restoring HP and Qi while doubling Wood debuff duration; her 3-piece Rain over the Long Lake set converts every heal under that rain into extra Water buff stacks and Qi; Rising Tide doubles those Water stacks as long as her deep Qi engines keep her above half linh lực; and Backwash Seal echoes every third Water art while returning even more Qi.\n\nShe also shines in inter-sect world balance: Fan of Rain on the Pines (Cool the Burn cleansing a Fire stack on every heal) gives Tùng Đào Cung an organic diplomatic/battlefield answer to Phượng Minh Cung's Burn stacks, and The Road in a Dream provides a smart once-per-fight cleanse against Sleep, Charm, Silence, or Sealed Meridian that ties gracefully into her Dream Way. Two subtle snags keep her just shy of masterpiece: Rooted Form is a toggle stance, yet Rain Through the Needles refuses to set its Pine Rain field if a stance is active—meaning bad cast ordering can accidentally switch off her entire 3-piece set bonus! Additionally, Pine Wave True Canon's Wood-buff duration mod is dead (she generates only Water buffs), and her low direct damage ceiling can drag out mirror sustain fights.",
+      "how_to_improve": "Fix the stance-vs-field interaction so Rain Through the Needles either coexists with Rooted Form or prioritizes Pine Rain when her Rain over the Long Lake set is equipped, preventing self-lockout of her 3-piece bonus. Add either Water Begets Wood (bringing Pine Wave's dead Wood-buff duration mod online) or a slightly punchier Water finisher art so her prolonged attrition fights have a decisive closing threat once her Ice and Wood debuffs stack high.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Whispering Rain Needle (Tế Vũ Châm) — Fast Water-Wood offensive art (2.5 s CD) that deals bonus damage per Ice and Wood debuff stack on the foe while Pine Rain is active, giving her a crisp closer without breaking her gentle-rain aesthetic."
+        ],
+        "new_items_or_sets": [
+          "Spy-Shelf Ledger of the Hall of Voices (Thanh Đường Thư Lục) — Out-of-combat faction-intrigue relic reflecting her secret Thúy Vi book-hunting network, granting intel on enemy sect techniques and +10% counter-resistance against studied canons."
+        ],
+        "new_effects_or_systems": [
+          "Stance vs. Field State Separation — Decouple Battlefield Fields (like Pine Rain or Wutong Perch) from Personal Stances (like Rooted Form) in the combat engine, or add smart AI cast-ordering guards so NPCs never lock out their own signature 3-piece set fields."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her Pine Rain -> Voice in the Rain -> Rising Tide -> Backwash Seal sustain loop nails senior Kết Đan elder stature (1.193x median) with built-in anti-Fire and anti-CC tech.",
+        "biggest_gap": "Rooted Form can inadvertently block Rain Through the Needles from setting her Pine Rain field, risking total shutdown of her 3-piece Artifact Set bonus."
+      }
+    },
+    "ung_hac_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Ung Hạc Minh is one of the most joyful and mechanically imaginative encounters in the entire wave—a minor-sect head who proves you do not need Great Sect tier-3 canons to create a dazzling boss fight. At Kết Đan stage 0 with 40,878 Elo (79.3% realm, 1.155x median), her power placement makes instant world-building sense: she punches well above a fresh stage 0 cultivator specifically because you are facing a lifelong bonded pair—her and the stage 1 Crane King Thanh Điền. What makes her kit sing is the multi-layered evasion-and-companion engine. Green Field Bell opens the battle by calling Thanh Điền down for a heavy Wind strike and making every crane art strike twice for eight seconds; A Crane for the Rider feeds her Wind buff stacks from every crane hit; and Rider of the Green Field (2pc) turns every evaded blow into a counter-strike from Thanh Điền plus 1% HP/sec sustain.\n\nThe real stroke of buildcraft brilliance, however, is pairing that duo chassis with Nine-Gale Heron Fan's Phantom Dodge: every basic attack she lands counts as an evade for her arts' counters and held payloads (at the cost of -10 pp raw evade). That single item transforms her Gale Courier and Slow Hour arts (Hundred-Feather Flurry, Held Breath, Trailing Gale, Echo of the Dodge) into a relentless windmill of Feathers, Breaths, Echoes, and cooldown delays—even if the player brings high-accuracy anti-evade tech! Two small rough edges hold her back from a 9.0: Swaying Bamboo is a dead Wood notable (+10% Wood art speed with zero Wood arts), and Sun and Rain (-30% max linh lực) feels awkwardly slapped onto a low-regen, 10-art Wind-spam kit rather than leaning into a true Beast-Bond or Gale-tempo keystone.",
+      "how_to_improve": "Swap out the dead Swaying Bamboo notable (+10% Wood art speed) for a Wind-evade or Beast-bond notable, and replace Sun and Rain with a keystone that actually fits her companion-and-evasion identity so she isn't sacrificing 30% of her linh lực pool for meager health-regen conversion. Consider toning down her 10-art spread slightly (or sharpening her Slow Hour auxiliary) so her signature Crane King double-cast window remains the unmistakable centerpiece of the duel.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Marsh-Wind Wing Ward (Cửu Cao Dực Chướng) — Reserved Wind ward (reserves 10% Qi) that shares 25% of its shield with her bonded companion and grants +10% companion attack speed while the ward stands."
+        ],
+        "new_items_or_sets": [
+          "Feather-Seal of the Vein Circuit (Mạch Tuần Vũ Ấn) — Minor-sect quest charm tied to her desire to bring old cranes home from the Pivot's circuit: grants +15% travel speed and lets Crane Descends refresh 1 s of The King Answers."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Twin Shadows on the Wind (Nhân Thú Đồng Phong) — Beast-Wind keystone where half of your evade rating is shared with your bonded companion, and each time your companion crits you regain 2% linh lực (closes: your own direct art damage -15%).",
+          "Bonded Companion Targetability & Counterplay Rules — Give players clear tactical choices in duo encounters (such as distracting or Off-Guarding the Crane King briefly to pause A Crane for the Rider) so Beast-Way bosses feel genuinely different from solo duelists."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Nine-Gale Heron Fan's Phantom Dodge bridging basic attacks into Gale Courier / Slow Hour evade triggers alongside Thanh Điền's double-strike Crane King opening creates an electric duo boss fight.",
+        "biggest_gap": "Swaying Bamboo is a dead Wood notable and Sun and Rain taxes 30% of her max Qi despite minimal base health regen."
+      }
+    },
+    "thang_vo_ta": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Thang Vô Tạ is a heartbreaking case of an A-tier encounter concept actively amputated by a single catastrophic keystone choice. On paper, his fantasy as the silent, mercenary sword-head of Phất Y Cốc—a man who dueled Tư Không Hạc Niên for three days—is electric. Contract Sword Canon's Serve a Term (rewarding patience and evasion to cash out a massive armor-piercing Final Count), paired with Grey Sleeve and Seal's The Last Step and Return to the Scabbard (going still for 3 seconds resets the foe to unstruck, guaranteeing an unevadable vanished opening cut with +30% damage) and the Way of Motion and Stillness (Động Tĩnh Đạo), outlines a breathtaking iaido assassin duel.\n\nIn the actual compiled engine, however, Ten Thousand Swords Return (`only_tag='sword'`) **strips 3 of his 9 combat arts right off his bar!** He loses Flurry Stance (breaking the Flurry condition on Phantom Sword), he loses Triple Draw (breaking Bleed generation for Phantom Sword and Flying Sword), and—most egregiously of all—he loses **Brush the Sleeve**, the literal signature decoy-and-haste art of his own sect's Brushed Sleeve Step! On top of mutilating a third of his kit, Ten Thousand Swords Return scales per sword artifact carried (+8 L5 each, cap +32), yet he carries only one sword (Thousand-Cut Returning Sword), leaving 75% of the keystone's payoff empty. The combat telemetry reveals the fallout instantly: a renowned minor-sect sword master collapses to a humdrum 35,483 Elo (51.0% Kết Đan, 1.003x median), getting soundly beaten by fellow minor-sect heads Ung Hạc Minh and Lục Thanh Sam. A build that deletes its own sect's namesake technique cannot pass GM muster.",
+      "how_to_improve": "Remove Ten Thousand Swords Return immediately—either replace it with a Motion-and-Stillness / Evade-Crit keystone (such as Keen Edge or a Wind-Sword tempo keystone) OR re-tag Brush the Sleeve as a sword-sleeve movement art while swapping Afterimage Sword Canon's saber arts for pure sword/wind arts. Once all 9 arts—especially Brush the Sleeve's decoy-into-25%-Metal-haste loop—actually compile, his Return to the Scabbard vanish burst should vault him back into proper ~40k–43k minor-sect-head territory.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Folded-Sleeve Feint (Phất Tụ Hư Trảm) — Wind-Sword movement art that grants 1 decoy and immediately counts as 1.5 s toward Return to the Scabbard's stillness window, letting him weave vanish resets smoothly mid-duel."
+        ],
+        "new_items_or_sets": [
+          "Mended-Seam Sleeve Weight (Bổ Tụ Thiết Chùy) — Narrative relic referencing the sleeve Tư Không cut on Cùng Mục Phong: while you hold 3+ Terms, your next Final Count cannot be blocked and refunds 1 Term on crit."
+        ],
+        "new_effects_or_systems": [
+          "Hard Compiler Warning / Ban on Self-Stripping Signature Arts — Never allow an NPC build to ship with `only_tag_stripped > 0`, especially when the stripped art belongs to the character's own faction canon.",
+          "Keystone: Coiled Scabbard (Quy Sao Tĩnh Kiếm) — Motion & Stillness sword keystone: every second you do not fire a damaging art banks +12% damage (up to +48%) and +10 evade for your next sword art (closes: basic attack speed -35%)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Contract Sword Canon's Terms combined with Grey Sleeve and Seal's Return to the Scabbard creates a thrilling pause-and-iaido-strike mercenary duelist fantasy.",
+        "biggest_gap": "Ten Thousand Swords Return deletes 3 of his 9 arts at compile time—including his own sect's signature Brush the Sleeve—crippling a legendary sword-sect head down to median Kết Đan fodder."
+      }
+    },
+    "thoi_khinh_hong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Thôi Khinh Hồng holds down Global #2 (109,242 Elo, dead-on 1.000x Hóa Thần median) with grace, anchoring a remarkably tight and well-balanced Hóa Thần summit alongside Mạc Quy Khư and Hàn Tử Ngưu. As Tùng Đào Cung's retired 1,120-year-old matriarch, she showcases one of the cleverest three-item defensive counter-loops in the game. Her Swan Goose and Swimming Dragon regalia connects seamlessly from piece to piece: whenever an attacker tries to nuke her for more than 10% HP, Wandering Dragon Sash slips half the blow; the 3-piece bonus Light as a Startled Goose turns that slipped hit into 4% HP regrowth over four seconds AND renders the attacker unable to evade for one second; and White Wolf King's Fang ignores 15% Wood resistance against foes who cannot evade, setting up a devastating drop from The White Wolf Falls (empowered by regrowth and amplified by The Goose Rises from the Reeds's decoy +30% buff!). That is genuinely poetic boss choreography.\n\nBeneath that elegant item loop, however, her build skeleton feels surprisingly unfinished for a 1,120-year-old Hóa Thần. Her Đạo Đồ tree has only 6 targets total (compared to Mạc's 32 and Hàn's 12), leaving her build customization thin. Worse, her headline keystone Ageless Pine ('Your Wood buff stacks never fall off; closes: Fire resistance -25%') and Pine Wave True Canon's +16% Wood-buff duration mod are mechanically dead because her kit generates zero Wood buff stacks—Answering Wave creates Water buffs on her and Wood debuffs on the foe, and she never took Water Begets Wood to bridge them! Carrying a -25% Fire resistance weakness for an inactive keystone effect against rivals like Phượng Minh Cung is pure liability, while Thorn Hedge sits orphaned with no other block support, her Non-Action (Vô Vi) Way barely interacts with her active cycling kit, and she brings zero wards or reserve arts to a Hóa Thần battle.",
+      "how_to_improve": "Either add Water Begets Wood to her Đạo Đồ tree (instantly bringing Ageless Pine, Pine Wave's dead Wood-buff duration mod, and The White Wolf Falls's 4-Wood-buff empower online!) or swap Ageless Pine for a true Non-Action/evasion-regrowth keystone so she stops eating -25% Fire resistance for nothing. Expand her sparse 6-node tree to 12–16 Hóa Thần-appropriate nodes (dropping orphaned Thorn Hedge in favor of evade/regrowth/Wood-penetration notables) and give her one signature Hóa Thần reserve art.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Listening to the Tide-Eye (Thính Đào Tĩnh Tức) — Hóa Thần Vô Vi Reserve Art (reserves 12% Qi) that grants +10% evade and reduces Wandering Dragon Sash's slip cooldown by 3 s whenever she spends 2 s without casting an offensive art."
+        ],
+        "new_items_or_sets": [
+          "Unfurled Thousand-Roots Banner (Thiên Căn Phiên — Boss Phase Relic) — Optional World-Crisis phase trigger referenced in her set story: if Tùng Đào Cung's mountain gate is ever assaulted, Thôi unfurls the banner to gain a 25% HP reserved root-ward and continuous Wood buff generation."
+        ],
+        "new_effects_or_systems": [
+          "Realm-Scaled Đạo Đồ Node Floors — Set minimum tree-investment guidelines by realm (e.g., Hóa Thần >= 12–18 targets) so ancient apex elders do not ship with sparser passive trees than Core Formation cultivators.",
+          "Non-Action (Vô Vi) Reactive Tempo Mechanic — Reward Vô Vi cultivators with a visible 'Stillness Flow' meter that passively accelerates their reactive item/set cooldowns (like Wandering Dragon Sash) whenever they hold back active casts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her 3-piece Swan Goose and Swimming Dragon loop (slip a >10% nuke -> regrow + strip foe evade -> pierce resistance with White Wolf Falls) is an exquisitely choreographed Hóa Thần boss mechanic.",
+        "biggest_gap": "Ageless Pine's permanent Wood-buff rule and Pine Wave's Wood-buff duration mod are completely dead with zero Wood-buff generators, leaving her with a free -25% Fire resistance penalty and a tiny 6-node tree."
+      }
+    },
+    "nhiep_co_tan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Nhiếp Cô Tân is undeniably dangerous in combat—perhaps *too* dangerous for his exact rung on the ladder. Mechanically, his synergy engine hits hard: Pine Wave True Canon's Answering Wave and Ten Thousand Pines Answer flood the foe with Wood debuff stacks, amplified by an eye-watering +146% Wood debuff stack effect (Strangling Vines +120% plus Banner of the Coiled Roots +26%). Every 5 Wood debuffs trigger Strangling Vines's Slowed Time, which seamlessly unlocks the higher empowered tiers of Answering Palm and Rolling Barrage Fist, while his body-cultivator toughness and Thorn Hedge make him brutal in brawls. I also love the Cold Ford quest hook baked into his 2/3 Governor's Charge set—missing the lantern left under the quay stones in 905 gives players a concrete, world-altering treasure hunt.\n\nFrom a World-System Balance Architect's chair, however, three problems pull his score down to solid. First, he severely breaks sect and stage hierarchy: as a Nguyên Anh **stage 0** elder wearing two G3 pieces and an incomplete set, he rockets to **73,899 Elo (Global #6, 95.0% realm, 1.283x median)**—crushing his own stage 2 Sect Head Đàm Tùng Lại by +11,450 Elo and out-fighting stage 2 Grand Elder Quản Hoài Sơn and stage 1 Grand Elder Nhiếp Tẫn Sa! Strangling Vines's +120% Wood debuff scaling on top of Answering Wave's uncapped heal-to-Wood-stack conversion is visibly overtuned. Second, he duplicates all 8 combat arts of Đàm Tùng Lại, robbing Tùng Đào Cung of internal variety when a warlike `the_tu` patrol commander should feel nothing like a gentle `phap_tu` teacher. Third, Hold the Quay (2pc) demands 3 seconds Composed and boosts Off-Guard/Bound roots—yet his kit has zero Off-Guard/Bound arts and constantly breaks Composed via palm/fist spam, while Pine Wave's Wood-buff duration mod sits dead.",
+      "how_to_improve": "Dial back the runaway Answering Wave + Strangling Vines (+120% Wood debuff effect) scaling—either tune Strangling Vines's raw stack_effect_pct down from +120% to ~+60–75% or cap Answering Wave's per-pulse Wood debuffs—so a Nguyên Anh stage 0 war elder settles around ~61k–65k Elo, fiercely competitive without overshadowing his own stage 2 Sect Head and rival Grand Elders. Replace Hundred Echo Palm Scripture with a brutal `the_tu` vine-grapple or war-banner auxiliary canon that actually applies Bound/Off-Guard to light up Hold the Quay and visually distinguish him from Đàm Tùng Lại.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Coiled-Root Snare (Bàn Căn Phược) — Body-Wood grapple art that inflicts Bound (1.5 s) and Off-Guard (1.5 s) while dealing physical-Wood hybrid damage scaling off enemy Wood debuffs, activating Hold the Quay and differentiating him from Đàm Tùng Lại."
+        ],
+        "new_items_or_sets": [
+          "Lantern of the Cold Ford Quay (Hàn Tân Độ Đăng, G4 Quest Relic) — Completing his 3/3 Governor's Charge ('Light on the Quay'): causes his first Coiled-Root Banner anti-evade trigger each fight to also apply 2 s Bound and ignite a Cold Ford war-horn buff."
+        ],
+        "new_effects_or_systems": [
+          "Debuff Stack-Effect Diminishing Returns / Cap Audit — Audit high-multiplier debuff keystones like Strangling Vines (+120% Wood debuff effect) when paired with unbounded stack printers like Answering Wave so stage-0 elders cannot leapfrog stage-2 Grand Elders.",
+          "Obsession Way (Si Đạo) Single-Tag Enforcement — Make Si Đạo grant escalating bonuses when 75%+ of slotted arts share a single chosen tag, nudging Nhiếp toward pure Wood/Root devotion instead of split palm-fist spam."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Cold Ford 2/3 set quest hook and Wood-debuff -> Strangling Vines Slow -> Echo Palm chain pack fierce, memorable frontline punch.",
+        "biggest_gap": "Overtuned Wood-debuff scaling lets a stage 0 elder with two G3 items stomp his own stage 2 Sect Head by 11.4k Elo while reusing the exact same 8 arts and leaving Hold the Quay's Off-Guard/Bound bonus dormant."
+      }
+    },
+    "quan_hoai_son": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Quản Hoài Sơn is the gold standard for what a Great Sect Grand Elder raid-boss encounter should feel like in Ten Thousand Daos. Sitting at Nguyên Anh stage 2 with 67,432 Elo (Global #7, 92.5% realm, 1.171x median), his power stature is impeccable—an immovable mountain wall worthy of guarding Thiên Xu Tông's founder's tomb without distorting the global curve. Every single decision in his build locks together into an oppressive, tactical fortress puzzle. The Pivot Does Not Turn occupies a non-stance self-state so it stacks cleanly beside Mountain Stance, passively burying the challenger in Earth Weights that boost his Metal judgements (Weigh the Heart, North Star Writ) and refill his linh lực via The Pole Draws from the Vein. Meanwhile, Plant the Stele and No Crossing the Line create a thrilling arena pressure clock: every stele thickens his wards (+8% each) at exponentially rising Qi costs, and once two steles stand, simply attacking, moving, or evading triggers extra Slowed Time and Earth Weights.\n\nWhat elevates his buildcraft into true artistry is his shield-break trap and clever keystone downside stacking. Between Gate Screen (a massive 43.2% HP reserved ward!), Boulder Shell, Bastion Reprisal, Earthen Armour, Iron Skin Renewed, and Shattering Ward, breaking his body shield literally blows up in the player's face for heavy Physical damage, 6 Earth stacks, and 2 Strata (feeding Mooring Drop's full-bar cooldown delay!). Even his 5-keystone Đạo Đồ tree is razor-sharp: he stacks Unmoved Stance and Layered Earth so both 'evade counts nothing' downsides cost him zero, and pairs Immovable Mountain (immune to Slows/delays; art speed mods do nothing) with Mountain's Weight (-20% art speed for up to +32 L5 HP-advantage damage) to shrug off slow penalties. My only small wish as a GM is that a secluded tomb-guardian of his caliber carried a bespoke Thái Nhất Phong artifact set instead of three generic catalogue Earth pieces, and trimmed 1–2 arts from his sprawling 12-art bar.",
+      "how_to_improve": "Keep his core fortress-and-stele identity intact—it is already extraordinary. Elevate his loot and narrative prestige by upgrading his three generic catalogue Earth relics into a unique Thái Nhất Phong Tomb-Guardian set (keeping Unmoved Stance and Shattering Ward intact while swapping +12% Earth art speed on his anchor, which Immovable Mountain nullifies, for Earth penetration or formation shield strength). Trimming 1–2 overlapping Earth arts (such as Millstone Palm) would also keep his Stele and Weight cycles even crisper.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Seal of Thái Nhất Tomb (Thái Nhất Trấn Mộ Ấn) — High-tier formation Reserve Art (reserves 10% Qi) that guarantees his opening Stele counts as a standing formation at t=0, eliminating any vulnerable opening seconds under Earth Vein Tap."
+        ],
+        "new_items_or_sets": [
+          "Artifact Set: Seals of Thái Nhất Peak (Thái Nhất Trấn Sơn Tam Bảo, 3pc unique replacement for his generic Earth gear) — 2pc: +10% body shield, +15% formation power; 3pc 'The Founder's Weight': whenever a body shield shatters while 2+ Steles stand, one Stone Warden is summoned immediately at no Qi cost."
+        ],
+        "new_effects_or_systems": [
+          "Stele / Formation Counterplay Interaction — Allow formation-master players (`tran_phap >= 6`) to 'disrupt a stele' mid-combat with specific anti-formation arts, rewarding players who bring Formation skill into Quản Hoài Sơn's tomb.",
+          "Keystone Synergy Tooltip Highlights — Surface smart downside-cancellation combos (like Layered Earth + Unmoved Stance both dumping Evade) in the Đạo Đồ planner so players can study and learn from Quản Hoài Sơn's masterclass tree."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Stele boundary clock, exploding shield-break traps, and zero-waste 5-keystone downside stacking create the single most tactical, unforgettable Grand Elder boss encounter in the wave.",
+        "biggest_gap": "He wears three generic catalogue Earth items (one with an art-speed mod nullified by Immovable Mountain) instead of a bespoke Thái Nhất Phong tomb-guardian set."
+      }
+    },
+    "luc_thanh_sam": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Lục Thanh Sam is the biggest cross-realm world-balance breach in wave 1—even more extreme relative to his realm than Từ Nhật Minh. Look at his numbers: a **Kết Đan stage 2** founder of a minor lumber-warden hall sits at **64,451 Elo (Global #12, 100.0% Kết Đan, an absurd 1.821x Kết Đan median!)**, casually beating Great Sect Head Đàm Tùng Lại (Nguyên Anh s2), Great Sect War Elder Sử Hoành Dực (Nguyên Anh s0), River Hall Mistress Dụ Tĩnh Lưu (Nguyên Anh s1), and Hóa Thần tribulation survivor Đoạn Thương Hải (Nguyên Anh s1)! In a xianxia sandbox where realm bottlenecks are sacred, a Kết Đan woodcutter effortlessly stomping four Nascent Soul legends shatters immersion and breaks the progression ladder.\n\nThe root cause is a runaway engine exploit plus an authoring bug. First, Ageless Pine makes his Wood buff stacks permanent all fight while stacking +2.52% base HP regen and +41.6% HP onto seven pure HP/regen notables, Rooted Form + Bark Closes (`rooted-bark` combined stance granting 25 dampening and +2%/s heal!), and First Light's massive regen/healing multipliers. Because his Wood buff stacks never expire, Seed of Spring spirals Wood buffs infinitely, causing Rooted Form to dump scaling Poison every pulse, which Harvest Bloom then detonates into 4x-rippling, ward-bypassing Chaos damage and even more heals—repeating via Second Spring! Second, his 3-piece Artifact Set bonus **The Forest Closes is literally broken**: its rule triggers 'after each axe stroke (Mountain Cleave)', yet Lục Thanh Sam does not even own Mountain Cleave among his 6 arts! What makes this doubly tragic is that his lore and Heart of First Light relic ('The Tree Did Not Answer': cheat-death to 10% HP that permanently shuts off the heartwood's healing/regen) are genuinely brilliant storytelling—completely buried under an invincible regen-Chaos snowball.",
+      "how_to_improve": "Fix both the broken set trigger and the realm-breaking snowball immediately. First, either grant him Mountain Cleave (replacing Harvest Bloom or Seed of Spring) so The Forest Closes actually triggers, or rewrite the 3-piece trigger to fire on his first Composed Wood strike from The Asking Axe. Second, curb the infinite Ageless Pine + Rooted Form + Harvest Bloom Chaos loop (for example, cap Rooted Form's bonus Poison per pulse or replace Ageless Pine with a bounded Bark/Block keystone and trim his 7 stacked regen notables) so a Kết Đan s2 minor-sect head lands cleanly around ~41k–45k Elo (~1.20x Kết Đan median), letting Heart of First Light's tragic cheat-death actually decide fights!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Asking-Axe Felling Stroke (Vấn Thụ Nhất Phủ) — Slow, Composed Wood-Physical axe strike (fitting his 'one stroke of the axe' thesis) that triggers The Asking Axe and The Forest Closes without enabling infinite Harvest Bloom Chaos loops."
+        ],
+        "new_items_or_sets": [
+          "Grandmother Fir Sapling (Tổ Sam Linh Miêu) — Quest-reward evolution item: if the player helps Lục Thanh Sam coax a new spirit seedling in Sơ Hiểu Lâm, Heart of First Light forgives him and regains half its regen after triggering The Tree Did Not Answer."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Realm Elo Ceiling Guardrail — Automated balance check flagging any Kết Đan build exceeding ~1.35x realm median or out-rating Nguyên Anh stage 1+ Great Sect leaders so realm progression stays believable.",
+          "Set-Effect Art-Reference Validator — Static data lint checking that every art name referenced in an item or Artifact Set effect (like Mountain Cleave on hlm-first-light) actually exists in the holder's unlocked art kit."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Heart of First Light's tragic cheat-death (saving him once at the cost of permanently silencing the Grandmother Fir's healing) is peak narrative-mechanical design.",
+        "biggest_gap": "An invincible Ageless Pine + rooted-bark + Harvest Bloom Chaos snowball vaults a Kết Đan woodcutter to 1.821x realm median above Nguyên Anh Sect Heads—even while his 3-piece set references a missing Mountain Cleave art."
+      }
+    },
+    "du_tinh_luu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Dụ Tĩnh Lưu is a crisp, thoughtfully constructed Nguyên Anh stage 1 elder (62,783 Elo, 75.0% realm, 1.090x median) whose kit oozes quiet authority and rhythmic elegance. As Mistress of Tùng Đào Cung's River Hall carrying three relics of a 500-year-old flood as secret penance, her complete 3-piece Relics of Still Water set builds one of the neatest musical cadences in the game. Every ten seconds, Lamp of Still Water makes a Water art free; the 3-piece bonus The River Keeps Its Bed causes every free Lamp cast to count twice toward Ring of the Nine Bends; and when the ninth bend arrives, the Water art echoes at half strength and heals her for 3% of her massive maximum linh lực. Layer Returning Wake Verse's Backwash Seal (echoing every third Water art and refunding 2% Qi) underneath that 9-bend ring, and fighting her feels like wading into an inexorable 3-beat / 9-beat river current. Even better, unlike Mạc Quy Khư and Thôi Khinh Hồng, her Water Begets Wood keystone actually *works*—Answering Wave generates Water buff stacks on every heal, which smoothly bridge into Wood buffs to power Second Spring and Rooted Form.\n\nHer gaps are smaller, cleanup-level craft issues rather than structural failures, yet they keep her from elite territory. First, her Ring of the Nine Bends carries a dead scoped modifier (`status_duration_pct +12 [curse]`) because she has zero curse arts. Second, her Đạo Đồ tree invests in two reserve-efficiency notables (Deep Pearl and Heavy Water, totaling +10% reserve efficiency) despite her slotting zero reserved wards and zero reserve arts! Third, with only 6 unlocked arts—just 3 of which are Water, and two of those being 5s/12s non-damaging wave setups—Backwash Seal (2s CD) has to do almost all the cycling to tick up the Ring's nine bends, leaving her echoes feeling slightly repetitive.",
+      "how_to_improve": "Plug the three small leaks cleanly: replace the dead curse-duration mod on Ring of the Nine Bends with Water stack duration or Water art speed; slot one River-Hall reserved Water ward or reserve art so Deep Pearl and Heavy Water's +10% reserve efficiency actually activates (or swap those two notables for Water damage/healing); and add one mid-cooldown offensive Water art (such as a sluice-surge wave) so her 3rd-cast Backwash and 9th-cast Bend have a dramatic, high-impact spell to echo.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sluice-Gate Surge (Áp Đê Hồng Lưu) — Heavy Water art (7 s CD, c_art 2.6) whose damage scales with her remaining maximum linh lực, giving Backwash Seal and Ring of the Nine Bends a thrilling tidal wave to echo.",
+          "Dike-Keeper's Curtain (Hộ Đê Thủy Mạc) — Reserved Water ward (reserves 12% Qi, shield 22% HP) that directly activates her Deep Pearl and Heavy Water reserve-efficiency notables while reducing incoming burst."
+        ],
+        "new_items_or_sets": [
+          "Toll-Ledger of Đào Thanh Quay (Đào Thanh Thâu Sổ) — World-simulation steward relic reflecting her River Hall trade control, generating sect river-toll income and letting her bribe/redirect river-vassal patrols during faction wars."
+        ],
+        "new_effects_or_systems": [
+          "Rhythm-Counter HUD Pips (3/9 Cadence) — Show subtle river-bend pips on bosses like Dụ Tĩnh Lưu so challengers can anticipate every 3rd Backwash and 9th Ring echo and time their cast wards accordingly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her Lamp -> double-count -> 9th-Bend Ring layered over Backwash Seal's 3-beat echo and a working Water Begets Wood bridge gives her an unforgettable river-current combat rhythm.",
+        "biggest_gap": "Ring of the Nine Bends carries a dead curse-duration mod, two Đạo Đồ notables boost reserve efficiency with zero reserve slots equipped, and only 3 Water arts feed her 9-cast Ring."
+      }
+    }
+  }
+}

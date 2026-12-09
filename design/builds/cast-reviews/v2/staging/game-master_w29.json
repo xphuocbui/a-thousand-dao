@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w29",
+  "reviews": {
+    "bang_lanh_toi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Bàng Lãnh Tôi ('The cold quench', 160-year-old quench-keeper of Thối Tinh Môn holding the founder's tongs) is a deeply satisfying, gritty Trúc Cơ stage 2 encounter that earns his 84.0% realm stature (1.550x median) through pure martial craftsmanship rather than sustain cheese.\n\nWhy does fighting him feel so memorable and crisp? Star-Quench Canon (`quench-strike` + `ninth-blow` + passive `Brittle from Its Own Blow`) builds a tactile, blacksmith-rhythm duel: every attack he blocks stamps a Quench mark (Metal debuff) on you, every `quench-strike` stacks more until 3+ Quench marks shatter your defenses with Sundered (-150 resist for 4s) and +35% next Metal damage, and `ninth-blow` counts EVERY direct hit—arts, basics, AND his brisk 2.0s `flying-sword-strike`—so his ninth strike falls like a sledgehammer at **+120% damage**! His bespoke G3 **River Tongs** (`+15 block_rating`, `+30% [kim, debuff]` duration, `+14% [kim]` attack, and *Drawn from the River*: below 33% HP purges all Burn and surges +60% ward strength for 5s!) locks his entire defensive-block-into-Quench loop together cleanly, backed by `Frost Moon` and `Snow Blade` crit scaling (`6/6` matched, `0` dead).\n\nOnly two small details keep him just shy of `masterpiece`: `Brittle from Its Own Blow`'s Burn-to-Quench conversion line goes unused (he has no Burn source unless the player brings Fire), and two tree slots go to `refining_success` (`Bronze Spade`, `Ore Vein`), slightly softening his ceiling.",
+      "how_to_improve": "Keep his razor-clean Quench/Block/Ninth-Blow forge rhythm untouched! To elevate him to true boss-grade perfection, add a minor Fire-heat spark (e.g., an optional forge-ember counter on River Tongs or a G2 hot-quench sword passive) so his canon's Burn-to-Quench conversion can occasionally flash during duels, and ensure *Drawn from the River*'s 33% HP quench-steam proc has a crisp visual telegraph.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Snow-Melt Plunge (Tuyết Trì Lãnh Thối — Metal/Water Ward, 7s CD): Raises a cold-quench ward (+12 block rating) that converts incoming Fire hits into 2 Quench marks on the attacker and briefly eases his Cold Toxin qi penalty."
+        ],
+        "new_items_or_sets": [
+          "Founder's Quench-Pool Pair (2pc Set with River Tongs + Quenched Blade): When *Ninth Blow*'s 9th fold hit lands on a Sundered foe, triggers a cold-steam burst that restores 6% linh lực and banks 2 folds toward the next cycle."
+        ],
+        "new_effects_or_systems": [
+          "Hit-Counter Boss UI (Cửu Kích Đếm Số): Display an explicit `6/9 ... 8/9!` fold counter above Star-Quench enemies so players feel the rising dread of the Ninth Blow and time their wards or evades around strike #9!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "River Tongs' +15 block feeding Brittle from Its Own Blow into 3-mark Sundered and a 9th-hit +120% sledgehammer makes an authentic, readable blacksmith boss duel.",
+        "biggest_gap": "His canon's Burn-to-Quench conversion sits unused without a Burn source, and two tree slots spend combat budget on crafting refining bonuses."
+      }
+    },
+    "te_vong_quy": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Tề Vong Quy ('Forgets to go home') tells a genuinely poignant xianxia story through his build: a former Phượng Minh Cung sword disciple who has gardened quietly at Hồng Đậu Trang for decades to shelter his daughter, carrying a 'half-forgotten' Tier 0 method (`wutong-dawn-breath`) alongside a Fire flying sword (`phi_kiem`) and a torn Soul Wound (`-10% soul_res`, `-6% than_thuc`).\n\nMechanically, his compact three-art engine actually hits surprisingly hard—landing at 83.4% of Trúc Cơ stage 2 (1.538x median). Seed of Spring builds Wood buffs and banks Seeds; Dawn Call Palm (2.5s CD) rapidly sprouts Seeds AND consumes Wood stacks for +25% Fire bursts boosted by `Noon Heat` and `Sun Disc` (+10.5% Fire crit, +20% Fire crit damage); and his fast 2.0s `flying-sword-strike` (scaled by `Forge Arm` + 9% Phys->Fire conversion from `Burning Blade`) keeps constant pressure on the board.\n\nTwo clear Game Master blemishes keep him at `solid` (6.0). First, engine telemetry flags a **DEAD SCOPED MOD** on `Burning Blade` (`tree:2767:attack_pct['sword', 'hoa']`), because converting 9% of Physical to Fire does NOT add `[hoa]` to `flying-sword-strike`! Second, hitting 83.4% of Trúc Cơ on a Tier 0 Layer 6/6 primer in G1 armor with a Soul Wound highlights how aggressively `Seed of Spring` + 2.0s `Flying Sword Strike` outperforms other Tier 0–1 martial kits.",
+      "how_to_improve": "Fix the systemic `Burning Blade` dead mod by allowing Fire-element `phi_kiem` swords to inherit the `[hoa]`/`[fire]` tag on `flying-sword-strike` (or give him a rusty Layer 2 Phượng Minh sword art tagged `[sword, fire]` so his 'sword in the open' longing feels mechanically real!). Also tone down Seed of Spring's raw Trúc Cơ sprout value slightly so Tier 0 gardeners don't beat Tier 1 martial specialists.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Trellis-Hidden Draw (Hoa Giá Tàng Kiếm — Fire/Sword Art, 4.5s CD): A nostalgic `[sword, fire]` thrust that spends 1 Wood buff stack for +20% Fire damage and cleanses 1 drowsy/slow debuff—activating Burning Blade and echoing his secret night patrols behind his daughter."
+        ],
+        "new_items_or_sets": [
+          "Scattered Red-Bean Tassel (Hồng Đậu Kiếm Tuệ — G2 Narrative Charm): Grants +10% soul resistance (soothing his Soul Wound) and lets his first sword strike after Dawn Call deal bonus Fire damage."
+        ],
+        "new_effects_or_systems": [
+          "Conversion-Tag Alignment Rule (Chuyển Hóa Nhãn Tương Thích): Either let `el=hoa` swords grant `[fire]` to their weapon art or revise `Burning Blade` (`attack_pct['sword', 'hoa']`) to `[sword]` + `[hoa]` separately so Fire-sword builds stop hitting dead scoped mods."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Seed of Spring feeding Dawn Call Palm's Wood-into-Fire crits alongside a brisk flying sword captures a 'half-forgotten Phượng Minh sword gardener' cleanly.",
+        "biggest_gap": "Burning Blade's `attack_pct['sword', 'hoa']` is dead on his Fire-element flying sword, and Tier 0 Seed-sprout + 2s sword math inflates him slightly to 83.4%."
+      }
+    },
+    "ke_thinh_dao": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Kê Thính Đào ('She listens to the waves', fisher-girl disciple of the blind tide master whose Thunder root was forged by a lightning strike in the strait) is a clean, atmospheric Trúc Cơ stage 1 Water encounter sitting at 82.8% of her realm (1.524x median).\n\nLook at what genuinely works in her uncluttered three-art kit: Layer 5/12 Tier 2 Still Moon Tide Scripture gives her `deep-lake-stance`, `gathering-wave`, and `brimming-cup`—with ZERO generic weapon bloat (she wisely equips a G2 Water Bell and Dao Robe!). That lets her tide mechanics shine: Deep Lake builds Water stacks and Tide, Gathering Wave banks heal-burst surges, Brimming Cup turns qi overflow into free hits and exploding shields, and her Đạo Đồ tree layers `Rising Tide`, `Moon over the Tide`'s 6-pulse rising-and-falling Water damage wave, and `Mirror Lake`'s evade reflection (`4/4` matched, `0` dead).\n\nTwo subtle GM gaps prevent her from reaching `strong` (7.5+). First, ALL THREE of her unlocked arts have `c_art=0`, relying purely on stance exits, banked wave releases, and qi-overflow procs for damage—which works in Trúc Cơ thanks to Tier 2 numbers, yet feels oddly passive for a 'Brave Duelist' with a stormy temper! Second, despite her signature lore ('a temper the lightning left her', `loi:40`, `Lightning-scarred` `+5% [lightning]`, and `Storm Heart` `+150` lightning resist), she owns ZERO lightning offense—making `Lightning-scarred` dead weight in combat.",
+      "how_to_improve": "Give her a single crisp Water-Thunder strait-squall art (or a named Storm-Listening Bell relic that arcs a small Lightning hit whenever Deep Lake exits or Brimming Cup overflows!) so her `loi:40` variant root and `Lightning-scarred` trait electrify her duel instead of sitting purely defensive.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Strait-Bolt Crest (Hải Hạp Lôi Triều — Water/Thunder Art, 5s CD): Strikes with `[water, lightning]` damage (1.6c), immediately releasing banked Gathering Waves as crackling Lightning-Cold hits—activating `Lightning-scarred` and dramatizing her 1148 strait-storm awakening!"
+        ],
+        "new_items_or_sets": [
+          "Blind Master's Tide-Listening Bell (Thính Đào Linh — G2 Named Bell): Replaces her generic G2 `chuong`; grants +5% evade (fueling Mirror Lake!) and lets Brimming Cup shield-bursts crackle for extra Lightning damage."
+        ],
+        "new_effects_or_systems": [
+          "Variant-Root Active Expression Check (Dị Căn Hữu Dụng): Flag builds with a high variant root (`loi:40`) AND matching path trait (`Lightning-scarred`) that lack any combat art or item proc of that element."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Uncluttered 3-art Still Moon Tide paired with Moon over the Tide's 6-pulse wave and Mirror Lake reflection creates a rhythmic coastal-tide duel.",
+        "biggest_gap": "Her signature `loi:40` storm-struck root and `Lightning-scarred` attack bonus have zero Lightning offensive arts or item triggers, and all three arts are `c_art=0`."
+      }
+    },
+    "lam_khe_ngon": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Lam Khế Ngôn ('A word given in a contract', Tier A Elder and purse-keeper of Phất Y Cốc) is a razor-sharp, high-craftsmanship Trúc Cơ stage 2 duelist who hits an authentic **82.0% of Trúc Cơ (1.512x median)** with `7/7` matched scoped mods, `0` dead, and `focal_layers=5`!\n\nUnpack WHY her combat loop is so slick and dangerous: she pairs Layer 6/9 Contract Sword Canon (`step-back` 1.55s Pressing + 18 evade, `final-count` 7s Metal finisher spending served Terms for +18% damage/+6% crit per Term and 1.6x + 40% ward bypass + 80 pen at 5+ Terms!) with Layer 6/6 Debt Ledger Blade (`+20% leech_health_pct` and `debt-blade`, a 3s blood-cost strike that hits again for EVERY 15% HP missing!). Wrap that in her bespoke complete 2-piece **Hired Sword's Pair** (`Contract Seal of the Valley` adding ANOTHER +15% leech = **35% life leech** + `Blade of the Signed Contract` restoring linh lực on crits!) plus six cohesive Sword/Crit/Blood notables (`Edge of Autumn`, `Sword Spine`, `Sword Bow`, `Iron Blood`, `Blood Spring`, `Ten-Year Grinding`), and you have an electric, slippery blood-leech assassin who dodges your swings, banks Terms, trades her own HP for multi-hit `debt-blade` flurries, and cashes in a shield-piercing `Final Count`!\n\nOne critical Game Master caveat keeps her at 8.0 (`strong`) instead of 9.0 (`masterpiece`): BOTH her unique Seal's `-20% DR` (*Contract Paid in Full*) AND her 2-piece set bonus (*Hired Sword's Full Pay*: +2% HP heal per crit, full heal if hirer survives) ONLY trigger **'while protecting a hirer'**! In standard 1v1 duels with no escort target on the field, her signature set bonus sits dormant—a huge missed opportunity unless escort fights exist!",
+      "how_to_improve": "Add a fallback 1v1 solo-duel clause to *Hired Sword's Full Pay* (e.g., 'while protecting a hirer: heal 2% HP per crit; in solo combat: every 5+ Term Final Count heals 6% HP and refunds 1 Term') so her iconic 2-piece set still sparks in 1v1 duels while keeping its awesome bodyguard-contract upside in escort encounters! Also check whether 3s `debt-blade` interferes with `Serve a Term`'s 'no art hit landed' window.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Signed-Clause Parry (Khế Ước Phản Kiếm — Sword/Counter Ward, 6s CD): Raises a crisp mercenary guard; evading or taking a blow while active immediately banks +2 Terms instead of losing a Term, smoothing her path to 5-Term `Final Count`."
+        ],
+        "new_items_or_sets": [
+          "Pivot-Exempt Caravan Writ (Đà Đội Mật Khế — Story Quest Relic): Tied to her dark nine-dead iron-road secret; lets her summon one temporary Valley Hired-Blade bodyguard/hirer proxy in duels, directly unlocking *Contract Paid in Full* and *Hired Sword's Full Pay*!"
+        ],
+        "new_effects_or_systems": [
+          "Escort / Hirer-Protection Encounter Mode (Hộ Tiêu Chiến Đấu — World System): Build genuine 2v2/escort combat encounters for mercenary sects like Phất Y Cốc so 'while protecting a hirer' gear sets become thrilling tactical game modes rather than dead text in 1v1 arenas."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Step Back evades feeding 5-Term ward-piercing Final Count alongside 35% life-leech Debt Blade flurries creates an exhilarating, agile Tier A mercenary Elder.",
+        "biggest_gap": "Both her unique Seal passive and 2-piece Hired Sword's Pair bonus require 'while protecting a hirer,' rendering them dormant in standard 1v1 duels."
+      }
+    },
+    "sam_dao_huong": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Sầm Đạo Hương ('Scent of the rice', the ambitious Trúc Thực Viên tribute-carrier secretly selling out her own head's failing seed crop to Phượng Minh Cung) is yet another victim of Wave 28's **Verdant Cycle Trúc Cơ inflation**! Even at **Trúc Cơ stage 0**—with half her Đạo Đồ tree spent on pure non-combat trade/travel notables (`Drifting Seed` co_duyen/travel_speed and `Laurel Leaf` mi_luc/mission_income) and wearing generic G2 gear—Layer 4/9 Verdant Cycle (`seed-of-spring`, `rooted-form`, `second-spring`) plus generic `gourd-spout` still floats this scheming diplomat to **81.4% of Trúc Cơ (1.500x realm median!)**.\n\nMechanically, nothing is formally broken (`4/4` matched, `0` dead, and `Bamboo Grove`'s `+12.5% [moc]` art speed keeps her Seed sprouts humming nicely). Yet from a Game Master and encounter-variety standpoint, she plays identically to ten other `Verdant Cycle + Gourd Spout` NPCs across Waves 27–28, with zero mechanical nod to her tea-master ritual, tribute-cart diplomacy, or treacherous secret.",
+      "how_to_improve": "Once Verdant Cycle's low-layer Trúc Cơ sustain is globally reined in so stage 0 diplomats settle around 45%–60%, swap her generic G2 `ho_lo` (`gourd-spout`) for a named Tea-Tribute Caddy or Seed-Sample Satchel that introduces a sneaky diplomatic debuff (such as a tea-calming tempo slow or bribe-distraction) rather than brute-force Plant-tank attrition.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tribute-Tea Parley (Cống Trà Đàm — Wood/Social Utility Art, 6s CD): Pours calming bamboo-seed tea that grants her +8% evade and applies 1 Slowed Time to aggressive Pressing foes, capturing her Tea Master diplomat persona."
+        ],
+        "new_items_or_sets": [
+          "Failing-Seed Sample Jar (Khô Chủng Dạng Bình — G2 Narrative Relic): Replaces her generic gourd; trades raw `gourd-spout` damage for applying a brief Poison/status-resist drop on the foe, hinting at her treacherous grain report."
+        ],
+        "new_effects_or_systems": [
+          "Diplomat Non-Combat Tree Tradeoff (Ngoại Giao Thiên Phú Cân Bằng): Ensure NPCs dedicating 50% of their Đạo Đồ tree to `mi_luc`/`co_duyen`/`travel_speed` visibly sit in the 40%–60% combat tier rather than 81% via overtuned baseline scriptures."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bamboo Grove's +12.5% Wood art speed smoothly accelerates her compact 3-art Verdant Cycle + Gourd Spout cadence with zero dead mods.",
+        "biggest_gap": "A Trúc Cơ stage 0 diplomat spending half her tree on trade/travel still hits 81.4% of Trúc Cơ via generic Verdant Cycle sustain, with zero distinctive encounter flavor."
+      }
+    },
+    "do_suong_nhi": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Đỗ Sương Nhi ('Frost child', compassionate outer-gate keeper of Băng Tâm Các's Frost Test who secretly pays for a warm kettle behind the reeds for freezing novices) is an honest, well-proportioned Trúc Cơ stage 2 encounter sitting cleanly at **80.2% of Trúc Cơ (1.467x median)**.\n\nWhy does her core duel work so cleanly? Running Layer 6/9 Winter Toll Canon (`rime-lock-seal`, `deep-winter-form`, `black-ice-glaze`, `shatter-palm`) with **ZERO weapon-art bloat** (she wisely carries a G2 Water Banner and Jade Pendant, keeping all four slots pure Ice!), plus `+300` Cold resistance (`Still Ice`, `Frost Shield`) and `+20%` Ice debuff potency (`Frost Seed`), she plays like a disciplined, patient sect examiner testing players' resistance to frost-lock and Heavy Breath mana taxes!\n\nHowever, a sneaky unscoped tree nonbo holds her back from `strong`: she allocates TWO Water-rain healing notables—`Timely Rain` (`healing_pct +8`, `health_regen_inc_pct +13.3`) and `Moonlit Rain` (`healing_pct +8`, `khi_huyet_pct +6.6`)—alongside her Compassionate and Teacher traits (`+7.2% healing_pct`), totaling **+23.2% healing_pct and +13.3% regen_inc** on a kit that has **ZERO HEALING ARTS AND ZERO FLAT HEALTH REGEN**! Because `healing_pct` is unscoped, the engine reports `scoped_mods_dead=0`, completely hiding two mostly-dead tree notables.",
+      "how_to_improve": "Bridge her heartwarming 'warm kettle behind the reeds' lore directly into her healing notables! Give her a single modest frost-thawing heal art (or a named Reed-Kettle Warmth charm that restores 3% HP whenever Deep Winter Form exits or she drops below 50% HP) so her `+23.2% healing_pct` actually triggers in combat instead of sitting silently idle!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Warm Kettle Behind the Reeds (Lô Hậu Ôn Hồ — Water/Heal Reserve Art): Triggers once at 55% HP to warm her Cracked Foundation—restoring 8% HP (finally activating her +23% healing_pct!) and cleansing 1 curse while keeping her Frost Test demeanor."
+        ],
+        "new_items_or_sets": [
+          "Hàn Giao Examiner's Banner (Hàn Giao Khảo Kỳ — G2 Named Banner): Replaces her generic G2 `ky`; grants +8% formation/ward efficiency and heals her 1.5% HP whenever Rime-Lock Seal applies Heavy Breath."
+        ],
+        "new_effects_or_systems": [
+          "Unscoped Dead-Stat Linter (`healing_pct` / `health_regen_inc_pct` Audit): Extend the build validator to flag characters with `>= +15% healing_pct` or `health_regen_inc_pct` who have ZERO healing arts and `0` flat `health_regen_pct`, catching hidden nonbos like Đỗ Sương Nhi's Rain notables."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An uncluttered 4-art pure-Ice Winter Toll rotation with +300 Cold resistance delivers a crisp, authentic Băng Tâm Các outer-gate examiner spar.",
+        "biggest_gap": "She stacks +23.2% `healing_pct` and +13.3% `health_regen_inc_pct` across two Rain notables and traits despite having zero healing arts and zero flat health regen."
+      }
+    },
+    "ung_le_am": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Ứng Lê Âm ('Answering the pear blossom's sound', True Disciple and bell-ringer of Lê Hoa Am) is an absolute **masterpiece** of cross-canon encounter design—and easily the standout build of Wave 29! Sitting at a crisp, completely earned **80.0% of Trúc Cơ stage 1 (1.455x median)**, she boasts **14 out of 14 matched scoped mods, ZERO dead**, and zero generic weapon clutter!\n\nUnpack WHY this six-art dual-canon build sings like a struck bronze bell in falling snow: her main Layer 7/9 Winter Toll Canon builds Ice stacks and Heavy Breath locks inside `Deep Winter Form` (-20% cast speed, +20 resist, 2 Ice stacks per hit). Now watch how her Layer 3/9 auxiliary **Pear Blossom Snow Sword** plugs straight into Winter Toll's exact gaps! First, `Eighth-Month Snow` scatters a 4-second frost-petal drift that **explicitly leaves Deep Winter Form intact**, grants +4 evade and **+8% cast speed** (counteracting Deep Winter's slow!), AND punishes Pressing opponents with +1 Ice stack every second! Second, `One Branch of Pear` (4s CD, 2.0c Metal-Physical thrust) transforms against any foe carrying **5+ Ice stacks**: hitting **+30% harder, bypassing 50% of ward shields, and piercing 120 resistance points**! Backed by `Frost Seed`, `Ice Ring Seal`, `Frost Bloom` (+40% Ice debuff effect, +25% Ice duration, +24% Ice attack), `Crossguard` (+6% sword crit, +10 block), `Ritual Bell`, and `Frost-veined` (+5% Cold), every single art and node harmonizes.\n\nFighting her feels like an unforgettable choreographed wuxia set-piece: a serene hermitage bell-ringer drifting through frost petals who punishes reckless Pressing with Ice stacks, locks your mana with Rime-Lock, and pierces straight through your shields with a single pear-blossom sword thrust!",
+      "how_to_improve": "She is already firing on all cylinders! The only lovely polish upgrade would be promoting her generic G2 `chuong` (Golden Bell) into a named Upper-Hermitage Pear-Blossom Bell so her 'bell's voice' thesis and quiet twilight mentoring of Diệp Quang Nhi shine directly in her equipment slot alongside her spotless dual-canon engine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Evening-Bell Resonance (Mộ Chung Hưởng — Ice/Bell Reserve Ward): Once per fight when `Eighth-Month Snow` fades while she is below 60% HP, tolls the hermitage bell to grant a 10% ward and apply 2 Ice stacks—weaving her bell-ringer identity right into the petal drift."
+        ],
+        "new_items_or_sets": [
+          "Upper-Hermitage Pear Bell (Lê Hoa Thượng Chung — G2 Named Bell): Replaces her generic G2 `chuong`; grants +5% Cold damage and extends `Eighth-Month Snow`'s frost-petal drift by 1 pulse."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Canon Stance Compatibility Tags (Bất Xung Thế Biểu Thị): Celebrate and surface explicit stance-compatible auxiliary arts like `Eighth-Month Snow` ('leaves Deep Winter intact') in UI tooltips so players discover awesome cross-scripture combos like Ứng Lê Âm's!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fourteen-for-fourteen cross-canon synergy where Eighth-Month Snow leaves Deep Winter intact, punishes Pressing with Ice stacks, and arms One Branch of Pear's 50% ward-piercing thrust.",
+        "biggest_gap": "Her generic G2 Golden Bell and Dao Robe are the only plain pieces on an otherwise sublime True Disciple encounter."
+      }
+    },
+    "hau_bach_chu": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Hầu Bách Chu ('The cypress boat', 140-year-old shipwright of Bình Thủy Môn secretly carving his dead wife's likeness into a third boat's figurehead) is a passable, uncluttered Trúc Cơ stage 0 Water defender sitting at 78.5% of Trúc Cơ (1.440x median).\n\nMechanically, his sheet has zero dead scoped mods (`1/1` matched) and runs a clean 3-art Layer 4/12 Still Moon Tide Scripture core (`deep-lake-stance`, `gathering-wave`, `brimming-cup`) with zero weapon bloat (equipping a G2 Golden Light Shield and Dao Robe). That pure defensive sustain shell explains why a Trúc Cơ stage 0 craftsman still cruises into the top 22% of his realm.\n\nYet from a Game Master encounter lens, he feels distinctly under-characterized and overly generic: ALL THREE of his arts have `c_art=0`, TWO of his four Đạo Đồ notables (`Misty Rain`, `Cardinal Points`) are pure world-map travel speed and escape nodes, and his formidable master-artisan skills (`luyen_khi:6`, `tran_phap:3`, `Forge-scarred` `+4 refining_success`) have zero expression in his combat bar or gear. He plays like an anonymous Tier 2 Still Moon Tide buyer rather than a master shipwright.",
+      "how_to_improve": "Differentiate him from other generic Still Moon Tide users (`ke_thinh_dao`, `hoang_phu_duyen`) by replacing his two generic travel notables with hull-warding/block or formation notables, and giving his G2 Wood Shield a named Cypress-Keel Hull Ward effect that ties his `luyen_khi:6` and `tran_phap:3` directly into combat durability.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tarred-Sail Brace (Bá Chu Hộ Bồng — Wood/Water Formation Ward, 7s CD): Raises an 11% HP cypress-plank ward tagged `[water, formation]` that reduces incoming Physical damage by 15% and triggers a small wave splash on break."
+        ],
+        "new_items_or_sets": [
+          "Gull-Carved Cypress Shield (Bách Chu Tượng Thuẫn — G2 Named Shield): Replaces his generic G2 `thuan`; grants +10% ward efficiency and turns Brimming Cup's broken-shield burst into a 5% HP heal (referencing his secretly carved figurehead)."
+        ],
+        "new_effects_or_systems": [
+          "Artisan-Skill Combat Ward Scaling (Luyện Khí Hộ Thuẫn Gia Thành): Let `tran_su` / `luyen_khi >= 5` builders gain a small baseline ward efficiency bonus from their crafting mastery so shipwrights and smiths feel sturdier through their craft, not just borrowed Tier 2 canons."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero weapon bloat lets his 3-art Still Moon Tide shield-and-wave loop run smoothly behind Golden Light Shield.",
+        "biggest_gap": "All three arts are `c_art=0`, half his tree is pure travel/escape, and his master shipwright skills (`luyen_khi:6, tran_phap:3`) never show up in combat."
+      }
+    },
+    "tong_bich_linh": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Tòng Bích Linh ('Jade-green bell', ledger-keeper for soul-broker Hám Tàn Chung who secretly rings one captive soul free every year) is a haunting, razor-tight two-art soul-caster encounter that puts Wave 26's `van_nhan_huong` dilemma into brilliant perspective! Sitting at **76.4% of Trúc Cơ stage 2 (1.405x median)** with **4/4 matched scoped mods and 0 dead**, she proves that a Tier 0 Layer 6/6 canon (`hollow-bell-canon`) can feel utterly terrifying when its two arts interlock like clockwork!\n\nUnpack WHY this lean two-button engine is so good: **dual-resource self-sustaining synergy!** `Tolling Bell Requiem` (3s CD, paid in linh lực) deals 3.3% soul damage + an extra soul strike per uncapped Toll stacked, escalating into Great Peal (at 3 Tolls or 1 Slackened Soul) and Death Knell (at 5 Tolls + 2 Slackened Soul). Meanwhile, `Lamp-Oil Lance` (3s CD) is paid in **divine sense (`thần thức`) instead of linh lực**, inflicts `Slackened Soul` (5s), refunds 2% linh lực per Slackened Soul stack on every soul hit, AND ignites **Fully Lit** (+8% linh lực back + extra heavy soul strike + extra slackening!) whenever you hold 4 Tolls **OR the Bell rang in the last 2s**! Because `Tolling Bell Requiem` rings the Bell every 3s, BOTH arts perpetually supercharge each other while her pure Bell-defense tree (`Ritual Bell`, `Gong Stroke`, `Golden Hum`, `Golden Bell` = `+20% soul_res`, `+13% defense`, `+8% timer_resist`) keeps her calm behind her high `thần hồn` (72) and `đạo tâm` (66)!\n\nOnly two small points keep her from `masterpiece`: her `Demonic path` `+3% leech_health_pct` barely triggers on pure soul-bar attacks (`c_art=0`), and she carries generic G2 gear instead of a named Jade-Green Bell.",
+      "how_to_improve": "Promote her generic G2 `chuong` into a named Jade-Green Freeing Bell that weaves her compassionate soul-freeing secret directly into her duel (for instance, restoring 3% HP whenever she triggers Death Knell, compensating for her un-used Demonic leech!), and give her one subtle curse/cleanse beat so her ledger-keeper identity truly shines.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hungry-Ghost Release (Phóng Hồn Linh — Soul/Cleanse Reserve Art): Once per fight at 40% HP, rings a gentle note over the river that spends all active Tolls to cleanse 2 curses and restore 2% HP per Toll spent—bridging her Demonic Path with her compassionate soul-freeing secret!"
+        ],
+        "new_items_or_sets": [
+          "River-Mist Jade Bell (Bích Linh Độ Hồn Chung — G2 Named Bell): Replaces her generic G2 `chuong`; increases `Tolling Bell Requiem`'s Toll fade window and converts 20% of `Demonic path` life-leech into soul-shield restoration."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Resource Soul-Caster Archetype Highlight (Linh Lực / Thần Thức Song Mạch): Showcase `hollow-bell-canon`'s linh lực + divine-sense feedback loop as a flagship tutorial build for soul-bar combat."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tolling Bell Requiem and Lamp-Oil Lance form an airtight, dual-resource linh-lực-and-divine-sense feedback loop that hits 76.4% of Trúc Cơ on a Tier 0 canon.",
+        "biggest_gap": "Her Demonic Path life-leech has minimal synergy with pure soul-bar (`c_art=0`) hits, and her signature jade-green bell is just generic G2 gear."
+      }
+    },
+    "yen_thu_hong": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Yến Thu Hồng ('Autumn goose', Thôi Khinh Hồng's last True Disciple quietly watering a young retreat pine with her tea until it answers her) is a gently written character caught in two systemic Tùng Đào Cung problems we've now tracked across Waves 25, 28, and 29.\n\nFirst, her Layer 3/15 Tier 3 **Pine Wave True Canon** carries the exact same systemic **DEAD SCOPED MOD** (`tech:pine-wave-true-canon:stack_duration_pct['moc', 'buff']`) because `second-spring`, `rooted-form`, and `gathering-wave` never generate Wood buff stacks! Worse, at Layer 3/15 she hasn't even unlocked Layer 4's `Answering Wave` passive or `Ten Thousand Pines Answer`, AND she has zero Tide generators (`Deep Lake` or `Slowed Time`) to trigger `Gathering Wave`'s crest surge! Second, look at the awkward sect-hierarchy inversion: as a 140-year-old Trúc Cơ stage 2 **True Disciple (`chan_truyen`)** running the sect's Tier 3 flagship canon, she lands at **75.9% of Trúc Cơ (Elo 17,834)**—nearly **10,000 Elo BELOW** Wave 28's drunken Tùng Đào patrolman `xa_trong_son` (27,417) and outer-gate stewards running Tier 1 `Verdant Cycle`!\n\nOn the plus side, her `Swaying Bamboo` + `Grove Shade` evade/wood-speed notables plus `Frail` (`can_cot:36`) and `Unshaken` (`dao_tam:80`) nicely evoke a delicate tea-steward attendant—she just needs her flagship canon fixed.",
+      "how_to_improve": "Fix Pine Wave True Canon's systemic dead `stack_duration_pct['moc', 'buff']` mod and bump Yến Thu Hồng to Layer 4/15 so `Answering Wave` activates (restoring proper True Disciple stature over lower-ranked patrolmen!). Swap generic `gourd-spout` for a named Pine-Tea Kettle art that grants Wood buff stacks and evokes her secret answering pine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Retreat-Pine Tea Pour (Tùng Trà Đáp Ứng — Wood/Heal Art, 5s CD): Pours spirit tea that heals modestly, grants 2 Wood buff stacks (fixing Pine Wave's dead duration mod!), and grants +1 Tide so `Gathering Wave` can actually crest!"
+        ],
+        "new_items_or_sets": [
+          "Startled-Goose Tea Kettle (Kinh Hồng Trà Hồ — G2 Named Gourd/Utility): Replaces her generic G2 `ho_lo`; grants +5% evade and echoes a gentle Wind/Wood chime whenever she evades, nodding to her master's Startled Goose step."
+        ],
+        "new_effects_or_systems": [
+          "Tier-3 vs Tier-1 Trúc Cơ Curve Alignment (Tam Giai Chân Kinh Tiền Kỳ Cân Bằng): Ensure Layer 3–4 Tier 3 flagship canons like `Pine Wave True Canon` don't get crushed by 10,000 Elo against Tier 1 `Verdant Cycle` on lower-ranked disciples in the same sect."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her high Dao Heart (80), Frail frame, and Swaying Bamboo / Grove Shade evade tree give her an evocative, delicate tea-attendant silhouette.",
+        "biggest_gap": "Pine Wave True Canon carries a dead `[moc, buff]` mod, lacks Tide triggers for Gathering Wave, and leaves a True Disciple 10,000 Elo below her own sect's patrolmen."
+      }
+    },
+    "hoang_phu_duyen": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Hoàng Phủ Duyên ('A fated meeting', ruthless matchmaker and broker of Tương Phùng Thị whose thesis states 'A go-between; never fights her own battles') brings one of the most charmingly cheeky unique items in Wave 29—**Way-Out Knot** (*Know the Way Out*: 'each escape you fail this fight makes your next escape 10% likelier, no cap')! Pairing that with `Water Ring Step`, `Misty Rain`, and `Dry in the Rain` (+9.2% evade, +4% escape, +13.3% travel speed) creates a hilarious, flavor-drenched slippery-broker escape kit.\n\nSo why is she `flawed` (5.5) from a Game Master perspective? Two clashes! First, in standard arena combat telemetry where fights run to the death without escape attempts, *Know the Way Out* sits 100% dormant! Second, despite her thesis ('never fights her own battles'), Callous healing penalty (`-4.8% healing_pct`), fragile `can_cot:42`, and escape-heavy tree, slapping Layer 4/12 Tier 2 **Still Moon Tide Scripture** (`deep-lake-stance`, `gathering-wave`, `brimming-cup`) plus fast 2.5s `fan-gust` onto a marriage broker STILL rockets her to **71.7% of Trúc Cơ (1.336x median)**—out-fighting hardened war-veteran caravan captains and martial sect disciples in Wave 30!\n\nShe is caught halfway between a clever fleeing non-combatant and an accidentally strong Tier 2 Water caster.",
+      "how_to_improve": "Give *Know the Way Out* a real live-duel tactical effect alongside its overworld flee bonus (e.g., whenever she evades a strike, she banks a 'Way-Out' slip that reduces the next incoming hit by 20% or triggers a truce/bribe escape at 35% HP in world encounters!), and replace Tier 2 Still Moon Tide with a lower-damage Water-evade/social survival kit so a non-fighting broker sits closer to 40%–55%.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tenth-Share Bribe Feint (Thập Nhất Hối Lộ — Water/Feint Utility, 6s CD): Tosses a diversionary marriage-broker knot that grants +12% evade for 3s and delays the foe's next heavy art by 0.8s, letting her survive by wit rather than Tier 2 wave DPS."
+        ],
+        "new_items_or_sets": [
+          "Matchmaker's Red-Thread Fan (Tương Phùng Hồng Phiến — G2 Named Fan): Replaces her generic G2 `phien`; softens Fan Gust's raw Physical damage in exchange for +10% escape chance and a brief accuracy debuff on hit."
+        ],
+        "new_effects_or_systems": [
+          "Live Escape-Threshold AI Behavior (Thoát Thân Chiến Thuật — Encounter System): Wire NPCs equipped with escape relics (`Way-Out Knot`) and 'never fights her own battles' theses to actually attempt combat escapes below 45% HP in world encounters so *Know the Way Out* creates tense chase moments!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Way-Out Knot's escalating +10% retry escape bonus paired with an evade-heavy tree is brilliant comedy-of-manners flavor for a slippery matchmaker.",
+        "biggest_gap": "Know the Way Out does nothing in fight-to-the-death sims, while Tier 2 Still Moon Tide + Fan Gust inflates a 'never fights' broker to 71.7% of Trúc Cơ."
+      }
+    },
+    "dinh_van_do": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Đinh Vãn Độ ('The late ferry', stubborn Xuyên Lâm Môn ferry warden poling Tower stone-cutters by night for rice wine) is a super instructive vindication of **Calm Wind Staff Canon**! Remember Wave 25's `nghiem_quy_khu`, who bloated Calm Wind Staff with Hundred Echo Palm and crashed to 7.6% of Trúc Cơ? By keeping his bar lean—just the three pure Calm Wind arts (`walk-slowly`, `who-is-afraid`, `one-straw-cape`) plus Layer 5 passive *The Long Road* (-5% qi cost while Pressing, -1% more per Walk Slowly stack!)—Đinh Vãn Độ surges to a completely respectable **70.7% of Trúc Cơ stage 2 (1.318x median)**!\n\nWhy does this stubborn ferryman actually play well? Because his Đạo Đồ tree leans smartly into what Calm Wind Staff genuinely wants: `+30% basic_speed_pct` (`Bamboo Joint`, `Bamboo Staff`) fills the 5.5s gap between `Who Is Afraid` swings while `Walk Slowly` steadily builds +6% staff stacks up to the 5-stack curse-cleanse, and `Thorn Hedge` + `Brambles` (+22 block, +93 phys resist, 30% Thorns return) synergizes brilliantly with `One Straw Cape` ('lets block meet half of incoming status ticks'!). Fighting him genuinely feels like trying to shove a stubborn boatman off a muddy river-isle!\n\nOnly one clear mechanical blemish keeps him at `solid` (6.0): **2 DEAD SCOPED MODS** (`tree:6085:art_speed_pct['moc']` on `Willow Dance` and `tree:6133:crit_chance_pct['moc']` on `Bamboo Joint`), because Calm Wind Staff Canon's arts are purely `phys/-` with zero `[moc]` tag!",
+      "how_to_improve": "Replace `Willow Dance` (whose `+10% [moc]` speed is dead) with a Physical/Block/Staff notable—or give Calm Wind Staff Canon's bamboo-staff arts a dual `[physical, wood]` tag (fitting a 'bamboo-and-straw rain guard' wood-rooted sect!)—immediately turning both dead `[moc]` mods live and making Xuyên Lâm Môn's tree-to-canon wiring seamless.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ferry-Pole Thrust (Độ Trượng Điểm — Physical/Wood Staff Art, 3.5s CD): A sturdy 1.4c `[physical, wood, staff]` pole-push that adds +1 Walk Slowly stack without spending existing stacks and briefly knocks Pressing foes off rhythm—giving him a clean second staff button."
+        ],
+        "new_items_or_sets": [
+          "Hà Châu Iron-Shod Ferry Pole (Hà Châu Độ Trượng — G2 Named Staff): Replaces his blank G2 `loi_truong`; adds `+10% staff damage` and lets `One Straw Cape`'s Thorns-block ticks restore 1.5% HP."
+        ],
+        "new_effects_or_systems": [
+          "Bamboo/Wood Staff Dual-Tagging (Trúc Trượng Mộc Nhãn): Tag bamboo-staff arts in Wood-rooted sects (`calm-wind-staff-canon`) with `[wood]` alongside `[physical]` so `moc`-start Đạo Đồ trees don't trip dead `[moc]` scoped mods."
+        ]
+      },
+      "highlights": {
+        "best_thing": "One Straw Cape's status-blocking guard paired with Thorn Hedge/Brambles and +30% basic speed vindicates Calm Wind Staff Canon as a stubborn, readable 70.7% brawler.",
+        "biggest_gap": "Willow Dance and Bamboo Joint both carry dead `[moc]` scoped mods because none of Calm Wind Staff Canon's bamboo-staff arts have the `[wood]` tag."
+      }
+    },
+    "giai_bach_bo": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Giải Bách Bộ ('Stemona, the cough root', stubborn Satchel Hall healer inside Hồng Lô Cốc secretly training a lame marten pup to fetch sleeping herbs) hits a refreshingly sane, appropriate Trúc Cơ stage 2 healer band: **69.5% of Trúc Cơ (1.297x median)**! Because her Layer 8/9 Satchel Hall Healing Canon only unlocks `seed-of-spring` and `second-spring` (wisely omitting `rooted-form` and `harvest-bloom`!), she plays like a genuinely durable clinic elder without breaking the realm into 2.4x-median Verdant Cycle absurdity.\n\nMechanically, her four Wood healing/poison-resist notables (`Weeping Willow`, `Pine Bark`, `Pine Needle Tea`, `Spirit Berries`) reinforce her sustain cleanly with zero dead scoped mods (`0` dead, `0` matched). However, two design gaps keep her firmly average (`5.5 solid`). First, equipping BOTH generic `cham` (`needle-rain`, 8s Metal Bleed with zero Metal/crit support) AND generic `ho_lo` (`gourd-spout`, 3s plain Physical) bloats half her bar with bland, off-theme base weapon attacks. Second, despite `dan_dao:6`, `Herbalist`, `Gardener`, and her utterly charming secret lame marten pup fetching sleeping herbs, her kit has zero sleeping-herb status, zero pill usage, and zero companion presence!",
+      "how_to_improve": "Drop the awkward Metal `needle-rain` base weapon and give Satchel Hall Healing Canon a real 3rd clinic art—like a Sleeping-Herb Poultice or Satchel Cleansing Draught (honoring `dan_dao:6` and her lame marten pup!)—so she fights like an authentic Thanh Nang Đường healer rather than a trimmed-down Seed/Gourd stub.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Stemona Sleep-Poultice (Bách Bộ Thôi Miên Tễ — Wood/Herb Art, 6s CD): Tosses a sleeping-herb sachet that heals her 3% HP, cleanses 1 Bleed/Burn, and inflicts 2 Slowed Time stacks (2.5s)—bringing her herbalist/sleeping-herb lore to life!"
+        ],
+        "new_items_or_sets": [
+          "Thanh Nang Medicine Satchel (Thanh Nang Dược Đãi — G2 Named Utility): Replaces her generic `cham`; every time `Second Spring` heals her, sends out a tiny spirit-marten herb fetch that restores 4% linh lực and reduces poison duration."
+        ],
+        "new_effects_or_systems": [
+          "Non-Combatant Mascot Companion Slot (Linh Sủng Phụ Trợ): Let lore pets that aren't war beasts (like Giải Bách Bộ's lame marten pup!) occupy a tiny utility mascot slot granting a single flavorful trigger (e.g., fetching 1 sleeping herb every 12s) without needing full combat beast stats."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Running Seed of Spring plus Second Spring without Rooted Form gives her an authentic, non-broken 69.5% Trúc Cơ clinic-healer stature.",
+        "biggest_gap": "Double generic weapon clutter (`needle-rain` + `gourd-spout`) overshadows her two healing arts and completely misses her `dan_dao:6` alchemy and sleeping-herb marten lore."
+      }
+    },
+    "thu_ngan_hanh": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Thư Ngạn Hành ('Geese flying in a line', Phượng Minh Cung's northern envoy secretly reading Hall of Trust letters aloud to Ngụy Thanh Hàn for northern pepper) is a clean, thoughtfully seasoned Trúc Cơ stage 2 encounter landing right in a healthy band (**68.1% of Trúc Cơ, 1.270x median**, `0` dead mods).\n\nWhat I genuinely like from a Game Master perspective is how his Đạo Đồ tree tells his diplomatic beat without a single wasted stat: instead of building another glass-cannon Fire nuke, he takes `Phoenix Nest`, `Phoenix Down`, `Second Breath`, and **`Water in Fire` (`+150 Fire resist, +150 Cold resist`)**! Think about how smart that is for a Fire-sect envoy riding constantly into Băng Tâm Các's frozen territory—he literally trained for +150 Cold resistance so he can survive northern diplomacy, while his Layer 8/9 Red Sun Scripture (`brazier-form`, `flint-volley`, `furnace-heart`, `twin-flame-echo`) supplies self-healing Burn ticks boosted by `+16% healing_taken_pct`!\n\nTwo modest blemishes hold him at `solid` (6.5): his generic G2 Fire Fan (`phien`) rolls untagged Physical `fan-gust` (which interrupts Red Sun's 3-second Fire-art combo windows and can get echoed awkwardly by `twin-flame-echo`!), and he lacks any unique courier/letter-seal flavor.",
+      "how_to_improve": "Give his G2 Fire Fan a `[fire]` tag (or a named Northern-Road Envoy Fan converting `fan-gust` into a light Fire breeze that counts as a Red Sun/Fire art!) so it accelerates instead of disrupting `Flint Volley` and `Twin Flame Echo`. Add a tiny northern-pepper or sealed-letter diplomatic proc to distinguish him from standard Red Sun disciples.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Northern-Road Pepper Breeze (Bắc Lộ Tiêu Phong — Quick Fire/Fan Art, 3s CD): A sharp `[fire, fan]` gust that lays 1 Burn stack and grants +8% evade for 2s—fixing `fan-gust`'s off-tag disruption while winking at his northern-pepper payoffs!"
+        ],
+        "new_items_or_sets": [
+          "Hall-of-Trust Wax-Seal Fan (Tín Đường Hỏa Phiến — G2 Named Fan): Replaces his generic G2 `phien`; grants +10% Cold resistance and makes `Twin Flame Echo` never copy non-Fire arts."
+        ],
+        "new_effects_or_systems": [
+          "Regional-Post Resistance Storytelling (Sứ Giả Phong Thổ Kháng Tính): Reward diplomatic/border-post NPCs who take cross-element survival notables like `Water in Fire` (+150 Fire/+150 Cold) with a small bonus when fighting in opposing-element regions."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Water in Fire (+150 Fire/+150 Cold resist) plus Phoenix healing-taken notables brilliantly dramatizes a Fire-sect envoy surviving northern Băng Tâm Các winters.",
+        "biggest_gap": "Untagged Physical `fan-gust` disrupts Red Sun Scripture's 3-second Fire-art windows and risks hijacking `Twin Flame Echo`."
+      }
+    },
+    "on_thuc_ha": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Ôn Thục Hà ('Gentle river', toll-ledger matriarch quietly waiving tolls for miners' widows under false flood closures) is a remarkably tidy, stubborn little Trúc Cơ stage 2 counter-tank that punches cleanly at **67.4% of Trúc Cơ (1.259x median)** on a mere Tier 0 Layer 6/6 clan method!\n\nWhy does this compact two-art build feel surprisingly good as an encounter? Look at the crisp defensive synergy: `Pillar in the Current` (6s CD, `c_art=0`) plants her in Composed stance with **+40 Block Rating**, delaying the foe's next ready art by **0.5 seconds** on the next 3 hits received! Stack that directly on top of `Leaf Shield` (+125 phys resist, +10 block), `Thorn Hedge` (+12 block, +93 phys resist, **30% blocked-damage Thorns reflection**!), and `Wood Grain` (+10 block) = **+80 total Block Rating**! Every hasty enemy strike slams into a stone bridge-pillar, gets delayed by 0.5s, bounces 30% physical damage straight back into their face, and eats a hefty 3.2c `Seal Slam` paperweight in return! That nails her steadfast bridge-toll matriarch vibe.\n\nTwo clear gaps cap her at `solid` (6.5): `Wood Grain` carries a **DEAD SCOPED MOD** (`tree:782:attack_pct['moc']`) because she owns ZERO Wood arts (only Earth stance + Physical Seal Slam!), and a two-button kit with a G1 base ring feels thin for a 128-year-old Trúc Cơ stage 2 clan matriarch.",
+      "how_to_improve": "Replace `Wood Grain` (dead `[moc]` attack) with a pure Earth or Block notable (like `Earthen Gate`), upgrade her G1 ring to a named Flood-Ledger Toll Seal, and add a small second Earth/Pillar strike to Twin Span Pillar Method so she has an actual Earth payoff when her 3-hit Pillar stance finishes.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Second-Span Settling (Song Kiều Trấn — Earth Counter Art, 5s CD): Deals 1.5c `[earth]` damage; if fired within 3s of `Pillar in the Current` absorbing its 3rd hit, deals +50% damage and restores 5% HP—giving her 2-art clan method a crisp stance-exit payoff!"
+        ],
+        "new_items_or_sets": [
+          "North-Toll Flood-Book Seal (Bắc Quan Thủy Ấn — G2 Named Seal): Replaces her generic G2 `an`; adds `[earth]` tag to Seal Slam and increases Pillar in the Current's block-delay from 0.5s to 0.7s."
+        ],
+        "new_effects_or_systems": [
+          "Block-Counter Micro-Archetype Polish (Trụ Lập Phản Kích): Ensure high-block Thorns encounters (`+70–80` block rating) display clear 'Blocked & Delayed!' combat popups so players learn to swap to guard-piercing or elemental arts against bridge-pillar tanks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pillar in the Current (+40 Block + 0.5s hit delays) stacked with Leaf Shield and Thorn Hedge turns a Tier 0 clan method into an authentic, stubborn stone bridge-pillar.",
+        "biggest_gap": "Wood Grain's `attack_pct['moc']` is dead with zero Wood arts, and her two-art ceiling leaves her thin after Pillar's 3-hit cap breaks."
+      }
+    }
+  }
+}

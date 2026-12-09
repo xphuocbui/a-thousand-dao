@@ -1,0 +1,338 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w13",
+  "reviews": {
+    "thich_minh_thu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Thích Minh Thư has one of the most memorable quiet-courage premises in the entire Thiên Xu Tông roster: an Honest, Just, village-born copyist of Tàng Ước Các whose rebellion is not a duel on a mountain peak, but slipping the 803 guard roll out in her own unmistakable calligraphy so the Compact stays true even against the Pivot itself. Her bespoke Copyist's Pair set (Sao Lục Song Bảo) turns that biography into pure xianxia poetry. The set story—ink from an illicit copy still staining her left sleeve—and its signature effect, A Fair Copy (Chính Bản), reflecting the first enemy soul art as Cold damage and sending the first curse right back onto its caster as though copied onto a fresh sheet, completely nails the fantasy of a non-combatant archivist whose only weapon is the truth recorded in ink.\n\nEven her main canon, Dipper Handle Canon (Đẩu Bính Kinh), carries genuine sect authenticity. The Composed clock of The Handle Points East—losing count when rushed and requiring three quiet seconds to steady the Dipper again—fits a deliberate, ink-stained steward far better than frenetic swordplay, and her defensive Dao Tree notables (Ritual Bell, Lake Trigram, Dew Fan, Mountain Hollow) nicely reflect a clerk protecting her mind and composure rather than chasing slaughter.\n\nWhere the build breaks its own fantasy, however, is right across her active combat bar. Her authored thesis says 'A seal and a robe; she has never fought anyone,' her lifestyle is Calligrapher with phu_luc 3, and both her Copyist's Seal and Copyist's Pair grant seal-tagged attack power—yet she does not possess a single seal or talisman art! Both seal modifiers sit completely dead. Worse, her auxiliary scripture is Hundred-Blades Canon, giving this upright, gentle archive clerk Needle Rain—a volley of six bleeding assassination needles—alongside Flying Blade Retinue's infinite swarming swords and Sheathed Edge. Instead of fighting like a cornered copyist clutching an archive seal and wards to hold her ground, she fights like a lethal flying-sword and needle-assassin, contradicting both her character voice and her own signature relic.",
+      "how_to_improve": "Replace Hundred-Blades Canon with a seal, talisman, or defensive ledger scripture—such as a lower-layer Nine Seal Ledger or a ward-focused Thiên Xu charter art—so that her Copyist's Seal and Copyist's Pair seal bonuses actually fire and reflect her phu_luc calligraphy training. Swap out aggressive sword-swarm arts like Flying Blade Retinue and Needle Rain for protective wards, binding seals, or Composed counter-stamps that honor a woman who has never voluntarily fought a duel, while keeping Dipper Handle Canon's disciplined star-counting composure as her Thiên Xu backbone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinnabar Verification Stamp (Chu Sa Hạch Ấn): A low-damage Metal/Seal counter-art that deals bonus Force damage only when the foe has cast a curse, buff, or soul art in the last 4 s, copying one of their active buff stacks onto yourself.",
+          "Archive Sleeve Ward (Tàng Ước Tụ Chướng): A defensive calligraphy ward that absorbs incoming hits using linh lực and, whenever broken, leaves a 'Witnessed' mark on the attacker that strips stealth and lowers crit chance.",
+          "Reserve Art — Marginalia Counter-Clause (Bàng Chú Phản Khoản): Triggers automatically when A Fair Copy reflects a curse or soul art, immediately firing a free Seal strike that silences the foe's non-basic arts for 1.5 s."
+        ],
+        "new_items_or_sets": [
+          "Eight-Hundred-and-Three Guard Roll Fragment (Bát Bách Linh Tam Vệ Bộ Tàn Quyển): A hidden utility charm slot item that grants Composed stability and causes your first Seal art each fight to apply Exposed as though reading the foe's true name aloud."
+        ],
+        "new_effects_or_systems": [
+          "Non-Combatant Reluctance System ('Never Drawn Blood'): A character-fantasy Keystone or passive family for archivists, healers, and clerks that severely reduces opening offensive output for the first 6 seconds of combat in exchange for overwhelming reflect, ward regeneration, and escalating lawful counter-strikes once struck."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Copyist's Pair and A Fair Copy translate her illicit archive hand-copy into a hauntingly clever curse-and-soul reflection fantasy.",
+        "biggest_gap": "Her Copyist's Seal has zero seal arts to trigger its own bonuses, while Hundred-Blades Canon turns a non-combatant archivist into a bleeding needle-and-sword assassin."
+      }
+    },
+    "ung_thinh_thien": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Ung Thính Thiền is pure classical wuxia-meets-xianxia heartbreak: blind from birth, Spirit-eyed and Vast-souled, a humble guqin-playing disciple of Thính Vũ Lâu who secretly hears a forbidden vault lamp burning in rhythm with his own master's breath. The heart of his combat fantasy—'Cannot be surprised; counters every first blow'—comes alive brilliantly through his bespoke artifact set, Hearing the Spring Rain (Thính Xuân Vũ). Apricot Rain (his Water flying sword) and the Bell of the Market Night (a gift the Tower gossips over far more than the boy realizes) pair with After the First Blow and the Mirror Lake notable's Reflection effect so that hearing and evading a strike immediately turns his answering sword cut into a devastating guaranteed crit. That single interaction feels like stepping into a rain-drenched courtyard scene where a blind swordsman listens to the drop of water and draws once.\n\nEven better is the astonishing lore craftsmanship inside Bronze Answers (Đồng Ứng) from Canon of the Thunder Heard in the Rain: 'Open only to a root that has not formed Thunder... The bronze rings, but no bolt comes.' Because Ung Thính Thiền carries pure Water and Metal roots with no Thunder variant, that line speaks straight to his soul and his longing to hear the founder's chain ring on the old tower.\n\nYet the surrounding kit blurs that crystal-clear silhouette. Despite lacking a Thunder root and carrying Bronze Answers' explicit rule that no bolt comes, he still unlocks Answering Peal and Chain Arc, throwing actual lightning arcs across the arena. More jarring still, his auxiliary scripture is Hundred Echo Palm Scripture, flooding more than half his combat bar with bare-handed martial brawling—Rolling Barrage Fist and Twin Shadow Fist—when he is a sword-and-bell kiem_tu whose signature set effect specifically demands a sword art. Adding insult to injury, his Dry in the Rain notable buffs Water art speed, yet he runs zero Water arts despite his primary Water root.",
+      "how_to_improve": "Replace Hundred Echo Palm Scripture with Rain-Chain Sword Scripture (Vũ Liên Kiếm Kinh) so he gains Where the Drop Falls—which Bronze Answers literally references for Peal generation—and a true Rain-Tower sword counter identity instead of shadow-fist brawling. Gate or replace Chain Arc with a Water-acoustic sword art or defensive bell-ripple ward so his Water root and Dry in the Rain notable come alive while preserving the pure 'bronze rings, no bolt' prophecy.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cicada-Shell Listening Ward (Thiền Thuế Thính Chướng): A Water/Acoustic ward that raises evasion and divine sense; any attack evaded during its window rings the bronze bell for a non-damaging sonic pulse that applies Off Guard and stacks Peal.",
+          "Founder's Chain Echo (Sư Tổ Liên Hưởng): A Metal/Water sword counter-art usable only without a Thunder root, answering an evaded blow with a guaranteed-hit resonant slash whose damage scales with the user's than_hon (Soul) and than_thuc (Divine Sense)."
+        ],
+        "new_items_or_sets": [
+          "Fourth-Thousandth Lamp Wick (Tứ Thiên Đăng Tâm): A secret quest-unlocked talisman or charm for Ung Thính Thiền that lets him sense stealth and first-strike ambushers, automatically triggering an evade check against the opening blow of combat."
+        ],
+        "new_effects_or_systems": [
+          "Blind-Sight Acoustic Counter System ('Heard Before Seen'): A Blind health-trait synergy where negative accuracy is offset by bonus evade against telegraphed or repeated arts, letting sightless cultivators read rhythm and counter-strike cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hearing the Spring Rain + Mirror Lake + Bronze Answers creates an unforgettable blind sword-and-bell listener who evades the first strike and rings true without lightning.",
+        "biggest_gap": "Hundred Echo Palm turns a blind Rain-Tower swordsman into a flurry-punching shadow-fist brawler, while stray Thunder bolts contradict Bronze Answers and leave his Water root dry."
+      }
+    },
+    "chuc_hieu_nghi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Chúc Hiểu Nghi is a wonderfully cohesive, emotionally resonant build where secret lineage, bespoke relics, and combat imagery intertwine without a single dead modifier. As the youngest inner disciple and the only Light root in Phượng Minh Cung, quietly piecing together that the ancient Tiêu Thiều Quản is Light and that her master's breathing carries the Shao melody, she embodies a luminous mystery still awakening. Her bespoke pair, The Morning the Birds Fell Silent (Điểu Tịch Chi Triêu), is a masterclass in item storytelling: she wears her lost brother's Dawn-Call Pipe alongside the palace head's Robe of the Morning Light, 'what she was left, and what she was given,' and only her rare Light variant root can unlock the pipe's Dawn Call art.\n\nHer secondary canon, Morning Sun Feather Fan, fulfills her authored thesis ('Plays a pipe and throws feathers; not yet a fighter') with effortless grace. Hundred Plumes fans out burning phoenix feathers that multiply when the foe is already scorched, while Wing Screen opens a protective feather-ward that softens incoming blows and answers with gentle flame—exactly how a trusting, diligent novice in the Palace of the Phoenix's Call should defend herself. Even her Dao Tree reads like a portrait of her bloodline: Phoenix Nest, Phoenix Down, Radiance, Sun Essence, and Warm Sun blend awakened phoenix vitality with pure dawn-light.\n\nThe only reason this stops just shy of a masterpiece is her main technique, Red Sun Scripture at Layer 6. While thematically solar and Fire-aligned, Brazier Form, Flint Volley, and especially Furnace Heart—which vents up to sixty Burn stacks in a blazing industrial detonation—feel much more like a battle-hardened forge-master or pyromancer than a young pipe-player who is 'not yet a fighter.' Furthermore, her set bonus Light on the Pipe only triggers every fifth soul art played, yet Dawn Call is her sole soul art, leaving her brother's pipe playing second fiddle to six aggressive Fire arts.",
+      "how_to_improve": "Tone down the heavy furnace-combustion feel of Red Sun Scripture—or shift her main canon focus toward Morning Sun Feather Fan and a second Light/Song scripture—so Dawn Call and phoenix feathers sit at the emotional and mechanical center of her rotation. Giving her even one additional Light-Song or Soul-melody art would let Light on the Pipe trigger reliably and honor her secret discovery of the Shao tune.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nine-Notes of the Shao (Thiều Nhạc Cửu Biến): A Light/Song/Soul flute art that deals gentle damage while layering harmonic notes; on the third note, every phoenix feather or Light strike echoes with a soothing heal and exposes the foe's guard.",
+          "Dawn-Plume Sanctuary (Triêu Vũ Tịnh Mạc): A defensive Light/Fire ward modeled on phoenix wings folding around a novice—absorbing damage, cleansing one curse, and granting brief composure to finish a pipe melody."
+        ],
+        "new_items_or_sets": [
+          "Brother's Jade Finger-Rest (Huynh Đệ Ngọc Chỉ Thác): A minor upgrade charm that links to Dawn-Call Pipe, causing every feather-tagged art to advance Light on the Pipe's five-song counter by one beat."
+        ],
+        "new_effects_or_systems": [
+          "Harmonic Breath Cadence ('Shao Resonance'): A musical Light/Soul combat subsystem for Phượng Minh Cung where alternating gentle song arts with feather arts builds Dawn Radiance instead of harsh Burn, reflecting the palace's courtly phoenix-song heritage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Morning the Birds Fell Silent set—combining her brother's Light-gated Dawn-Call Pipe with the head's robe—anchors her secret Shao lineage directly in combat.",
+        "biggest_gap": "Red Sun Scripture's furnace-venting pyromancy overshadows her 'not yet a fighter' flute-and-feather identity and starves her 5-cast soul-art set bonus."
+      }
+    },
+    "gian_van_lo": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Giản Vạn Lộ is an absolute triumph of xianxia character-to-kit storytelling—a crooked, brilliant, thoroughly human rogue cultivator whose every scar, swindle, and stolen scripture breathes through his combat sheet. Cast out of Nam Phố in 1174 after reaching the sixth layer of its inner canon, he literally still sits at Layer 6 of Southern Shore Cloud Canon (Nam Phố Vân Kinh), painting morning-cloud formations, paper-beam wards, and painted-rain talismans onto the battlefield like an exiled scribe refusing to forget his brushwork. Paired with Thorn and Ink Verses—especially Blood-Ink Writ, paying his own blood to stamp Withering and Stagnation onto contracts—his kit fulfills his authored thesis to the letter.\n\nWhat elevates him into true masterpiece territory is the Night Rain Stall pair (Dạ Vũ Song Vật). His False Cloud Seal carries an extraordinary diegetic world-effect, Stamp of Trust, directly tying into his lethal Secret of having sold Triệu Huyết Y a forged mountain map—passable to everyone except the holder of the true Nam Phố seal. Alongside his Robe of Folded Maps, the 2-piece effect Leave While It Burns (Phần Thời Tẩu) makes him untargetable for a second whenever one of his curses is cleansed or a talisman burns out! Imagine the visual comedy and tension of a disgraced Night Rain Market map-forger tossing burning paper clouds and slipping away through the alley fog the exact moment a furious buyer realizes the seal is fake. His Darkness Dao Tree seals the portrait: Moth Wings, Dust of Wings, Illusory Eyes, Night Lotus, and Moon Veil lean into cursecraft, stealth, and escape—with zero dead scoped modifiers.\n\nEven his modest Elo feels completely right for a shifty Trúc Cơ rogue who survives by misdirection and escape rather than standing toe-to-toe with orthodox heroes. Only Marching Dirge feels slightly martial in flavor for a smooth-talking map swindler, a tiny blemish on an otherwise unforgettable character build.",
+      "how_to_improve": "Swap or reskin Marching Dirge into a night-market scribe's cadence or forged-map decoy art so every single button on his bar screams fugitive calligrapher rather than battlefield drummer. Adding a low-cooldown curse-cleansing bait or paper-map ward that deliberately burns out quickly would also let Leave While It Burns shine even more consistently in prolonged fights.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "False Contour Paper-Decoy (Ngụy Đồ Chỉ Ảnh): A Darkness/Talisman ward that lays a painted mountain mirage for 3 s; when struck or expired, it intentionally burns out to trigger Leave While It Burns and leaves the foe Off Guard.",
+          "Broker's Fine Print (Khế Ước Tiểu Tự): A Seal/Curse art that copies the foe's highest stat buff as a hidden debt; when the buff expires, the foe takes Chaos damage unless they already cleansed a curse."
+        ],
+        "new_items_or_sets": [
+          "Chiết Kích Nguyên Sketchbook (Chiết Kích Nguyên Thảo Đồ): A utility scroll relic whose flavor tracks Giản Vạn Lộ's obsession with Khâu Bạch Thủ's true map, letting laid talismans grant bonus evade and escape_pct while active."
+        ],
+        "new_effects_or_systems": [
+          "Forgery & Reputation Combat Interplay ('Exposed Counterfeit'): A rogue-talisman system where your seals look identical to orthodox sect seals until triggered—granting bonus first-trigger potency against orthodox foes, but inflicting extra vulnerability if the opponent has higher Divine Sense (than_thuc)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Night Rain Stall's Stamp of Trust and Leave While It Burns—paired with Layer 6 of Nam Phố's stolen canon—turn a hunted map-forger's whole life story into playable mechanics.",
+        "biggest_gap": "Marching Dirge feels a touch military for a cowardly Night Rain Market swindler who would much rather drop a burning decoy map and vanish."
+      }
+    },
+    "khuc_thanh_dien": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Khúc Thanh Điện is electric—literally and dramatically. From her name ('Blue lightning') to her secret guilt as the daughter of Xuyên Lâm Môn's mine informer at Sa Kim Khoáng, every layer of her dossier crackles with lived-in xianxia drama. Her authored thesis—'Throws the sword high and waits for the sky'—is not empty flavor text: Lightning-Rod Sword Method gives her Sword Raised to the Cloud, where she hurls her flying sword skyward and waits a heartbeat for lightning to fall, risking a painful cooldown penalty if the enemy acts in that breath. And her bespoke set, Gold Sand and Lightning (Sa Kim Lôi), weaves her family's quiet tragedy straight into her blade: Washer's Leather from her mother and Gold-Sand Sword from her father's ore ('she wears both, and she does not ask how the forge was paid'), whose set effect The Struck Shed supercharges critical bolts drawn by her raised sword.\n\nWhat makes her combat identity even richer is the brilliant psychological tension between her two canons. Her main scripture is Thính Vũ Lâu's Rain-Chain Sword Scripture, built on exquisite stillness and restraint—Not a Drop Spilled fills bronze cups while you hold your fire, Return to the Scabbard rewards waiting three seconds to guarantee an unevadable first sword cut, and Where the Drop Falls waits to counter. Yet her Lightning-scarred, Brave, Fickle, Duel-seeker blood drags her straight into Overload Form (-25 evade, +25% art speed, +15 crit, lightning backlash) and Blood-Quench Blade! That mechanical push-and-pull mirrors her exact narrative conflict: a fiery young Thunder prodigy chafing under Hầu Vọng Xuân's measured Tower discipline while courted by Mạnh Lưu Ly.\n\nWith twenty-one matched scoped modifiers, zero dead mods, and a razor-focused Thunder Dao Tree (Thunder Root, Lingering Thunder, Splitting Sky, Branching Bolt, Storm Eye), her build sings with authenticity. Only Capacitor Palm feels slightly off-weapon for a girl who wants to be 'the best Thunder sword in the Tower,' and the harsh miss-punishment on Sword Raised to the Cloud contributes to her rough Elo—fitting a reckless prodigy who collects defeats as gladly as wins, though slightly harsh in practice.",
+      "how_to_improve": "Keep the iconic Rain-Chain plus Lightning-Rod duality, but replace Capacitor Palm with a sword-tagged lightning discharge art so her entire rotation flows through the Gold-Sand Sword rather than suddenly shifting to palm strikes. Tuning the timing synergy between Return to the Scabbard's three-second wait and Sword Raised to the Cloud's delayed bolt would make her 'throw high and wait for the sky' rhythm feel thrillingly rewarded rather than self-conflicting.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Mine-Shed Grounding Stance (Sa Kim Dẫn Địa Thế): A Metal/Thunder sword ward that lets her catch her own returning flying sword mid-bolt, converting Overload backlash into Metal Temper stacks for Sheathed Edge.",
+          "Sky-Split Return (Liệt Không Hồi Kiếm): A sword-tagged replacement for Capacitor Palm that calls the raised flying sword plunging downward, spending stored Charges for a guaranteed-hit Thunder-Metal plunge."
+        ],
+        "new_items_or_sets": [
+          "Storm-Drill Cipher Slip (Phong Lôi Diễn Trận Mật Giản): A narrative-linked talisman charm reflecting her secret mine dispatches, letting her predict one enemy art timing per fight so Sword Raised to the Cloud cannot be dodged by an enemy action."
+        ],
+        "new_effects_or_systems": [
+          "Suspended Sword State ('Blade in the Clouds'): A dedicated flying-sword mechanic where your weapon temporarily leaves your hand to orbit the sky—disabling basic sword swings for 2 seconds while altering weather/sky arts to strike from above with amplified crit and armor pierce."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Gold Sand and Lightning + Sword Raised to the Cloud + Rain-Chain patience vs. Overload recklessness turns her family secret and sect tension into an unforgettable combat rhythm.",
+        "biggest_gap": "Capacitor Palm momentarily pulls her off her beloved flying sword, and the anti-synergy between waiting-still passives and Overload spam punishes her brave duel-seeker spirit."
+      }
+    },
+    "kieu_truc_tam": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Kiều Trực Tâm embodies the stoic moral gravity of Thiên Xu Tông at its finest: a 205-year-old Kết Đan Circuit Judge of Thiên Quyền Hall who walks the plateau like a pilgrim to make sure ordinary herders' water-rights petitions are weighed alongside great-sect writs. The core of her build honors that dignity remarkably well. Heavenly Pivot True Canon (Thiên Xu Chân Kinh) is one of the most evocative orthodox scriptures in the game: The Pivot Does Not Turn anchors her as an unmoving fixed star, The Pole Draws from the Vein sustains her composure, North Star Writ names transgressors, and Weigh the Heart delivers an unforgettable lore-rule—'It cannot crit; the sect says a verdict should not be lucky.' Paired with her Chính Đạo (Quang Minh / Aboveboard) Way, her Layered Earth Keystone (sacrificing all evasion to grow ever-more immovable with each blocked blow), and her G3 Earth Seal weapon, she truly feels like an unbribable magistrate standing firm against plateau wind and sect politics.\n\nYet several cracks hold her back from feeling truly bespoke. First, her auxiliary Nine Seal Ledger brings Ambush Talisman ('lays a hidden talisman... Death Trap') and Branding Seal (sinking soul-damage brands)—arts that feel sneaky and punitive rather than Aboveboard (Quang Minh), Honest, Just, and Compassionate. Second, her authored thesis explicitly promises 'steady Earth wards,' yet her compiled combat kit contains zero active ward arts, relying only on Mountain Stance and a generic robe's passive ward. Finally, as a named Kết Đan elder traveling the plateau with a secret leather notebook cataloging Trọng Khắc Kỷ's corrupt settlements, wearing three completely unnamed generic base items—and sharing the exact same two Layer-7 scriptures as fellow Thiên Xu elder Văn Tự Khế—makes her feel too much like a stock sect template.",
+      "how_to_improve": "Give Kiều Trực Tâm a bespoke Circuit Judge relic or pair (such as her plateau boundary seal or leather case-ledger) to separate her immediately from Văn Tự Khế. Swap Ambush Talisman for an aboveboard Earth ward or courtroom-boundary formation art that fulfills her 'steady Earth wards' thesis and harmonizes with Quang Minh orthodoxy, while keeping Weigh the Heart, Layered Earth, and Stone Warden Call as her immovable magistrate spine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Boundary-Stone Ward (Giới Thạch Trấn Chướng): An Earth/Formation ward art that plants a plateau boundary stele, granting block_rating and a steady ward shield while punishing foes who use movement or stealth arts to cross it.",
+          "Open-Court Summons (Quang Minh Truyền Triệu): An aboveboard Seal replacement for Ambush Talisman that announces itself cleanly, stripping enemy evasion/stealth and applying Earth Weights without hidden-trap subterfuge."
+        ],
+        "new_items_or_sets": [
+          "Circuit Judge's Pasture-Boundary Seal & Leather Case-Book (Tuần Án Giới Ấn & Bì Bố Án Lục): A 2-piece elder set where every enemy buff stripped by Weigh the Heart is 'recorded in the ledger,' granting stacking block_rating and healing a fraction of health for her Compassionate nature."
+        ],
+        "new_effects_or_systems": [
+          "Judicial Precedent System ('Recorded Ruling'): A Thiên Xu judge mechanic where repeating an art against a Named foe adds Precedent stacks, making verdicts progressively un-evadable and lowering enemy crit chance—turning luckless law into a tangible combat identity."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Heavenly Pivot True Canon's luckless Weigh the Heart paired with Layered Earth and Chính Đạo captures the immovable dignity of a plateau circuit judge.",
+        "biggest_gap": "Generic unnamed gear, zero active Earth ward arts, and sneaky Ambush Talisman traps dilute her aboveboard Quang Minh identity and make her a near-twin of Văn Tự Khế."
+      }
+    },
+    "van_tu_khe": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Văn Tự Khế has a deliciously sharp bureaucratic-intrigue concept: Chief Treaty Clerk of Khai Dương Hall, a Calm, Cautious, Pragmatic scholar-calligrapher who tightens vassal charter loopholes and quietly notices forged double-seals on courier dispatches without tipping her hand. Her canonical Way—Khế Ước Đạo (Binding Pacts / Iron Pact)—and her auxiliary Nine Seal Ledger fit that watchful contract-lawyer fantasy wonderfully. Unlike the open-hearted Kiều Trực Tâm, Văn Tự Khế actually makes sense wielding Ambush Talisman, Frozen Hour Seal, and Branding Seal: reading every clause, stalling rival openings with Slowed Time, and springing binding contract snares when an opponent oversteps. Even carrying an Earth folding fan (phien) gives her a crisp diplomatic scholar silhouette.\n\nUnfortunately, the rest of the build collides head-on with her own identity. Most glaringly, she takes the Keen Edge (Lợi Phong) Keystone—an aggressive glass-cannon duelist node granting +83.3% crit damage and armor pierce while completely destroying her own block rating! Not only does forfeiting defense clash violently with her Calm, Cautious personality, her symmetric defensive Khế Ước Đạo Way, and her immobile Mountain Stance / Pivot Does Not Turn kit, it actively contradicts Heavenly Pivot True Canon's centerpiece verdict Weigh the Heart, which explicitly cannot crit ('the sect says a verdict should not be lucky').\n\nOn top of that, her entire technique loadout is an exact Layer-7 carbon copy of Kiều Trực Tâm right beside her—same eight scripture arts, same zero named artifacts, same generic robe and jade pendant—leaving a Chief Treaty Clerk of a great sect with no bespoke charter seal, no wax-and-ink artifact set, and a plain Physical Fan Gust as her only unique button.",
+      "how_to_improve": "Replace Keen Edge immediately with a defensive, ward-focused, or pact-symmetry Keystone that respects her Cautious nature, Khế Ước Đạo Way, and Weigh the Heart's non-crit rule. Differentiate her from Kiều Trực Tâm by making Nine Seal Ledger her primary scripture (or pairing it with a dedicated contract/calligraphy canon rather than full Mountain Stance), and equip her with a bespoke Treaty Clerk's Brush-Fan or Wax-Seal artifact that turns contract compliance into real combat leverage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Clause of Mutual Restraint (Song Phương Ước Thúc): A Seal/Curse pact art that slows both caster and target's art speed by 15% for 6 s, but whenever the target fires a quick or movement art in violation of the clause, they immediately suffer a Seal burst and Slowed Time.",
+          "Counter-Signature Ward (Phó Thự Ấn Chướng): A diplomatic Fan/Seal ward that converts a portion of absorbed damage into Seal charges for Nine Seal Ledger, rewarding her cautious wait-and-watch posture."
+        ],
+        "new_items_or_sets": [
+          "Khai Dương Charter Fan & Wax-Inspection Loupe (Khai Dương Khế Phiến & Lạp Ấn Kính): A bespoke 2-piece treaty-clerk set that replaces plain Fan Gust with a Seal-tagged ink sweep and grants bonus status resistance whenever the foe carries a Seal or Curse."
+        ],
+        "new_effects_or_systems": [
+          "Symmetric Covenant Keystone ('Iron Clause'): A Khế Ước Đạo Keystone where neither combatant can land critical hits (harmonizing perfectly with Weigh the Heart!), while every status or debuff laid on you is mirrored back at 50% duration onto the aggressor."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Nine Seal Ledger + Khế Ước Đạo + Calm/Cautious scholar-diplomat traits lay an intriguing foundation for a contract-binding treaty clerk.",
+        "biggest_gap": "Taking the crit-damage, block-destroying Keen Edge Keystone directly clashes with Weigh the Heart's non-crit law, her cautious Way of Binding Pacts, and her copy-pasted kit from Kiều Trực Tâm."
+      }
+    },
+    "dam_da_hoa": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đàm Dạ Hỏa is one of the coolest characters in this entire wave: a dry-witted, Scarred, Honest, and Just demonic-path enforcer of Dạ Quang Môn (Gate of the Night-Glowing Cup) who patrols the Đà Linh desert edge, quietly shielding poor water-wagons while collecting blood-debts strictly from corrupt factors and oath-breakers. Her two scriptures capture that desert-honor demonic ethos with thrilling bite. Night-Glow Blood Sabre Canon gives her Crescent of Red Sand (a sweeping half-Fire, half-Physical sabre arc that lays Bleed), Pay in Blood (turning 90% of linh lực costs into blood paid from her own veins), and the utterly iconic passive Wine in the Night-Glow Cup: paying blood or spilling enemy Bleed fills a five-measure cup until she drinks, healing back a fifth of the blood she spent and making her next cut free. Paired with Debt Ledger Blade's Debt Blade—striking an extra time for every 15% health she is missing—she plays like a fierce desert blade who settles every ledger in crimson.\n\nYet two glaring design oversights cut right across her fantasy. First, her Đạo Đồ Keystone is Fire Feeds Fire (Dĩ Hỏa Dưỡng Hỏa), giving +120% Fire debuff potency and keeping Burn stacks from falling off—except she does not have a single Burn-applying art in her entire kit! Her sabre applies Bleed, not Burn, leaving that marquee Keystone's signature effect and scoped modifier completely dead. Second, despite her authored thesis promising 'Darkness-veiled desert ambushes with razor-clean Fire-Metal sabre strikes,' a massive Darkness variant root (am 54), a Darkness lantern (dang), and the canonical Ám Đạo (Assassin) Way, she has zero Darkness arts, zero ambush or stealth-strike mechanics, and wields a generic flying sword (phi_kiem -> Flying Sword Strike) instead of an actual curved desert sabre or bespoke Night-Glow Cup relic!",
+      "how_to_improve": "Replace the dead Fire Feeds Fire Keystone with a Blood-price, Bleed, or Darkness-ambush Keystone that actually feeds Wine in the Night-Glow Cup and Debt Blade. Swap her generic flying sword for a named curved desert sabre (đao) paired with her Darkness lantern as a bespoke Dạ Quang Môn Night-Watch set, and add at least one Darkness-Fire desert-ambush opener so her am 54 root and Ám Đạo Assassin Way truly appear on the battlefield.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dune-Shadow Opening Cut (Sa Ảnh Dạ Trảm): A Darkness/Fire sabre art that deals bonus crit damage and lays instant Bleed if used as the first strike or while below 70% health, finally activating her am 54 root and Night-Walker Way.",
+          "Cup-Rim Ward (Dạ Bôi Trấn Huyết): A Blood/Fire desert ward that drinks 1 measure from the Night-Glow Cup to form a shimmering red-sand shield that reflects Bleed onto attackers."
+        ],
+        "new_items_or_sets": [
+          "Red-Sand Debt Sabre & Night-Glow Watch Lantern (Xích Sa Trái Đao & Dạ Quang Tuần Đăng): A 2-piece Tier A set where the sabre replaces Flying Sword Strike with a Bleed-capable dark-flame draw, and the lantern veils her first 3 seconds of combat in desert night for guaranteed crit ambush."
+        ],
+        "new_effects_or_systems": [
+          "Blood-Flame Ignition Keystone ('Cinder in the Vein'): A Fire/Blood Keystone where every Bleed tick dealt to a foe also sparks 1 Burn stack, or where health spent on blood arts fuels Fire-sabre damage directly—bridging Fire and Bleed cleanly without dead modifiers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Wine in the Night-Glow Cup + Crescent of Red Sand + Pay in Blood + Debt Blade forms a fiercely memorable desert blood-debt demonic-honor loop.",
+        "biggest_gap": "Her Fire Feeds Fire Keystone is completely dead because she applies zero Burn stacks, and she lacks both a true sabre and any Darkness-ambush art despite am 54 and Ám Đạo."
+      }
+    },
+    "kim_ngoc_khe": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Kim Ngọc Khê—Golden-Jade Brook, the warm-hearted, sharp-eyed Golden-Abacus Auctioneer and Heroine of Thiên Bảo Trai—boasts one of the cleverest non-martial-turned-martial combat themes in Ten Thousand Daos. Every art across her three scriptures reads like a lively auction floor turned deadly duel: Assay the Ore taps the foe's defenses to stack Metal flaws, Crucible Guard holds steady behind an appraised artifact counter-stance, Name the Flaw exposes weak seams to pierce 20% of rival wards, Third Price calls the final bid to strip 120 resistance for three devastating follow-ups, and Hammer Price drops the auctioneer's gavel—consuming every Metal stack to slam down and literally silence the opponent's artifact-tagged arts! That progression from appraisal to bid-calling to gavel-drop executes her authored thesis ('reads flaws in rival artifacts and flips golden abacus seals at the exact moment their ward thins') with wit, charm, and zero dead modifiers.\n\nHer stats, traits, and canonical Way (Giám Thạch Đạo — Read the Vein) support this brilliantly: a village-born, generous Collector with high Fortune (khi_van 82) and Charm (mi_luc 84) who quietly buys back foreclosed heirlooms for poor villagers. One can practically hear the crisp clack of jade abacus beads between Name the Flaw and Hammer Price.\n\nWhat keeps this Tier A Heroine from an unquestioned masterpiece is a surprising lack of personal equipment and tree identity. For an iconic character whose very title is 'Golden-Abacus Auctioneer,' she carries zero named artifacts and zero sets—just a generic G2 Metal seal and a generic G2 Earth jade pendant. Worse, her Dao Tree leans into stoic monastic faith nodes (Unwavering Faith, Gate of Faith, Solid Ground) instead of the crit-precision, pierce, or treasure-refining nodes that match Appraiser's Eye and Giám Thạch Đạo. Sharing her entire core canon pair with junior heroine Vương Kim Tri further blurs her star presence.",
+      "how_to_improve": "Forge her a signature Tier A Heroine artifact set—her Golden Abacus paired with an Auctioneer's Jade Gavel-Seal—so her iconic beads and honest-broker secret manifest directly in combat. Respec her Dao Tree off generic Dao-heart faith nodes (Unwavering Faith, Gate of Faith) into Metal/Appraisal precision, crit, and armor-piercing notables that amplify Name the Flaw, Third Price, and Giám Thạch Đạo.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Golden-Abacus Bead Flurry (Kim Bàn Toán Châu): A quick Metal/Artifact art that flicks golden abacus beads, dealing rapid light hits whose count equals the number of distinct buffs or wards on the foe, applying 1 Metal flaw per bead.",
+          "Reserve Bid Ward (Bảo Đỉnh Lưu Giá): A clever defensive ward that reflects a percentage of blocked artifact damage as a temporary ward shield, echoing an auctioneer safeguarding a precious heirloom."
+        ],
+        "new_items_or_sets": [
+          "Brook-Clear Golden Abacus & Heirloom Ledger Pendant (Khê Thanh Kim Bàn & Gia Bảo Bội): A 2-piece Heroine set where silencing a foe's artifacts with Hammer Price grants a 'True Valuation' buff (+20% crit and ward pierce), honoring her crusade against crooked auction syndicates."
+        ],
+        "new_effects_or_systems": [
+          "Artifact Appraisal Tagging ('Counterfeit Mark'): A Giám Thạch Đạo combat mechanic where appraising an opponent temporarily reveals and taxes the stat bonuses on their equipped gear, rewarding perceptive merchant-cultivators against gear-heavy elites."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Assay the Ore -> Name the Flaw -> Third Price -> Hammer Price sequence translates an auctioneer's gavel and relic appraisal into a witty, artifact-silencing combat fantasy.",
+        "biggest_gap": "A Tier A Heroine known as the Golden-Abacus Auctioneer owns no Golden Abacus relic, walks a generic faith-focused Earth tree, and shares her whole core kit with Vương Kim Tri."
+      }
+    },
+    "sam_man_dang": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Sầm Mạn Đằng radiates youthful Luyện Khí charm: a fifteen-year-old wild-raised outer-gate herb prodigy of Thúy Vi Tông who sleeps in the Marten Yard rafters and secretly nurses a crippled silver marten kit inside a hollow spirit-mulberry stump on half her own Wood-qi pills. For a Stage-1 Luyện Khí youngster, the restrained scale of her kit feels authentically grounded. Emerald Haze True Canon (Thúy Vi Chân Kinh) ties her cleanly to her great sect's herb-and-vitality lineage, with Rooted Form and Second Spring expressing tenacious living Wood growth, while her three Dao Tree notables—Green Root, Lucky Sprout, Forest Floor—read like a barefoot girl foraging for stone-orchid roots beneath cracked stone. Her simple Wood jade pendant and Earth gourd fit an outer-gate disciple who hates inner-gate etiquette.\n\nWhere the lore fantasy stumbles is in the exact creature and combat image that make her unique. Her entire role, dream, and heartfelt Secret revolve around earthbound silver martens and 'living root-vines' that bind aggressive predators—yet her beast-taming scripture is Crane Bond Rite, summoning a Wind-element sky-crane despite her having no Wind root at all! Worse, she stacks three separate companion-health traits (Beast tamer, Wild-raised, Beast-bonded for +21% companion health) and aligns with the Way of Primordial Beasts, yet she lacks a permanent bonded companion—only briefly calling a spectral crane for eight seconds every twenty seconds.\n\nSimilarly, her Wood arts focus on self-healing (Second Spring) and self-rooting Poison ticks (Rooted Form), with zero actual vine-snaring or predator-binding arts to match 'binds aggressive predators with living root-vines,' and Emerald Haze Canon's Wood-buff potency bonus sits dead at Layer 2.",
+      "how_to_improve": "Introduce or swap Crane Bond Rite for a ground-dwelling spirit-marten or burrowing herb-beast rite so her companion matches the Marten Yard rafters and her crippled silver-marten secret rather than a Wind crane. Add a Wood vine-binding snare art—and ideally a persistent juvenile silver-marten companion slot—so her three Beast-bonded traits and 'living root-vines' thesis come alive together.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Silver-Marten Scent-Dash (Ngân Điêu Tầm Hương): A Wood/Earth beast-pact art where her bonded silver marten darts through undergrowth, cleansing 1 poison/miasma stack from her and exposing the foe's footing for 3 s.",
+          "Trailing Vine-Snare (Mạn Đằng Triền Tỏa): A Wood control art that lashes living emerald tendrils around the foe, applying Stagnation or Slowed Time and feeding Wood buff stacks (activating Emerald Haze Canon's currently dead Wood-buff modifier)."
+        ],
+        "new_items_or_sets": [
+          "Hollow-Mulberry Pill Pouch (Tang Mộc Dược Nang): A humble Grade-1 named heirloom utility charm representing the half-rations she shared with her kit, causing every heal from Second Spring to also heal and hasten her spirit-beast companion."
+        ],
+        "new_effects_or_systems": [
+          "Juvenile Bonded Companion System ('Growing Kin'): A Luyện Khí beast-tamer system where young disciples start with a fragile, non-martial pet (like a crippled silver marten) that provides foraging, miasma-warding, and tiny distract/assist procs in combat before evolving alongside the cultivator."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Emerald Haze True Canon and her Green Root / Lucky Sprout / Forest Floor tree nail the barefoot, wild-hearted Thúy Vi herb-girl vibe at an authentic Luyện Khí scale.",
+        "biggest_gap": "A Marten Yard beast-whisperer who secretly raises a silver marten instead summons a Wind sky-crane, has no vine-binding control, and leaves her Beast-bonded traits mostly idle."
+      }
+    },
+    "do_thanh_tieu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Đỗ Thanh Tiêu has an irresistibly tender xianxia heroine concept: a fifteen-year-old spirit-alchemist and bamboo-flute apprentice at Tùng Đào Cung who sneaks behind the resin sheds at midnight to pace a stolen earthenware tea-brazier with bitter-pine needles and quiet flute breath, hoping to brew a Heart-Steadying Elixir for an aging elder. On paper, pairing Verdant Cycle Scripture with Falling Plum Flute Canon shows genuine artistic sympathy for her 'pine-flute herbalist' mood—green growth, patient breathing, slow musical notes, and a simple Wood gourd (ho_lo) for carrying elixirs and sap. Her three Wood tree notables (Green Root, Forest Floor, Young Branch) and her Patient, Compassionate, Pill-taster, Tea master traits paint a vivid portrait of quiet devotion.\n\nYet when you inspect how she actually fights, two key threads of her identity unravel. First, Falling Plum Flute Canon is secretly a Wind-and-Sword music scripture: it carries a dead sword-attack bonus, and the climax of The Fifth-Month Tune imbues her next sword hit with a Soul strike—except Đỗ Thanh Tiêu is an alchemist holding a pill gourd, not a swordsman, so that lyrical payoff literally never triggers! Second, for a Heroine aligned with Đan Đạo (Alchemy — Pine-Resin Pill) with dan_dao 4 and three alchemy/tea traits, she has zero alchemy, elixir, or gentle furnace-breath arts, and she doesn't even carry a bamboo flute item! Instead, Seed of Spring and Rooted Form flood the fight with Poison stacks and Chaos bursts—a surprisingly venomous combat loop for a girl dedicated to 'dew-clear healing elixirs' and listening to quiet pauses between notes.",
+      "how_to_improve": "Give Đỗ Thanh Tiêu an actual bamboo pine-flute weapon/utility item (tiêu/địch) alongside her pill gourd, and either adapt The Fifth-Month Tune to imbue her next Wood/Song/Gourd art or swap Falling Plum Flute Canon for a non-sword breath-flute alchemy scripture. Replace Poison-heavy Rooted Form damage with a gentle pine-dew healing elixir or furnace-tempering cadence art so her combat loop feels restorative and alchemical rather than toxic.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Quiet-Pause Flute Breath (Tức Tức Thanh Tiêu): A Wood/Song alchemy-cadence art that slows the foe's tempo while gently steeping your gourd—after a 2 s pause without firing a damaging art, your next heal or elixir restores double health and cleanses Chill or Burn.",
+          "Bitter-Pine Dew Toss (Khổ Tùng Lộ Đan): A gentle Wood/Water thrown-elixir art (feeding Đan Đạo) that mists emerald pine-needle smoke, soothing allies/self and leaving the foe's arts sluggish without harsh Poison."
+        ],
+        "new_items_or_sets": [
+          "Resin-Stained Bitter-Pine Flute & Borrowed Tea-Brazier (Tùng Hương Thanh Tiêu & Mượn Trà Lô): A humble 2-piece apprentice Heroine set honoring her midnight secret, converting Poison stacks she would inflict into 'Soothing Smoke' that reduces enemy attack speed and boosts her own healing."
+        ],
+        "new_effects_or_systems": [
+          "Furnace-Cadence Alchemy Combat ('Tempering the Pill'): A gentle Đan Đạo combat minigame where alternating breath/song arts and waiting through quiet pauses refines a live combat elixir inside your gourd, letting peaceful alchemists win through endurance and cleansing bursts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her tender midnight-brazier pine-flute concept shines through her Verdant Cycle foundation, pill gourd, and Patient/Tea-master/Pill-taster traits.",
+        "biggest_gap": "Her lone flute art's sword-imbue payoff is completely dead on an alchemist with no sword, and she has neither a flute item nor any actual elixir/alchemy combat art."
+      }
+    },
+    "du_nguyet_giam": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Dư Nguyệt Giám is a shimmering jewel of a Luyện Khí build—proof that you don't need high-realm Keystones or legendary artifacts to conjure breathtaking xianxia atmosphere when the scriptures and character soul align this cleanly. A sixteen-year-old silver-mirror astronomer at Hàm Nguyệt Trang who secretly charts anomalous westward star-drifts on powdered clam shells beneath the false-moon terrace, she feels utterly alive in every single art on her bar. Her main canon, Moon-Holding Scripture (Hàm Nguyệt Kinh), anchors her directly in her manor's lunar-water heritage: Deep Lake Stance draws calm Water and Tide stacks before surging outward, Full Pool rewards serene midnight patience by scaling its healing with every unhurried second of stillness, and The Moon in the Water projects a silver reflection decoy that drinks an incoming blow to restore her spirit.\n\nPairing that with Mirror of the Star-Fallen Lake (Tinh Lạc Kính Quyết) turns a good sect kit into pure celestial poetry. Read the Water literally 'Reads the Dipper in the lake,' granting evasion, ward strength, and a guaranteed-crit astronomical insight after an enemy strike, while The Star Goes Out 'Names the foe's star and dims it,' stripping their buffs, exposing them, and lowering their accuracy as though clouding their fate. Carrying a Light-aspected Mirror (kinh) alongside a Water jade pendant, walking a Calm Pool / Wellspring / Flowing Thought Water tree, and following the Way of the Spirit Mirror (Kính Đạo) with zero dead modifiers—everything resonates like starlight on still water.\n\nThe only thing keeping her from a 9.0 masterpiece is that two tantalizing parts of her own lore remain untapped mechanically: her strong Light variant root (quang 68) and thesis promise ('refracts star-light across calm water arrays to blind foes') have no actual Light-damage, Blind, or formation-tagged art yet, leaving her Formation master and Array mind traits (+9.2% formation power) sleeping on the sidelines, and her secret pearl-lime river-clam shell charts practically beg for a named charm.",
+      "how_to_improve": "Add a Light-or-Formation lunar-mirror art (or tag Deep Lake Stance / Read the Water with formation/light synergy) so her quang 68 variant root, Formation master calling, and Array mind path actively shape combat. Giving her a humble named river-clam mirror or pearl-ink star chart charm would also crown her astronomer identity without breaking Luyện Khí humility.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "False-Moon Star Refraction (Giả Nguyệt Chiết Tinh): A Light/Water formation art that refracts an active Moon-in-the-Water reflection into a blinding beam, inflicting Blind/accuracy loss and activating her quang 68 root and Array mind traits.",
+          "Pearl-Ink Tide Alignment (Châu Mặc Triều Trận): A Water/Formation array art that synchronizes her Deep Lake Tide stacks with enemy cooldowns, delaying the foe's heaviest art whenever Tide reaches 4."
+        ],
+        "new_items_or_sets": [
+          "Pearl-Lime River-Clam Shell Mirror (Châu Phấn Bạng Kính): A Grade-1 named mirror utility relic crafted from her secret star-chart shells; whenever The Moon in the Water decoy is struck, it also lays 1 stack of Light Blindness on the attacker."
+        ],
+        "new_effects_or_systems": [
+          "Celestial Alignment Phase ('Star-Drift Conjunction'): A lunar/astronomy combat clock for Hàm Nguyệt Trang where calm water arrays cycle through New Moon (evasion/stealth), Waxing (ward/linh lực), and Full Moon (reflection/Light burst), letting young astronomers plan around celestial timing."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Moon-Holding Scripture + Mirror of the Star-Fallen Lake ('Reads the Dipper in the lake', 'Names the foe's star and dims it') transforms a 16-year-old astronomer into pure lunar-water poetry.",
+        "biggest_gap": "Her strong Light variant root (quang 68), blinding refraction thesis, and Formation master / Array mind traits have no Light or formation-tagged arts to trigger them."
+      }
+    },
+    "vuong_kim_tri": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Vương Kim Tri has a crisp, wonderfully distinct premise on paper: a clever seventeen-year-old Heroine of Thiên Bảo Trai who secretly stamps microscopic golden-ink hairline talismans beneath suspicious auction wax seals to trace counterfeit spirit-ores back to corrupt brokers. Everything in her biography sets her apart from her senior sect-sister Kim Ngọc Khê: where Kim Ngọc Khê is the warm-hearted refiner and grand auctioneer (`luyen_khi:4`), Vương Kim Tri is a sharp, cautious, hoarding investigator specializing in talismans (`phu_luc:4`) and sect formations (`tran_su`, Array-bound +10% formation power), aligned with Tụ Bảo Đạo (Golden-Ink Appraisal).\n\nIn actual gameplay, however, that unique identity completely evaporates because her build is an almost verbatim mechanical clone of Kim Ngọc Khê! She runs the exact same two canons (Heaven's Treasure Refining Canon + Appraiser's Eye), the exact same six combat arts (Assay the Ore, Crucible Guard, Hammer Price, Name the Flaw, Third Price, Seal Slam), the exact same two generic base gear pieces (an + ngoc_boi), and the same Earth tree start. For two separate Heroines inside the same sect—and sitting only four slots apart in the same wave—sharing 100% of their active combat moves is a severe character-fantasy failure.\n\nEven judged purely on her own dossier, her build betrays her signature traits and thesis. Her build note promises a 'Golden-ink talisman appraiser: seals faulty artifacts mid-combat with weighted Earth-Metal appraisal wards,' yet she has zero talisman arts, zero formation arts (leaving Array-bound's +10% formation power completely dormant), no calligraphy brush or golden-ink talisman relic, and plays as a straight Physical artifact-bruiser instead of a cunning vault-ward and hairline-talisman sleuth.",
+      "how_to_improve": "Break her free from Kim Ngọc Khê's shadow immediately by replacing Heaven's Treasure Refining Canon (or Appraiser's Eye) with a talisman-and-formation scripture—such as a Metal/Earth vault-ward or contract-seal canon—so her phu_luc 4 skill, tran_su archetype, and Array-bound trait actually govern how she fights. Equip her with a named Golden-Ink Hairline Brush or Vault-Seal Charm so her shadow-ledger investigation reads unmistakably as her own fighting style.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hairline Wax-Stamp Talisman (Kim Ti Lạp Ấn Phù): A quick Metal/Talisman art that secretly attaches a hairline golden-ink tag to the foe; whenever the foe fires an artifact art, the tag flares for Earth/Metal damage and adds a Shadow-Ledger stack.",
+          "Vault-Floor Appraisal Array (Bảo Khố Giám Trận): An Earth/Formation ward art activating her Array-bound trait, taxing enemy artifact power inside the circle while shielding Vương Kim Tri."
+        ],
+        "new_items_or_sets": [
+          "Golden-Ink Hairline Pen & Shadow-Ledger Slip (Kim Mặc Tế Bút & Ám Bộ Giản): A Grade-1 Heroine pair that converts Seal Slam into a ranged golden-ink talisman mark and grants mission-income and crit-precision bonuses against heavily geared opponents."
+        ],
+        "new_effects_or_systems": [
+          "Sect-Array Home-Ground Mechanic ('Keeper of the Vault'): A true combat expression of the Array-bound path trait where laying any formation art establishes a portable mini-vault zone that empowers talismans and wards while trading away movement speed."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her secret shadow-ledger of microscopic golden-ink hairline talismans beneath auction wax seals is a deliciously clever xianxia intrigue hook.",
+        "biggest_gap": "Her combat kit is a near-100% clone of Kim Ngọc Khê with zero talismans, zero formations, and no golden-ink relic, completely erasing her tran_su / phu_luc identity."
+      }
+    },
+    "diep_suong_ngai": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Diệp Sương Ngải brings a quiet, misty tenderness to Thải Chi Cốc: a fifteen-year-old war-orphan herbalist who found a chilled jade frost-moth cocoon in the collar of a dying river-refugee and now dreams of breeding frost-moth silkworms to preserve healing lingzhi through harsh winters for sick-house patients. The herbalist half of her build is genuinely heartwarming and true to her sect. Shang Mountain Lingzhi Canon (Thương Sơn Chi Kinh) gives her Lingzhi Spores—seeding spores that ripen every second to restore her health—while Hundred Herbs Tasting grants Taste and Name and the wonderful passive Bitter Medicine (Khổ Dược), turning mild Poison ticks into gentle healing just as a Compassionate, temple-vowing healer tasting bitter herbs would experience. Her Wood tree (Green Root, Lucky Sprout, Rising Sap) and Wood gourd reinforce that sweet valley-terraces feel.\n\nYet the other half of her soul—the exact detail that makes Frost-Mugwort unforgettable—is completely missing from her combat kit! Her name is Frost-Mugwort, she carries an Ice variant root (bang 38), her canonical Way is Trùng Đạo (Way of Spirit Insects — Frost-Moth Herbcraft), and her thesis promises 'uses chilled moth-pollen to preserve living vitality,' yet she has zero Ice/Cold arts, zero insect or moth-companion summons, and zero frost-preservation mechanics.\n\nEven more jarring is her second equipped weapon: a base needle (cham) that rolls Needle Rain—throwing six bleeding Metal needles that inflict Bleed and Metal Physical-vulnerability debuffs! Watching a gentle, Cautious, Compassionate fifteen-year-old sick-house herbalist fling six bleeding assassination needles feels completely out of character and breaks the misty, hushed calm of her terraced lingzhi beds.",
+      "how_to_improve": "Remove the jarring Metal Bleed Needle Rain weapon (replace cham with a chilled jade cocoon pouch, herbal basket, or frost-pollen fan) so she stops throwing bleeding assassin needles. Introduce an Ice-Wood frost-moth companion art or chilled-pollen preservation ward so her bang 38 Ice root, Trùng Đạo insect Way, and secret refugee-cocoon moth finally become the centerpiece of how she fights and heals.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Frost-Moth Pollen Veil (Sương Nga Phấn Vụ): An Ice/Wood/Insect ward-and-summon art where her pale frost-moth flutters overhead for 6 s, chilling enemy art speed and freezing the decay timers on her own healing and Wood buffs.",
+          "Mugwort-Frost Poultice (Sương Ngải Dược Đắp): An Ice/Wood healing art that converts Poison stacks on self or foe into soothing Chill and health regeneration, turning her Bitter Medicine heritage into cold preservation rather than Chaos burst."
+        ],
+        "new_items_or_sets": [
+          "Refugee's Chilled-Jade Cocoon (Lưu Dân Hàn Ngọc Kiến): A Grade-1 narrative charm honoring her Secret, passively granting her a fragile glowing frost-moth companion that sprinkles 1 Chill/Frost-Pollen stack every few seconds and boosts herb-healing."
+        ],
+        "new_effects_or_systems": [
+          "Cryo-Preservation Buff Mechanic ('Cold-Kept Vitality'): A unique Ice+Wood synergy where Cold/Ice effects pause the countdown of beneficial regen, healing-over-time, and spore stacks—perfectly mirroring her dream of preserving spirit-lingzhi across winter."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Shang Mountain Lingzhi Canon + Hundred Herbs Tasting's Bitter Medicine passive beautifully captures a gentle valley healer who tastes toxins to save sick-house patients.",
+        "biggest_gap": "Despite her name, Ice root (bang 38), and Trùng Đạo Way, she has zero frost-moth or Ice arts—and bizarrely throws bleeding Metal assassin needles from Needle Rain."
+      }
+    },
+    "chuong_vu_cam": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Chương Vũ Cầm has all the ingredients of an unforgettable Thính Vũ Lâu prodigy: a sixteen-year-old Calm, Cautious, temple-raised zither and water-needle apprentice who measures the hesitation of footsteps in courtyard rain to catch lies—yet secretly hides three intercepted assassin needles beneath her zither bridge so an innocent merchant family can escape. At first glance, her equipment shows real love for that fantasy: equipping BOTH a Water guqin (cam -> String Cut, plucking a sound-blade) and a Wind needle (cham -> Needle Rain) alongside Thính Vũ Lâu's Rain-Chain Sword Scripture (with its patient Not a Drop Spilled bronze-cup passive and Where the Drop Falls counter) creates an atmospheric initial silhouette.\n\nLook closer, however, and the mechanics pull steadily away from the girl beneath the rain. First, her main canon is a Metal/Thunder sword scripture, leaving its Thunder attack modifier dead (she holds a strong Wind variant root, phong 68, not Thunder!) and giving a non-sword zither-and-needle apprentice three sword arts—including Blood-Quench Blade, where she slices 6% of her own health to quench a blade in blood! That violent self-harm sword art clashes harshly with a Calm, Cautious, Temple-raised zither player with Cold detachment. Second, her auxiliary Returning Wake Verse gives Backwash Seal, which echoes every third Water art—yet Backwash Seal is her ONLY Water art (String Cut is pure Force, Needle Rain is Metal/Bleed), making the ripple loop painfully isolated.\n\nFinally, her authored thesis promises 'pins targets mid-stride using wind-carried water needles tuned to acoustic ripples,' yet she has zero Wind arts, zero pinning/slowing/stagnation effects, zero synergy between her zither strings and her needles, and no named bamboo cylinder under her zither bridge to commemorate her quiet act of mercy.",
+      "how_to_improve": "Swap Rain-Chain Sword Scripture for a dedicated zither-and-needle or Water-Wind acoustic scripture—or at least replace Blood-Quench Blade and Sheathed Edge with Water/Wind needle and sound-ripple arts so Backwash Seal actually echoes across a true Water rotation. Add a Wind-carried pinning effect (Slowed Time or Off Guard) and tie her zither's acoustic ripples directly to her needle accuracy so her phong 68 root, Array mind trait, and 'pins targets mid-stride' thesis finally sing in harmony.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Silent String Water-Needle (Vô Thanh Huyền Thủy Châm): A Water/Wind/Needle art (literally named after the technique she wants to master!) that fires a silent acoustic-tuned water needle—dealing extra pierce and pinning the foe (Slowed Time) if cast right after a Song art.",
+          "Courtyard-Rain Listening Array (Vũ Đình Thính Bộ Trận): A Water/Formation ward activating her Array mind trait that detects enemy attack cadence, automatically intercepting one incoming projectile or needle per window just like her Pingye secret."
+        ],
+        "new_items_or_sets": [
+          "Zither-Bridge Bamboo Cylinder (Cầm Mã Trúc Đồng): A Grade-1 bespoke charm hiding the three silk-wrapped water-needles from her secret; whenever she fires String Cut, her next Needle art converts from Metal Bleed into Water-Wind Force damage that counts toward Backwash Seal."
+        ],
+        "new_effects_or_systems": [
+          "Acoustic-Ripple Tag Linking ('Harmonic Resonance'): A Thính Vũ Lâu zither-and-needle subsystem where Song arts lay a brief 'Ripple' on the battlefield that turns follow-up Needle or Water arts into wind-guided, footstep-pinning strikes that cannot be evaded."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Dual-equipping a Water zither (String Cut) and Wind needles (Needle Rain) under Thính Vũ Lâu's patient Not a Drop Spilled ethos sketches a moody, atmospheric assassin-musician.",
+        "biggest_gap": "Her main canon forces self-harming Metal blood-sword arts onto a calm zither-needle disciple while leaving her Wind root, pinning fantasy, and 3-cast Water Backwash loop starved."
+      }
+    }
+  }
+}

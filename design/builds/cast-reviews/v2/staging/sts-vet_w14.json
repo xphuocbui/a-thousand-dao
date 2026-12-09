@@ -1,0 +1,348 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w14",
+  "reviews": {
+    "cu_van_do": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Cù Vân Đồ runs an impressively lean 3-card resource-inversion deck with zero dead scoped mods and zero vanilla weapon Strikes—a surprisingly clever Slay the Spire micro-engine for a Luyện Khí 1 apprentice. Look at the resource ping-pong between his first two cards: Lamp-Oil Lance (3s CD) spends divine sense instead of linh lực, applies Slackened Soul (5s), and REFUNDS +2% linh lực per Slackened Soul stack (plus +8% linh lực when Fully Lit at 2+ stacks!). That free linh lực immediately fuels Clouds Rise (3s CD Composed stance), which converts linh lực into banked Clouds—and your next Lamp-Oil Lance consumes every banked Cloud for +10% soul damage and +15% status duration per Cloud! Extending Slackened Soul's duration makes it far easier for the following Lamp-Oil Lance to hit an already-slackened target and trigger Fully Lit, while Frozen Hour Seal (5s CD) lays 2 Slowed Time stacks to accelerate cooldowns across the board.\n\nTwo sneaky timing and card-count snags keep this neat 3-card loop from feeling truly electric. First, Clouds Rise requires 2 full seconds of holding before it banks its VERY FIRST Cloud—yet Lamp-Oil Lance sits on a brisk 3-second cooldown made even faster by Frozen Hour Seal's Slowed Time CDR and his +13.2% Wind art-speed notables! That means Lamp-Oil Lance constantly fires every ~2.2 seconds and pops Clouds Rise at 0 or 1 Cloud, starving its own Cloud-stack scaling (classic Spire tempo anti-synergy where too much haste breaks a 'wait to charge' payoff). Second, Frozen Hour Seal is the ONLY [seal] art in his 3-card list, so accumulating 2–3 Seal counters to unlock Hour Stopped takes 10–15 seconds, while his strong Wind variant root (phong:72), Way of Spatial Bearings, and cartographer thesis have zero Wind/evasion/defensive arts to survive fast aggro.",
+      "how_to_improve": "Fix the Clouds Rise timing window and add a defensive Wind-Seal valve. Either let Clouds Rise bank 1 Cloud immediately upon entering (or every 1s instead of waiting 2s) so fast Lamp-Oil Lance casts always cash in 2+ Clouds, OR give him a 4th card—a 5s CD Wind+Seal evasion ward that counts as a Seal (doubling Frozen Hour Seal's counter income!) and pauses Lamp-Oil Lance just long enough to bank a juicy 3-Cloud burst.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Mica-Vein Bearing Seal (Vân Mẫu Phương Ấn): A 5s CD Wind+Seal defensive art that grants +18 evade for 2.5 s, generates +1 Seal counter for Frozen Hour Seal, and banks 2 instant Clouds while in Clouds Rise without breaking Composed.",
+          "Empty Mountain Drift (Không Sơn Bộ): A 6s CD Wind+Soul reserve art that triggers on evade, firing a free 0.8c Soul ripple that refreshes Slackened Soul by 2 s."
+        ],
+        "new_items_or_sets": [
+          "Turquoise Mica Ink-Scroll (Bích Mẫu Đồ Quyển — Named G1 Wind/Earth Utility for Cù Vân Đồ): Reduces Clouds Rise's initial 2 s bank delay to 1 s and grants +1 Cloud whenever Frozen Hour Seal lays Slowed Time.",
+          "Cloud-Step Cartographer's Compass (Vân Bộ La Bàn): G1 Wind pendant — every 3rd art fired grants 1 decoy or +10% evade for 2 s."
+        ],
+        "new_effects_or_systems": [
+          "Hold-to-Cash Threshold Toggle ('Auto-Hold Minimum'): Allow players/AI piloting charge stances like Clouds Rise to set a minimum stack release threshold (e.g., hold Lamp-Oil Lance until >= 3 Clouds), turning haste from a self-sabotage into pure burst acceleration."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A clean 3-card resource ping-pong where divine-sense-paid Lamp-Oil Lance farms linh lực to fuel Clouds Rise, which in turn extends Slackened Soul to guarantee Fully Lit procs.",
+        "biggest_gap": "Clouds Rise's 2-second bank delay clashes with Lamp-Oil Lance's ~2.2-second hasted cadence, while Frozen Hour Seal starves as the lone Seal art in a defense-light deck."
+      }
+    },
+    "cu_thuy_bach": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Global Rank #5 (97.5% Nguyên Anh Percentile, 1.479x realm median!)—and the moment you inspect Cù Thúy Bách's 6-card deck, you understand WHY she is an absolute Slay the Spire Ironclad Barricade + Entrench + Body Slam + Lizard Tail boss fight! Every single card in her 6-card list meshes into a terrifying, zero-conflict triple-stance fortress engine:\n\nFirst, ZERO stance collision! Rooted Form, Empty Green Wets the Robe (Haze Field), and Pine Against the Wind explicitly fuse into the combined state `rooted-pine-haze`. While standing immovable inside all three, she stacks massive damage reduction, +25% Physical/Metal dampening, +2.5% HP and linh lực regeneration per second, relentless Poison + Wood + Earth debuffs, Off Guard (shutting down enemy evasion once 5 Wood stacks land), AND Seeds! Second, her healing engine actively feeds her offense: Moss in the Returning Light bursts for double remaining heal when struck, feeding Second Spring's Spring counter until Second Spring transforms into a colossal heal + nuke + FULL REPLAY of her finisher! Third, look at the breathtaking defensive-to-offensive detonation loop: her stacked block rating (+44+ from Cliff Bark Shield, Pine on the Cliff 2pc, Upright Trunk, Leaf Shield, Five Peaks) triggers Pine on the Cliff's 2pc effect (every blocked hit puts a Wood stack on the attacker!) while Pine Against the Wind banks +10% damage per hit taken onto her next landing art. Then Root in the Crack (5s CD) drops like a tectonic axe—shredding 5 resistance per Wood stack, Sundering at 6+ stacks, ending Pine Against the Wind (while KEEPING Rooted + Haze!) to unleash a gargantuan Cliff-Split multiplied by EVERY hit taken AND Pine on the Cliff's +10% damage per Wood stack spent! And if anything miraculously bursts through all that, Founder's Seed Gourd is a literal Spire Lizard Tail (survive at 1 HP for 2s, then flower for 20% HP)!\n\nThe ONLY blemish preventing a flawless 10.0 is an awkward blind spot in her Wood-buff modifiers: Keystone Ageless Pine ('Wood buff stacks never fall off') plus two scoped mods on Founder's Seed Gourd and Emerald Haze Canon scale `[moc, buff]`, yet she has ZERO self Wood-buff generators (all her Wood stacks are debuffs on the foe!). She takes Ageless Pine purely as a gigantic +41.6% HP / +2.52% regen stat-stick—and still obliterates almost everyone in the world!",
+      "how_to_improve": "Fix that one dead Wood-buff thread and this deck ascends to pure 10.0 perfection: add a line to Pine Against the Wind or Founder's Seed Gourd that grants 2 Wood buff stacks on you whenever you block a hit or bloom Moss in the Returning Light. That single bridge instantly wakes up Ageless Pine's infinite-Wood-buff clause, activates both dead `[moc, buff]` gear/canon mods, AND turns on Rooted Form's 10-Wood-stack Poison overdrive!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Founder's Bark Graft (Tổ Sư Bì Tiếp): Reserve art that triggers when Founder's Seed Gourd's death-save flowers, immediately granting 10 Wood buff stacks (frozen permanently by Ageless Pine!) and re-entering Pine Against the Wind.",
+          "Ridge-Root Brace (Nhai Căn Trụ): An optional Layer-10 Rock-Splitting Root ward upgrade that converts 15% of blocked damage into 1 Wood buff stack (cap 1/s)."
+        ],
+        "new_items_or_sets": [
+          "Founder's Seed Gourd Revision — 'Deep Roots': Add 'Every time you heal from Moss in the Returning Light or Second Spring, gain 2 Wood buff stacks (8 s)' so its own +30% [moc, buff] duration mod and Ageless Pine become live synergies!",
+          "Emerald Haze Regalia 3pc Completion Hook: Give Cù a conditional 'Split Regalia' passive where holding just the Gourd beside Pine on the Cliff grants +5% Physical damage reduction against Metal/Sword arts (honoring her ridge backstory)."
+        ],
+        "new_effects_or_systems": [
+          "Combined-Stance Mastery Bonus: Reward multi-stance architecture like `rooted-pine-haze` with a dedicated UI resonance icon and a small +5% combined-stance efficiency bonus per merged stance, celebrating builds that solve stance collision cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Triple coexisting stances (Rooted + Haze + Pine) fuse with massive block, Pine on the Cliff, Moss/Second Spring replays, Founder's Seed Gourd Lizard Tail, and Root in the Crack's tectonic cliff-split into a Global #5 fortress.",
+        "biggest_gap": "Ageless Pine's infinite Wood-buff clause and two `[moc, buff]` gear/canon mods sit unused because her 6 arts only lay Wood debuffs on foes, never Wood buffs on herself."
+      }
+    },
+    "dich_kinh_lam": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Địch Kinh Lâm is a jaw-dropping proof of concept for cross-canon tempo engines in Ten Thousand Daos—hitting 99.5% Kết Đan Percentile (1.615x median, Global Rank #29!) with ZERO named artifacts, ZERO sets, and ZERO keystones! On a casual glance, 8 cards looks slightly heavy, until you watch the two canons lock teeth like a Slay the Spire Defect All-for-One + Watcher Flurry + Ironclad Feel No Pain blender:\n\nStart with his Pine Wave True Canon half: Rooted Form provides unyielding sustain, Seeds, and Poison; Second Spring turns heals into nukes and FULL art replays; Gathering Wave banks free Water hits that heal 2% each; Ten Thousand Pines Answer opens an 8-second window where EVERY heal fires a free Physical wave + Wood stack + 1.5% linh lực; and Answering Wave passive turns EVERY art heal into Wood stacks on the foe AND Water stacks on you! Now wire Hundred Echo Palm Scripture directly into that engine: Rolling Barrage Fist (4 quick charges!) stacks +6% crit per hit AND **SHORTENS ALL YOUR OTHER ARTS' COOLDOWNS ON CRIT**, Twin Shadow Fist summons a crit-quickened double writing Tempo, and Answering Palm repeats your last art at 60% every 3rd palm—escalating to a 6x Thousand Echo that repeats your last art WHOLE! Every crit barrage slashes the cooldowns on Second Spring and Ten Thousand Pines Answer, every heal triggers Answering Wave + Ten Thousand Pines free hits + Spring counts, and Thorn Hedge reflects 30% of every blocked blow! It feels relentlessly active and exhilarating to pilot.\n\nWhy 8.5 (`strong`) instead of a 9.5 `masterpiece`? Three subtle deck-tightness blemishes keep it from total perfection: (1) Gathering Wave's entire Crest empower branch requires Tide stacks, and he has ZERO Tide generators in his 8-card kit; (2) generic Flying Sword Strike (base weapon, 2s CD) does pop banked Gathering Waves nicely, but it is unscaled by `[palm]`, `[moc]`, or `[thuy]` and can accidentally hijack Answering Palm's or Second Spring's 'repeat your last art' slot; and (3) Pine Wave True Canon carries one dead `[moc, buff]` duration mod.",
+      "how_to_improve": "Cut generic Flying Sword Strike (or replace his base sword with a named Tiger-Hunter's Pine-Bark Gauntlet tagged `[palm, wood]`) so Answering Palm and Second Spring NEVER waste an echo on a vanilla 1.97c weapon hit! Swap Gathering Wave's stranded Tide requirement (or slot Swelling Tide Palm / a Tide-generating trinket) so its Crest surge actually fires, and pick a Block/Thorns or Wood Keystone plus a signature Kết Đan Elder set to push this #29 monster even higher.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Coiled-Root Tiger Gauntlet (Bàn Căn Hổ Quyền): A 3.5s CD Wood+Palm+Fist art replacing vanilla Flying Sword Strike — counts for Answering Palm echoes, writes 1 Tempo, grants 2 Wood buff stacks (activating his dead [moc, buff] mod!), and adds 1 Tide on crit.",
+          "Pine-Stake Vigil Ward (Tùng Thung Chướng): A 6s CD Wood+Block ward that doubles Thorn Hedge's 30% blocked-damage reflection for 3 s and triggers a 2% heal on block (feeding Ten Thousand Pines Answer!)."
+        ],
+        "new_items_or_sets": [
+          "Six-Stakes Patrol Mail & Pine Gauntlets (Thanh Tùng Tuần Giáp — 2pc Named Set for Địch Kinh Lâm): G3 Wood Armor + G3 Metal Gauntlets — 2pc 'Startles the Forest': Whenever Rolling Barrage Fist crits, gain 1 Tide (unlocking Gathering Wave's Crest surge!) and fire 1 free Thorn Hedge retaliation pulse.",
+          "Reed-Camp Hunter's Tally (Lô Doanh Hổ Bài): G3 Wood charm — base-weapon arts cannot overwrite the 'last art' memory of Answering Palm or Second Spring."
+        ],
+        "new_effects_or_systems": [
+          "Smart Echo Memory ('Echo Filter'): Allow 'repeat your last art' effects (Answering Palm, Second Spring) to prioritize canon arts over generic base-weapon strikes, rewarding players who invest in high-tier echo scriptures."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Rolling Barrage Fist's crit-CDR engine turbocharges Second Spring, Answering Wave, Ten Thousand Pines Answer, and Answering Palm's full echoes into a blistering Global #29 storm.",
+        "biggest_gap": "Gathering Wave has zero Tide generators to ever Crest, and vanilla Flying Sword Strike risks hijacking Answering Palm or Second Spring's 'repeat last art' slot."
+      }
+    },
+    "ham_tan_chung": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "BOW DOWN TO PURE SLAY THE SPIRE 3-CARD COMBO PERFECTION! Hám Tàn Chung is a masterclass in zero-bloat deck construction—ONLY THREE CARDS, ZERO DEAD MODS, ZERO FILLER, 98.0% Kết Đan Percentile (Global Rank #46!), and every single item, notable, and card rule interlocks like a bespoke Watcher Rushdown infinite!\n\nWatch how this 3-card Soul-Bell engine cycles with surgical grace: Soul-Ledger Chime (4s CD) rings a bell strike that lays Slackened Soul (4s) and generates 1 Toll. Lamp-Oil Lance (3s CD) costs DIVINE SENSE instead of linh lực, lays Slackened Soul (5s), returns +2% linh lực per Slackened Soul stack, AND because either the Bell just rang in the last 2s OR the foe holds 2 Slackened Soul OR you hold 4 Tolls (practically ALWAYS true in a 3-card cycle!), it fires FULLY LIT—unleashing an extra heavy soul strike, refunding 8% linh lực (solving mana forever!), laying more Slackened Soul, and piling on more Tolls! Then Tolling Bell Requiem (3s CD) cashes in: every soul hit adds a Toll, every ring strikes the foe's soul ONCE MORE FOR EVERY TOLL YOU HOLD (UNCAPPED!), escalating from Great Peal into a nuclear Death Knell!\n\nNow bolt on his complete 3-piece unique set, The Pedlar's Pack: The Cracked Bell gives a +60% soul nuke opener (The Held Voice), Lamp of Borrowed Wicks gives multi-charge death immunity against soul arts (Nine Wicks), and the 3pc bonus A Breath Bought triggers EVERY TIME the foe's HP crosses 75%, 50%, AND 25%—granting an instant, ZERO-COST double-cast of a soul art! In Spire terms, that's automatic Double Tap / Echo Form at every single boss HP phase, chaining Death Knells and Fully Lit Lances straight into an avalanche! Backed by 7 dedicated Bell/Mirror/Divine-Sense notables, every stat on his sheet pushes the exact same win condition, while leaving pure Physical burst as an honest, healthy counterplay weakness.",
+      "how_to_improve": "Do NOT dare add filler cards to this 3-card jewel! The only two tasteful upgrades left are: (1) giving him a Soul-scaling Đạo Đồ Keystone (since he currently runs 7 notables and 0 keystones at Kết Đan 2) that rewards high divine-sense expenditure or Toll stacking, and (2) adding a small physical-mitigation valve on Pedlar's Robe (e.g., converting 1 spent Breath into a brief soul-ward) so he has a skill-expressive answer to ultra-fast physical burst assassins without diluting his 3-card deck.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Unrecorded Breath Ward (Khuyết Tức Chướng): Reserve art (occupies no active rotation slot!) that triggers automatically when A Breath Bought rings the unrecorded mother's breath on both combatants, wrapping Hám in a 10% max-HP soul shield that absorbs both physical and soul damage."
+        ],
+        "new_items_or_sets": [
+          "The Pedlar's Pack 3pc Polish — 'Honest Ledger': Add a tiny interaction where ringing The Held Voice (+60% soul thread) also adds +3 Tolls immediately, turning his opening turn into an unforgettable Great Peal curve.",
+          "Ledger-Keeper's Brass Abacus (Hồn Sổ Toán Bàn): G3 Soul charm — every time Lamp-Oil Lance refunds linh lực while above 85% linh lực, convert the overflow into +2% divine-sense regeneration for 4 s."
+        ],
+        "new_effects_or_systems": [
+          "Soul-Toll Keystone ('Weight of Borrowed Breaths'): Your Tolls no longer fade naturally while the foe holds Slackened Soul, and each Toll grants +1.5% Soul damage; Closes: your Physical and Elemental non-Soul arts deal 50% less. Built specifically for lean 3-card Soul-Bell specialists!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat 3-card Soul-Bell-Lance infinite-feel engine where divine-sense-paid Lances fuel Tolling Bell Requiem's uncapped Tolls and 3pc A Breath Bought chains free casts at 75%/50%/25% enemy HP.",
+        "biggest_gap": "Runs zero Đạo Đồ Keystones at Kết Đan 2 and carries no active physical ward or shield, leaving him mildly exposed to hyper-burst physical assassins."
+      }
+    },
+    "bac_hai_am": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Bạc Hải Âm is pure mono-element Slay the Spire artistry—a 5-card, 100% mono-Water engine with ZERO dead scoped mods, ZERO generic weapon bloat, and a jaw-dropping 87.9% Kết Đan Percentile achieved wearing NOTHING but plain base gear! If you have ever piloted a Defect Turbo/Aggregate/Echo Form/Skim deck where staying capped on energy breaks every rule of the game, you will fall head-over-heels for this build:\n\nLook at how Keystone Rising Tide (9003) transforms the entire deck into an exhilarating resource mini-game: 'While your linh lực is above half, your Water stacks COUNT DOUBLE; below half, they do nothing.' How does Bạc Hải Âm stay glued above 50%—and in fact above 90%—all fight? Because EVERY card in his 5-card pool prints mana and turns surplus mana into damage! Brimming Cup restores +10% linh lực, raises a 10% body shield, gives 2 Water stacks, AND **SPILLS OVERFLOWING LINH LỰC AS FREE HITS**! Swelling Tide Palm refunds +3% linh lực! Backwash Seal (2s CD!)—which is dead weight on split-element decks—becomes an absolute MONSTER on a 5-Water deck: **EVERY 3RD WATER ART ECHOES AT HALF POWER AND REFUNDS +2% LINH LỰC!** That means Backwash Seal regularly double-casts Swelling Tide Palm, Brimming Cup, and Gathering Wave while refilling mana! Meanwhile, Swelling Tide Palm adds uncapped Tide on every Water art AND every heal (from Deep Lake, Gathering Wave, and broken Brimming Cup shields!), unlocking Deep Lake exits, Gathering Wave Crests, Brimming Cup step-3 crashes, and Swelling Tide Palm's 5-wave + Water-stack detonation—all pulsing along Moon over the Tide's 6-pulse lunar wave!",
+      "how_to_improve": "The 5-card deck and tree are already near-flawless; all this Tide Rite elder lacks is a signature Kết Đan named artifact set to honor Vọng Triều Các and smooth the tiny friction where Deep Lake Stance's exit and Swelling Tide Palm occasionally compete to eat the same Water stack pile. Adding a named Tide-Bell or Sea-Pavilion Robe that preserves 2 Water stacks when spent—or lets Moon over the Tide's peak pulse guarantee a Backwash echo—would elevate him into the global top 20.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Midwinter Last Tide (Đông Chí Mạt Triều): Reserve art (no deck bloat!) that fires automatically whenever Brimming Cup triggers 3 mana-overflow hits in a fight, banking +2 Tide and restoring 1 Water stack so Deep Lake and Swelling Tide Palm never starve each other."
+        ],
+        "new_items_or_sets": [
+          "Vọng Triều Pavilion Bell & Sea-Spray Robe (Vọng Triều Song Bảo — 2pc Named Set for Bạc Hải Âm): G3 Water Bell + G3 Water Robe — 2pc 'The Tide Returns': Whenever Swelling Tide Palm or Deep Lake Stance spends Water stacks while Rising Tide is active (>50% linh lực), refund 2 Water stacks immediately (1/5 s).",
+          "Tide-Rite Conch Pendant (Triều Lễ Loa Bội): G2 Water necklace — Backwash Seal's 3rd-Water-art echo deals 65% strength instead of 50% during Moon over the Tide's rising half-cycle."
+        ],
+        "new_effects_or_systems": [
+          "Mana-Overflow Archetype Scaling ('Brimming Gauge'): Extend Brimming Cup's 'overflowing linh lực spills as damage' mechanic into a broader Water/Thái Âm stat (`overflow_damage_pct`), rewarding high-mana-cap, high-regen decks that stay pinned above 90% linh lực."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A spotless 5-card mono-Water engine where Brimming Cup's mana overflow, Swelling Tide Palm's uncapped Tides, Backwash Seal's 3rd-cast echoes, and Rising Tide's double Water stacks lock together effortlessly.",
+        "biggest_gap": "Still wearing three generic base items with no named Vọng Triều Các set, and Deep Lake exit occasionally competes with Swelling Tide Palm for the same Water stack pile."
+      }
+    },
+    "dang_bich_luu": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Đằng Bích Lưu pilots a lively, brawling 7-card Wood-Water hybrid that genuinely captures the surge of a spring river flood—and posts a healthy 68.7% Kết Đan Percentile with zero dead scoped mods. Her 4-card Verdant Cycle Scripture backbone (Seed of Spring, Rooted Form, Second Spring, Harvest Bloom) is one of the most reliable sustain-and-detonation cores in the game: Rooted Form feeds Seeds and Poison, Seed of Spring sprouts Wood stacks and heals, Second Spring scales into heal-nuke-replays, and Harvest Bloom detonates 12 Poison or 4 Seeds or 10 Wood stacks for 4x Chaos ripples. Better yet, those constant heals directly fuel Swelling Tide Palm's uncapped Tide counter, while her unique G3 Banner of the Lead Raft (+14% Water atk, +8% Water spd, +1 Water buff stack grant) plus three Water-haste notables (+38% Water speed!) make her Water half snap out at blistering tempo.\n\nFrom a strict Slay the Spire deck-tightness standpoint, however, two glaring clogs keep her out of the 8.5+ elite bracket. First, her thesis says 'Rides her own Water hits like a flood,' and The Flood Takes It rewards striking with **THREE WATER ARTS IN A ROW** by breaking the foe's guard (Exposed 3s). Yet ONLY TWO of her 7 cards are Water arts! Every time Seed of Spring, Harvest Bloom, Rooted Form, Second Spring, or Anchor Drop fires between casts, it shatters her 3-in-a-row Water streak, leaving that juicy Exposed payoff wildly unreliable. Second, Anchor Drop (base weapon, 6s CD, 3.45c slow vanilla Physical hit) is classic 7th-card dead weight—ignoring every Wood, Water, and haste modifier in her build while breaking her Water streak!",
+      "how_to_improve": "Cut generic Anchor Drop immediately (or upgrade her base anchor into a Water-tagged Raft-Pole weapon art!) so she holds 3 Water cards and stops dropping slow unscaled Physical bricks into the middle of her Water streak. Better yet, add a rule on Banner of the Lead Raft allowing Seed of Spring or Second Spring heals to preserve (not reset) her Water-hit streak—instantly uniting her Verdant Cycle healing with The Flood Takes It's 3-hit Exposed guard-break!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Spring-Raft Steering Pole (Xuân Phiệt Đọa Sào): A 3.5s CD Water+Wood weapon art replacing vanilla Anchor Drop — counts as BOTH Water and Wood, preserves Water streaks, lays 1 Water buff stack (feeding Swelling Tide Palm!), and sprouts 1 banked Seed.",
+          "Log-Jam Ward (Mộc Tắc Chướng): A 6s CD Water+Wood defensive ward that absorbs a blow and converts it into 1 Tide + 2 Poison stacks on the attacker."
+        ],
+        "new_items_or_sets": [
+          "Banner of the Lead Raft Passive — 'Ride the Crest': Non-damaging healing/stance arts (Rooted Form, Second Spring) do NOT reset The Flood Takes It's consecutive Water-art streak, and landing 3 consecutive Water arts grants +2 Tide.",
+          "River-Pearl Honey Jar (Hà Châu Mật Hồ — 2pc Set with Lead Raft Banner): G2 Water/Wood charm — 2pc 'Spring Flood': Whenever The Flood Takes It applies Exposed, Harvest Bloom's cooldown drops by 1.5 s."
+        ],
+        "new_effects_or_systems": [
+          "Streak Grace Rule ('Flow Persistence'): Allow 'N elemental arts in a row' streak counters (like The Flood Takes It) to ignore non-damaging heals/stances/wards and only reset on off-element *attacks*, making dual-element hybrid decks far less punishing to pilot."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A rock-solid 4-card Verdant Cycle healing/bloom engine feeding Swelling Tide Palm's Tide counter alongside +38% hasted Water disruption from Banner of the Lead Raft.",
+        "biggest_gap": "Only 2 of her 7 cards are Water arts—and vanilla Anchor Drop clogs the rotation—constantly shattering The Flood Takes It's 3-Water-arts-in-a-row Exposed streak."
+      }
+    },
+    "ky_ngan_chuc": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Kỷ Ngân Chúc is one of the most audacious, high-concept combo turrets in Ten Thousand Daos—a literal Slay the Spire zero-cost Watcher/Silent shiv-storm built out of 3 Talismans, 22 matched scoped mods, 0 dead mods, and over +105% Talisman art speed! Look at the sheer beauty of her relic & keystone alignment: Talisman-Bearer's Ring (Paid in Advance) makes EVERY talisman cost ZERO linh lực at the 'cost' of slotting only talismans, wards, and escape—zero downside! Keystone Thousand Talismans grants +45% talisman attack and +50% talisman speed at the 'cost' of non-talismans dealing 30% less—zero downside! The Silver Candle paints her opening talisman twice, and Candle and Ink 2pc (Seven Stars in One Stroke) detonates ALL Wood debuff stacks for 0.85 Chaos each on every 7th talisman thrown—stacking right on top of Seven-Star Talisman's own 7th-star 2.8 Chaos burst! With Handle Points binding/slowing the foe and doubling the next Seven-Star Talisman at 100% strength, she machine-guns stars every ~1.2 seconds into relentless dual-detonations.\n\nSo why is this dazzling Hall-Mistress sitting at only 55.0% Kết Đan Percentile instead of top-10%? Two crystal-clear deckbuilder blind spots! First, **one-third of her 3-card deck is practically redundant!** Her Rain-Fast Ink Art layer-1 passive (Rainfast Ink) ALREADY makes all her Painted Stars and talisman debuffs permanently uncleansable—yet card #3, The Rain Does Not Take It (10s CD, 0 damage!), spends a full card slot just to make them uncleansable for 8s and deal a tiny 0.25 Cold *only if the foe tries to cleanse*! Against the 80%+ of foes who don't spam cleanses, card #3 is a dead turn that merely ticks her 7-talisman counter. Second, **ZERO DEFENSE!** Talisman-Bearer's Ring explicitly permits WARDS, yet she carries zero wards, zero shields, zero heals, and 48 can_cot (-4.8% healing taken)—and Paid in Advance renders all +25% of her linh lực regen mods virtually idle!",
+      "how_to_improve": "Rework The Rain Does Not Take It (or add a 4th card—a Talisman Ward!) so she actually uses the Ward slot Talisman-Bearer's Ring leaves open! Turning The Rain Does Not Take It into a 6s CD Talisman Ward that raises a 12% max-HP shield, paints +1 Dipper Star when struck, AND keeps its anti-cleanse thorns immediately fixes BOTH her glass-cannon fragility AND her dead 3rd-card problem without touching her zero-cost machine-gun engine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Painted-Screen Paper Ward (Họa Bình Chỉ Chướng): A 6s CD Wood+Talisman+Ward art (fully legal under Talisman-Bearer's Ring!) that raises a 12% max-HP ink ward; if broken or hit, it paints 1 Dipper Star on the attacker and counts as 1 talisman thrown toward Seven Stars in One Stroke.",
+          "Vermilion-Soot Counter-Stroke (Chu Mặc Hồi Bút): Reserve art triggered automatically when Seven Stars in One Stroke detonates, restoring 6% max HP and laying 2 Wood debuff stacks to kick-start the next 7-star cycle immediately."
+        ],
+        "new_items_or_sets": [
+          "Gourd of Rainfast Ink Revision — 'Overflowing Ink': Since Talisman-Bearer's Ring makes talismans free, convert excess linh lực regen (above 95% linh lực) into +1% Talisman damage per 2% regen, making all her dead mana-regen mods pull real weight!",
+          "Mặc Yên Seal-Wax Brush (Mặc Yên Họa Bút): G3 Talisman utility trinket — The Rain Does Not Take It also paints 2 Dipper Stars on cast so it is never a zero-offense turn against non-cleansers."
+        ],
+        "new_effects_or_systems": [
+          "Free-Cast Overflow Conversion ('Paid in Full'): A universal rule or keystone companion for zero-cost relics like Paid in Advance where staying at 100% linh lực grants +10% ward strength or +1% art speed per unused mana-regen tier, preventing mana-regen stats on set pieces from turning idle."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-cost, +105%-haste 3-card Dipper machine-gun where Handle Points' 100% echoes, Silver Candle, Thousand Talismans, and Candle and Ink 2pc chain relentless 7-star dual detonations.",
+        "biggest_gap": "The Rain Does Not Take It redundantly duplicates her own permanent Rainfast Ink passive as a zero-damage 3rd card, while zero wards leave a low-HP caster exposed at Kết Đan."
+      }
+    },
+    "me_phu_van": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Mễ Phù Vân has one of the coolest, most imaginative control-summoner identities in Wave 14—and simultaneously commits one of the funniest Slay the Spire deckbuilder blunders possible: he built an Echo Form deck and forgot to draft ANY attacks to echo! Look at the awesome mechanical foundation he starts with: Cloud in the Pool (7s CD) paints a Cold reflection-double companion (strikes every 2s, 1 decoy, 6% ward) that **COPIES YOUR NEXT TWO DAMAGING ARTS AT 50% STRENGTH** and grants Water buff stacks—and recasting before it fades refreshes its copies and adds another decoy! Door Guardian unrolls a Wood companion striking every 1.5s that absorbs 3 enemy hits as decoys! Paper Puppets and Paper Army juice both companions by +22.5% companion power and +15% HP! Ink Rain lays a non-stance Field (cleverly never overwriting Deep Lake Stance!) dripping Slowed Time and Wood debuffs, while Upside-Down Sky swaps places with his double to dump curses and debuffs onto it.\n\nNow count how many of his 5 arts actually have direct damage (`c_art > 0`): **ZERO!!** Cloud in the Pool (`c_art=0`), Upside-Down Sky (`c_art=0`), Deep Lake Stance (`c_art=0`, only bursts on exit!), Door Guardian (`c_art=0`), and Ink Rain (`c_art=0`)! His centerpiece art Cloud in the Pool literally sits there holding two shiny 50%-echo charges with NO direct damaging art in the deck to copy except the occasional Deep Lake exit! Likewise, Mirror Lake ('after you evade, your next art deals L5 +15') has almost no direct art to buff and only 2.6% evade to trigger it. At Kết Đan (32.3% Realm Pct), hiding behind decoys while two small summons peck slowly with zero echoable nuke simply loses the damage race.",
+      "how_to_improve": "Slot ONE crisp, hard-hitting Water or Wood damaging art immediately! Swapping Upside-Down Sky (a situational anti-curse tech card that leaves you with 5 zero-damage cards) for a 4s–5s direct Water nuke like Swelling Tide Palm or a painted Ink-Wave strike suddenly turns Cloud in the Pool's 2-copy echo into a terrifying double-tap engine, gives Mirror Lake a real target, AND turns Deep Lake's Water stacks into a genuine win condition! Also replace his two breakthrough-only notables (Pale Ink, Still Pond) with companion haste or Water attack.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Painted-Carp Splash (Họa Lý Dược): A 4s CD Water+Brush direct damaging art (2.0c Cold) specifically designed to be echoed at 50% by Cloud in the Pool; when echoed by a reflection-double, both hits command Door Guardian to make an extra strike.",
+          "Pool-House Ink Wash (Đàm Mặc Trùng): A 5s CD Water+Wood damaging wave (1.8c) that deals +15% more damage per active decoy or companion and refreshes Ink Rain by 1 s."
+        ],
+        "new_items_or_sets": [
+          "Pool House Mirror Revision — 'Reflected Brushstroke': While a reflection-double from Cloud in the Pool stands, casting a non-damaging scroll or field art (Ink Rain, Door Guardian, Upside-Down Sky) consumes 1 copy charge to fire a free 1.2c Cold mirror bolt—so zero-damage control turns still trigger the double!",
+          "Đàm Ảnh Scroll-Case (Đàm Ảnh Quyển Đồng — 2pc Set with Pool House Mirror): G3 Wood/Water utility — 2pc 'Living Ink': Whenever a decoy absorbs an enemy hit, your next Water or Companion hit deals +25% damage."
+        ],
+        "new_effects_or_systems": [
+          "Companion-Echo Fallback Rule: If an echo buff ('copies your next damaging art') is about to expire unused, automatically convert unused copy charges into instant companion bonus attacks—preventing echo-summon hybrids from wasting their signature mechanic."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Cloud in the Pool's reflection-double, Door Guardian's 3-hit decoy summon, and non-colliding Ink Rain + Deep Lake Stance create a wonderfully flavorful hall-of-mirrors defensive shell.",
+        "biggest_gap": "All FIVE of his arts have `c_art=0`, leaving Cloud in the Pool's 2-charge 'echo your next damaging art' mechanic starved of direct damage targets and dragging him to 32.3% Elo."
+      }
+    },
+    "lo_xuong_van": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Lô Xướng Vãn has gorgeous atmospheric flavor—an aging river boatman singing through a long twilight battle before dropping the sunset cloud—and a genuinely neat unique item in Stern Lamp of the Evening Boats (+2s duration to all three Fishing Boats Sing at Dusk songs). His Sunset Cloud Canon also has an intriguing uncapped late-game clock: The Sunset Clouds Fly with the Lone Duck lays a non-clashing Field dripping 1 Earth stack/s, 1% heal/s, Slowed Time at 5+ stacks, and advancing his Glow Clock (+4% Earth damage per 6s via The Glow Deepens), while Oars Together (+20% art speed + 2 Slowed Time for 6s) and Coming Home at Dusk (8s mana/res song) smooth out the mid-fight rhythm.\n\nIn actual Kết Đan combat (28.3% Realm Percentile), however, this 8-card deck drowns in passive utility bloat and internal stack cannibalization. First, FIVE of his 8 arts deal ZERO direct base damage (Lone Duck Field, Second Spring, Coming Home at Dusk, Oars Together, and The Ninth Verse—which only triggers once per fight after Wounded!), AND his centerpiece finisher Last Light on the Field is LOCKED for the first 10 seconds! That leaves only Sinking Weight (6s CD) and vanilla Anchor Drop (6s CD) to deal damage during the crucial opening 10 seconds—like drawing five defend/power cards in Spire Acts 2–3 while the enemy scales unchecked. Second, his TWO Earth payoffs actively cannibalize each other: Sinking Weight spends 6 then 9 Earth stacks, while Last Light on the Field consumes ALL Earth stacks at +12%/stack—so firing Sinking Weight right before Last Light wipes out your own finisher's payload! Third, Stern Lamp's +16% `[moc, buff]` mod and Millstone's +10% `[tho, slow]` mod are BOTH dead (Anchor Drop is Physical, not Earth, and his Earth arts lack the `slow` tag), while Second Spring has zero Wood/Seed/Rooted triggers to reach its step-1 strike.",
+      "how_to_improve": "Trim the 8-card bloat and stop Earth-stack cannibalization! Cut vanilla Anchor Drop (or give him a named Boatman's Earth+Slow Iron Anchor that activates Millstone's dead `[tho, slow]` mod and lays 2 Earth stacks on hit!) and fold Coming Home at Dusk or Second Spring out for a brisk 3s–4s Earth+Song damage art that prints Earth stacks during the opening 10s so Last Light unlocks early AND both Sinking Weight and Last Light have plenty of Earth stacks to eat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "River-Toll Iron Anchor (Giang Độ Thiết Mao): A 5s CD Earth+Slow+Song weapon art replacing vanilla Anchor Drop — finally activates Millstone's dead `[tho, slow]` +10% attack mod, lays 2 Earth stacks + 1 Slowed Time, and advances the Glow Clock by +2 s.",
+          "Twilight Oar-Stroke (Mộ Trạo Đả): A 3.5s CD Earth+Song quick damaging strike that lays 2 Earth stacks without consuming them and gains +15% damage while any Evening Song is playing."
+        ],
+        "new_items_or_sets": [
+          "Stern Lamp of the Evening Boats Revision — 'Dusk Keeps Its Glow': Replace its dead +16% `[moc, buff]` mod with +16% `[tho, debuff]` AND add 'When Sinking Weight spends Earth stacks, Last Light on the Field remembers half of them as virtual Glow stacks for its next cast'—eliminating stack cannibalization!",
+          "Eighth-Verse River Oar (Bát Khúc Lỗ — 2pc Set with Stern Lamp): G3 Earth/Wood staff — 2pc 'Sing Through the Dark': While any Evening Song holds, Last Light on the Field's 10 s lockout drops to 6 s."
+        ],
+        "new_effects_or_systems": [
+          "Non-Cannibalizing Stack Memory ('Spent-Stack Echo'): Allow slow late-game finishers like Last Light on the Field to scale off *both* current Earth stacks AND stacks spent in the last 6 s, so mid-fight spenders (Sinking Weight) become combo accelerators instead of friendly fire."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stern Lamp of the Evening Boats cleanly extends all three Evening Songs by +2 s, while Millstone's Grinding Weight turns slow Anchor Drop into Slowed Time fuel for Sinking Weight.",
+        "biggest_gap": "Five of his eight cards deal zero direct damage while Last Light is locked for 10 s, and Sinking Weight actively cannibalizes the Earth stacks Last Light needs to finish."
+      }
+    },
+    "do_xich_linh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Đồ Xích Linh is the single most instructive Slay the Spire 'spreadsheet trap' comparison in Waves 13–14! Look at her numbers: 3-card lean deck, complete 3-piece unique G3 set (Red Band), 21 matched scoped mods, only 1 dead mod—yet she plunges to **21.2% Kết Đan Percentile**, while her junior sect-mate Đàm Dạ Hỏa (#188) runs the EXACT SAME 3-card engine with zero named gear and crushes Trúc Cơ at 74.1%! Why does Đồ Xích Linh's tricked-out gear actively betray her deck?\n\nUncover the three brutal misalignments under the hood: (1) **Her 3-piece set sabotages her own HP-paid engine!** Red Band 3pc ('First and Often') makes her first three Fire cuts each fight cost **ZERO HEALTH**—directly starving Wine in the Night-Glow Cup (which fills per 5% HP paid!) AND delaying Debt Blade's missing-HP multi-strike ramp right when Kết Đan tempo is decided! (2) **Massive wasted Burn investment with ZERO Burn arts!** Her G3 Sabre (+16%), G3 Ring (+20%), 2pc (+10% duration), Fire Poison (+16%), and Clinging Embers (+16%, +6% over_time) pour **+68% Burn effect** into `[hoa, debuff]`—yet NONE of her 3 arts natively applies Burn! Her ONLY Burn comes from Red Band's 6 opening stacks (which expire in 6s) and tiny 1-stack crit procs on a +6% crit build, with zero Burn payoff art! (3) **Physical Debt Blade is orphaned from her Fire gear!** Debt Blade (her 3s CD carry!) is pure Physical `[sword, quick, blood]`—meaning +31% `[fire]` attack and +22% `[fire]` speed from her G3 Sabre and Ring completely IGNORE it, while Burning Blade's `+6% [sword, hoa]` is a dead mod because Crescent is `[sabre, fire]` (not sword) and Debt Blade is `[sword]` (not Fire)! Add zero wards/shields, zero Keystones, and a Tier-0 Aux Canon at Kết Đan, and this 3-card aggro deck simply stalls out.",
+      "how_to_improve": "Align her 3-piece Red Band set and tree with what her 3 cards actually DO (Bleed + HP-cost + Fire/Physical conversion)! Convert Debt Blade via a Red Feather Sabre passive into a Fire+Sword Blood cut (immediately unlocking all +31% Fire attack, +22% Fire speed, and Burning Blade's dead `[sword, hoa]` mod!), rewrite Red Band 3pc so her first three Fire cuts *still count their HP cost toward the Night-Glow Cup* even when waived AND apply Bleed+Burn together, and add a 4th Fire-Blood finisher or Blood-Shield ward so she survives Kết Đan burst.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Caravan-Toll Cauterize (Cướp Đạo Lạc Huyết): A 5s CD Fire+Blood+Sabre art that converts every Bleed stack on the foe into 1 Burn stack without removing the Bleed, healing 2% HP per stack seared—finally paying off all +68% of her Burn gear and tree!",
+          "Red-Band Blood Mantle (Xích Đội Huyết Giáp): A 6s CD Fire+Blood ward costing 5% HP (filling Night-Glow Cup and fueling Debt Blade!) that forges a 14% max-HP Blood Shield scaling with missing HP."
+        ],
+        "new_items_or_sets": [
+          "Red Band 3pc Rework — 'First and Often, Paid in Red': Your first three Fire cuts count as having paid 5% HP for Wine in the Night-Glow Cup even while their actual HP cost is waived, AND Red Feather Sabre grants the `[fire]` tag to Debt Blade!",
+          "Gambler's Ember Ring Revision: Swap +20% `[hoa, debuff]` for +15% `[bleed]` damage + +8% crit chance so her actual Bleed engine and Red Band crit-Burn procs both roar to life."
+        ],
+        "new_effects_or_systems": [
+          "Virtual Cost Credit ('Free-Pay Synergy'): When a relic waives an art's HP cost (`hp_cost_red`), still credit the waived health toward 'HP paid' counters like Wine in the Night-Glow Cup—preventing 'cost-reduction' set bonuses from accidentally nerfing self-harm engines!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still packs the visceral 3-card Pay in Blood + Crescent of Red Sand + Debt Blade HP-surfing core with 38% total health leech.",
+        "biggest_gap": "Red Band 3pc waives the HP costs her Night-Glow Cup wants, her gear/tree invests +68% into Burn with zero Burn arts, and her Fire weapon/ring completely ignore her Physical Debt Blade carry."
+      }
+    },
+    "chung_tan_huong": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Chung Tàn Hưởng is a poignant case of lovely lore-driven thematic pairing ('a bell and a hammer') that completely fails to connect mechanically as a deck—explaining why this Kết Đan stage 2 Grand Elder languishes at 19.2% Realm Percentile. Look at his 5-card list and notice that it consists of TWO isolated 2-card mini-engines plus one generic axe brick, with ZERO mechanical bridges between them:\n\nMini-Engine A (Canopy Bell Canon): Hang a Bell (5s CD, 0 damage!) hangs permanent Canopy Bells (+3 evade, +4 accuracy, and a draining -0.3%/s linh lực upkeep each) to scale The Line Rings (6s CD, 1.0c Chaos +35% per bell + 1 Slowed Time). Mini-Engine B (Molten Bronze Litany): Pour Molten Bronze (3s CD, 1.5c Fire, 1 Burn, 1 Bronze charge; Slows at 3+ Bronze) fuels Hard as a Bell (9.5s CD, 0 damage!), which WIPES ALL Bronze charges to raise a stance ward (+5% HP and +15% ward res per charge). Notice the brutal tempo math at Kết Đan 2: two of his five cards deal ZERO damage on long cooldowns (5s and 9.5s), Hang a Bell bleeds his mana bar dry to ramp a modest 1.0c base nuke, Hard as a Bell destroys his own 3-Bronze Slowed Time threshold every time he blocks, and **Canopy Bells and Bronze Charges NEVER interact!** Worse, his Fire lamp (+14% `[hoa]`), Fire canon, and Fire notables don't boost Wood/Chaos `the-line-rings`, notable Pyroclast carries a dead `+10% [hoa, slow]` mod (vanilla Mountain Cleave is Physical, not Fire!), Long Candle is a non-combat lifespan node, and he runs two Tier-1 canons with zero Keystones and zero sets at Kết Đan stage 2.",
+      "how_to_improve": "Fuse his two bell-and-foundry halves into ONE real StS engine! Give his unique Last Blue Lamp a bridging passive: casting Pour Molten Bronze rings all hung Canopy Bells for free mini-pulses (and casting Hard as a Bell converts spent Bronze charges into +1 free Canopy Bell with zero upkeep!). Replace generic Mountain Cleave with a Fire+Slow+Bell Founding Hammer art (immediately activating Pyroclast's dead `[hoa, slow]` mod!) and swap Long Candle for a Fire/Ward Keystone so he hits like a true Kết Đan 2 Grand Elder.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bell-Founder's Casting Hammer (Chú Chung Chùy): A 5s CD Fire+Slow+Bell weapon art replacing vanilla Mountain Cleave — activates Pyroclast's dead `[hoa, slow]` mod, lays 2 Bronze charges, and deals +25% damage per hung Canopy Bell (unifying both canons!).",
+          "Blue-Oil Tempering Toll (Thanh Du Thối Linh): A 6s CD Fire+Wood+Bell art that refreshes Burn stacks and converts 1 Bronze charge into +4% linh lực regen for 6 s, eliminating Canopy Bell's upkeep choke."
+        ],
+        "new_items_or_sets": [
+          "The Last Blue Lamp Passive — 'The Colour of the Flame': Whenever Hard as a Bell spends 2+ Bronze charges, it automatically hangs 1 upkeep-free Canopy Bell and fires The Line Rings at 75% power—transforming defense directly into offense!",
+          "Founder's Crucible Bell (Tổ Lô Thanh Chung — 2pc Set with Last Blue Lamp): G3 Wood/Fire Ward Bell — 2pc 'Lingering Ring': Your hung Canopy Bells cost 50% less upkeep and add +1 Burn stack whenever The Line Rings hits."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Counter Fusion ('Resonant Forge'): Allow shared-tag arts (`bell`) to cross-trigger stack economies (Bronze charges counting as virtual Canopy Bells at 0.5x and vice versa), turning two slow half-engines into one cohesive bell-forger archetype."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hard as a Bell's Bronze-scaled stance ward and Heard Through the Roots' opening evade-dampen give him a respectable early defensive cushion.",
+        "biggest_gap": "Canopy Bells (mana-draining Wood setup) and Bronze Charges (ward-wiped Fire setup) never interact, leaving two slow 0-damage turns, a dead `[hoa, slow]` mod, and Tier-1 scaling at Kết Đan 2."
+      }
+    },
+    "vien_co_yen": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Viên Cô Yên is a thing of pure, unadorned Slay the Spire beauty—an iconic 3-card block-counter lockdown deck that dominates Trúc Cơ at 86.0% Realm Percentile (1.589x median!) with zero wasted buttons! Think of the cleanest Ironclad Barricade + Metallicize + Flame Barrier + Body Slam shell you have ever drafted, trimmed down to its three sharpest cards:\n\n1. **Zero-Clash Fused Stance!** Hold the Sand (5s CD, permanent Field stance) and Iron Hide Stance (6s CD, +120 resistance, +35 block, +1 Metal buff stack every time you are struck) explicitly fuse into `hold-the-sand-iron`, giving her BOTH permanent layers at once! While her sand ring holds, every second tags the foe with 1 Earth stack (6s) and 1 Slowed Time (2s)—and if the foe dares press or act, its next ready art is delayed by 0.4s! 2. **An Impenetrable Block Wall!** Stacking +10 main canon, +9 aux manual, +35 Iron Hide, +15 Lone Smoke Sabre, +16 Caravan Shield, +8 Father's Road 2pc, and +30 across three block notables gives her an absurd **+123 Block Rating** at Trúc Cơ! 3. **A Quadruple-Stacked Payoff on Answering Cut (4s CD)!** Every time she blocks (constantly!), Answering Cut amps by +50% Physical damage (2.4c) and applies Off Guard (2s); Father's Road 2pc (The Rider Comes In) ALSO lays an Earth slow stack and amps Answering Cut by ANOTHER +25% against slowed foes (which Hold the Sand guarantees!); Lone Smoke Sabre (Smoke on the Road) makes Answering Cut CANNOT MISS while Hold the Sand holds; and Iron Hide's stacked Metal buffs multiply every cut even further!\n\nThe ONLY flaw keeping this 3-card diamond from a 9.5+ is a slightly sloppy Đạo Đồ tree: Millstone's `+10% [tho, slow]` is a dead mod, and Crushed Stone / Earth Root's `+18% [tho]` attack + `+35% [tho]` crit damage do literally nothing because Hold the Sand has `c_art=0` while both damaging arts are Physical/Metal!",
+      "how_to_improve": "Clean up those wasted Earth-offense tree notables! Swap Crushed Stone and Millstone (two dead Earth-damage/crit-damage nodes on a 0-Earth-damage deck!) for Metal/Physical attack, crit chance, or Layered Earth Keystone (which stacks +3% defense per block up to +30% and closes evade—an absolute dream on a +123 block fortress!). That single tree cleanup turns an 8.5 masterpiece into a terror.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Caravan-Wall Riposte (Xa Trận Phản Đao): Reserve art (no deck bloat!) that fires automatically on her 3rd blocked hit inside Hold the Sand, dealing a free 0.9c Earth+Physical sand-slash that finally scales off Earth notables and refreshes Hold the Sand's slow."
+        ],
+        "new_items_or_sets": [
+          "Caravan Shield Passive — 'Wagon-Circle Brace': Blocking a hit reduces Answering Cut's cooldown by 0.5 s (once per pulse), turning high-frequency attackers into instant Answering Cut punish loops!",
+          "False-Route Dispatch Seal (Ngụy Đồ Lệnh): G2 Earth/Metal charm — adds +10% Physical damage taken per Earth stack on foes inside Hold the Sand."
+        ],
+        "new_effects_or_systems": [
+          "Sand-Ring Earth Thorns: Allow Earth-tagged Field stances like Hold the Sand to trigger a tiny 0.25c Earth tick damage per second (scaling with Earth attack/crit notables), so Earth-tree investment naturally enhances pure defensive Field builds."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-sharp 3-card fused-stance fortress (+123 block rating!) where Hold the Sand, Iron Hide, Lone Smoke Sabre, and Father's Road 2pc quadruple-stack onto Answering Cut for 1.59x Trúc Cơ dominance.",
+        "biggest_gap": "Millstone (`[tho, slow]` dead mod) and Crushed Stone invest heavily in Earth attack and Earth crit damage despite her kit dealing 100% Physical/Metal damage."
+      }
+    },
+    "tong_mac_tinh": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Tống Mặc Tinh is a super interesting contrast to his Hall-Mistress Kỷ Ngân Chúc (#202): running the exact same 3 Painted Dipper + Rain-Fast Ink talismans at Trúc Cơ 2, he actually outperforms her relative to his realm (81.4% Realm Pct, 1.500x median!) with ZERO named artifacts! From a Slay the Spire perspective, it's easy to see why his numbers hold up at Trúc Cơ: Handle Points (bind + slow + 100% double-cast) into Seven-Star Talisman (2.5s CD, fast 7-star 2.8 Chaos detonation + Wood debuffs) is a super punchy 2-card burst core, and Keystone Ageless Pine hands him a massive raw survival cushion (+41.6% max HP and +2.52% HP/s regen!) while base axe Mountain Cleave adds chunky 3.2c raw swings.\n\nYet looking past raw Trúc Cơ stat-sticking, the deck's actual engineering feels strangely half-baked. First, Keystone Ageless Pine's actual effect ('Your Wood **buff** stacks never fall off') is **100% DEAD**—he has ZERO Wood buff generators (only Wood debuffs on the foe!), meaning he paid -25% Fire resistance strictly for flat HP/regen stats. Second, just like Kỷ Ngân Chúc, card #3 (The Rain Does Not Take It, 0 damage, 10s CD) largely duplicates his own permanent Rainfast Ink passive, wasting 25% of his 4-card deck against non-cleansers. Third, equipping a generic battle-axe (Mountain Cleave) on a refined astronomical star-chart scribe feels awkward both mechanically (cannot be doubled by Handle Points, ignores all `[talisman]` and `[moc, debuff]` passives) and thematically, while 2 of his 4 notables (Lucky Sprout, Forest Floor) are pure out-of-combat economy nodes, and his Array Mind (+8% formation power) has zero formation arts!",
+      "how_to_improve": "Swap his generic battle-axe (`phu`) for a Star-Chart Brush or Dipper Array Mirror that unlocks a Wood+Talisman+Formation art (which CAN be doubled by Handle Points, activates his Array Mind +8% formation power, AND scales with all his `[talisman]` passives!). Replace Keystone Ageless Pine with Thousand Talismans (or a Wood-debuff/Formation keystone) and trade Lucky Sprout/Forest Floor for Ink Pool/Cursive Script talisman-speed notables so his build wins on tight combo synergy instead of raw HP stat-sticking.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dipper-Leyline Star Chart (Đẩu Mạch Tinh Đồ): A 5s CD Wood+Talisman+Formation art replacing vanilla Mountain Cleave — paints 2 Dipper Stars, lays a 6 s formation (+15% talisman accuracy and +1 Wood buff stack/s to wake up Ageless Pine!), and scales off Array Mind.",
+          "Fungal-Moon Counter-Ward (Nguyệt Khuẩn Chướng): A 6s CD Water+Talisman ward that absorbs a strike and paints 1 Dipper Star on the attacker."
+        ],
+        "new_items_or_sets": [
+          "Vermilion-Soot Star Brush (Chu Tùng Tinh Bút — Named G2 Wood Brush replacing base Axe): Replaces Mountain Cleave with Dipper-Leyline Star Chart and makes Handle Points also extend enemy Wood debuffs by 2 s.",
+          "Eclipsed Paint-Stone (Thực Nguyệt Nghiễn): G2 Water/Wood utility mirror — The Rain Does Not Take It grants +12% talisman art speed for 6 s on cast so it is never a dead turn against non-cleansers."
+        ],
+        "new_effects_or_systems": [
+          "Formation-Talisman Bridge ('Star-Line Nodes'): Allow talisman marks (like Painted Stars) to count as formation nodes, letting `formation_power_pct` directly amplify Dipper 7-star burst damage for Formation-Scribe hybrids!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Handle Points doubling Seven-Star Talisman backed by Ageless Pine's massive +41.6% HP and +2.52% regen cushion easily stat-checks Trúc Cơ at 81.4% (1.50x median).",
+        "biggest_gap": "Ageless Pine's Wood-buff keystone effect is completely dead, The Rain Does Not Take It duplicates his permanent passive, and a generic battle-axe clashes with his talisman scribe shell."
+      }
+    },
+    "yen_hoi_do": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Yến Hồi Độ is one of the funniest, most stubborn Slay the Spire 'cockroach' builds in the entire cast—an 88-year-old rogue ferryman rocking TWO Tier-0 primers and 3 cards who somehow grinds out an astonishing **80.6% Trúc Cơ Percentile (1.474x median!)**! How on earth does he pull it off? Pure, unapologetic regen-and-Poison attrition: Rooted Form wraps him in damage reduction, healing amp, and relentless 2-Poison-per-pulse ticking, while his gear and tree stack an absurd **+70.6% health_regen_inc_pct + +0.8% max HP/s regen + +18 block + +16% healing + a 15% clutch emergency heal at <25% HP**! Meanwhile, Pole Vault (3.5s CD, 0.3s enemy art delay) and Backwash Seal (2s CD) chip and disrupt enemy cast rhythms while his Poison slowly dissolves anyone who can't burst through his regeneration wall.\n\nFrom a critical deckbuilder's eye, however, this cockroach wins *despite* three hilariously broken synergies hiding in his own kit! First, his unique Stern Lamp of Thủy Khẩu's effect (**No Fare**: 'while you have a companion, regain 1% HP/s') is **100% DEAD**—he has ZERO companions! Second, his unique 2pc set bonus (**No One Drowns**: 'while you have a companion OR are Composed, your **ward** regains 2% of your health/s') is doubly broken: he has ZERO companions, ZERO active wards (`wards=0`), AND Pole Vault (3.5s CD) carries the `movement` tag, constantly breaking Composed every 3.5 seconds! Third, Rooted Form plants Seeds every pulse with ZERO Seed spenders (and zero Wood-buff generators for its 10-Wood overdrive), while Backwash Seal echoes a tiny 1.4c poke instead of a heavy Water art.",
+      "how_to_improve": "Fix the dead companion/ward hooks on his iconic Free Crossing set without ruining his beloved 3-card ferryman charm! Give Ferry Stone (his G2 anchor) a built-in Ward activation or temporary 'Ferry Skiff' companion/ward tag (immediately turning ON both No Fare's 1% HP/s regen AND No One Drowns' 2%/s ward regen!), and swap Pole Vault's movement-Composed conflict—or add a heavy 4th Water-Wood 'River Crossing' art—so Backwash Seal has a real finisher to echo and Rooted Form's Seeds actually sprout into something!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Stone-Anchor Bulwark (Độ Thạch Trấn): A 7s CD Water+Wood ward-attack (2.6c) that raises a 10% max-HP boat-ward (turning on No One Drowns' 2%/s ward regeneration!), eats 3 Rooted Form Seeds to add +6% ward size, and gives Backwash Seal a juicy heavy Water echo target!",
+          "Ferryman's Dog / Skiff-Spirit (Độ Chu Linh): A 10s CD Water+Companion utility art that summons his tethered river-skiff spirit (providing the 'companion' flag for No Fare while granting +6 block)."
+        ],
+        "new_items_or_sets": [
+          "The Free Crossing 2pc & Stern Lamp Revision — 'Steady at the Oar': Change No Fare to trigger 'while in Rooted Form OR with a companion,' and let Pole Vault NOT break Composed when used in Rooted Form, fixing both dead set hooks in one stroke!"
+        ],
+        "new_effects_or_systems": [
+          "Seed-to-Regen Fallback ('Riverbank Drift'): For low-tier Rooted Form decks without a dedicated Seed spender, let excess banked Seeds beyond 5 automatically burst into +1% HP heal and 1 Poison stack—preventing Rooted Form's Seed counter from being wasted text on Tier-0/1 kits."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An absurd +70.6% regen amplification, Rooted Form Poison, +18 block, Pole Vault delays, and a 15% <25%-HP emergency heal turn two Tier-0 manuals into an 80.6% Trúc Cơ cockroach.",
+        "biggest_gap": "His Stern Lamp's companion regen is 100% dead, his 2pc ward-regen breaks on zero active wards and Pole Vault's movement tag, and Rooted Form's Seeds go completely unspent."
+      }
+    },
+    "tan_mac_bach": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Tân Mặc Bách wields the exact same powerhouse Pine Wave True Canon + Hundred Echo Palm Scripture cross-canon engine as his sect brother Địch Kinh Lâm (#198)—and still commands a strong 85.9% Kết Đan Percentile (1.210x median)! When Rolling Barrage Fist's 4 crit-stacking charges slash cooldowns across Second Spring, Ten Thousand Pines Answer, and Answering Palm's 60%/100% art repeats, while Answering Wave turns every heal into Wood stacks and Water stacks, the deck pumps out relentless pressure and sustain. Layer 7 of Pine Wave True Canon also grants him a genuinely spicy new toy: The Wave Comes Back (12s CD), which marks him for 10s and explodes for a massive 4% max-HP heal per blow taken when he dips below 50% HP or the timer ends—triggering a huge burst of Answering Wave Wood/Water stacks right inside Ten Thousand Pines Answer! Plus, Dragon Scales and Azure Claw hand him a meaty +80 resistance penetration and +6% Wood crit chance.\n\nComparing him directly to Địch Kinh Lâm's #29 global 8-card version reveals classic Slay the Spire deck-bloat tax: expanding to 9 cards with a 12s CD non-damaging heal mark (The Wave Comes Back) AND swapping fast 2s Flying Sword Strike for slow 5s vanilla Seal Slam slows his palm/fist Tempo ramp and gives Answering Palm / Second Spring a clunky 5s brick to accidentally echo. On top of that, Gathering Wave STILL lacks any Tide generator to ever Crest, Pine Wave True Canon's `[moc, buff]` duration mod stays dead, his Diligent trait penalizes his own heal-wave engine with -4.8% healing taken, and his Way of Keeping (thu_keep, Shield Wall bastion) has zero active wards or named gear to express his border-warden identity.",
+      "how_to_improve": "Trim the 9-card bloat and lean into his thu_keep Border-Warden identity so he feels distinct from Địch Kinh Lâm! Cut vanilla Seal Slam (and optionally Gathering Wave, since it can never Crest without Tide) to tighten back down to a snappy 7 cards, or replace his generic base Seal with a named Malachite Border-Ward Seal that raises a body shield whenever The Wave Comes Back pops (actually fulfilling thu_keep!) and grants 2 Wood buff stacks to wake up Pine Wave's dead `[moc, buff]` mod.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grey-Pine Boundary Ward (Thương Tùng Giới Chướng): A 6s CD Wood+Ward art replacing vanilla Seal Slam — raises a 10% max-HP Shield Wall (honoring Way thu_keep!) and converts 25% of The Wave Comes Back's overhealing into bonus shield + 2 Tide stacks.",
+          "Malachite-Vein Fist (Khổng Tước Quyền): A 4s CD Wood+Palm+Fist hybrid strike that benefits from BOTH Dragon Scales/Azure Claw (+80 res pen, +6% Wood crit) AND Hundred Echo Palm's `+20% [palm]` crit damage!"
+        ],
+        "new_items_or_sets": [
+          "Thương Tùng Border Seal & Malachite Mail (Thương Tùng Trấn Giáp — 2pc Named Set for Tân Mặc Bách): G3 Wood Seal + G3 Metal Armor — 2pc 'Keep the Boots Outside': When The Wave Comes Back triggers its return heal, automatically fire Ten Thousand Pines Answer's wave twice and gain 3 Wood buff stacks.",
+          "Survey-Token Banner (Khảo Sát Kỳ): G3 Metal/Wood utility — grants +1 Tide whenever Rolling Barrage Fist reaches Cascade (4 Tempo), finally letting Gathering Wave Crest!"
+        ],
+        "new_effects_or_systems": [
+          "Overheal-to-Shield Conversion (thu_keep Synergy): Give Way of Keeping (`thu_keep`) a signature passive turning 40% of excess healing from massive bursts like The Wave Comes Back and Second Spring into a persistent Vigil Body Shield—perfectly marrying Tùng Đào healing with border-warden defense."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Inherits the lethal Pine Wave + Hundred Echo Palm crit-CDR-to-heal-wave engine and adds The Wave Comes Back's massive clutch-heal spike plus +80 resistance penetration.",
+        "biggest_gap": "9-card bloat with slow vanilla Seal Slam clogs his Tempo/Echo cadence, Gathering Wave lacks a Tide generator, and Diligent (-4.8% healing taken) fights his own heal-wave core."
+      }
+    }
+  }
+}

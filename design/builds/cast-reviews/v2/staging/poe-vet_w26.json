@@ -1,0 +1,367 @@
+{
+  "schema_version": 2,
+  "advisor": "poe-vet",
+  "wave": "w26",
+  "reviews": {
+    "khuyet_van_ha": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Khuyết Vãn Hà sits at a respectable 75.2% Realm Pct (39,973 Elo), which might fool a casual glance into thinking her hermit-alchemist build is humming—but once you pop the hood like a PoE theorycrafter, you immediately see she is being carried almost entirely by raw Tier-2 Layer 10/12 stat bloat and G3 gear rather than cohesive buildcraft. Look at her Purple Smoke Furnace Canon's actual damage output: Smoke over the Burner is a tiny 0.8c Fire poke with 3 Burn stacks on a 6s cooldown, and Pill Smoke is a microscopic 0.6c Chaos puff on a 6s cooldown whose entire signature mechanic ('burn a prepared pill once a fight to lay 4 debuff stacks per grade and trigger Second Brewing') is at best a one-shot opener and completely dead in any fight without a combat pill loaded! As a result, her real primary DPS button ends up being generic Gourd Spout (2.46c Physical, 3s CD)—which receives ZERO scaling from her Fire/Wood canon or Dry Kindling notable!\n\nWorse still, her character traits actively sabotage her authored 'healer who outlasts' thesis: Diligent (-4.8% healing_taken_pct), Callous (-4.8% healing_pct), Cautious (-4% max HP), and Alchemist (-2% max HP) chip away at both her health pool and her Second Brewing recovery loop. Meanwhile, her passive tree sinks two of its five Kết Đan stage 2 notables into out-of-combat alchemy stats—Pill Pouch (+5% pill_effect_pct, +1.3% cultivation_speed—literally zero combat value!) and Hundred-Herb Garden (+5.5% herb_growth)—while she wears three blank generic G3 bases with zero named artifacts, zero Keystones, and an un-unlocked Poison Way (doc).",
+      "how_to_improve": "Fix the pill-less combat gap by giving Purple Smoke Furnace Canon a repeatable combat-pill brewing trigger (or letting Second Brewing automatically synthesize a free 'Dantian Pill' every 12s so Pill Smoke can burn repeatedly!) and upgrade her blank G3 Censer and Gourd into a named Cassia-Smoke artifact set that scales Chaos/Fire DoT off dan_dao and pill_effect_pct. Replace Pill Pouch with a real Fire/Chaos DoT notable or Keystone, and swap Gourd Spout for a Fire/Wood elemental weapon art so Dry Kindling actually scales her main filler.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cassia-Sleep Fume (Quế Hoa Mê Yên): A Wood/Chaos Poison art (4s CD) that applies 3 Poison stacks and converts 100% of pill_effect_pct into Chaos DoT multiplier, directly tying into her secret cassia-dosing lore and replacing plain Gourd Spout.",
+          "Self-Stoking Dantian Pill (Nội Lô Ngưng Đan): A reserve art locking 15% linh lực that automatically condenses a Grade-3 virtual pill every 12 seconds, turning Pill Smoke from a once-per-fight gimmick into a true repeatable 12-stack DoT engine that continuously procs Second Brewing!"
+        ],
+        "new_items_or_sets": [
+          "Cao Đan Hà's Sealed Censer (Đan Hà Phong Lô): Unique G3 Fire/Chaos censer granting 'Burning a pill with Pill Smoke spreads Fire Burn stacks as Chaos Poison stacks too and leaves a 6s Purple Smoke zone (+25% Fire/Chaos DoT damage)'.",
+          "Peach-Blossom Spring Alchemist Set (Đào Hoa Đan Lô, 2pc): Censer + Robe set granting '+1% Fire and Chaos DoT damage per 1% alchemy_success and pill_effect_pct', instantly turning Pill Pouch, Healing Herbs, and her dan_dao:8 skill into massive endgame DPS!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Bitter Cassia Draught (Khổ Quế Độc Dược): Your negative healing_pct and healing_taken_pct modifiers instead grant +200% of their absolute value as Chaos DoT penetration and Poison stack effect; Closes: -15% direct Physical damage.",
+          "Virtual Combat-Pill System for dan_su: Allow alchemist arts like Pill Smoke to draw from a regenerating 'Furnace Charge' resource during arena fights so pill-burning builds never brick when no physical consumable is equipped."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Purple Smoke Furnace Canon's defensive package (+60 Chaos resist, +16% regen inc, +10% status resist, and Smoke over the Burner's ~15% Wood/Poison mitigation) makes her a surprisingly tough anti-DoT sponge.",
+        "biggest_gap": "Pill Smoke is a weak 0.6c once-per-fight gimmick without repeatable combat pills, leaving generic Physical Gourd Spout as her main DPS while her traits and Pill Pouch notable undermine her healing loop."
+      }
+    },
+    "kha_tinh_ba": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Kha Tĩnh Ba is a legitimately clean, disciplined Tier-1 Ice bruiser—and hitting 73.7% Realm Pct (39,822 Elo, 1.125x median) on a Tier-1 canon and blank generic gear is proof that a focused, zero-clutter rotation beats bloated kits every day of the week! Let's trace why his build actually works so smoothly: first, by equipping three defensive ward-gear bases (Shield, Armor, Bell) and ZERO generic weapons, he keeps his action bar 100% pure Winter Toll Canon—no Physical filler polluting his Black Ice Glaze windows or stealing cast time! Second, the 4-art Winter Toll loop is classic PoE Cold-Snap/Frostbite synergy: Deep Winter Form makes every hit (including basic attacks!) lay 2 Ice stacks and ticks +1 Frost/pulse; Black Ice Glaze cracks the target for Exposed (-100 res), +8 Ice stacks, and a cold free hit; Shatter Palm eats 10+ Ice stacks for a massive barrage of free cold hits; and Rime-Lock Seal stacks Heavy Breath (+50% enemy art costs!) and delays their entire bar at 15 Ice stacks.\n\nHis passive tree backs this up with Frost Seed (+8% Ice attack, +20% Ice debuff effect) and a sturdy bruiser core (+22.5% status resist, +9% defense, +0.3% HP/s regen). What keeps him at a solid 6.5 instead of 8.0+ are three clear PoE optimization leaks: he over-stacked +300 Cold resistance across Still Ice and Frost Shield (hyper-narrow defense that does zero against Fire/Physical/Chaos), he invested in Golden Bell (+3% ward efficiency) and three ward-gear bases while having ZERO active ward arts (`wards=0`) and an un-unlocked Keeping Way (thu_keep), and he carries a completely dead +5% Lightning attack from Lightning-scarred alongside only one offensive tree notable.",
+      "how_to_improve": "Swap Still Ice (redundant +150 Cold res) for Blizzard (+8% Ice attack, +20% Ice debuff effect) to double his Shatter Palm and Frost debuff scaling, and give him an active Ice/Keeping ward art (or a named Băng Phách Shield) so his +3% ward efficiency and triple ward-gear bases actually trigger active ward mechanics. Unlock his Keeping Way (thu_keep) to pair Shield Wall / Vigil refills with Deep Winter Form's tanky stance.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Vein Sluice Ward (Băng Mạch Khai Giáp): An Ice/Keeping active ward (7s CD) raising a 14% max HP frost barrier that applies 3 Ice stacks to attackers and—nodding to his heat-bleeding secret—converts incoming Fire damage into extra Frost counters!",
+          "Warden's Frost-Wall Reserve (Thủ Mạch Băng Bích): A reserve art locking 15% linh lực that grants +10% block rating and makes blocked hits lay 2 Ice stacks and refresh Rime-Lock Seal's Heavy Breath."
+        ],
+        "new_items_or_sets": [
+          "Băng Phách Vein-Warden Shield (Băng Phách Thủ Thuẫn): Unique G3 Water/Ice shield converting 20% of your Cold resistance above 100% into all-elemental resistance (finally making his +300 Cold res tree a real universal defensive engine!).",
+          "Vein-Keeper's Ironclad Set (Băng Mạch Tam Thủ, 2pc): Shield + Armor set where entering or exiting Deep Winter Form automatically refreshes your common gear wards at 100% strength."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Permafrost Bastion (Vĩnh Đống Bích Lũy): Your Cold resistance applies to Fire and Physical resistance at 30% efficiency while in Deep Winter Form; Closes: -25% travel speed and evade chance (classic PoE Melding of the Flesh / Chieftain res-conversion tech!).",
+          "Active Ward Trigger for Common Gear Wards: Let ward_efficiency_pct and Keeping Way nodes periodically recharge common gear wards (like Golden Bell / Golden Light Shield) every 12s so ward-geared tanks without ward arts still scale."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-clutter 4-art Winter Toll Canon rotation (no generic weapon arts polluting Black Ice Glaze!) paired with Frost Seed and sturdy status-resist layering punches to 73.7% Realm Pct on a Tier-1 canon.",
+        "biggest_gap": "Over-stacked +300 narrow Cold-only resistance, only one offensive notable, blank gear, and zero active ward arts despite triple ward-gear bases and ward-efficiency investment."
+      }
+    },
+    "lam_tuyet_dieu": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Comparing Lam Tuyết Điêu side-by-side with Kha Tĩnh Ba (right above her) and Vu Ngô Đồng (w25) is an absolute masterclass in Path of Exile buildcraft. On paper, she looks strictly stronger than Kha Tĩnh Ba: same Winter Toll Canon, DOUBLE the Ice tree damage (Frost Seed + Blizzard = +16% Ice attack, +40% Ice debuff effect!), TWO Ice spirit beasts (a Kết Đan white ice sable and a Trúc Cơ frost wolf), AND an unlocked Beast Way (thu)! Yet she crashes all the way down to 31.8% Realm Pct (32,178 Elo, 0.909x median) while Kha Tĩnh Ba sits at 73.7%! Why?!\n\nTwo brutal mechanical failures explain the 42-percentile cliff. First, look at her G3 Tiền Tiêu weapon art: Coin Shot (1s CD, Physical/Metal, 1.48c). While a 1-second spam hit inside Deep Winter Form might sound cheeky for laying +2 Ice stacks per hit, it creates a catastrophic nonbo with Black Ice Glaze ('Your next art, of any kind, lands on a brittle foe for Exposed, +8 Ice, and a free hit'): Coin Shot's 1s cooldown constantly snipes the Exposed window away from Shatter Palm, burns mana, and scales with ZERO Physical/Metal stats anywhere in her kit!\n\nSecond—and this is the huge contrast to Vu Ngô Đồng's 9.0 masterpiece—she has ZERO mechanical bridge between her Winter Toll Ice kit and her two Ice companions! Winter Toll Canon neither buffs her beasts nor triggers off their attacks; her beasts do not feed her Frost counters or detonate her Ice stacks; and she wears three blank generic bases with zero companion sets. Worse, splitting her 5 notables 50/50 between Ice (Still Ice, Frost Seed, Blizzard) and Minions (Bubble Shield, Paper Puppets) left her with ZERO personal defensive notables—no HP, no regen, no armor, no block, and -1.6% evade from Brave—so Kết Đan foes simply delete her glass body before her frost wolf even finishes ramping.",
+      "how_to_improve": "Immediately unequip the generic Tiền Tiêu weapon (getting rid of Coin Shot so Black Ice Glaze properly feeds Shatter Palm!) and replace her blank gear with a dedicated Ice-Beastmaster set that bridges companions to Winter Toll Canon—for example, letting Ngọc Điêu and Hàn Tích apply Ice stacks and Frost counters on hit, and letting Shatter Palm buff companion speed/damage. Add at least one personal EHP/ward notable (or life-link defensive redirect to her +51% companion-HP beasts!) so she stops folding to burst.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pack-Hunt Glaze (Lang Quần Ngưng Sương): An Ice/Companion command art (5s CD) ordering both Ice beasts to pounce simultaneously, laying 3 Ice stacks each and marking the target so Shatter Palm's free cold hits ALSO trigger companion bite follow-ups!",
+          "White-Sable Pelt Ward (Bạch Điêu Hàn Giáp): An Ice/Beast ward that grants a shield equal to 15% of your companions' combined max HP (weaponizing her +51% companion_health_pct across traits and notables!)."
+        ],
+        "new_items_or_sets": [
+          "Lamp-Room Wolf Bell (Đăng Thất Lang Linh): Unique G3 Ice/Beast accessory granting 'Your Ice companions' hits apply 1 Ice debuff stack (1s ICD) and inherit 50% of your Ice stack_effect_pct (+40%!)', instantly uniting her split tree!",
+          "Ice-Beast Hall Master Set (Băng Thú Đường Song Bảo, 2pc): Armor + Pendant set where every 10 Ice stacks shattered by Shatter Palm heals your beasts for 15% HP and gives them +35% companion speed for 6s."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Alpha of the Frozen Pack (Băng Lang Chi Chủ): Increases and reductions to Companion Power also apply to your Cold arts at 60% value, and 25% of damage you take is redirected to your highest-HP companion; Closes: -20% personal evade chance (PoE Spiritual Aid + Mind Over Minions!).",
+          "Companion Elemental Stack Inheritance: A baseline Beast Way passive allowing elemental spirit beasts (strikes=bang/hoa/etc.) to apply their element's base debuff stack on every 2nd strike so Beast-hybrid casters actually synergize with elemental scriptures."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Having two Ice-striking spirit beasts backed by +51% companion HP, +20% companion power, Beast Way, and +40% Ice debuff effect is a killer thematic Frost-Pack concept.",
+        "biggest_gap": "Zero mechanical bridge between Winter Toll Canon and her beasts, zero personal EHP notables, and a 1s-CD Physical Coin Shot constantly hijacking Black Ice Glaze away from Shatter Palm."
+      }
+    },
+    "vien_chuoc": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Viên Chước is one of the funniest—and most painful—Path of Building disasters in this entire wave. Look at his combat scripture first: Red Sun Scripture (Layer 8/9) is an absolute S-tier Tier-1 Fire combo machine! Brazier Form gives +15% MORE damage, -8% damage taken, thorns Burn on hit taken, and Burn-tick healing; Flint Volley's 3 quick charges stack +4% global art speed and upgrade into a 4-hit Flashfire; Furnace Heart ramps uncapped +1% more Fire damage per Heat and vents up to 60 Burn stacks as free Fire hits; and Twin Flame Echo blooms into a 2.2x nuke that repeats your last art at 75% power!\n\nSo how on earth is a character wielding that monstrous Fire-Echo engine sitting down at 26.8% Realm Pct (31,410 Elo, 0.888x median)?! Open his Đạo Đồ tree and stare in disbelief: across FIVE Kết Đan passive notables (Watching the Fire, Cinnabar Chamber, Odd Brew, Strange Pill Reborn, Pill Pouch), his GRAND TOTAL combat stats from the entire passive tree are +6.6% max HP and +1.33 than_hon! Four and a half notables—including Strange Pill Reborn, which gives literally '+0.7 alchemy_success' and NOTHING ELSE—are pure out-of-combat pill-brewing nodes with ZERO Fire damage, ZERO Burn effect/duration, ZERO crit, and ZERO defenses!\n\nTo add insult to injury, equipping a blank G3 Hồ Lô injects generic Gourd Spout (3s CD, 2.46c Physical) straight into his Red Sun rotation—actively sabotaging Twin Flame Echo (which echoes your LAST art at 75%, meaning it wastes its echo on an unscaled Physical gourd spit instead of a 2.5x Furnace Heart vent or 4-hit Flashfire!) and failing to advance his Red Sun 3-art-in-3s or Heat triggers. Throw in Diligent (-4.8% healing_taken weakening Brazier Form), Alchemist (-2% HP), -7.2% tam_ma resist, blank gear, and an un-unlocked Fate Way (menh), and you have a Ferrari engine bolted onto four flat alchemy tires.",
+      "how_to_improve": "First, IMMEDIATELY unequip or replace the generic Hồ Lô so Physical Gourd Spout stops hijacking Twin Flame Echo and breaking his Red Sun 3-art combo windows! Second, respec at least three of those dead alchemy-only notables (especially Strange Pill Reborn, Odd Brew, and Pill Pouch) into Fire attack, Burn effect/duration, Fire crit (matching his Fate Way's deterministic crit theme!), or a Fire/Heat Keystone. Finally, give him a named Snow-Furnace artifact that bridges his dan_dao:8 alchemy into Fire combat power.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinnabar Flash-Pill (Chu Sa Bạo Đan): A quick Red-Sun-compatible Fire/Alchemy art (3s CD) that applies 4 Burn stacks and grants 2 Fire buff stacks—feeding Flint Volley's 6-Fire-buff Flashfire condition cleanly without breaking Twin Flame Echo!",
+          "Snow-House Furnace Ward (Tuyết Lô Hộ Hỏa): A Fire/Fate ward converting 15% of incoming Cold/Water damage into Heat stacks and granting a guaranteed critical strike on your next Twin Flame Echo."
+        ],
+        "new_items_or_sets": [
+          "Gambler's Ash-Brazier (Hôi Lô Đổ Đỉnh): Unique G3 Fire censer granting '+2% Fire/Burn damage per 1% alchemy_success and pill_effect_pct, and every 5th Fire art triggers a Fate-Way lucky roll: either +4 Heat or +6 Burn stacks!'",
+          "Furnace in the Snow Set (Tuyết Trung Hồng Lô, 2pc): Censer + Armor set granting '+150 Cold resistance and +15% Fire art speed inside Brazier Form (completely negating Brazier Form's -15% speed penalty!)'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Pill-Fire Overclock (Đan Hỏa Phần Lô): Your alchemy_success and pill_effect_pct apply to Burn damage and Heat gain at 200% efficiency, and Strange Pill / alchemy notables grant +4% Fire crit chance each; Closes: you take 15% more Chaos/Poison damage (mirroring his Fire Poison lore!).",
+          "Echo-Lock Filter Rule: Allow Echo arts like Twin Flame Echo to only echo arts matching their element/scripture tag so equipping a utility gourd never bricks a Red Sun combo loop."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Red Sun Scripture's 4-art Brazier Form + 3-charge Flint Volley haste + 60-Burn Furnace Heart + 75% Twin Flame Echo engine is one of the coolest Tier-1 combo kits in the game.",
+        "biggest_gap": "A 95%-dead alchemy-only passive tree (+6.6% HP total across 5 notables, including '+0.7 alchemy_success' alone!) plus generic Physical Gourd Spout constantly hijacking Twin Flame Echoes."
+      }
+    },
+    "thu_van_trieu": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Thư Vấn Triều's own combat art literally roasts his build in plain English: read Backwash Seal's tooltip—'Every 3rd Water art you fire is followed by a backwash: the same art strikes again at half power and returns 2% linh lực. Heavy arts make the best echoes.' Now look at Thư Vấn Triều's entire Kết Đan stage 1 combat kit: he owns TWO arts total—Long Oar Stroke (1.5c Cold, 3.5s CD, +1 Water buff) and Backwash Seal (1.4c Water, 2s CD)! There is NO heavy art anywhere in his build! Echoing a 1.5c oar poke for 0.75c in Kết Đan is like linking Spell Echo to a Level 1 Frostbolt in Tier 16 maps.\n\nThe tragedy is that his passive tree actually has a cool Water skeleton underneath: Rising Tide + Moon over the Tide grant +32% [thuy, buff] stack_effect (amplifying Long Oar Stroke's rolling Water stacks) PLUS the awesome Tide effect (6-pulse cycle of L5 +0 to +20 Water damage), backed by +14% Water art speed and +0.3% HP/s regen multiplied by +29.9% regen inc (Nourishing Rain + Rain on Bamboo). Look how much value is left stranded, though: Mirror Lake's Reflection ('after you evade, next art deals L5 +15') is virtually dead when his ONLY evade stat is Mirror Lake's own +2.6% evade! Returning Wake Verse's +10% Water crit multiplier has ZERO crit chance! Vermilion Tide Breath's +6% healing_pct and Nourishing Rain's +8% healing_taken_pct have ZERO healing arts! And as a Kết Đan stage 1 cultivator, he is still wearing three blank G2 generic gear bases with zero sets, zero Keystones, and an un-unlocked Empty-and-Full Way (hu_thuc).",
+      "how_to_improve": "Immediately give Backwash Seal a real heavy Water nuke to echo—either add a heavy 3.5c–4.5c Water art (like Swelling Tide Palm or a Ferryman's Tidal-Wake slam) via Vermilion Tide Breath's higher layers or a named G3 Oar weapon! Upgrade his G2 blank gear to G3+, add evade scaling (matching his hu_thuc Way and activating Mirror Lake's Reflection L5 +15 consistently!), and either invest in Water crit chance or drop the dead crit-multi/healing filler for Water damage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Broad-Oar Undertow (Hoành Trạo Khởi Lãng): A heavy 6s-CD Water/Feint art (3.8c Cold) that consumes up to 4 Water buff stacks for +15% more damage each—giving Backwash Seal a true monster heavy echo target AND aligning cleanly with Moon over the Tide's L5 +20 crest!",
+          "Questioner's Ripple Ward (Vấn Triều Hư Ảnh): A Water/Empty-Full ward (5s CD) granting +25% evade for 3s; evading an attack immediately triggers Mirror Lake's Reflection AND casts a free Backwash Seal."
+        ],
+        "new_items_or_sets": [
+          "Dục Nhật Ferryman's Oar (Dục Nhật Trường Trạo): Unique G3 Water staff/oar granting '+15% evade chance while holding 3+ Water stacks and Backwash echoes always treat Moon over the Tide as being at peak L5 +20'.",
+          "Book of Questions & Lantern Set (Vấn Triều Song Bảo, 2pc): Lantern + Robe set granting 'Every Backwash echo counts as a Feint (hu_thuc) that drains 1 enemy ward charge and heals you for 3% max HP (activating his dead +6% healing_pct and +8% healing_taken_pct!)'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Echoing Wake (Hồi Lưu Phản Chiếu): Your Mirror Lake Reflection (+15 L5 after evade) also applies to the Backwash echo of that art, and Backwash echoes at 75% power; Closes: -20% defense_pct (forces pure evasive ferryman gameplay!).",
+          "Water-Stack Scaling for Evade: A Water/Empty-Full notable granting +2% evade chance per Water buff stack held, turning Long Oar Stroke's Water stacks into a deterministic Mirror Lake Reflection generator."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Moon over the Tide (L5 +0 to +20 cycle) + Rising Tide (+32% Water buff effect) + +14% Water art speed form a crisp, fast Water rhythm chassis.",
+        "biggest_gap": "Violates Backwash Seal's own rule ('Heavy arts make the best echoes') with a 2-art filler kit, G2 gear at Kết Đan s1, 2.6% evade starving Mirror Lake, and zero healing arts for his healing mods."
+      }
+    },
+    "on_sa_ngoc": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Ôn Sa Ngọc is a textbook example of how an incomplete Tier-2 scripture plus dead situational slots can drag a Kết Đan stage 1 Great Sect Elder all the way down to 14.1% Realm Pct (29,294 Elo, 0.828x median). On paper, Jade Vessel Ice-Heart Canon has a really cool PoE-style Frost-Shield Counter-Nuke in Heart in the Jade Vessel: hold a Composed stance while your frost ward grows by 3% HP/sec, freeze attackers with 1–2 Ice stacks per absorbed hit, and detonate the entire 25% HP ward as Cold damage amplified by +4% MORE per Ice stack consumed! Pair that with Rime Lotus (5-petal Cold strike laying 5 Ice stacks + 1s freeze on the 5th petal), and you have the seed of a slick Counter-Freeze tank.\n\nNow look at why the build falls apart in live combat. First, she is at Layer 6/12—meaning she DOES NOT HAVE Lotus Seal Ground unlocked, leaving Heart in the Jade Vessel's entire 'Sealed Vessel (Composed + Field at once)' upgrade completely locked out! Second, Clear-Heart Mirror (8s CD) ONLY reflects soul or heart-demon arts—against the vast majority of Physical, Fire, Wood, Water, and Metal opponents in Kết Đan, it is a 100% dead cast slot burning GCDs for zero damage and zero ward! Third, while Heart in the Jade Vessel is held, her ONLY damaging Ice art (Rime Lotus, 6s CD) waits, while her two generic weapon bases (G3 Seal -> Seal Slam 3.2c slow Phys; G2 Gourd -> Gourd Spout 2.46c Phys) flood her bar with unscaled Physical strikes that neither benefit from her Ice mods nor apply Ice stacks to charge the Vessel explosion! Add zero named gear, G2 armor/gourd at Kết Đan s1, zero Jade Way unlock, and narrow +150 Cold res on Still Ice, and her damage stalls out completely.",
+      "how_to_improve": "Push Jade Vessel Ice-Heart Canon far enough to unlock Lotus Seal Ground (activating the Sealed Vessel stance combo!) or swap Clear-Heart Mirror out of her active rotation for an auxiliary Ice-stack applicator/ward art so she isn't wasting 1/3 of her canon slots on a soul-only tech counter. Drop both generic Physical weapon arts (Seal Slam and Gourd Spout) for an Ice/Ward artifact or a Desert-Jade set that turns her Composed Vessel pops into a real win condition, and upgrade her G2 armor/gourd to G3+.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Desert-Mirage Lotus Ground (Sa Hải Liên Đài): A cold/earth Field art (6s CD) that satisfies Heart in the Jade Vessel's Lotus Seal Ground condition while pulsing 1 Ice stack per second and reducing Fire damage taken by 20%—fitting her Desert Pavilion elder lore!",
+          "Caravan-Toll Frost Shard (Thương Lộ Băng Châm): A 2.5s-CD quick Cold art laying 2 Ice stacks and adding +2% max HP to an active Jade Vessel ward without breaking the Composed stance, solving her slow 8-second ward charge time."
+        ],
+        "new_items_or_sets": [
+          "Warm-Sand Jade Vessel (Ôn Sa Ngọc Hồ): Unique G3 Ice/Earth gourd granting 'While Heart in the Jade Vessel is held, Clear-Heart Mirror also reflects elemental projectile hits at 50% value and adds +2 Ice stacks'—instantly fixing her dead mirror slot!",
+          "Desert Pavilion Elder Set (Sa Mạc Băng Tâm, 2pc): Seal + Armor set converting 100% of ward_efficiency_pct into extra % more damage on Heart in the Jade Vessel's Cold detonation and adding +20% max HP."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Shattered Jade, Frozen Heart (Ngọc Toái Băng Tâm): Heart in the Jade Vessel charges twice as fast (6% max HP/sec) and detonates at 15% HP ward or 6 Ice stacks, dealing +6% more Cold damage per Ice stack; Closes: -20% maximum health (turns a slow stall stance into a rapid-fire PoE Ice Nova detonation build!).",
+          "Situational Counter Smart-Guard AI/Rule: Give ultra-narrow reactive wards like Clear-Heart Mirror a secondary baseline effect (e.g., +6% generic ward or 1 Ice stack) when no soul art is incoming so they never waste a rotation turn."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Heart in the Jade Vessel's absorbing Frost Ward detonation (+4% more Cold damage per Ice stack) paired with Rime Lotus's 5-petal freeze has awesome Counter-Tank potential.",
+        "biggest_gap": "Missing Lotus Seal Ground, Clear-Heart Mirror is a dead slot against non-soul foes, and two unscaled generic Physical weapon arts clog a kit with only one real Ice hitter."
+      }
+    },
+    "trinh_chu_sa": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Trịnh Chu Sa is a fascinating PoE Trap/Mine Detonator concept—and honestly, his tag alignment is SO clean on paper that seeing him sit at 9.1% Realm Pct (27,877 Elo, 0.788x median) immediately begs a deep mechanical autopsy! First, applaud the genuinely crisp framework: Southern Shore Cloud Canon plus his unique Scorched Cloud Seal plus Ink Pool and Cursive Script stack an awesome +32% talisman art speed, +26% talisman attack, +24% Wood debuff effect, and +30.5% status duration! Both Catch the Morning Cloud (10s Field ticking 1 Wood debuff + 1% HP heal/sec) and Paper Beam (12% max HP ward healing 40% of absorbed damage) bank laid_talisman charges, and Painted Rain detonates all laid talismans for 2.2c + 0.70c/charge Chaos burst scaled by +5% MORE per Wood stack on the foe! Zero dead scoped mods reported!\n\nSo why is he getting crushed in Kết Đan? Four hard PoE math bottlenecks: (1) Severe 1-Nuke DPS starvation—Catch the Morning Cloud and Paper Beam deal ZERO direct damage, making Painted Rain (5s CD) his SOLE damaging spell, and he can only generate ~1.5–2 laid talisman charges per Painted Rain cycle (~3.6c total every ~3.8s, way below Kết Đan burst standards!). (2) Hidden semi-dead tree value: Binding Vine's +7.5% curse_effect_pct has ZERO curse arts in his kit, and Creeping Vine's +8% [moc, over_time] attack doesn't touch Painted Rain's direct Chaos detonation! (3) Paper-thin EHP—ZERO max HP notables, zero armor/block/regen notables (just Ice Mirror's narrow +150 Cold res / +4% def), and -6.9% tam_ma resist from traits! (4) His unique seal's Unstamped effect ('talismans cost 1/3 less to paint, 1 in 10 fails') gives zero combat payoff—or worse, a 10% fizzle tax if applied to casts!",
+      "how_to_improve": "Supercharge his laid_talisman generation rate by adding a fast 2s-CD Talisman builder (or auxiliary Seal-Way art) that plants 2 laid_talisman charges and applies 2–3 Wood debuffs so Painted Rain routinely detonates 4–5 charges into 10+ Wood stacks! Replace Binding Vine (dead curse_effect) and Ice Mirror (narrow Cold res) with flat max HP/defense and Wood/Chaos penetration, and turn Unstamped's 1-in-10 failure into a PoE-style high-variance combat payoff (like +40% more Chaos damage on the 90% that succeed, or failed talismans exploding as Cinnabar Fire!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinnabar Ink-Flick (Chu Sa Điểm Phù): A 2s-CD quick Wood/Talisman art (0.9c) laying 2 Wood debuff stacks and banking 1 laid_talisman charge (2 if a Field is active), tripling his Painted Rain detonation cadence!",
+          "Stolen-Ward Counter-Seal (Đạo Phù Hoàn Ấn): A Talisman/Seal reserve art locking 15% linh lực that causes Paper Beam's absorbed damage to bank +1 bonus laid_talisman charge (nodding to him reselling his daughter's wards!)."
+        ],
+        "new_items_or_sets": [
+          "Scorched Cloud Seal Combat Rework (Unstamped): Keep the 1-in-10 fizzle quirk, but give Unstamped talismans '+30% more Painted Rain burst damage and failed talismans detonate immediately as a 1.5c Fire/Chaos cinder blast'—pure PoE Vaal/Unstable Mine flavor!",
+          "Bootleg Talisman Peddler Set (Vô Ấn Chu Phù, 2pc): Seal + Robe set granting 'Catch the Morning Cloud lays 2 Wood debuffs per second instead of 1 and Painted Rain refunds 1 laid_talisman charge on critical strike'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Chain Detonation (Liên Hoàn Dẫn Phù): Painted Rain triggers each laid talisman sequentially with +12% MORE damage per consecutive talisman in the chain (1st +0%, 2nd +12%, 3rd +24%, etc., PoE Blastchain Mine!); Closes: +25% talisman linh lực cost.",
+          "Curse-Tag Talisman Bridge: Let Seal-Way (an) or Talisman Field arts like Catch the Morning Cloud carry the [curse] tag so Binding Vine's curse_effect_pct scales Wood/Talisman debuff controllers cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Laser-focused Talisman-Mine Detonator chassis stacking +32% talisman art speed, +26% talisman attack, +24% Wood debuff effect, and +30.5% status duration into Painted Rain's Chaos bursts.",
+        "biggest_gap": "Painted Rain is his lone damaging spell with slow laid_talisman generation (~2 charges/cycle), backed by zero HP notables, dead curse_effect on Binding Vine, and no combat upside on Unstamped."
+      }
+    },
+    "nhiem_thanh_lam": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Nhiễm Thanh Lam is the purest Path of Exile 'allocated an entire Archmage mana-stacking passive tree, then forgot to equip Archmage Support' build you will ever encounter—and her 6.6% Realm Pct (27,212 Elo, 0.769x median) is the completely predictable mathematical outcome! Look at her five Kết Đan Đạo Đồ notables: Calm Pool (+4% mana), Lingering Ripples (+4% mana, +0.8% breakthrough), Dark Water (+4% mana, +0.17 mana regen), Black Abyss (+5% mana, +3.7% mana regen inc), and Mill Race (+10% Water art speed, -10% Water art cost). Combined with Indigo Vat Canon (+12% mana, +6% mana regen inc) and Indigo Steep refunding +2% max mana every 4 seconds, she has built a colossal, bottomless ocean of linh lực!\n\nNow search her entire sheet for ANYTHING that actually spends, converts, or scales off maximum linh lực: zero reserve arts, zero mana-overflow mechanics (no Brimming Cup!), zero mana-upkeep abilities, zero Archmage-style mana-cost-to-damage conversion! Even worse, her actual combat kit consists of two tiny filler arts—Indigo Steep (1.5c Cold, 4s CD, +1 Water buff) and Mordant Fix (1.2c heal + 1 cleanse + 1 Water buff, 6s CD)—plus a blank G3 Physical Gourd Spout (2.46c) that doesn't even benefit from her +4% Cold attack or Mill Race! She generates 1 Water buff every 4–6 seconds with ZERO Water-stack payoff, ZERO offensive scaling beyond +4% Cold attack, ZERO defensive notables (zero HP, zero armor, zero ward, zero resist!), and blank G2 robe/pendant at Kết Đan. A pure mana-battery tree connected to a 2-button starter kit with no engine is fundamentally broken.",
+      "how_to_improve": "Either wire her giant mana pool into a real mana-spending engine—give her Still Moon Tide Scripture (Brimming Cup mana-overflow + Swelling Tide Palm!) or a Craft-Way mana-burn/dye-upkeep canon so +29% max linh lực actually converts into DPS and shields—OR completely respec Calm Pool, Lingering Ripples, Dark Water, and Black Abyss into Water/Cold damage, stack_effect, HP, and defense. Also upgrade her blank G2/G3 gear into a named Lam Điện Indigo-Dyer set that turns Water stacks and cleanses into real offense.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Deep-Vat Immersion (Thâm Đỉnh Tẩm Nhiễm): A heavy Water/Cold spender (6s CD) that spends 15% of maximum linh lực (scaling damage directly off flat linh lực spent—true PoE Archmage!) plus all Water buff stacks for a massive Cold/Chaos dye-flood burst!",
+          "Fast-Red Bolt-Snap (Hồng Ti Đoạn Sắc): A Fire/Water chromatic art nodding to her secret fast-red silk—consumes 3 Water stacks to deal Fire+Cold hybrid damage and apply a permanent 'Dyed' mark (+20% damage taken for 8s)."
+        ],
+        "new_items_or_sets": [
+          "Lam Điện Indigo Vat-Gourd (Lam Điện Thanh Hồ): Unique G3 Water gourd replacing generic Gourd Spout with a Water-tagged spray that deals bonus Cold damage equal to 4% of your current linh lực, instantly justifying her entire 4-notable mana tree!",
+          "Master Dyer's Fast-Colour Set (Cố Sắc Song Bảo, 2pc): Gourd + Robe set where cleansing a debuff with Mordant Fix transfers that debuff onto the foe at 150% duration and grants +2 Water stacks."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Steeped to Saturation (Tẩm Nhuận Bão Hòa): Your Water arts cost +100% more linh lực and deal +1% MORE damage per 1% maximum linh lực above baseline (a true PoE Archmage Support Keystone for Water casters!); Closes: -25% health regeneration.",
+          "Mana-Overflow Universal Mechanic: Allow excess mana regeneration above 100% linh lực to grant a baseline '+10% art speed and +10% shield regen' aura for Water/Craft cultivators so pure mana trees have a real floor."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Mordant Fix's repeatable 6s heal + debuff cleanse + Water stack alongside Mill Race (+10% Water speed/-10% cost) provides clean anti-debuff utility.",
+        "biggest_gap": "Spent four of five Kết Đan notables stacking maximum linh lực and mana regen despite owning zero mana-scaling, zero overflow, zero upkeep, and zero heavy Water payoffs—an Archmage tree with no Archmage."
+      }
+    },
+    "nguy_thanh_han": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Ngụy Thanh Hàn takes every single mechanical flaw we just diagnosed on Ôn Sa Ngọc's Tier-2 Jade Vessel Ice-Heart Canon—missing Lotus Seal Ground at Layer 5/12, a situational Clear-Heart Mirror that does literally nothing against non-soul enemies, only one real Ice hitter (Rime Lotus, 6s CD) waiting while Heart in the Jade Vessel charges, and an unscaled generic Physical weapon art (Fan Gust, 2.09c)—and then makes it drastically worse by gutting his entire passive tree! The engine telemetry tells the brutal story: 4.5% Realm Pct (26,860 Elo, 0.759x median), dead bottom of Kết Đan despite wielding a Great Sect Tier-2 canon!\n\nOpen his five-notable Đạo Đồ tree to see the sabotage: he took Still Ice (+150 narrow Cold res), Frost Seed (+8% Ice, +20% Ice debuff), Dark Water (+4% mana, +0.17 regen), Cardinal Points (+13.3% travel_speed, +4% escape—ZERO arena combat value!), and Blink Mark (+6.6% travel_speed—LITERALLY NOTHING ELSE!!). Combine 40% dead overworld-flee notables with Diplomat (-2% max HP), blank G2 armor/pendant at Kết Đan, zero HP/regen/ward/defense notables, and zero Empty-and-Full Way (hu_thuc) unlock, and he has neither the EHP to survive inside Heart in the Jade Vessel nor the damage to race anyone. Even his authored thesis ('a frost fan and a quick road home') reads like a confession that his build only knows how to run away!",
+      "how_to_improve": "Immediately respec Blink Mark and Cardinal Points (40% dead combat tree!) into real ward/HP/Ice-damage notables (like Blizzard, Golden Bell, and Rain on Bamboo), or add a combat mechanic that converts travel_speed/escape into evasion and Ice art speed. Upgrade his blank G3 Phiên into a named Frost-Fan weapon that applies Ice stacks and triggers Empty-and-Full Feints, and replace Clear-Heart Mirror with an active Ice-stack or Lotus-Seal-Ground art so Heart in the Jade Vessel actually detonates reliably.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Envoy's Frost-Feint (Sứ Giả Hư Băng): A 2s-CD Cold/Feint fan art (0.8c) that drains 1 enemy ward charge, lays 2 Ice stacks, and grants +15% evade for 3s—finally activating his hu_thuc Way fantasy and accelerating Heart in the Jade Vessel's 10-Ice detonation!",
+          "Diplomat's Slip-Step (Kim Thiền Thoát Băng): An Ice/Escape ward that leaves a frozen decoy behind for 4s (absorbing 15% max HP damage and chilling attackers for 3 Ice stacks) while scaling off travel_speed_pct and escape_pct!"
+        ],
+        "new_items_or_sets": [
+          "Pivot-Rolls Frost Fan (Thiên Khu Băng Phiến): Unique G3 Ice fan replacing plain Fan Gust with a Cold sweep that scales +1% Cold art speed and +0.5% evade per 1% travel_speed_pct (turning Cardinal Points and Blink Mark into +20% Cold haste and +10% evade!).",
+          "Ice-Heart Envoy Set (Thanh Hàn Sứ Giả, 2pc): Fan + Pendant set granting 'Clear-Heart Mirror also triggers against any critical hit, negating the crit bonus and reflecting 50% as Cold damage + 3 Ice stacks'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Cold Courier's Alibi (Hàn Tín Hư Ảnh): 100% of your travel_speed_pct and escape_pct apply to art_speed_pct (at 50%) and ward_efficiency_pct (at 100%), and entering Heart in the Jade Vessel immediately drops a 1-second Feint decoy; Closes: -20% armor/defense_pct.",
+          "Feint-Tag Synergy for Diplomat/Envoy Builds: Let hu_thuc (Empty and Full) evasive counter-arts progress Jade Vessel Ice stacks while avoiding damage, bridging evasive diplomats with defensive Ice scriptures."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Frost Seed (+20% Ice debuff effect) + Jade Vessel Ice-Heart Canon's base passives (+10% ward eff, +12% Ice debuff dur) still give a solid baseline Ice-debuff shell.",
+        "biggest_gap": "Two of five Kết Đan notables (Cardinal Points, Blink Mark) are pure travel-speed bricks, compounding zero EHP, a dead Clear-Heart Mirror slot, and an unscaled Physical Fan Gust for a 4.5% Realm Pct collapse."
+      }
+    },
+    "hang_minh_sa": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Hạng Minh Sa is a surprisingly sharp little Path of Exile Elemental-Conversion bruiser punching cleanly above his Tier-0 weight class (56.7% Realm Pct, 13,781 Elo, 1.079x median) as a Trúc Cơ stage 2 hostage running a one-art primer! Let's trace WHY this actually works: his tree stacks Heated Steel (+5% Physical attack, +7% Physical->Fire conversion) and Burning Blade (+9% Physical->Fire conversion) for 16% Phys-to-Fire conversion! That lets his snappy 2s-CD Flying Sword Strike (1.97c Physical) double-dip both Physical attack AND his Fire modifiers (+17% Fire attack + 6% Fire crit from Fire Root, Flint Spark, and Red Sand Sabre Primer). Meanwhile, Cut the Horse (4s CD, 1.8c Fire) lays 2 Slowed Time stacks AND doubles to a massive 3.6c hit against any Pressing opponent—giving him legit anti-rush punishes!\n\nNow spotlight the exact mechanical bug caught on his sheet: Burning Blade's secondary modifier, attack_pct +6 [sword, hoa], is a 100% DEAD SCOPED MOD! Why? Because Cut the Horse is tagged [fire, sabre] (not sword!), while Flying Sword Strike is tagged [sword, artifact, quick] (Physical—damage conversion does NOT add the [hoa] tag to the art!). So literally ZERO arts in his kit carry both [sword] and [hoa]! Beyond that tag miss, he is still capped by a Tier-0 1-art primer with a quirky +6% Fire art cost penalty, zero crit multiplier to cash in Flint Spark's +6% Fire crit, and zero defensive notables outside +150 Fire res and a generic G2 armor.",
+      "how_to_improve": "Fix the dead Burning Blade [sword, hoa] mod immediately by giving him a true Fire-Sword auxiliary art (perfectly matching his secret midnight sword-sparring lore with Liễu Ngư Ca!) or a named Fire-infused Flying Sword whose weapon art carries both [sword] and [fire] tags! Push his Physical->Fire conversion higher (50–100% conversion unlocks massive Fire double-dipping!), add Fire crit multiplier plus one HP/block defensive notable, and graduate him off the Tier-0 primer.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hidden-Yard Ember Sword (Ám Viện Hỏa Kiếm): A 3s-CD Fire/Sword art ([sword, fire, quick]) learned from his secret hostage sparring—immediately activating Burning Blade's dead [sword, hoa] mod, laying 2 Burn stacks, and converting 50% of your next Physical strike to Fire!",
+          "Night-Glowing Cup Draught (Dạ Quang Bôi Ẩm): A Fire/Sabre stance-ward (6s CD) nodding to Dạ Quang Môn—grants +20% crit multiplier and forces the enemy into Pressing-vulnerable counter windows for Cut the Horse's 2x strike."
+        ],
+        "new_items_or_sets": [
+          "Red-Sand Hostage Blade (Xích Sa Chất Kiếm): Unique G2 Fire Flying Sword converting 50% of Physical damage to Fire and adding the [fire] tag to Flying Sword Strike—instantly lighting up Burning Blade and Flint Spark!",
+          "Dạ Quang Exile Pair (Dạ Quang Cựu Bảo, 2pc): Sword + Armor set granting '+25% Fire crit multiplier and Cut the Horse deals its 2x bonus damage against Slowed foes as well as Pressing foes'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Avatar of the Red Sands (Xích Sa Hỏa Thân): Converts 50% of all Physical damage to Fire and allows converted hits to inherit [fire]/[hoa] tag scaling; Closes: you deal no Chaos or Cold damage (classic PoE Avatar of Fire!).",
+          "Blade-Family Tag Equivalence: Allow [sabre] arts to benefit from [sword] weapon nodes at 100% (or explicitly split Sabre clusters), preventing cross-blade dead mods like Burning Blade on sabre/sword hybrids."
+        ]
+      },
+      "highlights": {
+        "best_thing": "16% Physical-to-Fire conversion across Heated Steel and Burning Blade plus Cut the Horse's 2x anti-Pressing Slowed-Time punish lets a Tier-0 2-art kit beat Trúc Cơ median (1.079x).",
+        "biggest_gap": "Burning Blade's +6% [sword, hoa] modifier is 100% dead because neither his [fire, sabre] art nor his Physical [sword] art carries both tags, alongside zero EHP notables."
+      }
+    },
+    "quan_phuc_thu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Quản Phục Thu is a wild, thrilling piece of PoE item design trapped inside a half-bricked passive tree! First, stop and admire the GENIUS Catch-22 fork created by pairing Golden Valley Ledger Canon's Call the Debt with her complete 2pc Collected in Full set (Paid Back): Call the Debt lays 2 Earth debuff stacks plus 1 per pulse, and if the enemy CLEANSES them, the entire accrued debt explodes for 0.45c Chaos damage per stack! Normally a tanky opponent just ignores the cleanse—EXCEPT Paid Back says: 'A foe carrying 5 of your Earth stacks is COLLECTED: its stacks CANNOT BE CLEANSED, and each second it loses 1% of its max HP and you heal 1%!' Read that fork again: cleanse early at 2–4 stacks and eat a Chaos nuke, OR fail to cleanse before 5 stacks and get permanently locked into an un-cleansable 1% HP/sec siphon amplified by +34% Earth debuff duration and +24% Earth debuff effect! That is legitimate A+ PoE build-enabling set design.\n\nNow see why she only lands at 51.8% Realm Pct (12,947 Elo, 1.014x median) instead of dominating Trúc Cơ: TWO OF HER FIVE PASSIVE NOTABLES ARE BRICKED! Neither Balance the Books ([metal, coin]) nor Call the Debt ([earth, debt, over_time]) has the [slow] tag! That renders Heavy as a Mountain's +6% [slow] attack, Millstone's +10% [tho, slow] attack, AND Millstone's ENTIRE signature effect—Grinding Weight ('Your slow arts apply Slowed Time')—100% DEAD! On top of that, Crushed Stone and Millstone stack +35% [tho] crit multiplier while she has ZERO Earth crit chance (Surety Jade gives [physical] crit and Jade Carving gives [kim] crit!), Diligent (-4.8% healing_taken) shrinks Paid Back's 1%/sec siphon heal, and she still suffers Golden Valley Ledger Canon's classic 2-art starvation making positive ledger_credit tough to sustain.",
+      "how_to_improve": "Immediately respec the two bricked [slow] notables (Heavy as a Mountain and Millstone) into Earth debuff effect/duration, HP/defense, or an Earth/Metal quick-hit art (or equip a [slow, earth] Seal weapon art!) so every passive point actually works! Decide whether to scale pure Earth-Debt DoT/siphon (dropping the dead +35% Earth crit multi and Jade Carving for flat Earth/Chaos DoT and HP) or add Earth crit chance + a rapid-hit coin art so Balance the Books and Crushed Stone both fire on all cylinders.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Compound Interest Seal (Lợi Cổn Lợi Ấn): A 3.5s-CD Earth/Slow art ([earth, debt, slow]) laying 2 Earth stacks immediately (accelerating Paid Back's 5-stack lock by 3 full seconds!) while finally activating Millstone's Grinding Weight Slowed-Time effect!",
+          "Lien-Holder's Toll (Đề Đương Tỏa): A Metal/Earth quick art (2.5s CD, 3 hits) that generates +3 ledger_credit for Balance the Books and deals +10% more damage per Earth stack on a Collected foe."
+        ],
+        "new_items_or_sets": [
+          "The Boxed Golden Valley Seal (Phong Hạp Kim Cốc Ấn): Unique G2/G3 Earth seal (if she ever chooses to wear her pledge!) adding the [slow] tag to Call the Debt and making Paid Back's 1%/sec drain scale with stack_effect_pct [tho, debuff].",
+          "Debt-Broker's Abacus (Thảo Trái Toán Bàn): Unique G2 Metal/Earth charm granting 'While a foe is Collected (5+ Earth stacks), each second it is drained also adds +1 ledger_credit to Balance the Books', brilliantly fusing her Earth DoT half with her Metal ledger half!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Usurious Compounding (Trọng Lợi Bàn Bạc): Un-cleansable Earth stacks from Paid Back continue accruing +1 stack every 2 seconds without cap, and every 5 stacks adds another +0.5% max HP/sec drain; Closes: you cannot deal critical strikes (cleanly eliminating her awkward split crit stats!).",
+          "DoT-Crit Conversion Notable ('Shattering Weight'): Allow Earth/Debt over-time effects to benefit from crit_damage_pct [tho] at 50% efficiency (PoE Perfect Agony style!) so Crushed Stone and Millstone actually synergize with Call the Debt."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Call the Debt + Paid Back 2pc set creates an iconic PoE Catch-22: cleanse early and eat a Chaos debt explosion, or hit 5 Earth stacks and suffer an un-cleansable 1% HP/sec life-drain.",
+        "biggest_gap": "Two dead [slow] scoped mods plus a completely bricked Grinding Weight notable effect (zero [slow] arts in her kit!), compounded by +35% Earth crit multi with 0% Earth crit chance."
+      }
+    },
+    "van_nhan_huong": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Văn Nhân Hưởng broke my Path of Exile theorycrafter heart—because buried inside her 28.2% Realm Pct (9,179 Elo, 0.719x median) is an extraordinarily cool dual-resource Soul-Caster loop that gets completely kneecapped by a single brutal cooldown-math nonbo! First, look at what is genuinely awesome here: Lamp-Oil Lance is paid in divine sense (thần thức) instead of linh lực, applies Slackened Soul, and refunds +2% mana per stack (+8% when Fully Lit!). Meanwhile, Clouds Rise spends linh lực while Composed to bank Clouds (+10% soul damage and +15% status duration per Cloud on your next soul art!), and her Bell of the Empty Hall rings at fight start and whenever struck (6s CD)—which triggers Lamp-Oil Lance's 'or the Bell rang in the last 2s -> Fully Lit' extra heavy soul strike! That divine-sense-to-mana-to-Cloud ping-pong is chef's-kiss PoE mechanics.\n\nNOW DO THE COOLDOWN MATH ON HER COMPLETE 2PC SET, THE READER'S PAIR (Read Aloud): ringing the bell opens a 6-SECOND WINDOW, and on your THIRD SOUL ART cast within that 6-second window, your soul art speed surges +1000% (instant cast at 1s lockout)! Count how many [soul] arts Văn Nhân Hưởng owns: LITERALLY ONE—Lamp-Oil Lance on a 3.0-second base cooldown! (Clouds Rise is [stance]; The Water Has Ended is [ward, cleanse].) Worse, she has Scarred Meridians (-4% art_speed_pct) and ZERO art-speed modifiers anywhere, stretching Lamp-Oil Lance to a ~3.12-second cooldown! Cast #1 at t=0.0s, Cast #2 at t=3.12s, Cast #3 at t=6.24s—IT MATHEMATICALLY MISSES THE 6.0-SECOND WINDOW EVERY SINGLE TIME, especially when holding Clouds Rise! Her entire signature 2pc set surge is dead on arrival.\n\nCompound that math nonbo with a bizarre passive tree: two of six notables (Gate of Faith, Unshaken Heart) are pure breakthrough/dao_tam filler, the other four stack an absurd +74.8% total soul_res_pct with ZERO physical/elemental mitigation (only +8% HP and a tiny 5% ward!), and she has ZERO scoped soul-damage multipliers (`scoped_mods_matched=0`)!",
+      "how_to_improve": "Fix the Read Aloud math nonbo immediately by giving her a SECOND [soul] art (e.g., a 2s-CD 'Recited Verse' soul chant!) OR +20% soul art speed so she can reliably cast 3 soul arts inside the 6-second Read Aloud window and unleash the +1000% cast-speed machine gun! Respec Gate of Faith and Unshaken Heart (pure breakthrough filler) into HP/defense and flat soul damage or art speed, and add a defense layer that scales off than_thuc_pct so regular Physical/Elemental enemies stop steamrolling her +74.8% soul-resist shell.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Empty-Mountain Chant (Không Sơn Tụng): A 2s-CD quick [soul, song] art paid in thần thức that deals light soul damage and lays 1 Toll counter—instantly allowing her to hit 3 soul arts inside Read Aloud's 6-second window AND unlocking Lamp-Oil Lance's 4-Toll Fully Lit condition!",
+          "Mica-Screen Mind Ward (Vân Mẫu Thức Thuẫn): A soul/ward converting 25% of your soul_res_pct into universal Physical and Elemental resistance for 6s while Composed (finally weaponizing her massive +74.8% soul_res_pct!)."
+        ],
+        "new_items_or_sets": [
+          "The Reader's Pair 2pc Math Fix (Read Aloud): Extend the bell window from 6s to 8s (or let Clouds Rise and The Water Has Ended count as Soul arts for the 3-cast trigger) so a 1-lance reader actually hits the +1000% soul-speed climax!",
+          "Copied Nine-Layer Scroll (Tâm Chép Cửu Tầng Kinh): Unique G2/G3 Soul offhand granting '+1% soul damage per 1% soul_res_pct above 30% and +15% soul art speed (offsetting her Scarred Meridians -4% penalty!)'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Empty Mountain, Loud Voice (Không Sơn Nhân Hưởng): Your soul_res_pct also applies as Physical/Elemental damage mitigation at 35% efficiency while Composed, and Read Aloud / bell triggers refund 50% of thần thức spent; Closes: you cannot use weapon arts (pure chanting scholar!).",
+          "Set-Trigger Window Linter: A build-validation check verifying that any 'cast N tagged arts in X seconds' set bonus is mathematically reachable by the holder's actual cooldowns and art speed."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The divine-sense-paid Lamp-Oil Lance + mana-funded Clouds Rise + Bell-triggered Fully Lit loop is an extraordinarily inventive dual-resource Soul-Caster engine.",
+        "biggest_gap": "Brutal math nonbo: with only ONE [soul] art at a ~3.12s cooldown (Scarred Meridians -4% speed), she can NEVER cast 3 soul arts inside Read Aloud's 6-second window, bricking her 2pc set's +1000% speed payoff."
+      }
+    },
+    "phu_lien_kieu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Look at Phù Liên Kiều sitting at an outrageous 97.8% Realm Pct (2,550 Elo—#1 Luyện Khí build in our entire review batch!) on a humble Tier-0 Seed and Soil Primer and a single blank G1 fan! This is why Path of Exile veterans obsess over cast cadence, tag double-dipping, and action-economy synergy over raw gear rarity.\n\nTrace why this dirt-cheap three-art engine absolutely shreds Luyện Khí: first, Seed of Spring (5s CD, quick) hands out 4 Wood buff stacks and banks Seeds that sprout on the VERY NEXT ART into +4 MORE Wood stacks, +3 Poison, and a 1.5% HP heal—while carrying massive built-in finishers (3.5x hit at 4 Seeds + 8 Wood, or 2.5x Poison-eating Chaos hits at 8 Poison!). Second, Furrow Palm (4s CD) is the secret sauce: it carries BOTH [earth] and [wood] tags! Because it has the [wood] tag, it double-dips Willow Dance's +10% [moc] art speed AND counts as a Wood art planting Seeds toward Seed of Spring's 4-Seed 3.5x nuke! Simultaneously, Furrow Palm lays Earth + Wood together, sprouts banked Seeds, and triggers Slowed Time (1 stack for 2s) on every follow-up strike once both stacks sit on the enemy! Third, his G1 Fan Gust (2.5s CD, 2.09c) acts as a super snappy cheap filler that reliably pops banked Seeds between cooldowns without stalling his rotation.\n\nLayered with Growth Rings (+0.4% flat HP/s regen) and Willow Dance (+2.6% evade, +10% Wood art speed), his Poison stacks effortlessly pass 8, locking opponents in Slowed Time while he heals through trades and drops repeated 2.5x/3.5x empowered Seed bursts. Only two early-realm blemishes hold him at 8.0 instead of 9.0: New Leaf is a dead combat notable (pure cultivation/herb growth), and Cautious (-4% max HP) plus a single G1 weapon base leave room to scale massively once he enters Trúc Cơ.",
+      "how_to_improve": "Swap the dead New Leaf farming notable for either a flat HP/regen notable (Deep Roots, offsetting Cautious's -4% HP) or Wood/Poison stack effect so Seed of Spring's Chaos blooms scale even harder. Upon reaching Trúc Cơ, graduate to Verdant Cycle Scripture (adding Rooted Form + Second Spring) and upgrade his G1 Phiên into a Wood-tagged fan so Fan Gust also scales with Willow Dance's +10% Wood art speed and plants Seeds.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Forsythia Gale-Fan (Liên Kiều Phong Phiến): A 2.5s-CD Wood/Wind quick fan art replacing generic Physical Fan Gust—scales with Willow Dance's +10% Wood speed, plants +1 Seed on hit, and extends Earth+Wood Slowed Time by 1s!",
+          "Outer-Gate Borrowed Ward (Ngoại Môn Tá Thuẫn): A Wood/Deceit ward (6s CD) nodding to his spy/forger secret—steals 1 buff stack from the foe and converts it into 2 Wood stacks + a 6% max HP shield."
+        ],
+        "new_items_or_sets": [
+          "Cold-Ford Forged Fan (Hàn Đỗ Giả Phiến): Unique G1/G2 Wood fan granting 'Sprouting a Seed from Seed of Spring deals +15% more Poison damage and refreshes Furrow Palm's Earth stack so Slowed Time achieves 100% uptime!'",
+          "Seed-and-Soil Initiate Set (Chủng Thổ Sơ Bộ, 2pc): Fan + Ring set granting '+8% Wood/Earth art speed and +10% Poison stack effect whenever the foe is affected by Slowed Time'."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Double-Tag Resonance (Song Hành Cộng Hưởng): Arts carrying two elemental tags (like Furrow Palm's [earth, wood]) gain +20% more damage and +25% status duration; Closes: single-element arts cost +15% more linh lực (awesome early-buildcraft reward for hybrid tags!).",
+          "Dual-Debuff Combo Payoffs: Expand Furrow Palm's 'if foe has Earth + Wood -> Slowed Time' pattern across all five element pairs so Luyện Khí primers teach real PoE conditional-trigger theorycrafting early."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Furrow Palm's dual [earth, wood] tag double-dips Willow Dance's +10% Wood art speed, plants and sprouts Seeds, and locks foes in Slowed Time to fuel Seed of Spring's 3.5x/2.5x Chaos bursts (97.8% Realm Pct!).",
+        "biggest_gap": "New Leaf is a zero-combat notable, Cautious shaves -4% HP, and blank Physical Fan Gust doesn't inherit his Wood art speed or Seed-planting hooks."
+      }
+    },
+    "me_dien_nhi": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Putting Mễ Điền Nhi right next to Phù Liên Kiều is a killer live demonstration of PoE action-economy math: exact same sect, exact same Luyện Khí stage 2, exact same Tier-0 Seed and Soil Primer (Seed of Spring + Furrow Palm), yet Phù Liên Kiều sits at 2,550 Elo (97.8%) while Mễ Điền Nhi sits at 116 Elo (92.6%—still very strong in Luyện Khí thanks to the Primer's baseline power, but a massive ~2,400 Elo slower!).\n\nWhy the huge gap? Look at the two build swaps. First, instead of Phù Liên Kiều's snappy 2.5s-CD Fan Gust + Willow Dance (+10% Wood art speed), Mễ Điền Nhi equips a G1 Earth Seal giving Seal Slam—a sluggish 5.0-second-cooldown [slow] Physical slam! Because Seed of Spring wants fast follow-up arts to sprout banked Seeds and race to 4 Seeds / 8 Wood / 8 Poison before the 8-second stacks expire, a 5s [slow] weapon art drags down her Seed-sprouting cadence and lets stacks fall off. Second, her Earth-start tree (Solid Ground + Earthen Gate = +13.2% HP, +10 block; Paddy Fields = herb_growth + tiny can_cot) gives zero art speed, zero HP regen, and zero offensive scaling for either Wood or Earth—AND her Diligent trait (-4.8% healing_taken) directly clips Seed of Spring's 1.5% heal sprouts! She is still a solid, tanky Luyện Khí bruiser with zero dead mods, just noticeably clunkier and unrewarded for her primary Earth root (tho:58 vs moc:34).",
+      "how_to_improve": "Give her Earth root and [slow] Seal Slam a real payoff! Swap Paddy Fields (mostly non-combat herb growth) for Millstone (giving Seal Slam +10% attack and Grinding Weight's Slowed Time!) or an Earth/Wood art-speed notable so her Earth stats actually scale her rotation. Alternatively, swap the slow G1 Seal for a fast Earth/Wood weapon (or add an Earth-stack detonator) so Seed of Spring doesn't drop its 8-second buff stacks between sluggish casts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Terrace-Paddy Stamp (Thê Điền Trọng Ấn): An Earth/Wood heavy art (4s CD) that scales off your maximum HP and block rating, lays 2 Earth stacks, and detonates existing Seeds for +10% max HP Earth shield instead of just Poison—turning her tanky Earth tree into a real juggernaut loop!",
+          "Tilled-Earth Guard (Canh Thổ Hộ Thân): A 6s-CD Earth/Ward art granting +15 block rating and causing blocked hits to apply 1 Earth stack (Weight) to the attacker, guaranteeing Furrow Palm's Slowed Time trigger."
+        ],
+        "new_items_or_sets": [
+          "Fourth-Plot Boundary Seal (Tứ Điền Giới Ấn): Unique G1/G2 Earth seal adding the [earth] tag to Seal Slam and granting 'When Seal Slam hits a foe carrying both Earth and Wood stacks, it sprouts all banked Seeds twice!'—instantly rewarding her slow-heavy style over fast Fan Gust!",
+          "Rice-Field Steward's Charm (Mễ Điền Linh Phù): Unique G2 Earth/Wood pendant converting +100% of herb_growth_pct into flat block_rating and health regeneration."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Heavy Soil, Deep Yield (Trọng Thổ Hậu Thu): Your [slow] arts deal +35% MORE damage and extend Wood/Earth debuff durations on the foe by +3 seconds on hit; Closes: -15% evade chance (finally giving slow Earth-Seal Seed builders a distinct identity from fast Wood-Fan builders!).",
+          "Earth-Stack Payoff on Seed and Soil Primer: Add a secondary Earth empowerment to Furrow Palm ('at 4+ Earth stacks, deals 2x Earth damage and heals 3% HP') so Earth-primary disciples aren't strictly inferior to Wood-primary ones on the exact same primer."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still rides the strong Seed of Spring + Furrow Palm Poison/Slowed-Time engine behind a beefy +13.2% HP / +10 block Luyện Khí tank shell (92.6% Realm Pct).",
+        "biggest_gap": "5s-CD [slow] Seal Slam and zero art speed cut her Seed-sprouting tempo in half compared to Phù Liên Kiều, leaving her Earth root (tho:58) and Paddy Fields notable under-leveraged."
+      }
+    },
+    "kha_thanh_mieu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Don't get fooled by the raw -2,657 Elo number—at Luyện Khí stage 1, that puts Kha Thanh Miêu at an impressive 81.7% Realm Pct while wearing LITERALLY ONE BLANK G1 RING (no weapon, no armor, no ward!)! Why is an almost-naked stage 1 gardener out-dueling four-fifths of her peers? Because Wutong Dawn Breath hides a super crisp, legitimately PoE-worthy two-art Resource-Conversion Loop!\n\nLook at how cleanly Seed of Spring and Dawn Call Palm feed each other: Seed of Spring (5s CD) drops 4 Wood buff stacks on her and banks a Seed. Just 2.5 seconds later, Dawn Call Palm (2.5s CD, quick Fire) fires—simultaneously (1) spending 1 of those Wood buff stacks for a juicy +25% MORE Fire damage multiplier (turning a fast 1.5c tap into a 1.875c Fire strike every 2.5s!), (2) generating 1 fresh Wood buff stack back for 8s so she NEVER runs dry, AND (3) sprouting Seed of Spring's banked Seed into +4 MORE Wood buff stacks, +3 Poison, and a 1.5% HP heal! That means Dawn Call Palm maintains 100% uptime on its +25% MORE Fire multiplier while still keeping her comfortably above the 8-Wood-stack threshold for Seed of Spring's 3.5x burst! It's a tiny, self-fueling Wood-to-Fire engine with zero dead mods.\n\nWhat keeps her at a solid 6.5 rather than higher are purely her starter-disciple gaps: she has empty weapon and armor slots (zero weapon art or common gear ward!), one of her three notables (Forest Floor) is pure non-combat herb growth, and the other two (Green Root +0.4% HP regen, Rising Sap +6.6% HP) plus +2.4 khi_van offer zero Fire/Wood damage scaling or art speed.",
+      "how_to_improve": "Fill her empty gear slots immediately—even a basic G1/G2 Wood/Fire Robe (for a common ward) and a Fire/Wood Fan or Staff will massively jump her EHP and damage! Swap Forest Floor (zero combat stats) for Dry Kindling (+6% Wood, +6% Fire attack) or Willow Dance (+10% Wood art speed) to scale BOTH halves of her Wood-to-Fire loop, and plan a Trúc Cơ bridge into Five-Virtue Phoenix Canon or Verdant Cycle Scripture so her Wood-buff-spending Fire engine keeps scaling.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wutong Dew-Bark (Ngô Đồng Lộ Bì): A 6s-CD Wood/Fire ward art that spends up to 4 Wood buff stacks to grant a 3% max HP ward per stack and makes your next Dawn Call Palm strike twice—bridging her cleanly into Phượng Minh Cung's Perch on the Wutong!",
+          "Morning-Sap Flare (Triêu Dịch Viêm): A quick Wood/Fire art that detonates Poison stacks on the foe as Fire Burn stacks whenever you spend a Wood buff stack, uniting Seed of Spring's Poison with Dawn Call Palm's Fire!"
+        ],
+        "new_items_or_sets": [
+          "Wutong-Sprout Band (Ngô Đồng Mầm Hoàn): Unique G1/G2 Wood/Fire ring granting 'Whenever Dawn Call Palm spends a Wood buff stack, it also plants 1 Seed toward Seed of Spring (accelerating the 4-Seed 3.5x nuke!) and restores 2% HP'.",
+          "Dawn-Gardener's Shawl (Triêu Viên Khăn Lụa): Unique G1/G2 body gear converting 100% of herb_growth_pct on traits/tree (she has +18.7%!) into flat Fire and Wood attack_pct—turning a 'gardener, not a fighter' into a sneaky sleeper carry!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Kindled Sap (Nhiên Dịch Thành Hỏa): Spending a Wood buff stack with a Fire art grants +15% Fire art speed for 4s (stacking up to 3 times) and lays 1 Fire Burn stack; Closes: Wood buff stacks expire 25% faster (rewarding active Wood-into-Fire fuel consumption!).",
+          "Starter Loadout Sanity Check: Ensure Luyện Khí combatant records at least have a Tier-appropriate body garment or starter tool when meant to duel so empty gear slots don't mask clever low-tier skill synergies."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Wutong Dawn Breath's Seed of Spring -> Dawn Call Palm loop gives 100% uptime on +25% MORE Fire strikes every 2.5s while continuously sprouting Seeds for Wood stacks, Poison, and heals—hitting 81.7% Realm Pct nearly naked!",
+        "biggest_gap": "Empty weapon and armor slots (only a single blank G1 ring!), zero offensive notables on her tree, and a dead Forest Floor gardening notable."
+      }
+    }
+  }
+}

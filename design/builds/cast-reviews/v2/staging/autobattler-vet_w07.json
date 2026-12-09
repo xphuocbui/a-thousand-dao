@@ -1,0 +1,343 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w07",
+  "reviews": {
+    "hau_vong_xuan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hầu Vọng Xuân has the bones of an electrifying Backpack Battles-style tempo-stun comp, anchored by one of the most readable 3-piece payoffs in Kết Đan. In an ideal timeline, seconds 0–5 open with Overload Form (+25% art speed, +15% crit) feeding Chain Arc's five independent crit rolls to juice his crit rate and stack Thunder immediately. By seconds 6–12, every fourth Thunder stack slams Drumstick of the Gate (0.5s+ stun) AND triggers The Gate Drums 3-piece (dropping a bolt from his raised sword plus escalating 2/3/4 Slowed Time stacks). Because every newly Slowed foe feeds Answering Peal, his crowd-control cadence directly converts into 3-Peal 60% echo casts and massive Capacitor Palm discharges—pure cinema when the chain reaction connects.\n\nThe reason his simulation Elo stalls at the 36th percentile is brutal deck bloat and internal rule friction across a crowded 9-art bar. Bronze Answers explicitly requires a root that has NOT formed Thunder, yet he has 56 Lightning root—leaving it dead weight or misaligned with his kit. Rain Before the Peal demands staying Composed on Metal-only casts to accumulate Gathering Rain, which instantly wipes the moment any of his six Lightning arts fires. Worse, Sword Raised to the Cloud whiffs whenever an active opponent acts in its 1-second beat and punishes him by adding +2s to his longest cooldown, stalling his own burst window. Running Overload Form (-25 evade plus self-backlash) with zero wards or healing turns fast multi-hit foes and reflect tanks into hard-counter nightmares.",
+      "how_to_improve": "Trim the 9-art rotation down to a focused 6-art Thunder-Metal shell by cutting Bronze Answers and Rain Before the Peal, keeping Sundering Wedge solely as the Metal primer that opens The Chain Carries It Down's 2-second bolt-chaining window. Add a Lightning ward or Thunder-stack damage-mitigation art to offset Overload Form's -25 evade and backlash, and time Sword Raised to the Cloud strictly inside Drumstick of the Gate's stun window so active opponents cannot force its +2s cooldown penalty.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Spring-Thunder Ward (Xuân Lôi Thuẫn): A 6s Lightning stance ward that absorbs damage and stores 1 Charge per hit blocked, discharging a 0.3s micro-stun when broken to safely cover Overload Form's -25 evade window.",
+          "First-Strike Ridge Drum (Khải Cổ Ấn): A 7s opening Thunder art that guarantees the next Sword Raised to the Cloud bolt cannot miss and locks the foe's soonest art for 0.5s."
+        ],
+        "new_items_or_sets": [
+          "Xuân Lôi Cổ (Spring Thunder War-Drum, 4pc Keystone Extension): Extends Drum of the Gate so every second drumbeat reduces Overload Form's self-backlash to zero and restores 6% linh lực, rewarding the lore chase for the fourth piece."
+        ],
+        "new_effects_or_systems": [
+          "Stun-Lock Cast Queue Priority (AI/Simulation Rule): Auto-battler cast-priority hint allowing 'wait-for-stun' arts like Sword Raised to the Cloud to queue immediately after a Drumstick stun instead of whiffing into active spam.",
+          "Keystone — Grounded Conductor (Dẫn Lôi Quy Địa): Converts 100% of Overload self-backlash into Capacitor Palm Charges (+1 Charge per backlash tick); Closes: healing from external arts reduced by 50%."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every fourth Thunder stack chains Drumstick stuns into escalating Gate Drums Slowed Time into Answering Peal echoes—an unmistakable, audiovisual storm crescendo.",
+        "biggest_gap": "Nine-art rotation bloat collides with anti-synergistic Metal-only/non-Thunder rules and leaves an unwarded Overload caster wide open to whiff penalties and burst."
+      }
+    },
+    "hinh_thu_tinh": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Hình Thủ Tinh plays like a classic front-line TFT bruiser-turret: plant your feet, soak punishment, pile Earth Weights onto the enemy, and drop a non-critting Weigh the Heart gavel once the math gets ugly. In seconds 0–5, he raises The Pivot Does Not Turn (which cleverly occupies a self-state rather than a stance slot) and summons a Stone Warden; while he stays Composed, Pivot ticks 1 Earth Weight every 2 seconds and every Stone Warden slam lays another Weight, simultaneously fueling +4% Metal damage per Earth stack and passive linh lực regen via The Pole Draws from the Vein. By seconds 6–15, North Star Writ Names the target (+30% summon damage and Withering above 50% HP) and Weigh the Heart slams for 3.0c amplified by every Earth stack while stripping two enemy buffs.\n\nIn live simulation, though, this kit suffers from a glaring double-stance traffic jam and painfully thin itemization. Both Mountain Stance and Mountain Root Stance occupy the primary stance slot and impose severe art-speed slowdowns; toggling between them wastes casts and risks dropping Mountain Stance right when he needs incoming hits to build the self-Earth stacks that unlock Stone Warden Call's 6- and 12-stack multi-warden upgrades. Meanwhile, his 2-second base-weapon filler Flying Sword Strike lacks the Metal tag, so it completely misses Pivot's uncapped Metal scaling. With zero unique artifacts, zero set bonuses, zero keystones, and only one 9-second summon feeding his Pivot orbit, he feels like a generic garrison template rather than a memorable Star-Marrow warden.",
+      "how_to_improve": "Drop Mountain Root Stance (or merge its block-thorns into a non-stance guard ward) so Mountain Stance stays locked for the whole fight and reliably banks self-Earth stacks for Stone Warden Call's tier-2/tier-3 summon bursts. Replace generic base gear with a Star-Marrow Warden 2-piece set that tags his basic weapon cuts as Metal and grants an extra Earth stack whenever he blocks, giving him a crisp 10-second multi-warden ramp.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Star-Marrow Watch-Ward (Tinh Tủy Thủ Giáp): A non-stance 8s Metal/Earth ward that grants +15 block and lays 1 Earth Weight on the attacker every time a blow is blocked (max 2/pulse), replacing the conflicting Mountain Root Stance.",
+          "Vein-Anchor Halberd (Định Mạch Kích): A 4s Metal/Earth sweep that hits harder for every active Stone Warden and extends active wardens' duration by 2s."
+        ],
+        "new_items_or_sets": [
+          "Star-Marrow Watchman's Gear (Tinh Tủy Thủ Vệ, 2pc Set — Watch-Order Tallies + Star-Marrow Greaves): 2pc grants 'Still on the Vein' — while you hold Mountain Stance and The Pivot Does Not Turn simultaneously, every third blocked hit spawns a mini Star-Shard Sentry (6s) that triggers Pivot's Weight-on-summon-hit."
+        ],
+        "new_effects_or_systems": [
+          "Stance-Lock Priority System: A simulation rule letting builds pin a Primary Stance so secondary stance arts either auto-convert to temporary buffs or never overwrite an active Mountain Stance with active Strata.",
+          "Keystone — Immovable Milestone (Bất Động Thạch Bi): Your Metal arts gain +1% Armor/Resist penetration per Earth stack on the foe and cannot be interrupted; Closes: you cannot slot or cast movement or escape arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Pivot Does Not Turn plus Stone Warden Call creates a clean, readable fortress loop where standing still turns summon hits into uncapped Weigh the Heart scaling.",
+        "biggest_gap": "Mountain Stance and Mountain Root Stance fight over the same stance slot while zero named gear, zero sets, and a non-Metal sword filler leave his DPS ceiling flat."
+      }
+    },
+    "hach_anh_ha": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "On paper, Hách Ánh Hà's authored thesis—cracking an enemy's guard with her market fan, sustaining through dusk songs, and letting the sunset cloud crush them—sounds like a gorgeous mid-to-late-game control comp. In the actual compiled simulation, however, her kit suffers a catastrophic engine-level disconnect: both her signature G3 weapon (Fan of the Evening Market — Price on the Ribs) AND her full 3-piece set bonus (The Envoy's Errand — Eight Marks) trigger exclusively when 'the fan's art (Fan Gust)' lands on a foe carrying Earth stacks. Yet Fan Gust is completely absent from her 7 unlocked combat arts! That single omission turns her flagship weapon passive and her entire 3-piece guard-break-to-song-heal engine into dead text.\n\nEven setting aside the missing Fan Gust trigger, her combat timeline has severe pacing and stack-economy collisions. Five of her seven compiled arts (Sunset Cloud Field, Second Spring, and all three Evening Song verses) have zero base damage coefficient, leaving her 0–5s opening completely toothless while fast comps chew through her modest 56 Căn Cốt. Worse, once her 6–15s ramp begins, Last Light on the Field fires as soon as her glow clock hits 10s (or 10 Earth stacks) and consumes EVERY Earth debuff stack on the enemy—immediately starving Sinking Weight of the 6 and 9 Earth stacks it needs for its tier-2/tier-3 slows and delaying Sunset Cloud's 5-stack Slowed Time threshold. Toss in two dead scoped mods (Millstone's [tho, slow] attack mod on a kit with no slow-tagged Earth arts, and Envoy's Robe's [moc, buff] mod with zero Wood buffs), and her 33rd-percentile Elo makes complete sense.",
+      "how_to_improve": "Compile Fan Gust directly onto Fan of the Evening Market (or grant it as an automatic 3s weapon art) so Price on the Ribs and Eight Marks actually fire in live combat. Next, add a threshold guard to Last Light on the Field (only fire at 14+ Earth stacks or foe below 40% HP) so it finishes fights instead of cannibalizing Sinking Weight's 6/9-stack breakpoints, and swap the two dead scoped mods to [tho, debuff] and [song] haste.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bargain-Wind Fan Gust (Vãn Thị Phiến Phong): A 3.5s Earth/Fan weapon art (c=1.2) that counts as Fan Gust, lays 2 Earth stacks, and triggers both Price on the Ribs shred and Eight Marks guard-break reliably every rotation.",
+          "Dusk-Seal Refrain (Mộ Ấn Ca): A 6s Wood/Song art that deals light Earth/Wood damage per active Eight Marks stack while preserving half of the foe's Earth stacks on the next Last Light detonation."
+        ],
+        "new_items_or_sets": [
+          "Stern Lamp of the Evening Boats (Vãn Chu Vĩ Đăng — Companion/Trinket Option): An alternate off-hand/ring that unlocks the Stern Lamp upgrades already written into Coming Home at Dusk, Oars Together, and The Ninth Verse."
+        ],
+        "new_effects_or_systems": [
+          "Named-Weapon Inherited Base Art Rule: Any named artifact whose Item Effect or Set Bonus explicitly references its base weapon's common art (e.g., Fan Gust) should automatically grant an upgraded version of that art in compiled kits.",
+          "Finisher Hold-Threshold Tag (Auto-Battler AI): Let stack-consuming finishers like Last Light on the Field carry a smart-cast threshold (e.g., 'hold until 12+ stacks or lethal range') so they stop griefing mid-fight ramp arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Glow Deepens clock scaling alongside Sunset Cloud Field and The Ninth Verse creates a genuinely gripping 'survive till dusk, then drop the sky' late-game arc.",
+        "biggest_gap": "Fan Gust is missing from her compiled arts, silently bricking both her signature weapon effect and her entire 3-piece Eight Marks set bonus while Last Light cannibalizes Sinking Weight."
+      }
+    },
+    "nghe_xuan_chi": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Nghê Xuân Chi's poison-garden build is SO close to being an all-time Backpack Battles/TFT scaling masterpiece—and catching why she sits at 29% Elo despite 30 matched scoped mods is a textbook simulation lesson. In seconds 0–5, her opener looks terrifying: A Branch in Spring plants a self-growing Wood poison (+1 stack/sec), Thorn Rain fires 6 independent poison-applying hits, Thornling Grove raises a Chaos-spitting summon, and Blight Canker converts Chaos ticks into Stagnation and Withering. At the 6-second mark, her 3-piece Back Garden set flips on double-stacking (+1 extra Wood Poison per grant!), while her Keystone Ten Thousand Poisons makes every single Poison batch permanent for the rest of the fight at +100% stack effect.\n\nAnd then she immediately sabotages her own engine! Gather More (8s CD) triggers the moment the foe hits just 4 Wood Poison stacks—meaning around second 5–6, right BEFORE poison_age ripens and BEFORE her Rotting Canopy arts can exploit deep stacks, Gather More harvests and WIPES every Wood Poison stack off the opponent! That single premature harvest resets A Branch in Spring's growth, starves Bloodroot Pact of the 15 Poison stacks needed to refund its 6% HP cost, denies Blight Canker's 15-stack 4x empower, and prevents Thornling Grove from ever hitting its 25-stack army explosion. Meanwhile, The Second Cup's 2-second Charm freezes HER OWN damaging arts, and because Ten Thousand Poisons already makes Poison permanent, six separate stack_duration_pct mods across her canon, Gourd of Longing, Bean-Trellis Needles, 2pc set, and tree notables (over +115% wasted duration!) provide literally zero combat value.",
+      "how_to_improve": "Change Gather More's cast guard from 4+ stacks to a true late-fight harvest gate (18+ Wood stacks or 12+ seconds of poison_age, or make it harvest only HALF the stacks so Rotting Canopy thresholds stay live). Replace the redundant +115% stack_duration_pct mods on her gear and tree with Chaos tick speed, poison resist penetration, or defensive HP/warding so she actually survives until her permanent garden hits critical mass.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Prune Without Uprooting (Tỉa Cành Lưu Gốc): A Reserve/Modifier art or alternate Gather More mode that harvests 50% of Wood Poison stacks for burst Chaos + heal while keeping the remaining stacks alive to preserve poison_age and Rotting Canopy thresholds.",
+          "Red-Bean Trellis Ward (Hồng Đậu Giá Thuẫn): A 7s Wood ward that shields for 10% max HP and feeds 1 Wood Poison stack to attackers per hit, keeping A Branch in Spring's 4-second feed timer alive even during The Second Cup."
+        ],
+        "new_items_or_sets": [
+          "Toad-Venom Shears (Thiềm Độc Tiễn — Alternate G3 Weapon): Converts excess stack_duration_pct beyond permanent/cap into Poison tick frequency (+1% faster Poison ticks per 4% duration), immediately redeeming Ten Thousand Poisons builds."
+        ],
+        "new_effects_or_systems": [
+          "Duration-to-Tick-Rate Overflow Rule: When a Keystone like Ten Thousand Poisons makes a DoT infinite, automatically convert stack_duration_pct on that element into DoT tick haste at 30–40% efficiency instead of silently wasting 6 item/tree slots.",
+          "Partial-Harvest Mechanic (Auto-Battler DoT System): Distinguish 'Reap All' finishers from 'Skim Half' mid-fight sustain harvests so DoT-detonation arts can coexist with high-stack threshold engines."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Crossing the 6-second Back Garden double-stack breakpoint with permanent Ten Thousand Poisons and spawning Thornlings is an exhilarating exponential garden explosion.",
+        "biggest_gap": "Gather More prematurely wipes all Wood Poison stacks at just 4 stacks, starving Bloodroot Pact, Blight Canker, and Thornling Grove while +115% Poison duration goes completely wasted."
+      }
+    },
+    "dang_quan_binh": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Đặng Quân Bình runs one of the most mechanically satisfying dual-canon pairings in this wave: Heavenly Pivot True Canon + Hundred-Blades Canon. Trace the 0–15s orbit when it works: she drops The Pivot Does Not Turn (a non-stance self-state) and starts launching Flying Blade Retinue swords alongside Stone Warden Call. Because Pivot lays 1 Earth Weight every second whenever a summon strikes, her orbiting blades turn into a relentless Weight engine—feeding +4% Metal damage per Earth stack (uncapped!) right back into her blades, Sundering Wedge, and Weigh the Heart, while The Pole Draws from the Vein solves her linh lực economy. Meanwhile North Star Writ boosts those orbiting summons by +30% and applies Withering, Sundering Wedge strips -300/-450 physical resistance plus Exposed, and Weigh the Heart slams for a giant non-crit verdict scaled off BOTH Earth and Metal piles.\n\nWhat keeps her stuck at 28% Elo—and contradicts her own build note ('few arts, none wasted')—is a cluttered 9-art bar and an almost total lack of combat gear identity. Her only named artifact, Assayer's Touchstone, has a pure out-of-combat market appraisal effect AND a dead +16% [kim, buff] mod (she creates zero self-Metal buff stacks!). Base weapon Seal Slam adds a slow 5s non-Metal physical hit that skips Pivot's Metal scaling, Needle Rain (8s CD, c=0.35) desperately wants high crit chance to apply Metal stacks but she carries barely +4% crit, and toggling Mountain Stance slows her cast cadence when Hundred-Blades wants rapid Sundering Wedge and Flying Blade recasts. On a fragile 50 Căn Cốt chassis with no set bonus or keystone, she simply gets out-tempoed before her blade swarm scales.",
+      "how_to_improve": "Cut Seal Slam and Mountain Stance to tighten the bar to 7 high-synergy arts, then give her a real combat 2-piece Treasury Scales set (and swap Touchstone's dead [kim, buff] mod to [kim, debuff] or summon haste). Either stack 20%+ crit chance to make Needle Rain a real Metal-stack generator, or cut Needle Rain entirely so Flying Blade Retinue and Sundering Wedge cycle faster.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Assayer's Counterweight (Thí Kim Phản Quyền): A 6s Metal/Earth ward that grants a 10% shield and mirrors the foe's highest stat buff as Earth Weights on them, turning her lore as Master of Weights into a clean defensive tempo tool."
+        ],
+        "new_items_or_sets": [
+          "Ngọc Hành Assayer's Balance (Ngọc Hành Tam Bảo, 2pc/3pc Set — Assayer's Touchstone + Open-Scale Seal + Treasury Ledger Robe): Gives Touchstone a real combat hook—every time Weigh the Heart strips enemy buffs, immediately launch 1 bonus Flying Blade per buff stripped and deal +15% damage against foes carrying more buffs than you."
+        ],
+        "new_effects_or_systems": [
+          "Out-of-Combat Artifact Combat-Mirror Rule: Named utility/appraisal items like Assayer's Touchstone should always include a lightweight thematic combat trigger (e.g., 'True Gold Shows: your non-crit Judgement hits ignore 15% of fake/warded defense') so trade-focused elders aren't effectively down a full G3 slot in duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Orbiting Flying Blade Retinue swords proccing The Pivot Does Not Turn's Earth Weights every second to fuel uncapped Metal damage and Weigh the Heart verdicts is peak TFT synergy.",
+        "biggest_gap": "Her sole unique item has a zero-combat market effect plus a dead Metal-buff mod, while 9-art dilution and low crit leave her fragile before the blade swarm snowballs."
+      }
+    },
+    "to_tinh_nghi": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Tô Tinh Nghi's 4-art Armillary Clockwork comp is pure auto-battler craftsmanship—one of the cleanest, most watchable timeline engines in the entire wave. Every single second tells a story on screen. Seconds 0–5 (Hour 1): Ring of the Armillary makes her first array free and +33% longer (~18.6s), so she drops Ring of the Hour (Hour 1 ring, -8% dmg taken, 0.4c/s Earth pulse boosted +30% in its own hour) and The Stars Bow (slow field delaying the foe's soonest art by 0.3s every 3s while piling Earth and Slowed Time). Seconds 5–10 (Hour 2): Ring of the Hour cycles back in Hour 2, triggering Ring Within the Ring (3pc)—now TWO rings orbit simultaneously (-16% dmg taken, foe Bound, +25% array damage, double Earth pulses per second) while Fixed Pole cashes in her 3s Composed bonus for a 1.5x hammer blow. Seconds 10–15 (Hour 3): The Handle Turns rotates a third-hour ring onto the board, triggering The Twelve Hours—every ring refreshes, all Earth stacks refresh, a fresh 12s ring pulse joins, and every subsequent 5-second Hour adds +6% more damage and +1 Slowed Time per second forever!\n\nWhy, then, is such an inspired 4-art engine sitting at only 26% Elo? Two classic auto-battler traps: fragile 0–10s survival and low raw DPS closure. Three of her four arts have c_art = 0; she has zero healing, zero stance wards, only 50 Căn Cốt, and just -16% mitigation until the clock reaches Hour 3. Fast Kết Đan burst or crit-blade comps kill her around second 8–9 right before the Armillary turns, while heavy-sustain opponents out-heal her 0.4c/s ring ticks and solitary 7s Fixed Pole slam. She also wastes notable 3357 Heavy as a Mountain (+6% attack [slow]—dead mod with zero slow-tagged arts!) and skips the Earth Vein Tap keystone that would supercharge her permanent-formation uptime.",
+      "how_to_improve": "Slot Earth Vein Tap (or an Armillary ward/heal art) so she reliably reaches the 10–15s Hour 3 breakpoint without folding to opening burst. Add a clock-scaled damage payoff—such as letting Fixed Pole gain bonus hits or Earth-stack detonation per active Hour Ring—and replace the dead Heavy as a Mountain [slow] notable with flat ward efficiency or Earth resist penetration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ecliptic Meridian Ward (Hoàng Đạo Giáp): A 7s Earth/Formation ward that scales its shield size by the number of distinct Hours currently active on the armillary (6% max HP per active Hour), giving her the exact 0–10s bridge she needs.",
+          "Zenith Alignment (Thiên Đỉnh Quy Nhất): A 9s Earth/Starlight finisher that deals 1.2c per active Ring and fires an instant extra Fixed Pole strike whenever The Twelve Hours turns."
+        ],
+        "new_items_or_sets": [
+          "Bronze Plumb-Bob of Củng Tinh (Củng Tinh Chuẩn Chùy — Alternate/4th Artifact): Converts every 2 Slowed Time stacks on the foe into +3% Earth resist penetration for your array rings, letting the clockwork ticks actually chew through heavy Kết Đan armor."
+        ],
+        "new_effects_or_systems": [
+          "Visible 'Hour Dial' Combat UI Counter: An on-screen 12-segment bronze armillary dial ticking every 5s in combat so spectators and players literally watch the three rings lock into alignment and explode with golden resonance at Hour 3.",
+          "Keystone — Celestial Clockwork (Thiên Cơ Bất Tức): Your formation periodic ticks can critically strike and scale with 50% of your formation_power_pct as bonus coefficient; Closes: your non-formation direct hits deal 30% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Building distinct 5-second 'Hour Rings' across 0–15s until three hours stand simultaneously and The Twelve Hours spins into infinite escalating Slowed Time and ring refreshes is unforgettable.",
+        "biggest_gap": "With 3 of 4 arts dealing zero base damage and zero healing or wards on a 50 Căn Cốt frame, burst comps kill her at second 8 before the Armillary can turn."
+      }
+    },
+    "boc_tram_chu": {
+      "score": 3.5,
+      "verdict": "flawed",
+      "deep_dive": "Bộc Trầm Chu reads like an unedited copy-paste of the Heavenly Pivot + Hundred Blades shell with two generic base-weapon fillers bolted on top, producing a bloated 10-art pile that stalls its own cadence. In theory, seconds 0–15 should mirror the Pivot-Blades orbit: Pivot lays Earth Weights from Flying Blade Retinue and Stone Warden hits, Sundering Wedge shreds armor, and Weigh the Heart delivers the verdict. In practice, stuffing a 2-second Flying Sword Strike and a 3-second Gourd Spout into an already heavy 8-art kit floods his cast queue and linh lực consumption with plain Physical hits that lack the Metal tag—meaning his most frequently cast buttons completely ignore Pivot's +4% per Earth stack Metal multiplier!\n\nThe deeper structural problem is a near-total disconnect between his stats, tree, gear, and fantasy. His highest root is Water (58) and his tree starts in Water, yet he casts zero Water arts—and he even took Moonlit Rain (+8% healing) despite having zero healing arts or lifesteal anywhere in his kit! Add Waning Years (-6% max HP), zero named artifacts, zero set bonuses, zero keystones, and an un-unlocked Wine Way despite his 'gourd of wine' build note, and you get a 25th-percentile filler comp with neither the drunken-captain charm of his lore nor the tight tempo of a tuned Hundred-Blades deck.",
+      "how_to_improve": "Strip out both vanilla weapon fillers (Flying Sword Strike and Gourd Spout) plus Stone Warden Call, and replace his generic gear with a named Harbor-Master Wine Gourd & Sunk-Boat Cutlass 2-piece set that actually hooks into Tipsiness, Water/Metal dual scaling, and emergency wine healing. Respec Moonlit Rain out of his tree (or give his gourd a real heal/tipsy trigger) and focus his 6–7 arts tightly around Pivot + Flying Blades + Drunken Evade.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cask-Breaker Swig (Phá Vò Ẩm): A 6s Water/Wine art that heals 8% max HP (finally activating Moonlit Rain!), grants +12% evade for 4s, and splashes Water stacks onto the foe so Weigh the Heart scales off Water + Earth + Metal simultaneously.",
+          "Sunk-Boat Broadside (Trầm Chu Tề Xạ): An 8s Metal/Water art that fires all active Flying Blades at once for a synchronized volley, dealing bonus damage if you are below 60% HP."
+        ],
+        "new_items_or_sets": [
+          "Harbour-Master's Sunk-Boat Set (Trầm Chu Nhị Bảo, 2pc — Kình Nha Wine Gourd + Ship-Bell Cutlass): 2pc grants 'Sink the Boats' — once you drop below 50% HP, burn all remaining wards to double your Flying Blade summon rate for 8s and tag all artifact/gourd strikes as Metal."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Element Root Resonance Bonus: Rewards off-root sect elders (like a Water-root Pivot cultivator) when mixing Water debuffs with Metal/Earth Weigh the Heart verdicts by granting +15% cross-element shatter damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The underlying Pivot + Flying Blade Retinue + Sundering Wedge skeleton still generates solid mid-fight Weight-and-Blade scaling when the AI manages to cast them.",
+        "biggest_gap": "Ten-art bloat from two non-Metal generic weapon fillers, zero named gear/sets, a wasted +8% healing notable with zero heals, and a totally unfulfilled drunken-harbour-master fantasy."
+      }
+    },
+    "on_thu_dang": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Ôn Thủ Đăng is a jaw-dropping case study in how an awesome defensive identity can accidentally lock itself out of winning a fight in an auto-battler simulation. His Ward-Seal fortress looks incredible on paper: Set the Lamp stacks up to 9 Ward Seals (up to 42% incoming damage dampening), The Lamp Stays Lit gives a clutch 3-second Down refusal with a time-stop, Read the Swell grants dodge/block plus a guaranteed crit, and his G4 3-piece set (The Lamp Chain — Not One Lamp Out) prevents seals from ever burning out while passing bonus ward strength down the chain.\n\nNow look at what actually happens from second 0 to second 60: he has literally ONE damaging combat art in his entire 6-art kit—Line of Lamps (5s CD, c_art = 1.15, gated behind holding 3+ seals)! Every other button (Set the Lamp, Bind the Flame, The Lamp Stays Lit, Read the Swell, Far Watch) deals ZERO damage! Even worse, his passive damage engine—The Lamp Flares (which blasts the foe with Force damage and Slowed Time whenever a seal burns out)—is PERMANENTLY DISABLED by BOTH Bind the Flame (Wall mode) AND his 3-piece Not One Lamp Out set, because neither lets seals burn out! And to add insult to injury, Bind the Flame's Wall mode deals a 0.15 Soul self-hit to HIMSELF on every single blow his seals turn! He builds an unbreakable lighthouse, pokes for 1.15 every five seconds, slowly chips his own soul, and loses any DPS race against a foe with even modest sustain—explaining his 24th-percentile Elo despite three G4/G3 unique pieces.",
+      "how_to_improve": "Switch Bind the Flame to Fuse mode (or rework Not One Lamp Out so that instead of preventing burnout, every 3rd blow turned triggers a 'Relit Flare' without losing the seal!) so The Lamp Flares actually fires as his real thorns-retaliation win condition. Replace either Far Watch or Read the Swell with a second Seal-consuming Force nuke that scales with total passed-turn stacks, giving him a true 15s+ lighthouse-beam finisher.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reef-Wrecker Beacon (Ám Tiêu Hỏa Quang): A 7s Seal/Force art (c=1.6) that scales +12% per Ward Seal held and +6% per passed turn in the Lamp Chain, finally giving Read the Swell's guaranteed crit and Mirror Lake's post-evade buff a real nuke to amplify.",
+          "Oil-Pour Surge (Đổ Du Xung Hỏa): A 6s Reserve/Seal art that deliberately pops 1 Ward Seal on demand to force a doubled Lamp Flare explosion and apply Leaking Ward."
+        ],
+        "new_items_or_sets": [
+          "Lamp Chain 3pc Rework — 'Relit Along the Coast (Đăng Liên Bất Tức)': Keeps the 'seals never burn out' immortality fantasy, BUT whenever a seal would have burned out, it still triggers The Lamp Flares at 100% power and passes +1 turn to the next seal, uniting defense and offense."
+        ],
+        "new_effects_or_systems": [
+          "Auto-Battler Offensive Floor Check (Build Telemetry): Flag any compiled kit with fewer than 2 damaging arts or total active c_art/sec below a baseline threshold, catching 'immortal zero-DPS brick' comps before they hit the ladder.",
+          "Fuse-vs-Wall Stance Selector: Let Bind the Flame dynamically toggle between Wall (when below 40% HP) and Fuse (when above 60% HP) so defensive seal builds actually have an offensive gear."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Ward-Seal relay chain with Unsleeping Lamp and a 3-second Down-refusal vigil creates an atmospheric, thematic coastal lighthouse defense.",
+        "biggest_gap": "Both Wall mode and his 3-piece set permanently turn off The Lamp Flares, leaving him with literally one 1.15c damaging art on a 5s cooldown while self-damaging his own soul."
+      }
+    },
+    "mau_tri_vien": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Mâu Tri Viễn's concept—a silver-tongued envoy who never strikes first, dodges blows to quietly load hidden needles into his iron fan, and then unleashes a lethal barrage—is pure auto-battler fantasy gold. Unfortunately, his actual compiled kit fights itself at every single turn of the 0–15s timeline. First, his 3-piece Envoy's Credentials payoff (Words Before Needles) loads 1 needle per attack evaded, then DROPS 1 needle every second he fires a damaging art, before finally throwing them all on Needle Rain (an agonizing 8-second cooldown!) or Fan Gust (which he doesn't even have compiled!). Yet he slots SIX active damaging arts from Heavenly Pivot and Hundred Blades that fire almost every second, continuously dumping his own needles on the floor! Worse, his total evade is barely ~13%, nowhere near high enough to bank needles faster than they decay.\n\nSecond, half of his G3 unique trinket (Envoy's Jade Tally — Envoys Are Not Struck & Know the Way Out) is dedicated to escape rolls (+100 escape before striking, +10 per failed escape), yet he carries zero escape arts and arena simulations reward kills, not fleeing! Third, Mountain Stance explicitly rewards getting HIT while slowing his art speed—the polar opposite of an evasive needle-fan duelist—and Dry in the Rain carries a dead +10% Water art speed mod with zero Water arts. On a fragile 48 Căn Cốt body with zero heals or wards, once his one-time first-hit halving expires at second 2, he simply collapses to 20th-percentile Elo.",
+      "how_to_improve": "Commit cleanly to the Evasive Counter-Needle identity: swap Mountain Stance and Stone Warden Call for a genuine Feint/Evade stance (+25% evade, no needle decay while active) and an explicit Fan Gust art on a 4s cooldown so Words Before Needles fires twice as often. Rework Envoy's Jade Tally so 'until you strike' converts stored patience/evades into a massive first-strike ambush multiplier in arena duels, and replace the dead Water haste notable with flat evade and needle crit.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Seven-Needle Fan Gust (Thất Châm Phiến Phong): A 4s Metal/Needle/Artifact art (c=1.3) that fires all loaded Words Before Needles stacks and grants +15% evade for 2s afterward, doubling his payoff cadence.",
+          "Diplomatic Immunity (Sứ Giả Vô Sự): A 7s Feint/Stance art (c=0) that holds your damaging arts for 3s while granting +35% evade and +2 needles per attack dodged, letting him authentically 'never strike first' before bursting on second 4."
+        ],
+        "new_items_or_sets": [
+          "Envoy's Credentials 3pc Upgrade — 'Signed in Ink, Paid in Steel': Needles no longer decay when firing Metal/Needle arts or wards; instead, holding damaging arts for 2+ seconds doubles the next Fan/Needle volley's bleed and pierce."
+        ],
+        "new_effects_or_systems": [
+          "Pacifist-Charge Opening Window (Auto-Battler AI Behavior): A 'Wait-to-Counter' combat stance/directive that delays opening damaging casts for 2–4s to harvest dodge/first-hit-halved bonuses, making 'never strikes first' builds genuinely playable in auto-combat."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Evading strikes to secretly load hidden needles into the Fan of Seven Needles is a killer flavor-meets-mechanics concept with huge counter-burst potential.",
+        "biggest_gap": "Six constantly-firing damaging arts drain his needles every second while ~13% evade can't refill them, half his Jade Tally is dead escape tech, and Mountain Stance contradicts his dodge plan."
+      }
+    },
+    "an_thanh_linh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Ân Thanh Linh has one of the coolest hidden engines in Wave 07—a linked Bell-Ward + Slowed-Time detonation loop that should be tearing up Kết Đan—yet she's buried at the 16th percentile because of two brutal self-inflicted simulation traps. First, appreciate the genius of what SHOULD happen: Banner of the Root Line gives a fight-start decoy and +25 accuracy; It Rings for You marks the foe and raises an 8% stance ward while resetting her next art to ready every 2.5s whenever the foe attacks; Hang a Bell stacks Canopy Bells; and her 3-piece Bells on the Roads set turns every ward-absorbed hit into (1 + Canopy Bells) Slowed Time stacks (plus Clear Bell's 0.5s art delay), which at 5 stacks DETONATES for a 2.0c Molten Bronze Pour! Meanwhile Pour builds Bronze charges into Hard as a Bell mega-wards, and The Line Rings blasts Chaos scaled +35% per bell.\n\nNow look at why the engine stalls in live combat: Trap #1 is her Keystone, Strangling Vines (9015). It gives +120% Wood debuff stack effect (100% DEAD—none of her 5 arts lay Wood debuff stacks!), its 5-Wood-debuff Slow proc can NEVER trigger, and its downside slaps her with a crippling -15% art speed penalty! She is literally paying -15% haste for nothing! Trap #2 is a painful Evade-vs-Ward-Absorb collision: she stacks 35–45%+ Evade from Canopy Bells, Banner, 2pc set, and three Willow/Bamboo tree notables—yet BOTH Clear Bell AND Bells on the Roads (3pc) only trigger when her WARD ABSORBS a hit! Every time her evade bells dodge a blow, they steal Slowed Time stacks from her ward bells and delay the 5-stack Molten Pour! Add Hang a Bell's permanent 0.3%/s linh lực upkeep per bell and zero healing on 50 Căn Cốt, and her symphony fizzles out.",
+      "how_to_improve": "Immediately drop Strangling Vines Keystone (instant +15% art speed recovery!) and replace it with a Ward/Domain or Fire-Slow keystone. Crucially, unify her bell triggers so Clear Bell and Bells on the Roads (3pc) proc on EITHER ward-absorbed hits OR evaded strikes—instantly turning her 40% Evade + Canopy Bells into a terrifying 5-Slowed-Time Molten Pour machine gun—and add a Bronze-charge linh lực refund or small ward-heal.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Resonant Bronze Toll (Thanh Đồng Chấn): A 5s Wood/Fire art that lays 2 Wood debuff stacks AND 1 Bronze charge while triggering 1 bell-ring on the foe—giving her a clean bridge if she ever keeps Wood-debuff scaling.",
+          "Bell-Foundry Quench (Thối Hỏa Trụ Chung): A 7s Fire/Wood sustain art that converts excess Slowed Time detonations into 6% max HP healing and 8% linh lực recovery so her Canopy Bell upkeep never starves."
+        ],
+        "new_items_or_sets": [
+          "Bells on the Roads 3pc Tuning — 'Tuned to Wind and Blow': Change the trigger from 'when any ward bell absorbs a hit' to 'when any ward bell absorbs OR evades a strike', resolving the core Evade-vs-Ward-Absorb anti-synergy in one clean line."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Toll of the Watchtower (Thủ Thành Chung): Every time an enemy art is delayed or reaches 5 Slowed Time, ring all hung bells for a free 0.4c hit per bell and restore 2% linh lực; Closes: your direct critical strikes deal no bonus damage.",
+          "Dead-Keystone Validator Warning: Automated build check flagging any Keystone whose primary proc tag/debuff (like Wood debuff stacks on Strangling Vines) has zero producers in the character's compiled art list."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Linking Canopy Bells, cooldown resets from It Rings for You, and 5-Slowed-Time Molten Bronze Pour detonations is an electric, watchable tower-defense auto-battler comp.",
+        "biggest_gap": "Strangling Vines Keystone taxes -15% art speed while 100% of its Wood-debuff proc is dead, and her 40% Evade actively steals Slowed Time procs from her ward-absorb bell triggers."
+      }
+    },
+    "ha_thinh_tung": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hà Thính Tùng's zither comp is an artistic triumph in combat-timeline choreography—it genuinely feels like watching a four-movement concerto unfold in real time. Seconds 0–5: Marching Dirge kicks off the tempo (+20% art/basic speed, +1 Measure/pulse) while Echo Wall attunes every song cast to add Resonance and echoes 25% of incoming art damage back as healing (which immediately triggers Thorn Lullaby's soul-thorn retaliation up to 3 times a pulse!). Every single song cast also procs his G4 Pine-Wind Zither for a 0.8c Force echo plus Resonance—and his 3-piece Monk's Things set piles yet another Resonance on every echo! Seconds 6–12: Ten Thousand Ravines rings the whole stack for 0.25c Force per Resonance while keeping half the stacks alive. Seconds 12+: ending Marching Dirge unleashes an uncapped Measure Finale, auto-triggers The Earned Rest (0.5s/Measure + Heavy Breath), and slams Silence After the Twelfth (3pc) onto any foe at 6+ Resonance—freezing their combat clock for 1 full second and slashing cast speed by 30% for 3 seconds!\n\nSo why is this gorgeous symphony languishing at 13% Elo? A massive hidden tag mismatch plus glass-cannon self-harm. Look at his gear: Pine-Wind Zither (+14%), Beads of the Held Rest (+10%), 2pc set (+5%), and The Monk's Rest (+6%) give a staggering +35% art_speed_pct scoped exclusively to [soul]—yet SIX of his seven arts lack the [soul] tag! Only Thorn Lullaby benefits, and his +20 x_soul barely touches his Force-converted zither nukes! Worse, on a paper-thin 48 Căn Cốt + Waning Years (-6% HP) frame with zero armor, Blood-Ink Writ bleeds his own HP every 3 seconds, Marching Dirge jacks his linh lực costs by +20%, and a 3-second Marching Dirge cooldown risks auto-toggling off early for tiny 3-Measure finales instead of big 10-Measure crescendos.",
+      "how_to_improve": "Change the [soul] haste scope on Pine-Wind Zither, Beads of the Held Rest, and the 2-piece set to [song] (or add the [soul] tag to Ten Thousand Ravines and Empty Ravine) so his +35% gear haste actually accelerates his zither concerto! Drop Blood-Ink Writ to stop bleeding his fragile 48 Căn Cốt health bar, and add a minimum-Measure guard (e.g., hold March until 8+ Measures) so his Earned Rest -> Silence finale lands like a true 12th-movement climax.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Twelfth Movement: Pine-Break (Thập Nhị Khúc · Tùng Đoạn): A 9s Song/Force/Soul climax art that consumes no Resonance, fires only after a Held Rest ends, and turns the 1-second Silence window into a 3-note echoing Force+Soul execution.",
+          "Ravine-Mist Screen (Hác Vụ Màn): A 7s Song/Ward replacing Blood-Ink Writ—raises a 10% max HP sonic barrier that adds +1 Resonance per blow absorbed, protecting his fragile old frame without draining HP."
+        ],
+        "new_items_or_sets": [
+          "Pine-Wind Zither Re-Tuning (Tag Fix): Change art_speed_pct +14 [soul] to [song] and let 50% of x_soul scale Force-tagged Song echoes, immediately unlocking his G4 instrument's full orchestral tempo."
+        ],
+        "new_effects_or_systems": [
+          "Stance-Crescendo Minimum-Stack AI Guard: For toggle-to-cash-out stances like Marching Dirge (Measures) or Deep Lake (Tides), allow a configurable cash-out threshold (e.g., 8 Measures) so auto-combat doesn't prematurely pop the finale at 3 seconds.",
+          "Keystone — Unwritten Tablature (Vô Thanh Phổ): While the foe's clock is stopped or slowed by Silence/Rest, your Echoes deal 100% more damage and restore 4% linh lực each; Closes: your basic attacks deal zero damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chaining Echo Wall heals into Thorn Lullaby soul thorns while Marching Dirge builds into an Earned Rest and a 1-second Silence time-stop is pure audiovisual poetry.",
+        "biggest_gap": "+35% [soul] art speed across his G4 Zither, Beads, 2pc, and canon misses 6 of his 7 arts, while Blood-Ink Writ bleeds out his tiny 48 Căn Cốt + Waning Years health pool."
+      }
+    },
+    "ta_cuu_duong": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Tạ Cựu Đường opens with a crisp, thematic flourish: Swallow's Return (3s CD, 1.7c Wood + 0.85c bonus Chaos bounce) triggers Swallow Hall Fan's 3-second delayed 40% echo right as Marching Dirge kicks in +20% cast speed. For the first five seconds, he feels like a nimble scholar-duelist flicking ink and returning swallows across the board. Then seconds 6–20 arrive and the entire floor drops out from under him.\n\nHis build suffers from extreme single-button over-concentration and unfinished-kit syndrome (even his build note flags the main technique as a stand-in). Look at his stat sheet: he stacks a whopping +74.5% Wood art speed and +51% Wood attack across Returning Swallow Breath, two G3 unique items, his 2pc set, and four Wood tree notables—yet Swallow's Return is literally the ONLY Wood art in his 4-art kit! Nothing pays off the Wood debuff stacks Swallow's Return lays, his 3-piece Old Hall set is intentionally broken at 2/3 (poignant lore since his son holds the jade, brutal disadvantage in Kết Đan combat!), and his remaining three arts come from Thorn and Ink Verses—forcing a fragile 46 Căn Cốt caster to pay HP every 3 seconds for Blood-Ink Writ and +20% linh lực for Marching Dirge with no late-fight damage multiplier. At the 12th percentile of Kết Đan, he simply runs out of gas and HP while full-kit peers hit their second gear.",
+      "how_to_improve": "Finish Returning Swallow Breath with 2–3 real Wood/Ink combat arts—specifically a Wood-stack payoff art (converting Swallow marks into multi-swallow echoes or evasion) and a defensive Ink-Screen ward—so his +74.5% Wood haste scales an actual engine rather than one 3-second poke. Cut Blood-Ink Writ to protect his 46 Căn Cốt health bar, and add a 'Borrowed Heirloom' conditional or 2pc upgrade so he isn't permanently crippled without his son's pendant.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Two-Handed Letter (Lưỡng Thủ Thư): A 6s Wood/Seal art inspired by his secret—fires two mirrored Wood ink-strokes that count as both Wood and Seal, refreshing Swallow marks and duplicating the last buff or debuff at 50% power.",
+          "Eaves of the Old Hall (Cựu Đường Diêm): A 7s Wood/Ward art that grants +12% evade and a 10% shield; whenever you evade, a free Swallow's Return (50% power) circles back at the attacker."
+        ],
+        "new_items_or_sets": [
+          "The Old Hall 2pc Enhancement — 'Still the Head's Desk': While holding only 2 pieces of The Old Hall, every third Swallow's Return cast also echoes 3 seconds later at 40% power (extending Swallow Hall Fan's once-per-fight trick into a repeatable rhythm!)."
+        ],
+        "new_effects_or_systems": [
+          "Single-Art Haste Diminishing-Return Alert: Simulation/linter diagnostic warning when >50% of a character's scoped element haste/attack mods apply to only 1 active art in their compiled deck."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Swallow's Return double-striking with Chaos and echoing 3 seconds later off Swallow Hall Fan creates a super snappy, memorable 0–5s opening signature.",
+        "biggest_gap": "+74.5% Wood art speed and +51% Wood attack funnel into literally one 3s art on a fragile 46 Căn Cốt frame with an incomplete 2/3 set and zero late-game scaling."
+      }
+    },
+    "sao_an_lan": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Sào Ẩn Lan actually possesses a genuinely clever, flavorful 3-piece Darkness-Sleep lock loop—and seeing it stuck at 10% Elo reveals a classic auto-battler truth: soft control and 2%/s regen mean nothing without a win condition. Trace her 0–10s timeline: Night Moth Ink (4s CD) brands the foe with Withering (halving their healing) and immediately activates Cave Orchid Pendant's double linh lực regeneration. Seconds later, Drag of the Deep (5s CD) drops Slowed Time onto that Withered target—proccing Lamp of the Karst Children (Lullaby of the Karst) to put the foe ASLEEP! At the exact same moment, her 3-piece Keeper of U Lan set turns on: 2% max HP/sec regen AND every strike against the doubly-cursed target Dims them (-20% damage dealt for 3s), while Seep-Through Palm (3s CD) shaves 0.4s off her cooldowns every pulse to keep the lullaby spinning.\n\nSo why does she sit near the very bottom of Kết Đan? First, she has ZERO damage scaling or closer: Night Moth Karst Canon is a 1-art stand-in, meaning her +20% Darkness attack buffs a single 1.2c utility spell, and her three damaging arts (1.2c, 1.6c, 2.0c) have no ramp, no crit engine, and no Sleep-detonation payoff—worse, constant Seep-Through Palm hits risk waking the foe without punishing the Sleep! Second, Marrow to Dew is actively trolling her: it sacrifices 5% of her own HP for linh lực when Cave Orchid Pendant ALREADY gives her double linh lực regen! She's literally self-damaging for mana she doesn't need while waiting for her 2%/s regen to out-attrition Kết Đan powerhouses.",
+      "how_to_improve": "Finish her Shade Orchid Darkness canon with two real Darkness arts: a Darkness Field/DoT that scales every second the foe is Withered or Dimmed, and a 'Quiet Harvest / Night-Moth Execution' nuke that deals 2.5x Chaos/Darkness damage to Asleep or doubly-cursed foes without breaking Dim. Immediately drop Marrow to Dew—her Cave Orchid Pendant already solves mana—and replace it with a Darkness shadow-ward or Sleep-extending curse.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Shade Orchid Breath (U Lan Tức): A 7s Darkness/Field art that lays a 10s Karst Mist field (keeping Cave Orchid Pendant's double regen permanently active) and ticks escalating Darkness damage every second the foe is Withered, Slowed, or Dimmed.",
+          "Dream-Moth Coup (Mộng Nga Trảm): An 8s Darkness/Curse finisher (c=2.2) that deals double damage and ignores 40% resistance if the target is Asleep or carries both Withering and Slowed Time, giving Lullaby of the Karst a thrilling payoff."
+        ],
+        "new_items_or_sets": [
+          "Keeper of U Lan 3pc Bonus Rider — 'Quiet the Gorge': Whenever Lullaby of the Karst puts a foe Asleep, store 1 Orchid Dew (uncapped); each Orchid Dew increases your Darkness and Curse damage by +12% for the rest of the fight, creating an unmistakable late-fight attrition clock."
+        ],
+        "new_effects_or_systems": [
+          "Sleep-Payoff Mechanic ('Wake-Up Nuke'): Define a clean auto-battler rule where the first hit that wakes a Sleeping target deals +50% bonus damage (or triggers curse-detonation), making Sleep comps exciting to watch rather than just mild stuns."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chaining Night Moth Ink Withering into Drag of the Deep Slowed Time to trigger Lullaby of the Karst Sleep, Dim (-20% dmg), and 2%/s orchid regen is a slick control synergy.",
+        "biggest_gap": "She has zero offensive scaling or Sleep payoff on a 1-art stand-in Darkness canon, and Marrow to Dew wastes 5% HP for linh lực she already gets doubled from Cave Orchid Pendant."
+      }
+    },
+    "la_tu_vi": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "La Tử Vi is an absolute auto-battler masterclass—easily the standout comp of Wave 07 and living proof of why a razor-tight 5-art synergy engine crushes at the 92nd percentile (1.753x Trúc Cơ median!). Every single second of her combat timeline clicks together like a sealed alchemical pressure cooker. Seconds 0–5: Spread the Canopy pops a hefty 15% max HP Earth stance ward and drops 2 Earth debuffs—while Kiln Hill (Burning Ground) instantly adds 2 Fire Burn stacks! The very millisecond a debuff touches the foe, Canopy Furnace (Nine Stars over the Fire) activates (+20% ward strength AND +2% peak stance ward regen/sec). Then Quicksilver coats her arts and basic attacks for 5 seconds, rapidly stacking Mercury (Metal) debuffs. The moment Earth and Mercury coexist, her 2-piece Canopy and Lid set adds ANOTHER +3%/s stance ward regen—creating a self-mending 5%/sec fortress!\n\nSeconds 6–15 are pure, exhilarating inevitability: every second her regenerating Canopy ward holds, Spread the Canopy refreshes ALL debuff batches on the foe so Earth, Mercury, Burn, and Pill Smoke NEVER expire! Mercury inevitably crosses 9 stacks, locking the foe in permanent Withering (-50% healing) plus 0.06c/stack Metal DoT every second, while Hold the Fume hard-counters enemy Poison/Burn comps with 4s DoT immunity and bonus healing. Seconds 15+: Lift the Lid blows the furnace wide open—detonating her ward at 1.6x power plus uncapped +0.06 bonus damage per infinitely-refreshed Earth, Mercury, and Poison stack, right before Spread the Canopy slams the lid back shut! Zero dead mods (15/15 matched), crystal-clear win condition, and thrilling to watch.",
+      "how_to_improve": "Fix the one tiny dead sub-clause on Canopy and Lid (2pc) by compiling Sulphur Fan's fan-gust art (or letting Quicksilver/Pill Smoke count as a fan art when Sulphur Fan is equipped) so the '+1 Mercury per fan art' bonus actually procs. Add a smart cast-guard or brief 2s residual shield on Lift the Lid so popping her stance ward doesn't briefly interrupt debuff-refresh right before Spread the Canopy comes off cooldown.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sulphur-Draft Gust (Lưu Hoàng Phiến Phong): A 4s Fire/Metal Fan art that fans the furnace—laying 1 Mercury and 2 Burn stacks while triggering Under the Lid's bonus Mercury proc and accelerating Spread the Canopy's cooldown by 1s."
+        ],
+        "new_items_or_sets": [
+          "Cinnabar Pill-Sachet (Thần Sa Đan Nang — G2/G3 Belt/Trinket): Auto-loads a renewable minor Cinnabar/Mercury combat pill into the pill slot at fight start so Pill Smoke's once-per-fight debuff cloud triggers reliably in every arena simulation."
+        ],
+        "new_effects_or_systems": [
+          "Pressure-Gauge UI Readout for Furnace Comps: Display a glowing heat/stack counter on Lift the Lid showing total infinitely-refreshed Earth + Mercury + Poison stacks so players feel the tension building before the lid blows off.",
+          "Keystone — Sealed Crucible (Phong Lô Luyện Đan): When Lift the Lid shatters your stance ward, your debuffs remain frozen (cannot expire) for 3s and the next Spread the Canopy costs 50% less linh lực; Closes: you cannot evade attacks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +5%/sec regenerating Canopy Ward to infinitely refresh Earth, Mercury, and Burn until 9-stack Mercury Withering and a gigantic Lift the Lid explosion is perfection.",
+        "biggest_gap": "Under the Lid's bonus Mercury-on-fan-art clause has no compiled fan art to trigger it, and Pill Smoke's cloud depends on having a pre-loaded pill in the pill slot."
+      }
+    },
+    "doan_hi_hoa": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Doãn Hi Hòa plays exactly like her lore promises: an impatient, razor-edged Trúc Cơ prodigy who cuts straight through enemy shields with an unmistakable 0–5s punch. Seconds 0–5 are electric to watch: her 2-piece Dawn Pair set (Before the Sun) guarantees a critical strike on her first sword art (Flying Blade Retinue), supercharged by her Keen Edge Keystone (+83.3% crit damage, +25% pierce, and complete ignore-block!). If that opening blow doesn't immediately Break the opponent, Before the Sun doubles her ward capacity for 5 full seconds—giving her a surprisingly sturdy early shield cushion while The Pivot Does Not Turn and her orbiting Flying Blades spin up.\n\nAcross seconds 6–15, this lean 5-art comp hums cleanly: she stacks a genuine +27.5% crit chance across her canon, Dawn Charioteer, 2pc set, and three Metal/Sword notables, turning Needle Rain's six independent crits into a Bleed-and-Metal-stack shredder while Flying Blades lay both Metal stacks AND Pivot's Earth Weights every 2 seconds. Second-cast Flying Blade Retinue shatters 12 Metal stacks to launch up to four extra swords at 3x damage! What keeps her at a strong 59.5% instead of 85%+ is two clear mechanical clashes: her biggest single-hit finisher (Weigh the Heart, c=3.0) literally CANNOT crit—ignoring her entire +83.3% Keen Edge crit investment—and toggling Mountain Stance slows down her high-tempo blade engine while her Keen Edge downside zeroes out block rating on a modest 56 Căn Cốt frame with no healing.",
+      "how_to_improve": "Swap Mountain Stance out (or hold it strictly for emergency low-HP survival) so her Keen Edge crit-blade cadence stays at maximum speed, and replace the dead [curse] duration passive gap by pushing Hundred-Blades Canon to Layer 5+ for Sundering Wedge—giving her a massive armor-shredding, crittable finisher that actually leverages her +83.3% crit damage instead of relying solely on non-critting Weigh the Heart.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Charioteer's First Ray (Hi Hòa Sơ Quang): A 5s Metal/Sword art (c=1.9) that can critically strike, scales +3% per Earth stack on the foe, and refreshes Before the Sun's doubled ward for 2s on crit—bridging Pivot Weights with her Keen Edge crit build."
+        ],
+        "new_items_or_sets": [
+          "Dawn Pair 2pc Synergy Polish: Change Dawn Flag's +16% and 2pc's +8% [tho, buff] mods to [tho, debuff] (or grant 2 Earth buff stacks on crit) so she doesn't have to enter the sluggish Mountain Stance just to use her own set's Earth-stack stats."
+        ],
+        "new_effects_or_systems": [
+          "Non-Crit Overflow Conversion ('Verdict's Weight'): When a character with >+50% crit damage casts a 'cannot crit' Judgement art like Weigh the Heart, convert 25% of bonus crit damage into guaranteed armor/ward pierce so crit-Pivot hybrids don't feel punished."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Opening with a guaranteed Keen Edge (+83.3% crit damage, ignore-block) sword crit that immediately doubles her ward for 5 seconds gives her a ferocious, readable prodigy tempo.",
+        "biggest_gap": "Her heaviest finisher (Weigh the Heart) cannot crit—wasting her +83.3% Keen Edge investment—while Mountain Stance slows her high-tempo blade ramp."
+      }
+    }
+  }
+}

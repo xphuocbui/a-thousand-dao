@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w28",
+  "reviews": {
+    "xa_trong_son": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Xa Trọng Sơn storms to **99.1% Trúc Cơ Elo (`27,417`, 2.147x realm median!)** behind an ultra-tanky double-ward `Verdant Cycle` Thorns fortress, though peeling back the stat wall reveals a half-wired auxiliary engine underneath! First, look at why he bulldozes almost everyone in Trúc Cơ: his 4-art `verdant-cycle-scripture` (Layer 6/9) sits behind BOTH `giap` (`Black Tortoise Shell`) and `thuan` (`Golden Light Shield`), plus a brutal 5-node defensive Wood tree (`Pine Bark` + `Pine Needle Tea` +40% Poison resist, `Thorn Hedge` +12 block / +93 phys res / **30% Thorns reflect on block**, and `Brambles` +10 block). Even cooler, his `answering-palm` (`3s` cd) smoothly sprouts `seed-of-spring`'s banked Seeds AND every 3rd palm cast echoes his **last art at 60%**—which occasionally copies a 4x `harvest-bloom` ripple!\n\nNow look at the friction keeping this 99.1% juggernaut out of masterpiece territory: `hundred-echo-palm-scripture` is only Layer 3/9, so he **lacks `rolling-barrage-fist`**, making `twin-shadow-fist`'s entire Tempo generation (`each pulse the double lands a hit writes a Tempo for the Barrage Fist`) **100% dead!** Furthermore, he has **zero crit scaling in his tree** to accelerate `twin-shadow-fist`'s +12% shadow-haste loop, only 2 palm arts (slowed another -20% by `rooted-form`) to crawl toward `answering-palm`'s 3-palm echo, and zero named gear or sets to distinguish a drunken Coiled Root patrolman from a generic Pine-Thorns template.",
+      "how_to_improve": "Either commit to `hundred-echo-palm-scripture` by unlocking `rolling-barrage-fist` (Layer 5+/9) and swapping one tank notable for crit chance so `twin-shadow-fist`'s shadow double and Tempo actually pay off, OR drop the half-wired Palm aux entirely for a Wood-Thorns/Shield named 2pc set that lets `Thorn Hedge` blocks plant Seeds directly!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Drunken-Watch Counter-Palm (Wood/Palm Art, `[wood,palm,ward]`, cd 4s): Counts as BOTH a Wood Seed-planter and a Palm echo-builder, converting blocked hits into +1 Echo count—directly bridging his `Thorn Hedge` block tree into `answering-palm`!"
+        ],
+        "new_items_or_sets": [
+          "Coiled-Root Patrol Buckler (G2 Unique `thuan`, `moc`): Whenever `Thorn Hedge` reflects a blocked hit, lays 2 Poison stacks and grants 1 Wood buff stack, turning his double-ward frontline into active `harvest-bloom` fuel."
+        ],
+        "new_effects_or_systems": [
+          "Orphan-Counter Fallback Rule: When `twin-shadow-fist` is run without `rolling-barrage-fist`, redirect its generated Tempo stacks into +4% shadow-double attack speed per stack so partial Layer 3/9 aux splashes don't produce dead counters."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking double base wards (`giap` + `thuan`), +22 block, and `Thorn Hedge`'s 30% Thorns reflect around 4-art `verdant-cycle-scripture` + `answering-palm` echoes creates an oppressive 99.1% Trúc Cơ wall.",
+        "biggest_gap": "Layer 3/9 `hundred-echo-palm-scripture` lacks `rolling-barrage-fist` (leaving `twin-shadow-fist`'s Tempo 100% dead) and has zero tree crit to accelerate his shadow double."
+      }
+    },
+    "su_truong_ngam": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Sử Trường Ngâm pilots one of the **smoothest, best-paced `Verdant Cycle` variants** in all of Wave 28 (`97.9%` Trúc Cơ Elo, `25,840`, 2.024x realm median)—showing how one clean fast weapon art beats a messy 2-art auxiliary splash! Look closely at how his 5 buttons lock together across the 0–15s timeline: Layer 8/9 `verdant-cycle-scripture` (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) pairs with `string-cut` (`cd=2.5s`, `cost=0.035`, **`2.2 c_art` 100% Force damage**, `[artifact,song]`) from his Wood `cam` zither.\n\nEvery time `seed-of-spring` lands and banks a Seed, rapid 2.5s `string-cut` immediately **sprouts that Seed** (+4 Wood stacks, +3 Poison, +1.5% HP heal) while slicing straight through high-Physical-armor tanks with 100% Force damage! Better yet, `Hollow Heart` (`-10%` moc art cost, stacking with Verdant Cycle's `-6%` cost for `-16%` total Wood discount!) plus `Bamboo Flute` (`+10%` combined mana regen inc, `+6.6%` soul res) guarantees his linh lực never stutters even while spamming 2.5s zither cuts on top of all four scripture arts, and `second-spring` echoing a 2.2 c_art Force `string-cut` or 4x `harvest-bloom` closes fights cleanly! What keeps him from an 8.5–9.0 masterpiece is pure template sameness: two generic G2 base items, zero sets, and zero song/chronicle payoffs tying his Hall of Voices lore to his Wood mechanics.",
+      "how_to_improve": "Give this chronicle-singer a bespoke Hall of Voices 2-piece Zither + Robe set that rewards his `[song]` tag on `string-cut` (e.g., making every 3rd `string-cut` echo a Wood debuff wave or scale with active Wood buff stacks) so he stands out from generic Tùng Đào `verdant-cycle-scripture` clones.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nine-Day Chronicle Verse (Song/Wood Art, `[wood,song]`, cd 6s): Extends all active Wood buffs and Poison stacks by +2s and makes the next `string-cut` strike twice at 70% Force power—giving his `[song]` zither genuine synergy with `verdant-cycle-scripture`."
+        ],
+        "new_items_or_sets": [
+          "Hall-of-Voices Pine Zither (G2 Unique `cam`, `moc`): Gives `string-cut` the `[wood]` tag so every 2.5s pluck plants a Seed AND benefits from `Hollow Heart`'s -10% Wood cost, turning his zither into a seamless `harvest-bloom` metronome."
+        ],
+        "new_effects_or_systems": [
+          "Weapon-Tag Song Resonance: Allow `[song]` base weapons (`cam`) to pulse a minor +2% art speed aura to the caster for 3s on cast, differentiating musical `phap_tu` casters from plain physical weapons."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fast 2.5s `2.2 c_art` Force `string-cut` sprouts Seeds on cooldown and bypasses Physical armor while `Hollow Heart` + `Bamboo Flute` make his Layer 8/9 `Verdant Cycle` loop mana-proof (97.9% Elo).",
+        "biggest_gap": "Completely generic G2 gear with zero sets and zero `[song]` synergy leaves him feeling like a cleanly tuned `Verdant Cycle` template rather than a bespoke Hall of Voices chronicle-keeper."
+      }
+    },
+    "luong_thu_hang": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Lương Thủ Hàng is one of the **wildest, most memorable pure-tank auto-battler comps** in the cast—a zero-nuke rotating phalanx that casually bullies its way to **97.3% Trúc Cơ Elo (`25,290`, 1.981x realm median)** with active art coefficients of **`0`, `0`, and `1.0`**! Trace his hilarious, stubborn 0–20s combat timeline to see why aggressive boards shatter themselves on his shield wall:\n\nBecause `geese-stance` (`5s` cd, `c_art=0`) uses a formation counter explicitly designed NOT to clash with body stances, he stacks **BOTH `geese-stance` AND `mountain-root-stance` simultaneously**! Look at his live mitigation wall: `-18%` damage taken + **15% of every damaging blow healed right back (once/pulse)** + **3% HP ward every 3s** (`geese-stance`), PLUS `-20%` damage taken + `+15` block + regen + **striking back on EVERY hit taken (up to 2x per pulse!)** (`mountain-root-stance`), PLUS `trading-the-point` (`8s` cd: `-30%` damage taken for 4s + curse cleanse!), all sitting on top of **`+55` TOTAL BLOCK RATING** (`+10` canon + `+15` stance + `+30` across `Earth Root`/`Earthen Gate`/`Five Peaks`), `+30%` max HP, `+10%` def, and `+8%` ward efficiency! Every fast multi-hit attacker literally kills themselves on his 2x/pulse `mountain-root-stance` counter-punches!\n\nTwo real flaws keep this awesome phalanx at `7.5` instead of `9.0`: first, **2 DEAD `[tho]` SCOPED MODS**—both `wild-geese-formation-canon` (`+6% tho`) AND `Earth Root` (`+6% tho`) do NOTHING because all three of his arts are `phys/-` with zero `[earth]` tags! Second, he has sharp matchup polarity: against slow DoT or pure heal-stallers that barely hit him, his `c_art=0/0/1` proactive output crawls, plus he wears generic G2 gear with zero Nhạn Trận set bonuses.",
+      "how_to_improve": "Fix the 2 dead `[tho]` mods immediately by giving `mountain-root-stance` (and its counter-strikes) the `[earth]` tag—instantly making both `wild-geese-formation-canon` and `Earth Root` live! Add a unique Roll-of-Files Banner (`ky`) that converts surviving stance wards into an active Formation Volley every time `trading-the-point` rotates the file, curing his slow-DoT stalemate weakness.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Closing the Gap (Formation Payoff Art, `[earth,formation]`, cd 7s): Triggers automatically or on cast when `trading-the-point` finishes rotating the file, converting 100% of active stance ward + recent blocked damage into a sweeping Earth-Physical phalanx slam—giving him real pressure against slow DoT/heal foes!"
+        ],
+        "new_items_or_sets": [
+          "Roll-of-Files Banner (G2 Unique `ky`, `tho`) + Burial-Row Marker Coat (G2 Unique `dao_bao`, `tho`) -> **Unbroken File (2pc Set)**: Tags `mountain-root-stance` counters as `[earth]` (fixing both dead `[tho]` mods!) and increases `geese-stance`'s ward tick from 3% to 4.5% HP whenever you block."
+        ],
+        "new_effects_or_systems": [
+          "Counter-Strike Tag Inheritance: Ensure reactive counter-hits triggered by stances (`mountain-root-stance`) explicitly carry the canon's elemental affinity (`[earth]`) so elemental attack modifiers in the canon itself never compile dead."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking non-clashing `geese-stance` + `mountain-root-stance` + `trading-the-point` with +55 block creates an absurdly watchable rotating phalanx that counter-punches aggro builds to death (97.3% Elo).",
+        "biggest_gap": "Both `wild-geese-formation-canon` and `Earth Root` carry dead `[tho]` attack mods on an all-`phys/-` kit, and his zero-nuke proactive bar struggles to close slow non-hitting DoT mirrors."
+      }
+    },
+    "luc_dao_hoa": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Lục Đạo Hoa is a **breath of fresh air in Wave 28**—an inventive, poetic `good-rain-canon` 'Raindrop Machine-Gun' comp that rockets to **96.3% Trúc Cơ Elo (`24,556`, 1.923x realm median)** without touching `verdant-cycle-scripture`! Trace his second-by-second timeline and watch how slickly his two Layer 4/6 passives turn every drop of healing into relentless offense:\n\n**0–6s Soft Rain Ramp:** He opens with `follows-the-wind-into-the-night` (`8s` cd, 6s rain Field): EVERY SINGLE SECOND he heals `2%` max HP (amplified by `+26%` `healing_pct` across canon + `Weeping Willow` + `Spreading Canopy`!) and gains `+1` Wood buff stack -> which immediately procs passive **Moistens Without a Sound** (`+1` MORE Wood buff stack per heal!) -> **printing +2 Wood buff stacks every single second!** Simultaneously, passive **Water Wears the Stone** triggers on EVERY heal pulse, dripping free Physical raindrop hits of `0.15 + 0.01 * Wood_stacks` onto the enemy while `follows-the-wind-into-the-night` slows them every 2s! Meanwhile his rolled `gourd-spout` (`3s` cd, `2.46 c_art`) keeps chunky baseline pressure flowing over `+52%` regen inc and `+0.4%/s` flat regen.\n\n**7–15s Terrace Sustain & One Subtle Tension:** Once knocked below 95% HP, `when-the-season-comes` (`7s` cd) converts all stacked Wood buffs into a massive `2% HP per stack` burst heal—making him virtually impossible to chip down! The ONLY subtle hitch holding him at `8.0` instead of `9.0` is that `when-the-season-comes` fires eagerly at **95% HP**, dumping all his Wood stacks (and resetting *Water Wears the Stone*'s `+0.01/stack` scaling back to zero!) even when he barely took a scratch—plus generic G2 gear, `Diligent` (-4.8% healing taken), and two half-cultivation tree notables (`Spring Rain`, `New Growth`).",
+      "how_to_improve": "Lower `when-the-season-comes`'s cast threshold from `95% HP` to `65% HP` (or let it retain 50% of consumed Wood stacks!) so he keeps stacking *Water Wears the Stone*'s raindrop scaling high while healthy instead of dumping 12 Wood stacks at 94% HP! Give him a unique Cốc Vũ Terrace Gourd 2pc set that lets `gourd-spout` also trigger a micro-heal (proccing both passives!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Terrace Sluice-Flood (Wood/Water Art, `[wood,water,heal]`, cd 5s): Heals 3% HP and triggers 3 immediate *Water Wears the Stone* raindrop hits scaled by current Wood buff stacks without consuming them—giving him a dedicated offensive payoff for his stacked Wood pool!"
+        ],
+        "new_items_or_sets": [
+          "Grain-Rain Seed Gourd (G2 Unique `ho_lo`, `moc`): Makes `gourd-spout` heal you for 1.5% HP on hit (triggering BOTH *Moistens Without a Sound* and *Water Wears the Stone* every 3s!) and prevents `when-the-season-comes` from consuming more than half your Wood buff stacks."
+        ],
+        "new_effects_or_systems": [
+          "Smart Spend Threshold for Defensive Stack-Eaters: Tune healing stack-spenders (`when-the-season-comes`) to fire at `<= 65% HP` (or at max buff-duration expiry) rather than `<= 95% HP` so stack-scaling passives aren't accidentally reset by chip damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every 1s rain-field heal simultaneously prints +2 Wood buff stacks (*Moistens Without a Sound*) and fires scaling raindrop free hits (*Water Wears the Stone*), making him a unique 96.3% Trúc Cơ terror.",
+        "biggest_gap": "`when-the-season-comes` dumps all his Wood buff stacks the moment he drops to 95% HP, prematurely resetting *Water Wears the Stone*'s damage scaling on generic G2 gear."
+      }
+    },
+    "dau_tien_xuan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đậu Tiễn Xuân is a classic case of **mechanical lethality colliding with template blandness and balance overtuning**! Read her build thesis first—***'A wine-brewer, not a fighter'*** wearing a **Grade 1 robe** at Trúc Cơ stage 1—and then look at her telemetry: **95.9% Trúc Cơ Elo (`24,013`, 1.881x realm median!!)**. Why does a watered-down tavern keeper crush 96% of Trúc Cơ?\n\nShe runs the notorious lean **3-art `verdant-cycle-scripture` + `gourd-spout` (`3s` cd, `2.46 c_art`)** combo over four pure HP/regen notables (`Seedling`, `Green Grove`, `Spirit Spring`, `Deep Roots` = **+1.6%/s flat HP regen**, `+20%` max HP, `+13.3%` regen inc)! Without a 4th art cluttering her bar, `seed-of-spring` (`5s` cd) banks Seeds that `gourd-spout` (`3s` cd) immediately sprouts into +4 Wood stacks, +3 Poison, and +1.5% heals while blasting 2.46 c_art physical hits—and `second-spring` repeats `gourd-spout` at 40%–100% power while `rooted-form` + `+1.6%/s` flat regen makes her unkillable! It's clean, zero-dead-mod, and ruthlessly effective in simulation—which earns a solid `6.5`—but with zero unique items, zero sets, zero wine/tavern mechanics, and a massive lore-vs-power disconnect, it feels like a copy-pasted balance outlier rather than an authored tavern comp.",
+      "how_to_improve": "Replace her generic `verdant-cycle-scripture` + `ho_lo` combo with a bespoke Farewell-Cup wine-brewing kit (or nerf `gourd-spout` echoing on `second-spring`!) and give her a unique Farewell Cup Gourd that trades raw 2.46 c_art spam for flavorful 'Watered Wine' accuracy/slow debuffs and delayed farewell buffs.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Watered Farewell Cup (Tavern/Wood Art, `[wood,water,curse]`, cd 5s): Offers a doctored cup that heals 4% HP while inflicting `Drowsy` (-15% enemy art speed for 4s) and laying 2 Poison stacks—fitting her tavern-keeper secret far better than a 2.46c cannon!"
+        ],
+        "new_items_or_sets": [
+          "The Farewell Cup Gourd (G2 Unique `ho_lo`, `moc`): Replaces plain `gourd-spout` with `pour-the-farewell`, dealing lighter 1.4 c_art Wood damage that steals 3% linh lực and extends debuffs on Pressing foes."
+        ],
+        "new_effects_or_systems": [
+          "Base-Weapon `gourd-spout` Coefficient Pass: Trim base `ho_lo` `gourd-spout` from `2.46 c_art / 3s` (`0.82 c/s`!) down to ~`1.75–1.85 c_art` (or add a 4s CD), curbing the universal `3-art Verdant Cycle + Gourd Spout` Trúc Cơ balance inflation across non-combat NPCs."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lean 3-art `Verdant Cycle` + rapid 3s `gourd-spout` Seed-sprouts/echoes backed by `+1.6%/s` flat regen executes a brutally efficient attrition loop (95.9% Elo at stage 1).",
+        "biggest_gap": "Zero unique gear, zero wine/tavern identity, and a 'not a fighter' tavern keeper casually posting 1.881x Trúc Cơ median in a G1 robe highlights raw `Verdant Cycle + Gourd Spout` overtuning."
+      }
+    },
+    "tuyen_bich_ha": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Tuyên Bích Hà is another rock-solid, zero-dead-mod execution of Wave 28's dominant **Tùng Đào Cung `verdant-cycle-scripture` template** (`95.4%` Trúc Cơ Elo, `23,703`, 1.857x realm median). Trace her 0–15s timeline: full 4-art `verdant-cycle-scripture` (Layer 6/9) paired with rolled `fan-gust` (`2.5s` cd, `2.09 c_art` Physical from G2 `phien`) gives her a brisk, reliable Seed-sprouter that immediately cashes every banked `seed-of-spring` Seed into +4 Wood stacks, +3 Poison, and +1.5% HP heals. Behind that, her 5-node Pine/regen tree (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`, `New Growth`, `Spreading Canopy`) stacks `+40%` Poison resist, `+26.6%` regen inc, `+11.6%` max HP, and `+8%` healing—comfortably sustaining her into `harvest-bloom`'s 4x Chaos ripples and `second-spring`'s full echoes.\n\nMechanically, nothing is broken here—zero dead mods, smooth GCD pacing, clean survivability. Yet as an auto-battler comp in a wave stuffed with **eight `verdant-cycle-scripture` builds**, she brings **zero unique twists**: no named artifacts, no set bonus, no rhyming-primer or outer-gate teacher flavor, and `New Growth` wastes half a notable on cultivation speed. Competent and effective, completely unmemorable.",
+      "how_to_improve": "Give her an authentic Outer-Gate Teacher / Rhyming-Primer hook! Upgrade her generic `phien` into a unique Rhyme-Fan that empowers every 3rd Wood art in a metered cadence (e.g., 1st art = Seed, 2nd art = Poison, 3rd art = Bonus Ripple), separating her gameplay rhythm from the sea of identical `Verdant Cycle + Fan Gust` Tùng Đào clones.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Metered Rhyme-Verse (Teacher/Wood Art, `[wood,song]`, cd 5s): Grants +10% Wood art speed for 4s and makes her next `seed-of-spring` or `harvest-bloom` trigger an extra +2 Wood buff stacks—echoing her secret rhyming outer-gate primer!"
+        ],
+        "new_items_or_sets": [
+          "Tùng Hạ Primer Fan (G2 Unique `phien`, `moc`): Gives `fan-gust` the `[wood]` tag so it plants Seeds while sprouting them, and adds +10% healing whenever you cast three different Wood arts in sequence."
+        ],
+        "new_effects_or_systems": [
+          "Sect-Roster Diversity Audit: Flag waves or sects where 4+ characters share the exact same 4-art canon + generic base weapon + Pine notable trio (`6169/6166/6170`) without a single distinguishing unique item, aux art, or Keystone."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fast 2.5s `fan-gust` cleanly sprouts `seed-of-spring` Seeds over a sturdy Pine/regen 4-art `Verdant Cycle` core with zero dead mods (95.4% Elo).",
+        "biggest_gap": "Indistinguishable generic Tùng Đào template with zero named gear, zero sets, and zero mechanical nod to her rhyming-teacher role."
+      }
+    },
+    "khang_tay_kim": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Khang Tẩy Kim is a sneaky **auto-battler 'more arts = less power' case study**! Compare her directly to `su_truong_ngam` (#407) earlier in this exact wave: both are Trúc Cơ stage 2 with Layer 8/9 `verdant-cycle-scripture` and 5 notables—yet Khang Tẩy Kim adds an EXTRA Layer 5/6 auxiliary technique (`returning-wake-verse` -> `backwash-seal`) AND a heavier weapon (`an` -> `seal-slam`), and somehow **loses 2,400 Elo** (`23,430` / 94.5% vs `25,840` / 97.9%)!\n\nTrace the 0–15s timeline to spot the dilution trap:\n1. **`backwash-seal` (`2s` cd, `1.4 c_art`) Is Her ONLY Water Art!** Read `backwash-seal`'s rule: *'Every 3rd Water art you fire is followed by a backwash: the same art strikes again at half power... Heavy arts make the best echoes.'* Because all 4 of her main arts are **Wood** and `seal-slam` is **Physical**, `backwash-seal` can ONLY ever echo **itself for a puny `0.7 c_art`** once every 6+ seconds!\n2. **6-Art GCD & Echo Pollution!** Cramming `2s` `backwash-seal` and slow `5s` `seal-slam` onto a 4-art `Verdant Cycle` bar steals cast cycles from `seed-of-spring` and `harvest-bloom`, risks hijacking `second-spring`'s 40%–100% full echo onto a weak `1.4 c_art` `backwash-seal`, AND forces her to burn 2 of her 5 tree notables (`Dark Water` + `Black Abyss`) on mana patch-work instead of regen/defense! Layer 8/9 `verdant-cycle-scripture` still carries her to 94.5% Elo, but her Water splash is actively dragging her own kit down.",
+      "how_to_improve": "Either commit to the River Hall Water-Wood hybrid by adding a heavy Water payoff art (like `gathering-wave` or `swelling-tide-palm` so `backwash-seal` actually echoes something scary!) OR prune `returning-wake-verse` and give her a unique Gold-Panning Sieve/Seal that converts `seal-slam` into a heavy Water-Wood art!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Đào Sa Gold-Panning Wave (Heavy Water/Wood Art, `[water,wood,heavy]`, cd 6s): Deals 2.4 c_art Cold-Wood damage, cleanses 1 debuff, and counts as BOTH Water (giving `backwash-seal` a heavy 1.2c echo!) and Wood (planting Seeds for `verdant-cycle-scripture`)!"
+        ],
+        "new_items_or_sets": [
+          "River-Hall Panning Seal (G2 Unique `an`, `thuy`): Tags `seal-slam` as `[water]` so `backwash-seal` can echo a massive `3.2 c_art` slam at 50% power (`+1.6 c_art`!) and benefit from `returning-wake-verse`'s +9% Water speed and +10% crit damage!"
+        ],
+        "new_effects_or_systems": [
+          "Aux-Echo Synergy Hint: Flag builds running `returning-wake-verse` (`backwash-seal`) with zero other `[water]` arts, since self-echoing a 1.4 c_art quick seal wastes the technique's heavy-echo identity."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer 8/9 `verdant-cycle-scripture` + Pine tank nodes still steamroll Trúc Cơ (94.5% Elo), and `backwash-seal` rapidly sprouts banked `seed-of-spring` Seeds.",
+        "biggest_gap": "`backwash-seal` is her only Water art (echoing only itself for 0.7c!) while bloating her bar to 6 arts and diluting `second-spring`'s echo target—costing her 2,400 Elo vs leaner peers."
+      }
+    },
+    "quan_tuyet_tung": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Quản Tuyết Tung delivers a **refreshingly scrappy Beast-Hunter twist** on Wave 28's `Verdant Cycle` chassis—hitting an impressive **94.2% Trúc Cơ Elo (`23,327`, 1.827x median) at Trúc Cơ STAGE 0** while wearing a Grade 1 robe! Unlike the generic Tùng Đào clones, his board actually puts a second body on the field: his Wood-striking spirit lynx **`tiem_anh`** (Luyện Khí s3, `strikes=moc`, `power_share=0.5`), beefed up by **+36% companion HP** (`Beast tamer` + `Wild-raised` + `Beast-bonded` + `Beast Den`) and **+10% companion power**!\n\nTrace his 0–15s timeline: while his tough lynx claws steadily in front alongside his `+15%` basic attack speed (`Bamboo Staff`), he cycles 4-art `verdant-cycle-scripture` (Layer 6/9) and peppers in `needle-rain` (`8s` cd, 6 split needles each rolling crit + Bleed + Metal Physical-vuln debuff on crit!) from his G2 `cham`—sprouting banked `seed-of-spring` Seeds and stacking Bleed + Poison DoTs simultaneously! His two clear ceilings keep this hunter at a crisp `7.0`: first, **zero mechanical bridge** links his Wood lynx (`tiem_anh`) to `verdant-cycle-scripture` (lynx strikes don't plant Seeds or apply Poison!); second, he has **zero crit scaling** in his tree to reliably trigger `needle-rain`'s crit Metal debuffs, plus generic G1/G2 gear with no hunter snares or sets.",
+      "how_to_improve": "Wire his spirit lynx directly into his Wood/Bleed engine! Give him a unique Snow-Track Dart Case (`cham`) that makes every Wood hit from `tiem_anh` plant 1 Seed or inflict 1 Poison stack (accelerating `harvest-bloom`!), and swap `Grove Shade` (`stealth`) for a crit-chance notable so all 6 needles of `needle-rain` actually shred Physical armor for his lynx and fast basics.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wolf-Pit Snare Dart (Hunter/Wood Art, `[wood,needle,bleed]`, cd 5s): Fires 3 barbed darts that inflict Bleed + `Slowed Time` and command `tiem_anh` to pounce immediately for +30% bonus damage against Bleeding/Poisoned prey."
+        ],
+        "new_items_or_sets": [
+          "Lãnh Nguyệt Hunter's Dart-Quiver (G2 Unique `cham`, `moc`): Gives `needle-rain` +20% crit chance against Poisoned foes AND makes every strike from `tiem_anh` plant 1 `seed-of-spring` Seed (2s ICD)—creating a true pack-hunter Poison-Bleed loop!"
+        ],
+        "new_effects_or_systems": [
+          "Companion Bleed/Poison Opportunism Trait (`Predator Instinct`): Spirit Beasts deal +3% bonus damage per active Poison or Bleed stack on the foe, naturally bridging wild hunters (`linh_thuc_su` + beasts) into Wood/Needle kits."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fielding a `+36%`-HP Wood spirit lynx (`tiem_anh`) alongside 6-hit Bleed `needle-rain` and 4-art `Verdant Cycle` crushes 94.2% of Trúc Cơ at stage 0 in G1 armor.",
+        "biggest_gap": "His spirit lynx has zero mechanical link to Seeds or Poison, and zero crit scaling in his tree leaves `needle-rain`'s crit Metal-debuff rider unreliable."
+      }
+    },
+    "trinh_uc_van": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Trịnh Ức Vân is mechanically an **armorless clone of `tuyen_bich_ha` (#411)**—running the exact same Layer 6/9 `verdant-cycle-scripture` + rolled `2.5s` `fan-gust` (`2.09 c_art`) 5-art bar and the same `Pine Bark` / `Pine Strength` / `Pine Needle Tea` core (`+40%` Poison resist, `+13.3%` regen inc). Because that baseline Wood engine is so formidable in Trúc Cơ, she still cruises to **93.8% Trúc Cơ Elo (`23,058`, 1.806x realm median)**.\n\nLook closely at why she dips below her clone peers and feels thin as a comp: first, she wears **NO body armor or ward** (`ngoc_boi` + `phien` instead of `dao_bao`/`giap`), leaving her exposed to burst duelists; second, her personality traits stack a punishing **`-12%` status resistance** (`Calm` -6% + `Forgiving` -6%, which eats almost the entirety of her `Evergreen` notable's `+12.5%` status resist just to break even!) plus `Diplomat` (`-2%` HP); third, she has **zero named gear, zero sets, and zero mechanical nod** to her haunting lore as a Đoạn Vân Viện survivor burying pebble-rolls under the pines. Clean zero-dead-mod fundamentals, zero comp individuality.",
+      "how_to_improve": "Give her a unique Đoạn Vân Memorial Pebble-Pendant (`ngoc_boi`) that grants a reactive soul/status ward (matching her Temple-raised / grieving lore and covering her lack of body armor!) plus a bespoke cloud-echo twist on `fan-gust` so she isn't a strictly squishier copy of `tuyen_bich_ha`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cliff-Echo Pebble Ward (Memorial Ward, `[wood,soul,ward]`, cd 8s): Raises an 8% HP ward that reflects 1 Poison stack + 0.5 c_art Force echo whenever struck, protecting her armorless frame while evoking the answering cliff of Đoạn Vân Viện."
+        ],
+        "new_items_or_sets": [
+          "Buried-Name Pine Pebble (G2 Unique `ngoc_boi`, `moc`): Grants +10% status resistance (curing her `Calm`/`Forgiving` -12% drain!) and causes `second-spring` to also cleanse 1 debuff and fire an extra `fan-gust` ripple at 50% power."
+        ],
+        "new_effects_or_systems": [
+          "Armorless Caster Mitigation Check: Flag Trúc Cơ+ `phap_tu` builds carrying 0 `body_gear` and 0 `ward_gear` so they either receive a thematic defensive utility relic or intentional glass-cannon burst scaling."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer 6/9 `Verdant Cycle` + snappy 2.5s `fan-gust` Seed-sprouts + Pine regen still reliably beats 93.8% of Trúc Cơ with zero dead mods.",
+        "biggest_gap": "An armorless, generic-gear near-clone of `tuyen_bich_ha` whose `-12%` trait status-resist penalty cancels out `Evergreen` and leaves zero Đoạn Vân Viện mechanical identity."
+      }
+    },
+    "cung_mac_suong": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Cung Mặc Sương is an **ABSOLUTE AUTO-BATTLER MASTERPIECE**—the undisputed crown jewel of Waves 27–28 and one of the sharpest, most exhilarating comps in *Ten Thousand Daos*! Look at her telemetry line and marvel: **`focal_tag=ice (focal_layers=5) · scoped_mods_matched=16 · scoped_mods_dead=0`**, complete 2/2 bespoke set (**Black and White Stones**), unclogged 4-art `winter-toll-canon` (ZERO filler weapon bloat!), and **92.8% Trúc Cơ Elo (`22,566`, 1.768x median)** achieved WITHOUT riding `verdant-cycle-scripture`!\n\nTrace her second-by-second combat timeline—this is pure Backpack Battles / TFT feedback-loop euphoria:\n- **0–4s Opening:** She slips into `deep-winter-form` (`4s` cd: +20 resist, every hit including basic attacks lays 2 Ice stacks, +1 Frost/pulse) and casts `black-ice-glaze` (`7s` cd) -> priming her very next art to drop **Exposed (-100 res) + 8 Ice stacks + a cold free hit!**\n- **4–8s THE *HIDDEN HALF* FEEDBACK DETONATION:** The instant the enemy hits **4 Ice stacks** (around second 3–4!), her complete 2/2 set **Black and White Stones (*Hidden Half*)** snaps shut: it automatically curses the foe with **`Heavy Breath` (3s)**—stretched by **`+25.3%` curse duration** (`Ice Knot Needle` + `Tangled Current`) and amplified by **`+22.5%` curse effect** (`Tangled Current` + `Endless Knot`)! **AND WHILE THE FOE IS CURSED, EVERY SINGLE GRANT OF ICE YOU LAY ADDS +1 EXTRA ICE STACK!!** Basic hits in Deep Winter jump from 2 -> **3 Ice stacks**, `shatter-palm` jumps from 3 -> **4**, `black-ice-glaze` jumps from 8 -> **9**!\n- **8–15s Unstoppable Lock & Shatter:** Because the enemy is permanently cursed with `Heavy Breath` (spiking their art costs by +50%+!), `rime-lock-seal` effortlessly unlocks Step 2 (slowest art delay) AND Step 3 (**15 Ice stacks + 2 Heavy Breath -> eats 10 stacks and DELAYS EVERY ENEMY ART!!**). Meanwhile, every single one of those accelerated Ice stacks is boosted by a jaw-dropping **`+89%` Ice debuff effect** (`+6%` canon + `+15%` needle + `+8%` 2pc + `+60%` across `Frost Seed`/`Ice Ring Seal`/`Six-Petalled Snow`) and **`+37%` Ice stack duration** (`+12%` canon + `+25%` mirror), feeding straight into devastating **`shatter-palm`** 15-stack free-hit shatters and `deep-winter-form` Thaw Breaks!\n\nBest of all, she has an honest, fair vulnerability—no body armor/ward (`cham` + `kinh`) and `can_cot: 50` means hyper-fast physical rushers can try to burst her before second 8—making every match nail-biting cinema. Pure 9.5 comp perfection!",
+      "how_to_improve": "Practically nothing needs changing on this jewel—only verify in engine data that `Endless Knot`'s `+7.5% art_speed_pct [curse]` correctly applies to `rime-lock-seal` (whose compiled tags are `[cold,seal,toll]` even though it inflicts `heavy_breath` curse!), and when she breaks through to Kết Đan, let her unlock a subtle Darkness (`am: 30`) reserve art or 3rd slot so her hidden Darkness root enters the Go board too!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Black-Stone Snare (Hidden Darkness Reserve Art, `[dark,cold,curse]`): Triggers once below 45% HP when the foe carries `Heavy Breath`, shrouding them in a 3s Ink-Frost curse that steals 15% of their next delayed art's damage as a shield—bringing her secret `am: 30` Darkness root onto the board!"
+        ],
+        "new_items_or_sets": [
+          "Go-Player's Stone Bowl (Kết Đan 3rd-Slot Optional Synergy Relic): Whenever `rime-lock-seal` Step 3 delays every enemy art, flips a Black Stone onto the board that deals 0.8 c_art Shadow-Cold damage per active curse stack."
+        ],
+        "new_effects_or_systems": [
+          "Implicit Curse-Applier Tag Recognition: Ensure arts that apply curse statuses (`rime-lock-seal` applying `heavy_breath`) automatically inherit `[curse]` for `art_speed_pct [curse]` notables like `Endless Knot` so curse-hybrid trees always get full value."
+        ]
+      },
+      "highlights": {
+        "best_thing": "16/16 matched Ice-Curse mods + complete 2/2 **Black and White Stones** (*Hidden Half*) creates an intoxicating feedback loop where every 4th Ice stack triggers `Heavy Breath`, which adds +1 Ice to every grant straight into `+89%`-boosted `shatter-palm` bursts and global `rime-lock-seal` delays!",
+        "biggest_gap": "Verify `Endless Knot`'s `[curse]` speed bonus hits `rime-lock-seal` (`tags=[cold,seal,toll]`), and note her armorless `can_cot: 50` frame is her one honest weakness vs fast rushers."
+      }
+    },
+    "ho_truong_pham": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Hỗ Trường Phàm runs a **punchy, ultra-functional Tier 2 Water tempo bruiser** at Trúc Cơ stage 2 (`91.9%` realm Elo, `22,421`, 1.756x median)—showing how a 2.0-second weapon art can actually *complement* `still-moon-tide-scripture` when the mana engine supports it! Trace his 0–15s combat cadence: unlike `lam_tuyet_dieu`'s mana-starving 1s `coin-shot`, `brimming-cup` (`6s` cd: restores 10% linh lực, raises a 10% HP body shield, grants +2 Water stacks, and bursts/heals 3% if broken!) plus `Calm Pool` and `Water Root` (`+8%` max mana) easily funds his rapid `2.0s` `flying-sword-strike` (`1.97 c_art`, boosted `+6%` by `Small Sword`)!\n\nBetter still, `flying-sword-strike` acts as an instant **wave-detonator** for `gathering-wave` (`5s` cd, banks waves -> next hit releases every banked wave as free Water hits + 2% HP heals each!), while `Nourishing Rain` (`+13.3%` regen inc, `+8%` healing taken) supercharges his heals from `deep-lake-stance`, `gathering-wave`, and `brimming-cup`—feeding nonstop Tide into `swelling-tide-palm` 5-wave tidal crashes! What holds this sturdy admiral at `7.0` instead of `8.5+` is pure template plainness: generic G2 `phi_kiem` + `giap`, zero sets, zero fleet/lightened-hull mechanics, and `Wrathful` (`+2.4%` qi dev) + `Brave` (`-1.6%` evade) chipping his edges.",
+      "how_to_improve": "Give this fleet admiral a real nautical identity to separate him from generic `still-moon-tide-scripture` builds! Upgrade his G2 `phi_kiem` into a unique Lightened-Hull Cutlass (`thuy`) that tags `flying-sword-strike` as `[water]` (so every 2s cut ALSO builds Tide for `swelling-tide-palm` and benefits from `still-moon-tide`'s +12% Water haste!) and rewards dropping armor weight for speed.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Strip the Second Hold (Stance/Tempo Art, `[water,sword]`, cd 7s): Sacrifices active body shield to surge +25% art speed and +3 Tide for 5s, releasing `brimming-cup`'s shield-break burst on demand—matching his Bạch Sa lightened-ship secret!"
+        ],
+        "new_items_or_sets": [
+          "Bạch Sa Admiral's Blade (G2 Unique `phi_kiem`, `thuy`): Tags `flying-sword-strike` as `[water,sword]` so every 2s slash feeds `swelling-tide-palm`'s Tide counter and gets +12% Water haste from `still-moon-tide-scripture`."
+        ],
+        "new_effects_or_systems": [
+          "Voluntary Shield-Detonation Mechanic: Allow aggressive `still-moon-tide` bruisers to intentionally crack `brimming-cup`'s 10% shield early for burst + 3% heal, creating a real risk-reward contrast vs defensive turtle captains like `bao_te_hai`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Snappy 2.0s `flying-sword-strike` rapidly pops `gathering-wave` surges while `brimming-cup`'s 10% mana/shield loop and `Nourishing Rain` fuel `swelling-tide-palm` 5-wave bursts (91.9% Elo).",
+        "biggest_gap": "Generic G2 gear with zero sets and Physical-only `flying-sword-strike` (not counting as Water for Tide!) leave him feeling like an un-customized Tier 2 Water bruiser."
+      }
+    },
+    "quan_anh_ho": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Quản Ảnh Hồ runs a **disciplined, zero-bloat Layer 8/12 Tier 2 `still-moon-tide-scripture`** kit (`91.2%` Trúc Cơ Elo, `22,122`, 1.733x realm median) with zero filler weapon arts clogging her tidal cycle. Trace her 0–15s timeline: `deep-lake-stance` prints Water stacks and Tide every pulse, `brimming-cup` keeps her linh lực overflowing and her 10% body shield cycling, `gathering-wave` crests at 2 Tide inside Deep Lake for instant bursts + 2 surge waves, and `swelling-tide-palm` cashes 5 Tide + 3 Water stacks into 5-wave tidal crashes. On top of that, `Mirror Lake` (*Reflection*: after evading, next art deals `L5 +15`!) is a super flavorful nod to her burned Minh Kính Đường mirror lineage.\n\nNotice, however, why a Layer 8/12 caster actually **trails** Layer 6/12 `ho_truong_pham` (`22,421` vs `22,122`) and feels noticeably less electric:\n1. **Starved *Reflection* Trigger:** `Mirror Lake` grants only **`+2.6%` evade**—with zero other evasion items or arts, her signature *Reflection* proc barely fires once or twice a fight!\n2. **Trait & Tree Drag:** `Scarred meridians` (`-4%` art speed) eats a third of `still-moon-tide`'s haste, `Calm` (`-6%` status res) + `Scarred` (`-5.3%` tam_ma) soften her defenses, and `Still Pond` wastes half a notable on `breakthrough_chance` while she carries generic G2 `kinh` + `dao_bao` with zero sets.",
+      "how_to_improve": "Make her Minh Kính Đường mirror identity actually *shine*! Upgrade her generic G2 `kinh` into a unique Minh Kính Mirror that grants +12% evade while in `deep-lake-stance` (or procs *Reflection* whenever `brimming-cup`'s shield absorbs a hit!), and swap `Still Pond` for `Rising Tide` or `Moon over the Tide` so her Water stacks actually scale.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Still-Water Reflection (Mirror Ward Art, `[water,ward]`, cd 7s): Grants +20% evade for 3s while in `deep-lake-stance`; evading an attack automatically fires a free `swelling-tide-palm` wave charged with `Mirror Lake`'s *Reflection* L5 +15 bonus!"
+        ],
+        "new_items_or_sets": [
+          "Last Mirror of Minh Kính Đường (G2 Unique `kinh`, `thuy`): Triggers `Mirror Lake`'s *Reflection* (+15 L5 next art) whenever `brimming-cup`'s shield breaks OR whenever you evade, plus grants +10% Water stack effect—turning a 2.6%-proc notable into a reliable core mechanic!"
+        ],
+        "new_effects_or_systems": [
+          "Low-Evade Proc Pity Counter: Give evade-triggered notables like `Mirror Lake` (*Reflection*) a secondary guard/shield-absorb trigger (every 4th ward absorb) so low-evade tank casters aren't locked out of mirror-school payoffs."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Clean, unclogged 4-art Layer 8/12 `still-moon-tide-scripture` cycles Deep Lake, `brimming-cup`, cresting `gathering-wave`, and `swelling-tide-palm` cleanly (91.2% Elo).",
+        "biggest_gap": "With only `+2.6%` evade from `Mirror Lake`, her signature *Reflection* proc rarely fires, while `Scarred meridians` (-4% speed) and generic G2 gear keep her trailing lower-layer peers."
+      }
+    },
+    "trang_hoi_y": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Trang Hôi Y is **pure auto-battler joy**—a wildly creative **Self-Immolation Fire-Tank Juggernaut** (think PoE Righteous Fire meets Backpack Battles Phoenix Berserker!) that stomps to **90.8% Trúc Cơ Elo (`21,986`, 1.722x median)** at Trúc Cơ stage 1 on a completely bespoke Tier 1 canon (`burning-feather-body-canon`)! Trace her second-by-second timeline and feel how unmistakable and thrilling this win condition is on screen:\n\n**0–6s Controlled Self-Ignition:** She opens with `into-the-vent` (`8s` cd) and **SETS HERSELF ON FIRE WITH 10 BURN STACKS FOR 6 SECONDS!** Normally that's suicide—except she walks in with a **staggering `+400` Fire resistance** (`+100` canon + `+150` `Cinder Petals` + `+150` `Ash Lotus`), `-10%` Fire damage taken inside `feathers-burn`, **+1.6%/s flat HP regen** (`Cool Ash`/`Ash Lotus`/`Warm Ash`/`Rekindled`), `+12%` regen inc, `+8%` body shield, `Body-tempered` (`+6%` HP, `+4%` def), and **+30% increased healing while Burning!** Her own Burn barely scratches her while pumping **`+3 feather_heat` every single pulse**!\n\n**6–15s Superheated Fists & Phoenix Comeback:** Every 5 seconds, `feathers-burn` (`2.4 c_art`, 50/50 Phys-Fire body fist) smashes the foe AND fires a massive **extra Fire free hit scaled at `0.10 * feather_heat`** (easily 10–18+ heat = `+1.0` to `+1.8 c_art` bonus Fire on top of `2.4 c_art`!)—and against enemy Fire comps, their own Fire hits feed her heat straight to the moon while bouncing off her +400 Fire resist! Better still, drop her to **33% HP** and `stand-in-the-ash` erupts once per fight: healing `(4% + 0.6% * feather_heat) / sec` for 3 seconds, amplified by **+30% while Burning + +8% `Rekindled`**—easily restoring **45–65% max HP in three dramatic seconds!!**\n\nOnly two small gaps hold this gem at `8.5` (`strong`) rather than `9.5`: she wears generic G2 `giap` + `ngoc_boi` (zero unique vent-sitter items/sets), she has only **ONE fist art** (`feathers-burn`, 5s cd) to proc her once-per-pulse fist rider while `feather_heat` decays by 1/pulse, and `Cool Ash`'s `+20% status_resist [burn]` is worth auditing so it never accidentally resists her own self-Burn!",
+      "how_to_improve": "Give her a second quick 2.5s–3s `[fire,fist,body]` art (so she procs `feathers-burn`'s once-per-pulse `0.10 * feather_heat` free hit twice as often before heat cools!) and upgrade her generic G2 `ngoc_boi` into a unique Knotted-Cord Vent-Tally that turns self-Burn ticks into brief Physical/Water mitigation too, widening her matchup spread beyond crushing Fire mirrors.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinder-Knuckle Jab (Quick Fist Art, `[fire,fist,body,quick]`, cd 2.5s): Deals 1.0 c_art half-Physical/half-Fire damage and triggers `feathers-burn`'s once-per-pulse `0.10 * feather_heat` Fire burst—doubling her heat payoff cadence!"
+        ],
+        "new_items_or_sets": [
+          "Lower-Mouth Knotted Cord (G2 Unique `ngoc_boi`, `hoa`) + Ash-Grey Vent Coat (G2 Unique `giap`, `tho`) -> **Vent-Sitter's Knot (2pc Set)**: Guarantees `into-the-vent` self-Burn bypasses your own Burn status resist (`Cool Ash`), pauses `feather_heat` decay while Burning, and grants +1% Physical DR per 2 `feather_heat` carried!"
+        ],
+        "new_effects_or_systems": [
+          "Self-Inflicted Status Bypass Rule: Engine guarantee that self-applied combat statuses (`into-the-vent` self-Burn) always bypass the caster's own `status_resist_pct` so defensive tree notables (`Cool Ash` +20% Burn res) never accidentally sabotage self-ignite engines."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Setting herself alight with `into-the-vent` behind `+400` Fire resist and `+1.6%/s` regen to pump `feather_heat` into superheated `feathers-burn` punches and a 50%-HP `stand-in-the-ash` comeback heal is thrilling, unmistakable comp design!",
+        "biggest_gap": "Having only ONE 5s fist art (`feathers-burn`) under-utilizes her once-per-pulse heat rider while `feather_heat` cools, and generic G2 gear lacks a bespoke Lower-Mouth Vent set."
+      }
+    },
+    "luong_tac_bang": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Lương Tạc Băng is Wave 28's **#1 '12/12 Matched Mods Spreadsheet Illusion'!** Look at her raw spec: Trúc Cơ stage 2, **FULL Layer 9/9 `verdant-cycle-scripture`**, **FULL Layer 6/6 `returning-wake-verse`**, 6 Đạo Đồ notables, and **12/12 matched scoped mods with 0 dead!** On a naive rubric she'd look unbeatable—yet in live simulation she posts **`21,461` Elo (89.6%)**, trailing Layer 6/9 `xa_trong_son` by **6,000 Elo** and Layer 8/9 `su_truong_ngam` by **4,400 Elo**!\n\nTrace her combat sheet to see the glaring auto-battler blunder: **she invested THREE FULL OFFENSIVE NOTABLES (`Swell` +6% thuy / **+60 cold pen**, `Breaker` +6% thuy / +6% thuy crit, `Rolling Waves` +7.5% thuy / +15% thuy crit dmg) SOLELY TO SCALE ONE SINGLE `1.4 c_art` TIER 0 ART (`backwash-seal`)!!** All four of her Layer 9/9 main-canon arts (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) are **Wood**, and her heavy `6s` `anchor-drop` (`3.45 c_art`) is **Physical**—NONE of them touch her Water notables! Worse, just like `khang_tay_kim`, `backwash-seal` is her **ONLY Water art**, so its 3rd-cast echo can ONLY repeat itself for a pathetic `0.7 c_art`, while bloating her bar to 6 arts alongside slowest-in-class `anchor-drop`! Layer 9/9 `verdant-cycle-scripture` + Pine tank nodes still brute-force 89.6% of Trúc Cơ, but half her tree is massively misallocated onto a lone cantrip.",
+      "how_to_improve": "Give her actual Water payoff arts so `Swell`, `Breaker`, `Rolling Waves`, and `backwash-seal` aren't wasted! Swap her main canon to `still-moon-tide-scripture` (or `pine-wave-true-canon` with `gathering-wave` + a Water-tagged ice-cutting weapon art on `mao`!) so her +60 Cold pen and Water crit notables scale real heavy Water bursts that `backwash-seal` can echo at 50%!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Cutting Undertow (Heavy Water/Wood Art, `[water,wood,heavy]`, cd 6s): Replaces plain Physical `anchor-drop`; deals 2.6 c_art Cold-Wood damage, giving `backwash-seal` a real heavy Water echo target AND making `Swell`/`Breaker`/`Rolling Waves` scale her actual finisher!"
+        ],
+        "new_items_or_sets": [
+          "Noãn Ốc Ice-Cutter's Anchor (G2 Unique `mao`, `thuy`): Converts `anchor-drop` into a `[water]` Cold-Physical slam (unlocking `+60` Cold pen, `+19.5%` thuy atk, crit, AND `backwash-seal` echoes on a 3.45 c_art haymaker!)."
+        ],
+        "new_effects_or_systems": [
+          "DPS-Share Weighted Mod Audit: Weight matched scoped mods by the % of a build's active art damage they actually touch—flagging builds where 6+ matched offensive mods only amplify a single low-coefficient aux spell (`backwash-seal`)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Full Layer 9/9 `verdant-cycle-scripture` + Pine defensive core still clears 89.6% of Trúc Cơ on sheer baseline Wood durability.",
+        "biggest_gap": "Dumping 3 full Water offense notables (`+60` Cold pen, `+19.5%` thuy atk, crit, crit dmg) solely onto a lone `1.4 c_art` `backwash-seal` (echoing only itself!) wastes half her tree and costs her 4,400–6,000 Elo vs leaner Verdant Cycle peers."
+      }
+    },
+    "nhieu_tu_uyen": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Nhiêu Tử Uyển rounds out Wave 28 as a **very sturdy stage-0 field healer** (`86.3%` Trúc Cơ Elo, `20,470`, 1.603x realm median) who stacks an impressive **`+34.8%` total `healing_pct`** (`+24%` across `Healing Herbs`, `Water Wears Stone`, and `Spirit Berries`, `+6%` `verdant-cycle-scripture`, `+4.8%` `Compassionate`) on top of `Spirit Spring` regen and `Water Wears Stone` mana regen! Trace her 0–15s loop: `rooted-form` + `seed-of-spring` + `second-spring` crank out huge heals while `gourd-spout` (`3s` cd, `2.46 c_art`) sprouts banked Seeds and keeps steady DPS pressure flowing.\n\nCompare her directly to `dau_tien_xuan` (#410, 95.9% Elo on the same L5/9 3-art `Verdant Cycle` + `gourd-spout`), however, and two clear self-inflicted compromises explain the 3,500-Elo gap:\n1. **Double Generic Weapons, Zero Body Armor!** Carrying BOTH `cham` (`needle-rain`) and `ho_lo` (`gourd-spout`) leaves her with **no `giap` or `dao_bao` ward**, making her far more fragile to early Trúc Cơ burst before her huge `second-spring` heals kick in.\n2. **Zero-Crit `needle-rain` Dilutes Her Echo Loop!** Without any crit scaling in her healing tree, `needle-rain` (`8s` cd, `0.35` base c_art x 6 needles) rarely procs its crit Metal debuffs AND steals `second-spring`'s echo slot away from chunky `2.46 c_art` `gourd-spout`! Add zero named clinic relics or antidote-tasting mechanics, and she stays firmly in mid-`solid`.",
+      "how_to_improve": "Drop generic `cham` (`needle-rain`) for a Clinic Apron body ward (`dao_bao`) so she stops getting burst down without armor AND so `second-spring` consistently echoes `gourd-spout` or `seed-of-spring`! Better yet, give her a unique Apricot-Clinic Antidote Vial that converts self-cleansed Poison/debuffs into bonus healing or Chaos splashes, honoring her secret venom-tasting practice.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grain-of-Venom Antidote (Clinic/Wood Art, `[wood,heal,cleanse]`, cd 6s): Tastes a micro-dose of venom (1 self-Poison) and immediately cleanses 2 debuffs to heal 6% HP + splash 3 Poison onto the foe—bringing her secret Ô Thiềm Tử venom-tasting lore to life!"
+        ],
+        "new_items_or_sets": [
+          "Hạnh Hoa Clinic Needle-Case (G2 Unique `cham`, `moc`): Replaces generic zero-crit `needle-rain` with `acupuncture-mend`, throwing 3 Wood-Poison needles that also heal you for 1.5% HP each (benefiting from her `+34.8%` healing power and counting toward `second-spring` Springs!)."
+        ],
+        "new_effects_or_systems": [
+          "Overheal-to-Barrier Notable ('Clinic Poultice'): Converts 35% of excess healing above 100% HP into a temporary 5s barrier, protecting armorless high-`healing_pct` (`+34.8%`) field healers from opening burst."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking `+34.8%` total `healing_pct` into a stage-0 3-art `Verdant Cycle` + `gourd-spout` core makes her a resilient field healer (86.3% Trúc Cơ Elo).",
+        "biggest_gap": "Equipping two generic weapons with zero body armor leaves her vulnerable to burst while zero-crit `needle-rain` dilutes `second-spring`'s echo loop."
+      }
+    }
+  }
+}

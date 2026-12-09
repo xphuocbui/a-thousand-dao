@@ -1,0 +1,333 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w14",
+  "reviews": {
+    "cu_van_do": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Cù Vân Đồ carries an enchanting youthful-wanderer premise: a sixteen-year-old cartographer and talisman apprentice of Vân Khởi Quán (Abbey Where the Clouds Rise) who maps hidden spirit veins across misty cliffs in mica-and-soot ink, secretly protecting a warm turquoise-glowing mica tunnel beneath Vân Mẫu Khoáng that hums with the Empty Mountain Sutra. At first glance, his sect lineage and Dao Tree capture that breezy abbey mood gracefully. His main canon, Sit and Watch the Clouds Rise (Tọa Khán Vân Khởi Kinh), roots him straight in Vân Khởi Quán, his auxiliary Cloud Mother Seal (Vân Mẫu Ấn) echoes the very Vân Mẫu Khoáng ridges of his secret, and his three Wind notables—Light Feet, Drifting, and Open Sky Breath—sketch a nimble mountain pilgrim.\n\nOnce combat starts, however, his actual buttons drift strangely far from his thesis ('glides effortlessly across sheer cliff ridges and anchors wind-talismans to spirit-vein nodes'). Despite a blazing Wind variant root (phong 72), phu_luc 4 talisman training, the Spatial Bearings Way (Phương Vị Đạo), and Array-bound (+10% formation power), he has zero Wind arts, zero talisman-tagged arts, zero formation arts, and zero movement arts! Instead of gliding across sheer cliffs or pinning wind-talismans to leyline nodes, he plants his feet completely still inside Clouds Rise—a Composed standing stance—and channels Lamp-Oil Lance, a grim divine-sense soul-loosening lance that even references Tolls and Bells from a demonic soul-pedlar canon, alongside Frozen Hour Seal referencing an Ambush Talisman he does not own.\n\nEven his trait sheet shows a quiet contradiction: Array-bound chains him to a sect's great array with a travel-speed penalty (-6%), sitting awkwardly beside a gregarious Pilgrim cartographer who longs to walk open cloud trails freely.",
+      "how_to_improve": "Give Cù Vân Đồ a genuine Wind-or-Talisman movement/pinning art so his phong 72 root, phu_luc 4 skill, and Spatial Bearings Way actually express his cliff-gliding cartography. Replace Lamp-Oil Lance—which feels far too funerary and soul-bell-coded for a bright young abbey mapmaker—with a mica-ink wind-talisman or leyline-bearing marker that pairs naturally with Clouds Rise, and reconsider Array-bound in favor of a ridge-surveyor or leyline-reader trait.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Mica-Ink Vein Pin (Vân Mẫu Mạch Phù): A Wind/Earth talisman art that pins a spirit-vein marker onto the battlefield, boosting evade and art speed while granting bonus linh lực regeneration whenever a movement art is fired.",
+          "Cloud-Step Ridge Glide (Vân Bộ Độ Nhai): A Wind movement art honoring his thesis and Phương Vị Đạo—gliding out of an incoming strike's bearing to bank a Cloud stack without breaking Vân Khởi Quán's contemplative rhythm."
+        ],
+        "new_items_or_sets": [
+          "Turquoise Mica Ink-Pot & Soot Survey Scroll (Thanh Vân Mẫu Nghiễn & Mạch Đồ Quyển): A Grade-1 narrative pair drawn from his secret glowing tunnel, allowing his seal and talisman arts to resonate with Wind speed and gently echo the Empty Mountain Sutra's calm."
+        ],
+        "new_effects_or_systems": [
+          "Leyline Node Anchoring ('Mapped Ground'): A Phương Vị Đạo cartographer mechanic where pinning talismans onto spatial bearings builds a mini-survey map during combat, granting escalating evasion and directional armor pierce as the battlefield becomes fully charted."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing Sit and Watch the Clouds Rise with Cloud Mother Seal and a nimble Wind tree firmly grounds him in Vân Khởi Quán's misty ridges.",
+        "biggest_gap": "A Wind-root cliff-gliding talisman cartographer owns zero Wind, movement, or talisman arts—standing still to fire soul-loosening Lamp-Oil Lances instead."
+      }
+    },
+    "cu_thuy_bach": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Cù Thúy Bách is an absolute monument of xianxia worldbuilding translated into combat mechanics. A 590-year-old Nguyên Anh Grand Elder guarding the founder's pine and Cliff Hall on Thúy Vi Tông's forsaken old ridge—nursing a devastating secret that the Metal-heavy mountain starved her master Phùng Yên Hà into bark, yet refusing to speak it because doing so would vindicate abandoning the ridge—she feels as weathered, stubborn, and magnificent as an ancient cliffside cypress.\n\nHer equipment screen alone tells a 194-year epic without needing a cutscene. She wears Pine on the Cliff (2/2 complete)—Cliff Pine Bark cut from the founder's own tree and the Rock-Splitting Root Axe from her servant-born father's workshop—whose effect, The Pine That Does Not Move, turns every blocked blow in Pine Against the Wind into Wood stacks that supercharge Root in the Crack to split the cliff itself! Beside them sits a deliberate, heartbreaking 1/3 PARTIAL set: the Emerald Haze Regalia, represented solely by the Founder's Seed Gourd because the seal and robe went down to Cổ Dịch Trấn in 1006 and she refuses to surrender the seeds until the sect returns or names her chosen heir. And that gourd's item effect, A Seed for the Fallen, lets a seed take root when she would die so she outlasts her foe on the founder's own seed—fulfilling her authored thesis word for word!\n\nHer scriptures and Dao Tree lock the entire myth together: Rooted Form, Empty Green Wets the Robe, and Pine Against the Wind combine seamlessly into multi-layered stances, Moss in the Returning Light blooms when struck, and her Ageless Pine Keystone sacrifices Fire resistance (-25%)—the one ancient fear of a five-century-old cypress—for towering vitality. Only one tiny mechanical oversight keeps this at 9.5 instead of 10.0: her Ageless Pine passive ('Wood buff stacks never fall off') and the two `[moc, buff]` modifiers on Emerald Haze Canon and Founder's Seed Gourd sit technically idle because her six unlocked arts lay Wood debuff stacks on the enemy rather than granting Wood buff stacks to herself.",
+      "how_to_improve": "Give Pine Against the Wind, Rooted Form, or Founder's Seed Gourd a self-Wood-buff trigger (such as gaining 1 Wood buff stack whenever you block or heal in Haze Field) so Ageless Pine's signature immortal-buff rule and her two `[moc, buff]` modifiers on Emerald Haze Canon and the Founder's Seed Gourd ignite in full glory. Never complete her 3/3 Emerald Haze Regalia by default—keeping it at 1/3 is pure storytelling genius!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bark-Hardened Vigil (Tùng Bì Thủ Mộ): A defensive Wood/Earth ward art reflecting her nursing the founder's last century—granting self Wood buff stacks (activating Ageless Pine!) and physical damage dampening whenever she stands unbroken."
+        ],
+        "new_items_or_sets": [
+          "Ridge-Stone Oath Marker (Cựu Tọa Thạch Bi): An optional quest-evolving modifier for Pine on the Cliff that unlocks if Hoàn Cô Bách is named heir, adding a solemn Metal-ground endurance bonus reflecting her peace with the old ridge."
+        ],
+        "new_effects_or_systems": [
+          "Fractured-Regalia Story Resonance ('Keeper of the Shard'): A special bonus system for lore-locked 1/3 or 2/3 incomplete great-sect regalia held by stubborn elders—granting a bittersweet 'Unbroken Vigil' passive that triggers only while the set remains intentionally incomplete."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Using a deliberate 1/3 partial Emerald Haze Regalia (Founder's Seed Gourd) beside Pine on the Cliff and combined Rooted/Haze/Pine cliff-splitting stances turns a 194-year sect schism into unforgettable gameplay.",
+        "biggest_gap": "Her Ageless Pine Keystone passive and two `[moc, buff]` modifiers sit idle because her unlocked arts lay Wood debuffs on foes rather than Wood buff stacks on herself."
+      }
+    },
+    "dich_kinh_lam": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Địch Kinh Lâm has the rugged, quietly haunted heart of a classic wuxia patrol captain: a Brave, Loyal, Body-tempered elder of Tùng Đào Cung's Coiled Root Hall who hunts tigers in the deep pines by day and secretly buries six pine stakes carved with unrecorded dead men's names under Thanh Tùng Thôn by night. The defensive body-cultivator spine of his build feels authentically gnarled and ferocious. His Dao Tree pairs Pine Bark, Pine Strength, and Pine Needle Tea with Thorn Hedge (returning 30% of blocked damage via Thorns), Brambles, and Thorn Armour—painting a vivid picture of a barrel-chested pine-forest warrior who takes blows others die of and makes predators bleed on his guard. Pine Wave True Canon anchors him solidly in Tùng Đào Cung, and his scripted unlock into Hiệp Đạo (Chivalry — Justice) honors his refusal to let six fallen men be erased from the roll.\n\nYet for all his intimidating Kết Đan combat power (99.5th percentile!), his kit lacks the bespoke flavor that makes Địch Kinh Lâm *him* rather than a generic Tùng Đào Cung bruiser. He has no authored build thesis, zero named relics, and shares his exact scripture pair (Pine Wave True Canon + Hundred Echo Palm Scripture) and first three tree notables with fellow Tùng Đào elder Tân Mặc Bách in this very same wave! Worse, for a deep-pine tiger hunter carrying a shield and armor, rolling a generic Wood flying sword (Flying Sword Strike) feels oddly refined next to his bare-handed barrage fists and Twin Shadow Fist shadow doubles—leaving no trace of his patrol spear, tiger-hunting instincts, or the six carved pine stakes buried in secret.",
+      "how_to_improve": "Swap his generic flying sword for a rugged patrol weapon—such as a named ironwood tiger-spear or heavy pine-stake mace—and replace Hundred Echo Palm's flashy shadow-double brawling with a beast-hunting or thorny body-tempering scripture that differentiates him cleanly from Tân Mặc Bách. Adding a short authored build thesis and a unique Coiled Root Patrol relic honoring his six buried stakes would transform him from a strong template into a deeply memorable righteous warrior.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Six-Stake Memorial Drive (Lục Mộc Trấn Hồn): A heavy Wood/Physical patrol-hunter art that drives a spirit-hardened pine stake into the ground, pinning beasts and foes (Off Guard + Sundered) while granting bonus damage against higher-realm or dishonorable opponents.",
+          "Tiger-Snare Root Hold (Hổ Cạm Bàn Căn): A Coiled Root Hall body-cultivator counter-art where blocking a strike immediately snaps thorny pine roots around the attacker, feeding his Thorn Hedge and Hunter traits."
+        ],
+        "new_items_or_sets": [
+          "Coiled-Root Tiger Spear & Six-Notch Patrol Tally (Bàn Căn Phục Hổ Thương & Lục Khắc Tuần Bài): A 2-piece elder set where every notch on his patrol tally raises block_rating and physical thorns when fighting outnumbered or below half health."
+        ],
+        "new_effects_or_systems": [
+          "Chivalric Witness Mechanic ('Unforgotten Roll'): A Hiệp Đạo combat passive where naming a fallen ally or carrying a memorial token grants escalating dao_tam and damage reduction the longer a fair duel lasts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His thorny pine-bark Dao Tree (Pine Bark, Thorn Hedge, Brambles, Thorn Armour) and Hiệp Đạo Justice arc authentically capture a scarred, loyal deep-pine patrol captain.",
+        "biggest_gap": "Zero bespoke gear, a mismatched flying sword, and an exact scripture-pair clone of Tân Mặc Bách erase his tiger-hunter and six-buried-stakes individuality."
+      }
+    },
+    "ham_tan_chung": {
+      "score": 10.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Hám Tàn Chung is quite simply the pinnacle of xianxia character-fantasy design—a haunting, tragic, mechanically tight 10/10 masterpiece that turns a single devastating secret into the emotional heartbeat of every fight. He is the Soul Pedlar of Đồng Sơn: a Patient, Callous, scrupulously Honest demonic merchant who buys the final breaths of the dying and records every transaction in his robe's ledger, haunted by the one entry missing from that book—his own mother's breath, taken in 1097 without asking her, trapped forever inside his father's cracked bell.\n\nEvery single layer of his build serves that ghost story with zero wasted ink and zero dead modifiers. Copper Mountain Bell Canon (Soul-Ledger Chime) and Sutra of the Borrowed Wick (Tolling Bell Requiem escalating from Tolls to Great Peal to Death Knell, paired with Lamp-Oil Lance paid in divine sense instead of linh lực) weave a lean, relentless three-art soul-commerce loop. His Dao Tree is seven consecutive bells and spirit mirrors—Ritual Bell, Gong Stroke, Clear Gong, Golden Hum, Bronze Mirror, Mirror Sense, Divided Divine Sense—aligning seamlessly with Hoàng Tuyền Đạo (Yellow Springs — Last Words / Leading Souls).\n\nAnd then comes his 3-piece set, The Pedlar's Pack (Hồn Thương Tam Bảo), which delivers one of the finest ludonarrative moments in any RPG: the Cracked Bell of Đồng Sơn holds a single voice released once for +60% soul damage before vanishing forever; the Lamp of Borrowed Wicks burns carried soul threads one by one to save him from fatal soul strikes; and the 3-piece effect, A Breath Bought (Mãi Tức), draws free recast breaths as the foe crosses 75%, 50%, and 25% health—until, once a fight, *the cracked bell rings by itself and deals soul damage to you and the foe alike: the one breath not in the ledger.* When a game mechanic makes your stomach drop with sorrow for a mother's stolen last breath in 1097, you are looking at pure art.",
+      "how_to_improve": "Do not touch a single note of The Pedlar's Pack, his two canons, or his seven-notable bell-and-mirror tree—this build is already near-flawless perfection! Merely update his legacy build_note comment ('Main is a stand-in...') now that Copper Mountain Bell Canon is gloriously implemented, and if he ever receives a fourth art at higher layers, keep it strictly a quiet ledger-recording ward or debt-tally art so his stark, haunting three-bell silhouette never feels cluttered.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Close the Ledger (Hợp Bộ An Tức): A solemn Soul/Bell defensive ward that sacrifices one accumulated Toll to seal incoming curses and grant brief composure—feeling like a pedlar quietly shutting his account book before the final chime."
+        ],
+        "new_items_or_sets": [
+          "Lạc Đan Thanh's Unmarked Receipt (Vô Danh Đan Khế): A narrative world-state keepsake referencing his secret annual thread-sale, granting minor soul-art efficiency against orthodox alchemists without touching his iconic 3/3 Pedlar's Pack slots."
+        ],
+        "new_effects_or_systems": [
+          "Persistent Soul-Thread Economy ('Carried Breaths'): Expanding his Nine Wicks and Held Voice mechanics into an overworld-to-combat ledger where ethically purchased dying breaths can be stocked, named, and solemnly spent—with a heavy dao_tam penalty if any breath is ever taken unconsented."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A Breath Bought on The Pedlar's Pack—where his mother's unrecorded 1097 breath rings the cracked bell unbid and wounds both him and his foe—is unforgettable ludonarrative poetry.",
+        "biggest_gap": "His build_note still contains an outdated dev stand-in note despite Copper Mountain Bell Canon already being live, and a lone defensive ledger ward is the only polish a kit this pure could ever wish for."
+      }
+    },
+    "bac_hai_am": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Bạc Hải Âm is pure, meditative marine elegance—a solitary 220-year-old elder keeping the ancient 470-era Tide Rite alive in the empty pavilion of Vọng Triều Các, waiting until a worthy successor can carry it so he may finally walk out into the sea. Every single mechanical choice on his sheet moves to the same hypnotic lunar swell, with zero dead modifiers and zero tonal dissonance. His main Still Moon Tide Scripture (Tĩnh Nguyệt Triều Kinh) gives him Deep Lake Stance, Gathering Wave, Brimming Cup, and Swelling Tide Palm—a seamless cycle of drawing water inward, brimming with linh lực, and breaking in five crashing waves—while Returning Wake Verse's Backwash Seal finally shines at full brilliance because all five of his arts are pure Water, ensuring every third cast echoes cleanly and feeds his tide.\n\nHis Dao Tree and Way elevate that rhythm into genuine xianxia philosophy. Walking Thái Âm Đạo (Great Moon — Tides / Phases), he takes Rising Tide, Ebb Tide, and Moon over the Tide (whose Tide effect literally ebbs and swells on a six-pulse cycle!), crowned by the Rising Tide Keystone: doubling his Water stacks while above half linh lực, and silencing them completely if he ever runs dry. Paired with Brimming Cup's linh lực restoration and overflow damage, fighting Bạc Hải Âm feels like fighting the ocean itself—serene at low tide, overwhelming at high water, and deeply faithful to a hermit-taught, long-secluded keeper of an older sect's sea-rite inside pine-scented Tùng Đào Cung.\n\nThe only real lore gap holding this back from a 9.5 masterpiece is his completely unnamed generic gear (a plain Water bell, robe, and jade pendant). The last living custodian of a seven-hundred-year-old coastal pavilion rite—who secretly teaches the final tide to a faster disciple every midwinter—deserves a weathered sea-salt relic or Tide-Rite bell to immortalize his lonely vigil.",
+      "how_to_improve": "Forge Bạc Hải Âm a bespoke 2-piece Vọng Triều Các elder set—such as his salt-crusted Tide-Rite Bell and Sea-Mist Robe—whose story and effect honor the ancient 470-era outside canon and his secret midwinter lessons to Phan Ba Sinh. Everything about his scriptures, Rising Tide Keystone, and Thái Âm Way is already sublime and should remain untouched.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Midwinter Last Tide (Đông Chí Mạt Triều): A high-layer Water/Moon reserve art representing the secret final tide he teaches Phan Ba Sinh—triggering automatically once a fight if his linh lực ever dips below half, surging back to 65% so Rising Tide never breaks."
+        ],
+        "new_items_or_sets": [
+          "Vọng Triều Salt-Crusted Bell & Empty Pavilion Cloak (Vọng Triều Diêm Chung & Không Các Bào): A 2-piece set where the bell's low sea-note synchronizes Moon over the Tide's 6-pulse wave with Deep Lake Stance's exit burst, honoring the 470-era rite he intends to leave behind."
+        ],
+        "new_effects_or_systems": [
+          "Lineage-Scroll Inheritance System ('The Last Keeper'): A world-combat mechanic for solitary keepers of dying outside methods—letting them empower a chosen disciple's learning speed and bequeath a unique 'Sea-Walked Legacy' passive when they pass the canon on."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still Moon Tide Scripture + Backwash Seal + Rising Tide Keystone + Moon over the Tide forms a breathtakingly pure, zero-waste lunar-ocean rhythm.",
+        "biggest_gap": "The last living keeper of a 700-year-old coastal pavilion canon wears three completely generic unnamed items with no relic commemorating Vọng Triều Các or his secret midwinter tide."
+      }
+    },
+    "dang_bich_luu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Đằng Bích Lưu bursts off the page with salty, heart-wrenching grit: a 300-year-old Grieving, hard-drinking, brave raft master of Hộ Lâm Đường who rides the spring timber floods down roaring rivers—and secretly trades river pearls for stolen spirit honey to keep her ailing son Lục Lưu Mộc alive for one more lead raft together. The best parts of her build feel wonderfully lived-in and physical. Her auxiliary Spring Flood Raft Art gives her Swelling Tide Palm and The Flood Takes It, her unique Banner of the Lead Raft (Đầu Phiệt Kỳ) flies straight at the prow granting Water speed, damage, and extra Water buff stacks, and she literally drops a Wood river-anchor (Anchor Drop) on foes who stand in her current!\n\nHer Dao Tree is a delight of tactile river-timber imagery: Taproot and Climbing Vine anchor her Hộ Lâm Đường forestry heritage, while Mill Race, Turning Paddles, and Curling Wave translate the roar of log rafts shooting rapids straight into Water art speed and momentum. Paired with Thủy Đạo (Flow) and zero dead modifiers, she has an unmistakably bold, mother-of-the-river persona.\n\nOnly a gentle structural mismatch between her two canons keeps her from a 9.0. Her authored thesis says 'Rides her own Water hits like a flood,' and The Flood Takes It specifically rewards striking with Water arts three times in a row to break the enemy's guard—yet four of her seven arts are Wood (Verdant Cycle Scripture) plus a Physical Anchor Drop, leaving only two Water arts to sustain a three-hit Water flood! Moreover, toggling Rooted Form slows her arts by 20% and ticks Poison, feeling slightly stagnant and venomous for an Impatient, Brave raft master riding whitewater rapids.",
+      "how_to_improve": "Shift her balance slightly toward Water-and-timber momentum—either replacing Rooted Form or Harvest Bloom with a fast river-raft Water-Wood art (such as riding floating logs down-current) so The Flood Takes It can chain three consecutive Water hits reliably. Pair her Lead Raft Banner with a named Timber-Pole or River-Pearl Charm honoring her secret honey trade for her son to complete a true Raft Master pair.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Shoot the Rapids (Phóng Phiệt Xung Than): A quick Water/Wood movement-strike art that counts as both Wood and Water, letting her maintain a 3-hit Water streak for The Flood Takes It while carrying timber weight.",
+          "Log-Boom Brace (Phiệt Mộc Hoành Giang): A defensive Water/Wood ward art replacing stagnant Rooted Form—bracing tied pine logs across the current to absorb a blow and rebound it as a soaking Tide stack."
+        ],
+        "new_items_or_sets": [
+          "Lead-Raft Ironwood Anchor & Pearl-Tally Flask (Đầu Phiệt Thiết Mao & Bạng Châu Tửu Hồ): Completing a 2-piece set with Banner of the Lead Raft that honors her Drinker trait and river-pearl secret, turning Anchor Drop into a Water-tagged cresting smash."
+        ],
+        "new_effects_or_systems": [
+          "River-Current Momentum ('Downstream Streak'): A Thủy Đạo raft-fighter mechanic where firing arts consecutively without pausing accelerates art speed and adds Physical timber-impact weight, rewarding reckless whitewater tempo over cautious stillness."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Banner of the Lead Raft + Spring Flood Raft Art + Anchor Drop + Turning Paddles/Mill Race makes a 300-year-old river-rafting mother feel gloriously tangible and unique.",
+        "biggest_gap": "Four Wood arts and stagnant Poison-ticking Rooted Form crowd her bar, making The Flood Takes It's three-in-a-row Water flood streak awkward to ride."
+      }
+    },
+    "ky_ngan_chuc": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Kỷ Ngân Chúc is luminous, disciplined, razor-focused xianxia perfection—a build so true to its character's name, Tang-poetry allusion, and oath-bound craft that every single stat line gleams like silver candlelight on wet soot ink. Named for Đỗ Mục's 'Autumn Evening' ('the silver candle by the painted screen, under the autumn stars'), this 240-year-old Hall-mistress of Họa Tinh Đường guards a staggering geopolitical secret: her Hall's rain-fast Dipper ink is a bloodless forbidden song art used in every copy of Thiên Xu's Compact since 910. Her authored thesis—'The talisman mistress: seven stars, one stroke, and ink the rain cannot take'—is enacted with breathtaking mechanical fidelity.\n\nLook at how every single layer interlocks across twenty-two matched scoped modifiers and zero dead mods: Painted Dipper Canon paints star after star onto the foe until the seventh star detonates the Dipper, while Handle Points binds the target and doubles her next brushstroke. Rain-Fast Ink Art renders her Painted Stars and curses literally uncleansable (and punishes cleansing with Cold damage via The Rain Does Not Take It). Her bespoke 2-piece set, Candle and Ink (The Silver Candle + Gourd of Rainfast Ink), echoes her opening talisman twice under Autumn Light on the Screen and crowns every seventh throw with Seven Stars in One Stroke—detonating every Wood stack and sealing marks against rain for eight seconds! And she wears them beside Talisman-Bearer's Ring (Paid in Advance: free talismans, closing all non-talisman arts) and the Thousand Talismans Keystone (+45% attack, +50% speed on talismans), walking a pure six-notable calligraphy Dao Tree (Ink Pool, Cursive Script, Ink Stick, Long Brush, Endless Talismans) under Họa Đạo.\n\nThat double vow of total talisman purity fits a Devout, Diligent, Oath-bound, One-element devotee with phu_luc 9 like a seal stamped in lacquer. The only tiny shade keeping her at 9.5 instead of 10.0 is that her three-art bar leaves no defensive painted-screen ward to evoke the 'painted screen' of her poetic name, nor any subtle sonic whisper hinting at the forbidden song hidden inside her rain-fast ink.",
+      "how_to_improve": "Preserve her pure talisman-only oath (never break Paid in Advance!), and consider adding just one fourth talisman-tagged defensive art—a Painted Screen ward or silent-song soot barrier—so her poetic namesake and the 'forbidden song with the blood taken out' secret echo softly in combat alongside her dazzling seven-star offensive cadence.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Autumn-Screen Ink Ward (Thu Bình Mặc Chướng): A Wood/Talisman ward (legal under Paid in Advance!) that unrolls a painted autumn screen around her, absorbing damage and painting 1 Dipper Star on any foe whose strike shatters the screen.",
+          "Bloodless Song-Ink Verse (Vô Huyết Ca Mặc Phù): A subtle Talisman/Song reserve art honoring her 910 Compact secret—automatically humming once per fight when the seventh star detonates to silence the foe's cleansing arts."
+        ],
+        "new_items_or_sets": [
+          "Mặc Yên Soot Inkstone (Mặc Yên Tùng Yên Nghiễn): An out-of-combat crafting/narrative heirloom tied to her Silver Candle, recording how many Dipper talismans she has painted before the candle burns down."
+        ],
+        "new_effects_or_systems": [
+          "Constellation Figure Painting ('Seven-Star Geometry'): A Họa Đạo talisman system where painting stars in specific stroke orders (straight handle vs. hooked bowl) changes the 7th-star detonation from pure Chaos burst into binding, ward-shattering, or buff-stealing calligraphy."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Candle and Ink + Paid in Advance + Thousand Talismans + six pure calligraphy notables delivers total, oath-bound talisman mastery with 22 matched mods and zero waste.",
+        "biggest_gap": "A Painted Screen talisman-ward and a faint acoustic hint of her 'bloodless forbidden song' secret would complete an already transcendent three-art kit."
+      }
+    },
+    "me_phu_van": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Mễ Phù Vân is a deliciously slimy, vividly realized minor-sect elder whose combat kit drips with petty villainy and clever brushstroke trickery. Keeper of the Pool House at Đàm Ảnh Thành who locks the servants' rice store to skim a tenth by the ladle and exiles anyone who questions the measure, this Greedy, Cruel, smooth-talking scroll merchant refuses to take a single honest bruise himself—and his build translates that cowardice and cunning straight into combat!\n\nIdle Cloud Reflection Canon (Nhàn Vân Đàm Ảnh Kinh) pairs with Living Scroll Art (Hoạt Quyển Thuật) like ink on wet silk. He paints a Cloud in the Pool reflection-double to copy his arts and take hits, unrolls a Door Guardian straight out of his scroll warehouse to absorb three blows before rolling back up, shakes Ink Rain over the battlefield without disturbing Deep Lake Stance, and then—in the single most hilariously in-character move of the entire wave—casts Upside-Down Sky to swap places with his own reflection and dump his curses and debuffs onto his painted double! Behind his bespoke Pool House Mirror (Ảnh Đường Kính), backed by Pale Ink, Still Pond, Mirror Lake, Paper Puppets, and Paper Army on the Dao Tree, he fights exactly like a pampered, conniving scroll-broker hiding behind paper servants and polished reflections, with zero dead modifiers.\n\nWhat keeps him just shy of masterpiece is that his authored thesis ('A merchant with a brush') and Greedy/Merchant calling aren't quite expressed through his gear or active flavor: he holds a generic Water banner (ky) and robe rather than a prized merchant's brush or scroll-case, and despite phu_luc 7, none of his arts carries a talisman tag or coin/trade-ledger twist.",
+      "how_to_improve": "Swap his generic banner (ky) for a named Counting-House Scroll Brush or Ladle-Measure Seal paired with Pool House Mirror into a 2-piece Đàm Ảnh Pool House set, giving his 'merchant with a brush' thesis a tangible greedy twist—such as skimming a fraction of enemy linh lực or buffs whenever his Door Guardian or reflection-double takes a hit.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tenth-Skimmed Ledger Stroke (Thập Nhất Khấu Mặc): A Water/Talisman brushwork art tapping his phu_luc 7 skill that skims 10% of the foe's active ward or linh lực regen onto his painted reflection-double, mirroring his rice-ladle secret.",
+          "Counting-House Scroll-Shield (Trướng Phòng Họa Bình): A petty defensive scroll-ward that sacrifices an active Paper Puppet or Door Guardian charge early to negate a heavy strike cleanly."
+        ],
+        "new_items_or_sets": [
+          "Pool-House Mirror & Iron-Ladle Ink Brush (Ảnh Đường Kính & Thiết Thược Mặc Bút): A 2-piece Nhàn Vân Quán set where every curse dumped onto his reflection via Upside-Down Sky increases his painted companions' attack power, rewarding ruthless delegation."
+        ],
+        "new_effects_or_systems": [
+          "Scapegoat Delegation Mechanic ('Blame the Servant'): A villainous Họa Đạo / summoner synergy where offloading debuffs, curses, or damage onto painted guardians or reflections fuels the master's own composure and wealth-scaling buffs."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hiding behind Door Guardians and Paper Armies while using Upside-Down Sky to dump his own curses onto his Pool-House reflection is peak petty-elder characterization.",
+        "biggest_gap": "Carrying a generic banner with zero talisman or greedy-merchant mechanics leaves his 'merchant with a brush' thesis and phu_luc 7 skill under-expressed."
+      }
+    },
+    "lo_xuong_van": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Lô Xướng Vãn is pure literary heartbreak set to river-song—an aging, Grieving, hard-drinking, brave Master of Lạc Hà Tông's Boat Hall whose entire combat arc unfolds like twilight deepening over a wide autumn river. Named for the fishing boats singing at dusk and secretly teaching young Thương Ngư Ca the forbidden ninth verse cut from the sect's boat song in 805, he turns every line of his biography into tangible, soaring mechanics.\n\nHis main Drifting Sunset Cloud True Canon invokes classic Tang poetry right in the art list: The Sunset Clouds Fly with the Lone Duck lays a glowing field while advancing The Glow Deepens—a dusk clock that ticks forward with time and every blow endured (never wound back by healing!), building toward Last Light on the Field calling the evening clouds down in an Earth crescendo. Beside it sits Fishing Boats Sing at Dusk: Coming Home at Dusk, Oars Together, and the centerpiece of his secret life, The Ninth Verse—which can be sung only once per fight after he is Wounded, steady and defiant against timer delays while healing through the dark! His bespoke Stern Lamp of the Evening Boats (Lit but Not Launched) extends every single boat song by two precious seconds, and his Earth anchor weapon literally executes his authored thesis ('Sings the line through a long fight and drops the anchor on whoever breaks it') via Anchor Drop, supercharged by Heavy as a Mountain and Millstone's Grinding Weight applying Slowed Time!\n\nTwo tiny mechanical imperfections deserve honest mention: Millstone's `['tho', 'slow']` attack modifier sits dead (Anchor Drop is slow but not Earth-tagged, while his Earth arts aren't slow-tagged), and his Stern Lamp's `[moc, buff]` modifier sits idle because his Wood songs don't grant Wood buff stacks. Yet the emotional and literary unity of singing the forbidden ninth verse by stern-lamp light while dropping an iron anchor into the dusk is nothing short of a xianxia masterpiece.",
+      "how_to_improve": "Tag Anchor Drop with Earth when wielded on an Earth-element anchor (or let Sinking Weight count as a slow art) so Millstone's `['tho', 'slow']` bonus fires cleanly, and grant Coming Home at Dusk or The Ninth Verse a modest Wood buff stack so his Stern Lamp's `[moc, buff]` modifier lights up. Pairing his Stern Lamp with a named Boat-Hall Iron Anchor would also give his 'drops the anchor' climax a glorious set payoff.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Break-the-Line Toll Anchor (Đoạn Khúc Trầm Mao): A signature Earth/Slow anchor art that deals bonus damage whenever the foe uses a Silence, timer-delay, or interrupt against one of his songs—literally punishing whoever breaks the evening line.",
+          "River-Mist Stern Ward (Giang Vụ Vĩ Chướng): A gentle Water/Song ward that shelters him while the Glow Clock climbs toward 10 s, granting Wood buff stacks each pulse to activate his Stern Lamp's bonus."
+        ],
+        "new_items_or_sets": [
+          "Stern Lamp of the Evening Boats & Boat-Hall Toll Anchor (Vãn Chu Đăng & Chu Đường Độ Mao): Expanding his bespoke lamp into a 2-piece Lạc Hà Boat Hall set where dropping Anchor Drop during The Ninth Verse triggers a resonant Cầm Đạo shockwave."
+        ],
+        "new_effects_or_systems": [
+          "Forbidden Verse Resonance ('Cut From the Canon'): A Cầm Đạo lore-combat mechanic for banned or apocryphal verses—making the verse un-silencable once sung below 50% health while briefly drawing extra hostility or dao_tam heat from orthodox listeners."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Glow Deepens + Stern Lamp of the Evening Boats + singing the forbidden Ninth Verse once Wounded + dropping Anchor Drop turns a dying boat-master's swan song into pure poetry.",
+        "biggest_gap": "Two dead scoped modifiers (Millstone's Earth+slow attack and the Stern Lamp's Wood-buff potency) slightly scuff an otherwise transcendent dusk-song kit."
+      }
+    },
+    "do_xich_linh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Đồ Xích Linh is razor-sharp, cruel, glamorous desert menace—Hạng Dạ Bôi's second wife and first blade, running the Đà Linh caravan road as her personal blood-toll while maneuvering to keep her stepson hostage and eventually unbind Dạ Quang Môn on her own terms. What makes her build leap past her junior Đàm Dạ Hỏa is her breathtaking 3-piece signature set, Red Band (Xích Đội): Red Feather sabre, Felt Rider's Coat, and Gambler's Ember Ring ('a rider's sabre, his mail under her felt, a ring won at dice... the band is hers, not her husband's'). That single set story nails her Cruel, Greedy, Ambitious, Gambler personality in two unforgettable sentences.\n\nEven better is how Red Band's 3-piece effect, First and Often (Tiên Thả Sổ), transforms Dạ Quang Môn's blood-sabre loop mechanically and thematically: her first three Fire cuts cost no health and lay 2 Burn stacks each, and every Fire crit thereafter piles on more Burn! That one design stroke seamlessly fuses Dạ Quang's Blood-and-Bleed canons (Night-Glow Blood Sabre Canon's Wine in the Night-Glow Cup + Crescent of Red Sand + Pay in Blood + Debt Blade) with a blazing avian-flame Dao Tree (Warm Blood, Heated Steel, Burning Blade, Sun Crow's Wing, Three-Legged Crow, Fire Poison, Clinging Embers)—delivering twenty-one matched scoped modifiers and vivid 'red feather' visual poetry under Huyết Đạo (Blood Price).\n\nTwo small gaps hold her just short of a 9.0 masterpiece: first, as a Kết Đan Elder and the sect's infamous first blade, her active bar still has only the exact same three unlocked scripture arts as Trúc Cơ junior Đàm Dạ Hỏa, leaving no unique fourth toll-bandit or red-feather climax art to mark her higher realm and scheming cruelty; second, Burning Blade's `['sword', 'hoa']` notable sits dead because Crescent of Red Sand is tagged `sabre` rather than `sword`, while Debt Blade lacks the `hoa` tag.",
+      "how_to_improve": "Add a fourth high-layer art to Night-Glow Blood Sabre Canon (or a signature Red-Feather raid art) so Dạ Quang's Kết Đan first blade has a deadly finisher that separates her clearly from Đàm Dạ Hỏa. Fix Burning Blade's tag alignment so sabre-tagged Fire arts count alongside sword-tagged ones (removing her sole dead scoped mod), and consider letting First and Often's waived HP costs still drip partial credit into Wine in the Night-Glow Cup so her opening blitz fuels her signature drink.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Caravan-Toll Ambush Cut (Đà Linh Kiếp Đao): A cruel Fire/Blood sabre art exclusive to upper layers of Night-Glow Blood Sabre Canon—striking a bleeding, burning foe to steal a portion of their ward or linh lực as 'toll paid,' reflecting her road-bandit racket.",
+          "Red-Feather Dice Gambit (Xích Linh Đổ Mệnh): A Gambler-themed Huyết Đạo reserve art where spending 10% health flips high-variance crit/Burn multipliers, honoring her Gambler lifestyle and ring won at dice."
+        ],
+        "new_items_or_sets": [
+          "Season-Left Night-Glow Cup (Tứ Quý Lưu Bôi): A narrative charm reflecting her secret habit of leaving a warning cup at caravan stops—inflicting dread (lowered status resistance) on caravan-guard and orthodox foes during the first 6 seconds of combat."
+        ],
+        "new_effects_or_systems": [
+          "Bleed-and-Burn Cross-Ignition ('Scorched Blood'): A Dạ Quang Môn elite synergy where hitting a target carrying both Bleed and Burn cauterizes one stack of each into explosive Fire-Physical splash damage, uniting her sabre's two DoTs cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The 3-piece Red Band set ('the band is hers, not her husband's') and First and Often bridge Blood-Bleed sabre cuts with Fire-Burn crow-wing notables with ferocious style.",
+        "biggest_gap": "Having only the exact same 3 scripture arts as Trúc Cơ junior Đàm Dạ Hỏa—plus a dead sword+fire notable on a sabre user—keeps this Kết Đan first blade one signature move short of perfection."
+      }
+    },
+    "chung_tan_huong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Chung Tàn Hưởng has one of the most original, quietly moving craftsman concepts in the entire cast: a 295-year-old Humble, Content, Patient former head of Vũ Linh Đường (Hall of the Rain Bells), forge-scarred from a thousand smeltings, who stepped aside for Ân Thanh Linh and now quietly spends his tea-table silver on blue lamp oil so he can light his father's lamp once in front of someone who can see its true colour. Pairing Canopy Bell Canon (hanging bells along a line that warn him of the first blow and ring together in a Slowing chorus) with Molten Bronze Litany (Pouring molten bronze to stack Burn and Bronze charges, then hardening them into Hard as a Bell's fortified stance ward!) is inspired xianxia character design—he literally casts and cools bronze bells right in the middle of combat!\n\nHis Dao Tree continues that warm hearth-and-foundry artistry beautifully: Dry Kindling unites his Wood and Fire roots, Molten Shell and Molten Core toughen his forge-scarred body, and Long Candle grants quiet longevity and Dao-heart calm as he waits for the night the hidden line comes down. Even his scripted breakthrough into Quang Đạo (First Light) mirrors his poignant wish to see his father's blue flame shine clearly.\n\nYet two glaring gaps hold this wonderful elder back from masterpiece territory. First, his bespoke unique relic—The Last Blue Lamp (Thanh Đăng), the emotional center of both his Wants and his Secret—carries ZERO unique item effect, just four generic stat lines! Second, his authored thesis explicitly says 'Slow and heavy; a bell and a hammer,' yet his weapon is a generic Fire axe (phu -> Mountain Cleave) rather than a bell-founder's forging hammer, and because Mountain Cleave is plain Physical rather than Fire-tagged, his Pyroclast notable's `['hoa', 'slow']` bonus sits completely dead.",
+      "how_to_improve": "Give The Last Blue Lamp a memorable unique item effect (such as lighting a blue flame once per fight that exposes the foe and empowers both Canopy Bells and Molten Bronze wards, honoring his secret blue-oil purchase). Replace his generic axe with a named Bell-Founder's Casting Hammer carrying a slow Fire-Physical strike so both his 'bell and a hammer' thesis and his dead Pyroclast notable come roaring to life.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bell-Founder's Anvil Strike (Chú Chung Trùy Kích): A slow Fire/Earth hammer art (tagged `hoa` and `slow` to trigger Pyroclast!) that strikes harder for every hung Canopy Bell and Bronze charge, ringing every bell on impact.",
+          "Temper in Rainwater (Vũ Thủy Thối Đồng): A Wood/Water/Fire reserve ward that cools molten Bronze charges into permanent battle armor while cleansing Burn or Chaos."
+        ],
+        "new_items_or_sets": [
+          "The Last Blue Lamp & Founder's Bell-Hammer (Thanh Đăng & Sư Tổ Chú Trùy): Upgrading his effectless Blue Lamp into a 2-piece Vũ Linh Đường elder set where lighting the blue oil at 50% health or after hanging 3 Canopy Bells triggers First Light—stripping enemy stealth/buffs and revealing the lamp's true blue colour."
+        ],
+        "new_effects_or_systems": [
+          "Forge-Quench Combat Cycle ('Cast and Cool'): A Refiner-cultivator combat system where alternating Fire 'pouring' arts with Wood/Water 'cooling' arts tempers temporary wards and weapons mid-fight—letting humble craftsmen like Chung Tàn Hưởng fight through metallurgy."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Combining Canopy Bell Canon with Molten Bronze Litany lets a forge-scarred bell-founder literally hang, pour, and harden bronze bells mid-duel.",
+        "biggest_gap": "His emotionally central relic, The Last Blue Lamp, has no unique item effect at all, while a generic axe contradicts 'a bell and a hammer' and leaves Pyroclast dead."
+      }
+    },
+    "vien_co_yen": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Viên Cô Yên is a lean, dusty, utterly gripping masterpiece of desert-guard storytelling—proving that three razor-tight arts and a deeply felt personal set can outshine nine-art kits ten times over. Named for Vương Duy's iconic solitary column of smoke rising straight over the great desert, this 115-year-old Paranoid, Brave, Grieving founder of Trấn Sa Đường wears her history on her shoulders and plays ten moves ahead like a weiqi master, secretly planting Tất Dạ Lang as a double agent to feed false caravan routes to Đồ Xích Linh right across this very wave!\n\nEvery single button on her bar executes her authored thesis ('The guard who waits: holds the sand, then answers') with breathtaking mechanical cohesion. Hold the Sand lays a permanent sand-ring Field that slows Pressing raiders and explicitly merges with Iron Hide Stance into a guarded sand ring (+120 resistance, +35 block, Metal buffs on every hit taken). Then her bespoke 2-piece set, Father's Road (Phụ Lộ)—forged from what was left below Viên Đề Hạp in 1100: her father's Lone Smoke sabre and his wagon's Caravan Shield—turns every blocked blow into deadly retribution. The Rider Comes In lays an Earth slow stack whenever she blocks and amps Answering Cut by +25% against slowed foes, while Lone Smoke's Smoke on the Road guarantees that Answering Cut cannot miss after she is struck inside her sand ring, breaking the raider's guard on impact!\n\nStanding at the 86th percentile of Trúc Cơ with just three arts, she feels like an unbreakable wagon circle braced against desert bandits. Only one tiny blemish—Millstone's dead `['tho', 'slow']` modifier (since none of her arts carries the `slow` tag)—scratches the lacquer on this otherwise flawless caravan-guard masterpiece.",
+      "how_to_improve": "Swap Millstone's dead `['tho', 'slow']` notable for a pure Earth/Block or Counter-Strike notable (or give Hold the Sand / Answering Cut synergy with slow-tagged defense) so she achieves zero dead modifiers. As she eventually ascends toward Kết Đan, anchoring her into a canonical Keeper (Thủ Đạo) or Sabre-Guard Way would crown her relentless wagon-circle vow without disturbing a single piece of her iconic three-art core.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wagon-Circle Signal Smoke (Xa Trận Cô Yên): A defensive Earth/Formation ward honoring her name and Go-player trait—sending up a straight column of desert smoke that delays enemy ambush/stealth arts and guarantees her next block triggers double Earth slow."
+        ],
+        "new_items_or_sets": [
+          "False-Route Tally Slip (Ngụy Lộ Mật Giản): A narrative utility charm honoring her secret mole Tất Dạ Lang, granting bonus block_rating and first-strike damage reduction specifically against Dạ Quang Môn or Fire-Blood raiders."
+        ],
+        "new_effects_or_systems": [
+          "Anti-Ambush Guard Stance ('Expected the Raid'): A caravan-guard defensive system where holding a Field stance turns enemy opening-burst or haste effects against them—converting enemy art-speed bonuses into extra block_rating and stronger Answering Cut counters."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hold the Sand + Iron Hide Stance + Father's Road (her father's Lone Smoke sabre and wagon Caravan Shield) creates an unbreakable, heartbreakingly grounded desert counter-guard loop.",
+        "biggest_gap": "Millstone's `['tho', 'slow']` modifier sits dead on an otherwise surgically tight, three-art counter-sabre kit."
+      }
+    },
+    "tong_mac_tinh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Tống Mặc Tinh starts with a quietly compelling character portrait: a Calm, Honest, Scholar's-child star-chart painter and formation scribe of Họa Tinh Đường who maps northern Dipper leyline shifts in vermilion-pine soot and secretly keeps an eclipsed-moonlight counter-chart hidden beneath his paint-stone. His two sect scriptures—Painted Dipper Canon and Rain-Fast Ink Art—anchor him properly under Hall-mistress Kỷ Ngân Chúc's lineage, and his Water mirror (kinh) hints gracefully at astronomical reflection and his moonlight secret.\n\nBeyond those two scriptures, however, his build suffers one of the most jarring lore-to-gear collisions in the entire roster. First, look at his equipped weapon: this delicate, high-comprehension (ngo_tinh 86), Calm astronomical brush-master (`phap_tu`, Calligrapher, phu_luc 6, tran_phap 4) is swinging a massive generic Woodcutter's Battle-Axe (phu -> Mountain Cleave: 'The axe comes down once: a slow, heavy Physical hit')! Watching a quiet star-chart scribe heft a brutal chopping axe between Dipper talismans completely shatters the fantasy.\n\nSecond, his Dao Tree and Keystone completely ignore his identity as an astronomical formation-painter. He takes the Ageless Pine (Vạn Niên Tùng) Keystone—a rugged Wood-vitality tank node whose signature effect ('Your Wood buff stacks never fall off') does literally NOTHING because neither Painted Dipper Canon nor Rain-Fast Ink Art generates a single Wood buff stack on himself! Surrounding it are wild herb-forager notables (Green Root, Lucky Sprout, Forest Floor granting +4.4% herb growth!) instead of calligraphy, ink, or formation nodes. Finally, despite Array mind (+8% formation power), tran_phap 4, and his thesis calling him a 'formation scribe,' he has zero formation-tagged arts and zero bespoke brush or paint-stone relics for a Tier A cultivator.",
+      "how_to_improve": "Rip the Mountain Cleave battle-axe out of his ink-stained hands immediately and equip him with a calligraphy brush, silk scroll, or named Star-Chart Paint-Stone instead! Respec him off the useless Ageless Pine Keystone and wild-forest herb nodes into Họa Tinh Đường's calligraphy/talisman notables (Ink Pool, Cursive Script, Long Brush) plus a formation-oriented or Water-astronomy node, and add a Dipper leyline formation art so his tran_phap 4 and Array mind traits finally live in combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dipper-Leyline Star Chart (Bắc Đẩu Địa Mạch Trận): A Wood/Water formation-and-talisman art activating his Array mind trait—tracing silk-scroll leyline vectors that lock enemy movement/evasion and pierce mist.",
+          "Eclipsed-Moon Counter-Chart (Nguyệt Thực Phản Đồ): A Water/Talisman ward honoring his fungal-luminescence secret, revealing hidden stealth or forged ink while converting incoming curses into extra Dipper Star progress."
+        ],
+        "new_items_or_sets": [
+          "Vermilion-Pine Paint-Stone & Eclipsed-Moon Mirror (Chu Tùng Nghiên & Thực Nguyệt Kính): A bespoke Tier A Họa Tinh Đường scribe set replacing his absurd battle-axe with a ranged soot-ink brush stroke that counts as a talisman and extends formation duration."
+        ],
+        "new_effects_or_systems": [
+          "Star-Trajectory Locking ('Charted Course'): A formation-scribe mechanic where painting three stars onto a foe maps their cooldown rhythm, granting stacking accuracy and evasion against repeated enemy arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Painted Dipper Canon + Rain-Fast Ink Art + his Water mirror keep his Họa Tinh Đường star-ink lineage recognizable beneath the clutter.",
+        "biggest_gap": "Equipping a delicate astronomical ink-scribe with a Mountain Cleave battle-axe, herb-foraging Forest Floor notables, and a completely non-functional Ageless Pine Wood-buff Keystone shatters his character fantasy."
+      }
+    },
+    "yen_hoi_do": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Yến Hồi Độ is a deeply moving triumph of humble folk-xianxia storytelling—an 88-year-old Patient, Honest, Grieving rogue ferryman keeping the free crossing at Thủy Khẩu since the tragic Ferry War of 1173, carrying a damning slip of paper in Kha Triêu Phi's hand and holding his own at the 81st percentile of Trúc Cơ on nothing but two humble Tier-0 manuals! Look at how faithfully his kit honors his authored thesis ('Lãng Đào's outer pole primer, finished to its last layer, and a ferryman's wake verse bought at Hạc Đinh Thị'): Ferry Pole Primer sits literally maxed at Layer 6/6, giving him Pole Vault (vaulting on his ferry pole to deal a Cold blow and delay the foe's art), while Returning Wake Verse sits at Layer 5/6 with Backwash Seal echoing his river ripples.\n\nWhat elevates this weathered boatman into something genuinely precious is his bespoke 2-piece set, The Free Crossing (Nghĩa Độ Song Vật): the Stern Lamp of Thủy Khẩu, kept lit since 1174, and the Ferry Stone anchor older than any ferryman on the bank. Its set effect, No One Drowns (Vô Nhân Nịch)—regenerating his ward while Composed or carrying a companion, and saving him with a 15% stern-lamp heal the first time he drops below a quarter health—radiates quiet penance and steadfast compassion, echoed by his gentle Water-and-Wood tree (Seedling, Spirit Spring, Water Wears Stone, Nourishing Rain, Ice Mirror).\n\nThree subtle mechanical-lore snags hold this gem at strong rather than masterpiece: first, his Stern Lamp's No Fare effect only triggers 'while you have a companion,' sitting dormant in solo duels because he has no passenger or summon; second, No One Drowns regenerates his 'ward' even though he owns zero ward arts or robes; and third, Pole Vault's movement tag breaks the Composed state that No One Drowns wants, while Rooted Form's Poison ticks feel slightly harsh for an honest, temple-vowing ferryman.",
+      "how_to_improve": "Give his Ferry Stone anchor or Ferry Pole Primer a modest self-ward (such as bracing the ferry hull) so No One Drowns' ward regeneration actually has a ward to mend! Let No Fare trigger either with a companion OR while holding a defensive river stance so solo fights don't leave his Stern Lamp's signature passive silent, and swap Poison-ticking Rooted Form for a peaceful pole-anchored river-brace ward that never clashes with his temple-vowing honesty.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Brace the Ferry Hull (Chống Đò Định Thủy): A humble Tier-0 Water/Wood ward art replacing Poison-heavy Rooted Form—planting the bamboo pole into the riverbed to raise a steady wooden hull-ward that No One Drowns can continuously mend.",
+          "Crossing the Dark River (Dạ Độ Thủy Khẩu): A defensive Water/Cold reserve art that briefly shields an ally or grants a ghostly 'Passenger' counter for 6 s, activating No Fare's healing even when Yến Hồi Độ fights alone."
+        ],
+        "new_items_or_sets": [
+          "Kha Triêu Phi's Folded Toll-Slip (Hải Khẩu Độ Khế): A narrative keepsake charm honoring his Ferry War secret—granting bonus dao_tam and damage reduction against high-sect enforcers who try to silence him."
+        ],
+        "new_effects_or_systems": [
+          "Passenger-Escort Stance ('Carrying Another'): A folk-protector mechanic where ferrymen and bodyguards can declare a phantom escort vow or guard an allied NPC, turning defensive ward-healing and Composed patience into unyielding survivability."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Surviving at the 81st percentile of Trúc Cơ on two humble Tier-0 folk manuals and The Free Crossing's No One Drowns stern-lamp set radiates unforgettable river-folk soul.",
+        "biggest_gap": "No Fare's companion clause and No One Drowns' ward regeneration lack a companion and a ward source in his solo kit, while Pole Vault breaks Composed and Rooted Form awkwardly ticks Poison."
+      }
+    },
+    "tan_mac_bach": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Tân Mặc Bách has a crisp, suspicious border-warden hook on paper: a 270-year-old Paranoid, Diligent, Loyal Strategist of Tùng Đào Cung who guards the grey pine malachite vein on Thiên Xu's border—keeping Thiên Xu's boots outside his fence while quietly smuggling malachite lumps to a Thiên Cơ stone-cutter for survey tokens. His canonical Way, Thủ Đạo (Keeping — Vigil), and his Earth seal weapon (an -> Seal Slam) alongside Wood armor and a Metal banner hint at a cautious, territorial border-keeper.\n\nUnfortunately, the actual combat build reads like an impersonal Tùng Đào Cung elder template—nearly indistinguishable from patrol captain Địch Kinh Lâm earlier in this very wave! Both run the exact same scripture pair (Pine Wave True Canon + Hundred Echo Palm Scripture), the exact same dead `[moc, buff]` duration modifier, the exact same opening three tree notables (Pine Bark, Pine Strength, Pine Needle Tea), zero authored build thesis, and zero named relics.\n\nWorse still, where Hundred Echo Palm's flashy shadow-double brawling made rough sense on a brave, impatient tiger hunter, it collides horribly with Tân Mặc Bách's identity as a Paranoid, calculating `phap_tu` border-warden and Thủ Đạo Gatekeeper! Why is a cautious strategist tasked with fencing a mineral vein throwing rapid-fire Twin Shadow Fists and Rolling Barrage Fists? And why do his final two Dao Tree notables suddenly pivot into ferocious draconic aggression—Dragon Scales and Azure Claw (+80 total resist pen and Wood crit)—instead of defensive border wards, mineral formations, or Vigil shield walls? Nothing in his kit remembers the grey pine vein, his malachite smuggling, or his paranoid border fence.",
+      "how_to_improve": "Differentiate Tân Mặc Bách completely from Địch Kinh Lâm by replacing Hundred Echo Palm Scripture with an Earth-Wood border-ward, formation, or defensive seal scripture that harmonizes with Thủ Đạo (Vigil), his phap_tu archetype, and his Earth Seal weapon. Swap Dragon Scales and Azure Claw for block, ward, and formation notables, and gift him a named Grey-Pine Boundary Banner or Malachite Survey Seal so his territorial paranoia and smuggling secret shine in combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grey-Pine Boundary Fence (Thương Tùng Giới Ly): A Wood/Earth formation-ward art fitting Thủ Đạo—raising a thorny timber-and-stone border fence that grants Vigil shields and punishes foes who cast quick or movement arts across the line.",
+          "Survey-Token Counter-Stamp (Khám Mạch Phản Ấn): A sly Earth/Seal art honoring his secret Thiên Cơ token trade—stealing enemy accuracy or formation buffs whenever his boundary ward blocks a blow."
+        ],
+        "new_items_or_sets": [
+          "Malachite Border Seal & Grey-Pine Survey Banner (Khổng Tước Giới Ấn & Thương Tùng Đạc Kỳ): A 2-piece elder set replacing his generic an and ky, turning Seal Slam into a malachite-veined ward-breaker that fortifies his own Vigil shield."
+        ],
+        "new_effects_or_systems": [
+          "Territorial Border-Warden Stance ('None Cross the Vein'): A Thủ Đạo defensive system where planting a boundary banner creates a 'Fenced Claim' that gradually reduces enemy resist_pen and movement effects while steadily refilling the warden's body shield."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pine Wave True Canon's returning-wave resilience and his Thủ Đạo (Vigil) Way sketch the right seed for a stubborn border-warden.",
+        "biggest_gap": "Cloning Địch Kinh Lâm's Hundred Echo Palm shadow-fists and adding aggressive Dragon Scales / Azure Claw notables erases his paranoid, malachite-smuggling Gatekeeper identity."
+      }
+    }
+  }
+}

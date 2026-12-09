@@ -1,0 +1,165 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w34",
+  "reviews": {
+    "on_song_ngoc": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Ôn Song Ngọc ('A pair of jades') steps onto the board with a crisp, ambitious merchant-diplomat persona: daughter of bridge-master Ôn Thế Hoành and Chân Kim Các's go-between with her own Ôn clan, secretly writing her own tenth into the doubled bridge toll behind her grandfather's back. Several surface touches fit her sly, gilded-square world cleanly—flicking **Coin Shot** from a Water `tien_tieu`, wearing a Wood jade pendant (`ngoc_boi`) alongside **Soul-Calming Jade** (echoing her name), charting merchant crossroads with **Wind Rose**, and wielding Chân Kim Các's **True Gold Canon** (*Assay*, *The Furnace Shows*) to strip rivals' guards bare.\n\nOnce you look past the polish, however, her build exposes how hollow True Gold Canon feels without Tưởng Ngọc Cân's bespoke *Thumb on the Scale* set. First, **both** of True Gold Canon's Metal-debuff modifiers (`stack_effect_pct['kim', 'debuff']`, `stack_duration_pct['kim', 'debuff']`) are completely **dead** (`scoped_mods_matched=0, scoped_mods_dead=2`) because neither Assay nor The Furnace Shows applies Metal debuffs! Second, her tree invests in **Nourishing Rain** (`health_regen_inc_pct +13.3; healing_taken_pct +8`) despite possessing zero healing arts, while offering zero payoff for her **Go player** ten-moves-ahead tactical intellect (`formation_power_pct +3`) or her Ôn-clan bridge-toll heritage (no formation, no ward, no toll-skimming mechanic!). Stripping enemy buffs and applying Exposed (-100 resist) just to flick tiny 1.48 c base coins leaves this sharp young schemer feeling strangely toothless—a fact starkly echoed by her bottom-5% Elo.",
+      "how_to_improve": "Fix True Gold Canon's two dead Metal-debuff modifiers by adding Metal debuff stacks to Assay or The Furnace Shows, and swap Nourishing Rain for a formation, crit-damage, or Go-tactician notable that rewards her Go player trait. Give her a named Ôn-bridge toll charm or 'Pair of Jades' dual-desk relic that converts stripped enemy buffs/linh lực into a sharp toll-collecting finisher.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Her Own Tenth (Tự Thủ Nhất Thành) — Reserve Art (Metal/Seal): Triggers whenever Assay or The Furnace Shows strips an enemy buff or ward share; skims 10% of the foe's next art potency into a bonus Coin Shot volley, dramatizing her secret toll cut.",
+          "Double-Square Weiqi Opening (Song Thị Kỳ Cục) — Combat Art (Water/Formation): Lays a two-point merchant-Go snare (honoring her Go player lifestyle!) that punishes the foe's next two arts with linh lực drain and feeds Assay's guaranteed crit."
+        ],
+        "new_items_or_sets": [
+          "The Pair of Toll-Jades (Song Kiều Song Ngọc) — Unique Pendant Relic: Replaces generic `ngoc_boi`; bridges her Ôn-clan bridge blood with Chân Kim Các—grants a Composed ward at fight start and adds +20% crit damage when cashing in Assay's guaranteed crit."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Lineage Go-Between Relics: Give diplomatic intermediaries bridging two factions (like Ôn Song Ngọc between the Ôn clan and Chân Kim Các) dual-affinity relics that merge a minor motif from their birth clan (bridge pillar) with their adopted sect (gold assay)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Neat surface characterization pairing Chân Kim Các's assay arts with flicked Coin Shots, jade pendants, and Wind Rose crossroads flavor.",
+        "biggest_gap": "Two dead Metal-debuff mods, zero payoff for Exposed/stripped buffs, unused Nourishing Rain, and zero echo of her Go-player mind or secret tenth-toll."
+      }
+    },
+    "bao_thinh_trieu": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Bào Thính Triều ('Listens to the tide') is an absolute textbook example of how to craft an unforgettable **Luyện Khí** character without over-stuffing or breaking realm scale. At 35 years old and Luyện Khí stage 2, this brave, impatient, sturdy (`can_cot:64`) yard-born sailor daughter of Bào Tế Hải wants nothing more than to sail south with Diêm Hải Tảo and never look back—having already forged her father's seal on a passage letter and rowed out twice in the dark to verify her berth. Her authored thesis—*'Her father's method, at its start'*—is executed with extraordinary grace: she holds her father's Tier 2 **Still Moon Tide Scripture** right at **Layer 3/12**, giving her just the foundational two-art tidal cycle (**Deep Lake Stance** swelling Tide and Water stacks into an explosive ebb, paired with **Gathering Wave** banking surging waves and gentle heals) without inflating her past her youth.\n\nAnd look at her single humble G1 weapon: an iron boat anchor (`mao`, **Anchor Drop**)! That heavy chain-anchor splash fits a muscular shipyard sailor daughter like sea spray on timber—and mechanically, it drops cleanly as the hammer that releases her banked waves! Her three compact Water notables (**Calm Pool**, **Flowing Thought**, **Lingering Ripples**) carry zero dead modifiers, respect her Luyện Khí stage cleanly, and propel her to a dazzling 98% realm Elo purely through honest, ocean-breathing coherence.\n\nOnly the lightest touch keeps her at 8.5 instead of 9.5: a tiny personal keepsake nodding to her forged passage letter or nocturnal harbor rowing would distinguish her runaway spirit even further from simply being her father's student.",
+      "how_to_improve": "Keep her clean, zero-waste Luyện Khí core untouched—it already sings! Simply elevate her build with one small, flavorful G1 runaway keepsake (such as the forged passage letter tucked inside her coat or a night-rowing oar-pin) that gives her a subtle opening tempo or stealth flicker honoring her Deceitful/Brave escape south.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Night-Row to the Berth (Dạ Trạo Khám Thuyền) — Reserve Art (Water/Stealth): Triggers once per fight when leaving Deep Lake Stance; grants brief stealth/evade (+15 evade for 2 s) and quickens her next Anchor Drop, evoking her midnight harbor checks.",
+          "Slip the Mooring (Giải Lãm Nam Hành) — Active Ward (Water/Movement): Loosens binds and Slowed Time while raising a salt-foam shield, fueling her dream of sailing south without looking back."
+        ],
+        "new_items_or_sets": [
+          "Forged Father's Passage Letter (Ngụy Ấn Thông Quan Thư) — Unique Utility Keepsake: Grants +1 starting Tide at the opening of combat and +5% travel/escape speed, capturing her bold forgery.",
+          "Shipyard Chain-Anchor (Thuyền Trường Thiết Mao) — Unique G1 Anchor: Slightly lightens Anchor Drop's windup whenever Gathering Wave holds 2+ banked waves."
+        ],
+        "new_effects_or_systems": [
+          "Heir-at-Layer-3 Lineage Arcs: Celebrate builds like Bào Thính Triều that hold a parent's Tier 2 scripture at early layers (3/12)—allowing young cultivators to feel genuinely promising and distinct from Tier-0 peasants without breaking realm power budgets."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Holding her father's Tier 2 Still Moon Tide Scripture right at Layer 3/12 with a humble iron boat anchor nails youthful Luyện Khí sailor fantasy.",
+        "biggest_gap": "Missing a single small keepsake or quirk referencing her forged passage letter and midnight harbor rowing to mark her rebellion."
+      }
+    },
+    "chuc_du_am": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Chúc Dư Âm ('The lingering note') is a breathtaking Luyện Khí prodigy whose build reads like a heartbreaking short story you cannot stop thinking about. A 34-year-old musician of Thiều Âm Thị secretly held captive at Kích Khánh Đường, he steps across broken chimes each night in a deliberate order that spells out coded letters to his sister Chúc Hiểu Nghi, wishing only to walk out the front gate in daylight once. Look at how astonishingly his stats and kit dramatize his authored thesis (*'A market copy of a bell-song method; the tunes he plays are in no method at all'*): blessed with the rare Tier 3 **Vast-souled** talent (`than_hon:80`, `ngo_tinh:84`, `soul_res_pct +12`, `than_thuc_pct +6`), he takes a humble Tier 0 market copy of **Hollow Bell Canon** and turns it into pure soul-shattering symphony!\n\nEvery piece locks together with musical precision: **Lamp-Oil Lance** is paid directly in **divine sense (`thần thức`)** instead of linh lực, slackening the foe's soul and refunding linh lực while charging **Tolling Bell Requiem**'s uncapped Tolls into resonant **Great Peal** and **Death Knell** strikes! Meanwhile, all three of his Đạo Đồ notables—**Ritual Bell**, **Dawn Toll**, and **Great Bell Toll**—ring in spotless thematic harmony with zero dead modifiers, translating his coded nocturnal chime-steps straight into a haunting Luyện Khí combat rhythm (85% realm Elo!).\n\nHis only tiny missed beat is carrying just a plain G1 Metal `ngoc_boi` jade pendant: while being stripped of his guqin fits a prisoner's plight, slipping a cracked broken-chime shard into his sleeve would bring his secret sister-letter straight onto his gear bar.",
+      "how_to_improve": "Preserve his sublime Vast-souled + Hollow Bell Canon synergy exactly as built—it is Luyện Khí perfection! Upgrade his generic G1 `ngoc_boi` into a named Broken Chime Shard keepsake (or add a soft coded-chime reserve art) that lets his nightly letter-spelling melody echo subtly in combat without bloating his clean two-art soul cadence.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Spelled in Broken Chimes (Toái Khánh Truyền Thư) — Reserve Art (Soul/Song): Whenever Tolling Bell Requiem fires a Great Peal, rings a faint secondary chime that restores 3% divine sense/linh lực and grants +10% soul resistance for 3 s, echoing his secret coded notes.",
+          "Walk Out by Daylight (Bạch Nhật Xuất Môn) — Active Ward (Soul/Bell): A serene, unafraid chime-ward honoring his Humble, Trusting heart—absorbs one soul or physical blow and converts the impact into +2 Tolls."
+        ],
+        "new_items_or_sets": [
+          "Shard of the Seventh Broken Chime (Toái Khánh Thất Phiến) — Unique Keepsake: Replaces generic `ngoc_boi`; hidden inside his boot-sole, causing every fourth soul hit to ring an extra faint Toll and subtly nod to his sister Chúc Hiểu Nghi."
+        ],
+        "new_effects_or_systems": [
+          "Divine-Sense Resource Casting (`thần thức` Spenders): Expand Lamp-Oil Lance's brilliant mechanic of paying art costs from divine sense rather than linh lực—giving frail, Vast-souled scholars and captive musicians a haunting mental-stamina niche."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier 3 Vast-souled divine sense fueling Lamp-Oil Lance and Tolling Bell Requiem across three Bell notables turns a captive musician into Luyện Khí art.",
+        "biggest_gap": "Carrying only a plain generic `ngoc_boi` misses a poignant chance for a cracked broken-chime relic tied to the nightly letters spelled for his sister."
+      }
+    },
+    "quan_than_ngon": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Quản Thận Ngôn ('Guards his words') is one of the most revealing builds in our entire review because his own authored build thesis openly confesses the systemic constraint that bent him out of shape: *'Keeps the Quản copy of the Golden Valley Ledger Canon, but his Water-Earth root lacks Metal (kim) for golden-valley-ledger-canon under CongPhap.usable(), so mountain-heart-canon stands in for his Earth clerk build.'* Pause and appreciate what happened here: this loyal, cautious, deceitful 30-year-old ledger clerk of Kim Vạn Lý—a frail (`can_cot:40`), Calligrapher merchant's son who secretly omits one page a month from the copies he sends his sister—was **locked out of his own family's Golden Valley Ledger Canon** by a rigid elemental-root gate and handed **Mountain Heart Canon** as a substitute!\n\nCredit where it's due: the author worked hard to keep the stand-in coherent! Flicking **Coin Shot** from his Earth `tien_tieu` coin-darts nails Kim Vạn Lý's counting-house vibe, his three Earth notables (*Earth Root*, *Solid Ground*, *Earthen Gate*) compile with zero dead mods, and *Sinking Weight* feels suitably measured. Yet **Mountain Stance** and **Debt Stone** (asking a fragile `can_cot:40`, Cautious bookkeeper to deliberately tank heavy hits and lose 20% HP to retaliate!) belong to a granite-jawed monk or bruiser, not a sharp-eyed clerk guarding his words behind a ledger. You feel the mechanical compromise every time he enters Mountain Stance.",
+      "how_to_improve": "Allow family-adapted or alternate-element copies of scriptures (specifically letting a Water-Earth Quản heir cultivate the Quản copy of Golden Valley Ledger Canon—perhaps with a modest root-efficiency tax rather than a hard ban!), or swap Mountain Heart Canon for a Water-Earth accounting/seal primer so a fragile `can_cot:40` clerk stops tanking hits for Debt Stone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "The Missing Page (Khuyết Nhất Diệp) — Reserve Art (Water/Earth/Seal): Triggers once per fight when the foe fires a revealing or buff-stripping art; quietly conceals one of Quản Thận Ngôn's own debuffs/openings and raises a tidy clerk's ward, mirroring his secret omissions to Quản Phục Thu.",
+          "Quản-Style Water-Ink Entry (Quản Thị Thủy Mặc) — Combat Art (Water/Earth/Seal): A non-Metal adaptation of the Golden Valley Ledger Canon that marks the foe's spending with ink-dampened Earth stacks instead of brute Mountain blows."
+        ],
+        "new_items_or_sets": [
+          "The Quản Copy of the Ledger Canon (Quản Thị Kim Cốc Bộ) — Unique Manual/Keepsake: Allows a Water-Earth cultivator of the Quản line to bypass the strict `[kim]` root gate of Golden Valley Ledger Canon at 90% scaling—turning a lore explanation into an actual playable heirloom!"
+        ],
+        "new_effects_or_systems": [
+          "Adapted-Lineage Root Bypass (`adapted_copy`): Allow family-annotated or alternate-root copies of scriptures to be cultivated without the primary root at a mild efficiency or breakthrough penalty, preventing canon lore characters from being shunted onto off-fantasy stand-in techniques."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Honest Earth `tien_tieu` Coin Shots and zero-waste defensive Earth notables preserve a hint of Nhạn Thanh Thành's counting-house discipline.",
+        "biggest_gap": "Rigid Metal-root gating forced a fragile (`can_cot:40`) Quản ledger clerk off his own family canon into a damage-absorbing Mountain Heart Canon stand-in."
+      }
+    },
+    "chiem_thinh_phong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Chiêm Thính Phong ('Listens to the wind') is a snappy, charismatic little Luyện Khí stage 1 ruin-scout whose kit snaps together with effortless lightness. A 30-year-old Wind-rooted (`phong:54`), Keen (`than_hon:70`), wild-raised wanderer working on ruin crews because he can feel the draught of a buried hall through solid rock—while slyly concealing a massive draught under his own employer Phàn Cổ Đăng's cellar so she keeps paying him for small digs—he embodies his thesis (*'A fan and a nose for moving air'*) cleanly. Unlike elite crane riders where a generic fan felt awkward, handing a nimble ruin-scout a folding fan (`phien`, **Fan Gust**) feels completely right: you can picture him fanning damp tunnel air to read hidden passages!\n\nPairing **Gale Courier Scripture** at Layer 3/9 (**Swallow Stance** + **Hundred-Feather Flurry**) with three crisp, zero-waste Wind/evasion notables (**Light Feet**, **Wind Rider**, **Misty Rain**—stacking `+10.4%` total escape and `+5.2%` evade!) gives him a darting, slippery tunnel-rat cadence that matches his Fickle, Deceitful, Wanderer traits without punching above his Luyện Khí stage 1 station.\n\nOnly a few light polish notes keep him from masterpiece: Gale Courier Scripture leans slightly toward aerial bird-and-feather courier imagery rather than underground draft-scouting, his `Wild-raised` companion HP bonus (`+6%`) goes unused, and his delightful secret about Phàn Cổ Đăng's cellar draught has no bespoke scout's charm or incense-thread gimmick.",
+      "how_to_improve": "Keep his agile Luyện Khí Wind-evade backbone intact and give him one subtle subterranean-scouting touch: upgrade his generic G1 `phien` into a named Draft-Testing Paper Fan or add a tiny ruin-scout's incense-thread charm that rewards evading attacks with brief enemy-intent sensing, directly capturing his nose for hidden hollows.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Read the Cellar Draught (Thính Địa Phong) — Reserve Art (Wind/Sense): Triggers when he evades an attack in Swallow Stance; senses the 'hollow' in the foe's guard, granting +15% accuracy and +2 Feathers on his next Hundred-Feather Flurry.",
+          "Dust-Puff Retreat (Dương Trần Tẩu) — Active Ward (Wind/Stealth): Snaps his folding fan to kick up tomb dust, granting +15 evade and +10% escape chance for 3 s, fitting his Fickle survival instinct."
+        ],
+        "new_items_or_sets": [
+          "Ruin-Scout's Silk-Thread Fan (Thám Huyệt Ty Phiến) — Unique G1 Fan Weapon: Replaces generic `phien`; hangs a single spider-silk telltale from the rib—every third Fan Gust applies 1 Wind stack and feeds Feathers into Hundred-Feather Flurry.",
+          "Small-Dig Chalk Pouch (Tiểu Huyệt Phấn Nang) — Unique Keepsake: Grants bonus travel speed and stealth when exploring ruins, nodding to his preference for steady small paychecks over dangerous great tombs."
+        ],
+        "new_effects_or_systems": [
+          "Subterranean Wind-Sense Archetype: Give non-sect Wind roots (`tan_tu` scouts, ruin delvers, tomb guides) a grounded 'Draft & Echo' flavor branch distinct from Cửu Cao Phái's aerial crane-feathers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A folding fan, Keen senses, Swallow Stance, and zero-waste Wind-evasion notables nail a nimble Luyện Khí ruin-scout with a nose for moving air.",
+        "biggest_gap": "Feather-courier imagery slightly overshadows his subterranean ruin-delver role, and his secret cellar-draught scheme lacks a signature scout's prop."
+      }
+    },
+    "mong_thuy_huong": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Mông Thủy Hương ('Fragrance of water') is a tender, heartbreaking slice of village-level Xianxia realism. A 50-year-old grieving widow of Ngư Đàm Thôn raising a Water-gifted daughter she swears never to surrender to the Pavilion—yet secretly writing to the Pavilion's gate anyway so her girl might be safe—she embodies quiet maternal sacrifice with zero melodrama. Her authored thesis (*'The Pavilion's outer primer, taught her by the husband it turned away'*) shines poignantly through her modest Luyện Khí stage 2 loadout: she cultivates only Tier 0 **Clear Frost Breathing Primer** at **Layer 3/6** (**Frost-Breath Palm**, a slow chilled palm that delays an aggressor's next art by 0.5 s) and carries a simple village Water gourd (`ho_lo`, **Gourd Spout**). Every trait—Stubborn, Compassionate, Cautious, Steward, Grieving, Village-born, Gardener—and her steady `dao_tam:66` paint a woman standing stubbornly in her cottage doorway.\n\nHer three Water notables (**Calm Pool**, **Moonlit Rain**, **Full Moon**) carry gorgeous, wistful twilight poetry suited to a widow tending her husband's grave.\n\nThe one notable mechanical slip keeping her from 8.0+ is tucked right inside those pretty moonlight notables: **Moonlit Rain** (`healing_pct +8`) and **Full Moon** (`healing_pct +8`), stacked atop **Compassionate** (`healing_pct +4.8`), grant her **+20.8% healing output despite possessing ZERO healing arts!** Giving a village Gardener-widow one gentle herbal-gourd mend (or swapping Full Moon for a Water ward/regen node) would turn poetic names into living resilience.",
+      "how_to_improve": "Give Mông Thủy Hương one humble village-herbalist healing trickle—either by letting her Water `ho_lo` gourd perform a soothing brew-heal instead of plain Gourd Spout, or by swapping Full Moon for a health-regeneration or ward notable—so her +20.8% healing bonuses aren't wasted. A small keepsake from her late husband (such as his worn primer booklet) would complete her quiet grace.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Steeped Village Dew (Ngư Đàm Thảo Lộ) — Combat Art (Water/Heal): Drinks a warm herbal infusion from her gourd, healing a steady 6% HP (immediately activating Moonlit Rain, Full Moon, and Compassionate!) and cleansing 1 Cold or Fear debuff.",
+          "Mother's Doorstep Stand (Mẫu Hộ Môn) — Active Ward (Water/Cold): Raises a stubborn frost-mist veil that slows incoming attackers and grants +10% status resist, honoring her `dao_tam:66` and Stubborn resolve."
+        ],
+        "new_items_or_sets": [
+          "Husband's Turned-Away Primer Copy (Cố Phu Sương Quyết) — Unique Keepsake: Worn at the corners from twenty years of village nights; boosts Frost-Breath Palm's art-delay by +0.2 s and grants steady health regeneration.",
+          "Ngư Đàm Herb-Water Gourd (Ngư Đàm Dược Hồ) — Unique G1 Gourd: Replaces plain Gourd Spout with a chilled herbal splash that heals her slightly whenever it lands."
+        ],
+        "new_effects_or_systems": [
+          "Self-Care Healing Checks for Gentle NPCs: Ensure compassionate village mothers, gardeners, and widows who invest in `healing_pct` notables always carry at least one small herbal-salve or gourd-sip heal so their nurturing stats actually breathe in combat."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her late husband's Layer 3/6 Clear Frost Breathing Primer, village water gourd, and moonlit notables create a deeply poignant widow's portrait.",
+        "biggest_gap": "Stacking +20.8% healing output across Moonlit Rain, Full Moon, and Compassionate with zero actual healing arts wastes half her tree."
+      }
+    },
+    "gia_chi_lo": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Giả Chỉ Lộ ('Points the way') closes out all 502 handcrafted builds with a sly chuckle—and a stark reminder of how a hilarious Xianxia premise can get stranded in a half-wired combat skeleton! A 50-year-old disgraced, frail (`can_cot:38`), deceitful, silver-tongued (`mi_luc:74`) northern ruin guide who abandons clients at the final turn—and just sold the exact same Peach Spring walk to three rival parties on the same morning—he brings a punchline straight into his spellbook: his Tier 0 **Straw Sandal Step Primer** unlocks literally **ONE art**, **Lighter Than a Horse** (`c_art=0`, +15% speed, +10 evade, delaying a foe's art by 0.5 s). For a cowardly con-man guide whose life's work is ditching furious customers, having his sole technique be running faster than a horse is undeniably funny!\n\nYet as a playable combat realization of his authored thesis—*'A mirror, a brush and fast feet'*—the build falls apart quickly. First, **where is the brush?!** He has `Calligrapher` and `phu_luc:2`, yet carries zero damaging arts, zero talismans, and zero brush tricks—fighting solely with basic attacks while sprinting in circles! Second, **two of his three Đạo Đồ notables carry DEAD `[moc]` art-speed modifiers** (*Young Branch* `+10% [moc]` and *Willow Dance* `+10% [moc]`) because Lighter Than a Horse is `phys/-` with no Wood tag (`scoped_mods_matched=0, scoped_mods_dead=2`)! Third, his Metal mirror (`kinh`) is a completely passive G1 trinket with no dazzling flash, decoy reflection, or misdirection trick. A brilliant rogue-con-man silhouette deserves more than an empty sprint button and two dead Wood nodes.",
+      "how_to_improve": "Honor all three pillars of 'A mirror, a brush and fast feet': give him a cheap Wood-tagged ink-brush or talisman misdirection art (`phu_luc:2`—which immediately revives both Young Branch and Willow Dance's dead `[moc]` speed mods!), and give his G1 `kinh` mirror a dazzling flash-blind or decoy-turn utility so this triple-booking fraud fights with wit and panic rather than zero damaging arts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wrong Turn at the Last Fork (Mạt Lộ Ngộ Chỉ) — Combat Art (Wood/Talisman/Deceit): Flicks a hasty brush-drawn signpost talisman (reviving his dead `[moc]` art-speed mods and `phu_luc:2`!) that deals light Wood damage, lays Off Guard (1.5 s), and confuses the foe's targeting.",
+          "Mirror-Flash Ditch (Kính Quang Đào Tẩu) — Active Ward/Utility (Metal/Light): Flashes his pocket mirror into the client's eyes—grants +25 evade for 2 s, +15% escape chance, and extends Lighter Than a Horse by 1.5 s."
+        ],
+        "new_items_or_sets": [
+          "Three Copies of the Peach Spring Map (Tam Bổn Đào Nguyên Đồ) — Unique Utility Keepsake: Whenever he delays an enemy art with Lighter Than a Horse, drops a decoy map scrap that taxes the foe's next attack accuracy by -12%.",
+          "Con-Man's Pocket Bronze Mirror (Chỉ Lộ Tiểu Kính) — Unique G1 Mirror: Upgrades generic `kinh` so his first evade each fight reflects a dazzling glint that briefly slows the attacker."
+        ],
+        "new_effects_or_systems": [
+          "Con-Artist Decoy & Escape-Win Encounters: Give cowardly rogue guides and scammers (`Frail`, `Faithless`, `Disgraced`) a playful 'Give Them the Slip' combat kit using mirrors, smoke-talismans, and sprint timers so zero-brawn tricksters feel vibrant rather than empty."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lighter Than a Horse as his sole survival trick is a genuinely funny match for a cowardly ruin guide who ditches clients at the last turn.",
+        "biggest_gap": "Zero damaging or brush/talisman arts despite 'a mirror, a brush and fast feet,' an inert mirror, and 2 of 3 tree notables dead on `[moc]` speed."
+      }
+    }
+  }
+}

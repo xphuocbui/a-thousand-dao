@@ -1,0 +1,332 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w17",
+  "reviews": {
+    "phan_kinh_dao": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Phàn Kinh Đào has a crackling shonen-xianxia origin story: an eighteen-year-old river-mouth fisherman's son in Lãng Đào Môn who survived a lightning strike in the Nine Bends estuary at age eleven while clinging to an iron boat-hook, awakening a blazing dormant Thunder root (`loi:70`) that he keeps quiet so nervous ferry clerks won't bar him from wooden barges. The maritime foundation of his build starts off well: Washing Waves Canon (`gathering-wave`, `a-thousand-washings`, `drag-of-the-deep`) and Nine Bends Art (`ninth-bend`—echoing the exact estuary of his Secret!) pair cleanly with Wellspring and Water Root to give him real Lãng Đào river swagger.\n\nBeyond that river-wave core, however, the two loudest promises of his character identity vanish completely! His name ('Startling Billows'), his authored thesis ('Storm-tide saber prodigy: charges wave-cutting sweeps with sudden estuary lightning discharges'), his `kiem_tu` archetype, his Lightning-scarred path (`+5% [lightning]`), his `loi:70` variant root, and his canonical Way (`dao_arm` — Storm-Tide Saber) all shout for **saber cuts charged with lightning**! Yet look at his kit: he equips ZERO saber or blade weapon (only a generic Thunder utility `lac_thiet` and a robe!), casts ZERO saber arts, and casts ZERO lightning arts! Even his Luyện Khí 2 Keystone—Rising Tide (doubling Water buff stacks above half linh lực)—has ZERO Water buff generators among his four unlocked arts, leaving his marquee Keystone passive completely dry.",
+      "how_to_improve": "Equip Phàn Kinh Đào with a rugged river-saber (or iron boat-hook saber!) and replace one of his pure water-control arts—or add a Lãng Đào squall-saber auxiliary—with a Water-Lightning sweeping saber art so his `loi:70` root, Lightning-scarred trait, and Storm-Tide Saber thesis finally crackle on screen! Also replace the inactive Rising Tide Keystone (which has no Water buff stacks to double) with a Storm-Blade or Wave-Momentum notable suited to Luyện Khí 2.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lightning-Wake Tide Saber (Lôi Triều Đao): A Water/Lightning saber art named straight after his Wants—sweeping a broad wave cut that discharges a brief estuary lightning arc whenever A Thousand Washings hits 4+ stacks.",
+          "Iron Boat-Hook Parry (Thiết Câu Đảo Lãng): A brave maritime saber-counter art honoring the iron boat-hook that saved him at age eleven, granting Water buff stacks on block/evade so Rising Tide actually activates."
+        ],
+        "new_items_or_sets": [
+          "Estuary Iron Boat-Hook Saber (Cửu Khúc Thiết Câu Đao): A humble Grade-1 named saber weapon reflecting his childhood lightning strike, imbuing his Water arts with a hidden Thunder spark once he drops below 60% health (keeping his secret hidden until pressed!)."
+        ],
+        "new_effects_or_systems": [
+          "Concealed Variant Root Surge ('Hidden Marrow'): A narrative-combat mechanic for young cultivators hiding a taboo variant root like Thunder aboard wooden ships—fighting purely with orthodox Water until a crisis threshold lets the hidden Thunder marrow erupt."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Washing Waves Canon + Nine Bends Art authentically captures a river-mouth Lãng Đào prodigy drilling on the prow of a fishing junk.",
+        "biggest_gap": "A Storm-Tide Saber prodigy with `loi:70` and Lightning-scarred carries no saber, casts zero saber or lightning arts, and takes Rising Tide with zero Water buff generators."
+      }
+    },
+    "lac_dong_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Lạc Đồng Minh is pure, soot-streaked, irrepressible xianxia youth—a seventeen-year-old outer-gate refiner apprentice at Phượng Minh Cung who refuses courtly silk-fan bowing etiquette, argues furnace temperatures with his elders, and secretly melted down two broken practice chimes from the Wutong Court scrap pile to test a volcanic-iron alloy for the outer-gate alarm bell! Everything on his sheet rings true with zero dead modifiers and infectious craftsmanship.\n\nLook how effortlessly his two scriptures bring his workshop to the battlefield: Red Sun Scripture finally makes 100% biographical sense on a furnace apprentice—Brazier Form, Flint Volley, and Furnace Heart literally let him stoke volcanic forge heat and vent blazing clouds of sparks—while Molten Bronze Litany pairs Pour (flinging molten bronze that slows foes at 3 Bronze charges) with Hard as a Bell (casting his molten Bronze charges directly into a hardened bell-ward!). Equipping a Metal bell (`chuong`, Golden Bell ward) beside a Fire censer (`huong_lo`), walking First Spark, Warm Blood, and Fire Root on his Dao Tree, and aiming toward Chung Đạo (Way of the Golden Bell — Phoenix-Furnace Bronze Bell) makes him feel astonishingly complete for a Stage-2 Luyện Khí kid.\n\nOnly two modest details keep him just shy of a 9.0 masterpiece: his authored thesis mentions 'stuns foes with ringing bell-shockwaves,' whereas his current arts only deliver a Slowed Time proc at 3 Bronze charges (no actual stun or concussive bell-ring shockwave yet), and his delightful scrap-chime alloy secret practically begs for a humble named volcanic-iron apprentice bell.",
+      "how_to_improve": "Keep his Red Sun + Molten Bronze Litany core completely intact—it is a joy to read and play! Give him one small apprentice-tier concussive bell-ring art (or a humble named Volcanic-Iron Test Bell charm) that converts Hard as a Bell's hardened shield into a brief ringing shockwave/Off Guard burst when struck, fulfilling his thesis and Chung Đạo Way cleanly.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Test-Strike the Scrap Bell (Thí Chú Đồng Minh): A Fire/Metal bell shockwave art honoring his thesis and Chung Đạo Way—striking his active Hard as a Bell ward to emit a volcanic-bronze ring that lays Off Guard and disrupts enemy casting."
+        ],
+        "new_items_or_sets": [
+          "Ash-Pit Volcanic-Iron Ingot Bell (Hôi Khanh Hỏa Thiết Linh): A humble Grade-1 named bell charm forged from his illicit Wutong Court scrap chimes, granting a small concussive Physical-Fire rebound whenever Hard as a Bell absorbs a blow."
+        ],
+        "new_effects_or_systems": [
+          "Refiner's Temperature Gauge ('Over-Stoked vs. Tempered'): A Luyện Khí furnace-fighter twist where pairing Furnace Heart's Heat with Molten Bronze charges lets smiths choose between hotter Burn vents or heavier, concussive bell-shockwave casts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Red Sun Scripture + Molten Bronze Litany + Metal Bell + Fire Censer + Chung Đạo turns a rebellious 17-year-old furnace apprentice into pure volcanic-bronze joy with zero dead mods.",
+        "biggest_gap": "His thesis promises ringing bell-shockwaves that stun foes, yet he lacks a concussive bell-strike art or humble named scrap-alloy bell to make his bronze truly resound."
+      }
+    },
+    "khuong_truc_kiem": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Khương Trực Kiếm embodies classic, square-jawed righteous-sect youth: a seventeen-year-old Law Enforcement iron-sword junior on Thiên Xu Tông's Thạch Quyền Phong who debates grey loopholes with Thẩm Chiếu Ảnh by day and wakes sweating at night over the one winter he secretly filed a crooked grain-bailiff's brass measure to spare a starving sister. His build channels that crisp, unbending Thiên Xu discipline with clean focus and zero dead modifiers.\n\nHis two scriptures are a natural match for a Law Enforcement swordsman: Dipper Handle Canon gives him Sheathed Edge and The Handle Points East (strictly counting pure Metal strikes toward the seventh star without breaking count—the exact mechanical image of an upright blade that refuses to waver!), while Contract Sword Canon adds Serve a Term and Final Count (spending served Terms for a ward-bypassing, defense-piercing verdict cut!). Walking Fine Steel, Steel Frame, and Metal Marrow on his Metal Dao Tree with a Metal flying sword, Earth armor, Sword heart, and the canonical Way of Kỷ Luật Đạo (Iron Discipline — Unbent Edge), he feels authentically upright and earnest.\n\nTwo subtle mechanical-lore snags hold him just below 8.5: first, his thesis promises 'anchors his stance like boundary granite and cuts straight through feints' (backed by Just, Brave, Stubborn, and Kỷ Luật Đạo's unwavering block), yet Step Back is a darting, evasive retreat (`+18 evade` + Pressing) and Serve a Term asks him to evade without landing arts—feeling oddly slippery for a stubborn young iron-sword purist! Second, his vanilla base-rolled Flying Sword Strike is un-elemented Physical (`phys/-`), which actually causes The Handle Points East to lose its Metal-only star count whenever it fires!",
+      "how_to_improve": "Ensure his base Metal flying sword rolls a Metal-tagged sword strike (or replace Flying Sword Strike with a pure Metal iron-sword cut) so it stops resetting Dipper Handle's star count! Swap evasive Step Back for a steadfast 'Boundary-Granite Guard' block-and-term art that honors his Stubborn, Brave iron-discipline personality and feeds Final Count through stood ground rather than dodging.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Level-Beam Granite Guard (Thạch Quyền Định Kiếm): A steadfast Metal/Earth sword stance replacing evasive Step Back—raising block_rating and accuracy to cut straight through enemy feints while serving a Term whenever he blocks a blow without retreating."
+        ],
+        "new_items_or_sets": [
+          "Filed Brass Grain-Measure (Tước Đấu Đồng Thước): A poignant Grade-1 keepsake charm recalling his guilty winter mercy—slightly lowering rigid accuracy against weaker foes while granting fierce dao_tam and ward-pierce whenever facing Greedy or corrupt opponents."
+        ],
+        "new_effects_or_systems": [
+          "Elemental Tag Inheritance on Base Weapons ('Metal-Forged Blade'): Allowing a `kim`-element `phi_kiem` to impart the `metal` tag to Flying Sword Strike so young Dipper Handle disciples don't accidentally break their own sect's Metal-only star count with their own sword!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Dipper Handle Canon + Contract Sword Canon + Fine Steel / Steel Frame / Metal Marrow + Kỷ Luật Đạo nails a crisp, earnest Thiên Xu Law Enforcement iron-sword junior.",
+        "biggest_gap": "Evasive Step Back clashes with his stubborn 'granite stance' thesis, and un-elemented Flying Sword Strike accidentally breaks Dipper Handle's Metal-only count."
+      }
+    },
+    "thieu_lang_ba": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Thiều Lăng Ba—'Walking on the waves,' borrowing the famous graceful stride of the Goddess of the Luo River—is a refreshingly salty, pragmatic 350-year-old Lake Warden of Tùng Đào Cung who keeps Noãn Ốc on Hạo Nguyệt Hồ, loves spirit wine, wants an inner gate for Water-rooted lake children, and secretly flashes dusk mirror-signals across the water to Băng Tâm skiff captain Mẫn Băng Hà to keep a quiet ice-fishing truce! What lifts her immediately above standard Tùng Đào elders is her bespoke unique relic: the Mirror of the Long Lake Moon (Trường Hồ Nguyệt Kính), directly honoring her secret dusk signaling across the lake! Its effect, Moon on Open Water ('while Composed, your Water arts deal 12% more damage and cast 15% faster'), turns her into a commanding open-water caster.\n\nHer Dao Tree and weapon reinforce that sweeping lake-warden silhouette: beside Tùng Đào's classic Pine Bark / Pine Strength / Pine Needle Tea, she branches straight into Swell, Rolling Waves, and Mill Race—accelerating her Gathering Wave, The Wave Comes Back, and Backwash Seal echoes while carrying a Water lake-anchor (Anchor Drop) and Water armor.\n\nTwo moderate lore-mechanics wrinkles keep her at strong rather than masterpiece: first, her unlocked Way is Động Tĩnh Đạo (Motion and Stillness — specifically facet `Động / Switching Stances`), echoing her 'Walking on the waves' name, yet she possesses ZERO movement arts and only a single stance (`rooted-form`), while her Mirror explicitly rewards staying Composed (pure stillness)! Second, without an authored build_note and still carrying Pine Wave True Canon's dead `[moc, buff]` duration modifier, her active bar still overlaps closely with Lộ Thu Hà's River Hall kit outside her wonderful mirror.",
+      "how_to_improve": "Give Thiều Lăng Ba a graceful wave-stepping stance or water-skim movement art that toggles cleanly between Motion and Stillness (or lets her Mirror's Moon on Open Water trigger a brief 'Open Water Surge' right after switching stances!) so her Động Tĩnh Đạo Way and Lạc Thần Phú namesake truly dance across Hạo Nguyệt Hồ. Also add a crisp build_note highlighting her quiet dusk-truce lake wardenship.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Three-Flash Dusk Signal (Mộ Quang Tam Thiểm): A Water/Light Mirror art honoring her secret signals to Mẫn Băng Hà—flashing across the water to toggle cleanly from Composed Stillness into swift Motion, applying Off Guard and triggering Backwash Seal.",
+          "Lăng Ba Wave-Step (Lăng Ba Vi Bộ): A signature Động Tĩnh Đạo Water stance-switch art honoring her literal name, banking a coiled wave burst whenever she shifts between Rooted stillness and gliding motion."
+        ],
+        "new_items_or_sets": [
+          "Mirror of the Long Lake Moon & Noãn Ốc Skiff Anchor (Trường Hồ Nguyệt Kính & Noãn Ốc Độ Mao): Expanding her bespoke mirror into a 2-piece Lake Warden set where dropping Anchor Drop counts as a Water art and snaps her back into Composed Moon on Open Water."
+        ],
+        "new_effects_or_systems": [
+          "Motion-to-Stillness Coiled Surge ('Tĩnh Cực Sinh Động'): A dedicated Động Tĩnh Đạo mechanic where alternating a Composed cast with a brief wave-step amplifies both sides instead of making stillness relics fight motion Ways."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Mirror of the Long Lake Moon (Moon on Open Water) + Swell / Rolling Waves / Mill Race anchors her secret dusk mirror-signaling truce across Hạo Nguyệt Hồ.",
+        "biggest_gap": "Her unlocked Động Tĩnh Đạo (Motion / Switching Stances) Way and 'Walking on the waves' name have zero movement or second-stance arts, while her Mirror strictly wants stillness."
+      }
+    },
+    "han_hai_binh": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Hàn Hải Bình—'Calms the northern sea,' Deputy Harbour Commander and customs weigh-master of Tinh Hán Thành who has already impounded two crates of counterfeit deer-glue Dipper talismans traced to Thính Vũ's coastal house (a fantastic cross-wave tie-in to Lạc Tố Bình in w16!)—starts with a genuinely clever Keystone concept. Combining Heavenly Pivot True Canon's passive The Pole Draws from the Vein (regaining Composed linh lực every second from Earth Weights on the foe) with the Still Water (Tĩnh Thủy) Keystone (turning overflow linh lực into steady health regeneration while halving outside healing) gives this Calm, Battle-hardened harbour commander a quiet, tide-calm sustain engine! Carrying a Metal shield, Water armor, and a Metal customs seal (`an`) alongside unlocked Bảo Hộ Đạo (Sacred Sanctuary — Sea Shield) sets up an admirable protector profile.\n\nYet his active combat bar veers sharply away from his authored thesis ('Harbour patrol commander: steady Metal-Water wards protecting merchant hulls and customs piers'). Despite a primary Water root (`thuy:66`), `tran_phap:4`, and unlocked Sea Shield Sanctuary Way, he slots ZERO Water arts, ZERO active ward arts, and ZERO harbour-barrier formations beyond The Pivot Does Not Turn! Instead, his auxiliary scripture is Hundred-Blades Canon—making a Calm, upright customs weigh-master fling bleeding Needle Rain assassination needles and swarms of Flying Blade Retinue swords! Wearing three generic unnamed items with no customs weigh-scale or anti-smuggler harbour relic further dims a promising coastal officer.",
+      "how_to_improve": "Replace Hundred-Blades Canon immediately—a Sea-Shield harbour protector should never be throwing bleeding assassination needles! Pair Heavenly Pivot True Canon with a Water-Metal defensive ward or Boundary-Pier formation scripture so his `thuy:66` root, `tran_phap:4`, and Bảo Hộ Đạo (Sea Shield) Way come alive, and forge him a named Tinh Hán Customs Seal or Breakwater Shield to honor his impounded counterfeit crates.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Breakwater Pier Ward (Hải Đê Hộ Chướng): A Metal/Water formation ward activating his `thuy:66` root and Bảo Hộ Đạo Way—raising a steady harbour shield that converts overflow linh lực from Still Water directly into fortified ward capacity.",
+          "Customs Weigh-Master Inspection (Quan Khẩu Hạch Ấn): A Metal/Seal anti-smuggler art honoring his Secret—stripping hidden talisman marks, stealth, and counterfeit buffs from foes while laying Earth Weights."
+        ],
+        "new_items_or_sets": [
+          "Tinh Hán Customs Seal & Breakwater Buckler (Tinh Hán Quan Ấn & Phá Lãng Thuẫn): A 2-piece harbour commander set where blocking a blow restores linh lực to feed Still Water's overflow heal, honoring 'Calms the northern sea.'"
+        ],
+        "new_effects_or_systems": [
+          "Sanctuary Overflow Barrier ('Still Water, Full Shield'): A Bảo Hộ Đạo synergy allowing excess linh lực or overhealing from Keystones like Still Water to spill straight into durable Body Shields rather than vanishing at full HP."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still Water Keystone + The Pole Draws from the Vein creates a smart, calm harbour-sustain engine under Bảo Hộ Đạo (Sea Shield).",
+        "biggest_gap": "Zero Water arts and zero ward arts contradict his 'steady Metal-Water wards' thesis, while Hundred-Blades Canon turns a customs weigh-master into a bleeding needle assassin."
+      }
+    },
+    "tuong_lau_thanh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Tưởng Lậu Thanh has one of the most quietly gripping concepts in Thính Vũ Lâu: a 300-year-old Just, Stubborn, Long-secluded Master of the Hall of Rules who guards the Tower's water clock, presides over the Kinh Trập Bell Test, and secretly keeps a *second* water clock set one drop behind the first—discovering to his quiet horror that the Tower's rule or clock is drifting by an hour every year! Even his unlocked Way—Thời Đạo (Time — Stillness / Years)—and his Bell Rim / Golden Bell notables whisper of an unforgettable temporal disciplinarian.\n\nYet his actual combat build is an unfocused, self-contradictory **eleven-art kitchen sink** that completely buries the Water-Clock Master! First, despite being keeper of the *water clock* and having unlocked the **Way of Time**, he has ZERO Water root, ZERO Water arts, ZERO Time or Slowed Time arts, and ZERO pinning seals (even though his authored thesis literally states 'Palms that echo and a seal that pins'—base Seal Slam is a plain Physical smash that pins nothing!). Second, his main canon is Canon of the Thunder Heard in the Rain—giving a non-Thunder cultivator (`kim:56, tho:48, hoa:28`) six storm arts including mutually exclusive Bronze Answers (non-Thunder) AND The Chain Carries It Down (Thunder-root only!).\n\nThird, bolting Hundred Echo Palm Scripture (`answering-palm`, `twin-shadow-fist`, `rolling-barrage-fist`) AND TWO generic weapon filler attacks (`seal-slam` + `flying-sword-strike`) onto three sword-crit notables (`Edge of Autumn`, `Sword Rainbow`, `Sword Bow`) and a dead Earth notable (`Earth and Metal`) turns this solemn 300-year-old clock-keeper into chaotic 11-button noise with zero bespoke water-clock relics.",
+      "how_to_improve": "Strip away the bloated 11-art Thunder-and-sword sprawl and rebuild Tưởng Lậu Thanh around his unlocked Thời Đạo (Time), Kinh Trập Bell Test, and 'palms that echo and a seal that pins' thesis! Replace Thunder-in-the-Rain Canon with a Time-Seal / Nine Seal Ledger scripture (giving him Frozen Hour Seal to actually pin foes in Slowed Time!) paired with clean echoing palms or bell wards, drop the redundant flying sword, and gift him a bespoke Twin Water-Clock relic.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Drop-Behind Water-Clock Seal (Lậu Khắc Trì Ấn): A Time/Seal art fulfilling his thesis ('a seal that pins') and unlocked Thời Đạo—pinning the foe one beat behind their own rhythm with heavy Slowed Time and echoing their cooldown delays.",
+          "Kinh Trập Bell-Test Chime (Kinh Trập Khảo Chung): A solemn Metal/Time ward honoring his Hall of Rules exam—halting enemy haste buffs and punishing impatient Pressing foes with a ringing bronze counter."
+        ],
+        "new_items_or_sets": [
+          "The Second Water Clock & Hall-of-Rules Brass Seal (Nhị Lậu Đồng Hồ & Quy Đường Ấn): A 2-piece elder set commemorating his secret drifting clock—every 6 seconds of combat adds 1 stack of 'Hour's Drift' that widens the speed gap between his palms and the foe's pinned arts."
+        ],
+        "new_effects_or_systems": [
+          "Clock-Drift Tempo Control ('One Drop Behind'): A signature Thời Đạo control mechanic where time-keepers establish a steady metronome pulse that strips enemy art-speed haste and rewards rhythmic casting over chaotic 11-art spam."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His secret twin water clock drifting an hour a year, unlocked Thời Đạo (Time), and Bell Rim / Golden Bell notables frame a hauntingly rich Rules-Hall master.",
+        "biggest_gap": "An 11-art Thunder/sword/palm sprawl with zero Time arts, zero pinning seals, off-root Thunder locks, and a dead Earth notable buries the Water-Clock Master completely."
+      }
+    },
+    "vuu_chuoc_kim": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Vưu Chước Kim—'Scorched Gold,' the Arrogant, Diligent, Honest, Forge-scarred guest armourer of Tử Điện Thành secretly hammering a star-iron blade in his back room as a thirty-year-overdue apology to Cát Lưu Quang—boasts one of the punchiest, most satisfying smithy combat concepts in the wave! His authored thesis ('A forge-hand's fight: hammer, lightning, and a hide like his anvil') translates beat-for-beat into a tight four-art bruiser kit.\n\nAnvil-Thunder Forging Canon pairs Anvil Blow (a heavy hammer slam driving Metal and Thunder sparks into the target) with Thunder Quench—which literally drops a quenching bolt onto heated metal and explicitly cites Iron Hide ('while you hold 3 or more Metal buff stacks (as from Iron Hide)') to Sunder the foe for 3.6 coefficient! Pairing that directly with Iron Hide Manual's Iron Hide Stance (+120 resistance, +35 block, Metal buffs on every hit taken), a Fire Thunder-Staff (`loi_truong`), Metal armor, and unlocked Kim Đạo (Metal — the Forge) makes him feel like an iron-hided blacksmith hammering lightning right on his own chest!\n\nWhat keeps this awesome armourer from a 9.0 masterpiece is a cruel tag-scoping mismatch right across his Dao Tree—plus generic unnamed gear. Look at his three signature thunder-smith notables: Sky-Breaking Blow, Thunder Anvil, and Heaven's Hammer (with Heaven's Verdict for slow Thunder arts below half HP). ALL THREE require `['loi', 'slow']`—and ALL THREE ARE DEAD! Because Thunder Quench is tagged `[lightning, heavy]` (not `slow`), Anvil Blow is `[metal, heavy]` (not `loi` or `slow`), and base Mountain Cleave is `[artifact, slow]` (not `loi`)! Watching `Thunder Anvil` and `Heaven's Hammer` completely miss an Anvil-Thunder hammer-smith hurts the soul, and carrying a generic axe (`phu`) instead of a named forging hammer or his star-iron apology blade misses his tender back-room secret.",
+      "how_to_improve": "Fix the `heavy`-vs-`slow` tag gap immediately—either tag Thunder Quench with `slow` (or widen Thunder Anvil / Heaven's Hammer to accept `[loi, heavy]`) so his entire three-notable Thunder-Anvil Dao Tree lights up! Replace his generic axe (`phu`) with a bespoke Tử Điện Forging Hammer or Star-Iron Blank whose item effect ties into his thirty-year apology to Cát Lưu Quang.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Star-Iron Apology Temper (Tinh Thiết Tạ Thối): A slow Metal/Lightning hammer art (`tags=[metal, lightning, slow]`—instantly triggering all three dead Thunder-Anvil notables and Heaven's Verdict!) that strikes harder for every Metal buff forged in Iron Hide."
+        ],
+        "new_items_or_sets": [
+          "Tử Điện Anvil-Hammer & Back-Room Star-Iron Blank (Tử Điện Châm Chùy & Tinh Thiết Kiếm Phôi): A 2-piece guest-armourer set replacing his generic axe with a Thunder-Metal forging hammer that sparks 1 Thunder stack on the attacker whenever he blocks inside Iron Hide."
+        ],
+        "new_effects_or_systems": [
+          "Heavy-Equals-Slow Tag Bridge ('Anvil Weight'): A Kim/Lôi smithy rule or tree normalization allowing high-cooldown `heavy` hammer/anvil strikes to qualify for `[loi, slow]` notables like Thunder Anvil and Heaven's Hammer."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Anvil-Thunder Forging Canon explicitly interlocking Thunder Quench with Iron Hide Stance nails 'hammer, lightning, and a hide like his anvil' with gritty swagger.",
+        "biggest_gap": "All three signature Thunder-Anvil / Heaven's Hammer tree notables sit completely dead on `['loi', 'slow']` tag technicalities, while he swings a generic axe instead of a forging hammer."
+      }
+    },
+    "khoai_thiet_ung": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Khoái Thiết Ưng—Iron Eagle, the Cruel, Wrathful, Brave Hắc Phong stockade runaway turned cliff-top blood duelist on Hắc Ưng Phong who lets defeated challengers bleed out until the stone drinks them—delivers a visceral, ferocious three-art demonic-duelist identity. His main canon, Black Wind Blood Sabre (Hắc Phong Huyết Đao), locks cleanly into his unique Black Wind Sabre (`dm-black-wind-sabre`) and unlocked Sát Đạo (Killing — Battle Streak / Blood-Sea Asura): Debt Blade pays his own blood to strike again for every 15% health he is missing, while Drink Within a Breath pairs with his sabre's Within a Breath passive so that for one breathless second after every crit, his leeched blood doubles AND pours back as linh lực—yet refuses blood from a foe already below 10% health or Down! Backed by Sword Sparks, Ten-Year Grinding, Whetstone Wheel, Iron Blood, and Sword Intent with zero flagged dead mods, he feels like a wolfish, red-stained executioner sharpening his sabre on mountain stone.\n\nThree real flaws keep this gritty rogue from a 9.0 masterpiece. First, his most compelling biographical twist—**he cheats**, hiding a chip of Hắc Ưng Peak's Darkness stone inside his sabre's hilt to cloud a challenger's eyes in the final exchange—is completely missing from both his sabre's effect and his arts! Second, his auxiliary Debt Ledger Blade unlocks only `debt-blade` (which his main canon ALREADY unlocks!), serving purely as a passive stat-stick while Shearing Palm pulls him momentarily off his beloved captain's sabre into a Chaos palm strike. Third, Sword Intent (`[sword]`) silently misses Drink Within a Breath (`tags=[metal, saber]`) due to the `saber`/`sword` tag split, and his build_note still carries an outdated dev stand-in comment.",
+      "how_to_improve": "Add his iconic Darkness-stone cheating hilt directly onto Black Wind Sabre (or swap his redundant duplicate-art Debt Ledger Blade for a sly final-exchange Darkness blinding cut) so his dirty cliff-top secret actually blinds foes at low health! Unify `[saber]`/`[sword]` tagging so Sword Intent empowers Drink Within a Breath, and update his build_note to celebrate the live Black Wind Blood Sabre.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Darkness-Stone Hilt Flash (Ám Thạch Bính Thiểm): A sly Darkness/Sabre art honoring his Secret—when either duelist falls below 35% health in the final exchange, clouds the challenger's eyes (Blind / -35% accuracy) and guarantees his next sabre cut crits to trigger Within a Breath!"
+        ],
+        "new_items_or_sets": [
+          "Black Wind Sabre (Effect Expansion — 'Grinded Darkness Chip') & Peak-Dust Luck Charm: Expanding his sabre with a low-HP blinding flash and pairing it with one of Khoái Hồng Ngạc's ground Darkness-stone charms so his smuggling secret enters the fight."
+        ],
+        "new_effects_or_systems": [
+          "Dirty-Duelist Final Exchange ('Unfair Edge'): A rogue Sát Đạo mechanic for boastful cliff-top champions who secretly cheat—fighting brutally straight through the opening 70% of a duel, then triggering a covert Darkness/illusion trick in the deciding exchange."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Black Wind Blood Sabre's Drink Within a Breath + Black Wind Sabre's Within a Breath crit-leech surge nails a savage, red-stained demonic cliff-top duelist.",
+        "biggest_gap": "His unforgettable secret—cheating in the final exchange with a Darkness-stone hilt—is absent, his aux duplicates Debt Blade, and `[saber]` misses Sword Intent."
+      }
+    },
+    "quy_thu_luy": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Quý Thủ Lũy—'Keeps the rampart,' the 400-year-old Sickly, Lingering-poisoned granddaughter of Quý Trường Kích keeping silent watch over the barrow on the edge of Chiết Kích Nguyên while secretly digging a handspan a night toward her family's buried banner-pole—has a quietly devastating, noble grandmotherly aura. Much of her foundation respects that weathered endurance gracefully: Heavenly Pivot True Canon anchors her as an unmoving Thiên Xu sentinel, her unique Miasma-Root Charm (`tx-miasma-root-charm`, +30% poison resist, +12% health, +8% herb growth) directly answers her Lingering poison health flaw and Herbalist calling, her Dao Tree layers Steady Steps and Warding Stone atop Mountain Hollow and Blessed Basin, and her unlocked Way of Hiếu Đạo (Filial Piety — Ancestors) honors her lifelong devotion to the fallen family she longs to lie beside. Carrying an Earth banner (`ky`) beside her charm even nods softly toward the buried banner-pole.\n\nWhere the build softens into solid rather than deeply memorable is in its mechanical friction and quiet under-realization. First, pairing Heavenly Pivot's Mountain Stance with Tier-0 Mountain Bone Body Art creates two competing defensive stances (`mountain-stance` vs. `mountain-root-stance`) fighting for the single stance slot—and giving a frail, Sickly (`can_cot:38`!) `linh_thuc_su` herbalist heavy physical Bone-Turning Palm brawling feels physically off-key! Second, her bespoke unique Miasma-Root Charm carries ZERO unique item effect, and despite `linh_thuc:6` and `dan_dao:3`, she has zero herbal-poultice, miasma-ward, or ancestral-barrow summoning flair to separate her emotionally from standard Thiên Xu Earth tanks.",
+      "how_to_improve": "Replace Tier-0 Mountain Bone Body Art (whose physical palm and competing stance clash with her frail Sickly herbalist body) with a defensive Earth-Herb poultice or Ancestral Barrow ward scripture that coexists cleanly with Mountain Stance and uses her `linh_thuc:6` skill! Give Miasma-Root Charm a genuine unique item effect—such as healing her whenever she resists poison/curses or fortifying Stone Warden Call as an ancestral barrow guard.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Barrow-Flank Earth Ward (Mộ Lũy Trấn Thổ): An Earth/Herbal ward replacing competing Mountain Root Stance—soothing her Lingering poison while digging steadily deeper each pulse to fortify her Stone Wardens.",
+          "Ancestral Banner Call (Tổ Kỳ Triệu Hồn): A Hiếu Đạo Earth/Spirit art honoring her Wants and Secret—planting her barrow banner to summon a resolute stone ancestor beside Stone Warden Call."
+        ],
+        "new_items_or_sets": [
+          "Miasma-Root Charm (Effect Upgrade — 'Cold-Month Poultice') & Buried Barrow Banner-Pole: Giving `tx-miasma-root-charm` a unique passive that converts resisted Poison/status effects into steady HP regeneration, countering her Sickly and Lingering poison flaws."
+        ],
+        "new_effects_or_systems": [
+          "Ancestral-Barrow Steadfastness ('Remember the Source'): A Hiếu Đạo combat passive for aged, Sickly elders guarding family graves—turning low `can_cot` and chronic frailty into unbreakable `dao_tam` damage dampening and ancestral guardian strength."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her poignant 400-year-old barrow-watcher profile—unlocked Hiếu Đạo (Ancestors), Miasma-Root Charm answering her Lingering poison, and Steady Steps / Warding Stone—carries genuine gravity.",
+        "biggest_gap": "Competing Mountain stances and heavy physical Bone-Turning Palm clash with a frail Sickly (`can_cot:38`) herbalist, while her unique Miasma-Root Charm has zero item effect."
+      }
+    },
+    "do_vo_cuu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Đồ Vô Cữu—'Without blame,' the wild-raised, Lightning-scarred hunter serving as Thiên Xu Tông's despised outside-lineage hound while secretly hiding his Thạch Kiều sighting of Triệu Huyết Y sewn inside his coat lining so he can take her alone—has an electric, noir-xianxia premise! His authored thesis ('Outside the lineage on purpose: the Pivot does not teach its hound its arts') is brilliantly supported by rejecting Heavenly Pivot entirely in favor of gritty, lethal non-sect manuals, leaping straight into combat via Thunder Step's First Thunder ('your first art each fight fires at cooldown_min'), and unlocking Sát Đạo (Killing Intent / Executioner).\n\nEven better is his heartbreaking deliberate **1/2 PARTIAL** artifact set, **Hắc Phong Twin Hooks (`ls-hac-phong-hooks`)**: equipping his White Wind Hook (`ls-white-wind-hook`) while its missing twin (`ls-black-wind-hook`) sits in the south with the sister who escaped in 940 ('The pair is whole only if the two meet, and one of them gives up a blade'). That single set story gives this grim bounty hunter instant tragic depth!\n\nWhich makes the actual build error around his signature weapon doubly painful: **ALL THREE SCOPED MODIFIERS ON WHITE WIND HOOK ARE COMPLETELY DEAD!** Look at `ls-white-wind-hook`: `+16% attack [sword]`, `+12% art speed [sword]`, and `+12% status duration [curse]` (plus a locked 2pc `+20% crit damage [sword]`). Yet Đồ Vô Cữu has ZERO sword arts and ZERO curse arts across his entire 6-art bar—Thousand-Bolt Scripture and Tearing Force Rites give him lightning orbs, Capacitor Palm, Shearing Palm, and Bloodletting Rite, while his unique blade rolls no basic sword art! Leaving the Pivot's Executioner hound with a dead-stat Twin Hook and two Tier-0 manuals at Kết Đan 1 sinks him to the 16th percentile and robs his hook-blade of its bite.",
+      "how_to_improve": "Give Đồ Vô Cữu an actual Thunder-Sword / Hook-Blade scripture (such as Lightning-Rod Sword Method or a dedicated Hắc Phong Twin-Hook execution canon with a bleeding/cursed hook cut) in place of bare-handed Capacitor Palm and Shearing Palm so ALL THREE scoped modifiers on White Wind Hook roar to life! Even granting White Wind Hook its own signature hooked Lightning-Sword art would immediately reunite his lethal blade with his Executioner fantasy.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "White-Wind Hook Snare (Bạch Phong Câu Tỏa): A Lightning/Sword/Curse art tied directly to White Wind Hook—instantly activating all three dead `[sword]` and `[curse]` modifiers on his unique weapon while hooking fleeing rogues with Slowed Time and bleed!",
+          "Sewn-Lining Solo Hunt (Ám Bào Độc Liệp): A Sát Đạo Executioner mark honoring his secret hunt for Triệu Huyết Y—marking one target for escalating crit and ward-pierce while disabling allied assistance."
+        ],
+        "new_items_or_sets": [
+          "Hắc Phong Twin Hooks — Sibling Reunion Trigger: A special quest-reactive mechanic for the 1/2 partial set where facing the holder of Black Wind Hook in combat triggers resonant parry/crit clashes before one blade is finally surrendered."
+        ],
+        "new_effects_or_systems": [
+          "Unique-Weapon Signature Strike Inheritance ('Hooked Steel'): Ensuring every unique `phi_kiem` / hook / sabre weapon grants a tailored element-and-tag-matched weapon art so a blade-wielding hunter never ends up with zero sword arts to trigger their own unique blade."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His outside-the-lineage hound concept, First Thunder ambush opener, and tragic 1/2 partial Hắc Phong Twin Hooks sibling story are gripping xianxia noir.",
+        "biggest_gap": "Every single scoped modifier (`[sword]` attack, `[sword]` speed, `[curse]` duration) on his own unique White Wind Hook sits 100% dead because he runs zero sword or curse arts."
+      }
+    },
+    "mac_phong_an": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Mạc Phong Ấn—'Seals the chest shut,' Senior Seal Keeper of Tàng Ước Các who spotted a broken wax crumb in the 803 dead-list alcove in 1196 and quietly doubled the seal-wards while suspecting Hoàng Phủ Tịch rather than Thích Minh Thư—is a lovely, tightly woven link in Thiên Xu Tông's archive mystery! And to give credit where it is due: out of all four Thiên XuKết Đan elders running Heavenly Pivot True Canon + Nine Seal Ledger across waves w13–w17, Mạc Phong Ấn is actually the ONE character whose personality, traits, and Way genuinely fit Nine Seal Ledger! A Cautious, Reclusive, Diligent Talisman-maker (`phu_luc:6`) guarding dark treaty vaults naturally lays hidden Ambush Talismans, Frozen Hour Seals, and soul-branding intruder traps—backed cleanly by her unlocked Way of Ấn Đạo (Seals — Vault Seals / Seal Wards), Metal Seal notable, and G3 Metal Seal weapon (`an` -> Seal Slam) with zero dead modifiers.\n\nYet even with that natural thematic fit, she still cannot escape heavy Thiên Xu template fatigue. Her nine-art active bar is a 100% verbatim copy of Kiều Trực Tâm's (and virtually identical to Văn Tự Khế's and Trọng Khắc Kỷ's), she wears three completely generic unnamed items, her opening three tree notables are the exact same Thiên Xu Metal stamp (`Metal Marrow`, `Serpent Spear`, `Mountain Hollow`), and despite her Way facet explicitly naming **Seal Wards (`Hộ Ấn`)** and her Secret centering on doubling the alcove's seal-wards, she carries ZERO active ward arts—sitting quietly at the 10.6th percentile of Kết Đan.",
+      "how_to_improve": "Make Nine Seal Ledger her true primary focus and swap out martial Heavenly Pivot pieces like Stone Warden Call or Mountain Stance for genuine Vault Seal-Ward and intruder-trace arts matching Ấn Đạo (`Hộ Ấn / Niêm Ấn`)! Gift her a bespoke Tàng Ước Vault-Master Seal or Broken-Wax Trace Lamp so this eagle-eyed archive guardian finally stands apart from the sect's generic judge template.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Doubled Alcove Seal-Ward (Trùng Niêm Hộ Ấn): A Metal/Seal ward art honoring her 1196 Secret and `Hộ Ấn` Way—raising a crisp paper-and-metal vault barrier that immediately plants 1 Seal charge and exposes any intruder who strikes it.",
+          "Spirit-Trace Wax Mark (Lạp Tiết Tầm Tung): A Cautious Ấn Đạo seal art honoring her Wants—tagging the foe with an invisible spirit trace so every buff or stealth art they cast springs an automatic Ambush Talisman snare."
+        ],
+        "new_items_or_sets": [
+          "Tàng Ước Vault-Key Seal & Wax-Crumb Inspection Loupe (Tàng Ước Khóa Ấn & Nghiệm Lạp Kính): A 2-piece Senior Seal Keeper set that converts Seal Slam into a Ward-generating vault lock and lets Frozen Hour Seal stack an extra Seal charge."
+        ],
+        "new_effects_or_systems": [
+          "Ward-Embedded Dharma Seals ('Seal Wards'): Expanding Ấn Đạo so protective seals can be stamped directly onto one's own body shield—detonating as Slowed Time or Branding Seals the moment an intruder breaks the vault barrier."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her Cautious vault-keeper role, `phu_luc:6`, unlocked Ấn Đạo (Vault Seals), and 1196 wax-crumb tie-in to Thích Minh Thư make Nine Seal Ledger feel authentically hers.",
+        "biggest_gap": "Cloning the exact 9-art Thiên Xu judge template with zero named gear and zero active ward arts (despite her Seal Wards Way) sinks her into generic sect sameness."
+      }
+    },
+    "o_thiem_tu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Ô Thiềm Tử—Master Black Toad, the Calm, Callous, Indulgent, Poison-proofed guest alchemist of Thính Vũ Lâu's Night Rain Market who secretly brewed a cure for the Hollow Tide deviation and hid it away solely because cures sell cheaper than poisons—is a delightfully wicked, laser-focused xianxia character build! Unlike bloated sect templates, every single button, item base, and Dao Tree notable on his sheet reeks of damp market venom and smoking alchemy censers with eleven matched scoped modifiers and zero dead mods.\n\nBlack Toad Venom Scripture gives him Toad Venom Mist (laying thick damp venom clouds) and Bitter Tasting Draught (swallowing an antidote that heals, cleanses, and grants Water buffers—a sly mechanical nod to his hidden Hollow-Tide cure!), while Censer Smoke Manual adds Pill Smoke (burning a prepared pill in his censer to unleash a massive element-matched debuff cloud!). Equipping BOTH a Wood gourd (`ho_lo`) and a Water incense censer (`huong_lo`) alongside five pure poison-and-pill notables—Serpent Fang, Poison Bloom, Morning Glory, Lingzhi Cap, and Lingzhi Ring—crowned by unlocked Độc Đạo (Poison — Pill Toxin / Venom) creates an unmistakable Night Rain Market poison-brewer.\n\nTwo clear gaps keep Master Black Toad at strong rather than masterpiece (and explain his rough 7.1% Kết Đan Elo): first, Pill Smoke's centerpiece effect ('burns a prepared pill once a fight to lay 4 debuff stacks per pill grade') requires a prepared pill in his pill slot, reducing it to a tiny 0.6 Chaos puff when none is loaded; second, for a memorable Kết Đan 1 eccentric with `dan_dao:8`, he carries zero bespoke Black-Toad Censer or Antidote Vial relic and lacks a toxic finisher to cash in his 'cheap death' venom clouds.",
+      "how_to_improve": "Give Ô Thiềm Tử a signature Black-Toad Bronze Censer relic that automatically brews a free prepared venom pill at fight start (so Pill Smoke always erupts in full lethal glory!) and add a ruthless venom-detonation or Hollow-Tide toxin art from Độc Đạo so his dense poison clouds truly deliver 'a cheap death for whoever sits too close.'",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cheap Death Condensation (Tiện Tử Ngưng Độc): A Wood/Poison finisher honoring his thesis—condensing Poison clouds on foes who linger in Toad Venom Mist into cleanse-resistant Venom stacks that shred healing and linh lực.",
+          "Under-the-Counter Antidote Ward (Ám Quầy Giải Đan): A cynical Độc Đạo ward honoring his hidden Hollow-Tide cure—turning cleansed Poison stacks on himself into bitter toxic splash damage against attackers."
+        ],
+        "new_items_or_sets": [
+          "Black-Toad Censer & Unsold Hollow-Tide Vial (Ô Thiềm Độc Lô & Bất Mại Giải Bình): A 2-piece Night Rain Market set ensuring a Grade-3 venom pill is always pre-loaded for Pill Smoke, while making Bitter Tasting Draught convert cleansed debuffs into Poison bursts."
+        ],
+        "new_effects_or_systems": [
+          "NPC Combat Pill Belt Pre-Loading ('Prepared Alchemist'): Ensuring `dan_su` NPCs whose combat arts consume prepared pills (like Pill Smoke and The Herbs Stay Alive) carry canonical default combat pills in their dossiers so their signature alchemy arts never fire empty."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Black Toad Venom Scripture + Censer Smoke Manual + gourd/censer gear + five pure venom/pill notables + Độc Đạo oozes Night Rain Market poison-brewer personality.",
+        "biggest_gap": "No pre-loaded pill for Pill Smoke, zero bespoke Black-Toad relic, and no venom payoff finisher leave his flavorful clouds stalling at 7.1% Kết Đan."
+      }
+    },
+    "lu_tan_ha": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Lư Tàn Hà—'The withered lotus,' a 478-year-old Grand Elder and one of Thính Vũ Lâu's four surviving original disciples who tends the withered lotuses and lake graves of Tàn Hà Hồ, secretly rowing out the ashes of unburied deserters at night to rest beside the founder—suffers one of the single most heartbreaking character-to-kit betrayals in the entire roster. Look first at the exquisite foundation someone lovingly designed for her soul: Content, Devout, Patient, Gardener (`linh_thuc:4`), Waning years, Dao-hearted T3 (`dao_tam:88`!), authored thesis 'Old, slow, and very hard to surprise,' unlocked **Liên Đạo (Blue Lotus — Out of the Mud / Lotus Scent)**, and five sublimely tranquil Dao Tree notables: Timely Rain, Rain on Bamboo, Still Water Heart, Still Lake Lotus, and Mirror Lake!\n\nAnd then look at her actual ten-art combat bar—and gasp in horror! This serene, dying 478-year-old Lotus Grand Elder is somehow running **Canon of the Thunder Heard in the Rain** (six screaming lightning-and-metal storm arts, INCLUDING root-locked The Chain Carries It Down when she has ZERO Thunder root!) bolted onto **Hundred Echo Palm Scripture** (frantic, rapid-fire Twin Shadow Fist shadow-doubles and 4-charge Rolling Barrage Fist Hundred-Fist Rain brawling!!) plus vanilla Flying Sword Strike! She has ZERO Lotus arts, ZERO Water arts, ZERO healing arts (rendering Timely Rain's `+8% healing` and Still Lake Lotus's `+6% healing` half-wasted!), ZERO wards, ZERO bespoke Withered-Lotus relic for one of the founder's four original disciples, and crashes to the **5.1st percentile of Kết Đan**! Nothing on her combat bar shares even a single breath with the poetic, rain-listening Grand Elder in her biography.",
+      "how_to_improve": "Tear out both Thunder-in-the-Rain Canon and Hundred Echo Palm Scripture completely—watching a 478-year-old Withered Lotus Grand Elder throw shadow-fist barrages and off-root lightning is pure travesty! Rebuild her around tranquil Water-Lotus endurance (such as Moon-Holding Scripture + a Liên Đạo Lotus-Throne ward/cleanse scripture + Rain-Chain's patient Where the Drop Falls counter for 'very hard to surprise'), and honor one of the founder's four living disciples with a bespoke Withered-Lotus Lake Lantern or Rain-Petal Sword set!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Withered Lotus Hears the Rain (Tàn Hà Thính Vũ): A serene Water/Lotus stance-ward honoring her literal name, Wants, and unlocked Liên Đạo—absorbing enemy ambushes ('very hard to surprise'), cleansing curses into Lotus Petals, and triggering Mirror Lake's Reflection.",
+          "Ashes Lowered to the Lake (Hồ Táng Tàn Khôi): A solemn Water/Wood/Lotus heal-and-counter art honoring her secret burials beside the founder—restoring health gently (activating Timely Rain and Still Lake Lotus!) while dampening enemy burst."
+        ],
+        "new_items_or_sets": [
+          "Withered-Lotus Rain Sword & Tàn Hà Lake-Grave Lantern (Tàn Hà Vũ Kiếm & Tàn Hà Hồ Đăng): A 2-piece Grand Elder set worthy of the founder's original disciple—turning Mirror Lake evades and Liên Đạo Lotus cleanses into calm, unhurried counter-cuts."
+        ],
+        "new_effects_or_systems": [
+          "Grand-Elder Waning-Years Poise ('Out of the Mud'): A Liên Đạo Keystone or passive for aging, non-aggressive masters with `Waning years`, turning high `dao_tam` and slow Composed casting into serene Lotus-Throne wards that punish hasty, loud opponents."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her biography, unlocked Liên Đạo (Blue Lotus), and Still Lake Lotus / Still Water Heart / Mirror Lake tree sketch one of the most moving aged Grand Elders in the world.",
+        "biggest_gap": "Pasting 10 frantic Thunder-storm and shadow-fist brawling arts (with zero Water, Lotus, or healing arts and off-root Thunder locks) onto a serene 478-year-old Lotus Grand Elder completely wrecks her build."
+      }
+    },
+    "uong_muc_dich": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Uông Mục Địch—'The herder's flute,' a 198-year-old Content, slightly Greedy, Brave spirit-cattle keeper of Thúy Vi Tông in his last two years who secretly taught his lead cow to bow to a flute tune and charges local herders a copper to watch—brings pure, warm-hearted pastoral delight to the roster! After reviewing so many beast-tamers whose spirit beasts were mysteriously missing from combat, seeing **Lão Hoàng**—an actual owned Trúc Cơ Earth-striking spirit cow (`power_share: 0.5`)—marching straight into battle beside his aged master puts an instant smile on your face!\n\nHis build backs Lão Hoàng up cleanly with zero dead modifiers: Beast Pen (`+15% companion HP, +10% companion power`) and Spirit Lantern (`+15% companion HP, +6% companion attack`) reinforce his Beast tamer calling, while Verdant Cycle Scripture (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) and Haze Walk (`step-into-the-green`, `haze-on-the-path`) let this frail, Waning-years old herder slip quietly into pasture mist while healing and tending green shoots as Lão Hoàng stomps ahead! Carrying a Wood musical instrument (`cam` -> String Cut) nods charmingly toward his musical herder role.\n\nTwo modest gaps keep this lovable cowherd from a 9.0 masterpiece: first, his authored thesis says 'Plays the cattle into the foe,' yet none of his seven arts actually plays a flute tune that buffs, heals, or commands Lão Hoàng (String Cut is just a plain Force blade of sound, and Verdant Cycle / Haze Walk never mention companions!); second, carrying generic gear with no bespoke Bamboo Herder's Flute (`Mục Địch`) misses his hilarious bowing-cow copper-coin secret—and his jaw-dropping 1.999x Trúc Cơ Elo (97.6%!) feels slightly ferocious for a Shaken, Waning-years old cattle keeper.",
+      "how_to_improve": "Swap generic String Cut (or Haze Walk) for a gentle pastoral Herder's Flute tune that explicitly rallies, heals, or directs Lão Hoàng—literally fulfilling 'Plays the cattle into the foe'! Gift him a humble named Bamboo Cattle-Flute charm honoring his copper-coin bowing trick, and gently tune companion `power_share` + Verdant Cycle sustain so this sweet old herder feels charmingly scrappy rather than an unstoppable Trúc Cơ juggernaut.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "One-Copper Bowing Tune (Nhất Văn Bái Khúc): A playful Wood/Song companion-command art honoring his Secret and thesis—playing a bright pastoral flute cadence that commands Lão Hoàng to charge with an Earth-shattering headbutt while briefly dazzling foes (Off Guard).",
+          "Pasture-Tree Shade (Mục Thụ Bóng Mát): A gentle Wood herd-heal art restoring health to both Uông Mục Địch and Lão Hoàng simultaneously, expressing his wish to reach Kết Đan with the herd listening."
+        ],
+        "new_items_or_sets": [
+          "Mục Ca Bamboo Herder's Flute (Mục Ca Trúc Địch): A humble Grade-2 named flute relic replacing plain `cam`, causing every Song art he plays to haste Lão Hoàng's next Earth stomp and heal the old cow slightly."
+        ],
+        "new_effects_or_systems": [
+          "Musical Beast-Command Synergy ('Play the Herd'): A pastoral Song + Companion subsystem where beast-herders use flute melodies to switch their spirit beasts between grazing-guard (soaking hits) and stampede-charge (Earth break strikes)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Actually fielding his owned lead spirit cow Lão Hoàng backed by Beast Pen, Spirit Lantern, and Verdant Cycle haze makes this 198-year-old cattle keeper pure xianxia charm.",
+        "biggest_gap": "None of his active arts actually plays a flute tune that commands or buffs Lão Hoàng ('Plays the cattle into the foe'), and he lacks a named bamboo herder's flute."
+      }
+    },
+    "van_duong_quy": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Văn Đương Quy—named for angelica root ('ought to return'), the Patient, Honest, Stubborn best herb picker of Yên Quang Các who keeps the Dusk Field with the grand elder and secretly wraps a pinch of evening herb every twilight for a Tang Ma Thành mother's wasting child—feels steeped in golden sunset mist and quiet rural grace. Every single piece of her kit harmonizes effortlessly across eight matched scoped modifiers and zero dead mods.\n\nHer pairing of Verdant Cycle Scripture with Yên Quang Các's signature Evening Haze Furnace Art (Yên Quang Lô Pháp) is wonderfully evocative: Dusk Haze raises a six-second cloud of medicinal sunset mist that coexists cleanly beside Rooted Form, granting Wood buffs while slowing foes, and Bank the Furnace lets her fold the dusk haze back in to harvest her Wood buffs into a warm restorative burst and halve the cost of the next haze! Her unique Gourd of the Last Light (`yq-last-light-gourd`) actually fires its `+14% [moc, buff]` potency cleanly thanks to Seed of Spring and Dusk Haze, and her five Dao Tree notables read like a basket freshly gathered at twilight: Lingzhi Cap, Fairy Ring, Lingzhi Ring, Spirit Berries, and Vermilion Fruit.\n\nTwo modest gaps keep this lovely picker at strong rather than masterpiece: first, her bespoke Gourd of the Last Light carries ZERO unique item effect—wasting a touching chance to celebrate her twilight wormwood-picking or her secret herb parcel for Tang Ma Thành—and her two-word build_note ('The picker.') is sparse; second, sitting at 97.1% Trúc Cơ (1.978x median!) via Harvest Bloom's lethal Poison-Chaos detonations feels a little ferociously deadly for a quiet woman who only wants to pick one steppe sunset in peace.",
+      "how_to_improve": "Give Gourd of the Last Light a gentle, memorable unique item effect—such as converting part of Dusk Haze's Poison output into soothing sunset-mist wards or empowering Bank the Furnace with a dusk-wormwood cleanse—so her signature gourd feels truly special and her combat rhythm leans into peaceful medicinal endurance rather than brutal 1.98x Poison-detonation dominance. Expand her terse build_note to capture her Dusk Field artistry.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pinch of Evening Wormwood (Vãn Ngải Nhất Tiết): A gentle Wood/Heal ward-and-cleanse art honoring her Secret and Wants—wrapping a soothing medicinal pinch that cleanses wasting curses and shares Dusk Haze's healing softly without harsh Chaos bursts."
+        ],
+        "new_items_or_sets": [
+          "Gourd of the Last Light (Effect Upgrade — 'Steppe Sunset Dew'): Give `yq-last-light-gourd` a unique passive where banking Dusk Haze with Bank the Furnace leaves a lingering 4 s twilight sheen that dampens incoming damage and boosts pill/herb healing."
+        ],
+        "new_effects_or_systems": [
+          "Dusk-Cycle Herb Gathering ('Twilight Harvest'): A Yên Quang Các signature mechanic where medicinal haze fields grow gentler and more restorative as a fight lengthens into 'dusk' (past 12 s), rewarding patient pickers with serene endurance rather than explosive venom nukes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Evening Haze Furnace (Dusk Haze + Bank the Furnace) + Verdant Cycle + five pure herb/fruit notables + Gourd of the Last Light evoke golden-hour steppe herbcraft with zero dead mods.",
+        "biggest_gap": "Her unique Gourd of the Last Light has no item effect at all, and her ferocious 1.98x Trúc Cơ Harvest Bloom lethality feels slightly harsh for a quiet sunset herb-picker."
+      }
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w21",
+  "reviews": {
+    "ho_dien_liet": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Hô Diên Liệt proves yet again how far a lean, zero-bloat 4-card aggro-bruiser deck can climb in Slay the Spire terms—rocketing to a 93.6% Trúc Cơ realm percentile (1.800x median) at Trúc Cơ stage 1 on pure Grade 2 base weapons! Every single slot pulls immediate weight: Flying Sword Strike (stand-in for his dual steppe sabres) gives him a relentless 2-second, 1.97c Physical jab; Cut the Horse (4s) punishes Pressing opponents for a massive 3.6c Fire slash while slapping on 2 Slowed Time; Bone-Turning Palm (4s) cracks armored foes with a 2.3c half-Force strike and Qi Disruption; and Mountain Root Stance wraps the entire offensive trio in -20% damage taken, +15 block, regen, and twice-per-pulse retaliation.\n\nPiloting this four-button tempo loop feels crisp and aggressive—zero dead draws, tight 2s/4s/4s attack cadence, and strong anti-aggro teeth against Pressing decks. What keeps this clean starter deck from jumping into the 8.0+ tier is a classic hybrid-tree trap: he spent two of his four Earth notables on Fired Clay (+6% Earth attack, completely dead!) and Kiln Hill, whose awesome signature passive **Burning Ground** ('Your Earth arts leave 2 Burn stacks') is **100% DEAD** because he owns ZERO Earth-tagged combat arts! Meanwhile, Red Sand Sabre Primer adds a +6% Fire art-cost surcharge for a lone Fire card, Mountain Root Stance's -20% art speed drags on his snappy 2s/4s rotation without any Body Shield notables to feed its resistance scaling, and dual-wielding identical base `phi_kiem` yields no dual-sabre payoff.",
+      "how_to_improve": "Turn Kiln Hill's dead Burning Ground passive ON! Swap either Mountain Root Stance or one generic sword slot for an Earth-tagged art (like Hold the Sand or Hold the Line) so Burning Ground actually sprays Burn stacks—or replace Fired Clay and Kiln Hill with pure Physical/Block/Body Shield notables (like Stone Bailey) that feed Mountain Root's resistance conversion. Once a proper `sabre` weapon base exists, give his dual sabres a distinct twin-draw rhythm instead of duplicate `phi_kiem`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Steppe-Dust Draw (Earth/Fire Sabre Art, 3.5s cd): Deals 1.7c Physical/Earth damage, carries both the Earth and Sabre tags (instantly activating Fired Clay and Kiln Hill's Burning Ground!), and deals +25% bonus damage to Slowed foes.",
+          "Twin-Sabre Crossguard (Reserve Art): When Mountain Root retaliates while you wield two weapons, strikes with both blades (+0.6c Fire follow-up) and removes Mountain Root's -20% speed tax on your next Cut the Horse."
+        ],
+        "new_items_or_sets": [
+          "Hồi Lan Raider & Guard Sabres (Named 2pc Dual-Sabre Set): 2pc grants a second independent weapon cadence and turns Cut the Horse's Slowed Time into 2 Burn stacks on Burning Ground."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Weapon Base Art Upgrade (Gear System): Equipping two identical base weapons (like dual `phi_kiem` or dual sabres) should automatically grant a 'Twin-Wield' rider (-15% cooldown or +15% double-hit chance on the rolled weapon art) instead of letting the second weapon slot's art go completely redundant."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-tight 4-card bruiser loop pairing 2-second Flying Sword Strikes and Pressing-punishing Cut the Horse slashes behind Mountain Root's mitigation and thorns.",
+        "biggest_gap": "Kiln Hill's Burning Ground passive and Fired Clay's Earth attack mod are 100% dead with zero Earth arts, and dual-wielding identical base swords wastes his second weapon art."
+      }
+    },
+    "lam_da_hac": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Now THIS is an electrifying Slay the Spire deck! Lâm Dã Hạc pilots one of the most thrilling high-wire 5-card engines in the entire cast—blending Ironclad Rupture/Bloodletting with Defect-level Body Shield nukes and Silent crit-banking to smash his way to a 92.7% Trúc Cơ realm percentile at stage 1!\n\nLook at how gloriously all five cards interlock: Whetstone Pass (1.5-second cooldown!) rapidly stacks uncapped Temper (+1% Metal crit each), Blood-Quench Blade pays 6% HP for 5 Metal buff stacks and heals on crits while adding Temper, and Sheathed Edge (3s) banks crits into free 0.5c strikes AND actually unlocks **BOTH Step 1 (4 Temper -> 2x) and Step 2 (3 Temper + <=40% HP -> 3.5x)**! Now wire in Unbroken Flesh Canon: Marrow Tithe Strike pays 8% HP to restore 15% linh lực, slash ALL your art costs by -40% for 5 seconds, build Debt toward a **4x / 11x Last Marrow nuclear finisher**, AND purposefully push your HP down toward Sheathed Edge's <=40% HP threshold! Meanwhile, Bulwark Knuckle builds 12% Body Shields toward a **3.5x / 10x Rampart Collapse Force nuke**, supercharged by +30% total Body Shield and his completed 2-piece **Woodcutter's Pair (`Will Not Fall`)**—which lets him refuse death at 1 HP with a FULL Body Shield, practically guaranteeing he survives long enough to detonate an 11x Last Marrow or 10x Rampart Collapse!\n\nWhy 8.0 instead of a 9.5 masterpiece? Two super clear, fixable leaks: first, **three of his six Đạo Đồ notables carry dead `[moc]` mods** (Wood Grain +6%, Wood Root +7.5%, Bamboo Joint +6% crit) because he runs ZERO Wood arts (pure Metal + Body!); second, `Will Not Fall`'s awesome comeback rider ('your next **axe** hit within 3s heals you for half its damage') has NO `axe`-tagged combat art to trigger off (his five arts are palms, swords, and fists!), relying at best on basic attacks.",
+      "how_to_improve": "Re-path his Đạo Đồ tree out of Wood and into Metal/Physical/Body Shield notables (like Stone Bailey, Iron Gate, or Metal Marrow) to eliminate all three dead Wood mods! Give his signature Pine-Felling Axe an innate `axe`-tagged heavy cleave—or let Bulwark Knuckle / Marrow Tithe Strike inherit the `axe` tag when wielding Pine-Felling Axe—so `Will Not Fall`'s 50%-damage comeback heal explodes for a full health bar recovery!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Iron-Bone Felling Cleave (Metal/Body Axe Art, 5s cd): Deals 2.2c Physical/Metal damage, counts as both an Axe and a Metal art (building Temper AND cashing in Will Not Fall's 50% comeback heal!), and converts 20% of its crit damage into Body Shield.",
+          "Cracked-Foundation Brace (Reserve Art): When you drop below 40% HP from paying Blood-Quench or Marrow Tithe health costs, immediately grants +2 Ram and +2 Debt to accelerate both 10x/11x finishers."
+        ],
+        "new_items_or_sets": [
+          "Reworked Pine-Felling Axe (Weapon Rider): Causes your equipped `fist` and `sword` arts to also count as `axe` strikes for Woodcutter's Pair, ensuring a 10x Rampart Collapse or 11x Last Marrow at 1 HP heals you straight back to full!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Blood-Forged Rampart: Health paid as art costs (`hp_cost`) converts 100% into Body Shield instead of vanishing, turning self-damage Metal/Body hybrids like Lâm Dã Hạc into heart-pounding Slay the Spire Ironclad-Barricade juggernauts; Closes: healing from external sources is halved."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An exhilarating 5-card self-damage crit-and-shield engine where 1.5s Whetstone Pass, Marrow Tithe's -40% cost + 11x Debt nuke, Bulwark Knuckle's 10x Collapse, and Woodcutter's Pair's 1-HP full-shield survival interlock brilliantly.",
+        "biggest_gap": "Three dead Wood notables on his Đạo Đồ tree in a zero-Wood deck, plus no `axe`-tagged combat art to cleanly cash in Woodcutter's Pair's massive 50%-damage comeback heal."
+      }
+    },
+    "mi_tuc_thu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Mi Túc Thụ brings a neat tempo twist to the Hộ Lâm Đường Verdant Cycle + Night Beside the Tree shell, reaching a 92.2% Trúc Cơ realm percentile (1.762x median) with zero dead scoped modifiers. Look at what she actually gets right compared to slower Rooted Form decks: Bark Closes coexists cleanly with Rooted Form (`rooted-bark`) for a beefy +25 damage-dampening and 2% HP/s spike, AND grabbing Bamboo Grove (+12.5% Wood art speed) on top of Verdant Cycle (+4% Wood speed) almost completely erases Rooted Form's -20% art-speed penalty! Her Seed of Spring -> Rooted Form -> Harvest Bloom -> Second Spring cycle therefore ticks faster and smoother than most peers.\n\nPlace her next to her sect-mate Lại Hoành Chi (from wave 20), however, and two glaring deckbuilder weaknesses jump out immediately. First, her base weapon (`cham`) rolls **Needle Rain**—an 8-second cooldown, 0.35c x 6 Physical/Metal crit-fishing Bleed volley in a deck with ZERO crit chance, ZERO Physical/Metal scaling, and ZERO Bleed synergy! That deadweight card clogs her 7-card rotation AND threatens to waste The Forest Listens' guaranteed-hit (+500 accuracy) buff on a tiny 0.35c needle throw instead of a 4x Harvest Bloom! Second, unlike Lại Hoành Chi's sharp Venom Surge / Red Leaves / Autumn Maple offensive tree, Mi Túc Thụ invests zero tree notables into Poison, over-time, or Wood damage—relying entirely on regen, healing, and basic attack speed while sitting on a fragile 48 can_cot frame.",
+      "how_to_improve": "Cut Needle Rain immediately by swapping her base needle for a Wood staff or fan (matching her Bamboo Staff notable!) so her 7th slot actually sprouts Seeds cleanly without wasting The Forest Listens' guaranteed-hit proc. Trade Climbing Vine or Bamboo Staff for Venom Surge (+8% poison, +16% Wood debuff) or Creeping Vine (+Wood over_time) so her fast Bamboo-Grove Rooted cycles actually pack offensive teeth.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Root-Ear Tap (Quick Wood/Staff Art, 3s cd): Replaces Needle Rain with a 1.6c Wood strike that sprouts banked Seeds, scales with Bamboo Staff, and explicitly preserves The Forest Listens' sure-hit charge for Harvest Bloom.",
+          "Sleeve-Pot Sapling (Reserve Art): When Bark Closes ends, plants 2 Seeds and deals 1.0c Wood damage to any foe that pressed during The Forest Listens."
+        ],
+        "new_items_or_sets": [
+          "Grandmother-Fir Listening Staff (Named G2/G3 Wood Staff): Grants +10% Wood art speed and converts 20% of your basic attack hits into +1 Wood stack on the foe, tying Bamboo Staff (+15% basic speed) directly into her Wood engine."
+        ],
+        "new_effects_or_systems": [
+          "Sure-Hit Priority Tagging (Engine Polish): Let high-value buffs like The Forest Listens (+500 accuracy on next damaging art) prioritize `heavy` or `bloom` arts over tiny multi-hit filler arts like `needle-rain` so off-theme procs don't sabotage deck sequencing."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bamboo Grove (+12.5% Wood speed) erases Rooted Form's speed penalty while Bark Closes coexists cleanly (`rooted-bark`) to keep her Verdant Cycle engine humming.",
+        "biggest_gap": "Off-theme Needle Rain clogs slot 7 with zero crit/Metal scaling and risks stealing The Forest Listens' sure-hit trigger, while her tree lacks any offensive Poison or Wood damage scaling."
+      }
+    },
+    "te_tu_to": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Tề Tử Tô is a textbook deckbuilder trap hiding behind a deceptively strong 89.2% Trúc Cơ Elo. First, give credit where it's due: her Đạo Đồ tree is an absolute Poison lover's dream—stacking Venom Surge, Poison Bloom, Black Seeds, and Morning Glory for a massive +26% Poison attack, +48% Wood debuff effect, and +20% Wood debuff duration (14/15 matched scoped mods!). When Blight Canker sticks Stagnation and spirals into Withering anti-heal on top of those multipliers, opponents do eventually melt.\n\nNow look at her actual 5-card hand with a Slay the Spire lens—it is literally sabotaging itself! First, **Rooted Form explicitly suppresses Thorn Rain** ('and Thorn Rain is suppressed'). In a 5-card deck, that single interaction turns her BEST, fastest 6-hit Poison sprinkler (6–12 Poison in one cast!) into a **completely dead Curse card** the moment Rooted Form turns on! Second, because her MAIN technique is Emerald Haze Canon (Layer 3) instead of Verdant Cycle Scripture, she has ZERO self Wood buff stacks—meaning Rooted Form crawls along at a measly 2 Poison per pulse, Emerald Haze's +10% Wood-buff mod is dead, and Blight Canker takes forever to reach its 15-Poison 4x empowerment! Third, her fifth card is off-theme Needle Rain (0.35c x 6 Physical/Metal Bleed with 0 crit scaling), leaving Blight Canker as her ONLY functional active damaging Poison card while Rooted Form is up! Two dead/off-theme slots in a 5-card deck is brutal.",
+      "how_to_improve": "Fix the Rooted Form vs Thorn Rain suppression immediately! Either cut Rooted Form (letting Thorn Rain fire freely every 5s at full speed—especially with Rotting Canopy's +6% Wood art speed!—to rocket Blight Canker straight to 15 Poison and 6+ Stagnation) OR swap Emerald Haze for Verdant Cycle (cutting Thorn Rain for Seed of Spring + Harvest Bloom). Also swap her base `cham` weapon for a Wood/Poison focus so Needle Rain stops cluttering her tiny 5-card draw.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Perilla-Canker Needle (Wood/Poison Weapon Art, 3.5s cd): Replaces generic Metal Needle Rain with 4 toxic barbs (Wood/Poison) that apply 1 Poison each and trigger 1 Chaos tick on Stagnated foes—uniting her alchemist needle with her +48% Wood-debuff tree.",
+          "Forbidden Decant (Quick Poison/Heal Art, 5s cd): Replaces Rooted Form for fast Rotting Canopy decks—grants 8% HP regen over 4s without suppressing Thorn Rain and converts 1 self-debuff or 4% HP into 4 Poison on the foe."
+        ],
+        "new_items_or_sets": [
+          "Heretic's Sealed-Shelf Censer (Named G2/G3 Censer): Removes Rooted Form's suppression of Thorn Rain (instead reducing Thorn Rain's thorn count from 6 to 4 while Rooted) and converts 20% of Poison damage into Chaos ticks to turbocharge Blight Canker's Stagnation."
+        ],
+        "new_effects_or_systems": [
+          "Anti-Synergy Suppression Warning / Override: Any time a build pairs two arts where one literally suppresses the other (`Rooted Form` + `Thorn Rain`, `Brazier Form` + `Ember Rain`, `Mountain Root` + `Rolling Barrage Fist`), either flag it loudly in build validation or introduce a 'Heretic's Synthesis' notable that lets suppressed arts still fire at 60% power."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A blistering four-notable Poison tree (+48% Wood debuff effect, +26% Poison attack) that supercharges Blight Canker's Stagnation and Withering anti-heal.",
+        "biggest_gap": "In a tiny 5-card deck, Rooted Form literally suppresses her best Poison card (Thorn Rain) into a dead brick while off-theme Metal Needle Rain eats a second slot."
+      }
+    },
+    "ngac_hai_tieu": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Ngạc Hải Tiêu is the poster child for Slay the Spire 'I drafted every single card offered to me!' 10-card bloat. Sure, Trúc Cơ stage 2 base stats, Ninth Fathom's 1-second invulnerability, Wash the Feet's hit-to-shield flip, and a massive 3.45c Anchor Drop still bully weaker opponents to 88.6% Elo—but structurally, this 10-card pile is three incompatible decks fighting over one mana bar and one stance slot.\n\nCount the collisions: (1) He slots all four cards of **Still Moon Tide Scripture** (a tight mono-Water stance/Tide/Water-stack engine), all three cards of **Canglang Body Canon** (a defensive Physical body-stance package), AND both **Whale-Line Harpoon** arts plus **Anchor Drop** (a Physical Bound-into-Haul beatdown package). Because 6 of his 10 cards are Physical non-Water arts, Swelling Tide Palm is chronically starved of Water-cast Tide generation! (2) **Stance Clash & Self-Nerf:** Deep Lake Stance and Wash the Feet do NOT coexist—they overwrite each other—and whenever Deep Lake Stance IS active, its **-30% damage dealt** tax neuters his big Physical payoffs (Throw the Iron, Haul In, and 3.45c Anchor Drop)! (3) **Four completely DEAD `[kim]` (Metal) tree mods!** He started his Đạo Đồ tree in Metal and drafted Fine Steel (+6% Metal crit), Taut String (+6% Metal attack), and Drawn Bow (+7.5% Metal attack, +15% Metal crit damage)—while running **ZERO Metal arts!** That is 10 cards of cooldown congestion dragging four dead tree stats.",
+      "how_to_improve": "Cut this 10-card bloat in HALF and pick a lane! Since his lore and weapons scream Harpoon Captain, cut Still Moon Tide Scripture completely (freeing 4 slots and eliminating Deep Lake's -30% damage penalty and stance clash!), keep the tight 6-card Canglang Body + Whale-Line Harpoon + Anchor Drop physical bruiser core, and swap his four dead Metal tree notables for Physical penetration, Block, and Body Shield notables (or give Throw the Iron / Haul In the Metal tag!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Iron-Fluke Barbed Cast (Metal/Physical Harpoon Art, 4s cd): Replaces generic Anchor Drop or upgrades Throw the Iron with the Metal tag—instantly turning on all four dead Metal tree mods while adding +1s Bound duration for Haul In.",
+          "Deep-Tide Reel (Reserve Art): When Haul In strikes a Bound foe while Wash the Feet holds a Body Shield, bursts the shield for bonus Physical damage and applies 2 Slowed Time."
+        ],
+        "new_items_or_sets": [
+          "Terrace-Bought Iron Harpoon (Named G2/G3 Polearm): Grants the `metal` tag to all `harpoon` arts (reviving Fine Steel, Taut String, and Drawn Bow!) and makes Bound foes take +20% crit damage from Haul In."
+        ],
+        "new_effects_or_systems": [
+          "Hand-Size / Rotation Discipline Incentive: Expose a clear 'Deck Tightness' telemetry signal in build evaluation—10-art piles dilute combo frequency by 40%+ compared to 5–6 art lists and should never be rewarded just for stacking three techniques."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Ninth Fathom's 1-second invulnerability, Wash the Feet's hit-to-Body-Shield flip, and Throw the Iron into Haul In give him a gritty, high-impact whaler-bruiser skeleton.",
+        "biggest_gap": "Severe 10-card three-archetype bloat with Deep Lake Stance clashing with Wash the Feet and imposing -30% damage on his Harpoon/Anchor hits, plus four completely dead Metal tree mods."
+      }
+    },
+    "hinh_lac_nhan": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Hình Lạc Nhạn is one of the most tragic buildcraft disconnects in the wave: her lore, build thesis ('sword first, cloud second'), signature weapon, completed 2-piece unique set, AND two Đạo Đồ notables ALL scream **Fast Anti-Miasma Swordswoman**—yet she somehow entered combat with **ZERO SWORD ARTS!**\n\nLook at the carnage on her stat sheet: **SIX completely dead `[sword]` modifiers** plus a **100% DEAD 2-piece unique set passive!** Grey-Walk Sword (+12% sword attack, +6% sword art speed, +4% sword crit — all 3 dead!), Three Hundred Paces 2pc (+6% sword attack — dead! Plus **Breath Held**: 'while carrying poison/miasma, your **sword arts** are 15% faster and each **sword hit** sheds 1 poison/miasma' — completely dead!), Sword Rack (+6% sword attack — dead!), and Flying Sword (+10% sword art speed — dead!). Because Grey-Walk Sword is a Named artifact instead of a generic base `phi_kiem`, it doesn't even roll `flying-sword-strike` to save her!\n\nWhat's frustrating is that her actual 7-card Sunset Cloud + Evening Song spellbook is genuinely cool underneath: The Sunset Clouds Fly with the Lone Duck ramps her uncapped Glow Clock and stacks Earth every second, Oars Together injects a crisp +20% art speed burst plus Slowed Time, Coming Home at Dusk fuels mana and timer resistance, and The Ninth Verse gives clutch Wounded stabilization—which alone carries her to 88.4% Trúc Cơ Elo (even with Sinking Weight and Last Light on the Field competing to consume the same Earth debuff stacks). Still, leaving an entire unique weapon, set bonus, and third of her tree completely dead is a textbook deckbuilding failure.",
+      "how_to_improve": "Give this 'sword first, cloud second' true disciple actual SWORD arts! Either attach an innate Earth/Sword combat art directly to Grey-Walk Sword (or swap Evening Song of the Boats for a fast Sword technique so she has 2–3 real `sword`-tagged attacks!), instantly reviving all SIX dead sword mods and her entire Three Hundred Paces poison-shedding set bonus! Also stagger or cut one of Sinking Weight / Last Light on the Field so both Earth-stack spenders stop cannibalizing each other.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grey-Walk Sunset Thrust (Earth/Sword Art, 3s cd): Innate art on Grey-Walk Sword or Lạc Hà sword aux—deals 1.7c Earth/Physical sword damage, applies 2 Earth stacks, and triggers Three Hundred Paces' poison-shedding passive while accelerating her Glow Clock!",
+          "Lone-Goose Riposte (Quick Sword/Earth Art, 4s cd): Strikes twice for 1.0c Earth sword damage; if Sunset Cloud Field is up, advances your Glow Clock by +3s without consuming Earth stacks."
+        ],
+        "new_items_or_sets": [
+          "Reworked Grey-Walk Sword (Innate Art & Tag Bridge): Grants `flying-sword-strike` (or a bespoke Earth-Sword art) AND causes your basic weapon strikes with Grey-Walk Sword to count as `sword` hits for Breath Held's poison purge."
+        ],
+        "new_effects_or_systems": [
+          "Named-Weapon Common-Art Inheritance Rule (System Fix): Named weapons built on weapon bases (like `phi_kiem` on `lh-grey-walk-sword` or `nt-point-sword`) should optionally inherit or upgrade their base weapon's common art when the holder lacks any matching-tag technique arts, preventing signature swords from having zero sword attacks!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sunset Cloud Field's uncapped Glow Clock paired with Oars Together's +20% haste and Ninth Verse's Wounded resilience forms a surprisingly durable Earth-song engine.",
+        "biggest_gap": "Six dead `[sword]` modifiers and a 100% dead unique 2-piece set passive (`Breath Held`) because this 'sword first' disciple slots zero sword combat arts."
+      }
+    },
+    "biet_tri_phan": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Biệt Tri Phản gets a huge edge over Phàn Cổ Đăng (wave 19) right out of the gate: he pilots the exact same super-synergistic 7-card **Still Moon Tide Scripture + Undertow Litany** mono-Water combo engine, EXCEPT he isn't handcuffed to a dead Seal-attack gear set, landing zero dead modifiers and a clean 87.5% Trúc Cơ realm percentile (1.619x median)!\n\nThat 7-card Water loop remains pure deckbuilder joy: Marrow to Dew and Brimming Cup pump linh lực past full (triggering Brimming Cup's qi-overflow free hits!) and stock Water buffs; Swelling Tide Palm turns every Water cast and heal into uncapped Tide; Seep-Through Palm shaves -0.4 seconds off all other cooldowns every pulse; and Drag of the Deep unlocks all three steps thanks to the full Litany suite and abundant Water stacks. Then his Grade 2 `tien_tieu` base weapon drops a wild 8th card into the mix: **Coin Shot**—a lightning-fast **1-second cooldown**, 0.02-cost, 1.48c Physical/Metal flick!\n\nFrom a tight tempo perspective, Coin Shot is a double-edged sword that caps this deck at a solid 7.0 rather than an 8.5+. On the plus side, a 1-second flick instantly triggers Gathering Wave's banked-wave releases on demand and sprays nonstop cheap chip damage. On the downside, jamming a non-Water 1-second spammer into an 8-card Water deck bleeds 2% linh lực every second (competing with Brimming Cup's 'nearly full of linh lực' overflow window!), builds ZERO Tide for Swelling Tide Palm, eats Deep Lake Stance's -30% damage penalty, and bloats the rotation to 8 cards. Add two soft non-combat tree picks (Water Eye, Cardinal Points) and zero Water damage/speed notables on a fragile 54 can_cot body paying 5% HP for Marrow to Dew, and there's clear room to tighten.",
+      "how_to_improve": "Tighten the 8-card list by replacing non-Water Coin Shot with a Water-tagged quick art (like Backwash Seal or a Water dart) so every cast builds Tide and benefits from Still Moon Tide's +12% Water art speed! Swap Cardinal Points and Water Eye for real Water combat notables (like Swell, Grand Canal, or Breaker) to boost both mana overflow and Tidal burst damage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Night-Rain Dew Coin (Water/Metal Quick Art, 2s cd): Replaces generic Coin Shot with a 1.3c Water/Physical flick that counts as a Water art (feeding Swelling Tide Palm's Tide!) and refunds 2% linh lực if it releases a Gathering Wave.",
+          "Blood-Debt Undertow (Reserve Art): Whenever Marrow to Dew spends 5% HP, banks 1 Water stack and reduces Deep Lake Stance's exit damage penalty on your next hit."
+        ],
+        "new_items_or_sets": [
+          "Night-Rain Broker's Coin-String (Named G2/G3 Dart Weapon): Every 4th Coin Shot cast converts into a free Water wave that adds 1 Tide and triggers Brimming Cup's overflow check."
+        ],
+        "new_effects_or_systems": [
+          "Fast-Spam Mana Governor (Deck/AI Rule): Prevent 1-second cheap base arts like `coin-shot` from draining linh lực below 90% when `brimming-cup` is ready to fire an overflow trigger, preserving Slay the Spire energy-threshold discipline."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero dead modifiers on the wildly cohesive 7-card Still Moon Tide plus Undertow Litany combo engine, with 1-second Coin Shots instantly releasing banked Gathering Waves.",
+        "biggest_gap": "8-card bloat where non-Water 1-second Coin Shot bleeds mana against Brimming Cup's overflow threshold, feeds zero Tide, and sits alongside soft travel/breakthrough tree notables."
+      }
+    },
+    "ly_tang_ky": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lý Tang Ký shows off a super intriguing Trúc Cơ stage 0 cross-canon pairing: **Verdant Cycle Scripture + Evening Haze Furnace Art**—scoring 8/8 matched scoped modifiers (zero dead mods!) and an 84.6% realm percentile despite weak combat traits (44 can_cot, Callous -4.8% healing). On paper, Dusk Haze is a dream partner for Verdant Cycle: it explicitly **leaves Rooted Form intact**, ticks +1 self Wood buff stack, +1 foe Poison, and +1 Slowed Time every second for 6 seconds, AND actually turns on Evening Haze Furnace's `+10% [moc, buff]` modifier (one of the few builds in these waves where Wood-buff mods aren't dead!). Paired with Seed of Spring and snappy 3-second Gourd Spout (2.46c), she rapidly floods both self-Wood and Poison stacks.\n\nLook closer like a tempo deckbuilder, though, and two big brakes hold this deck down to a 6.0. First, **Bank the Furnace actively cannibalizes her own Wood-stack engine!** The instant Dusk Haze is up and she holds 4+ self Wood stacks, Bank the Furnace ends Dusk Haze early and **eats ALL of her self Wood buff stacks** just for a burst heal (1.2% HP/stack)—right when Seed of Spring wants 8 self Wood stacks for its 3.5x nuke and Rooted Form wants 10 self Wood stacks for bonus Poison pulses! Worse, Verdant Cycle is only Layer 5/9 so she lacks Harvest Bloom to cash out Poison stacks either. Second, **FOUR of her five Đạo Đồ notables** (Lingzhi Cap, Fairy Ring, Lingzhi Ring, Drifting Seed) are almost pure out-of-combat pill/lifespan/travel fluff, leaving Bitter Berries as her lone combat notable!",
+      "how_to_improve": "Push Verdant Cycle Scripture from Layer 5 to Layer 6+ to unlock Harvest Bloom (giving her a true Poison/Seed nuke!), and change Bank the Furnace's cast condition so it only fires below 70% HP instead of greedily eating her self-Wood stacks at full health! Swap at least three of her four non-combat tree notables (Fairy Ring, Drifting Seed, Lingzhi Cap) for Bamboo Grove (+12.5% Wood art speed) and Venom Surge / Creeping Vine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Mistletoe Leech-Tendril (Wood/Poison Art, 4.5s cd): Deals 1.5c Wood damage and siphons 1 self Wood stack from the foe's Poison (if 6+ Poison), instantly rebuilding the stacks Bank the Furnace consumes.",
+          "Simmering Lid (Reserve Art): When Bank the Furnace ends Dusk Haze early, bursts the remaining Haze seconds as instant Poison stacks on the foe instead of wasting them."
+        ],
+        "new_items_or_sets": [
+          "Mulberry-Shed Grafting Gourd (Named G2 Gourd): Upgrades Gourd Spout into a Wood-tagged Sap-Jet and makes Bank the Furnace leave 4 self Wood stacks intact after healing so it never bricks Seed of Spring."
+        ],
+        "new_effects_or_systems": [
+          "HP-Gated Emergency Consumer Tag (Combat AI/Card Rule): Healing spenders that wipe core engine stacks (like `bank-the-furnace`) should carry a built-in `<= 75% HP` guard like `second-spring`'s `<= 95%` check, stopping them from cannibalizing offensive buffs at full health!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Dusk Haze coexists cleanly with Rooted Form to generate genuine self Wood buff stacks (activating all 8/8 scoped mods) alongside Seed of Spring and 3-second Gourd Spout.",
+        "biggest_gap": "Bank the Furnace eats her own self-Wood stacks and ends Dusk Haze early while she lacks Harvest Bloom, and four of her five tree notables are pure out-of-combat pill/travel fluff."
+      }
+    },
+    "khuong_han_ly": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Khuông Hàn Ly's 6-card deck has one legitimately clever tempo trick hiding inside an otherwise mismatched array-master shell, pulling an 81.7% Trúc Cơ realm percentile (1.501x median) with zero dead scoped modifiers. That trick is pairing **Verdant Cycle Scripture** with **Backwash Seal**—a blazing-fast **2-second cooldown**, 1.4c Water seal! Just like a Slay the Spire 0-cost cantrip, Backwash Seal fires constantly to sprout Seed of Spring's banked Seeds into +4 self Wood stacks, +3 Poison, and +1.5% healing on tempo—AND every 3rd cast of Backwash Seal echoes itself at 50% power while refunding 2% linh lực! Backed by a meaty 3.2c Seal Slam (from her base seal) and Rooted Form -> Harvest Bloom -> Second Spring, the 6-card rotation stays compact and punchy.\n\nWhere the deck loses serious craft points is a glaring **unscoped stat graveyard** and half-realized mechanics. Despite her lore as 'First hand of the Array Hall,' her traits (Formation Master, Array Mind) and HALF of her Đạo Đồ tree (Nine Palaces, Palace Gate, Gatehouse) dump **+22.2% `formation_power_pct`** into a deck that runs **ZERO `formation`-tagged arts or arrays!** On top of that, Backwash Seal's tooltip literally advises 'Heavy arts make the best echoes,' yet she owns zero heavy Water arts—so Backwash Seal only ever echoes its own light 1.4c hit while her heavy 3.2c Seal Slam is Physical and cannot be echoed! Add Returning Wake Verse's +10% Water crit damage with zero crit chance and Diligent (-4.8% healing taken), and the build feels stitched together from mismatched parts.",
+      "how_to_improve": "Either commit to her Array Hall identity by replacing Returning Wake Verse with a real Earth/Water Formation technique (like Armillary Array Canon or Flooded Field Verse, instantly waking up her +22.2% formation_power_pct!) OR drop the three dead array notables (Nine Palaces, Palace Gate, Gatehouse) for Bamboo Grove (+12.5% Wood art speed) and Water/Wood offensive nodes plus a real heavy Water art for Backwash Seal to echo!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "River-Mouth Flag Array (Water/Formation Art, 6s cd): Counts as both a Water and Formation art—activating her +22.2% `formation_power_pct` while giving Backwash Seal a real Water Formation target to echo!",
+          "Tide-Gate Stamp (Water/Seal Heavy Art, 5s cd): Replaces generic Physical Seal Slam with a 2.8c Water heavy seal so Backwash Seal's 3rd-cast echo unleashes a crushing 1.4c tidal aftershock."
+        ],
+        "new_items_or_sets": [
+          "Cold-Glass Crossing Flag (Named G2/G3 Banner): Causes your `seal` arts (Backwash Seal and Seal Slam) to count as `formation` arts, immediately turning Nine Palaces, Palace Gate, and Gatehouse into live combat power!"
+        ],
+        "new_effects_or_systems": [
+          "Unscoped Dead-Stat Audit (`formation_power_pct`, `x_soul`, `companion_*`): Expand the build-review linter beyond scoped tags so characters investing +20% `formation_power_pct` with zero `formation` arts get flagged just like dead scoped mods."
+        ]
+      },
+      "highlights": {
+        "best_thing": "2-second Backwash Seal acts as an ultra-snappy Seed-sprouter for Seed of Spring while echoing itself every 3rd cast for free mana alongside Verdant Cycle's Harvest Bloom core.",
+        "biggest_gap": "Half her Đạo Đồ tree and traits invest +22.2% into `formation_power_pct` with zero formation arts, and Backwash Seal has no heavy Water art to echo."
+      }
+    },
+    "su_niem_huynh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Sử Niệm Huỳnh introduces Wave 21's signature Phượng Minh Cung combo engine—**Red Sun Scripture + Morning Sun Feather Fan**—and from a Slay the Spire combo player's perspective, this Fire spellbook is an absolute blast to watch ignite! Look at the interlocking gears: Flint Volley starts with **3 stored charges** of quick Fire palms (each laying 2 Burn AND granting a stacking +4% art speed buff for 3 seconds!), Hundred Plumes sweeps 4 to 6 burning feathers (adding up to 6 Burn stacks AND 6 Heat to Furnace Heart in a single cast!), Furnace Heart scales uncapped +1% Fire damage per Heat and **vents** for 2.5x damage plus up to **60 Burn-detonation free hits**, and Twin Flame Echo blooms in Brazier Form for a 2.2x strike that **echoes your last art at 75% power!** Best of all, her two Fire techniques grant +20% Fire art speed, completely overpowering Brazier Form's -15% speed penalty.\n\nWhy does Sử Niệm Huỳnh land at 7.5 rather than the 8.5+ ceiling of this exact engine? Compare her directly to her sect sister Đằng Phi Diễm (#311) right below her: Sử Niệm Huỳnh invests her Đạo Đồ tree defensively (Phoenix Nest, Phoenix Down, Crimson Tail) plus wastes a dead Wood attack mod on Wood and Fire (`+6% [moc]`), carries fragile/soft traits (Peaceable -6% status resist, Diplomat -2% HP), AND her 7th slot is generic Physical **Fan Gust** (2.5s CD, 2.09c)—which doesn't build Heat, Burn, or Twin flames and actively risks getting copied by Twin Flame Echo instead of a massive 2.5x Furnace Heart vent or 6-feather Hundred Plumes!",
+      "how_to_improve": "Swap Wood and Fire's dead Wood mod (and one passive regen notable) for Sun Crow's Wing (+12.5% Fire art speed) so her Red Sun 3-second combo windows fire non-stop! Most importantly, replace generic Physical Fan Gust with a Fire-tagged quick fan flick (or cut it down to a sleek 6-card mono-Fire deck) so Twin Flame Echo ALWAYS copies a high-value Fire payoff instead of a vanilla Physical swipe.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinder-Plume Flick (Quick Fire Fan Art, 2.5s cd): Replaces generic Physical Fan Gust with a 1.6c Fire fan flick that lays 1 Burn, counts as a quick Fire art (triggering Flint Volley's +4% stacking haste!), and keeps Twin Flame Echo 100% mono-Fire.",
+          "Vein-Wall Ember Ward (Reserve Art): When Wing Screen cuts an incoming hit by 25%, adds 2 Heat to Furnace Heart and heals 2% HP—fitting her 'shield and fan on the vein wall' role."
+        ],
+        "new_items_or_sets": [
+          "Glimmer-Feather Folding Fan (Named G2/G3 Fire Fan): Grants the `fire` tag to Fan Gust and makes Wing Screen's retaliatory Burn apply 3 stacks instead of 1."
+        ],
+        "new_effects_or_systems": [
+          "Mono-Element Echo Filter (Rule Polish): Let `twin-flame-echo` specifically echo 'your last **Fire** art' rather than any last art, stopping generic weapon-rolled Physical arts (`fan-gust`) from accidentally ruining Red Sun's marquee 75% echo!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Flint Volley's 3 charges and Hundred Plumes' 6 burning feathers rapidly feed uncapped Furnace Heart Burn-vents and Brazier-boosted 75% Twin Flame Echoes.",
+        "biggest_gap": "Generic Physical Fan Gust intrudes on a mono-Fire combo engine (risking stolen Twin Flame Echoes), alongside a dead Wood mod on Wood and Fire and a passive defensive tree."
+      }
+    },
+    "dang_phi_diem": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "OH, THIS IS THE ONE!! Put Đằng Phi Diễm side by side with her two Phượng Minh Cung sisters running the EXACT SAME 7 combat arts, and watch what happens when a Slay the Spire speed-junkie drafts a **100% pure mono-Fire hyper-tempo tree (13/13 matched mods, ZERO dead mods!)**: even a full sub-stage LOWER than Sử Niệm Huỳnh (`truc_co 1` vs `truc_co 2`) and wearing a Ring instead of a Shield, Đằng Phi Diễm slams straight into an 80.3% realm percentile with a combo rotation that feels like firing a Silent Shiv-Storm machine gun!\n\nLook at the ludicrous tempo math: Red Sun Scripture (+10% Fire speed) + Morning Sun Feather Fan (+10% Fire speed) + Sun Crow's Wing (+12.5% Fire speed) + Crow Over the Sun (+10% Fire speed) = **+42.5% Fire Art Speed** BEFORE Flint Volley's stacking +4% quick-Fire haste even kicks in! Subtract Brazier Form's -15% penalty and she is STILL running at **+27.5% to +39.5% net Fire art speed**, backed by +10% Fire crit chance (Sun Disc + Feather Fan), **+40% Fire crit damage** (Crow Over the Sun + Sun Disc), and One-Element Devotee (+6% Fire attack)! At that blazing pace, Furnace Heart (4s base) and Twin Flame Echo (3s base) cycle sub-3-seconds—effortlessly triggering 'two/three Red Sun arts within 3s' on loop for nonstop Flashfire 4-hit barrages, 2.5x Furnace Heart Burn-vents, and 75% Twin Flame Echoes!\n\nOnly ONE flaw keeps this exhilarating mono-Fire rocket half a step below a 9.0 masterpiece: her generic `phien` weapon rolls **Fan Gust** (2.5s Physical)—the lone non-Fire card in a 'Fire and nothing else' build that misses out on her +42.5% Fire speed and +40% Fire crit damage AND can steal a 75% Twin Flame Echo!",
+      "how_to_improve": "Cut or Fire-convert Fan Gust! Giving her a named Phượng Minh fire-fan that either replaces Fan Gust with a quick Fire plume or converts Fan Gust to Fire turns this from an 8.5 into an instant 9.0+ masterpiece. Also consider adding a small ward/shield piece once she advances to Kết Đan so fast burst decks can't snipe her through Wing Screen.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ash-Seat Scorch Sweep (Quick Fire Fan Art, 2.5s cd): Replaces generic Fan Gust with a 1.7c Fire sweep that builds 1 Heat, counts for Twin Flame, and triggers Flint Volley's stacking haste—achieving true 100% mono-Fire perfection!",
+          "Sun-Crow Afterimage (Reserve Art): Whenever Twin Flame Echo crits, refreshes 1 charge of Flint Volley immediately, rewarding her +10% Fire crit / +40% Fire crit damage tree."
+        ],
+        "new_items_or_sets": [
+          "Scorched-Sleeve Black-Stone Fan (Named G3 Fire Fan): Grants +10% Fire crit chance and makes Fan Gust deal pure Fire damage with the `fire` and `quick` tags, erasing the single blemish on her entire build."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Pure Flame Devotion (for `One-element devotee` builds): When every combat art you cast shares one element, gain +15% crit chance and +10% art speed for that element; Closes: slotting any off-element art disables the Keystone (and auto-converts generic weapon base arts to match your top element!)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An exhilarating +42.5% Fire art speed and +40% Fire crit-damage machine gun (13/13 matched mods, 0 dead) that triggers nonstop Flashfires, Furnace Heart Burn-vents, and 75% Twin Flame Echoes.",
+        "biggest_gap": "Generic Physical Fan Gust sits in slot 7 as the lone non-Fire intruder—missing all her Fire speed/crit scaling and risking stolen Twin Flame Echoes."
+      }
+    },
+    "pho_cuong_dau": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Phó Cương Đẩu is easily one of the cleverest, most mechanically distinct 5-card decks in all of Wave 21—a genuine **clockwork armillary engine** that plays like Slay the Spire's Defect Focus/Capacitor ramp fused with Watcher's Meditate! Landing **11/11 matched scoped modifiers (ZERO dead mods!)** on bare Grade 2 gear at Trúc Cơ stage 2 (79.4% Elo, 1.452x median), every single card and notable in this ultra-tight 5-card build earns its seat.\n\nWatch the Swiss-watch tempo unfold: Ring of the Hour (5s base cooldown, accelerated by **+20% Formation art speed** from Quicksand Array and Array Drill down to ~4.1s!) lays 14-second damage-reducing, auto-striking Earth rings tagged to the current 5-second 'hour.' The Stars Bow raises an 8-second Composed field delaying enemy arts by 0.3s every 3 seconds while ticking Earth and Slowed Time. The Handle Turns (6s -> ~5s) rotates your arrays—adding another ring in the current hour, resetting The Stars Bow to 8 seconds, refreshing all Earth stacks, and delaying the foe's soonest art again! The moment rings from **three different 5-second hours** stand simultaneously, **The Twelve Hours** passive triggers the Armillary Turn: refreshing EVERY ring and Earth stack and stacking +6% scaling damage plus +1 Slowed Time per second for every hour past two! Meanwhile, because he stays effortlessly Composed, Fixed Pole permanently locks in its 1.5x Earth damage buff and +25% timer resistance—and even Heavy as a Mountain (+6% `[slow]` attack) specifically boosts his 3.2c Seal Slam!\n\nOnly two modest edges keep this masterclass 5-card array deck at 8.5 instead of 9.0+: a somewhat slow 0–10 second startup while building across 3 five-second hours (with zero active heal/cleanse and Diligent -4.8% healing taken), and Seal Slam being Physical rather than Earth (missing Fixed Pole's Composed Earth multiplier).",
+      "how_to_improve": "Smooth out his 0–10 second startup by giving him a small opening ward or body shield (a defensive G2/G3 banner or armor instead of a bare utility flag) so fast aggro can't rush him before Hour 3 turns the armillary. Upgrading Seal Slam into an Earth-tagged slow heavy seal would also let his 3.2c finisher double-dip on Fixed Pole's Composed Earth bonus and both canons' +11% Earth attack!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Star-Iron Plumb Stamp (Earth/Slow Seal Art, 5s cd): Replaces generic Physical Seal Slam with a 2.9c Earth/Slow heavy blow that counts for Heavy as a Mountain AND Fixed Pole's Composed Earth damage bonus—and advances the Armillary clock by 1s on hit.",
+          "Hour-Mark Ward (Reserve Art): When you lay your second Ring of the Hour, raises a 10% HP formation ward to safely bridge the fragile 5–10s window until the 3-hour Armillary Turn triggers."
+        ],
+        "new_items_or_sets": [
+          "Skimmed Star-Iron Discs (Named G2/G3 Banner): Starts combat with 1 Hour-0 Ring already laid on the field, accelerating The Twelve Hours' 3-hour Armillary Turn by a full 5 seconds!",
+          "Abbey Silver-Ledger Seal (2pc Set with Skimmed Star-Iron Discs): 2pc restores 3% HP whenever The Twelve Hours refreshes your rings, covering his lack of sustain."
+        ],
+        "new_effects_or_systems": [
+          "Clockwork Hour HUD Indicator (UX/Combat System): Display the active 5-second Armillary Hour pips (I / II / III) above Ring-of-the-Hour casters so players can visibly feel the exhilarating snap when Hour 3 locks in and the entire array spins to life!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-tight 5-card clockwork engine with 11/11 matched mods where +20% Formation art speed accelerates Ring of the Hour and The Handle Turns into an infinite 3-hour Armillary Turn.",
+        "biggest_gap": "Fragile 0–10s ramp window with zero active healing/cleanse before the 3rd hour turns, plus Physical Seal Slam missing Fixed Pole's Composed Earth multiplier."
+      }
+    },
+    "hung_diem_nhi": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hùng Diễm Nhi is the third Phượng Minh Cung disciple in Wave 21 running the EXACT same 7-card **Red Sun Scripture + Morning Sun Feather Fan** spellbook—and hitting a 79.3% realm percentile at Trúc Cơ stage 0 (the lowest stage of the trio!) proves how forgiving and powerful this Fire core is even with minimal setup. Having Brazier Form, 3-charge Flint Volley, Furnace Heart Burn-vents, Twin Flame Echoes, Hundred Plumes, and Wing Screen gives her an inherently cohesive Burn-and-Heat loop right out of the box.\n\nFrom a deckbuilding craft perspective, however, Hùng Diễm Nhi is clearly the weakest, least distinct of the three sisters. Compare her Đạo Đồ tree to Đằng Phi Diễm's blistering +42.5% Fire speed / +40% Fire crit damage rocket: Hùng Diễm Nhi spends FOUR of her five notables on pure passive defense—including a wildly over-specialized **+300 Fire resistance** (Cinder Petals + Fire-Tempered Body), which does literally nothing against non-Fire opponents—and her lone offensive notable (Fire and Earth) carries a **DEAD `+6% [tho]` Earth attack mod!** Worse, despite her awesome `the_tu` body-cultivator frame (can_cot 76, Body-tempered, Robust, Black Tortoise Shell) and 'vent-tempered body' lore, she has ZERO melee/body/thorns arts to capitalize on her bulk—just the exact same fan-caster spellbook with generic Physical Fan Gust still risking stolen Twin Flame Echoes in slot 7.",
+      "how_to_improve": "Differentiate this `the_tu` fire-body brawler from her `phap_tu` fan-caster sisters! Swap at least one redundant Fire-resist notable (Cinder Petals) and Fire and Earth's dead Earth mod for either Fire art speed / melee thorns OR swap Morning Sun Feather Fan for a close-range Fire-Body/Palm aux (keeping Brazier Form's thorns-Burn + healing!) so her 76 can_cot tankiness actually feeds a distinct bruiser engine instead of playing a slower clone of Đằng Phi Diễm.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Vent-Lip Iron Palm (Fire/Body Heavy Art, 4s cd): Replaces generic Fan Gust with a 2.1c Fire/Physical palm that scales with 8% of her max HP (rewarding her Robust/Body-tempered HP stack!) and triggers Brazier Form's Burn thorns on hit.",
+          "Cinder-Hide Counter (Reserve Art): When an attacker triggers Brazier Form's 2-Burn thorns against you, immediately adds +2 Heat to Furnace Heart and grants a 4% Body Shield."
+        ],
+        "new_items_or_sets": [
+          "Ash-Vent Tempered Bracers (Named G2 Armor): Converts 20% of your excess Fire Resistance (like her +300 Fire res!) into flat Physical and Elemental Resistance against all types—turning niche Fire-resist notables into a true all-round tank engine!"
+        ],
+        "new_effects_or_systems": [
+          "Resistance-Overflow Synergy (Body-Cultivator System): Let `the_tu` Fire-Body builds convert over-capped Fire Resistance above 150 into bonus Burn-retaliation damage, making Fire-Tempered Body + Cinder Petals an exciting build-around instead of narrow matchup tech."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Carries the explosive Red Sun plus Hundred Plumes Heat/Burn/Echo engine on a sturdy 76-can_cot Body-tempered chassis to a 79.3% Elo at Trúc Cơ stage 0.",
+        "biggest_gap": "Plays like a slower, defensively padded clone of Đằng Phi Diễm with wildly over-stacked +300 Fire resist, a dead Earth attack mod, and zero body-cultivator synergy on a `the_tu` frame."
+      }
+    },
+    "kieu_vong_hai": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Kiều Vọng Hải demonstrates the immediate value of keeping a Water combo deck lean: at just **5 combat arts** (compared to Ngạc Hải Tiêu's bloated 10-card pile!), her Still Moon Tide + Returning Wake Verse engine hits zero dead scoped modifiers (8/8 matched) and cruises to a clean 79.3% Trúc Cơ realm percentile at stage 1.\n\nThe core 4-card Water loop feels snappy and tight: Still Moon Tide Scripture (+12% Water speed) plus Returning Wake Verse (+9% Water speed) accelerate her entire Water rotation by +21%, letting her **2-second Backwash Seal** trigger its 'every 3rd Water art echoes at 50% + 2% linh lực' passive constantly! Echoing Brimming Cup doubles her 10% shields, Water stacks, and qi-overflow free hits, while echoing Gathering Wave accelerates wave banking and cresting inside Deep Lake Stance.\n\nThree concrete blemishes keep this tidy captain's deck in solid 6.5 territory rather than high 7s/8s. First, **HALF of her Đạo Đồ tree (2 of 4 notables: Misty Rain and Cardinal Points)** is 100% out-of-combat travel and escape speed (+26.6% travel, +8% escape), contributing literally zero combat stats! Second, without Swelling Tide Palm, her ONLY Tide generator is sitting passively inside Deep Lake Stance (1 Tide/pulse), slowing down Gathering Wave and Brimming Cup's Tide breakpoints. Third, her lone heavy finisher—3.2c **Seal Slam**—is Physical rather than Water, so it eats Deep Lake's -30% damage penalty AND cannot be echoed by Backwash Seal (which explicitly begs for a heavy Water art!).",
+      "how_to_improve": "Replace both pure travel notables (Misty Rain, Cardinal Points) with Water combat/mana nodes like Grand Canal (-10% Water cost) and Rolling Waves (+Water dmg/crit) so all four tree picks actually fight! Push Still Moon Tide to Layer 6+ to unlock Swelling Tide Palm (fixing her slow Tide ramp and giving Backwash Seal a true heavy Water finisher to echo!), and swap generic Physical Seal Slam for a Water-tagged captain's seal.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Keel-Breaker Water Seal (Water/Seal Heavy Art, 5s cd): Replaces generic Physical Seal Slam with a 2.7c Water heavy hit—finally giving Backwash Seal a real heavy Water echo target that also scales with Swell and Breaker!",
+          "Oilskin Wave-Catch (Reserve Art): When Backwash Seal echoes a non-damaging Water art (Deep Lake or Brimming Cup), grants +1 Tide immediately to solve her Tide bottleneck."
+        ],
+        "new_items_or_sets": [
+          "Lost-Captain's Tide Seal (Named G2/G3 Water Seal): Adds the `water` tag to Seal Slam and causes every 3rd Backwash Seal echo to fire without suffering Deep Lake Stance's -30% damage penalty."
+        ],
+        "new_effects_or_systems": [
+          "Utility-to-Combat Notable Rider (Tree Polish): Give pure travel/escape notables like Misty Rain and Cardinal Points a small combat skirmish bonus (e.g., '+3% art speed during the first 8s of combat') so maritime-captain flavor trees aren't dead weight in duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A clean, zero-dead-mod 5-card deck where +21% Water art speed lets 2-second Backwash Seal constantly echo Brimming Cup shields and Gathering Waves.",
+        "biggest_gap": "Half of her Đạo Đồ tree is pure out-of-combat travel/escape speed, Tide generation relies solely on Deep Lake pulses, and Physical Seal Slam can't be echoed by Backwash Seal."
+      }
+    },
+    "giang_hoi_lan": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Giang Hồi Lan has a really nasty, aggressive 5-card ward-shredding engine that feels awesome when the 10-hit combo lines up! Pairing **Washing Waves Canon** with **Returning Wake Verse** and a tight 5-notable Water tree lands **12/12 matched scoped modifiers (ZERO dead mods!)**, +19% Water art speed, -20% Water art cost, and +90 Cold resistance penetration—pushing him to a crisp 77.6% Trúc Cơ realm percentile.\n\nHere is why his core combo pops: A Thousand Washings splits into **4 fast Cold wave hits** (every single hit adding a Washing stack worth +15 Water res pen!), and **2-second Backwash Seal** echoes every 3rd Water art at 50% power + 2% linh lực—so echoing A Thousand Washings dumps 8 Water hits in a heartbeat! Hit #10 clears the Washing stacks and supercharges his very next damaging art to **bypass 50% of wards, pierce 75%, and gain +300 penetration!** And what giant iron hammer sits in slot 5 waiting to inherit that ward-crushing nuke? A massive **3.45c Anchor Drop** (plus any banked Gathering Waves releasing right alongside it)!\n\nSo why 7.0 instead of 8.5? Look closely at two half-dead card clauses that leak value: first, **Gathering Wave's Crest empower ('With 2 Tide ... or 3 Tide') is 100% UNREACHABLE** because Washing Waves Canon generates ZERO Tide—reducing Gathering Wave to a plain un-empowered wave banker; second, **Drag of the Deep's Step 3 ('two litany arts ... spends your Water stacks') is ALSO unreachable** with zero Litany arts and zero self Water stacks! Add +25% Water crit damage (Rolling Waves + Returning Wake) with **ZERO crit chance** anywhere in his kit, and this otherwise killer 5-card combo leaves noticeable power on the table.",
+      "how_to_improve": "Fix his two unmet empower conditions and unscaled crit damage! Swap Carp Scales or Spirit Canal for Breaker (+6% Water crit chance) so his +25% Water crit damage actually fires—especially on 4-hit A Thousand Washings! Replacing Gathering Wave (or adding a Tide-generation rider to Washing Waves Canon) would unlock Cresting waves, and giving Anchor Drop a Cold/Water tag would let it double-dip on his +24.5% Water attack and +90 Cold penetration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Riptide Undertow Chain (Water/Heavy Art, 5.5s cd): Replaces generic Physical Anchor Drop with a 3.0c Water/Cold heavy anchor-slam that benefits from all his Water attack, Cold pen, AND can be echoed by Backwash Seal!",
+          "Ferry-Landing Surge (Reserve Art): When A Thousand Washings triggers its 10th-hit ward-piercing proc, grants +2 Tide (unlocking Gathering Wave's Crest!) and +25% crit chance on that piercing strike."
+        ],
+        "new_items_or_sets": [
+          "Đào Sa Iron-Chain Anchor (Named G2/G3 Anchor): Gives Anchor Drop the `water` and `cold` tags and grants +1 Washing stack whenever you echo an art with Backwash Seal."
+        ],
+        "new_effects_or_systems": [
+          "Washing-to-Tide Bridge (Canon Polish): Allow `washing-waves-canon` to grant 1 Tide whenever `a-thousand-washings` completes a 10-stack wash cycle, so its own unlocked `gathering-wave` isn't permanently locked out of its Tide-based Crest empower!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "2-second Backwash Seal echoing 4-hit A Thousand Washings rockets to 10 Water hits to turn a massive 3.45c Anchor Drop into a +300-penetration ward-piercing guillotine.",
+        "biggest_gap": "Gathering Wave's Tide-Crest empower and Drag of the Deep's Step 3 are completely unreachable in this canon, and +25% Water crit damage sits unscaled with zero crit chance."
+      }
+    }
+  }
+}

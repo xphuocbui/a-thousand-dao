@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w28",
+  "reviews": {
+    "xa_trong_son": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Xa Trọng Sơn opens Wave 28 by exposing the exact systemic Trúc Cơ balance crisis we just spotted at the end of Wave 27: **Verdant Cycle Scripture** has turned an entire wave of minor stewards, patrolmen, and tavern keepers into unstoppable 2.0x-median demi-gods! Here, a shaken, unlucky, wine-drowning Trúc Cơ stage 1 patrolman wearing generic G2 armor and shield rockets to **99.1% of Trúc Cơ (Elo 27,417, 2.147x realm median!)**—beating Tier A Kết Đan s1 powerbrokers!\n\nLook under the hood and his build isn't even well-constructed! He smashes Layer 6/9 Verdant Cycle Scripture (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) together with Layer 3/9 Hundred Echo Palm Scripture (`answering-palm`, `twin-shadow-fist`). Notice the half-baked cross-canon waste: Twin Shadow Fist explicitly writes Tempo stacks for `Rolling Barrage Fist`—which he DOES NOT OWN—while his six-art bar dilutes Answering Palm's 3-palm echo trigger (only 2 of his 6 arts are palms!) and offers zero crit-chance scaling to quicken his shadow double! He only hits 99.1% because Verdant Cycle sustain + Thorn Hedge/Brambles (+22 block, +93 phys resist, 30% Thorns return!) completely breaks Trúc Cơ math.\n\nFrom a Game Master perspective, a traumatized, drunken patrolman secretly leaking reed-camp dispatches should feel like a scrappy, nervous survivor—not the #1 martial titan of the Trúc Cơ realm.",
+      "how_to_improve": "Drop the disconnected Hundred Echo Palm auxiliary (which strands Twin Shadow Fist's Tempo trigger with no Rolling Barrage Fist) and trim Verdant Cycle's Trúc Cơ sustain globally so a Tier B stage 1 patrolman sits near a grounded 50%–65% band. Give him a distinctive patrolman's reed-camp scout or drunken-evade art reflecting his Shaken/Drowns-in-Wine traits instead of cloning Tùng Đào Cung's Pine-trio tank template.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Drunken Dusk-Watch (Túy Hoàng Hôn — Wood/Evade Stance, 6s CD): Grants +12% evade and clears 1 curse while slightly lowering accuracy—bringing his haunted 'trying to listen sober at dusk' story directly into combat."
+        ],
+        "new_items_or_sets": [
+          "Reed-Camp Patrol Cloak (Lô Doanh Tuần Giáp — G2 Patrol Armor): Replaces his generic G2 armor; grants a small escape/evade surge when struck below 50% HP instead of flat boss-grade sustain."
+        ],
+        "new_effects_or_systems": [
+          "Orphaned-Counter Cross-Check (Cô Lập Tích Tầng Kiểm Tra): Flag builds whose unlocked auxiliary art generates a named counter (`Tempo for Barrage Fist`) when the consumer art (`rolling-barrage-fist`) is absent from the compiled kit."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Thorn Hedge's 30% block reflection layered over Verdant Cycle's durability makes him an extraordinarily stubborn reed-camp wall.",
+        "biggest_gap": "A drunken, shaken Trúc Cơ s1 patrolman hitting 99.1% of Trúc Cơ (2.15x median) with an orphaned Twin Shadow Fist Tempo loop is a textbook Verdant Cycle balance break."
+      }
+    },
+    "su_truong_ngam": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Sử Trường Ngâm is the second of SIX Tùng Đào Cung Trúc Cơ Verdant Cycle clones crowding Wave 28—and another glaring role-to-Elo inversion. Lore-wise, he is a 120-year-old reclusive, patient `chap_su` chronicler in the Hall of Voices who sings the nine-day spoken chronicle and secretly weaves in a verse about the sleepers of Tùng Phong. Yet in combat telemetry he hits **97.9% of Trúc Cơ (Elo 25,840, 2.024x realm median!)** wearing generic G2 base gear!\n\nMechanically, his sheet is virtually interchangeable with half his sect: Layer 8/9 Verdant Cycle Scripture (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) + the exact same Tùng Đào Cung Pine trio (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`) + two mana/soul nodes (`Bamboo Flute`, `Hollow Heart`). His sole nod to 'Hall of Voices' is equipping a generic G2 Wood zither (`cam`) that rolls `string-cut` (2.5s CD, 2.2c Force hit tagged `[artifact, song]`)—which accidentally supercharges Seed of Spring's sprouting cadence every 2.5 seconds without connecting to any actual song/chant mechanic!\n\nAs an encounter, fighting the Hall of Voices chronicler feels 90% identical to fighting the outer-gate steward, the patrolman, and the diplomat—just another 2.0x-median Verdant Cycle wall with a guitar pick.",
+      "how_to_improve": "Carve a real Voice/Song identity out of his chronicler role: swap Verdant Cycle to a lighter Wood/Song support canon (or drop Harvest Bloom so a chronicler isn't out-DPSing warriors at 2.02x median!) and give his G2 zither a named Chronicle-Chant art that layers Slowed Time or soul-resonance buffs instead of generic 2.2c Force spam.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nine-Day Chronicle Verse (Cửu Nhật Sử Ngâm — Wood/Song Art, 6s CD): A rhythmic chant that heals modestly, extends active Wood buffs by 2s, and applies a gentle soul-damping lullaby—replacing generic Verdant Cycle burst with authentic Hall of Voices flavor."
+        ],
+        "new_items_or_sets": [
+          "Hall-of-Voices Pine Zither (Thanh Đường Tùng Cầm — G2 Named Zither): Replaces his generic G2 cam; causes `[song]` arts to restore 2% linh lực and grant +10% soul resistance for 4s, connecting cleanly to his `Bamboo Flute` notable."
+        ],
+        "new_effects_or_systems": [
+          "Sect Trúc Cơ Template Diversity Pass (Tùng Đào Trúc Cơ Đa Dạng Hóa): Audit Tùng Đào Cung's Trúc Cơ roster (6 near-identical Verdant Cycle + Pine trio builds in w28 alone!) so Hall of Voices, Lake Hall, River Hall, and Coiled Root Hall each fight with distinct mechanical signatures."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hollow Heart (-10% Wood cost) and Bamboo Flute give his high-layer Verdant Cycle plus zither kit seamless, tireless resource flow.",
+        "biggest_gap": "He is another 2.02x-median Tùng Đào Cung Verdant Cycle clone whose Hall of Voices chronicler lore reduces to a single generic `string-cut` weapon roll."
+      }
+    },
+    "luong_thu_hang": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Lương Thủ Hàng is a fascinating Game Master balance anomaly! Unlike the Verdant Cycle wave surrounding him, this 105-year-old Nhạn Trận Môn burial-row keeper hits **97.3% of Trúc Cơ (Elo 25,290, 1.981x realm median!)** while dealing almost ZERO active direct damage—running **THREE PURE DEFENSIVE STANCES/WARDS** from Layer 5/9 Wild Geese Formation Canon!\n\nLook closely at his bar: Geese Stance (`c_art=0`, -18% damage taken, regains 15% of each blow taken, +3% HP ward every 3s!), Trading the Point (`c_art=0`, -30% damage taken for 4s, rotates Geese Stance to cleanse 1 curse!), and Mountain Root Stance (`c_art=1`, -20% damage taken, +15 block, +4 resist per 5% body shield, and **strikes back on every hit taken up to twice a pulse**!). Layer on five pure Earth defense/block/ward notables (`Earth Root`, `Earthen Gate`, `Five Peaks`, `Battlements`, `Wall Brick`), and you get an utterly unbreakable Trúc Cơ turtle that passively reflects melee/multi-hit opponents to death!\n\nYet two major flaws drag down the design: first, **ZERO matched scoped mods and TWO DEAD SCOPED MODS** (`tree:715:attack_pct['tho']` and `tech:wild-geese-formation-canon:attack_pct['tho']`, because all three canon arts are untagged `phys/-` rather than `[earth]`!); second, an all-stance 1.98x-median passive-reflect brick wall on a burial-row clerk creates deeply frustrating, low-interactivity stalemate fights in Trúc Cơ.",
+      "how_to_improve": "Fix the systemic dead `attack_pct['tho']` mods on Wild Geese Formation Canon (either tag its arts `[earth, formation]` or swap the canon's bonus to `defense_pct` / `ward_efficiency_pct`). Tone down the stacking multiplicative damage-reduction curve of Geese Stance + Trading the Point + Mountain Root Stance (-18% / -30% / -20% + 15% damage regain!) in Trúc Cơ, and replace one passive wall slot with an active formation-file strike so players have a real offensive rhythm to read and counter.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Close the Gap (Bổ Khuyết Kích — Earth/Formation Art, 5s CD): Consumes active Geese Stance ward to deliver a measured 1.6c `[earth, formation]` counter-thrust that fixes his dead `[tho]` mods and gives the player a telegraphed attack window—directly referencing his burial-row gaps!"
+        ],
+        "new_items_or_sets": [
+          "Second Burial-Row Ledger (Bí Mộ Danh Sách — G2 Banner/Utility): Replaces his generic G2 `ky`; once per fight when Trading the Point cleanses a curse, grants a brief +15% counter-damage pulse instead of infinite passive walling."
+        ],
+        "new_effects_or_systems": [
+          "Damage-Reduction Stacking Cap / Diminishing Returns (Giảm Thương Điệp Gia Giới Hạn): Apply diminishing returns when multiple formation/body DR stances stack simultaneously (-18%, -30%, -20%) so pure 0-offense turtle kits can't passively stall to 97.3% of Trúc Cơ."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Geese Stance's strain-sharing regeneration rotating cleanly into Trading the Point's curse-cleanse is an evocative, disciplined formation-file concept.",
+        "biggest_gap": "Both of his `attack_pct['tho']` mods are 100% dead (0 matched), and stacking triple-DR passive reflect turns a burial-row clerk into an un-interactive 97.3% Trúc Cơ brick wall."
+      }
+    },
+    "luc_dao_hoa": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Lục Đạo Hoa ('Rice blossom', a son of the Lục family tending Cốc Vũ Quán's spirit-rice terraces) is one of the most poetic, mechanically cohesive Wood builds in Wave 28—showing how a healing-attrition kit can have genuine elegance instead of feeling like a generic Verdant Cycle clone! Running Layer 6/9 Canon of the Good Rain, every part of his kit interlocks around quiet, steady rainfall.\n\nWhy does this encounter design work so nicely? Look at the two Layer 4 and Layer 6 passives built right into Good Rain Canon: *Moistens Without a Sound* turns every heal (up to 3/pulse) into a Wood buff stack (8s), and *Water Wears the Stone* drips every heal onto the opponent as a free Physical hit scaling at `0.15 + 0.01` per Wood buff stack! Then *Follows the Wind Into the Night* calls a 6-second gentle rain field that heals 2% HP/s, stacks Wood buffs, and applies Slowed Time every 2s—feeding straight into *When the Season Comes*, which spends 4+ Wood stacks for a burst recovery when he drops below 95% HP! Five clean Wood heal/regen notables (`Spring Rain`, `Weeping Willow`, `Spreading Canopy`, `New Growth`, `Deep Roots`) amplify every drop with zero dead mods.\n\nThree modest GM cautions keep him at 7.0 (`strong`) rather than `masterpiece`: (1) hitting **96.3% of Trúc Cơ (1.923x median)** as a gentle terrace monk reinforces how unchecked healing-drip sustain dominates Trúc Cơ; (2) his generic `gourd-spout` breaks his serene rainfall aesthetic; and (3) *Follows the Wind*'s `Rooted Form` combo text goes unused since he has no `Rooted Form`.",
+      "how_to_improve": "Swap his generic G2 `ho_lo` (`gourd-spout`) for a serene terrace-irrigation bell or seed-jar utility that synergizes with *Water Wears the Stone* without adding clunky Physical spout spam, and softly tune Trúc Cơ heal-to-drip scaling so a peaceful terrace steward lands around a tough, fair 75%–85% Trúc Cơ tier rather than 1.92x median.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grain-Rain Terrace Sluice (Cốc Vũ Phân Thủy — Wood/Water Field Art, 7s CD): Extends *Follows the Wind Into the Night* by 2s and converts excess over-healing into a soft 8% max-HP mist shield, rewarding his massive regen tree cleanly."
+        ],
+        "new_items_or_sets": [
+          "Last-Autumn Seed Sack (Mạt Thu Chủng Đãi — G2 Named Gourd/Utility): Replaces his generic gourd; once per fight at 40% HP, spills his secret tithe-seed rice to grant 6 Wood buff stacks and trigger *Water Wears the Stone* three times."
+        ],
+        "new_effects_or_systems": [
+          "Healing-Drip Counterplay Clarity (Thủy Tích Phản Kích): Ensure *Water Wears the Stone*'s rapid micro-hits interact cleanly with enemy block/Thorns/flat armor so armored martial players have a crisp counter against Good Rain sustain walls."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Good Rain Canon's dual passives turning every gentle rain heal into stacking Wood buffs and steady stone-wearing drips give him a hauntingly poetic combat rhythm.",
+        "biggest_gap": "Generic `gourd-spout` filler and a 96.3% Trúc Cơ rating (1.92x median) for a humble rice-terrace monk show how overtuned sustain-drip kits are in Trúc Cơ."
+      }
+    },
+    "dau_tien_xuan": {
+      "score": 4.0,
+      "verdict": "broken",
+      "deep_dive": "Đậu Tiễn Xuân is the single clearest Exhibit A of **broken world-balance calibration** in the entire Trúc Cơ bracket! Read her lore and authored build thesis first: she is the chatty, deceitful tavern keeper of the Farewell Cup who has watered her wine down by a third for twenty years—her thesis literally states **'A wine-brewer, not a fighter.'** She wears a **G1 base robe** and a generic G2 gourd, has zero named gear, zero combat traits (only Merchant, Comely, Gregarious, Generous, Deceitful), and Layer 5/9 Verdant Cycle.\n\nNow look at her combat telemetry: **95.9% of Trúc Cơ (Elo 24,013, Global #270, 1.881x realm median!!)**! Let that sink in from a Game Master's chair: a watered-down-wine tavern keeper in a G1 robe who explicitly *does not fight* obliterates 96% of all Trúc Cơ martial prodigies, sword cultivators, and sect inner disciples purely because `Seed of Spring` + `Rooted Form` + `Second Spring` + `Gourd Spout` + four generic HP/regen notables (`Seedling`, `Green Grove`, `Spirit Spring`, `Deep Roots`) is an autopilot win button in Trúc Cơ!\n\nHer mechanics have zero tavern/wine-brewing identity (`dan_dao:3` does nothing), zero connection to her watered-wine secret, and shatter player suspension of disbelief the moment they spar a cheerful innkeeper and get steamrolled by a top-4% realm monster.",
+      "how_to_improve": "Remove Verdant Cycle Scripture from non-combatant civilian/innkeeper NPCs immediately (or replace it with a dedicated Tier 0/1 civilian Brewer/Vitality primer that caps out around 25%–45% of Trúc Cơ!). Give Đậu Tiễn Xuân one fun, low-power wine-splash debuff (e.g., watered-wine accuracy drop or tipsy stumble) so sparring a tavern keeper feels playful and lore-true rather than a 1.88x-median boss ambush.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Farewell Cup Splash (Tiễn Xuân Tàn Tửu — Wood/Brew Utility Art, 5s CD): Tosses watered spirit wine that deals light damage, slightly lowers enemy accuracy, and heals a modest 3% HP—giving civilian brewers a charming, non-boss combat kit."
+        ],
+        "new_items_or_sets": [
+          "Watered-Third Wine Gourd (Tam Phân Thủy Hồ — G2 Comedic Relic): Replaces her generic gourd; lowers outgoing damage by 20% while granting +15% escape chance and +10% charm/trade bonuses, explicitly signaling a non-fighter merchant."
+        ],
+        "new_effects_or_systems": [
+          "Non-Fighter Ceiling Rule (Phi Chiến Đấu Nhân Vật Hạn Mức): Audit every NPC whose `build_note` says 'not a fighter' (`dien_phong_nien`, `dau_tien_xuan`, `kha_thanh_mieu`) to ensure civilian merchants/innkeepers do not carry S-tier combat sustain canons that rocket them above 85% of their realm."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her Farewell Cup tavern story and secret twenty-year wine-watering scheme make her a memorable, colorful town NPC.",
+        "biggest_gap": "A 'not a fighter' innkeeper in a G1 robe hitting 95.9% of Trúc Cơ (1.88x median) via generic Verdant Cycle + Gourd Spout breaks realm stature and world believability."
+      }
+    },
+    "tuyen_bich_ha": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Tuyên Bích Hà is the third Tùng Đào Cung Trúc Cơ Verdant Cycle clone in Wave 28—and literally a **five-art, three-notable identical twin** of Trịnh Ức Vân (#414) just three entries below her! Both run Layer 6/9 Verdant Cycle Scripture (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`), both roll generic G2 `phien` (`fan-gust`), both allocate the exact same `Pine Bark / Pine Strength / Pine Needle Tea` core, and both rocket past 93%–95% of Trúc Cơ (Tuyên Bích Hà hits **95.4%, 1.857x median**) with zero named gear.\n\nMechanically, the bar runs cleanly with zero dead mods (`3/3` matched), and `fan-gust` (2.5s CD, 2.09c) provides an absurdly brisk Seed-sprouting trigger that makes her hit like a truck while healing through everything. Yet as a Game Master designing a living sect, there is ZERO trace of her warm character identity—an outer-gate teacher secretly writing rhyming Wood primers for bored children and trying to protect Trình Văn Thanh from the Root Hall! Nothing in her encounter teaches, rhymes, wards, or distinguishes her from five other Tùng Đào Cung NPCs in the same wave.",
+      "how_to_improve": "Differentiate Tuyên Bích Hà from Trịnh Ức Vân and the rest of the Verdant Cycle clone army: drop Verdant Cycle down to a Layer 4 teaching kit (removing Harvest Bloom so an outer-gate teacher sits around a sensible 65%–75% band), and give her a signature 'Rhyming Primer' Wood/Song or teaching-ward art that lets players actually experience her gentle outer-gate Wood test in combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Outer-Gate Wood Test (Mộc Môn Khảo Đề — Wood/Teaching Ward, 6s CD): Raises an 8% HP pine ward and tests the opponent's tempo; if the foe fails to break it within 4s, grants Tuyên Bích Hà +10% art speed and a calm 3% heal—evoking her role as keeper of the inner gate's Wood test."
+        ],
+        "new_items_or_sets": [
+          "Rhyming-Primer Fan (Ca Quyết Mộc Phiến — G2 Named Fan): Replaces her generic G2 phien; softens Fan Gust's raw Physical hit into a `[wood, song]` breezy chime that plants 1 Seed and lowers enemy status resist briefly."
+        ],
+        "new_effects_or_systems": [
+          "Duplicate-Kit Detection per Sect & Realm (Đồng Môn Trùng Bộ Cảnh Báo): Flag whenever two NPCs in the same sect and realm (like `tuyen_bich_ha` and `trinh_uc_van`) share 5/5 identical combat arts and 3+ identical tree notables."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fast 2.5s Fan Gust sprouting Seed of Spring seeds behind a five-notable Wood sustain tree runs smoothly with zero dead mods.",
+        "biggest_gap": "She is a near-carbon copy of Trịnh Ức Vân and five other Tùng Đào Cung Verdant Cycle clones in Wave 28, wildly inflated to 95.4% of Trúc Cơ for an outer-gate steward."
+      }
+    },
+    "khang_tay_kim": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Khang Tẩy Kim is the fourth Tùng Đào Cung Verdant Cycle build in Wave 28—hitting **94.5% of Trúc Cơ (1.835x median)**—and at least she attempts a Water-hybrid twist (`thuy:58, moc:46`) by pairing Layer 8/9 Verdant Cycle Scripture with Layer 5/6 Returning Wake Verse (`backwash-seal`). Her lore is super compelling too: a River Hall steward at Đào Sa Thị secretly hiding a wounded ma-đạo fugitive in the reed beds to repay a life debt to a red-robed woman.\n\nLook closely at her Water auxiliary, though, and the synergy is paper-thin. Returning Wake Verse grants `backwash-seal` ('Every 3rd Water art you fire is followed by a backwash: the same art strikes again at half power... Heavy arts make the best echoes'). Yet `backwash-seal` (2s CD, 1.4c) is her **ONLY** `[water]` art! So every third cast merely echoes another light 0.7c tap while all four of her heavy canon arts are `[wood]` and her G2 Water Seal (`an`) rolls untagged slow 5s Physical `seal-slam`! Meanwhile, her Đạo Đồ tree copies the exact same Tùng Đào Cung Pine trio (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`) plus two mana nodes (`Dark Water`, `Black Abyss`) that her cheap kit barely needs.\n\nShe earns half a point above the pure clones for trying a Wood-Water bridge and keeping `0` dead mods, yet still suffers from the same 1.84x-median Verdant Cycle bloat and unexpressed fugitive-shelter story.",
+      "how_to_improve": "Give her Water-dominant root (`thuy:58`) a real heavy Water art (or drop Verdant Cycle to an auxiliary/Layer 4 support paired with a primary River/Water canon!) so Backwash Seal actually echoes something weighty instead of itself. Replace slow generic `seal-slam` with a named Gold-Washer's Pan or reed-bed stealth ward reflecting her secret ma-đạo debt.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Gold-Washing Silt Surge (Tẩy Kim Sa Lãng — Heavy Water Art, 6s CD): A 2.2c `[water, heavy]` river sweep that strips 1 enemy buff and heals 3% HP—giving her `backwash-seal` a true heavy Water echo and honoring her name ('Washing gold')."
+        ],
+        "new_items_or_sets": [
+          "Red-Robed Debt Token (Huyết Y Ân Phù — G2 Secret Relic): Once per fight at 40% HP, flashes a brief ma-đạo crimson ward (+12% HP shield + 10% evade) that ties her hidden life-debt to Triệu Huyết Y's circle directly into combat."
+        ],
+        "new_effects_or_systems": [
+          "Single-Art Echo Warning (Đơn Chiêu Hồi Lưu Nhắc Nhở): Flag kits running `returning-wake-verse` (`backwash-seal`) with zero other `[water]` arts, since Backwash Seal is explicitly balanced around echoing heavy Water finishers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Mixing quick 2s Backwash Seal into Verdant Cycle gives her a faster Seed-sprouting tempo and 6/6 matched scoped mods.",
+        "biggest_gap": "Backwash Seal is her lone Water art (wasting its heavy-echo promise), slow `seal-slam` clogs her bar, and she remains another 94.5% Verdant Cycle clone."
+      }
+    },
+    "quan_tuyet_tung": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Quản Tuyết Tung ('Tracks in the snow') is a cruel, paranoid beast hunter from Lãnh Nguyệt Lâm—starving the wolf-king's captive mate in a pit behind his hut to lure the pack into his snares—and among Wave 28's nine Verdant Cycle builds, he at least brings a distinct, memorable flavor profile! Fighting him means contending with a live Wood spirit lynx companion (`Tiềm Ảnh`, Luyện Khí s3, `strikes=moc`), six-hit Metal Bleed bursts from his G2 `cham` darts (`needle-rain`, 6 needles rolling separate crits and Bleeds!), and sneaky hunter notables (`Beast Den`, `Grove Shade`, `Bamboo Staff` +15% basic attack speed).\n\nWhy does he edge into `solid` (6.0) where the sect clones fell to `flawed`? Because his combat texture actually feels like a nasty backwoods trapper! `Needle Rain` darts sprout banked Seeds from `Seed of Spring` while piling Bleed + Poison together, his lynx pressures you alongside him, and `Grove Shade` (+2.6% evade/stealth) plus `Beast-bonded` (+21% total companion HP across his traits) make his kit feel tailored to his cruel hunter persona rather than copy-pasted from a sect template.\n\nTwo Game Master issues still hold him back: first, hitting **94.2% of Trúc Cơ (1.827x median)** at **Trúc Cơ stage 0** wearing a G1 base armor is yet another symptom of Verdant Cycle's over-tuned Trúc Cơ sustain; second, his spirit lynx `Tiềm Ảnh` has zero direct mechanical hook into `Verdant Cycle` (imagine if lynx hits planted Seeds or triggered Poison!).",
+      "how_to_improve": "Once Verdant Cycle is rebalanced globally for Trúc Cơ so stage 0 rogues sit near a sane 55%–70% range, replace his generic G2 darts with a named Snow-Snare Dart Pouch that bridges his lynx `Tiềm Ảnh` into his Poison/Bleed kit (e.g., lynx hits deal bonus damage to Bleeding/Poisoned prey!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wolf-Pit Bait Snare (Lang Khanh Dụ Tác — Wood/Trap Art, 6s CD): Sets a cruel barbed snare that slows the foe and commands his spirit lynx to pounce twice on Bleeding targets, tying his dark wolf-pit secret into combat."
+        ],
+        "new_items_or_sets": [
+          "Lãnh Nguyệt Poison-Dart Quiver (Lãnh Nguyệt Độc Châm Đãi — G2 Named Needles): Replaces his generic G2 `cham`; causes Needle Rain crits to also apply 1 Poison stack and heal his active spirit beast for 3% HP."
+        ],
+        "new_effects_or_systems": [
+          "Predator-Companion Bleed/Poison Synergy (Liệp Thú Độc Huyết): Give hunter-archetype beast companions a passive bonus (+15% strike damage against Bleeding or Poisoned foes) so rogue hunters like Quản Tuyết Tung feel genuinely tactical."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing a Wood spirit lynx with 6-hit Bleed Needle Rain and Grove Shade stealth gives him a genuinely cruel, distinct trapper-hunter texture.",
+        "biggest_gap": "Hitting 94.2% of Trúc Cơ at stage 0 in G1 armor exposes Verdant Cycle's realm-breaking sustain, and his lynx lacks a direct trigger bridge to his Poison/Bleed arts."
+      }
+    },
+    "trinh_uc_van": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Trịnh Ức Vân is the fifth Tùng Đào Cung Verdant Cycle clone in Wave 28—and as flagged on Tuyên Bích Hà (#411), she shares the **EXACT SAME FIVE COMBAT ARTS** (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`, `fan-gust`) and the **EXACT SAME THREE PINE NOTABLES** (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`)! Even her remaining two notables (`Bamboo Flute`, `Evergreen`) are straight out of the Tùng Đào Cung boilerplate drawer, carrying her to **93.8% of Trúc Cơ (Elo 23,058, 1.806x median)**.\n\nWhat makes this clone especially disappointing from a Game Master perspective is how deeply moving her character story is! She is a grieving survivor of Đoạn Vân Viện—calm, forgiving, temple-raised, carrying the `Grieving` trait (`-3.6% cultivation_speed_pct`), secretly burying flat pebbles carved with the names of her dead clan beneath the green pines every spring. There is zero reflection of grief, temple rites, diplomacy, or memorial pebbles anywhere in a generic 1.81x-median Wood-Poison-and-Fan juggernaut!\n\nOn top of that, notice her trait stack: Calm (`-6% status_resist`), Forgiving (`-6% status_resist`), and Diplomat (`-2% HP`) are completely masked by Evergreen and Pine Poison-resist, making her narrative fragility vanish under an overtuned Verdant Cycle shell.",
+      "how_to_improve": "Break her out of the Tùng Đào Cung Verdant Cycle template completely! Give her a distinct Cloud-Memorial or Temple-Rite support canon (e.g., a gentle Earth/Wood memorial ward + cleansing chime honoring her `tho:41` root and `Temple-raised` upbringing), drop generic `fan-gust`, and calibrate her Trúc Cơ s1 combat power to an honest 50%–65% resilient diplomat band.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Named-Pebble Rite (Thạch Danh Tế — Earth/Wood Ward, 7s CD): Lays a solemn memorial stone ward (10% HP) that restores 4% linh lực and cleanses 1 curse when broken—honoring her `tho:41` root, temple rites, and buried Đoạn Vân Viện pebbles."
+        ],
+        "new_items_or_sets": [
+          "Đoạn Vân Inscribed Pebble (Đoạn Vân Khắc Thạch — G2 Named Pendant): Replaces her generic G2 `ngoc_boi`; grants +10% soul resistance and turns her first heal below 50% HP into a calm Slowed Time ripple."
+        ],
+        "new_effects_or_systems": [
+          "Grief/Memorial Encounter Flavor Hooks (Ai Điệu Cộng Minh): Allow `Temple-raised` and `Grieving` characters to access dedicated solemn/rite defensive arts rather than defaulting to aggressive Poison-harvesting scriptures."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her haunting Đoạn Vân Viện pebble-burial lore and calm temple-raised diplomat profile give her huge emotional potential.",
+        "biggest_gap": "She is a literal 5-art, 3-notable clone of Tuyên Bích Hà inflated to 93.8% of Trúc Cơ by Verdant Cycle, erasing all trace of her grieving diplomat identity."
+      }
+    },
+    "cung_mac_suong": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Cung Mặc Sương ('Ink-black frost') is the undisputed crown jewel of Wave 28—a **9.0 masterpiece** that proves a Trúc Cơ stage 2 Tier A prodigy can legitimately sit at **92.8% of Trúc Cơ (Elo 22,566, 1.768x median)** through sheer, breathtaking build synergy rather than Verdant Cycle cheese!\n\nUnpack WHY this encounter is an absolute masterclass: look at the audit line first—**16 out of 16 scoped mods matched, ZERO dead, `focal_layers=5`!** Every single gear piece, set line, combat art, and tree notable snaps together like a lethal weiqi joseki! She runs Layer 7/9 Winter Toll Canon (`rime-lock-seal`, `deep-winter-form`, `black-ice-glaze`, `shatter-palm`) with ZERO weapon-art bloat (she wisely equips two bespoke non-weapon/needle-mirror set pieces!). Now watch her complete 2-piece set, **Black and White Stones** (`Ice Knot Needle` + `Black-Backed Mirror`), ignite the whole board: *Hidden Half* says that **every 4th Ice stack a foe gains curses them with Heavy Breath (3s), and while they carry ANY curse, every Ice grant you lay adds +1 EXTRA Ice stack!**\n\nThink about the cascade that creates! Deep Winter Form makes every landed hit apply 2 -> 3 Ice stacks; Black Ice Glaze lays 8 -> 9 Ice stacks + Exposed (-100 resist); hitting 4 stacks auto-inflicts Heavy Breath, which IMMEDIATELY fuels Rime-Lock Seal's step-2/step-3 cooldown-delay locks AND supercharges her two Curse notables (`Tangled Current`, `Endless Knot`: +22.5% curse effect, +13.3% curse duration, +7.5% curse art speed!), feeding explosive 10+ stack Shatter Palm detonations! Fighting her feels like stepping into a genius Go-player's trap where every move tightens the black-and-white ice knot around your throat!",
+      "how_to_improve": "This build is already a hall-of-fame Trúc Cơ boss/rival benchmark! The only creative stretch goal for her future Kết Đan arc is giving her hidden Darkness root (`am:30`, secret offer from Triệu Huyết Y) a toggleable phase-2 or Kết Đan evolution art so players who push her to the brink—or discover her secret—glimpse the 'black side kept' behind her pristine white Ice facade.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Black-Stone Ko-Cut (Hắc Tử Kiếp Trảm — Darkness/Ice Reserve Art): An optional secret phase-2 trigger at 35% HP (or Kết Đan unlock) that flashes her hidden `am:30` Darkness root—applying a 3s Shadow-Curse that immediately activates Hidden Half's bonus Ice-stack engine."
+        ],
+        "new_items_or_sets": [
+          "Triệu Huyết Y's Sealed Jade Slip (Huyết Y Mật Giản — Branching Quest Relic): A narrative choice item tied to her secret; if she accepts the Darkness offer later in the campaign, upgrades Black and White Stones with a 3rd-piece Darkness conversion option."
+        ],
+        "new_effects_or_systems": [
+          "Hidden-Root Phase Reveal (Ẩn Căn Hiện Hình — Boss Mechanic): Let NPCs with secret variant roots (like Cung Mặc Sương's hidden `am:30` Darkness root) keep their forbidden element concealed in public spars, only flashing it in desperate life-or-death duels below 30% HP!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sixteen-for-sixteen Ice-and-Curse synergy where Black and White Stones' Hidden Half turns every 4th Ice stack into a Heavy Breath curse that accelerates her entire Winter Toll Shatter loop.",
+        "biggest_gap": "Her secret Darkness root (`am:30`) is currently expressed only through Curse notables rather than a desperate hidden-phase Darkness flash."
+      }
+    },
+    "ho_truong_pham": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hỗ Trường Phàm—the hot-tempered admiral of the Hỗ fleet secretly stripping heavy second holds off his ships—is a clean, punchy, mechanically honest Trúc Cơ stage 2 naval duelist sitting at 91.9% of Trúc Cơ (1.756x median). Running Layer 6/12 Tier 2 Still Moon Tide Scripture (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, `swelling-tide-palm`) alongside a G2 Water `phi_kiem` (`flying-sword-strike`), he has `3/3` matched scoped mods and `0` dead.\n\nWhy does this build play solidly? Unlike Wave 25's legendary galleon-captain Bào Tế Hải (who built an unshakeable anchor fortress), Hỗ Trường Phàm plays like a lighter, faster merchant-navy skiff! His 2.0s Flying Sword Strike (boosted by `Small Sword` +6% sword attack, +1.33 Căn Cốt) rapidly pops banked waves from `Gathering Wave` while his Deep Lake / Brimming Cup / Swelling Tide Palm four-art engine brings real multi-wave Water burst and shield-pop sustain. His lore explicitly explains why he wears generic gear ('the house has no method of its own; a bought method'), which makes his clean, no-frills kit feel believable.\n\nTwo things keep him at `solid` (6.5): first, Tier 2 Still Moon Tide's raw Trúc Cơ healing/wave numbers push a generic-gear Tier B admiral a bit high (1.76x median); second, he has no named fleet-admiral item or lightened-hull mobility twist distinguishing him from any other Still Moon Tide buyer.",
+      "how_to_improve": "Give his G2 Water sword or armor a named 'Lightened Hull' trait (trading a bit of base defense for Water/sword art speed, echoing his secret stripped second holds!) so he feels mechanically distinct from heavier Still Moon Tide casters like Quản Ảnh Hồ right below him, and gently rein in Tier 2 Still Moon Tide scaling at Trúc Cơ.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Stripped-Hold Squall (Khinh Chu Phá Lãng — Water/Sword Art, 3.5s CD): A nimble `[water, sword]` deck-cut that deals 1.4c Cold/Physical split damage, grants +1 Tide, and briefly boosts evade while lowering defense—capturing his lightened-ship gamble."
+        ],
+        "new_items_or_sets": [
+          "Bạch Sa Admiral's Cutlass (Bạch Sa Hạm Kiếm — G2 Named Sword): Replaces his generic G2 `phi_kiem`; adds `[water]` tag to Flying Sword Strike so every 2s sword cut builds Tide for Swelling Tide Palm!"
+        ],
+        "new_effects_or_systems": [
+          "Tier-2 Scripture Trúc Cơ Dampening (Nhị Giai Công Pháp Trúc Cơ Tiết Chế): Slightly scale back Tier 2 main-canon baseline healing/wave multipliers inside Trúc Cơ so generic buyers don't automatically hit 90%+ realm percentiles without named gear or sets."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A clean, zero-dead-mod 4-art Still Moon Tide engine paired with crisp 2s Flying Sword wave-triggers delivers an energetic naval skirmish.",
+        "biggest_gap": "Generic base gear and no 'lightened hull' mobility twist leave him feeling slightly plain despite hitting 91.9% of Trúc Cơ."
+      }
+    },
+    "quan_anh_ho": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Quản Ảnh Hồ ('Reflection in the lake') is a quietly poignant, admirably disciplined Trúc Cơ stage 2 encounter that earns her elite 91.2% realm stature (1.733x median) with genuine grace. Lore-wise, she is a 162-year-old elder survivor of the burned Minh Kính Đường—deliberately staying at Trúc Cơ so she can die by water after secretly passing her mirror-still Water method to a water-fetching servant girl. For a 162-year-old lifelong Trúc Cơ master, sitting at the top 9% of Trúc Cơ feels **completely earned**!\n\nWhy does her build work so cleanly? Look at her restraint: Layer 8/12 Still Moon Tide Scripture gives her the pure, uncluttered four-art Water flow (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, `swelling-tide-palm`), and unlike Hỗ Trường Phàm above her, she equips a G2 Water Mirror (`kinh`, utility) instead of rolling a clunky physical weapon—keeping her rotation 100% pure Water! Her Đạo Đồ tree reinforces that serene mirror-lake identity (`Calm Pool`, `Still Pond`, `Dark Water`, and especially **Mirror Lake**, whose *Reflection* effect grants `L5 +15` on her next art after every evade!), while her `Scarred meridians` (-4% art speed) and `Scarred` traits ground her survivor history.\n\nWhat keeps her at 7.0 (`strong`) instead of `masterpiece`? She has only `1` matched scoped mod (very thin tree-to-art offense), zero evade support outside Mirror Lake's +2.6% (making *Reflection* proc rarely!), and no bespoke Minh Kính mirror relic honoring the burned hall's sole surviving heirloom.",
+      "how_to_improve": "Promote her generic G2 `kinh` into a named Minh Kính Đường Remnant Mirror that grants +6% evade while inside Deep Lake Stance so Mirror Lake's *Reflection* (`L5 +15` after evade) reliably sparks to life! Swap `Still Pond`'s breakthrough chance (she explicitly wants to die *still at Trúc Cơ*!) for an evade or Water stack-effect notable.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Still-Water Reflection Ward (Minh Kính Chỉ Thủy Thuẫn — Water Ward, 7s CD): Raises an 8% HP mirror ward while Composed; if an attack misses or is evaded while it stands, immediately fires a free Water mirror ripple and triggers *Reflection*."
+        ],
+        "new_items_or_sets": [
+          "Burned-Hall Lake Mirror (Minh Kính Tàn Kính — G2 Named Mirror): Replaces her generic G2 `kinh`; grants +8% evade while in Deep Lake Stance and adds +1 Tide whenever Mirror Lake's *Reflection* triggers."
+        ],
+        "new_effects_or_systems": [
+          "Story-Aligned Notable Hygiene (Bất Đột Phá Chi Chí): Avoid giving `breakthrough_chance` notables (like `Still Pond`) to characters whose core want is explicitly to remain at their current realm ('still at Trúc Cơ'), favoring longevity or teaching stats instead."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An uncluttered 4-art pure-Water Still Moon Tide rotation paired with Mirror Lake's Reflection makes a graceful, lore-earned 162-year-old Trúc Cơ master.",
+        "biggest_gap": "Low base evade starves Mirror Lake's Reflection proc, `Still Pond`'s breakthrough bonus contradicts her wish to stay at Trúc Cơ, and she lacks a named Minh Kính mirror."
+      }
+    },
+    "trang_hoi_y": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Trang Hôi Y ('Ash-grey robe', keeper of the Lower Mouth vent at Phần Vũ Đường) is an exhilarating, wildly original Trúc Cơ stage 1 boss/rival encounter—hands down the most creatively exciting Tier B build across Waves 27 and 28! Sitting at 90.8% of Trúc Cơ (1.722x median), she brings a **self-immolation berserker-tank engine** that feels utterly unlike anything else in the game!\n\nUnpack WHY Burning Feather Body Canon (`feathers-burn`, `stand-in-the-ash`, `into-the-vent`) is such a joy to design around and fight: first, *Into the Vent* literally **SETS HERSELF ON FIRE**, applying 10 of her own Burn stacks to herself for 6 seconds—each self-Burn tick adds `feather_heat` (up to 3/pulse) AND boosts her healing by **+30%** while burning! Second, *Feathers Burn* (2.4c half-Physical, half-Fire body fist!) opens a 5-second tempering window where taking Fire hits or Burn ticks stacks even more uncapped `feather_heat`, and every fist landing blasts an extra `0.10 × feather_heat` Fire free hit! Third, *Stand in the Ash* triggers once at <=33% HP to heal `4% + 0.6% × feather_heat` max HP/sec for 3 seconds (amplified by +30% while burning!)—turning her near-death brink into a blazing phoenix resurrection!\n\nNow look at her Đạo Đồ tree: `Cinder Petals` (+150 Fire resist), `Ash Lotus` (+150 Fire resist), canon (+100 Fire resist = **+400 Fire resist** so she survives her own flames!), `Warm Ash`, `Rekindled` (+8% healing taken, +1.6% HP/s total regen!), and `Body-tempered` (+6% HP, +4% defense). Fighting her is an unforgettable mind-game: don't hit her with Fire (you'll supercharge her `feather_heat`!), and watch her ash-meter before she hits 33% HP! Only tiny GM watchpoints: check whether `Cool Ash`'s `+20% status_resist [burn]` accidentally resists her own self-Burn, and add a signature knotted-cord relic to push her over the `masterpiece` line.",
+      "how_to_improve": "Verify that `Cool Ash` (`status_resist_pct +20 [burn]`) never blocks her own self-inflicted Burn from *Into the Vent* (swap it for Fire-damage reduction or body shield if it does!), and upgrade her generic G2 pendant into a named Knotted-Cord Vent Tally referencing her 'knotted cord' thesis and secret roll of dead sitters.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Knotted-Cord Grip (Kết Thằng Hộ Tâm — Fire/Body Reserve Ward): Once per fight when *Into the Vent* ends, converts 4 `feather_heat` into a 10% body shield that pulses 1 Fire stack onto melee attackers, honoring her 'knotted cord' thesis."
+        ],
+        "new_items_or_sets": [
+          "Lower-Mouth Knotted Cord (Hạ Khẩu Kết Thằng — G2 Named Pendant): Replaces her generic G2 `ngoc_boi`; guarantees self-inflicted Burn bypasses status resistance and grants +1 `feather_heat` whenever she drops below 60% HP."
+        ],
+        "new_effects_or_systems": [
+          "Self-Inflicted Status Bypass Rule (Tự Thiêu Bất Kháng): Hard-code self-applied combat statuses (like *Into the Vent*'s self-Burn) to bypass the caster's own `status_resist_pct [burn]` so defensive ash/burn-resist notables like `Cool Ash` never accidentally nerf self-burn archetypes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Setting herself alight via Into the Vent behind +400 Fire resist to fuel uncapped Feathers Burn free hits and an explosive Stand in the Ash comeback heal is inspired boss design.",
+        "biggest_gap": "Cool Ash's +20% Burn status resistance risks accidentally resisting her own self-Burn engine, and generic G2 gear misses her iconic knotted-cord imagery."
+      }
+    },
+    "luong_tac_bang": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Lương Tạc Băng is the SIXTH Tùng Đào Cung Trúc Cơ Verdant Cycle clone in Wave 28—and she suffers an almost comical identity crisis between her lore, her Đạo Đồ tree, and her combat bar! Her story is fiery and specific: Lake Hall inner disciple, 'the loudest voice for a Water gate,' secretly teaching the *Rain on the Pine Sea* Water canon to lake children while cutting ice. Yet her actual main canon is Layer 9/9 **Verdant Cycle Scripture** (pure Wood!), carrying her to **89.6% of Trúc Cơ (1.681x median)**.\n\nLook at the awkward split in her kit: she invests THREE full offensive Water notables (`Swell` +60 Cold pen, `Breaker` +6% Water crit, `Rolling Waves` +15% Water crit damage—half her entire tree!) plus Layer 6/6 Returning Wake Verse exclusively to scale **ONE** single Tier 0 1.4c Water art (`backwash-seal`)! Meanwhile, her four Layer 9 main arts are all Wood (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`), her G2 Water Anchor (`mao`) rolls the slowest untagged Physical art in the game (`anchor-drop`, 6s CD, 3.45c!), and her other three notables are the standard copy-pasted Tùng Đào Cung Pine trio (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`).\n\nMechanically nothing is formally 'dead' (`12/12` matched because `backwash-seal` technically catches all the Water crit/pen mods), yet devoting 50% of her tree to buff a single 1.4c Tier 0 utility art while swinging a 6s physical anchor feels deeply disjointed.",
+      "how_to_improve": "Honor her Water-gate rebel lore! Swap her main technique from generic Verdant Cycle #6 to a genuine Water-primary canon (like *Still Moon Tide* or *Winter Toll* / *Rain on the Pine Sea* once authored!) with Verdant Cycle demoted to a small Wood auxiliary—immediately making `Swell`, `Breaker`, `Rolling Waves`, and `Backwash Seal` shine as a real Water-gate champion instead of another Pine-Wood clone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Cutting Chisel Wave (Tạc Băng Đào — Heavy Water/Cold Art, 5.5s CD): A crisp 2.2c `[water, cold, heavy]` surge that breaks 1 enemy ward and scales ruthlessly off her `Swell`/`Breaker`/`Rolling Waves` crit-pen tree—giving `backwash-seal` a real heavy Water echo!"
+        ],
+        "new_items_or_sets": [
+          "Noãn Ốc Ice-Chisel Anchor (Noãn Ốc Tạc Băng Mao — G2 Named Anchor): Replaces her generic G2 `mao`; converts Anchor Drop into a `[water, cold]` heavy strike so it benefits from her Water crit/pen tree and advances Backwash Seal."
+        ],
+        "new_effects_or_systems": [
+          "Low-Share Scoped-Mod Ratio Audit (Đơn Chiêu Tỉ Trọng Kiểm Tra): Flag builds where 3+ offensive elemental notables (`Swell/Breaker/Rolling Waves`) only apply to a single low-tier auxiliary art (`1/6` of the bar), catching disguised tree waste that passes `scoped_mods_dead == 0`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her bold Lake Hall Water-gate rebel story and strong Water root (`thuy:68`) set up a great faction-politics rival.",
+        "biggest_gap": "Half her Đạo Đồ tree scales a single Tier 0 1.4c `backwash-seal`, her 6s `anchor-drop` is untagged Physical bloat, and she is the sixth Tùng Đào Cung Verdant Cycle clone in one wave."
+      }
+    },
+    "nhieu_tu_uyen": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Nhiêu Tử Uyển rounds out Wave 28 as the **NINTH** Verdant Cycle Scripture Trúc Cơ build in fifteen slots—and confirms once and for all how aggressively Verdant Cycle warps low-stage Trúc Cơ balance! At Trúc Cơ **stage 0**, this 60-year-old apricot-clinic apprentice ('A field healer') carrying two completely generic, un-synergized G2 weapons (`needle-rain` and `gourd-spout`) still rockets to **86.3% of Trúc Cơ (Elo 20,470, 1.603x realm median!)**.\n\nLook at her kit versus her compelling secret: in lore, she swore never to taste poisons, yet secretly micro-doses grains of Ô Thiềm Tử's venoms behind a screen every night after taking antidotes so she can learn to cure them! In combat, however, she has ZERO poison-tasting, ZERO self-poison/antidote cleansing, and ZERO alchemy/pill usage (despite `dan_dao:4` and `Healing Herbs` giving `pill_effect_pct +4%`!). Instead, she runs generic Layer 5/9 Verdant Cycle (`seed-of-spring`, `rooted-form`, `second-spring`), piles on four pure healing notables (`Spirit Spring`, `Healing Herbs`, `Water Wears Stone`, `Spirit Berries`), and clogs her bar with BOTH `needle-rain` (8s Metal Bleed darts with zero Metal/crit support) and `gourd-spout` (3s plain Physical spit).\n\nShe plays cleanly enough (`0` dead mods), yet feels like a watered-down clinic copy of eight other Verdant Cycle builds in the exact same wave.",
+      "how_to_improve": "Replace her double generic weapon clutter (`needle-rain` + `gourd-spout`) with a single named Clinic Antidote Needle or Apothecary Gourd that lets her cleanse Poison into healing/antidote bursts—bringing her secret Ô Thiềm Tử venom-tasting lore to life! Globally rebalance Verdant Cycle's Layer 5 Trúc Cơ sustain so a stage 0 clinic apprentice sits near an appropriate 50%–65% resilient-healer band.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Venom-Grain Antidote (Thử Độc Giải Phương — Wood/Cleanse Art, 5s CD): Takes a tiny self-Poison grain (1 stack for 3s) and immediately converts up to 3 Poison stacks on herself into a 6% heal + 15% Poison resistance for 6s, dramatizing her midnight antidote studies!"
+        ],
+        "new_items_or_sets": [
+          "Apricot-Clinic Tasting Needle (Hạnh Hoa Thử Độc Châm — G2 Named Needle): Replaces her generic G2 `cham`; converts Needle Rain into a Wood-tagged `[wood, needle]` acupuncture volley that heals her for 0.5% HP per hit instead of throwing unsupported Metal Bleeds."
+        ],
+        "new_effects_or_systems": [
+          "Wave-Level Technique Diversity Audit (Đồng Tầng Công Pháp Phân Bố): Track scripture concentration across each realm bracket (e.g., 9/15 builds in w28 running Verdant Cycle at 86%–99% Trúc Cơ!) as a top-level world-balance diagnostic to catch dominant meta monocultures early."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her four stacked healing/regen notables (`+24% healing_pct`, regen, linh lực regen) create a cozy, ultra-resilient field-healer backbone.",
+        "biggest_gap": "Double untagged weapon bloat (`needle-rain` + `gourd-spout`), zero venom/antidote lore payoff, and ninth-in-a-wave Verdant Cycle inflation (86.3% at Trúc Cơ s0) make her feel generic."
+      }
+    }
+  }
+}

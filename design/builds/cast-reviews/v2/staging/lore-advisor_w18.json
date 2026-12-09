@@ -1,0 +1,327 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w18",
+  "reviews": {
+    "trinh_quang_chieu": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Trịnh Quang Chiếu starts with a crisp, frost-bitten ridge-scout hook inside Thiên Xu Tông: Deputy Vein Warden of Tinh Tủy Mạch keeping watch across snow-blind peaks while quietly covering up Hình Thủ Tinh's off-book deliveries of night-crane lamp oil down to aged Quý Thủ Lũy. His authored thesis ('High-ridge Light-Metal watch officer: spots ambushes across snowfields and locks flanks with beacon mirrors'), Light variant root (`quang:46`), `tran_phap:5`, unlocked **Quang Đạo (Clear Watch / Radiance)**, and Metal mirror (`kinh`) sketch a brilliant beacon-array sentinel.\n\nIn actual combat, however, his build is an absolute catastrophe—plunging to the **0.5th percentile of Kết Đan** (global `#277`) with four dead scoped modifiers and catastrophic Keystone self-sabotage! Look at his active bar: he runs the exact same eight pure Earth-and-Metal arts as Thiên Cơ Hall Master Thiện Thừa Củ (Heavenly Pivot True Canon + Boundary Stele Array Canon), with **ZERO Light arts** and **ZERO Exposed applicators**! Then his entire Dao Tree dives headfirst into Light: Morning Ray (`+6% [light]`), Clear Sight (`+6% [light]`), Radiance (`+6% [light]`), and Keystone **Heaven's Eye (Thiên Nhãn)** (`+37.5% [light]`, `+25% crit`, bonus crit damage vs. Exposed foes, **CLOSES: ward strength -30%**)! Every single Light attack modifier on his tree is 100% dead, Heaven's Eye's Exposed-crit effect can NEVER trigger, `+29%` crit chance is wasted on un-crittable Weigh the Heart, and the Keystone slashes `-30%` off the very Boundary Stele / Bastion Reprisal wards his scriptures rely on!",
+      "how_to_improve": "Give Trịnh Quang Chiếu actual Light-Metal beacon-mirror and Exposed-laying array arts (replacing either Heavenly Pivot's Earth stances or Boundary Stele Array with a Light-Watch Mirror scripture) so his `quang:46` root, unlocked Quang Đạo Way, and all four dead `[light]` tree nodes finally blaze across the snowfield! Pair his Metal mirror into a bespoke Tinh Tủy Beacon-Mirror relic that lays Exposed on stealthy ambushers, or swap Heaven's Eye off a ward-stele kit so his own Keystone stops shredding his wards by 30%.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Snowfield Beacon-Mirror Flash (Tuyết Lĩnh Minh Kính): A Light/Metal formation art fulfilling his thesis, `quang:46`, and Quang Đạo—bouncing dawn-light off a planted boundary stele to strip stealth, lay Exposed for 4 s (activating Heaven's Eye!), and strike with Light damage.",
+          "Ridge-Watch Prism Ward (Tinh Tủy Lăng Chướng): A Light/Formation ward that reflects Cold and ambush strikes while feeding Heaven's Eye without crumbling under its -30% ward downside."
+        ],
+        "new_items_or_sets": [
+          "Tinh Tủy Beacon Mirror & Night-Crane Patrol Log (Tinh Tủy Minh Kính & Dạ Hạc Tuần Bộ): A 2-piece watch-officer set giving his generic `kinh` a Light-tagged beacon strike and granting bonus accuracy/Cold resistance through snow-blind winters."
+        ],
+        "new_effects_or_systems": [
+          "Light-Illuminated Stele Lines ('Beacon Geometry'): A Thiên Xu Quang-Đạo synergy where a Light-rooted cultivator's Boundary Steles project blinding star-beams between planted posts—converting Earth-stele lines into Light damage and Exposed marks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His high-ridge Light-array watch officer concept, Quang Đạo (Clear Watch) Way, and loyal cover-up of lamp oil for Quý Thủ Lũy craft an admirable minor officer.",
+        "biggest_gap": "Zero Light arts and zero Exposed applicators brick all four `[light]` tree/Keystone mods while Heaven's Eye shreds his own Boundary Stele wards by -30%, crashing him to 0.5% Kết Đan."
+      }
+    },
+    "ong_te_do": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Ông Tế Độ—'To ferry across,' the salty, 80-year-old strait ferry master of Bình Thủy Môn who longs to die beside his stern lamp without missing a single day in the crossing log while secretly fleecing night passengers for tea money with a weighted keel-wood die—radiates weathered, working-class maritime charm! His mono-Water kit flows as cleanly as a strait tide with zero dead modifiers: Still Moon Tide Scripture (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, `swelling-tide-palm`) locks seamlessly into Returning Wake Verse (`backwash-seal`), ensuring every third Water cast echoes smoothly, while his Water anchor (`mao` -> Anchor Drop) feels authentically heavy for a rugged boatman. His Dao Tree captures the open crossing effortlessly with Misty Rain, Cardinal Points, Nourishing Rain, and Rain on Bamboo, crowned by his unique Stern Lamp of the Crossing (`bth-crossing-lamp`).\n\nThree modest gaps keep this gruff old ferryman at strong rather than masterpiece. First, his unique Stern Lamp of the Crossing carries ZERO unique item effect—just four plain stat lines, missing a warm chance to celebrate his unbroken crossing log or misty strait lantern! Second, his authored thesis explicitly states 'A boat-hook and the stern lamp,' yet he carries a ship's anchor (`mao`) instead of a boat-hook, and nothing on his sheet hints at his delightfully roguish Deceitful secret of rolling a weighted keel-offcut die with night passengers! Third, sitting at the 94.4th percentile of Trúc Cơ (1.832x median!) on pure mono-Water sustain feels surprisingly formidable for an unassuming, low-comprehension ferryman.",
+      "how_to_improve": "Give Stern Lamp of the Crossing a real unique item effect—such as keeping his crossing log steady with minor ward-regen or a mischievous 'Weighted Keel Die' crit-luck proc that honors his Deceitful gambling secret! Swapping generic Anchor Drop for a quick Water boat-hook snag (or letting him keep the anchor while clarifying his thesis) would tighten the bridge between his biography and his buttons.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Keel-Hook Mooring Snag (Đả Câu Lãm Thuyền): A Water/Physical boat-hook art honoring 'A boat-hook and the stern lamp'—hooking an evasive foe to strip evasion, delay their art, and count as a Water cast toward Backwash Seal."
+        ],
+        "new_items_or_sets": [
+          "Stern Lamp of the Crossing (Effect Upgrade — 'No Day Missed') & Weighted Keel-Offcut Die (Độ Đầu Đăng & Phiên Tải Cốt Xúc): Giving his effectless lamp steady crossing endurance and adding a mischievous weighted-die charm that rigs every third Backwash echo to crit."
+        ],
+        "new_effects_or_systems": [
+          "Ferryman's Logbook Momentum ('Unbroken Crossing'): A Bình Thủy Môn endurance mechanic where maintaining an uninterrupted cadence of Water arts without missing a beat grants stacking status resistance and calm-water shielding."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-waste mono-Water Still Moon Tide + Backwash Seal + Misty Rain / Cardinal Points + Stern Lamp of the Crossing exudes authentic, salt-weathered ferryman poise.",
+        "biggest_gap": "His unique Stern Lamp of the Crossing has zero item effect, and neither his thesis's boat-hook nor his hilariously crooked weighted-die secret appears in combat."
+      }
+    },
+    "cat_doan_nhac": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Cát Đoán Nhạc—'Forges the mountain,' the Arrogant, Callous, Forge-scarred first son of Thối Tinh Môn's head who lacks a Fire root (`kim:74, tho:34`), signs for the anvil hall's coal, and secretly stashes ten sacks a month in his cellar so the steppe prodigy Đinh Hỏa Lân will have none to learn by—is one of the most sharply drawn, bitter-iron characters in the wave! His authored thesis ('The hammer without the fire') shines straight through the clever dual-branch design of Star-Quench Canon (Thối Tinh Kinh). Its Layer-4 passive, Brittle from Its Own Blow, lays a Quench mark every time he blocks an enemy strike—and has a separate branch converting Burn into extra Quench marks for Fire-rooted smiths. Because Cát Đoán Nhạc has NO Fire, he lives purely off cold iron and brute stubbornness: pairing Iron Hide Stance (+35 block, +120 res, Metal buffs on hit) with Quench (Sundered + 35% Metal amp at 3 Quench marks) and Ninth Blow (every ninth direct hit deals +120% damage!)!\n\nHis Dao Tree reinforces that unyielding iron-foundry discipline with zero dead modifiers: Bronze Spade, Ore Vein, Iron Shirt, Jade Carving, Vajra Bones, and Iron Blood carry him cleanly to the 93.3rd percentile of Trúc Cơ.\n\nTwo modest gaps keep this memorable antagonist from a 9.0 masterpiece: first, his unique Coal-Black Apron (`tht-coal-black-apron`) carries ZERO unique item effect—only strong defensive stats including +120 Fire resistance—missing a killer chance to mechanize his coal-hoarding spite against Fire cultivators! Second, his thesis says 'The hammer without the fire,' yet he swings a generic flying sword (`phi_kiem` -> Flying Sword Strike) instead of an anvil hammer.",
+      "how_to_improve": "Give Coal-Black Apron a spiteful, iconic unique item effect—such as smothering incoming enemy Burn stacks into cold Quench marks (literally starving Fire rivals of their heat, echoing his cellar coal-hoarding against Đinh Hỏa Lân!)—and swap his generic flying sword for a named Cold-Iron Forging Hammer so 'The hammer without the fire' lands with real ringing weight.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cold-Iron Anvil Fold (Lãnh Thiết Cửu Điệp): A Metal/Physical forging-hammer art replacing generic Flying Sword Strike—striking twice to accelerate Ninth Blow's 9-hit fold counter without relying on a single spark of Fire."
+        ],
+        "new_items_or_sets": [
+          "Coal-Black Apron (Effect Upgrade — 'Smother the Coals') & Cellar-Key Forging Hammer (Hắc Thán Vi & Tàng Thán Châm Chùy): Giving his unique apron an anti-Fire spite rule where extinguishing or resisting an enemy Fire hit grants him a free Iron Hide Metal buff and lays 1 Quench mark on the foe."
+        ],
+        "new_effects_or_systems": [
+          "Cold-Forging vs. Fire-Forging Duality ('No Spark Needed'): Expanding Star-Quench Canon's two-branch design so Fire-less smiths like Cát Đoán Nhạc gain bonus Sundered/Physical crushing power specifically when zero Burn is present, creating a genuine philosophical rivalry with Fire-rooted smiths."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Star-Quench Canon's Brittle from Its Own Blow + Iron Hide Stance + Ninth Blow lets a bitter Fire-less smith triumph purely through cold-iron blocking and hammering.",
+        "biggest_gap": "His unique Coal-Black Apron has no item effect to express his coal-hoarding spite, and 'The hammer without the fire' swings a generic flying sword instead of a hammer."
+      }
+    },
+    "doan_to_ba": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Đoàn Tố Ba—'White Wave,' the Brave, Impatient, Deceitful heir of Trạc Anh Đài who rows the sixth boat with her divers, dreams of diving beneath the uncharted ice shelf, and secretly slips non-terrace-born Kim Hải Yến into dark-of-the-moon dives—is pure, exhilarating ocean adventure! First and foremost, she actually brings **TWO owned spirit fur seals** into combat—**Lãng Nhi** and **Tiềm Nhi** (`strikes=thuy`, `power_share=0.5` each)—turning the arena into a splashing coastal surf dive!\n\nHer three scriptures read like an epic maritime trilogy with zero dead modifiers: Still Moon Tide Scripture gives her tidal mastery; **Canglang Washing Body Canon (Thương Lãng Trạc Thể Kinh)**—named straight for her sect's 'Wash the Hat Strings' legend—delivers Wash the Hat Strings (holding breath underwater to regenerate health and halve Cold damage!), Wash the Feet (turning a heavy hit into body shield!), and Ninth Fathom (sinking into deep-water calm for 1 full second of total damage immunity!); and **Whale-Line Harpoon Rite** adds Throw the Iron (binding the foe on a qi-woven harpoon line!) and Haul In (reeling a Bound target in for massive +60%+ damage!). Even her Dao Tree sings of the deep arctic surf: Ice Pupil (+150 Cold res for diving beneath the ice shelf!), Whale Drinks, Spear Thrust, Long Spear, Nourishing Rain, and Rain on Bamboo!\n\nOnly two modest blemishes keep this thrilling diver at 8.5 strong instead of a 9.5 masterpiece: first, ten active arts across three canons plus Anchor Drop is a bit crowded—and Deep Lake Stance directly competes with Wash the Feet for the single stance slot—while her two beloved fur seals receive zero companion tree notables or seal-coordinated arts; second, for the head's daughter and best diver on the terrace, wearing two plain unnamed items (`mao` and `giap`) leaves her crying out for a signature Sixth-Boat Harpoon or Ice-Shelf Diving Charm!",
+      "how_to_improve": "Trim the slight 10-art bloat (such as letting Wash the Feet coexist cleanly beside Deep Lake Stance, or dropping redundant generic Anchor Drop once she carries a named Harpoon!) and give her one Beast-Bond notable or seal-diving synergy so Lãng Nhi and Tiềm Nhi actively assist Haul In. Equipping her with a bespoke Sixth-Boat Qi-Line Harpoon would crown her 'heir in the surf' fantasy.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Surf-Seal Flank Dive (Hải Báo Hiệp Lặn): A Water/Companion harpoon art where Lãng Nhi and Tiềm Nhi herd a Bound foe during Throw the Iron, extending Bound duration by 1 s to supercharge Haul In's scaling."
+        ],
+        "new_items_or_sets": [
+          "Sixth-Boat Whale-Line Harpoon & Dark-Moon Diver's Belt (Lục Chu Kình Lao & Sóc Dạ Thích Đới): A 2-piece heir set honoring her secret dark-of-the-moon dives, replacing plain Anchor Drop with a fast harpoon throw and granting Cold immunity while her seals fight beside her."
+        ],
+        "new_effects_or_systems": [
+          "Breath-Hold Depth Gauge ('Fathoms Under Ice'): A Trạc Anh Đài diving mechanic where Wash the Hat Strings and Ninth Fathom build 'Depth' stacks—trading brief silence/breath cost for massive Cold immunity, body shields, and explosive surfacing strikes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Two owned spirit fur seals + Canglang Washing Body Canon (Wash the Hat Strings / Ninth Fathom) + Whale-Line Harpoon + Ice Pupil / Whale Drinks conjures an unforgettable arctic-surf diver.",
+        "biggest_gap": "Ten arts with competing stances (Deep Lake vs. Wash the Feet), zero companion nodes for her two fur seals, and generic unnamed gear slightly crowd her brilliant concept."
+      }
+    },
+    "trac_thiet_can": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Trác Thiết Cán—'An iron trunk,' the Loyal, Calm, Forge-scarred, Body-tempered smith of the iron town and sworn brother of Ngạo Tuyết Phái's founder who refuses to alter history on a sword's tang and quietly forges Phó Ngạo Sương a travelling blade from the last good iron in the seam—feels rock-solid, dignified, and deeply authentic. Every single modifier across his five arts and five notables clicks with zero waste (twelve matched scoped mods, zero dead, 86.9% Trúc Cơ).\n\nPlum Through Snow Sword Canon honors his gate's martial pride ('Wears a sword, as the plum gate's canon asks') through Five Petals, Flying Sword, and Bloom in the Snow—which grants +15% sword crit and healing on sword crits below half health, turning a stubborn old warrior even deadlier when cornered in winter! Paired with Iron Hide Stance (+120 resistance, +35 block, Metal buffs on every hit taken) and his Metal Dao Tree (Sword Rainbow, Sword Heart, Sword Intent, Metal Skin, Vajra Bones), he plays like an unbending winter plum rooted in iron. And his bespoke Hide of the Thạch Khẩu Tiger (`ngt-thach-khau-tiger-hide`) adds a wonderfully grounded world-flavor effect via The Tiger's Weight: non-boss foes hesitate for a full second before daring to strike him, echoing his rugged Hunter lifestyle.\n\nThe only mild lore slip keeping him at strong rather than masterpiece is the opening half of his own thesis ('A smith with an axe for a hammer'): he carries neither an axe nor a smith's hammer (only his plain G2 flying sword and tiger-hide armor), and despite `luyen_khi:6`, Refiner, and Forge-scarred, nothing in his active kit yet reflects his iron-town smithy or the travelling sword he is secretly forging from the last good iron seam.",
+      "how_to_improve": "Give his G2 flying sword a bespoke identity—such as the Last-Seam Travelling Sword he is forging for Phó Ngạo Sương, or pair his Thạch Khẩu Tiger Hide with a Forging-Axe utility charm—so both halves of 'A smith with an axe for a hammer. Wears a sword, as the plum gate's canon asks' visibly live on his sheet and reward his `luyen_khi:6` craft.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Iron-Trunk Anvil Parry (Thiết Cán Châm Cách): A Metal/Sword defensive counter art fitting his literal name and smithy—ringing his sword flat like an anvil to block a heavy blow, gaining Iron Hide Metal buffs and sharpening Bloom in the Snow's crit edge."
+        ],
+        "new_items_or_sets": [
+          "Last-Seam Travelling Sword & Smith's Hammer-Axe (Mạt Mạch Hành Kiếm & Đoán Phủ): Pairing a named blade from his secret iron seam with Hide of the Thạch Khẩu Tiger so his sword cuts gain bonus artifact power from his `luyen_khi` skill."
+        ],
+        "new_effects_or_systems": [
+          "Beast-Hide Intimidation Aura ('Weight of the Kill'): Expanding The Tiger's Weight so hunter-forged trophies carry tangible opening-second intimidation against beasts and lower-realm foes, grounding xianxia monster-hunting trophies directly in combat pacing."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Plum Through Snow Sword Canon + Iron Hide Stance + Hide of the Thạch Khẩu Tiger (The Tiger's Weight) + 12 matched / 0 dead mods builds a rock-solid sworn-brother elder.",
+        "biggest_gap": "His thesis opens with 'A smith with an axe for a hammer,' yet he carries no axe, hammer, or smithing effect—only a generic G2 flying sword."
+      }
+    },
+    "bien_am_pham": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Biện Ám Phàm—'Dark Sail,' the Callous, Ambitious, Faithless night-gulf smuggler running Night Rain Market goods down the coast while secretly watering the Kim Sa lighthouse's winter oil with fish oil so ships wreck and keep her freight prices high—oozes shady coastal swagger! Her two scriptures fulfill her authored thesis ('A Water method bought in the market and the undertow verse every gulf fisher knows') with slick mechanical momentum: Still Moon Tide Scripture builds calm tidal depth and shield overflows, while Undertow Litany adds Seep-Through Palm (hybrid Physical/Water speeding her other arts), Marrow to Dew (paying 5% health for a huge 20%+ linh lực surge—utterly fitting a ruthless Gambler!), and Drag of the Deep (undertowing enemy timers!).\n\nWhat really steals the show is her bespoke relic, the Unlit Sail (`ls-unlit-sail`), carrying TWO pitch-perfect rogue-smuggler effects: Dark on Dark Water (hiding her boat past a bowshot on the open sea and making the very first enemy art aimed at her miss!) and Know the Way Out (+10% stacking escape chance after every failed flee!). Backed by Water Ring Step, Dry in the Rain, Undertow, and Tangled Current, she glides across the 85th percentile of Trúc Cơ like a ghost-junk cutting through fog.\n\nTwo modest cracks keep her at strong rather than masterpiece: first, her own unique Unlit Sail carries a dead scoped modifier (`stack_effect_pct +14 [thuy, debuff]`, since none of her arts lays Water/Ice debuff stacks—and Undertow's `[cold]` stats similarly miss her `water`-tagged kit!); second, equipping generic Metal Bleed needles (`cham` -> Needle Rain) feels slightly off-element beside seven pure gulf-Water arts, and nothing yet mechanizes her wonderfully sinister fish-oil lighthouse-smoking secret.",
+      "how_to_improve": "Change Unlit Sail's dead `[thuy, debuff]` stat to `[thuy, buff]` or `[curse]` effect (matching Drag of the Deep and Tangled Current!) and swap her off-element Metal Needle Rain weapon for a sinister Smoke-Oil Lantern or Dark-Water Gaff Hook so her lighthouse-sabotage secret and gulf-smuggler theme run 100% pure.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fish-Oil Lamp Smoke (Ngư Du Ám Yên): A Water/Curse/Mist art honoring her Secret—puffing greasy black lamp-smoke that blinds the foe (-20% accuracy), lays Water/Cold debuff stacks (activating Unlit Sail's dead mod and Undertow!), and wrecks their aiming rhythm."
+        ],
+        "new_items_or_sets": [
+          "Unlit Sail & Fish-Oil Flask (Vô Đăng Phàm & Ngư Du Hồ): Expanding her bespoke sail into a 2-piece gulf-smuggler set where dodging the opening strike via Dark on Dark Water immediately coats the foe in oily Slowed Time."
+        ],
+        "new_effects_or_systems": [
+          "Contraband Escape-and-Skim ('Night-Gulf Smuggler'): A rogue merchant combat option where triggering Dark on Dark Water or Know the Way Out lets smugglers snatch a tiny share of spirit-stones or buff stacks even when disengaging from a fight."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Unlit Sail's Dark on Dark Water + Know the Way Out paired with Undertow Litany and Marrow to Dew creates a sleek, ruthless, slippery gulf smuggler.",
+        "biggest_gap": "Her unique Unlit Sail has a dead `[thuy, debuff]` modifier, generic Metal Needle Rain sticks out from her pure Water kit, and her wicked fish-oil lighthouse sabotage has no combat voice."
+      }
+    },
+    "tan_thien_ly": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Tần Thiên Lý—'A thousand li,' the Diligent, Callous, Loyal, Scarred Herd Master of Mục Vân Trang who protects his breeding mares from the north-paddock white bear while quietly sending the oldest horses to a Mã Độ knacker each autumn—delivers one of the most cohesive, tactile cavalry-herder combat loops in the entire game! First, his owned plain spirit mare **Hồng Tông** (`truc_co s0`, Earth strikes, `power_share=0.5`) actually rides into battle beside him!\n\nAnd look at how all three of his scriptures interlock around horse and rider with zero dead modifiers: River-Ice Bucket Breath (`two-bucket-haul`) grounds his humble groom's grit with chilled-water body shields; **Cloud-Herding Body Canon** (`the-long-ride` building uncapped riding Momentum and body shield every time he OR Hồng Tông lands a hit, `run-with-the-herd` spending Momentum to boost Hồng Tông's speed +100% so horse and rider crash into the foe together, and `bridle-hand` seizing the enemy Bound while companions deal +35%!); and **Herd Call** (`whistle-home` cleansing fear/slow and hasting his mount, plus `the-herd-turns` calling a SECOND galloping spirit horse onto the field to stamp Slowed Time!). Backed by Solid Ground, Beast Pen, Five Peaks, and Five Grains, fighting him genuinely feels like getting run down by a steppe remount herd!\n\nOnly ONE hilarious bug (plus generic gear) keeps this thrilling herd master out of the 9.5 masterpiece tier: look at his authored thesis ('A lance and a felt coat') and his equipped weapon—**`Base mao` -> `Anchor Drop (Mao Trầm)`: 'The anchor drops on its chain!'** Just like Hàn Truy Phong in w16, a steppe cavalryman carrying a lance (`mâu`) got accidentally handed a slow six-second **naval ship's anchor (`mao`)** on the dry grasslands!",
+      "how_to_improve": "Immediately replace his comical ship's anchor (`mao` -> Anchor Drop) with a real Cavalry Lance (`thuong`/`mâu`) weapon base—ideally forged into a named Herd-Master's Lance and Felt Riding Coat pair honoring 'A lance and a felt coat'! Keep every single art of River-Ice Bucket Breath, Cloud-Herding Body Canon, and Herd Call untouched—they are pure steppe perfection.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "North-Paddock Bear Lance (Bắc Mục Cự Hùng Mâu): A swift Physical/Earth lance thrust replacing naval Anchor Drop—gaining bonus armor pierce when Hồng Tông strikes in the same pulse, honoring his wish to drive the white bear from the foaling paddock."
+        ],
+        "new_items_or_sets": [
+          "Cloud-Herd Cavalry Lance & Knacker-Road Felt Coat (Mục Vân Trường Mâu & Chiên Y): A 2-piece Herd Master set replacing his generic anchor and armor, preventing heavy blows from stripping more than a third of The Long Ride's Momentum while mounted with Hồng Tông."
+        ],
+        "new_effects_or_systems": [
+          "True Lance/Spear Base (`thuong`/`mau`) Separation from Anchor (`mao`): Eliminating the `mao` (anchor) vs. `mâu` (lance) homograph mix-up across steppe riders so horsemen charge with lances instead of dropping ship anchors on open plains."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Owned spirit mare Hồng Tông + Cloud-Herding Body Canon (The Long Ride / Run With the Herd / Bridle Hand) + Herd Call creates an electrifying, authentic steppe-cavalry stampede.",
+        "biggest_gap": "His thesis says 'A lance and a felt coat,' yet he accidentally wields a slow naval ship's Anchor (`mao` -> Anchor Drop) on the open plains, and lacks named Herd Master gear."
+      }
+    },
+    "diem_lac_nhan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Diêm Lạc Nhạn—'Fells the wild goose,' the Reclusive, Patient, Cruel Master of the Bow in Tuần Tùng Đường who secretly pays outer wardens a pelt for wolves shot from behind (defying founder Hứa Vãn Cung's honorable rule and costing a mule-driver his leg!)—makes a razor-sharp, ruthless foil to her own hall head! Best of all, her northern spirit eagle **Thương Mục** (`luyen_khi s3`, Wind strikes, `power_share=0.5`) actually flies overhead in combat, activating both her **Beast Pen** notable AND **Warden Geese Line**'s companion block anchor cleanly!\n\nHer scriptures ground her firmly in Tuần Tùng Đường's wolf-winter veteran crew: Pine Warden's Staff and Bow Canon (`pinning-arrow`, `wolf-ring`, `nocked-arrow`) pairs with Wolf-Winter Arrow (`the-leader-first`) to pin, delay, and pierce wards. Even the current Item DB workaround of putting bows on the `cham` (needle) base actually works in her favor here because her authored thesis deliberately leans into it—'Needle-arrows and an eagle'—making base-rolled Needle Rain's six bleeding darts feel like cruel barbed hunting arrows rather than an accident!\n\nThree modest gaps hold her at strong rather than masterpiece: first, her Dao Tree's Bamboo Joint carries a dead scoped modifier (`crit_chance_pct +6 [moc]`, since she has zero Wood-tagged arts!); second, wearing two completely generic unnamed items (`cham` and `dao_bao`) leaves her without a signature hawk-bow or any cruel back-shooting ambush mechanic to contrast her secret ruthlessness against Hứa Vãn Cung's code of honor; third, like Hứa Vãn Cung, she still awaits a true Bow (`cung`) base in the Item DB.",
+      "how_to_improve": "Replace dead-mod Bamboo Joint (`crit_chance_pct ['moc']`) with a pure Physical/Bow crit or Eagle-spotting notable so her tree achieves zero waste. Forge her a bespoke Northern-Woods Goose-Felling Bow (or Eagle-Feather Quiver) whose unique effect deals cruel bonus crit damage against Slowed or fleeing/evading foes—directly contrasting her secret 'shoot from behind' ruthlessness against Hứa Vãn Cung's noble rule!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Shot From Behind (Ám Tiễn Tòng Hậu): A ruthless Physical/Bow art honoring her Secret—dealing +40% crit damage and Bleed specifically when the foe is Slowed, evading, or using a movement art, acting as the dark mirror to Hứa Vãn Cung's honorable hunter code.",
+          "Eagle-Spotted Prey (Ưng Mục Tỏa Địch): A companion-bow synergy where each Wind strike from Thương Mục strips enemy evasion and primes her next Nocked Arrow with guaranteed crit."
+        ],
+        "new_items_or_sets": [
+          "Goose-Felling Yew Bow & Extra-Pelt Bounty Quiver (Lạc Nhạn Cung & Liệp Thưởng Tiễn Nang): A 2-piece rival-elder set distinguishing her visibly from Hứa Vãn Cung—converting Needle Rain's Bleed stacks into extra ward-pierce for The Leader First."
+        ],
+        "new_effects_or_systems": [
+          "Spotter-Beast Mark Sharing ('Hawk's Eye'): A hunter-companion mechanic where aerial spirit beasts like Thương Mục paint high-visibility marks on evasive targets, boosting bow accuracy and crit against agile foes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fielding her northern spirit eagle Thương Mục to anchor Warden Geese Line alongside Pinning Arrow, The Leader First, and bleeding Needle Rain crafts a sharp, ruthless foil to Hứa Vãn Cung.",
+        "biggest_gap": "Bamboo Joint's `[moc]` crit modifier sits dead, she carries zero bespoke bow relics, and nothing mechanically expresses her cruel 'shoot from behind' secret."
+      }
+    },
+    "phong_bach_ke": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Phòng Bách Kế—'A hundred counts,' Thiên Xu Tông's Patient, Deceitful, Cautious, Cold-detached resident envoy stationed inside rival Thính Vũ Lâu who secretly slipped a half-true third count to spymaster Nhiếp Vô Thanh and received a single pressed leaf in reply—has an evocative cold-war spy premise. His authored thesis sets his whole tone in one memorable, wry sentence: 'Has never drawn a blade at the Tower; would not get far.' Carrying a Metal folding fan (`phien`), taking Hidden Edge (`+2.6 stealth`), and keeping an escape tally (`Know the Way Out`) begin to paint that wary, unarmed diplomat surviving behind enemy lines.\n\nYet the actual combat build pulls directly against that thesis in almost every direction! First, just like archive copyist Thích Minh Thư in w13, this non-combatant envoy who 'has never drawn a blade at the Tower' is handed Dipper Handle Canon PLUS Hundred-Blades Canon—throwing swarms of Flying Blade Retinue swords, Sheathed Edge draws, and six bleeding Needle Rain assassination needles! Worse, his base folding fan rolls plain un-elemented Physical Fan Gust (`phys/-`), which actively **resets Dipper Handle's Metal-only star count** every time he waves his fan!\n\nSecond, his Dao Tree includes Dry in the Rain (`art_speed_pct +10 [thuy]`—a cute poetic wink at surviving inside Rain Tower, but 100% DEAD with zero Water arts!) alongside Hundred-Blades Canon's dead `[curse]` duration mod. Third, his lone named item—Way-Out Knot—literally belongs to another NPC (`holder=hoang_phu_duyen(other)`), leaving this shrewd spy with no pressed-leaf token or personal tally of his own.",
+      "how_to_improve": "Swap aggressive Hundred-Blades Canon (and flying-sword swarms) for cautious, defensive diplomat seals, wards, or deceptive Hư Thực feints that honor a man who 'has never drawn a blade at the Tower'! Replace his borrowed Way-Out Knot with his own Pressed-Leaf Spy Tally or Yearly-Count Fan (making his fan strike Metal-tagged or non-damaging so it stops breaking Dipper Handle's count!), and swap dead Dry in the Rain for a stealth/evade node matching his real roots.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "The Third Count, Half True (Tam Toán Bán Chân): A sly Metal/Seal diplomat art honoring his Secret—feeding false information to the foe that delays their highest-damage art and raises Phòng Bách Kế's evasion without drawing a single blade.",
+          "Unarmed Envoy's Fan-Screen (Sứ Giả Trì Phiến): A non-damaging Metal/Ward fan stance replacing count-breaking Fan Gust—absorbing opening hostility while charging his escape or counter-seal cleanly."
+        ],
+        "new_items_or_sets": [
+          "Nhiếp Vô Thanh's Pressed Leaf & Resident Envoy's Abacus-Fan (Áp Diệp Mật Tín & Trú Lâu Phiến): Replacing his borrowed `mf-way-out-knot` with his own signature spy-diplomat pair that grants stealth, escape bonuses, and bonus divine sense inside rival sect territories."
+        ],
+        "new_effects_or_systems": [
+          "Non-Aggressive Spycraft Escapes ('Count and Leave'): A diplomatic-envoy combat kit style where resident spies win or survive encounters through timed evasion, false counts, and guaranteed disengagements rather than flinging swarms of lethal flying swords."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His tense resident-spy biography inside Thính Vũ Lâu—trading a half-true count for Nhiếp Vô Thanh's pressed leaf—is wonderfully atmospheric political xianxia.",
+        "biggest_gap": "Handing Flying Blade Retinue and bleeding Needle Rain to an envoy who 'has never drawn a blade,' alongside count-breaking Fan Gust, two dead mods, and another NPC's unique knot, breaks his fantasy."
+      }
+    },
+    "trang_thiet_cuoc": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Trang Thiết Cước—'Iron Feet,' the Generous, Pragmatic, Gregarious former Pivot caravan master who lost his wagons to wolves, funded Tuần Tùng Đường out of his own shrinking silver, and quietly paid off a wounded Pivot driver as a 'wolf bite' to shield the hall from Diêm Lạc Nhạn's back-shooting scandal—is a deeply lovable, sturdy patron elder! The shining centerpiece of his build is his bespoke **The Caravan Bell of the Wolf Nights (`ttg-caravan-bell`)** with **Ring for the Wardens**: every 10 seconds, ringing the bell rallies the wardens for 3 seconds (-20% damage taken, +20% companion damage)—which ALSO directly activates **Warden Geese Line**'s Caravan Bell rally anchor (+8 block rating) on Pine Warden's Staff and Bow Canon! Paired with Second Night (Three Nights on the Road), Strong Sapling, Climbing Vine, Bell Rim, and Golden Bell with zero dead modifiers, he feels like a stout-hearted caravan boss holding the campfire circle.\n\nThree modest fantasy snags keep him at solid rather than strong or masterpiece. First, Ring for the Wardens explicitly empowers 'your companions' hits deal 20% more damage,' yet unlike Diêm Lạc Nhạn, Trang Thiết Cước has ZERO owned spirit beast or caravan-guard summon in solo combat, leaving half his signature bell's rally bonus unused! Second, his authored thesis promises 'A bell and a shield,' yet he wears no shield (`thuan`)—equipping only his bell and a Thunder-rod staff stand-in (`loi_truong`, flagged as a missing Staff base in the Item DB)—while half his active bar is archery (`pinning-arrow`, `nocked-arrow`) instead of bell, shield, and staff! Third, his generous silver-paying treasurer personality and Gambler lifestyle stay quietly in his stats rather than shining on his combat bar.",
+      "how_to_improve": "Give Trang Thiết Cước an actual Warden-Escort summon (or caravan mule/guard hound companion) so Ring for the Wardens' '+20% companion damage' and Warden Geese Line's companion anchor both fire! Equip him with a proper Caravan Shield (`thuan`) and replace his archery arrows (or add a staff-and-bell warding art) so 'A bell and a shield' rings true across every slot once a dedicated Staff (`con`) weapon base arrives.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rally the Wagon Guard (Hô Tụ Xa Vệ): A Physical/Staff companion-ward art calling a loyal pine-road wagon guard for 8 s—bringing Ring for the Wardens' +20% companion bonus and Warden Geese Line's full triple-anchor block straight to life!",
+          "Iron-Feet Shield Brace (Thiết Cước Định Thuẫn): A stout Physical/Earth shield-and-staff art fulfilling 'A bell and a shield' and honoring his literal name with unyielding block and damage reduction."
+        ],
+        "new_items_or_sets": [
+          "The Caravan Bell of the Wolf Nights & Wagon-Axle Buckler (Lang Dạ Đà Linh & Xa Trục Thuẫn): Completing a 2-piece Treasurer set with an actual shield and a dedicated Staff (`con`) base replacing `loi_truong`, letting every 10-second bell rally immediately refresh a body shield."
+        ],
+        "new_effects_or_systems": [
+          "True Staff Weapon Base (`con`) & Caravan-Rally Guards: Adding a proper Staff base to the Item DB (freeing Tuần Tùng and Xuyên Lâm staff-users from `loi_truong`) and letting merchant-patron leaders summon temporary hired caravan guards in duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Caravan Bell of the Wolf Nights (Ring for the Wardens) directly triggering Warden Geese Line's bell anchor beside Bell Rim / Golden Bell makes a stout, warm-hearted caravan patron.",
+        "biggest_gap": "His bell's +20% companion buff has zero companions, he equips no shield despite 'A bell and a shield,' and archery arrows crowd a bell-and-staff treasurer."
+      }
+    },
+    "an_thu_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Ân Thủ Sơn—'Keeper of the mountain,' the 82-year-old Brave, Patient, Maimed wild-raised hunter of the Kinh Trập ridge who has known for two years where the tiger king of Phục Hổ Cương sleeps yet secretly refuses to finish the kill because it would end his excuse to visit Sầm Vãn Nương's door—is wonderfully gruff, human, and tenderly written! Best of all, his combat build executes every single word of his authored thesis ('A hunter's canon, an iron-hide body manual, and a grey ridge hound') with zero dead modifiers and dead-center Trúc Cơ balance (51.1%, 1.009x median)!\n\nHis owned grey ridge hound **Bất Phệ** (`luyen_khi s3`, Metal strikes, `power_share=0.5`) hunts right beside him, empowered cleanly by **Beast Den** (`+10% companion power, +15% companion HP`) and three companion-health traits (Beast tamer, Wild-raised, Beast-bonded = +21%!). Even better, look at the organic synergy inside Tier-0 **Hunter's Reach Canon**: Pinning Arrow slows the prey, Nocked Arrow banks free arrows and triggers off Coils, and Coiling Thrust builds Coils on every bow/spear art and explodes into five Exposed thrusts when paired with Nocked Arrow within 3 seconds! Meanwhile, Tier-0 **Iron Hide Manual** (Iron Hide Stance) cleverly turns his `Maimed` (`evade_pct -4`) disability into rugged characterization: a one-limbed mountain veteran who can no longer dodge cleanly, so he hardens his hide and blocks blows straight on while his hound circles the flank!\n\nOnly two modest details keep this deeply endearing hunter at strong rather than masterpiece: first, equipping a coin-flicking weapon (`tien_tieu` -> Coin Shot: 'A flicked coin') feels strangely urban and foppish on a scarred mountain tiger-hunter walking Spear Thrust and Long Spear notables; second, he lacks a bespoke hunter's spear/bow relic or a subtle romantic nod to his two-year stalled hunt.",
+      "how_to_improve": "Swap his quirky `tien_tieu` Coin Shot for a rugged Mountain Hunting Spear (matching his Spear Thrust and Long Spear notables!) or a one-handed Maimed-Hunter's Throwing Spike that fits his disability authentically. Giving him a humble named Ridge-Hound Collar or Tiger-Track Token charm honoring Bất Phệ and his quiet visits to Sầm Vãn Nương's door would elevate a great Tier-0 build into a classic.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ridge-Hound Flank Snap (Sơn Khuyển Giáp Kích): A Metal/Companion hunter art where Bất Phệ lunges whenever Pinning Arrow slows the foe, adding 1 Coil toward Coiling Thrust and covering Ân Thủ Sơn's maimed blind side."
+        ],
+        "new_items_or_sets": [
+          "Phục Hổ Ridge Hunting Spear & Bất Phệ's Iron Collar (Phục Hổ Liệp Thương & Bất Phệ Thiết Hoàn): Replacing his out-of-place flicked coins with a weathered one-handed hunting spear paired with his hound's collar, granting Iron Hide bonus block whenever his hound attacks."
+        ],
+        "new_effects_or_systems": [
+          "Maimed-Veteran Adaptive Combat ('Fights Differently Now'): A flavorful synergy for the `Maimed` health trait where sacrificing evasion (`-4` evade) boosts block_rating, companion coordination, and one-handed weapon poise—turning disability into iconic fighting style."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His owned grey ridge hound Bất Phệ + Hunter's Reach Canon's Nocked Arrow / Coiling Thrust loop + Iron Hide compensating for his Maimed low evade nails his thesis at exact 1.01x Trúc Cơ balance.",
+        "biggest_gap": "Flicking coins via Coin Shot feels weirdly foppish for a maimed wild-raised tiger hunter carrying Spear Thrust and Long Spear notables."
+      }
+    },
+    "nhac_hoa_bi": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Nhạc Hoa Bì—'Birch bark,' the Diligent, Stubborn, slightly Greedy paper-mistress of Sương Tùng Các (Pavilion of the Frosted Pines) who runs the birch-bark paper road and secretly teaches talented first-year Bùi Tố Chỉ to smell a sheet's maker because the girl's hands are better than her own—brings wonderfully tactile northern craft to the wave! Her signature relic, the **Flag of a Hundred Wards (`st-hundred-wards-flag`)**, turns her terse authored thesis ('A flag of paper') into pure visual delight through **Sheets in the Wind**: every time she fires a `[ward]` art, a crisp blank sheet of birch-bark paper whips through the air at the foe for a free 0.35 Physical cut and 2 seconds of Slowed Time!\n\nHer main canon, Frost Pine Ward Canon (Sương Tùng Phù Kinh), supports that paper-ward mastery gracefully: Laid Ward hangs three uncapped Ward charges (free at fight start in `foreseen` battles!) that blast active foes with Off Guard and Chaos, while Frost on the Pine writes a crisp dampening frost-ward on herself that slows attackers—both immediately triggering Sheets in the Wind! Her evergreen winter-pine Dao Tree (Fir Needles, Winter Green, Evergreen, Creeping Vine, Binding Vine) grounds her squarely at exact 1.007x Trúc Cơ balance (50.8%).\n\nThree noticeable blemishes keep her at strong rather than masterpiece: first, two scoped modifiers sit completely dead (`tree:5780:attack_pct['moc', 'over_time']` and her own unique Flag's `stack_effect_pct +14 [moc, debuff]`) because none of her arts lays Wood debuffs or over-time ticks; second, Lamp-Oil Lance (referencing Tolls and Bells) and Marching Dirge (a martial march from Thorn and Ink Verses) feel slightly borrowed beside her serene birch-paper and tea-master character; third, Laid Ward references a Cold Night Lamp she does not own.",
+      "how_to_improve": "Let Frost on the Pine or Sheets in the Wind lay 1 Wood/Resin debuff stack (or respec Creeping Vine and her Flag's dead `[moc, debuff]` mod into `[seal]`/`[talisman]` potency) to cure both dead modifiers cleanly! Swap military Marching Dirge for a birch-resin paper-ward or Cold Night Lamp utility pair so every single art on her bar smells of pine frost and freshly pressed birch sheets.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pine-Resin Bark Seal (Tùng Nhựa Hoa Phù): A Wood/Talisman/Ward art replacing military Marching Dirge—sealing the foe in sticky frost-resin that lays Wood over-time debuffs (instantly activating both Creeping Vine and her Flag's dead Wood-debuff mod!) while whipping another blank birch sheet via Sheets in the Wind."
+        ],
+        "new_items_or_sets": [
+          "Flag of a Hundred Wards & Sương Tùng Cold-Night Lamp (Bách Phù Kỳ & Hàn Dạ Đăng): Pairing her bespoke flag with the Cold Night Lamp referenced right inside Laid Ward's rule—lifting Laid Ward's Chaos procs from 0.5 to 0.7 and honoring her midnight paper-craft lessons."
+        ],
+        "new_effects_or_systems": [
+          "Blank-Sheet Paper Craft ('Unwritten Talisman'): A Sương Tùng Các specialty where master paper-makers weaponize un-inked birch sheets for rapid slicing slows and emergency wards, celebrating the craft of the paper itself before a single rune is painted."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Flag of a Hundred Wards' Sheets in the Wind—whipping blank birch-bark paper cuts every time Frost Pine Ward Canon lays a ward—turns 'A flag of paper' into crisp, unforgettable craft.",
+        "biggest_gap": "Two dead Wood-debuff/over-time modifiers (including one on her own unique Flag) and borrowed Marching Dirge / Lamp-Oil Lance slightly muddy her frosty birch-paper purity."
+      }
+    },
+    "tieu_van_phong": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Tiêu Vấn Phong—'Asks after the blade,' the Embittered, Stubborn, Brilliant founder of Tầm Kiếm Đường turned away from Lê Hoa Am's gate who demands the abbess swear under oath why it is shut while secretly carrying a sealed letter dissolving his own hall into a guides' guild the day she does—is a breathtaking 9.5/10 minimalist masterpiece! Not a single wasted art, not a single dead modifier, not a single muddy note anywhere on his sheet.\n\nLook at the razor-pure three-art choreography that executes his authored thesis ('The man who asks: marks, then one answering cut') like a Kurosawa duel: **Ask** (1.4-second probing sword cuts stacking uncapped Ask marks, +5% crit each—like an embittered son knocking relentlessly at a closed gate!), **The Silent Place** (listening at the seal to make his next strike bypass 35% of wards and ignore 80 resistance), and **The Blade Answers** (consuming every Ask mark for one thunderous finishing cut scaling +15% damage and +8% pierce per mark!).\n\nHis bespoke 2-piece set, **The Map Wall (`tk-map-wall`)**—The Asking Blade with its 412 notches and the Hunter's Map Coat carrying every cave on the wall—crowns that rhythm with **The Answer**: each Ask mark adds +10% crit damage to The Blade Answers, and spending 5+ Ask marks ignores half the foe's ward shields! And best of all, after seeing Keystone **Keen Edge (Lợi Phong)** sabotage block-tanks and zero-crit judges across earlier waves, Tiêu Vấn Phong **SOLVES KEEN EDGE TO PERFECTION**: zero wasted block stats, towering crit chance from uncapped Ask marks + Sword Heart/Intent + The Asking Blade, turning Keen Edge's `+83.3% crit damage` and block-ignore into an unstoppable single-cut reckoning! Even his Nourishing Rain / Rain on Bamboo water-root notables quietly sustain his stubborn vigil outside the hermitage.",
+      "how_to_improve": "Preserve this surgical three-art masterpiece and The Map Wall set completely—it is a gold standard for lean, readable swordcraft! Only one tiny quality-of-life tweak would elevate it to 10/10: ensure The Silent Place's ward-bypass buff prioritizes The Blade Answers rather than getting accidentally consumed by a 1.4-second Ask probe, and eventually anchor his ascension into Kiếm Đạo (Sword Heart) or Hận Đạo.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Four-Hundred-and-Twelfth Notch (Tứ Bách Thập Nhị Khắc): A Kiếm Đạo reserve sword counter honoring the 412 notches on The Asking Blade—triggering once a fight when a foe's ward absorbs a hit to add 2 immediate Ask marks without breaking his probing cadence."
+        ],
+        "new_items_or_sets": [
+          "Sealed Guides'-Guild Charter (Phong Hàm Dẫn Lộ Thư): A poignant narrative keepsake tied to his Secret—unlocking a bittersweet post-lawsuit choice that either sharpens The Asking Blade into pure Kiếm Đạo finality or transforms his Map Coat into a master wilderness guide's relic."
+        ],
+        "new_effects_or_systems": [
+          "Finisher-Targeted Buff Priority ('Save the Answer'): Letting setup buffs like The Silent Place explicitly wait for heavy spender arts (`The Blade Answers`) instead of getting spent on 1.4 s probing fillers (`Ask`), making lean probe-and-finish sword duels feel electric."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Three surgical arts (Ask -> The Silent Place -> The Blade Answers) + The Map Wall 2pc + cleanly solved Keen Edge turns 412 bitter knocks at a shut gate into pure swordcraft poetry.",
+        "biggest_gap": "The Silent Place's next-hit ward bypass can occasionally be sniped by a 1.4 s Ask probe instead of landing on The Blade Answers—the sole microscopic seam in a near-perfect build."
+      }
+    },
+    "ta_thanh_thuoc": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Tạ Thanh Thước—'The blue magpie,' Patient, Devout, Honest co-founder of Bách Vũ Các tending the moulting lofts while longing for the hundredth feather for her fan and her son's return, secretly selling duplicate feathers in the dark of the moon to pay a stone-cutter for a memorial marker for lost Ổ Tùng Lâm—is a luminous, deeply tender 9.0/10 masterpiece! Every single slot on her character sheet sings with effortless unity across **eighteen matched scoped modifiers and zero dead mods**.\n\nFirst, her namesake blue magpie **Quy Thước** (`luyen_khi s3`, Wood strikes, `power_share=0.5`) flies right alongside her in combat, backed by three companion traits (Beast tamer, Wild-raised, Beast-bonded) and three pure bird-loft notables (Beast Pen, Beast Claw, Spirit Lantern)! Second, her two sect canons weave avian gentleness and fiery plumage into a lean three-art loop: **Roosting Branch Canon** sends bonded birds swooping via Loose the Flock and shields her with Under the Wing—where a bird literally intercepts an enemy hit as a decoy and flutters back to the branch to heal her 5%! Beside it, **Moulted Feather Fan** sweeps four burning feathers via Shed Feathers Burn, extended by the passive Hundred-Feather Fan ('for each different feather kind in the holder's fan, her Fire stacks last longer') and Wutong Perch / Broad Leaf.\n\nAnd crowning the entire biography is her bespoke unique weapon: the **Fan of Ninety-Nine Feathers (`bvc-ninety-nine-feather-fan`)**—leaving the hundredth socket palpably, heartrendingly empty until her son comes home! Only giving that iconic 99-feather fan a bespoke item effect (and expanding her terse two-word build_note 'The lofts.') could make this beloved bird-keeper shine any brighter.",
+      "how_to_improve": "Give the Fan of Ninety-Nine Feathers a poignant unique item effect celebrating its empty hundredth socket—such as granting Quy Thước a fiery companion follow-up whenever Shed Feathers Burn lands, with a quest-evolvable 'Hundredth Feather Filled' ascension once her storyline resolves! Also expand her two-word build_note to highlight her roosting-branch birds and ninety-nine-feather fan.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Magpie's Returning Branch (Thanh Thước Quy Chi): A gentle Wood/Fire companion-fan art that triggers whenever Under the Wing's bird decoy returns to heal her—igniting the moulted feathers already on the foe for a brief burst without disturbing her peaceful three-art rhythm."
+        ],
+        "new_items_or_sets": [
+          "Fan of Ninety-Nine Feathers (Effect Upgrade — 'One Empty Socket') & Stone-Cutter's Duplicate-Feather Pouch: Giving her bespoke fan a bittersweet 99-feather passive (bonus Burn duration & companion speed while waiting for the 100th feather) that evolves into a full Hundred-Feather Fan upon quest completion."
+        ],
+        "new_effects_or_systems": [
+          "Quest-Completable Artifact Evolution ('Fill the Hundredth Socket'): A signature narrative-item progression system where unfinished personal relics like the Fan of Ninety-Nine Feathers visibly transform in name, art, and power when a character's core Wants are fulfilled."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Owned blue magpie Quy Thước + Under the Wing's bird-decoy heal + Fan of Ninety-Nine Feathers + 18 matched / 0 dead mods makes a tender, unforgettable loft-keeper.",
+        "biggest_gap": "Her poignant Fan of Ninety-Nine Feathers lacks a bespoke item effect for its empty hundredth socket, and her two-word build_note undersells her rich lore."
+      }
+    },
+    "lieu_da_thai": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Liễu Đa Thải—'Gather more,' borrowing Vương Duy's beloved Red Beans longing poem and twisting it into velvet-gloved demonic hospitality—is wicked, seductive, literary xianxia gold! Mistress of the gracious door at Hồng Đậu Trang (Manor of the Red Beans) with towering Charm (`mi_luc:84`), she greets guests with a warm smile, pours a lethal second cup, and quietly slips a sleeping draught into Tề Vong Quy's night tea so he stays out of the guests' wing. Her authored thesis ('Charms first, poisons second, and never a fair fight') leaps off the screen through her main scripture, **Canon of Longing (Tương Tư Kinh)**!\n\nWatch how sinisterly clever those three poem-named arts interlock: **A Branch in Spring** plants a red-bean poison inside the guest that grows by +1 Wood stack every second it goes un-cleansed; **The Second Cup** Charms the target for 2 seconds—pausing both sides' active attacks so nobody disrupts the polite tea service while her planted red-bean poison quietly ripens inside their veins, then weakening their next strike by 20%!; and **Gather More** (her literal namesake art!) harvests every ripened Wood poison stack for Chaos damage and healing scaled by BOTH stack count AND how many seconds the poison has aged! Her bespoke **Fan of the Gracious Door (`hd-gracious-door-fan`)** seals the trap with **The Second Cup Is Poured**: after 20 seconds of lingering hospitality, her Wood poisons hit 10% harder and Charmed lasts a full pulse longer! Backed by Tangled Current and Venom Surge, she feels utterly venomous and unforgettable.\n\nTwo clear blemishes keep her just shy of a 9.5 masterpiece: first, her auxiliary Thorn and Ink Verses brings military **Marching Dirge** (drumming a faster march!) and self-harming **Blood-Ink Writ** (paying 8% of her own health!)—both feeling strangely harsh and un-ladylike for a silk-robed hostess who 'never fights fair' and poisons tea behind a smile; second, her Dao Tree's Reed Spear carries a dead `[thuy]` attack modifier because she slots zero Water arts.",
+      "how_to_improve": "Swap Reed Spear's dead `[thuy]` attack node for a pure Charm/Poison or evasion notable, and replace military Marching Dirge and self-bleeding Blood-Ink Writ with a soothing Sleeping-Draught tea ward or gentle guqin-lullaby curse matching her Qin player lifestyle and Tề Vong Quy night-tea secret—so her entire combat loop stays silk-smooth, unhurried, and wickedly polite.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Night-Tea Sleeping Draught (Dạ Trà Miên Dược): A Wood/Curse/Charm tea-pouring art honoring her Secret and `dan_dao:3`—replacing military Marching Dirge with a fragrant cup that lays Slowed Time and prevents enemy cleanses while A Branch in Spring ripens.",
+          "Gracious-Door Guqin Veil (Nhã Môn Cầm Tán): A subtle Song/Charm ward matching her Qin player lifestyle—absorbing blows gracefully to buy time past the 20-second mark for The Second Cup Is Poured."
+        ],
+        "new_items_or_sets": [
+          "Fan of the Gracious Door & Red-Bean Teapot (Nhã Môn Phiến & Hồng Đậu Trà Hồ): Expanding her fan into a 2-piece Hồng Đậu Trang hostess set where every pulse spent Charmed ages planted Wood poisons twice as fast for Gather More."
+        ],
+        "new_effects_or_systems": [
+          "Ripening-DoT Charm Synergy ('Polite Delay'): Expanding Canon of Longing's brilliant Charm-pauses-combat-while-poison-ages interplay into a signature Hồng Đậu / Mị Đạo archetype where velvet delays let venom mature into devastating harvests."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Twisting Vương Duy's Red Beans poem into Canon of Longing (A Branch in Spring + The Second Cup Charm letting poison ripen + Gather More) and Fan of the Gracious Door is sheer seductive genius.",
+        "biggest_gap": "Military Marching Dirge, self-bleeding Blood-Ink Writ, and dead `[thuy]` attack on Reed Spear jar against a silk-robed hostess pouring poisoned night tea."
+      }
+    }
+  }
+}

@@ -1,0 +1,339 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w03",
+  "reviews": {
+    "hinh_trong_son": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Hình Trọng Sơn oozes gritty, borderland-garrison atmosphere: Warden of Lạc Hà Tông's Miasma Watch at the ruin of Vô Định Thành, embittered by the Compact, secretly drafting a war pact with Thính Vũ's Cố Dạ Lan while running a green-lantern night truce across the river and paying for unsettling Minh Loan war bells in miasma bronze. His complete 3-piece set, **The Miasma Watch (Thủ Chướng Tam Bảo)**—passed from warden to warden since 806—nails that eerie swamp-sentinel mood. **The Flame Turns Green** on his Lantern directly echoes his secret green-burning river lantern, turning green whenever he carries poison or Corpse Rot and burning them off twice as fast! And **Outlast the Grey (3pc)** heals him for every shed poison stack while locking any foe who reaches 6 Earth stacks in a 1.5-second time-stop and 2-second Bound snare. Paired with Drifting Sunset Cloud True Canon (Sunset Cloud, Sinking Weight, Last Light on the Field), Autumn Water and the Long Sky (One Colour, Geese Startled by the Cold), and Mountain's Weight, you genuinely feel a grim, poison-hardened watchman grinding foes down inside grey mist.\n\nThree tangible lore-mechanical gaps keep him at a grounded 7.0 rather than a 8.5 stand-out. First—just like Lục Thanh Sam's missing Mountain Cleave—**Outlast the Grey** explicitly promises that each shed poison stack *'loads 1 Earth stack onto your next anchor hit (Anchor Drop),'* and his own thesis begins *'Drops the anchor...'*—yet **he has NO Anchor Drop art anywhere in his kit**, nor does Anchor of the Ruin Warden grant one! Second, his tree notable **Millstone** carries a dead scoped modifier (`attack_pct['tho', 'slow']`) and its Grinding Weight trigger never fires because he owns zero `slow`-tagged arts; similarly, Autumn Water and the Long Sky's **Geese Line** passive promises block rating for holding a Standard and Geese Stance that don't appear in his bar. Third, his Way of Hatred (Hận Đạo — Grudges) and his sinister Minh Loan war-bell/backroom-pact scheming barely touch how he actually fights.",
+      "how_to_improve": "Grant an active 'Anchor Drop' art directly from Anchor of the Ruin Warden (`lh-ruin-warden-anchor`) so Outlast the Grey's poison-to-anchor loading rule and his own thesis ('Drops the anchor') actually function! Replace the dead Millstone notable with a live Earth-debuff or Miasma-endurance node, and add a Way of Hatred grudge hook or self-miasma trigger so The Flame Turns Green isn't wholly dependent on fighting poison enemies.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ruin-Warden's Anchor Drop (Phế Thành Trầm Mao — Earth/Heavy Art, granted by Anchor of the Ruin Warden): Drops the iron watch-anchor as a slow Earth slam (fixing BOTH the missing Anchor Drop trigger in Outlast the Grey AND waking up Millstone's dead `[tho, slow]` modifier!), unleashing every loaded poison-shed Earth stack at once.",
+          "Bell of Miasma Bronze (Chướng Đồng Chiến Chung — Earth/Hatred Curse Seal): Echoes his secret Minh Loan war bells bought with buried miasma bronze—inflicts a pulse of Corpse Rot on both sides (deliberately lighting his own Lantern green!) while rattling enemy Dao Heart and delaying movement arts."
+        ],
+        "new_items_or_sets": [
+          "Green-Lantern Ferry Tally (Lục Đăng Dạ Phù — Secret Intrigue Keepsake): Ties to his covert night truce with the Tùng Đào river captain—grants bonus evasion or first-strike ambush power against river/water foes when the Watch lantern burns green."
+        ],
+        "new_effects_or_systems": [
+          "Breathe the Grey (Ẩm Chướng Tự Luyện — Miasma-Warden Keystone): Allows Poison-proofed border wardens to draw ambient miasma onto themselves each 6 seconds in combat, guaranteeing reliable self-triggers for lantern/cleansing sets even against non-poison opponents."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Miasma Watch 3-piece set—especially the Lantern burning green to shed poison/Corpse Rot and binding foes at 6 Earth stacks—vividly evokes a grim watchman outlasting the ruins of Vô Định Thành.",
+        "biggest_gap": "His 3-piece set and build thesis explicitly rely on 'Anchor Drop,' yet he has no Anchor Drop art in his kit, alongside a dead Millstone `[tho, slow]` notable."
+      }
+    },
+    "thai_le_tuyet": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Thái Lê Tuyết is serene, snow-hushed Xianxia perfection—the Abbess of Lê Hoa Am standing vigil over Hoắc Hàn Quang's sealed cave (the very swordsman Mạc Quy Khư #001 sent to meet heaven with empty hands in 699!). Everything about her build feels steeped in Buddhist restraint, monastic frost, and gentle finality. Look at her complete 3-piece set, **Pear-Blossom Vigil (Lê Hoa Thủ Tịch)**, and its astonishingly poetic 3-piece rule, **Until It Stops Wanting (Chí Bất Dục Chiến)**: every Winter Toll Canon art she casts while a foe is held by her Frost Seal extends the seal hold by a second and reduces the enemy's damage by 5% for ten seconds—*stacking with no ceiling*! She does not butcher her opponent in a frenzy; she tolls the bell and lays seal after seal until the foe's violence simply freezes away and stops wanting to fight. Even better, her **Bell of the Frozen Bolt**—cast from the ice of that fatal 699 tribulation—rings on every fifth Winter Toll cast to freeze the enemy's clock for half a second!\n\nHer three scriptures interlock with surgical elegance and **zero dead scoped mods (26 matched, 0 dead!)**. **Winter Toll Canon** stacks permanent Ice under **Frost Seal** (`9001`), adding Heavy Breath curses and black-ice brittleness; **Sealed Cold Sutra** adds **Lay the Seal** (stopping the enemy's clock on the fourth seal) and **Sit Against the Door**—literally meditating against Hoắc's cave door beside Deep Winter Form to thicken her ward and stretch her seals by 30%; and **Pear Blossom Snow Sword** brings **Eighth-Month Snow** (punishing pressing aggressors with falling pear-blossom frost) and **One Branch of Pear** (a single surgical thrust piercing 50% of wards against frozen foes). Paired with **Way of Sealing (Trấn Đạo — Seal Arts / Prison)**, Buddha's path, Frost-veined, and her poignant Waning Years trait, she radiates quiet, unbreakable abbess authority.\n\nOnly the lightest touch could elevate this further: her catalogue Moonrime Flying Sword references Stilled Hour Sutra on Moon Stills the Tide (a scripture she doesn't slot, though its 10-Ice + 2-Slowed-Time trigger works smoothly anyway), and her dramatic secret—two unsigned letters to the Hall of Cold Law, one naming the sword above Hoắc's gate—offers rich untapped story-combat potential.",
+      "how_to_improve": "Reflavor Moonrime Flying Sword's Moon Stills the Tide synergy (or grant it an explicit Sealed Cold Sutra tag alongside Stilled Hour Sutra) so all nine of her arts feel wholly native to Lê Hoa Am. Consider adding a subtle 'Buddha's Path / Waning Years' vow mechanic that rewards her final 1202 pilgrimage to Hoắc Hàn Quang's cave with her chosen successor.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "The Two Unsigned Letters (Nhị Phong Vị Ký — Ice/Seal Reserve Art): Echoes her secret—while reserved, lets her choose at fight start between 'Barred Gate' (extra ward and damage dampening against aggressive Pressing foes) or 'Sword Above the Gate' (bonus penetration and sword crit against righteous-sect challengers).",
+          "Vow of Non-Strife (Vô Tranh Giới — Trấn Đạo/Buddha Ward): Rewards her monastic Buddha's Path—while the enemy carries 3+ stacks of Until It Stops Wanting, converts excess enemy damage reduction into calm linh lực recovery and cleansing."
+        ],
+        "new_items_or_sets": [
+          "Hoắc's Left Sword (Hoắc Hàn Quang Tàn Kiếm — Cave-Seal World Relic): Connects Thái Lê Tuyết directly to Mạc Quy Khư (#001)—a sealed relic hanging above the hermitage gate that can only be claimed if the 1202 vigil breaks, altering both Lê Hoa Am's and Dục Nhật Đảo's destinies."
+        ],
+        "new_effects_or_systems": [
+          "Pacification Victory (Bất Chiến Nhi Khuất — Trấn Đạo Keystone): When an opponent's outgoing damage dampening from your seals reaches 50% or their arts are all delayed simultaneously, forces an instant 'Subdued' stun/surrender window—turning Until It Stops Wanting into a true Buddhist win condition."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pear-Blossom Vigil's 'Until It Stops Wanting'—stacking uncapped pacification and seal extensions alongside the tribulation-cast Bell of the Frozen Bolt and Sit Against the Door—is pure monastic Xianxia poetry.",
+        "biggest_gap": "Her catalogue Moonrime Flying Sword references Stilled Hour Sutra (which she doesn't run), a tiny seam in an otherwise spotless 26-matched, 0-dead-mod masterpiece."
+      }
+    },
+    "uy_thuong_dien": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Úy Thương Điền is a warmly grounded, quietly rebellious rural elder—keeper of the flood terraces below Trúc Thực Viên who wants just one fallow year for the bamboo grove and secretly tends a backup sixty-year grove at Tử Trúc Lâm from pre-1050 seed so the sect survives if Ninh Trúc Thực's (#029) Fire-forced grove collapses. Her combat engine captures that flood-terrace spirit with genuine charm: **Flooded Field Verse** lets her **Open the Sluice** without overwriting **Rooted Form**, drenching the ground in 3 stacks of Slowed Time while her Chaos and Wood poison ticks ignore 80 resistance, then slamming foes into **Paddy Mud** (Bound, Off Guard, and timer-delayed). Her complete 3-piece set, **The Rain Record (Vũ Ký Tam Bảo)**—carried back and forth to her secret grove right under Ninh's nose!—completes the agricultural metaphor beautifully: **Rain-Measure Gourd** doubles her flood length (`Measured Flood`), and **The Flood Feeds the Garden (3pc)** grants a Wood buff every second the terrace is flooded before cashing those Wood buffs in as a wave of healing when the water recedes.\n\nTwo clear mechanical-lore cracks pull her down into solid 7.0 territory. First, look at her sole Keystone, **Water Begets Wood** (*'Your Water buff stacks also count as Wood buff stacks'*), AND two of her five tree notables (**Rising Tide** and **Moon over the Tide**, both granting `+16% stack_effect_pct['thuy', 'buff']`): across all six of her combat arts, **she generates ZERO Water buff stacks!** Open the Sluice creates a flood counter and Paddy Mud lays Water *debuffs* on the foe, leaving both tree notables dead and the headline rule of Water Begets Wood completely idle! Second, her path trait calls her a **One-element devotee** (*'Has cultivated a single element to the exclusion of all else'*), which clashes directly with a dual Water-and-Wood spirit farmer whose main canon is Wood (`Verdant Cycle`), whose 3-piece set grows Wood buffs, and whose thesis celebrates drowning the ground so the garden's Wood can do the rest.",
+      "how_to_improve": "Either add Water-buff generation to Open the Sluice (e.g., gaining 1 Water buff per second of flood so Water Begets Wood and Rising Tide/Moon over the Tide burst to life—literally letting the flood water become Wood growth!) or swap those two dead Water-buff notables and Water Begets Wood for live Flood/Poison/Wood-regrowth nodes. Replace the contradictory One-element devotee path trait with a dual-element or patient-farmer trait matching her Water-feeds-Wood Dao.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fallow Season Sluice (Hưu Canh Tích Thủy — Water/Wood Ward): Honors her Want for one fallow year—generates 3 Water buff stacks (immediately waking up Water Begets Wood, Rising Tide, and Moon over the Tide!) while banking terrace moisture that bursts into Wood healing if she refrains from attacking for 2 seconds.",
+          "Backup Grove of Tử Trúc (Tử Trúc Dự Lâm — Wood/Water Reserve Art): Mirrors her secret second grove—while reserved, stores half of any Wood stacks spent by Harvest Bloom or The Flood Feeds the Garden as a hidden reserve that blooms automatically if she falls below 40% HP."
+        ],
+        "new_items_or_sets": [
+          "Pre-1050 Seed Tin (Cựu Chủng Thiết Hạp — Story Keepsake): Links Úy Thương Điền directly to Ninh Trúc Thực (#029)—an event relic that unlocks a reconciliation scene between the two elders and lets her flood terraces soothe fire-poisoned soil."
+        ],
+        "new_effects_or_systems": [
+          "Terrace Irrigation Cycle (Thủy Điền Luân Canh — Thủy/Mộc Keystone): Alternating a Water art and a Wood art grants 1 Water buff stack and extends active flood/field durations by 1 second, closing Fire and Metal arts—tailor-made for spirit-farm irrigation elders."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Open the Sluice -> Paddy Mud -> Rain-Measure Gourd -> The Flood Feeds the Garden turns rice-and-bamboo terrace irrigation into an endearing, cohesive Water-Wood loop.",
+        "biggest_gap": "Her Keystone (Water Begets Wood) and two tree notables rely on Water buff stacks that none of her six arts generate, while her 'One-element devotee' trait contradicts her dual Water-Wood fantasy."
+      }
+    },
+    "ve_van_co": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Vệ Văn Cơ is a razor-sharp narrative foil to his estranged master Thẩm Bắc Thần (#022)—Củng Tinh Quán's runaway formation master selling the abbey's star-script by the stone in Tinh Hán Thành, yet too quietly loyal to accept payment to unmake his master's failing 806 wards around the Vạn Cốt Trủng barrow. Look at how brilliantly his combat kit expresses *'a runaway who copied the abbey's craft and made it portable'*: he retains **Bowing Stars Canon** (The Stars Bow, Fixed Pole) and **Armillary Array Canon** (Ring of the Hour, The Handle Turns, and the rotating 5-second clockwork of The Twelve Hours), and then welds on his own mercenary innovation, **Loom of Letters Array Canon**—where **Relay the Grid** re-inks star-script for +60% formation cast speed and cooldown cuts, and **Walking Ward** carries a mobile Composed field that refreshes his active array.\n\nHis complete 3-piece set, **The Carried Array (Huề Trận Tam Bảo)**, is pure gold: *'the seal he cut the year he left the abbey, the flag he copied from its pattern, the shield he bought with his first fee. Củng Tinh wants the flag back more than it wants him.'* Mechanically, **Carried Array** cuts relaid formation time in half, and **The Array Comes With Me (3pc)** ensures his formation diagram opens *even in an ambush or blind fight at fight start*—immediately lighting up his **Earth Vein Tap** Keystone from pulse zero so he never suffers its zero-regen downside—while answering every hit taken inside his field with retaliatory array damage! Even his Đạo Đồ tree (Portable Cave Abode, Quicksand Array, Array Gate, Shield Formation) screams mobile array architect.\n\nOnly one glaring mechanical slip keeps him from an effortless 8.5–9.0 masterpiece: both his **Flag of the Carried Array** (`+24%`) and his **2-piece set bonus** (`+10%`) invest heavily into `stack_effect_pct['tho', 'buff']`, yet across all six of his arts he generates **ZERO Earth buff stacks** (he only applies Earth *debuffs* to enemies!). Fixing those two dead lines on his own bespoke set would polish this runaway star-architect to a mirror sheen.",
+      "how_to_improve": "Change the two dead `stack_effect_pct['tho', 'buff']` modifiers on Flag of the Carried Array and The Carried Array 2-piece bonus to `stack_effect_pct['tho', 'debuff']` (or have Walking Ward / Relay the Grid grant 2 Earth buff stacks on cast) so his signature gear stops wasting +34% stat budget. Consider adding one subtle metal-seal or barrow-ward touch to reflect his `kim: 60` root and his poignant Vạn Cốt Trủng secret.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cornerstone of 806 (Bát Linh Lục Trận Cước — Earth/Metal Formation Ward): Echoes his secret discovery of Thẩm Bắc Thần's failing Vạn Cốt Trủng barrow wards—lays a reinforced Earth-Metal anchor that grants 3 Earth buff stacks (instantly waking up his Flag and 2pc bonus!) and blocks ambush crits.",
+          "Paid by the Stone (Án Thạch Khởi Trận — Trận Đạo Reserve Art): Honors his hired-craftsman ethos—spends a tiny pouch of spirit stones (or reserves Qi) to lay a second non-conflicting array node at battle start, making every hired stand feel meticulously prepared."
+        ],
+        "new_items_or_sets": [
+          "Cloud Bridge Outer-Ring Deed (Vân Kiều Ngoại Hoàn Khế — Story Talisman): Ties to his Want ('to be paid for the Cloud Bridge's outer ring'—connecting him right into Tô Vãn Chiếu's #020 Lạc Hà move!)—grants bonus formation speed and extra retaliation when defending fixed ground."
+        ],
+        "new_effects_or_systems": [
+          "Ambush-Proof Architect (Tùy Thân Bố Trận — Trận Đạo Keystone): Generalizes his runaway-master fantasy—your first two formation arts cast at double speed and grant a starting stance ward even when ambushed, closing long-channel heavy strikes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Carried Array opening his diagram at fight start even in an ambush—immediately fueling Earth Vein Tap and answering blows through Loom of Letters—makes him an unforgettable runaway formation mercenary.",
+        "biggest_gap": "Both his unique Flag of the Carried Array and his 2-piece set bonus invest +34% into Earth buff stacks (`['tho', 'buff']`) that none of his six arts can generate."
+      }
+    },
+    "dong_hong_lo": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Đồng Hồng Lô is rich, smoky, lived-in alchemist-patriarch storytelling: 440 years old, Head of Hồng Lô Cốc ('the furnace that never cools'), feverish with inward Fire Poison, quietly shaving off his own saved Nascent Soul fire-jade to pay an ancient 1144 ash contract to Băng Tâm while clutching his sect's succession regalia. That succession tension shines through his intentionally incomplete **2/3 Water Over Fire (Thủy Hỏa Ký Tế)** set: Đồng carries the **Nine-Year Ember** censer and founder's **Coal-Carrier's Ring**, while Tần carries the missing **Snow-Melt Gourd**, and *'Đồng has not offered the ember, and Tần has not asked for it.'* Even without the third piece, **Nine-Year Ember (It Does Not Cool)** makes his thesis literal—his Burn stacks refuse to expire when foes evade and even reignite after a heavy cleanse!\n\nHis seven-art dual-canon loop is genuinely thrilling and spotless on scoped mods (`16 matched, 0 dead`). **Red Sun Scripture** (Brazier Form, Flint Volley, Furnace Heart, Twin Flame Echo) piles roaring heat and retaliatory burns; **Water Over Fire Canon** introduces **Steam from the Jacket** (turning enemy Burn stacks into scalding Fire-and-Cold steam bursts that heal him!) and **The Pot Is Finished (Ký Tế)**—an inspired alchemical balance posture sitting beside Brazier Form that kindles both 1 Fire and 1 Water buff for cheaper Fire casts and faster heals, *complete with a realistic cauldron-backlash hit if either element runs dry!* Paired with Furnace-Mouth Gourd, `dan_dao: 9`, Alchemist's Heart, and Way of Fire (Pill Fire), he feels completely like an overworked grandmaster alchemist fighting right out of his cauldron.\n\nTwo modest blemishes hold him just shy of a 8.5 masterpiece. First, his tree notable **Volcano** carries the **Eruption** effect (*'Your costly Fire arts (cost share 10% or more, the costly tag) deal L5 +15'*), yet **none of his seven arts carry the `costly` tag** (they all cost 3–4% Qi!), leaving Eruption completely dormant. Second, three separate Burn spenders (Furnace Heart, Steam from the Jacket, Gourd Swallows the Flame) compete to consume the same Burn pile—gently tugging against his thesis that he 'piles Burn and lets it wait'—while his Alchemist's Heart Keystone and four alchemy notables lean heavily on combat pills not yet visible in his duel loadout.",
+      "how_to_improve": "Swap Volcano (whose Eruption effect has zero `costly` Fire arts to buff) for a Burn-duration or sustained-ember notable like Long Burn or Prairie Fire so his 'piles Burn and lets it wait' thesis shines without wasted passives. Give him one visible combat pill or cauldron-steeping art so Alchemist's Heart and his four pill notables pay off visibly in duels, and consider trimming one redundant Burn spender so his Burn stack stays high for Kindled Wound.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Shaved Fire-Jade Pill (Tước Hỏa Ngọc Đan — Alchemy/Fire Combat Pill Art): Heartbreakingly echoes his 1144 secret—consumes a pinch of saved Nascent Soul jade to trigger Alchemist's Heart's double-pill rule in combat, granting huge Fire-Water equilibrium and healing at the cost of slower cultivation recovery.",
+          "Banked Coals of 930 (Cửu Tam Linh Tàng Thán — Fire Reserve Art): Reserves Qi to maintain a floor of 6 un-consumable Burn stacks on the foe whenever Furnace Heart or Steam from the Jacket vents—ensuring his furnace truly never cools."
+        ],
+        "new_items_or_sets": [
+          "Reunited Water Over Fire (Thủy Hỏa Ký Tế 3/3 — Succession Quest Climax): Make the eventual handoff between Đồng Hồng Lô and Tần (uniting Nine-Year Ember, Coal-Carrier's Ring, and Snow-Melt Gourd) unlock a perfected Ký Tế state where Fire and Water buffs automatically refresh each other without cauldron backlash."
+        ],
+        "new_effects_or_systems": [
+          "Combat Pill Belt Telemetry (Alchemy System): Displays equipped combat pills right alongside arts and wards on alchemist dossiers so `Alchemist's Heart` and `Pill Cauldron` builds (`dan_dao: 8-9`) visibly showcase their double-first-pill opening combos."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Water Over Fire Canon's Ký Tế balance posture (with real cauldron-backlash!) and Steam from the Jacket, paired with Nine-Year Ember's uncleansable burns and the 2/3 succession split with Tần, create a vivid alchemist-patriarch fantasy.",
+        "biggest_gap": "His Volcano notable's Eruption effect has zero `costly` Fire arts to trigger it, and his Alchemist's Heart + four pill notables lack visible combat pills to show off in duels."
+      }
+    },
+    "diep_to_quyen": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Diệp Tố Quyên is sheer liquid-ink Xianxia magic—one of the most original, atmospheric, emotionally devastating builds in all of *Ten Thousand Daos*. Founder of Nhàn Vân Quán, painting one cloud a day out of the reflecting pool, she carries the quiet grief of 1062: when she painted the morning of 705 for blind Đoạn Thương Hải (#007), she saw Cô Phàm's lost fleet sail into an uncharted fog bank, burned the scroll in terror because her founder died painting that sky, and lied that it failed (never realizing Đoạn heard the paper burn!). Now watch how EVERY SINGLE ART in her seven-art kit turns ink, reflection, and painted time into tactile combat rules—with **zero dead scoped mods**:\n\n**Cloud in the Pool** paints a reflection-double companion that echoes her next two arts at half strength and adds Water buffs; **Upside-Down Sky** literally flips the pool over so she trades places with her painted double and sheds curses and debuffs onto the reflection; **Ink Sediment** lets her meditate in Composed Stillness beside **Deep Lake Stance** to steadily thicken the double's ward; **Door Guardian** unrolls a painted threshold sentinel from her **Living Scroll Art** to soak three blows while **Ink Rain** shakes wet ink drops over the enemy; and **The Sky of a Moment Ago** is pure, chilling Xianxia tragedy—stripping up to 10 enemy buffs and rewinding recent hits at the solemn, permanent price of **-5% maximum healable health for the rest of the fight**, echoing how painting the past eats the painter's life! Completing the picture, **The Idle Cloud (Nhàn Vân Tam Bảo, 3/3 — Paint It Back)** has her **Plain Silk Scroll** quietly record every point of ward her reflection-double builds, handing that entire painted ward back to her the instant the double dissolves—and rewinding health and linh lực the first time she drops to half! Paired with Pale Ink, Still Pond, Mirror Lake, Reflected Moon, Paper Puppets, and Way of Painting (Họa Đạo), this is living poetry.\n\nOnly one gentle friction sits inside this jewel: her **Still Water** Keystone cuts all non-overflow healing by 50%, which softens the big painterly rewinds of The Sky of a Moment Ago and Paint It Back—and despite her `phu_luc: 8` talisman skill, none of her scroll arts carry a `talisman` tag. Even so, as a unified artistic fantasy, she is extraordinary.",
+      "how_to_improve": "Consider whether Still Water's -50% external healing penalty slightly blunts the dramatic thrill of The Sky of a Moment Ago and Paint It Back—replacing it with a Painting/Reflection or ward-preserving Keystone (or letting rewind effects count as state-restoration rather than penalized healing) would let her signature silk-scroll rewinds feel fully transcendent.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fog West of Tịch Chiếu (Tịch Chiếu Tây Vụ — Water/Painting Field): Evokes her terrifying 1062 vision of the uncharted fog bank—obscures the battlefield for 4 seconds, making both combatants' next heavy strikes miss into the mist while her painted companions continue striking unbothered.",
+          "One Cloud a Day (Nhất Nhật Nhất Vân — Họa Đạo Reserve Art): Reserves Qi to let Plain Silk Scroll retain a faint ghost-ward even when no reflection-double is standing, honoring her daily meditative discipline."
+        ],
+        "new_items_or_sets": [
+          "Charred Corner of 705 (Thất Linh Ngũ Tàn Giác — Secret Story Keepsake): A hidden narrative relic linking Diệp Tố Quyên directly to Đoạn Thương Hải (#007)—if she ever confesses the burned painting to him, unlocks a serene 'Unburned Sky' upgrade that removes the permanent -5% max-HP penalty from The Sky of a Moment Ago once per fight."
+        ],
+        "new_effects_or_systems": [
+          "Living Ink, Still Pool (Hoạt Mặc Tĩnh Đàm — Họa Đạo Keystone): Replaces Still Water for painter-cultivators—your painted companions and reflection-doubles inherit 50% of your ward efficiency and overflow linh lực directly feeds their wards rather than cutting your rewind heals, closing heavy physical weapon arts.",
+          "Rewind vs. Heal Tag Distinction (Combat Rule): Treats time/painting state-rewinds (like The Sky of a Moment Ago and Mộng Đạo dream rewinds) as temporal restoration unaffected by anti-healing curses or Still Water's -50% healing taken penalty."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Cloud in the Pool, Upside-Down Sky shedding curses onto a reflection, Plain Silk Scroll handing its recorded ward back in Paint It Back, and The Sky of a Moment Ago's permanent max-HP rewind price make her a breathtakingly original painter-cultivator.",
+        "biggest_gap": "Still Water's -50% non-overflow healing penalty dampens her own signature rewind heals (The Sky of a Moment Ago and Paint It Back), and her rank-8 Talisman skill has no `talisman`-tagged scroll hooks."
+      }
+    },
+    "chau_phi_van": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Châu Phi Vân brings a wonderfully distinct, quiet-conscience craftswoman voice to *Ten Thousand Daos*. Hall-mistress of Nam Phố Đường (her name lifted straight from Vương Bột's immortal line *họa đống triêu phi Nam Phố vân*), devout and calligrapher-steady, she refuses to paint another fire talisman for Lạc Hà's wars—secretly mailing unsigned bundles of protective ward talismans to Lạc Hà's enemy Lãng Đào's ferries while 'losing' four war orders under the watchful eye of her elder Kha Triêu Phi! Her core talisman-steeping engine expresses that patient, morning-ink craft beautifully: **Southern Shore Cloud Canon** (Catch the Morning Cloud, Painted Rain, Paper Beam) and **Painted Beams, Dawn Flight** (Dawn Flight, Dusk Curtain) let her lay paper clouds at dawn, soak hits behind Paper Beam wards, and roll up laid talismans into cleansing Dusk Curtain rain or Painted Rain bursts. Her complete 3-piece set, **The Dawn Half (Triêu Phi Bán Bích — Paper Laid at Dawn)**, makes laid talismans virtually free until fired and accrues **Dawn Growth** for every ten seconds a laid talisman patiently waits unspent—while the Set Story adds crisp faction intrigue (*'the dusk half is Kha's'*). Paired with **Thousand Talismans**, Ink Stick, and Endless Talismans, her dawn-paper identity is unmistakably her own.\n\nWhat keeps this charming scribe from an 8.5 masterpiece is her jarring auxiliary technique: **Thorn and Ink Verses (AUX_1)**. Just as on Nghê Hồng Đậu (#026), slotting Thorn and Ink Verses hands a devout, pacifist-leaning talisman maker **Marching Dirge** (a military battle-march!), **Thorn Lullaby**, and **Blood-Ink Writ** (cutting herself for 8% HP in blood ink!). Worse, both Marching Dirge and Thorn Lullaby **lack the `talisman` tag**, so her own **Thousand Talismans** Keystone slashes their damage by 30%, AND Marching Dirge fights Catch the Morning Cloud and Dawn Flight for her stance slot! Add one dead scoped mod on Southern Shore Cloud Seal (`stack_effect_pct['moc', 'buff']`, with zero Wood-buff arts) and her Way of Seals (`Ấn Đạo`) only touching Blood-Ink Writ, and you can see how much cleaner her fantasy becomes once that jarring aux is swapped.",
+      "how_to_improve": "Replace Thorn and Ink Verses (especially the off-tone Marching Dirge and bloody Blood-Ink Writ) with a pure ward-talisman or Dharma-Seal auxiliary scripture—ensuring all eight of her arts carry the `talisman` or `seal` tag so Thousand Talismans never penalizes her own kit and her Way of Seals (Ấn Đạo) actively sings. Fix the single dead `['moc', 'buff']` mod on Southern Shore Cloud Seal into `['moc', 'debuff']` or talisman-ward efficiency.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Unsigned Ferry Ward (Vô Ấn Độ Chu Phù — Water/Talisman Ward): Directly honors her secret bundles sent to Lãng Đào's ferries—lays an unmarked talisman charge that shields against Fire arts specifically (matching her vow never to paint another fire talisman) and cleanses Burn while building Dawn Growth.",
+          "Painted Beams Completed (Họa Đống Toàn Phù — Wood/Water Seal-Talisman Finisher): Celebrates her lifelong Want ('to paint dawn and dusk together')—spends 3+ Dawn Growth stacks to trigger both Dawn Flight's slow cloud and Dusk Curtain's cleansing rain in one radiant brushstroke."
+        ],
+        "new_items_or_sets": [
+          "The Dusk Half & Talisman-Bearer's Ring (Mộ Quyển Bán Bích — Partner Set): Her Set Story notes her elder Kha holds the dusk half and her ring stays unworn—linking Châu and Kha through a rare ally/rival twin-set resonance would make Nam Phố Đường unforgettable."
+        ],
+        "new_effects_or_systems": [
+          "Pacifist Scribe's Ink (Bất Họa Hỏa Phù — Ấn Đạo/Talisman Keystone): Your Ward and Field talismans count as Dharma Seals and accrue Dawn Growth twice as fast while you slot zero Fire arts—turning her moral refusal into a fierce mechanical boon."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Dawn Half ('Paper Laid at Dawn') letting laid talismans steep patiently into Dawn Growth before rolling them up in Dusk Curtain or Painted Rain captures a devout morning-calligrapher's cadence wonderfully.",
+        "biggest_gap": "Slotting Thorn and Ink Verses saddles a devout anti-war talisman maker with Marching Dirge and Blood-Ink Writ—two of which are penalized -30% by her own Thousand Talismans Keystone."
+      }
+    },
+    "diem_tu_to": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Diêm Tử Tô will quietly break your heart before the duel even hits its twentieth second. Co-founder of Yên Quang Các, tending his late partner Vi's Dusk Field and refusing to light a furnace since 1150 while haunted by the discovery that she altered her own breakthrough pill the night she died, he owns one of the most tender, ingenious relic-and-mechanic designs in *Ten Thousand Daos*. Read his thesis—*'The cold furnace: great healing he will not spend'*—and watch how **The Cold Furnace (Unlit)** and his complete 3-piece set **The Dusk Field (Haze Held All Night)** turn grief into breathtaking combat architecture: the furnace sits dead cold until his health drops to 40%, and **while it sits unlit, every heal from his own arts is withheld and stored inside the cold bronze**! Only when he is pushed to the brink at 40% health does the furnace ignite on its own—pouring the entire night's hoarded healing back into him in one staggering surge while waiving the 10% health cost and doubling his healing over time for ten seconds!\n\nHis supporting scriptures echo that exact withholding-and-releasing cadence with **zero dead scoped mods (`11 matched, 0 dead`)**: **Gathered Haze Canon**'s **The Haze Gathers** literally suspends his health regeneration for ten seconds to bank healing and release it at 160%, and **Evening Haze Furnace Art** pairs **Dusk Haze** (leaving Rooted Form intact!) with **Bank the Furnace**, cashing in Wood buffs for a 150% burst heal! Everything on his Đạo Đồ tree (Sun and Rain, Lingzhi Cap, Fairy Ring, Lingzhi Ring, Spreading Canopy, World Tree, Deep Roots) and his **Way of Alchemy (Cold Pill / Medicine)** breathes quiet, herbal, pill-taster melancholy.\n\nOnly one seam keeps this from a 9.5: like Lục Thanh Sam, Ninh Trúc Thực, Giả Hồi Xuân, and Úy Thương Điền, his offensive backbone falls back on the shared four-art **Verdant Cycle Scripture** (Rooted Form Poison + Harvest Bloom Chaos explosions). While his medicinal haze softens the transition, watching a gentle, secluded grief-stricken alchemist rely on the exact same Poison-bloom win condition as four other Wood elders dims his singular Cold-Pill identity slightly—and The Haze Gathers temporarily suspends Sun and Rain's regen-to-Qi flow while banking.",
+      "how_to_improve": "Keep the extraordinary Cold Furnace + Gathered Haze + Evening Haze core completely intact, and differentiate his offense away from the ubiquitous Verdant Cycle Harvest Bloom loop by swapping in one or two Yên Quang Cold-Pill or medicinal-haze offensive arts (paying off his Lingzhi Cap/Ring pill-effect notables and `dan_dao: 9` mastery directly in combat!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cold-Furnace Pill Toss (Hàn Lô Tán Đan — Wood/Alchemy Thrown Pill): Expresses his `Hàn Đan` (Cold Pill) Way facet and `dan_dao: 9` skill—flings an unheated medicinal pill that converts 25% of the healing currently banked inside The Cold Furnace or The Haze Gathers into chilling, ward-passing Cold/Wood pressure without spending the bank!",
+          "Light It Once More (Tái Khởi Nhất Lô — Alchemy/Wood Climax): Honors his Want ('to light a furnace once more before he dies, for Văn Đương Quy's Kết Đan')—can voluntarily ignite The Cold Furnace above 40% HP to unleash a blazing medicinal haze that cleanses all curses and doubles Wood buff strength."
+        ],
+        "new_items_or_sets": [
+          "Vi's Altered Recipe Page (Vi Thị Đan Phương Tàn Diệp — Secret Story Relic): Ties directly to his 1187 mystery with Lạc Đan Thanh—if resolved through questing, lifts his Grieving penalty and allows The Cold Furnace's banked store to stop decaying at night."
+        ],
+        "new_effects_or_systems": [
+          "Withheld Mercy (Tàng Dược Bất Phát — Đan Đạo Keystone): Rewards patient 'banked healing' alchemists—every second you hold banked/delayed healing without spending it increases your resistance and pill power, closing fast burst/crit arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Cold Furnace ('Unlit') and The Dusk Field ('Haze Held All Night') withholding every drop of his own healing inside an unlit bronze furnace until 40% health is heartbreakingly brilliant Xianxia design.",
+        "biggest_gap": "Leaning on the shared Verdant Cycle Poison/Harvest Bloom chassis for offense slightly dilutes his deeply original Cold-Pill alchemist identity, and his pill-effect notables lack visible combat pills."
+      }
+    },
+    "tham_chieu_anh": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Thẩm Chiếu Ảnh is a refreshing breath of clarity right after seeing her patron Từ Nhật Minh's (#003) bloated seven-Keystone boss sheet! At sixteen years old and Trúc Cơ stage 0—a scholarly, weiqi-playing Bắc Thần Điện prodigy who secretly drank a stray thread of northern Umbral qi during the 1196 solar halo to save a burning orchard—her three-art micro-kit is genuinely crisp, readable, and age-appropriate. **Umbral Pivot Veil** spins a dark ring for Veiled, Shadow Veil, and Blinded; **Starlight Pivot Aegis** raises a healing/cleansing ward that reflects Blinded Light flares when struck; and **Star-Plucked Lance** pierces straight through 35% of enemy wards at 1.45x force against Blinded foes, restoring linh lực on crits! Every single one of her nine scoped modifiers matches with zero dead lines, and leaving her canonical Way (`nhat_thuc` — Corona Rim Shadow) unawakened at Trúc Cơ stage 0 gives her a clear, exciting growth arc ahead.\n\nTwo real gaps keep this Tier-A **Heroine** from soaring into strong or masterpiece territory. First, look closely at her lone Keystone, **Heaven's Eye (`8994`)**: its special effect adds `+20 L5` to crits against an **Exposed** foe while closing **-30% ward strength**—yet she has **ZERO source of Exposed** anywhere in her three arts, AND one of her only three buttons (`Starlight Pivot Aegis`) is a ward that gets needlessly crippled by -30%! Second, for a flagship Heroine with such a tender, memorable secret—hiding a **blackened bronze shard** in her sleeve from the 1196 orchard that warms whenever Khương Trực Kiếm argues with her about sect law—having zero personal starter keepsakes (only generic G1/G2 base items) and zero formation-tagged arts despite `tran_phap: 4`, `Formation master`, and `Go player` leaves her feeling slightly thin and under-tuned (25.5% of Trúc Cơ Elo).",
+      "how_to_improve": "Swap Heaven's Eye (which punishes her own Starlight Pivot Aegis ward by -30% while giving zero Exposed payoff) for an early Light/Dark Blind-synergy or evasion-crit Keystone, or add a fourth Trúc Cơ formation-mirror art that actually applies Exposed and expresses her `tran_phap: 4` skill! Give her the blackened bronze orchard shard as a humble G2 unique starter keepsake so her Heroine secret physically rides with her into battle.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rim of the Halo Array (Nhật Viền Tiểu Trận — Light/Dark Formation): A starter Trúc Cơ formation art honoring her `tran_phap: 4` and weiqi strategist traits—lays a small Sun-and-Shade mirror angle that applies Exposed (3 s) whenever the foe attacks into Starlight Pivot Aegis, immediately unlocking Heaven's Eye!",
+          "Orchard Shade Drink (Ương Viên Ẩm Ám — Dark/Ward Counter): Directly echoes her 1196 secret—drinks an incoming Fire or Light strike into a burst of Umbral Shadow Veil stacks, protecting living warmth rather than sealing herself off like Từ Nhật Minh."
+        ],
+        "new_items_or_sets": [
+          "Blackened Bronze Orchard Shard (Hắc Đồng Quả Viên Phiến — Unique G2 Heroine Keepsake): Turns her charming sleeve secret into an actual starter relic—grants minor Light+Dark harmony (+5% evade, +1 Shadow Veil on opening ward) and grows stronger as her bond/rivalry with Khương Trực Kiếm deepens."
+        ],
+        "new_effects_or_systems": [
+          "Corona Rim Balance (Nhật Viền Giao Ánh — Early Eclipse Keystone): Replaces Heaven's Eye for low-realm Eclipse disciples—alternating a Darkness art and a Light art grants +15% crit chance and +15% ward efficiency without crippling Aegis wards, closing pure single-element spam."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her tight, zero-dead-mod 3-art Eclipse micro-loop (Umbral Pivot Veil -> Starlight Pivot Aegis -> Blinded-empowered Star-Plucked Lance) feels admirably clean and age-authentic for a 16-year-old Trúc Cơ prodigy.",
+        "biggest_gap": "Taking Heaven's Eye weakens her own Starlight Pivot Aegis ward by 30% while giving zero Exposed triggers, and a flagship Heroine shouldn't lack her memorable blackened bronze shard keepsake."
+      }
+    },
+    "to_cam_loan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Tô Cẩm Loan bursts off the page with radiant, musical Heroine charisma—and she immediately solves the Phượng Minh Cung clone problem we saw between Nhiếp Tẫn Sa (#004) and Sử Hoành Dực (#005)! Instead of slotting Ashen Phoenix Canon a third time, this brave, vibrant Envoy-Mistress of the Vermilion Pavilion marries **Five-Virtue Phoenix Canon** and **Morning Sun Feather Fan** to **Shao Remnant Score (Thiều Âm Tàn Phổ)**! Look at how breathtakingly well that captures her secret midnight dance of the wild Seventh Movement on the ash-terrace: **The Next Movement, Remnant Score** steps rhythmically through Movements 1 to 7 (weaving Slow, Qi, Poison, Heal, Stagnation, and Delay), and right after the seventh she dares **Playing Past the Break**—gambling on a `(thần hồn + khí vận) / 400` meter to attempt the lost Eighth Movement for a sweeping 5-Slowed-Time crescendo or a stinging backlash! Even better, she is the FIRST Phượng Minh cultivator whose kit genuinely paints all five true colours of **Five-Colour Plumage** (Fire canon, fan, song, Wood/heal, and ward) cleanly without clunky repeats—all with **zero dead scoped mods**!\n\nYet three real flaws keep this dazzling Heroine from an 8.5–9.0 masterpiece. First, catch this sneaky internal sabotage inside `remnant-next-movement`: its rule warns that *'Thorn Lullaby and Dawn Clouds are passages of the score and neither advance nor break it; **any other song art fired between starts the piece again at 1.**'* Look at her main canon: **`The Phoenix Sings on the High Ridge` carries the `song` tag!** Every time she sings High Ridge, she **accidentally resets her own Shao Remnant Score back to Movement 1**, tripping over her own ribbon mid-dance! Second, for a Kết Đan stage 1 Tier-A **Heroine** and senior Envoy-Mistress, she wears three completely unnamed generic **Base G3 items** (rolling plain physical `fan-gust` filler!) and has **ZERO Keystones** on her Đạo Đồ tree! Third, `Birds Pay Court to the Phoenix` still sits dormant without a luan-bird companion, and her **Way of Dance (Vũ Đạo — Rhythm / Grace)** lacks evade/spin triggers (`Brave` even lowers her evade!).",
+      "how_to_improve": "Fix the devastating Shao-score reset bug by letting Phoenix Sings on the High Ridge harmonize with Shao Remnant Score (instead of resetting it to Movement 1!), or give her a bespoke Vermilion Pavilion Dance-Fan relic that bridges Phoenix songs and Shao movements cleanly! Upgrade her generic Base G3 gear into a unique Vermilion Pavilion Silk-Fan & Wutong Bell-Charm 2-piece Heroine set, and add a Rhythm/Dance Keystone so her Kết Đan stature and Vũ Đạo Way truly gleam.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wild Seventh Turn (Dạ Vũ Thất Chuyển — Fire/Dance/Shao Finisher): Expresses her unapproved midnight ash-terrace dance—counts as a Shao passage (never breaking Remnant Score!) and consumes full Five-Colour Plumage to guarantee success on Playing Past the Break's Eighth Movement.",
+          "Vermilion Silk Ribbon-Spin (Cẩm Loan Toàn Vũ — Fire/Dance Evasive Art): Replaces generic `fan-gust` filler—grants Dance Grace evade and lets alternating Fan -> Song -> Fire casts fuel Vũ Đạo Spin streaks."
+        ],
+        "new_items_or_sets": [
+          "Vermilion Pavilion Envoy's Regalia (Cẩm Loan Song Bảo — Unique 2-Piece Set: 'Brocade-Luan Phoenix Fan' + 'Mended Wutong Bell-Jade'): Replaces generic Base G3 gear; 2pc harmonizes Phoenix Sings on the High Ridge with Shao Remnant Score so Phoenix songs advance rather than reset her musical movements!"
+        ],
+        "new_effects_or_systems": [
+          "On the Beat, Never Repeated (Tiết Tấu Bất Trùng — Vũ Đạo Keystone): Gives her a true Kết Đan Keystone—firing three arts with different form tags in sequence (e.g., Fan -> Song -> Ward) grants +25% art speed, +12% evade, and +1 Plumage colour, closing back-to-back repeat casts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fusing Five-Colour Plumage's five-category orchestra with Shao Remnant Score's 7-movement climb into 'Playing Past the Break' gives her a joyous, distinctly musical Phượng Minh Heroine identity.",
+        "biggest_gap": "Her own Phoenix Sings on the High Ridge (`song` tag) accidentally resets her Shao Remnant Score back to Movement 1, and as a Kết Đan Tier-A Heroine she carries zero Keystones and completely generic Base G3 gear."
+      }
+    },
+    "ve_tinh_han": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Vệ Tinh Hàn has an utterly winning character concept—the Radiant Starlight-and-Law Sword-Scribe of Thiên Xu Tông's Bắc Thần Điện who adjudicates cross-sect sword duels under strict Compact law by day, and secretly climbs Thái Nhất Phong once a season at midnight to leave warm pine-nut cakes on old Quản Hoài Sơn's (#013) stone bench while playing slow frontier melodies on a pocket jade reed-pipe! That blend of austere celestial judge and quietly lonely woman is premium Heroine writing.\n\nSadly, her combat build fails that biography on almost every front—explaining why this Nguyên Anh stage 1 Elder sits near the absolute bottom of her realm (2.5% Elo!). First, **all three of her items are completely unnamed generic Base G4 pieces** (`Base phi_kiem`, `Base dao_bao`, `Base ngoc_boi`), leaving a 340-year-old Nguyên Anh Tier-A Heroine with zero signature sword, zero Bắc Thần decree scroll, zero pocket reed-pipe, zero Artifact Set, and a clunky rolled `flying-sword-strike` filler! Second, her **two Keystones actively sabotage her lore AND her combat**: **Sun That Never Sets (`8995`)** is a pure out-of-combat cultivation Keystone that **forbids stealth** (directly mocking a woman whose secret is sneaking up Thái Nhất Phong at midnight!) and **slashes her heart-demon resistance by -30%** for zero duel power; meanwhile **Heaven's Eye (`8994`)** slashes her own `Starlight Pivot Aegis` ward by -30% to boost crits against **Exposed** foes, yet she has **no reachable source of Exposed** (Coiling Thrust's 3rd step demands 4 Slowed Time or a Nocked Arrow she does not possess, and Weigh the Heart cannot crit!). Third, her three techniques—Earth/Metal Pivot, Light Starlight, and Physical/Spear/Sword Drawn-Out Edge (with a dead `art_speed_pct['slow']` mod)—pull in three unbridged directions without a single Starlight-Sword unifying rule.",
+      "how_to_improve": "Drop Sun That Never Sets immediately—replace it with a genuine combat Starlight-Sword or precision Keystone that respects her midnight privacy and heart-demon composure—and either replace Heaven's Eye or add a reliable Exposed-applying decree/starlight art so its payoff actually fires! Forge a bespoke Bắc Thần Sword-Scribe 2-or-3-piece G4 Artifact Set (including a Starlight-Metal bridging sword that lets Light arts count as Sword/Metal!) and replace Drawn-Out Edge Canon's dead-mod spear/bleed half with a clean Starlight-Sword technique.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Starlight Decree Cut (Tinh Quang Phán Kiếm — Light/Metal Sword Art): Bridges her split identity—counts as BOTH a `light` and `metal/sword` art, applying Exposed (3 s) on Blinded or Weighed foes so Heaven's Eye and The Pivot Does Not Turn finally ignite together!",
+          "Midnight Reed-Pipe Air (Dạ Trúc Biên Khúc — Tinh Đạo/Soul Reserve Art): Tenderly honors her Thái Nhất Phong midnight secret—while reserved, calms Dao Heart (countering loneliness/heart demons) and turns every Composed second into Starlight accuracy and crit damage."
+        ],
+        "new_items_or_sets": [
+          "Sword-Scribe's Starlight Regalia (Bắc Thần Kiếm Lục Tam Bảo — Unique G4 Set: 'Dipper-Law Starlight Sword', 'Bắc Thần Scribe's Mantle', and 'Pocket Jade Reed-Pipe'): Replaces her generic Base G4 placeholders; 2pc bridges `light` and `sword` tags (making Star-Plucked Lance trigger Sword Heart and Afterimages!), and 3pc turns Starlight Pivot Aegis's Blinded flares into automatic Pivot Weights."
+        ],
+        "new_effects_or_systems": [
+          "Star-Frost Edge (Tinh Hàn Kiếm Ý — Kiếm/Tinh Keystone): Converts 50% of your Physical/Metal sword damage into piercing Starlight (Light) damage and lets your Light crits ignore block, closing pure stealth/ambush cheese while giving Vệ Tinh Hàn an iconic Nguyên Anh Heroine signature."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her deeply human Heroine biography—austere Bắc Thần Sword-Scribe by day, leaving warm pine-nut cakes on Quản Hoài Sơn's stone bench at midnight—is genuinely touching.",
+        "biggest_gap": "Completely generic Base G4 gear, a fractured three-way kit with unreachable Exposed triggers for Heaven's Eye, and the non-combat Sun That Never Sets Keystone (-30% heart-demon resist, no stealth!) sabotage both her Nguyên Anh stature and her lore."
+      }
+    },
+    "bach_ngung_lo": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Bạch Ngưng Lộ is an utter delight—proof that a humble 16-year-old Luyện Khí stage 2 outer-gate disciple does NOT need bloated G4 relics or five Keystones to shine with unforgettable Xianxia charm! Every detail of her biography feels tender and true: an obsessive, diligent village-born prodigy at Băng Tâm Các's outer gate, etching frost-lattice formation diagrams on lake ice by day and sneaking three nights a month to a hairline steam-crack of the Cold Flame Vent with a **cracked celadon tea-bowl** to practice freezing living steam layer by layer so she can learn how rime seals warmth instead of fleeing it. Mechanically, her compact four-art foundation feels wonderfully age-accurate and crisp: **Winter Toll Canon** at Layer 3/9 gives her just the introductory pair (**Rime-Lock Seal** and **Deep Winter Form**), **Clear Frost Breathing Primer** (Layer 6/6) adds a grounded **Frost-Breath Palm** that delays enemy timers by half a second, and her three Đạo Đồ notables (**Still Ice**, **Frost Seed**, **Frost Shield**) carry **zero dead scoped mods** while leaving her canonical **Way of Hoarfrost (Sương Đạo — Condensed Rime)** poised to blossom as she advances. Sitting at 95.3% of Luyện Khí Elo purely on clean fundamentals feels earned and authentic.\n\nTwo sweet Heroine polish opportunities keep her at a crisp 7.5 rather than an 8.5 early-game jewel. First, her base G1 needle (`cham`) rolls generic Physical Metal **Needle Rain** (laying Bleed and Metal debuffs!)—which clashes mildly with a `tran_su` (`tran_phap: 3`) who etches *frost-lattice needles on lake ice*; swapping that rolled needle art for an icy rime-needle or novice lake-ice lattice would make every button sing. Second, her wonderful secret—the **cracked celadon tea-bowl** used to trap living steam over the vent—deserves to exist as a modest G1 personal keepsake right in her inventory!",
+      "how_to_improve": "Replace the generic Metal-Bleed `Needle Rain` rolled on her base G1 needle with a frost-needle or novice Ice-formation art so her `tran_phap: 3` formation prodigy identity shines cleanly without off-element Bleed clutter. Give her the cracked celadon tea-bowl as a humble G1 unique Heroine keepsake granting minor Fire-warding / Ice-on-heat flavor that echoes her midnight Cold Flame Vent experiments.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lake-Ice Lattice Needle (Băng Văn Tế Châm — Ice/Formation Starter Art): Replaces generic Metal `Needle Rain`—etches a fragile 3-needle frost diagram that lays 1 Ice stack per hit and adds a small formation ward, bringing her `tran_phap: 3` skill to life at Luyện Khí.",
+          "Seal Living Steam (Ngưng Chưng Khí — Ice/Fire-Ward Counter): Directly celebrates her secret vent practice—when struck by Fire or heavy Qi, freezes the heat into a thin layer of Condensed Rime (ward + 2 Ice stacks on the attacker) instead of fleeing warmth."
+        ],
+        "new_items_or_sets": [
+          "Cracked Celadon Tea-Bowl (Liệt Thanh Từ Oản — Unique G1 Starter Keepsake): A humble, sentimental Heroine relic matching her biography—grants +60 Fire resistance and converts her first Fire hit taken each fight into 2 Ice stacks on the foe, hinting at her forbidden steam-freezing mastery."
+        ],
+        "new_effects_or_systems": [
+          "Rime Seals Warmth (Sương Phong Ôn Hỏa — Sương Đạo Progression Keystone): An aspirational future Keystone for her Trúc Cơ/Kết Đan growth—instead of closing Fire like Frost Seal, grants extra ward strength and Ice-shatter power specifically against Fire/Burn foes, rewarding her secret heresy."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her cleanly scaled, zero-dead-mod Luyện Khí foundation (Layer 3/9 Winter Toll + Clear Frost Breath + Hoarfrost Way) feels genuinely like a hardworking 16-year-old Băng Tâm outer-gate prodigy.",
+        "biggest_gap": "Rolling generic Physical/Metal Bleed `Needle Rain` on her starter needle clashes slightly with her frost-lattice formation identity, and her iconic cracked celadon tea-bowl is absent from her gear."
+      }
+    },
+    "trieu_xich_ha": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Triệu Xích Hà crackles with fiery, stubborn teenage shonen-xianxia energy: a 17-year-old Luyện Khí inner-gate sword prodigy of Lạc Hà Tông who sneaks down beneath the mountain bridge three times a week to Nhan Tề Phi's dumped iron war-markers, slicing falling red maple leaves before they touch water in a desperate bid to revive the sect's forgotten Seventh Dusk-Sword Stance before Tô Vãn Chiếu's counting houses trade away all of Lạc Hà's old martial pride. Her basic stats, traits (`Brave`, `Impatient`, `Honest`, `Duel-seeker`, `Fire-tempered`, `Sword heart`, `Obsessive training`), and starter Đạo Đồ tree (`First Spark`, `Fire Root`, `Fire Start`, zero dead scoped mods) capture that bright, hot-blooded spark authentically.\n\nWhere the build slips from sparkling to merely solid is its mechanical cohesion and sect flavor. First, pairing **Red Sun Scripture** (`Brazier Form`, `Flint Volley`, `Furnace Heart`) with **Afterimage Sword Canon** (`Flurry Stance`, `Phantom Sword`) creates an awkward stance tug-of-war at Luyện Khí: **Brazier Form** slows her arts by 15% and wants Fire-burn trades, while **Flurry Stance** overwrites Brazier Form, pushes basic attacks, and explicitly **suppresses plain sword arts**—silencing her own base weapon's **Flying Sword Strike**! Second, despite being a fiercely proud Lạc Hà Tông traditionalist fighting to preserve her sect's dusk-sword legacy (with a `tho: 42` root and a thrilling secret tied to Nhan Tề Phi's rusted iron markers and falling red maple leaves), her kit contains **zero Lạc Hà sunset/maple/dusk-sword flavor**—she reads mechanically like a generic Fire-plus-Afterimage apprentice wearing blank G1 gear.",
+      "how_to_improve": "Swap Afterimage Sword Canon's conflicting Flurry Stance (or replace the aux with a clean Fire-Metal sword primer) so her stances stop colliding and suppressing her own Flying Sword Strike. Give her a humble G1 unique Heroine keepsake—a rusted iron marker-blade or maple-leaf sword tassel from beneath the bridge—and weave one genuine Lạc Hà dusk-sword or maple-cutting art into her kit so she feels unmistakably Lạc Hà rather than generic Red Sun.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cut the Falling Maple (Trảm Lạc Phong — Fire/Metal Sword Quick Art): Replaces conflicting Flurry Stance—a blazing twilight-sword slash inspired by her bridge-terrace training that counts as BOTH Fire and Sword, building Heat for Furnace Heart while leaving Afterimages for Phantom Sword!",
+          "Unfinished Seventh Dusk-Stance (Thất Chiếu Tàn Thế — Aspirational Fire/Earth Sword Stance): A risky, incomplete starter stance honoring her obsession—deals +20% Fire-Metal sword damage for 4 seconds at the cost of slight self-recoil (matching Obsessive Training), waiting to be perfected at Trúc Cơ."
+        ],
+        "new_items_or_sets": [
+          "Nhan Tề Phi's Rusted Marker-Sword (Thiết Bi Tàn Kiếm — Unique G1 Starter Blade): A pitted practice iron blade forged from the war markers dumped beneath Lạc Hà's bridge; converts 25% of her Physical sword strikes into Fire so her Fire Root and Sword Heart burn as one."
+        ],
+        "new_effects_or_systems": [
+          "Spark on Cold Ash (Hôi Tẫn Kiếm Hỏa — Kiếm/Hỏa Keystone): An aspirational future Keystone for her Crimson Dusk Sword facet—every third Sword art ignites accumulated Heat into a maple-leaf flare without needing Brazier Form's speed penalty, closing cautious defensive wards."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her spirited secret—practicing Lạc Hà's forgotten Seventh Dusk-Sword Stance on falling red maple leaves beside dumped war markers to defy the sect's mercantile drift—is electric Heroine setup.",
+        "biggest_gap": "Brazier Form and Flurry Stance clash directly (with Flurry suppressing her own Flying Sword Strike), and her kit lacks any actual Lạc Hà dusk-sword or maple-cutting identity."
+      }
+    },
+    "ta_thanh_loan": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Tạ Thanh Loan is an absolute gem of Trúc Cơ character-and-companion craft—proving that a 128-year-old minor-pavilion mistress can feel just as vibrant and memorable as a thousand-year Hóa Thần sage! Head of Bách Vũ Các, raising Phượng Minh Cung's post birds while hiding a chilling, ruthlessly ambitious secret (nine red-crested writ birds hatched from eggs her nephew stole after wringing the neck of the Wutong aviary's breeding hen, whose bloodied down she burned to cover his tracks), she steps onto the field surrounded by **three individually named bonded spirit birds**: **Tiểu Loan** (her namesake blue luan, Wood strikes), **Quế Tước** (cinnamon-wood sparrow, Wood strikes), and **Mặc Vũ** (black spirit drongo, Fire strikes—*'the one that dives first'*!).\n\nWatch how tightly her three arts, two unique relics, and six Đạo Đồ notables lock together with **zero dead scoped mods (`20 matched, 0 dead!`)**: **Loose the Flock** sends her flock in four quick Wood strikes; **Under the Wing** has a bird intercept the next incoming blow and glide back to heal her 5%; **Blue Luan Whistle (Call of the Luan)** answers when she drops to 80% health with an 8% heal via their shared roosting meridian and adds an extra diving bird to her next Loose the Flock; and her complete 2-piece set **The Bird Mother (All Birds Bow)** turns *every single bird companion strike* into **one extra burning feather** hurled by her next **Shed Feathers Burn** fan sweep—while three bird strikes within two seconds slap the foe with Slowed Time! Even the Set Story carries sharp Pavilion nuance: *'The pavilion says the set is the flock's and she only carries it.'* Every notable on her tree (Beast Pen, Beast Claw, Spirit Lantern, Carved Faces, Ancestor Beast, Wood and Fire) amplifies her living flock without a single wasted point.\n\nOnly tiny early-realm edges remain: her third gear slot is empty (natural at Trúc Cơ, though a modest hidden-loft keepsake would sharpen her dark ambition), she has no canonical Way assigned yet (`Thú Đạo` clearly calls her name), and her ruthless, callous betrayal of the Wutong aviary hasn't yet gained a sneaky writ-bird combat trick.",
+      "how_to_improve": "Assign `thu` (Way of Beasts — Flock / Spirit Bond) as her scripted Kết Đan breakthrough Way so her future progression has a clear Dao horizon. Optionally fill her third Trúc Cơ slot with a modest G2 Pavillion feather-cloak or hidden-loft writ charm that hints at her ruthless ambition and the nine stolen red-crested writ birds.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nine Red-Crested Writs (Cửu Xích Vũ Hịch — Fire/Bird Ambush Art): Darkly echoes her secret loft of stolen Wutong writ birds—launches a sudden flaming messenger dive that ignores enemy wards and empowers Mặc Vũ's opening strike, risking minor Dao Heart friction against Wutong/Phượng Minh foes.",
+          "Roosting Meridian Breath (Thê Chi Đồng Tức — Wood/Companion Reserve Art): Reserves Qi to accelerate her three birds' basic strike cadence whenever Under the Wing's decoy absorbs a hit."
+        ],
+        "new_items_or_sets": [
+          "Singed-Down Feather Cloak (Phần Nhung Vũ Bào — Unique G2 Cloak): Fills her open body slot and references the burned breeding-hen down from 1199—grants +8% Fire/Wood resistance and lets her birds' Fire hits carry a small chance to lay Wood stacks (and vice versa)."
+        ],
+        "new_effects_or_systems": [
+          "Swarm of the Hundred Feathers (Bách Vũ Thành Quần — Thú Đạo Future Keystone): Rewards multi-companion flock tamers like Tạ Thanh Loan (contrasting with Ung Hạc Minh's single crane king)—for each distinct bonded bird fighting beside you, your fan arts gain +15% split feathers and extra Slowed Time, closing heavy solo melee weapons."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Three individually named bonded spirit birds (Tiểu Loan, Quế Tước, Mặc Vũ) feeding extra burning feathers into Shed Feathers Burn via All Birds Bow—with 20 matched and 0 dead mods—is pure Trúc Cơ delight.",
+        "biggest_gap": "Her chilling secret of the nine stolen Wutong writ birds has no mechanical shadow yet, and assigning a scripted `Thú Đạo` progression path would cap off her flock-mother arc."
+      }
+    },
+    "to_duong_chi": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Tô Dưỡng Chi is the clearest, most painful example of a mechanically and narratively **broken** build across the first three waves. Look at who she is supposed to be: a 535-year-old Tier-A **Grand Elder** of Thiên Xu Tông's Xu Trụ Phong, keeper of the seven stone columns carved with the Dipper Handle Canon, a calm, sword-straight teacher secretly drilling rival heirs Doãn Hi Hòa and Công Tôn Duẫn before the carved pillars to see whose stance holds under pressure. That is a noble, austere Xianxia archetype.\n\nNow look at what her build actually does: by taking the **Ten Thousand Swords Return** Keystone (`only_tag='sword'`), she **DELETES EIGHT OF HER TWELVE UNLOCKED COMBAT ARTS**—including **ALL FIVE ARTS OF HER OWN LAYER 13/15 MAIN SECT CANON, `Heavenly Pivot True Canon`!!** Let that sink in: the Grand Elder of Thiên Xu Tông's seven carved Dipper Handle columns literally *cannot cast The Pivot Does Not Turn, Mountain Stance, Weigh the Heart, North Star Writ, or Stone Warden Call!* She also strips Coiling Thrust, Needle Rain, and Sundering Wedge—wiping out every single Sundered and Bleed trigger that her remaining four sword arts (`Phantom Sword`, `Flying Sword`, `Flying Blade Retinue`) depend on to unlock their empowered tiers—AND weakens her own `Ironwall Drain` ward by **-30%**, all while carrying only **ONE** generic G3 sword (`+8 L5` out of a `+32` cap)!\n\nThe wreckage doesn't even stop there: her **Keen Edge** Keystone zeroes out block rating, trashing `+10 block_rating` on her own `Ironwall Plate`; her **Hundred Refinements** Keystone slashes her art speed by **-20%** to convert half of her `artifact_power_pct` into attack even though **zero** of her items have `artifact_power_pct`; she accumulates **four dead scoped modifiers** from her amputated canons; and as a 535-year-old Tier-A Nguyên Anh Grand Elder she wears **three generic G3 catalogue steel pieces** with zero Artifact Set and zero reference to Xu Trụ Phong's seven carved columns! The entire character fantasy collapses under catastrophic self-sabotage.",
+      "how_to_improve": "Tear out Ten Thousand Swords Return, Keen Edge, and Hundred Refinements immediately! Dropping Ten Thousand Swords Return instantly restores all eight stripped arts—reconnecting her to Heavenly Pivot True Canon (Layer 13/15!), Sundering Wedge, and Needle Rain, restoring her 30% ward penalty, and curing her dead scoped mods! Upgrade her humiliating generic G3 catalogue steel into a unique G4 Xu Trụ Phong Seven-Columns Artifact Set so she finally carries the sword-straight stature of a Thiên Xu Grand Elder.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dipper Handle Straight Cut (Đẩu Bính Trực Kiếm — Metal/Sword Pivot Canon Art): A genuine Heavenly Pivot `sword`-tagged art carved on Xu Trụ Phong's seven columns—counts as BOTH a Pivot Judgement art and a Sword art, scaling with Earth Weights so Pivot sword-elders never have to amputate their own sect canon!",
+          "Test Before the Seven Columns (Thất Trụ Thí Kiếm — Sword/Formation Stance): Honors her secret drilling of Doãn Hi Hòa and Công Tôn Duẫn—holds an unyielding straight stance that punishes enemy evades or feints with guaranteed Metal sword ripostes."
+        ],
+        "new_items_or_sets": [
+          "Regalia of the Seven Carved Columns (Xu Trụ Thất Bi Tam Bảo — Unique G4 Set: 'Straight-Standard Sword', 'Column-Keeper's Robe', and 'Dipper-Handle Jade Plummet'): Replaces her generic G3 Metal catalogue pieces; 3pc lets her Flying Swords lay Pivot Earth Weights on hit and strengthens her Ironwall ward while Composed."
+        ],
+        "new_effects_or_systems": [
+          "Orthodox Sword-Canon Harmony (Chính Kiếm Quy Xu — Kiếm Đạo Keystone): Replaces Ten Thousand Swords Return for sect sword-elders—grants +20% sword damage and pierce whenever you hold a standing Sect Formation or Stance, without stripping a single non-sword sect art!",
+          "Catastrophic Strip Guardrail (Build Compiler Lint): Automatically flags any build where an `only_tag` Keystone strips >25% of unlocked arts or >50% of the character's MAIN technique (here 100% of MAIN!) as an authoring failure."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her austere Grand Elder lore—secretly drilling rival Thiên Xu heirs before the seven carved columns of Xu Trụ Phong to test whose conduct holds straight—is classic Xianxia gravitas.",
+        "biggest_gap": "Ten Thousand Swords Return strips 8 of her 12 arts—including 100% of her Layer 13/15 main sect canon Heavenly Pivot True Canon—while generic G3 gear and self-sabotaging Keystones leave a Tier-A Grand Elder completely broken."
+      }
+    }
+  }
+}

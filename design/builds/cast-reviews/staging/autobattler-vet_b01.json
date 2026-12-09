@@ -1,0 +1,491 @@
+{
+  "advisor": "autobattler-vet",
+  "batch": "batch_01",
+  "reviews": {
+    "mac_quy_khu": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Global #1 Elo (113,200.8, 100% Hóa Thần realm, 100% coherence) powered by a zero-micro passive engine: Before the Sects lays 2 Ice + 2 Fire stacks, restores 4% HP/qi, and grants +15 dampen every 2s on any art cast, guaranteeing permanent uptime on All Rivers Return to the Abyss (+30% more damage, +100 pen, Withering).",
+        "Layered automatic fail-safes eliminate auto-AI throw risk: Vase of the Abyss refunds the first sub-66% blow, spills 4 Ice/4 Fire at <=50% HP, and triggers The World Before 2s time-stop rainbow dump, while Ash Rebirth provides a separate death-refusal cushion.",
+        "Clean reserve-art slot (Still Reflection, +20% status resist) and full Water->Wood->Fire buff-conversion chain (Water Begets Wood + Wood Begets Fire + Ageless Pine) neutralize Unmaking Glass's -25% own-buff duration penalty."
+      ],
+      "weaknesses": [
+        "Sun and Rain (-30% max linh lực) and Earthen Armour (-20% max linh lực) stack to a -50% max qi cap; if an enemy qi-drain/Stagnation opener hits before Before the Sects and HP-regen qi trickle stabilize, early pact casts can stall.",
+        "Two HP-cost pacts (Frozen Marrow Pact 6% HP, Blood-Fed Pyre 5% HP) and Burn/Ice spenders (Heat Haze, Stilled Instant) can fire before peak stack thresholds under unguided cooldown spam."
+      ],
+      "improvements": [
+        "Author a BL10 'Abyssal Convergence' Formation Diagram with a primary feed link from Sleet Volley + Exposing Thread into Stilled Instant/Heat Haze, gated by enemy_ice_stacks >= 10 and enemy_burn_stacks >= 20 so spenders never strip below the 6-Ice/6-Fire Abyss threshold.",
+        "Add a conditional burst branch triggered on Vase spill (self_hp_pct <= 50%) that chains low-CD Chaos Bolt and Shearing Palm inside the 2s The World Before time-stop to maximize 7-element stack seeding.",
+        "Gate Frozen Marrow Pact and Blood-Fed Pyre behind a self_hp_pct >= 45% (or enemy_ice_stacks >= 10) condition node so auto-AI never self-chips into lethal burst before Ash Rebirth has 3+ Ash banked."
+      ],
+      "summary": "The gold standard of auto-battler reliability in Ten Thousand Daos: Before the Sects turns any art rotation into guaranteed dual-element ramp, sustain, and damage dampening while Vase of the Abyss plus Ash Rebirth make burst upsets nearly impossible. A custom Formation Diagram that protects the 6-Ice/6-Fire Abyss floor and exploits the 2s Vase time-stop will elevate this already dominant #1 Elo machine into an untouchable BL10 apex boss."
+    },
+    "tu_nhat_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Global #4 and #1 Nguyên Anh Elo (86,613.4, 1.504x realm median, 100% coherence): every single art feeds the same Blinded + Shadow Erosion + Shadow Veil -> Solar Corona crit loop, making auto-AI whiffing virtually impossible.",
+        "Self-sustaining tempo engine under auto-pilot: Dark of the Moon converts every evade into a guaranteed crit, while Eclipse Heaven-Light Slash turns every crit or evade (1s ICD) into HP, linh lực, and an 8-10% ward shield.",
+        "Full tactical kit coverage including an automatic cast ward (Vajra Shell), a high-value 15% reserve aura (Sun-Moon Eclipse Halo: +10% Light/Chaos speed, +6% crit), and Nirvana death refusal."
+      ],
+      "weaknesses": [
+        "Severe keystone bloat and self-inflicted penalties: Open Sky gives -30% artifact power with zero empty slots to gain ward value, Heaven's Eye (-30% ward) and Utmost Yang (-30% ward) double-gut his wards, and Utmost Yin cuts all hit damage by -20%.",
+        "Vajra-Hide Armour's Shield Pays the Blood imposes -20% healing despite zero HP-cost arts in his kit, stacking awkwardly with Nirvana's -30% healing taken.",
+        "Corona Lance of Totality wants 2 banked Umbra charges + Blinded foe for Full Totality (2.15x, 45% bypass), which unguided cooldown casting can fire prematurely at 0-1 Umbra."
+      ],
+      "improvements": [
+        "Author a BL10 'Totality Eclipse' Formation Diagram: open with Umbral Eclipse Shroud + Penumbra Mirror Stance (ward/evade posture), then feed Eclipse Mirror Reflection into Corona Lance of Totality gated on foe_blinded AND umbra >= 2, and Twin-Orb Convergence gated on shadow_veil >= 3.",
+        "Prune dead/anti-synergistic keystones (Open Sky and Utmost Yin) and swap Vajra-Hide Armour for an evasion/eclipse robe so he stops paying -30% artifact power, -20% hit damage, and -20% healing for unused clauses.",
+        "Wire Penumbra Mirror Stance and Vajra Shell onto a reactive ward-timing node (trigger when ward_shield <= 20% or enemy heavy art winding up) to maximize Dark of the Moon counter-crit uptime."
+      ],
+      "summary": "An overwhelmingly lethal auto-combat carry whose Blinded-to-Corona crit loop and evade-refill triggers dominate Nguyên Anh at 1.504x realm median Elo. However, he carries significant dead-weight keystone downsides (Open Sky at 0 empty slots, double -30% ward penalties, -20% hit damage, and unused HP-cost armour) that keep him just shy of pure mechanical perfection until cleaned up and paired with an Umbra-gated Formation Diagram."
+    },
+    "nhiep_tan_sa": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Elite Nguyên Anh attrition-burn machine (65,860.8 Elo, Global #9, 87.5% realm, 100% coherence): Prairie Fire (Wildfire rekindles half of expired Burn) and The Ash Seat 3pc passively bank 0.5% HP/s into a massive rebirth ward with zero manual micro.",
+        "Redundant cheat-death architecture (Ash Rebirth + Nirvana + Censer Remembers emergency sub-25% heal) buys guaranteed late-fight time for uncapped Heat and Burn scaling to close out 40-60s bouts.",
+        "All 10 unlocked arts are mechanic-rich across 8 combat roles, with Hundred Plumes (4->6 feathers) and Flint Volley (3 charges + stacking 4% haste) generating rapid Burn stacks on auto-pilot."
+      ],
+      "weaknesses": [
+        "Three competing Burn consumers (Furnace Heart burns up to 60, Heat Haze burns up to 25, Ash Rebirth checks 20 Burn) can cannibalize each other under naive auto-AI if Furnace Heart vents early on its 4s CD.",
+        "Five-Colour Plumage requires cycling 5 distinct art types without repeats for full L5+20/30% leech, and Five-Virtue Phoenix Canon's Birds Pay Court passive is completely dormant with no bonded bird companion.",
+        "Nirvana keystone's -30% healing taken taxes Blood-Fed Pyre, Ash Rebirth, and Censer Remembers heals."
+      ],
+      "improvements": [
+        "Author a BL10 'Ash-Vent Cycle' Formation Diagram using a strict 5-node Plumage rotation (Canon -> Fan -> Song -> Perch/Wood -> Wing Screen ward) feeding Phoenix Sings on the High Ridge at 4+ colours before spending the 5th colour on an empowered Phoenix Pyre.",
+        "Gate Furnace Heart vent behind enemy_burn >= 25 AND heat >= 4, and sequence Heat Haze before Furnace Heart so Stifling Heat delays enemy cooldowns before the Burn pile is incinerated.",
+        "Pair him with a fire-bird companion or replace Birds Pay Court reliance with a diagram guard that preserves at least 3 Ash before spending Phoenix Pyre below 50% HP."
+      ],
+      "summary": "A rock-solid auto-battler scaling tank that turns sustained Burn ticks into banked ward HP, Wildfire rekindles, and layered death refusals for an 87.5% Nguyên Anh Elo finish. Its main execution leak is auto-AI Burn-consumer cannibalization between Furnace Heart, Heat Haze, and Ash Rebirth, which a color-sequenced and stack-gated Formation Diagram cleanly resolves."
+    },
+    "su_hoanh_duc": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Consistent Nguyên Anh crit-burn tempo (62,654.3 Elo, 72.5% realm, 100% coherence): Fire Lotus (+37.5% Fire crit, +100% Burn effect, +2 Burn per crit) pairs seamlessly with Hundred Plumes' 4-to-6 multihit feathers and The Hall Stands 2pc to flood Burn stacks automatically.",
+        "All 10 arts stay active with zero stripped tags and clean Fire/Fan stat stacking across weapon, mail, pendant, and tree notables.",
+        "Built-in survival fallback via Ash Rebirth, Wing Screen (-25% next hit + Burn), and Blood-Fed Pyre low-HP leech."
+      ],
+      "weaknesses": [
+        "Fire Lotus's -30% crit damage downside directly neutralizes Pendant of Dụ Đan Huỳnh's +30% crit damage, turning a supposed crit-finisher thesis into a pure Burn-stacker with flattened crit spikes.",
+        "Same triple Burn-consumer race as Nhiếp Tẫn Sa (Furnace Heart, Heat Haze, Ash Rebirth) under unguided auto-AI, plus Birds Pay Court passive is unused without a bird companion.",
+        "Left Wing Fan sits at 1/2 partial Twin Wings set, leaving his signature fan-crit payoff under-capped compared to top-10 Nguyên Anh builds."
+      ],
+      "improvements": [
+        "Author a BL10 'Single-Wing Flurry' Formation Diagram that opens with Flint Volley (3-charge haste ramp) -> Hundred Plumes (to cross 10 Burn batches for The Hall Stands +10% Fire crit), then gates Furnace Heart vent behind enemy_burn >= 20 so Ash Rebirth and Heat Haze stay fed.",
+        "Slot a reactive Wing Screen + Perch on the Wutong ward branch on enemy heavy wind-ups so bark ward converts directly into the next empowered Fire fan sweep.",
+        "Consider adding a crit-multiplier reserve art or completing a fan-crit trigger link in the diagram to offset Fire Lotus's -30% crit damage penalty."
+      ],
+      "summary": "A reliable, fast-ramping crit-burn engine that hits 72.5% Nguyên Anh Elo on auto-pilot thanks to Fire Lotus plus multihit feather procs. To climb into apex tier, he needs a Burn-budgeting Formation Diagram that stops Furnace Heart from starving his 10-batch Hall Stands crit threshold and Ash Rebirth triggers."
+    },
+    "dam_tung_lai": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Proven Nguyên Anh sustain-echo engine (62,449.1 Elo, 70.0% realm, 100% coherence): Pine Waves Regalia 3pc (The Sea Answers), Answering Wave, Ten Thousand Pines Answer, and Second Spring chain every heal into automatic Wood/Water stacks, linh lực, and free strikes.",
+        "Sun and Rain (+83.3% HP regen inc feeding linh lực) plus Water Begets Wood (Water buffs count as Wood) create a self-funding resource loop with zero wasted Earth downside.",
+        "Robe of the Listening Dawn automatically blocks the first stun/root each fight, protecting his auto-pilot cadence against control openers."
+      ],
+      "weaknesses": [
+        "Composed-vs-spam tension under auto-AI: The Sea Answers 3pc demands staying Composed and costs 2% max qi per wave after wave 5, while Hundred Echo Palm (Rolling Barrage Fist 4 charges, Answering Palm 3s CD) pushes frantic cast spam that risks breaking Composed and draining his -30% Sun and Rain qi pool.",
+        "Rooted Form slows all arts by 20%, dragging down palm echo frequency and Twin Shadow Fist crit-haste scaling if auto-AI leaves it toggled on during burn windows."
+      ],
+      "improvements": [
+        "Author a BL10 'Listening Tide' Formation Diagram with two distinct phases: a Composed defensive opener (Rooted Form + Ten Thousand Pines Answer + The Wave Comes Back) to ramp The Sea Answers waves and Springs, followed by a burst pivot into Rolling Barrage Fist -> Answering Palm once Echo/Tempo thresholds are armed.",
+        "Gate The Sea Answers wave continuation with a qi-floor guard (self_qi_pct >= 35%) and weave Gathering Wave + Ten Thousand Pines Answer heals to prevent Sun and Rain's -30% max qi cap from breaking the wave chain after wave 5.",
+        "Link Twin Shadow Fist early (t=0-3s) so the shadow double generates Tempo passively even while Đàm holds Composed posture."
+      ],
+      "summary": "A deeply cohesive auto-battler sustain-combo engine whose heal-to-wave-to-echo feedback loop comfortably clears 70% Nguyên Anh Elo. Because his 3pc Regalia rewards Composed patience while his Palm Scripture rewards rapid spam, a two-phase Formation Diagram that paces his Composed ramp into a Thousand Echo burst is the exact key to unlocking his full ceiling."
+    },
+    "doan_thuong_hai": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "100% tag coherence across 7 mechanic-dense arts (9 roles) with strong anti-opener protection: The Still Pool 3pc automatically decoys the first attack and counters with a Cold palm, while Mirror of Seas and Fields refunds the first Thunder hit.",
+        "Hundred Echo Palm (Rolling Barrage Fist 4 charges + Twin Shadow Fist summon + Answering Palm) provides reliable fallback DPS even when Water stances cycle awkwardly.",
+        "Holds positive Nguyên Anh Elo (57,860.9, 60.0% realm, 1.005x median) with strong innate lightning/status resistance."
+      ],
+      "weaknesses": [
+        "Keystone self-friction under auto-pilot: Still Water slashes healing taken from all non-overflow sources by -50% (gutting Gathering Wave, Deep Lake Stance exit, and Brimming Cup shield-break heals), while Rising Tide disables all Water buff stacks the moment linh lực dips below 50%.",
+        "Deep Lake Stance cuts damage dealt by 30% while active, clashing with Hundred Echo Palm's aggressive crit-barrage window whenever auto-AI toggles stances out of sync.",
+        "Major item power (Mirror of Seas and Fields refund, Still Pool 3pc Thunder qi restore, Storm Heart) is heavily Lightning-matchup gated, leaving dead value against non-Thunder foes."
+      ],
+      "improvements": [
+        "Author a BL10 'Overflow Mirror' Formation Diagram that strictly pairs Brimming Cup at self_qi_pct >= 85% to force deliberate linh lực overflow (triggering Still Water's unpenalized overflow heal + Brimming Cup spill hit) while keeping qi safely above Rising Tide's 50% cliff.",
+        "Gate Deep Lake Stance exit on water_stacks >= 6 OR tide >= 4, and chain Gathering Wave -> Rolling Barrage Fist -> Answering Palm immediately after exiting so palm bursts never eat the -30% Deep Lake damage penalty.",
+        "Evaluate swapping Still Water for Ebb Tide (or adding a Water-overflow reserve art) if he isn't consistently capping linh lực every 6s under auto-pilot."
+      ],
+      "summary": "A thematic BL9 build that only reaches 60% Nguyên Anh Elo because Still Water's -50% external healing penalty, Rising Tide's 50% qi cliff, and Deep Lake's -30% damage penalty create constant friction under unguided auto-AI. A disciplined Formation Diagram centered on intentional Brimming Cup qi-overflow and gated Deep Lake exits is required to stop his own keystones from fighting his kit."
+    },
+    "thang_vo_ta": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "strengths": [
+        "Remaining 6 sword arts retain 100% tag coherence with strong Flying Sword + Phantom Sword Afterimage generation and Thousand-Cut Return Metal stack payoff.",
+        "Grey Sleeve and Seal 2pc + Gone Before Thanks create a sharp evade/Broken vanish spike when his opening sequence lands cleanly."
+      ],
+      "weaknesses": [
+        "Major auto-battler keystone brick: Ten Thousand Swords Return (only_tag='sword') strips 3 of his 9 unlocked arts (Flurry Stance, Triple Draw, Brush the Sleeve), deleting his primary decoy/Metal-haste engine and starving Phantom Sword's Flurry/Bleed empower paths.",
+        "Terrible keystone cost-benefit ratio: Ten Thousand Swords Return gives only +8 L5 (1 sword artifact out of 4 max) while inflicting -30% ward strength and cannibalizing 33% of his active art pool, dragging a BL9 build down to 51.0% Kết Đan Elo (35,483.2).",
+        "Return to the Scabbard (3s no-damaging-art hold) and Serve a Term (loses Terms on hits taken, needs Pressing without landing art hits) are fragile timing windows that naive auto-AI constantly breaks."
+      ],
+      "improvements": [
+        "Author a BL10 'Scabbard & Term' Formation Diagram that intentionally inserts a 3.1s hold window using non-damaging Step Back (Pressing + 18 evade) to simultaneously build Terms and re-arm Return to the Scabbard before firing an un-evadable, guaranteed-crit Final Count.",
+        "Drop Ten Thousand Swords Return (or re-tag Brush the Sleeve / swap Afterimage Sword Canon's saber arts) so his build stops stripping 3 core arts and losing -30% wards for a measly +8 L5 bonus.",
+        "Sequence Flying Sword early so summons farm Afterimages during his 3s Scabbard wait without breaking the 'no damaging art fired' clause, then dump Thousand-Cut Return at 15 Metal stacks."
+      ],
+      "summary": "A cautionary BL9 case where Ten Thousand Swords Return's only_tag='sword' strips three foundational arts (including Brush the Sleeve and Flurry Stance) for a minimal single-sword bonus, flattening his Kết Đan Elo to 51%. Without either removing the stripping keystone or authoring a strict Step-Back hold Formation Diagram to actually trigger Terms and Return to the Scabbard, auto-pilot turns a lethal duelist into a mid-pack striker."
+    },
+    "han_tu_nguu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Clever Gale-Edge Sword Heart conversion (metal -> wind) keeps 100% tag coherence (26 matched / 0 dead) and zero stripped arts even under Ten Thousand Swords Return, powering Cracked Sorghum Wine Gourd's Wind-crit HP/qi/evade loop.",
+        "Clean evade-to-counter-crit identity: Notched Iron Answers (evade -> guaranteed crit +25% more dmg) + Shedding the Storm (evade -> 2 Wind buffs + 15% DR) + Last Blossom 1s time-stop cheat-death give high highlight potential."
+      ],
+      "weaknesses": [
+        "Severe Hóa Thần underperformance (102,508.5 Elo, 33.3% realm, 0.938x median): Called Blow hard-caps crit chance at 35%, wasting massive stacked sword/wind crit chance across 3 techniques, Blunt-Back Iron Blade, and 3 tree notables while slowing Sheathed Edge and Gourd crit procs.",
+        "Fragile defensive floor for Hóa Thần attrition: zero equipped wards, zero reserve arts, zero artifact set bonuses, Keen Edge zeroes block, and Ten Thousand Swords Return eats -30% wards while only getting +8 of its +32 cap from one sword.",
+        "Through the Mountain (5.15c, 10% qi cost, 8s CD) and Notch the Foe (3 Metal stacks) easily desync under auto-AI, wasting his guaranteed-crit Notched Iron Answers proc on cheap 1.6c Quick Draw Cuts."
+      ],
+      "improvements": [
+        "Author a BL10 'One Straight Cut' Formation Diagram that gates Quick Draw Cut off whenever Notched Iron Answers is armed, routing the guaranteed crit +25% buff strictly into Through the Mountain (after Notch the Foe) or a 3-Temper Sheathed Edge.",
+        "Replace Called Blow (which caps his crit at 35%) or Ten Thousand Swords Return (only 1 sword equipped) with an evasion/crit-ceiling keystone, and bind his three unique frontier relics into a 3pc Artifact Set for late-fight sustain.",
+        "Add a conditional A Thousand Sleeves opener/refresh trigger (every 7s or on foe burst) to maintain decoy + +20 evade uptime so Notched Iron Answers and Shedding the Storm proc reliably."
+      ],
+      "summary": "Despite spotless 100% tag coherence and a memorable Evade->Counter-Crit->Wine loop, Hàn Tử Ngưu sits in the bottom third of Hóa Thần (33.3% realm Elo) because Called Blow's 35% crit cap, a 1-sword Ten Thousand Swords Return tax, zero wards/set bonuses, and unguided auto-AI wasting guaranteed crits on Quick Draw Cut sabotage his payoff. A strict proc-routing Formation Diagram and dropping the 35% crit cap would immediately unlock his one-cut boss fantasy."
+    },
+    "ung_hac_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Top-tier Kết Đan tempo machine (40,878.1 Elo, 79.3% realm, 1.155x median): Nine-Gale Heron Fan's Phantom Dodge converts basic attacks (up to 2/pulse) into evade procs, eliminating RNG variance for Hundred-Feather Flurry, Held Breath, Echo of the Dodge, and Trailing Gale.",
+        "Explosive companion-synergy auto-loop: bonded crane king Thanh Điền + Green Field Bell (The King Answers doubles crane arts for 8s) + Gale Sprite + Rider of the Green Field 2pc (evade -> 0.6c Wind counter + 1% HP/s) flood the battlefield with zero micro.",
+        "Strong tempo disruption via Crane Descends (Off Guard + 0.3s delay), Cry in the Nine Marshes (0.8s delay + buff refresh), and Trailing Gale Slowed Time."
+      ],
+      "weaknesses": [
+        "Phantom Dodge's -10 pp evade penalty slightly reduces real evades needed to proc Rider and King's 0.6c counter-strike, while Swallow Stance slows arts by 25% if left toggled on permanently.",
+        "Sun and Rain cuts maximum linh lực by -30% with only modest regen support (1% HP/s set + Reed Shoot), risking qi dips during long high-tempo barrages.",
+        "Minor dead scoped mod (Swaying Bamboo tree:6145 art_speed_pct['moc'] with zero Wood arts)."
+      ],
+      "improvements": [
+        "Author a BL10 'Nine-Marsh Tempest' Formation Diagram that opens immediately with Crane Descends (triggering The King Answers 8s double-strike window) -> Cry in the Nine Marshes (doubled 1.6s delay + buff refresh) -> Gale Sprite -> Three-Step Chase (3 charges for +20 evade to offset Phantom Dodge's -10 pp).",
+        "Gate Echo of the Dodge behind echo >= 3 and previous_art == 'crane-descends' OR 'wind-heron-takes-wing' so auto-AI replays high-value arts rather than 0-damage stances.",
+        "Toggle Swallow Stance only when self_wind_stacks < 3 or feathers < 5, exiting during burst windows to avoid the -25% art speed drag."
+      ],
+      "summary": "One of the cleanest, most fun auto-battler engines in Kết Đan: Phantom Dodge deterministically solves evade-proc RNG while Thanh Điền, Gale Sprite, and Green Field Bell overwhelm enemies with tempo delays and multihit Wind volleys. Pairing her kit with an opener-focused Formation Diagram that protects The King Answers double-cast window and targets Echo of the Dodge replays will push her straight into S-tier."
+    },
+    "ho_tung_nguyet": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Highly reliable Kết Đan sustain fortress (42,198.7 Elo, 83.8% realm, 1.193x median): Rain over the Long Lake 3pc + Rain Through the Needles + Answering Wave + Ten Thousand Pines Answer + Second Spring loop heals into Water/Wood stacks, qi, and free hits automatically.",
+        "Built-in auto-combat CC insurance: The Road in a Dream automatically cleanses Sleep/Charmed/Silence/Sealed Meridian once per fight with a 12% max-HP ward and prevents cooldown delays for 2s.",
+        "Backwash Seal (2s CD) turns every 3rd Water art into a 50% echo + 2% qi refund, keeping her safely above Rising Tide's 50% linh lực threshold in most fights."
+      ],
+      "weaknesses": [
+        "Stance/Field order sensitivity under auto-AI: Rain Through the Needles only sets its Field if no stance is active — if auto-AI toggles Rooted Form first, her 3pc Voice in the Rain set bonus can be suppressed or delayed.",
+        "Rising Tide keystone is binary (Water stacks count double above 50% qi, zero below 50% qi); against heavy qi-drain foes, dipping below half qi collapses both Water buffs and Pine Wave scaling.",
+        "One dead scoped mod (Pine Wave True Canon stack_duration_pct['moc','buff']) because her Wood arts generate debuffs/heals rather than Wood buff stacks."
+      ],
+      "improvements": [
+        "Author a BL10 'Long Lake Monsoon' Formation Diagram that strictly prioritizes Rain Through the Needles at t=0 (before Rooted Form) so the 10s Pine Rain Field is guaranteed to establish and power Voice in the Rain 3pc.",
+        "Feed Backwash Seal's 3rd-Water-art echo directly onto Brimming Cup (when qi < 75%) or Gathering Wave (at 3+ waves) instead of letting auto-AI echo low-impact casts.",
+        "Add a qi-protection trigger that fires Brimming Cup whenever self_qi_pct <= 60% to keep Rising Tide's 2x Water-stack multiplier permanently online."
+      ],
+      "summary": "A rock-solid auto-battler sustain engine that earns 83.8% Kết Đan Elo through effortless heal-to-stack conversion, Backwash Seal echoes, and built-in anti-CC cleansing. Fixing the Rooted Form vs. Pine Rain opener ordering and protecting Rising Tide's 50% qi floor via a custom Formation Diagram will make her virtually unbreakable."
+    },
+    "doan_thanh_lang": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Mastercraft Kết Đan benchmark (46,388.7 Elo, Global #57, 92.9% realm, 1.311x median, 100% coherence): executes a brutally clean, zero-micro two-beat Bound loop (Throw the Iron -> Haul In + Canglang Harpoon 3% leech + Old Ivory Hunt 3pc +1% HP/s & +4% Phys dmg/s).",
+        "Exceptional defensive reliability under auto-pilot: Wash the Hat Strings regen, Wash the Feet hit-to-shield conversion, Ninth Fathom 1s invulnerability/cleanse, Brimming Cup ward/qi restore, and Ebb Tide's automatic 30% qi refill at <30% qi prevent both burst deaths and OOM stalls.",
+        "Zero harmful keystone downsides (Ebb Tide's -15% max qi is completely offset by Still Moon Tide + Brimming Cup + Whale Drinks qi leech) and 100% matched scoped mods."
+      ],
+      "weaknesses": [
+        "Two competing stances (Deep Lake Stance vs. Wash the Feet) can overwrite each other under unguided auto-AI, interrupting Wash the Feet's damage-to-shield parry before an enemy hit lands.",
+        "Throw the Iron (4s CD, 3s Bound) and Haul In (5s CD) drift out of phase over a 45s fight without a trigger link, causing Haul In to occasionally fire on an unbound target and miss its +60% (+15%/s) bonus and 0.3s delay."
+      ],
+      "improvements": [
+        "Author a BL10 'Old Ivory Harpoon' Formation Diagram with a direct feed link: Throw the Iron -> 1.5s delay (to accumulate Bound seconds for Haul In's +15%/s scaling) -> Haul In, ensuring 100% Bound uptime on every Haul In cast.",
+        "Gate Deep Lake Stance off while Wash the Feet's wash_feet_armed counter is active so auto-AI never cancels his hit-to-shield counter before soaking a blow.",
+        "Wire Ninth Fathom to a reactive trigger (self_slowed >= 2 OR enemy heavy finisher telegraph) to convert its once-per-fight 1s invulnerability into a guaranteed tempo swing."
+      ],
+      "summary": "A textbook auto-battler bruiser masterpiece that hits 92.9% Kết Đan Elo with 100% coherence by pairing an airtight Bound-to-Haul-In punish loop with layered body-shield, invulnerability, and Ebb Tide qi recovery. Adding a simple Bound-feed Formation Diagram and stance guard between Deep Lake and Wash the Feet will eliminate its only minor drift and lock in BL10 perfection."
+    },
+    "hung_phan_vu": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Tied #1-tier Kết Đan brawler (46,388.7 Elo, Global #58, 92.9% realm, 1.311x median, 100% coherence): Into the Vent and Red Cloud Banner (every 3s) automatically stack self-Burn into Feather Heat for Feathers Burn bonus Fire punches and Stand in the Ash emergency HoT with zero micro.",
+        "Standing in the Fire 3pc (body shield break -> 15% HP heal + 2.0c Fire punch) turns enemy aggression into automatic retaliation spikes backed by +30% body shield Hide and Kiln Hill Burning Ground.",
+        "Overwhelming anti-burst insurance via Nirvana of the Red Wall (50% HP rise + full cleanse + 2s foe time-stop + 2.2c/6 Burn burst), Standing in the Fire 33% rise, and Nirvana keystone."
+      ],
+      "weaknesses": [
+        "Triple death-refusal overlap: Nirvana of the Red Wall, Standing in the Fire 3pc, and Nirvana keystone compete for the fight refusal budget, making Nirvana keystone's -30% healing taken penalty a needless tax on Stand in the Ash and Into the Vent's +30% healing bonus.",
+        "Thin 6-art kit with zero equipped wards or reserve arts (blocking BL9), and no shield-refresh art outside initial body-shield scaling to repeatedly proc Standing in the Fire's shield-break burst."
+      ],
+      "improvements": [
+        "Author a BL10 'Volcanic Anvil' Formation Diagram that opens with Wall of Red Rock (6s Burn/Slow field) -> Into the Vent (10 self-Burn for instant Feather Heat + +30% healing) -> Feathers Burn -> Scorch Fist, looping fist strikes while Feather Heat is high.",
+        "Add a body-shield cast ward or reserve art to satisfy the BL9 interactive-loop gate and generate repeat body-shield breaks for Standing in the Fire's 15% HP + 2.0c Fire retaliation.",
+        "Gate Stand in the Ash cleanly at self_hp_pct <= 33% right after a Feather Heat peak, and consider replacing Nirvana keystone with a Fire/Body keystone to shed the redundant -30% healing-taken penalty."
+      ],
+      "summary": "An ultra-reliable auto-battler berserker whose self-Burn-to-Heat engine and shield-break retaliation smash 92.9% of Kết Đan with 100% coherence. Pruning the redundant Nirvana keystone's -30% healing penalty, adding a ward/reserve slot, and wiring a Vent-to-Feathers-Burn Formation Diagram will sharpen this juggernaut into a clean BL10 boss."
+    },
+    "quan_hoai_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Global #7 and top-tier Nguyên Anh bastion (67,432.4 Elo, 92.5% realm, 1.171x median, 100% coherence): 12 mechanic arts across all 9 roles plus 2 equipped wards (Gate Screen reserved + Boulder Shell cast) create an immovable counter-burst wall.",
+        "Automatic shield-break retaliation engine: Iron Skin Renewed refills 2% body shield on every Physical art while Bastion Reprisal (2.5c + 6 Earth + 2 Strata) and Shattering Ward (0.6c) punish every shield break with zero micro.",
+        "The Pivot Does Not Turn coexists beside Mountain Stance and pairs with Stone Warden Call summons to stack Earth Weights passively while fueling Weigh the Heart and The Pole Draws from the Vein."
+      ],
+      "weaknesses": [
+        "Redundant/clashing keystones: Immovable Mountain disables all art speed modifiers (rendering Mountain-Mooring Anchor's +12% Earth art speed dead and overlapping with Mountain's Weight -20% art speed), while Unmoved Stance and Layered Earth both zero evade.",
+        "Earth Vein Tap shuts off all linh lực regen whenever no formation stands, and Earthen Armour cuts max qi by -20% — dangerous when Plant the Stele's exponential 1.5^n qi cost and 8% qi Deep Vein arts spam under auto-AI.",
+        "Lacks a complete artifact set (0/1), blocking BL9 despite five keystones."
+      ],
+      "improvements": [
+        "Author a BL10 'Tomb-Peak Bastion' Formation Diagram that guarantees The Pivot Does Not Turn on pulse 0 (immediately activating Earth Vein Tap +50% qi regen), caps Plant the Stele at exactly 2-3 steles (qi_pct >= 45%) to prevent exponential OOM, and triggers No Crossing the Line while 2+ steles hold.",
+        "Gate Bastion Reprisal behind shield_standing OR mountain_stance AND earth_stacks >= 8 so it lands its 3x + 2.5x mega-slam instead of firing raw, and hold Mooring Drop until strata >= 5.",
+        "Consolidate his 5 keystones (drop Immovable Mountain or Mountain's Weight) and swap one generic Earth artifact for a set-completing Pivot piece."
+      ],
+      "summary": "A terrifying Nguyên Anh stat-and-retaliation fortress that reaches Global #7 Elo through sheer layered wards, shield-break bombs, and passive Weight scaling. Under the hood, five overlapping keystones create wasted speed modifiers and exponential Plant the Stele qi risk, so a stele-capped Formation Diagram with a guaranteed Pivot opener is essential to make his auto-pilot airtight."
+    },
+    "thai_le_tuyet": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Cleanest Ice lockdown machine in Kết Đan (40,719.7 Elo, 77.8% realm, 1.151x median, 100% coherence, 26 matched / 0 dead): Frost Seal makes 10+ Ice stacks permanent, locking in One Branch of Pear (50% ward bypass, 120 pen) and Rime-Lock Seal curses automatically.",
+        "Zero stance-collision friction: Sit Against the Door (+stance ward, +30% seal duration) and Eighth-Month Snow (+4 evade, +8% speed, anti-Pressing Ice stacks) are cleanly built to coexist with Deep Winter Form.",
+        "Uncapped late-fight scaling on auto-pilot: Pear-Blossom Vigil 3pc extends seal_hold and stacks -5% foe damage indefinitely on every Winter Toll cast, while Bell of the Frozen Bolt stops the foe's clock every 5th cast."
+      ],
+      "weaknesses": [
+        "Stack-consumer hazard under unguided auto-AI: Shatter Palm and Moon Stills the Tide consume 5-10+ Ice stacks — if auto-AI fires them around 10-12 stacks, they can drop the foe below Frost Seal's 10-stack lock threshold and reset her lockdown.",
+        "Zero active HP healing in her 9-art kit (defense relies purely on Sit Against the Door stance ward and damage dampening), making her vulnerable to ward-bypassing Chaos/Soul burst before her seal stacks ramp."
+      ],
+      "improvements": [
+        "Author a BL10 'Sealed Cave Vigil' Formation Diagram that opens with Deep Winter Form -> Sit Against the Door -> Lay the Seal -> Black Ice Glaze (guaranteed 8 Ice + Exposed) to cross 10 permanent Ice stacks in under 6s.",
+        "Gate Shatter Palm and Moon Stills the Tide strictly on enemy_ice_stacks >= 20 (or foe_hp_pct <= 35%) so stack consumption never breaks the 10-stack Frost Seal lock or One Branch of Pear's 5-stack pierce condition.",
+        "Feed Black Ice Glaze's 'next art lands Exposed + 8 Ice' buff directly into One Branch of Pear or Rime-Lock Seal's 3rd step for maximum tempo lockdown."
+      ],
+      "summary": "A surgical auto-battler control deck with 100% coherence, zero stance collisions, and uncapped Pear-Blossom Vigil damage reduction that reliably locks down 78% of Kết Đan. Its only auto-AI risk is premature Ice-stack shattering dropping foes below Frost Seal's 10-stack floor, which a stack-threshold Formation Diagram trivially solves."
+    },
+    "khuat_dinh_cuong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Dependable Nguyên Anh array bruiser (60,455.0 Elo, 67.5% realm, 1.050x median, 100% coherence) with 11 mechanic arts across 8 roles, Tortoise-Scale Shell cast ward, and Iron Skin Renewed shield upkeep.",
+        "Strong anti-buff disruption via Weigh the Heart (strips 2 buff stacks) and The Star Goes Out (strips 3 buffs + Exposed + Metal/Earth debuffs)."
+      ],
+      "weaknesses": [
+        "Direct keystone-to-art anti-synergy: Layered Earth zeroes out evade, bricking the +25 pp evasion half of Read the Water; meanwhile Weigh the Heart cannot crit, wasting Read the Water's guaranteed-crit follow-up whenever auto-AI casts it next.",
+        "Earth Vein Tap cuts linh lực regen to zero whenever no formation stands, while Plant the Stele's exponential 1.5^n qi cost risks draining him dry before No Crossing the Line (requires 2+ steles) can fire.",
+        "Five-Phase Flag's Wheel in the Flag (+5% dmg per element buff held) is largely dead weight because his kit generates virtually no multi-element self-buff stacks."
+      ],
+      "improvements": [
+        "Author a BL10 'Boundary Stele Grid' Formation Diagram that forces The Pivot Does Not Turn on pulse 0 (locking in Earth Vein Tap), caps Plant the Stele at 2 charges to feed No Crossing the Line without OOM, and routes Read the Water's guaranteed crit strictly into Bastion Reprisal or Earthbind Drop (never Weigh the Heart).",
+        "Swap Five-Phase Flag for a Thiên Xu/Earth set piece or Stele-focused artifact so he stops wasting a G3 item effect on multi-element self-buffs he doesn't generate.",
+        "Drop Read the Water from the active diagram loop (or replace Layered Earth) so his defensive slots stop cancelling each other."
+      ],
+      "summary": "A sturdy 67.5% Nguyên Anh array tank with great buff-strip tools, but clear auto-AI friction drags down his efficiency: Layered Earth invalidates Read the Water's evasion, Weigh the Heart wastes guaranteed crits, and Five-Phase Flag has no multi-element buffs to read. A stele-capped, crit-routed Formation Diagram will clean up his execution significantly."
+    },
+    "diep_to_quyen": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "100% tag coherence and deeply synergistic defensive layering: Cloud in the Pool reflection-double + Ink Sediment stillness overlay + Plain Silk Scroll + Paint It Back 3pc smoothly transfer double-ward into a personal stance ward when the double pops.",
+        "Door Guardian (3 decoys + Wood/Chaos strikes) and Upside-Down Sky (+100 status resist + debuff shedding onto double) make her exceptionally annoying against single-hit burst and debuff decks."
+      ],
+      "weaknesses": [
+        "Critical auto-combat lethality gap: ALL 7 unlocked arts have c_art=0 (zero direct damaging arts!), which completely bricks Cloud in the Pool's core 'copies your next two damaging arts at 50%' clause and caps her at 52.0% Kết Đan Elo (35,661.5).",
+        "Keystone self-sabotage: Still Water halves all healing taken from non-overflow sources (-50%), directly gutting Sky of a Moment Ago's rewind heal (which also permanently cuts max healable HP by 5%!), Deep Lake Stance's regen/exit heal, and Paint It Back's sub-50% recovery.",
+        "Fragile double dependency: if the 6% max-HP reflection-double breaks early, Upside-Down Sky, Ink Sediment, and Plain Silk Scroll all go inert until the 7s cooldown returns."
+      ],
+      "improvements": [
+        "Author a BL10 'Living Reflection' Formation Diagram that opens Cloud in the Pool -> Door Guardian (3 decoys to protect the double's tiny 6% ward) -> Ink Sediment -> Ink Rain, and gates Deep Lake Stance exit at water_stacks >= 6 to actually deal kill pressure.",
+        "Replace Still Water keystone (she lacks a dedicated qi-overflow engine like Brimming Cup to justify -50% external healing!) with Rising Tide or an Evasion/Summon keystone, and slot at least one Water damaging art so Cloud in the Pool's 50% double-echo actually fires.",
+        "Gate Sky of a Moment Ago behind self_hp_pct <= 55% AND foe_buff_stacks >= 4 so auto-AI never burns 5% permanent max HP for a trivial heal."
+      ],
+      "summary": "A clever reflection-double defensive concept that bricks its own offense and sustain under auto-combat: having zero direct damaging arts leaves Cloud in the Pool's 50% art-echo dead, while Still Water cuts her own rewind and set heals in half for a flat 52% Kết Đan Elo. She needs a damaging Water art plus a guardian-first Formation Diagram and a keystone swap to turn her tankiness into reliable wins."
+    },
+    "tham_bac_than": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "100% tag coherence (18 matched / 0 dead) and one of the best auto-combat anti-opener items in the game: Mirror of the Star-Fallen Lake automatically refunds the foe's first art in full and marks them for Pole Star Court's 2pc double-damage array empower.",
+        "Strong control toolkit layering The Stars Bow (0.3s delay/3s + Earth + Slowed Time), Ring of the Hour (-8/-16% DR + 0.4c/s pulses), The Star Goes Out (3-buff strip + Exposed), and Mountain Presses the Sky (4.2x Sunder)."
+      ],
+      "weaknesses": [
+        "Below-median Nguyên Anh payoff (57,456.1 Elo, 45.0% realm, 0.998x median): The Twelve Hours passive requires rings from THREE different 5s hours standing simultaneously (14s duration vs 5s hours), a tight cadence that unguided auto-AI firing Ring of the Hour (5s CD) + The Handle Turns (6s CD) routinely misaligns.",
+        "Earth Vein Tap sets linh lực regen to 0 whenever no formation stands, and Mountain Presses the Sky cannot trigger its 3 Deep Vein art clause (he has zero Deep Vein techniques), forcing strict reliance on 3 Slowed Time + 10 Earth stacks.",
+        "Fixed Pole wants 3s Composed (+25 L5, 1.5x hit) and Read the Water gives guaranteed crit, both easily disrupted by unsequenced auto-casting."
+      ],
+      "improvements": [
+        "Author a BL10 'Armillary Twelve-Hour' Formation Diagram with exact time-gated triggers: cast Ring of the Hour at t=0s (Hour 1), t=5.5s (Hour 2), and The Handle Turns at t=10.5s (Hour 3) to deterministically trigger The Twelve Hours 3-hour refresh and uncapped +6%/hr scaling.",
+        "Follow Mirror of the Star-Fallen Lake's first-art refund immediately with The Stars Bow (doubled array damage via The Field Turns 2pc) while keeping Earth Vein Tap active at 100% uptime.",
+        "Gate Mountain Presses the Sky strictly on enemy_earth_stacks >= 10 AND foe_slowed >= 3, and route Read the Water's guaranteed crit directly into Fixed Pole (after 3s Composed) or Mountain Presses the Sky."
+      ],
+      "summary": "A rich formation-master design held below Nguyên Anh median (45% realm Elo) strictly because auto-AI cannot hit the razor-thin 5-second Armillary hour cadence or protect Fixed Pole's Composed/crit windows on its own. Among all 50 builds, Thẩm Bắc Thần stands to gain one of the biggest jumps in Elo once his exact 0s/5.5s/10.5s Armillary Formation Diagram is authored."
+    },
+    "chau_phi_van": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "High tag coherence (95.5%, 21 matched / 1 dead) with strong talisman speed/cost scaling and an intriguing laid-talisman stockpile + heal-to-soul-thorn loop (Catch the Morning Cloud + Paper Beam + Thorn Lullaby).",
+        "Dawn Ink (Southern Shore Cloud Seal) extends early Wood debuffs by 50% and refunds 2% max qi per expired Wood batch, keeping her mana healthy."
+      ],
+      "weaknesses": [
+        "Severe auto-AI anti-synergy between set and spenders: Paper Laid at Dawn 3pc wants laid talismans to sit UNSPENT for 10s to build Dawn Growth (+10% dmg + 1 Wood stack), yet Painted Rain (5s CD) and Dusk Curtain (7s CD) immediately consume all laid talismans on cooldown — trapping her at 50.0% Kết Đan Elo (35,378.9).",
+        "Stance collision & incomplete keystone: Marching Dirge's stance blocks Catch the Morning Cloud and Dawn Flight from setting their Field stances, while Thousand Talismans inflicts -30% damage on her non-talisman Song arts (Marching Dirge, Thorn Lullaby) while its positive 'talisman stock +2' clause is still pending implementation.",
+        "One dead scoped mod (Southern Shore Cloud Seal stack_effect_pct['moc','buff']) with zero Wood buff generators."
+      ],
+      "improvements": [
+        "Author a BL10 'Dawn-to-Dusk Tally' Formation Diagram that opens Catch the Morning Cloud -> Dawn Flight -> Paper Beam (building 3 laid talismans + Field + ward) and strictly gates Painted Rain and Dusk Curtain behind fight_time >= 12s (or dawn_growth >= 2) so Paper Laid at Dawn actually matures.",
+        "Suppress Marching Dirge while Catch the Morning Cloud or Dawn Flight Field is active (or replace Thorn and Ink Verses' song stance with pure talisman/seal support) to stop both stance blocking and Thousand Talismans' -30% non-talisman tax.",
+        "Link Blood-Ink Writ (Withering + Stagnation) ahead of Dawn Flight + Dusk Curtain to maximize status-count scaling without burning HP when below 50%."
+      ],
+      "summary": "A creative talisman-stockpile build that stalls at exactly 50% Kết Đan Elo because naive auto-AI fires Painted Rain and Dusk Curtain before Paper Laid at Dawn can ripen for 10 seconds, while Marching Dirge collides with her cloud fields and Thousand Talismans taxes her non-talisman arts for a still-pending bonus. Time-gating her talisman spenders in a Formation Diagram is mandatory to make this kit click."
+    },
+    "manh_da_vu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Deep 12-art disruptive toolkit (57,781.8 Elo, 57.5% Nguyên Anh realm, 95% coherence) featuring strong anti-tempo fields (The Night Is Long: Slowed Time + Stagnation + 2% qi/s), Flying Blade Retinue summons, Sundering Wedge (-150 res/stack), and Spotted-Bamboo Umbrella's Lightning nullifier.",
+        "Metal Begets Water keystone cleanly bridges his Metal strikes into Water buff stacks with zero Wood-art downside."
+      ],
+      "weaknesses": [
+        "Massive auto-AI self-sabotage on Rain Before the Peal: casting ANY non-Metal art wipes all Gathering Rain stacks — and half his 12-art kit is Water, Wind, or Thunder, so Gathering Rain almost never pays off on auto-pilot.",
+        "Wasted Thunder gear/reserve budget: lacking a Thunder root locks The Chain Carries It Down and Rain Before the Peal's bolt, yet he spends a G4 gear slot (Heartbeat of Heaven Drum) and 20% linh lực reserve (Heaven's Pulse) on Lightning while eating Drumbeat's -8% crit penalty on non-4th arts (hurting Needle Rain and Chain Arc multi-hit crits) and shrinking active qi to 65% alongside Ebb Tide (-15% max qi).",
+        "Deep Lake Stance (-30% damage dealt) clashes with The Night Is Long field and his Metal/Thunder burst cadence, plus 1 dead mod (tree:5335 attack_pct['quick','thuy'])."
+      ],
+      "improvements": [
+        "Author a BL10 'Night Rain Ambush' Formation Diagram that opens The Night Is Long -> Rain on the Withered Lotus (evade -> Heard stacks) -> Sundering Wedge -> Flying Blade Retinue, and disables Deep Lake Stance so he never self-nerfs damage by 30%.",
+        "Sync Drumbeat's guaranteed 4th-art crit directly onto Chain Arc (8-hit step) or Bronze Answers (3-Peal 3x strike) via a 4-cast sequence loop, and remove/gate Rain Before the Peal unless paired with a pure-Metal phase.",
+        "Swap Heartbeat of Heaven Drum / Heaven's Pulse (or unslot the root-locked Chain Carries It Down) for his missing 3pc Night Rain Regalia chain to stop paying 20% qi reserve and -8% crit for half-locked Lightning tech."
+      ],
+      "summary": "A sprawling 12-art hybrid that barely clears Nguyên Anh median (57.5% Elo) because non-Metal arts constantly wipe Rain Before the Peal, Heartbeat of Heaven Drum taxes his crit and reserves 20% qi for a Thunder root he doesn't have, and Deep Lake Stance undercuts his burst. Trimming the dead stances and synchronizing Drumbeat's 4th-art guaranteed crit in a Formation Diagram would sharpen his execution dramatically."
+    },
+    "phan_vat_hoa": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Clever defensive layering via Hammer, Pearl and Coin 3pc: Bought Fate flips adverse crits/evades using Seal stance ward instead of spirit stones, and the stance ward absorbs lethal blows before cracking The Grown Red Pearl.",
+        "Strong single-target resistance shred and debuff amplification across Name the Flaw (20% ward bypass, 50 pen), Third Price (120 pen, +25% dmg), and Seal of the Land's Riches (+30% Metal debuff effect/duration)."
+      ],
+      "weaknesses": [
+        "Severe Nguyên Anh Elo underperformance (56,619.4 Elo, 37.5% realm, 0.983x median): Hundred Refinements inflicts -20% art speed on a rotation that MUST reach 10+ Metal stacks before Hammer Price (8s CD) fires — if auto-AI drops Hammer Price at 6-9 stacks, both Sold (-25% foe qi + 25% stance ward) and Going Once, Going Twice completely whiff!",
+        "Over-invested in out-of-combat tree notables (5 of 7 notables are refining_success / co_duyen_pct with zero combat impact) plus 1 dead mod (Grown Red Pearl stack_effect_pct['kim','buff']).",
+        "Third Price (next 3 art hits +25% dmg, 120 pen) is routinely wasted on weak Assay the Ore pokes instead of Hammer Price or low-HP Last Coin Flick under unguided auto-pilot."
+      ],
+      "improvements": [
+        "Author a BL10 'Ten-Stack Auction' Formation Diagram that strictly gates Hammer Price on enemy_metal_stacks >= 10 (never letting it fire early!) and links The Treasure Answers -> Third Price -> Hammer Price -> Last Coin Flick (at self_hp_pct <= 60%) for guaranteed Sold ward-generation and artifact Silence.",
+        "Open immediately with Crucible Guard (5s Composed counter-hits laying Metal+Earth stacks) + Assay the Ore (2.5s CD, +1 Metal stack vs Earth) + Name the Flaw to reliably hit 10 Metal stacks despite Hundred Refinements' -20% art speed.",
+        "Replace 2-3 pure crafting notables with Metal art speed or block/HP nodes to offset Hundred Refinements' speed penalty and speed up her first 10-stack Hammer Price."
+      ],
+      "summary": "A rich merchant-auction kit that craters to 37.5% Nguyên Anh Elo because -20% art speed from Hundred Refinements, five non-combat crafting notables, and unguided auto-AI firing Hammer Price below 10 Metal stacks cause her entire 3pc set and Seal ward engine to whiff. A hard enemy_metal_stacks >= 10 gate in her Formation Diagram is the single most impactful fix in her entire build."
+    },
+    "nghe_hong_dau": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Dominant Kết Đan poison-attrition queen (48,128.8 Elo, Global #50, 96.5% realm, 1.360x median): Ten Thousand Poisons makes all Poison batches permanent until fight end, turning its -25% hit damage downside into a negligible trade on a DoT/summon/charm kit.",
+        "Automatic control and curse snowballing on auto-pilot: Strangling Vines procs 1s Slowed Time every 5 Wood stacks, Tea at the Manor 2pc auto-Charms (2s) + refreshes Poison + lays 2 Heavy Breath at 8 stacks, and Blight Canker converts Chaos ticks into Stagnation and Withering.",
+        "High-density Poison injectors (Thorn Rain 6-hit split, Thornling Grove summons, A Branch in Spring auto-growing bean) require zero manual sequencing to overwhelm foes."
+      ],
+      "weaknesses": [
+        "Gather More (8s CD) harvests and WIPES all Wood poison stacks as soon as the foe has 4+ stacks — directly sabotaging Ten Thousand Poisons' permanent-stack ramp, Blight Canker's 15-stack eat, Thornling Grove's 25-stack summon spike, and Bloodroot Pact's 15-stack HP refund!",
+        "Phi Hồng sword carries 2 dead [sword] scoped mods (zero sword arts in kit), and HP-cost arts (Bloodroot Pact 6%, Blood-Ink Writ 8%) plus Marching Dirge (+20% cost) can chip her down early if Gather More clears poison prematurely.",
+        "Strangling Vines (-15% art speed) slightly slows setup cadence if Marching Dirge isn't active."
+      ],
+      "improvements": [
+        "Author a BL10 'Ripening Red Bean' Formation Diagram that strictly gates Gather More as an execute/emergency finisher (foe_hp_pct <= 30% OR poison_age >= 18s OR self_hp_pct <= 40%) so auto-AI never prematurely wipes permanent Ten Thousand Poisons stacks.",
+        "Open with A Branch in Spring -> Thorn Rain -> Thornling Grove -> Blight Canker to race past 8 Poison stacks for Tea at the Manor's free 2s Charm, while keeping Bloodroot Pact gated on enemy_poison >= 15 for zero net HP loss.",
+        "Use Marching Dirge early to offset Strangling Vines' -15% art speed, and slot a Wood/Poison catalyst or add a Wood-sword art if she keeps Phi Hồng equipped."
+      ],
+      "summary": "An oppressive 96.5% Kết Đan auto-battler machine where permanent Ten Thousand Poisons, Thornling summons, and automatic Tea at the Manor Charms suffocate opponents with minimal micro. Simply gating Gather More as an execute in her Formation Diagram so it stops prematurely wiping permanent poison stacks will push her from top-tier to virtually unbeatable in Kết Đan."
+    },
+    "hinh_trong_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Proven Kết Đan attrition juggernaut (42,513.4 Elo, 84.9% realm, 1.202x median): The Glow Deepens scales Earth damage uncapped with fight duration and hits taken, while Mountain's Weight leverages his massive stacked max HP for up to +32 L5 damage automatically.",
+        "Reliable auto-pilot lockdown: Sunset Cloud passively adds 1 Earth stack/s + 1% HP/s + Slowed Time, and The Miasma Watch 3pc automatically triggers a 1.5s time-stop + 2s Bound every 12s whenever the foe hits 6 Earth stacks.",
+        "Strong defensive recovery via Second Spring, Geese Startled by the Cold (-8% DR, +25% Earth debuff duration, 15% blow mend), and Quarry Offering's step heals."
+      ],
+      "weaknesses": [
+        "Field-stance collision: Sunset Cloud (10s Field) and One Colour (12s Field) both only set Field if no other stance holds, causing One Colour's +15% evade and 30% Earth echo to be blocked whenever Sunset Cloud is already up (or vice versa).",
+        "Last Light on the Field consumes ALL Earth debuff stacks on the foe, competing directly with Sinking Weight's 6/9-stack steps and Sunset Cloud's 5-stack Slow threshold under unguided auto-AI.",
+        "One dead scoped mod (Millstone tree:3327 attack_pct['tho','slow'] with zero slow-tagged arts), and Lantern of the Miasma Watch's poison-shedding heal/Earth-load only fires in Poison/Miasma matchups."
+      ],
+      "improvements": [
+        "Author a BL10 'Miasma Watch Line' Formation Diagram that opens Sunset Cloud -> Geese Startled by the Cold -> Quarry Offering, then pivots to One Colour only after Sunset Cloud expires (or uses Sunset Cloud to reach 6 Earth stacks for the 1.5s Miasma Watch time-stop before cycling into One Colour's 30% Earth echo).",
+        "Gate Last Light on the Field strictly as a late-fight cash-out (glow_clock >= 24s AND enemy_earth_stacks >= 12, or foe_hp_pct <= 35%) so it stops stripping Earth stacks before Sinking Weight's 9-stack 2s delay step lands.",
+        "Replace Millstone notable (dead [slow] tag) with a block/HP or Earth-debuff notable and add a second aux technique to clear the BL9 mastery gate."
+      ],
+      "summary": "A tough, hard-scaling Kết Đan frontline wall that hits 84.9% realm Elo by turning fight time, high HP, and 6-stack Miasma Watch time-stops into automatic attrition victories. Resolving the Sunset Cloud vs. One Colour field overlap and gating Last Light on the Field as a late execute in his Formation Diagram will lock down his auto-pilot loop."
+    },
+    "do_tinh_ha": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "strengths": [
+        "High theoretical single-strike ceiling when Composed windows align: Army-Breaker Spear (3s wait -> guaranteed crit + ignore block) + The Seventh Star Falls (5% dmg/Momentum, 50% ward bypass, Exposed) + Army-Breaker's Harness 3pc can one-shot brittle targets.",
+        "Summon synergy (Stone Warden Call + Flying Sword) explicitly maintains the Composed clock while stacking Momentum and Pivot Earth Weights."
+      ],
+      "weaknesses": [
+        "Severe auto-AI anti-pattern (57,517.3 Elo, 50.0% Nguyên Anh realm, 0.999x median): his entire spear/set engine demands NOT firing damaging arts for 3-10s, yet he slots 7 rapid attack arts (Phantom Sword 3s, Coiling Thrust 3s, Sundering Wedge 5s, Weigh the Heart 6s) that default auto-AI spams continuously, resetting his Composed clock and starving Momentum!",
+        "Triple keystone/stat contradiction: Keen Edge zeroes his own block rating (invalidating +45 block_rating across Scale Coat, Sky Halberd, Forest of Halberds, and Army-Breaker Spear!), Called Blow caps crit at 35%, and Army-Breaker's Harness 3pc consumes ALL Earth stacks before The Seventh Star Falls lands — zeroing out The Pivot Does Not Turn's +4%/Earth Metal bonus!",
+        "Two dead scoped mods (Army-Breaker Spear stack_effect_pct['kim','debuff'] with zero Metal-debuff arts; Drawn-Out Edge art_speed_pct['slow']) and zero healing/wards."
+      ],
+      "improvements": [
+        "Author a BL10 'Marshal Waits' Formation Diagram that strictly suppresses all damaging arts except summon/stance openers (The Pivot Does Not Turn -> Mountain Stance -> Stone Warden Call -> Flying Sword) for 4-6s Composed windows, releasing ONLY The Seventh Star Falls once Momentum >= 8 and Called Blow is armed!",
+        "Drop Keen Edge (which destroys +45 block rating and is redundant since The Seventh Star Falls and Called Blow ALREADY ignore block!) and swap Called Blow for a block/Earth defensive keystone.",
+        "Remove or disable Weigh the Heart, Coiling Thrust, and Phantom Sword during hold cycles so auto-AI stops self-interrupting the Composed clock every 2 seconds."
+      ],
+      "summary": "A classic example of a great manual-control fantasy that bricks under default auto-pilot: seven spammable attack arts constantly reset the 3-10s Composed wait his spear and 3pc set require, while Keen Edge deletes +45 block rating and the 3pc set wipes Earth stacks before Pivot's Metal bonus can read them. Only a strict summon-and-wait Formation Diagram plus dropping Keen Edge can rescue his 50% Nguyên Anh Elo."
+    },
+    "ve_van_co": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Solves Earth Vein Tap's biggest auto-pilot weakness: The Carried Array 3pc opens his formation diagram at fight start even in ambushes (keeping +50% qi regen online from pulse 0) and counters every hit taken with array damage (1/s).",
+        "Relay the Grid (+60% formation art speed after first cast + -1.5s CD cut on longest-cooling art) and Walking Ward (+14% stance ward + once-per-fight Field refresh) give smooth formation uptime for a solid 58.6% Kết Đan Elo (36,613.7, 1.035x median)."
+      ],
+      "weaknesses": [
+        "Low kill pressure: only 2 of his 6 arts deal direct damage (Fixed Pole 7s CD, Relay the Grid 5s CD), leaving him heavily dependent on slow Ring of the Hour ticks and array retaliation to close out fights against sustain builds.",
+        "Two dead scoped mods (Flag of the Carried Array + Carried Array 2pc both buff stack_effect_pct['tho','buff']) despite zero Earth-buff generators in his 6-art kit.",
+        "The Twelve Hours 3-hour ring payoff and Fixed Pole's 3s Composed bonus (+25 L5, 1.5x hit) easily desync under unguided auto-casting."
+      ],
+      "improvements": [
+        "Author a BL10 'Carried Armillary' Formation Diagram that opens Ring of the Hour (t=0s) -> Relay the Grid (locking in +60% formation speed) -> Ring of the Hour (t=5.5s) -> The Handle Turns (t=10.5s) to reliably trigger The Twelve Hours 3-hour refresh and uncapped scaling.",
+        "Insert a 3s Composed guard before Fixed Pole (supported by Walking Ward's -12% DR and 14% stance ward) so every Fixed Pole lands at 1.5x force.",
+        "Add a 7th art or Earth-buff cast ward to clear BL9's interactive-loop gate and activate his two dead [tho, buff] modifiers."
+      ],
+      "summary": "A slick portable-array build whose 3pc Carried Array set neatly neutralizes Earth Vein Tap's zero-regen trap from second zero and delivers a dependable 58.6% Kết Đan Elo. Its low direct-damage density, two dead Earth-buff mods, and unaligned 5s Armillary hours keep it in solid tier until backed by an hour-timed Formation Diagram and a 7th art/ward."
+    },
+    "thoi_khinh_hong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Global #2 Elo (109,242.1, 66.7% Hóa Thần realm, 1.000x median): virtually unkillable sustain-evade loop combining Ageless Pine (permanent Wood buffs), Sun and Rain (massive HP regen feeding linh lực), and Pine Wave True Canon heal-waves.",
+        "Self-contained auto-trigger counter chain: Wandering Dragon Sash slips half of any >10% HP hit (15s CD) -> Swan Goose and Swimming Dragon 3pc regrows 4% HP and strips foe evade for 1s -> activates White Wolf King's Fang (+15% Wood pen vs non-evading) and The White Wolf Falls (+35% during regrowth) with zero micro.",
+        "The Goose Rises from the Reeds adds an automatic decoy + +30% next damaging art buff, pairing smoothly with The White Wolf Falls' 2.7c nuke."
+      ],
+      "weaknesses": [
+        "Ageless Pine's -25% Fire resistance is a real liability at Hóa Thần (especially into Mạc Quy Khư's Abyssal Fire/Ice burst), and Sun and Rain cuts max linh lực by -30%.",
+        "Stance/Way tension: The Goose Rises from the Reeds (movement) and active spamming conflict slightly with Way vo_vi stillness and Rooted Form (-20% art speed), and her kit has only 1 heavy direct nuke (The White Wolf Falls, 12s CD, 9% qi).",
+        "One dead scoped mod (Pine Wave True Canon stack_duration_pct['moc','buff']) is completely redundant under Ageless Pine's infinite Wood buff duration."
+      ],
+      "improvements": [
+        "Author a BL10 'Goose Over Pine Waves' Formation Diagram with a direct feed link: The Goose Rises from the Reeds (decoy + +30% next art) -> The White Wolf Falls (triggered during regrowth or right after Sash slip's 1s anti-evade window) so her 12s nuke always stacks +30% Poise, +35% regrowth, and +15% Fang pen.",
+        "Prioritize Ten Thousand Pines Answer immediately before Second Spring and The Wave Comes Back return heals to maximize free Physical wave procs and 1.5% qi refunds.",
+        "Add a 7th notable / second aux defensive technique (or Fire-resist ward) to cross BL9 mastery and patch Ageless Pine's -25% Fire weakness."
+      ],
+      "summary": "A remarkably resilient Hóa Thần survivor (Global #2 Elo) whose Sash-slip -> Regrowth -> Anti-Evade -> Wolf Fang loop executes smoothly on auto-pilot alongside Ageless Pine and Sun and Rain. A Formation Diagram that pairs Goose Poise and Sash-slip windows directly into The White Wolf Falls will convert her endless sustain into faster Hóa Thần kills."
+    }
+  }
+}

@@ -1,0 +1,341 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w32",
+  "reviews": {
+    "loc_bat_quy": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Lộc Bất Quy should be one of the scariest rogue-duelist encounters in Trúc Cơ: a Pivot deserter guarding Night Rain Market buyers with Layer 7/9 Dipper Handle Canon, nine cleanly matched Metal/Sword modifiers (zero dead mods), and a lethal three-art engine. Sheathed Edge turns crits into banked keen strikes (amplified by Sword Rainbow and Sword Bow's +12% sword crit), Flying Blade Retinue floods the battlefield with uncapped flying swords that stack Metal debuffs and erupt into extra blades, and The Handle Points East counts seven Metal arts to unleash a devastating double-force strike that retains three stars if it Breaks the foe.\n\nSo why is a loaded Pivot swordmaster sitting down at 44.5% realm percentile (0.931x median)? Because his rolled base weapon art, **Flying Sword Strike (`phys/-`, tags=`[sword, artifact, quick]`, 2 s cooldown), catastrophically sabotages his own main scripture!** Read The Handle Points East verbatim: *'Before the seventh star the handle loses count, and its stars are cleared, when you fire a damaging art that is not Metal.'* Because Flying Sword Strike is plain Physical rather than `phys/metal`, it fires every two seconds in combat, **wiping his Dipper Handle star count back to zero and locking him out until he goes 3 seconds without attacking or evading**! He can almost never reach seven stars!\n\nOn top of that hidden engine landmine, he spends his `Array mind` path trait, `tran_phap:3`, and Array Flag notable on formation power while running zero formation arts, and has zero wards or reserve arts. Fixing his weapon art alone would vault him from a self-tripping 44% build straight into a thrilling 7.5+ deserter mini-boss.",
+      "how_to_improve": "Immediately replace his generic `phi_kiem` (or re-tag / suppress Flying Sword Strike on Dipper Handle builds) with a Metal-tagged sword art or a bespoke Pivot-deserter scabbard-sword so he never breaks his own seven-star Dipper count. Swap Array Flag for a sword-crit or ward notable (or add a small Metal-array ward to honor his `Array mind` trait), and give him a Pivot-style defensive reserve art to express a hunted deserter who refuses to die.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Pivot-Line Array Step (Thiên Xu Kiếm Bộ, metal/sword/formation, cd=5s): A Metal-tagged sword step that advances the Dipper Handle safely, lays 1 Metal debuff stack, and grants +8% block/evade scaled by `formation_power_pct`—finally connecting his `Array mind` and `tran_phap:3`.",
+          "Reserve Art — Seven-Star Emergency Draw (Thất Tinh Đoạn Hậu): Triggers once below 35% HP, immediately granting 3 Dipper Handle stars and a brief 8% max HP Metal ward so a hunted deserter gets one dramatic comeback swing."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Defaced Pivot Flying Sword (Tước Ấn Xu Kiếm, G2 Metal Sword): Replaces generic `phi_kiem`; swaps Flying Sword Strike for 'Metal-Stamped Cut' (`phys/metal`, cd=3s, c=1.7) so every weapon cast advances—rather than wipes—The Handle Points East."
+        ],
+        "new_effects_or_systems": [
+          "Engine / Build-Craft Guardrail — Element-Inherited Weapon Common Arts: Allow G2+ `phi_kiem` crafted with Metal element (`el: kim`) to inherit the `metal` tag on `flying-sword-strike`, or add a strict build-linter warning whenever a character with an elemental-purity rule (like Dipper Handle Canon) equips a non-matching base weapon art."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Dipper Handle Canon + Sheathed Edge + Flying Blade Retinue + double sword-crit notables form a super sharp Pivot-deserter sword engine with zero dead mods.",
+        "biggest_gap": "His generic 2-second non-Metal Flying Sword Strike constantly resets The Handle Points East to zero, sabotaging his entire win condition."
+      }
+    },
+    "mao_khai_dan": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Mao Khải Đán has gorgeous, bittersweet character writing: a 140-year-old outer-gate steward of Phượng Minh Cung in his `Waning years` (-6% HP), carrying `dao_tam:72` and `mi_luc:66`, who grades entering children on the first note of his dawn flute and 'has not fought in eighty years.' That is an unforgettable mentor/gatekeeper archetype for a great sect.\n\nIn actual combat, however, his build completely abandons that gentle musical gatekeeper persona. He is the fourth NPC across waves `w31` and `w32` handed a bone-stock copy-paste of Red Sun Scripture (Layer 9/9: Brazier Form, Flint Volley, Furnace Heart, Twin Flame Echo)—turning a peaceful octogenarian flute-player into an aggressive Burn-detonating pyromancer! Adding insult to thematic injury, his weapon isn't even a flute: he equips a `cam` (zither) rolling String Cut, while his Đạo Đồ tree takes the notable literally named **Bamboo Flute**, alongside only **three notables total** for a Trúc Cơ stage 2 cultivator! Worse, one of those three notables (Wutong Perch) carries a dead `[moc]` attack modifier because he has zero Wood arts.\n\nWith only three notables, a -6% HP lifespan penalty, zero wards, and zero flute/song scripture synergy, a Layer 9/9 stage 2 steward limps in at 44.0% realm percentile (0.930x median) and feels indistinguishable from every other stock Red Sun caster.",
+      "how_to_improve": "Move him off stock Red Sun Scripture onto a gentle dawn-flute or song-ward technique (or pair a trimmed Phoenix Feather-Kindling Fire-song kit with actual `song`-tagged Fire/Wood arts so Wutong Perch's `[moc]` and Burn duration both work). Swap his `cam` zither for an actual dawn flute (`dich`) relic, expand his Đạo Đồ from 3 to 5 notables, and add a calm musical ward or flat-note debuff reflecting his secret Feather Kindling test.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — First Note of Dawn (Khải Đán Sơ Âm, fire/song/control, cd=5s): A flute note that tests the foe's composure—if the foe holds no buffs or is Off Guard, inflicts 'Flat Note' (-15% art speed for 4 s) and lays 3 Burn stacks (Feather Kindling).",
+          "Ward — Feather-Kindling Morning Mist (Vũ Nhiên Thần Vụ): A serene Wood-Fire ward (9% max HP) that heals 2% HP per pulse while Composed and delays aggressive openers, honoring an old teacher who hasn't fought in eighty years."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Outer-Gate Dawn Flute (Ngoại Môn Khải Đán Địch, G2 Wood/Fire Flute): Replaces base `cam`; turns basic musical attacks into Wood-Fire song notes (activating Wutong Perch's `[moc]` mod) and grants +10% healing potency."
+        ],
+        "new_effects_or_systems": [
+          "Instrument-Tag Precision — Separate Flute (`dich`) vs Zither (`cam`) Base Gear: Add a proper `dich` (flute) base weapon/utility class with a breath-driven common art so flute-playing cultivators aren't forced onto zither String Cut."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Poignant lore as a waning-years outer-gate steward testing initiates on a single dawn-flute note, supported by strong Dao Heart (72) and Charm (66).",
+        "biggest_gap": "Stock Red Sun Scripture copy-paste with a zither instead of a flute, only three Đạo Đồ notables for Trúc Cơ stage 2, and a dead `[moc]` modifier."
+      }
+    },
+    "phong_kinh_sa": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Phong Kính Sa has a wonderfully grounded rogue-apprentice identity: a street-orphan formation prodigy (`tran_phap:5`, `Array mind` +8% formation power, `Formation master`) pirating Vệ Văn Cơ's granary wards and practicing Củng Tinh's stolen Star-Pacing Primer without leave. His Đạo Đồ tree commits cleanly to his craft—Array Foundation, Quicksand Array (+10% formation art speed, +6% formation attack), Guardian Array, and Battlements—and Seven Steps is a charming primer concept where seven art casts link into a 10-second protective Dipper Field (-15% damage taken + Slowed Time).\n\nFrom a Game Master balance standpoint, however, his kit is caught in an awkward low-tier trap that pulls him down to 42.2% realm percentile (0.891x median). First, he is a Trúc Cơ stage 0 formation master (`tran_phap:5`!) still relying solely on a **Tier 0** primer with only ONE scripture art (`Seven Steps`) plus generic `Seal Slam`, giving him just two buttons total and a sluggish ~10-second windup before his protective Field even activates. Second, **TWO of his three scripture passives on Star-Pacing Primer are completely dead**: `stack_duration_pct +10 [tho, debuff]` (Seven Steps applies Slowed Time, not Earth debuff stacks!) and `attack_pct +3 [kim]` (he has zero Metal arts!).\n\nThird, he takes `Battlements` (`ward_efficiency_pct +4`) and is literally famous for laying stolen granary and caravan wards—yet he compiles with **ZERO wards (`wards=0`)** and zero body/ward gear (only a utility banner `ky` and a Water seal `an`). Fighting a rank-5 formation thief should mean breaking through clever cobbled-together wards, not slapping a two-art primer student.",
+      "how_to_improve": "Give him a stolen-ward auxiliary art or granary-ring active ward so `Battlements` and his `tran_phap:5` skill actually matter in combat, and either add a second Earth-debuffing formation art to activate Star-Pacing Primer's dead `[tho, debuff]` passive or upgrade him to a Tier 1 rogue-array scripture. Replacing his generic banner `ky` with a bootleg granary-ring array flag would also make him a memorable mid-tier rogue encounter.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Cut-Rate Granary Ring (Bán Giá Thương Trận): A cobbled-together Earth formation ward (8% max HP, cd=7s) that counts as 2 step marks toward Seven Steps when raised and applies 2 Earth debuff stacks on break—waking up both `Battlements` and his dead `[tho, debuff]` passive!",
+          "Combat Art — Pirated Array Chalk (Đạo Phấn Khởi Trận, earth/formation/quick, cd=3.5s): A fast formation strike laying 1 Earth debuff stack; if Seven Steps' Field is up, steals 1 random buff or slows enemy art speed by 10%."
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Thạch Kiều Stolen Ward-Template (Thạch Kiều Đạo Trận Đồ, G2 Earth Banner): Replaces generic `ky`; boosts formation art speed by +8% and lowers Seven Steps' Field threshold from 7 marks to 5 marks once per fight."
+        ],
+        "new_effects_or_systems": [
+          "Tier-0 Primer Audit — Remove Off-Element Dead Passives: Review Tier 0 manuals like Star-Pacing Primer whose `[kim]` and `[tho, debuff]` passives don't match their single unlocked art, ensuring starter manuals don't hand players/NPCs dead lines."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Cohesive rogue-apprentice formation theme with `tran_phap:5`, `Array mind`, and Quicksand Array speeding up Seven Steps' Dipper pacing.",
+        "biggest_gap": "Stuck on a two-art Tier 0 primer with two dead scripture mods and zero active wards despite `Battlements` and a lore identity built on laying caravan wards."
+      }
+    },
+    "tang_bach_thong": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Tăng Bách Thông wins instant charm points for world-building authenticity: a 150-year-old, paranoid money-changer secretly shaving one stone in forty to quietly cover his son's failed pill debts, built around 'a counter-keeper; avoids every fight.' Mechanically, Market Scale Breath's Weighed Palm paired with his base coin-dart weapon Coin Shot (`tien_tieu`, 1-second cooldown, cheap Metal-tagged flicked coin) is an endearing, humorous visual—you can practically see the old banker hurling copper coins from behind his abacus.\n\nYet as an actual Trúc Cơ stage 2 encounter (41.2% realm percentile, 0.873x median), the build is far too barebones and mechanically self-contradictory. First, he fields only TWO straight-damage arts (`Weighed Palm` and `Coin Shot`) with zero stances, zero statuses beyond 1 Earth stack, zero wards, and zero escape or stalling mechanics—even though his thesis literally says *'avoids every fight'* and he carries `Paranoid (+2.4% escape)`! Second, half of his Đạo Đồ tree (Battlements and Wall Brick, +8% `ward_efficiency_pct` total) invests in ward efficiency when he owns **ZERO wards and ZERO body/ward gear** (wearing only a coin-dart and a blank Fire ring!).\n\nThird, pairing `Waning years` (-6% HP) with a Tier 0 manual at Trúc Cơ stage 2 makes him feel like an unfinished Luyện Khí townie with inflated realm HP rather than a cunning, hard-to-corner 150-year-old money-changer.",
+      "how_to_improve": "Replace his blank Fire ring with a merchant's counter-ward or abacus strongbox relic so `Battlements` and `Wall Brick` actually function, and add at least one defensive/stalling art—like a Coin-Scatter distraction or Strongbox Shutter ward—so his 'avoids every fight' thesis plays out tactically instead of reducing him to a two-button punchbag.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Iron-Bound Counter Shutter (Thiết Quỹ Hộ Bích): An Earth/Metal ward (10% max HP) that triggers automatically when a fight starts or below 60% HP, granting +15% escape chance while intact and blinding melee rushers with tossed ledger-dust.",
+          "Combat Art — Short-Weight Coin Toss (Khinh Lượng Tán Tiền, metal/earth/control, cd=5.5s): Throws a shower of shaved coins (3 hits) that inflicts Off Guard (1.5 s) and delays the foe's next ready art by 0.6 s—buying the old banker time to slip away."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — One-in-Forty Brass Scale-Dart (Tứ Thập Nhất Đổng Tiêu, G2 Earth/Metal Coin-Dart): Upgrades base `tien_tieu`; every 4th Coin Shot deals +40% damage and grants a 3% max HP ward shield, honoring his secret skimming habit."
+        ],
+        "new_effects_or_systems": [
+          "Encounter Behavior — 'Reluctant Civilian / Merchant Parley' Combat State: Give non-combatant money-changers and shopkeepers a 'Buy Off / Scatter Coin' mid-fight escape action so fighting a peaceful elder in town feels distinct from fighting a sect warrior."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hilarious, grounded merchant flavor pairing Weighed Palm with 1-second Coin Shot flicks for a 150-year-old counter-keeper.",
+        "biggest_gap": "Only two barebones Tier 0 damage arts, zero escape or stalling tricks despite 'avoids every fight,' and two ward-efficiency notables with zero wards or armor."
+      }
+    },
+    "diep_an_thu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Diệp Ẩn Thư has one of the richest character hooks in the entire cast—a `Pure-hearted` (`dao_tam:70`, `ngo_tinh:72`) inner disciple inside the demonic Thính Vũ Lâu secretly studying a righteous sword manual by night and leaving copied pages for a fireless servant boy. On paper, her two-scripture Metal crit kit (`Rain-Chain Sword Scripture` + `Hundred-Blades Canon`) looks loaded with juicy combos: Needle Rain throws 6 individually critting needles that apply Bleed, stack Metal debuffs, and rapidly bank keen strikes for Sheathed Edge; Flying Blade Retinue multiplies flying swords off those Metal debuffs; Where the Drop Falls punishes enemy arts with a can't-miss Metal cut scaling +8% per Metal stack; and her Đạo Đồ pours +18% sword crit and +18% sword attack across 13 matched scoped modifiers.\n\nWhy, then, does this stacked 6-art sword prodigy crash to a dismal **40.7% realm percentile (0.872x median)**? Game Master telemetry exposes three severe structural collisions. First, **her 6-damaging-art spam rotation completely kills both passives of her main scripture!** `Not a Drop Spilled` (L4) and `Return to the Scabbard` (L6) both require consecutive seconds firing *no damaging art* (3 full seconds of holding fire for `Return to the Scabbard`!). With `Flying Sword Strike` (2 s), `Sheathed Edge` (3 s), `Blood-Quench Blade` (4 s), `Where the Drop Falls` (4 s), `Needle Rain` (8 s), and `Flying Blade Retinue` (9 s) firing nonstop, she almost never pauses for even a single bronze cup!\n\nSecond, `Blood-Quench Blade` burns **6% of her max HP every 4 seconds** on a fragile `can_cot:50` body with zero wards and zero healing arts (even when it crits for 2% HP, it is a net -4% HP self-bleed every cycle!). Third, two scripture modifiers are dead (`attack_pct +6 [loi]` on Rain-Chain; `status_duration_pct +15 [curse]` on Hundred-Blades), and despite her authored thesis declaring **'Disarms first,'** she owns zero Disarm, Silence, or Off Guard mechanics!",
+      "how_to_improve": "Remove the 2-second `Flying Sword Strike` spam (or swap her to a true righteous disarmer auxiliary instead of Blood-Quench Blade!) so she stops bleeding 6% HP/4s and can actually breathe into `Not a Drop Spilled` and `Return to the Scabbard`. Add a genuine Disarm/Off-Guard opening sword art matching her 'Disarms first' thesis, give her a small parry-ward to pair with Crossguard and Bell Rim (+20 block), and prune or satisfy the dead `[loi]` and `[curse]` scripture mods.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Righteous Flat-of-the-Blade (Chính Đạo Bình Kiếm, metal/sword/control, cd=5.5s): A non-lethal opening parry-strike that inflicts Off Guard (2 s) and Silences enemy weapon/artifact arts for 2.5 s—literally fulfilling 'Disarms first' and honoring her secret righteous manual!",
+          "Ward — Scabbard-Rest Stance (Hàm Sao Tĩnh Hộ): A 3-second defensive sword ward (8% max HP, c_art=0) that intentionally pauses damaging casts to safely fill 3 bronze cups for `Not a Drop Spilled` and re-arm `Return to the Scabbard`'s undodgeable first-cut!"
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Concealed Righteous Jian (Ẩn Chính Kiếm, G2 Metal Sword): Replaces generic `phi_kiem`; replaces 2 s Flying Sword Strike with a patient counter-guard that grants +10% crit damage and restores 3% HP on every `Where the Drop Falls` counter."
+        ],
+        "new_effects_or_systems": [
+          "Technique Design Rule — Patience-Passive Enabler Clause: Any scripture whose passives reward holding damaging arts for 2–3 s (like Rain-Chain Sword Scripture) should include at least one `c_art=0` defensive/sheathing art in its core unlock path so autobattle AI can actually trigger its own passives."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Needle Rain's 6-needle crit-to-Sheathed-Edge and Flying Blade Retinue synergy is an electric sword-swarm engine backed by 13 matched mods.",
+        "biggest_gap": "Six nonstop damaging arts kill both of Rain-Chain's patience passives, Blood-Quench Blade bleeds her dry at 50 can_cot, and she has zero Disarm tools despite 'Disarms first.'"
+      }
+    },
+    "tao_mac_toan": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Tào Mặc Toán's character sheet paints a crisp, believable bureaucratic figure: the sly, cautious clerk of Thính Vũ Lâu's stores (`ngo_tinh:70`, `can_cot:44`, `Chronicler`, `Scholar's child`) padding the ledger by one sack in fifty and praying to die peacefully in bed with his books burned. His authored build thesis sums him up in four words: **'A clerk with a seal.'**\n\nUnfortunately, his combat build feels like a mismatched hand-me-down that actively hurts him, explaining his slide to 39.2% realm percentile (0.851x median). Instead of a seal-and-ledger control kit, he was handed Thính Vũ Lâu's stock **Rain-Chain Sword Scripture**, forcing a fragile `can_cot:44` clerk with `Cautious` (-4% HP) and `Diligent` (-4.8% healing taken!) to repeatedly stab himself with **Blood-Quench Blade (-6% max HP every 4 seconds!)** just to build sword buffs! Worse still, his counter-cut **Where the Drop Falls** scales +8% damage per Metal debuff stack on the foe—yet he has **ZERO arts that apply Metal debuff stacks!**\n\nLook at his gear-and-tree disconnect too: he wields an official clerk's Seal (`an` -> `Seal Slam`), yet invests three of his five Đạo Đồ notables (`Edge of Autumn`, `Sword Rainbow`, `Sword Bow`) exclusively into `[sword]` modifiers that never touch his Seal, spends a fourth notable (`Spirit Coin`) on non-combat `refining_success` / `co_duyen_pct`, and carries a dead `[loi]` modifier on Rain-Chain Sword Scripture. Nothing about fighting him feels like facing a cunning storehouse clerk.",
+      "how_to_improve": "Take him off the self-bleeding Rain-Chain Sword Scripture and give him a cautious seal-ward or ledger-control scripture (such as Lamp-Ward Seal Canon, True Gold Canon, or a Thính Vũ Lâu clerk's ink-seal auxiliary) so his Seal (`an`), `ngo_tinh:70`, and high `than_thuc` actually drive his combat. Replace his three `[sword]` notables and `Spirit Coin` with seal, defense, or ward notables so he plays like a slippery, defensive bureaucrat instead of a suicidal swordsman.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Padded-Sack Audit (Hư Khố Hạch Ấn, metal/seal/curse, cd=5s): A bureaucratic seal stamp that applies 2 Metal debuff stacks and 'Discrepancy' (causes the foe's next buff or heal to grant 25% less value), reflecting his 1-in-50 padding secret.",
+          "Ward — Double-Ledger Screen (Nhị Bộ Hộ Ấn): A Metal-Earth seal ward (9% max HP) that triggers a 0.5 s art delay when broken as ink-slips scatter across the room."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Stores-Clerk Tally Seal (Khố Lại Kê Ấn, G2 Metal Seal): Upgrades base `an`; grants +10% seal art damage and +12% status resist, and makes Seal Slam inflict 1 Sundered (3 s) on hit."
+        ],
+        "new_effects_or_systems": [
+          "Archetype Sanity Rule — `phap_tu` Low-`can_cot` Guardrail: Warn during NPC build generation when a low-body (`can_cot <= 46`) `phap_tu` clerk/scholar is assigned an HP-sacrificing martial sword art like `Blood-Quench Blade` without a sustain source."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Rich, grounded secret-padding clerk backstory (`ngo_tinh:70`, `Chronicler`, `Scholar's child`) with an evocative 'clerk with a seal' premise.",
+        "biggest_gap": "A frail `can_cot:44` seal-carrying bookkeeper stuffed into a self-bleeding sword scripture with zero Metal-debuff applicators, a dead `[loi]` mod, and sword notables ignoring his seal."
+      }
+    },
+    "mai_lo_tuyet": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Mai Lô Tuyết is one of the most emotionally resonant characters in the entire cast—'the mother of the flock,' master of Cửu Cao Phái's marsh grooms, described directly in her lore as **'the strongest cultivator in the school who cannot ride,'** secretly hiding three worn-out retired cranes in an unmarked reed bed while raising a flightless chick, Bất Phi (`luyen_khi s0`, 'weak, and it will stay weak until it can fly'). Mechanically, her core seed is wonderfully clean with zero dead modifiers (5 matched, 0 dead): Reed Marsh Breath's Reed Bed creates an 8-second Wood Field that drips Slowed Time and Wood debuffs every second while healing her 1.5% max HP/s, cleanly amplified by Creeping Vine (+10% status duration, +8% Wood DoT) and Willow Dance (+10% Wood art speed).\n\nWhat drags her down to a disappointing **38.9% realm percentile (0.841x median)**—far below her lore stature as a 110-year-old Trúc Cơ stage 2 elder-tier marsh master with `linh_thuc:6` and `dao_tam:70`—is sheer kit thinness. She is stuck on a **Tier 0** manual with only **ONE** scripture art (`Reed Bed`) plus a plain Physical `Gourd Spout` (2 arts total!), zero wards, zero named gear, and only four Đạo Đồ notables (one of which, `Reed Shoot`, burns half its budget on non-combat `breakthrough_chance`, while `Beast Den` buffs a deliberately weak `luyen_khi s0` chick!).\n\nI actually love keeping Bất Phi weak as narrative truth—but if the 'strongest cultivator who cannot ride' is protecting retired veteran cranes in her reeds, her combat encounter should let the *marsh itself* and the three hidden old cranes rally to defend her when pressed!",
+      "how_to_improve": "Upgrade her from a 1-art Tier 0 breath to a Tier 1 marsh-sanctuary scripture (or add a Wood-marsh auxiliary technique honoring `linh_thuc:6`) with at least two more active arts—a reed-snare finisher that scales off Wood debuffs and a reserve summon where the three hidden veteran cranes briefly swoop in to protect her and Bất Phi! Give her a fifth Đạo Đồ notable and a named marsh-groom's medicine gourd.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Marsh-Reed Snare (Lô Đãng Triền Túc, wood/field/control, cd=5.5s): While Reed Bed holds, lashes the foe with living marsh reeds for Wood damage scaling +12% per Wood debuff stack and applies Bound (2 s) to keep raiders away from her chick.",
+          "Reserve Art — Three Old Cranes Answer (Tam Lão Hạc Hộ Sàng): Once per fight below 50% HP, the three retired cranes she hid in the reeds burst from cover for 6 s—each delivering a sweeping Wind-Wood gust that heals her and Bất Phi for 6% HP and delays enemy arts by 0.6 s!"
+        ],
+        "new_items_or_sets": [
+          "Named Weapon/Utility — Marsh-Groom's Reed Gourd (Lô Mục Hồ Lô, G2 Wood/Water Gourd): Replaces generic `ho_lo`; grants +12% healing potency, +10% Wood DoT damage, and causes Gourd Spout to splash soothing marsh water that heals your companion for 8% HP."
+        ],
+        "new_effects_or_systems": [
+          "Encounter Storytelling — 'Protected Weak Companion' Enrage/Guardian Trigger: When an NPC fields an intentionally weak lore companion (like Bất Phi at `luyen_khi s0`), give the master a 'Guardian's Resolve' aura (+15% damage reduction and +15% art speed if the chick is struck) so lore-weak pets become gripping encounter mechanics instead of dead weight."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Heartfelt marsh-mother identity backed by a clean, zero-dead-mod Reed Bed + Creeping Vine Wood-DoT and heal-over-time Field.",
+        "biggest_gap": "Stuck on a two-art Tier 0 manual with zero wards and a `luyen_khi s0` chick, leaving 'the strongest non-riding cultivator in the school' languishing at 38.9% realm Elo."
+      }
+    },
+    "nham_do_han": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Nhâm Độ Hàn radiates classic xianxia atmosphere: a 100-year-old night ferryman at the Cold Ford river mouth who carries anyone across, remembers no one, and scratches silent tallies on his boat's keel. His Lone Line Sitting Canon (Line Through the Ice + Sitting in the Snow) paired with a heavy Water Anchor Drop matches his thesis ('a boat anchor on a chain and a fishers' breathing older than the resin tax') cleanly with zero dead scoped modifiers.\n\nUnder the hood, however, three separate Game Master defects pull him down to 38.1% realm percentile (0.833x median). First, check his named accessory: **Way-Out Knot (`mf-way-out-knot`) explicitly flags `[holder=hoang_phu_duyen(other)]`** and its rule text literally reads *'Envoy's Jade Tally'*! Not only does a lone night ferryman appear to have borrowed another character's unique envoy tally, its sole combat effect (+10% stacking escape chance per failed escape) contributes nothing to a stand-up duel (and pairs with `Misty Rain`'s non-combat travel/escape notable to further starve his combat budget).\n\nSecond, just like Sử Phá Băng in `w31`, he sits at Layer 5/9 of Lone Line Sitting Canon, meaning **Line Through the Ice diligently builds Catch for `Landing the Fish`—an art he has NOT unlocked!** Third, his notable **Moonlit Rain** gives `+8% healing_pct` when he has **ZERO healing arts**, leaving his 3-art kit with long cooldowns (7 s hook, 6 s anchor), zero wards, and almost no offensive tempo.",
+      "how_to_improve": "Remove the mismatched `mf-way-out-knot` (return it to `hoang_phu_duyen` or replace it with a unique Cold Ford keel-tally lantern or river-fog cloak), advance Lone Line Sitting Canon to unlock Landing the Fish so his Catch buildup finally pays off, and swap Moonlit Rain (wasted `healing_pct`) for a Water-ward or Cold-damage notable so the Cold Ford ferryman feels eerie and formidable on the river.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Keel-Board Toll (Thuyền Long Khắc Tệ, water/cold/heavy, cd=6s): A chilling Water-Physical sweep that scales with fight duration (every 5 s passed adds 1 Keel Tally, +10% damage per tally up to 6) and drains 4% linh lực—making the ferryman deadlier the longer you linger on his boat.",
+          "Ward — Cold Ford River Fog (Hàn Độ Giang Vụ): A Water ward (8% max HP) granting +10 evade while intact and inflicting 1 Slowed Time when struck."
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Keel-Tally Ferry Oar / Knot (Hàn Độ Khắc Điệp, G2 Water/General Utility): Replaces borrowed `mf-way-out-knot`; grants +5% evade, +8% status resist, and triggers a free 0.8 Cold splash whenever the ferryman evades an art while Sitting in the Snow."
+        ],
+        "new_effects_or_systems": [
+          "Data Lint — Cross-Holder Unique Relic Collision Check: Automatically fail build validation when an NPC equips a named item whose canonical `holder` is another living NPC unless an explicit lore-theft/loan flag is set."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Moody, unforgettable Cold Ford night-ferryman fantasy cleanly expressed by Sitting in the Snow, Line Through the Ice, and Anchor Drop.",
+        "biggest_gap": "Equipping another NPC's named Envoy Jade Tally (`holder=hoang_phu_duyen`), orphaned Catch buildup (`Landing the Fish` locked), and wasted `healing_pct` with zero heals."
+      }
+    },
+    "le_bach_diem": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lê Bạch Diêm introduces one of the coolest defensive-control scriptures in the entire Trúc Cơ bracket: **Lamp-Ward Seal Canon**. Every piece of this scripture sings with coastal lighthouse-steward flavor! Set the Lamp banks up to 9 Ward Seal charges (damping incoming damage by 15% + 3% per Seal while each Seal turns 3+ enemy blows via Lamp-Ward), The Lamp Flares detonates each expended seal in a Force-light counter-crack plus Slowed Time (3 s), and Line of Lamps links 3+ Seals into a wicked Force control beam that inflicts Slowed Time (3 s), **Leaking Ward (2 s)**, burns 5% max linh lực, and hikes the foe's ward upkeep by +25% for 4 s! Fighting her feels like assaulting a salt-crusted breakwater whose oil lamps flare back in your eyes and bleed your wards dry.\n\nWhy, then, is such an inspired mechanical core stranded down at **37.2% realm percentile (0.823x median)**? Look straight at her Đạo Đồ tree: she has **ZERO matched scoped modifiers (`scoped_mods_matched=0`)** because her four notables completely miss her kit! Two notables (`Water Eye`, `Still Pond`) sink budget into non-combat `breakthrough_chance +0.8`; `Water Film` grants **`reserve_eff_pct +5` when she has ZERO reserve arts (`reserve_arts=0`)**; and `Mirror Lake`'s Reflection triggers on evade when she only has +2.6% evade total! Not a single notable amplifies her Force damage, Seal arts, Ward efficiency, or Formation skill (`tran_phap:3`).\n\nOn top of that, her Layer-5 ceiling leaves `The Lamp Flares`'s `Bind the Flame Fuse` double-damage hook unreached, and with only `Line of Lamps` (1.15 c, gated behind 3+ Seals) and generic `Seal Slam` (5 s CD), she lacks a crisp finisher to turn her ward-drain advantage into wins.",
+      "how_to_improve": "Overhaul her four Đạo Đồ notables to actually serve Lamp-Ward Seal Canon: drop the two `breakthrough_chance` nodes, `Mirror Lake` (low evade), and `Water Film` (unless you give her a reserve art!), and pick Force, Seal, Formation, and Ward/Defense notables instead. Advance her scripture or add a named smuggled-oil lamp relic that activates `Bind the Flame` on key seals so her coastal breakwater kit climbs into the 55%+ realm tier where it belongs.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reserve Art — Reserve Oil Cask (Trữ Du Hậu Tế): Triggers once below 45% HP, immediately loading 3 Ward Seal charges onto Set the Lamp and triggering a double-strength Lamp Flare—finally validating `Water Film`'s `reserve_eff_pct` and honoring her secret year's store of lamp oil!",
+          "Combat Art — Salt-Breakwater Beacon (Diêm Đê Hỏa Đăng, force/seal/formation, cd=6s): Consumes 2 Ward Seals to fire a scaling Force beam (`c=1.6 + 0.35` per Seal burned this fight) that deals +30% damage to foes suffering Leaking Ward."
+        ],
+        "new_items_or_sets": [
+          "Named Utility/Weapon — Biện-Boat Contraband Oil-Lamp (Tư Du Hải Đăng, G2 Water/Force Lamp): Replaces or pairs with her `an`; grants +10% Force damage, +12% ward efficiency, and causes every 3rd Seal burned out to apply 2 Poison stacks (nodding to her secret deal with the poison smugglers!)."
+        ],
+        "new_effects_or_systems": [
+          "Build Audit — Zero-Reserve `reserve_eff_pct` Warning: Flag any NPC who invests in `reserve_eff_pct` notables while compiling with `reserve_arts=0`, preventing dead tree picks on defensive specialists."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lamp-Ward Seal Canon's Ward-Seal damage damping, Force-flare counter-pops, and Leaking Ward + upkeep-tax control create a genuinely memorable breakwater duel.",
+        "biggest_gap": "An unfocused Đạo Đồ tree with zero matched scoped mods (two breakthrough nodes, evade-reflection with 2.6% evade, and reserve efficiency with zero reserve arts) tanks her Elo to 37.2%."
+      }
+    },
+    "giai_van_tieu": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Giải Vân Tiêu is the single clearest mechanical bug in `w32`, and inspecting his dossier immediately explains why he sits down at 36.7% realm percentile (0.817x median). Read his character sheet: he is **Master of the post birds** at the Pavilion of the Hundred Feathers, carries the **Beast-bonded** path trait (+12% companion health), cultivates **Roosting Branch Canon** (+6% companion attack, sending bonded birds with Loose the Flock and shielding behind a healing bird decoy with Under the Wing), and invests **ALL FOUR OF HIS ĐẠO ĐỒ NOTABLES** exclusively into companions—Beast Pen (+15% HP, +10% power), Beast Claw (+6% atk, +15% speed), Spirit Lantern (+15% HP, +6% atk), and Swift Hound (+15% speed, +10% power) for a massive +30% HP / +20% power / +30% speed / +12% companion attack stack!\n\nNow check Section 1: **HE OWNS ZERO SPIRIT BEASTS (`Owned Spirit Beasts`: absent)!** Literally 100% of his Đạo Đồ tree (4 out of 4 notables!), his Beast-bonded path trait, and his scripture's companion attack passive are **completely dead in combat** because nobody attached his post-birds to his character record! Without a companion on the field, he is fighting with zero tree scaling, a Layer-5 Loose the Flock missing its `Call of the Luan` partner art, and a random Fire-element Fan Gust.\n\nIt's a real shame, because the underlying Roosting Branch Canon decoy-and-flock concept plus his sneaky letter-steaming secret (wax-copying sealed palace mail!) is super charming and would make a fun mid-tier Bách Vũ Các encounter once his birds actually exist.",
+      "how_to_improve": "Immediately assign him a bonded post-bird spirit beast (a Trúc Cơ stage 0 messenger swift or falcon, `strikes=moc` or `phong`, `power_share=0.45`) so his entire four-notable Đạo Đồ tree and Beast-bonded trait wake up overnight! Second, unlock `Call of the Luan` or add a sneaky wax-seal debuff relic (replacing his generic Fire fan) so his clandestine letter-opening lore shines alongside his flock.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Wax-Knife Unseal (Châm Đao Khai Phong, wood/bird/curse, cd=5s): A cunning post-master strike that strips 1 buff or exposes a target's ward (reducing ward efficiency by 20% for 4 s) and commands your bird to peck twice—mirroring his heated-knife mail-tampering secret.",
+          "Ward — Post-House Eaves Roost (Dịch Ốc Thê Mạc): A Wood companion ward (7% max HP) that refreshes Under the Wing's decoy 1 s faster whenever your bonded bird lands a hit."
+        ],
+        "new_items_or_sets": [
+          "Owned Spirit Beast — Thanh Tín (Blue-Winged Palace Post-Swift, truc_co s0, strikes=moc, power_share=0.45): A fast-pecking Wood-striking messenger bird that turns his four companion notables into a real pressure engine.",
+          "Named Utility — Spoon-Heated Seal Knife (Chước Tiêu Khai Ấn Đao, G2 Wood/Fire Utility): Replaces generic Fire `phien`; grants +10% companion attack speed and applies 1 Wood debuff stack whenever you trigger Under the Wing's decoy."
+        ],
+        "new_effects_or_systems": [
+          "Hard Schema Invariant — Beast-Master Companion Validator: Make it a CI/content build error for any NPC with `Beast-bonded` or >=2 companion Đạo Đồ notables to have an empty `owned_beasts` array."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Roosting Branch Canon's Under the Wing decoy-heal + Loose the Flock multi-strike gives Bách Vũ Các a distinct, playful avian-skirmisher flavor.",
+        "biggest_gap": "Every single one of his four Đạo Đồ notables and his Beast-bonded trait are dead in combat because the 'Master of the post birds' owns zero spirit beasts."
+      }
+    },
+    "kim_tich_phuc": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Kim Tích Phúc hits the absolute floor of acceptable encounter design for a Trúc Cơ stage 2 cultivator. Even accepting his modest, sympathetic premise ('a caravan wall, not a fighter'; wool caravan boss secretly cutting bales with sheep-tail fur under his father's shadow, cursed with `Unlucky` -6 fortune), his compiled combat kit is practically empty: **ONE SINGLE COMBAT ART TOTAL (`unlocked_arts=1`)!** His entire battle loop consists of casting `Ferryman Step` (`c_art=1.2` Water strike + 1 Water buff stack on a 3.5-second cooldown from a Tier 0 manual, `River Road Breath`) over and over again until one side falls asleep or dies.\n\nLook at the cascading build breaks underneath that 1-art skeleton: he equips NO weapon (`thuan` shield + `dao_bao` robe), compiles with `wards=0` active wards and `scoped_mods_matched=0`, takes `Moonlit Rain` (`healing_pct +8`) on top of `River Road Breath` (`healing_pct +4`) while owning **ZERO healing arts**, and spends half of `Lingering Ripples` on non-combat `breakthrough_chance`. Even his decent block investment (`Warding Bracers` + `Binding Chain` = +20 block rating) has zero block-counter or shield-bash payoff! At 33.2% realm percentile (0.785x median), a 105-year-old Trúc Cơ stage 2 caravan master plays like a level-1 tutorial strawman.",
+      "how_to_improve": "Give every Trúc Cơ 'caravan wall' at least a 3-art defensive kit: add a real active Water/Metal shield-wall ward (honoring his `thuan` Golden Light Shield), a caravan-guard block-retaliation or healing-tea art (so his `+12% healing_pct` actually does something!), and a basic caravan-pole or iron-scale weapon. Swap `Lingering Ripples` for a defensive body/block notable so fighting a stubborn wool-caravan wall feels sturdy and tactical.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Wool-Bale Barricade (Nhung Bao Hộ Chướng): A caravan-wall physical/water ward (11% max HP, cd=7s) that grants +15 block rating while active and cushions heavy hits by 20%—turning his 'caravan wall' thesis into a real encounter mechanic.",
+          "Combat Art — Caravan Tea-Kettle Draught (Thương Đội Trà Tức, water/heal, cd=6s): Restores 6% max HP (activating `River Road Breath` and `Moonlit Rain`'s +12% `healing_pct`!), grants 2 Water buff stacks, and honors his `Tea master` lifestyle.",
+          "Combat Art — Shield-Rim Shove (Thuẫn Duyên Thôi Kích, physical/water/counter, cd=4.5s): A defensive shield bash that deals +40% damage and inflicts 1 Slowed Time if you blocked an attack in the last 3 s, giving his +20 block rating an actual payoff."
+        ],
+        "new_items_or_sets": [
+          "Named Shield — Sheep-Wool Lined Caravan Shield (Miên Nhung Thương Thuẫn, G2 Metal/Water Shield): Upgrades base `thuan`; grants +10% body defense and reflects 15% of blocked Physical damage while intact."
+        ],
+        "new_effects_or_systems": [
+          "Content Floor Rule — Minimum Active Kit by Realm: Enforce a strict minimum of 3 active combat pieces (arts + wards/reserves) for all Trúc Cơ+ handcrafted NPCs so no Trúc Cơ stage 2 character ever compiles with `unlocked_arts=1`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Believable wool-caravan heir lore with a clear 'defensive caravan wall' intention reflected in his shield + robe + 20 block rating setup.",
+        "biggest_gap": "A Trúc Cơ stage 2 character compiling with literally ONE Tier-0 combat art, zero weapons, zero active wards, and +12% healing potency with zero healing arts."
+      }
+    },
+    "nhiep_co_dang": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Nhiếp Cô Đăng is another classic `w32` case where a genuinely smart, atmospheric encounter design is hiding beneath a terrible Elo score (9541, 30.0% realm percentile, 0.747x median). Look at **Sand-Holding Sabre Canon**: `Hold the Sand` drops a permanent Earth Field stance that ticks 1 Earth debuff + 1 Slowed Time every second AND delays the foe's next ready art by 0.4 s whenever the foe is Pressing or just acted—making her an awesome anti-rushdown road warden! Meanwhile, `Answering Cut` is a crisp, readable block-counter sabre draw that hits +50% harder (c=2.4) and inflicts Off Guard (2 s) after blocking a blow. Backed by Earth Root, Earth and Metal, Fine Steel, and Chasing the Moon, every single one of her nine scoped modifiers matches cleanly (`0` dead mods).\n\nSo why is she losing 70% of her Trúc Cơ matchups? Two crystal-clear GM balance holes! First, her entire counter-cut win condition (`Answering Cut`) demands **blocking enemy hits**, and `Hold the Sand` explicitly advertises a signature synergy: *'Combines with Iron Hide Stance into a guarded sand ring that keeps both effects.'* Yet Nhiếp Cô Đăng wears **ZERO armor or shield (`phi_kiem` + utility lantern `dang`, no `body_gear`, no `ward_gear`, `wards=0`)** and does **NOT own Iron Hide Stance**! Relying on +20 block rating in an unarmored robe at Trúc Cơ stage 0 leaves her shredded before her sand ring can grind anyone down.\n\nSecond, wielding a generic flying sword (`phi_kiem`) on a **Sabre Canon** feels off-flavor, and her 4 notables lean heavily offensive (`Fine Steel`, `Chasing the Moon`) rather than giving her the HP/defense/block durability an immovable lone road-lamp needs.",
+      "how_to_improve": "Equip her with body armor or a ward-buckler (or unlock an auxiliary granting `Iron Hide Stance` so her guarded sand ring combo actually activates!), swap her generic `phi_kiem` for a named Trấn Sa watchman's sabre, and replace her utility lantern `dang` with a bespoke 'Lone Road Watch-Lamp' relic that boosts block rating and rewards prolonged sand-ring control.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Iron-Sand Guard Stance (Thiết Sa Hộ Thế, earth/body/stance, cd=6s): A Trấn Sa auxiliary stance granting +16 block rating and counting as `Iron Hide Stance` to merge with `Hold the Sand` into the guarded sand ring—finally completing her core scripture combo!",
+          "Ward — Lone Lamp Windbreak (Cô Đăng Phong Chướng): An Earth-Metal ward (8% max HP) that grants +12 block while intact and triggers a free `Answering Cut` readiness proc when shattered."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Trấn Sa Escort Sabre (Trấn Sa Hộ Đao, G2 Metal Sabre): Replaces off-flavor `phi_kiem`; grants +10% counter-art damage and +8 block rating.",
+          "Named Utility — Lone Road Watch-Lamp (Cô Lộ Thủ Đăng, G2 Earth Lantern): Upgrades base `dang`; while `Hold the Sand` is active, grants +10% defense and extends Off Guard duration by +1 s, reflecting her vigil over Dạ Quang's escorts."
+        ],
+        "new_effects_or_systems": [
+          "Gear Audit — Block-Counter Armor Check: Warn whenever a block-triggered martial build (`triggers=[blocked]`) equips zero `body_gear` or `ward_gear`, ensuring counter-tanks aren't sent into combat naked."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hold the Sand's anti-Pressing field delay paired with Answering Cut's block-punish Off Guard creates a super clean, zero-dead-mod desert-warden duel.",
+        "biggest_gap": "Missing `Iron Hide Stance`, zero armor/shield gear for a block-dependent sabre counter kit, and an off-flavor generic `phi_kiem` tanking her to 30.0% realm Elo."
+      }
+    },
+    "me_thanh_dai": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Mễ Thanh Đại is the sharpest build-craft trainwreck in `w32`, cratering to 29.7% realm percentile (0.744x median) because every layer of her sheet fights the others. Her character lore is fantastic espionage noir: an indigo-named rogue agent (`dan_dao:5`, `ngo_tinh:70`, `Calligrapher`, `Street orphan`) buying Thúy Vi pills and bootlegging copied seals on the side—summed up as **'A copyist first, an alchemist second.'**\n\nNow look at her compiled build: she is the **FIFTH** character across `w31–w32` dumped onto stock **Red Sun Scripture**—and at Layer 5/9 she doesn't even unlock `Twin Flame Echo`, leaving her with an incomplete Fire-palm kit plus generic `Seal Slam`! Worse still, her Đạo Đồ tree starts in **Wood (`moc`)** and picks **THREE DEAD WOOD MODIFIERS across her four notables**: `Creeping Vine` (`attack_pct +8 [moc, over_time]` — DEAD), `Falling Leaves` (`attack_pct +6 [moc]` — DEAD), and `Wutong Perch` (`attack_pct +6 [moc]` — DEAD)! Her fourth notable, `Cinnabar Chamber`, gives `pill_effect_pct +4` when she uses zero combat pills!\n\nOn top of 3/4 crippled notables and zero Wood/alchemy/copyist arts, she wears **zero body gear** (only a Fire incense burner `huong_lo` and Wood seal `an`), suffers `-4.8% healing taken` (`Diligent`) and `-2% HP` (`Alchemist`), and has zero wards or reserve arts. She is mechanically broken in both combat math and character expression.",
+      "how_to_improve": "Rebuild her completely around 'copyist first, alchemist second': move her off incomplete stock Red Sun Scripture onto a Wood/Poison-alchemist or Talisman-copyist scripture (so `Creeping Vine`, `Falling Leaves`, `dan_dao:5`, and `Calligrapher` all fire cleanly!), give her an alchemy-fume ward or combat-pill reserve art so `Cinnabar Chamber` works, and equip a named Indigo Seal-Copying Box or body robe so she survives past mid-fight.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Counterfeit Pill-Seal (Ngụy Đan Phù Ấn, wood/talisman/poison, cd=4.5s): Copies the foe's most recent buff at 60% strength onto yourself while stamping 2 Wood/Poison DoT stacks onto them—unifying her copyist calligraphy, `dan_dao:5`, and dead Wood-DoT notables!",
+          "Reserve Art — Emergency Pill-Pouch Pop (Thúy Vi Cấp Đan): Once per fight below 50% HP, swallows a skimmed Thúy Vi pill to restore 14% max HP (scaled by `pill_effect_pct`!) and cleanse 2 debuffs."
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Indigo Pigment Seal-Box (Thanh Đại Ấn Hạp, G2 Wood/Fire Incense-Box): Replaces generic `huong_lo`; grants +10% talisman/over-time damage and +12% status duration, and triggers a mild Wood-fume Burn/Poison hybrid tick on every `Seal Slam`."
+        ],
+        "new_effects_or_systems": [
+          "Skill-to-Combat System — Combat Pill Pouch for `dan_su` (`dan_dao >= 4`): Let high-rank Alchemists slot 1 automatic combat pill (scaling with `pill_effect_pct`) into a reserve slot so `Cinnabar Chamber` and `dan_su` archetypes feel distinct from generic Fire/Wood casters."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Compelling noir premise as a street-orphan pill-seal forger (`dan_dao:5`, `ngo_tinh:70`, `Calligrapher`) begging for a mimicry-and-poison kit.",
+        "biggest_gap": "Three dead Wood notables bolted onto an incomplete Layer-5 stock Red Sun Scripture copy-paste with zero armor, zero alchemy/copyist mechanics, and 29.7% realm Elo."
+      }
+    },
+    "tuong_ngoc_can": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Tưởng Ngọc Cân is the most heartbreaking design near-miss in `w31–w32`—a **Tier A, Brilliant (T2), 100-year-old Trúc Cơ stage 2 Elder** with one of the most ingenious signature item sets in *Ten Thousand Daos*, somehow crushed down to **29.0% realm percentile (9305 Elo, 0.729x median)**! First, celebrate what is genuinely brilliant here: her complete 2/2 unique heirloom set **Thumb on the Scale** (`The House Weight` + `Counterweight Coin`) lets her **rig TWO adverse combat rolls per fight in her favor (a dodge, resist, or crit) AND preview the foe's next art after each tipped roll**! Paired with **True Gold Canon**—`Assay` stripping enemy buffs, burning 4% linh lực if warded, or guaranteeing a **crit** if naked, while `The Furnace Shows` inflicts **Exposed (-100 all resistances for 3 s)** and blocks all new buffs for 4 s—she has the conceptual bones of an unforgettable, crooked-scale boss encounter!\n\nSo why is a Tier A stage 2 Elder losing to average stage 0 initiates? **She is 100% setup with ZERO damage payoff and a completely non-combat skill tree!** Look at her two unlocked arts: `Assay` (`c_art=1.2`, 5 s CD) and `The Furnace Shows` (`c_art=1.0`, 7 s CD). Neither her named `an` (`The House Weight`) nor her named `tien_tieu` (`Counterweight Coin`) rolls a weapon attack art! So she strips your buffs, slams you with -100 Exposed, locks out new buffs, rigs a roll, guarantees herself a critical hit, stacks `Part the Dross`... and then taps you with a `1.0` utility cast! Even worse, **BOTH Metal-debuff passives on True Gold Canon (`stack_effect_pct +12 [kim, debuff]`, `stack_duration_pct +16 [kim, debuff]`) are DEAD** because neither `Assay` nor `The Furnace Shows` applies Metal debuff stacks! And her five Đạo Đồ notables start in **Wood (`moc`)** to pick three pure economy/farming nodes (`Squirrel's Store`, `Two Leaves`, `Spring Sprout`: fortune, cultivation speed, herb growth!) plus two soul-resist nodes—zero damage, zero crit multiplier, zero HP, zero defense!\n\nA Tier A Elder with a bespoke 2/2 roll-rigging set should feel like a razor-sharp, intimidating merchant-lord boss—not a buff-stripping punching bag.",
+      "how_to_improve": "Give True Gold Canon a third unlocked payoff art—a heavy Metal/Seal finisher that applies Metal debuff stacks (waking up both dead scripture passives!) and deals massive bonus crit damage against Exposed or buffless foes so `Assay`'s guaranteed crit and `The Furnace Shows`'s -100 resist shred actually murder people! Move her Đạo Đồ tree off Wood herb-farming onto Metal/Seal/Crit-Damage/Ward notables, and add a 'Good-Side Fee' golden ward worthy of a Tier A Trúc Cơ stage 2 Elder.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Drop the True Weight (Lạc Chân Cân, metal/seal/heavy, cd=6s): A crushing Metal-Seal slam (`c_art=2.4`) that lays 3 Metal debuff stacks (activating True Gold Canon's two dead `[kim, debuff]` passives!) and gains +45% crit damage against Exposed foes or when consuming `Part the Dross` stacks.",
+          "Ward — Good-Side Fee Barrier (Hảo Biên Phí Chướng): A Tier A Elder ward (10% max HP) that taxes the attacker 3% linh lực on hit and immediately re-arms `Assay` when shattered."
+        ],
+        "new_items_or_sets": [
+          "Set Polish — Thumb on the Scale (2pc Bonus Upgrade): Keep the brilliant 2x roll-rigging + next-art foresight, and add: 'After a tipped roll, your next Seal art deals +30% damage and applies 2 Metal debuff stacks'—converting her rigged rolls directly into lethal burst!"
+        ],
+        "new_effects_or_systems": [
+          "Balance Rule — Tier A Elder Combat-Budget Floor: Enforce that Tier A Elders spend at least 3 of 5 Đạo Đồ notables on combat stats (never 3/5 on herb growth + cultivation speed + co_duyen) and field at least one payoff art (`c_art >= 2.0`) when their kit revolves around Exposed + guaranteed crit."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Thumb on the Scale's twice-per-fight roll-rigging + enemy-art foresight paired with True Gold Canon's buff-lock and Exposed is S-tier Tier A boss design.",
+        "biggest_gap": "Zero damage payoff to cash in Exposed and guaranteed crits, two dead `[kim, debuff]` scripture passives, and a Wood herb-farming skill tree dropping a Tier A Elder to 29.0% Elo."
+      }
+    },
+    "du_bon_van": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Dư Bôn Vân sits at the very bottom of `w32` (9017 Elo, 27.1% realm percentile, 0.706x median), yet paradoxically possesses one of the most exciting, kinetic 7-art toolkits in either wave! Look at her Mục Vân Trang cavalry duo—**Cloud-Herding Body Canon** + **Herd Call**: `The Long Ride` builds uncapped Momentum and body shield every pulse you or your companion land a hit (and smartly loses half Momentum on heavy HP breaks, creating real counterplay!), `Run With the Herd` cashes out Momentum to speed your companion 100%, blast bonus Physical hits, and delay the foe's art by 0.5 s, `Bridle Hand` Binds for 2 s + stops the foe's clock for 1 s + gives companions +35% damage, `Whistle Home` heals + cleanses curses + buffs companion speed/status resist, and `The Herd Turns` calls a spirit horse for 5 s with +25% companion damage/speed and Slowed Time on companion hits! Zero dead modifiers (`5` matched, `0` dead)!\n\nWhy on earth does this thrilling cavalry racer finish dead last at 27.1% Elo? Three glaring GM setup blunders crush her stats and uptime. First, **she is the THIRD petless beast-master across `w31–w32`!** The Manor's champion race rider owns **NO spirit horse (`Owned Spirit Beasts`: absent)!** That means `Beast Pen`, `Swift Hound`, `Cloud-Herding Body Canon`'s companion bonuses, `Run With the Herd`'s +100% companion speed, and `Bridle Hand`'s +35% companion damage only have a live target during the 5s/8s temporary summon of `The Herd Turns`!\n\nSecond, she slotted a **Tier 0** groom's manual (`River-Ice Bucket Breath`, Layer 6/6) into her **MAIN** technique slot—demoting her actual Tier 1 flagship `Cloud-Herding Body Canon` (Layer 4/9) and `Herd Call` (Layer 3/9) to AUX slots—and took only **THREE Đạo Đồ notables**! Third, stuffing 7 arts (including Cold splash `Two-Bucket Haul` and an off-flavor `Flying Sword Strike` on a horse-racing body cultivator) into low-layer techniques dilutes her Momentum rotation and leaves her body shield too thin to prevent Momentum halving.",
+      "how_to_improve": "Give her an actual owned champion racehorse (`truc_co s0`, Physical strikes, high speed) immediately so her entire Momentum-and-Herd kit runs at 100% uptime! Promote `Cloud-Herding Body Canon` to MAIN (Layer 6/9), drop `River-Ice Bucket Breath` (or keep it purely as lore background), replace her generic `phi_kiem` with a cavalry riding-crop or lance (`thuong`/`roi`), and expand her Đạo Đồ from 3 to 5 notables (adding body-shield and Momentum durability so heavy hits don't instantly halve her speed).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Third-Lap Stirrup Guard (Tam Quyển Đặng Thuẫn): A Physical/Earth rider's ward (9% max HP) that prevents the next heavy blow from halving `The Long Ride`'s Momentum and grants +2 Momentum on break—honoring her dream of winning on the third lap!",
+          "Combat Art — Festival Ribbon Crop-Crack (Thải Đái Tiên Hưởng, physical/body/companion, cd=4s): Replaces off-flavor Flying Sword Strike; a crisp riding-crop snap that generates +2 Momentum immediately and causes your mount to strike immediately."
+        ],
+        "new_items_or_sets": [
+          "Owned Spirit Beast — Truy Phong Câu (Cloud-Chasing Festival Steed, truc_co s0, strikes=physical, power_share=0.45): Fast attack cadence built specifically to trigger `The Long Ride` Momentum pulses and `The Herd Turns` Slowed Time.",
+          "Named Weapon — Festival-Ribbon Riding Crop (Thải Đái Mã Tiên, G2 Earth/Physical Whip): Replaces generic `phi_kiem`; grants +10% body shield potency and +8% companion attack speed."
+        ],
+        "new_effects_or_systems": [
+          "Build-Craft Guardrail — Tier-0 MAIN vs Tier-1 AUX Inversion Lint: Automatically flag any Trúc Cơ+ NPC who places a Tier 0 manual in MAIN while holding a Tier 1+ manual in AUX_1, preventing accidental stat-floor throttling."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Cloud-Herding Body Canon + Herd Call is a genuinely exhilarating Momentum-and-stampede cavalry toolkit with awesome clock-stop and companion-combo interplay.",
+        "biggest_gap": "Crushed to 27.1% Elo by owning zero spirit horses despite a full cavalry-companion kit, putting a Tier 0 bucket-hauling manual in MAIN, and taking only three notables."
+      }
+    }
+  }
+}

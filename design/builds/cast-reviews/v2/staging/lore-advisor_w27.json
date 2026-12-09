@@ -1,0 +1,331 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w27",
+  "reviews": {
+    "doan_thuong_hi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Doãn Thường Hi ('Thường Hi, mother of the moons') is an extraordinarily clever low-realm realization of Thiên Xu Tông's central cultural metaphor. As an outer disciple related to the sect head who desperately wants to pass the Level Beam on her own weight—yet nervously filed a pebble to Metal-40 weight to cheat at the solstice—her build thesis reads: *'Earth carries her; the beam waits on her Metal.'* And then you read `weighing-stone-primer` (*Quyền Thạch Quyết*) and smile from ear to ear: **`counterweight-palm`** literally treats combat as two balance pans! Firing Earth then Metal (or the reverse) balances both pans on the foe, delaying their soonest art and applying Slowed Time—while `sinking-weight` piles heavy Earth stacks on one pan and `whetstone-pass` polishes quick Metal Temper on the other!\n\nHer Đạo Đồ tree (`Mountain Hollow`, `Earth Root`, `Unwavering Faith`) reinforces the exact 'Earth carries her' foundation described in her bio, making her feel authentically like a humble, cautious scholar's daughter steadying herself before the solstice examination. Only two modest blemishes keep this sparkling Luyện Khí build from a 9.0 masterpiece: her generic Earth seal (`an` -> `seal-slam`, carrying neither `[earth]` nor `[metal]` tags) actually *empties* `counterweight-palm`'s alternating balance pans when fired in between, and her defining personal secret—**the hand-filed Metal-40 pebble**—isn't represented as a charming keepsake trinket yet.",
+      "how_to_improve": "Keep her entire `weighing-stone-primer` balance-pan core untouched—it is inspired! Replace her generic `an` (whose tagless `seal-slam` resets `counterweight-palm`'s pans) with a named Earth-or-Metal examination weight (like her filed Metal-40 pebble or a Thiên Xu trial steelyard) so every action respects the beam's rhythm and nods to her solstice secret.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tip the Solstice Beam (Đông Chí Thiên Hành — Earth/Metal Ward): Raises a brief balancing ward that absorbs one strike and automatically lays whichever pan stack (Earth or Metal) the target currently lacks, keeping `counterweight-palm` perfectly level."
+        ],
+        "new_items_or_sets": [
+          "Filed Pebble of Metal-40 (Tứ Thập Kim Thạch — Named G1 Utility/Trinket): A smooth river pebble secretly ground to the exact heft of a Metal-40 weight; once per fight, lets an Earth art count as Metal for `counterweight-palm`—cleverly smuggling her solstice cheat right into combat!",
+          "Thiên Xu Trial Weight (Thiên Xu Quyền Thạch — Named G1 Earth Weapon): Replaces generic `an`; grants a gentle Earth-tagged counterweight tap instead of tagless `seal-slam` so it never empties her balance pans."
+        ],
+        "new_effects_or_systems": [
+          "Level-Beam Equilibrium Mechanic (Hành Lương Bình Hành): A signature Thiên Xu Tông combat system where alternating equal Earth and Metal stacks builds 'True Balance,' rewarding precise dual-element alternation with cooldown delays and accuracy rather than raw brute force."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`weighing-stone-primer`'s `counterweight-palm` (alternating Earth and Metal balance pans) paired with `sinking-weight` and `whetstone-pass` translates Thiên Xu Tông's Level Beam examination into tactile gameplay.",
+        "biggest_gap": "Her generic `an` (`seal-slam`) lacks Earth/Metal tags and inadvertently empties her balance pans, while her secret filed Metal-40 pebble is missing as a personal keepsake."
+      }
+    },
+    "mac_kinh_trap": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Mặc Kinh Trập—named for the solar term when spring thunder wakes the hibernating insects—has a crisp, defiant character tension: an inner disciple of Thiên Xu Tông with a rare **Thunder variant root (`loi:30`)** that her orthodox Metal lineage refuses to use, proudly rejecting Thính Vũ Lâu's attempts to buy her while secretly trading letters under a false name with Lệ Tiêu Hồn about thunder-stone! On the surface, her build accurately dramatizes her thesis (*'A lineage disciple with a root the lineage does not use'*): she trains purely on Thiên Xu's orthodox Metal sword scripture (`dipper-handle-canon`: `the-handle-points-east` counting seven Metal stars + `sheathed-edge` crit-banking) and pure Metal notables (`Metal Marrow`, `Metal Root`, `Fine Steel`).\n\nHowever, two rough seams keep this promising rebel-prodigy feeling half-baked. First, her generic G1 Metal flying sword (`phi_kiem` -> `flying-sword-strike`) lacks the `[metal]` tag—meaning every time she swings her own sword, it accidentally triggers `the-handle-points-east`'s **lost count** penalty and wipes her Dipper stars! While losing focus *kind of* echoes her `Restless` (`dao_tam -6`) trait, it happens by accident rather than from suppressed Thunder bursting through. Second, despite her vibrant name, `loi:30` variant root, and secret midnight correspondence about thunder-stone, there is **zero spark of lightning** anywhere in her gear, arts, or tree—making her look indistinguishable from any ordinary Metal sword novice in combat.",
+      "how_to_improve": "Either ensure her Metal flying sword carries the `[metal]` tag so she doesn't unintentionally brick `the-handle-points-east` every two seconds, OR intentionally lean into her lore by giving her a hidden **Thunder-Stone Pommel** relic that turns a lost Dipper count into an illicit burst of spring lightning—making her suppressed Thunder root visibly crackle through Thiên Xu's strict Metal discipline.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Illicit Spark Beneath the Pommel (Tàng Lôi Kiếm Tích — Reserve Thunder Art): Triggers only when `the-handle-points-east` loses count or she drops below 60% HP—unleashing an untaught Thunder arc from her hidden thunder-stone without her sect elders noticing."
+        ],
+        "new_items_or_sets": [
+          "Cùng Mục Thunder-Stone Sword-Bead (Cùng Mục Lôi Châu — Named G1 Sword/Trinket): Replaces generic `phi_kiem`; adds the `[metal]` tag to `flying-sword-strike` so orthodox drills work cleanly, while letting every 7th-star East cut crackle with bonus Thunder damage scaling off her `loi:30` root."
+        ],
+        "new_effects_or_systems": [
+          "Suppressed Variant-Root Flare (Ẩn Căn Tích Điện): A lore-combat system for disciples whose sect forbids their variant root—forcing orthodox arts builds quiet static pressure until a high-stress moment lets their forbidden root flash out."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Running orthodox Metal `dipper-handle-canon` on a restless inner prodigy with an unused `loi:30` Thunder root genuinely sells the friction between sect orthodoxy and personal gift.",
+        "biggest_gap": "Her generic `phi_kiem` breaks her own Dipper star count by accident while her defining thunder-stone secret and spring-thunder root leave zero visible spark in combat."
+      }
+    },
+    "to_mo_van": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Tô Mộ Vân ('Clouds at dusk') boasts one of the most radiant lore profiles in the entire game—and one of the most frustrating disconnects between who she is and how she actually fights. At 24 years old, Lạc Hà Tông's youngest disciple is heralded as the world's brightest young talent (`ngo_tinh:96`, `Genius T3`, triple strong roots `tho:78/moc:70/thuy:64`, `phu_luc:5`, `Calligrapher`, `Talisman maker`), dreaming of building a perfect foundation on the Cloud Bridge at dusk and drawing a talisman that keeps the evening glow after dark—while secretly holding memorized lines of the head's forbidden *Deep Vein Scripture*! Even better, her bespoke G2 relic **Crane Shoal Prize Seal (`lh-crane-shoal-seal`)** sits at an exquisitely authored **1/2 partial** on **Prize and Brush (`lh-prize-and-brush`)**: *'Tô Mộ Vân holds both but, at Luyện Khí, can wear only one: she wears the seal, and the set waits for her foundation.'* That single sentence is peak Xianxia worldbuilding!\n\nAnd then you look at her actual combat sheet and wince. Her build thesis declares **'Three good roots and a talisman hand; fights with paper and a seal,'** and **all three of her Đạo Đồ notables (`Ink Trace`, `Ink Pool`, `Running Script`) invest 100% into `[talisman]` damage and speed.** Yet her sole technique is `mountain-heart-canon` (`mountain-stance` + `sinking-weight`), which has **ZERO `[talisman]` arts**—rendering **4 out of 4 of her calligraphy tree modifiers completely dead!** Instead of an agile, luminous sunset-cloud calligrapher fighting with paper and a seal, she stands still in heavy rock-tank `mountain-stance` soaking punches for `Debt Stone` and dropping Earth seals. The world's brightest young talisman genius shouldn't enter battle without a single sheet of talisman paper!",
+      "how_to_improve": "Keep her gorgeous `lh-crane-shoal-seal` and 1/2 *Prize and Brush* waiting-for-Foundation lore! To fix the glaring fantasy-and-tree break, give her a Tier 0 Lạc Hà talisman auxiliary scripture (even just 1–2 dusk-paper talisman arts) so her 'fights with paper and a seal' thesis and her `Ink Trace`/`Ink Pool`/`Running Script` calligraphy tree actually awaken in combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Evening-Glow Paper Slip (Mộ Hà Phù Chỉ — Earth/Wood Talisman Art): Draws a glowing sunset talisman that applies 2 Earth stacks (feeding `sinking-weight`!), counts as `[talisman]` to wake up her entire calligraphy tree, and lingers past dusk as a small luminous ward.",
+          "Half-Remembered Deep-Vein Stroke (Thâm Mạch Tàn Bút — Reserve Art): Hints at her secret midnight reading in the locked gallery—when `Debt Stone` triggers, her brush involuntarily traces a forbidden earth-vein glyph for a surge of `than_thuc`-scaled Earth damage."
+        ],
+        "new_items_or_sets": [
+          "Evening-Glow Brush (Mộ Hà Bút — Companion 2pc Relic for Trúc Cơ): Already teased in *Prize and Brush*; when paired with `lh-crane-shoal-seal`, lets her `[seal]` arts inherit `[talisman]` scaling and triggers *Glow After Dark* so her dusk talismans never expire while she holds a Mountain stance."
+        ],
+        "new_effects_or_systems": [
+          "Seal-and-Talisman Dual Calligraphy Bridge (Ấn Phù Đồng Nguyên): A `Calligrapher` passive or early notable that allows `[seal]` arts wielded with an ink-or-prize seal to partially inherit `[talisman]` bonuses, uniting paper-and-seal prodigies cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her bespoke **Crane Shoal Prize Seal** sitting at 1/2 *Prize and Brush* ('at Luyện Khí, can wear only one: she wears the seal, and the set waits for her foundation') is utterly charming prodigy lore.",
+        "biggest_gap": "Despite 'fights with paper and a seal,' `phu_luc:5`, and 3/3 calligraphy notables (`Ink Trace`, `Ink Pool`, `Running Script`), she has zero `[talisman]` arts—leaving 4 dead tree mods and zero talisman paper in battle."
+      }
+    },
+    "nghiem_to_to": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Nghiêm Tố Tố ('Plain and simple') carries one of the most tender, quietly heroic secrets in the entire cast—especially when read right beside her older brother **Nghiêm Quy Khứ**! Left behind in the outer gate of Thính Vũ Lâu after her brother deserted to Xuyên Lâm Môn in 1177, this loyal, cautious, compassionate village-born herbalist slips into the soul vaults every month to top up her brother's life lamp with a stolen thimble of oil so the Tower's law won't let it dim. Her build thesis is just three gentle words: **'Careful and slow.'**\n\nSadly, her combat sheet tells a completely different, cookie-cutter story. She runs the exact same three-art starter loadout as Châu Tiểu Đàm (#397) (`rain-on-bronze-primer` giving `whetstone-pass`, `bell-struck-palm`, and a dead `['hoa']` bonus, plus generic `phi_kiem` -> `flying-sword-strike`), and then invests three of her four Đạo Đồ notables into aggressive, flashy crit-sword nodes: **`Edge of Autumn`**, **`Sword Rainbow`**, and **`Sword Bow`**! Nothing about rapid-cycling 1.5s/2.0s Metal pokes and dazzling *Sword Rainbow* crits feels 'careful and slow,' nor does anything express her `Herbalist`/`Gardener` calling (`linh_thuc:2`) or her brave monthly lamp-oil vigil. Only `Tempered Bone` (`block_rating +10`) nods lightly toward caution.",
+      "how_to_improve": "Swap flashy crit-sword notables (`Sword Rainbow`, `Sword Bow`) for calm defensive, herbal, or ward-guard notables that match 'Careful and slow' and her `Compassionate`/`Herbalist` roots. Replace her generic `phi_kiem` with a humble named keepsake (such as a brass oil-thimble charm or plain garden pruning blade) and add a quiet defensive/cleanse art so she stops being an exact combat clone of Châu Tiểu Đàm.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Steady the Wick (Hộ Đăng Tĩnh Thủ — Cautious Ward): A quiet, slow-cast guard that raises a modest ward and restores a sliver of health, honoring both 'Careful and slow' and her gentle, protective vigil over her brother's flame."
+        ],
+        "new_items_or_sets": [
+          "Thimble of Borrowed Lamp-Oil (Thâu Du Khâu Đỉnh — Named G1 Keepsake): A tiny brass thimble worn hidden on a cord; once per fight when dropping below 50% HP, flares softly to cleanse 1 status and grant temporary status resistance and steady regeneration.",
+          "Plain Iron Herb-Knife (Tố Thiết Dược Đao — Named G1 Weapon): Replaces flashy `phi_kiem` with a modest village herbalist's knife that grants block rating and minor `herb_growth_pct`."
+        ],
+        "new_effects_or_systems": [
+          "Sibling Lamp-Bond Resonance (Huynh Muội Hồn Đăng): A subtle world-lore bonus linking Nghiêm Tố Tố and Nghiêm Quy Khứ—as long as she keeps topping up his lamp in the Tower's vaults, both siblings quietly carry a faint 'Unextinguished Wick' death-defiance grace."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her heartbreaking secret—stealing a thimble of oil every month to keep her deserter brother Nghiêm Quy Khứ's life lamp burning bright in the Tower's vaults—is peak subtle worldbuilding.",
+        "biggest_gap": "An aggressive crit-sword tree (`Sword Rainbow`, `Sword Bow`) on a fast `rain-on-bronze-primer` + `phi_kiem` clone directly contradicts 'Careful and slow' and erases her humble herbalist soul."
+      }
+    },
+    "du_chuc_nhi": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Dư Chúc Nhi ('Little candle') is an absolute joy—the undisputed gold standard for how to craft a low-realm Luyện Khí character whose biography, gear, tree, and combat loop burn together like a warm hearth in a blizzard! Born with a blazing Fire root (`hoa:64`) in a bitter ice-cutters' village that called her a curse, she became the ruin crew's brave, impatient, trusting 'thaw-girl,' secretly feeling the sealed fire hall of Băng Hỏa Môn warm beneath her palm as if it recognized her. Read her build thesis: **'The thaw-girl: hot fists, a brazier, and fire in a land of ice.'**\n\nNow watch every single piece of her sheet ignite in perfect harmony! Her dual-technique foundation marries `red-sun-scripture` (`brazier-form`, `flint-volley`, `furnace-heart`) with `scorch-fist-primer` (`scorch-fist` — literal hot fists converting Physical strikes into scorching Fire!), backed by a spotless 5-notable Fire tree (`First Spark`, `Fire Root`, `Fire Start`, `Warm Blood`, `Flint Spark` — 11/11 matched, zero dead mods!) and her `Fire-tempered` path. And crowning it all is her bespoke G1 relic, **Thawing Brazier (`ln-thawing-brazier`)**, which doesn't just boast evocative world lore (*'thaws a hand's depth of old ice an hour and keeps a frozen hall's air breathable'*), it delivers a razor-sharp combat rule (**Thaw**): every Fire hit she lands melts an Ice stack off her, healing 0.5% max HP and granting a Fire buff stack! Better still, its 1/2 partial set story (**Thaw-Girl's Fire**) melts your heart: *'The brazier Phàn Cổ Đăng bought her in 1195 and the coal the lamp-boss sealed from it a year later. A Luyện Khí wears one thing, so the pendant waits on a cord in her pack until her Trúc Cơ.'*\n\nThe only tiny lore nitpick is that already holding Layer 4/9 of Tier 1 `red-sun-scripture` slightly softens her stated Want ('A real Fire method and a teacher with fire in her'), though it easily reads as raw half-taught brilliance waiting for a true master. Overall, this is Luyện Khí character design at its absolute finest.",
+      "how_to_improve": "Her kit is already a 9.0 gem—do not touch her core `scorch-fist` + `brazier-form` + **Thawing Brazier** synergy! If polishing further, simply add a subtle flavor line tying her `red-sun-scripture` to a half-burned ruin scrap she copied from Băng Hỏa Môn's threshold (reconciling her Want for a true Fire teacher), and ensure `ln-ember-pendant` (*Hot Hands*) awaits her seamlessly upon reaching Trúc Cơ.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Palm on the Warm Door (Chưởng Áp Hỏa Môn — Reserve/Awakening Art): Echoes her secret visits to Băng Hỏa Môn's sealed fire hall—when she thaws 4 Ice stacks or drops below 40% HP, a resonant wave of ancient hall-fire surges through her fists for bonus Heat and Burn."
+        ],
+        "new_items_or_sets": [
+          "Sealed Coal Ember Pendant (`ln-ember-pendant` — Trúc Cơ 2pc Completion for *Thaw-Girl's Fire*): Completes *Hot Hands*, letting `scorch-fist` immediately trigger *Thaw* twice and splash melted Ice steam as blinding Fire mist."
+        ],
+        "new_effects_or_systems": [
+          "Environmental Cold-Zone & Thaw Utility (Tiện Ích Giải Băng): Letting lore-passive item effects like *Thaw the Ice* actively matter in icy ruin exploration and northern winter battles—reducing environmental frost-drain for her whole expedition crew!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "**Thawing Brazier** melting Ice stacks into heals and Fire buffs alongside `brazier-form`, `scorch-fist`, `Warm Blood`, and the touching *Thaw-Girl's Fire* waiting-pendant story makes every word of 'the thaw-girl' sing.",
+        "biggest_gap": "Already holding Layer 4/9 of Tier 1 `red-sun-scripture` slightly undercuts her stated longing for 'a real Fire method and a teacher with fire in her.'"
+      }
+    },
+    "nguy_minh_giam": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Ngụy Minh Giám ('A clear appraisal') shows off one of the sharpest, most gratifying profession-to-combat translations in *Ten Thousand Daos*! At just 18 years old on Thiên Bảo Trai's auction floor, this honest, just, arrogant, brilliant (`ngo_tinh:76, than_hon:70`) apprentice secretly grades her own mistress's auction lots in red ink at the back of the book—and her auxiliary scripture **`appraisers-eye` (*Giám Bảo Nhãn*)** turns that exact critical eye into lethal Metal combat! **`name-the-flaw` (*Chỉ Hà*)** calls out the crack in a foe's guard to pierce 20% of their ward shields and drop resistance, and **`third-price` (*Đệ Tam Giá*)** appraises their strongest defense and drops its hold for her next three strikes (-120 resistance, +25% damage)! Watching an auction-floor prodigy dismantle an enemy's defenses by literally calling out flaws and knocking down their 'price' is exhilarating!\n\nHer Đạo Đồ tree (`Spirit Coin`, `Bronze Spade`, `Fine Steel`) and her G2 appraisal mirror (`kinh`) lock into that Thiên Bảo Trai merchant-appraiser silhouette cleanly, with zero dead mods across seven matched bonuses. Only two flavor creases stop this crisp Luyện Khí prodigy from a 9.0 masterpiece: first, slotting **`blood-quench-blade`** (paying 6% of her own health in blood to quench a sword!) feels strangely visceral and reckless for a fragile (`can_cot:44`) 18-year-old auction appraiser; second, her G2 `kinh` mirror is generic unnamed base gear rather than a named Thiên Bảo Trai lens or her secret red-ink lot book!",
+      "how_to_improve": "Swap bloody `blood-quench-blade` (or gate it behind a cleaner Metal-temper art) so a delicate, precise auction-floor appraiser isn't slashing her own wrists in a duel, and upgrade her generic G2 `kinh` into a named **Red-Ink Lot Mirror** or **Auction Floor Loupe** that explicitly rewards chaining `name-the-flaw` and `third-price`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Red-Ink Margin Mark (Chu Bút Phê Chú — Metal/Appraisal Art): Replaces the grim self-bleed of `blood-quench-blade` with a crisp red-ink mark that records the enemy's highest stat and grants +2 Temper whenever she strikes a flawed target."
+        ],
+        "new_items_or_sets": [
+          "Thiên Bảo Floor-Appraiser's Mirror (Thiên Bảo Giám Kính — Named G2 Mirror): Replaces generic `kinh`; extends `name-the-flaw` by 2 s and grants +1 extra charge to `third-price` when striking a foe wearing named or high-grade gear—literally appraising their treasure mid-duel!",
+          "Back-Page Red-Ink Ledger (Chu Bút Bạ — Named Keepsake): Grants bonus `than_thuc_pct` and raises crit damage whenever fighting an opponent of higher realm or tier (honoring her nerve grading her mistress's own lots)."
+        ],
+        "new_effects_or_systems": [
+          "Gear-Tier Appraisal Scaling (Giám Bảo Phá Khí): A signature Thiên Bảo Trai mechanic where `appraisers-eye` arts gain bonus ward-pierce or crit damage specifically against foes equipped with higher-grade artifacts, turning luxury treasures into liabilities before an appraiser's eye."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`appraisers-eye` (`name-the-flaw` + `third-price`) paired with `Spirit Coin`, `Bronze Spade`, and an appraisal mirror nails the sharp-tongued auction prodigy fantasy.",
+        "biggest_gap": "Self-damaging `blood-quench-blade` feels weirdly bloody for a fragile (`can_cot:44`) 18-year-old auction-floor appraiser, and her G2 mirror lacks a bespoke Thiên Bảo Trai identity."
+      }
+    },
+    "chau_tieu_dam": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Châu Tiểu Đàm ('Little pool') has a wonderfully melancholic, relatable human hook: a content, trusting, lazy, poetic village boy (`Poet`, `thuy:58`) admitted to the fierce Metal-and-Thunder tower of Thính Vũ Lâu on a modest Metal 31 root, desperately homesick for the rain of Thu Trì. Hearing the Kinh Trập bell resonate in his chest each spring, he deliberately refuses to walk in so the ridge will send him south—even though his Metal keeps quietly rising anyway. In broad strokes, his build captures that reluctance: he trains in the Tower's entry-level Metal `rain-on-bronze-primer` (`whetstone-pass`, `bell-struck-palm`—evoking that bell in his chest!) while his heart and Đạo Đồ tree remain stubbornly back home in the water (`Calm Pool`, `Water Root`, `Flowing Thought`, `Lingering Ripples`).\n\nWhere that bittersweet concept breaks down in practice is mechanical cloning and dead stats. First, his three combat arts (`whetstone-pass`, `bell-struck-palm`, `flying-sword-strike`) are an **exact 1-to-1 clone of Nghiêm Tố Tố (#394)**, giving him zero individual combat voice despite being a lazy rain-poet rather than a tense lamp-oil herbalist! Second, his **`Water Root` notable (`attack_pct +6 [thuy]`) is completely DEAD** (alongside `rain-on-bronze-primer`'s dead `['hoa']` bonus) because he has **zero Water arts**—even his Water-element flying sword (`phi_kiem`) fires plain Physical `flying-sword-strike`! Neither his `Poet` gift nor his homesick rain longing shows up in a single combat action.",
+      "how_to_improve": "Give Châu Tiểu Đàm one modest Water/rain utility art or replace his generic `phi_kiem` with a named rain-soaked bamboo flute/sword that deals Water damage—immediately waking up his dead `Water Root` notable and distinguishing a lazy homesick rain-poet from Nghiêm Tố Tố's identical 3-art starter sheet.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Counting Drops Under the Chain (Liên Hạ Sổ Vũ — Water/Stance Art): Literally fulfills 'Sits under the chain and counts'—a lazy Composed stance that counts rain-beats into linh lực regen and lets every 3rd `bell-struck-palm` splash as Water damage, waking up `Water Root`."
+        ],
+        "new_items_or_sets": [
+          "Thu Trì Rain-Chain Slip (Thu Trì Vũ Sách — Named G1 Keepsake/Weapon): Replaces generic `phi_kiem`; a slate-wet verse slip tucked into his belt that adds a gentle Water ripple to his sword strikes and rewards unhurried, defensive play."
+        ],
+        "new_effects_or_systems": [
+          "Reluctant-Prodigy Resonance (Bất Cố Tự Tiến): A playful narrative mechanic for sandbagging disciples like Châu Tiểu Đàm—playing passively or defensively quietly accumulates hidden Metal Temper anyway, mirroring how his Metal rises despite his best efforts to be sent south."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The poetic contrast between his Thu Trì Water-pool tree (`Calm Pool`, `Flowing Thought`, `Lingering Ripples`) and the Tower's `bell-struck-palm` mirrors a homesick boy refusing the Kinh Trập bell.",
+        "biggest_gap": "His three arts are an exact clone of Nghiêm Tố Tố (#394) with a dead `Water Root` (`attack_pct['thuy']`) notable and zero trace of his `Poet` soul or rain-counting calm."
+      }
+    },
+    "banh_tieu_dien": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Bành Tiểu Điện ('Little lightning') crackles right off the page! Born in a storm at the Tử Tinh mine, this 17-year-old brave, impatient, ambitious, wild-raised hunter's daughter carries a hot, untrained **Thunder root (`loi:44`)** and a `Lightning-scarred` pulse, sneaking out to the apricot market at night to trade spark-tricks for a bandit's blade kept hidden under her bed—desperate for one real duel before Thính Vũ Lâu comes to claim her! Her build thesis (*'A market copy of a Yellow Thunder method and a root that wants far more'*) translates into pure, reckless electric adrenaline in combat.\n\nLook at how `thousand-bolt-scripture` (Tier 0 Layer 3/6) captures her untamed youth: **`overload-form`** throws caution straight out the window (+25% art speed and +15 crit chance at the terrifying cost of **-25% evade** and self-inflicted **lightning backlash** on every crit!), feeding straight into **`chain-arc`**'s wild five-hit cascading lightning strikes! You can genuinely feel a fearless seventeen-year-old burning too fast and taking her own sparks on the chin just to land a thrilling volley! Paired with a razor-clean 3-notable Thunder tree (`Flash and Roar`, `Twin Thunder`, `Lightning Whip` — 7/7 matched, zero dead mods!), she feels completely alive.\n\nOnly two small missed details keep her from a 9.0 masterpiece: her single gear slot is a generic `loi_truong` (utility thunder staff) rather than **the secret bandit's blade hidden under her bed** (imagine a rough-edged iron blade conducting her unruly market sparks!), and her `Wild-raised` + `Hunter` background doesn't get a nod in her gear or reserve options.",
+      "how_to_improve": "Swap her generic `loi_truong` utility stick for a named **Apricot-Market Bandit's Blade** (her literal secret!) that grants a rough, lightning-kissed slash or turns her `overload-form` backlash into extra crit momentum—bringing her entire bio into one unforgettable Luyện Khí storm-duelist package.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Under-the-Bed Bandit Cut (Tàng Đao Dẫn Lôi — Rough Blade/Thunder Art): A reckless, untrained draw-slash that conducts active `overload-form` backlash into a quick bonus Thunder strike—honoring her hidden bandit blade and untamed hunter grit."
+        ],
+        "new_items_or_sets": [
+          "Apricot-Market Bandit Blade (Hạnh Thị Phỉ Đao — Named G1 Blade): Replaces generic `loi_truong`; a cheap, nicked rider's blade traded for spark-tricks that boosts crit damage during `overload-form` and slightly cushions self-backlash when she lands 3+ hits in one volley.",
+          "Tử Tinh Mine Storm-Shard (Tử Tinh Lôi Thạch — Named Keepsake): A jagged ore shard from the mine where she was born; adds +1 Thunder stack on opening strike so her root truly 'wants far more.'"
+        ],
+        "new_effects_or_systems": [
+          "Bootleg Market-Manual Instability (Tạp Bản Dị Biến): Market-copied Tier 0 scriptures could carry charmingly volatile 'untrained' quirks—slightly higher variance or backlash paired with raw explosive spikes—making rogue prodigies like Bành Tiểu Điện feel authentically self-taught."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`overload-form` (+25% speed, +15 crit, -25% evade, and self-backlash) driving `chain-arc`'s five-hit lightning volleys behind `Flash and Roar`/`Lightning Whip` captures a reckless 17-year-old storm-duelist brilliantly.",
+        "biggest_gap": "Equipping a generic `loi_truong` staff ignores the secret bandit's blade hidden under her bed—the single sharpest character detail in her biography."
+      }
+    },
+    "ly_khe_thu": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Lý Khê Thư ('Writing on the brook') has a delicate, poetic charm that fits a 16-year-old inner apprentice of Nam Phố Đường beautifully. Honest, humble, compassionate, and sharp-sensed (`ngo_tinh:72, than_hon:68, dao_tam:70`), she writes talismans on flower petals—longing for someone to teach her the lost dusk half of the hall's art while secretly floating dusk-ward petals from Doanh Mộ Vũ's fragments down the brook at night, watching in quiet awe as one begins to sink slowly instead of floating! Her core build delivers that earnest young morning-talisman apprentice cleanly: `southern-shore-cloud-canon` at Layer 2/9 gives her **`catch-the-morning-cloud`** (deliberately morning-only, echoing her unmet wish for the dusk half!) and **`painted-rain`** to detonate laid talismans, supported by an uncluttered, 100%-matched spring Wood tree (`Young Branch`, `Green Root`, `Wood Root`).\n\nWhat keeps this sweet starter build from climbing higher is a jarring weapon silhouette: giving a gentle, fragile (`can_cot:40`) 16-year-old girl who writes delicate talismans on flower petals a heavy stone **Seal (`an` -> `seal-slam`, 3.2c slow Physical crush!)** feels wildly out of character! She shouldn't be slamming giant stone weights down like a quarry warden; she should be flicking petal-talismans off a reed brush or letting one mysterious sinking dusk-petal drift onto the battlefield.",
+      "how_to_improve": "Replace her heavy stone `an` (`seal-slam`) with a light, thematic petal-talisman focus (like a slender brookside brush or pressed-petal pouch) whose quick art lays a gentle Wood/talisman charge instead of a clunky slow Physical smash—preserving her delicate 16-year-old petal-writer voice.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "The Sinking Dusk-Petal (Mộ Biện Trầm Khê — Secret Dusk Ward/Debuff): Echoes her midnight brook experiments—floats a single dark-inked petal that gently sinks onto the foe, applying a faint Slowed Time and counting as 1 laid talisman charge for `painted-rain`."
+        ],
+        "new_items_or_sets": [
+          "Brook-Petal Talisman Pouch (Khê Biện Phù Nang — Named G1 Focus): Replaces generic `an`; removes bulky `seal-slam` in favor of a light petal-flick `[talisman, wood]` hit that softly heals 1% HP and keeps `catch-the-morning-cloud` flowing."
+        ],
+        "new_effects_or_systems": [
+          "Dawn-and-Dusk Split-Canon Progression (Triêu Mộ Nhị Thiên): Allowing young Nam Phố disciples to visibly master the 'Morning' half first and unlock secret 'Dusk' ward fragments through mentors like Doanh Mộ Vũ, turning her lore longing into an actual character growth arc."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Running Layer 2/9 `southern-shore-cloud-canon` (`catch-the-morning-cloud` + `painted-rain`) with `Young Branch`/`Green Root`/`Wood Root` captures a gentle 16-year-old apprentice who knows only the morning half.",
+        "biggest_gap": "Dropping a ponderous 3.2c Physical `seal-slam` from a heavy stone seal clashes starkly with a fragile (`can_cot:40`) young girl who paints delicate talismans on flower petals."
+      }
+    },
+    "nhieu_ha_loi": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Nhiêu Hạ Lôi ('Summer thunder') has a fierce, heartbreaking underdog story that deserves a roaring showcase—and instead gets completely strangled by dead modifiers on her combat sheet! Servant-born, unlucky, brave, and wrathful, she holds the exact **Thunder root (`loi:38`, plus `hoa:66`)** Thính Vũ Lâu's true canon was written for, yet is barred from the inner gate because her Metal is only 22. Desperate to force her way in, she has been buying black-market marrow-washing pills on credit at the Night Rain Market—pushing her Metal up a hair while saddling her with **`Pill-fed`** and **`Lingering poison`**! Her bespoke G1 sword **Charcoal-Burner's Sword (`tvl-charcoal-sword`)** sits at a poignant **1/2 partial** on **Thunder on the Cone (`tvl-cone-thunder`)**: *'At Luyện Khí she can wear only the sword; the ring waits in her box for the day she reaches Trúc Cơ, by the inner gate's rule or against it.'*\n\nNow look at what actually happens when she steps into a duel: **NINE DEAD SCOPED MODS!** Every single one of her five Đạo Đồ notables (`Thunder Root`, `Thunder Seed`, `Spring Thunder`, `Storm Heart`, `Hidden Bolt`), BOTH offensive modifiers on her bespoke **Charcoal-Burner's Sword** (`+9% [lightning]`, `+6% speed [lightning]`), AND `rain-on-bronze-primer`'s Fire bonus do **literally NOTHING**, because her only two combat arts (`whetstone-pass`, `bell-struck-palm`) are pure Physical/Metal! Worse yet, her unique Thunder sword doesn't even grant a sword art—leaving her thesis (*'Fire and a stubborn bolt; the primer's palm and a cheap sword'*) unfulfilled on Fire, bolts, AND swordplay alike! Telling a story about a sect blocking her Thunder is great; making her own signature Thunder sword completely mute in battle is a severe build failure.",
+      "how_to_improve": "Give her bespoke `tvl-charcoal-sword` an innate Tier 0 **Stubborn Bolt / Charcoal-Spark Slash** (`[lightning, fire, sword]`) art! That single fix immediately delivers her exact build thesis ('Fire and a stubborn bolt; the primer's palm and a cheap sword'), awakens all 9 of her dead Lightning/Fire modifiers across her tree and sword, and preserves her outer-gate `rain-on-bronze-primer` struggle.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Stubborn Cone-Spark Slash (Thán Kiếm Tàn Lôi — Sword/Lightning/Fire Art on `tvl-charcoal-sword`): A rough, untutored sword swing trailing charcoal embers and a stubborn bolt of lightning—immediately reviving all 9 dead Lightning/Fire mods while staying authentically scrappy for Luyện Khí.",
+          "Bitter Marrow-Wash Surge (Tẩy Tủy Độc Dược — Reserve Art): Dramatizes her black-market Night Rain Market pills—when below 55% HP, endures a brief `Lingering poison` flare to temporarily force her Metal palms (`whetstone-pass`) to arc with Thunder damage."
+        ],
+        "new_items_or_sets": [
+          "Cone-Ash Ring (`tvl-cone-ash-ring` — Trúc Cơ 2pc Completion for *Thunder on the Cone*): Unlocks *Formed in a Storm*, letting Metal palm hits build static charges that explode into Fire/Thunder when she swings her Charcoal-Burner's Sword."
+        ],
+        "new_effects_or_systems": [
+          "Named Weapon Art Guarantee (Danh Khí Tác Chiêu): Unique named weapons like `tvl-charcoal-sword` that carry elemental combat bonuses (`+9% [lightning]`) should always ship with a matching weapon art—preventing dramatic character heirlooms from becoming silent dead-mod stat sticks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her gritty underdog biography—swallowing poisoned black-market marrow-washing pills to climb past the outer gate while her matching ash-ring waits in a box—is unforgettable Xianxia drama.",
+        "biggest_gap": "Nine dead Lightning/Fire modifiers across her 5-notable Thunder tree and bespoke **Charcoal-Burner's Sword**—which doesn't even let her swing a sword or cast a single stubborn bolt—cripple the build."
+      }
+    },
+    "ta_quy_yen": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Tạ Quy Yến ('The swallow returns') suffers from the sharpest self-contradiction in `w27`—a charming story idea trapped inside a completely disconnected combat sheet. He is a calm, humble, slightly sly clan-heir calligrapher (`moc:58, thuy:40`, `phu_luc:3`, `Talisman maker`, `Calligrapher`) in Lạc Hà Tông's outer gate who wants to be placed with a vassal that lets him write instead of haul heavy loads, secretly practicing Châu Phi Vân's seal in his margins so Nam Phố Đường will accept him. His thesis reads: **'A scribe's hand on a Wood root.'** Fittingly, he carries a bespoke named weapon—**Scribe's Reed Brush (`lh-scribes-reed-brush`)**, granting `[talisman]` attack and speed—and invests 100% of his Đạo Đồ tree into pure Wood (`Young Branch`, `Wood Root`, `Wood Grain`).\n\nNow look at what he actually casts in combat: **`evening-dust-primer` (`dust-in-the-last-light` + `millstone-palm`)**—pure Earth dust and bleeding stone-grinding palms! He has **ZERO Wood arts** and **ZERO Talisman arts**, which means **100% of his bespoke Scribe's Reed Brush** AND **all three of his Wood Đạo Đồ notables** (`5/7` scoped mods total!) are **COMPLETELY DEAD**! Even his `lh-scribes-reed-brush` (base `cham`, el `moc`) doesn't grant a single brush stroke or talisman flick! Yes, being forced to learn Lạc Hà Tông's dusty Earth outer primer explains why he wants out—but letting a named Scribe's Reed Brush sit 100% blank while a Wood-root calligrapher grinds Earth millstones makes the build feel broken rather than poetic.",
+      "how_to_improve": "Give his bespoke `lh-scribes-reed-brush` an innate `[talisman, wood]` **Margin-Seal Stroke** art (representing the Nam Phố seal he secretly practices in his margins!) or give him a Tier 0 Wood-talisman primer alongside `evening-dust-primer`. That immediately revives all 5 dead Wood/Talisman modifiers and brings his secret calligraphy practice right into combat.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Practice Seal in the Margin (Biên Mạc Tập Ấn — Wood/Talisman Art on `lh-scribes-reed-brush`): Flicks a swift ink-stroke copied from Châu Phi Vân's seal—dealing light `[wood, talisman]` damage, waking up all 5 dead mods, and lowering enemy evasion."
+        ],
+        "new_items_or_sets": [
+          "Margin-Filled Exercise Booklet (Tập Tự Bạ — Named G1 Keepsake): Rewards quiet calligraphy practice by converting `than_thuc_pct` into minor accuracy and granting a burst of cast haste whenever a `[talisman]` art follows an Earth dust strike."
+        ],
+        "new_effects_or_systems": [
+          "Secret-Margin Crossover Training (Thâu Tập Bàng Môn): Disciples secretly practicing another hall's seal or brush-stroke should visibly weave one low-tier foreign art alongside their sect's mandatory outer primer, turning cross-sect longing into playable contrast instead of dead modifiers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His relatable, quietly sly backstory—a calligrapher secretly practicing Nam Phố seals in his exercise margins so Placement Day lets him write instead of haul—is genuinely charming.",
+        "biggest_gap": "His pure-Earth `evening-dust-primer` has zero Wood or Talisman arts, rendering 100% of his bespoke **Scribe's Reed Brush** and all three Wood tree notables completely dead."
+      }
+    },
+    "ho_tieu_dam": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Hồ Tiểu Đàm ('Little pond') has an achingly sweet, intimate Xianxia story that deserves far more than a one-button skeleton. An oasis-born girl in Băng Tâm Các's outer gate who has already failed the Frost Test twice, she is desperately preparing for her third attempt before they shunt her off to the Desert Pavilion—while secretly coaxing a potted reed to grow in ice water, quietly terrified that the reed only blooms when she sits near it and that it is the reed answering, not her. Her traits (`Diligent`, `Stubborn`, `Humble`, `Herbalist`, `Steady`, `Gardener`) and her `thuy:48, tho:30` roots paint a tender, grounded portrait of a girl who belongs to water and growing things more than harsh glacier ice.\n\nIn combat, however, her build barely exists. At Luyện Khí stage 2, she has **literally ONE combat art** (`frost-breath-palm` — a basic 1.5c Cold palm with a 0.5s delay that lays zero Ice debuff stacks!), leaving half of her `Frost Seed` notable (**`stack_effect_pct['bang', 'debuff']`**) dead on arrival! Even more sadly, her `Timely Rain` (`healing_pct +8`), `Herbalist`, and `Gardener` identity—and above all her magical **potted reed blooming in ice water**—leave zero trace on her generic G1 `ngoc_boi` pendant or her lonely single palm strike.",
+      "how_to_improve": "Replace her generic `ngoc_boi` with a named **Potted Ice-Water Reed** keepsake that grants a gentle healing/bloom art (waking up `Timely Rain` and her `Herbalist`/`Gardener` traits!), and either let `frost-breath-palm` lay 1 modest Ice stack or swap `Frost Seed` for a pure Water/regen notable so she stops carrying a dead debuff modifier.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Water Reed Bloom (Băng Thủy Lô Hoa — Water/Heal Art): Nurtures a small frost-rimmed reed that restores a sliver of health (awakening `Timely Rain`) and chills attackers with 2 Ice stacks—making `Frost Seed` come alive while honoring her secret potted plant."
+        ],
+        "new_items_or_sets": [
+          "Clay Pot of the Ice-Blooming Reed (Băng Lô Ngõa Bồn — Named G1 Utility/Keepsake): Replaces generic `ngoc_boi`; whenever she stands Composed or heals, the reed answers with +1 Water/Ice stack—dramatizing her tender fear that 'it is the reed and not she that answers.'"
+        ],
+        "new_effects_or_systems": [
+          "Living Spirit-Plant Keepsakes (Bồn Thực Linh Vật): Allowing `linh_thuc_su` disciples to carry a tended potted spirit plant as a hybrid ward/companion keepsake that blooms in response to specific elemental environments (like ice water), giving humble gardeners a distinct low-realm niche."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her quiet, magical secret—teaching a potted oasis reed to bloom in ice water while wondering whether the reed answers instead of her—is deeply poetic low-realm storytelling.",
+        "biggest_gap": "A lonely one-art kit with a dead `Frost Seed` debuff mod, generic base pendant, and zero trace of her potted reed or herbalist healing leaves the character feeling unfinished."
+      }
+    },
+    "do_tieu_lien": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đồ Tiểu Liên ('Little lotus') feels raw, gritty, and honest right from her three-word thesis: **'Untrained and stubborn.'** Eighteen years old, `War orphan`, `Unlucky`, `Brave`, `Impatient`, and burning with a **`Vow of vengeance`** and ironclad **`dao_tam:72`** after the miasma took her brother, she is secretly saving ration millet in a clay jar to bribe a Tân Khẩu boatman to row her to the miasma's edge on the next dark moon! Compared to Tạ Quy Yến (#401) on the exact same Tier 0 `evening-dust-primer`, Đồ Tiểu Liên actually wears it with conviction: throwing blinding sunset dust (`dust-in-the-last-light`) and grinding heavy bleeding blows (`millstone-palm`) behind three completely matched, unyielding Earth notables—**`Solid Ground`**, **`Gate of Faith`**, and **`Earth Root`** (zero dead mods!).\n\nWhat keeps this earnest starter build at `solid` rather than `strong` are two noticeable flavor gaps. First, her archetype is **`kiem_tu` (sword cultivator)** and her calling is `Duelist`, yet she enters combat **completely unarmed**—wearing only a generic G1 Water-element `dao_bao` robe! Second, nothing in her gear or arts evokes her defining emotional drive—the **miasma that swallowed her brother**, her clay jar of saved millet, or her reckless longing to walk the plain behind Hình Lạc Nhạn—leaving her mechanically identical in arts to Tạ Quy Yến.",
+      "how_to_improve": "Give this stubborn `kiem_tu` war orphan a humble rusty or wooden practice sword (or a miasma-watch boundary charm) so she actually carries a blade matching her archetype, and add one grit-fueled defensive or anti-miasma status-resist touch tied to her brother's memory so she stands apart from other `evening-dust-primer` novices.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Walk Into the Miasma (Đạp Chướng Tiền Hành — Stubborn Grit Ward/Buff): Channels her fierce `dao_tam:72` and `Vow of vengeance`—briefly boosts Poison/miasma status resistance and converts damage taken into extra Bleed stacks on her next `millstone-palm`."
+        ],
+        "new_items_or_sets": [
+          "Brother's Dull Iron Practice Blade (Huynh Cựu Thiết Kiếm — Named G1 Sword): Gives this `kiem_tu` orphan a real weapon—a plain, notched blade that grants bonus damage against foes inflicting Poison/miasma ticks.",
+          "Clay Jar of Boatman's Millet (Hồ Túc Ngõa Quán — Named Keepsake): A stubborn vow token; once per fight when dropping below 40% HP, her refusal to turn back grants a surge of `dao_tam` and `attack_pct`."
+        ],
+        "new_effects_or_systems": [
+          "Vow-of-Vengeance Thresholds (Báo Thù Đạo Tâm): Letting young characters with `Vow of vengeance` + high `dao_tam` (`70+`) unlock a grit-driven low-HP stubbornness proc, making 'untrained and stubborn' tangibly felt in close Luyện Khí scrapes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing gritty `dust-in-the-last-light` and `millstone-palm` with `Solid Ground`, `Gate of Faith`, and `Earth Root` cleanly delivers her raw `dao_tam:72` 'untrained and stubborn' grit with zero dead mods.",
+        "biggest_gap": "Despite being a `kiem_tu` Duelist haunted by the miasma that took her brother, she carries no sword at all and lacks any personal keepsake distinguishing her from other `evening-dust-primer` novices."
+      }
+    },
+    "khuat_liep_nguyen": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Khuất Liệp Nguyên ('Hunter of the plain') is a delightfully crooked, earthy piece of Trúc Thực Viên worldbuilding! Scarred, plain-faced (`mi_luc:30`), greedy, and wild-raised, he is the Rat Warden of Trúc Thử Nguyên—secretly refusing to cull the northern bamboo-rat runs because Bách Vũ's hawk-keeper pays him by the sack, handing in alarming reports while keeping the rats nice and fat! Look at how sharply his Đạo Đồ tree executes his terse build thesis (**'The fence on the plain'**): `Bamboo Grove`, `Seedling Field`, `Clinging Tendril`, `Binding Vine`, **`Thorn Hedge` (*Thorns* — reflecting 30% of blocked damage right back!)**, and `Leaf Shield`! Backing that thorny bamboo barricade with `verdant-cycle-scripture` (`seed-of-spring`, `rooted-form`, `second-spring`), a sturdy Black Tortoise Shell cuirass, and a heavy woodcutter's axe (`phu` -> `mountain-cleave`) genuinely makes him feel like a surly, stake-chopping hedge-warden daring anyone to cross his rat plain!\n\nWhat holds this flavorful Trúc Cơ brawler back from an 8.5+ score are two noticeable misses. First, look at his traits and role: `Beast tamer` (`companion_health +3`), `Wild-raised` (`companion_health +6`), `Hunter` (`attack +2 [creature]`), and literally the **Rat Warden keeping fat bamboo rats**—yet he fields **zero spirit beasts, zero bamboo-rat traps/snares, and zero named warden gear**! Second, his generic axe + armor + `verdant-cycle-scripture` combo happens to hit an absurd **99.9% Trúc Cơ Elo (`2.454x` median)**, which feels slightly comical for a crooked rat-keeper with no bespoke relics—an imbalance worth noting alongside his missing hunter flavor.",
+      "how_to_improve": "Replace his generic base axe and armor with a named **Bamboo-Fence Hatchet** and **Fat-Rat Snare Belt** (or give him a cheeky Trúc Cơ fat bamboo-rat spirit beast!) so his `Beast tamer`/`Wild-raised`/`Hunter` traits stop sitting idle, and tune down his raw generic `verdant-cycle-scripture` + `mountain-cleave` stat bloat in favor of flavorful trap/thorn counterplay.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Set the Northern Snare-Line (Bắc Đạo Thử La — Wood/Trap Art): Plants a hidden bamboo-vine snare that punishes Pressing foes with Binding Vine slow and extra *Thorns* reflect—honoring 'the fence on the plain' and his crooked northern rat runs.",
+          "Loose the Fat Bamboo-Rat Pack (Phóng Trúc Thử Bầy — Minor Beast/Wood Art): Briefly summons a scurrying wave of overfed bamboo rats that nibble at the foe's wards and plant Seeds, finally paying off his `Beast tamer` and `Wild-raised` traits!"
+        ],
+        "new_items_or_sets": [
+          "Hawk-Keeper's Sacks & Stake-Chopping Hatchet (Thử Nguyên Nhị Khí — 2pc Set): Replaces generic `phu` and `giap`; grants `mountain-cleave` Wood-tag synergy (so it benefits from `Bamboo Grove`!) and boosts *Thorns* reflect damage whenever `rooted-form` is active."
+        ],
+        "new_effects_or_systems": [
+          "Warden-Hedge & Snare Archetype (Kinh Cức Liệp Trận): Expanding `Thorn Hedge` reflect into a full wood-hunter snare archetype where defensive wardens punish aggressive melee foes with brambles and concealed traps rather than pure passive healing stalls."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Đạo Đồ tree (`Bamboo Grove`, `Binding Vine`, **`Thorn Hedge`**, `Leaf Shield`) paired with `rooted-form` and a woodcutter's axe delivers a crusty, authentic 'fence on the plain' vibe.",
+        "biggest_gap": "Despite `Beast tamer`, `Wild-raised`, `Hunter`, and literally keeping fat bamboo rats for a hawk-keeper, he has zero beasts, zero snare flavor, and zero named warden gear."
+      }
+    },
+    "thu_phieu_binh": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Thư Phiêu Bình ('Drifting duckweed') has the kind of smoky, road-weary, cynical wuxia backstory you immediately root for: an 88-year-old stubborn, pragmatic, greedy, drinking, battle-hardened caravan guard with an old wound who taught Hứa Vãn Cung the road, secretly keeping the 1188 wolf-winter run's pay tucked inside her boot while her two partners each think the other took it! Even her build thesis sets up an awesome scavenger-mercenary concept: **'Staff, bow and a Profound Wood method from a dead guard's saddlebag.'**\n\nYet when you inspect her actual kit, **half her stated arsenal simply disappeared!** She has **NO BOW** and **NO bow art**, and her generic G2 wood `loi_truong` is a passive utility stick with **NO staff art**! Instead of a gritty caravan bodyguard alternating road-staff blows, arrow volleys, and a pilfered healing manual, her entire combat kit is **100% pure, serene Layer 7/9 `verdant-cycle-scripture`** (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) backed by tranquil plant notables (`Seedling`, `Spirit Spring`, `Upright Trunk`, `Deep Roots`)! Nothing in her actual combat rotation looks or feels like a scarred, wine-drinking caravan guard—she plays identically to a peaceful monastery gardener (and, bizarrely, skyrockets to **99.5% Trúc Cơ Elo / `2.368x` median** on generic gear alone!).",
+      "how_to_improve": "Honor her own build thesis ('Staff, bow and a Profound Wood method'): give her a named **Caravan Road-Bow** (or a hybrid staff-and-bow weapon art) and a **Dead Guard's Saddlebag** keepsake so her combat actually feels like a cynical, pragmatic road-mercenary rather than a tranquil pure-Wood monastery healer.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wolf-Winter Warning Shot (Lang Đông Cảnh Tiễn — Bow/Physical Art): Fires a sharp caravan-guard arrow that breaks enemy stealth/haste, slows Pressing bandits, and sprouts any banked `seed-of-spring` Seeds at range—finally giving her the bow her thesis promises!",
+          "Road-Staff Brace (Hành Lộ Trượng Cách — Staff/Defense Art): Plants her walking staff to parry a heavy blow and convert her `Old wound` + `Battle-hardened` grit into flat block mitigation."
+        ],
+        "new_items_or_sets": [
+          "Dead Guard's Saddlebag & Wolf-Winter Boot-Coin (Tiêu Sư Nhị Vật — 2pc Set): Replaces generic `loi_truong`; the looted saddlebag lets her fire `second-spring` faster at low HP (scavenged survival trick!), while the secret coin in her boot grants extra crit and escape chance when outmatched."
+        ],
+        "new_effects_or_systems": [
+          "Scavenged-Manual Flavor Tag (Di Vật Công Pháp): Rogue wanderers running a scripture looted from a dead stranger could bear a subtle 'Unfinished Margin' quirk—raw, practical combat procs with lower elegance—setting mercenary scavengers visibly apart from orthodox sect disciples."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her cynical, road-worn caravan guard biography—hiding the 1188 wolf-winter pay in her boot and learning Wood cultivation from a dead guard's saddlebag—is great rogue worldbuilding.",
+        "biggest_gap": "Her thesis promises 'Staff, bow and a Profound Wood method,' yet she has zero bow, zero staff art, and zero mercenary gear—playing instead like a tranquil pure-Wood garden sage."
+      }
+    }
+  }
+}

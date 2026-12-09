@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "poe-vet",
+  "wave": "w16",
+  "reviews": {
+    "dieu_tan_dan": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Diêu Tẫn Đan proves a painful Path of Exile truth: even a clean, zero-dead-mod Red Sun Scripture plus Scorch Fist Burn engine collapses to **16.7% Kết Đan Elo (`0.833x` median)** if you spend 88% of your passive tree on out-of-combat crafting! First, his five-Fire-art base kit is actually well-paired: Brazier Form (+15% MORE, 8% DR, Burn thorns, Burn-tick heal), Flint Volley (3 charges + stacking +4% haste), Scorch Fist (3s, 3 Burn—doubled to 6 Burn on cast #1 by his Cinder Censer's *Banked Coals*!—converting 100% to Fire at 12+ Burn, backed by +24 Fire penetration), Furnace Heart (Heat +1% MORE uncapped -> 60-Burn Discharge!), and Twin Flame Echo (2.2x + 75% Spell Echo!).\n\nWhy does that solid Burn-Discharge core get crushed in Kết Đan? Look at his passive tree and survivability: across four Kết Đan notables (`Nine Turns`, `Furnace Fire`, `Burnt Dross`, `Toxin-Burning Fire`), his **ENTIRE combat yield is `+6% increased Fire attack`**—the other 3.5 notables are pure `alchemy_success`, `pill_effect_pct`, and `dan_doc_resist`! Add three punishing negative combat traits (`Cautious` -4% HP, `Alchemist` -2% HP, `Diligent` -4.8% healing taken nerfing Brazier Form's heal!), Tier-1 + Tier-0 scripture stat caps, a completely off-element vanilla `gourd-spout` diluting his Fire-Hit Heat/Twin-Flame tempo, and **ZERO Keystone** when **Fire Feeds Fire** (`+120% Burn effect`, `+30% Fire atk`, infinite Burn refresh—with zero Water arts to suffer its downside!) is sitting right on his Fire tree!",
+      "how_to_improve": "Click **KEYSTONE 8998 Fire Feeds Fire** immediately—this build is literally what Fire Feeds Fire was designed for (heavy Burn output, zero Water arts, huge Furnace Heart Discharge payoff!). Respec Nine Turns, Burnt Dross, and Toxin-Burning Fire into actual Fire/HP/ward notables (or give alchemy stats a combat conversion!), and swap generic Gourd Spout for a Fire-pill or Fire-fan weapon art so every cast feeds Heat and Twin Flame cleanly.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lăng-Tiêu Furnace Pill Toss (Fire/Pill/Burn art, 4s CD, 1.4c): hurls a volatile ember pill that applies 3 Burn stacks and scales its hit and Burn effect with `alchemy_success` and `pill_effect_pct`, turning his alchemist tree into real Kết Đan DPS!"
+        ],
+        "new_items_or_sets": [
+          "Enhanced Effect on Cinder Censer of Lăng Tiêu (tc-cinder-censer): 'Banked Coals triggers every 15s (not just once per fight!), and the light self-burn converts 200% of your dan_doc_resist_pct into Fire resistance penetration.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Pill-Furnace Crucible (Way of Dan / Fire): 'Your alchemy_success and pill_effect_pct apply at 100% effectiveness to your Burn stack_effect_pct and Brazier Form tick healing. Closes: your non-Fire weapon arts deal 50% less damage.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Red Sun Scripture + Scorch Fist (+24 Fire pen) + Cinder Censer's Banked Coals form a clean, zero-dead-mod Burn-to-Furnace-Heart Discharge core.",
+        "biggest_gap": "Spends 3.5 of 4 Kết Đan passive notables on non-combat alchemy stats (+6% Fire attack total!), takes -6% HP / -4.8% healing taken, and skips Fire Feeds Fire Keystone."
+      }
+    },
+    "trong_khac_ky": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Trọng Khắc Kỷ is the third Heavenly Pivot True Canon + Nine Seal Ledger Kết Đan clone across Waves 13–16—and dropping both scriptures down to Layer 4/15 exposes how fragile this combination becomes when stripped of its key pieces (`12.6%` Kết Đan Elo, `0.817x` median). First, stopping Heavenly Pivot at Layer 4 removes **Stone Warden Call**—a devastating double blow: `the-pivot-does-not-turn` loses its +1 Earth Weight/sec summon generator (slashing his Earth-stack ramp for Weigh the Heart and *The Pole Draws from the Vein* roughly in half!), AND **`north-star-writ`'s entire '+30% MORE companion/summon damage' clause becomes 100% DEAD!** Meanwhile, stopping Nine Seal Ledger at Layer 4 drops **Branding Seal**, leaving him with zero Soul bypass.\n\nHis passive tree and gear compound the slump: Heavenly Pivot ALREADY hands him `+16% linh_luc_regen` AND *The Pole Draws from the Vein* (uncapped mana regen per 3 Earth Weights), while Nine Seal Ledger gives `+15% max linh lực` and `-9% [seal]` cost—yet he wastes TWO of his six tree notables (`Dew Drop` + `Cold Dawn`) on redundant flat mana regen, and half of `Hidden Edge` on stealth! Add **zero Keystone** (skipping **Layered Earth** on a zero-evade Mountain Stance tank!), zero block, zero recovery, zero crit chance (wasting Nine Seal Ledger's `+27% [seal]` crit multiplier), and generic G2/G3 gear, and this corrupt judge gets flattened by real Kết Đan elders.",
+      "how_to_improve": "Give Trọng Khắc Kỷ an actual build identity matching his `Way: hu_thuc` (Feints & Bribes) rather than running a half-finished Layer-4 clone of Kiều Trực Tâm! If keeping Heavenly Pivot + Nine Seal Ledger, unlock Stone Warden Call (or add a cheap summon/trap companion so North Star Writ and Pivot's summon-Weight loop actually function!), respec Dew Drop and Cold Dawn out of redundant mana regen into **Layered Earth** Keystone + HP/block, and replace generic Seal Slam with a named Bridge-Court Seal.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Counter-Signed Feint Writ (Metal/Seal/Feint art, 3s CD, 0.9c): a cheap Seal feint that strips 1 enemy decoy/ward charge, adds +1 Seal stack for Ambush Talisman/Frozen Hour, and counts as a summon hit for The Pivot Does Not Turn!"
+        ],
+        "new_items_or_sets": [
+          "Two-Receipt Bridge Gavel (Named Metal/Seal unique): 'Whenever Ambush Talisman springs a trap, apply 2 Earth Weights to the foe (replacing his missing Stone Warden ramp!) and gain +10% evade for 3s.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Double-Ledger Feint (Way of Hu Thuc): 'Your Ambush Talisman snares and Frozen Hour Seals gain +30% flat crit chance (finally unlocking Nine Seal Ledger's +27% Seal crit multi!) and bypass 50% of block. Closes: Weigh the Heart deals 20% less base damage.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still retains the clean Heavenly Pivot + Nine Seal Ledger + Frozen Hour global CDR skeleton with zero flagged dead mods.",
+        "biggest_gap": "Layer-4 truncation cuts Stone Warden Call (halving Pivot's Earth ramp and bricking North Star Writ's +30% summon buff), while two tree notables waste points on redundant mana regen with zero Keystone or sustain."
+      }
+    },
+    "lo_van_khanh": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Lộ Văn Khánh (`8.1%` Kết Đan Elo, `0.787x` median) is a jaw-dropping PoE autopsy of **five simultaneous self-sabotaging nonbos** hiding behind a deceptively clean `0 dead mods` telemetry readout! Start with the absolute showstopper: read **The Next Movement, Remnant Score (`remnant-next-movement`)**—*'Thorn Lullaby and Dawn Clouds are passages of the score and neither advance nor break it; **any other `[song]` art fired between starts the piece again at 1!**'* Now look at his active bar: he slots **String Cut (`2.5s CD`, tags=`[artifact, song]`!)** AND **The Phoenix Sings on the High Ridge (`6s CD`, tags=`[fire, song]`!)**! Because String Cut fires every 2.5 seconds, **`remnant-next-movement` is PERMANENTLY RESET TO MOVEMENT 1 FOREVER**—rendering movements 3–7 AND his AUX scripture's entire *Playing Past the Break* passive 100% unreachable! (And even if he somehow reached Movement 8, `(68 + 56) / 400 = 31%` odds gives a **69% chance to blast himself for -10% HP and -10% linh lực!**)\n\nIt gets worse: **Nonbo #2**—he dropped Morning Sun Feather Fan without adding any Burn applicator, leaving `phoenix-sings-high-ridge` (6s CD, 2–5 Burn) as his **ONLY Burn source**, which permanently bricks **Furnace Heart's** 15-Burn Discharge! **Nonbo #3**—he has **zero `[fan]` arts** and **zero bird companions**, bricking both his MAIN scripture's layer-5 passive (*Birds Pay Court to the Phoenix*) AND his ability to trigger clean non-repeat 5-colour Plumages! **Nonbo #4**—his entire 4-notable passive tree (`Bamboo Flute`, `Hollow Heart`, `Clinging Tendril`, `Upright Trunk`) contains **ZERO offensive scaling** (0% Fire, 0% Soul, 0% Wood, 0% HP, 0% crit, 0 Keystones!). The entire character sheet collapses in on itself.",
+      "how_to_improve": "Tear out the violent collision between Five-Virtue Phoenix Canon and Shao Remnant Score immediately! If building around Shao Remnant Score, unequip the generic `[song]` Zither (`string-cut`) and drop `phoenix-sings-high-ridge` so `remnant-next-movement` can actually reach Movement 7, stack `than_hon` + `khi_van` so Movement 8 isn't a 69% self-nuke, and add real Soul/Wood/Heal scaling (supercharging `thorn-lullaby` Soul thorns!) onto his passive tree. Alternatively, swap Shao Remnant Score for Morning Sun Feather Fan to restore the working Five-Colour Phoenix Burn engine.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Stone-Chime Sustaining Ward (Wood/Soul/Ward, 7s CD): raises a 14% max HP Body Shield (specifically protecting Dawn Clouds Take the Colour from breaking on hit!) and heals 2% HP/s for 4s to trigger Thorn Lullaby's Soul thorns."
+        ],
+        "new_items_or_sets": [
+          "Kích-Khánh Stone-Chime Cipher (Named Instrument unique): 'Your Fire Song and Weapon Song arts no longer reset Remnant Score's movement counter, and Playing Past the Break's success chance adds +10% per Five-Colour Plumage colour held.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Unbroken Symphony (Way of Cam): 'Playing Movement 5–7 of Shao Remnant Score counts as both a Fan and Ward colour for Five-Colour Plumage, and every Thorn Lullaby Soul thorn applies 1 Burn stack to feed Furnace Heart.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Thorn Lullaby's 8% Body Shield protecting Dawn Clouds Take the Colour's sustained linh lực/Slowed-Time note is a tiny pocket of clever internal synergy.",
+        "biggest_gap": "2.5s String Cut (`[song]`) and Phoenix Sings (`[song]`) permanently reset Remnant Score back to Movement 1 forever, zero Burn bricks Furnace Heart, zero fans/birds brick Plumage, and his entire tree has zero offense."
+      }
+    },
+    "bao_thu_xuong": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Compare Bào Thu Xướng (`7.6%` Kết Đan Elo, `0.777x` median) directly to Hám Tàn Chung (#199, `98.0%` Kết Đan!) to see the night-and-day difference between a true Soul-Song engine and a starved, self-wiping Soul trap! First, trace his **Chorus Voice starvation nonbo**: `add-a-voice` only grants 1 chorus voice the FIRST time the foe crosses 80%, 60%, 40%, and 20% HP (plus first Break / first Wounded—a tiny hard-capped pool of ~4–6 voices ALL FIGHT!). Yet **Autumn Comes** (`6s CD`) **immediately SPENDS ALL CHORUS VOICES** every time it casts—meaning the moment he earns 1 voice at 80% HP, Autumn Comes eats it, wiping **Ghosts Sing Old Poems'** +25%-per-voice scaling AND failing to even hit 2 voices for Autumn Comes' 1s clock-stop!\n\nSecond, look at his **completely zero-offense 5-notable passive tree**: `Lingering Ripples`, `Dark Water`, `Black Abyss`, `Still Pond`, and `Still Water Heart` give him **ZERO `x_soul`, ZERO `than_thuc_pct`, ZERO Soul art speed, ZERO max HP, ZERO block/evade, ZERO recovery, and ZERO Keystone**—just redundant mana pool/regen, soul res, and TWO `+0.8 breakthrough` filler halves! Third, his AUX **Jade of Resentment Ward** clashes awkwardly with a pure-Soul kit: `hold-it-down` inflicts Sundered (-150 resistance, useless when Soul damage bypasses normal resistances!) and wants 4+ curses (he only applies 2–3!), while `a-thousand-years` drops a `jade_mark` that **nothing in his entire kit consumes**! Add a named G3 Zither (`tp-nine-graves-zither`) with zero unique effect and a `+6% healing_pct` line serving zero heal arts, and his Soul DPS crawls.",
+      "how_to_improve": "Fix the Chorus economy first: give Autumn Comes a minimum-voice hold (e.g., only fire at 3+ voices, OR make Chorus voices persistent and uncapped via curse completions!) so Ghosts Sing Old Poems actually scales! Completely respec his Water passive tree out of breakthrough/mana filler into real Soul scaling (`x_soul`, `than_thuc_pct`, Soul art speed) and actual survivability (HP/wards/heal so his Zither's +6% healing works!), and give Zither of the Nine Graves a real unique effect that consumes `jade_mark` or generates Chorus voices.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Unlit-Censer Grave Ward (Soul/Curse/Ward, 7s CD): raises a 12% max HP Soul-Ward and consumes a Jade Mark from A Thousand Years to immediately add +2 Chorus Voices and heal 6% max HP."
+        ],
+        "new_items_or_sets": [
+          "Unique Effect for Zither of the Nine Graves (tp-nine-graves-zither): 'Whenever A Thousand Years completes its 4th pulse or a foe is afflicted with 2+ curses, gain +1 Chorus Voice; Autumn Comes retains 50% of spent voices (rounded up).'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Choir of the Drowned (Way of Hoang Tuyen): 'Every 10% max HP missing across BOTH fighters grants +1 persistent Chorus Voice, and Sundered foes also suffer -20% Soul Resistance per Sundered stack. Closes: your non-Soul physical/elemental attacks deal 0 damage.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacks a respectable +21 x_soul and +26% than_thuc across his two scriptures and G3 Zither with a haunting autumn-chorus time-stop theme.",
+        "biggest_gap": "Autumn Comes immediately wipes a scarce threshold-only Chorus pool before Ghosts Sing Old Poems can scale, his entire 5-notable tree has zero offense, Sundered does nothing for Soul, and Jade Marks have zero spender."
+      }
+    },
+    "hua_thanh_diem": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Hứa Thanh Diêm plunges into the **bottom 2.0% of Kết Đan (`0.710x` median)** because virtually every single system on her character sheet is either root-locked, self-canceling, or completely dead! Walk through the wreckage: First, she runs Layer-6 **Thunder in the Rain Canon** WITHOUT a Thunder (`loi`) variant root (`thuy:64, kim:52`)! That **HARD-LOCKS `the-chain-carries-it-down`** (requires a Thunder root!) AND removes `rain-before-the-peal`'s Thunder-root lightning bolt—leaving `answering-peal` and `chain-arc` with **ZERO Thunder stack generators**, permanently bricking Chain Arc's 8-hit 2.5x finisher and Answering Peal's 3x empower! Second, **Rain Before the Peal** explicitly wipes ALL Gathering Rain stacks whenever you fire **ANY non-Metal art**—and she spams `backwash-seal` (2s Water!), `answering-peal` (3s Thunder), `chain-arc` (3s Thunder), and `flying-sword-strike` (2s untyped Phys!), guaranteeing Gathering Rain stays pinned at ZERO!\n\nThird, her AUX **Returning Wake Verse (`backwash-seal`)** is once again trapped as the **SOLE Water art** in an 8-art kit, echoing a tiny 1.4c poke every 6s and wasting +10% Water crit dmg on 0% crit! Fourth, her **entire 4-notable Water passive tree has ZERO offensive scaling and THREE dead/non-combat stats**: `Moonlit Rain` (+8% healing with **ZERO heals!**), `Water Film` (+5% reserve_eff with **ZERO reserve arts!**), `Water Reflection` (+4% escape, +0.8 breakthrough = 100% non-combat!), and `Black Abyss` (tiny mana). Fifth, she wears **another character's escape-only trinket (`mf-way-out-knot`, holder=`hoang_phu_duyen`)** with zero combat stats beyond +4% evade! Nothing here works together.",
+      "how_to_improve": "Rebuild from the ground up around her actual `thuy:64, kim:52` roots and her build note ('Ward first, sword second'): drop the Thunder-root-locked canon (or swap it to Rain-Chain Sword Scripture / pure Metal-Sword + a real Water Ward/Still-Moon scripture so Backwash Seal has real Water partners!), throw away the stolen escape-only trinket for an actual Thính Vũ sword/ward artifact, and completely respec all four tree notables into Sword/Metal/Water offense, crit chance, and active wards!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Green-Eaves Rain Ward (Water/Metal/Ward, 6s CD): raises a 12% max HP rain-curtain ward that counts as BOTH Water and Metal (never breaking Rain Before the Peal's Gathering Rain!) and triggers a free Metal sword counter on break."
+        ],
+        "new_items_or_sets": [
+          "Envoy's Tea-Code Umbrella-Sword (Named Water/Metal Weapon): 'Allows Backwash Seal to count Metal Sword arts as Water arts for its 3rd-cast echo, and grants +15% flat crit chance to Bronze Answers and Answering Peal.'"
+        ],
+        "new_effects_or_systems": [
+          "Compile-Time Linter — Root-Locked Art & Foreign-Holder Flag: 'Automatically flag any cast member unlocking an art whose root requirement (`formed Thunder`) they fail, or equipping another character's escape-only named unique without combat replacement.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chain Arc's 5-hit crit ramp feeding Bronze Answers and Sundering Wedge's Exposed window is the lone functional spark inside an otherwise collapsed kit.",
+        "biggest_gap": "Root-locked Thunder art, zero Thunder stacks, Gathering Rain wiped every 2s by non-Metal spam, solo-Water Backwash Seal, stolen escape-only trinket, and a zero-offense tree full of dead healing/reserve/escape stats."
+      }
+    },
+    "hua_van_cung": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Hứa Vãn Cung is an absolute **Trúc Cơ juggernaut—96.2% realm percentile, `1.905x` realm median!!**—and tracing his five-button **Bow-Lockdown + Free-Arrow Barrage + Glow-Clock Regen Bruiser** engine is pure Path of Exile joy! First, trace his suffocating **Timer-Lockdown Machine**: **Pinning Arrow** (3s CD) lays Slowed Time and delays the foe's longest timer by `0.35s * Slowed_Time_Stacks` (with crits laying **+2 MORE Slowed Time!**); **Wolf Ring** (3.5s CD) delays the foe's soonest art by another `0.5s`; **Nocked Arrow** (3s CD) banks a free-flying arrow on EVERY hit and EVERY crit (up to 4!) that fires with his next art + adds Slowed Time + triggers its 1.8x Step 2 effortlessly off 2 Slowed Time; and **Wolf-Winter Bow (*The Pack Turns*)** **STOPS THE FOE'S ENTIRE CLOCK FOR 3 FULL SECONDS** the moment his marked target is Broken!\n\nSecond, trace his **50% Ward-Bypass Execution + Immortal Bruiser Scaling**: **The Leader First** permanently marks the foe so his bow arts bypass 25% of wards—and his complete **Three Nights on the Road 2-piece (`Dawn Shot`)** stacks ANOTHER +25% ward bypass (**50% total ward bypass!!**) PLUS ramps The Leader First by +1.5% MORE damage per second since his last shot! Underneath all that bow pressure sits a colossal `the_tu` tank frame: **`+80.4%` max HP**, **`+78.6%` health_regen_inc_pct**, `+0.9%` escalating to **`+2.4%` flat HP/s** (once **Second Night** hits 30s on his hit-accelerated `glow_clock`, which ALSO grants **+15% MORE staff & bow damage!**), `+26` Block Rating (via Warden Geese Line), `+13%` physical crit, and `+34%` accuracy! What keeps this terrifyingly fun build from a 9.5 masterpiece? Only two flaws: hilariously, his bow-named tree notables **Taut String** and **Drawn Bow** are scoped to **`[kim]` (Metal)** instead of `[bow]`/`[physical]`, flagging **ALL THREE of their attack/crit-multi lines DEAD** because his bow arts are untyped `phys/-` (`tags=[bow]`)! And Nocked Arrow's Step 3 (4 Coils) has zero Coil generator.",
+      "how_to_improve": "Fix the ridiculous `[kim]` vs `[bow]` tag mismatch on Taut String and Drawn Bow (either re-scope those bow tree notables to `[bow]`/`[physical]` or give Wolf-Winter Bow a `[metal]` arrow conversion!), which instantly wakes up +13.5% bow attack and +15% bow crit multiplier on top of his already-brutal kit! Also add a small Coil generator on Wolf Ring or a bow art so Nocked Arrow's 4-arrow 3x Volley Step 3 actually becomes reachable.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pine-Road Boar-Spear Brace (Phys/Staff/Coil art, 5s CD, 1.6c): plants the warden's staff to grant +12 block for 4s and +2 Coils—finally unlocking Nocked Arrow's epic 4-arrow 3x Volley Step 3!"
+        ],
+        "new_items_or_sets": [
+          "Updated Wolf-Winter Bow Base & Tag (ttg-wolf-winter-bow): 'Create a true `cung` (Bow) base item type (replacing the `cham` stand-in!) and grant your Bow arts the [metal] tag for iron-tipped arrows so Taut String and Drawn Bow scale 100% cleanly.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Standing Shot (PoE Point Blank / Snipe): 'Your Bow arts gain +2% MORE damage and +1% flat crit chance per 1s of enemy timer delay you have inflicted in the last 6s (cap +30% MORE / +15% crit). Closes: you cannot use Movement arts.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pinning Arrow, Wolf Ring, Nocked Arrow's free-flying arrow barrages, 50% ward-bypass Leader First (with 3s full freeze on Break!), and Second Night's +80% HP / +79% regen_inc shell crush Trúc Cơ at 1.905x median.",
+        "biggest_gap": "Three attack and crit-damage lines on bow-themed tree notables (Taut String, Drawn Bow) are completely dead (`[kim]` vs untyped `[bow]`), and Nocked Arrow's 4-Coil Step 3 is unreachable."
+      }
+    },
+    "ninh_tich_dang": {
+      "score": 2.0,
+      "verdict": "broken",
+      "deep_dive": "Ninh Tịch Đăng sits in the **bottom 1.5% of Kết Đan (`0.684x` median)**—and one glance at her dead-mod audit tells a brutal Path of Exile horror story: **100% of her unique weapon offense and 100% of her passive tree offense scale Fire (`hoa`) and Soul (`soul`), yet she slots ZERO Fire arts and ZERO Soul arts!** All eight of her active skills come from **Thunder in the Rain Canon** (`loi` / `kim`) and Layer-5 **Nine Seal Ledger** (stopping one layer short of `branding-seal`, her only possible Soul art!). As a result, her named **Wick Shears (`+14% atk [soul]`)**, **Lamp Wick (`+5 x_soul`)**, **Soul-Burning Lamp (`+7.5 x_soul [hoa]`)**, **Golden Feathers (`+6% atk [hoa]`, `+6% crit [hoa]`)**, AND Nine Seal Ledger's **`+6 x_soul [seal]`** are ALL **100% DEAD WEIGHT**!\n\nEvery other layer breaks in tandem: Because she HAS a Thunder root (`loi:56`), **Bronze Answers** (*'Open only to a root that has NOT formed Thunder'*) is **HARD-LOCKED OUT**! **Rain Before the Peal** loses all Gathering Rain every time she fires any Thunder or Seal art! Both Thunder in the Rain Canon's Peal crit loop AND Nine Seal Ledger's `+27% [seal]` crit multiplier sit on **ZERO `% crit_chance`**! Her `Array-bound` trait (+10% formation power) has zero `[formation]` arts, her partial 1/2 `Lamp and Shears` set is locked, and she has zero HP scaling, zero recovery, and zero Keystone. This is the textbook definition of a broken build.",
+      "how_to_improve": "Do a complete alignment overhaul matching her iconic Vault-Keeper Soul/Seal/Needle fantasy: drop Thunder in the Rain Canon entirely (it clashes with her Soul/Fire tree, her Wick Shears, and her `Way: hon`!), push Nine Seal Ledger to Layer 7+ to unlock **Branding Seal** (100% Soul Seal nuke!), and pair it with a real Soul/Lamp scripture (such as Borrowed Wick Sutra or Sitting Cloud Canon) so Wick Shears, Lamp Wick, and Way of Hon all scale multiplicatively! Also respec Golden Feathers (`[hoa]`) and Soul-Burning Lamp (`x_soul [hoa]`) into generic Soul/Divine-Sense/Seal scaling.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wick-Shearing Needle (Soul/Seal/Needle art, 4s CD, soul_pct=0.034): a crisp Soul-Seal needle cast that adds +1 Seal stack, applies Slackened Soul, and executes foes below 25% HP—bringing Wick Shears, Nine Seal Ledger, and Lamp Wick cleanly together!"
+        ],
+        "new_items_or_sets": [
+          "Vault-Keeper's Solo Clause on Wick Shears (tvl-snuffing-shears): 'While held without the Master Lamp (1/2 partial), your Seal arts convert 35% of their damage to Soul and gain the [soul] tag, so Wick Shears and Lamp Wick actually function on Nine Seal Ledger!'"
+        ],
+        "new_effects_or_systems": [
+          "Compile-Time Linter — Zero-Art Element Tree/Weapon Audit: 'Hard-fail CI whenever a character's passive tree or unique weapon invests >=3 offensive modifiers into an element or damage type (`hoa`, `soul`) with 0 matching active arts.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Nine Seal Ledger's Ambush Talisman + Frozen Hour Seal CDR and Sundering Wedge's Exposed window provide a minimal control shell.",
+        "biggest_gap": "Every single offensive modifier on her named Wick Shears and passive tree scales Fire or Soul while she owns ZERO Fire arts and ZERO Soul arts, alongside root-locked Bronze Answers and 0% crit."
+      }
+    },
+    "mac_van_thu": {
+      "score": 2.0,
+      "verdict": "broken",
+      "deep_dive": "Mạc Vân Thư is a Tier-A heroine sitting **DEAD LAST in Kết Đan (`1.0%` realm percentile, `0.682x` median)**—and tracing why uncovers the single funniest **Keystone Self-Bricking Catastrophe** across all four waves! Look at **KEYSTONE 5585 Boundless Sea**: it doubles her linh lực pool and grants `+13.8% leech_linh_luc_pct`, **AT THE COST OF COMPLETELY SHUTTING OFF PASSIVE LINH LỰC REGENERATION AND SHUTTING OFF LINH LỰC ON HIT!** Now look at her active bar: **FIVE of her eight arts deal ZERO direct damage (`c_art=0`)**—meaning she barely deals any direct damage to leech mana from! Worse, **Boundless Sea kills `lamp-oil-lance`'s on-hit linh lực refunds AND kills `sitting-cloud-canon`'s `+5% ll_regen`**, while **`clouds-rise` drains exponentially scaling linh lực every single second (`0.3% * (1+Clouds)`)** until her non-regenerating mana pool hits zero and bricks her entire kit!\n\nAs if self-OOMing weren't enough, look at her five Wind tree notables: despite having a `phong:74` Wind root, she slots **ZERO Wind arts**! So **Wind Edge** (`+8% [phong]` DEAD!) loses its main stat, **Drifting** and **Cardinal Points** are **100% non-combat travel/escape**, and **Wind Rider** is half escape—giving her a pathetic `+6.6% speed, +5.2% evade, +4% crit` across five Kết Đan notables! Add a dead `-6% [thuy]` cost mod on `living-scroll-art`, dead `+8% formation power` (`Array mind` with zero formations), 8-art bloat with vanilla `fan-gust`, and zero named uniques or crane-talisman arts on a Cloud-Crane Talisman Painter heroine!",
+      "how_to_improve": "Rip **Boundless Sea** off her passive tree IMMEDIATELY—shutting off mana regen and on-hit mana refunds on a Clouds Rise + Lamp-Oil Lance Soul/Control caster is pure suicide! Replace her non-combat Wind/travel tree (`Drifting`, `Cardinal Points`, dead `Wind Edge`) with actual Soul/Talisman/Seal/Companion scaling (or **Thousand Talismans** Keystone once she slots real crane talismans!), drop the 8-art clutter down to a tight 5-art Cloud-Seal-Scroll loop, and equip this Tier-A heroine with a named Tavern-Fan unique!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tavern-Fan Ink Crane (Wind/Talisman/Summon art, 5s CD, 1.4c): flicks a painted paper crane off her fan (finally scaling her `phong:74` root and Wind Edge!) that applies 1 Slowed Time and restores 4% linh lực on hit (bypassing Boundless Sea!)."
+        ],
+        "new_items_or_sets": [
+          "Caricature Tavern Fan & Mica-Ink Weather Banner (Vân Khởi 2pc Set): 'Your Seal and Talisman arts gain the [wind] tag and +15% art speed; whenever Door Guardian absorbs a hit as a decoy, bank +2 free Clouds into Clouds Rise.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone Rework — Boundless Sea Safety Valve: 'Allow Soul damage and Companion damage to trigger `leech_linh_luc_pct` at 100% effectiveness (and prevent Clouds Rise drain from dropping you below 15% linh lực), so non-direct-hit casters don't self-OOM.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Cloud in the Pane's Sealed Meridian + 50% incoming damage dampen protecting Door Guardian's 3-hit decoys is a genuinely cool defensive control pair.",
+        "biggest_gap": "Boundless Sea shuts off passive mana regen and Lamp-Oil Lance's mana refunds while Clouds Rise drains her pool dry and 5/8 arts deal 0 direct damage to leech back, paired with 3 non-combat Wind tree notables."
+      }
+    },
+    "hua_thai_diep": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Comparing Hứa Thải Điệp (**92.7% Trúc Cơ, `1.767x` realm median!!**) to her junior Diệp Sương Ngải (#194, 5.5) shows how ONE smart Tier-0 AUX technique (**Lingzhi Pickers' Song**) completely transforms Shang Mountain Lingzhi Canon into a relentless PoE **Wood/Seed/Poison/Buff-Strip Reactor**! Look at how tightly **Seed of Spring** and **Weeding Hand** complete the loop: Seed of Spring hits for 4 Wood buff stacks and banks Seeds that sprout on her next art into **+4 MORE Wood buff stacks, +3 Poison, and +1.5% HP heal**! That single skill unlocks **EVERY SINGLE EMPOWER PATH** in her entire kit simultaneously: **(1)** Second Spring hits Step 2 (6 Wood stacks / 2 Seeds!) for giant heals + strikes + full echoes; **(2)** Harvest Bloom effortlessly triggers its **4x Chaos-bloom detonation + heal** through ANY of its three gates (12 Poison from Lingzhi Spores + Seed sprouts, 4 Seeds, OR 10 own Wood stacks!); and **(3)** Seed of Spring itself slams for 3.5x at 4 Seeds + 8 Wood! Meanwhile, **Weeding Hand** strips an enemy buff every 5s AND ramps an escalating heal (+1% HP per buff stripped all fight!), feeding Second Spring's Spring counter while sitting behind **`+48.6%` max HP**, `+28.8%` healing, `+22%` regen_inc, `+10%` Wood art speed, and zero dead mods—all in TWO generic G2 base items!\n\nThree clear gaps prevent this heroine from hitting `8.5–9.0`: First, she still carries the inert **Hundred Herbs Tasting** AUX (`Bitter Medicine` + `taste-and-name` with zero self-Poison and `+20%` Poison resist fighting enemy Poison!). Second, despite being a Tier-A heroine and Spirit-Butterfly Keeper, she has **no body armor equipped**, zero named uniques/sets, and zero spirit-butterfly companion! Third, `Forest Floor` (+4.4% herb growth) and half of `Growth Rings` (+0.8 breakthrough) waste tree budget, while `Diligent` (-4.8% healing taken) nudges against her heal loop.",
+      "how_to_improve": "Equip her with a proper body-armor slot and a signature Thải Chi Spirit-Butterfly Relic (ideally one that applies 1–2 harmless self-Poison stacks so Bitter Medicine heals her every pulse and Taste and Name stacks permanent Chaos res in EVERY matchup!). Respec Forest Floor into Wood debuff effect or max HP, and swap generic Gourd Spout for a named Lingzhi-Dew Gourd that scales with her `Way: y_med` pulse-healing theme.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Frost-Miasma Butterfly Call (Wood/Companion/Heal art, 8s CD): summons toxin-sensing spirit butterflies for 14s that apply 1 self-Poison (capped at 5 stacks—permanently turning on Bitter Medicine healing!) and strip 1 foe buff every 4s to scale Weeding Hand!"
+        ],
+        "new_items_or_sets": [
+          "Terrace-Dew Gourd & Butterfly-Pollen Apron (Thải Chi 2pc Set): 'Whenever Weeding Hand strips an enemy buff, immediately sprout all banked Seeds and grant +2 Wood buff stacks; Taste and Name can cleanse a foe's Poison stack if you hold none.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Benevolent Triage (Way of Y Med): 'Overhealing from Lingzhi Spores, Seed of Spring, and Weeding Hand converts at 40% into a cleansing Dew Ward (cap 15% max HP) that ignores Diligent's healing_taken penalty.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Adding Seed of Spring and Weeding Hand completes a self-accelerating Wood/Seed/Poison/Buff-Strip reactor that unlocks every empower gate on Harvest Bloom and Second Spring—crushing Trúc Cơ at 1.767x median in two base items.",
+        "biggest_gap": "Hundred Herbs Tasting (`Bitter Medicine` + `taste-and-name`) remains dead against non-Poison foes, and this Tier-A heroine lacks a body-armor slot, uniques, and any spirit-butterfly companion."
+      }
+    },
+    "lieu_binh_lan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Liễu Bình Lan rides the powerhouse **Still Moon Tide Scripture + Returning Wake Verse** 4-Water core (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, `backwash-seal`, backed by `+21%` Water speed, `+14%` healing, `+18%` regen_inc) straight to **84.0% Trúc Cơ Elo (`1.550x` realm median)** in just two generic G2 base items! Deep Lake Stance prints Tide and Water stacks to unlock Gathering Wave's instant Crest and Brimming Cup's mana-overflow hits & shield renewals, while Backwash Seal's snappy 2s CD pops banked waves and echoes every 3rd Water art at 50% power with mana refunds.\n\nLook past the strong base-kit Elo, however, and three sharp PoE buildcraft contradictions jump out: First, **Stance-Slot & Mana-Drain Collision**: her AUX_2 **Not Counting the Steps** (`states=[uncounted-walk]`) occupies the single stance slot—**actively overwriting Deep Lake Stance**—while draining `0.4% * Steps` max linh lực/sec (undermining Brimming Cup's near-full mana-overflow condition!) only to vanish completely on the very first hit taken! Second, **Stealth-Dead Tree Notable (`Clear Frost`)**: she allocates `Clear Frost` (`+8% attack [bang]`, `+6% crit [cold]`), yet **NONE of her six arts carry the `[bang]`/`[ice]` or `[cold]` tag** (all four Water arts are pure `[water]`, and the other two are untyped `phys/-`!). Third, her `Sword heart` path trait (+6% sword atk, +3% crit) scales ONLY her generic `flying-sword-strike` (1 of 6 arts!), she carries **`-12%` status resist** (`Calm` -6 + `Peaceable` -6), and as a Tier-A heroine she wears zero named uniques and only 2 base slots.",
+      "how_to_improve": "Drop Water Ends Primer (`not-counting-the-steps`) immediately—never overwrite Deep Lake Stance with a fragile mana-draining walking stance! Replace it with a true Water-Sword art (or push Still Moon Tide to Swelling Tide Palm!) so both her `Sword heart` path trait and her `bich_thuy` Water-Blade heroine fantasy come alive. Also respec Clear Frost (`[bang]`/`[cold]`) into pure `[thuy]` Water stack effect, art speed, or **Rising Tide** Keystone once she reaches Kết Đan, and equip a named Lotus-Ferry Sword!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Returning-Wake Lotus Arc (Water/Sword/Counter art, 4s CD, 1.8c): a Water-tagged sword counter (scaling with BOTH Sword Heart AND Still Moon Tide/Backwash Seal!) that parries crits into 50% damage and splashes +4% linh lực back into Brimming Cup!"
+        ],
+        "new_items_or_sets": [
+          "Duckweed-Ripple Ferry Blade & Lotus-Mist Robe (Bình Thủy 2pc Set): 'Your Sword arts gain the [water] and [cold] tags (instantly waking up Clear Frost and Backwash Seal!), and your third Water art each cycle fires a lethal hidden third-ripple sword slash.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Mirror-Still Countercurrent (Way of Bich Thuy): 'While in Deep Lake Stance, incoming enemy crits deal 40% less damage and immediately add +2 Tide counters and +1 Water buff stack. Closes: you cannot use Movement stances.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still Moon Tide's Deep Lake + Gathering Wave + Brimming Cup mana-overflow loop paired with Backwash Seal's 2s echo drives her to 84.0% Trúc Cơ (1.55x median) in plain base gear.",
+        "biggest_gap": "Not Counting the Steps overwrites Deep Lake Stance and drains mana while vanishing on hit, Clear Frost (`[bang]`/`[cold]`) misses all six of her arts, and Sword Heart only scales vanilla Flying Sword Strike."
+      }
+    },
+    "lieu_ngu_ca": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Liễu Ngư Ca (`72.6%` Trúc Cơ, `1.345x` median) is one of the tightest, cleanest **5-Art Pure-Ice Multi-Hit Shatter Engines** in the entire review! Zero dead modifiers (`9 matched, 0 dead`), 100% elemental purity across all five arts, and an exhilarating PoE Ice-Spear/Chill-Stacking combo loop: start in **Deep Winter Form** (+20 resistance, **EVERY hit you land—including basic attacks—lays 2 Ice stacks for 8s**, +1 Frost/pulse), prime **Black Ice Glaze** (next art of any kind hits a brittle foe for **Exposed -100 resistance, +8 Ice stacks, and a free Cold hit!**), and unleash **Five Petals of Cold** (**5 quick hits**, each naturally laying 1 Ice stack + Deep Winter Form's +2 Ice/hit—flooding the foe with **15–25+ Ice stacks in a heartbeat!**). Then watch the triple payoff cascade: **(1)** Five Petals' 5th hit explodes for an uncapped **`+0.05c` per Ice stack on the foe** into an Exposed target; **(2)** **Rime-Lock Seal** converts every 10 Ice stacks into **Heavy Breath (+25%->+50% enemy art costs!)** and full-bar cooldown delays; and **(3)** leaving Deep Winter Form at 15+ Ice triggers a **thaw-break Cold nuke + 10 MORE Ice stacks**!\n\nWrapped around that razor-sharp offense is a massive **+90.9% `health_regen_inc_pct`** sustain wall (`Fisher's Sword` +20%, `River Ice Gourd` +29%, `Fisher's Heirs` 2pc +12%, `Nourishing Rain` +13.3%, `Rain on Bamboo` +16.6% + `0.3%` flat regen, `+8%` healing taken) plus **Hidden Fragrance's** decoy (punishing attackers with +2 Ice stacks!) and **Fisher's Heirs 2pc (`Sitting on the Ice`)** granting +1.5% HP/s, +1.5% ll/s, and +2 Ice stacks on next sword cut after 2s Composed! Only two minor blemishes stop this from a 9.0 masterpiece: **Hidden Fragrance** carries the `[movement]` tag on a 5s CD, periodically breaking Composed and resetting `Sitting on the Ice`'s 2-second timer; and spending two full tree notables (`Still Ice` + `Winter Plum`) on `+300 Cold resistance` is matchup-narrow compared to adding crit chance or max HP.",
+      "how_to_improve": "Smooth out the Composed friction on `Sitting on the Ice` (either let `hidden-fragrance`'s afterimage decoy keep Composed alive, or time casts so `Sitting on the Ice` ticks between decoys!), and respec one of his redundant `+150 Cold res` notables (`Still Ice` or `Winter Plum`) into Cold/Sword crit chance or max HP so his 5-hit `five-petals-of-cold` and `snow-plum-sword`'s +5% Sword crit start chunking even harder against non-Cold enemies.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Hole Angler's Ward (Ice/Sword/Ward, 7s CD): freezes a 10% max HP glaze ward while keeping Composed unbroken for Sitting on the Ice; shattering the ward inflicts 4 Ice stacks and delays the attacker by 0.6s."
+        ],
+        "new_items_or_sets": [
+          "The Lone Fisher's Rod (Upgrade/3rd Set Relic for bt-fishers-heirs): 'Hidden Fragrance no longer breaks Composed for Sitting on the Ice, and every 5 Ice stacks on the foe grants +4% flat crit chance to Five Petals of Cold.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Frost-Line Thaw: 'Every 10 Ice stacks consumed by Rime-Lock Seal Step 3 immediately triggers Sitting on the Ice's +1.5% HP/ll burst and extends Exposed by 2s. Closes: your Fire resistance is reduced by 25%.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Deep Winter Form's +2 Ice stacks per hit turns 5-hit Five Petals of Cold and Black Ice Glaze (+8 Ice + Exposed) into a 20+-Ice-stack avalanche feeding uncapped 5th-petal Cold bursts and Heavy Breath locks.",
+        "biggest_gap": "Hidden Fragrance's `[movement]` tag periodically resets Sitting on the Ice's 2-second Composed regen window, and +300 Cold resistance across two tree notables is overly narrow."
+      }
+    },
+    "tham_huong_nhi": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Thẩm Hưởng Nhi is a super-satisfying, zero-dead-mod (`12 matched, 0 dead`) **Punish-Every-Action Bell-Turret Architect**—one of the cleverest 4-art + 2-piece unique set synergies in Wave 16! Look at the runaway escalation loop: **Hang the Bells** hangs 4 Bell charges (10s duration, uncapped—meaning recasting at 8s briefly overlaps into **8 simultaneous Bells!**). Every single second the foe acts (`foe_pressed`), THREE automated triggers hammer them at once: **(1)** Hang the Bells inflicts Slowed Time AND **ESCALATING Metal debuff stacks (`1, 2, 3, 4...` every ring, lasting 12.1 seconds each thanks to `+51%` Metal debuff duration and `+26%` debuff effect!)**; **(2)** **Carriage Bell** pings for `0.45c` Physical + another Metal stack; and **(3)** her complete **Bridge Bells 2-piece (`Forty Answer`)** rings EVERY hung Bell charge for `0.25c Physical` (`1.0c–2.0c` automatic Physical turret DPS EVERY SECOND!) straight into that skyrocketing Physical-taken debuff pile! Meanwhile, **Ward Peal** delays the foe's soonest art by **2 full seconds** while raising an **uncapped stance ward (`6% + 1.5% * Metal_Stacks`)**, and **Alarm Line** rings ALL hung Bells without spending them for a **0.5s full clock-stop**, 2 Earth debuffs, and `0.25c * Bells` burst!\n\nWhy does such a tight, original build sit at 54.9% Trúc Cơ Elo (`1.067x` median)? Two very clear PoE gaps: First, **ZERO HP recovery on a fragile 46 căn cốt body** (`+10%` total HP, `-4.8% healing_taken` from Diligent, zero heal/regen/leech)—so any burst or Soul strike that slips past her Ward Peal leaves permanent damage (and `Spirit-eyed` even flags her for 1.5x soul-devouring hunts!). Second, her huge **`+19.2% formation_power_pct`** (`Array-bound` + `Formation master` + `Guardian Array` + `Night Watch`) has no explicit scaling hook on Bell turret hits, and against passive/patient enemies who act infrequently, her `foe_pressed`-triggered escalation takes longer to rev up.",
+      "how_to_improve": "Give her a real recovery layer (even a modest 2% HP heal per Ward Peal or Alarm Line cast!) and slightly more max HP so she survives fast opening bursts until Hang the Bells + Ward Peal's uncapped shield lock the fight down. Also give her `+19.2% formation_power_pct` a direct payoff on Hang the Bells / Alarm Line (or respec Night Watch into HP/block), and add a low-CD proactive chime so slow/passive enemies can't starve her `foe_pressed` procs.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bridge-Gallery Chime Ward (Metal/Formation/Ward, 7s CD): raises an 8% max HP ward that automatically counts as 1 Bell ring per second even against passive foes and heals 2% max HP when broken."
+        ],
+        "new_items_or_sets": [
+          "Enhanced 2pc Clause — Forty Answer (ml-bridge-bells): 'Your Bell turret strikes scale with 100% of your formation_power_pct (instantly waking up her +19.2% formation power!), and Alarm Line restores 1.5% max HP per 4 Bell charges rung.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Acoustic Tripwire (Way of Tran Array / Cam): 'Every 0.5s of enemy clock-stop or art-delay you inflict immediately triggers Forty Answer as if the foe had acted (letting Ward Peal's 2s delay and Alarm Line's 0.5s freeze proactively fire her Bell turret!).'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hang the Bells' escalating 12.1s Metal debuffs supercharge Bridge Bells 2pc's Forty Answer into an automatic 1–2c/sec Physical turret protected by Ward Peal's uncapped shield and Alarm Line's 0.5s freeze.",
+        "biggest_gap": "Zero HP recovery on a fragile 46 căn cốt frame (with -4.8% healing taken), passive-foe polarity on `foe_pressed` triggers, and +19.2% formation power lacking a direct Bell-damage hook."
+      }
+    },
+    "than_van_cam": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Thân Vân Cẩm is one of the cleanest, most lovingly crafted **Dual-DoT (Wood Poison + Fire Burn) Weaving Engines** in the entire game—boasting a staggering **24 matched scoped modifiers and ZERO dead mods!** Trace how every single art, passive, unique, set bonus, and all seven passive tree notables weave into one unified PoE Poison-Ignite loom: **Reel In** (`3.5s CD` accelerated by `+14%` Wood speed to ~3.0s) overlaps **two concurrent 5-second Wood threads** on the foe (applying Slowed Time, 0.3s art delay, and Off Guard!). That double-thread immediately lights up **FOUR cascading payoffs**: **(1) Red Cloud Shuttle (`The Thread Catches`)** ignites both threads for +3 instant Fire stacks; **(2) Burning Thread** blasts the bound foe for **+40% MORE damage and 4 Fire stacks (+2 MORE per Knot!)**; **(3) The Unbroken Thread 2-piece (`Fire Runs the Thread`)** burns EVERY Wood stack on the bound foe for `0.03c/sec` Fire damage AND converts 1/3 of Wood stacks into fresh Fire stacks when the thread ends; and **(4) When the Thread Breaks** ties uncapped **Knots** every time a 5s thread finishes unbroken—permanently scaling BOTH Wood and Fire stack application higher and higher, amplified by **`+78%` Burn duration**, `+22%` Wood debuff duration, `+24%` Wood debuff effect, and `+46%` over-time attack!\n\nSo why is this dazzling 24-matched-mod masterpiece sitting at only **44.8% Trúc Cơ Elo (`0.932x` median)**? Pure **DoT-Survivability Starvation**! Ramping DoTs with `+78%` Burn duration and uncapped Knots take 12–20 seconds to melt enemies—yet Thân Vân Cẩm has **ZERO HP recovery (0 heal, 0 regen, 0 leech, plus `Callous` -4.8% healing!)**, zero block, zero evade, and only a paper-thin **5% max HP ward** on an 8s CD (`fire-silk-weave`) plus 4s of 15% dampen (`warp-and-weft`)! Worse, any heavy/slow enemy art snaps her thread (*When the Thread Breaks*), draining 4% linh lực and denying her Knots. Give this weaver a real defensive/sustain cushion (or a Knot finisher) and her Elo will skyrocket!",
+      "how_to_improve": "Solve her DoT-ramp survival gap without touching her gorgeous 4-art loom: bump Fire-Silk Weave's 5% stance ward up to a real 12–14% shield (or add Burn/Poison leech via a Silk-Sustain passive/tree node!), trade one redundant Burn-duration notable (`Broad Leaf` or `Wutong Perch`—`+78%` Burn duration is overkill if she dies at second 12!) for max HP / flat regen / mitigation, and add a Knot-burn finisher so she can convert stacked Knots into lethal burst against high-regen Trúc Cơ walls.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Brocade-Cocoon Siphon Ward (Wood/Fire/Ward, 7s CD): wraps you in an 11% max HP fire-silk cocoon that heals you for 0.5% max HP per Burn/Wood tick dealt while active and prevents heavy arts from snapping Reel In threads!"
+        ],
+        "new_items_or_sets": [
+          "Enhanced 2pc Clause — Fire Runs the Thread (chc-unbroken-thread): 'Every Knot tied grants you +3% permanent damage reduction (cap 15%) and heals 2% max HP; burning Wood stacks on a bound foe count as 1.5x faster DoT ticks.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Loom of Scorched Silk: 'Your Burn and Wood Poison stacks deal damage 35% faster (converting her massive +78% excess Burn duration into immediate Trúc Cơ kill speed!) and 10% of Fire DoT damage leeches as Body Shield. Closes: your direct hit damage is reduced by 20%.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "An immaculate 24-matched / 0-dead-mod Wood-Fire dual-DoT loom where overlapping Reel In threads ignite Red Cloud Shuttle, supercharge Burning Thread, tie uncapped Knots, and burn Wood stacks via Unbroken Thread 2pc.",
+        "biggest_gap": "Zero HP recovery and a tiny 5% ward on an 8s CD leave a slow-ramping +78%-duration DoT build dying to Trúc Cơ bruisers before her Knots and Burns can finish ticking."
+      }
+    },
+    "lac_to_binh": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lạc Tố Bình runs the exact same clean three-art **Painted Dipper Canon + Rain-Fast Ink Art** talisman loop as her Hall-mistress Kỷ Ngân Chúc (#202) and sectmate Tống Mặc Tinh (#208), tuned neatly into a crisp Trúc Cơ speed-caster (`12 matched scoped mods, 0 dead`): stacking `+53%` talisman/Wood art speed (`Dipper Talisman Seal` +15%, `Young Branch` +10%, `Cursive Script` +10%, `Running Script` +10%, `Painted Dipper` +8%) and `+38%` talisman attack lets her fire un-cleansable `seven-star-talisman`s rapidly and double-strike them via `handle-points` (Bound + Slowed Time + 100% echo!) to reach 7-star 2.8c Chaos detonations quickly.\n\nYet her live Elo sits at a modest **42.4% Trúc Cơ (`0.894x` median)**—less than HALF the percentile of Tống Mặc Tinh (`81.4%` Trúc Cơ) with the exact same three talismans! Why? Three glaring gaps: First, **absolute zero defensive layers**—only 46 căn cốt, **0% max HP, 0% defense, 0 block, -0.8% evade, 0 healing/regen, and 0 wards**! In Trúc Cơ, a pure glass cannon without Talisman-Bearer's Ring or Candle and Ink's 2pc burst simply gets stat-checked before her second 7-star pop. Second, just like #202 and #208, her 3rd active art (`the-rain-does-not-take-it`, 10s CD, 0 damage) is largely redundant with her own L1 passive (`Rainfast Ink`), wasting cast GCDs. Third, her named G3 **Dipper Talisman Seal** has **ZERO unique combat effect**—making it a plain stat-stick compared to Kỷ Ngân Chúc's explosive Candle and Ink 2-piece!",
+      "how_to_improve": "Fix her glass-cannon fragility immediately by swapping one pure-speed notable (like `Young Branch`) for max HP / ward strength and replacing the redundant `the-rain-does-not-take-it` active with a real Talisman Ward (such as `paper-beam`!) so she actually survives to detonate multiple Dipper cycles. Most importantly, give her named Dipper Talisman Seal a distinct forged-ink combat effect so she isn't just a weaker, squishier mini-clone of Kỷ Ngân Chúc.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Deer-Glue Counterfeit Ward (Wood/Talisman/Ward, 6s CD): lays a 12% max HP decoy-ink talisman ward; when broken, paints 2 Dipper Stars immediately and refunds 4% linh lực."
+        ],
+        "new_items_or_sets": [
+          "Unique Effect for Dipper Talisman Seal (ht-dipper-talisman-seal): 'Every 4th talisman thrown paints a bonus Forged Star (letting her detonate 7-star Chaos bursts in 5 casts instead of 7!) and grants a 6% max HP ink shield on detonation.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Counterfeit Stroke (Talisman Tempo): 'Your Handle Points double-cast echoes gain +25% MORE Chaos damage and +10% life leech on the echoed talisman. Closes: your talisman debuff duration is reduced by 30%.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Spotless 0-dead-mod `+53%` talisman art speed and `+38%` talisman attack routing rapidly double-paints un-cleansable Dipper Stars via Handle Points.",
+        "biggest_gap": "Zero defensive layers (46 căn cốt, 0% HP/def/wards/recovery), a redundant anti-cleanse 3rd skill duplicating her L1 passive, and a zero-effect named Seal sink her to 42.4% Trúc Cơ."
+      }
+    },
+    "han_truy_phong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hàn Truy Phong obliterates Luyện Khí (`99.4%` realm percentile!) on raw `the_tu` stats (`82` căn cốt, `+26%` max HP, `+10` block, Tier-2 AUX at Luyện Khí 2!) and a genuinely awesome **Gale Courier Evasion-to-Feather Engine**: Swallow Stance (+12 evade, +10% basic speed, **+1 Wind buff stack per evade!**), Three-Step Chase (3 charges of **+20 evade** for 2s!), and Wind passive tree notables (+5.2% evade) stack ~40% evasion, effortlessly piling Feathers (from basics + evades) and Wind buff stacks straight into **Hundred-Feather Flurry's** devastating **3.5x + 3-Wind-burn (extra 1.2c) finisher**! Adding Coiling Thrust (3s CD -> 2.2x at 4 Coils) and a hefty 3.45c Anchor Drop makes him a monster in Act 1.\n\nPut on a Path of Exile theorycrafter's glasses, however, and you immediately spot a **hilarious macro-nonbo** between his MAIN and AUX scriptures! Read **The Seventh Star Falls** carefully: *'Each full second in which you fire no damaging or movement art **AND EVADE NOTHING (the Composed clock: an evade is an act)** adds 1 Momentum...'* Wait—**EVADING BREAKS MOMENTUM**, inside a build whose ENTIRE MAIN scripture, stance, 3-charge dash, and Wind tree are built around **stacking ~40% evasion and spamming quick dashes**!! As a result, The Seventh Star Falls almost never builds Momentum (firing as a plain 1.6c poke instead of a 10-Momentum Exposed breaker!), **Swallow Stance's -25% art speed** actively drags down his Spear cooldowns, **Coiling Thrust's Step 3** (needs 4 Slowed Time or Nocked Arrow!) is permanently unreachable, `+30% Physical crit damage` sits on just +4% crit chance, and he swings a generic ship's anchor (`anchor-drop`) instead of his steppe brother's spear!",
+      "how_to_improve": "Resolve the hilarious evade-vs-Composed collision before he hits Trúc Cơ! Either (A) drop Army-Breaker Spear's stillness-demanding Seventh Star Falls for a true high-tempo Wind-Spear / Dash-Spear AUX that loves evasion and art speed, OR (B) give him a Spear base weapon (replacing off-flavor Anchor Drop!) plus a Wind-Slow art so Coiling Thrust's 5-thrust 3.5x Step 3 actually unlocks, and stack Physical crit chance to wake up Army-Breaker Spear's huge `+30%` Physical crit multiplier.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Steppe-Squall Gale Thrust (Wind/Spear/Quick art, 3.5s CD, 1.4c): a swift Wind+Physical spear thrust that adds +1 Coil, inflicts 2 Slowed Time (finally unlocking Coiling Thrust's 5-hit Step 3!), and counts as a dash for Three-Step Chase."
+        ],
+        "new_items_or_sets": [
+          "Brother's Oilcloth Iron Spearhead (Named Spear unique): 'Evading an attack while in Swallow Stance grants +1 Momentum to The Seventh Star Falls (turning his macro-nonbo into a god-tier synergy!) and +15% flat crit chance on your next Spear art.'"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Cavalry Momentum (Way of Thuong): 'Your Movement/Dash arts and Evades build Momentum instead of breaking Composed (up to +2/s), and Swallow Stance's -25% art speed penalty no longer applies to Spear arts. Closes: your Block rating is 0.'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Swallow Stance + 3-charge Three-Step Chase (~40% evade) cleanly fuel Hundred-Feather Flurry's 3.5x Wind-burn nuke on an 82-căn-cốt bruiser frame hitting 99.4% Luyện Khí.",
+        "biggest_gap": "The Seventh Star Falls explicitly forbids evading to build Momentum inside a +40%-evade Gale Courier build, Coiling Thrust Step 3 is unreachable, and he swings an Anchor instead of a Spear."
+      }
+    }
+  }
+}

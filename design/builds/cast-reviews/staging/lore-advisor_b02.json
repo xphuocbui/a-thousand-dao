@@ -1,0 +1,444 @@
+{
+  "advisor": "lore-advisor",
+  "batch": "batch_02",
+  "reviews": {
+    "luc_thanh_sam": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Heart of First Light (The Tree Did Not Answer) is unforgettable xianxia storytelling: his secret sin of felling the silent Grandmother Fir literally becomes a once-per-fight death-save that strips the heartwood's healing for the rest of the battle.",
+        "Night Beside the Tree (The Forest Listens, Bark Closes), Verdant Cycle Scripture, Ageless Pine, Growth Rings, and Way moc (Rừng) vividly capture the slow, rooted forest warden of Sơ Hiểu Lâm."
+      ],
+      "weaknesses": [
+        "The 3/3 First Light set effect (The Forest Closes) explicitly triggers 'after each axe stroke (Mountain Cleave)', yet Lục Thanh Sam unlocks neither Mountain Cleave nor any axe combat art—leaving his Asking Axe's signature set climax silent in duels.",
+        "Only two techniques and six arts slightly under-express a 350-year-old sect founder who has felled spirit timber for Thúy Vi's furnaces since 910."
+      ],
+      "improvements": [
+        "Grant Mountain Cleave (or a dedicated Asking Axe art on hlm-asking-axe) so One Stroke and The Forest Closes actually trigger off his axe swing in combat.",
+        "Add a subtle third auxiliary technique or reserve art evoking his silent vigil with Mi Túc Thụ and his longing for a new spirit seedling."
+      ],
+      "summary": "Lục Thanh Sam's Grandmother Fir heartwood and Bark Closes kit deliver aching, memorable xianxia guilt-lore. However, missing the very Mountain Cleave axe art that his 3-piece First Light set triggers on prevents an otherwise 9.5 forest-warden mythos from firing on all cylinders."
+    },
+    "ninh_truc_thuc": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Sixty-Year Flower (Store the Culm -> The Flowering permanently sealing Wood arts after one huge bloom) brilliantly dramatizes his secret: the sixty-year bamboo grove will flower and die the moment he stops forcing it.",
+        "Complete 3/3 The Yearly Seed set (Seed-Warming Censer, silent Bell of the Flowering, Seed-Picker's Ring), Spirit Garden keystone, Bamboo Grove/Joint notables, and Way tu_thoi (Luân Niên / Xuân) ground him deeply as the continent's foremost spirit farmer."
+      ],
+      "weaknesses": [
+        "The 3pc set effect Forced to Seed requires casting a Fire art every 10 s to hold back the flowering—mirroring his secret of forcing the grove with his Fire—yet despite a hoa:54 root he unlocks ZERO Fire arts, so his grove passively auto-flowers without his Fire control!",
+        "Only six arts and one keystone leave his 300-year spirit-farmer arsenal feeling somewhat narrow."
+      ],
+      "improvements": [
+        "Add one gentle Fire-warming auxiliary art (e.g., Warm the Culm or a censer-ember art on ttv-seed-warming-censer) so he actively uses Fire to reset the 10 s flowering clock just as his secret describes.",
+        "Add a seventh Đạo Đồ notable bridging Wood and Fire (such as Wood and Fire or Dry Kindling) to honor his hoa:54 root and the hidden peril of the 990 rat plague."
+      ],
+      "summary": "Ninh Trúc Thực's Sixty-Year Flower and silent Flowering Bell form one of the cleverest botanical tragedies in the game. Yet omitting a single Fire art breaks the exact narrative loop of Forced to Seed—forcing his grove to auto-flower instead of letting his Fire anxiously hold it back."
+    },
+    "gia_hoi_xuan": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Apricot Clinic 3/3 (Second Spring Needles from master Mẫn Tế Thế, Apricot-Wood Gourd, Clinic Jade) with Apricot Clinic's Spring turning drawn poisons into healing directly embodies her tragic secret of tasting Ô Thiềm Tử's poisons for 150 years until her lips turned blue.",
+        "Second Spring Needle Art (Draw the Poison, Apricot Second Spring), Poison-proofed + Lingering poison traits, and Way sinh_tu (Sinh / Ranh Giới) convey a compassionate rogue healer walking the threshold of her shortened lifespan."
+      ],
+      "weaknesses": [
+        "Her authored build_note breaks diegetic immersion with a raw developer filename reference ('proposed in market-folk.techniques.json').",
+        "Ageless Pine's Fire-resistance downside feels generic rather than tailored to an apricot-clinic acupuncturist, and her kit lacks a needle-lock art reflecting how she pins 150 years of poison down inside her meridians."
+      ],
+      "improvements": [
+        "Rewrite build_note in clean in-world prose highlighting her blue-lipped poison tasting and her wish to teach Nhiêu Tử Uyển to cure without tasting.",
+        "Add a third clinic-needle or meridian-seal art (e.g., Pin the Blue Meridian) that turns self-held poison resistance into late-fight resilience or soul-waking clarity."
+      ],
+      "summary": "Giả Hồi Xuân's Apricot Clinic set and poison-drawing needles turn a quiet market healer's self-sacrificing secret into touching, readable combat mechanics. Cleaning up the dev-filename leak in her thesis and adding one meridian-pinning art would bring her right up to masterpiece."
+    },
+    "so_ngoc_ho": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Jade Vessel Ice-Heart Canon (Heart in the Jade Vessel storing stillness into a release, Rime Lotus, Clear-Heart Mirror) and Stilled Hour Sutra vividly express the serene Keeper of Băng Tâm Các.",
+        "Deliberately wearing 2/3 Ice Heart Regalia (Jade Vessel + Pavilion Frost Seal, missing Clear-Heart Mirror lent to dying elder Tiết Hàn Mai in 820) weaves the Pavilion's succession crisis straight into her equipment.",
+        "Frost Seal keystone, Way bang (Đông Kết), and Ice-Heart tree notables lock her austere cryo-control identity."
+      ],
+      "weaknesses": [
+        "Her third slot relies on the generic catalogue Deep Freeze Ring ('Lost under a frozen lake') rather than a Băng Tâm Pavilion heirloom.",
+        "Her secret anxiety over the weakening Jade Vessel Array isn't mirrored in her skills (no tran_phap skill at all) or arts, and her Qin player trait goes unexpressed."
+      ],
+      "improvements": [
+        "Give her a subtle Pavilion-bound third relic (perhaps an uncompleted array-key or qin-jade token) instead of generic Deep Freeze Ring, preserving the 2/3 Regalia split while deepening her Băng Tâm flavor.",
+        "Add a low-to-mid tran_phap skill rank and a brief defensive array-mending note in her kit to reflect her secret struggle to keep the Jade Vessel Array intact."
+      ],
+      "summary": "Sở Ngọc Hồ's Heart in the Jade Vessel cadence and deliberately split Ice Heart Regalia capture the poised, burdened head of Băng Tâm Các with real elegance. Replacing her generic catalogue ring and nodding to her weakening-array secret would complete a top-tier sect-leader portrait."
+    },
+    "dong_hong_lo": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Water Over Fire Canon (Steam from the Jacket, The Pot Is Finished / Ký Tế hexagram balance) paired with Red Sun Scripture (Brazier Form, Furnace Heart) brings volcanic furnace-alchemy to vivid life.",
+        "Deliberately holding 2/3 Water Over Fire (Nine-Year Ember that Does Not Cool + Coal-Carrier's Ring, missing Tần's Snow-Melt Gourd) cleanly dramatizes Hồng Lô Cốc's quiet succession tension.",
+        "Alchemist's Heart keystone (pill toxicity fading slower, echoing his Fire poison trait), Way hoa (Đan Hỏa), and Furnace/Cauldron notables fit his obsessive pursuit of a Nascent Soul pill."
+      ],
+      "weaknesses": [
+        "Equipping generic G2 Furnace-Mouth Gourd in slot 3 slightly muddies the narrative starkness of missing the set's true Snow-Melt Gourd.",
+        "Volcano notable's Eruption effect requires costly Fire arts (10%+ cost share), which none of his unlocked Fire arts possess."
+      ],
+      "improvements": [
+        "Swap generic Furnace-Mouth Gourd for a modest bespoke Hồng Lô ash-ladle or fire-jade vessel tied to his secret 1144 Băng Tâm ash-debt, keeping the missing Snow-Melt Gourd poignant.",
+        "Replace Volcano notable with a Burn-endurance or Ký Tế steam-balance node that actively supports his Water-over-Fire kit."
+      ],
+      "summary": "Đồng Hồng Lô's hexagram Ký Tế canon, uncooling Nine-Year Ember, and Alchemist's Heart keystone make his Red Furnace obsession tangible in every duel. Swapping out the generic third gourd and the mismatched Volcano notable would make this veteran alchemist shine even brighter."
+    },
+    "doan_ngoc_hanh": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Holding strictly 2/3 Regalia of the Pivot (North Star Seal + Seven-Star Array Flag, missing Chief Judge Phương Trực Ngôn's Heavenly Weight per the founder's 510 rule he broke for one fateful day in 1188) is peak political worldbuilding.",
+        "Heavenly Pivot True Canon, Deep Vein Scripture, Way hoang (Thánh Chỉ / Long Ỷ), and Layered Earth + Earth Vein Tap embody the cautious, imperial strategist ruling Thiên Xu Tông."
+      ],
+      "weaknesses": [
+        "Wearing an unnamed generic Base G3 giap (Black Tortoise Shell) in his third gear slot feels starkly under-dressed for the Head of the continent's foremost hegemonic sect.",
+        "His haunting psychological secret (counting eight dusk-bell strokes since Hoa Triêu Dương's 1154 flute night and sparing Bách Vong Ngôn's zither) leaves zero echo in his purely stoic Earth-Metal kit."
+      ],
+      "improvements": [
+        "Replace the plain Base G3 armour with a bespoke Head-of-the-Pivot robe or dusk-bell jade belt (non-set so the 2/3 Regalia split remains intact) carrying subtle flavor from the 1154 ridge-palace night.",
+        "Add a third auxiliary or reserve art hinting at his imperial Compact decrees (Way hoang) and cautious balance between Seal and Weight."
+      ],
+      "summary": "Doãn Ngọc Hành's split Regalia of the Pivot and Way of Sovereignty communicate Thiên Xu Tông's constitutional tension with sharp precision. Upgrading his bare base-gear armour into a bespoke personal relic would give the sect head the visual and narrative stature he deserves."
+    },
+    "diem_tu_to": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Extraordinary grief-alchemy storytelling: The Cold Furnace stays literally Unlit until 40% HP while 3/3 The Dusk Field (Cold Furnace, Vi's Camellia Seed Pendant, grave-tending Robe of the Dusk Field) stores all unspent healing inside via Haze Held All Night—turning his 50-year refusal to light a furnace into his defining combat arc.",
+        "Gathered Haze Canon (The Haze Gathers suspending regen to hoard healing) and Evening Haze Furnace Art (Dusk Haze, Bank the Furnace) harmonize seamlessly with Way dan (Hàn Đan / Y Đạo) and his Grieving / Pill-taster / Reclusive traits."
+      ],
+      "weaknesses": [
+        "Sun and Rain keystone (health-regen-to-qi) works slightly across the grain of The Haze Gathers suspending his health regeneration for 10 s.",
+        "His build_note is too brief (50 chars) to convey the tragic weight of Vi's altered breakthrough pill and his hope to light the furnace once more for Văn Đương Quy."
+      ],
+      "improvements": [
+        "Expand his build thesis to name the unlit Cold Furnace, the Dusk Field's stored healing, and the one breakthrough pill he still hopes to brew.",
+        "Swap Sun and Rain for a keystone that rewards delayed healing, herbal longevity, or banked Wood stacks so nothing clashes with The Haze Gathers' regen pause."
+      ],
+      "summary": "Diêm Tử Tô is a quiet, devastating xianxia masterpiece—a grieving alchemist whose unlit Cold Furnace hoards healing all night until desperation forces it alight. Tightening his keystone choice and giving his thesis the prose it deserves would make him an all-time benchmark."
+    },
+    "nhiep_co_tan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Carrying 2/3 The Governor's Charge (Cold Ford Seal + Coat pulled from Giáp Tùng Chi's body in 905, missing the Lantern left on the quay) alongside unique Banner of the Coiled Roots (Roots Under the Field) tells a vivid revanchist war-story.",
+        "Way si (Nhất Niệm / Si Mê / Obsession) and Strangling Vines + Thorn Hedge capture his 300-year fixation on retaking the Cold Ford and confronting Đàm Tùng Lại."
+      ],
+      "weaknesses": [
+        "His entire 8-art technique loadout (Pine Wave True Canon + Hundred Echo Palm Scripture) is an exact copy-paste of peaceful sect head Đàm Tùng Lại's kit—blunting the ideological contrast between Tùng Đào's calm sheltering head and its hawkish Coiled Root war-master.",
+        "Pine Wave True Canon carries a dead moc-buff duration mod, and his secret 1172 winter-ice patrol disaster isn't echoed in his martial arts."
+      ],
+      "improvements": [
+        "Replace Hundred Echo Palm Scripture with a bespoke Coiled Root war-patrol or body-rooting auxiliary technique so he fights visibly differently from Đàm Tùng Lại.",
+        "Add a subtle ice-crossing or relentless-patrol trait/art beat referencing the six men lost on the river-mouth ice in 1172."
+      ],
+      "summary": "Nhiếp Cô Tân's missing-lantern Governor's Charge, Coiled Root Banner, and Way of Obsession paint a gripping portrait of Tùng Đào Cung's embittered war-hall master. Giving him his own Coiled Root martial auxiliary instead of cloning Đàm Tùng Lại's exact 8 arts would make his rivalry sing."
+    },
+    "du_tinh_luu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Complete 3/3 Relics of Still Water (Lamp of Still Water from the drowned abbey, her mother's Habit, and the River Hall's Ring of the Nine Bends—'only she knows why that is a penance') weaves her secret of the 700 flood sluice directly into The River Keeps Its Bed.",
+        "Way thuy (Giang Hà / Uyên), Water Begets Wood, and Temple-raised / Steward / Chronicler traits fit the River Hall's quiet swing vote."
+      ],
+      "weaknesses": [
+        "Her technique kit is sparse—Pine Wave True Canon plus only a Tier 0 Returning Wake Verse (1 art)—with no dike-building or sluice-control formation art despite tran_phap:5 and her life's mission to build an unbreakable dike.",
+        "Ring of the Nine Bends carries a dead curse-duration mod, and Deep Pearl / Heavy Water grant reserve efficiency with zero equipped reserve arts."
+      ],
+      "improvements": [
+        "Add a River-Dike or Sluice-Ward auxiliary technique (using her tran_phap:5) so her dike-keeper fantasy stands out from other Tùng Đào elders.",
+        "Swap Ring of the Nine Bends' dead curse mod for Water-flow/ward potency and either add a Water reserve art or replace Deep Pearl / Heavy Water with pure river-depth notables."
+      ],
+      "summary": "Dụ Tĩnh Lưu's Relics of Still Water set is an aching piece of penance-lore, mechanically uniting the abbey's Lamp and the River Hall's Ninth Bend Ring. Giving her a proper dike-ward technique and cleaning up her dead reserve/curse modifiers would make her River Hall identity shine."
+    },
+    "to_van_chieu": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Two deliberately incomplete sets narrate her entire crisis in real time: 2/3 Sunset Regalia (missing the Lone Duck Ring secretly pawned to Phan Vật Hoa) and 1/2 Twin Swords of the Armoury (Tử Điện's lightning mods literally sleeping without Thunder or lost twin Thanh Sương!).",
+        "Secretly slotting Deep Vein Scripture (from the carved gallery beneath Vân Kiều she kept hidden!) alongside Drifting Sunset Cloud Canon and bought Hundred-Blades Canon turns her biography into playable buildcraft.",
+        "Way ky_go (Khí Tử / Sacrifice: Give Up to Gain) plus Spirit Coin / Buried Vault brilliantly express the ruthless merchant-head willing to pawn the treasury key and sell thirty disciple contracts to save Lạc Hà."
+      ],
+      "weaknesses": [
+        "While Tử Điện's three sleeping lightning mods are 100% lore-intentional, Robe of the Drifting Glow's dead moc-buff mod lacks a lore rationale.",
+        "Hundred Refinements (-20% art speed) and Sword Rainbow feel slightly scattered across her Earth-cloud and bought-blade hybrid."
+      ],
+      "improvements": [
+        "Retune Robe of the Drifting Glow's moc-buff mod into Earth-cloud endurance or late-fight healing so only Tử Điện's intentional sleeping lightning stands out as unfinished lore.",
+        "Add a brief note in her BL10 diagram highlighting how her late-fight glow clock mirrors stalling Phan Vật Hoa's 1209 loan deadline."
+      ],
+      "summary": "Tô Vãn Chiếu is a masterclass in narrative build-crafting: pawned regalia, a sleeping twin lightning sword, a secretly excavated Deep Vein Scripture, and the Go Way of Sacrifice all converge into one razor-sharp merchant-patriarch. Even her 'dead' lightning stats tell her story—only one stray robe mod needs tidying."
+    },
+    "tham_trung_binh": {
+      "score": 5.5,
+      "verdict": "solid",
+      "strengths": [
+        "Heavenly Pivot True Canon (Weigh the Heart) paired with Nine Seal Ledger (Ambush Talisman, Frozen Hour Seal, Branding Seal) and Way can_bang (Thiên Bình / Quân Hành) fits a meticulous Bridge Court judge auditing corrupt dockets.",
+        "Just / Cautious / Diplomat traits and Tea master nicely sketch the calm second voice of Thiên Quyền Hall."
+      ],
+      "weaknesses": [
+        "Takes Open Sky keystone ('wards +5% per empty item slot; artifact power -30%') while wearing all three gear slots full—a glaring fantasy and mechanical contradiction.",
+        "Zero bespoke Thiên Xu or Bridge Court named artifacts—equipped purely with generic catalogue gear (Ledger Seal, Long-Road Robe, Echoing Ring), and Layered Earth's block scaling lacks any shield or block item to anchor it.",
+        "Deep Vein Scripture (Quarry Offering, Millstone Palm) feels like generic Pivot filler rather than Bridge Court jurisprudence."
+      ],
+      "improvements": [
+        "Replace Open Sky with an Equilibrium or Seal-judgment keystone, and swap generic gear for a bespoke Bridge Court 2-piece set (e.g., Docket Audit Seal & Bridge-Toll Balance Scales) reflecting his secret audit of Trọng Khắc Kỷ.",
+        "Replace Deep Vein Scripture with a law-writ or court-array auxiliary that reinforces his Thiên Quyền judge silhouette."
+      ],
+      "summary": "Thẩm Trọng Bình's Nine Seal Ledger and Way of Equilibrium establish a clear Bridge Court judge concept, but generic catalogue gear and the self-contradictory Open Sky keystone (empty-slot bonus with full slots) strip away his individuality. Bespoke Bridge Court relics and a coherent keystone would transform this build."
+    },
+    "uy_thuong_dien": {
+      "score": 7.0,
+      "verdict": "strong",
+      "strengths": [
+        "Flooded Field Verse (Open the Sluice, Paddy Mud) and 3/3 The Rain Record (Rain-Measure Gourd with Measured Flood, Fan of the Flood Terraces, Fisher's Oilskin) with The Flood Feeds the Garden vividly bring Trúc Thực Viên's flood terraces to life.",
+        "Water Begets Wood, Way thuy (Vũ / Triều), and Reed Spear / Bending Reed fit a patient, record-keeping water-field elder quietly tending a secret backup bamboo grove."
+      ],
+      "weaknesses": [
+        "Her One-element devotee path trait ('cultivated a single element to the exclusion of all else') directly contradicts her dual Water-Wood root (thuy:66, moc:55), Wood main canon (Verdant Cycle Scripture), Water Begets Wood keystone, and flood-feeds-garden set!",
+        "Rising Tide and Moon over the Tide notables carry two dead thuy-buff modifiers because her kit builds Wood buffs rather than Water buffs."
+      ],
+      "improvements": [
+        "Replace the contradictory One-element devotee trait with a dual-element or land-steward path trait (e.g., Flawless foundation or Tide-watcher) that fits Water-feeding-Wood irrigation.",
+        "Swap Rising Tide / Moon over the Tide for Water-debuff or terrace-field notables so her Đạo Đồ matches her actual flood-and-seed cycle."
+      ],
+      "summary": "Úy Thương Điền's Rain Record set and Flooded Field Verse paint a charming, grounded portrait of a spirit-farming terrace elder. Removing the flatly contradictory One-element devotee trait and cleaning up her two dead Water-buff notables will make her pastoral fantasy effortless."
+    },
+    "on_trong_luong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Complete 3/3 Twin Bridges set (Keystone Toll Seal draining 1% linh lực on every block via The Toll, East Pillar Shield facing over his secret cracked eastern pillar, Flood-Year Coat from the flood that killed his father) with Pillar in the Flood is wonderfully grounded clan storytelling.",
+        "Mountain Heart Canon's Debt Stone passive and Immovable Mountain keystone + scripted Way tho (Sơn Thể) nail the stubborn, greedy, stone-framed head of the Ôn of Song Kiều."
+      ],
+      "weaknesses": [
+        "His authored build_note breaks immersion with a dev-file reference ('clans.techniques.json') and cites a clan technique (Twin Span Pillar Method) that is not actually equipped—he uses generic Mountain Bone Body Art instead.",
+        "Immovable Mountain's attack_pct['slow'] modifier sits dead because none of his six arts carry the slow tag."
+      ],
+      "improvements": [
+        "Equip or author Twin Span Pillar Method as his auxiliary (or rewrite build_note cleanly without file references) so his clan's signature bridge-pillar method appears in combat.",
+        "Add a slow-tagged heavy pillar slam or adjust his keystone/art tags so Immovable Mountain's slow-attack bonus connects cleanly."
+      ],
+      "summary": "Ôn Trọng Lương's Twin Bridges regalia—literally levying a qi toll on every blocked blow while shielding his father's flood-cracked pillar—is superb small-clan xianxia flavor. Polishing the dev-meta build note and actually slotting his clan's Twin Span Pillar Method would elevate him into masterpiece range."
+    },
+    "tham_chieu_anh": {
+      "score": 5.5,
+      "verdict": "solid",
+      "strengths": [
+        "Her dual quang:78 / am:44 roots, Starlight Pivot Canon + Umbral Pivot Shadow Canon, and canonical Way nhat_thuc (Nhật Viền Ảnh) give this sixteen-year-old Foundation prodigy a clear lineage link to patron Từ Nhật Minh."
+      ],
+      "weaknesses": [
+        "Despite being a flagship heroine with a vivid secret (hiding a blackened bronze shard from the 1196 halo that warms around Khương Trực Kiếm), she wears three completely blank generic base items (kinh, ngoc_boi, dao_bao) with zero named relics.",
+        "Although she is a tran_su (Formation master, Go player, tran_phap:4) whose thesis says 'inside Seven-Star formations', she has ZERO formation-tagged arts in her 3-art kit.",
+        "Heaven's Eye keystone (-30% ward strength) directly penalizes her own defensive Starlight Pivot Aegis ward."
+      ],
+      "improvements": [
+        "Give her at least one signature low-grade named relic—the Blackened Halo Bronze Shard (as a ngoc_boi or kinh)—so her secret warmth-and-shadow arc lives on her character sheet.",
+        "Add one entry-level Seven-Star or mirror-ring formation art so her tran_su archetype and build thesis actually match how she fights.",
+        "Replace Heaven's Eye (or defer keystones until Kết Đan) with a Light-Shadow mirror notable that doesn't penalize her Aegis ward."
+      ],
+      "summary": "Thẩm Chiếu Ảnh has an appealing Light-and-Shadow prodigy premise under Bắc Thần Điện, but her actual build feels under-realized for a flagship heroine: no signature blackened bronze shard, zero formation arts despite being a tran_su, and a keystone that weakens her own ward."
+    },
+    "to_cam_loan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Shao Remnant Score (The Next Movement 1–7 plus Playing Past the Break attempting the forbidden 8th movement) directly dramatizes her secret midnight Seventh/unapproved Shao dance on the ash-terrace and her devotion to the old Wutong Court.",
+        "Five-Virtue Phoenix Canon + Morning Sun Feather Fan + Way vu_dance (Tiết Tấu / Uyển Chuyển) + Bamboo Flute notable make combat feel like a spirited, rhythmic crimson-silk dance."
+      ],
+      "weaknesses": [
+        "For a Kết Đan Senior True Disciple, Envoy-Mistress of the Vermilion Pavilion, and flagship heroine, wearing three unnamed generic base items (phien, dao_bao, ngoc_boi rolling plain Fan Gust) is a glaring omission—her lore begs for a named Phoenix-Silk Fan or Wutong Ritual Bell.",
+        "Zero Đạo Đồ keystones at Kết Đan and no bonded bird for Five-Virtue Phoenix Canon's Birds Pay Court passive leave her silhouette unfinished."
+      ],
+      "improvements": [
+        "Forge a signature 2-piece Vermilion Pavilion set—a named Brocade Luan Fan and a repaired Wutong Ritual Bell Pendant—tying her secret phoenix-silk siphoning straight into her Shao dance cadence.",
+        "Add a rhythm/evade or Fire-dance keystone to crown her Đạo Đồ tree at Kết Đan.",
+        "Bond a small vermilion luan or songbird companion so Birds Pay Court lights up her Five-Colour Plumage."
+      ],
+      "summary": "Tô Cẩm Loan's fusion of Phoenix Fan flames, Shao Remnant Score movements, and Way of Dance creates a joyful, character-true flagship heroine fantasy. Giving this Envoy-Mistress bespoke Vermilion Pavilion relics and a keystone will elevate her from a strong draft to a centerpiece icon."
+    },
+    "ve_tinh_han": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "strengths": [
+        "Heavenly Pivot True Canon (North Star Writ, Weigh the Heart) + Starlight Pivot Canon + Way tinh (Tinh Quang) sketch a dignified Bắc Thần Điện Sword-Scribe.",
+        "Sun That Never Sets keystone (cannot conceal yourself, -30% heart-demon resistance) poetically mirrors her lonely public-duty transparency and fear of anyone learning of her midnight reed-pipe visits."
+      ],
+      "weaknesses": [
+        "Wearing three completely unnamed generic base items (phi_kiem, dao_bao, ngoc_boi rolling plain Flying Sword Strike) is indefensible for a 340-year-old Nguyên Anh elder and flagship heroine—neither her starlight decree-sword nor her secret pocket jade reed-pipe exists in her gear!",
+        "Drawn-Out Edge Canon burdens a pure Sword-Scribe with Coiling Thrust (a spear/bow art with zero spear/bow support) and a dead slow-art-speed modifier.",
+        "Stacking Heaven's Eye (-30% wards) with Sun That Never Sets (-30% heart-demon resistance) clashes with her Calm, disciplined Pivot adjudicator persona and weakens her own Starlight Pivot Aegis."
+      ],
+      "improvements": [
+        "Equip her with a bespoke 2- or 3-piece Bắc Thần Sword-Scribe set (e.g., Star-Frost Decree Sword and Pocket Jade Reed-Pipe) connecting her public sword-law duty and private Thái Nhất Phong melodies.",
+        "Replace Drawn-Out Edge Canon with a pure Light-Metal sword technique so she isn't lugging stray spear arts and dead slow mods.",
+        "Keep Sun That Never Sets for its poignant thematic weight, but swap Heaven's Eye for a starlight-precision or sword-law keystone that respects her Aegis."
+      ],
+      "summary": "Vệ Tinh Hàn's lore promises a luminous 340-year-old starlight Sword-Scribe haunted by lonely duty, yet her build hands a Nguyên Anh flagship heroine three blank generic items, a stray spear art, and ward-crippling keystones. Bespoke Bắc Thần relics and a clean Light-Metal sword kit are urgently needed."
+    },
+    "bach_ngung_lo": {
+      "score": 5.5,
+      "verdict": "solid",
+      "strengths": [
+        "Winter Toll Canon + Clear Frost Breathing Primer, Frost-veined path, and canonical Way suong (Ngưng Sương) provide an age-appropriate Luyện Khí frost-prodigy baseline for a 16-year-old Băng Tâm outer disciple."
+      ],
+      "weaknesses": [
+        "Her defining role ('etches frost-lattice formation diagrams on lake ice', tran_su, Formation master, tran_phap:3) is completely absent from her combat kit—she has ZERO formation-tagged arts.",
+        "Her base cham weapon rolls generic Physical/Metal Needle Rain (Bleed + Metal debuffs), clashing with her pure Ice/Water roots and frost-lattice imagery.",
+        "Her evocative secret (freezing living steam in a cracked celadon tea-bowl on the south ridge) has no trinket, tea-bowl relic, or steam-sealing echo."
+      ],
+      "improvements": [
+        "Give her one low-tier frost-lattice formation art (or swap Clear Frost Breathing Primer for an ice-etching array primer) so her tran_su Calling shows on the battlefield.",
+        "Replace generic Metal Needle Rain on her weapon with a Frost-Lattice Needle art, and add a G1/G2 Cracked Celadon Tea-Bowl keepsake expressing her secret heat-sealing experiments."
+      ],
+      "summary": "Bạch Ngưng Lộ has an endearing outer-gate Băng Tâm concept, but her build misses both her lake-ice formation craft and her secret celadon-bowl steam experiments—while handing a pure Ice prodigy Metal Bleed needles. Adding one frost-lattice formation art and her cracked tea-bowl would bring her alive."
+    },
+    "trieu_xich_ha": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "strengths": [
+        "Hot-blooded 17-year-old duelist traits (Brave, Impatient, Fire-tempered, Sword heart, Duel-seeker) and canonical Way kiem (Xích Hà Kiếm) capture her fiery temperament on paper."
+      ],
+      "weaknesses": [
+        "Total sect-identity disconnect: despite being a Lạc Hà Tông inner disciple obsessed with reviving Lạc Hà's forgotten Seventh Dusk-Sword Stance, she runs ZERO Lạc Hà techniques—only generic Red Sun Scripture (furnace fire) and generic Afterimage Sword Canon!",
+        "Afterimage Sword Canon unlocks Flurry Stance, a saber stance that explicitly suppresses plain sword arts—actively fighting her own Sword heart and Crimson Dusk Sword identity.",
+        "Her generic G1 base gear omits any trace of Nhan Tề Phi's rusted smelting-terrace markers or maple-leaf training from her secret."
+      ],
+      "improvements": [
+        "Author or slot a Lạc Hà twilight-sword primer (bridging Fire/Metal dusk cuts with a hint of Sunset Cloud) so her sect allegiance is unmistakably visible in combat.",
+        "Replace Afterimage Sword Canon's saber-heavy Flurry Stance with a pure Fire-Metal sword technique.",
+        "Give her a modest G1/G2 keepsake (such as a Smelting-Terrace Maple Marker or Sunset-Edge Practice Blade) anchoring her secret training spot."
+      ],
+      "summary": "Triệu Xích Hà's spirited Lạc Hà sword-prodigy backstory is barely visible in her kit: she holds zero Lạc Hà techniques, carries a saber stance that suppresses sword arts, and wears blank generic gear. Grounding her in an actual Lạc Hà dusk-sword style is essential."
+    },
+    "ta_thanh_loan": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Delightfully vivid beast-tamer realization at Trúc Cơ: three named Spirit Beasts (Tiểu Loan blue luan, Quế Tước cinnamon sparrow, Mặc Vũ black drongo) feed directly into Roosting Branch Canon (Loose the Flock, Under the Wing) and 2/2 The Bird Mother set (Blue Luan Whistle + Fan of Moulted Feathers, All Birds Bow).",
+        "Her Đạo Đồ tree (Beast Pen, Beast Claw, Spirit Lantern, Carved Faces, Ancestor Beast, Wood and Fire) is 100% devoted to her Wood-Fire flock-mistress fantasy."
+      ],
+      "weaknesses": [
+        "Missing a canonical Way entirely (canonical: '-') despite being a 128-year-old sect founder with a full Bird Mother set—Way thu (Beast Bond) is an obvious missing pillar.",
+        "Only three combat arts feels slightly slim, and her ruthless ambition (stealing Wutong aviary eggs and covering up the dead breeding hen) isn't echoed in her upbeat flock mechanics."
+      ],
+      "improvements": [
+        "Assign canonical Way thu (Bách Thú / Flock Bond, even scripted or unlocked on Kết Đan) so her Bird Mother identity has clear Dao direction.",
+        "Add a fourth combat art (such as a sharp writ-bird dive or stolen-plume trick) hinting at her ambitious, callous edge beneath the bird-mother warmth."
+      ],
+      "summary": "Tạ Thanh Loan punches far above her BL6 tier in character fantasy—her three named Spirit Beasts, Blue Luan Whistle, and Moulted Feather Fan compose a lively, unmistakable Bird Mother story. Assigning Way thu and adding one sharp fourth art will complete her sect-founder profile."
+    },
+    "to_duong_chi": {
+      "score": 3.0,
+      "verdict": "broken",
+      "strengths": [
+        "Conceptual foundation is sound on paper: a 535-year-old Thiên Xu Grand Elder of Xu Trụ Phong with pure kim:88/tho:76 roots, Sword heart, and Way kiem (Chính Trực / Straight Edge)."
+      ],
+      "weaknesses": [
+        "Catastrophic lore self-sabotage: Ten Thousand Swords Return (only_tag='sword') strips ALL FIVE arts of her own sect's MAIN canon (Heavenly Pivot True Canon—she literally cannot cast The Pivot Does Not Turn, Weigh the Heart, or North Star Writ!) plus three aux arts (8 of 12 stripped!), reducing a Grand Elder to four bare sword pokes.",
+        "Zero bespoke Xu Trụ Phong relics or Artifact Set—wears three generic catalogue Metal items (Hundred-Edge Flying Sword, Ironwall Plate, Ring of the Returning Edge) with no reference to the seven carved Dipper Handle columns.",
+        "Keen Edge cancels the block rating on her own Ironwall Plate, while Hundred Refinements (-20% art speed) and Ring of the Returning Edge further tangle a supposedly 'straight-edge' precision swordmaster."
+      ],
+      "improvements": [
+        "Remove Ten Thousand Swords Return immediately (or replace Heavenly Pivot True Canon with a dedicated Xu Trụ Dipper-Handle Sword Canon whose arts all carry the sword tag) so a Thiên Xu Grand Elder stops stripping her own sect's scripture.",
+        "Replace her three generic Metal items with a bespoke 2- or 3-piece Seven Columns Sword-Elder set reflecting her quiet testing of Doãn Hi Hòa and Công Tôn Duẫn.",
+        "Drop Keen Edge or swap Ironwall Plate for a pure sword-precision robe so her defenses stop contradicting her keystones."
+      ],
+      "summary": "Tô Dưỡng Chi's build breaks both mechanically and narratively: Ten Thousand Swords Return strips every single art of her own Heavenly Pivot True Canon (8 of 12 arts silenced!), leaving a 535-year-old Grand Elder with generic catalogue Metal gear and a hollow 4-art husk. She needs a full keystone/canon rebuild and bespoke Xu Trụ Phong relics."
+    },
+    "co_da_lan": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Her 2/2 The Undefeated set (Dạ Lan forged by her father in 656 with No Second Cut + Mail of Kinh Điện, set effect One Cut Drawn Out & Return to the Scabbard) plus Ring of Unbroken Edges ('not lost a duel in a century') crafts an iconic undefeated duelist aura.",
+        "Pure kim:92 root, Way kiem (Kiếm Ý), and Duel-seeker / Battle-hardened traits align crisply with her ambition to measure Doãn Ngọc Hành and Tư Không Hạc Niên."
+      ],
+      "weaknesses": [
+        "Severe lore-vs-kit cannibalization: despite a pure Metal root and 'swords only' thesis, her MAIN canon is Thunder in the Rain (unlocking 3 Lightning arts she shouldn't use), and Ten Thousand Swords Return strips 6 of her 11 arts—including Sundering Wedge, Needle Rain, Coiling Thrust, and all 3 Lightning arts!",
+        "Unbroken Edge Ring penalizes basic attacks by -30% while half her learned scriptures sit dead and uncastable, turning Thính Vũ's legendary undefeated elder into a mangled half-build."
+      ],
+      "improvements": [
+        "Replace Thunder in the Rain Canon (or restrict her to a pure Metal-sword Thính Vũ canon alongside a pure-sword aux) so Ten Thousand Swords Return strips zero arts and every technique honors her pure kim:92 'swords only' thesis.",
+        "Replace Drawn-Out Edge's spear-tagged Coiling Thrust and Hundred-Blades' needle/seal clutter with clean single-cut sword arts that feed No Second Cut and Return to the Scabbard."
+      ],
+      "summary": "Cố Dạ Lan's bespoke sword Dạ Lan and The Undefeated set exude terrifying xianxia duelist legend, but her technique slots betray her: pairing a Thunder-heavy main canon with Ten Thousand Swords Return strips six of her eleven arts. Giving her a pure Metal sword scripture will let her undefeated fantasy finally breathe."
+    },
+    "ngu_tran_bac": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Complete 3/3 Drum, Flag and Spear set (War Drum of the Seventh Star with Beat to Quarters, War Flag of the Dao Quang Hall, Spear of the Seventh File, set effect The Weakest File) gives Thiên Xu's war-hawk marshal an authentic military kit.",
+        "Heavenly Pivot True Canon + Army-Breaker Spear (The Seventh Star Falls) and his thesis ('a marshal without a banner') cleanly capture his hunt for Lôi Vô Danh's lost Thiết Mã banner."
+      ],
+      "weaknesses": [
+        "His canonical Way is tran_seal (Sealing/Prison—Silence chains & beast binding) rather than thuong (Spear/Army-Breaker) or tran_array (War Arrays), clashing noticeably with his straightforward war-hawk marshal persona.",
+        "His War Drum and War Flag pour massive bonuses into [companion] (+33% companion attack, +10% power/speed), yet his only summon is a single Stone Warden Call (and he has no bonded war-steed companion despite his set story wishing for the Armoured Horse).",
+        "His build_note breaks diegetic immersion with a dev-meta parenthetical ('sits on the sword base (no spear base yet)'), and War Drum carries a dead artifact-speed mod."
+      ],
+      "improvements": [
+        "Reassign his canonical Way from tran_seal to thuong (Army-Breaker) or tran_array (War Arrays) so his Dao aligns with Dao Quang Hall's war-writ hawk.",
+        "Give him a second soldier/banner-guard summon art (or an armored frontier war-horse Spirit Beast) so his companion-buffing War Drum and Flag command an actual file of five.",
+        "Clean up the dev-meta text in build_note and fix War Drum's dead art_speed_pct['artifact'] modifier."
+      ],
+      "summary": "Ngũ Trấn Bắc has a spirited, well-authored Dao Quang Hall military kit in Drum, Flag and Spear, making his lore stronger than his low Elo suggests. Fixing his mismatched Sealing Way, backing his companion buffs with an actual war-file or steed, and removing the dev note will lock in his marshal fantasy."
+    },
+    "tram_tich_duong": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Brilliant narrative-mechanical synergy: Ruin Ledger Scripture (Written in the Ledger tallying Debt counters per blow taken -> Gathered Ruin Verdict) and Way nhan_qua (Nợ / Debts: Owed and Called) turn his secret twenty-year debt-buyback into an unforgettable karma-treasurer combat engine.",
+        "Complete 3/3 Debt and Wall set (his wife's Vô Định Tally, Father's Copper, Treasury Wall Armour, set effect Every Debt Called) and Immovable Mountain / Layered Earth / Earthen Armour embody the stubborn, grieving treasury-keeper waiting to tear up Lạc Hà's notes."
+      ],
+      "weaknesses": [
+        "Two of his bespoke treasures (Vô Định Tally and Father's Copper) carry dead tho-buff modifiers because his arts inflict Earth debuffs rather than Earth buffs, and Immovable Mountain carries a dead slow-attack mod—small data smudges on an otherwise inspired theme."
+      ],
+      "improvements": [
+        "Retune Vô Định Tally and Father's Copper from tho-buff to tho-debuff (or Earth-wall defense/block) so his wife's tally and father's copper contribute 100% live value in combat.",
+        "Either tag one Earth verdict/seal art with slow or swap Immovable Mountain's slow-attack stat for tally-retaliation potency so his mechanical coherence matches his superb lore."
+      ],
+      "summary": "Despite being flagged mechanically for three dead scoped modifiers, Trầm Tịch Dương is one of the smartest character-fantasy builds in the Pilot 50: his wife's Vô Định Tally, Ruin Ledger debts, and Karma Way make his secret buyback of Lạc Hà's loan deeply moving in combat. Cleaning up those three dead mods would make him an easy 9.5."
+    },
+    "lang_hong_tieu": {
+      "score": 2.5,
+      "verdict": "broken",
+      "strengths": [
+        "On paper, her wuxia-heroine premise—wild crimson-cloud wanderer, Peerless charm, plum-wine drinker, and Way tieu_ngao (Tiếu Tán)—is charismatic and memorable."
+      ],
+      "weaknesses": [
+        "Total lore-to-build collapse: her MAIN technique (Xích Diễm Thiên Kinh) unlocks ZERO arts, and her two auxiliary canons (Afterimage Sword + Phất Y Cốc's mercenary Contract Sword, alien to a free-spirited rogue who rejects sect seals!) contain ZERO Fire arts and ZERO Wind arts!",
+        "An entire Fire Đạo Đồ tree (Fire Feeds Fire, Scorching Sun, Sun Crow's Wing, Fire Root, First Spark, Fire Start—9 dead mods!) sits completely lifeless in combat, contradicting her hoa:84 / phong:78 roots and 'gale-borne crimson afterimages' thesis.",
+        "Wears three blank generic base items (phi_kiem, ho_lo, dao_bao rolling plain Gourd Spout) with no named Crimson-Cloud blade or plum-wine gourd for a legendary Nguyên Anh heroine."
+      ],
+      "improvements": [
+        "Give Xích Diễm Thiên Kinh real Fire-Wind sword arts (or swap to a Fire-Wind wandering sword canon) and replace Phất Y's mercenary Contract Sword Canon with a Gale-Step or Wine-Sword technique.",
+        "Forge a bespoke 2- or 3-piece Crimson-Cloud Wanderer set (e.g., Soaring Crimson Blade + Roadside Plum-Wine Gourd) reflecting her autumn shrine libations for fellow orphans.",
+        "Align her Đạo Đồ tree to live Fire-Wind sword crits and evasion so her carefree Way tieu_ngao actually dances across duels."
+      ],
+      "summary": "Lăng Hồng Tiêu is the sharpest lore-to-mechanics breakdown in the cast: billed as a legendary Fire-Wind sword beauty, she has an empty main Fire canon, a mismatched mercenary-sect aux, zero Fire or Wind arts to fuel her entire Fire Đạo Đồ tree, and three blank generic items. She requires a ground-up Fire-Wind sword and relic rebuild."
+    },
+    "tieu_lac_anh": {
+      "score": 3.0,
+      "verdict": "broken",
+      "strengths": [
+        "Clean character pitch on paper: bold Crimson-Sash patrol commander of Lạc Hà Tông with hoa:76/kim:66/tho:52 roots, Sword heart, Duel-seeker, and Way kiem (Kiếm Ý)."
+      ],
+      "weaknesses": [
+        "Severe lore-to-combat inversion: her thesis promises she 'explodes across the sparring terrace in cascading Sunset-Edge sword arcs, breaking hesitant guards', yet her kit plays like a slow, defensive Earth-field caster (Drifting Sunset Cloud + Autumn Water and the Long Sky static fields & Geese Line block stance) with only ONE true sword art (Flying Blade Retinue)!",
+        "Runs an entire Fire Burn Đạo Đồ tree (Fire Feeds Fire, Scorching Sun, Sun Crow's Wing—8 dead mods!) while unlocking ZERO Fire arts—completely disconnecting her fiery temperament and hoa:76 root from her combat loop.",
+        "Three blank generic base items (phi_kiem, dao_bao, nhan) omit her Crimson-Sash patrol emblem, Sunset-Edge sword, and any hint of her secret Cô Vụ Đảo lower-meridian injury."
+      ],
+      "improvements": [
+        "Replace static field-blocker Autumn Water and the Long Sky with an aggressive Fire-Metal Sunset-Edge sword canon so she genuinely explodes in cascading sword arcs and activates her Fire Đạo Đồ tree.",
+        "Forge a bespoke 2-piece Crimson-Sash Patrol set (Sunset-Edge Flying Sword + Crimson Patrol Sash) that also nods to her reckless forward momentum masking her left-shoulder vulnerability.",
+        "Trim redundant Earth-field bloat so her build reads immediately as Lạc Hà's premier sword duelist rather than a slow field elder."
+      ],
+      "summary": "Tiêu Lạc Anh's build contradicts almost every word of her character fantasy: an explosive Lạc Hà sword duelist trapped in slow Earth-field blocking canons with only one real sword art, zero Fire arts for an entire Fire Burn tree, and blank generic gear. Rebuilding around fiery Sunset-Edge swordplay and bespoke patrol relics is essential."
+    }
+  }
+}

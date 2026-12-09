@@ -1,0 +1,447 @@
+{
+  "advisor": "poe-vet",
+  "batch": "batch_02",
+  "reviews": {
+    "luc_thanh_sam": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Gold-standard PoE Ageless Pine engine: unlike other Wood casters who forget to feed Ageless Pine (9002), seed-of-spring prints 4 Wood buff stacks plus 4 more per sprouted Seed, stacking permanent Wood buffs that exponentially scale rooted-form (+2 Poison/pulse per 10 Wood stacks), second-spring (6-Wood strike tier), and harvest-bloom (4x Chaos ripple).",
+        "Clean stance layering: bark-closes merges cleanly with rooted-form into rooted-bark (+25 dampen, +2% HP/s, Composed), while hlm-first-light-heart supplies a cheat-death safety net and all 7 tree notables compound HP/regen/block.",
+        "Undisputed Kết Đan #1 (64,451 Elo, 100% realm, 1.821x median, 100% coherence) — an aspirational PoE showcase players will immediately want to mimic."
+      ],
+      "weaknesses": [
+        "Orphaned 3pc set trigger: hlm-first-light 3pc (The Forest Closes) triggers 'after each axe stroke (Mountain Cleave)', yet Mountain Cleave is not among his 6 unlocked arts.",
+        "Single-keystone tree with only 6 active arts (missing a 7th art or ward/reserve to hit BL9 Interactive Loop), and hlm-asking-axe's One Stroke is only once per fight."
+      ],
+      "improvements": [
+        "Grant mountain-cleave as an artifact art on hlm-asking-axe (or retarget The Forest Closes to trigger on any Wood/heavy strike) so his 3pc set bonus actually fires AND unlocks his 7th art for BL9.",
+        "Add Sun and Rain (6619) as a second Keystone to convert his massive Wood regen into infinite linh lực and hit BL9 Deep Đạo Đồ Mastery."
+      ],
+      "summary": "The single most dominant Kết Đan build in the Pilot 50 (1.82x realm median) because it actually executes the Ageless Pine infinite-Wood-buff engine properly via Seed of Spring, Rooted Form, and Harvest Bloom. Attaching Mountain Cleave to The Asking Axe so his 3pc set effect fires (and adding Sun and Rain) would turn this already-monstrous masterpiece into a flawless 10/10."
+    },
+    "ninh_truc_thuc": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Cohesive Wood-stack foundation via verdant-cycle-scripture (seed-of-spring, rooted-form, second-spring, harvest-bloom) amplified by ttv-seed-warming-censer (+25% Wood buff duration, gaining Wood buffs adds Fire fury + 0.5% HP/s regen), reaching 92% Kết Đan Elo with 100% scoped-mod coherence.",
+        "store-the-culm -> the-flowering offers a dramatic once-per-fight burst heal (6%/layer) and Poison dump (3/layer)."
+      ],
+      "weaknesses": [
+        "Zero-combat Keystone & farming tree: Spirit Garden (6496: herb_growth_pct +33.3%, +1 field plot) plus Spirit Seed (5706) and Hundred Herbs (5748) contribute almost no combat scaling.",
+        "Uncontrollable 3pc set anti-synergy: ttv-yearly-seed 3pc (Forced to Seed) needs a Fire art cast within 10s to refresh Wood buffs, otherwise it forcibly consumes ALL Wood buffs every 10s — and he has ZERO Fire arts, actively resetting his Wood buff stack engine.",
+        "Severe self-brick risk on the-flowering: firing it permanently seals all Wood arts for the rest of the fight when 6 of his 6 unlocked arts are Wood."
+      ],
+      "improvements": [
+        "Slot one cheap Fire art (such as flint-volley or a Fire-fan AUX_2) so he can deliberately control ttv-yearly-seed 3pc's 10s clock AND still have active Fire attacks if the-flowering seals his Wood arts.",
+        "Swap Spirit Garden (6496) and herb notables (5706, 5748) for Ageless Pine (9002) or Wood Begets Fire (9016) to turn his Wood/Fire bamboo-breeder lore into a real dual-element PoE engine."
+      ],
+      "summary": "Wins 92% Kết Đan Elo off the sheer baseline strength of Verdant Cycle Scripture and 100% tag coherence, but hides glaring PoE buildcraft holes: a pure farming Keystone, no Fire art to control his own 3pc set's 10s Wood-wipe clock, and a Flowering button that seals 100% of his arts. Adding a Fire AUX art and swapping Spirit Garden for Wood Begets Fire would make the lore and mechanics sing together."
+    },
+    "gia_hoi_xuan": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Clean Ageless Pine + Heal-Echo engine: Ageless Pine (9002) locks Wood buff stacks from BOTH seed-of-spring and apricot-second-spring permanently, while three healing arts (second-spring, draw-the-poison, apricot-second-spring) rapidly cycle Second Spring's 3-heal echo and strike triggers.",
+        "Smart Way synergy: Way sinh_tu (Life & Death) converts overflow healing into Light damage, giving an overhealing needle doctor an actual offensive scaling valve (89% Kết Đan Elo, 100% coherence).",
+        "Focused healing/regen Đạo Đồ tree (6093, 6357, 6358, 6170) with zero wasted slots and strong anti-poison/curse inversion via mf-apricot-clinic 3pc."
+      ],
+      "weaknesses": [
+        "mf-second-spring-needles and mf-apricot-clinic 3pc (turning drawn poisons/curses into healing) are heavily matchup-dependent, providing little extra trigger value against pure Physical/Metal foes.",
+        "Thin breadth (6 arts, 6 tree targets, 1 keystone) leaves her slightly short of BL9 and reliant on harvest-bloom + rooted-form for kill speed in non-poison matchups."
+      ],
+      "improvements": [
+        "Add Sun and Rain (6619) as a second Keystone (reaching 7 targets for BL9) to turn her massive health regen into bottomless linh lực.",
+        "Add a 7th art or heal-triggered damage payoff (such as ten-thousand-pines-answer or thorn-lullaby) so every needle heal directly fires damage even against non-poison opponents."
+      ],
+      "summary": "A rock-solid, 100%-coherent PoE immortal-healer engine where Ageless Pine, three needle/spring heals, and the Way of Life & Death convert relentless sustain into real 89%-Elo pressure. Adding Sun and Rain plus a heal-triggered damage art would make her just as terrifying against Physical bruisers as against Poison foes."
+    },
+    "so_ngoc_ho": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Textbook 22/22-coherent Perma-Frost engine: Frost Seal (9001: +150% Ice debuff effect, +300 Cold pen, Ice stacks >=10 never fall off) pairs seamlessly with ice-deep-freeze-ring (+1 Ice stack grant, 1s art delay every multiple of 10 Ice stacks, +10% cost easily covered by bt-jade-vessel's qi regen).",
+        "Rapid stack printing and payoff web: sleet-volley (3 charges x 5 icicles) instantly crosses 10 Ice stacks to permanently arm Deep Freeze Ring, frozen-marrow-pact (free Cold hits + heals per 5 Ice stacks), stilled-instant (2s global art delay), and rime-lotus (5-petal 1s time stop).",
+        "heart-in-the-jade-vessel + bt-jade-vessel (+5%/s Composed ward growth) turns defensive channeling into an Ice-stack-scaled Cold nuke."
+      ],
+      "weaknesses": [
+        "bt-regalia is stuck at 2/3 (missing bt-clear-heart-mirror, so no 3pc effect), and clear-heart-mirror art is a narrow anti-soul tech slot in general matchups.",
+        "heart-in-the-jade-vessel consumes ALL Ice stacks on detonation, temporarily dropping below Frost Seal's 10-stack floor and pausing Ice arts while channeling, keeping her Nguyên Anh Elo at 65%."
+      ],
+      "improvements": [
+        "Reunite bt-clear-heart-mirror (or add a second Keystone like Sun and Rain 6619 / Earthen Armour 9010 to reach 10 tree targets) to break into BL9 and dramatically boost ward/tempo output.",
+        "Swap one defensive notable (765 or 5227) for Cold cast speed or crit damage so sleet-volley and frozen-marrow-pact re-cross 10 Ice stacks immediately after heart-in-the-jade-vessel detonates."
+      ],
+      "summary": "A super crisp, zero-dead-mod Ice-stacking machine where Frost Seal, Deep Freeze Ring, Sleet Volley, and Frozen Marrow Pact multiply the exact same Cold-lock axis. Completing Ice Heart Regalia 3pc or adding a second scaling Keystone would readily propel this 65%-Elo Nguyên Anh archetype into the 85%+ apex tier."
+    },
+    "dong_hong_lo": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Fun dual-element Steam-Furnace chassis: red-sun-scripture (brazier-form, flint-volley, furnace-heart, twin-flame-echo) feeds Burn stacks into steam-from-the-jacket (Fire+Cold steam burst + 33% heal) and gourd-swallows-flame, while hlo-nine-year-ember protects Burn stacks against evades and cleanses.",
+        "the-pot-is-finished (Ký Tế posture) cleverly coexists with brazier-form for -20% Fire cost and faster heal cycles, backed by 100% scoped-mod coherence and Kindled Wound (+15 L5 Fire vs Burning foes)."
+      ],
+      "weaknesses": [
+        "Heavy non-combat alchemy tree tax: Alchemist's Heart (2978: first combat pill counts twice) and four notables (2297, 2382, 2349, 2312) pour his Đạo Đồ budget into alchemy_success and pill_effect instead of combat Fire scaling (57% Kết Đan Elo).",
+        "Dead notable effect: Volcano (2739, Eruption: +15 L5 on Fire arts with >=10% cost / costly tag) never triggers because his highest-cost Fire art is only 4%.",
+        "Three arts (furnace-heart, steam-from-the-jacket, gourd-swallows-flame) all consume enemy Burn stacks, competing for the same stack pool while hlo-ky-te remains incomplete at 2/3."
+      ],
+      "improvements": [
+        "Swap Alchemist's Heart (2978) and crafting notables (2297, 2312) for Fire Feeds Fire (8998) or Fire Lotus (9008) plus Wildfire (2642) so his Burn pool stays deep enough to feed both furnace-heart and steam-from-the-jacket.",
+        "Replace Volcano (2739) with Long Burn (2639) or True Flame (2203) — or add a real costly Fire finisher — and complete hlo-ky-te 3pc (hlo-snow-melt-gourd) to unlock the full Water Over Fire engine."
+      ],
+      "summary": "A charming Steam-Alchemy Burn-detonator with 100% tag coherence and a smart Burn-protection censer, but its combat ceiling is capped by five non-combat alchemy tree nodes, an unproccable Volcano notable, and three competing Burn consumers. Replacing the crafting tree with Fire Feeds Fire + Wildfire would turn this simmering furnace into a real bonfire."
+    },
+    "doan_ngoc_hanh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Clean 18/18-coherent Pivot-Warden engine: quarry-offering prints 8 Earth buff stacks (amplified by tx-seven-star-flag's +28% Earth buff effect/+34% duration) to supercharge stone-warden-call, whose wardens lay Earth Weights via the-pivot-does-not-turn to scale weigh-the-heart (+7%/Earth stack combined).",
+        "Layered Earth (8999) + Earth Vein Tap (3839) form a crisp zero-evade block-and-formation backbone, while tx-bac-than-an turns north-star-writ into an opening 4s Exposed + buff-strip.",
+        "aftershock-slam (every 3rd heavy art repeats at 50%) pairs smoothly with weigh-the-heart and quarry-offering."
+      ],
+      "weaknesses": [
+        "Severely starved unique item trigger: tx-seven-star-flag (Seven Lamps Turn) requires firing 7 formation-tagged arts to double his ward, yet his ONLY formation art is the-pivot-does-not-turn (meant to be cast once and held), so Seven Lamps practically never procs.",
+        "Incomplete 2/3 tx-pivot-regalia set and a generic G3 Base giap chest piece limit his Nguyên Anh power ceiling (55% Elo) and block BL9 Signature Armory."
+      ],
+      "improvements": [
+        "Add boundary-stele-array-canon as AUX_2 (granting plant-the-stele on a 3s CD and no-crossing-the-line) so Seven Lamps Turn actually stacks to 7 and Array Gate (notable 3236) multiplies real formation output.",
+        "Upgrade the generic G3 Base giap to a Named Earth/Block armour (like earth-boulder-ring-mail or tx-heavenly-weight to complete Regalia of the Pivot 3pc) and add a 3rd Keystone (Mountain's Weight 9009) to reach BL9."
+      ],
+      "summary": "A clean, 100%-coherent Earth-Weight and Stone-Warden command build with a punchy opening Sealed Writ -> Weigh the Heart sequence. Slotting a spammable formation art (Plant the Stele) to actually light his Seven-Star Flag's seven lamps and upgrading his generic chestpiece would push him firmly into upper Nguyên Anh."
+    },
+    "diem_tu_to": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Super memorable PoE 'delayed-heal bomb' set: yq-dusk-field 3pc (Haze Held All Night) banks all art healing while yq-cold-furnace is unlit, waives its 10% HP lighting penalty, and releases the entire bank plus 10s of 2x HoT at <=40% HP.",
+        "Clean 100% Wood coherence with dusk-haze -> bank-the-furnace (1.2% HP/Wood buff burst) and verdant-cycle-scripture's seed/bloom kit."
+      ],
+      "weaknesses": [
+        "Direct Keystone-vs-Art anti-synergy: the-haze-gathers suspends health regeneration for 10s (hregen_inc -1000), shutting off Sun and Rain (6619)'s regen-to-linh-lực conversion while he still pays -30% max linh lực.",
+        "Over-invested in delayed healing with weak offensive payoff (48.5% Kết Đan Elo): 4 of 7 arts are pure healing/banking, holding heals until <=40% HP risks burst KOs, and 3 of 6 tree notables (5918, 5922, 5917) are non-combat pill/lifespan filler."
+      ],
+      "improvements": [
+        "Swap Sun and Rain (6619) for Ageless Pine (9002) — or replace the-haze-gathers — so his Wood buffs stack indefinitely for bank-the-furnace and rooted-form without turning off his own Keystone.",
+        "Replace the three pill/lifespan notables (5918, 5922, 5917) with Wood-poison/damage scaling (or add ten-thousand-pines-answer / thorn-lullaby) to convert his massive stored heals into actual kill pressure."
+      ],
+      "summary": "A wonderfully weird PoE unique concept — hoarding all healing inside an unlit furnace until 40% HP — that unfortunately trips over itself when The Haze Gathers shuts down Sun and Rain and half the tree sits in pill filler. Swapping Sun and Rain for Ageless Pine and converting his banked heals into damage would make the gimmick genuinely lethal."
+    },
+    "nhiep_co_tan": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Genius PoE Keystone bridge: Strangling Vines (9015: +120% Wood debuff effect, Slowed Time every 5 Wood debuffs) solves the cross-canon gap between pine-wave-true-canon (Wood debuff flood from Answering Wave, rooted-form, and ten-thousand-pines-answer) and hundred-echo-palm-scripture (whose top finishers on answering-palm, rolling-barrage-fist, and gathering-wave all unlock on Slowed foes!).",
+        "High-velocity scaling payoff: td-coiled-root-banner (+26% Wood debuff effect, +30% duration, Composed anti-evade) and Creeping/Binding Vine notables sustain permanent Slowed Time while twin-shadow-fist + rolling-barrage-fist unleash 4x 3x Hundred-Fist Rain cascades.",
+        "Devastating proven results: 73,899 Elo (#6 Global, 95% Nguyên Anh, 1.283x median) — crushing his own sect head Đàm Tùng Lại by +11.4k Elo on the exact same two techniques solely through superior Keystone bridging!"
+      ],
+      "weaknesses": [
+        "One dead scoped modifier: pine-wave-true-canon's stack_duration_pct ['moc', 'buff'] is unprocced without Water Begets Wood (9013).",
+        "td-cold-ford-charge sits at 2/3 partial (missing the lantern for 3pc), and Strangling Vines' -15% art speed slightly taxes Barrage tempo (mitigated by Banner's +14% Wood speed)."
+      ],
+      "improvements": [
+        "Add Water Begets Wood (9013) as a second Keystone to revive his dead Wood-buff duration mod, feed rooted-form's +2 Poison/10 Wood stacks, and unlock BL9 Deep Đạo Đồ Mastery.",
+        "Reunite td-ford-governor-lantern to complete The Governor's Charge 3pc (or replace the two Pine filler notables 6169/6166 with Physical palm/crit scaling for Hundred-Fist Rain)."
+      ],
+      "summary": "A pure Path of Exile eureka build (#6 Global, 95% Nguyên Anh Elo): taking Strangling Vines on the exact same Pine Wave + Echo Palm shell as Đàm Tùng Lại turns Wood debuffs into Slowed Time, unlocking Hundred-Fist Rain and Thousand Echo finishers effortlessly. Adding Water Begets Wood to fix his single dead mod would cement this as a top-5 build in the entire game."
+    },
+    "du_tinh_luu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Clever PoE double-echo mana engine: td-still-water-lamp (free Water art every 10s) + td-nine-bend-ring (every 9th Water art echoes at 50%) + td-still-water-relics 3pc (free Lamp casts count TWICE toward the 9th Bend and heal 3% max linh lực) stack cleanly with backwash-seal (2s CD, every 3rd Water art echoes + 2% qi).",
+        "Water Begets Wood (9013) actually works here: Answering Wave's Water buff stacks count as Wood buffs, activating pine-wave-true-canon's Wood-buff duration mod, rooted-form's 10-Wood Poison scaling, and second-spring's 6-Wood strike tier (75% Nguyên Anh Elo)."
+      ],
+      "weaknesses": [
+        "Two completely dead reserve notables on her tree: Deep Pearl (4907) and Heavy Water (4910) grant +10% reserve_eff_pct despite her having ZERO Reserve Arts equipped.",
+        "One dead scoped mod on td-nine-bend-ring (status_duration_pct ['curse'] with zero curse arts), and her 6-art kit lacks a heavy Water strike (like swelling-tide-palm) to maximize Backwash Seal and Ninth Bend echoes."
+      ],
+      "improvements": [
+        "Swap the two dead reserve notables (4907, 4910) and Pine filler (6169, 6166) for Water attack/speed/crit notables — or equip a Water Reserve Art to actually use Deep Pearl/Heavy Water.",
+        "Add a 2nd AUX canon with a heavy Water finisher (such as still-moon-tide-scripture's swelling-tide-palm) or add Rising Tide (9003) as a 2nd Keystone to hit BL9 and make every 3rd/9th Water echo hit like a truck."
+      ],
+      "summary": "A really slick PoE cast-counting echo engine where free Lamp casts accelerate both Backwash Seal and the Ninth Bend while Water Begets Wood cleanly bridges her Water/Wood stacks. Cutting her two dead reserve notables and slotting one heavy Water payoff art for the echoes would easily take her from 75% to 90%+ Nguyên Anh Elo."
+    },
+    "to_van_chieu": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Solid underlying Earth-Weight + Blade-Summon core: sunset-cloud-canon (The Glow Deepens) + deep-vein-scripture (quarry-offering, stone-warden-call) + hundred-blades-canon (sundering-wedge, flying-blade-retinue) provide strong multi-role pressure.",
+        "lh-sunset-cloud-robe (Colour of the Hour) ramps healing +15%/+30% at 20s/40s to fit her long-fight Glow Clock plan."
+      ],
+      "weaknesses": [
+        "Four dead scoped mods (81% coherence): lh-tu-dien carries three dead Lightning mods (+20% atk, +10% crit, +12% speed [lightning]) AND a dormant unique effect (The Lightning Sleeps) because she lacks both Thunder root and lh-thanh-suong, while lh-sunset-cloud-robe's +20% Wood-buff effect has zero Wood-buff feeders.",
+        "Hundred Refinements (9012) taxes her with -20% art speed (slowing Earth stacking and blade spam) despite zero artifact_power_pct investment anywhere else on tree or gear.",
+        "Two pure economy/crafting notables (3860 Spirit Coin, 4296 Buried Vault), incomplete 2/3 lh-sunset-regalia set, and Sword Rainbow (4270) scaling only 1 of her 10 arts (flying-blade-retinue)."
+      ],
+      "improvements": [
+        "Either reunite lh-thanh-suong to wake Tử Điện's Twin Swords fork (or swap lh-tu-dien for an Earth/Metal weapon) and reclaim lh-lone-duck-ring to finish Sunset Regalia 3pc.",
+        "Swap Hundred Refinements (9012) plus the two economy notables (3860, 4296) for Mountain's Weight (9009) or Earth-debuff scaling so her passive tree actually multiplies sunset-cloud-canon and deep-vein-scripture."
+      ],
+      "summary": "A prime example of lore-driven gear hampering a build: she carries a sleeping Lightning sword with three dead mods, a dead Wood-buff robe mod, crafting notables, and a -20% speed keystone with no artifact-power support. Waking or replacing Tử Điện and respeccing her tree to pure Earth/Metal would immediately unlock her latent Nguyên Anh strength."
+    },
+    "tham_trung_binh": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Cool Seal-Echo sub-loop: nine-seal-ledger (ambush-talisman, frozen-hour-seal, branding-seal) + soul-song-seal-ledger-seal + soul-song-seal-echoing-ring (25% free 0.5c echo on any hit) stack Seals quickly for Soul-converted and Exposed finishers.",
+        "100% scoped-mod coherence across 18 matched modifiers and high art/role variety (12 mechanic arts, 9 roles)."
+      ],
+      "weaknesses": [
+        "Blatant Keystone self-sabotage: Open Sky (3726) inflicts -30% artifact power for +5% ward per EMPTY item slot when ALL 3 of his item slots are FULL — pure -30% artifact power nerf for zero gain.",
+        "Diluted 3-archetype kit with no Artifact Set: Earth Weights (Pivot), Deep Vein HP-cost Earth, and Soul-Seal Ledger compete for cooldowns across 12 arts without a shared multiplier, dragging him to 32.5% Nguyên Anh Elo.",
+        "Layered Earth (8999, +75 block) lacks block gear support, while Earth Vein Tap (3839) risks 0 linh lực regen alongside a mana-draining ward (long-road-ward) whenever his single formation art (the-pivot-does-not-turn) is interrupted."
+      ],
+      "improvements": [
+        "Drop Open Sky (3726) immediately to stop losing 30% artifact power on a 3/3 gear loadout, and swap Deep Vein Scripture (or Pivot) so he commits cleanly to a focused Earth-Seal or Soul-Seal engine.",
+        "Add a 2pc/3pc Seal or Earth Artifact Set and expand his tree from 6 to 7+ focused notables (e.g., Seal/Earth-debuff scaling) to climb out of bottom-third Nguyên Anh Elo."
+      ],
+      "summary": "A deceptive 100%-coherent build that craters to 32.5% Nguyên Anh Elo because Open Sky nerfs his artifact power by -30% with zero empty slots while three separate archetypes (Pivot Earth, Deep Vein, and Nine Seal Ledger) fight for rotation space without a set bonus. Cutting Open Sky and pruning down to two cohesive canons would fix it overnight."
+    },
+    "uy_thuong_dien": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Clever Water-Flood -> Wood-Poison cross-element engine: open-the-sluice (extended to 6s by ttv-rain-measure-gourd's Measured Flood) inflicts 3 Slowed Time and ignores 80 resistance on Chaos/Wood Poison ticks, directly multiplying rooted-form and harvest-bloom!",
+        "ttv-rain-record 3pc (The Flood Feeds the Garden) turns every second of Flood into +1 Wood buff stack and heals 1% HP per Wood buff when the flood ends, synergizing tightly with verdant-cycle-scripture (67% Kết Đan Elo)."
+      ],
+      "weaknesses": [
+        "Unhooked Keystone and two dead tree notables: Water Begets Wood (9013: 'Water buff stacks count as Wood buff stacks') plus Rising Tide (5003) and Moon over the Tide (5012) (+32% Water buff stack_effect, both flagged dead) have ZERO Water buff stack generators in her kit.",
+        "Thin 6-art kit and 6-target tree block BL9 and leave her exposed whenever open-the-sluice is on its 7s cooldown."
+      ],
+      "improvements": [
+        "Swap Water Begets Wood (9013) for Ageless Pine (9002, so her Flood-generated Wood buffs never expire!) or Strangling Vines (9015, doubling down on Poison + Slowed Time), and replace the two dead Water-buff notables (5003, 5012) with Wood-poison/duration scaling.",
+        "Alternatively, if keeping 9013, add brimming-cup or pine-wave-true-canon as a 2nd AUX so she actually prints Water buff stacks to convert into Wood."
+      ],
+      "summary": "A genuinely smart PoE dual-element design where a 6-second Water Flood shreds 80 Chaos/Poison resistance and pumps Wood buffs for Verdant Cycle Scripture. Fixing her unhooked Water Begets Wood keystone and two dead Water-buff notables (by swapping to Ageless Pine or Strangling Vines) would immediately unlock 100% coherence and a much higher ceiling."
+    },
+    "on_trong_luong": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Brilliant PoE mana-vampire block fortress: stacks 110+ block rating across gear, set, stances, and tree so cl-keystone-toll-seal (1% mana drain per block) and cl-twin-bridges 3pc (every 5th block burns 3% enemy max linh lực into yours) starve foes of linh lực and collapse their drain wards.",
+        "Peak Keystone downside cancellation: Immovable Mountain (3838: 'art speed modifiers do nothing', delay immune, +312 Phys res, +25 block) turns the -20% art speed penalties of mountain-stance and mountain-root-stance into free defensive power!",
+        "Crushing 99.0% Kết Đan Elo (#2 in realm, 1.479x median) with mountain-heart-canon (Debt Stone, bastion-reprisal, 5x strata-hammer Collapse) and bone-turning-palm (50% Force conversion + Qi Disruption)."
+      ],
+      "weaknesses": [
+        "One dead scoped mod on his sole Keystone: Immovable Mountain (3838) grants +22.5% attack_pct ['slow'], yet none of his 6 arts carry the 'slow' tag.",
+        "Redundant set/keystone immunity and stance competition: cl-twin-bridges 3pc's delay/push immunity (>50% HP) overlaps Immovable Mountain's permanent delay immunity, while mountain-stance and mountain-root-stance compete for the single stance slot.",
+        "Way tho is still locked (scripted only), and 6 arts / 6 tree targets hold him at BL8."
+      ],
+      "improvements": [
+        "Add Layered Earth (8999: +75 block, +3% stacking def per block up to +30%, evade=0) as a second Keystone — with 110+ block and zero evade scaling, Layered Earth is pure rocket fuel for his Toll/Pillar mana-drain loop and unlocks BL9.",
+        "Slot one slow-tagged Earth art (like earth-mooring-drop or earth-mountain-presses-sky) to activate Immovable Mountain's dead +22.5% slow-attack mod and give him a 7th art."
+      ],
+      "summary": "A wickedly clever 99%-Elo Kết Đan block-vampire that cancels stance speed penalties with Immovable Mountain while draining enemy mana pools dry through 110+ block rating and Twin Bridges. Adding Layered Earth (8999) and one slow-tagged Earth art to wake his dead keystone mod would turn this into an unkillable 9.5 masterpiece."
+    },
+    "tham_chieu_anh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "strengths": [
+        "Clean starter Eclipse loop: umbral-pivot-veil applies Blinded + Shadow Erosion + Shadow Veil, empowering star-plucked-lance (1.45x force, 35% ward bypass, qi restore + Blind on crit), while starlight-pivot-aegis reflects Blind flares on hits taken.",
+        "100% scoped-mod coherence across 9 Light/Dark modifiers with a clear thematic path toward Từ Nhật Minh's Eclipse archetype."
+      ],
+      "weaknesses": [
+        "Dead Keystone payoff with live downside: Heaven's Eye (8994) only grants +20 L5 crit damage against an EXPOSED foe, yet she has ZERO Exposed sources (only Blinded and Shadow Erosion), meaning she eats -30% ward strength — directly weakening her own starlight-pivot-aegis and Qi-Scattering Robe — for raw crit/attack stats alone.",
+        "Severe early-realm under-gearing (0 Named items, 0 sets, 3 arts, unlocked Way none) leaves her languishing at 25.5% Trúc Cơ Elo (0.684x realm median)."
+      ],
+      "improvements": [
+        "Add an Exposed enabler (such as exposing-thread or a starlight mirror item effect applying Exposed on Blinded foes) so Heaven's Eye (8994) actually fires — or defer Heaven's Eye until her kit carries Exposed.",
+        "Equip at least one Named Light/Dark mirror or sword with a 4th mechanic art (e.g., an Eclipse evade-crit payoff) to push her past BL6 and lift her Trúc Cơ combat reliability."
+      ],
+      "summary": "A tidy early-realm preview of the Blind -> Starlight Lance combo, but currently half-baked from a PoE perspective: taking Heaven's Eye without an Exposed source nerfs her own wards by -30% with no Keystone payoff, leaving her at 25.5% Trúc Cơ Elo. Adding an Exposed trigger and a fourth Eclipse art will quickly bring this starter online."
+    },
+    "to_cam_loan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Naturally covers all five Five-Colour Plumage categories (Fire canon, Fan, Song, Wood/Heal, Ward) across her three techniques, synergizing smoothly with Way vu_dance (Never the Same Dance) and 100% scoped-mod coherence (13/13 matched).",
+        "Rich 10-art mechanical toolkit (furnace-heart Burn vents, hundred-plumes split feathers, thorn-lullaby soul thorns on heal, and remnant-next-movement's 7-step cadence)."
+      ],
+      "weaknesses": [
+        "Zero PoE build-enablers: 0 Keystones, 0 Named Artifacts, and 0 Artifact Sets (just three generic G3 base pieces), capping her Kết Đan ceiling at a below-median 42.9% Elo.",
+        "Direct internal Song clash: phoenix-sings-high-ridge carries the 'song' tag, and remnant-next-movement explicitly resets back to Movement 1 whenever any non-Shao song art fires between movements.",
+        "five-virtue-phoenix-canon's Birds Pay Court to the Phoenix passive is dormant without a bonded bird companion."
+      ],
+      "improvements": [
+        "Add Fire Lotus (9008) as her anchor Keystone — it immediately turns hundred-plumes' 4-6 split feathers into a Burn-stacking machine for furnace-heart while leveraging her +20% Fire crit damage notable (2506).",
+        "Give her a signature 2pc/3pc Phoenix-Shao Named Artifact set (fan + bell/robe) and either remove the Song reset clash on phoenix-sings-high-ridge or pair her with a bonded Fire bird to activate Birds Pay Court."
+      ],
+      "summary": "A colorful, 100%-coherent Flagship Heroine chassis that genuinely hits all five Five-Colour Plumage categories, but lacks any PoE multiplier layer (0 Keystones, 0 Named gear, 0 Sets) and suffers a Song-tag reset clash with Shao Remnant Score. Adding Fire Lotus plus a signature Phoenix-Fan set would immediately transform this 43%-Elo solid starter into a high-tier showstopper."
+    },
+    "ve_tinh_han": {
+      "score": 3.5,
+      "verdict": "broken",
+      "strengths": [
+        "High raw art count (10 mechanic arts across 8 roles) with clean individual canons (heavenly-pivot-true-canon, tinh_quang_xu_kinh, drawn-out-edge-canon) that each work well in isolation."
+      ],
+      "weaknesses": [
+        "Three-way build schism with zero bridge: her entire 7-target Đạo Đồ tree scales Light (quang) — applying to ONLY 2 of her 11 arts — while her Main canon scales Earth Weights -> Metal and AUX_2 scales Physical Sword/Spear Afterimages & Coils (with a dead art_speed_pct ['slow'] mod).",
+        "Both Keystones are traps: Heaven's Eye (8994) cuts her wards -30% while requiring Exposed (her only Exposed is Step-3 coiling-thrust needing 4 Slowed Time, which she has ZERO sources of!), and Sun That Never Sets (8995) is a pure out-of-combat cultivation keystone (-30% heart-demon res, zero combat power).",
+        "Zero Named Artifacts and zero Artifact Sets at Nguyên Anh stage 1 (just generic G4 base gear), causing her to crater to a catastrophic 2.5% Nguyên Anh Elo (0.744x median)."
+      ],
+      "improvements": [
+        "Pick ONE real scaling axis: either pivot fully into Light/Eclipse (swap Main to nhat_thuc_huyen_quang_kinh + add an Exposed/Blind mirror and Light sword) OR pivot her tree to Metal/Sword/Earth to actually scale Pivot + Drawn-Out Edge.",
+        "Drop Sun That Never Sets (8995) and Heaven's Eye (8994, unless adding reliable Exposed) for combat Keystones like Keen Edge (9000) or Layered Earth (8999), and equip 2-3 Named Artifacts with a set bonus."
+      ],
+      "summary": "A textbook Nguyên Anh PoE trap sitting at 2.5% realm Elo: her entire passive tree scales Light on a kit where 9 of 11 arts aren't Light, Heaven's Eye has no triggerable Exposed source (-30% wards for nothing), her second Keystone is pure cultivation fluff, and she wears zero Named items. Rebuilding around a single Light-Sword or Pivot-Sword axis with real combat Keystones is mandatory."
+    },
+    "bach_ngung_lo": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Sneaky-good early-game PoE stack-printing trick: deep-winter-form makes every hit lay 2 Ice stacks, turning her G1 needle weapon's needle-rain (6 split hits) into a 12-Ice-stack burst in one cast — instantly enabling rime-lock-seal's 10-stack Heavy Breath and Step-2 timer lock!",
+        "100% scoped-mod coherence across 7 Ice/Cold modifiers and 95.3% Luyện Khí Elo despite being a 16-year-old outer-gate starter."
+      ],
+      "weaknesses": [
+        "Strictly early-game scope: 0 Keystones, 0 Named Artifacts, 0 Sets, no unlocked Way, and only 3 technique arts (leaving shatter-palm and black-ice-glaze still locked behind Winter Toll layer 3).",
+        "needle-rain's Bleed and Metal debuffs sit unscaled by her pure Ice tree once fights move past Luyện Khí."
+      ],
+      "improvements": [
+        "Advance winter-toll-canon to unlock black-ice-glaze and shatter-palm, and path directly into Frost Seal (9001) at Trúc Cơ/Kết Đan so her Deep Winter + Needle Rain 12-stack burst locks Ice stacks permanently.",
+        "Introduce a signature frost-needle Named Artifact (ice-tagged split needles) to turn her sneaky early-game combo into a true multi-layer PoE engine."
+      ],
+      "summary": "A surprisingly sharp Luyện Khí starter (95% realm Elo, 100% coherence) with a legitimately clever Deep Winter + Needle Rain multi-hit Ice-stacking interaction. Naturally capped at 'solid' by its early-realm lack of Keystones, Named gear, and Sets, but it has an awesome, mimicable upgrade ramp straight into Frost Seal."
+    },
+    "trieu_xich_ha": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Strong raw Luyện Khí burst (91% realm Elo, 100% scoped-mod coherence) from red-sun-scripture's flint-volley + furnace-heart Heat/Burn loop paired with phantom-sword.",
+        "Clean 3-node Fire starter tree (695, 700, 693) accelerating her Fire art speed and attack."
+      ],
+      "weaknesses": [
+        "Direct stance anti-synergy: brazier-form (Fire stance) and flurry-stance (Saber stance, which suppresses plain sword arts) overwrite each other and pull the kit in opposite directions.",
+        "Unbridged Fire-vs-Sword split: her 3 Fire tree notables do nothing for phantom-sword/flurry-stance/flying-sword-strike, while afterimage-sword-canon's sword crit passives do nothing for her three Fire arts (no Fire-to-Sword tag bridge).",
+        "Zero Keystones, zero Named Artifacts, zero Sets, and no unlocked Way."
+      ],
+      "improvements": [
+        "Add a Fire-Sword tag-bridging technique or Named Crimson-Dusk Sword (granting [fire] to sword arts or [sword] to Fire arts, like Hàn Tử Ngưu's Gale-Edge Sword Heart) so her Fire tree and Sword crit passives actually multiply each other.",
+        "Resolve the brazier-form vs flurry-stance clash by committing to a Fire-Sword burst path (advancing to Fire Lotus 9008 at Trúc Cơ/Kết Đan) rather than mixing saber-basic Flurry Stance into a Fire canon."
+      ],
+      "summary": "Hits hard in Luyện Khí (91% Elo) on raw Tier-1/Tier-2 numbers, but mechanically it is two unbridged kits — Fire Burn and Physical Afterimage Sword — with clashing stances (Brazier vs Flurry) and zero PoE enablers. Adding a Fire-Sword tag converter or Fire Lotus crit-burn bridge is essential to make her build fantasy work past early game."
+    },
+    "ta_thanh_loan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Delightful Trúc Cơ PoE companion-to-fan engine: three owned Spirit Beasts (tieu_loan, que_tuoc, mac_vu) directly fuel bvc-bird-mother 2pc (All Birds Bow: every bird strike adds +1 Fire feather to shed-feathers-burn, and 3 bird strikes in 2s inflict 2 Slowed Time!).",
+        "Zero-waste 20/20-coherent scaling: all 6 tree notables (5 Companion power/speed/HP + Wood & Fire 1457), both Named Artifacts (bvc-blue-luan-whistle heals 8% and adds a bird to loose-the-flock <=80% HP), and all 3 arts multiply the exact same flock->feather axis.",
+        "Outperforms her realm by a mile (84.3% Trúc Cơ Elo, 1.552x realm median) with only 3 active arts and 0 Keystones."
+      ],
+      "weaknesses": [
+        "Early-realm thinness: only 3 active combat arts, 0 Keystones, no unlocked Way, and an empty 3rd gear slot (no armour/ward artifact).",
+        "Low solo defense beyond under-the-wing's single decoy/5% heal and Call of the Luan's once-per-fight 8% heal."
+      ],
+      "improvements": [
+        "Add a 4th mechanic art (e.g., five-virtue-phoenix-canon for Birds Pay Court to the Phoenix — which literally triggers off her 3 bird companions!! — or a Wood/Fire companion ward) to unlock BL7 and skyrocket plumage scaling.",
+        "Slot a 3rd defensive artifact and path into Fire Lotus (9008) or a Beast/Wood Keystone at Kết Đan so every extra bird-fed feather on shed-feathers-burn prints massive Burn stacks."
+      ],
+      "summary": "A standout PoE buildcraft gem for Trúc Cơ (1.55x median Elo, 20/20 coherence): three bonded birds multiplying Shed Feathers Burn via All Birds Bow 2pc is cleaner and more fun to copy than many Nguyên Anh builds. Adding Five-Virtue Phoenix Canon (to hook Birds Pay Court!) and a Keystone will turn this bird-mother chassis into an endgame monster."
+    },
+    "to_duong_chi": {
+      "score": 2.0,
+      "verdict": "broken",
+      "strengths": [
+        "metal-ring-of-returning-edge (0.8% max qi per Physical crit) plus metal-hundred-edge-flying-sword provides a tiny surviving Physical-sword crit core."
+      ],
+      "weaknesses": [
+        "Catastrophic Keystone self-lobotomy: Ten Thousand Swords Return (4677, only_tag='sword') STRIPS 8 OF HER 12 UNLOCKED ARTS — deleting ALL FIVE arts of her Tier-3 Main Canon (heavenly-pivot-true-canon) plus coiling-thrust, needle-rain, and sundering-wedge, leaving her with 4 bare sword arts!",
+        "Absurd Keystone anti-synergy stack: carries only 1 sword artifact (+8 L5 from 4677 while paying -30% wards on metal-ironwall-drain!), Keen Edge (9000) deletes +10 block on metal-ironwall-plate, Hundred Refinements (9012) inflicts -20% art speed with 0 artifact-power scaling, and Called Blow (4678) caps crit at 0.35.",
+        "Four dead scoped mods orphaned by the strip (Earth debuffs on Pivot, slow speed on Drawn-Out Edge, curse duration on Hundred Blades), cratering a Tier-A Grand Elder to 27.5% Nguyên Anh Elo."
+      ],
+      "improvements": [
+        "Remove Ten Thousand Swords Return (4677) and Hundred Refinements (9012) immediately — or if committed to 4677, replace heavenly-pivot-true-canon with a pure sword-tagged Main canon (like one-cut-wandering-sword-canon) and equip 2-3 sword artifacts.",
+        "Replace drawn-out-edge-canon (dead slow-speed mod) or pair metal-ironwall-plate with a non-block evasion/crit armour so Keen Edge stops deleting her armour's stats."
+      ],
+      "summary": "The definitive PoE 'bricked PoB' benchmark: Ten Thousand Swords Return (4677) cannibalizes 8 of her 12 arts — including her entire Tier-3 Main Canon — in exchange for +8 L5 on a single sword, while three more clashing keystones tax her wards, speed, block, and crit cap. Either unspec 4677 immediately or rebuild all three canons and gear slots around pure sword tags."
+    },
+    "co_da_lan": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "strengths": [
+        "Genuinely awesome unique/set assassin concept underneath: tvl-night-far-gone (No Second Cut: guaranteed crit + guard pierce on first sword hit) + tvl-dalan-suite 2pc (One Cut Drawn Out: +12% crit dmg/s waiting + Return to the Scabbard re-arming after 3s) + blade-unbroken-edge-ring (Lingering Afterimage: Afterimages never decay).",
+        "Surviving 5-sword + reserve-aura core (bronze-answers, rain-before-the-peal, phantom-sword, flying-sword, flying-blade-retinue) keeps her functional enough for 40% Nguyên Anh Elo."
+      ],
+      "weaknesses": [
+        "Severe Keystone self-mutilation: Ten Thousand Swords Return (4677, only_tag='sword') strips 6 of her 11 arts (answering-peal, chain-arc, sundering-wedge, the-chain-carries-it-down, coiling-thrust, needle-rain), gutting her Sunder/Bleed/Curse feeders while granting only +8 L5 on her single sword artifact (tvl-night-far-gone) at the cost of -30% wards.",
+        "Overcapped crit under Called Blow (4678, 0.35 crit cap): stacks +37%+ sword crit chance across gear, reserve aura, canons, trait, and notables, wasting huge crit budget alongside two dead scoped mods (slow speed on Drawn-Out Edge, curse duration on Hundred Blades).",
+        "thunder-in-the-rain-canon is half-dead on a pure Metal root (zero Thunder root locks out the-chain-carries-it-down and delayed Lightning bolts)."
+      ],
+      "improvements": [
+        "Drop Ten Thousand Swords Return (4677) — or replace thunder-in-the-rain-canon and drawn-out-edge-canon with pure Metal sword-tagged canons plus a second flying-sword artifact — so she stops throwing away 6 arts for +8 L5.",
+        "Replace crit-chance notables (4270, 4280) with pierce/crit-damage/attack nodes (or drop Called Blow 4678) since No Second Cut already guarantees crits on her Scabbard-reset openers."
+      ],
+      "summary": "A tragic half-brick: her Return-to-the-Scabbard + No Second Cut + Lingering Afterimage unique suite is genuinely awesome PoE one-cut assassin design, yet Ten Thousand Swords Return deletes 6 of her 11 arts for +8 L5 while Called Blow overcaps her crit. Unspeccing 4677 (or swapping to all-sword canons + a second sword) would instantly resurrect this undefeated duelist."
+    },
+    "ngu_tran_bac": {
+      "score": 3.5,
+      "verdict": "broken",
+      "strengths": [
+        "Thematic war-marshal kit: tx-dao-quang-kit 3pc (The Weakest File: Beat to Quarters marks foe so spear + summon hits ignore 40 resistance) pairs cleanly in concept with army-breaker-spear and north-star-writ (+30% companion/summon damage)."
+      ],
+      "weaknesses": [
+        "Massive companion scaling with almost no companions: stacks +43% companion attack, +10% companion power, and +10% companion speed across his Drum, Flag, and 2pc Set, yet owns ZERO Spirit Beasts and only ONE summon art (stone-warden-call, 9s CD) — which cannot even unlock its Step 2/3 wardens because he has ZERO Earth buff stack generators!",
+        "Dead/unproccable item modifiers hidden behind '96% coherence': tx-seventh-star-drum has dead +10% art_speed ['artifact'] (zero artifact arts) AND dead +1 stack_grant ['kim', 'debuff'] (zero Metal debuff arts in his kit!), while tx-dao-quang-war-flag's +24% Earth-buff effect barely procs off mountain-stance.",
+        "Stance and tempo collision: mountain-stance and mountain-root-stance compete for the stance slot (both -20% art speed), coiling-thrust and bone-turning-palm constantly break his Composed Momentum clock for the-seventh-star-falls, crashing him to 15.0% Nguyên Anh Elo."
+      ],
+      "improvements": [
+        "Give him 1-2 bonded war-steed/hawk Spirit Beasts OR swap AUX_2 mountain-bone-body-art for deep-vein-scripture (quarry-offering gives 8 Earth buff stacks to unlock double/triple Stone Wardens AND wake his War Flag's +24% Earth-buff mod!).",
+        "Replace tx-seventh-star-drum's dead artifact-speed and Metal-debuff-grant mods with spear/formation/Earth-debuff scaling (or add a Metal-debuff art), and add Layered Earth (8999) to capitalize on his block rating."
+      ],
+      "summary": "A classic PoE '96% coherence illusion' that collapses to 15% Nguyên Anh Elo: he invests three gear slots into companion multipliers with zero spirit beasts and a starved single summon, wastes Metal-debuff and artifact-speed mods on his Drum, and breaks his own Composed spear clock with competing stances. Swapping in Deep Vein Scripture (or bonded war beasts) is essential to make this marshal's war-kit function."
+    },
+    "tram_tich_duong": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Awesome PoE Cast-When-Damage-Taken / Retaliation engine: taking or blocking hits simultaneously advances THREE uncapped/high-impact counters — The Glow Deepens (sunset-cloud-canon Earth ramp), Written in the Ledger (ruin-ledger-scripture +15% more Verdict damage/Debt), and Vô Định Tally (lh-debt-and-wall 3pc double-call Earth-ledger strikes + 2% max-HP body shield per mark!).",
+        "Smart Keystone alignment: Layered Earth (8999: +75 block, +30% def, evade=0) and Immovable Mountain (3838: +312 Phys res, +25 block, delay immune) guarantee hits land on his block to print Tally marks, propelling a 'flagged trap' to 80.0% Nguyên Anh Elo (#13 Global!)."
+      ],
+      "weaknesses": [
+        "Three dead scoped mods dragging coherence to 70%: Immovable Mountain (3838)'s +22.5% attack_pct ['slow'] has zero slow-tagged arts, while lh-vo-dinh-tally (+24%) and lh-fathers-copper (+20%) both boost stack_effect_pct ['tho', 'buff'] with ZERO Earth buff generators.",
+        "Earthen Armour (9010: refill body shield after 3s without being hit) rarely procs on a zero-evade frontline tank, charging -20% max linh lực mainly for flat body_shield_pct.",
+        "ruin-ledger-scripture's Chaos/curse arts (fraying-thread, ripening-curse) do not benefit from Earth-scoped modifiers outside Debt/Fray scaling."
+      ],
+      "improvements": [
+        "Retarget lh-vo-dinh-tally and lh-fathers-copper from ['tho', 'buff'] to ['tho', 'debuff'] — OR add deep-vein-scripture (quarry-offering) as AUX_2 to generate 8 Earth buffs — instantly jumping coherence from 70% to 90%+ and unlocking BL7/BL8!",
+        "Swap Earthen Armour (9010) for Mountain's Weight (9009, +50% HP + huge L5 scaling whose -20% speed is ignored by Immovable Mountain) to push this 80%-Elo retaliation tank past 90%."
+      ],
+      "summary": "A hidden gem misclassified by raw coherence metrics: his triple-counter block-retaliation engine (Glow Clock + Ruin Debt + Vô Định Tally 3pc) legitimately crushes Nguyên Anh at 80% Elo (#13 Global). Fixing the two dead Earth-buff item mods (or slotting Quarry Offering) and swapping Earthen Armour for Mountain's Weight turns a 'flagged trap' into an easy 8.5+ monster."
+    },
+    "lang_hong_tieu": {
+      "score": 2.0,
+      "verdict": "broken",
+      "strengths": [
+        "afterimage-sword-canon + contract-sword-canon provide a functional baseline Physical/Metal sword art bar that prevents total zero-DPS collapse (35% Nguyên Anh Elo)."
+      ],
+      "weaknesses": [
+        "Total tree-to-kit brick (30.8% coherence, 9 dead scoped mods): her entire Đạo Đồ tree — Fire Feeds Fire (8998: +120% Burn effect, +30% Fire atk, Burn never expires) plus five Fire notables (693, 695, 700, 2219, 2494) — is 100% DEAD because she has ZERO Fire arts and ZERO Burn stacks across all 8 unlocked arts!",
+        "Blank Main Canon: MAIN thien_hoa (Tier 3, Layer 13/15) unlocks ZERO combat arts, leaving her sword/saber AUX canons carrying the whole fight alongside generic base weapon rolls (flying-sword-strike, gourd-spout).",
+        "Zero Named Artifacts and zero Artifact Sets at Nguyên Anh, plus flurry-stance suppressing plain sword/saber arts while clashing with contract-sword-canon's Pressing/Term cadence."
+      ],
+      "improvements": [
+        "Rebuild her Main Canon + Tree alignment: either replace MAIN thien_hoa with a real Fire-Sword/Fire canon (such as red-sun-scripture or five-virtue-phoenix-canon + a Fire-Sword tag converter) so Fire Feeds Fire actually has Burn stacks, OR respec her entire Đạo Đồ tree to Kim/Phong Sword + Keen Edge (9000).",
+        "Equip 2-3 Named Crimson-Cloud Sword/Gourd artifacts with a 2pc/3pc set bonus and drop flurry-stance's suppression clash."
+      ],
+      "summary": "The textbook dead-tree brick benchmark (30.8% coherence, 9 dead mods): she specs Fire Feeds Fire and five Fire notables on top of a zero-art Fire Main Canon while every single combat art on her bar is Physical/Metal. Aligning her Main Canon and passive tree onto one real Fire-Sword or Wind-Sword axis is required before any player could ever touch this build."
+    },
+    "tieu_lac_anh": {
+      "score": 3.0,
+      "verdict": "broken",
+      "strengths": [
+        "Her three actual combat techniques (sunset-cloud-canon, hundred-blades-canon, long-sky-one-colour) form a capable Earth+Metal baseline kit that keeps her afloat at 58% Kết Đan Elo despite a bricked passive tree."
+      ],
+      "weaknesses": [
+        "Completely dead Fire Keystone & Tree (50% coherence, 8 dead scoped mods): specs Fire Feeds Fire (8998: +120% Burn effect, +30% Fire atk, Burn never expires) plus four Fire notables (695, 700, 2219, 2494) with ZERO Fire arts and ZERO Burn stacks across all 11 Earth/Wood/Metal arts!",
+        "Identity/Way/Trait mismatch: Way kiem (Sword) and her Sword Heart trait (+6% sword atk) apply to only 2 of her 11 arts (flying-blade-retinue and base flying-sword-strike), while Geese Line passive has no Standard/Geese Stance art.",
+        "Zero Named Artifacts and zero Artifact Sets (only generic G3 base items), leaving no custom PoE build-enabler."
+      ],
+      "improvements": [
+        "Respec her entire Đạo Đồ tree out of Fire into either Earth (Mountain's Weight 9009 / Layered Earth 8999 to multiply sunset-cloud-canon + long-sky-one-colour) OR replace sunset-cloud-canon/long-sky-one-colour with Fire/Sword canons to match her Crimson-Edge Sword lore.",
+        "Equip 2-3 Named Sunset-Edge sword/armour artifacts with a real Fire-Sword or Earth-Blade conversion/set effect so her Way of the Sword actually scales her active bar."
+      ],
+      "summary": "A severe 50%-coherence trap (8 dead Fire mods): just like Lăng Hồng Tiêu, her entire Fire Feeds Fire Keystone and Fire tree do literally nothing on an Earth/Metal art bar, while her Way of the Sword scales only 2 of 11 arts. Respeccing her tree to Earth/Metal — or rebuilding her techniques into a true Fire-Sword duelist — is a mandatory fix."
+    }
+  }
+}

@@ -1,0 +1,337 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w33",
+  "reviews": {
+    "on_the_hoanh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Ôn Thế Hoành's clan art Pillar in the Current gives him a charming, immediately readable identity as the greedy toll-master of the twin bridges: stepping into a Composed bridge-pillar posture (+40 Block Rating) that stalls the opponent's next ready art by 0.5 s on each of the next three blows taken. Paired with Bell Rim and Golden Bell (+10 block, +9% defense), the defensive posture feels true to a stubborn bridge-clan heir.\n\nEverything around that single Tier 0 art, however, collapses into under-scaled filler—explaining why a 116-year-old Trúc Cơ stage 1 clan heir sits at just 27.0% realm percentile (0.704x median). He is stuck on a Tier 0, one-art manual (`Twin Span Pillar Method`) while leaning on two completely generic base-weapon slaps (`Seal Slam` and `Gourd Spout`) for all of his offense. His Modifier Audit shows zero matched scoped modifiers (`0` matched), he wears zero armor or ward gear (`an` + `ho_lo`), and he invests in `Golden Bell`'s `ward_efficiency_pct +3` while compiling with zero active wards (`wards=0`) and zero healing arts to cash in `Nourishing Rain`'s `+8% healing_taken_pct`.\n\nHis build_note still carries a draft stand-in remark, and nothing in his combat behavior reflects his third hidden toll-book or cutthroat merchant politicking.",
+      "how_to_improve": "Upgrade Twin Span Pillar Method to a Tier 1 clan technique with a second active art (a heavy bridge-toll counter-strike or Composed Water-Earth ward that actually benefits from `Golden Bell` and `Pillar in the Current`), swap his generic gourd for a body-ward robe or named bridge-toll seal, and add a fifth Đạo Đồ notable tailored to block-retaliation so a Trúc Cơ stage 1 heir stops fighting like an unarmored Luyện Khí bruiser.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Bridge-Toll Exaction (Kiều Thuế Ấn, earth/water/counter, cd=5s): Strikes for Earth-Physical damage scaling +20% for each hit absorbed by `Pillar in the Current` (up to 3), draining 3% enemy linh lực per stack—literally collecting the toll on anyone who hits his bridge!",
+          "Ward — Twin-Span Cutwater (Song Kiều Phân Thủy Chướng): A Water-Earth ward (9% max HP) that activates `Golden Bell`'s ward efficiency and extends `Pillar in the Current`'s Composed delay from 0.5 s to 0.7 s while intact."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Third-Ledger Iron Toll-Seal (Đệ Tam Sách Thiết Ấn, G2 Earth Seal): Upgrades base `an`; grants +10 block rating and turns `Seal Slam` into an Earth-tagged strike that deals +25% damage to delayed foes."
+        ],
+        "new_effects_or_systems": [
+          "Progression Guardrail — Tier-0 Cap on Trúc Cơ+ Clan Heirs: Flag any Trúc Cơ+ Clan Heir running only a 1-art Tier 0 manual + dual generic base weapons so regional clan leaders always showcase at least two bespoke clan arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pillar in the Current's +40 block and triple 0.5 s retaliatory art delays capture a stubborn bridge-pillar toll-master with real flavor.",
+        "biggest_gap": "Stuck on a one-art Tier 0 manual with zero matched scoped mods, zero armor or wards despite Golden Bell, and dual generic weapon slaps."
+      }
+    },
+    "co_ky_am": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Cơ Ký Âm is one of the most heartbreaking Tier A design tragedies in the entire cast—a haunting, atmospheric Autumn Graves copyist with a complete 2/2 unique heirloom set (**The Second Copy**: Grave Drum + Lined Winter Robe) whose actual combat engine is strangled by a brutal Catch-22 bug, dropping a Tier A `Deep (T2)` (`ngo_tinh:76`, `than_hon:72`) prodigy down to **25.8% realm percentile (0.687x median)**! First, admire the intended encounter: `Autumn Grave Canon` builds a spectral `chorus` via `Add a Voice`, amplifying `Ghosts Sing Old Poems` (+25% soul damage per voice) and feeding `Autumn Comes` (clock-stop + huge soul burst), while **The Cadence Like a Drum** echoes every third soul-song hit for `0.85c`—or `1.70c` if the foe carries a curse!\n\nNow look at what completely bricks this gorgeous Tier A kit: **ALL THREE OF HIS ARTS DEAL ZERO HP DAMAGE (`c_art=0`), AND HE HAS NO WEAPON ATTACK!** Yet read `Add a Voice`: *'Gains 1 chorus voice the first time the foe's **health** falls to or below 80, 60, 40 and 20 %, when the foe is Broken, and when you are first Wounded.'* Because he only damages the foe's **Soul bar** (aside from puny basic attacks), the opponent's HP bar barely budges—meaning **`Add a Voice` almost never triggers its HP thresholds, starving his entire chorus engine!**\n\nAdding insult to injury, he carries **FOUR dead scoped modifiers** (`Ink Stick` and `Long Brush` grant `[talisman]` attack/speed despite zero talisman arts, and `Autumn Grave Canon` grants `status_duration_pct +10 [curse]` with zero curses!), **ZERO curses to unlock his own 2pc set's 1.70c double-echo**, two non-combat `breakthrough_chance` notables, and `Soul wound` (-10% soul res, -6% `than_thuc`).",
+      "how_to_improve": "Fix `Add a Voice`'s Catch-22 immediately so it gains chorus voices when the foe's **Soul bar OR Health** crosses 80/60/40/20% (making pure-soul singers actually ramp their own chorus!). Add at least one Curse-applying talisman-song art (honoring `phu_luc:4`, `Ink Stick`, `Long Brush`, and unlocking his 2pc set's 1.70c curse double-echo!), and replace his two `breakthrough_chance` notables with soul-damage or ward notables so a Tier A grave-singer plays like a chilling mini-boss.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Sewn-Lining Funeral Slip (Áo Lý Tang Phù, soul/talisman/curse, cd=5s): A cursed paper talisman-chant (`phu_luc:4`!) that applies 'Grave Dread' (Curse: -10% soul resist for 5 s) and counts as a soul-song hit—simultaneously waking up `Ink Stick`, `Long Brush`, `Autumn Grave Canon`'s `[curse]` duration, AND doubling **The Cadence Like a Drum** to 1.70c!",
+          "Ward — Ridge-Echo Funeral Veil (Lĩnh Hưởng Hồn Mạc): A soul-song ward (8% max HP) that immediately adds 1 chorus voice when shattered and cushions his frail `can_cot:40` body."
+        ],
+        "new_items_or_sets": [
+          "Set Polish — The Second Copy (2pc Adjustment): In addition to echoing every 3rd soul-song hit, have the drum's echo apply 1 stack of 'Haunted Cadence' (Curse, 4 s, -5% art speed) so the heirloom set self-enables its own curse condition on subsequent echoes."
+        ],
+        "new_effects_or_systems": [
+          "Core Engine Fix — Dual-Bar Threshold Triggers (`hp_or_soul_pct`): Update `Add a Voice` and similar spectral triggers so crossing 80/60/40/20% of EITHER the foe's HP bar OR Soul bar grants the trigger, preventing pure-soul builds from bricking their own ramp."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Haunting Tier A grave-copyist fantasy with a bespoke 2/2 set (`The Second Copy`) whose drum-echo cadence feels tailor-made for a spectral boss.",
+        "biggest_gap": "A fatal Catch-22 where `Add a Voice` requires foe HP drops on a zero-HP-damage kit, compounded by zero curses to unlock his 2pc set's 1.70c echo and four dead talisman/curse mods."
+      }
+    },
+    "huong_thiet_lan": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Hướng Thiết Lan starts with a clear, punchy martial identity: Captain of the grey sisters at Lê Hoa Am's Gate Hermitage—'the gate's grey wall,' `can_cot:70`, `Sturdy`, explicitly defined in her role as **'a Metal root with no Ice.'** Mechanically, her Gate Sword Primer's `Bar the Gate` is a neat parry-stance opener (halves the next incoming hit while Composed and answers with a 0.65c Physical-Metal counter + 1 Metal debuff stack), backed by `Crossguard`, `Tempered Bone`, `Bell Rim` (+38 total block rating), and a `Golden Light Shield`.\n\nThen the build trips over a glaring character-sheet blunder and severe kit thinness, plunging her to 25.3% realm percentile (0.674x median). First, despite her own role literally proclaiming **'a Metal root with no Ice,'** her very first Đạo Đồ notable is **Frost Seed (`attack_pct +8 [bang]; stack_effect_pct +20 [bang, debuff]`)**—delivering TWO completely dead Ice modifiers that directly contradict her character biography! Second, she is stuck on a **Tier 0** one-art primer at Trúc Cơ stage 0, leaving her with only two combat arts total (`Bar the Gate` + generic `Flying Sword Strike`), zero active wards (`wards=0`), and no way to cash in the Metal debuff stacks `Bar the Gate` applies.\n\nFor a stern gate-captain secretly scraping mushroom deliveries out of the tally book, she deserves a sturdy Tier 1 Metal wall-sword kit—not a two-button primer sporting a dead Ice notable.",
+      "how_to_improve": "Immediately replace the lore-contradicting dead `Frost Seed` notable with a Metal/Sword/Physical defense or counter-damage notable (such as `Metal Marrow` or `Iron Shirt`), upgrade her beyond a 1-art Tier 0 primer with a second Metal-sword art that pays off her high +38 block rating or Metal stacks, and add a true active gate-ward so 'the gate's grey wall' actually holds the line.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Grey-Wall Riposte (Hôi Bích Phản Kiếm, metal/sword/counter, cd=4.5s): A heavy Metal sword thrust (`c_art=1.9`) that deals +30% damage and inflicts 1 Sundered (4 s) if `Bar the Gate` parried a blow in the last 4 s—giving her parry stance a lethal punish.",
+          "Ward — Gatehouse Iron Bolt (Sơn Môn Thiết Thuyên): A Physical-Metal ward (9% max HP) that preserves Composed through the first interrupt so `Bar the Gate`'s Composed requirement stays rock-solid."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Grey-Sister's Gate Jian (Hôi Y Thủ Môn Kiếm, G2 Metal Sword): Replaces generic `phi_kiem`; adds +10% block-counter damage and causes `Flying Sword Strike` to inherit the `metal` tag and lay 1 Metal debuff stack."
+        ],
+        "new_effects_or_systems": [
+          "Lore-Tree Consistency Check — Sect-Root Exception Flag: When an NPC's sect defaults to a variant/elemental tree (like Lê Hoa Am -> Ice `bang`) but the character has no Ice root, block `bang` notables from being auto-assigned during character generation."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bar the Gate's Composed damage-halving riposte backed by +38 block rating and `can_cot:70` lays an authentic gate-captain foundation.",
+        "biggest_gap": "Equipped with a dead Ice (`Frost Seed`) notable directly contradicting her bio ('a Metal root with no Ice'), trapped on a two-art Tier 0 primer at 25.3% Elo."
+      }
+    },
+    "tang_mong_kien": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Tang Mộng Kiển owns one of the smartest tactical-counterplay scriptures in `w33`: **Unbroken Thread Canon**. Look at the tension built right into `When the Thread Breaks`: `Reel In` binds the opponent with up to two concurrent 5-second Wood threads (Slowed Time, Wood stack, 0.3 s art delay, and 1 s Off Guard when re-binding an already-bound foe!); if the enemy fires a `heavy` or `slow` art, the thread snaps for 4% linh lực recoil—but if the thread survives its full 5 seconds unbroken, it ties a permanent **Knot** that ramps every future thread art by +1 Wood stack (and `Burning Thread` by +2 Fire stacks)! Paired with `Warp and Weft`'s 4-second defensive thread Field (-15% damage taken + 1 Wood stack/s) and her bespoke `Robe of the First Weave` (+80% Fire resist, poignant seasonal reweave decay), she has awesome Elder encounter DNA.\n\nSo why is a 105-year-old Trúc Cơ stage 1 `truong_lao` (Elder) stranded down at **25.0% realm percentile (0.668x median)**? Three concrete gaps blunt her finish. First, she is missing `Burning Thread` (referenced explicitly by `When the Thread Breaks`!), which also exposes a telemetry blindspot: her notable `Wutong Perch` grants `stack_duration_pct +20 [hoa, debuff]` even though she has **ZERO Fire-debuff arts** (flagged as `0` dead mods only because of partial/robe tag noise!). Second, her only offensive filler is rolled base weapon `Needle Rain` (`phys/metal`, `c_art=0.35`, 6 crit-scaling needles)—on a character with zero Metal scaling and zero crit support! Third, at only 4 notables with zero wards and no Knot-detonation finisher, she patiently ties Wood knots while opponents simply out-DPS her.",
+      "how_to_improve": "Unlock `Burning Thread` (Layer 7+ of Unbroken Thread Canon) so her Knots and `Wutong Perch`'s `[hoa, debuff]` duration ignite into a lethal Wood+Fire silk burn! Replace her unscaled Metal `Needle Rain` weapon with a named mulberry-silk bodkin that scales off Knots or Wood DoTs, add a 5th Đạo Đồ notable, and give this Chức Hà Elder a cocoon-silk defensive ward.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Mulberry-Brood Cinch (Tang Kiển Giảo Ti, wood/thread/over_time, cd=5.5s): Pulls every tied Knot taut, dealing Wood DoT damage scaling +22% per Knot and healing 1.5% HP per Knot—giving her Knot accumulation a terrifying Elder payoff.",
+          "Ward — Thick-Spun Second Brood (Hậu Ti Nhị Tằm Mạc): A Wood-Fire cocoon ward (9% max HP) reflecting her secret mulberry brood; while intact, prevents the first heavy/slow art from snapping her `Reel In` threads."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Hồ Tâm Silk Bodkin (Hồ Tâm Ti Châm, G2 Wood/Fire Needle): Replaces generic `cham`; converts `Needle Rain` into a Wood-Fire silk volley that applies 1 Wood stack per two needles instead of Metal Bleed, matching her `linh_thuc:5` worm-shed theme."
+        ],
+        "new_effects_or_systems": [
+          "Telemetry Audit — Element-Debuff Dead-Mod Precision: Ensure `stack_duration_pct [hoa, debuff]` properly flags as dead when a build has zero Fire-debuff applicators, even if its body robe has `el: hoa`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Unbroken Thread Canon's thread-tension vs. heavy-art-snap mechanic creates brilliant rock-paper-scissors encounter counterplay.",
+        "biggest_gap": "Missing `Burning Thread` (leaving her Knot Fire-bonus and `Wutong Perch` Fire-debuff duration orphaned), unscaled `Needle Rain`, and no Knot finisher for an Elder."
+      }
+    },
+    "doi_liet_cuong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đới Liệt Cương is easily the most exciting mechanical hidden gem in `w33`, proving why raw Elo (`24.9%` realm percentile, `0.661x` median) can wildly undersell a genuinely inspired build concept! Look at **Burning Feather Body Canon** paired with **Scorch Fist Primer**: `Into the Vent` deliberately sets **himself** on fire with 10 self-Burn stacks (granting +30% healing while Burning and pumping `feather_heat` up to 3/pulse); `Feathers Burn` (50% Phys / 50% Fire fist blow) opens a 5 s tempering window (-10% Fire damage taken, incoming Fire hits/Burn ticks add more `feather_heat`) and adds a `0.10` Fire free hit per `feather_heat` stack to his fist arts; `Scorch Fist` (3 s CD fist!) rapidly triggers those heat procs while torching the foe with Burn; and `Stand in the Ash` gives a dramatic once-per-fight comeback heal below 33% HP scaling with `feather_heat` AND his +30% self-Burn heal boost! Better still, he deliberately stacks **+400% Fire resistance** (`Burning Feather`, `Cinder Petals`, `Ash Lotus`) so his own flames forge him without roasting him—all with zero dead modifiers (`7` matched, `0` dead)!\n\nWhy does this awesome self-immolating furnace-fist bruiser sit at just 24.9% Elo? Three clear tuning/build-craft leaks: (1) his rolled base weapon `Mountain Cleave` (5 s slow axe) is NOT a `fist` art, so it eats cast time without triggering `Feathers Burn`'s heat free-hit; (2) `Cool Ash` gives `+20% status_resist [burn]`, risking resisting his own `Into the Vent` self-Burn ticks; and (3) sinking THREE of his five notables (`Cinder Petals`, `Cool Ash`, `Ash Lotus`) heavily into Fire resist and tiny flat regen (`+0.4`) leaves him low on raw damage scaling and exposed to Physical/Water/Metal hits while `Battle-hardened` chips `-2.4%` off his healing taken.",
+      "how_to_improve": "Swap his generic axe (`phu` -> `Mountain Cleave`) for fire-forged fist gauntlets (or a fast Fire-fist common art) so every attack procs `Feathers Burn`'s `feather_heat` free hits! Replace `Cool Ash` (which counterproductively resists Burn) and one redundant +150% Fire resist notable with Physical/Fire fist damage or body-shield notables, and slightly lower `Into the Vent`'s cast overhead so his furnace stays red-hot all fight.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Ash-Knuckle Flurry (Tẫn Quyền Liên Kích, fire/fist/quick, cd=3.5s): A rapid two-hit fist combo that extends self-Burn by 2 s and triggers `Feathers Burn`'s `feather_heat` bonus strike on both knuckles, giving him real mid-fight DPS pressure.",
+          "Ward — Cinder-Hide Carapace (Tẫn Bì Hộ Thân): A Fire-Earth body ward (9% max HP) that gains +2% shield whenever you take a self-Burn tick and explodes for 3 Burn stacks when shattered."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Tribute-Levy Cinder Cestus (Phần Vũ Hỏa Quyền Sáo, G2 Fire/Metal Gauntlets): Replaces off-tag axe `phu`; grants a fast `fist`-tagged common strike and +12% Fire fist damage while you carry self-Burn."
+        ],
+        "new_effects_or_systems": [
+          "Engine Rule — Self-Inflicted Status Bypass: Guarantee that deliberate self-debuffs like `Into the Vent` always bypass the caster's own `status_resist_pct [burn]` (like `Cool Ash`), so Fire tanks never accidentally resist their own combo starter!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "An exhilarating self-immolating juggernaut loop (`Into the Vent` + +400% Fire resist -> `feather_heat` fist procs -> `Stand in the Ash` comeback heal) with zero dead mods.",
+        "biggest_gap": "Over-investing three notables in Fire resist/burn-resist (`Cool Ash`) and swinging an off-tag axe (`Mountain Cleave`) instead of fist arts starve his DPS down to 24.9% Elo."
+      }
+    },
+    "uc_da_diep": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Úc Đả Diệp carries one of the most charming, literary martial themes in *Ten Thousand Daos*, echoing Su Shi's rain-walk poem through **Staff Canon of the Calmed Wind and Waves**: `Walk Slowly` (a Pressing stance building +6% next staff hit every second), `Who Is Afraid` (a sweeping staff blow that also cleanses a curse at 5+ stacks), and `One Straw Cape` (a 10% stance ward granting damage reduction, status resistance, and letting block mitigate half of incoming status ticks!). Paired with `can_cot:72`, `Body-tempered`, `Sturdy`, `The Long Road` mana-cost reduction, and five pure body-fortification notables (`Steel Frame`, `Tempered Bone`, `Vajra Bones`, `Vajra Body`, `Iron Discipline`), he nails his thesis ('Staff and pressing stance; very hard to knock down') with zero dead modifiers.\n\nHis dramatic Elo drop to **23.6% realm percentile (0.645x median)** reveals a classic Game Master tank-balance pitfall: **he has literally ONE damaging art in his entire kit!** `Walk Slowly` is `c_art=0`, `One Straw Cape` is `c_art=0`, and his `loi_truong` staff is tagged `roles=utility` with no weapon attack art! That leaves `Who Is Afraid` (`c_art=1.8` on a sluggish 5.5-second cooldown) as his sole source of active damage—amplified by ZERO offensive Đạo Đồ notables (`scoped_mods_matched=1`)! In combat, he walks calmly through the rain absorbing punishment for 20 seconds without ever threatening to end the fight before opponents out-scale his defense.",
+      "how_to_improve": "Add a second active staff attack (either a fast Pressing jab that builds `Walk Slowly` stacks without spending them, or a proper weapon common art on his `loi_truong` staff) and swap two of his five pure-HP notables (`Steel Frame` or `Vajra Bones`) for Physical/staff attack or Pressing-counter damage notables so this hard-to-knock-down surety actually hits back like a seasoned Xuyên Lâm staff master.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Bamboo-Staff Rain Sweep (Trúc Trượng Đả Diệp, physical/staff/quick, cd=3s): A brisk staff strike (`c_art=1.4`) that does NOT spend `Walk Slowly` stacks—instead adding +1 stack and dealing bonus damage equal to 4% of max HP, rewarding his huge Vajra HP pool!",
+          "Reserve Art — Neither Wind Nor Rain (Dã Vô Phong Vũ): Triggers once below 40% HP while Pressing, immediately refreshing `One Straw Cape` and granting 4 `Walk Slowly` stacks so his big `Who Is Afraid` swing lands clean."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Xuyên Lâm Ridge-Road Staff (Xuyên Lâm Sơn Trượng, G2 Wood/Physical Staff): Upgrades utility `loi_truong` into a true weapon; grants +10% Physical staff attack and extends `One Straw Cape`'s duration by +1.5 s."
+        ],
+        "new_effects_or_systems": [
+          "Balance Rule — Pure-Tank Offensive Valve: Ensure `the_tu` staff/body tanks investing 4+ notables in `khi_huyet`/`can_cot` have access to at least one max-HP-scaled or block-scaled strike so defensive archetypes aren't mathematically doomed in Elo sims."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Poetic Su Shi rain-walk staff identity where `Walk Slowly`, `One Straw Cape`'s status-blocking guard, and `Who Is Afraid`'s 5-stack cleanse feel deeply coherent.",
+        "biggest_gap": "Having literally one damaging art on a 5.5-second cooldown with zero weapon attack and zero offensive notables turns him into a gentle punching bag (23.6% Elo)."
+      }
+    },
+    "khuong_lac_huyen": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Khương Lạc Huyền is a 142-year-old outer-gate Elder (`truong_lao`) armed with a **Tier 2** flagship manual—**Ten Thousand Ravines Zither Canon (L6/12)**—and a fantastic musical combo loop on paper! Look how cleanly his four arts interlock: `Marching Dirge` accelerates all arts and basics by +20% while banking uncapped `Measures` (ending in a multi-hit finale), `Echo Wall` heals 25% of incoming art damage for 4 s AND attunes every `song` art (including his 2.5 s `String Cut`!) to stack `Resonance` on the foe, and `Ten Thousand Ravines` detonates all Resonance stacks for `0.25c` Force free hits while retaining half of them for the next crescendo!\n\nSeeing a Tier 2 Zither Elder plummet to **21.3% realm percentile (0.610x median)** is an instant red alert—and one glance at his Đạo Đồ tree and gear explains the entire crash. Across **SIX Đạo Đồ notables**, he has **ZERO matched scoped modifiers (`0` matched, `1` dead)** and **ZERO offensive or HP/defense notables!** Look at his six picks: `Gong Stroke` (soul res + timer res), `Woken Mind` (timer res + `than_thuc`), `Clear Gong` (soul res + status res), `Creeping Vine` (status duration + **DEAD `[moc, over_time]`**!), `Clinging Tendril` (status duration + timer res), and `Zither Song` (`mi_luc +4`, `breakthrough_chance`). Not ONE notable scales Force, Song, Attack, Crit, or HP—and `+20% status_duration_pct` does nothing because his kit applies ZERO statuses!\n\nOn top of that completely passive skill tree, he wears **ZERO armor or body gear** (`cam` + `ngoc_boi`, `wards=0`), suffers `Callous` (-4.8% healing, directly shrinking `Echo Wall`'s sustain!), and pays +20% qi costs under `Marching Dirge`, letting faster opponents shatter the 'famous player' before his Resonance ever crescendos.",
+      "how_to_improve": "Rebuild at least four of his six Đạo Đồ notables around actual combat stats for his Tier 2 Zither Canon: drop the dead `Creeping Vine`, redundant `Clinging Tendril` (zero statuses!), and non-combat `Zither Song` in favor of Force/Song damage, HP/defense, and linh lực sustain. Equip a scholar's protective robe or musical ward so `Echo Wall` has breathing room, and add a 'Thirteenth Movement' confusion/forgetfulness debuff honoring his famous envoy-forgetting legend!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Thirteenth Movement: Envoy's Amnesia (Đệ Thập Tam Khúc·Vong Sứ, song/force/curse, cd=7s): A signature Elder zither passage reflecting his forged tablature secret; deals Force damage, applies 'Forgetful' (resets the foe's highest ready art timer by 1.5 s and locks 1 buff), and adds 2 Resonance stacks!",
+          "Ward — Ten-Thousand-Ravine Acoustic Screen (Vạn Hác Thanh Chướng): A Force/Song ward (9% max HP) that echoes 1 Resonance stack onto attackers whenever struck."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Forged-Tablature Ravine Zither (Ngụy Phổ Vạn Hác Cầm, G3 Wood/Force Zither): Replaces base `cam`; boosts Force song damage by +12%, reduces `Marching Dirge`'s extra qi cost penalty in half, and makes `String Cut` add +1 Measure during `Marching Dirge`."
+        ],
+        "new_effects_or_systems": [
+          "Tree Validation Rule — Status-Duration Without Statuses Lint: Flag builds stacking `status_duration_pct` notables (`Creeping Vine`, `Clinging Tendril`) when none of their unlocked arts inflict a status effect."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier 2 Ten Thousand Ravines Zither Canon + `String Cut` forms a slick Measure-ramping and half-retaining Resonance Force engine.",
+        "biggest_gap": "Six passive/mismatched Đạo Đồ notables (zero offense, zero HP, zero matched mods, dead Wood DoT, wasted status duration) plus zero armor sink a Tier 2 Elder to 21.3% Elo."
+      }
+    },
+    "trinh_thu_linh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Trịnh Thủ Linh has a super evocative, grounded defensive concept as the bell-warden of Thu Trì's walls ('A watchman: sees it coming'). His **Canopy Bell Canon** is delightfully distinct: `Heard Through the Roots` warns the very first strike of the fight while holding a bell (+30pp evade and half damage even if hit!), `Hang a Bell` strings persistent Canopy Bells (+3pp evade and +4 accuracy each for a small 0.3%/s linh lực upkeep), and `The Line Rings` tolls every hung bell at once for Chaos damage scaling +35% per bell plus Slowed Time (3 s). Clean zero dead modifiers (`3` matched), sensible evade/regen notables (`Willow Dance`, `Bending Willow`, `Bamboo Flute`), and true `Golden Bell` (`chuong`) + robe gear round out a neat thematic shell.\n\nYet for a **Trúc Cơ stage 2** wall-warden and rank-4 Formation Master (`tran_phap:4`), his 21.0% realm percentile (0.609x median) exposes how fragile a two-art ramp engine is. He has **only TWO combat arts total**—`Hang a Bell` (`c_art=0`, 5 s CD) and `The Line Rings` (`c_art=1.0`, 6 s CD)—with zero weapon attack (`chuong` is `ward_gear`), zero compiled active wards (`wards=0`), and zero formation-power payoff for `tran_phap:4`! Taking 15–20 seconds to string up three bells while dealing a single `1.0c` hit every 6 seconds leaves his `-4% HP` (`Cautious`), `-4.8% healing taken` (`Diligent`) frame hopelessly behind the Trúc Cơ stage 2 damage curve.",
+      "how_to_improve": "Give Canopy Bell Canon a third active art (such as a fast bell-rope strike or active alarm ward that starts the fight with 1–2 pre-hung bells so `Heard Through the Roots` and `The Line Rings` fire online immediately!), swap `Reed Root` (`breakthrough_chance`) for a formation/ward or Wood-damage notable, and equip a named Thu Trì watch-bell relic that turns his `tran_phap:4` skill into faster bell-stringing or bonus Chaos damage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Pull the Alarm Cord (Khiên Linh Báo Tín, wood/bell/formation, cd=3.5s): A quick bell-line snap (`c_art=1.3`) that hangs 1 Canopy Bell immediately on hit (accelerating his glacial 5 s ramp!) and scales +10% damage per rank of `tran_phap`.",
+          "Ward — Wall-Watch Rain-Bell Chime (Thành Đầu Vũ Linh Trận): A Wood formation ward (8% max HP) that begins the fight with 1 Canopy Bell already hung—ensuring `Heard Through the Roots` always guards the opening strike!"
+        ],
+        "new_items_or_sets": [
+          "Named Ward-Gear — Furnace-Spared Watch Bell (Tị Lô Cựu Linh, G2 Wood Bell): Upgrades base `chuong` (honoring his secret of tipping off old bells bound for the furnace); grants +8% formation power and halves Canopy Bell linh lực upkeep."
+        ],
+        "new_effects_or_systems": [
+          "Combat Pacing Fix — Pre-Fight Watchman Setup: Allow `tran_su` watchman builds with persistent setup tokens (like `Hang a Bell`) to enter combat with 1 token pre-placed when holding `Heard Through the Roots`, matching 'sees it coming!'"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Canopy Bell Canon's upkeep-balanced bells and `Heard Through the Roots` opening warning deliver wonderful city-watchman flavor with zero dead mods.",
+        "biggest_gap": "Only two combat arts (one zero-damage setup, one 6 s `1.0c` ring), zero weapon attacks, and glacial bell ramp leave a Trúc Cơ stage 2 `tran_phap:4` steward at 21.0% Elo."
+      }
+    },
+    "doi_hau_cam": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Đới Hậu Cẩm actually carries the exact clan technique—**Reeling Thread Breath**—that his Tier A matriarch mother Đới Tàm Nương (#452) mysteriously lacked, and its lone art `Unbroken Thread` is a genuinely punchy control-Fire starter: applying 2 Fire debuffs, Bound (2 s), and Off-Guard (1 s) every 4 seconds! Paired with `Fire Root`, `Molten Shell`, and `Molten Core`, he enjoys zero dead modifiers (`4` matched, `0` dead) and a hefty +262% Fire resistance shell.\n\nOutside that tidy opener, however, he is simply far too thin for a 105-year-old Trúc Cơ stage 1 cultivator—sinking to **20.6% realm percentile (0.606x median)**. He is stuck on a **Tier 0** one-art manual with only **TWO combat arts total** (`Unbroken Thread` + generic `Seal Slam`), only **THREE Đạo Đồ notables** (two fewer than typical Trúc Cơ peers), zero armor or body gear (`an` + G1 `nhan` ring), zero wards, and zero payoff for the Fire debuffs `Unbroken Thread` stacks (despite `+12% [hoa, debuff]` duration on his breath!). Add in the lingering draft stand-in note in `build_note`, and he feels like a half-finished merchant sibling rather than a distinct silk-market encounter.",
+      "how_to_improve": "Expand his Đạo Đồ from 3 to 5 notables (adding Burn/over-time damage and defensive ward/HP nodes), equip a proper G2 silk-lined merchant robe so he isn't fighting unarmored, and add a second Reeling Thread art—ideally a merchant's fire-silk snare or defensive brocade ward that cashes in his Bound/Off-Guard window and reflects his secret red-cocoon side-dealing.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Heavy Brocade Bind (Hậu Cẩm Phược Hỏa, fire/thread/control, cd=6s): A Fire-silk follow-up that deals +40% damage to Bound or Off-Guard foes and consumes up to 4 Burn stacks to raise a 6% max HP brocade shield—giving `Unbroken Thread` a real combo partner.",
+          "Ward — Market-Table Red-Cocoon Shawl (Xích Kiển Thương Mạc): A Fire-Earth merchant ward (8% max HP) that reflects 2 Burn stacks on melee hit and honors his secret red-cocoon trade."
+        ],
+        "new_items_or_sets": [
+          "Named Body Gear — Tang Điền Heavy Brocade Coat (Hậu Cẩm Đạo Bào, G2 Fire/Earth Robe): Fills his empty armor slot (literally matching his name gloss 'Heavy brocade'!); grants +10% defense, +12% Fire debuff damage, and +6% HP."
+        ],
+        "new_effects_or_systems": [
+          "Family-Lineage Consistency Check: Cross-check clan-breath holders (like the Đới silk house) so matriarchs and heirs share a cohesive Tier 0 -> Tier 1 clan progression tree rather than leaving heirs on bare 2-art Tier 0 stubs."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Unbroken Thread's crisp 4-second Fire + Bound + Off-Guard opener backed by +262% Fire resistance and zero dead mods.",
+        "biggest_gap": "Far too barebones for Trúc Cơ stage 1—only two arts on a Tier 0 manual, three tree notables, zero armor, and no payoff for his Fire debuffs (20.6% Elo)."
+      }
+    },
+    "sam_van_nuong": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Sầm Vãn Nương is the most dramatic tag-mismatch disaster of the entire `w31–w34` run—an emotionally gripping character (a grieving hunter's widow who dug a fake grave behind the pottery to hide her Thunder-rooted daughter) piloting one of the most exciting 3-art weapon kits in the game, **completely bricked by SEVEN DEAD SCOPED MODIFIERS!** First, look at how fun **Hunter's Reach Canon** is on paper: `Pinning Arrow` stacks Slowed Time and delays the foe's longest timer by 0.35 s per stack; `Nocked Arrow` banks free-flying arrows on hits/crits and escalates to a 4-arrow 3x Volley; and `Coiling Thrust` builds Coils off every bow/spear art before exploding at 6 Coils into five 3.5x thrusts that inflict Exposed! It's an awesome, rhythmic bow-and-spear hunter duel!\n\nNow look at why she collapses to **18.9% realm percentile (0.584x median)**: ALL THREE arts of `Hunter's Reach Canon` are typed **`phys/-`** (`tags=[bow/spear, reach, ...]`)—carrying **NO `kim` (Metal) tag, NO `tho` (Earth) tag, and NO `slow` tag!** Yet EVERY SINGLE ONE of her four Đạo Đồ notables AND her own unique heirloom relic (`ls-snare-wire-coins`) demands `[kim]`, `[tho]`, or `[slow]`! Look at the carnage: `Snare-Wire Coins` (`attack_pct +10 [kim]` — DEAD!), `Taut String` (`attack_pct +6 [kim]` — DEAD!), `Drawn Bow` (`attack_pct +7.5 [kim]; crit_damage_pct +15 [kim]` — BOTH DEAD!), `Wolf-Tooth Arrow` (`attack_pct +6 [kim]` — DEAD!), and `Millstone` (`attack_pct +10 [tho, slow]; crit_damage_pct +15 [tho]` + *Grinding Weight* 'slow arts apply Slowed Time' — ALL DEAD!).\n\nWhen literal archery notables named **Taut String, Drawn Bow, and Wolf-Tooth Arrow** fail to buff a **Bow Canon** because they check `[kim]` instead of `[physical]`/`[bow]`, we have hit a flagship Game Master system bug!",
+      "how_to_improve": "Fix the systemic tag mismatch at the root: either re-tag `Hunter's Reach Canon`'s arts to `phys/metal` (or add the `kim` tag to iron-tipped hunter arrows/spears) OR update the archery notables (`Taut String`, `Drawn Bow`, `Wolf-Tooth Arrow`) and `Snare-Wire Coins` to scope to `[bow]` / `[physical]` / `[reach]`! Replace the completely off-element Earth `Millstone` notable with a crit-chance or evade notable (supercharging `Pinning Arrow` and `Nocked Arrow`'s crit triggers!), and watch her jump 40+ realm percentiles overnight.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Pottery-Yard Snare Screen (Ô Diêu Liệp Võng): A hunter's defensive wire-trap ward (8% max HP) that inflicts 2 Slowed Time stacks and adds 2 Coils whenever an attacker breaks it—directly accelerating both `Nocked Arrow` and `Coiling Thrust`!",
+          "Reserve Art — Mother's Last Stand (Mẫu Hộ Tàn Tễn): Triggers once below 35% HP, immediately loading 4 Nocked Arrows and 4 Coils so a desperate mother defending her daughter gets one devastating bow-spear volley."
+        ],
+        "new_items_or_sets": [
+          "Unique Rework — Snare-Wire Coins (`ls-snare-wire-coins`): Change `attack_pct +10 [kim]` to `attack_pct +10 [bow, spear]` (or `[physical]`) and add an active passive: 'Every 3rd bow/spear hit tangles the foe for +1 Slowed Time stack.'"
+        ],
+        "new_effects_or_systems": [
+          "Systemic Tag Alignment — Archery/Weapon Notables vs. `phys/-` Arts: Audit the entire `kim` Đạo Đồ branch (`Taut String`, `Drawn Bow`, `Wolf-Tooth Arrow`) so weapon-class notables match `[bow]`/`[spear]`/`[physical]` arts rather than stranding non-elemental martial canons with 7 dead mods."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hunter's Reach Canon's Pinning Arrow -> Nocked Arrow -> 5-hit Exposed Coiling Thrust cadence is an exhilarating bow-and-spear combo engine.",
+        "biggest_gap": "Seven dead scoped modifiers plus a dead notable effect (`Grinding Weight`) across all four notables AND her unique relic because archery nodes check `[kim]` while her bow arts are `phys/-`."
+      }
+    },
+    "ngu_mong_te": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Ngư Mộng Tê carries dark, memorable world-building weight as the eldest of the U Lan gorge children ('the first of them to kill'), sneaking into raftsmen's huts at night. Her **Shade Orchid Breathing** (Tier 0, L6/6) also has a genuinely intriguing mechanical hook: `Thorn Lullaby` heals her, raises an 8% body shield, and fires retaliatory soul thorns onto the foe *every time she is healed from any source*—creating a wicked natural bridge with her `Demonic path` trait (`leech_health_pct +3`!) so every stolen life-leech tick stabs the enemy's soul! Meanwhile `Borrowed Sleep` dumps 10 Stagnation stacks (-10% foe regen) and boosts her linh lực regen.\n\nWhy does this eerie vampire-lullaby prodigy slide down to **18.6% realm percentile (0.580x median)**? First, she is trapped on a **Tier 0** manual at Trúc Cơ stage 0 with fragile defenses (`can_cot:46`, `dao_tam:32`, `-11.6%` tam_ma resist) AND `Callous` (-4.8% `healing_pct`) directly shrinking her own `Thorn Lullaby` heal! Second, her Darkness (`am`) Đạo Đồ tree leaks badly: `Hunger` carries a dead `attack_pct +6 [chaos]` modifier, while `Moth Wings` and `Dust of Wings` stack `-20% art cost [curse]` and `+13.3% status duration [curse]` even though **neither `Thorn Lullaby` nor `Borrowed Sleep` carries the `curse` tag**! Third, her base weapon rolls `Needle Rain` (`phys/metal`, crit-Bleed)—totally mismatched with a Darkness soul-leech caster who has zero crit investment.",
+      "how_to_improve": "Tag `Borrowed Sleep` with `[curse]` (so `Moth Wings` and `Dust of Wings` legitimately supercharge her dark lullaby!) or swap those tree nodes for Darkness/soul-damage and leech notables, replace the dead `[chaos]` on `Hunger`, and promote Shade Orchid Breathing to a Tier 1 dark-song scripture (replacing generic `Needle Rain` with a Darkness/leech orchid-thorn needle so every poke heals her and procs `Thorn Lullaby`'s soul thorns!).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Gorge-Lichen Sip (Hiệp Đài Đạo Tức, darkness/curse/drain, cd=4s): A Darkness-and-Curse drain strike (`c_art=1.4`) that leeches 4% HP (directly firing `Thorn Lullaby`'s soul thorns!) and deals +25% bonus damage to foes afflicted by Stagnation.",
+          "Ward — U Lan Night-Pollen Veil (U Lan Dạ Phấn Mạc): A Darkness ward (7% max HP) that drains 2% HP from attackers when struck—turning enemy aggression into self-heals that trigger `Thorn Lullaby`!"
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Lichen-Scratched Dark Needle (U Lan Ám Châm, G2 Darkness Needle): Replaces generic Metal `cham`; turns `Needle Rain` into a Darkness-tagged siphon volley where each needle heals 0.5% HP to machine-gun `Thorn Lullaby`'s 3/pulse soul-thorn cap!"
+        ],
+        "new_effects_or_systems": [
+          "Telemetry Precision — `curse` Tag vs. `Stagnation` Audit: Verify whether `art_cost_pct [curse]` and `status_duration_pct [curse]` actually apply to `borrowed-sleep` (`tags=[darkness, song, drain, forbidden]`); if not, flag them in `scoped_mods_dead` so dark-tree casters don't silently lose 3 modifiers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Thorn Lullaby turning every heal—including `Demonic path` life-leech—into retaliatory soul thorns is a delightfully sinister demonic-song hook.",
+        "biggest_gap": "Stuck on a Tier 0 manual with a dead `[chaos]` notable, un-tagged `[curse]` tree picks, off-element `Needle Rain`, and `Callous` penalizing her own heal (18.6% Elo)."
+      }
+    },
+    "phuong_lo_hoa": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Phương Lô Hoa is the third Chill River / Cold Ford character across `w31–w33` crippled by the exact same **Lone Line Sitting Canon** Layer-4/5 trap—and hers hits the hardest, dropping the head's wife and boat steward to **18.3% realm percentile (0.577x median)**. Just like Sử Phá Băng and Nhâm Độ Hàn, `Line Through the Ice` hooks the foe to drain linh lực and stack `Catch` for **`Landing the Fish`—which she has NOT unlocked at Layer 4/9!** Meanwhile `Sitting in the Snow` floods her with +2.5% max linh lực/s on top of `Calm Pool` and `Flowing Thought`, leaving her drowning in surplus mana with zero mana sink.\n\nWhat tips her cleanly into `broken` territory is the pile-up of wasted tree and gear slots on top of that orphaned hook. Look at her four Đạo Đồ notables: she invests TWO of them (`Timely Rain` +8% healing; `Drizzle` +8% healing) into **`+16% healing_pct` when she owns ZERO healing arts**, AND `Drizzle`'s other half (`attack_pct +6 [quick]`) is a **DEAD scoped modifier** because she has zero `quick` arts! Worse still, she equips **ZERO armor or body gear** (only a `ho_lo` gourd and a blank Wood `ngoc_boi` necklace, `wards=0`), and nothing in her kit reflects her authored build thesis **'The abacus.'**",
+      "how_to_improve": "Either advance Lone Line Sitting Canon to unlock `Landing the Fish` (or replace it with a true steward's Water-ward / abacus-control kit matching her 'The abacus' build note), replace BOTH wasted healing/dead-`[quick]` notables (`Timely Rain`, `Drizzle`) with defensive Water/ward/damage nodes, and equip her with a proper Chill River protective robe and a bespoke boat-ledger abacus relic.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Ice-Loss Tally Bead (Băng Tổn Toán Châu, water/control/quick, cd=3.5s): Flicks three frost-abacus beads (`quick` tag—waking up `Drizzle`!) that spend excess linh lực above 75% to deal bonus Cold damage and tax the foe's art costs by +15% for 4 s.",
+          "Ward — Solvency Ledger Ice-Screen (Hộ Sách Băng Bích): A Water ward (8% max HP) that turns her surplus `Sitting in the Snow` linh lực regen into +1.5% ward repair per second—giving Chill River stewards a true defensive identity."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon/Utility — Chill River Boat-Steward Abacus (Lãnh Giang Thuyền Toán Bàn, G2 Water Abacus): Replaces generic `ho_lo`; grants +8% Water art speed, +10% ward efficiency, and converts 10% of `Line Through the Ice`'s drained linh lực into self-healing (waking up `Timely Rain`!)."
+        ],
+        "new_effects_or_systems": [
+          "Build Health Audit — Zero-Heal `healing_pct` Warning: Automatically flag any NPC stacking >=10% `healing_pct` across tree notables while compiling with zero healing arts or leech."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Warm, pragmatic lore as the Chill River boat steward quietly skimming a tenth of the catch to keep the school's fleet afloat.",
+        "biggest_gap": "Orphaned `Catch` (`Landing the Fish` locked), +16% wasted healing potency on zero heals, a dead `[quick]` notable, zero armor, and zero 'abacus' expression (18.3% Elo)."
+      }
+    },
+    "tieu_thu_tuyen": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Tiêu Thủ Tuyền is a textbook example of encounter dilution through under-cooked clan cloning. He runs the exact same two **Locust-Shade Breathing** arts (`Falling Locust Flowers` + `Shade of the Road`) as his kinsman Tiêu Thủ Đạo (#454 in `w31`), except strictly worse in almost every dimension—plummeting to **17.2% realm percentile (0.566x median)**. Whereas Tiêu Thủ Đạo is Trúc Cơ stage 2 at Layer 6/9 with `giap` armor, 4 notables including `Bell Rim` (+10 block), and heavy `Seal Slam`, Tiêu Thủ Tuyền is stage 0 at Layer 5/9 with **ZERO body armor** (`ho_lo` gourd + G1 `nhan` ring, `wards=0`), only **THREE Đạo Đồ notables** (`Calm Pool`, `Flowing Thought`, `Timely Rain`—zero offense, zero defense/block!), and `Fickle` (-6% status resist).\n\nWhat hurts most from a Game Master perspective is the missed character flavor. He is the dye-works master and a crooked dice-shark (`Gambler`, `dan_dao:2`, `archetype: dan_su`, `mi_luc:62`, `khi_van:60`) keeping an alchemist trapped in debt with loaded dice! Yet mechanically he plays like an unarmored, pillow-fisted mini-copy of his pious innkeeper relative—still lacking any Wood-buff spender for `Falling Locust Flowers`, any dye/alchemy trick, or any gambler's twist.",
+      "how_to_improve": "Differentiate him sharply from Tiêu Thủ Đạo! Equip him with a proper protective robe or dye-apron body gear, expand his Đạo Đồ to 5 notables (adding offensive Wood/poison or evasion nodes), and add a dye-vats / loaded-dice auxiliary art (honoring `dan_dao:2` and `Gambler`) that actually spends the Wood buff stacks generated by `Falling Locust Flowers` so fighting the shady dye-master feels totally different from sparring the peaceful innkeeper.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Locust-Bud Dye Splash (Hòe Lỗi Nhiễm Độc, wood/poison/quick, cd=4.5s): Spends up to 4 Wood buff stacks to hurl caustic locust-bud dye (`dan_dao` flavor!) that deals Wood-Poison damage and inflicts 'Stained' (-12% evade and -8% accuracy for 4 s).",
+          "Reserve Art — Loaded-Dice Re-Roll (Quán Duyên Lục Bác): Once per fight when below 45% HP, forces the foe's next incoming art to miss (or deal half damage) while granting +3 Wood buff stacks—expressing his secret loaded-dice hustle!"
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Dye-Vat Calabash Gourd (Nhiễm Phường Hồ Lô, G2 Wood/Water Gourd): Upgrades base `ho_lo`; adds +8% healing potency and causes `Gourd Spout` to apply 2 Poison stacks and scale +10% per Wood buff stack held."
+        ],
+        "new_effects_or_systems": [
+          "Clan Roster Differentiation Rule: When two NPCs share the same clan scripture (`locust-shade-breathing`), require distinct secondary hooks (e.g., innkeeper defense vs. dye-master poison/gambling) and ban shipping an unarmored 3-notable downgrade."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Timely Rain genuinely enhances `Falling Locust Flowers`' heal with zero dead mods, and his crooked dye-master/dice-shark backstory is full of personality.",
+        "biggest_gap": "An unarmored, three-notable, lower-layer downgrade clone of Tiêu Thủ Đạo with zero offensive scaling, no Wood-stack spender, and zero dye or gambling flavor (17.2% Elo)."
+      }
+    },
+    "doan_moc_thinh": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Đoan Mộc Thính has one of the funniest, most human secrets in the entire game—a beloved market weather-teller who has *no divination gift at all* (her shattered knee aches before rain, and she pays the bell-ringer to track the pigeons!). And mechanically, her **Weighing-Stone Primer** (Tier 0, L6/6) is actually a *delightfully clever* three-art Earth/Metal alternation puzzle: `Counterweight Palm` (Earth, 3 s) lays Earth AND Metal whenever preceded by an Earth or Metal art (triggering a 0.3 s delay + Slowed Time when both stacks sit on the foe!), `Whetstone Pass` (Metal, 1.5 s) stacks uncapped Temper for a 2.5x Honed Pass, and `Sinking Weight` (Earth, 6 s) climbs into a 3.5x crush with a 2 s full-kit delay!\n\nSo why does this witty Earth/Metal balance-pan engine crash all the way to **12.0% realm percentile (6427 Elo, 0.503x median)**? Two blatant mechanical self-sabotages wreck her every fight! First, read `Counterweight Palm` carefully: *'a Water heal **or any other art in between empties the pans**.'* Now look at her rolled weapon art: **`Fan Gust` (`phys/-`, 2.5 s CD) is neither Earth nor Metal—so firing her fan every 2.5 seconds constantly EMPTIES HER OWN COUNTERWEIGHT PANS!** Second, half of her Đạo Đồ tree is completely **DEAD**: she starts in `phong` (Wind) and picks `Swaying Bamboo` (`art_speed_pct +10 [moc]` — DEAD!) and `Willow Dance` (`art_speed_pct +10 [moc]` — DEAD!) despite having zero Wood arts and zero Wind arts! Combine a Tier 0 manual, a frail `can_cot:44` (`Diplomat -2% HP`), and zero Earth/Metal offensive notables, and her clever primer never stands a chance.",
+      "how_to_improve": "Remove or re-element her generic `Fan Gust` (replace her `phien` with a Metal-tagged iron fan or an Earth/Metal fortune-tally rattle so she stops emptying her own `Counterweight Palm` pans every 2.5 s!). Replace BOTH dead `[moc]` notables (`Swaying Bamboo`, `Willow Dance`) with Earth/Metal/evade notables—or give her one tiny untrained Wind-draught ward so her Wind tree and `phong:34` root actually connect—and watch her clever alternation primer jump straight out of the bottom decile.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Aching-Knee Rain-Warning (Tất Thống Tri Vũ): A Wind-Earth reactive ward (7% max HP) inspired by her shattered knee; triggers +18 evade for 2 s right before a foe's `heavy` or `slow` art lands without emptying `Counterweight Palm`'s pans!",
+          "Combat Art — Pigeon-Wing Gust (Cáp Dực Phong, wind/metal/quick, cd=4s): Replaces `Fan Gust`; counts as a Metal-Wind flick (preserving `Counterweight Palm`'s pans!) that lays 1 Metal stack and +8 evade for 2 s."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Pigeon-Tally Iron Fan (Cáp Tín Thiết Phiến, G2 Metal/Wind Fan): Replaces base `phien`; imbues `Fan Gust` with the `metal` tag so every fan sweep loads the Metal pan instead of wiping `Counterweight Palm`!"
+        ],
+        "new_effects_or_systems": [
+          "Primer Tag Guardrail — Pan-Break Warning: Flag any `Weighing-Stone Primer` build equipping a non-Earth/non-Metal rolled weapon art (like `Fan Gust`), just as we flag `Dipper Handle Canon` builds with non-Metal `Flying Sword Strike`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hilarious, unforgettable fake-weather-teller backstory paired with Weighing-Stone Primer's genuinely clever Earth/Metal pan-alternation mechanic.",
+        "biggest_gap": "Generic 2.5 s `Fan Gust` constantly empties her own `Counterweight Palm` pans, while two of her four notables are dead `[moc]` mods, crushing her to 12.0% Elo."
+      }
+    },
+    "on_tich_nhai": {
+      "score": 2.0,
+      "verdict": "broken",
+      "deep_dive": "Ôn Tịch Nhai lands at the very bottom of `w33`—**7.8% realm percentile (5376 Elo, 0.421x median)**—and is a textbook demonstration of how multiple compounding system failures turn an eerie, memorable character (a cruel cave-hunter keeping a humming child behind a sealed cave door) into a completely non-functional combat build.\n\nFirst, he suffers the **exact same fatal Catch-22 as Cơ Ký Âm (#482)**, only WITHOUT Cơ Ký Âm's 2/2 Grave Drum heirloom set or `than_hon:72`! All three of his `Autumn Grave Canon` arts (`Ghosts Sing Old Poems`, `Add a Voice`, `Autumn Comes`) deal **ZERO HP damage (`c_art=0`)**, and he equips **NO WEAPON AT ALL** (`dang` utility lantern + `giap` armor)! Because his opponent's HP bar barely moves, **`Add a Voice` almost never gains chorus voices from 80/60/40/20% HP thresholds**, leaving him tossing unscaled 3.5%/3.2% soul pokes off a modest `than_hon:58` all fight!\n\nSecond, look at his Modifier Audit: **`scoped_mods_matched=0`, `scoped_mods_dead=5`!!** Every single scoped offensive or curse modifier on his entire character sheet is DEAD: `Night Eye` (`attack_pct +6 [chaos]` — DEAD), `Moth Wings` (`art_cost_pct -10 [curse]` — DEAD), `Dust of Wings` (`art_cost_pct -10 [curse]`, `status_duration_pct +13.3 [curse]` — BOTH DEAD), and `Autumn Grave Canon` (`status_duration_pct +10 [curse]` — DEAD)! A Trúc Cơ stage 1 hunter with zero weapon, zero HP damage to fuel his own chorus, and 0/5 matched scoped modifiers is cleanly broken.",
+      "how_to_improve": "First, apply the systemic fix to `Add a Voice` so Soul-bar thresholds (80/60/40/20% Soul OR HP) grant chorus voices. Second, honor his thesis ('A hunter who sings badly and listens well') by giving him a real hunter's weapon (a cave-hunter's spear or dark bow that actually deals HP damage to proc `Add a Voice`!) and an actual Darkness/Curse snare art so `Moth Wings`, `Dust of Wings`, and `Autumn Grave Canon` wake up—replacing dead `[chaos]` on `Night Eye` with soul/physical hunter damage.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Cave-Door Echo Snare (Động Môn Ám Sách, darkness/curse/soul, cd=4.5s): A cave-hunter's cursed trap strike that deals both Physical HP damage (actually moving the foe's HP bar for `Add a Voice`!) and applies 'Cave Echo' (Curse: +15% soul damage taken for 5 s), immediately turning all four dead `[curse]` modifiers online!",
+          "Ward — Sealed-Cave Censer Smoke (Phong Động Hương Yên): A Darkness-Soul ward (8% max HP) that grants +1 chorus voice when shattered and reflects a 2% soul burn onto melee rushers."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Cave-Hunter's Bone-Whistle Spear (Thủ Động Cốt Địch Mâu, G2 Metal/Darkness Spear): Gives him an actual weapon slot; every 3rd Physical thrust sounds a discordant cave-note that adds 1 chorus voice even if the hunter 'sings badly!'"
+        ],
+        "new_effects_or_systems": [
+          "Hard CI Gate — Zero-Matched / High-Dead Mod Rejection: Automatically fail build compilation or flag for immediate repair whenever a Trúc Cơ+ NPC has `scoped_mods_matched == 0` AND `scoped_mods_dead >= 3`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chilling cave-hunter lore ('sings badly and listens well' to the humming child behind the door) with strong physical toughness (`can_cot:66`, `giap`).",
+        "biggest_gap": "Total mechanical collapse: zero HP damage starving `Add a Voice`, zero weapon, five dead scoped mods with zero matched, and bottom-8% Trúc Cơ Elo."
+      }
+    }
+  }
+}

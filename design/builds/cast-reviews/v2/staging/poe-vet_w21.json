@@ -1,0 +1,324 @@
+{
+  "schema_version": 2,
+  "advisor": "poe-vet",
+  "wave": "w21",
+  "reviews": {
+    "ho_dien_liet": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hô Diên Liệt is a surprisingly scrappy Path of Exile **budget dual-primer bruiser**, pushing all the way to **93.6th Trúc Cơ percentile (1.800x median)** using nothing more than two Tier 0 primers (`red-sand-sabre-primer` + `mountain-bone-body-art`) and two common `phi_kiem` blades! The reason he punches so far above his gear tier is pure 4-art rotation discipline: `flying-sword-strike` (2s CD, `1.97c`) fires constantly between `cut-the-horse` (4s CD, `1.8c` Fire that doubles to `3.6c` against Pressing foes + 2 Slowed Time) and `bone-turning-palm` (4s CD, `2.3c` 50% Phys-to-Force + Qi Disruption), all anchored by `mountain-root-stance` (20% less damage taken, +15 block, regen, 2x/pulse counter-hits).\n\nHowever, a close PoE tree-and-gear audit exposes three clear leaks keeping him firmly in `solid` territory. First, **both his Earth offensive tree lines are dead**: `Fired Clay` (`+6% [tho]`) does nothing, and more importantly, **`Kiln Hill`'s unique notable effect `Burning Ground`** (*'Your Earth arts leave burning ground: the foe gains 2 Burn stacks'*) **NEVER TRIGGERS** because he owns ZERO Earth arts (`cut-the-horse` is pure `elem/fire`, and his other three arts are `phys/-`)! Second, equipping **two identical base `phi_kiem` weapons** gives him zero extra arts (just one `flying-sword-strike`) while leaving his armor/ward slot completely empty and stranding `mountain-root-stance`'s body-shield-to-resistance passive at a tiny `4%`. Third, `red-sand-sabre-primer`'s Fire modifiers—and its annoying `+6% art_cost_pct [fire]` penalty—only touch one single art (`cut-the-horse`).",
+      "how_to_improve": "Drop the redundant second base `phi_kiem` immediately for a real `giap` or `thuan` ward piece (`Black Tortoise Shell` or `Golden Light Shield`) so he stops fighting naked! Either add an actual `[earth]` sabre/stance art (such as `hold-the-line` or an Earth-Fire hybrid strike) to turn on `Fired Clay` and `Kiln Hill`'s `Burning Ground`, OR swap `Fired Clay` and `Kiln Hill` for `Stone Bailey` + `Bulwark` (turning on Mountain Root's body-shield resistance!) and generic Physical attack.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Kiln-Sand Cleave (Diêu Sa Trảm) — A 4.5s CD `[earth, fire, sabre]` strike that converts 50% to Earth and 50% to Fire, instantly activating BOTH `Fired Clay` and `Kiln Hill`'s `Burning Ground` while scaling with `red-sand-sabre-primer`."
+        ],
+        "new_items_or_sets": [
+          "Steppe-Road Twin Sabres (Hô Diên Song Đao) — Named G2 dual-sabre weapon (replacing the duplicate `phi_kiem` workaround) granting `+10% attack_pct [fire]`, `+8% body_shield_pct`, and 'Desert Bridle': `cut-the-horse` also counts as an `[earth]` art and triggers `Burning Ground`."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Wield Weapon Bonus System — When a cultivator equips two matching base weapons (like dual `phi_kiem` or future sabres), grant an innate Dual-Wield perk (`+10% art_speed_pct` on weapon arts and `+10 block_rating` parry) so dual-wielding isn't strictly worse than weapon + armor."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Ultra-lean 4-art bruiser cadence pairing `mountain-root-stance` with 2s `flying-sword-strike`, 2x-vs-Pressing `cut-the-horse`, and 50% Force `bone-turning-palm` hits 93.6th percentile on Tier 0 primers.",
+        "biggest_gap": "`Kiln Hill`'s `Burning Ground` effect and `Fired Clay`'s `[tho]` attack are completely dead with zero Earth arts, while a duplicate base `phi_kiem` wastes his entire armor/ward slot."
+      }
+    },
+    "lam_da_hac": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Lâm Dã Hạc is one of the **most exhilarating Path of Exile low-life + body-shield + crit-ramp builds** I have seen across all waves! Running two humble Tier 0 manuals (`nine-temper-scripture` + `unbroken-flesh-canon`) plus his complete 2/2 G2 `Woodcutter's Pair` set, he storms to **92.7th Trúc Cơ percentile (1.767x median)** via a jaw-dropping **three-way synergy engine** that makes every single HP point spent feel intentional.\n\nTrace the exact PoE loop:\n1. **30% Base Body Shield Feeding `bulwark-knuckle`**: `ln-pine-felling-axe` (+6%), `ln-bark-hide-vest` (+12%), 2pc `Woodcutter's Pair` (+6%), and `unbroken-flesh-canon` (+6%) hand him **+30% body shield** passively! `bulwark-knuckle` adds another 12% shield, scales **+6% MORE damage per 4% shield held** (+45% MORE!), detonates on shield break for Force damage + `Ram`, and escalates to a **3.5x Slam** and a **10x Force `Rampart Collapse`** (which explicitly checks for a **30% shield**!).\n2. **Self-Controlled Low-Life Ramp**: `blood-quench-blade` (6% HP cost -> 5 Metal buff stacks; crits heal 2% HP + build `Temper`) and `marrow-tithe-strike` (8% HP cost -> +15% linh lực, writes `Debt`, cuts all art costs by **40% for 5s**, escalating to **4x Marrow Burst** and an absurd **11x `Last Marrow`**!) deliberately push him toward low HP—which ALSO unlocks `sheathed-edge`'s `<=40% HP` **3.5x Step 2** on top of `whetstone-pass`'s uncapped `Temper` crit chance!\n3. **The 2pc `Will Not Fall` Payoff**: The instant that ferocious self-HP-cost aggression would kill him, `Will Not Fall` catches him at **1 HP with his FULL 30% BODY SHIELD** (immediately arming `bulwark-knuckle`'s 10x `Rampart Collapse` right alongside low-HP `Last Marrow` 11x and `Sheathed Edge` 3.5x!) and turns his next axe blow into a 50% life-leech refill!\n\nWhy `8.5` strong instead of `9.5` masterpiece? One glaring, easily fixed blemish: he starts in the Wood (`moc`) tree and takes **THREE DEAD `[moc]` MODS** (`Wood Grain` `+6% [moc]`, `Wood Root` `+7.5% [moc]`, `Bamboo Joint` `+6% crit [moc]`) despite having **ZERO Wood arts** (`5/8` matched, `3` dead), and `ln-pine-felling-axe` doesn't grant an `[axe]`-tagged art to make `Will Not Fall`'s 'next axe hit' crystal clear.",
+      "how_to_improve": "Respec out of the dead Wood tree (`Wood Grain`, `Wood Root`, `Bamboo Joint`) into Metal/Earth/Body notables (`Stone Bailey`, `Bulwark`, `Serpent Spear`, `Metal Marrow`, or crit chance) so 100% of his 6-node tree scales his Metal crit-Temper loop and 30% body shield! Ensure `ln-pine-felling-axe` either grants an innate `[axe, metal]` heavy strike or lets `Will Not Fall`'s 50%-damage heal trigger on his next `bulwark-knuckle` / `marrow-tithe-strike` / `blood-quench-blade`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Iron-Bone Felling Stroke (Thiết Cốt Phạt Mộc) — A 4.5s CD `[metal, body, axe]` signature strike attached to `ln-pine-felling-axe` that counts as both `[metal]` (generating `Temper`) and an axe hit for `Will Not Fall`'s 50% heal!"
+        ],
+        "new_items_or_sets": [
+          "Woodcutter's Pair 2pc Clarification & Synergy — Explicitly allow `Will Not Fall`'s 3-second post-cheat-death heal to proc off ANY `body` or `metal` strike when holding `ln-pine-felling-axe`, turning a 1 HP `Last Marrow` (11x) or `Rampart Collapse` (10x) into a full-health Lazarus reset!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Cracked Iron Vessel (Liệt Căn Thiết Khu) — Whenever you pay health for an art while holding at least 15% body shield, gain `+2% crit_chance_pct` and `+1% body_shield_pct` for 6s (stacking up to 10x); Closes: your `healing_taken_pct` from external heal arts is reduced by 50%."
+        ]
+      },
+      "highlights": {
+        "best_thing": "2pc `Will Not Fall` catching his self-HP-cost `marrow-tithe-strike` (11x) and `blood-quench-blade` ramp at 1 HP with a full 30% body shield right as `bulwark-knuckle` (10x) and `sheathed-edge` (3.5x) peak.",
+        "biggest_gap": "Three completely dead `[moc]` tree modifiers (`Wood Grain`, `Wood Root`, `Bamboo Joint`) on a pure Metal/Body kit with zero Wood arts."
+      }
+    },
+    "mi_tuc_thu": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Mi Túc Thụ sits at **92.2nd Trúc Cơ percentile (1.762x median)** with `5/5` scoped mods matched and `0` dead—running the exact same strong `verdant-cycle-scripture` + `night-beside-the-tree` foundation as Lại Hoành Chi (`w20 #15`), but pivoted into a quieter sustain-and-speed shell.\n\nWhat works really well here: `bark-closes` merges seamlessly with `rooted-form` into the **`rooted-bark`** combined stance (`dampen_taken 25` + `2% HP/s` healing for 4s, with zero real penalty from `evade = 0`), while `the-forest-listens` guarantees her next hit cannot miss (`+500 accuracy`) and punishes Pressing foes with passive Wood stacks. Even better, she takes **`Bamboo Grove` (`+12.5% art_speed_pct [moc]`)**—one of the smartest tree picks for any `rooted-form` build because it directly neutralizes most of Rooted Form's `-20%` cast slow, accelerating her `seed-of-spring` -> `harvest-bloom` -> `second-spring` cycle on top of `Qi-Scattering Robe` (`force: 220`) and `Taproot`/`Climbing Vine`/`Weeping Willow` recovery.\n\nWhat pulls this down from `strong` to `7.0` solid are two glaring PoE dead-link choices: first, her G2 base `cham` weapon rolls **`needle-rain`** (`phys/metal`, 6-hit crit-Bleed split, 8s CD, `c_art=0.35`) on a build with **ZERO crit chance and ZERO Metal/Physical/Bleed scaling**! That weak 8s-CD needle toss dilutes her 7-art Wood rotation far worse than a snappy 3s `gourd-spout` or 2.5s `fan-gust`. Second, `Bamboo Staff` (`+15% basic_speed_pct`, `+8% accuracy`) is largely redundant on a 7-art caster who already gets `+500 accuracy` from `the-forest-listens`, and her entire 5-node tree adds zero Poison/Wood/Chaos damage scaling.",
+      "how_to_improve": "Swap the base `cham` (`needle-rain`) immediately for a Wood staff/gourd (`ho_lo` for fast 3s Seed-sprouting `gourd-spout`, or a pure utility catalyst with no off-element attack art) so her Wood rotation stops tripping over a 0.35c critless Bleed art! Replace `Bamboo Staff` (and optionally `Weeping Willow`) with `Venom Surge` or `Deep Rot` (`+16% [moc, debuff]`, `+20% duration`) to scale her Poison and Chaos `harvest-bloom` payoffs.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Root-Whisper Spike (Thụ Căn Ám Châm) — A 3.5s CD `[wood, poison, seal]` Wood-needle strike replacing `needle-rain` that consumes `the-forest-listens`'s guaranteed-hit buff to plant 2 `Seeds` and 3 Poison stacks at once."
+        ],
+        "new_items_or_sets": [
+          "Sleeve-Pot Seedling Vessel (Tụ Trung Miêu Bồn) — Named G2/G3 utility relic granting `+10% stack_effect_pct [moc, debuff]` and 'Secret Offering': every second you stay in `rooted-bark`, you bank 1 extra `Seed` (up to 4) and `the-forest-listens` also strips 1 buff from Pressing foes."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Deep-Root Listening (Thính Căn Vô Thanh) — While `the-forest-listens` is active, your `+500 accuracy` excess accuracy above 100% converts into `+1% Poison and Chaos damage per 10 excess accuracy` (+50% MORE!) on your next `[wood]` art; Closes: your `basic_speed_pct` is halved."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Combining `rooted-bark` (`dampen_taken 25` + `2% HP/s`), `Bamboo Grove` (`+12.5% [moc]` art speed offsetting `rooted-form`), and `Qi-Scattering Robe` builds a very clean sustain engine.",
+        "biggest_gap": "Zero-crit `needle-rain` (`0.35c`) clogs a 7-art rotation, while `Bamboo Staff` wastes a tree notable on basic speed and redundant accuracy alongside zero Poison damage nodes."
+      }
+    },
+    "te_tu_to": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Tề Tử Tô is a textbook Path of Exile **'insane passive tree undermined by a brutal skill-gem suppression nonbo'**! At first glance, her telemetry looks awesome—**89.2nd Trúc Cơ percentile (1.670x median)** with `14` matched scoped mods! Look at why she hits so hard: stacking four dedicated Poison notables (`Venom Surge`, `Poison Bloom`, `Black Seeds`, `Morning Glory`) on top of Tier 2 `emerald-haze-canon` and Tier 2 `rotting-canopy-canon` yields a whopping **+58% Wood debuff stack effect**, **+46% Wood debuff duration**, **+26% `[poison]` attack**, `+12%` curse duration, `+8%` health leech, and `+6%` Chaos attack!\n\n**NOW CATCH THE MASSIVE MECHANICAL NONBO ON HER 5-ART BAR:**\n1. **`rooted-form` EXPLICITLY SUPPRESSES `thorn-rain`!!** Out of only FIVE combat arts total (`second-spring`, `rooted-form`, `thorn-rain`, `blight-canker`, and zero-crit `needle-rain`), toggling her own stance (`rooted-form`) **COMPLETELY DISABLES `thorn-rain` (her primary 2.4c, 6-hit Poison stacker!!)**! That leaves her with ONLY `blight-canker` (6s CD, 2 Poison) and `rooted-form`'s passive 2 Poison/pulse to try to climb to `blight-canker`'s 15-Poison / 6-Stagnation empower!\n2. **Dead-Link Weapon & Glass Chassis**: Her base `cham` adds zero-crit `needle-rain` (`0.35c` Metal Bleed) with zero crit/Metal scaling; she equips **NO armor or ward piece** (`huong_lo` + `cham`) on a fragile `can_cot: 50` + `Alchemist (-2% HP)` frame paying `+8% art_cost_health_pct` from `rotting-canopy-canon`; `Callous` trims `-4.8% healing_pct`; `New Leaf` is farming filler; and `emerald-haze-canon` drops its usual dead `[moc, buff]` line.",
+      "how_to_improve": "Resolve the `rooted-form` / `thorn-rain` suppression immediately! Either drop `rooted-form` (or swap `emerald-haze-canon` for a stance-free Wood/Poison base) so `thorn-rain` fires every 5s to stack 6+ Poison per cast and supercharge `blight-canker` -> Withering at full cast speed, OR push `rotting-canopy-canon` to Layer 5+ (`bloodroot-pact` / `thornling-grove`) to replace zero-crit `needle-rain`! Replace her utility `huong_lo` with a real defensive robe/ward (`Qi-Scattering Robe`) and respec `New Leaf` into HP/art speed.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Perilla-Laced Salve (Tử Tô Độc Cao) — A 6s CD `[wood, poison, heal]` art replacing `rooted-form` that heals 6% HP while secretly slipping 3 Poison stacks and 2 Stagnation onto the foe—preserving `thorn-rain` while matching her poisoned-wound-pill secret!"
+        ],
+        "new_items_or_sets": [
+          "Sealed-Shelf Pill Mortar (Tàng Thư Độc Cối) — Named G2/G3 alchemist relic granting `+10% khi_huyet_pct`, `+8% crit_chance_pct [poison]`, and 'Heretic's Trace': converts `needle-rain` into pure Wood/Poison thorns that scale off `[poison]` modifiers and add 1 Stagnation per crit."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Bitter Canopy (Khổ Quả Hủ Lâm) — `rooted-form` no longer suppresses `thorn-rain`, and `thorn-rain` thorns each apply 1 `Stagnation` while `rooted-form` is active; Closes: `rooted-form` grants no health regeneration and no damage reduction."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A monstrously focused Poison/DoT passive tree (`+58%` Wood debuff effect, `+46%` duration, `+26%` Poison attack, 14 matched mods) turns every Poison tick into acid.",
+        "biggest_gap": "`rooted-form` explicitly locks out `thorn-rain` on a tiny 5-art bar, leaving her with zero-crit `needle-rain`, a dead `[moc, buff]` mod, and zero armor on a health-cost `can_cot: 50` frame."
+      }
+    },
+    "ngac_hai_tieu": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Ngạc Hải Tiêu is a classic Path of Exile **'three separate builds jammed onto a 10-skill bar with 4 dead tree mods'**! Yes, he still scrapes **88.6th Trúc Cơ percentile (1.659x median)** off raw Tier 2 + double Tier 1 stats, `Bone-Breaker`'s juicy `+50% resist_pen_pct [physical]`, and a brutal `3.45c` `anchor-drop`—but structurally this build is fighting itself on three fronts.\n\nFirst, look at the **dead-mod wreckage on his Metal (`kim`) tree**: **4 of his 11 scoped modifiers do literally nothing!** `Fine Steel` (`+6% crit [kim]`), `Taut String` (`+6% [kim]`), and **BOTH lines of `Drawn Bow`** (`+7.5% [kim]`, `+15% crit_damage [kim]`—a 100% blank notable!!) are ALL DEAD because he has **ZERO `[metal]`-tagged arts!** All 10 of his arts are `elem/water` or `phys/-`!\n\nSecond, look at the **10-art rotation bloat and stance clash**: `deep-lake-stance` (`states=[deep-lake]`) and `wash-the-feet` (`states=[wash-the-feet]`) do NOT coexist—toggling one immediately drops the other! Worse, sitting inside `deep-lake-stance` imposes **`-30% damage dealt`** on his Physical harpoon combo (`throw-the-iron` -> `haul-in`) and `anchor-drop`! And because `throw-the-iron` only applies `Bound` for **3 seconds**, having 10 arts competing for cooldowns ruins the tight `throw-the-iron` -> `haul-in` (`+60%` + `+15%/s` Bound held!) punish window AND starves `still-moon-tide-scripture`'s Tide/Water-stack cadence. There IS a killer core hiding here (`wash-the-feet` converting a big incoming blow into a body shield that triggers `brimming-cup`'s shield-break burst, plus `ninth-fathom` 1s invulnerability and `+50%` Physical pen)—it just needs 3–4 arts cut and a real tree!",
+      "how_to_improve": "Cut one entire technique to drop from 10 bloated arts to 6–7 tight ones: either drop `still-moon-tide-scripture` and go all-in on Physical Harpoon + Canglang Body (`throw-the-iron` -> `haul-in` -> `anchor-drop` with `+50%` Phys pen, `wash-the-feet`, and `ninth-fathom` without `-30%` Deep Lake tax!), OR drop `whale-line-harpoon` and commit cleanly to Water Tide + Body Shield! Immediately respec the 4 dead `[kim]` mods (`Fine Steel`, `Taut String`, `Drawn Bow`) into Physical attack, Body Shield (`Stone Bailey`/`Bulwark`), or Water attack.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Iron-Chain Winch (Thiết Tác Giảo) — A 4s CD `[metal, physical, harpoon]` strike that extends `Bound` by 2s and tags `throw-the-iron` and `haul-in` as `[metal]` while `line_held` is active—rescuing his Metal tree!"
+        ],
+        "new_items_or_sets": [
+          "Bought-Iron Whaling Anchor (Hải Tiêu Thiết Mao) — Named G2/G3 harpoon-anchor unique replacing base `mao` that grants `+15% attack_pct [physical]`, `+10% art_speed_pct [physical]`, and 'Taut Cable': `anchor-drop` gains `+35% MORE damage` and triggers immediately at half cooldown against a `Bound` foe."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Weighted Line (Trầm Tác Nhập Hải) — While a foe is `Bound`, `deep-lake-stance`'s `-30% damage dealt` penalty does not apply to `[harpoon]` or `[artifact]` arts, and `wash-the-feet` coexists with `deep-lake-stance`; Closes: your `evade_pct` and `escape_pct` are fixed at 0."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`throw-the-iron` (Bound) -> `haul-in` + `+50%` Physical pen (`Bone-Breaker`) + `wash-the-feet` hit-to-shield conversion is a cool maritime bruiser chassis.",
+        "biggest_gap": "Four completely dead `[kim]` tree mods (including a 100% blank `Drawn Bow` notable), 10-art rotation bloat, and `deep-lake-stance` overwriting `wash-the-feet` while taxing his harpoons `-30%` damage."
+      }
+    },
+    "hinh_lac_nhan": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Hình Lạc Nhạn is the **single biggest 'Wait, you forgot to socket a Sword gem?!' trap in `w21`!** On raw Elo she floats to **88.4th Trúc Cơ percentile (1.659x median)** purely because she's carrying a **Tier 3 Great Sect Main Canon (`sunset-cloud-canon`)** with `The Glow Deepens` (infinite uncapped `+4%` Earth damage per 6s on glow clock!), `sinking-weight` (2.6c -> 3.5x Earth seal + 2s universal delay), `last-light-on-the-field` (uncapped `+12% MORE` Earth damage per Earth stack consumed!), and `oars-together` (+20% art speed + 2 Slowed Time, directly helping `sinking-weight` unlock Step 2!).\n\n**NOW LOOK AT HER ENTIRE GEAR SET AND SWORD TREE — IT IS A 100% BRICKED GRAVEYARD:**\n- Count how many **`[sword]`-tagged combat arts** she has: **ZERO!** Neither `sunset-cloud-canon` nor `evening-song-of-the-boats` grants a single sword art, and because `lh-grey-walk-sword` is a **Named Unique** (not a generic `base phi_kiem`), it does NOT roll `flying-sword-strike`!\n- That single missing tag bricks **SIX of her nine scoped modifiers AND her entire unique weapon AND her 2pc set bonus**:\n  1. `lh-grey-walk-sword`: `+12% [sword]`, `+6% speed [sword]`, `+4% crit [sword]` — **ALL THREE MODS 100% DEAD!**\n  2. 2pc `Three Hundred Paces` (`Breath Held`): `+6% [sword]` — **DEAD!** And its entire set effect (*'while you carry poison/miasma, your **sword arts** are 15% faster, and each **sword hit** sheds 1 poison/Corpse Rot'*) — **COMPLETELY UNTRIGGERABLE!**\n  3. `Sword Rack` (`+6% [sword]`) & `Flying Sword` (`+10% speed [sword]`) — **BOTH SWORD LINES DEAD!**\n\nHer `build_note` literally says *'sword first, cloud second'*, yet mechanically she has zero sword arts and fights purely as a Tier 3 Earth/Song caster wearing a useless stat-stick sword!",
+      "how_to_improve": "Fix this immediately by either attaching an innate `[sword, earth]` combat art directly onto `lh-grey-walk-sword` (or swapping `evening-song-of-the-boats` for a real Lạc Hà Earth-Sword technique!) so ALL SIX dead `[sword]` mods AND her 2pc `Breath Held` miasma-cleansing set bonus suddenly roar to life! Also swap `Gate of Faith` (`breakthrough_chance`) for Earth/Sword crit or defense.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grey-Walk Cutting Arc (Hôi Hành Kiếm Quang) — An innate 3s CD `[sword, earth, quick]` art granted by `lh-grey-walk-sword` (or a Lạc Hà sword aux) that lays 2 Earth debuff stacks, adds `+1.5s` to `glow_clock` on hit, and activates ALL SIX dead `[sword]` mods plus 2pc `Breath Held`!"
+        ],
+        "new_items_or_sets": [
+          "Three Hundred Paces 2pc Fallback Clause — Update `Breath Held` so basic sword attacks OR `[earth]` arts while wielding `lh-grey-walk-sword` count as sword hits for shedding Poison/Corpse Rot if no `[sword]` active art is slotted."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Sunset Edge (Lạc Hà Kiếm Ý) — Your `[earth]` arts with `c_art > 0` gain the `[sword]` tag and inherit `[sword]` attack, speed, and crit modifiers at 100% value while a `phi_kiem` weapon is equipped; Closes: your `healing_pct` is reduced by 25%.",
+          "Named Weapon Art-Retention Rule — Named uniques built on weapon bases (`phi_kiem`, `an`, `phu`) should either carry a signature art or explicitly inherit the base weapon's common art so equipping a unique weapon NEVER removes your only matching-tag skill!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier 3 `sunset-cloud-canon` (`The Glow Deepens` uncapped clock scaling + `sinking-weight` + `last-light-on-the-field`) paired with `oars-together`'s `+20%` speed and Slowed Time is a wicked Earth-nuke engine.",
+        "biggest_gap": "Owning ZERO `[sword]` arts bricks ALL THREE mods of `lh-grey-walk-sword`, her entire 2pc `Breath Held` set effect, and both Sword tree notables (6/9 scoped mods dead!)."
+      }
+    },
+    "biet_tri_phan": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Biệt Tri Phản hits **87.5th Trúc Cơ percentile (1.619x median)** with `3/3` scoped mods matched and `0` dead—running the exact same Tier 2 `still-moon-tide-scripture` + `undertow-litany` **Mana-Overflow / Tide / Water-Stack / CDR** engine we saw on Kết Đan ruin-digger Phàn Cổ Đăng (`w19 #15`), upgraded with a cheeky Trúc Cơ weapon twist!\n\nLook at why the core loop still shreds at Trúc Cơ: `marrow-to-dew` (5% HP -> 20%+ linh lực + 2 Water + 1.5% linh lực on every heal) and `drag-of-the-deep` (Slowed Time -> linh lực return + unlocks `gathering-wave`'s crest!) constantly top off his mana so `brimming-cup` (10% linh lực + 10% body shield + 2 Water) overflows into free hits! Every Water art and heal builds uncapped `Tide` for `swelling-tide-palm` (5 waves + free hits per Water stack) and `deep-lake-stance` exits, while `seep-through-palm` shaves 0.4s off cooldowns every hit! And his G2 `tien_tieu` adds **`coin-shot` (1s CD, 0.02 cost, `1.48c`!)**—acting as an instant, machine-gun trigger to pop `gathering-wave`'s banked waves on demand!\n\nWhat keeps this at `7.0` solid instead of `8.5` strong? First, **half of his 4-node tree is non-combat filler**: `Water Eye` (`breakthrough +0.8`, `than_thuc +3`) and `Cardinal Points` (`travel_speed +13.3`, `escape +4`) contribute zero combat DPS or mitigation, leaving him with zero Water damage, crit, pen, or body shield on tree/gear! Second, spamming 1s-CD `coin-shot` (`phys/-`, `[kim]`) inside `deep-lake-stance` eats the `-30%` damage penalty, drains mana right when `brimming-cup` wants to overflow, and doesn't generate `Tide`.",
+      "how_to_improve": "Respec `Water Eye` and `Cardinal Points` into Water damage/pen (`Swell`, `Breaker`) or Body Shield (`Stone Bailey`, supercharging `brimming-cup`'s shield-break bursts!). Either lean into `coin-shot` with a Water-conversion/mana-on-hit weapon or drop `coin-shot` for a pure Water catalyst so his 7-art Mana-Overflow loop never leaks linh lực or misses `Tide` stacks.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Blood-Bounty Talisman Coin (Huyết Thưởng Tiền) — A 2s CD `[water, blood, quick]` upgrade to `coin-shot` that pays 2% HP instead of linh lực (never breaking `brimming-cup` overflow!), counts as a Water art for `Tide`, and triggers `marrow-to-dew`'s low-HP bonus."
+        ],
+        "new_items_or_sets": [
+          "Night-Rain Blood-Tally Coin-String (Dạ Vũ Huyết Tiền Xâu) — Named G2/G3 `tien_tieu` unique granting `+10% attack_pct [thuy]`, `+6% leech_health_pct`, and 'Dry Cellar Ledger': every 3rd `coin-shot` restores 4% linh lực and triggers `gathering-wave` without spending banked waves."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Blood-Tide Alchemist (Huyết Triều Đan Tâm) — Paying health for an art (`marrow-to-dew` or blood arts) immediately triggers `brimming-cup`'s overflow hit even if linh lực is below 100% and adds +1 `Tide`; Closes: your natural `linh_luc_regen_pct` is halved."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier 2 `still-moon-tide-scripture` + `undertow-litany` Mana-Overflow/Tide/CDR engine paired with 1s-CD `coin-shot` wave-popping and zero dead mods hits 87.5th Trúc Cơ percentile.",
+        "biggest_gap": "Half his passive tree (`Water Eye`, `Cardinal Points`) is non-combat travel/breakthrough filler with zero Water damage/pen scaling, and `coin-shot` bleeds mana against `brimming-cup` overflow."
+      }
+    },
+    "ly_tang_ky": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Lý Tang Ký pulls off one genuinely delightful PoE trick that even Thúy Vi's Nguyên Anh Sect Head missed: **she actually turns `[moc, buff]` stack-effect scaling ON (`8/8` scoped mods matched, `0` dead!!)** Sitting at **84.6th Trúc Cơ percentile (1.555x median)** even at Trúc Cơ stage 0, her combo between `verdant-cycle-scripture` (`seed-of-spring` + `rooted-form` + `second-spring`) and `evening-haze-furnace` (`dusk-haze` + `bank-the-furnace`) is conceptually super neat: `dusk-haze` leaves `rooted-form` intact while generating **+1 self Wood buff stack, +1 foe Poison stack, and +1 Slowed Time EVERY SECOND for 6s**, directly feeding `evening-haze-furnace`'s `+10% stack_effect [moc, buff]` and `+12% stack_duration [moc]` while 3s-CD `gourd-spout` (`2.46c`) rapidly sprouts `seed-of-spring` Seeds!\n\nNow look at why this stays at `6.5` solid instead of climbing into `8.0+`: first, **FOUR OF HER FIVE PASSIVE TREE NOTABLES ARE PURE NON-COMBAT FILLER!** `Lingzhi Cap` (`pill_effect`, `breakthrough`), `Fairy Ring` (`lifespan`, `khi_van`), `Lingzhi Ring` (`pill_effect`, `dan_doc_res`), and `Drifting Seed` (`co_duyen`, `travel_speed`) give almost zero dueling power—only `Bitter Berries` (`+8% healing`, `+8% poison`) shows up to fight! Second, **`bank-the-furnace` cannibalizes her own Wood stacks**: ending `dusk-haze` early to eat ALL self Wood buff stacks for a burst heal directly starves `seed-of-spring`'s 8-Wood-stack 3.5x empower AND `rooted-form`'s 10-Wood-stack bonus Poison! Third, she's only Layer 5/9 on `verdant-cycle` (missing `harvest-bloom`!), wears zero armor/ward (`ho_lo` + `nhan` on `can_cot: 44`), and `Callous` cuts `-4.8% healing_pct`.",
+      "how_to_improve": "Respec the four out-of-combat pill/lifespan/travel notables (`Lingzhi Cap`, `Fairy Ring`, `Lingzhi Ring`, `Drifting Seed`) into `Bamboo Grove` (`+12.5% [moc]` art speed), `Deep Rot`, `Taproot`, and `Venom Surge`! Push `verdant-cycle-scripture` to Layer 6+ to unlock `harvest-bloom`, swap her plain ring for a real armor/ward (`Qi-Scattering Robe`), and either keep `dusk-haze` rolling without early `bank-the-furnace` wipes or add a payoff that converts banked furnace heals into Chaos/Poison bursts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Smouldering Graft-Smoke (Tang Ký Dược Yên) — A 5s CD `[wood, poison, buff]` art that converts 50% of `bank-the-furnace`'s overhealing into instant Poison stacks on the foe and restores 4 self Wood stacks so `rooted-form` and `seed-of-spring` don't get starved!"
+        ],
+        "new_items_or_sets": [
+          "Grafted-Mistletoe Herb Gourd (Tang Ký Phục Linh Hồ) — Named G2 unique gourd granting `+12% stack_effect_pct [moc, buff]`, `+10% khi_huyet_pct`, and 'Keep the Embers': `bank-the-furnace` consumes only HALF your self Wood buff stacks instead of wiping the entire pile."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Medicinal Hearth (Dược Lô Dư Hỏa) — Your `pill_effect_pct` modifiers also apply to `[wood, heal]` healing and `dusk-haze` Poison damage at 100% value; Closes: you cannot use `physical` artifact weapon arts (`gourd-spout`)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`dusk-haze` coexisting with `rooted-form` to generate self Wood buff stacks, foe Poison, and Slowed Time every second cleanly activates `+10% [moc, buff]` scaling (8/8 matched, 0 dead).",
+        "biggest_gap": "Four of five passive tree notables are pure pill/lifespan/travel filler, `bank-the-furnace` wipes the self-Wood stacks `seed-of-spring` and `rooted-form` need, and she lacks both armor and `harvest-bloom`."
+      }
+    },
+    "khuong_han_ly": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Khuông Hàn Ly hits **81.7th Trúc Cơ percentile (1.501x median)** with `6/6` scoped mods matched and `0` dead—riding the always-potent Layer 9/9 `verdant-cycle-scripture` (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) plus a heavy `3.2c` `seal-slam` and a snappy 2s-CD `backwash-seal` (`1.4c`) that doubles nicely as a fast Seed-sprouter for `seed-of-spring`!\n\nFrom a PoE optimization standpoint, however, **half her character sheet is investing in stats her build literally cannot use**:\n1. **+22.2% `formation_power_pct` With ZERO Formation Arts!** She spends THREE of her six tree notables (`Nine Palaces`, `Palace Gate`, `Gatehouse`) plus `Array mind` (+8%) and `Formation master` (+1.2%) stacking Formation Power—yet **NOT A SINGLE ONE OF HER 6 ARTS HAS THE `[formation]` TAG OR LAYS AN ARRAY!** Even her utility gear (`base ky` flag) adds zero combat defense or array proc!\n2. **Lonely `backwash-seal` Echo**: Read `backwash-seal` (*'Every 3rd Water art you fire is followed by a backwash... Heavy arts make the best echoes'*). Because `backwash-seal` is her **ONLY Water art**, it can only ever echo its own light `1.4c` hit for `0.7c`—and `returning-wake-verse`'s `+10% crit_damage_pct [thuy]` sits on **0% crit chance**! Add zero body armor/shield on a soft `can_cot: 48` frame and `Diligent` (`-4.8% healing_taken`), and this build is purely getting carried by `verdant-cycle-scripture`.",
+      "how_to_improve": "Either commit to her Array Hall identity by swapping `returning-wake-verse` for an actual Earth/Water Formation canon (`armillary-array-canon` or `flooded-field-verse`, turning on her array flavor and adding a second Water/Field synergy!) OR respec all three dead Formation notables (`Nine Palaces`, `Palace Gate`, `Gatehouse`) into `Bamboo Grove` (`+12.5% [moc]` art speed), `Deep Rot`, and `Leaf Shield`/`Thorn Hedge`! Swap her utility `ky` flag for a real armor/ward piece (`Qi-Scattering Robe` or `Black Tortoise Shell`).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "River-Mouth Crossing Flag (Giang Khẩu Trận Kỳ) — A 6s CD `[water, formation, seal]` array art that scales its ward and Slowed Time off `formation_power_pct` AND counts as a heavy Water art for `backwash-seal` echoes—fixing BOTH halves of her kit at once!"
+        ],
+        "new_items_or_sets": [
+          "Cold-Glass Retuned Pennant (Hàn Ly Trận Kỳ) — Named G2/G3 `ky` unique granting `+10% khi_huyet_pct`, `+8% art_speed_pct [thuy]`, and 'Marked Node': your `backwash-seal` echoes inherit `formation_power_pct` as `% MORE damage` and can echo `harvest-bloom` as if it were a Water art!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Living Array-Grid (Sinh Mộc Bố Trận) — Your `[wood]` fields and `rooted-form` count as `[formation]` arrays, scaling their Poison/Seed output by `formation_power_pct` and letting `backwash-seal` count `[wood]` casts toward its 3rd-cast echo; Closes: your `seal-slam` and non-elemental weapon arts deal 50% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "2s-CD `backwash-seal` provides a zero-dead-mod rapid Seed-sprouter for Layer 9/9 `verdant-cycle-scripture` alongside a heavy `3.2c` `seal-slam`.",
+        "biggest_gap": "Three passive notables and two traits stack `+22.2% formation_power_pct` on a kit with zero formation arts, while lonely `backwash-seal` has no heavy Water art to echo and she wears zero armor."
+      }
+    },
+    "su_niem_huynh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Sử Niệm Huỳnh showcases one of *Ten Thousand Daos*'s crispest **Path of Exile Burn-Stack & Detonation** engines (`red-sun-scripture` + `morning-sun-feather-fan`), hitting **81.1th Trúc Cơ percentile (1.491x median)** with a well-layered defensive twist (`Golden Light Shield` + `Phoenix Nest`/`Phoenix Down` + `Crimson Tail`).\n\nLook at why the 6-art Fire core is legitimately thrilling PoE buildcraft:\n1. **Self-Sustaining `brazier-form` + `healing_taken_pct`**: `brazier-form` grants **+15% MORE damage**, 8% less damage taken, 2 Burn retaliation when hit, and heals on every Burn tick! By stacking `Phoenix Nest` (+0.4 regen, +8% healing taken) + `Phoenix Down` (+6.6% HP, +8% healing taken) = **+16% `healing_taken_pct`** alongside `Golden Light Shield` and `wing-screen` (-25% next hit taken + 1 Burn), she turns enemy aggression into sustained Burn-heal recovery!\n2. **The `hundred-plumes` -> `Heat` -> `furnace-heart` -> `twin-flame-echo` Detonation Chain**: `flint-volley` (3 charges, quick Fire hits) stacks `+4%` art speed per cast to counter `brazier-form`'s `-15%` slow; `hundred-plumes` fires **6 burning feathers** once the foe has 5+ Burn—generating **+6 uncapped `Heat` (+6% MORE Fire damage!) AND +6 Burn stacks in a single cast!** Then `furnace-heart` vents at 4 Heat + 15 Burn for **2.5x + up to 60 Burn stacks detonated as individual Fire free hits**, and `twin-flame-echo` blooms at 3 flames for **2.2x + a 75% echo of your last art**!\n\nWhat keeps this build at `7.5` strong (below Đằng Phi Diễm's `8.5` speed/crit version)? Her `Wood and Fire` notable wastes `+6% [moc]` on a kit with zero Wood arts (`1` dead mod), her tree adds zero Fire art speed or crit to push past `brazier-form`'s `-15%` slow, `Peaceable` (`-6% status_resist`) + `Diplomat` (`-2% HP`) nibble at her defenses, and `fan-gust` (`phys/-`) doesn't generate `Heat`, `Twin`, or Burn.",
+      "how_to_improve": "Swap `Wood and Fire` (dead `[moc]` half) for `Sun Crow's Wing` (`+12.5% art_speed [hoa]`, `+4.5% [hoa]`) so `brazier-form`'s `-15%` cast slow is completely erased and her 3-second `twin-flame-echo` / `furnace-heart` windows trigger reliably! Upgrade her base `phien` to a Fire-tagged fan (or drop `fan-gust`) so every cast feeds `Heat` and `Twin`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Vein-Wall Ember Gust (Đan Sơn Hỏa Phiến) — A 2.5s CD `[fire, fan, quick]` Fire-converted upgrade to `fan-gust` that counts as a quick Fire art for `flint-volley`'s `+4%` stacking haste and adds 1 `Heat` + 1 Burn stack."
+        ],
+        "new_items_or_sets": [
+          "Vein-Fort Phoenix Buckler (Đan Mạch Phượng Thuẫn) — Named G2/G3 shield unique granting `+12 block_rating`, `+10% healing_taken_pct`, and 'White-Banner Ember': whenever `wing-screen` or a block mitigates a blow, apply 2 Burn stacks and gain 1 `Heat`."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Hearth-Guard Phoenix (Thủ Lô Phượng Hỏa) — Every Burn tick heal from `brazier-form` that overheals converts 50% into a Fire Ward (up to 15% max HP) and adds +1 `Heat` every 3 ticks; Closes: your `furnace-heart` vent burns off only half of the foe's Burn stacks (preserving Burn sustain)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "6-feather `hundred-plumes` feeding uncapped `Heat` and 60-Burn `furnace-heart` detonations + `twin-flame-echo` 75% replays, backed by `+16% healing_taken_pct` amplifying `brazier-form` Burn-tick heals.",
+        "biggest_gap": "One dead `[moc]` tree mod (`Wood and Fire`), zero tree cast speed to erase `brazier-form`'s `-15%` slow, and a plain Physical `fan-gust` that fails to build `Heat` or `Twin`."
+      }
+    },
+    "dang_phi_diem": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Compare the three Phượng Minh Cung Fire-fan builds in `w21` (`#310` vs `#311` vs `#313`) and **Đằng Phi Diễm (`#311`) jumps off the page as the cleanest Path of Exile offensive optimizer of the bunch!** Even at **Trúc Cơ stage 1** with zero body armor (`phien` + `nhan`), she matches stage 2 `#310` at **80.3rd Trúc Cơ percentile (1.468x median)** with **13/13 scoped mods matched and ZERO dead mods!**\n\nLook at why her PoB math sings:\n1. **Blistering Cast-Speed Overdrive (+42.5% Base Fire Speed!)**: She stacks `red-sun-scripture` (`+10% [fire]`), `morning-sun-feather-fan` (`+10% [hoa]`), `Sun Crow's Wing` (`+12.5% [hoa]`), and `Crow Over the Sun` (`+10% [hoa]`)—BEFORE even counting `flint-volley`'s stacking `+4%` haste! That doesn't merely erase `brazier-form`'s `-15%` art speed tax; it launches her to **+27.5%+ net cast speed INSIDE Brazier Form**, ensuring that every single 3-second combo window (`flint-volley` Flashfire, `furnace-heart` 2-arts-in-3s vent, and `twin-flame-echo` 3-arts-in-3s 75% replay!) fires like a machine gun!\n2. **Multiplicative Fire Crit + Mono-Element Scaling**: Adding `Sun Disc` (`+6% crit [fire]`, `+20% crit_dmg [hoa]`) + `Crow Over the Sun` (`+20% crit_dmg [hoa]`) + `morning-sun-feather-fan` (`+4% crit [hoa]`) + `One-element devotee` (`+6% [hoa]`) + `damage_more +3 [fire]` + `brazier-form` (+15% MORE) + uncapped `Heat` (+1% MORE/stack) creates a genuine multi-bucket PoE crit-burn blender across 6-hit `hundred-plumes` and 60-hit `furnace-heart` vents!\n3. **Sustain Included**: Keeping `Phoenix Nest` + `Phoenix Down` (`+16% healing_taken_pct`) supercharges `brazier-form`'s Burn-tick healing.\n\nHer only true gaps keeping her from a 9.0–9.5 are wearing a plain `nhan` ring instead of a defensive ward/armor (leaving her glass-cannon vulnerable to Trúc Cơ burst) and carrying plain Physical `fan-gust` on a 'Fire and nothing else' bar.",
+      "how_to_improve": "Swap the plain G2 `nhan` ring for a Fire-attuned defensive armor/ward (`Black Tortoise Shell` or `Golden Light Shield`) so her Trúc Cơ stage 1 frame survives burst long enough for `furnace-heart` + `twin-flame-echo` to wipe the arena! Add a Fire-tagged fan weapon (replacing Physical `fan-gust`) so 100% of her casts scale off her `+42.5%` Fire speed, `+40%` Fire crit damage, and `Heat`/`Twin` counters.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Scorched-Sleeve Snap (Chước Tụ Phiến) — A 2s CD `[fire, fan, quick]` replacement for `fan-gust` that lays 1 Burn stack, triggers `flint-volley`'s `+4%` stacking haste, and benefits from her `+42.5%` Fire speed and `+40%` Fire crit multiplier!"
+        ],
+        "new_items_or_sets": [
+          "Ash-Seat Scorched Fan (Hôi Tọa Chước Phiến) — Named G2/G3 fan unique granting `+10% crit_chance_pct [hoa]`, `+8% art_speed_pct [hoa]`, and 'Black-Stone Drill': every critical feather from `hundred-plumes` adds +2 `Heat` and reduces `furnace-heart`'s cooldown by 0.25s."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Solar Ignition (Thái Dương Bộc Diễm) — Your Fire art speed above 100% also increases Burn tick rate at 100% value, and critical strikes with `[fire]` arts apply 1 additional Burn stack; Closes: you lose `-150` Cold resistance and `brazier-form`'s 8% damage reduction."
+        ]
+      },
+      "highlights": {
+        "best_thing": "13/13 matched scoped mods with `+42.5%` Fire art speed, `+10%` Fire crit, `+40%` Fire crit damage, and `+16%` healing taken turn `hundred-plumes` -> `furnace-heart` -> `twin-flame-echo` into a machine-gun Fire blender.",
+        "biggest_gap": "Equipping a plain ring instead of a defensive armor/ward leaves her fragile at Trúc Cơ stage 1, and Physical `fan-gust` sits outside her Fire scaling loop."
+      }
+    },
+    "pho_cuong_dau": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Phó Cương Đẩu is a **genuine Path of Exile designer's delight**—easily one of the most mechanically inventive **Clockwork-Array / Composed-Turret** builds in the entire game! Ignore the modest 79.4th Trúc Cơ percentile (1.452x median) for a second and look at his spotless **`11/11` matched scoped mods (`0` dead)** and how every single button turns the gears of **`The Twelve Hours`**:\n\n1. **The 5-Second Armillary Clockwork (`The Twelve Hours` + `ring-of-the-hour` + `the-handle-turns`)**: `ring-of-the-hour` (5s CD, 14s duration) drops an Earth ring in the current 5s hour (`8%` less damage taken + `0.4c` Earth/s; doubles to `16%` less damage taken + 2 rings). When rings from **three distinct 5s hours** stand simultaneously, **`The Twelve Hours` turns**—refreshing ALL rings, refreshing all Earth stacks, adding a fresh 12s ring pulse, AND adding **+6% MORE damage and 1 Slowed Time/s for every hour beyond two!** Meanwhile, `the-handle-turns` (6s CD) adds another ring in the current hour, resets `the-stars-bow` to 8s, refreshes Earth stacks, and delays the foe's soonest art by 0.3s!\n2. **Surgical Formation Speed Tree**: Taking BOTH `Quicksand Array` (`+10% art_speed [formation]`, `+6% [formation]`) AND `Array Drill` (`+10% art_speed [formation]`, `+8% acc`) hands him **+20% Formation art speed**, accelerating `ring-of-the-hour`, `the-stars-bow` (8s Composed Field: -0.3s art delay every 3s, +1 Earth/s, +1 Slowed Time/s), and `the-handle-turns` right into 3-hour lock-in! Even `Heavy as a Mountain` (`+6% [slow]`, `+6.6% HP`) matches his `3.2c` `seal-slam`!\n3. **Composed Heavy Payoff**: Because his whole rotation stays Composed, `fixed-pole` easily crosses its 3s Composed threshold for `+25%` timer resistance, an Earth damage buff, and a **3.45c** Earth nuke!\n\nWhy `8.5` strong and only 79.4% Elo? He wears ZERO armor/ward (`ky` + `an` on a `can_cot: 54` `tran_su` frame with `Diligent -4.8% healing_taken`), his `+17.2% formation_power_pct` (`Array Foundation`, `Gazing Peak`, traits) lacks a clear direct multiplier on ring DPS/DR, and 10–15s ramp time can get rushed by fast Trúc Cơ burst.",
+      "how_to_improve": "Swap his plain utility `ky` flag for a real defensive body armor/shield (`Black Tortoise Shell` or `Golden Light Shield`) so he consistently survives the 10–15 second ramp until `The Twelve Hours` turns! Pair him with a Formation-Power scaling hook (or swap `Array Foundation`/`Gazing Peak` for `Stone Bailey`/`Earthen Gate` survivability) so his defensive floor matches his brilliant clockwork ceiling.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Star-Iron Pendulum Ward (Tinh Thiết Chung Hộ) — A reserve art (15% linh lực) that converts `formation_power_pct` into flat ring damage and grants a 4% body shield every time a new 5-second hour begins."
+        ],
+        "new_items_or_sets": [
+          "Skimmed Star-Iron Disc (Tinh Thiết Trận Bàn) — Named G2/G3 array disc replacing base `ky` that grants `+12% khi_huyet_pct`, `+10% art_speed_pct [formation]`, and 'First Hour Drawn': starts every duel with 1 Hour-0 `ring-of-the-hour` already laid so `The Twelve Hours` turns 5 seconds earlier!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Grand Armillary (Chu Thiên Tuyền Cơ) — Your `formation_power_pct` applies as `% MORE damage` to `ring-of-the-hour` pulses and adds `+1%` less damage taken per active ring; Closes: you cannot use `movement` or `escape` arts and `evade_pct` is 0.",
+          "Live `formation_power_pct` Scaling Audit — Ensure all `[formation]` pulsing arrays (`ring-of-the-hour`, `the-stars-bow`) scale both their pulse coefficients and damage reduction directly off `formation_power_pct`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-dead-mod (`11/11`) clockwork brilliance: `+20%` Formation art speed chains `ring-of-the-hour`, `the-stars-bow`, and `the-handle-turns` into an escalating `The Twelve Hours` Slowed-Time/Earth-stack engine.",
+        "biggest_gap": "Zero defensive armor/ward on a `can_cot: 54` frame makes surviving the 10–15s three-hour ramp risky, while `+17.2% formation_power_pct` lacks explosive direct ring scaling."
+      }
+    },
+    "hung_diem_nhi": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Hùng Diễm Nhi is the **tanky Trúc Cơ stage 0 bruiser variant** of Phượng Minh Cung's killer `red-sun-scripture` + `morning-sun-feather-fan` kit—matching stage 2 `#310` at **79.3rd Trúc Cơ percentile (1.447x median)** purely off superior body fundamentals!\n\nLook at how her chassis supports the Fire-fan engine: `can_cot: 76` + `Robust` (+4% HP) + `Body-tempered` (+6% HP, +4% defense) + G2 `Black Tortoise Shell` (`phys: 70.2`) + four HP/heal-taken notables (`Phoenix Nest`, `Phoenix Down`, `Cinder Petals`, `Fire-Tempered Body` = `+19.8% HP`, `+16% healing_taken_pct`, `+300` Fire res!) make her WAY harder to burst down than glass-cannon Đằng Phi Diễm (`#311`), giving `brazier-form` (heal on every Burn tick, 2 Burn retaliate when hit, 15% MORE damage, 8% less damage taken) plenty of time to feed `hundred-plumes` -> `furnace-heart` -> `twin-flame-echo`!\n\nHowever, compare her tree directly to Đằng Phi Diễm's and you see why she scores `7.0` solid rather than `8.5`: first, `Fire and Earth` wastes **`attack_pct +6 [tho]`** (1 dead mod—she has zero Earth arts!). Second, spending TWO full notables (`Cinder Petals` and `Fire-Tempered Body`) to stack **+300 Fire resistance** is massive elemental over-indexing outside of Phượng Minh mirror matches, leaving her with **ZERO art speed and ZERO crit** on her passive tree! Without tree cast speed to erase `brazier-form`'s `-15%` slow, her 3-second `twin-flame-echo` and `furnace-heart` windows fire far less often than `#311`'s, and `fan-gust` (`phys/-`) still sits outside her Fire counters.",
+      "how_to_improve": "Swap `Fire and Earth` (dead `[tho]` half) and one of the redundant `+150` Fire-res notables (`Cinder Petals`) for `Sun Crow's Wing` (`+12.5% art_speed [hoa]`, `+4.5% [hoa]`) and `Crow Over the Sun` (`+10% art_speed [hoa]`, `+20% crit_dmg [hoa]`)—keeping her beefy `the_tu` + `Black Tortoise Shell` survivability while unlocking `#311`'s blistering cast-speed cadence!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Vent-Lip Tackle (Hỏa Khẩu Tràng) — A 4s CD `[fire, body, quick]` strike replacing `fan-gust` that scales off `khi_huyet_pct`, lays 2 Burn stacks, and converts 10% of your Fire resistance above 100 into flat Fire penetration!"
+        ],
+        "new_items_or_sets": [
+          "Vent-Tempered Bronze Corselet (Hỏa Khẩu Đồng Giáp) — Named G2/G3 armor unique granting `+12% khi_huyet_pct`, `+150 resist_pct [fire]`, and 'Excess Heat': every 50 points of Fire resistance you hold grants `+5% art_speed_pct [fire]` and `+1` extra Burn stack on `brazier-form` retaliation—immediately turning her `+300` Fire-res tree into a PoE Chieftain/Nebuloch stat-stacker!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Overcapped Furnace (Dư Hỏa Luyện Thể) — Your Fire resistance above the cap is not wasted: gain `+1% MORE Fire damage` and `+0.5% art_speed_pct [fire]` per 15 Fire resistance over 100; Closes: your `cold` resistance is reduced by 100."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A beefy `can_cot: 76` + `Black Tortoise Shell` + `+16% healing_taken_pct` bruiser chassis lets a Trúc Cơ stage 0 Fire-fan match stage 2 elders via `brazier-form` Burn-heal sustain.",
+        "biggest_gap": "One dead `[tho]` mod (`Fire and Earth`), redundant `+300` Fire-resistance over-investment, and zero tree cast speed to counter `brazier-form`'s `-15%` slow."
+      }
+    },
+    "kieu_vong_hai": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Kiều Vọng Hải hits **79.3rd Trúc Cơ percentile (1.447x median)** with `8/8` scoped mods matched and `0` dead—and unlike Khuông Hàn Ly (`#309`), she ACTUALLY gives `backwash-seal` a real Water ecosystem to play in!\n\nLook at what clicks nicely: with FOUR Water arts (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, and 2s-CD `backwash-seal`) backed by **+21% Water art speed** (`still-moon-tide` +12%, `returning-wake` +9%), `backwash-seal` echoes every 3rd Water cast at 50% power + 2% linh lực! Echoing `brimming-cup` doubles her linh lực overflow hits and body shields, echoing `gathering-wave` double-stacks banked waves, and her two offensive Water notables—**`Swell`** (`+6% [thuy]`, `+60 cold pen`!) and **`Breaker`** (`+6% [thuy]`, `+6% crit [thuy]`)—pair cleanly with `returning-wake-verse`'s `+10% crit_damage [thuy]` and `Qi-Scattering Robe` (`force: 220`).\n\nTwo clear PoE flaws hold this 5-art shell down to `6.5` solid: first, stopping `still-moon-tide-scripture` at **Layer 5/12 leaves out `swelling-tide-palm`**, which is the scripture's primary **Tide generator** (*'Every Water art you fire, and every time you are healed, adds a Tide'*)! Without `swelling-tide-palm`, her ONLY source of `Tide` is sitting inside `deep-lake-stance` (taking a `-30%` damage tax!), dramatically slowing `gathering-wave`'s crest and `brimming-cup`'s Step 1/2! Second, **HALF of her 4-node passive tree (`Misty Rain` and `Cardinal Points`) is 100% world-map travel/escape filler** (`+26.6% travel_speed`, `+8% escape`) doing literally nothing in combat, and `seal-slam` (`phys/-`, 3.2c) doesn't benefit from her Water speed/crit/pen or `backwash-seal`.",
+      "how_to_improve": "Push `still-moon-tide-scripture` one layer higher to unlock `swelling-tide-palm`—instantly supercharging her `Tide` generation so `gathering-wave` crests and `brimming-cup` steps fire nonstop without camping `deep-lake-stance`! Respec `Misty Rain` and `Cardinal Points` out of world-map travel speed into Water crit/attack (`Rolling Waves`) or Body Shield (`Stone Bailey`) to scale `brimming-cup`'s shield-break bursts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Captain's Billow-Seal (Hải Thuyền Triều Ấn) — A 4.5s CD `[water, seal, heavy]` replacement for `seal-slam` (`c_art=2.6`) that converts 100% to Water and adds +2 `Tide`, giving `backwash-seal` a true heavy Water nuke to echo!"
+        ],
+        "new_items_or_sets": [
+          "Oiled-Canvas Captain's Coat (Du Bố Thuyền Bào) — Named G2/G3 body unique granting `+10% body_shield_pct`, `+10% attack_pct [thuy]`, and 'Copied Charts': converts 50% of your `travel_speed_pct` into `art_speed_pct [thuy]` (turning `Misty Rain` and `Cardinal Points` into legit combat haste!)."
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Undertow Backwash (Hồi Lưu Quán Triều) — Every `backwash-seal` echo also grants +2 `Tide` and +1 Water stack, and your `escape_pct` grants `+1% crit_chance_pct [thuy]` per 2% escape; Closes: you cannot use `escape` arts in combat."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Running four Water arts with `+21%` Water speed lets `backwash-seal` echo `brimming-cup` overflows and `gathering-wave` stacks cleanly alongside `Swell`/`Breaker` pen and crit (0 dead mods).",
+        "biggest_gap": "Stopping at Layer 5 misses `swelling-tide-palm` (starving `Tide` generation), and 50% of her passive tree (`Misty Rain`, `Cardinal Points`) is pure world-map travel/escape filler."
+      }
+    },
+    "giang_hoi_lan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Giang Hồi Lan brings a **nasty, surgical Path of Exile Ward-Shattering Combo** to Trúc Cơ (77.6th Realm Percentile, 1.427x median) with **12/12 scoped mods matched and ZERO dead mods!** Look past his slightly lower Elo (he lacks the healing walls of `verdant-cycle` or `geese-stance`) and trace the exact mechanical beauty of his 5-art kill sequence:\n\n1. **Massive Water Penetration -> 10-Hit Ward Shatter (`a-thousand-washings` + `backwash-seal`)**: `a-thousand-washings` splits into **4 Water hits**, and EVERY Water hit you land adds 1 `Washing` stack (`+15` Water pen per stack, up to `+135`—stacking with `washing-waves-canon`'s `+30` and `Swell`'s `+60` for **+225 total Water penetration!!**). On the **10th Water art hit**, the stacks clear and **your next damaging art pierces wards (`bypass 0.5, pierce 75%, +300 pen`)!**\n2. **Multi-Hit Acceleration**: `backwash-seal` (2s CD!) + `a-thousand-washings` (4 hits!) + `gathering-wave` (releasing banked waves as free Water hits!) + `drag-of-the-deep` + `backwash-seal`'s **every-3rd-Water-art echo** (echoing `a-thousand-washings` for 4 MORE hits!) sprints to 10 Water hits in record time!\n3. **The Anchor-Drop Payoff**: When that 10th Water hit primes `bypass 0.5, pierce 75%, +300 pen`, dropping **`anchor-drop` (`3.45c`—the hardest-hitting common weapon art in the game!)** blasts straight through enemy shields and defensive wards!\n\nTwo real theorycraft flaws cap him at `7.5` strong: first, **`gathering-wave` has ZERO `Tide` generator** (no `deep-lake-stance` and no `swelling-tide-palm`), so it can NEVER trigger its Crest empower (and `drag-of-the-deep` lacks self Water stacks/litany arts for Step 3)! Second, he stacks **`+25%` Water crit damage** (`Rolling Waves` +15%, `returning-wake` +10%) with **ZERO crit chance**, while spending `Grand Canal`, `Spirit Canal`, and `Carp Scales` on excessive `-20%` Water cost reduction, travel speed, and breakthrough filler.",
+      "how_to_improve": "Swap `Grand Canal` and `Carp Scales` immediately for `Breaker` (`+6% [thuy]`, `+6% crit [thuy]`) and a crit/HP notable so his `+25%` Water crit multiplier actually triggers on 4-hit `a-thousand-washings`! Either add a `Tide` source (or replace `gathering-wave` with a fast multi-hit Water art) so zero art clauses sit unreachable.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ferry-Stake Surge (Đào Sa Kích Lãng) — A 4s CD `[water, wave, quick]` replacement for `gathering-wave` that hits 3 times (racing `a-thousand-washings` to 10 hits even faster!) and grants `+15% crit_chance_pct [thuy]` for 4s."
+        ],
+        "new_items_or_sets": [
+          "Đào Sa Iron-Chain Anchor (Đào Sa Thiết Mao) — Named G2/G3 `mao` unique granting `+12% attack_pct [thuy]`, `+8% crit_chance_pct [thuy]`, and 'Turning Back the Wave': `anchor-drop` converts 50% Physical to Water and automatically refreshes 3 `Washing` stacks whenever it consumes the 10-hit ward-pierce buff!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone: Ten-Wave Breach (Thập Đào Phá Hộ) — Your `a-thousand-washings` 10-hit ward-pierce buff also guarantees that your next damaging art critically strikes (instantly rewarding his `+25%` Water crit damage!) and carries over excess hits into the next cycle; Closes: your `art_cost_pct` cannot be reduced below 0%."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chaining 4-hit `a-thousand-washings` with `backwash-seal` echoes races to 10 Water hits, priming `bypass 0.5 / pierce 75% / +300 pen` right onto a brutal `3.45c` `anchor-drop` (12/12 mods matched, 0 dead).",
+        "biggest_gap": "`gathering-wave` has zero `Tide` generator to ever Crest, and `+25%` Water crit damage sits on 0% crit chance while three tree nodes go to cost reduction, travel, and breakthrough."
+      }
+    }
+  }
+}

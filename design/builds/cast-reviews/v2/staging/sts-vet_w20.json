@@ -1,0 +1,344 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w20",
+  "reviews": {
+    "ly_hong_sa": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Lý Hồng Sa pilots a genuinely punchy, fun-to-play 6-card desert tempo-control deck that punches well above its weight to an 82.6% Trúc Cơ realm percentile (1.524x median) on bare Grade 2 gear. What makes this deck feel so good right out of the gate is its set-and-forget disruption engine: Hold the Sand drops a permanent Field stance that ticks an Earth debuff and Slowed Time onto the enemy every single second while delaying their next art by 0.4 seconds whenever they press. Layer The Herd Turns on top—summoning a spirit horse buffed by Herd Call and Whistle Home that ALSO stacks Slowed Time every time it connects—and opposing rotations grind to a crawl.\n\nHer defensive-to-offensive rhythm is equally clean. Hold the Line throws up an 8% Body Shield and -12% Composed dampening while Sand-Holding Sabre Canon gives her block rating to consistently trigger Answering Cut's 2.4c Off Guard counter-slash. Meanwhile, Whistle Home gives her a crisp 5-second heal, curse cleanse, and companion haste button, and her fast 3-second Gourd Spout (2.46c Physical) hammers slowed, Off Guard enemies between sabre draws.\n\nWhat keeps this spicy desert-scout build from climbing into the 8.0+ tier is a glaring tree-to-deck disconnect. She starts her Đạo Đồ tree in Fire (hoa) and spends three of her four notable picks (Fire Start, First Spark, Fire Root) on Fire attack and Fire art speed—yet she slots ZERO Fire combat arts! Her entire 6-card deck is pure Earth, Physical, and Companion, so 75% of her tree's offensive investment sits completely dead. Adding to the slight awkwardness, Gourd Spout (though strong numerically) is a generic weapon-rolled hit outside her sabre, Earth, and companion tags.",
+      "how_to_improve": "Re-path her Đạo Đồ tree out of Fire and into Earth/Companion/Block notables—or infuse Answering Cut or a desert-mirage art with Fire so her three dead Fire notables actually work! Swap the base gourd for a sabre or beast-whistle weapon whose base art carries the Physical/Sabre or Companion tag (triggering her sabre passives or Herd Call buffs instead of sitting untagged), and unlock her Pack Way (thu) to supercharge her desert lynx and falcon fantasy.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sun-Scorched Mirage Slash (Fire/Sabre Art, 3.5s cd): Replaces Gourd Spout with a 1.9c Fire/Physical sabre strike that gains +30% damage against Slowed foes and instantly activates all three of her dead Fire tree notables.",
+          "Oasis Lynx Pounce (Companion Reserve Art): Whenever Answering Cut lands an empowered Off Guard counter, your spirit beast immediately lunges for a 1.1c Fire/Physical bite that refreshes Slowed Time."
+        ],
+        "new_items_or_sets": [
+          "Crimson-Gauze Sand Scarf (Named G2/G3 Cloak): While Hold the Sand is active, your companions' strikes also inflict 1 Burn stack and gain +10% crit chance against Earth-debuffed foes.",
+          "Caravan Oasis Bell (Named Ward Gear, 2pc Set with Crimson-Gauze Sand Scarf): 2pc restores 3% linh lực and extends The Herd Turns by 1s whenever you block an attack."
+        ],
+        "new_effects_or_systems": [
+          "Sandstorm Refraction (Fire+Earth Cross-Effect): Applying Fire damage to an enemy inside an Earth Field triggers 'Blinding Grit,' reducing enemy accuracy by 15% for 2s and giving desert Fire-Earth hybrids a true mechanical bridge."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Permanent Hold the Sand field delays plus Slowed-Time-stacking companion strikes lock enemy tempo down while Block-empowered Answering Cuts and fast Gourd Spouts punish Off Guard foes.",
+        "biggest_gap": "Three of her four Đạo Đồ tree notables are completely dead Fire attack/speed mods in a deck that runs zero Fire combat arts."
+      }
+    },
+    "yen_thinh_dang": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Yến Thính Đăng is a textbook Slay the Spire cautionary tale of drafting five defensive/setup cards, forgetting to draft a win condition, AND accidentally shutting off her own passive damage source in the process. Compare her directly to Ninh Dạ Đăng (from wave 19), who runs the exact same Lamp-Ward Seal Canon in a razor-tight 3-card deck and rockets to an 88.6% realm percentile—while Yến Thính Đăng bloats to 6 cards and collapses to 31.9% Elo.\n\nLook at the catastrophic anti-synergy sitting right in the middle of her deck: Lamp-Ward Seal Canon's key offensive passive, The Lamp Flares, cracks the enemy for Force damage and Slowed Time ONLY when a blow spends the last of a Ward Seal. Yet she slots Bind the Flame in standard Wall mode, whose verbatim rule says your Ward Seals NEVER burn out—and every blow they turn deals a 0.15 Soul self-hit to YOU! She literally switches off her own flare engine and starts slowly burning her own soul just to keep non-popping seals alive.\n\nEven worse, five of her six combat arts deal ZERO damage (Set the Lamp, Bind the Flame, The Lamp Stays Lit, Read the Swell, Far Watch), leaving Line of Lamps (a modest 1.15c hit on a 5-second cooldown) as her lone attack button! Read the Swell hands her a guaranteed crit every 7 seconds with zero crit-damage scaling and nothing meaty to crit, Far Watch strips evade for 1 second with no burst follow-up, and Water Root wastes a dead Water attack mod. Surviving at 1 HP for 3 seconds via The Lamp Stays Lit means nothing when you have no finisher to steal the fight back.",
+      "how_to_improve": "First, flip Bind the Flame from Wall mode to Fuse mode (`seal_fuse`) IMMEDIATELY—doubling The Lamp Flares' Force cracks and making Seals cycle faster turns her dead defensive wall into a genuine flare-burn engine! Second, cut either Far Watch or The Lamp Stays Lit for a real scaling win condition (like Tolling Bell Requiem or a heavy crit-loving Soul/Force nuke that actually cashes in Read the Swell's guaranteed crit). Third, replace Water Root's dead Water attack mod with Soul/Force or crit-damage scaling.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Twilight Omen Strike (Soul/Seal Art, 4.5s cd): Deals 1.7c Force/Soul damage (+50% crit damage when guaranteed by Read the Swell) and detonates your active Ward Seal immediately to trigger The Lamp Flares on demand.",
+          "Lantern-Skiff Riposte (Reserve Art): Whenever you evade during Read the Swell or refuse Down via The Lamp Stays Lit, fires a 2.2c Force beam that scales with every Ward Seal currently held."
+        ],
+        "new_items_or_sets": [
+          "Black-Lacquer Skiff Lantern (Named G2 Lamp): Lets Bind the Flame (Wall mode) still fire a 50% Lamp Flare every 3rd blow turned without breaking the Seal, AND cuts the 0.15 Soul self-hit in half—rescuing Wall mode from self-sabotage.",
+          "Pre-Compact Canal Chart (Named Mirror): Your guaranteed crits from Read the Swell also deal bonus damage equal to 8% of your maximum linh lực."
+        ],
+        "new_effects_or_systems": [
+          "Omen Fuse-Detonation (Mechanic): In Seal-Ward decks, allow Line of Lamps to count as 'popping' 1 Seal's flare without consuming the Seal charge when Wall mode is active, bridging defensive Wall decks back into Lamp Flares."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Set the Lamp plus Line of Lamps and Read the Swell create a super durable, high-evade, mana-burning defensive shell with a clutch 1-HP death-refusal safety net.",
+        "biggest_gap": "Wall-mode Bind the Flame literally disables her Lamp Flares passive while damaging her own soul, leaving five zero-damage utility arts and a lone 1.15c attack with no win condition."
+      }
+    },
+    "quyen_thanh_lam": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Quyền Thanh Lam is an absolute granite juggernaut—sitting at Global Rank #49 and a towering 97.0% Kết Đan realm percentile (1.364x median) by turning Body Shield stacking into an impenetrable wall of flat resistance. Look at the sheer statistical discipline across his gear and Đạo Đồ tree: Well-Field Seal (+14% body shield), Lime-Kiln Jacket (+19%), Stone Bailey (+7.8%), Iron Gate (+7.8%), Bulwark (+9.8%), and Mountain Bone Body Art (+4%) add up to a staggering +62.4% Body Shield pool! Inside Mountain Root Stance—which grants +4 resistance for every 5% health held as Body Shield alongside -20% damage taken, +15 block, and twice-per-pulse retaliation—and backed by his unlocked Way of Earth (Deep Roots / Mountain Body), almost nothing can punch through him.\n\nUnlike passive healers that stall out, Quyền Thanh Lam packs genuine two-fisted kill pressure. Empty Green Wets the Robe coexists cleanly with Mountain Root Stance (via `mountain-root-haze`), streaming 2.5% HP and 2.5% linh lực per second while ticking Wood stacks into Off Guard so enemies cannot dodge. Behind that shield-and-haze engine sit two chunky, snappy beaters: Gourd Spout (2.46c on a fast 3-second cooldown!) and Bone-Turning Palm (2.3c, 50% Force, Qi Disruption on a 4-second cooldown), both prime targets for Second Spring's 40% and 100% echoes.\n\nWhy 8.0 instead of a 9.0 masterpiece? A careful Slay the Spire audit spots three real seams beneath that 97% Elo: first, Rooted Form and Mountain Root Stance do NOT share a combined state (Haze Field lists `rooted-haze` and `mountain-root-haze` separately), meaning his two core stances actually compete for the body-stance slot while both imposing -20% art speed; second, two buff-stack modifiers (Well-Field Seal's +24% Earth buff and Emerald Haze's +10% Wood buff) sit completely dead; third, his signature Well-Field Seal's unique passive is purely out-of-combat crafting fluff.",
+      "how_to_improve": "Resolve the Rooted Form vs Mountain Root stance competition by cutting Rooted Form (or adding a combined `rooted-mountain` stance state) so he never accidentally drops his massive Body-Shield-to-Resistance engine! Activate his dead +24% Earth-buff mod by adding an Earth-buff generator like Hold the Line or giving Well-Field Seal a combat proc that grants Earth buff stacks when Body Shields absorb hits, and swap his generic gourd for a signature Earth/Wood farming implement.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nine-Square Ridge Press (Earth/Body Art, 5s cd): Deals 2.1c Physical/Earth damage plus bonus Force equal to 100% of your current Body Shield and grants 3 self Earth buff stacks (instantly waking up Well-Field Seal's dead +24% Earth-buff mod!).",
+          "Tiller's Furrow Ward (Reserve Art): When Mountain Root Stance retaliates, refreshes 3% of your Body Shield and plants 1 Seed, letting him sustain Rooted synergies without ever toggling out of Mountain Root."
+        ],
+        "new_items_or_sets": [
+          "Reworked Well-Field Seal (Combat Rider for Nine Squares): At combat start, lays Ridge Soil under your feet—granting 2 self Earth buff stacks every 4s and letting Mountain Root Stance coexist with Rooted Form.",
+          "Completed Field and Garden (3pc Set Bonus): Healing from Emerald Haze arts that overflows full HP converts directly into Body Shield (up to +25% max HP), turbocharging Mountain Root's resistance math."
+        ],
+        "new_effects_or_systems": [
+          "Combined Stance — Mountain-Rooted Earth: Allow `rooted-form` and `mountain-root-stance` to merge into a combined stance at -25% art speed (instead of overwriting each other), unlocking true Earth-Wood hybrid tanks across Thúy Vi Tông."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A monstrous +62.4% Body Shield investment turns Mountain Root Stance plus Haze Field and unlocked Earth Way into an unbreakable thorns fortress backed by fast 2.46c/2.3c beaters.",
+        "biggest_gap": "Rooted Form and Mountain Root Stance compete for the same stance slot, while Well-Field Seal's +24% Earth-buff mod, Emerald Haze's Wood-buff mod, and Nine Squares' out-of-combat effect sit inert in duels."
+      }
+    },
+    "diem_hai_tao": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Comparing Diêm Hải Tảo directly to her junior sect sister Thiệu Thanh Đài (wave 19) exposes one of the sharpest deckbuilding mismatches in the entire cast. Both characters run the EXACT same 6-card mono-Wood spellbook (Emerald Haze Canon + Haze Walk). Thiệu Thanh Đài, two whole sub-stages lower at Kết Đan 0, pairs those 6 cards with Green Moss Mirror's overheal-to-Wood conversion and a pure Wood tree—and storms to a 91.4% realm percentile. Diêm Hải Tảo, at Kết Đan stage 2, limps to 63.6% Elo solely on higher stage stats and defensive stalling, because her gear, tree, and Way are fighting her deck at every turn.\n\nCount the dead weight: SIX completely dead scoped modifiers! Her Đạo Đồ tree starts in Water (thuy) and invests heavily into Water attack (Whirling Palm +6%), Water linh lực on hit (Whirlpool), Water art speed and cost (Mill Race +10% / -10%), plus Cove Wind Fan's +15% Water attack—AND she unlocked the Water Way—while running ZERO Water combat arts! Not a single card in her 6-slot hand triggers any of those Water bonuses.\n\nWorse still, look at her resource-economy redundancy: Empty Green Wets the Robe already restores 2.5% linh lực every second, and on top of that she stacks +20% qi regen and ~15% qi leech across her tree and gear—making her 3-piece Salt Chest payoff ('once a fight, when linh lực drops below 25%, restore 50% qi') virtually impossible to trigger! With zero overheal-to-damage conversion and Step into the Green (0.5c) as her only direct damaging card, she sits on a bottomless tank of mana with nothing to kill the opponent.",
+      "how_to_improve": "Give this pirate-port elder actual Water arts! Swap Haze Walk (or two redundant Emerald Haze heals like Moss in the Returning Light) for Water arts such as Grain Rain, Open the Sluice, or Gathering Wave/Swelling Tide Palm—instantly activating all FIVE dead Water mods, her Water Way, and giving her a real offensive sink for her huge mana pool so The Salt Chest's 25%-qi trigger can actually fire. Alternatively, add a Water-tag conversion passive onto Cove Wind Fan so her Wood haze arts count as Sea-Haze Water arts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sea-Fog Fan Gale (Water/Wood Art, 4s cd): Deals 1.8c Water/Wood damage (+20% if Haze Field is up), counts as both Water and Wood, and drains 4% enemy linh lực—instantly turning on all 5 dead Water mods and giving her real kill pressure.",
+          "Brine-Spray Volley (Water Finisher, 6s cd): Costs 18% linh lực to unleash a 3.2c Water wave that splashes +0.4c per Wood stack on the foe—giving her infinite mana pool a glorious sink that also brings The Salt Chest's <25% qi proc into play!"
+        ],
+        "new_items_or_sets": [
+          "Reworked Cove Wind Fan (Unique Passive — Salt Mist): Your Wood field and movement arts also count as Water arts, and 50% of your linh lực leeched above 100% mana splashes onto the foe as Water damage."
+        ],
+        "new_effects_or_systems": [
+          "Mana-Overflow Payoff (Water Way Hook): For Water-Way decks that over-cap linh lực, convert every 10% overflowed linh lực into a 'High Tide' damage stack (+8% next art damage), turning redundant qi-leech trees into exciting Slay the Spire Tempest-style mana nukes."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The 6-card Emerald Haze plus Haze Walk defensive shell with Step into the Green's -2s cooldown reduction makes her extraordinarily annoying to burst down.",
+        "biggest_gap": "Six dead scoped mods (five Water mods plus an unlocked Water Way with zero Water arts), almost no offensive win condition, and massive mana-regen overkill that stops her 3-piece Salt Chest set from ever proccing."
+      }
+    },
+    "bao_nham_tinh": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Meet the undisputed king of Trúc Cơ: Bao Nham Tỉnh sits at a jaw-dropping 100.0% realm percentile (32,579 Elo — 2.552x the Trúc Cơ median, Global Rank #172!) wearing ZERO unique artifacts, ZERO artifact sets, and ZERO Keystones! From a Slay the Spire deckbuilder's seat, looking at this 6-card list is pure bliss—zero dead modifiers, zero wasted slots, and an exponential self-feeding combo loop that detonates opponents.\n\nWhy does Verdant Cycle Scripture annihilate everything in its bracket? Because Seed of Spring is the dream 5-second engine card that Emerald Haze decks wish they had! Every time Seed of Spring lands, it hands you 4 self Wood stacks AND banks a Seed; then your VERY NEXT CARD—anything at all, especially his snappy 3-second Gourd Spout (2.46c!) or 5-second Root in the Crack—instantly sprouts every banked Seed into 4 MORE self Wood stacks, 3 Poison on the foe, and a 1.5% heal! That immediately supercharges Rooted Form (which now dumps 4 to 6 Poison + 1 Seed EVERY SINGLE PULSE!), unlocks Seed of Spring's 3.5x hit, unlocks Second Spring's huge heal-strike-echo chain, AND lights up all three detonation paths of Harvest Bloom (4x hit + Chaos blooms + heal + ripple)!\n\nWhat elevates Bao Nham Tỉnh above every other Verdant Cycle pilot in this wave is how cleanly he fills the remaining two slots and four tree picks. Root in the Crack shreds resistance (-5 per Wood stack) and applies Sundered at 6 Wood stacks; Gourd Spout sprouts Seeds rapidly on a 3-second clock while punching Sundered armor for 2.46c; and his Đạo Đồ tree grabs Leaf Shield (+125 physical res, +10 block) plus Thorn Hedge (+12 block, +93 physical res, 30% Thorns reflect) alongside a Golden Light Shield—punishing any aggro deck that tries to race his Seed ramp. Absolute lean-deck perfection.",
+      "how_to_improve": "It is hard to fault a 100.0% Elo, zero-dead-mod build on generic G2 gear! To polish its flavor and future-proof it for Kết Đan, replace the generic Gourd Spout with a bespoke Wood-tagged quick art (so it also benefits from Verdant Cycle's +4% Wood art speed and plants Seeds on Wood hits), add a slight art-speed offset to soften Rooted Form's -20% speed tax, and give this cliff-grave steward a signature grafting tool artifact.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grafting-Knife Flick (Quick Wood/Physical Art, 3s cd): Deals 2.0c Wood/Physical damage, counts as a Wood art (so it plants Seeds and gains Wood speed!), and extends active Wood/Poison stacks by 1s—an authentic upgrade over generic Gourd Spout.",
+          "Life-Tree Bark Ward (Reserve Art): Whenever Thorn Hedge reflects blocked damage, plants 1 Seed and adds 2 self Wood stacks, wiring his defensive tree straight into Harvest Bloom."
+        ],
+        "new_items_or_sets": [
+          "Cliff-Well Grafting Shears (Named G3 Wood Weapon): When you sprout banked Seeds via Seed of Spring, your next Root in the Crack applies 1 extra Wood stack and treats Sundered foes as if Pine Against the Wind were split for a 1.0c bonus slam."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Living Graft: Every time you spend 4+ Seeds on Seed of Spring or Harvest Bloom, refund 1 Seed and gain +10% art speed for 4s; Closes: your non-Wood combat arts deal 40% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An explosive, zero-dead-mod 6-card engine where fast Gourd Spouts sprout Seed of Spring into massive self-Wood/Poison piles for 4x Harvest Blooms, Sundered cracks, and Thorn Hedge reflects—reaching 100.0% Elo on base gear.",
+        "biggest_gap": "Gourd Spout lacks the Wood tag (missing Wood speed and Seed-planting synergy) and Root in the Crack's Pine-split bonus text goes unused without Pine Against the Wind."
+      }
+    },
+    "quyen_tieu_mach": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Quyền Tiểu Mạch is a great example of why looking past raw Elo matters so much in first-principles deckbuilding. Yes, she posts a lofty 98.6% Trúc Cơ realm percentile (26,602 Elo, 2.084x median)—because the 4-card Verdant Cycle Scripture engine paired with a fast 3-second Gourd Spout (2.46c) and Wood Grain (+6% Wood attack, +10 block) is an absolute sledgehammer at Trúc Cơ, effortlessly sprouting Seeds into huge self-Wood stacks, Poison, and 4x Harvest Blooms.\n\nBeneath that powerhouse core, however, her auxiliary pick introduces real mechanical friction that makes the deck noticeably clunkier than Bao Nham Tỉnh's sleek list. Mountain Bone Body Art unlocks only Mountain Root Stance (layer 3/6)—which directly clashes with Rooted Form! Unlike Empty Green Wets the Robe or Bark Closes, Rooted Form and Mountain Root Stance have NO combined stance state. Every time Mountain Root Stance toggles on, it boots her out of Rooted Form and halts her pulse-by-pulse Seed and +4–6 Poison generation; every time Rooted Form toggles back on, Mountain Root shuts off! Both stances also impose -20% art speed.\n\nFurthermore, Mountain Root's 'each 5% health as body shield adds 4 resistance' barely registers off a lone +4% passive, Mountain Bone Body Art's +1.5% Force attack mod sits dead because she hasn't unlocked Bone-Turning Palm, and her traits (Cautious -4% HP, Diligent -4.8% healing taken, Restless -6 dao_tam) gently chip at her survivability. It is still a solid, winning 6-card deck thanks to Verdant Cycle's sheer power, just held back by an unnecessary stance collision.",
+      "how_to_improve": "Cut Mountain Bone Body Art (or replace Mountain Root Stance with a non-clashing defensive art like Bark Closes or Open the Sluice) so Rooted Form stays uninterrupted for the entire fight and that dead Force passive disappears! Pair the clean 4-card Verdant Cycle core with a Wood-friendly utility or resistance shredder (like Root in the Crack or Lingzhi Spores) and swap one cultivation notable for Thorn Hedge or Bamboo Grove art speed.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "First-Rice Sprout (Quick Wood Ward, 5s cd): Grants an 8% Body Shield without changing stance, plants 1 Seed, and sprouts banked Seeds immediately—giving her Mountain Bone's toughness without ever colliding with Rooted Form.",
+          "Vault-Keeper's Winnow (Wood Art, 4s cd): Deals 1.5c Wood damage and refunds 1s off Seed of Spring whenever you hold 6+ self Wood stacks."
+        ],
+        "new_items_or_sets": [
+          "Seed-Vault Terracotta Jar (Named G2 Gourd): Replaces generic Gourd Spout with a Wood-tagged Seed-Volley (3s cd, 2.0c Wood) that plants 1 Seed on hit and heals 1% HP per active Seed."
+        ],
+        "new_effects_or_systems": [
+          "Stance Lock Priority (Combat AI/Deck Rule): Allow players to designate a 'Primary Stance' vs 'Fallback Stance' (or prevent mutually exclusive stances from toggling over each other every 6s), stopping dual-stance decks from thrashing away their own ramp."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The compact Verdant Cycle 4-pack plus fast 3-second Gourd Spout and Wood Grain cleanly snowballs Seeds, self-Wood stacks, and 4x Harvest Blooms to 98.6% Elo.",
+        "biggest_gap": "Mountain Root Stance directly collides with Rooted Form (no combined stance state), interrupting her Seed/Poison generation while carrying a dead Force attack passive and no Body Shield scaling."
+      }
+    },
+    "mai_thu_dien": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Mai Thủ Điền's 5-card field-warden deck is a breath of fresh air among Wood builds—lean, rhythmic, zero dead modifiers, zero Rooted Form speed penalties, and rocking a 98.2% Trúc Cơ realm percentile (2.030x median)! Instead of leaning on Verdant Cycle's stance engine, he pairs Shang Mountain Lingzhi Canon with Grain Rain Canon to build a super satisfying self-propagating spore-and-rain loop.\n\nLook at how cleanly the cards talk to each other: Lingzhi Spores (5s cooldown) lands a hit, drops 2 Wood stacks, and plants 3 Spores that ripen every second into +1 Wood stack on the foe and a 1.5% self-heal. Follow up with Grain Rain (9s cooldown, 6s Water field) to heal another 2.5% HP per second AND grow the enemy's existing Wood stacks by +1 every second—all supercharged by a massive +28% Wood debuff effect and +33% Wood debuff duration from his two Tier-2 canons! Every single tick of Spores and Grain Rain feeds Second Spring's Spring counter, triggering 40% and 100% echoes—and when Second Spring echoes his chunky 3.2c Mountain Cleave ('a hoe for an axe!'), opponents get split right down the middle.\n\nTwo genuine deckbuilder gaps keep this delightful 5-card deck at 7.5 instead of 8.5+. First, look closely at Harvest Bloom's empower triggers: it wants 12 Poison stacks on the foe, 4 Seeds, or 10 self Wood buff stacks—yet Lingzhi Spores and Grain Rain stack Wood DEBUFFS on the foe and use the `lingzhi_spores` counter rather than pumping Poison or self Wood stacks! So Harvest Bloom struggles to consistently hit its 4x Chaos-bloom ceiling without Seed of Spring or Rooted Form. Second, three of his five Đạo Đồ notables (Forest Floor, Herb Seed, Wild Ginseng) are pure out-of-combat farming fluff.",
+      "how_to_improve": "Bridge Harvest Bloom to the Lingzhi/Grain Rain engine—either add a fourth empower trigger to Harvest Bloom (e.g., harvesting 10 foe Wood debuff stacks!) or swap one canon slot for Seed of Spring / Green Fire Eats Dead Wood so Harvest Bloom actually fires its 4x bloom reliably! Also trim at least two of his three pure farming notables (Forest Floor, Wild Ginseng) for Bamboo Grove (+12.5% Wood art speed) or Creeping Vine (+over_time) to sharpen his combat curve.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Terrace-Hoe Furrow (Wood/Physical Weapon Art, 4.5s cd): Replaces generic Mountain Cleave with a 2.6c heavy strike that adds 2 Wood stacks and converts half of the foe's Wood debuff stacks into Poison stacks for 6s—instantly unlocking Harvest Bloom's 12-Poison detonation!",
+          "Monsoon Spore-Burst (Reserve Art): Whenever Grain Rain ticks while 3+ Lingzhi Spores are ripening, adds 1 Seed counter and restores 2% linh lực."
+        ],
+        "new_items_or_sets": [
+          "Lingzhi-Picker's Iron Hoe (Named G2/G3 Axe): Mountain Cleave counts as a Wood art and ripens all active Lingzhi Spores immediately on hit for instant burst healing and Spring counts."
+        ],
+        "new_effects_or_systems": [
+          "Harvest-Any-Crop Rule (Card Polish): Update Harvest Bloom so its harvest condition also triggers at 10+ enemy Wood debuff stacks (harvesting half into Chaos blooms), letting Shang Mountain Lingzhi and Grain Rain decks fully ignite Harvest Bloom without requiring Verdant Cycle."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A sleek, zero-dead-mod 5-card loop where Lingzhi Spores and Grain Rain multiply +28%/+33% Wood debuffs and constant heals into rapid Second Spring echoes of a 3.2c Mountain Cleave.",
+        "biggest_gap": "Harvest Bloom lacks a reliable Poison, Seed, or self-Wood generator to consistently reach its 4x harvest payoff, and three of his five tree notables are out-of-combat herb farming filler."
+      }
+    },
+    "duong_kho_chi": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Dưỡng Khô Chi is the wildest mad-scientist Poison/Chaos brew in the entire wave—a thrilling 9-card demonic apothecary deck with an absurd 15/15 matched scoped modifiers (ZERO dead mods!) that stomps to a 97.7% Trúc Cơ realm percentile (2.014x median). When this machine gets rolling, it feels like playing a Slay the Spire Silent Catalyst + Sadistic Nature + Corpse Explosion fever dream: Seed of Spring, Rooted Form, Bloodroot Pact, and Thornling Grove drown the foe in 20+ Poison stacks, which simultaneously ignites Blight Canker's 4x nuke and Withering anti-heal, Harvest Bloom's 4x Chaos bloom, Bloodroot Pact's full health refund, and Thornling Grove's 6x blow plus an entire army of Poison-seeding Chaos Thornlings! And Move the Sickness—transferring all your own debuffs and curses onto the foe while healing 4% HP and dealing shield-piercing Chaos—is one of the coolest tech cards in the game.\n\nYet as a disciplined deckbuilder, I have to dock this exhilarating brew sharply for two glaring structural traps. First, **Rooted Form literally suppresses Thorn Rain!** Check Rooted Form's verbatim text: 'and Thorn Rain is suppressed.' That means his fastest 6-hit Poison sprinkler (6–12 Poison in one cast!) becomes a completely dead brick in his deck the instant Rooted Form turns on! Second, **9 combat arts is severe deck bloat**—especially when Rooted Form cuts art speed by 20% and his traits leave him dangerously fragile (can_cot 38, Waning Years -6% HP, Alchemist -2% HP) while Rotting Canopy (+8% art cost as health) and Bloodroot Pact (-6% HP) constantly burn his own tiny HP bar before 15 Poison stacks stabilize.",
+      "how_to_improve": "Solve the Rooted Form vs Thorn Rain clash immediately: either cut Rooted Form (letting Thorn Rain spray 6–12 Poison freely at full art speed without the -20% drag!) OR cut Thorn Rain and trim the bloated 9-card pile down to a ferocious 6–7 cards (e.g., dropping Second Spring or Seed of Spring if leaning full Rotting Canopy, or dropping Thorn Rain + one redundant hitter if keeping Rooted Form). Also slot a health/ward buffer so his 38-can_cot body doesn't get sniped while paying Bloodroot HP costs.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Canker-Graft Shield (Forbidden Wood Ward, 6s cd): Costs 4% HP to raise a 12% rot-shield; if the shield breaks, dumps 4 Poison and 2 Stagnation onto the attacker—protecting his frail 38-can_cot frame during ramp turns.",
+          "Blight-Siphon Cut (Quick Wood/Poison Art, 3s cd): Fast 1.0c hit that replaces the suppressed Thorn Rain slot under Rooted Form, applying 3 Poison and triggering 1 immediate Chaos tick."
+        ],
+        "new_items_or_sets": [
+          "Expelled Alchemist's Brass Censer (Named G3 Censer): Whenever Move the Sickness transfers at least 1 debuff or wound, refunds its linh lực cost and spawns a free Chaos Thornling for 8s.",
+          "Withered-Branch Collar (Relic): Converts 50% of Rotting Canopy's HP art-cost into temporary Stagnation stacks on yourself—which Move the Sickness then immediately throws onto your enemy!"
+        ],
+        "new_effects_or_systems": [
+          "Self-Affliction Fuel (Forbidden Archetype System): Let Move the Sickness explicitly synergize with self-inflicted debuffs (turning 'pay health or take a self-debuff' demonic cards into ammo you hand straight to the opponent, rewarding high-skill self-curse drafting)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An exhilarating Poison-Stagnation-Thornling-Withering apocalypse with 15/15 matched mods and Move the Sickness turning enemy debuffs into shield-piercing Chaos.",
+        "biggest_gap": "Rooted Form literally suppresses Thorn Rain into a dead card inside a bloated 9-card rotation on a frail, health-burning 38-can_cot body."
+      }
+    },
+    "chu_binh_quan": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Chử Bình Quân is my favorite 'don't trust Elo blindly!' catch of the entire 30-build review. On the surface, she sits at a shiny 97.0% Trúc Cơ realm percentile (25,193 Elo, 1.973x median) with 7/7 matched scoped modifiers and zero dead mods. Why? Pure Trúc Cơ 2 stat-stick brutality: three high-coefficient hitters (3.2c Seal Slam, 2.3c Handle Points East, 2.3c Bone-Turning Palm), infinite scaling swords from Flying Blade Retinue (plus its 3x Metal-stack shatter!), and Mountain Root Stance's 20% mitigation and retaliation simply out-muscle lower-stage Trúc Cơ builds.\n\nNow read the cards like a Slay the Spire veteran and watch the actual combo engine collapse in slow motion. Her MAIN technique's signature card, The Handle Points East, builds star counts on damaging Metal arts toward a devastating 7-star double strike—EXCEPT its verbatim rule states: 'Before the seventh star the handle loses count, and its stars are cleared, when you fire a damaging art that is not Metal!' And what is sitting right beside it in her 6-card deck? Bone-Turning Palm (4-second cooldown, non-Metal damaging art!) and Seal Slam (5-second cooldown, non-Metal damaging art!)! Every 4–5 seconds, her own cards wipe her Dipper Handle star counter back to zero and lock it out until she stands still for 3 seconds—meaning she can NEVER reach 7 stars!\n\nIt gets worse: Sheathed Edge's Step 1 and Step 2 payoffs require 4 Temper or 2 Sundered (mechanics from Bich Ngoc Chisel Canon, which she does not own!), leaving it permanently stuck at Step 0 with a tiny +4% crit chance to feed its keen-strike bank. She wins fights by raw numbers despite actively sabotaging two of her three main canon cards.",
+      "how_to_improve": "Stop wiping your own Dipper Handle count! Swap her base Seal (`an`, Seal Slam) for a Metal sword weapon and cut Bone-Turning Palm (keeping only non-damaging wards/stances alongside pure Metal arts)—or pair Dipper Handle Canon with Bich Ngoc Chisel Canon (Whetstone Pass + Sundering Wedge) instead of Mountain Bone Body Art! That single technique swap instantly makes The Handle Points East reach 7 stars reliably AND unlocks both of Sheathed Edge's Temper/Sundered steps!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Level-Beam Counterweight (Metal/Body Stance, 6s cd): Non-damaging defensive Metal stance (+15 block, -15% dmg taken) that never breaks The Handle Points East's star count and applies 1 Sundered when you block, letting Earth-Metal gatekeepers keep their tank identity without bricking Dipper Handle.",
+          "Iron-Scale Stamp (Metal/Seal Weapon Art, 5s cd): A Metal-tagged 2.6c Seal Slam variant so Dipper Handle seal-wielders don't wipe their own star counter every 5 seconds."
+        ],
+        "new_items_or_sets": [
+          "Outer-Gate Level Beam (Named G3 Heavy Seal): Gives all your Seal and Palm arts the Metal tag (preventing Handle star-loss!) and grants +15% Metal crit chance to supercharge Sheathed Edge."
+        ],
+        "new_effects_or_systems": [
+          "Star-Count Grace Clause (Rule Refinement): Allow Dipper Handle's 'lost count' check to forgive non-Metal Physical arts that are tagged `body` or `seal` when a player runs an Earth-Metal hybrid, OR visually warn in the deckbuilder UI when a non-Metal damaging art bricks a Dipper Handle build."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero dead mods, Flying Blade Retinue's uncapped Metal-shatter swords, and beefy base coefficients power through Trúc Cơ brawls to 97.0% Elo.",
+        "biggest_gap": "Bone-Turning Palm (4s) and Seal Slam (5s) are non-Metal damaging arts that permanently wipe The Handle Points East's 7-star counter back to zero, while Sheathed Edge's Temper/Sundered steps are completely unreachable."
+      }
+    },
+    "muc_tan_vu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Mục Tân Vũ is a textbook clinic in tight, zero-bloat 4-card deck design—hitting a huge 96.7% Trúc Cơ realm percentile (1.972x median) with a cohesive block-to-ward feedback loop that feels awesome to watch in action. Where larger formation decks bog down in overlapping buttons, Mục Tân Vũ strips the Nhạn Trận Môn shell down to four sharp pieces: Geese Stance (-18% damage, 15% blow-share heal, 3% ward/3s), Trading the Point (-30% damage burst + cleanse), Mountain Root Stance (-20% damage, +15 block, regen, twice-per-pulse thorns), and Bone-Turning Palm (2.3c, 50% Force, Qi Disruption).\n\nWhat elevates this 4-card list from a plain budget tank into a genuinely thrilling deckbuilder engine is her completed 2-piece Point of the File set (Take the Wind). On top of stacking another -10% damage reduction directly over Geese Stance and Mountain Root, Take the Wind prints a 1.5% HP stance ward EVERY SINGLE TIME SHE BLOCKS! Now check her block total: +10 Sword, +12 Felt Coat, +6 2-piece set, +30 Đạo Đồ tree, +10 Wild Geese Canon, +8 Mountain Bone, and +15 Mountain Root = a staggering +91 block rating at Trúc Cơ! Every flurry an enemy throws at her bounces off her shield, spawns fresh stance wards, heals 15% of anything that leaks through, and eats two Mountain Root retaliations per pulse while Bone-Turning Palm punches half-Force blows straight through enemy armor.\n\nThree modest blemishes keep it at a strong 8.0 instead of 9.0: the recurring two dead Earth attack mods (Earth Root and Wild Geese Canon), Trading the Point shutting off Geese Stance after 4 seconds, and the fact that Take the Wind generates stance wards rather than Body Shields (so Mountain Root's resistance-per-body-shield bonus sits mostly idle).",
+      "how_to_improve": "Replace Earth Root's dead Earth attack mod with Stone Bailey (+7.8% Body Shield) so Mountain Root's Body-Shield-to-Resistance conversion turns on alongside her stance wards! Retune Wild Geese Formation Canon's dead Earth attack mod into Physical/Force scaling, and consider adding one quick Physical sword-poke art at Kết Đan so Point of the File's +12% Physical attack and +4% Physical crit get more than one active attack button to scale.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Point-Blade Thrust (Quick Formation/Sword Art, 3.5s cd): Deals 1.5c Physical damage; if you hold a stance ward from Take the Wind or Geese Stance, consumes 2% ward to strike twice with +20% crit chance—giving her unique sword an active payoff.",
+          "Hold the Wedge (Reserve Art): When Trading the Point ends Geese Stance, immediately converts your active stance wards into an equivalent Body Shield for 4s, feeding Mountain Root's resistance rule."
+        ],
+        "new_items_or_sets": [
+          "Point of the File (2pc Upgrade): Allow Take the Wind's 1.5% stance wards to count at 50% value as Body Shield for Mountain Root Stance, uniting her set bonus with her core body stance."
+        ],
+        "new_effects_or_systems": [
+          "Block-Crit Riposte (Formation Mechanic): Blocking a hit while holding Point of the File's sword guarantees your next Mountain Root retaliation can crit, rewarding the +4% Physical crit printed on Point of the File."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A razor-tight 4-card fortress with +91 block rating where the 2-piece Point of the File set turns every single block into fresh stance wards atop triple damage reduction and twice-per-pulse thorns.",
+        "biggest_gap": "Two dead Earth attack mods, Trading the Point interrupting Geese Stance, and zero Body Shield generation to activate Mountain Root's resistance conversion."
+      }
+    },
+    "ngo_bat_tan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Ngô Bất Tán is the gritty, stripped-down 'Pauper / Common-Only' version of Mục Tân Vũ's 4-card Nhạn Trận Môn wall—and pulling a 96.0% Trúc Cơ realm percentile (24,155 Elo, 1.892x median) at Trúc Cơ stage 0 in pure Grade 2 base gear with an Old Wound (-4% HP) is seriously impressive testament to how rock-solid this 4-card core is.\n\nHis gameplan is brutally simple and disciplined: five straight Earth-block Đạo Đồ notables (Earth Root, Earthen Gate, Five Peaks, Central Peak, Winding Path) dump +50 block rating and +125 physical resistance right on top of Wild Geese Canon, Mountain Bone Body Art, Mountain Root Stance, Golden Light Shield, and Black Tortoise Shell (~+83 total block at Trúc Cơ stage 0!). With zero extra cards clogging the draw, he parks permanently in Geese Stance + Mountain Root Stance, mitigates and blocks nearly every physical attack, heals 15% of leaking blows, strikes back twice per pulse, and drops a 2.3c half-Force Bone-Turning Palm whenever it comes off cooldown.\n\nFrom a 'how fun and complete is this deck to pilot?' Slay the Spire perspective, though, Ngô Bất Tán feels noticeably flatter than Mục Tân Vũ. Without Point of the File's block-to-ward feedback loop (or Mục Hàn Nhạn's Out of the Grey poison-purge loop), all +83 of his block rating is purely reactive—it prevents damage without generating wards, shields, mana, or bonus attacks. Add the two dead Earth attack mods (Earth Root, Wild Geese Canon), zero Body Shield investment for Mountain Root, Trading the Point cancelling Geese Stance, and only one active attack button, and the deck plays like an effective but one-note brick wall.",
+      "how_to_improve": "Give his massive +83 block investment an active engine payoff! Swap one of the redundant +10 block notables (like Earth Root, which carries a dead Earth attack mod) for Thorn Hedge (30% blocked-damage reflect!) or Stone Bailey (Body Shield for Mountain Root's resistance scaling). Adding one gritty survivor counter-art (or a unique bridge-survivor shield) would also lift his gameplay feel from passive stat-wall to exciting vengeance-brawler.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Last Man on the Bridge (Vengeance Body Art, 5s cd): Deals 1.6c Physical/Force damage, plus +15% more damage for every blow you have blocked since its last cast (capped at 6 blocks)—giving his +83 block an exhilarating payoff button.",
+          "Unscattered Brace (Reserve Art): When Trading the Point ends Geese Stance, immediately grants a 6% Body Shield and +15% Physical/Force attack for 3s."
+        ],
+        "new_items_or_sets": [
+          "Ngư Ca Bridge-Splinter Shield (Named G2 Shield): Blocking a hit builds 1 Grudge counter (max 5); your next Bone-Turning Palm spends all Grudge for +20% Force penetration and +10% damage per stack.",
+          "Torn File-Sash (Named Relic): While below 50% HP, Mountain Root Stance's art-speed penalty vanishes and its retaliation strikes a third time per pulse."
+        ],
+        "new_effects_or_systems": [
+          "Block-to-Momentum Engine (General Body System): Add a low-tier notable or common ward enchant that converts every 3rd blocked hit into -1s cooldown on your next `heavy` or `palm` art, making pure-block budget decks feel way snappier to pilot."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Ultra-disciplined 4-card budget fortress stacking +83 block rating at Trúc Cơ stage 0 to grind out a 96.0% realm percentile on pure base gear.",
+        "biggest_gap": "Completely lacks a block-payoff loop (no wards, thorns-on-block, or Body Shields), carries two dead Earth attack mods, and feels one-dimensional with only one active attack button."
+      }
+    },
+    "pham_thu_dien": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Phạm Thủ Điền is a classic Slay the Spire 'I couldn't stop clicking Skip' 9-card kitchen-sink deck. Yes, he has zero dead modifiers and hits 95.6% Trúc Cơ Elo (23,779) simply because Verdant Cycle Scripture + Step into the Green + Seal Slam is stuffed with strong individual cards. Put him next to Bao Nham Tỉnh (same realm, same stage 2, 32,579 Elo — nearly 9,000 Elo higher with 3 fewer cards!), however, and the cost of bloat jumps off the screen.\n\nLook at the three separate mechanical collisions crammed into these 9 slots. First, **Rooted Form and Mountain Root Stance overwrite each other** (no combined state!), forcing his two core defensive stances into a constant tug-of-war while both penalize art speed by -20% across an already bloated 9-card hand! Second, **Haze Walk actively fights Mountain Root Stance**: Step into the Green (+20 evade + decoy) and Haze on the Path (+18 evade) make enemies miss you, which directly starves Mountain Root Stance's 'every hit you take strikes back' retaliation trigger! In Slay the Spire terms, that's drafting Dodge and Roll / Wraith Form inside a Flame Barrier + Juggernaut deck. Third, with five non-Verdant cards competing for cast time and linh lực (Mountain Root, Bone-Turning Palm, Step into the Green, Haze on the Path, Seal Slam), his explosive Seed of Spring -> Harvest Bloom cycle gets diluted into slow, unfocused turns.\n\nCredit where it's due: Stone Bailey + Bulwark (+21.6% total Body Shield) actually fuels Mountain Root nicely, Step into the Green's -2s cooldown cut helps mitigate his 9-card traffic jam, and zero mods are wasted—which keeps this messy pile safely solid.",
+      "how_to_improve": "Ruthlessly cut three cards and pick ONE defensive lane! Option A (cleanest): drop Haze Walk completely and drop Rooted Form, leaning into Mountain Root + Stone Bailey/Bulwark Body Shield + Bone-Turning Palm + Seal Slam + Second Spring. Option B (highest ceiling): drop Mountain Bone Body Art completely, keep the lean 6-card Verdant Cycle + Haze Walk core (where Step into the Green's -2s CDR turbocharges Seed of Spring and Harvest Bloom with zero stance clash!), and swap Seal Slam for a Wood-tagged weapon art.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Field-Wall Boundary Stone (Earth/Wood Ward, 6s cd): Grants a 10% Body Shield (feeding Stone Bailey/Bulwark) while staying cleanly inside Rooted Form—solving his stance clash without abandoning his Earth-wall identity.",
+          "Furrow-Step Shift (Reserve Art): When you evade a hit while in Mountain Root Stance, still fires one 0.8c counter-palm anyway, resolving the Evade-vs-Thorns anti-synergy."
+        ],
+        "new_items_or_sets": [
+          "Outer-Gate Ledger Seal (Named G2 Seal): Lets Seal Slam sprout all banked Seeds from Seed of Spring and add +4% Body Shield per Seed sprouted, tying his Earth seal right into his Wood cycle."
+        ],
+        "new_effects_or_systems": [
+          "Deck-Size Tempo Awareness (System/Keystone): Introduce a 'Focused Hand' bonus or Keystone rewarding 4–6 card decks with +10% art speed, making the Slay the Spire discipline of cutting bloat a tangible, celebrated mechanic."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero dead modifiers, genuine Body Shield backing (Stone Bailey + Bulwark) for Mountain Root, and Step into the Green's -2s cooldown cut keeping a heavy kit moving.",
+        "biggest_gap": "Severe 9-card kitchen-sink bloat combining two mutually exclusive stances (Rooted Form vs Mountain Root) with Haze Walk's evasion actively starving Mountain Root's hit-retaliation."
+      }
+    },
+    "man_tiet_thanh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Mẫn Tiết Thanh is an absolute gem of cross-element deckbuilding—easily one of the smartest, tightest two-school engines in the entire 30-build review! Wearing nothing but generic Grade 2 gear at Trúc Cơ stage 2, he pairs Verdant Cycle Scripture with Flooded Field Verse and lands 9/9 matched scoped modifiers (ZERO dead mods!) for a slick 94.7% realm percentile (1.836x median).\n\nLook at why piloting this 7-card Wood-Water deck feels SO crisp compared to clunkier Rooted Form lists: first, Open the Sluice explicitly **leaves Rooted Form intact**, slaps 3 stacks of Slowed Time (-18% enemy casting speed) onto the foe, AND strips **80 points of resistance from all of your Chaos damage and Wood poison ticks!** That turns Rooted Form's Poison pulses and Harvest Bloom / Seed of Spring's Chaos blooms into blistering pseudo-true damage! Second, Paddy Mud combos directly off your Flood for +30% damage, 3 total Water debuffs, **Bound + Off Guard (1s)**, and a 0.5-second art delay—trapping the enemy right inside your corrosive puddle!\n\nEven his Đạo Đồ tree and weapon slot show razor-sharp tempo awareness. Bamboo Grove (+12.5% Wood art speed) plus Verdant Cycle (+4% Wood art speed) practically ERASE Rooted Form's -20% speed penalty, Flooded Field Verse adds +8% Water art speed and +10% Wood stack effect, Creeping Vine and Binding Vine supercharge his poison/curse durations, AND his 2.5-second Fan Gust (2.09c!) acts like a Slay the Spire 0-cost cantrip—constantly sprouting Seed of Spring's banked Seeds on tempo! The only slight seam is that Open the Sluice's base 3-second flood window (without Layer 5+ Measured Flood) is tight for lining up both Paddy Mud and Harvest Bloom inside the resistance-shred window.",
+      "how_to_improve": "Push Flooded Field Verse up to unlock Measured Flood (extending Open the Sluice from 3 pulses to 6 pulses!)—that single upgrade doubles his 80-point Chaos/Poison penetration window and guarantees Paddy Mud and Harvest Bloom ALWAYS land inside the flood! Swapping generic Fan Gust for a named bamboo-irrigation fan with a Wood/Water tag would also let his fast Seed-sprouter scale off his Wood/Water speed and Seed-planting triggers.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bamboo-Weir Snap (Quick Wood/Water Art, 2.5s cd): Replaces generic Fan Gust with a 1.7c Wood/Water sweep that sprouts banked Seeds immediately and extends active `flood_sec` by 1s if the foe carries 4+ Poison.",
+          "Sluice-Gate Backwash (Reserve Art): When Paddy Mud binds an enemy inside your flood, immediately ticks all active Wood Poison once for instant burst."
+        ],
+        "new_items_or_sets": [
+          "Hot-Brick Seedbed Fan (Named G3 Fan): Gives Fan Gust the Wood and Water tags and causes Open the Sluice to plant 2 Seeds on cast, accelerating the Harvest Bloom turn.",
+          "Trúc Thực Bamboo Censer (Named Ward Gear): While `flood_sec` holds, your Chaos blooms from Harvest Bloom heal an extra 2% HP and apply 1 Slowed Time."
+        ],
+        "new_effects_or_systems": [
+          "Elemental Generation Cycle — Water Feeds Wood (Global Synergy Effect): Casting a Water Field art while holding 4+ self Wood stacks automatically extends the Water Field by +1 pulse, celebrating classic Five Elements (Ngũ Hành) deckbuilding!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Open the Sluice coexists cleanly with Rooted Form to shred 80 Chaos/Poison resistance while Paddy Mud locks foes down, Bamboo Grove erases Rooted's speed tax, and 2.5s Fan Gust sprouts Seeds with 9/9 matched mods.",
+        "biggest_gap": "Open the Sluice's 3-second base flood window is tight without Measured Flood, and generic Fan Gust lacks the Wood/Water tags to double-dip on his speed and Seed-planting synergies."
+      }
+    },
+    "au_duong_tan_di": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Âu Dương Tân Di is a super instructive A/B test right alongside Bao Nham Tỉnh! She runs the EXACT SAME spotless, zero-dead-mod 6-card Verdant Cycle Scripture + Root in the Crack + Gourd Spout engine—and even at Trúc Cơ stage 1 wearing a Grade 1 robe, that razor-sharp card engine carries her all the way to a 94.0% realm percentile (23,240 Elo, 1.820x median)!\n\nPiloting the 6 cards feels silky smooth for all the right Slay the Spire reasons: zero stance clashes, zero dead modifiers (4/4 matched), and a tight Seed-sprouting cadence where 3-second Gourd Spout (2.46c) triggers Seed of Spring's +4 self-Wood / +3 Poison / +1.5% heal burst on cooldown while Rooted Form stacks Seeds and Poison every pulse. Root in the Crack shreds resistance and applies Sundered at 6 Wood stacks right in time for Harvest Bloom's 4x Chaos detonation and Second Spring's heal-strike echoes.\n\nSo why is she roughly 9,300 Elo below Bao Nham Tỉnh and a full point and a half lower in deck quality? Look at everything surrounding the 6 cards: whereas Bao Nham Tỉnh armored his engine with a Shield, Leaf Shield (+125 physical res, +10 block), and Thorn Hedge (+12 block, 30% Thorns reflect), Âu Dương Tân Di poured ALL FOUR of her Đạo Đồ notables into soft cultivation and passive regen (Growth Rings, New Leaf, Spring Shoots, New Growth—wasting +5.4% cultivation speed in combat!). Paired with a frail 54 can_cot, a Grade 1 robe, and Fickle (-6% status resist), she has zero proactive defensive layer or damage reflection if an opponent bursts through her healing.",
+      "how_to_improve": "Keep the spotless 6-card engine untouched, and fix her combat shell! Swap Spring Shoots and New Growth for real combat notables—either Bamboo Grove (+12.5% Wood art speed to cancel Rooted Form's drag) and Creeping Vine (+Wood over_time), OR Leaf Shield and Thorn Hedge for physical durability. Upgrade her Grade 1 robe to a proper G2/G3 armor and swap generic Gourd Spout for a magnolia-scented Wood art when she advances.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Magnolia-Bud Burst (Quick Wood Art, 3s cd): A 1.9c Wood strike replacing generic Gourd Spout that sprouts banked Seeds and grants +15% Evade for 1.5s—fitting her restless midnight-runner lore while giving her fragile frame a dodge valve.",
+          "Petal-Slip Guard (Reserve Ward): Once every 10s, when a hit deals more than 15% of her max HP, spends 2 self Wood stacks to halve the blow and advance Second Spring by 1 Spring."
+        ],
+        "new_items_or_sets": [
+          "Founder's Magnolia Hairpin (Named G2/G3 Charm): Each time Seed of Spring sprouts a Seed, grants +4% Wood art speed for 4s (stacking 3 times), turning her agile grower identity into a high-tempo Verdant Cycle variant."
+        ],
+        "new_effects_or_systems": [
+          "Cultivation-to-Combat Notable Polish: Give pure-growth notables like Spring Shoots a small combat rider (e.g., '+2% art speed while above 80% HP') so flavor-faithful grower trees don't feel like dead combat drafts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Runs the exact same zero-dead-mod, ultra-synergistic 6-card Verdant Cycle plus Root in the Crack and 3-second Gourd Spout engine that dominates Trúc Cơ.",
+        "biggest_gap": "All four Đạo Đồ tree notables are soft cultivation/regen filler on a fragile G1-robed frame, leaving her without Bao Nham Tỉnh's block, physical resistance, or Thorns safety net."
+      }
+    },
+    "lai_hoanh_chi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Lại Hoành Chi brings a super crisp, aggressive 'forest-warden lumberjack' spin to Verdant Cycle Scripture—hitting 93.9% Trúc Cơ Elo (23,201 at stage 1, 1.817x median) with an immaculate 10/10 matched scoped modifiers and ZERO dead mods! Unlike passive grower trees padded with herb-farming fluff, every single one of Lại Hoành Chi's five Đạo Đồ notables is pure combat teeth: Taproot, Climbing Vine, Venom Surge (+8% poison, +16% Wood debuff effect), Red Leaves (+20% Wood crit damage, +6% over_time), and Autumn Maple (+25% Wood crit damage, +4.5% Wood crit chance).\n\nHis Night Beside the Tree auxiliary slots seamlessly into Verdant Cycle without a single stance clash! Bark Closes explicitly **coexists cleanly with Rooted Form** via the combined `rooted-bark` stance, wrapping him in +25 incoming damage dampening and 2% HP/s healing for 4 seconds (which ALSO feeds Second Spring's Spring counter!). Meanwhile, The Forest Listens hands his next heavy hitter a guaranteed-hit +500 accuracy lock—ensuring his massive 4x Harvest Bloom or 3.2c Mountain Cleave axe swing NEVER whiffs against evasive foes—while punishing aggressive Pressing opponents with free Wood stacks every second.\n\nWhat keeps this sharp, flavorful 7-card crit-poison brawler just short of 8.5–9.0? Three small edges: first, stacking +45% Wood crit damage across Red Leaves and Autumn Maple is juicy, yet +4.5% Wood crit chance alone is a little thin to proc crits reliably; second, Mountain Cleave (3.2c Physical) lacks the Wood tag, so his signature lumberjack axe misses out on his +45% Wood crit damage; third, both Night Beside the Tree arts sit on 8-second cooldowns slowed by Rooted Form (-20% speed), and his Callous trait clips -4.8% off his healing.",
+      "how_to_improve": "Bridge his crit-damage tree to reliable crit triggers! Add a Wood crit-chance source (like swapping Taproot or Climbing Vine for a crit/speed node such as Bamboo Grove or a crit-trigger passive on The Forest Listens) so +45% Wood crit damage explodes on Harvest Bloom and Seed of Spring! Also give his axe a Wood-infusion or named forest-warden weapon so Mountain Cleave counts as Wood and scales with his entire tree.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Heartwood Felling Stroke (Wood/Physical Axe Art, 5s cd): Replaces generic Mountain Cleave with a 2.8c Wood/Physical cleave that gains +25% crit chance when guaranteed by The Forest Listens, finally cashing in his +45% Wood crit damage!",
+          "Timber-Warden's Snare (Reserve Art): When an enemy takes a Wood stack from pressing during The Forest Listens, your next Wood art gains +15% crit chance (stacking)."
+        ],
+        "new_items_or_sets": [
+          "Forged-Tally Logging Axe (Named G2/G3 Axe): Mountain Cleave gains the Wood tag, plants 1 Seed on hit, and refunds 1s off Bark Closes whenever it crits.",
+          "Poacher's Bark-Cloak (Relic): While in combined `rooted-bark` stance, your 0-evade tradeoff converts into +12% Wood crit chance—turning Bark Closes' downside into an awesome Slay the Spire Berserk-style offense boost!"
+        ],
+        "new_effects_or_systems": [
+          "Zero-Evade Precision Payoff (Stance Tradeoff System): Let stances that lock your Evade to 0 (like Bark Closes) grant a 'Grounded Footing' bonus (+10% crit chance and +10% heavy art speed), rewarding players who embrace stationary brawler stances."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Bark Closes coexists seamlessly with Rooted Form (`rooted-bark`) while The Forest Listens guarantees hits for 4x Harvest Blooms and 3.2c axes backed by 10/10 matched crit-poison mods.",
+        "biggest_gap": "Stacking +45% Wood crit damage with only +4.5% Wood crit chance starves his crit payoff, and his Physical Mountain Cleave axe misses out on all of his Wood tree scaling."
+      }
+    }
+  }
+}

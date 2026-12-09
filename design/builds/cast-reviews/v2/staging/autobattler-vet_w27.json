@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w27",
+  "reviews": {
+    "doan_thuong_hi": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Doãn Thường Hi pilots one of the cleverest starter primers in the entire roster—`weighing-stone-primer`—and posts an impressive **81.0% Luyện Khí Elo at stage 1** because its Earth-Metal pendulum creates an unmistakable, super-watchable control rhythm right out of the gate! Trace her 0–10s timeline: `whetstone-pass` (`1.5s` cd, Metal) fires rapidly to build `Temper` (+1% Metal crit each, uncapped!) and primes the Metal pan. Next, `counterweight-palm` (`3.0s` cd, Earth) reads that preceding Metal art and drops **BOTH 1 Earth stack AND 1 Metal stack**, immediately delaying the foe's soonest art by `0.3s` and inflicting `Slowed Time` (2s)! Meanwhile, `sinking-weight` (`6.0s` cd, `2.6 c_art`) dumps 3 Earth stacks on cast 1, spends 6 Earth for a heavier smash + 2 Slowed Time on cast 2, and by seconds 12–15 (or once the enemy hits 4 Slowed Time!) explodes for a **3.5x haymaker + 3 Slowed Time + a massive 2.0-second delay on EVERY enemy art**! Right alongside it, `whetstone-pass` reaches 6 Temper + 4 Metal stacks for a 2.5x `Honed Pass`!\n\nThere is just one sneaky auto-battler trap biting into her rhythm: read `counterweight-palm`'s rule carefully—***'if the art you fired just before it was an Earth or a Metal art (... any other art in between empties the pans).'*** Her rolled base-weapon `seal-slam` (`5s` cd, `3.2 c_art`, `tags=[seal,artifact,slow]`) is **neutral Physical—neither Earth nor Metal!** Whenever `seal-slam` lands right before `counterweight-palm`, it **empties the pans**, whiffing her counterweight Metal stack and Slowed Time proc! While `seal-slam`'s raw 3.2 c_art still hits hard in Luyện Khí, fixing that tag collision (and replacing her non-combat `Unwavering Faith` notable) would make this balance-beam engine sing.",
+      "how_to_improve": "Swap her generic `an` (`seal-slam`) for an Earth- or Metal-tagged weighing-stone weapon so her weapon strike *loads* `counterweight-palm`'s pans instead of emptying them! Replace `Unwavering Faith` (dao_tam/tam_ma) with a Metal crit or Earth debuff notable, and add a G1 defensive robe once she advances to Trúc Cơ so `Cautious` (-4% HP) doesn't leave her soft to fast burst.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Beam-Tilt Counter (Earth/Metal Ward, `[earth,metal,ward]`, cd 7s): Raises an 8% HP stance ward that preserves `counterweight-palm`'s pan state and adds 1 Metal stack to attackers when blocked, tying directly into `Earth Root`'s +10 block rating."
+        ],
+        "new_items_or_sets": [
+          "Filed-Weight Solstice Pebble (G2 Unique `an`, `kim`/`tho`): Replaces neutral `seal-slam` with `weighted-drop` (`[earth,metal,seal]`), counting as BOTH Earth and Metal so it guarantees `counterweight-palm`'s counterweight delay and adds +1 `Temper`!"
+        ],
+        "new_effects_or_systems": [
+          "Weapon-Element Tag Inheritance on Base Arts: Let an Earth-element `an` grant the `[earth]` tag to `seal-slam` (and a Metal `phi_kiem` grant `[metal]` to `flying-sword-strike`), immediately preventing base weapons from breaking pan/handle element streaks across the roster."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Alternating 1.5s `whetstone-pass` into 3s `counterweight-palm` and 6s `sinking-weight` creates a rhythmic Earth-Metal delay lock that culminates in a 3.5x smash + 2s global enemy art delay (81.0% Elo at stage 1).",
+        "biggest_gap": "Neutral Physical `seal-slam` (`phys/-`) lacks Earth/Metal tags, actively emptying `counterweight-palm`'s pans whenever it fires between her primer arts."
+      }
+    },
+    "mac_kinh_trap": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Mặc Kinh Trập is one of Wave 27's **sneakiest hidden simulation traps**—a build posting **79.6% Luyện Khí Elo** purely on Tier 1 stat-checking while her own starter sword **100% bricks her signature mechanic every two seconds!** Read `the-handle-points-east` verbatim:\n***'Each damaging Metal art you fire moves the handle one star... Before the seventh star the handle loses count, and its stars are cleared, when you fire a damaging art that is NOT Metal; after a lost count it counts again once you have gone 3 s with no damaging or movement art and no evade.'***\n\nNow look at her rolled weapon art from G1 `phi_kiem`: **`flying-sword-strike`** (`cd=2.0s`, `phys/-`, `tags=[sword,artifact,quick]`) — **IT IS A NON-METAL DAMAGING ART!** Trace the live combat clock: at `t=0` she fires a Metal art (`1 star`). At `t=2.0s`, `flying-sword-strike` fires -> **WIPES HER STARS BACK TO ZERO AND LOCKS THE COUNT UNTIL 3 SECONDS OF ZERO ATTACKS!** Because `flying-sword-strike` fires every 2.0 seconds (and her canon arts every 3.0s), she **NEVER goes 3 seconds without attacking** and **CAN LITERALLY NEVER REACH 7 STARS** to trigger `the-handle-points-east`'s 2x double-hit + Metal-stack payoff! Worse, `sheathed-edge`'s Step 2 requires *4 Temper or 2 Sundered*—and at Layer 3/9 she has **ZERO Temper or Sundered producers**! She only wins Luyện Khí stage-1 fights because Tier 1 `dipper-handle-canon` (`+14.5%` Kim crit + `+21.5%` atk + `2.3 c_art` 3s cut + `sheathed-edge` crit-banked free hits) + fast `1.97 c_art` 2s sword pokes brute-force starter opponents—an outright mechanical nonbo disguised by early-realm raw numbers.",
+      "how_to_improve": "Immediately solve the Dipper Handle wipe! Either give her `phi_kiem` a Metal-element tag inheritance rule so `flying-sword-strike` counts as `[metal]` (letting her sprint to 7 stars by second 7–8!), OR swap `phi_kiem` for a non-weapon Thunder/Metal talisman/ward relic so only Metal canon arts fire. Also add a Temper or Thunder-hybrid aux art (like `whetstone-pass`!) so `sheathed-edge` Step 2 actually unlocks and her Thunder variant root (`loi: 30`) does something.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Thunder-Waked Star (Hybrid Art, `[metal,lightning,sword]`, cd 3.5s): Explicitly counts as a `[metal]` art for Dipper Handle's star count, deals Metal-Thunder split damage, and grants +2 `Temper` on crit—unlocking BOTH `the-handle-points-east` and `sheathed-edge` Step 2 while honoring her hidden `loi: 30` Thunder root!"
+        ],
+        "new_items_or_sets": [
+          "Cùng Mục Thunder-Stone Blade (G2 Unique `phi_kiem`, `kim`/`loi`): Upgrades `flying-sword-strike` to carry `[metal,sword,quick]` so it advances Dipper Handle stars instead of resetting them, and triggers a 0.5 c_art Lightning spark every 7th star!"
+        ],
+        "new_effects_or_systems": [
+          "Streak-Reset Linter Rule: Automated build check flagging any character whose kit includes a strict streak-breaking rule (like `the-handle-points-east` clearing on non-Metal arts or `counterweight-palm` emptying pans) alongside a lower-CD off-tag base-weapon art that mathematically prevents the streak from ever completing."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Tier 1 `dipper-handle-canon` + 3 Kim crit/atk notables (`+14.5%` Kim crit) turns `sheathed-edge`'s crit-banked keen strikes into punchy early-realm DPS.",
+        "biggest_gap": "Her 2.0s non-Metal `flying-sword-strike` resets `the-handle-points-east`'s Dipper Handle star count every two seconds and traps it permanently in its 3-second reset lockout, making 7 stars mathematically unreachable."
+      }
+    },
+    "to_mo_van": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Tô Mộ Vân is a bizarre split-personality board: her **2-art Earth-seal counter-tank core is genuinely awesome**, carrying her to **76.8% Luyện Khí Elo** all on its own—while **100% of her offensive Đạo Đồ tree is completely dead!** First, trace why her active combat bar feels so satisfying to watch: `mountain-heart-canon` (Tier 1, L3/9: `+12%` HP, `+8%` body shield, `+6` block, `+10%` Earth stack effect) paired with her unique `lh-crane-shoal-seal` (`+12%` seal atk, `+8%` seal speed, `+10%` status dur) builds a rock-solid counter-bruiser loop. In the 0–5s opening, she enters `mountain-stance` (DR + every hit taken lays 1 Earth stack + 1 `Stratum` + reflects a free 0.6c Physical hit every 3s!) while passive **Debt Stone** counts every 6 hits taken for an extra 0.75c Physical punch! By seconds 6–12, she easily hits 4 Strata inside Mountain Stance, immediately unlocking `sinking-weight`'s Step 2 AND Step 3 (**3.5x Earth slam + 3 Slowed Time + 2.0-second delay on ALL enemy arts!!**).\n\nNow look at Section 5 and wince: **ALL THREE Đạo Đồ notables** (`Ink Trace`, `Ink Pool`, `Running Script`) invest into **`[talisman]`** attack (`+18%`) and speed (`+10%`)—and she has **ZERO `[talisman]` ARTS IN HER KIT!** Four out of four offensive tree modifiers are **100% DEAD**, leaving her entire skill tree contributing a measly `+6% than_thuc_pct`! Even her partial set (`lh-prize-and-brush`) locks its `[talisman]` 2pc behind Trúc Cơ. The Earth-seal engine earns real respect, but a prodigy with a completely dead skill tree can't score above mid-`solid`.",
+      "how_to_improve": "Bridge her Earth-seal combat bar and her Talisman-prodigy skill tree! Either give `lh-crane-shoal-seal` a rule stating your `[seal]` arts also count as `[talisman]` arts (immediately turning all 4 dead `[talisman]` tree mods LIVE—giving her +18% atk and +10% speed on `sinking-weight`!), OR add a fast Earth-Talisman aux art at Luyện Khí s2 so her calligraphy tree actually touches the fight.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dusk-Bridge Paper Seal (Earth/Talisman Art, `[earth,seal,talisman]`, cd 3.5s): Deals 1.3 c_art Earth damage, lays 2 Earth stacks, and triggers both `[seal]` and `[talisman]` modifiers while accelerating `sinking-weight`'s 6/9-Earth payoffs."
+        ],
+        "new_items_or_sets": [
+          "Crane Shoal Prize Seal Tag-Bridge Passive: Add 'Your `[seal]` arts also count as `[talisman]` arts' to `lh-crane-shoal-seal`, instantaneously waking up all 4 dead mods across `Ink Trace`, `Ink Pool`, and `Running Script` AND making her lore ('fights with paper and a seal') mechanically true!"
+        ],
+        "new_effects_or_systems": [
+          "Dual-Tag Seal/Talisman Mastery Notable ('Seal-Script Ink'): Allows `[talisman]` scoped modifiers to apply at 75% efficiency to `[seal]` arts (and vice versa), uniting `tran_su` / `phu_luc` hybrid trees cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`mountain-stance` + *Debt Stone* counters feed Strata straight into `lh-crane-shoal-seal`-boosted `sinking-weight` 3.5x global-delay smashes, crushing 76.8% of Luyện Khí with just 2 arts.",
+        "biggest_gap": "All 4 offensive mods across her 3 Đạo Đồ notables (`Ink Trace`, `Ink Pool`, `Running Script`) are scoped to `[talisman]`, making her entire skill tree 100% combat-dead on a zero-talisman canon."
+      }
+    },
+    "nghiem_to_to": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Nghiêm Tố Tố runs a genuinely crisp, fast-paced Luyện Khí tempo skirmisher that plays way cleaner than her humble 'careful and slow' bio suggests (68.9% realm Elo)! Trace her 0–10s combat timeline and you see why she beats two-thirds of Luyện Khí: all three of her arts sit on ultra-snappy **1.5s, 2.0s, and 2.5s cooldowns** with rock-bottom 0.02–0.03 linh lực costs! `whetstone-pass` (1.5s cd) and `bell-struck-palm` (2.5s cd) rapidly stack `Temper` (+1% Metal crit each), pile Metal debuffs onto the foe (+Physical damage taken!), and interrupt the opponent's cadence with a **`0.5s` art delay every 2.5 seconds**! Right inside that delay window, `flying-sword-strike` (2.0s cd, `1.97 c_art`)—supercharged by **+18% `[sword]` attack and +12% `[sword]` crit** from `Edge of Autumn`, `Sword Rainbow`, and `Sword Bow`—slices right through their Metal-debuffed armor! By second 6–8, `whetstone-pass` hits 6 Temper + 4 Metal stacks (or same-pulse proc) to trigger a 2.5x `Honed Pass` + 4 Metal buff stacks.\n\nWhat keeps her in mid-`solid` rather than `strong`? Her modifiers split right down the middle: `rain-on-bronze-primer` boosts `[kim]` (her two palms, NOT Physical `flying-sword-strike`), while 3 of her 4 tree notables boost `[sword]` (`flying-sword-strike` ONLY, NOT her two palms!), AND `rain-on-bronze-primer`'s `+3% hoa` is dead! Add zero armor/wards and `Cautious` (-4% HP), and heavy burst or sustain tanks can outlast her fast pokes.",
+      "how_to_improve": "Unify her split `[kim]`-vs-`[sword]` scaling by equipping a Metal-tagged sword (so `flying-sword-strike` inherits `[metal]`, building `Temper` and receiving her primer's `[kim]` bonuses!) or adding a Metal `[sword]` art at Layer 5–6. Give her a light defensive ward robe or lamp-oil survival trigger to cover `Cautious` (-4% HP).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Thimble of Stolen Oil (Reserve/Sustain Art, `[metal,fire,heal]`): Once below 50% HP, burns a thimble of lamp oil to heal 10% HP and add a `+30%` Fire-Metal burn rider to her next 3 hits—activating `rain-on-bronze-primer`'s dead `+3% hoa` mod while honoring her secret!"
+        ],
+        "new_items_or_sets": [
+          "Vault-Keeper's Brass Pin-Sword (G2 Unique `phi_kiem`, `kim`): Grants `flying-sword-strike` the `[metal]` tag so it gains `Temper`, benefits from `rain-on-bronze-primer`, and extends `bell-struck-palm`'s 0.5s art delay by +0.25s on crit."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Tag Weapon-Primer Unification: Allow `kiem_tu` disciples using a Metal-element `phi_kiem` to count `flying-sword-strike` as a `[metal]` art, fixing split-scaling friction across Tower outer-gate builds."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Ultra-fast `1.5s/2.0s/2.5s` rotation stacking `Temper`, Metal debuffs, and `0.5s` delays right into `+18% atk / +12% crit` `flying-sword-strike` slashes feels smooth and aggressive (68.9% Elo).",
+        "biggest_gap": "Her `[sword]` skill tree only buffs `flying-sword-strike` while her `[kim]` primer only buffs her two palms (plus dead `+3% hoa`), splitting her scaling cleanly in half."
+      }
+    },
+    "du_chuc_nhi": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "Dư Chúc Nhi is an **absolute firecracker of a Luyện Khí stage-1 comp**—don't get tricked by her `67.2%` overall Luyện Khí percentile (which compares a stage-1 fighter with a single G1 censer and ZERO armor against fully built stage-2/stage-3 foes!): trace her second-by-second simulation timeline and you are looking at one of the tightest, cleanest low-realm Fire engines in the game!\n\nLook at her stat alignment first: **11/11 matched scoped mods, 0 dead!** Between `red-sun-scripture` (`+10%` fire speed, `+3%` fire more, `-8%` fire cost, `+8%` stack eff), `scorch-fist-primer` (`+24%` fire resist pen, `+8%` stack eff, `+3%` fire atk), `Fire-tempered` (`+5%` fire atk, `+3%` art speed), `ln-thawing-brazier` (`+6%` hoa, `+10%` mana regen), and 5 pure Fire combat notables (`First Spark` +10% hoa speed, `Fire Root`, `Fire Start`, `Warm Blood`, `Flint Spark`), she runs a blistering **+23% Fire art speed**, **+24% Fire pen**, **+16% Burn stack effect**, and **+32% Fire attack** with **zero generic filler weapons**!\n\nNow watch the 0–10s fireworks: she opens with `brazier-form` (+15% dmg, -8% dmg taken, +2 Burn when struck, heals on Burn ticks!), fires all 3 rapid charges of `flint-volley` (+6 Burn + stacking +4% haste!), and smashes `scorch-fist` (`3s` cd, `1.88 c_art`, +2–3 Burn) -> rocketing straight past **12–15 Burn stacks by second 5–6**! At 12+ Burn, `scorch-fist` converts to **100% Fire** (melting armor through her `+24%` Fire pen!), `flint-volley` upgrades into a **4-hit Flashfire**, and `furnace-heart` (`4s` cd) **VENTS for 2.5x damage + 15+ Burn stacks detonated as Fire free hits!!** Against Ice comps, `ln-thawing-brazier`'s *Thaw* cleanses 2 Ice stacks/pulse, heals, and prints Fire buff stacks to supercharge Flashfires! Only stage-1 armorless fragility (`Brave` -1.6% evade), her locked 2pc set (`ln-thaw-girl-fire`), and *Thaw*'s Ice-only trigger keep this gem from a 9.0 masterpiece.",
+      "how_to_improve": "Give her a G1/G2 Fire body robe (or unlock `ln-ember-pendant` at Trúc Cơ) so `brazier-form`'s Burn-tick heals have enough armor/HP cushion to survive opening burst, and add a small non-Ice fallback to `ln-thawing-brazier`'s *Thaw* (e.g., 'or gain 1 Fire buff stack every 4s if you hold no Ice stacks') so `flint-volley` gets Fire-buff Flashfire fuel even against non-Ice matchups!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sealed-Hall Breath (Reserve Fire Ward, `[fire,ward]`): Once below 50% HP, vents a warm draft granting a 10% HP Fire ward and +4 Fire buff stacks, immediately feeding `flint-volley`'s 6-Fire-buff Flashfire breakpoint."
+        ],
+        "new_items_or_sets": [
+          "Thawing Brazier *Thaw* Polish: Keep the awesome anti-Ice cleanse/heal, and add 'when no Ice stacks are present, every 3rd Fire hit still grants 1 Fire buff stack (5s)' so `ln-thawing-brazier` stays lively in non-Ice matchups too."
+        ],
+        "new_effects_or_systems": [
+          "Stage-Adjusted Realm Telemetry Column: Display stage-peer percentile alongside overall realm percentile in packets so hyper-synergistic Luyện Khí stage-1 builds like Dư Chúc Nhi aren't visually penalized next to stage-2/3 stat sticks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "11/11 matched Fire mods (+23% Fire haste, +24% Fire pen!) drive `scorch-fist` + 3-charge `flint-volley` straight past 12–15 Burn by second 6 for 100%-Fire punches, 4-hit `Flashfire`, and `furnace-heart` free-hit vents.",
+        "biggest_gap": "Fighting armorless at stage 1 with `Brave` (-1.6% evade) leaves her fragile to opening burst, and `ln-thawing-brazier`'s *Thaw* passive goes dormant against non-Ice opponents."
+      }
+    },
+    "nguy_minh_giam": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Ngụy Minh Giám runs a **razor-sharp, high-risk Metal crit & armor-piercing appraisal engine** that feels super distinct to watch at Luyện Khí stage 1 (63.7% realm Elo)! Every single one of her 5 unlocked arts across `nine-temper-scripture` and `appraisers-eye` carries the `[metal]` tag and locks into a thrilling crit-and-penetration cascade:\n\nIn the 0–5s opening, `whetstone-pass` (`1.5s` cd) and `blood-quench-blade` (`4s` cd, +5 Metal buff stacks) build `Temper` (+1% Metal crit each!) on top of `+15%` base Kim crit and `+28%` Kim crit damage (`nine-temper` + `appraisers-eye` + `Fine Steel`). Meanwhile, `name-the-flaw` (`5s` cd, `1.4 c_art`) lays a Metal debuff and grants 5 seconds of **20% ward pierce, 50 resist pen, and +12% damage**, and `third-price` (`6s` cd) arms her next 3 art hits with **120 resist pen and +25% damage**! Every crit banks a keen strike on `sheathed-edge` (`3s` cd, unleashing up to 4 free 0.5c hits!) and refunds 2% HP on `blood-quench-blade`—and once her HP dips below 40%, `sheathed-edge` Step 3 unleashes a **3.5x crit-penetrating execution strike**!\n\nSo why isn't she smashing 90%+ Luyện Khí? Two clear auto-battler risks: first, `blood-quench-blade` **burns 6% of her own max HP every 4 seconds** on an armorless `can_cot: 44` glass cannon (while only healing 2% on crits—a net self-bleed that hands aggressive rushers free kills!). Second, **2 of her 3 Đạo Đồ notables** (`Spirit Coin` refining/co_duyen, `Bronze Spade` refining/+3% artifact pow) give virtually zero combat value, and `0.8 c_art` `whetstone-pass` can accidentally eat `third-price`'s 3 empowered hit charges before `sheathed-edge` lands.",
+      "how_to_improve": "Protect her glass-cannon HP pool and stop `whetstone-pass` from wasting `third-price` charges! Swap `Spirit Coin` for a Kim crit-damage or HP/block notable (`Tempered Bone`), upgrade her generic `kinh` into a unique Auction-Floor Mirror that turns `name-the-flaw` into a small life-leech/ward shield to offset `blood-quench-blade`'s 6% HP burn, and have `third-price` prioritize hits with `c_art >= 1.1`.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Reserve Bid Guard (Ward/Metal Art, `[metal,ward]`, cd 7s): Converts 50% of health spent by `blood-quench-blade` into a temporary Metal stance ward (5s), turning her risky self-burn into a true berserker shield loop."
+        ],
+        "new_items_or_sets": [
+          "Red-Ink Lot Mirror (G2 Unique `kinh`, `kim`): Whenever `name-the-flaw` or `third-price` lands a crit, heals 3% max HP (neutralizing `blood-quench-blade`'s net HP drain!) and prevents low-coefficient `whetstone-pass` pokes from consuming `third-price` charges."
+        ],
+        "new_effects_or_systems": [
+          "Empower-Charge Threshold Filter: Allow high-impact finite-charge buffs like `third-price` ('next 3 art hits deal +25% and ignore 120 res') to optionally skip sub-1.0 c_art quick fillers (`whetstone-pass`), dramatically elevating burst watchability."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking `Temper` crit chance, `name-the-flaw` (+12% dmg/ward pierce), and `third-price` (+25% dmg/120 pen) straight into `sheathed-edge`'s 3.5x low-HP execution is awesome glass-cannon choreography.",
+        "biggest_gap": "`blood-quench-blade`'s 6% HP self-cost bleeds out an armorless `can_cot: 44` frame while 2 of her 3 skill-tree notables (`Spirit Coin`, `Bronze Spade`) sit nearly dead in combat."
+      }
+    },
+    "chau_tieu_dam": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Châu Tiểu Đàm is a clean side-by-side lesson in how a **mismatched skill tree drains an otherwise functional starter kit**. He runs the exact same 3-art `rain-on-bronze-primer` + `flying-sword-strike` loop as `nghiem_to_to` (#394): rapid `1.5s` `whetstone-pass`, `2.0s` `flying-sword-strike`, and `2.5s` `bell-struck-palm` stacking `Temper`, Metal debuffs, and `0.5s` delays. That fast baseline cadence is inherently punchy enough to carry a Luyện Khí stage-2 disciple to 60.7% Elo.\n\nLook under the hood, however, and **his entire 4-node Đạo Đồ tree is completely disconnected from his combat bar!** Because his lore paints a homesick Water-rooted boy stuck in a Metal Tower, he took four Water/mana notables (`Calm Pool`, `Water Root`, `Flowing Thought`, `Lingering Ripples`)—meaning **`Water Root`'s `+6% thuy` attack is 100% DEAD** (alongside `rain-on-bronze-primer`'s dead `+3% hoa`!), and his other three notables pile `+12%` max mana, `+0.17` mana regen, and `+0.8%` breakthrough onto a dirt-cheap `0.02–0.03` cost Metal/Physical kit that NEVER runs out of mana! Even his G1 `phi_kiem` is Water-element (`el thuy`) rolling plain Physical `flying-sword-strike`. He fights with zero offensive tree scaling, zero defensive scaling, and zero Water-Metal synergy—strictly a diluted clone of `nghiem_to_to`.",
+      "how_to_improve": "Honor his 'rain on bronze' Water-and-Metal identity *mechanically* instead of just stranding him with dead Water notables! Give him a cheap Water aux art (like `backwash-seal` or a Rain-Quench sword strike) OR a unique Rain-Bell/Water-Sword artifact that converts 30% of his Metal damage to Cold/Water so his `thuy: 58` root and `Water Root` notable actually scale his attacks!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rain-Quenched Cut (Hybrid Art, `[metal,water,sword]`, cd 3.5s): Deals 50/50 Metal-Water damage, builds 1 `Temper`, and grants 1 Water buff stack—finally activating `Water Root` and letting his `thuy: 58` dominant root fuel his Tower primer!"
+        ],
+        "new_items_or_sets": [
+          "Thu Trì Rain-Etched Blade (G2 Unique `phi_kiem`, `thuy`): Converts 40% of `flying-sword-strike` and `bell-struck-palm` damage to Water (`[thuy]`) while preserving `[metal]` tags, turning his Water tree + mana regen into live combat output."
+        ],
+        "new_effects_or_systems": [
+          "Water-Quench Metal Synergy Effect ('Quenched Edge'): Whenever you spend a Water buff stack or cast while above 85% linh lực, your next Metal art deals +20% Cold bonus damage—bridging `thuy` roots with `kim` sects natively."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The snappy `1.5s/2.0s/2.5s` `whetstone-pass` + `bell-struck-palm` + `flying-sword-strike` delay-and-slash loop still bullies weak Luyện Khí boards.",
+        "biggest_gap": "All 4 Đạo Đồ notables (`Water Root` dead + 3 redundant mana/breakthrough nodes) and dead `+3% hoa` leave his entire skill tree contributing zero offensive or defensive combat value."
+      }
+    },
+    "banh_tieu_dien": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Bành Tiểu Điện is pure **Luyện Khí fireworks**—a 2-button crit-chain lightning machine gun that is an absolute blast to watch resolve! Look at how cleanly her entire build commits to one unmistakable win condition: **7/7 matched Thunder scoped mods, 0 dead!** Between `thousand-bolt-scripture` (`+6%` crit, `+5%` speed, `+10%` crit dmg), `Lightning-scarred` (`+5%` lightning atk), and three surgical `loi` notables (`Flash and Roar` +13.3% crit dmg/+8% loi, `Twin Thunder` +10% loi/+6% acc, `Lightning Whip` +8% loi/**+60 lightning pen!**), every single bolt she throws punches way above Tier 0!\n\nTrace the 0–10s timeline: at `t=0` she flips on `overload-form` (**+25% art speed, +15% crit**, -25% evade; each crit grants 1 Thunder buff stack + small self-backlash). Instantly, `chain-arc` drops to a blistering ~2.3s effective cooldown and unloads **5 separate 0.5 c_art bolts** (`2.5 c_art` base)—each rolling ~26%+ crit and stacking `+6%` crit per crit for 3s! Because `overload-form` is active, `chain-arc` immediately scales **1.6x (4.0 c_art total!)**, turning seconds 3–8 into a dazzling screen of yellow crit numbers and stacking Thunder buffs!\n\nWhy does this awesome cannon sit at `59.6%` Luyện Khí Elo instead of 85%+? Two crystal-clear trade-offs: first, **extreme glass-cannon self-harm**—`-25% evade` from `overload-form` + `-1.6% evade` from `Brave` + self-backlash on every crit + ZERO armor/wards (just a G1 utility `loi_truong`) means fast physical/burst enemies chunk her down in a race! Second, at Layer 3/6 with only 2 arts, **`chain-arc`'s Step 3 (8 hits at 2.5x!) is unreachable** because she has zero Peal/Charge generators and cannot fire 3 scripture arts in one pulse.",
+      "how_to_improve": "Give her a 3rd Thunder art (Layer 4–6 unlock generating `Peals` or `Charges`!) so `chain-arc`'s mouth-watering 8-hit 2.5x Step 3 climax actually triggers in live fights! Also give her a G1/G2 storm-hide leather armor or a lightning-shield ward that converts excess Thunder buff stacks into brief mitigation so `-25% evade` + backlash stops getting her one-shot in melee races.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hunter's Spark-Snare (Quick Thunder Art, `[lightning,quick]`, cd 3s): Fires a 1.0 c_art bolt that adds +2 `Charges` and grants a 5% HP static ward on crit—unlocking `chain-arc`'s 8-hit 2.5x Step 3 AND buffering `overload-form`'s self-backlash!"
+        ],
+        "new_items_or_sets": [
+          "Apricot-Market Bandit Blade (G2 Unique Weapon, `loi`): Grants a quick Thunder slash that absorbs 50% of `overload-form`'s self-backlash damage and converts it into +10% lightning crit damage for 3s, directly rewarding her secret under-the-bed blade lore!"
+        ],
+        "new_effects_or_systems": [
+          "Overload Backlash-to-Shield Keystone ('Lightning Rod'): While in `overload-form`, every 3rd crit backlash raises a 4% HP static barrier instead of hurting you, turning high-crit glass cannons into skill-expressive drain-race carries."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`overload-form` (+25% haste, +15% crit) feeding 5-hit 1.6x `chain-arc` volleys with `+60` lightning pen and 7/7 matched Thunder mods delivers thrilling low-realm crit fireworks.",
+        "biggest_gap": "`-25% evade` + crit self-backlash on an armorless frame loses burst races (59.6% Elo), while `chain-arc`'s 8-hit 2.5x Step 3 is unreachable at Layer 3/6 with zero Peal/Charge builders."
+      }
+    },
+    "ly_khe_thu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Lý Khê Thư is a tidy, charming Luyện Khí stage-1 starter (55.9% overall realm Elo) that avoids dead mods cleanly (**5/5 matched**) and actually makes smart use of her rolled weapon art! Trace her 0–10s timeline: combining `southern-shore-cloud-canon` (`+10%` talisman speed, `+6%` talisman atk, `+6%` moc debuff eff) with `Young Branch` (`+10%` moc speed), `Green Root` (`+0.4%` regen), and `Wood Root` (`+7.5%` moc atk, `+0.3%` regen), both of her Wood talisman arts run at **+20% combined haste**!\n\nShe opens with `catch-the-morning-cloud` (~3.3s effective cd: lays a 10s Field ticking 1 Wood debuff/s + 1% HP/s heal + 1 laid talisman) and rotates `painted-rain` (~4.2s effective cd: `2.2 c_art` Chaos scaled +5%/Wood stack + `0.70` Chaos burst per laid talisman!). Unlike Kết Đan `trinh_chu_sa` (who was stuck with `painted-rain` as his sole damage source), Lý Khê Thư's rolled G1 `an` gives her `seal-slam` (`5s` cd, `3.2 c_art`), adding a genuinely chunky physical smash to her Luyện Khí rotation while her Morning Cloud Field + `+0.7%/s` tree regen ticks her HP steadily upward.\n\nHer limits are simply early-stage depth: at Layer 2/9 she lacks `paper-beam` (leaving her with only one talisman builder so `painted-rain` caps at 1–2 charges), `can_cot: 40` with zero body armor makes her vulnerable to fast aggro bursts, and slow Physical `seal-slam` doesn't advance talisman charges or scale off her Wood/Talisman bonuses.",
+      "how_to_improve": "Advance `southern-shore-cloud-canon` to Layer 3+ to unlock `paper-beam` (giving her a 12% ward that heals on soak AND doubles her `laid_talisman` generation for `painted-rain`!), and swap generic `an` for a Petal-Talisman brush or defensive G1 robe so her `can_cot: 40` frame survives opening burst.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Sinking Dusk-Petal (Talisman/Water-Wood Art, `[talisman,wood,water]`, cd 3.5s): Floats a dusk-ward petal that grants +1 `laid_talisman`, lays 1 Wood stack, and raises a 5% HP ward—matching her brook-petal secret and solving her 1-builder talisman bottleneck!"
+        ],
+        "new_items_or_sets": [
+          "Brook-Petal Inkstone (G2 Unique `an`, `moc`): Gives `seal-slam` the `[talisman]` tag and makes it plant 1 `laid_talisman` charge on hit, wiring her weapon straight into `painted-rain` and `+20%` haste."
+        ],
+        "new_effects_or_systems": [
+          "Field-Uptime Bonus Stacking: When re-casting a 10s Field stance (`catch-the-morning-cloud`) while already active, convert the overwritten Field duration into +1 bonus `laid_talisman` charge so high-haste casters aren't wasting re-casts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "+20% combined haste on `catch-the-morning-cloud` + `painted-rain` backed by +0.7%/s tree regen and chunky `seal-slam` hits creates a clean, zero-dead-mod stage-1 foundation.",
+        "biggest_gap": "With only 1 talisman builder at Layer 2/9 and an armorless `can_cot: 40` frame, `painted-rain` stays stuck at 1–2 stacks and burst duelists can race her down."
+      }
+    },
+    "nhieu_ha_loi": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Nhiêu Hạ Lôi is a **textbook 9-dead-mod build trainwreck**—one of the harshest mechanical disconnects in the entire cast! Look at her gear, traits, and Đạo Đồ tree: she wields a unique Lightning sword (`tvl-charcoal-sword`: `+9%` lightning atk, `+6%` lightning speed), carries `Lightning-scarred` (`+5%` lightning atk), and invests **FIVE Đạo Đồ notables straight down the `loi` Thunder tree** (`Thunder Root`, `Thunder Seed`, `Spring Thunder`, `Storm Heart`, `Hidden Bolt` — piling on `+30%` Thunder attack and `+10.5%` Thunder crit!).\n\nNOW LOOK AT HER COMBAT ARTS BAR: **ZERO LIGHTNING ARTS! ZERO SWORD ARTS!** Her entire kit is just `whetstone-pass` (`phys/metal`) and `bell-struck-palm` (`phys/metal`) from `rain-on-bronze-primer`! Even her unique sword (`tvl-charcoal-sword`, `base: phi_kiem`) doesn't grant a combat art! Tally the carnage: **9 DEAD SCOPED MODS OUT OF 11** (`+3% hoa` on primer, `+9% atk` & `+6% speed [lightning]` on sword, and SIX `[loi/lightning]` offensive mods across her skill tree—plus `Lightning-scarred`!), all contributing **0.0 DPS**! Add `Lingering poison` (-3% HP, -4% status res) and `Diligent` (-4.8% healing taken), and the ONLY reason she even hovers at 53.8% Luyện Khí Elo is `can_cot: 64`, `Thunder Seed`'s unscoped `+6.6%` speed, `Spring Thunder`'s `+6.6%` HP, and the raw 1.5s/2.5s `whetstone-pass`/`bell-struck-palm` delay cadence! Watching a Thunder prodigy fight with zero lightning while 82% of her sheet sits completely dark is flat-out broken.",
+      "how_to_improve": "Give `tvl-charcoal-sword` an innate **Lightning Sword combat art** (e.g., `charcoal-spark-cut`, `[lightning,metal,sword]`, cd 2.5s) IMMEDIATELY! One single dual-tagged `[lightning,metal,sword]` art on her unique sword instantaneously lights up all 8 dead Thunder mods on her sword, tree, and trait AND counts toward `whetstone-pass`'s `Temper` stacks—turning a 2.5 broken wreck into an awesome 8.0+ Storm-Metal prodigy overnight!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Charcoal-Spark Cut (Unique Sword Art on `tvl-charcoal-sword`, `[lightning,metal,sword,quick]`, cd 2.5s): Deals 1.7 c_art Lightning-Metal damage, builds +1 `Temper`, and shocks delayed foes (after `bell-struck-palm`'s 0.5s delay!) for +35% crit damage—instantly activating all 8 dead Thunder mods!"
+        ],
+        "new_items_or_sets": [
+          "Thunder on the Cone 2pc (*Formed in a Storm*): Converts 50% of your `[metal]` art damage into Lightning and adds the `[lightning]` tag to `rain-on-bronze-primer` arts, bridging Tower outer-gate Thunder disciples natively into their sect primer."
+        ],
+        "new_effects_or_systems": [
+          "Zero-Producer Element Build-Audit Blocker: Hard build-compiler error whenever a character equips a unique elemental weapon + 3+ notables of element X (`loi`) while compiling 0 arts capable of triggering element X."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her fast `1.5s/2.5s` `whetstone-pass` + `bell-struck-palm` delay cadence and `can_cot: 64` frame somehow keep her alive past half of Luyện Khí despite the wreckage.",
+        "biggest_gap": "9 dead scoped mods across her unique Thunder sword, 5-node Thunder tree, and `Lightning-scarred` trait because she compiles literally ZERO Lightning combat arts."
+      }
+    },
+    "ta_quy_yen": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Tạ Quy Yến suffers an almost identical structural collapse to `nhieu_ha_loi` (#400), except his is a **three-way elemental pileup**! Count the three completely non-overlapping tags across his sheet:\n1. **Main Canon:** `evening-dust-primer` — 100% **Earth** (`dust-in-the-last-light` `[earth,quick]` + `millstone-palm` `[earth,palm,millstone,quick]`). ZERO Wood arts, ZERO Talisman arts!\n2. **Unique Weapon:** `lh-scribes-reed-brush` (`+6%` `[talisman]` atk, `+5%` `[talisman]` speed) — **100% DEAD!** Neither of his Earth arts carries `[talisman]`!\n3. **Đạo Đồ Tree:** 3 **Wood** notables (`Young Branch` `+10% [moc]` speed, `Wood Root` `+7.5% [moc]` atk, `Wood Grain` `+6% [moc]` atk) — **ALL THREE OFFENSIVE MODS 100% DEAD!**\n\nThat's **5 dead scoped mods out of 7**, leaving him with only `+0.3%` HP regen and `+10` block from his tree and ZERO combat stats from his unique brush! Even worse, bare 2-art `evening-dust-primer` is already sluggish in simulation: `dust-in-the-last-light` (`3s` cd, `1.5 c_art`) lays 1 long (8s) + 2 short (**3s**) Earth stacks, and `millstone-palm` (`6s` cd, heavy `0.07` mana cost, tiny **`0.6 c_art`**!) needs 4 Earth stacks to grind an extra Bleed—which barely aligns before the 3-second dust stacks fall off! Dragging a weak unscaled 2-art Earth kit with a dead brush and dead Wood tree straight into 39.0% Luyện Khí Elo is textbook `broken`.",
+      "how_to_improve": "Align his canon with his actual build thesis ('A scribe's hand on a Wood root' practising Nam Phố seals!): swap `evening-dust-primer` for `southern-shore-cloud-canon` (Layer 2/9) or `seed-and-soil-primer` + add a `[wood,talisman]` Reed-Brush art on `lh-scribes-reed-brush`! Instantly all 5 dead `[moc]` and `[talisman]` mods light up at once and his lore matches his combat bar 100%.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Margin-Seal Stroke (Unique Brush Art on `lh-scribes-reed-brush`, `[wood,talisman,earth]`, cd 3.5s): Deals 1.4 c_art Wood-Earth damage, lays 2 Earth stacks + 1 Wood stack, and benefits from both `[moc]` and `[talisman]` modifiers—fixing all 5 dead mods in one stroke while nodding to his secret Nam Phố margin practice!"
+        ],
+        "new_items_or_sets": [
+          "Scribe's Reed Brush Passive Upgrade: Add 'Converts 50% of Earth primer arts to also carry `[wood,talisman]` tags', immediately rescuing Wood-rooted Lạc Hà Tông scribes forced onto `evening-dust-primer`."
+        ],
+        "new_effects_or_systems": [
+          "Unique-Item Dead-Mod Validator: Require every character's `[unique, holder=MATCH]` artifact to have at least 1 matched active combat art on that holder so bespoke character heirlooms never launch 100% bricked."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`dust-in-the-last-light`'s accuracy drop paired with `Wood Grain`'s +10 block gives him a tiny sliver of early-game defensive nuisance.",
+        "biggest_gap": "A three-way collision of Earth canon + Talisman unique brush + Wood skill tree bricks 5 of 7 scoped mods (100% of his weapon and tree offense), sinking him to 39.0% Elo."
+      }
+    },
+    "ho_tieu_dam": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Hồ Tiểu Đàm is a poignant lore character ('an oasis girl who failed the Frost Test twice'), and mechanically she plays like someone who truly failed the Frost Test twice! At Luyện Khí stage 2, her entire combat sheet boils down to a **1-button starter skeleton**: `frost-breath-palm` (`cd=3s`, `1.5 c_art` Cold/palm, delays enemy's next ready art by `0.5s`)—wearing ONLY a generic Grade 1 `ngoc_boi` necklace with **no weapon, no armor, and no ward!**\n\nEven her 3-node skill tree trips over dead stats: `Frost Seed` gives `+20% stack_effect_pct [bang, debuff]`, which is **100% DEAD** because `frost-breath-palm` applies **ZERO Ice stacks!** Meanwhile, `Timely Rain` gives `+8% healing_pct`, which is **also 100% DEAD** because she has **ZERO healing arts** (only passive regen, and `Diligent` even penalizes her `healing_taken_pct -4.8%`!). `Still Ice` (+150 Cold resist) only matters in Cold mirrors. Trace seconds 0–15: she throws one small 1.5 c_art palm every 3 seconds, annoying the foe with a 0.5s delay, with zero ramp, zero debuff stacks, zero heal, zero ward, and zero win condition—predictably collapsing to 34.1% Luyện Khí Elo.",
+      "how_to_improve": "Give `clear-frost-breath` a Layer 4–6 second art (either an Ice-stack applicator that also triggers `Frost Seed`'s dead `+20%` debuff mod, or an oasis-reed heal-ward activating `Timely Rain`'s `+8%` healing!) and equip a G1 Ice-Reed weapon/robe so she isn't fighting Luyện Khí stage-2 peers with literally one button and no gear.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Pot Reed Bloom (Water/Ice Heal Art, `[cold,water,heal]`, cd 6s): Restores 6% HP (activating `Timely Rain`'s `+8% healing_pct`!) and chills the attacker with 3 Ice stacks for 8s (activating `Frost Seed`'s dead `+20% [bang, debuff]` mod!)—bringing her secret ice-blooming pot reed directly into combat!"
+        ],
+        "new_items_or_sets": [
+          "Oasis Frost-Reed Pot (G1/G2 Unique Utility/Necklace, `thuy`): Makes `frost-breath-palm` also lay 2 Ice stacks (8s) on hit, and extends its 0.5s delay to 1.0s once the foe holds 6+ Ice stacks."
+        ],
+        "new_effects_or_systems": [
+          "Minimum 2-Art Floor for Luyện Khí Stage 2+: Ensure stage-2+ disciples unlock at least a second primer art or weapon art so 1-button kits don't stall out with dead stack/heal tree notables."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Delaying the foe's next ready art by `0.5s` every `3s` with `frost-breath-palm` is a cute early-game tempo disruption seed.",
+        "biggest_gap": "A barebones 1-art, weaponless, armorless Luyện Khí stage-2 kit with zero Ice stacks (killing `Frost Seed`) and zero heals (killing `Timely Rain`), leaving zero win condition (34.1% Elo)."
+      }
+    },
+    "do_tieu_lien": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Đồ Tiểu Liên is the lowest-Elo build in Wave 27 (**24.5% Luyện Khí Elo, -7913.3**) despite having **zero dead scoped mods** (`3/3` matched Earth)—which makes her an awesome diagnostic benchmark for why bare `evening-dust-primer` struggles in live auto-battler simulation! Trace her 0–12s combat loop: she wears only a G1 `dao_bao` (no weapon art!) and rotates two slow-scaling Earth arts: `dust-in-the-last-light` (`3s` cd, `1.5 c_art` laying 1 long 8s Earth stack + 2 short **3s** Earth stacks + accuracy drop) and `millstone-palm` (`6s` cd, heavy `0.07` mana cost, tiny **`0.6 c_art`** laying 2 Earth stacks + 1 Bleed, plus an extra Bleed per 4 Earth stacks on the foe).\n\nLook at the timing friction killing her DPS: because `dust-in-the-last-light`'s 2 bonus Earth stacks expire right at `3.0 seconds`, she barely holds 3–4 Earth stacks when `millstone-palm` comes around every 6 seconds—and `millstone-palm`'s puny `0.6` base coefficient + high `0.07` cost just cannot keep up with `2.0+ c_art` Luyện Khí weapon arts or multi-hit primers! Add one non-combat notable (`Gate of Faith` breakthrough/dao_tam), zero weapon, `Brave` (-1.6% evade), and Layer 4/6 stats, and her 'untrained and stubborn' war-orphan brawler simply gets out-traded from second 4 onward.",
+      "how_to_improve": "Give her a G1 Earth/Physical weapon (`an` or rustic sabre/sword matching her `kiem_tu` archetype!) to add real DPS pressure between 6s `millstone-palm` casts, extend `dust-in-the-last-light`'s short Earth stacks from `3s` to `4.5s` so `millstone-palm` reliably hits 4+ Earth stacks for double Bleed, and swap `Gate of Faith` for an Earth debuff-duration or Bleed notable.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Miasma-Edge Cut (Earth/Physical Sword Art, `[earth,sword]`, cd 3.5s): Deals 1.6 c_art Physical-Earth damage and refreshes the duration of all short Earth stacks on the foe by +2s—fixing `dust-in-the-last-light`'s 3s expiry gap right before `millstone-palm`!"
+        ],
+        "new_items_or_sets": [
+          "Clay Millet-Jar Charm (G1 Unique Utility, `tho`): Whenever `millstone-palm` triggers a Bleed on a foe with 4+ Earth stacks, refunds 3% linh lực and boosts your next hit by +20% (honoring her `Vow of vengeance` + ration-jar lore)."
+        ],
+        "new_effects_or_systems": [
+          "Primer Debuff-Window Audit (`evening-dust-primer`): Bump `dust-in-the-last-light`'s short Earth stack duration from `3s` to `4s` and trim `millstone-palm`'s mana cost from `0.07` to `0.04` so Earth primer builds aren't starved on both stack uptime and mana at Luyện Khí."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Clean 3/3 Earth tag alignment with `Solid Ground`, `Earth Root` (+10 block), and `Vow of vengeance` (+5% total attack) gives her an honest gritty frontline frame.",
+        "biggest_gap": "Weaponless bare `evening-dust-primer` suffers from `millstone-palm`'s puny 0.6 c_art / 0.07 mana cost and 3s-expiring dust stacks, dragging her to 24.5% Luyện Khí Elo."
+      }
+    },
+    "khuat_liep_nguyen": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Khuất Liệp Nguyên sits at an eye-popping **99.9% Trúc Cơ Elo (`31,336.6`, 2.454x realm median — outscoring over half of Kết Đan!!)** wearing nothing but two generic Grade 2 base items (`phu` + `giap`) and zero sets! From pure auto-battler simulation craft, trace WHY this rat warden turns into an unstoppable raid boss—and where his balance-outlier seams show.\n\n**Why His Timeline Crushes Everything (0–20s):** First, look at the genius speed math: `Bamboo Grove` (`+12.5%` moc art speed) + `verdant-cycle-scripture` (`+4%` moc art speed) = **+16.5% Wood art speed**, which **virtually cancels out `rooted-form`'s `-20%` slow penalty!** Inside `rooted-form`, he stacks DR, regen, Poison, and Seeds at near full speed! Second, his rolled `mountain-cleave` (`5s` cd, **`3.2 c_art`**) plays DOUBLE DUTY: it immediately **sprouts banked `seed-of-spring` Seeds** (+4 Wood stacks, +3 Poison, +1.5% heal!) AND acts as a **massive `3.2 c_art` echo payload** whenever `second-spring` triggers its 3-Spring 40% repeat or Step 2 100% full repeat! Third, his defensive wall is terrifying: `Thorn Hedge` (`+12` block, `+93` phys res, **30% Thorns reflect on every block!**) + `Leaf Shield` (`+125` phys res, `+10` block) + `Black Tortoise Shell` + `+22.5%` Poison status duration (`Clinging Tendril` + `Binding Vine`) makes him nearly unkillable against Trúc Cơ attackers while Thorns + Poison + 3.2c axe echoes shred them!\n\n**Why `7.5` (`strong`) and not a `9.0` masterpiece?** Because this is raw overtuned generic `verdant-cycle-scripture` + heavy-weapon power, not bespoke artistry: zero named items or sets, **dead companion traits** (`Beast tamer` + `Wild-raised` = `+9% companion_health_pct` with ZERO beasts!), a dead `+7.5% curse_effect_pct` half on `Binding Vine`, and generic Pine-Thorns flavor divorced from his bamboo-rat trapper identity.",
+      "how_to_improve": "Channel his scary 2.454x Trúc Cơ power into an authentic Rat-Warden identity (and bring his balance back in line with Trúc Cơ peers!): swap generic `phu` for a unique Snare-Hook or give him a bamboo-rat / hawk companion so his `+9%` beast traits aren't dead, replace `Binding Vine` (dead `curse_effect_pct`) with a companion/trap notable, and tune `second-spring`'s full-echo interaction with high-coefficient generic weapon arts (`3.2 c_art`).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bamboo-Run Snare (Trap/Wood Art, `[wood,curse]`, cd 6s): Sets a bamboo snare that inflicts `Slowed Time` + 3 Poison stacks when the foe attacks—finally activating `Binding Vine`'s dead `+7.5% curse_effect_pct` while fitting his rat-warden fence lore!"
+        ],
+        "new_items_or_sets": [
+          "Warden's Rat-Fence Hook (G2 Unique `phu`, `moc`): Trades raw 3.2 c_art `mountain-cleave` burst for a 2.2 c_art `[wood,bleed]` cleave that summons a temporary bamboo-rat swarm (benefiting from `Beast tamer`/`Wild-raised`!)."
+        ],
+        "new_effects_or_systems": [
+          "Echo-Cap on Generic Base-Weapon Arts: Cap `second-spring` / `backwash-seal` echoes on non-canon `[artifact]` base-weapon haymakers (`mountain-cleave`/`gourd-spout`) at 60% power to curb 2.45x Trúc Cơ `Verdant Cycle + Base Weapon` balance outliers."
+        ]
+      },
+      "highlights": {
+        "best_thing": "`+16.5%` Wood haste cancels `rooted-form`'s slow while `Thorn Hedge` + `Leaf Shield` (+218 phys res, +22 block, 30% Thorns) and `second-spring`-echoed `3.2 c_art` `mountain-cleave` hits dominate Trúc Cơ at 99.9% Elo.",
+        "biggest_gap": "Wildly overtuned generic-gear `Verdant Cycle` power (2.454x median!) carrying zero named items/sets, dead `+9%` companion-HP traits (0 beasts), and a dead `curse_effect_pct` notable half."
+      }
+    },
+    "thu_phieu_binh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Thư Phiêu Bình is pure, uncluttered **`verdant-cycle-scripture` execution**—hitting an outrageous **99.5% Trúc Cơ Elo (`30,232.9`, 2.368x realm median!)** on Layer 7/9 with nothing more than two generic Grade 2 items (`loi_truong` utility + `giap` armor) and 4 clean regen/tank notables! Trace her combat clock and you see why zero-bloat Verdant Cycle is currently the undisputed king of Trúc Cơ auto-battling:\n\nWith NO filler weapon art clogging her rotation, all 4 Verdant Cycle arts (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) feed each other like clockwork. In the 0–6s opening, she plants `rooted-form` (DR + regen + Poison/Seed pulses) and layers `seed-of-spring` (+4 Wood stacks, banks Seed) over a brick wall of **+1.2%/s flat HP regen** (`Seedling` + `Spirit Spring` + `Deep Roots`), `+21.3%` regen inc, `+25.2%` max HP, `+10` block, and `+8%` timer resist (`Upright Trunk`). By seconds 8–15, her Poison and Wood stacks effortlessly cross `harvest-bloom`'s 12-Poison / 10-Wood / 4-Seed threshold -> unleashing **4x ripples + Chaos free hits + self-heals**, which `second-spring` then repeats at 40%–100% power!\n\nWhy does a 99.5% Trúc Cơ juggernaut earn `7.5` (`strong`) instead of a `9.0` masterpiece? Two big reasons: first, **zero bespoke character craft**—no named items, no sets, and zero bow or staff mechanics despite her thesis (*'Staff, bow and a Profound Wood method from a dead guard's saddlebag'*); second, it exposes a real balance problem when a plain generic-gear Tier 1 Wood template casually posts **2.37x realm median** (outscoring the majority of Kết Đan builds!).",
+      "how_to_improve": "Give this veteran caravan guard a real mechanical signature beyond generic `verdant-cycle-scripture`! Replace her generic `loi_truong` with a unique Caravan Road-Bow or Saddlebag Staff that triggers opening-shot ambush arrows or rewards surviving past t=15s, and rebalance baseline `verdant-cycle-scripture` numbers in Trúc Cơ so generic builds sit around 1.2–1.5x instead of 2.4x median.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wolf-Winter Bowshot (Opening/Quick Art, `[wood,bow]`, cd 4s): Fires an opening shot at t=0.5s that plants 2 Seeds and slows Pressing attackers—finally reflecting the bow named in her build note!"
+        ],
+        "new_items_or_sets": [
+          "Dead Guard's Saddlebag Staff (G2 Unique `loi_truong`, `moc`) + Boot-Stashed Coin-Pouch (G2 Utility) -> **Caravan Watch (2pc Set)**: Grants +15% block and converts every 3rd blocked hit into 1 free `seed-of-spring` Seed, tying `Upright Trunk` directly into her road-guard fantasy."
+        ],
+        "new_effects_or_systems": [
+          "Trúc Cơ `verdant-cycle-scripture` Sustain-vs-Burst Tuning Pass: Slightly trim `rooted-form`'s baseline Poison/pulse or `harvest-bloom`'s 4x multiplier at Layers 5–7 so generic-gear Verdant Cycle clones stop sitting at 2.3x–2.5x Trúc Cơ median."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-bloat 4-art `verdant-cycle-scripture` backed by +1.2%/s flat HP regen, +25.2% HP, and `Upright Trunk` executes an ultra-clean sustain-into-4x-bloom loop (99.5% Trúc Cơ Elo).",
+        "biggest_gap": "Completely generic template gear with zero sets and zero bow/staff identity—her 2.368x median Elo highlights raw `verdant-cycle-scripture` overtuning in Trúc Cơ more than bespoke build craft."
+      }
+    }
+  }
+}

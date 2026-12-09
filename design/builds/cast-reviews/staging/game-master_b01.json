@@ -1,0 +1,439 @@
+{
+  "advisor": "game-master",
+  "batch": "batch_01",
+  "reviews": {
+    "mac_quy_khu": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Commands Global Rank #1 (113,200.8 Elo, 100% Hóa Thần, 1.036x median), delivering true apex raid-boss stature for the oldest living hermit (1,440y).",
+        "Exemplary endgame progression: two maxed Tier 3 canons (L15/15) + Tier 2 aux (L12/12), three G4 artifacts with complete 2/2 'What the Old Man Kept' set, 32 Đạo Đồ targets, and unlocked Primordial Chaos Way.",
+        "100% synergy coherence (15/15 matched, 0 stripped) across 9 mechanic arts and 8 combat roles, making him both a memorable pinnacle boss and an aspirational mimic target."
+      ],
+      "weaknesses": [
+        "Stacking Sun and Rain (-30% max linh lực) with Earthen Armour (-20% max linh lực) cuts his mana pool by 50%, while Mirror of Primordial Chaos shortens his own buff stacks by 25%.",
+        "Water Begets Wood, Wood Begets Fire, and Ageless Pine invest heavily in buff-stack conversion despite his active arts generating mostly Ice/Fire debuffs rather than Water/Wood buffs outside set spills."
+      ],
+      "improvements": [
+        "Author a bespoke BL10 Combat Formation Diagram orchestrating his Sleet/Burn setup into Vase-spill stop-clock windows.",
+        "Consider swapping Earthen Armour or Wood-buff conversion keystones for Chaos/Ice-Fire payoff nodes so none of his 6 keystones carry idle buff-chain clauses."
+      ],
+      "summary": "Mạc Quy Khư is the gold-standard Hóa Thần world pillar: his #1 global ranking, maxed Tier 3 canons, and lore-bound G4 set feel genuinely mythic without breaking the realm curve (1.036x median). Tightening minor keystone-to-buff friction and adding a custom formation diagram will make him an unassailable BL10 benchmark."
+    },
+    "tu_nhat_minh": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Holds #1 Nguyên Anh (86,613.4 Elo, Global #4) with 100% synergy coherence (14/14 matched, 0 stripped), matching his lore role as a peak stage-3 Grand Arbiter on the cusp of Hóa Thần.",
+        "Active Eclipse kit (Umbral Shroud, Corona Lance, Penumbra Mirror, Twin-Orb Convergence) delivers a clean, high-skill Light/Darkness blind-and-crit boss loop."
+      ],
+      "weaknesses": [
+        "Severe world-balance and loot-economy bloat: 'nhat_thuc_thien_quang_kiem' packs 18 massive stat lines (vs 4-6 on peer G4 items), his main canon has 17 stat lines, and he holds five 100-value roots—inflating him to 1.504x Nguyên Anh median (+12.7k Elo above #2 Nguyên Anh).",
+        "His 7-keystone Đạo Đồ tree is a self-sabotaging grab-bag: Open Sky (-30% artifact power) activates with 0 empty slots, Ageless Pine has 0 Wood arts, Utmost Yin cuts hit damage -20%, and Heaven's Eye + Utmost Yang stack -60% ward strength.",
+        "Vajra-Hide Armour (-20% healing) + Nirvana (-30% healing taken) clash directly with his built-in crit/evade healing engine, and he lacks an Artifact Set despite carrying two unique G4 Eclipse relics."
+      ],
+      "improvements": [
+        "Normalize 'nhat_thuc_thien_quang_kiem' to a standard 5-6 mod G4 budget (splitting excess stats into a 2pc Eclipse set with 'nhat_nguyet_thuc_kinh') so player looting/mimicking cannot break G4 progression.",
+        "Trim the Đạo Đồ tree from 7 contradictory keystones down to 2-3 focused Eclipse keystones (drop Open Sky, Ageless Pine, Utmost Yin, and Vajra-Hide Armour) and cap raw Elo around ~75k-78k (1.30x-1.35x median)."
+      ],
+      "summary": "While Từ Nhật Minh's lore calls for a peak Nguyên Anh arbiter, his current build achieves Global #4 through egregious item/technique stat inflation (18 mods on one G4 sword, 1.504x realm median) rather than healthy system balance. Pruning his bloated sword budget and contradictory 7-keystone stack is essential to protect the G4 loot economy and Nguyên Anh power curve."
+    },
+    "nhiep_tan_sa": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Ideal Grand Elder world stature: 65,860.8 Elo (Global #9, 87.5% Nguyên Anh, 1.144x median) places him firmly in the upper Nguyên Anh elite without warping the realm curve.",
+        "Flawless realm-appropriate progression: three holder-bound G4 uniques forming the complete 3/3 'The Ash Seat' set, maxed T2/T2/T1 Fire canons, and 100% coherence (22/22 matched, 0 stripped) across 10 mechanic arts and 8 roles.",
+        "Clean single-keystone Đạo Đồ tree (Nirvana backed by 8 Fire/Ash notables) creates a deeply rewarding attrition-and-rebirth boss fight and an exemplary mimic blueprint."
+      ],
+      "weaknesses": [
+        "Nirvana's -30% healing taken downside slightly taxes his Five-Colour Plumage, Blood-Fed Pyre, and Ash Rebirth sustain, and Five-Virtue Phoenix Canon's bird-companion passive goes unused without a bonded bird."
+      ],
+      "improvements": [
+        "Add a hand-authored BL10 Combat Formation Diagram sequencing Burn ramp -> Heat Haze/Furnace Heart venting -> Ash Rebirth threshold.",
+        "Optionally link a minor ash-bird companion or swap one notable to offset Nirvana's healing-taken penalty."
+      ],
+      "summary": "Nhiếp Tẫn Sa is a textbook Nguyên Anh Grand Elder: 100% coherent across 22 scoped modifiers, geared in a fair three-piece G4 signature set, and ranked at 87.5% Nguyên Anh where a senior Great Sect guardian belongs. He sets the gold standard for sandbox-healthy, non-bloated endgame encounter design."
+    },
+    "su_hoanh_duc": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Spot-on sect hierarchy balance: as a stage-0 Nguyên Anh War Elder (62,654.3 Elo, 72.5% realm, 1.088x median), he sits cleanly below his stage-1 Grand Elder Nhiếp Tẫn Sa (87.5%) while outperforming average Nguyên Anh.",
+        "Masterful gear-to-world-story integration: three G4 uniques complete 2/2 'The Hall Stands' while leaving 'Twin Wings' at 1/2—creating an authentic sandbox quest hook tied to Cố Dạ Lan's stolen right fan.",
+        "100% synergy coherence (25/25 matched, 0 stripped) across 10 mechanic arts and 8 roles, pairing Fire Lotus crit-burn scaling with the Hatred Way."
+      ],
+      "weaknesses": [
+        "Fire Lotus's -30% crit damage downside mildly offsets the heavy crit-damage investment on his pendant and notables (though high Burn volume still pays off well).",
+        "Shares the exact same 3-technique / 10-art loadout as Nhiếp Tẫn Sa (merely lower layers), making his base art kit feel slightly derivative outside his gear and keystone."
+      ],
+      "improvements": [
+        "Differentiate one auxiliary technique or art slot from Nhiếp Tẫn Sa so the two Phượng Minh elders present distinct tactical silhouettes in combat.",
+        "Add a BL10 aggressive crit-fan Combat Formation Diagram emphasizing early Burning Feathers uptime."
+      ],
+      "summary": "Sử Hoành Dực nails both world-hierarchy tuning and sandbox quest integration: his 72.5% Nguyên Anh ranking sits right where a Great Sect War Elder belongs, and his 100% coherent 25-mod Fire-crit build plays cleanly with zero traps. Differentiating one technique from Nhiếp Tẫn Sa would elevate him even further."
+    },
+    "dam_tung_lai": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Respectable Great Sect Master foundation: 62,449.1 Elo (Global #17, 70.0% Nguyên Anh, 1.084x median) with 100% coherence (12/12 matched, 0 stripped) across 8 mechanic arts and 8 roles.",
+        "Full 3/3 G4 'Pine Waves Regalia' set, Tier 3 main canon (L13/15), and clean two-keystone tree (Sun and Rain + Water Begets Wood) produce a deeply thematic, fair patience-and-counter boss fight."
+      ],
+      "weaknesses": [
+        "Mild sect-hierarchy inversion: as Tùng Đào Cung's stage-2 Sect Head wearing the complete 3/3 G4 Regalia, he is outscored by two of his own subordinate elders—Nhiếp Cô Tân (stage 0, 95%, +11.4k Elo) and Dụ Tĩnh Lưu (stage 1, 75%).",
+        "Relies on only one Tier 1 auxiliary technique (Hundred Echo Palm) and includes low-impact cultivation notables (Dao in Dreams +0.9% cultivation speed) that dampen combat ceiling."
+      ],
+      "improvements": [
+        "Elevate his combat tree by replacing 1-2 pure cultivation notables with defensive/Wave scaling nodes or adding a Tier 2 Water/Wood aux so a stage-2 Great Sect Head reaches ~78%-85% Nguyên Anh.",
+        "Author a BL10 Combat Formation Diagram centered on Composed-state Regalia waves and Answering Palm echoes."
+      ],
+      "summary": "Đàm Tùng Lại is a super clean, 100% coherent Great Sect Master with an iconic full Regalia set and zero mechanical traps. His only GM blemish is a modest stature inversion beneath two of his own elders (especially stage-0 Nhiếp Cô Tân), easily fixed by sharpening his Đạo Đồ tree or adding a second aux canon."
+    },
+    "doan_thuong_hai": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "100% coherent (8/8 matched, 0 stripped) Water-echo hermit build with all 9 combat roles covered and a complete 3/3 G4 'The Still Pool' set tailored to his tribulation-survivor legend.",
+        "Delivers a memorable sandbox counter-matchup boss: his Lightning absorption/refund kit (Mirror of Seas and Fields + Still Pool 3pc) creates rich tactical counterplay against Thunder builds."
+      ],
+      "weaknesses": [
+        "At 57,860.9 Elo (60.0% Nguyên Anh, 1.005x median), his raw combat power sits right near the realm average—slightly modest for the continent's famed lone Hóa Thần tribulation survivor.",
+        "Still Water's -50% healing taken from other sources undercuts the built-in heals of Deep Lake Stance, Gathering Wave, and Brimming Cup, and he carries only one Tier 1 aux canon."
+      ],
+      "improvements": [
+        "Swap Still Water for Ebb Tide or a defensive Water keystone (or tune his overflow-qi loop) so his own Water heals are not halved.",
+        "Upgrade his tree from 7 to 9-10 combat-relevant notables (replacing Dao in Dreams) to lift his Elo into the 70%-80% Nguyên Anh band befitting his mythic reputation."
+      ],
+      "summary": "Đoạn Thương Hải is a wonderfully thematic, 100% coherent rogue elder with fair G4 progression and an awesome anti-Lightning boss identity. Lifting his slightly average 60% Nguyên Anh Elo and easing the Still Water healing friction will better match his stature as a Hóa Thần tribulation survivor."
+    },
+    "thang_vo_ta": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Strong conceptual progression for a Kết Đan s1 minor-sect sword head: G4/G3 2/2 'Grey Sleeve and Seal' set paired with Thousand-Cut Returning Sword and Dong-Tinh Way.",
+        "Zero dead scoped mods (22/22 matched) among surviving tags, and his vanish-to-crit sword loop reads cleanly when active."
+      ],
+      "weaknesses": [
+        "Self-sabotaging keystone trap: Ten Thousand Swords Return (only_tag='sword') strips 3 of his 9 arts—deleting Flurry Stance, Triple Draw, and his own sect's signature decoy art 'brush-the-sleeve'.",
+        "Despite an 'apex_lv9' / 'mimic=apex' label, losing a third of his kit drags a renowned duelist who stalemated Tư Không Hạc Niên for three days down to a mediocre 51.0% Kết Đan Elo (35,483.2, 1.003x median).",
+        "Ten Thousand Swords Return scales per sword artifact carried (+8 L5 each, cap +32), yet he only equips 1 sword artifact—paying a massive 3-art + -30% ward tax for only 25% of its payoff."
+      ],
+      "improvements": [
+        "Replace Ten Thousand Swords Return with Keen Edge or Called Blow (or add the 'sword' tag to brush-the-sleeve and swap afterimage-sword-canon's saber arts) so zero arts are stripped.",
+        "Re-benchmark his Elo after restoring his 3 stripped arts; a famed sword sect head should land comfortably in the 75%-85% Kết Đan tier."
+      ],
+      "summary": "Thang Vô Tạ exposes a major gap in the BL9/apex classification: Ten Thousand Swords Return cannibalizes 3 of his 9 arts—including his own sect's Brush the Sleeve—while yielding only a quarter of its sword-count scaling. Fixing this keystone trap will immediately restore his stature from 51% median to a true Kết Đan sword-master threat."
+    },
+    "han_tu_nguu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Holds Global Rank #3 (102,508.5 Elo), maintaining a clear, healthy ~16k Elo gulf above the strongest Nguyên Anh while anchoring the Hóa Thần tier with 100% coherence (26/26 matched, 0 stripped).",
+        "Superb wandering-grandmaster sandbox feel: Gale-Edge Sword Heart's Metal->Wind tag bridge creates an organic Evade -> Counter-Crit -> Wine Sustain loop across 3 bespoke G4 frontier relics."
+      ],
+      "weaknesses": [
+        "Ranks last among the 3 Hóa Thần (33.3% realm, 0.938x median, 10.7k behind #1 Mạc Quy Khư) largely because his three unique G4 relics form 0 Artifact Sets—leaving an entire endgame power layer untapped.",
+        "Ten Thousand Swords Return only reads 1 sword artifact (1/4 of its +32 L5 cap), while Called Blow caps his crit chance at 0.35 despite crit-triggered sustain on Cracked Sorghum Wine Gourd."
+      ],
+      "improvements": [
+        "Bind his three frontier relics (Blunt-Back Iron Blade, Cracked Sorghum Gourd, Rain-Weathered Bamboo Hat) into a 3/3 'Frontier Wanderer' set to bring him within ~5% of Mạc Quy Khư.",
+        "Re-evaluate Called Blow's 0.35 crit cap (or add a second sword artifact/swap Ten Thousand Swords Return) so his sword-wind crit engine scales smoothly at Hóa Thần."
+      ],
+      "summary": "Hàn Tử Ngưu is a blast of a rogue Hóa Thần encounter—100% coherent across 26 mods with zero dead baggage and a healthy power margin over all Nguyên Anh. Giving his three frontier relics a cohesive set bonus and tuning his sword-count keystone will lift him from trailing Hóa Thần (33%) to an equal peer of Mạc Quy Khư and Thôi Khinh Hồng."
+    },
+    "ung_hac_minh": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Well-calibrated Kết Đan s0 minor-sect head: 40,878.1 Elo (79.3% Kết Đan, 1.155x median) reflects a respected beast-tamer leader without intruding on Nguyên Anh territory.",
+        "Awesome sandbox variety: pairs a bonded Kết Đan crane king (Thanh Điền) with 10 mechanic arts (8 roles), a complete 2/2 'Rider of the Green Field' set, and the Beast Way."
+      ],
+      "weaknesses": [
+        "Carries 1 dead scoped mod on her Đạo Đồ tree ('tree:6145:art_speed_pct[moc]'), trimming coherence to 93.8% because none of her active arts carry the Wood tag.",
+        "Equipping two G4 items (Green Field Bell + Nine-Gale Heron Fan) at Kết Đan stage 0 is slightly generous relative to peer minor-sect heads, and Heron Fan's Phantom Dodge (-10 pp evade) mildly pulls against her evade-triggered crane loop."
+      ],
+      "improvements": [
+        "Swap notable 6145 (Swaying Bamboo) for a pure Wind/companion/evade notable to reach 100% synergy coherence.",
+        "Monitor Nine-Gale Heron Fan's -10 pp evade downside in auto-combat; consider downgrading it to a G3 Wind fan if Kết Đan s0 gear budgets tighten."
+      ],
+      "summary": "Ung Hạc Minh is one of the best-balanced minor-sect heads in Kết Đan, combining a bonded crane king, complete 2pc set, and 79.3% realm Elo into a super memorable encounter. Swapping out her single dead Wood notable brings her build to near-perfection."
+    },
+    "ho_tung_nguyet": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Textbook Great Sect Kết Đan First Elder stature: 42,198.7 Elo (83.8% Kết Đan, 1.193x median) places a 400-year-old stage-2 elder appropriately near the top of Kết Đan without breaking into Nguyên Anh.",
+        "Ideal realm gear budget: three holder-bound G3 uniques forming the complete 3/3 'Rain over the Long Lake' set, paired with T3 L9/15 + T2 L7/12 + T0 L6/6 canons and unlocked Dream Way.",
+        "Rich 9-art, 8-role Water-sustain kit with Rising Tide keystone creates a fair, readable attrition encounter."
+      ],
+      "weaknesses": [
+        "Coherence drops to 87.5% due to 1 dead scoped mod ('tech:pine-wave-true-canon:stack_duration_pct[moc, buff]'), since her Water-focused arts never generate Wood buff stacks."
+      ],
+      "improvements": [
+        "Resolve the dead Wood-buff duration mod (either via a Water-Begets-Wood bridge or a minor Wood-buff trigger on Pine Wave True Canon) to hit 100% coherence.",
+        "Add a BL10 Combat Formation Diagram optimizing Pine Rain field uptime and Backwash Seal echoes."
+      ],
+      "summary": "Hồ Tùng Nguyệt exemplifies clean Kết Đan progression: G3-only signature regalia, sensible technique layers, and an 83.8% realm ranking worthy of a Great Sect First Elder. Clearing the single dead Wood-buff mod on her main canon is all she needs for spotless mechanical polish."
+    },
+    "doan_thanh_lang": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Benchmark Kết Đan Mastercraft balance: 46,388.7 Elo (92.9% Kết Đan, 1.311x median, Global #57) makes this veteran sea-hunter head formidable in his realm while staying cleanly below Nguyên Anh (~55k+).",
+        "Discipline in gear progression: three G3-only holder-bound uniques complete the 3/3 'Old Ivory Hunt' set with zero G4 inflation for Kết Đan stage 0.",
+        "100% synergy coherence (12/12 matched, 0 stripped) across 9 mechanic arts, 7 roles, and an iconic Bound-harpoon sustain loop paired with the Chivalry Way."
+      ],
+      "weaknesses": [
+        "Ebb Tide keystone grants Water attack/speed bonuses while his harpoon/body finishers are Physical, leaving part of the keystone's stat line secondary to its mana-refill trigger.",
+        "Sits one tree notable short (6/7 targets) of BL9 Đạo Đồ mastery."
+      ],
+      "improvements": [
+        "Add a 7th Đạo Đồ notable (Physical/Body/Cold-defense synergy) to unlock BL9 cleanly without inflating his Elo past the Kết Đan ceiling.",
+        "Verify Ebb Tide's -15% max linh lực downside never starves his 9-art rotation in prolonged fights."
+      ],
+      "summary": "Đoàn Thanh Lãng is the archetype of healthy Kết Đan mastercraft design: 100% coherent, pure G3 signature regalia, and 92.9% realm Elo that respects the Kết Đan-to-Nguyên Anh boundary. Adding a single tree notable completes his progression arc cleanly."
+    },
+    "hung_phan_vu": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Commanding body-cultivator founder stature: 46,388.7 Elo (92.9% Kết Đan, 1.311x median) with 100% synergy coherence (15/15 matched, 0 stripped) and a cohesive self-Burn heat-brawler identity.",
+        "Complete 3/3 'Standing in the Fire' set and Body Way fit his vent-tempered lore tightly, making him a thrilling high-risk/high-reward melee boss."
+      ],
+      "weaknesses": [
+        "Triple cheat-death overlap: Nirvana keystone (30% rise), Nirvana of the Red Wall (50% rise), and 3pc Standing in the Fire (33% rise) all compete for the fight refusal budget while Nirvana imposes a permanent -30% healing taken tax on his own Ash heals.",
+        "Carrying two G4 uniques at Kết Đan stage 0 (Hide + Red Cloud Banner) is slightly rich for a minor-hall head, though lore-framed as a Phượng Minh loan."
+      ],
+      "improvements": [
+        "Swap Nirvana keystone for a Body/Fire brawling keystone (avoiding redundant cheat-death overlap and removing the -30% healing taken penalty).",
+        "Add one ward/reserve art or a 7th combat art to cross the BL9 interactive-loop threshold cleanly."
+      ],
+      "summary": "Hùng Phần Vũ is a super punchy, 100% coherent Kết Đan founder whose self-Burn body-cultivator loop feels great in the sandbox. Cleaning up his triple cheat-death redundancy (especially Nirvana's -30% healing tax) will sharpen both his mechanics and mimic appeal."
+    },
+    "quan_hoai_son": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Commands upper-echelon Grand Elder stature: 67,432.4 Elo (Global #7, 92.5% Nguyên Anh, 1.171x median) with 100% coherence (19/19 matched, 0 stripped) across 12 mechanic arts and all 9 combat roles.",
+        "Rock-solid Earth-vein fortress identity backed by two Tier 3 canons (L14/15), Tier 2 Boundary Stele (L12/12), and unlocked Earth Way."
+      ],
+      "weaknesses": [
+        "Under-authored gear progression for a 615-year-old Great Sect Grand Elder: zero holder-bound unique artifacts and zero Artifact Sets—wearing three generic catalogue items (two of them only G3!).",
+        "Over-stuffed 5-keystone tree has overlapping/clashing downsides: Immovable Mountain voids Mountain-Mooring Anchor's +12% Earth art speed while Mountain's Weight also applies -20% art speed, and Layered Earth + Unmoved Stance both zero evade."
+      ],
+      "improvements": [
+        "Author a bespoke G4 2pc or 3pc Thái Nhất Phong Tomb-Guardian set (replacing generic G3 Boulder-Ring Mail and Anchor) to reward players who challenge or mimic a Great Sect Grand Elder.",
+        "Trim 1-2 redundant keystones (drop Immovable Mountain or Mountain's Weight) and add 2-3 Earth/Formation notables to cleanly reach BL9 without keystone clutter."
+      ],
+      "summary": "Quản Hoài Sơn performs like a true Great Sect Grand Elder at 92.5% Nguyên Anh with 100% coherence and full 9-role kit depth. However, relying on generic G3/G4 catalogue gear with no set bonus and an overly dense 5-keystone stack leaves his progression feeling unfinished compared to peer Grand Elders like Nhiếp Tẫn Sa."
+    },
+    "thai_le_tuyet": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Model Kết Đan s2 sect abbess: 40,719.7 Elo (77.8% Kết Đan, 1.151x median) aligns seamlessly with a 440-year-old waning-years keeper of a forbidden cave seal.",
+        "Remarkable itemization purity: 100% synergy coherence across 26 matched scoped modifiers (0 dead, 0 stripped), complete 3/3 'Pear-Blossom Vigil' set (2×G4 + 1×G3), and crisp single-keystone Frost Seal + Sealing Way.",
+        "9 mechanic arts across 7 roles create an engaging tempo-lock ice-seal duel without unfair stat inflation."
+      ],
+      "weaknesses": [
+        "Only trivial metadata gap (77/80-char build_note) holds her back from BL9; lacks a dedicated sustain/cleanse art if outlasted in long fights."
+      ],
+      "improvements": [
+        "Expand her build_note by a few words to unlock BL9 and pair her with a custom BL10 Formation Diagram timing Rime-Lock Seal and Lay the Seal into Moon Stills the Tide.",
+        "Keep her current Elo and G4/G3 balance locked as a reference template for late-stage Kết Đan minor-sect leaders."
+      ],
+      "summary": "Thái Lê Tuyết is a masterclass in Kết Đan world-balance and mechanical discipline: 26/26 matched modifiers, zero dead baggage, a lore-anchored 3pc set, and 77.8% realm Elo that honors both her age and her waning-years flaw. She is a top-tier Kết Đan encounter and mimic target."
+    },
+    "khuat_dinh_cuong": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Healthy Tier-B Nguyên Anh elder standing: 60,455.0 Elo (67.5% Nguyên Anh, 1.050x median) sits right where a senior Thiên Xu boundary-stele elder should sit—cleanly below Grand Elder Quản Hoài Sơn (92.5%).",
+        "100% synergy coherence (17/17 matched, 0 stripped), 11 mechanic arts (8 roles), and disciplined 2-keystone tree (Layered Earth + Earth Vein Tap) paired with Array Way."
+      ],
+      "weaknesses": [
+        "Under-geared for a Nguyên Anh stage-2 Great Sect elder: equips three generic G3 catalogue items (zero G4, zero unique/holder-bound items, zero Artifact Sets).",
+        "Five-Phase Flag's 'Wheel in the Flag' effect rewards multi-element self-buff stacks that his Earth/Metal stele kit barely generates."
+      ],
+      "improvements": [
+        "Upgrade at least his boundary-stele flag/anchor to a G4 unique or 2pc Compact Stele-Warden set so his gear grade matches Nguyên Anh stage 2.",
+        "Swap Five-Phase Flag for an Earth/Formation G4 flag that directly reinforces his Stele-line control loop."
+      ],
+      "summary": "Khuất Định Cương is a remarkably clean, 100% coherent Tier-B Nguyên Anh elder whose 67.5% realm performance fits Thiên Xu's internal hierarchy nicely. Upgrading his all-G3 generic catalogue gear to realm-appropriate G4/unique stele relics will complete his progression curve."
+    },
+    "diep_to_quyen": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "100% synergy coherence (11/11 matched, 0 stripped) with a genuinely original reflection-double + painted-guardian kit, unlocked Painting Way, and complete 3/3 'The Idle Cloud' set (1×G4 + 2×G3).",
+        "Realm-appropriate Kết Đan s2 gear and technique progression (T1 L9, T2 L8, T1 L9) with zero stat bloat."
+      ],
+      "weaknesses": [
+        "At 35,661.5 Elo (52.0% Kết Đan, 1.008x median), her combat power is somewhat passive for a 340-year-old sect founder—even accounting for her peaceful, reclusive lore.",
+        "Still Water keystone (-50% healing taken from other sources) directly undercuts the emergency healing from Sky of a Moment Ago and her 3pc 'Paint It Back' set effect."
+      ],
+      "improvements": [
+        "Swap Still Water for Rising Tide (or adjust Paint It Back to grant shields/mana instead of nerfed heals) so her keystone stops fighting her own signature set.",
+        "Expand her build_note past 80 chars and add a slightly stronger Water payoff notable to nudge her into the 60%-70% Kết Đan tier."
+      ],
+      "summary": "Diệp Tố Quyên brings wonderful mechanical flavor to the Kết Đan sandbox with 100% coherence and fair G3/G4 progression. Replacing Still Water—which halves her own rewind and set heals—will lift her from median passive turtle (52%) into a memorable mid-high Kết Đan encounter."
+    },
+    "tham_bac_than": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Realm-appropriate Nguyên Anh s2 gear and depth: 3×G4 artifacts completing 2/2 'Pole Star Court', 100% coherence (18/18 matched, 0 stripped), all 9 combat roles, and unlocked Star Way.",
+        "Armillary 'Twelve Hours' ring engine plus Star-Lake Mirror's opening-art parry create a cool, distinctive formation-master boss encounter."
+      ],
+      "weaknesses": [
+        "Clear stature mismatch: billed as 'the finest formation master alive' and a 720-year-old Nguyên Anh s2 sect head, yet he sits below median at 45.0% Nguyên Anh Elo (57,456.1, 0.998x median, Global #27).",
+        "Over-invests in weak non-combat/tiny tree notables ('Formation Within a Formation' +2%, 'Reading Heaven's Secrets' +0.4 ngo_tinh) and relies solely on Earth Vein Tap with zero offensive multipliers."
+      ],
+      "improvements": [
+        "Replace low-value utility notables with Layered Earth (2nd keystone) and Earth/Star damage notables so his armillary rings actually threaten same-realm foes.",
+        "Target 70%-80% Nguyên Anh Elo to validate his reputation as the continent's premier formation master."
+      ],
+      "summary": "Thẩm Bắc Thần has the G4 artifacts, 100% coherence, and rich armillary mechanics of a great formation master, yet his below-median 45.0% Nguyên Anh Elo betrays his 720-year stature. Trimming filler tree notables and adding a second combat keystone will align his threat level with his lore."
+    },
+    "chau_phi_van": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Clean Kết Đan s1 minor-sect progression: three G3 uniques complete 3/3 'The Dawn Half', paired with Seals Way, 8 mechanic arts (7 roles), and a distinctive laid-talisman growth engine.",
+        "Respects the Kết Đan balance band at 35,378.9 Elo (50.0% Kết Đan, 1.000x median) with zero gear bloat."
+      ],
+      "weaknesses": [
+        "Thousand Talismans keystone currently delivers an unimplemented upside ('pending: talisman stock +2') while actively imposing -30% damage on her non-talisman Thorn and Ink Verses arts.",
+        "Carries 1 dead scoped mod ('item:np-southern-cloud-seal:stack_effect_pct[moc, buff]') since her kit applies Wood debuffs rather than Wood buffs, leaving her stuck at median 50% Elo."
+      ],
+      "improvements": [
+        "Fix 'np-southern-cloud-seal' to buff '[moc, debuff]' instead of '[moc, buff]' for 100% coherence.",
+        "Either implement Thousand Talismans' combat upside or swap her keystone to Strangling Vines/a Seal-Talisman node to lift her toward 60%-70% Kết Đan."
+      ],
+      "summary": "Châu Phi Vân is a flavorful, properly geared Kết Đan s1 talisman-mistress, but an unfinished keystone upside and one mis-scoped Wood buff mod pin her at exactly 50% realm median. Fixing those two small data issues will make her a crisp mid-upper Kết Đan encounter."
+    },
+    "manh_da_vu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Rich 12-art, 8-role demonic sword-and-rain kit backed by three G4 artifacts (including lore-accurate 2/3 'Night Rain Regalia'), 2 keystones, and unlocked Darkness Way.",
+        "Strong thematic lore integration: his missing 3rd Regalia piece (Founder's Rain Chain) creates a compelling sect-politics quest hook."
+      ],
+      "weaknesses": [
+        "Stature mismatch for a Great Sect Master: as the feared demonic head of Thính Vũ Lâu (Nguyên Anh stage 2), sitting at 57.5% Nguyên Anh Elo (57,781.8, 1.003x median—below Kết Đan Lục Thanh Sam!) under-delivers as a premier world antagonist.",
+        "Wears a Lightning drum ('thunder-heartbeat-of-heaven-drum', which penalizes non-4th arts by -8 crit) and Lightning reserve art despite lacking a Thunder root, plus 1 dead notable mod ('tree:5335:attack_pct[quick, thuy]')."
+      ],
+      "improvements": [
+        "Replace 'tree:5335' (Rain Curtain) with a Metal/Sword/Water notable and swap the Thunder drum's crit penalty or align his arts cleanly with Metal/Water rain combos.",
+        "Tune his stage-2 Great Sect Master power floor into the 75%-85% Nguyên Anh range (~63k-66k Elo) so Thính Vũ Lâu's leader commands proper dread."
+      ],
+      "summary": "Mạnh Dạ Vũ has an ambitious 12-art kit and fitting G4 gear, but 57.5% Nguyên Anh Elo (barely above median) feels too soft for the demonic Great Sect Master threatening the North Star Compact. Cleaning up his Thunder-drum mismatch and dead notable will give Thính Vũ Lâu's leader the endgame boss weight he deserves."
+    },
+    "phan_vat_hoa": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Fantastic merchant-refiner gear fantasy: 3×G4 artifacts complete 3/3 'Hammer, Pearl and Coin', weaving Heaven-Purchasing Coin into a clever auction-bidding combat loop across 8 roles.",
+        "Strong progression identity matching a Nguyên Anh s1 auction mistress, with Craft Way unlocked and clean Metal debuff payoff."
+      ],
+      "weaknesses": [
+        "Stature underperformance: sits in the bottom 38% of Nguyên Anh (56,619.4 Elo, 37.5% realm, 0.983x median, Global #31) despite wearing 3×G4 gear and a full 3/3 set.",
+        "Over-invests 6 of 7 tree notables into non-combat refining/fortune stats (Spirit Coin, Bronze Spade, Silver Ingot, Buried Vault) while Hundred Refinements slows her art speed by 20%.",
+        "Grown Red Pearl carries 1 dead scoped mod ('stack_effect_pct[kim, buff]') since her kit applies Metal debuffs, not Metal buffs."
+      ],
+      "improvements": [
+        "Change Grown Red Pearl's '[kim, buff]' modifier to '[kim, debuff]' for 100% coherence.",
+        "Swap 2-3 non-combat refining notables for Metal/Artifact combat nodes so a 3×G4 Nguyên Anh sect mistress reaches at least 55%-65% realm Elo."
+      ],
+      "summary": "Phan Vật Hoa's 3/3 G4 auction-house kit is brimming with sandbox charm, but loading her Đạo Đồ tree with six non-combat crafting notables and a -20% art-speed keystone drags her down to 37.5% Nguyên Anh Elo. Trimming non-combat tree bloat and fixing her pearl's dead tag will make her a credible Nguyên Anh threat."
+    },
+    "nghe_hong_dau": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Potent demonic poison-charm threat: 48,128.8 Elo (96.5% Kết Đan, 1.360x median, Global #50) establishes her as a dangerous Kết Đan s2 boss while staying cleanly beneath the Nguyên Anh threshold.",
+        "Deep 10-art, 9-role Wood-poison/charm engine with complete 2/2 'Tea at the Manor' set, dual Poison keystones (Strangling Vines + Ten Thousand Poisons), and Charm Way."
+      ],
+      "weaknesses": [
+        "Equipped sword 'hd-phi-hong' creates 2 dead scoped mods ('attack_pct[sword]' and 'crit_chance_pct[sword]', coherence 93.1%) because she unlocks zero sword arts—leaving its Half-of-a-Pair crit bonus unusable.",
+        "Carrying three G4 uniques at Kết Đan stage 2 is slightly over-geared for a minor manor mistress compared to peer Kết Đan leaders."
+      ],
+      "improvements": [
+        "Either grant her one Wood/Poison sword art (or allow Phi Hồng to add a Wood-sword art) so its sword mods activate, or replace its sword-scoped mods with Wood/Poison mods.",
+        "Optionally scale one of her two manor pieces (robe or pot) to G3 to keep Kết Đan minor-sect loot budgets consistent."
+      ],
+      "summary": "Nghê Hồng Đậu is a nasty, memorable Kết Đan s2 demonic boss whose 96.5% realm Elo respects the cross-realm boundary. Fixing the 2 dead sword mods on Phi Hồng (either via a sword art or rescope) and checking her triple-G4 loot budget will make her kit airtight."
+    },
+    "hinh_trong_son": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Spot-on Great Sect Kết Đan War Elder balance: 42,513.4 Elo (84.9% Kết Đan, 1.202x median) places Lạc Hà's Miasma Warden right where a veteran stage-2 elder belongs.",
+        "Exemplary gear discipline: three G3-only holder-bound uniques complete 3/3 'The Miasma Watch' set with zero G4 inflation, delivering a sharp anti-poison/Earth-control sandbox niche.",
+        "Strong T3 L9 + T2 L8 canon progression, Mountain's Weight keystone, and Hatred Way fit his bitter frontier-warden persona."
+      ],
+      "weaknesses": [
+        "Carries 1 dead scoped mod ('tree:3327:attack_pct[tho, slow]', coherence 90.9%) because none of his 7 Earth arts carry the 'slow' tag.",
+        "Sits one aux technique or second keystone short of BL9 Đạo Đồ mastery."
+      ],
+      "improvements": [
+        "Swap notable 3327 (Millstone) for an Earth/Heavy/Defense notable to reach 100% coherence.",
+        "Add a second Earth/Body keystone or Tier 1 aux technique if promoting him to BL9 while keeping Elo inside the 80%-90% Kết Đan band."
+      ],
+      "summary": "Hình Trọng Sơn is a model Kết Đan s2 war elder: pure G3 signature regalia, an awesome anti-miasma boss niche, and 84.9% realm Elo that fits his sect rank cleanly. Replacing his single dead '[tho, slow]' notable makes him a rock-solid 100% coherent encounter."
+    },
+    "do_tinh_ha": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Great veteran-general progression on paper: 3×G4 holder-bound uniques completing 3/3 'Army-Breaker's Harness', T3 L14/15 + T2 L12 + T2 L11 canons, and Spear Way.",
+        "Memorable lore-driven 'wait for the called thrust' boss fantasy built around Army-Breaker Spear and Seventh Star Falls."
+      ],
+      "weaknesses": [
+        "Glaring stature mismatch: a 640-year-old Nguyên Anh s2 First Elder and former 400-year head of Thiên Xu Tông sits at a flat 50.0% Nguyên Anh Elo (57,517.3, 0.999x median, Global #25).",
+        "Severe self-sabotaging keystone/item clash: Keen Edge sets 'your own block rating counts nothing', completely zeroing out +45 block rating across his G4 Scale Coat (+15), Army-Breaker Spear canon (+10), Sky Halberd (+10), and Forest of Halberds (+10).",
+        "Internal set cannibalization plus 2 dead mods: 3pc 'The Called Thrust' spends all Earth stacks BEFORE Seventh Star Falls hits (zeroing The Pivot Does Not Turn's Metal bonus!), while 'kim debuff' on his spear and 'slow' on Drawn-Out Edge are dead (90% coherence)."
+      ],
+      "improvements": [
+        "Replace Keen Edge (or swap his two block-rating halberd notables and coat's block line) so he stops wasting +45 block rating.",
+        "Order 3pc 'The Called Thrust' so Seventh Star Falls reads Earth stacks before consuming them, and fix the 2 dead scoped mods—lifting this legendary former Sect Head into the 75%-85% Nguyên Anh tier."
+      ],
+      "summary": "Đỗ Tinh Hà suffers from painful mechanical self-sabotage that drags a legendary 400-year Thiên Xu former head down to 50.0% Nguyên Anh median: Keen Edge deletes +45 of his own block rating, two gear/tech mods are dead, and his 3pc set eats Earth stacks before his finisher scales off them. Fixing these three clashes will restore his true war-marshal stature."
+    },
+    "ve_van_co": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Well-scaled rogue Kết Đan s0 formation mercenary: 36,613.7 Elo (58.6% Kết Đan, 1.035x median) fits a hired runaway craftsman cleanly without outshining sect elders.",
+        "Complete 3/3 'The Carried Array' set (1×G4 + 2×G3) with ambush-proof array deployment, Earth Vein Tap keystone, and Array Way create a distinct, rewarding sandbox encounter."
+      ],
+      "weaknesses": [
+        "Carries 2 dead scoped mods ('stack_effect_pct[tho, buff]' on both his Flag and 2pc Set bonus, dropping coherence to 89.5%) because his 6 arts lay Earth debuffs rather than Earth buffs.",
+        "Sits at 6 arts with 0 wards/reserve arts, leaving him vulnerable to qi starvation under Earth Vein Tap if his formations ever drop."
+      ],
+      "improvements": [
+        "Rescope 'mf-carried-array-flag' and the 2pc 'mf-carried-array' bonus from '[tho, buff]' to '[tho, debuff]' to immediately jump from 89.5% to 100% coherence.",
+        "Add one ward or reserve art (e.g., on his Paid Shield) to satisfy BL9 interactive-loop depth and protect his formation uptime."
+      ],
+      "summary": "Vệ Văn Cơ is a fun, well-proportioned Kết Đan s0 rogue formation master whose 58.6% Elo and ambush-ready 3pc set fit his mercenary role nicely. Flipping his two mis-scoped '[tho, buff]' gear mods to '[tho, debuff]' cleans up his only real progression flaw."
+    },
+    "thoi_khinh_hong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Holds Global Rank #2 (109,242.1 Elo, 66.7% Hóa Thần, 1.000x median), honoring her stature as Tùng Đào Cung's 1,120-year-old lone Hóa Thần retired head.",
+        "Complete 3/3 G4 'Swan Goose and Swimming Dragon' set and Non-Action (Vô Vi) Way create a graceful, slippery evade-and-regrowth boss encounter."
+      ],
+      "weaknesses": [
+        "Surprisingly sparse progression for a Hóa Thần pillar: only 6 Đạo Đồ targets (blocking BL9!), only 1 auxiliary technique, and 85.7% coherence due to 1 dead mod ('pine-wave-true-canon:stack_duration_pct[moc, buff]').",
+        "Ageless Pine keystone makes Wood buff stacks permanent, yet none of her 7 active arts generate Wood buff stacks—leaving the keystone's signature effect idle."
+      ],
+      "improvements": [
+        "Add a 2nd auxiliary Wood/Water technique (with Wood buff generation, or Water Begets Wood keystone) and expand her Đạo Đồ tree from 6 to 10-12 targets to match Hóa Thần stature.",
+        "Fix the dead '[moc, buff]' mod on Pine Wave True Canon so her signature canon achieves 100% coherence."
+      ],
+      "summary": "Thôi Khinh Hồng properly commands Global #2 as a serene, slippery Hóa Thần pillar with a cohesive G4 three-piece set. Flesh out her sparse 6-node Đạo Đồ tree and connect her Ageless Pine keystone to an actual Wood-buff source so her progression depth matches her mythic rank."
+    }
+  }
+}

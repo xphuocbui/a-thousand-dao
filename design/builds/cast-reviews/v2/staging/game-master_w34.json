@@ -1,0 +1,161 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w34",
+  "reviews": {
+    "on_song_ngoc": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Ôn Song Ngọc occupies the literal rock bottom of the Trúc Cơ bracket (**5.5% realm percentile, 4639 Elo, 0.363x median**), and her character sheet reads like a forensic checklist of every structural flaw that sinks a build in *Ten Thousand Daos*. Her narrative voice is razor-sharp—a Go-playing, high-Charm (`mi_luc:70`) Chân Kim Các go-between secretly skimming a tenth off her own clan's doubled bridge tolls—yet mechanically she is completely defenseless and toothless.\n\nFirst, just like her sect elder Tưởng Ngọc Cân (#479), she runs **True Gold Canon** (`Assay` + `The Furnace Shows`), which strips buffs, inflicts Exposed (-100 all resistances), and guarantees a critical hit—while **BOTH of the scripture's `[kim, debuff]` passives are DEAD (`scoped_mods_dead=2`)** because neither art applies Metal debuffs! Unlike Tưởng Ngọc Cân, she at least rolls `Coin Shot` (1 s CD `tien_tieu`), giving her a fast flick to cash in `Assay`'s guaranteed crit—except cashing a guaranteed crit on an unscaled `1.48c` coin poke with ZERO attack or crit-damage multipliers tickles Trúc Cơ foes.\n\nSecond, look at her **FIVE Đạo Đồ notables** (`scoped_mods_matched=0`): `Sifting Gold` (`refining_success +2` with zero refining skill), `Lake Trigram` (soul res), `Soul-Calming Jade` (soul res), `Nourishing Rain` (`healing_taken +8` with ZERO heals!), and `Wind Rose` (`travel_speed +13.3`, `co_duyen +13.3`)! Not ONE notable provides damage, crit damage, HP, defense, or wards—and she wears **ZERO armor** (`tien_tieu` + `ngoc_boi`, `wards=0`) on a frail `can_cot:48`, `Diplomat (-2% HP)` body!",
+      "how_to_improve": "Give True Gold Canon a real Metal-debuffing payoff art (or upgrade her `tien_tieu` into a named toll-coin relic that applies Metal debuffs and scales crit damage against Exposed foes, waking up both dead scripture passives!). Overhaul at least three of her five Đạo Đồ notables—dropping `Sifting Gold`, `Nourishing Rain`, and `Wind Rose` for Metal/crit-damage, HP/defense, or Go-tactician formation notables—and equip a proper protective robe or toll-booth ward so she isn't bottom-5% paper.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Tenth-Cut Coin Ledger (Thập Nhất Thuế Tiêu, metal/seal/quick, cd=4.5s): Fires a heavy Metal-tagged toll coin (`c_art=2.0`) that applies 2 Metal debuff stacks (activating True Gold Canon's two dead `[kim, debuff]` passives!) and gains +50% crit damage against Exposed or buffless targets.",
+          "Ward — Twin-Square Jade Balance (Song Phương Ngọc Chướng): A diplomatic ward (8% max HP) that scales with `formation_power_pct` (honoring her `Go player` trait!) and taxes attackers 4% linh lực when broken."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Double-Toll Pair of Jades (Song Ngọc Thuế Tiêu, G2 Metal/Water Coin-Dart): Replaces base `tien_tieu`; grants +10% crit damage, +8% Metal attack, and makes every 5th `Coin Shot` strip 1 buff stack (proc-ing `True Gold Does Not Fear the Furnace`!)."
+        ],
+        "new_effects_or_systems": [
+          "Progression Audit — Bottom-Decile Non-Combat Tree Cap: Flag any Trúc Cơ+ NPC whose Elo drops below 15% realm percentile while holding >=3 non-combat/off-plan notables (`travel_speed`, `co_duyen`, `refining_success` without skill) and zero armor."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sharp Go-playing toll-broker personality (`mi_luc:70`) paired with `Coin Shot` giving `True Gold Canon` at least a rapid crit-consumer.",
+        "biggest_gap": "Zero armor, zero matched scoped mods, two dead `[kim, debuff]` scripture passives, and five non-combat/off-plan notables sinking her to 5.5% Trúc Cơ Elo."
+      }
+    },
+    "bao_thinh_trieu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Bào Thính Triều is a breath of fresh sea air after the bottom-of-Trúc-Cơ graveyard—a **97.7% Luyện Khí percentile (Elo 2499)** shipyard-daughter build that shows exactly what an *awesome, exhilarating early-realm encounter* looks like! Every piece of her compact 3-art kit sings in harmony with zero dead modifiers (`1` matched, `0` dead) and crystal-clear progression flavor ('Her father's method, at its start'—Tier 2 **Still Moon Tide Scripture** at Layer 3/12).\n\nUnpack why fighting her feels SO good: `Deep Lake Stance` (3 s toggle) creates an unmistakable ebb-and-flow boss rhythm—while submerged, she heals/regens faster and banks Water + Tide stacks at -30% damage dealt, telegraphing a looming surge; when she surfaces at 6 Water stacks, 4 Tide, or <=50% HP, the lake bursts out in a massive strike + free hit per Water stack + 5% heal! Simultaneously, `Gathering Wave` banks waves that either crash out with healing on her next attack OR crest immediately inside `Deep Lake` for a big hit + 2 surging waves! And capping it with a yard-sailor's `Anchor Drop` (`mao`, `c_art=3.45` heavy anchor slam) both nails her nautical fantasy and gives `Gathering Wave` a terrifying heavy trigger.\n\nFrom a Game Master balance standpoint, she functions as an unforgettable early-game 'secret rival' at Luyện Khí stage 2 (`can_cot:64`, `Sturdy`, `Brave`, `thuy:58`). My only critiques are small: she wears zero body gear (`mao` only, `wards=0`), spends half of `Lingering Ripples` on `breakthrough_chance`, and her Tier 2 manual's huge passive bundle (+14% healing, +18% regen, +12% Water art speed) makes her slightly overtuned relative to average Luyện Khí peers—which works wonderfully so long as she is pitched as a proud captain's daughter rather than a random dock mob.",
+      "how_to_improve": "Keep her thrilling ebb-and-flow Tide cadence intact, give her a humble G1 salt-stained sailor's slicker (body gear) so she looks equipped for the open sea, and swap `Lingering Ripples`' `breakthrough_chance` slot for a modest Water-defense or wave-efficiency notable. If her 97.7% Luyện Khí Elo crowds out early progression, trim `Anchor Drop`'s G1 base coefficient slightly rather than touching the fun `Deep Lake` + `Gathering Wave` synergy.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Yard-Built Caulking Screen (Thuyền Xưởng Thủy Mạc): A modest Luyện Khí Water ward (6% max HP) that holds while inside `Deep Lake Stance` and adds 1 Tide stack when shattered, rewarding aggressive players who try to rush her while submerged.",
+          "Reserve Art — Slip the Berth (Dạ Độn Xuất Cảng): Triggers once below 30% HP, immediately surfacing from `Deep Lake` with +2 bonus Water stacks and +15% escape chance—honoring her secret midnight rows to Diêm Hải Tảo's ship!"
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Shipyard Forged-Seal Anchor (Tạo Thuyền Đoản Mao, G1 Water Anchor): Upgrades base `mao`; slightly tones down raw flat swing damage in exchange for +10% `Gathering Wave` crest damage, making her combo even cleaner and more skill-expressive."
+        ],
+        "new_effects_or_systems": [
+          "Early-Realm Encounter Telegraphing — Stance-Charge Indicator: Display a clear rising tide-gauge UI when Luyện Khí/Trúc Cơ NPCs sit inside charge stances like `Deep Lake Stance`, teaching new players early to respect stance-release windows!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "An exhilarating ebb-and-flow early-realm duel where `Deep Lake Stance`, `Gathering Wave` crests, and a sailor's `Anchor Drop` interlock cleanly with zero dead mods.",
+        "biggest_gap": "Slight Tier-2 passive overtune for a Luyện Khí stage 2 unaffiliated sailor (97.7% realm percentile) while carrying zero body gear and one `breakthrough_chance` notable."
+      }
+    },
+    "chuc_du_am": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Chúc Dư Âm is a Game Master triumph—and the exact blueprint that proves Soul-bar combat in *Ten Thousand Daos* CAN be utterly riveting when its loop is properly closed! Sitting at **85.3% Luyện Khí percentile (Elo -2060)** on a humble **Tier 0** manual (`Hollow Bell Canon`, Layer 4/6), this captive musical prodigy (`Vast-souled T3`, `ngo_tinh:84`, `than_hon:80`, spelling secret letters to his sister on broken chimes!) executes one of the tightest two-card engines in the entire game with zero dead modifiers (`4` matched, `0` dead).\n\nUnpack WHY he works where Trúc Cơ's `Autumn Grave Canon` failed: `Tolling Bell Requiem` gains a **Toll on EVERY soul hit landed** (zero HP-bar Catch-22!), striking once more per Toll and escalating cleanly through `Great Peal` (3 Tolls or 1 `Slackened Soul`) into `Death Knell` (5 Tolls + 2 `Slackened Soul` -> massive soul nuke + further slackening)! Right alongside it, `Lamp-Oil Lance` is paid in **divine sense (`thần thức`) instead of linh lực**, inflicts `Slackened Soul (5 s)` to unlock `Great Peal`/`Death Knell`, refunds 2% linh lực per `Slackened Soul` on every soul hit, and fires **Fully Lit** whenever the Bell rang in the last 2 seconds! It's a self-sustaining, dual-resource (`linh lực` + `thần thức`) metronome of doom!\n\nEven his Đạo Đồ tree is smartly disciplined: knowing his frail `can_cot:40` captive frame needs time for Tolls to stack, he takes three pure defensive bell notables (`Ritual Bell`, `Dawn Toll`, `Great Bell Toll` = +12% defense, +6.6% soul res, +10% status res, +10 block). As a Luyện Khí encounter, he creates a thrilling, asymmetric puzzle—melting low-Soul bruisers if left unchecked, while rewarding players who rush his unarmored `can_cot:40` body before `Death Knell` rings. His only small gaps are wearing no weapon/chime gear beyond a G1 `ngoc_boi` and mild Soul-bar matchup polarity at Luyện Khí.",
+      "how_to_improve": "Keep this closed two-art engine untouched—it is gold! Simply give him a humble named G1 broken-chime talisman/instrument relic reflecting his secret coded messages to his sister (adding a tiny defensive chime-ward or opening tone) so his gear matches his evocative prisoner-musician story, and ensure players have accessible Luyện Khí soul-resist food/wards to counter-play his Toll ramp.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Broken-Chime Resonance (Toái Khánh Hộ Âm): A delicate Luyện Khí soul-song ward (6% max HP) that triggers +1 Toll when broken, giving his frail `can_cot:40` body a fair defensive beat against early rushdown.",
+          "Reserve Art — The Unwritten Tune (Vô Phổ Dư Âm): Once per fight below 30% HP, rings a single spontaneous secret chord honoring his thesis ('the tunes he plays are in no method at all'), inflicting 1 `Slackened Soul` and delaying the foe's next art by 0.6 s."
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Coded Broken Chime-Shard (Mật Tín Toái Khánh, G1 Metal/Soul Chime): Pairs with his `ngoc_boi`; grants +4% soul art speed and +6% `than_thuc` regen, allowing him to pay `Lamp-Oil Lance` slightly faster without bloating his raw damage."
+        ],
+        "new_effects_or_systems": [
+          "Design Benchmark — Closed-Loop Soul Reference Pattern: Use `Hollow Bell Canon`'s `Tolling Bell` <-> `Lamp-Oil Lance` dual-resource loop as the studio reference template when fixing broken Tier 1 Soul scriptures like `Autumn Grave Canon`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A masterclass Tier 0 dual-resource Soul engine (`Tolling Bell` <-> `Lamp-Oil Lance`) with zero dead mods, smart defensive bell notables, and unforgettable captive-musician flavor.",
+        "biggest_gap": "No armor or musical instrument gear beyond a G1 `ngoc_boi`, and moderately polarized Luyện Khí matchups against low-Soul players."
+      }
+    },
+    "quan_than_ngon": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Quản Thận Ngôn is a clean, honest, well-proportioned Luyện Khí stage 2 encounter (**70.1% realm percentile, Elo -3831**) that plays smoothly and cleanly with zero dead modifiers (`4` matched, `0` dead). His `Mountain Heart Canon` (Layer 3/9) gives him a crisp two-art Earth foundation—`Mountain Stance` for defensive durability, Strata buildup, and retaliatory 0.6 hits, feeding into `Sinking Weight`'s escalating Earth seal and 2-second full-kit delay—while his rolled `Coin Shot` (1 s CD flicked coin from `tien_tieu`) injects snappy chip pressure and genuinely evokes a merchant's ledger clerk! His three Đạo Đồ notables (`Earth Root`, `Solid Ground`, `Earthen Gate` = +20 block, +13.2% HP, +6% Earth attack) are 100% combat-focused and well-sized for Luyện Khí stage 2.\n\nFrom a Game Master craft lens, the only real friction is the admitted workaround documented right in his `build_note`: he is supposed to cultivate the Quản family's `Golden Valley Ledger Canon`, yet because his Water-Earth roots lack Metal (`kim`), the engine forced him onto `Mountain Heart Canon` as a stand-in! As a result, a frail `can_cot:40`, `Cautious (-4% HP)` calligrapher-clerk fights like an immovable mountain brawler, wears zero body gear (only a G1 `tien_tieu`), and inherits `Debt Stone`'s orphaned `Fished from the Shallows` cross-art line.",
+      "how_to_improve": "Either grant `Golden Valley Ledger Canon` an Earth-or-Metal root entry path (so Water-Earth clerks of the Quản clan can actually cultivate their own family ledger scripture!) OR give him a clerk's ink-ledger robe/ward and rename/reskin a Water-Earth abacus-seal auxiliary so his `can_cot:40` Calligrapher identity matches his fighting style without losing his crisp 70% Luyện Khí balance.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ward — Missing-Page Ledger Barrier (Khuyết Diệp Hộ Sách): An Earth-Water clerk's ward (7% max HP) inspired by the page he quietly removes for his sister; absorbs one heavy strike and adds 2 Earth stacks onto the attacker.",
+          "Combat Art — Ink-Weighed Tally (Mặc Trọng Kê Toán, earth/seal/quick, cd=4s): A Calligrapher's Earth-ink stamp that lays 2 Earth stacks (speeding up `Sinking Weight`'s step thresholds) and grants +10 block rating for 3 s."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Kim-House Ledger Coin-Dart (Kim Gia Sách Tiền Tiêu, G1 Earth Coin-Dart): Upgrades base `tien_tieu`; causes every 4th `Coin Shot` to lay 1 Earth stack (bridging his merchant coin flicks cleanly into `Sinking Weight`!)."
+        ],
+        "new_effects_or_systems": [
+          "Technique Usability Flexibility — Dual-Root Clan Entry (`kim OR tho`): Allow merchant-clan scriptures like `Golden Valley Ledger Canon` to accept Earth (`tho`) as an alternate root to Metal (`kim`) so clan heirs aren't forced onto unrelated mountain-brawler stand-ins."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Crisp, zero-dead-mod Luyện Khí stage 2 pacing combining `Mountain Stance` + `Sinking Weight` with fast 1-second `Coin Shot` clerk pressure.",
+        "biggest_gap": "Forced onto `Mountain Heart Canon` as a stand-in due to lacking a Metal root for his family's Ledger Canon, leaving a `can_cot:40` clerk playing as an unarmored mountain tank."
+      }
+    },
+    "chiem_thinh_phong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Chiêm Thính Phong is a textbook example of healthy, grounded early-game encounter scaling: a Luyện Khí stage 1 ruin-crew Wind-listener sitting right near the realm middle (**57.0% realm percentile, Elo -4967**) with zero dead modifiers (`2` matched, `0` dead) and total alignment between his bio and his buttons ('A fan and a nose for moving air'). Armed with a strong variant root (`phong:54`) and sharp perception (`than_hon:70`, `Keen`), he runs Layer 3/9 `Gale Courier Scripture`—toggling `Swallow Stance` (+12 evade, +10% basic speed, evade-to-Wind stacks) to bank Feathers into `Hundred-Feather Flurry`, punctuated by brisk `Fan Gust` sweeps from his G1 `phien`.\n\nFrom a Game Master pacing perspective, he teaches early-game players a clean lesson about evade-and-Feather momentum without overwhelming them—`Light Feet` and `Wind Rider` give a modest +5.2% evade and +6.6% art speed that keep him lively without feeling un-hittable at Luyện Khí stage 1. His gaps are small and easily fixed: `Misty Rain` (+13.3% travel speed, +4% escape) is pure overworld travel fluff (and `Wild-raised`'s +6% companion HP has no companion), he wears zero body gear, and without `Three-Step Chase` or a Slow applicator at Layer 3, `Hundred-Feather Flurry`'s 3.5x third step is fairly tough to trigger in short Luyện Khí scraps.",
+      "how_to_improve": "Swap `Misty Rain` for a light Wind-damage or evade-counter notable (like `Wind Sickle` or `Wind Edge`), add a cheap G1 ruin-scout cloak (body gear) so he has basic durability alongside `can_cot:44`, and consider a small ruin-draught Slow/Off-Guard utility art so his 'feels the draught of a buried hall' talent adds a cool tactical wrinkle to his early-game Wind loop.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Buried-Hall Draught (Địa Huyệt Âm Phong, wind/control/quick, cd=5s): A chill tomb-draught sweep (`c_art=1.1`) that applies 1 Slowed Time (3 s) and grants 2 Feathers—giving early `Gale Courier` scouts an honest path to `Hundred-Feather Flurry`'s Slowed-foe trigger!",
+          "Ward — Ruin-Dust Cloak (Phế Tích Trần Phong Mạc): A lightweight Wind evade ward (5% max HP) that grants +8 evade while intact and kicks up a dust-gust on break."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Draught-Testing Paper Fan (Trắc Phong Chỉ Phiến, G1 Wind Fan): Upgrades his G1 Metal `phien` to Wind element; grants +4% evade and lets `Fan Gust` gather 1 Feather on hit."
+        ],
+        "new_effects_or_systems": [
+          "Overworld-to-Combat Synergy — Ruin-Scout 'Terrain Sense' Opener: Give ruin-crew scouts with high `than_hon` + Wind/Earth roots a minor first-pulse initiative bonus (`+10% art speed for 3 s`) in subterranean/ruin encounters."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Clean, readable Luyện Khí stage 1 Wind-evade starter encounter that hits its humble ruin-scout stature right on the median (57.0%) with zero dead mods.",
+        "biggest_gap": "Wastes a third of his Đạo Đồ tree on travel-speed fluff (`Misty Rain`), lacks body gear, and struggles to reach `Hundred-Feather Flurry`'s 3.5x payoff at Layer 3."
+      }
+    },
+    "mong_thuy_huong": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Mông Thủy Hương is a tender, grounded village-widow character—secretly begging the Pavilion to admit the Water-gifted daughter she swears she won't give up, fighting with 'the Pavilion's outer primer, taught her by the husband it turned away.' For a Luyện Khí stage 2 villager, her combat loop is honest and surprisingly crisp, landing right at **55.8% realm percentile (Elo -5084)** with zero dead scoped modifiers (`2` matched, `0` dead): `Clear Frost Breathing Primer`'s `Frost-Breath Palm` (3 s CD Cold palm that delays the foe's next ready art by 0.5 s!) alternates smoothly with `Gourd Spout` (`c_art=2.46` on 3 s CD), creating a stubborn, chilly defensive rhythm that fits her `Stubborn` and `dao_tam:66` resolve.\n\nHer clear Game Master blemish sits right in her Đạo Đồ tree: **TWO of her three notables (`Moonlit Rain` +8% healing; `Full Moon` +8% healing + `breakthrough_chance`) stack `+16% healing_pct` (on top of `Compassionate`'s +4.8% = `+20.8%` total!) while she owns ZERO healing arts!** She also wears zero body armor (`ho_lo` only, `wards=0`), meaning her entire compassionate-mother healing identity has no mechanical outlet in battle.",
+      "how_to_improve": "Either give her a simple village-herbalist Water heal art (honoring her `Gardener`, `Compassionate`, `Moonlit Rain`, and `Full Moon` investments so her +20.8% `healing_pct` actually works!) OR replace `Moonlit Rain` and `Full Moon` with Cold/Water durability notables and a humble homespun fishing-village robe.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Clear-Mere Herb Broth (Ngư Đàm Thảo Tức, water/heal, cd=6s): A modest Luyện Khí village-gardener heal (6% max HP + 1 Water buff stack) that finally turns `Moonlit Rain`, `Full Moon`, and `Compassionate` (+20.8% `healing_pct`) into a real protective sustain loop!",
+          "Ward — Husband's Frost-Rim Veil (Cố Phu Sương Mạc): A humble Tier 0 Cold ward (6% max HP) that slows melee attackers by 0.4 s when shattered, reflecting the primer her late husband taught her."
+        ],
+        "new_items_or_sets": [
+          "Named Weapon — Ngư Đàm Water-Gourd (Ngư Đàm Thủy Hồ Lô, G1 Water Gourd): Upgrades base `ho_lo`; grants +5% Cold damage and heals 2% HP whenever `Frost-Breath Palm` successfully delays a foe's art."
+        ],
+        "new_effects_or_systems": [
+          "Starter-Kit Alignment Check — Compassionate Healer Audit: Ensure low-realm NPCs taking `Moonlit Rain` / `Full Moon` (`healing_pct`) automatically receive at least one basic Water/Wood herb-heal art or healing gourd trigger."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Poignant village-widow storytelling backed by a crisp, zero-dead-mod Luyện Khí loop where `Frost-Breath Palm`'s 0.5 s art delay feels stubborn and real.",
+        "biggest_gap": "Two of her three Đạo Đồ notables (`Moonlit Rain`, `Full Moon`) plus `Compassionate` stack +20.8% healing potency on a character with zero healing arts."
+      }
+    },
+    "gia_chi_lo": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Giả Chỉ Lộ closes out the entire 502-build review with a hilarious narrative concept—a shameless, frail (`can_cot:38`, `dao_tam:30`, `mi_luc:74`) ruin-guide con-man who sold the exact same walk to three parties on the same morning and abandons clients at the last turn—paired with a **completely broken, non-functional combat kit** (**22.2% Luyện Khí percentile, Elo -8096**).\n\nLook at his compiled loadout: he has **ONLY ONE COMBAT ART (`unlocked_arts=1`)**, `Lighter Than a Horse` (`Straw Sandal Step Primer`), **AND IT DEALS ZERO DAMAGE (`c_art=0`)!** Even worse, he equips **NO WEAPON** (`kinh` mirror is `roles=utility`, no common attack art)! That means his entire fight consists of throwing pathetic `can_cot:38` basic attacks while hopping around in a 4-second movement stance (+15% speed, +10 evade, 0.5 s enemy art delay)! Now look at his Đạo Đồ tree: **TWO OF HIS THREE NOTABLES ARE DEAD (`scoped_mods_matched=0`, `scoped_mods_dead=2`)**—`Young Branch` (`art_speed_pct +10 [moc]` — DEAD) and `Willow Dance` (`art_speed_pct +10 [moc]` — DEAD) boost Wood art speed when he has ZERO Wood arts! And despite his thesis promising **'A mirror, a brush and fast feet'** alongside `phu_luc:2` and `Calligrapher`, he owns zero talisman arts, zero mirror-flash tricks, and zero escape/smoke-bomb finishers.",
+      "how_to_improve": "Give this slippery con-man at least two real low-tier combat tricks matching 'a mirror, a brush and fast feet': a quick Wood-talisman brush flick (activating `phu_luc:2`, `Calligrapher`, AND both dead `[moc]` notables!) plus a dazzling brass-mirror flash or escape-decoy ward so he actually fights like a frantic, cowardly trickster instead of a zero-damage basic-attacking punching bag.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Combat Art — Fake-Map Ink Flick (Ngụy Đồ Mặc Phù, wood/talisman/quick, cd=3.5s): A sneaky Wood talisman stroke (`c_art=1.3`) that activates both dead `[moc]` art-speed notables (`Young Branch`, `Willow Dance`), honors `phu_luc:2`, and applies Off-Guard (1.5 s) as he tosses a bogus ruin map in the foe's face!",
+          "Combat Art — Brass-Mirror Sun Flash (Đồng Kính Hoảng Nhãn, metal/control/quick, cd=6s): Flashes his utility `kinh` mirror to cut foe accuracy by 20% for 3 s and boost his own escape chance by +15%—literally delivering 'a mirror, a brush and fast feet!'"
+        ],
+        "new_items_or_sets": [
+          "Named Utility — Con-Man's Sun-Flash Mirror (Chỉ Lộ Đồng Kính, G1 Metal/Wood Mirror): Upgrades base `kinh`; grants +6% evade and triggers a 1.0c Wood-talisman counter-flick whenever he evades while `Lighter Than a Horse` is active."
+        ],
+        "new_effects_or_systems": [
+          "Hard Content Invariant — Zero-Damaging-Art Ban: Automatically reject any combat-compiled NPC who has zero damaging arts (`all(c_art == 0 and soul_pct == 0)`) and no weapon `common_art`, guaranteeing even cowardly con-men have a playable trick-attack or scripted auto-flee."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Hilarious slippery con-man lore (`mi_luc:74`, `Frail`, triple-selling ruin tours) with a funny `Lighter Than a Horse` movement-delay opener.",
+        "biggest_gap": "Compiles with literally one zero-damage movement art, zero weapon, zero talismans despite `phu_luc:2`, and two dead Wood notables (22.2% Luyện Khí Elo)."
+      }
+    }
+  }
+}

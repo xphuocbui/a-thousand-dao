@@ -1,0 +1,346 @@
+{
+  "schema_version": 2,
+  "advisor": "lore-advisor",
+  "wave": "w25",
+  "reviews": {
+    "nghiem_quy_khu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Nghiêm Quy Khứ begins with one of the finest literary premises in the entire cast. Naming a Tower deserter Quy Khứ—directly echoing Tô Thức's immortal lyric *Định Phong Ba*—and anchoring him on the Staff Canon of the Calmed Wind and Waves (*Định Phong Trượng Kinh*) is pure Xianxia poetry. Every single art on that primary canon lands the character's soul: `walk-slowly` (Từ Hành) turns deliberate, unhurried forward movement into mounting staff authority; `who-is-afraid` (Thùy Phạ) turns five steady steps into a sweeping blow that shrugs off curses; and `one-straw-cape` (Nhất Thoa) wraps him in bamboo-and-straw rain gear that meets incoming affliction head-on. Paired with his haunting bio—a deserter whose life lamp still burns in the Tower's soul vaults, who 'fights like a man who knows someone, somewhere, can feel it when he is hurt'—you immediately picture a gaunt, rain-soaked gatekeeper walking calmly into storms while refusing to flinch.\n\nWhere the build stumbles hard is its second half. Slotting `hundred-echo-palm-scripture` (`answering-palm`, `twin-shadow-fist`, `rolling-barrage-fist`) onto a quiet, Cold-Detachment staff-bearer shatters that Tô Thức atmosphere. Suddenly this stoic, cautious gatekeeper who teaches outer boys a secret lamp-shear counting rhyme is summoning shadow doubles and throwing a flashy Hundred-Fist Rain combo like a hot-blooded arena brawler. Nothing in his traits, upbringing, or build thesis justifies a frantic palm-and-fist barrage, and mechanically it competes with his staff's deliberate Pressing rhythm. Worse still, his equipment is completely generic—a Tier 1 wood lightning staff (`loi_truong`) with no staff art and a standard iron cuirass—leaving his defining existential terror, the distant life lamp waiting for the Tower's shears, completely invisible in combat.",
+      "how_to_improve": "Drop `hundred-echo-palm-scripture` in favor of a calm defensive, staff, or soul-ward auxiliary scripture that preserves his deliberate walking-through-rain pacing without turning him into a shadow-fist flurry fighter. Upgrade his generic `loi_truong` into a named bamboo-or-iron walking staff tied to Xuyên Lâm Môn, and add a reserve art or ward that expresses his vigilance over his distant soul lamp so his fight feels like guarded endurance rather than flashy martial combos.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Counting-Rhyme Cadence (Đếm Kéo Ca — Reserve Art): A quiet chant that triggers whenever you suffer a curse or soul hit, logging the exact cut-order; on the third beat it negates the next lethal or curse blow and grants a burst of Walk Slowly stacks.",
+          "Bamboo Rain-Staff Sweep (Trúc Trượng Bạt Vũ — Staff Art): A grounded staff strike that consumes Walk Slowly stacks to deflect incoming projectiles and extend One Straw Cape's rain-guard duration."
+        ],
+        "new_items_or_sets": [
+          "Deserter's Rain-Worn Bamboo Staff (Quy Khứ Trúc Trượng — Named Staff): Grants +1 Walk Slowly stack when resisting a status effect and lets staff strikes preserve 1 stack instead of spending all.",
+          "Wick-Trimmed Gate Lantern (Thủ Môn Tàn Đăng — Named Utility Relic): A cold lantern that flickers whenever you drop below 70% HP, converting incoming soul/curse damage into delayed physical attrition that can be met by block."
+        ],
+        "new_effects_or_systems": [
+          "Tethered Life Lamp (Hồn Đăng Hệ Mệnh — Lore-Combat System): Cultivators whose soul lamps sit in hostile vaults fight with a visible 'Lamp Flame' threshold—taking unmitigated spikes alerts/weakens them, while mitigating hits via block, ward, or calm stance steadies the wick for rising status resistance."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing a Tower deserter named Quy Khứ with the Tô Thức-inspired Staff Canon of the Calmed Wind and Waves (`walk-slowly`, `who-is-afraid`, `one-straw-cape`) is inspired literary Xianxia.",
+        "biggest_gap": "The flashy `hundred-echo-palm-scripture` shadow-fist flurry clashes violently with his quiet rain-walker persona, and his distant burning life lamp has zero mechanical presence."
+      }
+    },
+    "thieu_van_linh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Thiệu Văn Linh's dual-technique pairing is a textbook example of how two scriptures can narrate a cultivator's entire inner life without needing a single line of exposition. By combining `canopy-bell-canon` (*Lâm Linh Kinh*) with `molten-bronze-litany` (*Dung Đồng Kệ*), her combat loop literally reenacts her obsession at Vũ Linh Đường: hanging canopy bells along the line (`hang-a-bell`), ringing them in resonant harmony (`the-line-rings`), and listening through the roots (*Heard Through the Roots*), while simultaneously pouring molten bronze (`pour-molten-bronze`) and tempering it into bell-metal (`hard-as-a-bell`). You can practically smell the hot foundry sand and wet forest canopy at the same time. Her traits—Ambitious, Impatient, Faithless, Obsessive training, Quick-minded—and her dual skills (`luyen_khi:3, tran_phap:3`) weave seamlessly into a true disciple stealing seal-lines from her mistress's letter chest at midnight to pour her tenth bell.\n\nWhat holds this vivid fantasy back from masterpiece territory is the glaring emptiness of her gear and Đạo Đồ tree. A cultivator whose entire arc revolves around nine failed bell castings and an illicit tenth mold is carrying two completely generic base items (`chuong` with Golden Bell ward and `dao_bao`). Where is one of her cracked nine-cast prototypes? Where is a stolen wax-rubbing of the listening seal? Similarly, her Đạo Đồ tree walks strictly through generic Wood willow-and-bamboo evasion (`Willow Dance`, `Bending Willow`, `Bamboo Flute`, `Upright Trunk`), ignoring the Fire/furnace half of her dual-element foundry identity. Right now her combat expresses 'bells in the air' nicely, yet misses the raw, bleeding-knuckle desperation of 'not yet the one she wants.'",
+      "how_to_improve": "Give her at least one named relic representing her nine failed bronze bells or the illicit tenth mold—ideally bridging her Canopy Bell charges and Molten Bronze charges so casting a bell in battle feeds the canopy line directly. Swap one or two generic Wood notables on her Đạo Đồ tree for Fire-forging or formation-resonance nodes to honor both halves of her `moc`/`hoa` bell-caster identity.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Pour the Tenth Bell (Đúc Đệ Thập Chung — Formation/Fire Art): Consumes 3 Bronze charges to hang a Flawed Bronze Bell on the canopy line—granting double ring damage on `the-line-rings` but cracking after two rings to shower Burn stacks.",
+          "Stolen Seal-Line Whisper (Đạo Ấn Mật Văn — Ward): A fragile listening ward copied in fragments that warns against the foe's highest-cooldown art, reducing its damage and granting +1 Canopy Bell if triggered."
+        ],
+        "new_items_or_sets": [
+          "Nine-Crack Trial Bell (Cửu Liệt Thí Chung — Named Bell): Holds the dissonance of nine failed pours; whenever a Bronze charge expires or is spent, your hung Canopy Bells ring a faint off-key echo that applies Slowed Time.",
+          "Bell-Founder's Scorched Sleeve (Luyện Chung Tiêu Tụ — Named Robe, part of a 2pc 'Tenth Furnace' set): Boosts Fire Burn duration and reduces the linh lực upkeep of hung Canopy Bells while Bronze charges are active."
+        ],
+        "new_effects_or_systems": [
+          "Flawed Resonance / Imperfect Cast (Khuyết Âm — Bell-Casting Mechanic): Allows bell-smiths to field 'Cracked' bells that cost less upkeep and inflict jarring Chaos/Slow pulses before shattering, rewarding risky iterative casting until a True Listening Bell is perfected."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing `canopy-bell-canon` with `molten-bronze-litany` tells her entire story—hanging forest rain-bells by day and obsessively pouring molten bronze molds by night—purely through combat arts.",
+        "biggest_gap": "She lacks any named relic of her nine flawed trial bells or stolen seal-lines, and her pure willow-evasion Đạo Đồ tree ignores her fiery foundry-refiner half."
+      }
+    },
+    "tu_binh_quyen": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "From a pure worldbuilding and artifact-storytelling perspective, Từ Bỉnh Quyền is breathtaking. Almost every line of her dossier breathes the cool, calculating poise of an immortal banker who holds the Pivot's steelyard in one hand and rival sects' IOUs in the other. Her `golden-valley-ledger-canon` turns combat itself into double-entry bookkeeping: `balance-the-books` tracks a live exchange ledger (+1 credit per hit landed, -1 per hit taken) that cashes out into empowered Metal strikes, while `call-the-debt` compounds Earth debt stacks every pulse and punishes any debtor foolish enough to cleanse—defaulting on the loan triggers a devastating Chaos repossession burst! Better still, her Đạo Đồ tree walks through actual historical coin iconography (`Spirit Coin`, `Charm Coin`, `Spade Money`), and she has already unlocked the Karma Way (`nhan_qua`) on the exact facet of Debts and Retribution (*Nợ / Báo Ứng*).\n\nHer artifact architecture is a masterclass in environmental political storytelling. She completes the 2-piece **Fair Weights** set (`mf-tu-house-ring` + `mf-tu-house-robe`), whose *Change Expected* passive literally records what an attacker owes when they strike her and collects 20% back on her next hit. Beside it sits the **Golden Valley Counting Coin**—deliberately sitting at **1/3 partial** on the *Golden Valley Suite*, with the set story explaining that Kim Cốc Viên's fall split the three treasures across rival houses and Từ Bỉnh Quyền refuses to sell hers to Quản Phục Thu. Using an intentionally incomplete set as living geopolitical lore is inspired!\n\nYet two real flaws hold this brilliant character back from a full masterpiece crown. First, for a 190-year-old Tier A Golden Core matriarch and avid Go player, fighting with only **two combat arts total** (and zero wards or reserve arts) feels sparse and under-realized in an actual duel—especially since *Change Expected* rewards taking hits while `balance-the-books` docks her ledger `-1` for every damaging hit taken! Second, her `build_note` still carries a raw technical stub referencing a stand-in ID. Give this matriarch her full steelyard-and-Go-board repertoire and she becomes an all-time iconic boss.",
+      "how_to_improve": "Clean up the technical stand-in remark in her `build_note`, and expand her sparse 2-art Kết Đan kit with an auxiliary scripture or 1–2 additional ledger/steelyard arts (such as a defensive counterweight ward or a Go-board foresight trap that converts hits blocked under *Change Expected* into positive ledger credit rather than `-1` loss). Adding a Karma Way reserve art would also honor her unlocked `nhan_qua` mastery.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Steelyard Counterweight (Quyền Hành Định Thức — Ward): Raises an Earth-Metal balance ward; while the ward holds, incoming hits absorbed by it do not subtract from your Ledger Credit and instead add +1 Owed stack for Change Expected.",
+          "Compound Interest Foreclosure (Lợi Cổn Lợi Thu — Reserve/Finisher Art): Triggers when a foe reaches 6+ Earth Debt stacks or tries to escape, locking their linh lực regeneration and forcing immediate Karma Chaos settlement."
+        ],
+        "new_items_or_sets": [
+          "Từ-Standard Brass Steelyard (Từ Thị Công Xứng — Named Utility/Weapon): Lets you inspect an enemy's strongest buff and 'weigh' it; each pulse their buff remains active adds +1 Ledger Credit to you.",
+          "Unclaimed Promissory Note of Yên Ba (Yên Ba Khế Ước — Named Talisman): Once per fight, lets you 'defer' a killing blow as a 10-second Borrowed Power loan that must be repaid via damage dealt."
+        ],
+        "new_effects_or_systems": [
+          "Split-Heirloom Resonance (Tàn Bảo Tranh Phong — Set System): When two cultivators carrying different pieces of a split set (like the Golden Valley Suite) meet in battle, both gain a unique rival-claim trigger—turning incomplete political sets into dynamic world-duel mechanics."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Deliberately wearing a 1/3 partial *Golden Valley Suite* coin alongside her complete *Fair Weights* office set—with debt-compounding, cleanse-punishing Karma mechanics and ancient coin notables—is peak Xianxia worldbuilding.",
+        "biggest_gap": "A 190-year-old Tier A Core Formation matriarch fighting with only two combat arts total feels mechanically bare, and taking hits for *Change Expected* fights directly against `balance-the-books`'s `-1` hit-taken penalty."
+      }
+    },
+    "luc_thuong_lam": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Lục Thương Lẫm is a triumph of morally grey, deeply grounded Xianxia character craft. Nothing about him is generic heroic fluff: he is a cautious, greedy, pill-fed agrarian clan head who cornered old rice at four times the price during the 1150 drought to buy `verdant-cycle-scripture`, and who bribed a prior in 1171 to rain only on his own paddies while three tenant children starved across the river. Every single layer of his combat build translates that predatory granary-lord psychology into unforgettable mechanical storytelling.\n\nLook at how his kit plays out like a drought-hoarding empire: `verdant-cycle-scripture` at full Layer 9/9 lets him plant Seeds (`seed-of-spring`), root down like an immovable estate (`rooted-form`), cycle endless restorative springs (`second-spring`), and reap compounded Poison and Wood stacks in a brutal `harvest-bloom`. Then his complete 3-piece bespoke set **The Granary (Thương Lẫm Tam Kiện)**—the First Sheaf Bell, the Granary Seal of Phong Đăng, and the Seed-Store Gourd—locks the fantasy in tight: *Outlast the Drought* quietly hoards Seed stacks every ten seconds and cracks open the sealed reserve below 20% HP, backed up by *The Harvest Bell*'s 50% HP emergency sustain. You literally cannot starve this man out.\n\nAnd then comes the single best Keystone-to-lore pairing in this entire wave: **Ageless Pine (Vạn Niên Tùng)** makes his hoarded Wood stacks never decay during a fight, at the cost of **-25% Fire resistance**. Think about what that means for a landlord who hoards dry grain behind locked doors while starving tenants glare from across the river: his entire indestructible empire is one arsonist's torch away from burning to ash! Crowned by a scripted late-stage awakening to the Karma Way (`nhan_qua` — *Nghiệp*), Lục Thương Lẫm feels like a living character straight out of a prestige Xianxia novel.",
+      "how_to_improve": "His build is already stellar, but two small touches would push it to absolute 10/10 perfection: surface the clan's *Seed Store Method* mentioned in his `build_note` as a low-tier AUX scripture so his clan roots sit visibly beside the drought-bought scripture, and swap one serene 'sage' notable like `World Tree` for a greed-or-pill-fed node that reflects his `Pill-fed` loose foundation and ruthless profiteering.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lock the Granary Doors (Bế Thương Tỏa Lẫm — Reserve Ward): When you gain a Seed stack while below 60% HP, converts incoming damage into stored Wood stacks for 3 s, but increases Fire damage taken by an additional 15%.",
+          "Usurious Harvest Tithe (Tô Thuế Độc Cốc — Wood/Poison Art): Siphons Poison stacks on the target into bonus healing and linh lực for yourself, scaling higher the longer the fight has lasted."
+        ],
+        "new_items_or_sets": [
+          "Prior's Second Receipt Book (Nhị Sổ Vũ Khế — Named Secret Relic): A water-stained ledger that periodically summons a localized rain-veil cleansing Burn from yourself while leaving the opponent parched (healing received reduced)."
+        ],
+        "new_effects_or_systems": [
+          "Karmic Debt Ledger (Nghiệp Quả Ấn — Lore-Combat System): Characters with dark historical secrets (like starving tenants in 1171) accumulate hidden Karma marks when winning by attrition; against righteous or grieving foes, those marks can ignite into Karmic Chaos retaliation—making his scripted `nhan_qua` awakening feel organically earned."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing his 3-piece *The Granary* drought-hoarding set with the `Ageless Pine` Keystone—making his stored Wood stacks eternal while leaving his whole granary empire terrified of Fire (-25% resistance)—is sheer narrative-mechanical genius.",
+        "biggest_gap": "His clan's original *Seed Store Method* and his `Pill-fed` greedy profiteer flaws are slightly smoothed over by an overly serene, saintly Wood-tree aesthetic (`World Tree`, `Spirit Spring`)."
+      }
+    },
+    "dien_phong_nien": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Điền Phong Niên has a warm, admirable character concept that his actual combat build almost completely betrays. Read his dossier first: 'A year of plenty,' Master of the Hall of Benevolence (Nhân Đường) at Phượng Minh Cung, a village-born, generous, honest steward and `linh_thuc_su` gardener (`linh_thuc:7, dan_dao:3`) who secretly hides four hundred sacks of famine rice off the books for the common folk. His authored thesis couldn't be clearer: **'Not a fighter: heals, outlasts, and calls for help.'** Even his scripted Way is `bo_de` (Bodhi — *Thiện Hạnh*, Good Deeds), turning compassion and over-healing into protective golden barriers.\n\nNow look at what he actually brings to a fight: he is piloting `five-virtue-phoenix-canon` with `furnace-heart`, `five-colour-plumage`, `phoenix-sings-high-ridge`, and `perch-on-the-wutong`. He has **zero dedicated healing arts**, **zero 'call for help' or reinforcement mechanics**, and **zero spirit birds**—leaving his canon's signature Layer 5 passive (*Birds Pay Court to the Phoenix*) completely dead weight! Because he lacks birds, a fan art, and a heal art, he can't even paint a clean five-colour plumage without awkward repeats, turning this gentle non-combatant granary healer into an aggressive Fire-blaster venting `furnace-heart` stacks. Worse, he invests four of his five Đạo Đồ notables into healing (`Weeping Willow`, `Spreading Canopy`, `Healing Herbs`, `World Tree`) for a kit that barely heals, while wearing three completely generic unnamed base items (`nhan`, `dao_bao`, `ngoc_boi`). High Tier-2 technique Elo cannot disguise a broken character fantasy.",
+      "how_to_improve": "Give Điền Phong Niên a genuine healing/Wood auxiliary scripture (such as `verdant-cycle-scripture` or a dedicated Benevolence Hall herbal canon) so his four healing notables and 'heals and outlasts' thesis actually function, and let him field at least one messenger/alarm spirit bird (or a sect-alarm talisman) so 'calls for help' and *Birds Pay Court to the Phoenix* stop being dead lore. Replace his generic base gear with a named Benevolence Hall relic tied to his hidden famine granary.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hall of Benevolence Poultice (Nhân Đường Dược Thang — Wood/Heal Art): A steady herbal mend that triggers a Plumage colour (Heal/Wood), cleanses 1 debuff, and grants over-healing as a Bodhi-style protective shield.",
+          "Signal the Outer Gate (Phát Tín Cầu Viện — Reserve/Summon Art): Fires a phoenix-feather flare when dropping below 65% HP, summoning a temporary outer-gate patrol warden or messenger crane to intercept strikes and paint Plumage colours."
+        ],
+        "new_items_or_sets": [
+          "Off-the-Books Granary Tally (Hoàng Vân Mật Trù — Named Jade Pendant): Stores 1 Grain Ration every 6 s while no offensive Fire art is cast; taking lethal or heavy burst damage automatically spends rations to heal and raise a ward.",
+          "Benevolence Hall Straw Sandals & Apron (Nhân Đường Bố Y — 2pc Set): Converts excess healing into damage reduction and boosts ally/summon durability when fighting defensively."
+        ],
+        "new_effects_or_systems": [
+          "Non-Combatant Stalling Victory / Reinforcements System (Cầu Viện Chiến Pháp): Gives steward, healer, and merchant cultivators a distinct win condition or combat cadence built around surviving X seconds until sect patrols or bonded allies arrive."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His compassionate lore—an honest, village-born elder secretly stockpiling 400 sacks of famine grain on the Bodhi Way of Good Deeds—is deeply endearing.",
+        "biggest_gap": "His kit directly contradicts 'Not a fighter: heals, outlasts, and calls for help' by making him a birdless, heal-less Phoenix-fire blaster with a dead companion passive and generic base gear."
+      }
+    },
+    "lich_huong_tram": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Lịch Hương Trầm begins with an evocative, sensory Xianxia niche that should have been unforgettable. Her name means 'sunken agarwood fragrance'; she is the Keeper of the Incense Hall in Lãnh Hương Viện, crafting the exact incense sticks that measure the timing of Tùng Đào Cung's listening rituals, quietly using her own stipend to buy back pure resin after discovering Hầu Thiện Kế's adulterated side trade. Pairing an incense-timer with the **Way of Time (`thoi` — *Năm Tháng*)**, keen soul perception (`than_hon:66`), and `moc`/`hoa` alchemy roots is inspired—you immediately imagine combat paced by burning agarwood ash, slow hypnotic smoke, and stolen breaths of time.\n\nSadly, none of that beauty survives contact with her actual build sheet. Instead of an incense-and-time craftswoman, she is saddled with the exact same copy-pasted four-art `pine-wave-true-canon` kit as her fellow elders Bồ Hạnh Lâm (#367) and Từ Tích Cốc (#375), topped off by a jarring `gourd-spout` physical spit from a generic wine gourd! Her G3 `huong_lo` (incense censer)—what should be the centerpiece of her entire persona—is a blank, voiceless base item with no art and no effect. Even more awkwardly, she takes the **Ageless Pine** Keystone (Wood buff stacks never fall off, -25% Fire resistance) alongside a dead `stack_duration_pct['moc', 'buff']` passive when her `pine-wave-true-canon` arts do not even generate Wood buff stacks on herself (only Wood debuffs on the foe and Water stacks on herself)! The result is a poetic incense-maker reduced to a generic pine-wave template with a broken Keystone loop.",
+      "how_to_improve": "Differentiate her from the other Tùng Đào Cung elders by giving her a Fire/Wood incense-smoke auxiliary scripture or a custom censer art that actually generates Wood buff stacks (making `Ageless Pine` and `stack_duration_pct['moc', 'buff']` come alive) while replacing the out-of-character `gourd-spout` gourd. Turn her blank G3 `huong_lo` into a named agarwood censer tied to timing breaths and extending buff/debuff durations to foreshadow her Way of Time (`thoi`).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "One Extra Breath of Agarwood (Trầm Hương Diên Tức — Wood/Fire Stance): Lights a timed incense stick for 12 s; each pulse grants +1 Wood buff stack and extends active buffs on you by 1 s, while slowing the enemy's art cooldowns as the ash falls.",
+          "Thin-Resin Smoke Veil (Bạc Chi Yên Mạc — Ward/Debuff): Clouds the arena in sharp resin smoke that inflicts Slowed Time and reduces enemy accuracy, flaring hotter if ignited by a Fire art."
+        ],
+        "new_items_or_sets": [
+          "Lãnh Hương Sunken-Wood Censer (Lãnh Hương Trầm Lô — Named Censer): Replaces generic `huong_lo`; starts each fight with a 'Measured Stick' counter that ticks down 15 pulses, granting steady healing and a Time-dilation haste burst on the final 'extra breath.'",
+          "Bought-Back Resin Vial (Chân Chi Ngọc Bình — Named Utility): Once per fight, purifies all Poison or Fire debuffs into pure Wood buff stacks—honoring her quiet devotion to uncorrupted resin."
+        ],
+        "new_effects_or_systems": [
+          "Incense-Stick Countdown Cadence (Nhất Trụ Hương — Time/Alchemy Mechanic): A combat timer archetype where burning different crafted incense sticks shapes the entire battle's tempo—granting rhythmic pulses until the final ash drops for a decisive climax."
+        ]
+      },
+      "highlights": {
+        "best_thing": "An agarwood incense-maker who measures ritual breaths walking toward the Way of Time (`thoi`) is one of the most atmospheric lore premises in Tùng Đào Cung.",
+        "biggest_gap": "She is a mechanical clone of two other sect elders whose blank incense censer does nothing, whose `gourd-spout` breaks her aesthetic, and whose `Ageless Pine` Keystone has no Wood-buff engine to sustain."
+      }
+    },
+    "bo_hanh_lam": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Bồ Hạnh Lâm carries one of the most tender, heartbreaking backstories in the entire wave—which makes his utterly generic build hurt twice as much. At 250 years old, the Master of the Pill Room (*Apricot Grove*) holds two hundred unwritten recipes inside his head while a **Lingering Poison** from tasting thousands of flawed pills slowly eats away at his memory. Breaking a thousand-year oral tradition, he secretly writes those recipes inside his own sleeves in a cipher of herb names so his disciple Đàm Thanh Giang (#371) can inherit them before he forgets, walking toward the Way of Teaching/Legacy (`su` — *Di Sản*). That is unforgettable Xianxia tragedy.\n\nYet when you inspect his actual combat kit, **he is a near-identical copy-paste of Lịch Hương Trầm (#366)**! Same single technique (`pine-wave-true-canon` Layer 5/15), exact same four unlocked arts plus generic `gourd-spout`, exact same three unnamed base items (`ho_lo`, `huong_lo`, `dao_bao`), exact same dead `stack_duration_pct['moc', 'buff']` modifier, and the exact same Pine Bark / Pine Strength / Pine Needle Tea opening on the Đạo Đồ tree. For a `dan_dao:6` Master of the Pill Room with `hoa:42` and the iconic `Pill-taster` + `Lingering poison` duality, there is not a single pill-brewing art, cauldron fire, poison-tasting trade-off, or cipher-inscribed robe anywhere in his build. Even his own disciple Đàm Thanh Giang has a bespoke two-piece set—crafted by Bồ Hạnh Lâm himself!—while the master stands empty-handed in generic robes.",
+      "how_to_improve": "Break the Tùng Đào Cung template clone immediately: give Bồ Hạnh Lâm a named Cipher-Sleeve Robe and a Pill-Master's Cauldron/Gourd relic that turns his `Pill-taster` poison tolerance and `Lingering poison` into an authentic combat mechanism (such as swallowing toxins to empower his healing or counter-poison). Add an alchemy-flavored Fire/Wood auxiliary scripture or reserve art so his `dan_dao:6` mastery and `su` Legacy Way feel distinct from the sect's incense-keeper and treasury steward.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Taste the Flawed Pill (Thường Đan Biện Độc — Alchemy Art): Consumes a self-inflicted micro-dose of Poison/Dan-Doc to diagnose the enemy's active buffs, cleansing one foe buff and boosting your next heal by 40%.",
+          "Two Hundred Recipes From Memory (Nhị Bách Đan Phương — Reserve Art): Each distinct art or healing cycle used in battle records a 'Recipe' stack; if you drop below 40% HP, you recite the stored pharmacopoeia for a massive cleanse and lingering-regen surge."
+        ],
+        "new_items_or_sets": [
+          "Cipher-Lined Pill-Master's Sleeves (Mật Phương Dược Tụ — Named Robe): Replaces generic `dao_bao`; whenever you suffer a Poison or status tick, inscribes 1 Memory stack that boosts healing and reduces art cooldowns—visually honoring the secret herb-cipher inside his sleeves.",
+          "Apricot-Grove Tasting Spoon (Hạnh Lâm Thí Thì — Named Utility Relic): Converts `dan_doc_resist_pct` into bonus status resistance and lets your heals splash Poison-derived Wood stacks back onto attackers."
+        ],
+        "new_effects_or_systems": [
+          "Master-Disciple Lineage Echo (Sư Đồ Truyền Đăng — Way of Teaching System): When a master like Bồ Hạnh Lâm has mentored an heir (Đàm Thanh Giang), their shared named craft items or techniques unlock cross-generation passive bonuses, giving the `su` (Legacy) Way real narrative weight."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His poignant lore—an aging Pill Room master losing his memory to tasted poisons while secretly stitching 200 herb-cipher recipes inside his sleeves for his heir—is emotionally extraordinary.",
+        "biggest_gap": "His entire loadout, gear slots, and tree opening are an almost verbatim clone of Lịch Hương Trầm (#366), with zero named relics and zero mechanical expression of alchemy, pill-tasting, or his creeping poison."
+      }
+    },
+    "la_trac_thach": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Lã Trác Thạch hits the page with weight, sweat, and quarry dust—and his combat kit actually swings with the exact same gritty authenticity! As Thúy Vi Tông's 250-year-old guest elder refiner—jade-cutter, needle-smith, furnace-mender, forge-scarred and **Maimed** (`evade_pct -4`)—his thesis reads: *'A miner's fighter: an axe and a heavy coat, no subtlety.'* Every single art on `bich-ngoc-chisel-canon` (*Bích Ngọc Trác Thạch Công*) feels chiselled straight out of Bích Ngọc Khoáng's quarry walls: `whetstone-pass` hones Temper with patient strikes, `sundering-wedge` drives an iron wedge into stone seams to Sunder and Expose, `shatter-edge-cleave` splits the cracked rock clean in two, and `millstone-palm` grinds Earth into Physical Bleed. Pairing those with a heavy axe (`phu` -> `mountain-cleave`), an uncut seal (`an` -> `seal-slam`, echoing his dream of carving one priceless jade seal), and a Black Tortoise Shell cuirass makes him feel tactile and grounded.\n\nHis Đạo Đồ tree amplifies that maimed-juggernaut fantasy wonderfully: a man missing a limb or eye doesn't dance around blows, so he stacks `Steel Frame`, `Metal Skin`, `Vajra Body`, `Golden Armour`, and `Bone-Breaker` (+50% physical penetration) to trade like living bedrock. Where the build misses true masterpiece status is its total lack of bespoke craft gear and Jade Way identity. He has `luyen_khi:7` AND has **already unlocked the Way of Jade (`ngoc` — *Carving / Purity*)**, yet carries three completely generic unnamed base items (`phu`, `giap`, `an`) with zero jade-needle trickery (ignoring his delicious secret of slipping bendy jade needles into steel batches!) and zero jade-body or flaw-carving mechanics. Meanwhile, `mountain-cleave` and `seal-slam` are plain slow stat-sticks that don't interact with his Temper or Sundered rhythm.",
+      "how_to_improve": "Replace at least his generic axe and stone seal with named self-forged relics—specifically an unfinished flaw-free jade seal and a quarry-cutter's chisel-axe—whose effects feed his `Temper`/`Sundered` chisel loop and reflect his unlocked **Way of Jade (`ngoc`)**. Adding one Jade-purity defensive ward or a subtle 'bending jade needle' counter-art would bridge his blunt miner brawler surface with his master-refiner depth.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bending Jade Needle (Nhu Ngọc Châm — Subtle Counter/Control Art): A concealed needle-smith trick that bends past hard armor, inflicting Expose and testing whether the foe's ward is brittle—punishing sloppy defenses just as he tests the Furnace Hall.",
+          "Uncut Seam Guard (Phác Ngọc Hộ Thân — Jade/Earth Ward): Raises a dense Jade Body Shell that blocks Chaos and Physical damage; when broken, its shattered shards apply Sundered to the attacker."
+        ],
+        "new_items_or_sets": [
+          "The Unsold Jade Seal (Bất Mại Bích Ấn — Named Seal): Replaces generic `an`; gains Purity charges each time you apply Sundered, letting `seal-slam` inherit Metal tags and deal prismatic Jade bonus damage.",
+          "Bích Ngọc Quarryman's Coat & Chisel-Axe (Thạch Công Nhị Khí — 2pc Set): Rewards low evasion (`Maimed` synergy!) by converting missed dodges into +1 Temper and flat block mitigation."
+        ],
+        "new_effects_or_systems": [
+          "Self-Forged Masterwork Signature (Tự Luyện Linh Văn — Refiner System): High-`luyen_khi` craftsmen can etch personal quarry-marks onto their own weapons, letting base weapon arts like `mountain-cleave` and `seal-slam` adopt their main canon's element tags and counters."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The `bich-ngoc-chisel-canon` loop (`whetstone-pass`, `sundering-wedge`, `shatter-edge-cleave`, `millstone-palm`) combined with his `Maimed` high-`can_cot` juggernaut tree delivers raw, heavy quarry-miner combat feel.",
+        "biggest_gap": "For a 250-year-old `luyen_khi:7` master jade-cutter who has unlocked the Way of Jade (`ngoc`), wearing three generic base items with zero jade-carving or needle-smith flavor is a huge missed opportunity."
+      }
+    },
+    "tieu_thua_am": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Tiêu Thừa Âm's build has a quiet, haunting emotional gravity that lingers long after you close his dossier. At 248 years old, this stubborn, patient, grudge-bearing patriarch of the Tiêu of Hòe Âm has spent eighty years keeping his clan's locust road, dye works, and post inn alive while nursing a guilty fifty-year secret about the question that shut his grandson out of the cave. His build embodies that long, shadowy vigil with uncanny poetry: `locust-shade-breathing` (*Hòe Âm Thổ Nạp Công*) pairs `shade-of-the-road`—a Water ward that thickens every pulse while you stay Composed—with `falling-locust-flowers`, a gentle four-hit flutter of white blossoms that heals and grants Wood buffs so long as no Fire touches you.\n\nWhat elevates him into truly memorable Xianxia territory is his complete 3-piece bespoke clan set, **Locust Shade (Hòe Âm Tam Kiện)**: the Old Locust Seal (*Under the Locust*: +20% Water/Wood wards in the first 10 s), the deeply moving **Father's Rope Knot**, and the Locust-Dye Robe. Their 3-piece bonus is named **He Waited (Đẳng Đãi)**—every 10 seconds spent Composed strengthens his wards by +5% and turns his next damaging art into a guaranteed sure-hit, crumbling away if he loses composure and presses forward. Paired with his calm-pool and Golden-Bell Đạo Đồ tree and his scripted Way of Filial Piety (`hieu` — *Tổ Tiên*, Ancestors), he *plays* like an unmoving old man sitting in the shade of an ancestral tree, refusing to budge until the cave finally opens.\n\nOnly two flaws prevent an all-out masterpiece rating. First, having **just two combat arts total** at Kết Đan leaves him mechanically under-armed—when *He Waited* finally primes that dramatic, patient sure-hit after ten seconds of quiet endurance, his only payoff is the soft multi-hit chip of `falling-locust-flowers` rather than a cold, decisive ancestral strike! Second, his `build_note` still has a dev-note artifact ('the id is a stand-in') that should be tidied up.",
+      "how_to_improve": "Remove the stand-in note in his `build_note` and give Tiêu Thừa Âm a third and fourth combat art—either expanding `locust-shade-breathing` or adding a quiet Water/Wood auxiliary method with a single heavy, cold payoff strike designed to cash in *He Waited*'s guaranteed sure-hit. A defensive Keystone or an Ancestral Shrine reserve art would also give this Tier A Core Formation clan head the weight his 248 years deserve.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Question of the Cold Light (Hàn Quang Nhất Vấn — Water/Wood Heavy Strike): A single patient, piercing blow that scales with every pulse spent Composed and consumes *He Waited*'s sure-hit to deal bonus damage equal to a fraction of your active Water ward.",
+          "Dyer's Indigo Curtain (Hòe Lam Mạc — Ward/Utility): Dyes the air beneath the locust canopy, cleansing 1 Fire debuff so `falling-locust-flowers` stays un-scorched while extending Composed ward stability."
+        ],
+        "new_items_or_sets": [
+          "Lantern of the Unopened Cave (Vị Khai Động Đăng — Named Reserve Relic): Stores every tick of damage mitigated by wards during the first 30 s, releasing an ancestral cold-light pulse if you fall below 35% HP."
+        ],
+        "new_effects_or_systems": [
+          "Patience Payoff / Composed Vigil Archetype (Tĩnh Đợi Đạo Thống): A dedicated combat cadence for elder gatekeepers and clan patriarchs where holding Composed stance past 10s/20s/30s thresholds unlocks escalating 'Vigil' stages, turning defensive patience into terrifying late-fight inevitability."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The complete 3-piece *Locust Shade* set—including *Father's Rope Knot* and the poignant *He Waited* Composed-ward payoff—turns an 80-year ancestral vigil into pure playable poetry.",
+        "biggest_gap": "With only two combat arts at Kết Đan, *He Waited*'s dramatic guaranteed sure-hit has no heavy cold-light finisher to cash in on—only the gentle chip damage of `falling-locust-flowers`."
+      }
+    },
+    "lieu_thinh_kim": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Liêu Thính Kim holds one of the sharpest, most charming miniature concepts in the entire roster—and yet her build stops abruptly after sketching only half of a single sentence. As the sharp-eared, deceitful, arrogant bronze appraiser of Thiều Âm Thị who cons farmers out of antique bells by claiming they are cracked, her thesis is crisp and iconic: *'An appraiser who fights the way she judges: listen, then one blow.'* Her named mirror, **Listening Bronze Mirror (Thính Kim Kính)**, nails that fantasy in a single dazzling line with *Hear the Flaw*: your very first hit in a fight strikes directly against the enemy's **lowest resistance**. Paired with `ring-the-flaw` (*Khấu Khuyết*), which taps the foe's guard and strikes along the crack for Metal-Physical damage and Sundered, plus her `Deep` soul gift (`than_hon:72`) and scripted Craft/Appraisal Way (`ky_craft` — *Giám Bảo*), the opening heartbeat of her duel is electric!\n\nAnd then... the build simply ends. **She has literally ONE combat art total at Kết Đan!** After that brilliant opening tap, she has no 'listen' setup art, no bronze bell resonance, no crooked-appraiser feint or misdirection (despite `Deceitful` + `Arrogant` + scamming farmers!), and no auxiliary scripture—just firing `ring-the-flaw` every 4.5 seconds like a training dummy until the match concludes. Her G3 `chuong` (bell) is completely generic despite her lifelong dream of assembling a complete antique Cửu Thiều Cung bell-set, and her 4-notable tree has no Keystone and little appraisal nuance. A Golden Core cultivator deserves a full 'listen, appraise, strike the crack' duet, not a single lonely button.",
+      "how_to_improve": "Expand `bronze-sounding-canon` (or add a bell/appraisal auxiliary scripture) to give her at least 3–4 combat arts: specifically a 'Listen / Tap the Rim' setup art that reads the foe and arms a repeat *Hear the Flaw* strike, plus a deceptive misdirection ward or bell-toll finisher. Turn her generic G3 `chuong` into a named 'Cracked-Label' antique bell from Thê Ngô Lĩnh—completing a 2-piece Appraiser's Kit with her mirror.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Tap the Rim & Listen (Khấu Duyên Thính Âm — Appraisal Setup Art): Deals light soul/metal sound damage that reveals the target's weakest resistance and resets *Hear the Flaw* for your next strike.",
+          "Call It Cracked (Chỉ Toàn Vi Khuyết — Deceptive Debuff/Ward): A crooked appraiser's feint that mocks the foe's active ward or armor, reducing its mitigation by 30% and turning their next blocked hit into a Sundered opening.",
+          "Shatter Along the Seam (Tuân Khuyết Phá Chung — Metal Finisher): Consumes Sundered stacks to deliver one devastating ringing blow whose crit damage scales with `than_thuc_pct`."
+        ],
+        "new_items_or_sets": [
+          "The Farmer's 'Cracked' Great Bell (Ngụy Khuyết Đại Chung — Named Bell, 2pc 'Thiều Âm Appraiser' set with Listening Bronze Mirror): Looks flawed on the surface, but rings true on every crit—applying extra Sundered and granting 1 Bell-Tone stack toward a 9-tone Cửu Thiều crescendo."
+        ],
+        "new_effects_or_systems": [
+          "Weakness Appraisal / Flaw-Reading Mechanic (Giám Khuyết): A signature `ky_craft` combat mechanic where appraisers spend a brief listening beat to discover and temporarily exploit a target's lowest elemental or physical resistance—bringing 'listen, then one blow' to life across an entire fight, not just hit #1."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The opening combo of **Listening Bronze Mirror** (*Hear the Flaw* targeting lowest resistance) into `ring-the-flaw` captures an antique-bell appraiser's lethal ear in seconds.",
+        "biggest_gap": "Having literally one single combat art at Kết Đan turns a brilliant 'listen, then one blow' concept into a hollow one-button loop with no listening phase and no crooked-dealer trickery."
+      }
+    },
+    "dam_thanh_giang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Đàm Thanh Giang is a breath of warm spring air after seeing his senior sect elders trapped in copy-pasted loadouts. As a humble 90-year-old Trúc Cơ stage 2 inner disciple tending the Pill Room's second furnace—compassionate, patient, lovestruck, and a pill-taster who would much rather nurture herbs than duel—his build fits his exact realm, temperament, and story like a hand-sewn robe. Unlike the higher-realm Tùng Đào Cung elders whose `pine-wave-true-canon` had dead Wood-buff mods, Đàm Thanh Giang runs `verdant-cycle-scripture` (Layer 5/9), giving him a genuinely cohesive, self-sustaining loop of `seed-of-spring`, `rooted-form`, and `second-spring`. Every art feels non-aggressive and restorative first, letting him patiently outlast attackers through blooming vitality.\n\nWhat truly warms the heart here is his complete 2-piece bespoke set, **The Ferryman's Remedy (Độ Gia Song Bảo)**—pairing his `td-ferryman-gourd` with `td-ferry-rope-needles`. Its set story directly honors his relationship with his failing master **Bồ Hạnh Lâm (#367)**, who crafted the matching rope-needles in 1185 so the young disciple's set would be whole! Mechanically, *Ferry Across* (shedding a Wood debuff to gain a Wood buff whenever healing below half HP) ties his ferryman roots, his `Pill-taster` resilience, and his `seed-of-spring` Wood-stack loop into one seamless narrative ribbon. His 7-notable Đạo Đồ tree (`Pine Bark`, `Pine Needle Tea`, `Forest Floor`, `Herb Seed`, `Spirit Grass`, `New Leaf`) reads like a gentle herb-garden diary.\n\nThe only thing keeping this endearing build from a 9.0 masterpiece is that two rich sides of his biography remain quiet in combat: his Fire-furnace alchemy (`hoa:46`, second furnace, Fire-element gourd) and his poignant secret—brewing Coiled Root Hall's winter wound pills one grade weak so he can steal dawn hours on the river-mouth ice with his lover Hướng Vãn Chu. Even one hint of river-frost or weak-pill sabotage would make him unforgettable.",
+      "how_to_improve": "Keep his core `verdant-cycle-scripture` and *The Ferryman's Remedy* intact—they work wonderfully! To elevate his flavor further, add a single Fire/alchemy or Water/river-mist utility art (or a reserve pill-tossing art) that nods to his Pill Room second furnace and his secret winter meetings on the clear river ice.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "One-Grade-Short Winter Salve (Khuyết Phẩm Hàn Cao — Alchemy Debuff/Heal): Heals yourself cleanly while tossing an intentionally under-strength winter poultice onto the foe—briefly soothing them only to leave them vulnerable to frost/Slowed Time on the next pulse.",
+          "Clear-River Dawn Mist (Thanh Giang Hiểu Vụ — Water/Wood Ward): A gentle river-mouth veil that dampens incoming burst damage and grants +1 Seed if you remain peaceful (do not crit) for 4 s."
+        ],
+        "new_items_or_sets": [
+          "River-Mouth Ice Vial (Giang Khẩu Hàn Bình — Named Utility Relic): A secret keepsake from Hướng Vãn Chu that converts Fire/furnace warmth into protective Water chill when health drops below 60%."
+        ],
+        "new_effects_or_systems": [
+          "Inherited Set Continuity (Kế Thừa Song Bảo): When a disciple wields an item forged by a living master (Bồ Hạnh Lâm crafting `td-ferry-rope-needles`), fighting alongside or inheriting from that master unlocks a quiet 'Passed Lamp' buff that honors cross-character craft."
+        ]
+      },
+      "highlights": {
+        "best_thing": "**The Ferryman's Remedy**—complete with its touching set story of master Bồ Hạnh Lâm forging the matching rope-needles in 1185—links character lore, cross-NPC bonds, and clean `verdant-cycle-scripture` healing into one warm whole.",
+        "biggest_gap": "His Fire-furnace alchemy and his tender, risky secret of sabotaging winter wound pills to meet Hướng Vãn Chu on the river-mouth ice have no mechanical echo yet."
+      }
+    },
+    "sa_kinh_nhi": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Sa Kình Nhi—'Whale child of the sands'—brings a vivid, mythic coming-of-age aura to Luyện Khí stage 2. Found beside a stranded whale on Tình Sa as a child and named Bình Thủy Môn's fifth heir, this wild-raised, brave, impatient eighteen-year-old dives off the coast every night to listen at the whale's grave for the lost language of her first words, and has just begun to understand a few syllables. Her two-scripture Water kit captures that coastal diving cadence with surprising grace: `deep-lake-stance` lets her sink beneath the surface to gather Water stacks and Tide while muting her own offense, before bursting upward with `gathering-wave` and echoing every third Water art through `returning-wake-verse`'s `backwash-seal`! Her Đạo Đồ tree (`Misty Rain`, `Cardinal Points`, `Calm Pool`) likewise sings with her restless Wanderer longing to sail the way the whale came.\n\nWhere the build misses its deepest mythic magic is her gear and variant root. Why on earth is a wild-raised sea-diving whale-child waving a generic base **scholar's fan (`phien` -> `fan-gust`)** that deals plain Physical damage?! Nothing about a delicate folding fan fits a girl raised by wild tides who dives down to whale bones at midnight. Equally missed are her rare **Wind variant root (`phong:34`)**—which sits totally unused outside generic fan flavor—and her haunting secret: there is zero whale-song, whale-bone charm, deep-sea echo, or beast-resonance (`Wild-raised` gives `companion_health_pct +6`, unused!) anywhere in her kit. At Luyện Khí she doesn't need a massive endgame arsenal, just one authentic sea-relic that replaces that out-of-place fan.",
+      "how_to_improve": "Swap her generic scholar's fan (`phien`) for a coastal/whale-themed weapon or focus (such as a carved whale-rib horn, sea-shell flute, or driftwood oar) that deals Water/Wind damage instead of plain Physical `fan-gust`. Give her one small named keepsake from the stranded whale of Tình Sa that ties her `phong` Wind variant root or `Keen` soul talent into her `deep-lake-stance` diving rhythm.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "First Syllable of the Deep (Kình Ngữ Sơ Thanh — Water/Soul Art): Can only be cast while emerging from `deep-lake-stance`; emits a low cetacean resonance that slows the foe and triggers an immediate `backwash-seal` echo.",
+          "Trade-Wind Spindrift (Hải Phong Phi Mạt — Wind/Water Art): Honors her `phong:34` Wind variant root by whipping sea-spray into a quick gap-closing gust that accelerates her next Water art."
+        ],
+        "new_items_or_sets": [
+          "Tình Sa Whale-Ear Bone (Tình Sa Kình Nhĩ Cốt — Named Pendant/Weapon): A salt-bleached ear-bone from the stranded whale; while in `deep-lake-stance`, each pulse grants +1% soul resistance and stores a 'Whale Call' charge that amplifies the burst when leaving the lake."
+        ],
+        "new_effects_or_systems": [
+          "Variant-Root Awakening Triggers (Dị Linh Căn Cộng Hưởng): Low-realm prodigies with rare variant roots like `phong` (Wind) should gain subtle elemental rider effects when pairing Water waves with high travel/speed traits, making their special roots tangibly felt even at Luyện Khí."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Sinking into `deep-lake-stance` to gather Tide before surging back out with `gathering-wave` and `backwash-seal` echoes—framed by `Cardinal Points`—beautifully mirrors a diving sea-child longing for open horizons.",
+        "biggest_gap": "Equipping a wild-raised whale-child with a generic scholar's fan (`fan-gust`) breaks immersion, while her haunting whale-grave language secret and rare `phong` Wind root go completely unexpressed."
+      }
+    },
+    "bao_te_hai": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Bào Tế Hải is an absolute triumph of tactile, character-first Xianxia design. You read his build thesis—*'A shipwright-captain: heavy, slow and impossible to move'*—and then you read his mechanics and break into a grin because **every single piece makes you feel like an oak-and-copper hull riding out a typhoon at anchor!** His complete 3-piece bespoke set, **The Bào Hull (Bào Gia Thuyền Cụ)**, is storytelling perfection: the G4 **Sea-Crossing Anchor** (*Tế Hải Mao*), **Hull-Plank Armour**, and the **Fog Bell of Yên Ba**, passed down to the master of the ship-house while his daughter dreams of taking them south with Diêm Hải Tảo.\n\nLook at how the relic effects and `still-moon-tide-scripture` lock together into one booming ocean engine: the anchor's **Heavy Keel** makes him literally immune to delay or displacement while Composed, and the 3-piece set bonus **Ride Out the Storm (Đạp Phong Ba)** rewards staying Composed by restoring 2% linh lực and stacking a Water buff every single second—each stack reducing incoming damage by 1%! While standing immovable like a storm-anchored keel, he slips into `deep-lake-stance`, brims over with `brimming-cup` shields and linh lực overflow, banks `gathering-wave`, and then unleashes a crushing ocean swell through `swelling-tide-palm`! Even his Đạo Đồ tree feels salt-sprayed and intentional: `Heavy Water (Trọng Thủy)`, `Black Abyss (Huyền Uyên)`, `Rising Tide`, and **Moon over the Tide (Nguyệt Triều)** rolling his Water power through a literal 6-pulse lunar tide cycle, all pointing toward the Way of Water (`thuy` — *Giang Hà*).\n\nThe only mild imperfections keeping him at 9.0 rather than a mythical 10.0 are two subtle flavor touches: his `still-moon-tide-scripture` carries a serene scholar's moonlit-cup diction (`brimming-cup`) that feels slightly gentler than a rough, spirit-wine-drinking, old-wound shipwright swinging a massive G4 anchor, and the **Sea-Crossing Anchor** itself doesn't grant a dedicated anchor-drop combat art. Still, this is one of the most cohesive, joy-inducing builds in the game.",
+      "how_to_improve": "Give the G4 `mf-sea-crossing-anchor` its own signature anchor-drop art (turning his Composed Water stacks into a bone-rattling ship-anchor crash when he finally breaks anchor and goes Pressing) and consider adding a sturdy Water Keystone on his Đạo Đồ tree so this Tier A Core Formation captain feels even more monumental.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Drop the Copper-Sheathed Anchor (Trầm Mao Định Hải — Weapon/Water Heavy Art): Slams the Sea-Crossing Anchor down to immediately enter Composed stance, triggering an immovable shockwave that slows the foe and locks both fighters in place for 4 s.",
+          "Caulk the Seams (Trám Thuyền Phùng — Shipwright Reserve Ward): When his `brimming-cup` shield breaks or his Old Wound aches below 50% HP, converts 2 Water stacks into immediate armor reinforcement and bleed/status immunity."
+        ],
+        "new_items_or_sets": [
+          "Chart of the Lost 705 Fleet (Cố Phàm Hải Đồ — Named Utility Keepsake): A weathered chart sought by every Yên Ba captain; grants escalating accuracy and crit resistance the longer a fight stays at sea (past 20 s)."
+        ],
+        "new_effects_or_systems": [
+          "Composed-to-Pressing Break-Anchor Burst (Khởi Mao Xuất Hải): Expanding stance-transition payoffs so captains who 'ride out the storm' in Composed stance get a signature wind-in-the-sails surge the exact moment they weigh anchor and go Pressing."
+        ]
+      },
+      "highlights": {
+        "best_thing": "**Heavy Keel** (immovable while Composed) + **Ride Out the Storm** (stacking damage-reducing Water buffs and linh lực every Composed second) + **Moon over the Tide** make you genuinely *feel* like a heavy ship-hull riding out a hurricane.",
+        "biggest_gap": "His majestic G4 **Sea-Crossing Anchor** lacks its own anchor-drop combat art, and the refined scholar diction of `brimming-cup` softens his gritty, wine-drinking shipwright voice just a touch."
+      }
+    },
+    "vu_ngo_dong": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Vu Ngô Đồng is the undisputed crown jewel of this wave—a breathtaking Xianxia masterpiece where biography, tragedy, spirit-beast companionship, artifact lore, and combat mechanics fuse into a single unforgettable symphony. Read his story: the 320-year-old First Elder of Phượng Minh Cung, keeper of the old Wutong Court and the palace's spirit birds, whose cultivation stalled at Kết Đan stage 2 because for thirty years he has secretly fed his own Wood qi every night to keep the dying great wutong tree alive. His thesis declares: *'The wutong where the phoenixes roost: his birds fight first, and the fan finishes.'*\n\nNow watch how **every single component** of his build executes that thesis with jaw-dropping precision! Unlike birdless Phượng Minh builds, Vu Ngô Đồng enters battle alongside two named spirit birds—**Xích Quan** (red-crested writ bird) and **Tiêu Vĩ** (fighting bird of the great wutong). Every strike his birds land triggers **BOTH** his canon's passive (*Birds Pay Court to the Phoenix*, automatically painting missing Five-Colour Plumage colours and healing him while empowering his birds +30% on each full plumage!) **AND** his complete 2-piece bespoke set **The Wutong Court** (`pm-writ-bird-banner` + `pm-wutong-leaf-robe`), whose *The Birds Fight First* effect layers Wood buff stacks onto him! Then he sweeps his G4 **Ashen Phoenix Fan** (`ash-feather-gale`), consuming every bird-woven Wood stack for +6% damage apiece while *Fan the Pyre* refreshes every Burn stack on the foe (paying a fair -8% direct-hit sacrifice) to feed `furnace-heart`! Meanwhile, `perch-on-the-wutong` raises a living wutong field and sacrifices its growing bark ward into Fire—a poignant mechanical echo of his thirty-year vigil feeding the dying tree! Crowned by his unlocked **Way of Beasts (`thu` — *Linh Khế*)**, pure Beast Đạo Đồ notables, and the deeply respectful set story explaining why he leaves the Five-Virtue Seal on the tree's altar instead of wearing it, this build is pure gold.\n\nThe only tiny imperfections worth polishing are minor seams around `fire-ashen-phoenix-fan`: its holder tag reads like a generic template ('An elder of a Fire sect...') rather than naming Vu Ngô Đồng's court stewardship, and `ash-feather-gale`'s second step checks for 'another Ashen Phoenix art' (which he doesn't run, since he's on `five-virtue-phoenix-canon`, meaning he relies on the 40% HP-lost branch). Even with that slight seam, this is an extraordinary 9.5 masterpiece.",
+      "how_to_improve": "Polish the tiny flavor seam on `fire-ashen-phoenix-fan` by allowing `ash-feather-gale`'s empowered trigger to recognize `five-virtue-phoenix-canon` Plumage spends (not only Ashen Phoenix arts) and tightening its holder lore to reflect his Wutong Court stewardship. Adding a Wood/Beast Keystone or reserve art that explicitly echoes his thirty-year sacrifice of feeding Wood qi to the dying tree would push him to an iconic 10.0.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nightly Sap Offering (Tịch Dạ Tống Linh — Wood/Beast Reserve Art): Lets Vu Ngô Đồng willingly sacrifice 6% of his own linh lực or max HP to invigorate his Wutong Perch field and fully heal Xích Quan and Tiêu Vĩ—directly dramatizing his thirty-year secret.",
+          "Hundred Birds Return to the Parasol Tree (Bách Điểu Quy Đồng — Beast/Fire Finisher): Commands both spirit birds to dive through the Wutong Perch simultaneously, spending all active Plumage colours to unleash a synchronized Fire-and-Wood cyclone."
+        ],
+        "new_items_or_sets": [
+          "Withered Wutong Heartwood Hairpin (Khô Đồng Tâm Trâm — Named Secret Keepsake): A sliver of the dying tree kept hidden in his hair; grants massive companion vitality whenever he stands inside `perch-on-the-wutong`, at the cost of slower personal cultivation/regen."
+        ],
+        "new_effects_or_systems": [
+          "Named Companion Synergies (Linh Thú Danh Khế): Distinct passive perks for individual named spirit beasts—for instance, Xích Quan (writ bird) delivering swift ranged Feather-Marks while Tiêu Vĩ (fighting bird) intercepts incoming hits for the elder."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His two named spirit birds (Xích Quan & Tiêu Vĩ) simultaneously fuel *Birds Pay Court to the Phoenix* and *The Birds Fight First* to supercharge his **Ashen Phoenix Fan**, while `perch-on-the-wutong` poignantly mirrors his dying tree.",
+        "biggest_gap": "`ash-feather-gale` checks for another *Ashen Phoenix* art he does not run, and his devastating 30-year secret of draining his own qi to keep the great wutong alive lacks an explicit self-sacrifice mechanic."
+      }
+    },
+    "tu_tich_coc": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Từ Tích Cốc ('Stored grain') is a quietly noble character: the cautious, honest, temperate 240-year-old treasury steward of Tùng Đào Cung who plays weiqi ten moves ahead and secretly skims one measure in a hundred from the Lâm Hạ granaries into a hidden famine store so the sect can survive without funding the Root's winter war. Compared to his two fellow Tùng Đào Cung Kết Đan elders in this wave (Lịch Hương Trầm #366 and Bồ Hạnh Lâm #367), Từ Tích Cốc at least fits his defensive shell a shade better. His scripted **Way of Keeping (`thu_keep` — *Canh Giữ*, Vigil)**, his sturdy `Deep Roots` + `World Tree` + `Evergreen` Đạo Đồ notables, and his equipment silhouette—a steward's seal (`an` -> `seal-slam`) paired with a shield (`thuan` -> Golden Light Shield)—broadly convey an immovable guardian of the treasury door.\n\nYet he still suffers heavily from the **Tùng Đào Cung template-clone problem**. For the third time in one wave, a completely distinct elder with a vivid personal occupation is handed the exact same 4-art `pine-wave-true-canon` kit (`second-spring`, `rooted-form`, `gathering-wave`, `ten-thousand-pines-answer`), complete with the exact same dead `stack_duration_pct['moc', 'buff']` passive and three completely generic unnamed base items! Most ironically of all, a steward literally named **Stored Grain** whose entire secret is skimming 1% into a hidden emergency reserve has **zero reserve arts**, zero hoarding/ration mechanics, and zero strategic `Go player` foresight tricks. Right now he reads as 'generic sturdy Pine Wave guard' rather than the shrewd, anti-war steward quietly saving his sect from itself.",
+      "how_to_improve": "Give Từ Tích Cốc a bespoke **Reserve Art** that literally skims a small fraction of every heal or linh lực gain into a hidden famine cache that opens when he drops low—matching his name, secret, and `thu_keep` Vigil Way! Replace his generic `an` and `thuan` with a named Lâm Hạ Granary Seal and Treasury Shield (or an abacus-and-weiqi set), and swap or augment his lone `pine-wave-true-canon` so he stops duplicating Lịch Hương Trầm and Bồ Hạnh Lâm.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "One Measure in a Hundred (Bách Nhất Tích Cốc — Reserve Art): Silently skims 5% of every heal and linh lực restoration during combat into a hidden 'Famine Store' pool; upon falling below 35% HP, the hidden granary unlocks to restore health, linh lực, and a sturdy Keeping shield.",
+          "Solvency Ledger Ward (Tài Khố Phong Ấn — Earth/Wood Ward): Raises a heavy seal-ward that taxes the foe's high-cost arts, refunding linh lực to you each time they overspend while your ward holds."
+        ],
+        "new_items_or_sets": [
+          "Lâm Hạ Granary Seal & Mouse-Bait Key (Lâm Hạ Thủ Khố Song Bảo — 2pc Set): Replaces generic `an` and `thuan`; `seal-slam` gains Wood/Earth synergy and places a 'Sealed Door' debuff that lowers enemy burst while reinforcing Vigil wards.",
+          "Steward's Black-and-White Go Stone (Hắc Bạch Kỳ Tử — Named Ring): Rewards `Go player` foresight by granting a stacking damage reduction buff every time the opponent repeats the same combat art within 8 s."
+        ],
+        "new_effects_or_systems": [
+          "Skimmed-Reserve Economy Mechanic (Tích Cốc Dự Trữ): A dedicated `thu_keep` / steward combat subsystem where players deliberately trade a tiny sliver of early-fight output into an untouchable hidden reserve that triggers in prolonged attrition battles."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His defensive silhouette—the `thu_keep` Vigil Way, steward's seal, shield, and `Evergreen`/`Deep Roots` tree—at least gestures toward an unbudging anti-war treasury guardian.",
+        "biggest_gap": "As the third identical `pine-wave-true-canon` clone in this wave—with generic gear, a dead Wood-buff mod, and zero reserve arts despite being named 'Stored Grain'—his clever skimming secret and weiqi foresight never show up in battle."
+      }
+    }
+  }
+}

@@ -1,0 +1,433 @@
+{
+  "advisor": "game-master",
+  "batch": "batch_02",
+  "reviews": {
+    "luc_thanh_sam": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "100% synergy coherence (6/6 matched, 0 stripped), 8 combat roles, and a super cohesive complete 3/3 'First Light' set (1×G4 + 2×G3) paired with Ageless Pine and Wood Way.",
+        "Clean, readable tank-forester identity: Rooted Form + Bark Closes + Seed/Harvest Bloom create a memorable attrition fight."
+      ],
+      "weaknesses": [
+        "Severe cross-realm balance outlier: at 64,451.4 Elo (Global #12, 100% Kết Đan, 1.821x Kết Đan median!), a minor-sect Kết Đan forest warden outscores over two-thirds of the continent's Nguyên Anh elders and almost every Great Sect Master.",
+        "Achieves Nguyên Anh-tier dominance using only Tier 1 L9/9 techniques and G3/G4 regen gear—exposing overtuned Wood-regen/heal scaling that warps world hierarchy and player progression incentives.",
+        "Also 3pc 'First Light' references 'Mountain Cleave' axe strokes that are absent from his 6 Wood arts."
+      ],
+      "improvements": [
+        "Audit and dial back his stacked Wood health-regen/Ageless Pine/Bark Closes loop so his Elo settles into the ~45k-50k Kết Đan apex ceiling (1.25x-1.40x median) instead of beating Nguyên Anh sect heads.",
+        "Align the 3pc 'First Light' trigger condition with his actual Wood/axe hits so the set text matches his kit cleanly."
+      ],
+      "summary": "Lục Thanh Sam's Wood-warden build is 100% coherent and well-themed, but it represents the Pilot 50's sharpest cross-realm balance failure: at 1.821x Kết Đan median (64.5k Elo, Global #12), a minor-sect forester beats Great Sect Masters a full realm above him. Tuning down his runaway regen-stall scaling is critical to preserve realm hierarchy."
+    },
+    "ninh_truc_thuc": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Spot-on Kết Đan s1 minor-sect head balance: 45,889.6 Elo (91.9% Kết Đan, 1.297x median) puts the continent's premier spirit farmer near the top of Kết Đan without crossing into Nguyên Anh territory.",
+        "Pure G3 gear discipline (3×G3 holder-bound uniques forming complete 3/3 'The Yearly Seed' set), 100% coherence (10/10 matched), and Four Seasons Way—zero gear bloat.",
+        "Unique Sixty-Year Flower risk/reward climax gives him an unforgettable signature boss phase."
+      ],
+      "weaknesses": [
+        "3pc 'Forced to Seed' explicitly revolves around casting Fire arts to reset the dry clock, yet he has zero Fire arts—forcing it into an automatic 10 s mass-heal flowering loop instead of its intended tension.",
+        "Takes a non-combat keystone (Spirit Garden) and sits just shy of BL9 depth (6/7 tree targets, 6 arts)."
+      ],
+      "improvements": [
+        "Grant him 1 minor Fire art (matching his 54 Fire root and his secret of forcing the grove with Fire) so 'Forced to Seed' plays as an intentional Fire-vs-Wood cadence.",
+        "Add a 7th Đạo Đồ notable to cross BL9 while keeping his clean ~45k Kết Đan Elo cap intact."
+      ],
+      "summary": "Ninh Trúc Thực is a standout Kết Đan s1 sect head: 100% coherent, pure G3 signature regalia, and 91.9% realm Elo that respects the Kết Đan ceiling. Giving him one small Fire art to engage his 3pc set's dry-clock mechanic will turn an already great build into an all-timer."
+    },
+    "gia_hoi_xuan": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "strengths": [
+        "Exemplary Kết Đan s1 rogue master balance: 44,192.3 Elo (89.4% Kết Đan, 1.249x median) honors her fame as the region's miracle healer without overstepping Nguyên Anh.",
+        "Tight, fair progression: 1×G4 + 2×G3 unique complete 3/3 'Apricot Clinic' set, 100% synergy coherence (4/4 matched, 0 stripped), Ageless Pine keystone, and Life-and-Death Way.",
+        "Provides a terrific sandbox counter-archetype (turning enemy poisons/curses into healing over time) that rewards players for adapting their kit."
+      ],
+      "weaknesses": [
+        "Sits one tree notable (6/7) and one art/ward (6 arts) shy of BL9, and her build_note still contains a dev-facing file path ('market-folk.techniques.json')."
+      ],
+      "improvements": [
+        "Polish her build_note to remove the raw filename reference and optionally add 1 ward/needle art + 1 notable if promoting her to BL9.",
+        "Preserve her ~44k Elo and anti-poison boss identity as a model Kết Đan rogue encounter."
+      ],
+      "summary": "Giả Hồi Xuân is a masterpiece of Kết Đan rogue-master balance: 100% coherent, fairly geared in a cohesive G4/G3 clinic set, and ranked at 89.4% Kết Đan with an unforgettable poison-reversal mechanic. She sets the benchmark for non-sect specialist encounters."
+    },
+    "so_ngoc_ho": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Spotless itemization purity: 100% coherence (22/22 matched, 0 stripped) across 7 mechanic arts (8 roles), three G4 Ice artifacts (lore-accurate 2/3 'Ice Heart Regalia'), Frost Seal keystone, and Ice Way.",
+        "Respectable upper-half Great Sect Master baseline (58,461.0 Elo, Global #19, 65.0% Nguyên Anh, 1.015x median) with a fair, skill-testing ward-and-freeze boss loop."
+      ],
+      "weaknesses": [
+        "At 65.0% Nguyên Anh (1.015x median), her power sits at the modest floor for a Great Sect Master—trailing several elders and even Kết Đan Lục Thanh Sam—partly because she has only 1 auxiliary technique and 1 keystone.",
+        "Missing 3rd Regalia piece (held by dying elder Tiết Hàn Mai) is great lore, but leaves her without a 3pc capstone at baseline."
+      ],
+      "improvements": [
+        "Add a 2nd auxiliary Ice/Array technique (or a 2nd Ice/Ward keystone and 10th tree target) to raise Băng Tâm's Sect Head into the 75%-85% Nguyên Anh tier (~62k-66k Elo).",
+        "Author a BL10 Formation Diagram coordinating Heart in the Jade Vessel releases with Deep Freeze Ring delays."
+      ],
+      "summary": "Sở Ngọc Hồ is a super clean, 100% coherent Great Sect Master with an evocative Jade Vessel freeze loop and fair G4 progression. Giving her a second aux technique or keystone will lift her from 65% to a more commanding Great Sect Master stature without breaking balance."
+    },
+    "dong_hong_lo": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Well-proportioned Kết Đan s2 alchemist sect head: 36,033.1 Elo (56.6% Kết Đan, 1.018x median) naturally reflects a pill-master who invests his keystone and 4 notables into alchemy.",
+        "100% synergy coherence (16/16 matched, 0 stripped) across 7 mechanic arts, lore-accurate 2/3 'Water Over Fire' set (missing gourd held by his heir), and Fire Way."
+      ],
+      "weaknesses": [
+        "Equips a G2 Furnace-Mouth Gourd at Kết Đan stage 2 (a grade behind realm norms) while carrying a dead conditional effect on notable 2739 (Volcano buffs 'costly' Fire arts, of which he has none).",
+        "Sits one tree notable short (6/7) and lacks a 2nd aux technique for BL9 progression."
+      ],
+      "improvements": [
+        "Upgrade his 3rd gear slot to a G3 Fire gourd (or ensure the Snow-Melt Gourd questline is cleanly completable) and swap Volcano's 'costly' notable for a general Burn/Fire node.",
+        "Add 1 more Fire/Alchemy notable to bring him to 7 targets and ~65% Kết Đan Elo."
+      ],
+      "summary": "Đồng Hồng Lô delivers a clean, 100% coherent alchemist-head encounter whose 56.6% Kết Đan Elo fits his furnace-first persona and split-set lore. Swapping out his idle 'costly'-tag notable and bumping his G2 gourd to G3 will polish his Kết Đan s2 progression."
+    },
+    "doan_ngoc_hanh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "100% synergy coherence (18/18 matched, 0 stripped) across 8 mechanic arts (8 roles), smart dual-keystone combo (Layered Earth + Earth Vein Tap), and Sovereignty Way.",
+        "Lore-faithful 2/3 G4 'Regalia of the Pivot' (Chief Judge holds the Heavenly Weight) creates an authentic political-hook gear progression."
+      ],
+      "weaknesses": [
+        "Modest stature for the head of the continent's hegemonic Great Sect: 57,682.2 Elo (55.0% Nguyên Anh, 1.002x median) places him behind three of his own Thiên Xu elders (Từ Nhật Minh, Quản Hoài Sơn, Khuất Định Cương).",
+        "Equips a generic base G3 'giap' in his 3rd slot (zero named armour at Nguyên Anh!) and only reaches Layer 10/15 on his two Tier 3 canons with no 2nd aux."
+      ],
+      "improvements": [
+        "Replace his generic base G3 armour with a unique G4 Thiên Xu ceremonial/ward robe (completing 3/3 named gear without violating the Heavenly Weight lore).",
+        "Advance Heavenly Pivot True Canon to Layer 12-13/15 and add a 10th Đạo Đồ notable so Thiên Xu's Sect Head hits a respectable ~68%-75% Nguyên Anh."
+      ],
+      "summary": "Doãn Ngọc Hành is mechanically spotless (100% coherent, 8 roles) and faithful to Thiên Xu's split-regalia lore, but a generic base G3 robe and 55% median Elo undersell the leader of the continent's foremost Great Sect. Giving him a proper G4 armour slot and slightly deeper canon layers will fix his stature cleanly."
+    },
+    "diem_tu_to": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "100% synergy coherence (11/11 matched, 0 stripped) with a clever delayed-heal 'Cold Furnace + Dusk Field' 3/3 set (1×G4 + 2×G3), Sun and Rain keystone, and Alchemy Way.",
+        "Distinctive, lore-authentic boss gimmick: banks healing in an unlit furnace until 40% HP, creating clear tactical windows for players."
+      ],
+      "weaknesses": [
+        "Sits just below realm median at 48.5% Kết Đan (35,253.3 Elo, 0.996x median), slightly soft for a Grand Elder with a G4 3pc set.",
+        "Three of six tree notables (Lingzhi Cap, Fairy Ring, Lingzhi Ring) are pure pill/lifespan utility with zero combat payoff, and his build_note is stubby (50 chars)."
+      ],
+      "improvements": [
+        "Swap 1-2 lifespan/pill notables for Wood-poison or defensive nodes so a Grand Elder reaches ~60%-65% Kết Đan Elo.",
+        "Expand his build_note to >=80 chars to clear his BL9 foundation gate."
+      ],
+      "summary": "Diêm Tử Tô is a deeply thematic, 100% coherent Kết Đan alchemist Grand Elder whose unlit Cold Furnace gimmick makes for a memorable encounter. Trading one or two non-combat lifespan notables for combat payoff will lift him comfortably above Kết Đan median."
+    },
+    "nhiep_co_tan": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Ferocious war-hall boss presence: 73,898.7 Elo (Global #6, 95.0% Nguyên Anh, 1.283x median) with 8 mechanic arts (8 roles), Strangling Vines keystone, and Obsession Way.",
+        "Awesome lore-anchored 2/3 'The Governor's Charge' set (missing lantern at Cold Ford quay) paired with Banner of the Coiled Roots."
+      ],
+      "weaknesses": [
+        "Notable sect-hierarchy inversion: as a Nguyên Anh stage-0 hall elder wearing two G3 items, he outscores his own stage-2 Sect Head Đàm Tùng Lại (3/3 G4 Regalia!) by +11.4k Elo (73.9k vs 62.4k).",
+        "Carries 1 dead scoped mod ('tech:pine-wave-true-canon:stack_duration_pct[moc, buff]', coherence 93.3%) and has only 1 Tier-1 aux technique."
+      ],
+      "improvements": [
+        "Slightly moderate his Wood-poison + Echo-palm burst (or bolster Đàm Tùng Lại) so a stage-0 hall elder sits closer to ~64k-68k Elo rather than dwarfing his own stage-2 Sect Head by 11.4k.",
+        "Resolve the dead '[moc, buff]' mod on Pine Wave True Canon for 100% coherence."
+      ],
+      "summary": "Nhiếp Cô Tân feels like a terrifying Nguyên Anh war-hawk boss, with crisp set storytelling and Global #6 punch. His main GM balance concern is outscoring his own stage-2 Sect Head by over 11,000 Elo despite lower realm stage and G3 gear—an inversion worth narrowing alongside his one dead canon mod."
+    },
+    "du_tinh_luu": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Strong, well-paced Nguyên Anh s1 elder: 62,782.7 Elo (Global #15, 75.0% Nguyên Anh, 1.090x median) with a complete 3/3 'Relics of Still Water' set (2×G4 + 1×G3), Water Begets Wood keystone, and Water Way.",
+        "Clean mana-free Water-echo engine (Lamp + Nine-Bend Ring + Backwash Seal) makes her a fun, rhythmic encounter and a rewarding mimic blueprint."
+      ],
+      "weaknesses": [
+        "Carries 1 dead scoped mod ('item:td-nine-bend-ring:status_duration_pct[curse]', coherence 90.0%) because none of her 6 arts inflict curses.",
+        "Mildly edges out her own stage-2 Sect Head Đàm Tùng Lại (62.8k vs 62.4k) despite running only 1 Tier-0 aux technique."
+      ],
+      "improvements": [
+        "Replace 'status_duration_pct[curse]' on Ring of the Nine Bends with a Water/Echo or linh lực modifier to reach 100% coherence.",
+        "Add a 2nd Water aux technique (or ward art) if promoting her to BL9 while holding her Elo steady around 75% Nguyên Anh."
+      ],
+      "summary": "Dụ Tĩnh Lưu is a crisp, rhythmic Nguyên Anh s1 River Hall mistress whose 3pc Still Water echo set and 75.0% realm Elo hit a very healthy balance spot. Fixing the single dead curse-duration mod on her ring makes her progression virtually spotless."
+    },
+    "to_van_chieu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Compelling lore-integrated gear progression: 3×G4 uniques with 2/3 'Sunset Regalia' (Lone Duck Ring pledged to Phan Vật Hoa) and 1/2 sleeping 'Tử Điện' sword create great sandbox quest hooks.",
+        "Deep 10-art, 8-role Earth-field + Metal-blade kit backed by unlocked Go Way."
+      ],
+      "weaknesses": [
+        "Coherence drops to 81.0% with 4 dead scoped mods: 3 Lightning mods on 'lh-tu-dien' (no Thunder root/arts!) and 1 dead '[moc, buff]' mod on 'lh-sunset-cloud-robe'.",
+        "Weak Great Sect Master stature: 57,663.7 Elo (52.5% Nguyên Anh, 1.001x median) puts Lạc Hà's Sect Head far below her own retired elder Trầm Tịch Dương (80%, 63.9k).",
+        "Hundred Refinements (-20% art speed) and non-combat merchant notables (Spirit Coin, Buried Vault) drag down her combat tempo."
+      ],
+      "improvements": [
+        "Fix 'lh-sunset-cloud-robe' from '[moc, buff]' to Earth/healing scaling, and either add a sleeping-mode Physical/Earth fallback on Tử Điện or let her un-equip/re-slot until Thanh Sương is recovered.",
+        "Swap 1-2 merchant notables and/or Hundred Refinements for Earth/Metal tempo nodes to raise Lạc Hà's Sect Head into the 65%-75% Nguyên Anh band."
+      ],
+      "summary": "Tô Vãn Chiếu's split regalia and sleeping sword tell an awesome political story, but paying 4 dead scoped mods plus a -20% art-speed keystone leaves a Great Sect Master languishing at 52.5% Nguyên Anh median. Cleaning up her robe's dead tag and giving Tử Điện usable solo stats will protect her lore without neutering her boss stature."
+    },
+    "tham_trung_binh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "strengths": [
+        "100% synergy coherence (18/18 matched, 0 stripped) across 12 mechanic arts and all 9 combat roles, with a flavorful judge-and-seals kit (Nine Seal Ledger + Heavenly Pivot + Equilibrium Way)."
+      ],
+      "weaknesses": [
+        "Severe stature mismatch: a Nguyên Anh stage-1 Senior Judge of Thiên Xu Tông running THREE Tier 3 canons sits in the bottom third of Nguyên Anh (32.5%, 55,818.5 Elo, 0.969x median).",
+        "Self-sabotaging keystone trap: takes Open Sky (-30% artifact power, +5% ward per EMPTY item slot) while wearing 3 equipped items—suffering a pure -30% artifact power nerf for 0% upside!",
+        "Under-geared for Nguyên Anh s1: equips three generic G3 catalogue items (zero G4, zero unique items, zero Artifact Sets) and only 6 Đạo Đồ targets."
+      ],
+      "improvements": [
+        "Immediately remove Open Sky keystone (pure self-nerf with 3 equipped slots) and expand his Đạo Đồ tree to 8-10 Seal/Earth targets.",
+        "Upgrade his generic G3 gear to at least 1-2 G4 Judge/Seal artifacts (or a 2pc Bridge Court set) so a triple-T3 Nguyên Anh elder performs at ~60%-70% realm Elo."
+      ],
+      "summary": "Thẩm Trọng Bình is a textbook example of a stealth progression trap: despite 100% tag coherence and three Tier 3 canons, taking Open Sky with zero empty slots (-30% artifact power for zero gain) on generic G3 gear sinks a Thiên Xu Senior Judge to 32.5% Nguyên Anh. Dropping Open Sky and upgrading his gear will rescue him immediately."
+    },
+    "uy_thuong_dien": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Ideal sect-hierarchy tuning: at 38,043.7 Elo (66.7% Kết Đan, 1.075x median), this Kết Đan s0 Water-Fields elder sits naturally below her stage-1 Sect Head Ninh Trúc Thực (91.9%).",
+        "Pure G3 progression discipline: three holder-bound G3 uniques complete 3/3 'The Rain Record' set, pairing Flooded Field control with Water Begets Wood and Water Way."
+      ],
+      "weaknesses": [
+        "Carries 2 dead scoped mods on her Đạo Đồ tree ('tree:5003' and 'tree:5012' both grant 'stack_effect_pct[thuy, buff]', dropping coherence to 89.5%) because her arts lay Water debuffs/fields rather than Water buffs.",
+        "Sits just below BL9 thresholds (6/7 tree targets, 6 arts, 78/80-char build_note)."
+      ],
+      "improvements": [
+        "Swap notables 5003 and 5012 for Water debuff/field or Wood-poison notables (fixing both dead mods to hit 100% coherence).",
+        "Note that Water Begets Wood's Water-buff->Wood-buff rule also sits idle without a Water-buff art; consider swapping to a Water-debuff/flood keystone or adding 1 Water-buff generator."
+      ],
+      "summary": "Úy Thương Điền is a well-balanced Kết Đan s0 elder with clean G3 signature gear and a satisfying flood-and-garden boss loop at 66.7% realm Elo. Replacing her two dead '[thuy, buff]' tree notables will bring her straight to 100% coherence."
+    },
+    "on_trong_luong": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Crisp, thematic block-and-drain tank identity: three G3 holder-bound uniques complete 3/3 'Twin Bridges', rewarding players with a distinct mana-burn guardian duel.",
+        "Pure G3 gear budget and T1+T0 techniques show restrained progression on paper."
+      ],
+      "weaknesses": [
+        "Overtuned cross-realm balance outlier: a Kết Đan stage-1 toll-bridge clan head with T1/T0 canons and NO unlocked Way (ways_unlocked=0) hits 52,337.0 Elo (Global #41, 99.0% Kết Đan, 1.479x median)—matching or beating Nguyên Anh elders like Ngũ Trấn Bắc and Vệ Tinh Hàn!",
+        "Carries 1 dead scoped mod ('tree:3838:attack_pct[slow]', coherence 83.3%) because none of his 6 Earth/Body arts carry the 'slow' tag."
+      ],
+      "improvements": [
+        "Trim his block-drain / Twin Bridges scaling slightly so a Kết Đan s1 rogue clan head lands in the ~40k-45k (80%-90% Kết Đan) band rather than challenging Nguyên Anh elders.",
+        "Swap Immovable Mountain for Layered Earth (avoiding the dead '[slow]' mod) or add a 'slow'-tagged Earth art, and unlock his Earth Way when he advances."
+      ],
+      "summary": "Ôn Trọng Lương has a fun, pure-G3 bridge-warden block engine, but sitting at 99.0% Kết Đan (1.479x median, 52.3k Elo) with Tier 0/1 arts and no unlocked Way breaks realm pacing against low Nguyên Anh elders. Trimming his block-drain numbers and fixing his dead '[slow]' keystone mod will bring him into healthy alignment."
+    },
+    "tham_chieu_anh": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "strengths": [
+        "100% synergy coherence (9/9 matched, 0 stripped) and a cohesive Eclipse-prodigy concept mirroring her patron Từ Nhật Minh, with 7 combat roles packed into 3 active arts."
+      ],
+      "weaknesses": [
+        "Glaring prodigy stature mismatch: billed as a 16-year-old Foundation prodigy handpicked by Grand Arbiter Từ Nhật Minh, yet she sits in the bottom quartile at 25.5% Trúc Cơ Elo (8,730.4, 0.684x median).",
+        "Self-sabotaging keystone trap: Heaven's Eye cuts her ward strength by 30% (nerfing Starlight Pivot Aegis and Qi-Scattering Robe) while she has ZERO Exposed applicators to ever trigger its +20 L5 crit upside!",
+        "Under-geared flagship heroine: wears 0 named artifacts (plain G2 mirror + G1 jade/robe), only 3 active arts, and has no scripted Way trigger."
+      ],
+      "improvements": [
+        "Replace Heaven's Eye (or add an Exposed applicator on Umbral Pivot Veil) so her keystone stops purely nerfing her wards.",
+        "Give her a realm-appropriate G2 signature Eclipse mirror/keepsake, a 4th combat art (unlocking BL7), and a scripted Way trigger so a flagship Thiên Xu prodigy performs at ~65%-80% Trúc Cơ."
+      ],
+      "summary": "Thẩm Chiếu Ảnh's narrative stature as Từ Nhật Minh's chosen Eclipse prodigy clashes sharply with her 25.5% Trúc Cơ Elo (0.684x median). Removing her self-sabotaging Heaven's Eye keystone (zero Exposed sources, -30% wards), adding a 4th art, and granting a G2 signature mirror will restore her flagship heroine progression."
+    },
+    "to_cam_loan": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "100% synergy coherence (13/13 matched, 0 stripped) across a vibrant 10-art, 8-role Fire-fan + Shao-music kit with unlocked Dance Way.",
+        "Rich, expressive mechanical identity (Five-Colour Plumage + Remnant Score's 8th-movement gamble) that will feel awesome as an ally or duel rival once properly geared."
+      ],
+      "weaknesses": [
+        "Under-geared flagship heroine: as a Kết Đan s1 Senior True Disciple and Envoy-Mistress of a Great Sect, she carries ZERO named artifacts (plain base G3 fan/robe/jade) and ZERO Artifact Sets.",
+        "Zero keystones on her 6-node Đạo Đồ tree leaves her below realm median at 42.9% Kết Đan Elo (34,132.4, 0.965x median)—unworthy of a flagship Great Sect True Disciple."
+      ],
+      "improvements": [
+        "Author 2-3 G3 holder-bound Phoenix-Shao artifacts (e.g., Brocade Luan Fan + Wutong Rhythm Bell forming a 2pc set) so her gear matches peer Kết Đan leaders.",
+        "Add 1 synergistic Fire/Dance keystone (e.g., Fire Lotus) to her Đạo Đồ tree, lifting her from 43% into the 70%-80% Kết Đan band."
+      ],
+      "summary": "Tô Cẩm Loan has a 100% coherent, super charismatic 10-art kit, but zero named artifacts, zero sets, and zero keystones hold this Great Sect True Disciple heroine down at 42.9% Kết Đan median. Giving her a signature G3 2pc fan-and-bell set plus one keystone will effortlessly elevate her to flagship BL8 stature."
+    },
+    "ve_tinh_han": {
+      "score": 3.0,
+      "verdict": "broken",
+      "strengths": [
+        "Rich 10-art, 8-role theoretical kit with unlocked Star Way and strong Thiên Phú foundation matching a Thiên Xu Sword-Scribe elder."
+      ],
+      "weaknesses": [
+        "Catastrophic stature failure: a flagship Nguyên Anh stage-1 Heroine and Elder of the continent's top Great Sect sits DEAD LAST in Nguyên Anh (2.5% realm, 42,834.7 Elo, 0.744x median, Global #71—losing to more than a dozen Kết Đan cultivators!).",
+        "Severe progression starvation: carries ZERO named artifacts (plain base G4 sword/robe/jade) and ZERO Artifact Sets at Nguyên Anh!",
+        "Wasted/self-harming keystones and split kit: 'Sun That Never Sets' gives zero combat power (-30% heart-demon resist, no stealth), 'Heaven's Eye' cuts ward strength -30% without reliable Exposed setup, and 'drawn-out-edge-canon' carries 1 dead '[slow]' mod across a diluted Earth/Light/Physical 3-way split."
+      ],
+      "improvements": [
+        "Immediately equip her with a 2-3 piece G4 holder-bound 'Star-Frost Sword-Scribe' named set so a Nguyên Anh flagship heroine has actual endgame gear.",
+        "Replace 'Sun That Never Sets' with Keen Edge or a Light/Star combat keystone, focus her aux canons on Light-Sword/Metal synergy (removing the dead '[slow]' mod), and target 65%-80% Nguyên Anh Elo (~59k-64k)."
+      ],
+      "summary": "Vệ Tinh Hàn is the Pilot 50's most glaring stature collapse: a flagship Nguyên Anh heroine and elder of Thiên Xu Tông sitting at 2.5% realm Elo (losing to Kết Đan fighters!) due to zero named gear, a non-combat keystone, a ward-nerfing keystone, and a 3-way split kit. She needs an urgent full gear and keystone overhaul."
+    },
+    "bach_ngung_lo": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Spot-on early-game prodigy balance: 95.3% Luyện Khí Elo (1,214.2) validates her status as Băng Tâm's 16-year-old outer-gate Ice-lattice prodigy.",
+        "Clean, realm-faithful progression: 100% coherence (7/7 matched, 0 stripped), G1 base needle/jade gear (no starter gear inflation), T1 L3 + T0 L6 techniques, and 3 focused Ice notables."
+      ],
+      "weaknesses": [
+        "Only 3 mechanic arts and 2 gear slots (missing body_gear) leave her slightly fragile if pushed into Trúc Cơ transitions, and she has no scripted Way unlock trigger for her canonical Hoarfrost Way."
+      ],
+      "improvements": [
+        "Add a G1/G2 narrative keepsake or outer-disciple robe (e.g., her cracked celadon steam-bowl as a low-grade heirloom) plus a scripted Hoarfrost Way trigger for Trúc Cơ breakthrough.",
+        "Unlock a 4th Ice art as she advances so her BL7 progression curve stays seamless."
+      ],
+      "summary": "Bạch Ngưng Lộ is the gold standard for an early-game Luyện Khí flagship heroine: 95.3% realm Elo, 100% coherence, and disciplined G1 starter gear with zero bloat. Adding a scripted Hoarfrost Way trigger and a subtle starter robe/heirloom will complete her early-game arc."
+    },
+    "trieu_xich_ha": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Strong early-game prodigy standing: 91.0% Luyện Khí Elo (-418.1, top decile of Luyện Khí) with 100% synergy coherence (8/8 matched, 0 stripped).",
+        "Fun, punchy 5-mechanic-art (6 roles) Fire-sword starter kit that gives players a lively Luyện Khí rival/ally experience."
+      ],
+      "weaknesses": [
+        "Equips only 2 G1 base items (missing a body_gear/robe slot entirely) and lacks a scripted Way trigger for her canonical Sword Way.",
+        "Pairing a Tier 2 aux canon (Afterimage Sword Canon) at Luyện Khí stage 2 is slightly fast on the progression curve, and Flurry Stance suppresses plain sword arts while active."
+      ],
+      "improvements": [
+        "Give her a G1 inner-disciple robe (closing her empty body slot) and a scripted Sword Way breakthrough trigger.",
+        "Add a minor G1/G2 sunset-blade keepsake hook to anchor her Seventh Dusk-Sword Stance progression arc."
+      ],
+      "summary": "Triệu Xích Hà nails the feel of a fiery Luyện Khí inner-disciple prodigy with 91.0% realm Elo and 100% coherence. Filling her missing body-gear slot and adding a scripted Sword Way trigger will tighten her early-game progression curve."
+    },
+    "ta_thanh_loan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Great Trúc Cơ s2 minor-sect head balance: 19,810.0 Elo (84.3% Trúc Cơ, 1.552x median) with 100% coherence (20/20 matched, 0 stripped) and 3 bonded spirit birds.",
+        "Realm-appropriate signature gear: complete 2/2 'The Bird Mother' set (G3 whistle + G2 fan) feels super rewarding as a mid-early sandbox boss/ally without excessive grade bloat."
+      ],
+      "weaknesses": [
+        "No canonical Way assigned at all ('canonical=-', 'unlocked=-', 'scripted=none')—a glaring progression omission for a Tier-A flagship heroine and sect founder!",
+        "Equips only 2 gear slots (missing body_gear/armour) and unlocks only 3 active combat arts (blocking BL7 mechanic depth)."
+      ],
+      "improvements": [
+        "Assign her canonical Beast Way ('thu', with a scripted Trúc Cơ-late/Kết Đan unlock) so her long-term progression curve is complete.",
+        "Add a 4th Wood/Fire bird art and a G2 feather-cloak armour slot to unlock BL7 cleanly."
+      ],
+      "summary": "Tạ Thanh Loan is a charming, 100% coherent Trúc Cơ s2 beast-tamer founder whose 3 bonded birds and complete G3/G2 set shine at 84.3% realm Elo. Assigning her missing canonical Beast Way and adding a 4th art + robe slot will lock in her flagship progression."
+    },
+    "to_duong_chi": {
+      "score": 2.5,
+      "verdict": "broken",
+      "strengths": [
+        "Strong conceptual identity as a 535-year-old Thiên Xu sword Grand Elder with high Thiên Phú stats and Sword Way unlocked."
+      ],
+      "weaknesses": [
+        "Catastrophic keystone self-cannibalization: Ten Thousand Swords Return (only_tag='sword') strips 8 of her 12 arts—deleting ALL 5 arts of her Tier 3 main canon (Heavenly Pivot True Canon) plus Coiling Thrust, Needle Rain, and Sundering Wedge!",
+        "Glaring stature collapse and gear starvation: drops a Nguyên Anh s2 Great Sect Grand Elder to 27.5% Nguyên Anh Elo (55,021.9, Global #35) while wearing only generic G3 gear (zero G4, zero unique items, zero sets).",
+        "Stacked anti-synergies: Keen Edge voids Ironwall Plate's block rating, Hundred Refinements cuts art speed -20%, and 4 scoped mods are dead (84.6% coherence)."
+      ],
+      "improvements": [
+        "Immediately remove Ten Thousand Swords Return (or replace Heavenly Pivot True Canon with a pure sword main canon so 0 arts are stripped).",
+        "Remove Keen Edge/Hundred Refinements friction, upgrade her generic G3 gear to a bespoke G4 Xu Trụ Phong 2-3pc sword set, and target 75%-85% Nguyên Anh Elo."
+      ],
+      "summary": "Tô Dưỡng Chi is the textbook 'only_tag' trap build: Ten Thousand Swords Return strips 8 of her 12 arts—erasing her entire Tier 3 main canon—while generic G3 gear and clashing keystones drag a Thiên Xu Grand Elder down to 27.5% Nguyên Anh. Removing the keystone clash and giving her real G4 gear is mandatory."
+    },
+    "co_da_lan": {
+      "score": 3.5,
+      "verdict": "broken",
+      "strengths": [
+        "Awesome G4 gear foundation: 3×G4 artifacts complete 2/2 'The Undefeated' set paired with Ring of Unbroken Edges and reserve aura, creating a lethal one-cut duelist concept."
+      ],
+      "weaknesses": [
+        "Severe keystone self-cannibalization: Ten Thousand Swords Return (only_tag='sword') strips 6 of her 11 arts—wiping 4 of 6 arts from her main canon (Thunder in the Rain) plus Coiling Thrust and Needle Rain!",
+        "Glaring stature mismatch: billed as Thính Vũ Lâu's legendary War Elder who has 'never lost a duel', yet losing over half her kit drags her below median to 40.0% Nguyên Anh Elo (57,093.1, 0.991x median).",
+        "Carries 2 dead scoped mods ('art_speed_pct[slow]' and 'status_duration_pct[curse]', 92.3% coherence) and runs a Thunder main canon despite having a pure Metal root (kim:92) with no Thunder."
+      ],
+      "improvements": [
+        "Replace Thunder in the Rain Canon with a pure Metal Sword main canon (so every art carries the 'sword' tag and 0 arts are stripped under Ten Thousand Swords Return), or drop Ten Thousand Swords Return.",
+        "Clean up the 2 dead aux mods and re-tune her into the 80%-90% Nguyên Anh tier (~64k-68k Elo) so an undefeated demonic War Elder actually lives up to her legend."
+      ],
+      "summary": "Cố Dạ Lan's G4 'The Undefeated' set is great, but Ten Thousand Swords Return cannibalizes 6 of her 11 arts and reduces Thính Vũ Lâu's undefeated War Elder to a below-median 40.0% Nguyên Anh ranking. Swapping her mismatched Thunder main canon for a pure sword canon will eliminate all 6 strips and restore her terrifying duelist stature."
+    },
+    "ngu_tran_bac": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "strengths": [
+        "High tag coherence (95.8%, 23/24 matched, 0 stripped) with a flavorful 3/3 'Drum, Flag and Spear' war-hall set (1×G4 + 2×G3) and Sealing Way unlocked."
+      ],
+      "weaknesses": [
+        "Severe stature failure: Thiên Xu's war-writ hawk sits at 15.0% Nguyên Anh Elo (52,658.8, 0.914x median, Global #40—virtually tied with Kết Đan stage-1 Ôn Trọng Lương!).",
+        "1v1 sandbox design mismatch: his Drum, Flag, and 2pc/3pc set invest heavily in companion scaling (+43% companion attack, +10% power/speed) despite having only ONE summon art (Stone Warden Call), and he wears no body armour slot (drum + flag + spear on sword base).",
+        "Relies on a Tier-0 aux (Mountain Bone Body Art), suffers 1 dead mod ('art_speed_pct[artifact]' on drum), and risks mana starvation under Earth Vein Tap."
+      ],
+      "improvements": [
+        "Replace Mountain Bone Body Art (Tier 0) with a Tier 2 Summon/Formation canon (or give him a bonded war-steed/guard unit) so his companion-heavy gear actually pays off in 1v1.",
+        "Fix the drum's dead 'art_speed_pct[artifact]' mod, upgrade his G3 pieces or add defensive bulk, and lift his Elo to ~55%-65% Nguyên Anh."
+      ],
+      "summary": "Ngũ Trấn Bắc is a classic 1v1-vs-army sandbox trap: despite 95.8% coherence and a complete 3pc set, heavy companion modifiers backed by only one summon art and a Tier-0 aux sink Thiên Xu's war hawk to 15.0% Nguyên Anh (tied with a Kết Đan clan head!). Giving him real summon density and upgrading his Tier-0 aux will salvage his martial stature."
+    },
+    "tram_tich_duong": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Commanding former-Sect-Head stature: 63,871.0 Elo (Global #13, 80.0% Nguyên Anh, 1.109x median) with 3×G4 holder-bound uniques completing 3/3 'Debt and Wall' and Karma Way unlocked.",
+        "Creative tally-and-debt counterattack gimmick (Vô Định Tally + Ruin Ledger) creates a memorable high-stakes boss fight."
+      ],
+      "weaknesses": [
+        "Severe itemization trap drops coherence to 70.0% (3 dead mods): BOTH signature G4 items ('lh-vo-dinh-tally' +24% and 'lh-fathers-copper' +20%) buff '[tho, buff]' while his kit generates zero Earth buffs, and Immovable Mountain carries a dead '[slow]' attack mod.",
+        "Direct keystone-to-technique anti-synergy: Immovable Mountain ('art speed modifiers do nothing') completely negates his own Ruin Ledger Scripture's '+12% art_speed_pct[curse]' passive."
+      ],
+      "improvements": [
+        "Fix both 'lh-vo-dinh-tally' and 'lh-fathers-copper' from '[tho, buff]' to '[tho, debuff]' (matching Sunset Cloud Canon's Earth debuffs) to immediately jump coherence past 90%.",
+        "Swap Immovable Mountain for Mountain's Weight (or a non-speed-locking defensive keystone) so his Ruin Ledger curse speed works cleanly."
+      ],
+      "summary": "Trầm Tịch Dương has the raw 80% Nguyên Anh Elo and G4 3pc set of a worthy former Great Sect Master, but sloppy scoping leaves 3 dead mods across two signature G4 relics and a keystone that disables his own aux technique's art speed. Fixing those two '[tho, buff]' tags and swapping Immovable Mountain will quickly turn this trap into a top-tier BL8/BL9 build."
+    },
+    "lang_hong_tieu": {
+      "score": 2.0,
+      "verdict": "broken",
+      "strengths": [
+        "High Thiên Phú stats (mi_luc 92, ngo_tinh 84), unlocked Carefree Mirth Way, and an awesome lore hook as a legendary wandering crimson-sword heroine."
+      ],
+      "weaknesses": [
+        "Catastrophic dead-mod anti-synergy (30.8% coherence—9 of 13 scoped mods dead!): her entire Fire Đạo Đồ tree + 'Fire Feeds Fire' keystone buffs Fire/Burn while she unlocks ZERO Fire arts!",
+        "Her Tier 3 main canon ('thien_hoa', L13/15) unlocks zero combat arts, leaving her fighting solely with Physical/Metal sword-saber aux canons and generic base-weapon strikes.",
+        "Severe stature & gear failure: wears ZERO named artifacts (plain base G4 sword/gourd/robe) and sits at 35.0% Nguyên Anh Elo (56,201.3) despite being feared across three regions."
+      ],
+      "improvements": [
+        "Give 'thien_hoa' real Fire/Sword combat arts (or swap her main canon to a Fire-Sword / Gale-Sword canon like One-Cut Wandering Sword or Five-Virtue/Red Sun hybrid) so Fire tree and sword kit actually connect.",
+        "Author a signature 2-3pc G4 Crimson-Cloud Sword + Plum-Wine Gourd set and align her Đạo Đồ tree to 100% coherence, targeting 70%-80% Nguyên Anh Elo."
+      ],
+      "summary": "Lăng Hồng Tiêu is the single most broken trap build in Pilot 50: 30.8% coherence with 9 dead Fire mods, an empty Tier 3 main canon unlocking zero arts, zero named gear, and 35% Nguyên Anh Elo for a legendary three-region heroine. Rebuilding her main canon and gear set to unify Fire, Wind, and Sword is top-priority triage."
+    },
+    "tieu_lac_anh": {
+      "score": 3.5,
+      "verdict": "broken",
+      "strengths": [
+        "Solid 10-art mechanical depth across 9 roles and unlocked Sword Way keep her raw Elo afloat at 57.6% Kết Đan (36,218.1) despite massive tree waste."
+      ],
+      "weaknesses": [
+        "Severe dead-mod trap (50.0% coherence—8 of 16 scoped mods dead!): her entire Đạo Đồ tree + 'Fire Feeds Fire' keystone buffs Fire/Burn while her 3 canons (Sunset Cloud, Hundred-Blades, Long Sky) contain ZERO Fire arts and ZERO Burn stacks!",
+        "Under-geared flagship heroine: carries ZERO named artifacts (plain base G3 sword/robe/ring) and ZERO Artifact Sets for a True Disciple patrol commander.",
+        "Archetype mismatch: her slow Earth-field defensive kit (Sunset Cloud + Long Sky) contradicts her lore thesis as a reckless, explosive Sunset-Edge sword duelist."
+      ],
+      "improvements": [
+        "Realign her Đạo Đồ tree and keystone to Earth/Metal/Sword (or swap her canons to an actual Fire-Sword duelist kit) so 0 of 16 scoped mods are dead.",
+        "Equip her with a 2-3pc G3 holder-bound Crimson-Sash Sword Duelist set so a flagship Kết Đan s2 heroine reaches ~75%-85% realm Elo with an authentic aggressive sword identity."
+      ],
+      "summary": "Tiêu Lạc Anh suffers the exact same dead-Fire-tree trap as Lăng Hồng Tiêu: 50% of her scoped modifiers and her entire keystone do literally nothing because she has zero Fire arts, while wearing generic G3 gear as a flagship heroine. Unifying her tree, canons, and a signature G3 sword set is essential to salvage her build."
+    }
+  }
+}

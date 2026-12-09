@@ -1,0 +1,354 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w13",
+  "reviews": {
+    "thich_minh_thu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "From a Slay the Spire deck-tightness perspective, Thích Minh Thư is an immediate breath of fresh air: a razor-thin 4-card mono-Metal engine with zero filler attacks. Every single art in her pool carries the Metal tag, which completely neutralizes the downside of The Handle Points East—she can never accidentally break her star count with an off-element strike. Better still, her remaining three cards form a crisp, self-feeding three-way triangle reminiscent of a lean Silent Shiv + Accuracy + Finisher deck: Needle Rain fires 6 independent crit rolls that simultaneously pile on Bleed, stack Metal debuffs on crits, and instantly fill Sheathed Edge's 4-hit keen-strike bank. Those Metal debuff stacks then feed Flying Blade Retinue, letting it shatter up to 12 stacks to multiply her flying sword swarm at 3x force while every cast steadily marches the Dipper Handle toward its 7-star double-strike payoff.\n\nPiloting this deck feels snappy and focused because your draw never clogs—every cooldown you press advances at least two clocks at once. Where the deck falls short of masterpiece territory is in its unfinished scaling branches and defensive minimalism. Sheathed Edge's tier-2 and tier-3 draws demand Temper or 2 Sundered, neither of which exists anywhere in her 4-card list, locking her out of its explosive 2x and 3.5x ceiling. Her unique Copyist's Pair set (Copyist's Seal + Sleeve Robe) is adorable as a single-use Spire Artifact/Buffer tech piece—reflecting the first soul art and first curse each fight—but both the Seal (+8% [seal]) and 2pc bonus (+6% [seal]) are dead mods on a deck with zero seal arts, alongside Hundred-Blades Canon's dead +15% curse duration. Finally, with zero active wards, heals, or damage-mitigation stances, she relies entirely on passive physical/soul resist notables and the hope that her flying blades finish the race before heavy burst blows her open.",
+      "how_to_improve": "Give her a real bridge into both her Copyist's Seal tags and Sheathed Edge's upper steps without bloating her lean 4-card identity. Swapping or augmenting one slot with a compact Metal+Seal art that applies Sundered (or adding a layer-5 Hundred-Blades passive that grants Temper on multi-needle crits) instantly unlocks Sheathed Edge's 2x/3.5x draws AND brings her 14% dead [seal] gear mods online. Adding a lightweight defensive valve—like a Metal/Seal ward art that also ticks the Dipper Handle—would protect her during the 12-to-15-second ramp to 7 stars.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinnabar Proofing Seal (Chu Sa Hiệu Ấn): A 4s CD Metal+Seal quick ward that absorbs a small hit, stamps 1 Sundered on the attacker, and counts as a Metal art for Dipper Handle without breaking Composed.",
+          "Marginalia Edge (Chú Sớ Nhận): Reserve art triggered automatically when Sheathed Edge releases 4 banked strikes at once, etching 2 Temper onto you and extending enemy Metal stacks by 2 s."
+        ],
+        "new_items_or_sets": [
+          "Copyist's Pair 2pc Revision — Fair Copy Return: Keep the once-per-fight soul/curse reflect, and add 'Reflecting a spell stamps 2 Sundered on its caster and banks 2 keen strikes on Sheathed Edge.'",
+          "Tàng Ước Inkstone (Tàng Ước Nghiên): G2 Metal utility relic — every 3rd needle or flying-blade crit adds +1 Dipper Handle star bypassing the 1 s rate cap once every 5 s."
+        ],
+        "new_effects_or_systems": [
+          "Dual-Tag Seal Ink Keystone — 'Red-Ink Precedent': Your Metal sword/needle arts also inherit the [seal] tag at 50% modifier efficiency, letting archive copyists bridge Metal canons with Seal artifacts without diluting a 4-card deck.",
+          "Dipper Star Overflow Buffer: Excess stars generated within the 1 s lockout convert into +3% crit chance for 3 s instead of vanishing, smoothing burst windows when Needle Rain and Retinue line up."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A zero-bloat 4-card mono-Metal loop where Needle Rain's 6 crit rolls simultaneously fill Sheathed Edge's bank, stack Metal debuffs for Flying Blade Retinue, and safely march Dipper Handle to 7 stars.",
+        "biggest_gap": "Three dead [seal]/[curse] mods across her unique Copyist's Pair set and aux canon, paired with zero Temper/Sundered sources to unlock Sheathed Edge's upper steps."
+      }
+    },
+    "ung_thinh_thien": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Ung Thính Thiền is the textbook Slay the Spire Act 1 trap of drafting two genuinely exciting half-engines and never trimming either one. Inside his 7-card deck sits a really fun crit-spam and cooldown-reduction machine: Chain Arc (5 independent crit rolls that stack +6% crit per crit) plus Rolling Barrage Fist (4 quick charges stacking crit and shortening all other art cooldowns on crit) plus Twin Shadow Fist (a summon that speeds up on crits and writes Tempo) feeding Answering Palm's echo repeats. When those four cards chain together, the tempo feels frantic and exhilarating—a Defect Scrape/Claw meets Watcher Flurry burst where crits cascade into faster cooldowns and free 60% echoes.\n\nUnfortunately, the rest of the deck actively fights that engine and strands half its own text boxes. His unique G3/G2 set Hearing the Spring Rain—Apricot Rain Sword, Market Night Bell, and the flavorful 'After the First Blow' evade-into-guaranteed-crit effect—scales [sword] attack and [sword] crit chance, yet ONLY ONE of his seven arts (Bronze Answers) actually has the sword tag! Six of his seven buttons ignore his G3 signature weapon's scoped stats. Worse, three of his empower gates are completely orphaned: Answering Peal and Chain Arc both look for Thunder stacks he cannot generate (he has no Thunder root and no Thunder-stacking art), Sundering Wedge's step-3 wants 6 Metal stacks he cannot build, and Answering Peal/Answering Palm/Rolling Barrage all reference Slowed targets despite zero Slow sources in the kit. Add a dead Water art-speed notable (Dry in the Rain) and zero defensive ward or counter-stance arts on a build whose thesis says 'counters every first blow,' and the deck feels like a chaotic pile of mismatched payoffs propped up purely by raw crit-CDR spam.",
+      "how_to_improve": "Pick a lane and honor his blind-swordsman counter-crit identity. Cut the 3-card Hundred Echo Palm Scripture completely—it steals 3 slots from his sword weapon—and pair Thunder in the Rain Canon with a Water/Metal Sword or Counter technique that supplies real Sword arts, Slow, and Metal stacks (such as Rain-Chain Sword Scripture's Where the Drop Falls + Sheathed Edge). That immediately brings Apricot Rain Sword, Spring Rain Pair, Bronze Answers, and Mirror Lake's evade-counter into a devastating, tight 5-card evade-crit sword deck.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cicada's First String (Thiền Thanh Nhất Huyền): A 4s CD Water+Sword counter-ward that grants +12 evade for 2 s; evading any attack triggers an immediate Sword cut that lays Slowed (3 s) and 2 Metal stacks.",
+          "Rain-Drop Listening Cut (Thính Vũ Trảm): A 3s CD Metal+Sword quick art that gains +1 Peal on evade and automatically converts Peals into guaranteed-crit sword follow-ups."
+        ],
+        "new_items_or_sets": [
+          "Hearing the Spring Rain 2pc Upgrade — 'Every First Drop': In addition to the fight-opening evade-crit, every time you evade while no sword art has been fired for 2 s, your next sword art is a guaranteed crit and applies 2 Metal stacks.",
+          "Vault-Lamp Tuning Peg (Đăng Chốt): G2 Water/Sound necklace — each evade reduces your Sword art cooldowns by 0.5 s and adds 1 Peal."
+        ],
+        "new_effects_or_systems": [
+          "Acoustic Counter Tag ([counter]): A universal counter-window mechanic where evading an attack opens a 1.5 s 'Heard' window; any art fired during Heard deals bonus accuracy-ignoring damage and refreshes single-use 'first blow' triggers.",
+          "Root-Lock Conversion Rule: When a Thunder canon art (like Answering Peal or Chain Arc) is cast by a non-Thunder root via Bronze Answers, automatically translate its Thunder-stack empower requirement into Metal stacks so non-Thunder disciples aren't stranded with unproccable thresholds."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Chain Arc, Rolling Barrage Fist, Twin Shadow Fist, and Answering Palm accidentally form an addictive crit-CDR-echo snowball engine.",
+        "biggest_gap": "Only 1 of his 7 arts carries the [sword] tag to use his G3 Apricot Rain Sword and Spring Rain set bonus, while Thunder, Metal, and Slow empower gates sit completely orphaned."
+      }
+    },
+    "chuc_hieu_nghi": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Chúc Hiểu Nghi hides one of the most cohesive, satisfying 6-card Fire engines in this entire wave behind a mild thematic splash. Look at her Red Sun Scripture + Morning Sun Feather Fan core: it plays like a finely tuned Slay the Spire Silent Poison + Defect Focus-Channel deck with a real defensive backbone. Flint Volley holds 3 quick charges that lay Burn AND stack +4% global art speed, cleanly canceling out the -15% speed penalty of Brazier Form. Meanwhile, Brazier Form turns incoming hits into free attacker Burn and turns every Burn tick into steady healing—amplified by her Phoenix Nest, Phoenix Down, and Warm Sun healing notables—while Wing Screen gives her a crisp 5s CD reactive ward that cuts incoming hits by 25% and adds more Burn. Hundred Plumes escalates from 4 to 6 burning feathers once the foe holds 5 Burn, turning both Flint Volley and Hundred Plumes into multi-hit Heat generators for Furnace Heart. When Furnace Heart reaches 4 Heat and 15+ Burn, it detonates up to 60 Burn stacks as uncapped free Fire hits—and Twin Flame Echo lets you replay that payoff (or a Flashfire Flint Volley) at 75% strength! Every piece flows cleanly from setup to sustain to nuclear vent.\n\nThe only thing keeping this deck out of the 8.5+ masterpiece tier is card #7, Dawn Call, and its accompanying unique set, The Morning the Birds Fell Silent. Mechanically, splashing a single Light/Soul pipe art into a 6-card mono-Fire engine is like slotting an off-color utility card into a tight combo deck: Dawn Call does not build Heat, does not lay Burn, does not increment Twin Flame Echo, and does not trigger Flint Volley's quick-Fire haste. Worse, its 2pc set bonus ('every 5th soul art lays Exposed') is bizarrely redundant with Dawn Call's own built-in text ('every 3rd cast lays Exposed') when it is the ONLY soul art in her deck—turning a prized unique 2-piece set into a marginal cadence bump on casts 5 and 10. Still, zero dead scoped mods and a rock-solid Fire-Burn-Heal-Vent engine make this deck a blast to pilot.",
+      "how_to_improve": "Bridge her Light/Soul pipe into her Fire Burn/Heat engine instead of leaving it as an isolated 7th wheel. Redesign the 2pc set effect 'Light on the Pipe' so Dawn Call counts as a Fire/Red Sun trigger for Twin Flame Echo and Furnace Heart (or ignites 3 Burn stacks whenever it lands Exposed), and replace the redundant 5th-cast Exposed rule with a payoff that amplifies Burn detonation damage during Exposed windows. That turns a mild off-color tax into the centerpiece tempo conductor of the whole deck.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Shao-Note Ignition (Thiều Âm Phần): A 6s CD Light+Fire song art that scales with Heat and turns every Exposed pulse on the foe into 2 Burn stacks plus a 3% team/self heal.",
+          "Phoenix-Plume Cadence (Phượng Vũ Tiết): Reserve art that fires whenever Twin Flame Echo blooms while Dawn Call's Exposed is active, adding 2 extra Light-converted burning feathers."
+        ],
+        "new_items_or_sets": [
+          "The Morning the Birds Fell Silent 2pc Rework — 'Shao in the Embers': Whenever you play a Soul/Song art on the pipe, gain 1 Heat and 1 Twin Flame count, and Exposed targets take +20% damage from Burn ticks and Furnace Heart vents.",
+          "Brother's Jade Reed (Thanh Ngọc Hoàng): G2 Light/Fire charm — every 4th burning feather that lands shaves 0.5 s off Dawn Call's cooldown."
+        ],
+        "new_effects_or_systems": [
+          "Cross-Element Resonance ('Sunfire' Bridge): A Keystone or Palace-specific passive allowing Light arts to count toward Fire combo counters (Heat, Twin Flame) at 1:1 rate, rewarding rare Fire+Light hybrid roots instead of punishing them with deck dilution."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her 6-card Red Sun + Feather Fan core is a textbook setup-sustain-detonate Fire engine where Flint Volley's haste offsets Brazier Form's slow and multi-hit feathers supercharge Furnace Heart vents.",
+        "biggest_gap": "Dawn Call sits outside the Fire/Heat/Echo loop as a 7th-card off-color splash whose 2pc set bonus redundantly duplicates its own Exposed proc."
+      }
+    },
+    "gian_van_lo": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Giản Vạn Lộ has one of the sneakily cleverest micro-combos in the entire wave—it feels like discovering a hidden Ironclad Rupture/Juggernaut loop in Slay the Spire. Look at how Catch the Morning Cloud, Paper Beam, Blood-Ink Writ, and Thorn Lullaby interlock: Catch the Morning Cloud ticks a 1% max-HP heal every second, Paper Beam raises a 12% ward that heals you for 40% of absorbed damage, and Thorn and Ink Verses gives +15% health leech—and EVERY SINGLE ONE of those heal ticks fires Thorn Lullaby's soul-piercing thorns (up to 3 times a pulse!). Meanwhile, Blood-Ink Writ costs 8% of your own health, intentionally creating missing-HP headroom so your heals actually restore HP and keep Thorn Lullaby firing, while laying Withering and Stagnation to juice your seal damage. On top of that, both Catch the Morning Cloud and Paper Beam deposit laid talisman charges that Painted Rain detonates for Chaos bursts scaling off Morning Cloud's Wood stacks.\n\nSo why is this deck stuck at 38% Realm Elo instead of dominating? Two classic deckbuilder structural flaws: stance collision and a mismatched passive tree. First, Catch the Morning Cloud AND Marching Dirge BOTH occupy the stance slot! Morning Cloud explicitly only holds as a Field stance when no other stance is up, while Marching Dirge wants you to stay in March to pile up Measures (while taxing your linh lực costs by +20%). You are constantly kicking yourself out of your own Wood/heal engine to chase a Measure finale—or leaving Marching Dirge unplayed as a dead card. Second, his entire 5-notable Dark Đạo Đồ tree and his unique Night Rain Stall set go all-in on [curse] cost reduction, curse effect, and curse duration, plus an untargetable proc when a curse is cleansed or a talisman burns out—yet only ONE of his 6 cards (Blood-Ink Writ) lays curses, and Painted Rain wants to *spend* talismans rather than let them burn out! A sharp rogue-scribe core trapped between two competing stances and an over-committed curse/escape tree.",
+      "how_to_improve": "Resolve the stance collision immediately: swap Marching Dirge for a non-stance Curse+Talisman art (or change Catch the Morning Cloud to a non-stance formation like The Pivot Does Not Turn) so his Wood-heal-thorn engine never fights his tempo accelerator. Re-allocate 2 of his 3 escape/stealth/curse-cost notables into Wood debuff potency or Soul damage to amplify Painted Rain and Thorn Lullaby, and update Leave While It Burns so *spending* a laid talisman via Painted Rain also triggers the 1 s untargetable slip.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Counterfeit Boundary Writ (Ngụy Giới Phù): A 4s CD Wood+Seal+Curse talisman art that lays 1 laid talisman charge and a 6 s Curse (False Trail: -15% enemy accuracy); if spent by Painted Rain, the curse refreshes instead of expiring.",
+          "Ink-Blot Ward (Mặc Điểm Chướng): A 5s CD Talisman ward that converts 30% of blocked damage into a tiny instant heal, guaranteeing Thorn Lullaby soul-thorn triggers even against burst hitters."
+        ],
+        "new_items_or_sets": [
+          "Night Rain Stall 2pc Revision — 'Leave While It Burns': Trigger the 1 s untargetable slip whenever a curse expires/cleanses OR whenever Painted Rain consumes 2+ laid talismans, turning his own burst combo into a defensive smoke bomb.",
+          "Thu Trì Map-Tube (Thu Trì Đồ Đồng): G2 Wood/Dark utility relic — Painted Rain leaves behind 1 phantom laid talisman that burns out 2 s later for a free curse pulse."
+        ],
+        "new_effects_or_systems": [
+          "Overheal-to-Thorn Conversion: Allow 'on heal restored' triggers like Thorn Lullaby to still proc at 50% rate on overheals (or give Blood-Ink Writ a toggleable self-bleed aura), so heal-trigger decks don't stall out when winning at 100% HP."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Catch the Morning Cloud, Paper Beam, Blood-Ink Writ, and Thorn Lullaby create a sneaky self-fueling heal-to-soul-thorn engine backed by laid-talisman detonations.",
+        "biggest_gap": "Catch the Morning Cloud and Marching Dirge collide over the stance slot while a 5-notable Dark/Curse tree and set bonus over-invest in a single curse-applying art."
+      }
+    },
+    "khuc_thanh_dien": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Khúc Thanh Điện is the ultimate cautionary tale of why spreadsheet modifier matching (21 matched mods, 0 dead mods!) can completely lie about how a deck actually plays. At 22.9% Realm Percentile despite a G3 unique weapon and complete 2-piece set, her deck suffers from a violent, self-destructive tempo contradiction right down the middle of its spine. Her Main Canon, Rain-Chain Sword Scripture, invests TWO layer passives (Not a Drop Spilled and Return to the Scabbard) in rewarding you for firing ZERO damaging arts for 3+ seconds to fill bronze cups and reset 'unstruck foe' bonuses. Meanwhile, her Aux Canon, Lightning-Rod Sword Method, centers on Overload Form (+25% art speed, +15% crit) and Capacitor Palm, which demand frantic, non-stop Lightning hits and crits to build Charges! You cannot simultaneously sit in patient 3-second scabbard discipline AND machine-gun Overload crits—half her kit constantly invalidates the other half.\n\nEven worse than the tempo split is the outright suicide loop built into her survival curve. Overload Form strips -25 evade AND zaps her with lightning backlash on every crit; Blood-Quench Blade drains 6% of her max HP per cast (only healing 2% on crit—still net negative HP!); her Brave trait removes another -1.6% evade; and she carries ZERO wards, ZERO shields, ZERO healing arts, and ZERO defensive notables across her entire Đạo Đồ tree. Then comes her signature card, Sword Raised to the Cloud—a 0-base-damage delayed bolt that MISSES and penalizes your longest art cooldown by +2 seconds whenever the foe acts during that 1-second windup! Her entire unique set bonus (The Struck Shed) hinges on that whiff-prone bolt landing crits. There is one tiny spark of fun when Overload crits feed Sheathed Edge's keen-strike bank and Capacitor Palm's Charges, while face-tanking hits procs Where the Drop Falls—but in real play, she melts herself faster than she melts anyone else.",
+      "how_to_improve": "Pick ONE tempo identity—she is a reckless Thunder-Sword prodigy, so embrace Overload tempo and ditch the patient-scabbard passives! Swap Rain-Chain Sword Scripture for a true high-tempo Thunder or Crit-Sword main canon (like Thunder in the Rain Canon for Chain Arc + Answering Peal, which also activates all 21 of her Lightning/crit mods across her whole deck instead of leaving 3 Metal cards unscaled). Replace Blood-Quench Blade with a defensive Thunder ward or evade-shield art to survive Overload's -25 evade, and add a stun/delay setup before Sword Raised to the Cloud so the sky bolt actually lands.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Grounding Scabbard Ward (Dẫn Địa Kiếm Chướng): A 5s CD Thunder+Sword defensive art that absorbs Overload's self-backlash for 4 s and converts each absorbed backlash tick into +1 Charge and a 4% max-HP shield.",
+          "Storm-Pinning Thrust (Định Lôi Thích): A 4s CD Thunder+Sword quick strike that applies 1.5 s Root/Stagger (delaying the foe's next action) specifically designed to guarantee Sword Raised to the Cloud's delayed bolt lands cleanly."
+        ],
+        "new_items_or_sets": [
+          "Gold Sand and Lightning 2pc Rework — 'Lightning Conductor': While Overload Form is active, Sword Raised to the Cloud falls twice as fast (0.5 s beat), cannot incur the +2 s cooldown penalty, and every crit bolt heals 3% HP instead of dealing backlash.",
+          "Washer's Insulated Cloak (Đãi Sa Phù Y): G2 Thunder chest upgrade — reduces Overload's evade penalty from -25 to -10 and grants 1 Thunder stack whenever you take a hit."
+        ],
+        "new_effects_or_systems": [
+          "Conductive Tempo System (Overload Discharge): Give Overload-style self-harm stances a built-in 'Vent' valve—toggling Overload OFF refunds 15% of your spent HP/backlash as a burst ward scaling with Thunder stacks, creating exhilarating StS Wrath-to-Calm stance-dancing instead of a suicide toggle."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Overload Form's +15% crit surge can briefly supercharge both Sheathed Edge's banked strikes and Capacitor Palm's Charges in explosive high-roll bursts.",
+        "biggest_gap": "Her hold-fire scabbard passives violently clash with Overload Form's hyper-spam tempo, while -25 evade, crit backlash, Blood-Quench's 6% HP cost, and zero wards create a self-immolating glass cannon."
+      }
+    },
+    "kieu_truc_tam": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Kiều Trực Tâm is a big, ambitious Kết Đan control-fortress deck with genuinely smart architectural bones—the kind of Ironclad Barricade + Calipers + Entrench deck you root for, even while muttering that it desperately needs two card removals at the next shop. What makes her engine genuinely clever is how her two canons cross-wire at the rule level: The Pivot Does Not Turn occupies no stance slot, so it stacks cleanly beside Mountain Stance AND Layered Earth Keystone (+75 block, +20% defense, scaling +3% defense per block up to +30%, closing evade at zero practical cost since she builds zero evade). While she stands Composed like a plateau judge, Pivot drips Earth stacks onto the foe, The Pole Draws from the Vein converts every 3 enemy Earth stacks into infinite linh lực regeneration, North Star Writ (which carries BOTH Metal and Seal tags!) boosts her Stone Warden summons by +30% while summons lay even MORE Earth stacks via Pivot, and Frozen Hour Seal lays Slowed Time—simultaneously accelerating ALL her other cooldowns AND unlocking Stone Warden Call's step-3 double-warden slam! Then Weigh the Heart drops as a massive uncapped Metal verdict scaling off every element stack on the foe.\n\nSo why is she sitting at 19.7% Realm Percentile? Classic 9-card Slay the Spire deck bloat and resource bottlenecks. First, running 9 cards (most on 4s–9s cooldowns) while Mountain Stance slows her cast speed creates a glacial rotation where Seal Slam—a plain 5s CD vanilla base-weapon brick—actively clogs her hand. Second, all three Nine Seal Ledger payoffs (Ambush Talisman spending 2–4 Seals, Frozen Hour Seal spending 3, Branding Seal spending 2) fight over the exact same Seal counter pool, starving each other of empowered casts. Third, Stone Warden Call wants 6/12 Earth stacks on *you* (only gained when Mountain Stance is hit), whereas Pivot puts Earth stacks on the *foe*, delaying her golem ramp against slow opponents. Add three generic base artifacts with zero sets at Kết Đan, and a really cool control blueprint ends up moving in molasses.",
+      "how_to_improve": "Trim the bloat and grease the Seal/Earth economy. Drop Seal Slam (or replace her generic base seal with a named Circuit Judge's Gavel-Seal that generates +1 bonus Seal counter on every Metal art cast and triggers Weigh the Heart's judgment scaling). Cut either Branding Seal or Ambush Talisman so Frozen Hour Seal always has the 3 Seals it needs to fire Hour Stopped on cooldown—because Frozen Hour's teamwide cooldown reduction is the single best tempo valve in a Mountain Stance deck. Finally, give her a named 2-piece Thiên Xu Judge artifact set so her stats match Kết Đan peers.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Circuit Gavel Writ (Tuần Sát Phán Hịch): A 4s CD Earth+Seal art that grants YOU 2 Earth buff stacks (directly fueling Stone Warden Call!) and 1 Seal counter, bridging the self-vs-enemy Earth stack split.",
+          "Compact Boundary Ward (Khế Giới Bình): A 6s CD Earth+Metal ward that scales off Layered Earth's accumulated block-defense bonus and reflects 1 Earth stack onto attackers."
+        ],
+        "new_items_or_sets": [
+          "Plateau Judge's Scales & Ledger (Thiên Quyền Đằng Bàn — 2pc Named Set for Kiều Trực Tâm): G3 Earth Seal + G3 Metal Robe — 2pc 'Due Process': Whenever you block a hit in Mountain Stance, gain 1 Seal counter (1/s) and reduce Stone Warden Call's cooldown by 0.5 s.",
+          "Herder's Water-Rights Scroll (Thủy Quyền Bộ): G2 Earth charm — Weigh the Heart also counts your own Earth buff stacks at 50% value."
+        ],
+        "new_effects_or_systems": [
+          "Seal Refund Mechanic ('Stare Decisis'): When an empowered Seal art consumes 3+ Seals against a Named or Slowed-Time foe, refund 1 Seal immediately—solving multi-spender starvation in 3-seal Ledger decks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking Pivot Does Not Turn alongside Mountain Stance, Layered Earth, and Frozen Hour Seal's cooldown acceleration creates an authentically clever fortress-control blueprint.",
+        "biggest_gap": "9-card rotation bloat under Mountain Stance's slow, three Seal spenders cannibalizing one counter pool, and naked non-set gear keep her sluggish at Kết Đan."
+      }
+    },
+    "van_tu_khe": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Văn Tự Khế is a textbook Slay the Spire boss-relic anti-synergy disaster—the equivalent of clicking Coffee Dripper or Velvet Choker on a deck that immediately dies to it. On paper, 8 of her 9 combat arts are an exact copy-paste of Kiều Trực Tâm (#186): the same Heavenly Pivot True Canon + Nine Seal Ledger slow fortress shell. Yet every single change made to differentiate her makes the deck strictly, catastrophically worse, dragging her down to 11.1% Realm Percentile.\n\nLook at the centerpiece blunder: Keystone Keen Edge (+25% pierce, +83.3% crit damage, ignores enemy block, CLOSES: your own block rating counts nothing). First, her primary Metal finisher Weigh the Heart literally CANNOT CRIT ('a verdict should not be lucky')! Second, she has ZERO crit chance modifiers anywhere in her two canons, three generic base items, or four Metal notables—so both Keen Edge's +83.3% crit damage AND Nine Seal Ledger's +27% [seal] crit damage sit almost completely idle on base crit rolls! Third, closing her own block rating on a stationary Mountain Stance + Pivot fortress—while ALSO taking -6% max HP from Cautious + Diplomat traits and zero evade or heal arts—strips away the very defensive pillar that keeps this slow 9-card ramp alive. To add insult to injury, swapping Kiều Trực Tâm's base Seal Slam for a generic base Fan (Fan Gust) loses a [seal] tag, starving her three Nine Seal Ledger spenders even harder, and her Way of Binding Pacts (khe_pact) wants symmetric defensive attrition rather than a fragile no-block crit-damage gamble.",
+      "how_to_improve": "Rip out Keen Edge immediately—it actively sabotages her entire kit! If she is meant to diverge from Kiều Trực Tâm as a crisp treaty-clerk controller (rather than an Earth-block fortress), lean into her Way of Binding Pacts and Nine Seal Ledger: swap Heavenly Pivot's slow Mountain Stance/Stone Warden package for a leaner Seal/Curse/Ward control canon, replace Fan Gust with a Seal-tagged contract weapon, and pick a Keystone that rewards wards, resistance, or status lock (or if keeping Keen Edge, overhaul her arts and notables to stack high crit chance on crittable Metal/Seal strikes instead of Weigh the Heart).",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Binding Clause Seal (Ước Khoản Ấn): A 4s CD Metal+Seal art that locks both caster and foe out of crits for 4 s while granting +18% flat damage and +1 Seal counter—turning 'verdicts should not be lucky' into a symmetric Iron Pact weapon!",
+          "Wax-Seal Counterspell (Lạp Phong Cấm): A 6s CD Seal+Curse ward that absorbs one spell and copies 2 Slowed Time stacks onto the attacker."
+        ],
+        "new_items_or_sets": [
+          "Khai Dương Charter Brush & Folding Seal (Khai Dương Khế Bộ — 2pc Named Set for Văn Tự Khế): G3 Metal Brush + G3 Earth Robe — 2pc 'Strict Compliance': Every time a foe acts while Slowed Time or Named, they take a free 0.5c Seal penalty strike and you gain a 4% body shield.",
+          "Double-Creased Envoy Fan (Song Chiết Sứ Phiến): G2 Seal/Metal fan replacing vanilla Fan Gust — carries the [seal] tag and converts crits into guaranteed +1 Seal counter + ward pierce."
+        ],
+        "new_effects_or_systems": [
+          "Symmetric Pact Keystone ('Iron Clause — Thiết Khế'): Neither you nor the foe can benefit from Block or Evade for the fight; instead both sides gain +20% ward efficiency, and whenever the foe triggers a debuff or status threshold, your next Seal art costs 0 linh lực. Fits her khe_pact Way 10x better than Keen Edge!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still inherits the solid underlying Frozen Hour Seal -> cooldown-reduction -> North Star Writ control loop from her two Tier-3 Thiên Xu canons.",
+        "biggest_gap": "Keen Edge (+83.3% crit damage, closes your own block) is a self-sabotaging disaster on a zero-crit-chance, non-critting-finisher Mountain Stance fortress, compounded by losing a Seal generator to vanilla Fan Gust."
+      }
+    },
+    "dam_da_hoa": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Now THIS is how you build a thrilling, razor-sharp 4-card Slay the Spire aggro-berserker deck! Đàm Dạ Hỏa plays like an Ironclad Hemokinesis + Rupture + Blood for Blood + Reaper speedrun where your own HP bar is your favorite resource bar. Every single piece of her 3-card core hums at ferocious tempo: Pay in Blood shifts 90% of art linh lực costs to health for 5 seconds and amps Fire damage by +25%; every 5% HP you spend OR deal as Bleed fills Wine in the Night-Glow Cup to 5, triggering an automatic drink that makes your next art FREE and heals back 20% of all HP paid; Crescent of Red Sand (4s CD) slices in a 50/50 Fire-Physical arc that lays 2 Bleed and amps your next cut by +25% against bleeding foes; and Debt Blade (3s CD!) pays 5% HP to strike AGAIN for every 15% HP you are missing, UNCAPPED! Backed by a staggering +38% total health leech across her two canons and Demonic Path, she deliberately plunges her HP bar to turn Debt Blade into a 3-to-5-hit blender, then violently leeches and Night-Glow drinks back up before the enemy can finish her. Hitting 74.1% Realm Percentile with zero named gear proves how lethal a lean 4-card HP-surfing loop is!\n\nWhat keeps this adrenaline rush from a clean 8.5+ masterpiece are two jarring loose ends. First, her Keystone Fire Feeds Fire (+120% Burn effect, Burn never falls off) is a total brick: she has ZERO Burn arts! Crescent of Red Sand lays Bleed, not Burn, so both the +120% scoped mod and the entire keystone effect are dead weight, leaving her taking a keystone just for +30% Fire attack on half of one card. Second, vanilla Flying Sword Strike (2s CD) can awkwardly snipe the '+25% next cut' buff from Crescent of Red Sand or the free drink from Night-Glow Cup that you desperately want landing on a multi-hit Debt Blade. And thematically, her Darkness variant root (am:54) and Assassin Way promise desert night-ambushes that never show up in her combat arts.",
+      "how_to_improve": "Swap Keystone Fire Feeds Fire immediately for a Physical, Bleed, Leech, or Darkness/Crit keystone that actually interacts with her Bleed and Missing-HP core—getting a real keystone effect will rocket this already-74% deck into top-10% Trúc Cơ dominance. Replace generic Flying Sword Strike with a Dark/Blood/Sabre opener (or named Night-Glow Sabre) that applies Bleed or Dark Veil without stealing Crescent of Red Sand's '+25% next cut' multiplier from Debt Blade.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Dune-Shadow Feint (Sa Ảnh Bộ): A 5s CD Dark+Blood quick evasion art costing 4% HP (feeding the Night-Glow Cup and Debt Blade missing-HP thresholds!) that grants 1 guaranteed evade and makes your next Bleed or Blood strike deal +30% crit damage.",
+          "Cauterize the Debt (Lạc Trái Đao): A 6s CD Fire+Blood sabre finisher that converts enemy Bleed ticks into 1 Burn stack each—actually turning Fire Feeds Fire online if she stays in the Fire tree!"
+        ],
+        "new_items_or_sets": [
+          "Night-Glow Cup & Red-Sand Sabre (Dạ Quang Huyết Trản — 2pc Named Set for Đàm Dạ Hỏa): G2 Fire/Dark Sabre + G2 Dark Lantern — 2pc 'Paid in Full': Drinking from the Night-Glow Cup leaves you Veiled (untargetable 0.8 s) and guarantees Debt Blade gets +1 bonus missing-HP strike.",
+          "Caravan Debt Tally (Huyết Trái Bài): G2 Blood charm — prevents non-canon basic/weapon arts from consuming Crescent of Red Sand's +25% next-cut buff."
+        ],
+        "new_effects_or_systems": [
+          "Blood-Price Overdrive Keystone ('Red-Sand Ledger'): Bleed stacks you apply count as Burn for Fire-tree triggers at 50% efficiency, and dropping below 50% HP grants +20% damage reduction for 2 s (once every 8 s)—giving berserker HP-surfers a skill-expressive safety net."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A blistering 4-card HP-bar surfing loop where Pay in Blood, Bleed, Wine in the Night-Glow Cup, and uncapped missing-HP Debt Blade multi-strikes create pure Ironclad berserker joy.",
+        "biggest_gap": "Keystone Fire Feeds Fire (+120% Burn effect and infinite Burn duration) is completely dead on a kit with zero Burn arts."
+      }
+    },
+    "kim_ngoc_khe": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Kim Ngọc Khê is a delight to pilot—one of the cleanest, most tactically coherent setup-window finisher decks in the entire game. If you love Slay the Spire decks built around lining up Vulnerable, Phantasmal Killer, and a monster Finisher (or Watcher's Wreath of Flame into Ragnarok), this 7-card Thiên Bảo Trai kit nails that exact rhythm. Look at how smoothly her setup fuels her nuke: Crucible Guard puts her into a Composed 5-second defensive stance (+12 block, +40 res, 8% body shield) whose counter-strikes tag attackers with BOTH Earth and Metal stacks up to twice a pulse, while Weighed Palm keeps Earth uptime reliable even against slow casters. With Earth active on the foe, Assay the Ore (2.5s CD!) pumps out 3 Metal debuff stacks every cast instead of 2. Then she opens her appraisal execution window: Name the Flaw (+1 Metal, 5s of 20% ward pierce, -50 res, +12% dmg) and Third Price (next 3 art hits ignore 120 res and deal +25% more damage!). Finally, Hammer Price drops like an auctioneer's gavel—consuming EVERY Metal stack on the foe for +14% uncapped damage per stack, and at 10+ stacks slapping the foe with Sundered and a 3-second Artifact Silence! Every single modifier matches (0 dead mods!), and her defense directly generates her offense.\n\nOnly three minor blemishes hold this heroine just below masterpiece territory. First, vanilla Seal Slam (base weapon 5s CD slow brick) clogs the rotation and—far more annoyingly—can eat one of Third Price's 3 precious empowered hit charges before Hammer Price lands. Second, despite being a Tier A HEROINE Relic Appraiser of Thiên Bảo Trai, she has zero named artifacts or sets—just two plain G2 base items. Third, her 4-notable Earth tree sinks a whole slot into non-combat breakthrough stats (Gate of Faith) instead of sharpening the crit/pierce payoff promised by her Way of Ore-Appraisal.",
+      "how_to_improve": "Cut or upgrade Seal Slam immediately into a named Golden-Abacus artifact art that either lays 2 Metal stacks without consuming Third Price charges or specifically scales off Name the Flaw's armor shred. Swap Gate of Faith for a Metal crit/pierce notable so her Appraiser's Eye (+5% crit, +18% crit dmg [kim]) pays off harder on Hammer Price crits, and give this flagship heroine her signature Golden-Abacus 2-piece set.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Abacus Bead Snap (Toán Bàn Khấu): A 2.5s CD Metal+Artifact utility strike that deals light damage, does NOT consume Third Price charges, and adds +1 Metal stack plus +1 s duration to Name the Flaw.",
+          "Counterfeit Exposure (Bóc Ngụy Ấn): Reserve art that triggers automatically when Hammer Price silences an enemy's artifacts, dealing a free 1.5c pierce strike per artifact silenced."
+        ],
+        "new_items_or_sets": [
+          "Golden-Abacus & Jade Scale (Kim Bàn Ngọc Xứng — 2pc Named Set for Kim Ngọc Khê): G2 Metal Abacus + G2 Earth Pendant — 2pc 'Sold to the Highest Bid': Hammer Price keeps 30% of the Metal stacks it consumes (rounded down) instead of wiping them to zero, smoothing her second cycle's tempo!",
+          "Vật Hoa Loupe (Vật Hoa Giám Kính): G2 Metal utility trinket — Third Price's 3rd empowered charge is guaranteed to crit."
+        ],
+        "new_effects_or_systems": [
+          "Empowered-Charge Priority Tag ('Finisher Hold'): Allow buff arts like Third Price to prioritize 'heavy' tagged arts or skip plain 'base_weapon' filler strikes, preventing accidental buff-sniping in auto-sequencing."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Crucible Guard's counter-stance, Assay the Ore's Earth-boosted Metal stacking, Name the Flaw + Third Price's double shred window, and Hammer Price's artifact-silencing gavel drop form a razor-clean tactical loop.",
+        "biggest_gap": "Vanilla base-weapon Seal Slam clutters the cycle and can waste Third Price's empowered charges, while a flagship appraiser heroine still lacks any named relics or set."
+      }
+    },
+    "sam_man_dang": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "A 99.2% Realm Percentile at Luyện Khí 1 is no accident—Sầm Mạn Đằng is an astonishingly tight, ruthless 4-card attrition-tempo machine that plays like a Slay the Spire Silent Footwork + Noxious Fumes + Defect Orb-Companion lock! Look at how every single one of her 4 cards covers another card's weakness with zero wasted text: Rooted Form anchors her with boosted regen, healing, and damage reduction while automatically dripping 2 Poison stacks and 1 Seed onto the foe every pulse. Normally, Rooted Form's -20% art speed would make you sluggish, but Crane Descends (5s CD) fires a Wind strike that delays the foe's next ready art by 0.3s, applies Off Guard, grants +8 evade and +10% art speed for 4s (immediately offsetting half of Rooted Form's speed tax!), AND via A Crane for the Rider passive summons a temporary 8-second Crane Spirit companion buffed by her +21% companion HP and +8% companion attack! Meanwhile, Second Spring (8s CD, huge 2.5c heal) sees Rooted Form and its Seeds, transforming from a pure heal into a heal-plus-strike—and by its step-2 trigger (3 Springs or under 40% HP), it heals massively, nukes hard, AND replays her last art in full! Gourd Spout (3s CD, 2.46c) fills the tempo gaps cleanly and becomes a nasty burst replay target.\n\nIt feels effortless and commanding to pilot at Luyện Khí because you out-sustain aggro, out-poison tanks, and disrupt combo openers with Crane Descends' micro-delay. Only three things keep it from an unqualified 9.0 masterpiece: Emerald Haze Canon carries a dead +10% [moc, buff] stack-effect mod (she has zero Wood buff generators, which also prevents Rooted Form's bonus +2 Poison per 10 Wood stacks from ever firing), two of her three Đạo Đồ notables are purely economic out-of-combat farming stats (Lucky Sprout, Forest Floor), and flavor-wise her crane spirit clashes slightly with her beloved crippled silver marten lore.",
+      "how_to_improve": "Replace generic Gourd Spout with a Wood+Beast art that grants her 4 Wood buff stacks on cast (or lets her companion attacks grant 1 Wood buff stack)—that single change activates her dead [moc, buff] passive AND unlocks Rooted Form's 10-Wood-stack Poison overdrive! Swap Lucky Sprout for a Wood art-speed or companion-haste notable, and consider giving her a named Silver Marten variant of Crane Bond Rite so her combat summon matches her heartfelt backstory.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Trailing Vine Snare (Mạn Đằng Triền): A 4s CD Wood+Beast art replacing Gourd Spout that binds the foe (Slowed 2 s), grants you 3 Wood buff stacks (waking up Rooted Form's Poison overdrive!), and commands your companion to strike immediately.",
+          "Silver-Marten Pounce (Ngân Điêu Dược): A Wood/Beast alternate bond art to Crane Descends that calls a miasma-immune Silver Marten companion whose bites lay 1 Poison stack and heal you for 1% HP."
+        ],
+        "new_items_or_sets": [
+          "Hollow Mulberry Whistle (Tang Khưu Địch): G1 Wood/Beast utility trinket — when Second Spring replays your last art, your active spirit-beast companion also refreshes 4 s of duration and strikes twice.",
+          "Bách Thảo Dew Gourd (Bách Thảo Lộ Hồ): Named upgrade over vanilla Gourd — casting Gourd Spout sprouts 1 Seed into 3 Wood buff stacks."
+        ],
+        "new_effects_or_systems": [
+          "Companion-to-Seed Synergy ('Wild Symbiosis'): A Beast-Tamer keystone or Way of Primordial Beasts passive where every 3rd companion hit plants 1 Seed on the caster, fusing Beast-summon decks with Wood Seed-harvest canons."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A hyper-lean 4-card Rooted Form + Poison/Seed + Crane Spirit + Second Spring echo engine where Crane Descends' haste and delay cleanly offset Rooted Form's slow, crushing Luyện Khí at 99.2% Elo.",
+        "biggest_gap": "Zero Wood-buff generators leave Emerald Haze Canon's [moc, buff] passive dead and lock out Rooted Form's 10-Wood-stack Poison overdrive."
+      }
+    },
+    "do_thanh_tieu": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Đỗ Thanh Tiêu's 2-card Wood core—Seed of Spring plus Rooted Form—is legitimately one of the juiciest, most self-fueling StS combo loops in all of Luyện Khí, and her 98.1% Realm Percentile proves how hard it snowballs! Look at the pure deckbuilder elegance: Rooted Form grants massive sustain and pulses 2 Poison + 1 Seed every pulse, PLUS 2 extra Poison per 10 Wood stacks you hold. Seed of Spring (5s CD!) hands you 4 Wood stacks and banks a Seed, and then ANY next art you fire (even a fast 3s Gourd Spout!) sprouts every banked Seed into +4 MORE Wood stacks, +3 Poison, and a 1.5% heal! Within one single cycle you effortlessly blow past 10 Wood stacks (switching on Rooted Form's Poison overdrive!) while simultaneously satisfying BOTH of Seed of Spring's massive empower thresholds (3.5x hit at 4 Seeds + 8 Wood, or 2.5x hit + Chaos bursts eating 8+ Poison!). Plus, Young Branch (+10% Wood art speed) cuts Rooted Form's -20% speed tax right in half. It feels like playing Silent's Catalyst + Burst + Deadly Poison with built-in Regeneration.\n\nWhat keeps this heroine from an 8.5+ masterpiece is the glaring stranded payoff on her Aux Canon, Falling Plum Flute Canon. Both the technique passive (+10% attack [sword], dead mod!) and its unlocked art The Fifth-Month Tune ('imbues your next sword hit with a 0.7c Soul strike') expect a sword—yet she holds a G1 Gourd and has ZERO sword arts in her deck! The Fifth-Month Tune still earns partial keep by laying 2 Slowed Time stacks (great tempo control) and acting as a cast trigger to sprout Seed of Spring's banked Seeds, so it isn't a complete brick, but leaving half a Tier-2 Aux Canon's text box blank on a 4-card deck—and having zero alchemy/pill mechanics for a dedicated Tùng Đào Cung Pill Room heroine—is a clear design gap.",
+      "how_to_improve": "Fix the stranded Sword payoff on The Fifth-Month Tune without breaking her charming pine-flute alchemist fantasy: either broaden the tune's Soul imbue from 'next sword hit' to 'next art hit' (or swap Falling Plum Flute Canon for a Wood/Song or Alchemy-Flute aux canon whose musical breath amps Poison/Healing and procs Soul notes off Wood/Gourd casts). Also give her a named G1 Pine-Needle Flute or Pill-Gourd artifact to reflect her Way of Alchemy.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Simmering Furnace Cadence (Ôn Lô Địch Khúc): A 6s CD Wood+Song art that plays for 3 s, slowing enemy arts by 12%, accelerating all Seed/Poison ticks by 25%, and imbuing your next Wood or Pill art with a 0.7c Soul ripple.",
+          "Bitter-Pine Dew Pill (Khổ Tùng Lộ Đan): A 7s CD Alchemy+Wood art that throws a cooling pill—cleansing 1 debuff from yourself, sprouting all banked Seeds immediately, and adding 3 Poison to the foe."
+        ],
+        "new_items_or_sets": [
+          "Stolen Tea-Brazier & Bamboo Flute (Tùng Địch Trà Lô — 2pc Named Set for Đỗ Thanh Tiêu): G1 Wood Flute + G1 Water Pendant — 2pc 'Quiet Pauses': Whenever a Song art ends without a sword hit, its unused Soul imbue converts into 2 Wood stacks and a 4% heal.",
+          "Emerald-Stained Pill Gourd (Thúy Chỉ Đan Hồ): Named G1 Gourd — Gourd Spout counts as a Wood art for Seed planting and Sprout triggers."
+        ],
+        "new_effects_or_systems": [
+          "Breath-Tempo Alchemy System ('Furnace Heat Cadence'): While a Song art is playing, Alchemy and Wood-over-time effects gain +1 extra tick—creating a true musical-alchemist archetype that rewards timing Song windows right before Seed/Poison bursts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Seed of Spring plus Rooted Form is an exhilarating, self-fueling Wood-stack, Seed-sprout, and Poison-detonation engine that casually dominates Luyện Khí at 98.1% Elo.",
+        "biggest_gap": "Falling Plum Flute Canon and The Fifth-Month Tune strand a [sword] passive and a 0.7c Soul sword-imbue on a gourd-wielding alchemist with zero sword arts."
+      }
+    },
+    "du_nguyet_giam": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "STOP AND ADMIRE THIS DECK! Dư Nguyệt Giám is, hands down, the tightest, most elegant Slay the Spire control-combo deck in Wave 13—a pure 5-card Watcher-Calm meets Defect-Dark-Orb masterpiece with ZERO dead mods and ZERO generic base-weapon Strikes clogging her cycle (her Mirror is a utility base, so she stays at a razor-clean 5 cards!). Look at how every single card in this 5-card list speaks the exact same tactical language of patient, moonlit stillness erupting into one devastating tidal burst:\n\n1. Deep Lake Stance (3s CD) lets her sink into calm waters—boosting regen and healing while banking 1 Water stack and 1 Tide every pulse—before toggling OUT at 6 Water / 4 Tide to unleash a massive nuke, one free hit per Water stack spent, and a 5% heal. 2. Full Pool (7s CD) is a non-damaging heal whose restoration scales UNCAPPED with every second since her last damaging or movement act—directly rewarding her for patiently charging Deep Lake! 3. The Moon in the Water (8s CD) raises a non-damaging decoy that eats an entire enemy hit AND refunds 8% max linh lực—protecting her health, sustaining her mana, AND preserving Full Pool's pacifist clock! 4. Read the Water (8s CD) layers +25 pp evasion and +40% ward strength for 4 seconds AND turns any evaded or absorbed enemy strike into a GUARANTEED CRIT on her next hit! 5. The Star Goes Out (9s CD) strips up to 3 enemy buff stacks, applies Exposed (3s), 2 Metal stacks, and 2 long Earth accuracy-debuff stacks (which directly feed her evasion!).\n\nWhen you pilot this deck, every single cooldown feels like a chess move: turtle silently behind decoys, escalating Full Pool healing, and Read the Water evasion -> watch the foe whiff into your reflection -> strip their buffs with Exposed -> exit Deep Lake Stance into a guaranteed-crit, Exposed tidal detonation! No wonder this 5-card jewel sits at 97.0% Realm Percentile.",
+      "how_to_improve": "This deck is already operating at peak elegance, so handle upgrades with a jeweler's tweezers—do NOT bloat her card count! The only subtle sequencing risk is The Star Goes Out accidentally consuming Read the Water's guaranteed crit right before Deep Lake Stance's exit burst; adding a relic or rule that preserves guaranteed-crit status for Deep Lake exits (or letting her Light variant root quang:68 upgrade her Mirror with a Light-refraction passive) would make the execution window even smoother.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Refracted Star-Tide (Chiết Tinh Triều): Reserve art that triggers automatically when Deep Lake Stance exits while the foe is Exposed, converting 30% of the tidal free hits into Light damage that blinds (-10% accuracy) for 3 s.",
+          "Pearl-Ink Lunar Array (Châu Mặc Nguyệt Trận): An optional Layer-5 Moon-Holding ward upgrade that stores 1 Water stack whenever The Moon in the Water decoy is struck."
+        ],
+        "new_items_or_sets": [
+          "False-Moon Shell Mirror (Ngụy Nguyệt Bối Kính — Named G1 Light Mirror for Dư Nguyệt Giám): When Read the Water arms a guaranteed crit, both your next Seal art AND your next Deep Lake exit burst inherit the guaranteed crit if cast within 3 s.",
+          "Hạo Nguyệt Water-Clock Pendant (Hạo Nguyệt Lậu Bội — 2pc Set with Shell Mirror): 2pc 'Westward Drift': While in Deep Lake Stance, every 2 s without firing a damaging art shaves 0.5 s off your Ward cooldowns."
+        ],
+        "new_effects_or_systems": [
+          "Stillness Clock UI & Keyword ('Pacifist Charge'): Formalize the 'seconds since last damaging act' mechanic shared by Full Pool, Return to the Scabbard, and Not a Drop Spilled into a visible Stance-Clock meter with threshold payoffs, making patient turtle-burst decks even clearer and more rewarding to pilot."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A flawless 5-card pacifist-turtle-into-tidal-burst control deck where zero filler attacks, escalating Full Pool healing, decoy mana refills, and Read the Water's guaranteed-crit window interlock like Swiss clockwork.",
+        "biggest_gap": "The Star Goes Out can occasionally snipe Read the Water's guaranteed-crit charge right before Deep Lake Stance releases its Water-stack tidal burst, and her strong Light variant root (quang:68) has no Light payoff yet."
+      }
+    },
+    "vuong_kim_tri": {
+      "score": 7.0,
+      "verdict": "strong",
+      "deep_dive": "Vương Kim Tri runs a sleeker 6-card Luyện Khí 2 trim of Kim Ngọc Khê's Thiên Bảo Trai engine—and cutting Market Scale Breath (Weighed Palm) actually makes her core rotation tighter, propelling her to an impressive 92.0% Realm Percentile with zero dead scoped mods! Her 5-card appraisal-to-gavel loop is every bit as crisp: Crucible Guard locks in a 5-second Composed shield/block stance whose counter-strikes spray Earth and Metal stacks onto attackers, Assay the Ore (2.5s CD) ramps Metal stacks rapidly (3 stacks whenever Earth is up), Name the Flaw and Third Price stack massive resistance-shred, ward-pierce, and +25%/+12% damage windows, and Hammer Price cashes out every Metal stack at +14% uncapped damage per stack while Silencing enemy artifacts at 10+ stacks.\n\nFrom a critical deckbuilder perspective, though, three cracks distinguish her from her senior sister. First, without Weighed Palm, her ONLY source of enemy Earth stacks is Crucible Guard getting hit—which hums against rapid attackers, but leaves Assay the Ore stuck at 2 Metal stacks instead of 3 against slow casters or patient turtle decks (like Dư Nguyệt Giám!). Second, generic Seal Slam is still hanging around as a clunky 5s vanilla brick that steals Third Price's precious 3 empowered hit charges. Third, her build's stat sheet and flavor clash subtly with her card pool: she is a Formation-archetype (tran_su) heroine with phu_luc:4 talisman mastery and Array-bound (+10% formation power!), yet she owns ZERO formation or talisman arts—and her two Earth notables (+12% [tho] attack) barely nudge her damage because all four of her offensive payoffs are Metal, leaving only Crucible Guard's tiny 0.45c counter-hit to benefit from Earth attack.",
+      "how_to_improve": "Differentiate her cleanly from Kim Ngọc Khê by swapping vanilla Seal Slam for a Golden-Ink Earth+Talisman+Formation art! A quick 4s Earth talisman that lays 2 Earth stacks AND counts as a formation/talisman would simultaneously: (1) activate her Array-bound +10% formation trait and Earth tree notables, (2) guarantee Earth uptime for Assay the Ore's 3-stack mode without needing Crucible Guard to get hit, and (3) stop vanilla Seal Slam from eating Third Price's burst charges.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hairline Wax-Seal Talisman (Tế Văn Lạp Phù): A 4s CD Earth+Talisman+Formation art that tags the foe with 2 Earth stacks (6 s) and a hidden Appraisal Mark; when Hammer Price lands, the mark detonates for +25% bonus Earth damage scaling off formation power.",
+          "Vault Ledger Ward (Khố Sổ Chướng): A 6s CD Metal+Formation ward that raises a shield scaling with your active Metal debuff stacks on the foe."
+        ],
+        "new_items_or_sets": [
+          "Golden-Ink Shadow Ledger (Kim Mặc Ám Sổ — Named G1 Earth Seal for Vương Kim Tri): Replaces vanilla Seal Slam with Hairline Wax-Seal Talisman and grants +1 Metal stack whenever a formation art lands.",
+          "Counter-Clerk's Brass Weight (Đồng Quả Cân): G1 Metal/Earth pendant — Third Price ignores base-weapon arts when counting its 3 empowered hits."
+        ],
+        "new_effects_or_systems": [
+          "Formation-to-Stance Bridge ('Anchored Array'): Allow 'Array-bound' and formation_power_pct modifiers to also scale Composed stance wards like Crucible Guard by 50% efficiency, rewarding tran_su cultivators who blend stances with formations."
+        ]
+      },
+      "highlights": {
+        "best_thing": "A lean 5-card Thiên Bảo Trai setup-shred-gavel engine that cuts extra fluff and climbs to 92.0% Realm Percentile at Luyện Khí 2.",
+        "biggest_gap": "Relies solely on Crucible Guard getting hit for Earth uptime, lets vanilla Seal Slam snipe Third Price charges, and carries zero talisman/formation arts despite her Array-bound tran_su build."
+      }
+    },
+    "diep_suong_ngai": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Diệp Sương Ngải has a genuinely clean, intuitive 2-card Poison-bloom combo at the center of her deck—the kind of straightforward Silent Bouncing Flask into Corpse Explosion pairing that carries her to a respectable 81.6% at Luyện Khí 1. Lingzhi Spores (5s CD) strikes for 2 Wood/Poison stacks plus 3 Spores that ripen one per second into 1 more Poison stack and a 1.5% heal each (5 total Poison stacks and 4.5% healing per cast!). Two Lingzhi Spores plus one Harvest Bloom (6s CD, +2 Poison) hits the exact 12-Poison harvest threshold—detonating every 2 Poison into a Chaos bloom + heal while slamming at 4x force and rippling a second time! With Shang Mountain Lingzhi Canon's hefty HP, regen, healing, and Wood debuff passives, that two-card engine feels sturdy and rewarding.\n\nOutside those two cards, however, the other 60% of her 5-card deck is either dead weight or off-archetype clutter. Taste and Name (plus Bitter Medicine passive) is a hyper-specific anti-Poison sideboard tech card: it cleanses 1 Poison *from yourself* for +25 Chaos res, and Bitter Medicine turns sub-10 Poison ticks *on yourself* into healing. Because she has ZERO ways to apply Poison to herself, Taste and Name sits as a literal dead draw in ~85% of matchups against non-Poison foes! Meanwhile, she carries TWO generic base-weapon attacks—Gourd Spout (plain Physical) and Needle Rain (6 Metal Bleed needles on an 8s CD with zero Metal, crit, or Bleed scaling anywhere in her build). Finally, her Frost-Moth companion, Ice root (bang:38), and Way of Spirit Insects (trung_swarm) are completely absent from her combat mechanics.",
+      "how_to_improve": "Turn Taste and Name + Bitter Medicine from a dead sideboard card into an active self-poison engine—just like Ironclad's self-damage loop! Replace generic Needle Rain with an Ice/Wood Frost-Moth companion art that lays 2 Poison on the foe AND 1 mild Poison on yourself (instantly turning Bitter Medicine into free healing and letting Taste and Name farm +25 permanent Chaos resistance in EVERY fight!). Swap Gourd Spout for a Seed-generating or Frost-pollen Wood art so Harvest Bloom also has its 4-Seed harvest route online.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Frost-Moth Pollen Drift (Sương Nga Phấn Vũ): A 5s CD Ice+Wood+Companion art that summons her pale frost-moth for 8 s; every 2 s it lays 1 Poison + 1 Chill on the foe and dusts YOU with 1 mild Poison stack—activating Bitter Medicine's heal-from-poison and Taste and Name's permanent Chaos res ramp in every matchup!",
+          "Lingzhi Terraced Ward (Chi Bậc Chướng): A 6s CD Wood+Ice ward that freezes the decay timer of enemy Lingzhi Spores and adds 2 Seeds on block."
+        ],
+        "new_items_or_sets": [
+          "Jade-Cocoon Needle Case (Bích Kiển Châm Hạp — Named G1 Ice/Wood Weapon replacing base Needle): Replaces off-archetype Metal Needle Rain with Frost-Moth Pollen Drift and makes ripened Spores also apply 1 Chill stack.",
+          "Sick-House Tasting Spoon (Dược Thìa): G1 Wood trinket — Taste and Name can now also taste 1 Poison stack directly off the FOE if you hold none, ensuring it is never a dead draw."
+        ],
+        "new_effects_or_systems": [
+          "Self-Poison Alchemist Archetype ('Mithridatism'): Add a clean family of self-poisoning herb/insect arts that deliberately keep the player between 3–9 Poison stacks to farm Bitter Medicine heals and Taste and Name stacks—risking a 10-stack overdose for huge StS-style risk/reward tension!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Lingzhi Spores cleanly sets up Harvest Bloom's 12-Poison 4x Chaos-bloom detonation and ripple while ticking steady 1.5%/s healing.",
+        "biggest_gap": "Three of her five cards are dead or off-archetype—Taste and Name bricks against non-Poison foes without self-poison, and Gourd Spout plus unsupported Metal Needle Rain dilute her deck while her Frost-Moth is MIA."
+      }
+    },
+    "chuong_vu_cam": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Chương Vũ Cầm's 6-card deck is a classic Slay the Spire 'drafted four separate ideas and forgot how they count' pile—and her 69.1% Luyện Khí 2 Elo (lowest in this Luyện Khí group despite being stage 2) reflects how badly the gears grind against each other. Start with Trap #1: Backwash Seal (Returning Wake Verse) echoes every 3rd Water art you fire at half power—and literally says 'Heavy arts make the best echoes.' Yet Backwash Seal is the ONLY Water art in her entire 6-card deck! She has to cast a tiny 1.4c poke three times across 6+ seconds just to echo a 0.7c wet noodle, while her entire Aux Canon (+9% speed, +3% atk, +10% crit dmg [thuy]) and Water Root notable (+6% [thuy]) buff that single low-impact card.\n\nTrap #2 is an outright passive failure: Rain-Chain Sword Scripture's Not a Drop Spilled fills bronze cups for every second you fire NO damaging art—but ALL SIX of her arts are damaging attacks on 2s–8s cooldowns! She fires an attack almost every second, so Not a Drop Spilled virtually never accumulates cups. Trap #3 is survival: Blood-Quench Blade chunks 6% of her max HP per cast on a Cautious (-4% HP) character with zero wards, zero heals, and almost no crit chance (+3% [sword] only) to trigger its 2% crit heal. To be fair, there IS one genuinely cool 3-card micro-combo buried in the wreckage: Needle Rain's 6 independent crit rolls stack Metal debuffs and fill Sheathed Edge's keen-strike bank while supercharging Where the Drop Falls' +8%-per-Metal-stack counter-cut! Sadly, unscaled String Cut filler, a dead +6% [loi] mod, zero Wind arts for her phong:68 root, and the 1-Water-card Backwash trap bury that neat needle-counter kernel.",
+      "how_to_improve": "Pick a lane and commit! If you want her rain-zither & water-needle identity (build_note + cham_needle Way), cut Rain-Chain Sword Scripture entirely—its Blood-Quench self-harm, dead Lightning mod, and pacifist bronze-cup passive all clash with her playstyle—and pair Returning Wake Verse with a true Water-Needle / Acoustic-Water main canon (3+ Water arts, including a heavy Water finisher for Backwash Seal to echo!). Conversely, if keeping Rain-Chain + Needle Rain, cut Returning Wake Verse and String Cut for a Crit+Metal ward/sustain aux canon so Blood-Quench and Sheathed Edge actually sing.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Silent-String Rain Needles (Vô Thanh Vũ Châm): A 4s CD Water+Needle+Song art throwing 4 acoustic water-needles that count as Water arts for Backwash Seal, apply Slowed (footstep pin), and pierce 20% of wards.",
+          "Eavesdropper's Resonance (Thính Vũ Huyền): A 7s CD heavy Water+Wind+Song finisher (3.0c) specifically built as a juicy 3rd-Water-art target for Backwash Seal's half-power echo and linh lực refund."
+        ],
+        "new_items_or_sets": [
+          "Rain-Tuned Silk Zither (Vũ Huyền Cầm — Named G1 Water/Wind Zither for Chương Vũ Cầm): Replaces vanilla String Cut with a Water+Song art and makes Needle Rain's needles inherit the [water] tag so every needle flurry ticks Backwash Seal.",
+          "Intercepted Bamboo Needle-Tube (Mật Trúc Châm Đồng): G1 Wind/Water utility trinket — every Backwash Seal echo fires 2 free water-needles that stack +4% crit chance for 4 s."
+        ],
+        "new_effects_or_systems": [
+          "Elemental Tag Infusion ('Water-Quenched Needles'): A Way of the Spirit Needle (cham_needle) passive allowing needle arts to inherit your highest root element's tag (Water/Wind here), instantly unifying Needle Rain with Water-echo canons like Returning Wake Verse."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Needle Rain's 6 crit-rolling needles cleanly feed both Sheathed Edge's keen-strike bank and Where the Drop Falls' Metal-stack counter multiplier.",
+        "biggest_gap": "Backwash Seal is stranded as the sole Water art in a 6-card deck, while six rapid-fire attacks completely nullify Rain-Chain Sword Scripture's pacifist Not a Drop Spilled passive."
+      }
+    }
+  }
+}

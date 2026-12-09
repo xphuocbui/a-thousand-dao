@@ -1,0 +1,323 @@
+{
+  "schema_version": 2,
+  "advisor": "autobattler-vet",
+  "wave": "w10",
+  "reviews": {
+    "nhiep_vo_thanh": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Nhiếp Vô Thanh opens like a seasoned spymaster: Bell Under the Eaves cancels enemy ambushes and fires her first art immediately, while her 3-piece Ears of the Hall set (Heard Before It Falls) guarantees she evades the opponent's very first art, rings an 8% max HP ward, and marks the foe so her seals last 2 seconds longer—also triggering Mirror Lake's +L5 15 post-evade strike across +25.6% base evade! Underneath, her Hundred Echo Palm Scripture (4-charge Rolling Barrage Fist stacking +6% crit and Tempo -> 4x Cascade / 4x3x Hundred-Fist Rain, Twin Shadow Fist summon, and 6x full-echo Answering Palm) is a genuinely explosive combo engine.\n\nSo why is this full-set Mistress of the Hall of Echoes stuck at 35.9% Elo? Her 9-art bar is torn in three incompatible directions! First, she has NO Thunder root (Metal 58, Water 46, Earth 30), yet Thunder in the Rain Canon packs her deck with dead Thunder-root-only The Chain Carries It Down plus Thunder-starved Answering Peal and Chain Arc—and Rain Before the Peal wipes all Gathering Rain the second ANY of her three Palm/Fist arts fires! Second, her Đạo Đồ tree invests THREE notables (+18% atk [sword], +12% crit [sword]) into Sword arts, yet only 2 of her 9 arts carry the [sword] tag while her real combo auxiliary is Palm/Fist! Third, her 3pc set boosts Seal duration by +2s, yet she slots literally ONE [seal] art (Sundering Wedge) across 9 buttons—plus a dead [thuy] attack mod on Metal and Water—all on a fragile 48 Căn Cốt body that folds once her opening evade ward cracks.",
+      "how_to_improve": "Pick a lane and trim from 9 arts down to 6! Either commit fully to Echo-Palm-Fist + Listening Seals (swapping Thunder in the Rain Canon for Listening Bell Seal / Nine Seal Ledger so her 3pc '+2s seal duration' and Mirror Lake evade actually shine!) OR strip out the Thunder-only arts and Palm scripture to build a pure non-Thunder Bronze-Answers Sword+Seal spy duelist. Replace the three Sword tree notables (if staying Palm/Fist) and the dead [thuy] mod with Palm crit/haste and max HP.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Eavesdropper's Mark (Thính Diêm Ấn): A 5s Metal/Seal/Palm art that refreshes Heard Before It Falls' mark, extends enemy cooldowns by 0.6s, and counts as BOTH a Seal (scaling her 3pc +2s bonus!) and a Palm (feeding Answering Palm echoes!)."
+        ],
+        "new_items_or_sets": [
+          "Ears of the Hall 3pc Upgrade — 'Every Whisper Echoes': Whenever you evade an attack against a marked foe, ring the 8% bell-ward again (once every 6s) and add +1 Echo/Tempo stack—uniting her +25% evade spy gear directly with Hundred Echo Palm."
+        ],
+        "new_effects_or_systems": [
+          "Tree-to-Kit Tag Coverage Alert: Flag characters who invest 3+ Đạo Đồ notables into a weapon tag (like [sword]) that covers fewer than 25% of their compiled combat arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Auto-evading the foe's first art to raise an 8% ward, trigger Mirror Lake's +L5 15 bonus, and fire immediately off Bell Under the Eaves gives her a razor-sharp spymaster opener.",
+        "biggest_gap": "Nine arts split across non-Thunder Rain-Sword, Palm-Fist Barrage, three Sword tree notables, a dead Water mod, and only one Seal art for her 3pc set shatter her tempo."
+      }
+    },
+    "pho_am_huong": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Phó Ám Hương looks terrifying on a spreadsheet: a lean 6-art Ice-Plum swordsman with ZERO dead mods (20/20 matched!), stacking a staggering +42.5% Cold/Sword crit chance directly into the Keen Edge Keystone (+83.3% crit damage, +25% pierce, complete ignore-block!) alongside double 1-second clock-stop freezes from 5-petal Rime Lotus and Plum Falls on Snow, five rapid Ice-stacking cuts from Five Petals of Cold, and an afterimage decoy on Hidden Fragrance! By all rights, a Kết Đan Stage 2 master with this crit multiplier should be slicing enemies in half by second 8.\n\nCatch the shocking simulation trap keeping him trapped at 32.8% Elo: **Heart in the Jade Vessel completely paralyzes his own crit-sword offense!** Read its rule carefully: 'While you hold it, YOUR DAMAGING ICE ARTS WAIT and a frost ward grows by 3% of your health each second... When the ward reaches 25% of your health or the foe carries 10 Ice stacks, the stance ends and releases as Cold damage, CONSUMING ALL ICE STACKS.' Every 6 seconds, this ultra-aggressive Keen Edge assassin with ZERO block rating (closed by Keen Edge!) and NO Lotus Seal Ground or Glacier Bastion enters a passive stance that LOCKS ALL FOUR OF HIS ICE SWORD ARTS for up to 8 seconds while he stands there absorbing blows! Worse, when it finally bursts, it eats EVERY Ice stack—starving Plum Falls on Snow's 5-stack freeze and Five Petals of Cold's 5th-cut scaler! Add an incomplete 2/3 set (missing Red Plum), Waning Years (-6% HP), Diligent/Battle-Hardened (-7.2% healing taken), and zero sustain, and he literally freezes himself out of winning.",
+      "how_to_improve": "Cut Heart in the Jade Vessel (or rework it into an aggressive Frost-Blade stance that lets Snow Plum Sword arts keep firing!) so his +42.5% Crit / +83.3% Keen Edge sword flurry NEVER stalls for 8 seconds! Give his 2-piece Red and White Plums set a solo 'Lone White Plum' active trigger (such as +15% Cold damage or +1 Ice stack on crit) so he isn't crippled while missing the Red Plum sword, and add a small crit-leech or post-decoy shield to cover Keen Edge's zero block.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cold-Plum Riposte (Hàn Mai Phản Kiếm): A 6s Ice/Sword/Ward art replacing Heart in the Jade Vessel—raises a 10% frost ward without halting Ice sword casts; when broken or after 3s, fires 3 crittable plum-petal cuts that preserve existing Ice stacks."
+        ],
+        "new_items_or_sets": [
+          "Red and White Plums 2pc Active Rider ('One Sword Remains'): While holding only 2/3 pieces, every critical hit from a Snow Plum Sword art refunds 1% linh lực and leaves 1 Lingering Scent stack (+4% Cold crit damage per stack, uncapped) so the missing Red Plum feels bittersweet rather than weak."
+        ],
+        "new_effects_or_systems": [
+          "Stance-Lockout DPS Telemetry: Warn whenever a 'damaging arts wait' defensive stance (like Heart in the Jade Vessel) is slotted on a high-crit / Keen Edge glass-cannon build without Field ward-acceleration, surfacing accidental self-silences immediately."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +42.5% Cold/Sword crit chance into Keen Edge (+83.3% crit damage, ignore-block) alongside Five Petals of Cold and double 1s clock-stop freezes is thrilling burst swordcraft.",
+        "biggest_gap": "Heart in the Jade Vessel repeatedly locks all four of his damaging Ice sword arts while slowly charging a ward with zero block, then consumes the Ice stacks his sword finishers need."
+      }
+    },
+    "ke_chu_sa": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Kế Chu Sa is the fifth Five-Virtue Phoenix Canon caster across Waves 08–10, and functionally a gearless downgrade of Tang Kế Ti's exact 6-art Phoenix + Ashen Phoenix deck with Censer Smoke Manual (Pill Smoke) bolted onto the end—resulting in a dreary 30.8th-percentile Kết Đan showing. Every structural flaw of the un-fanned Phoenix-Ashen pairing hits her at full force: Furnace Heart requires 15 Burn to vent and Heat Haze requires 25 Burn for its Burn-tick Slowed Time and Stifling Heat burn-off, yet without Morning Sun Feather Fan her only steady Burn sources are Phoenix Sings on the High Ridge (2–5 Burn/6s) and Heat Haze (3 Burn/7s)! Unless Pill Smoke happens to burn a high-grade Fire pill ONCE at the start of combat, both her 15-Burn and 25-Burn win conditions stay permanently starved!\n\nOn top of that, her Layer-5 Main Canon passive (Birds Pay Court to the Phoenix) is 100% dead with zero bird companions; she has zero Fan arts so Five-Colour Plumage suffers halved repeat-colour payoffs; and her 6-second Pill Smoke (0.6c Chaos puff after its one-time burn) actively risks stealing Five-Colour Plumage's +L5 20 / 30% omnivamp burst! Add zero named alchemist gear, zero artifact sets, zero keystones, and triple defensive penalties (Alchemist -2% HP, Diligent -4.8% healing taken, Callous -4.8% healing dealt) fighting Blood-Fed Pyre's 5% HP self-cost, and her combat timeline has zero teeth.",
+      "how_to_improve": "Give this Chu Sa Tuyền alchemist an actual Cinnabar-Pill Burn engine! Equip a named Cinnabar Censer + Fire-Pill Pouch 2-piece set that auto-loads a renewable Fire/Poison combat pill every 10 seconds for Pill Smoke (instantly pushing foes past 15–25 Burn for Furnace Heart and Heat Haze!) and blocks 0.6c Pill Smoke from consuming Five-Colour Plumage empowers. Swap either Furnace Heart or Birds Pay Court for an alchemical Fire-Toxin art so she stops repeating Tang Kế Ti's exact list.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinnabar Vapour Draught (Chu Sa Đan Khí): A 5s Fire/Poison/Smoke art that lays 4 Burn + 3 Wood Poison stacks (fueling Furnace Heart and Heat Haze!) and counts as a Fan/Smoke colour for Five-Colour Plumage so she finally reaches full rainbow payouts."
+        ],
+        "new_items_or_sets": [
+          "Chu Sa Tuyền Furnace Set (Chu Sa Song Bảo, 2pc Set — Cinnabar Spring Censer + Servant's Thimble Flask): 2pc grants 'Fresh Batch Every Ten Seconds' — reloads a Grade-3 Fire/Poison pill into Pill Smoke every 10 seconds (dropping 12 Burn stacks!) and converts Pill Smoke into a DoT cloud that never steals Five-Colour Plumage."
+        ],
+        "new_effects_or_systems": [
+          "Auto-Refill Combat Pill Slot for Dan Su NPCs: Give alchemist NPCs running Pill Smoke a deterministic default pill-element and grade in arena simulations so their signature art isn't reduced to a 0.6c wet noodle."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +32% Fire debuff effect and +20% Burn duration from Clinging Embers and Long Burn gives her Burn ticks strong raw amplification if she can ever stack enough of them.",
+        "biggest_gap": "Gearless clone of the Burn-starved Phoenix-Ashen shell with a dead Bird passive, double anti-heal traits sabotaging Blood-Fed Pyre, and a 0.6c Pill Smoke that steals 5-Colour Plumage."
+      }
+    },
+    "manh_tinh_chi": {
+      "score": 5.5,
+      "verdict": "solid",
+      "deep_dive": "Mạnh Tĩnh Chi has an awesome, unmistakable defensive identity on paper: the immovable Gate Prioress stacking a monstrous **+130 Block Rating** across Pear Branch Sword (+15), Miner's Coat (+15), 2pc (+8), Crossguard (+10), Tempered Bone (+10), Bell Rim (+10), and the Unyielding Breath Keystone (+62 block, once-per-fight survive at 1 HP, closes: -15% max HP)! Every three blocks arms her 3-piece The Gate set (None Shall Pass): her next sword thrust becomes a guaranteed crit, bypasses 50% of wards, and ignores 100 resistance! Backed by Sit Against the Door's regenerating ward, Lay the Seal's damage dampening and 4th-seal clock-stop, and zero dead mods (16/16 matched), she looks like an unbreakable bastion.\n\nThen you look at her 30.3rd-percentile Elo and uncover three sharp auto-battler traps! First, Unyielding Breath's once-per-fight 'survive at 1 HP' is practically a dead save when she carries ZERO healing arts—she pays -15% max HP upfront (which also shrinks Sit Against the Door's % max HP ward!) only to survive at 1 HP and die half a second later to the very next hit or DoT tick! Second, her ONLY damaging [sword] art is One Branch of Pear—which ALREADY has `bypass 0.5` (the engine's ward-bypass cap!) at 5+ Ice stacks, making None Shall Pass's 50% ward-bypass 100% REDUNDANT! Even worse, None Shall Pass grants a GUARANTEED CRIT... on a build with ZERO `+crit_damage_pct` anywhere in her entire gear or Đạo Đồ tree! Third, running all four Ice-caster arts from Winter Toll Canon without Cold resist penetration (unlike Frost Seal) leaves half her 8-art rotation tickling Kết Đan resistances.",
+      "how_to_improve": "Fix the 1-HP Keystone trap immediately: either give None Shall Pass (3pc) a clutch 15% max HP emergency heal/shield when Unyielding Breath saves her at 1 HP (or swap Unyielding Breath for a block-to-crit-damage or frost-ward Keystone!). Add +50%+ sword crit damage to her tree/gear and change None Shall Pass's redundant 0.5 ward-bypass to +40% crit damage or +1.0c bonus Cold+Physical thrust damage so every 3rd block hits like a guillotine!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Gate-Bar Thrust (Trấn Môn Nhất Kiếm): A 5s Physical/Cold Sword counter-art replacing Shatter Palm—deals +50% crit damage when triggered by None Shall Pass, scales +10% per blocked hit this fight, and heals 6% max HP on crit so Unyielding Breath actually lets her turn fights around!"
+        ],
+        "new_items_or_sets": [
+          "The Gate 3pc Upgrade — 'Stand at the Last Step': Change redundant 0.5 ward-bypass to '+50% critical damage and +120 resistance ignore (stacking with One Branch of Pear)', AND when Unyielding Breath leaves you at 1 HP, immediately raise a 20% max HP frozen gate-ward for 4s!"
+        ],
+        "new_effects_or_systems": [
+          "Cap-Redundancy Warning (Ward Bypass): Flag builds where a 3pc set bonus grants `bypass 0.5` onto a single target art (`one-branch-of-pear`) that already hits the 0.5 engine bypass cap, catching wasted set budgets automatically."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +130 Block Rating into None Shall Pass 3-block counter-thrusts and 4th-seal Lay the Seal clock-stops nails the grim, stoic Gate Prioress fantasy.",
+        "biggest_gap": "Unyielding Breath trades -15% max HP for a 1-HP save with zero healing to survive the next tick, while None Shall Pass's ward-bypass is redundant on One Branch of Pear and she carries zero crit damage."
+      }
+    },
+    "ta_truc_quan": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Tạ Trúc Quân is a jaw-dropping Trúc Cơ force of nature—sitting at the **99.7th percentile (2.433x realm median, 31,057 Elo!)** and out-scoring half of Kết Đan on TWO plain Grade-2 items! Trace second by second why this comp is an unstoppable, mesmerizing green-and-blue snowball. Seconds 0–5: her Ageless Pine Keystone (9002) hands her a colossal +41.6% max HP, +2.52% HP/sec regen (+0.4% Green Root = ~3% HP/s baseline!), AND makes EVERY Wood buff stack PERMANENT for the rest of the fight! Seed of Spring (5s CD) hits for +4 permanent Wood buffs and banks a Seed—then her VERY NEXT ART sprouts that Seed into +4 MORE permanent Wood buffs, +3 Poison, and a 1.5% heal! By second 4 she is already sitting on 8 permanent ticking Wood regen stacks while Rooted Form (which coexists cleanly with Open the Sluice!) pumps 2 Poison + 1 Seed per pulse PLUS +2 extra Poison for every 10 permanent Wood stacks she accumulates!\n\nSeconds 6–15 turn completely absurd in the best auto-battler way: Open the Sluice floods the terrace with 3 Slowed Time (18% slow) AND makes her Chaos hits and Poison ticks IGNORE 80 RESISTANCE POINTS (near-true damage in Trúc Cơ!), while Paddy Mud slams for +30% damage, 3 Water stacks, Bound, Off Guard, and -0.5s art delay! Then Harvest Bloom (6s CD) cashes in 4 Seeds, 12 Poison, or 10+ permanent Wood stacks for a 4x double-rippling Chaos+heal explosion piercing 80 resistance—and Second Spring echoes it in full! Literally the only minor blemishes are vanilla 3-second Gourd Spout occasionally hijacking Second Spring's echo away from Harvest Bloom, zero named tea-scholar gear/sets, and theoretical vulnerability to heavy Fire-burst exploiting Ageless Pine's -25% Fire resist.",
+      "how_to_improve": "Swap generic Gourd Spout for a signature Wood/Water Jade-Bamboo Tea Kettle 2-piece set so Second Spring never wastes an echo on plain physical water-spouts, and add a small Fire-dampening mist rider on Open the Sluice to shore up Ageless Pine's -25% Fire resistance downside against Pyromancers.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "First-Steeping Bamboo Dew (Nhất Thủy Trúc Lộ): A 5s Wood/Water Tea art replacing vanilla Gourd Spout—sprouts Seed of Spring cleanly, grants +30% Fire resist for 4s (covering Ageless Pine's downside!), and guarantees Second Spring echoes Harvest Bloom."
+        ],
+        "new_items_or_sets": [
+          "Sixty-Year Bamboo Tea Set (Trúc Lộ Song Bảo, 2pc Set — First-Steeping Bamboo Kettle + Flood-Terrace Almanac Jade): 2pc grants 'Measured Flood' — activates Open the Sluice's +3s Measured Flood bonus (+6 pulses total!) and converts every 10 permanent Wood stacks into +5% Chaos/Water penetration."
+        ],
+        "new_effects_or_systems": [
+          "Keystone Power-Budget Review (Trúc Cơ Scaling): Ageless Pine's flat +41.6% max HP and +2.52% HP/s regen alone push three Trúc Cơ builds past 95%—consider scaling its flat HP/regen by realm tier (or moving more power into Wood-buff interactions) so Trúc Cơ builds win through synergy rather than raw Keystone stat-stick dominance."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Permanent Ageless Pine Wood buffs turning Seed of Spring and Rooted Form into an exponential Poison/Seed engine that detonates through Open the Sluice's 80-res-piercing Harvest Blooms is astonishing.",
+        "biggest_gap": "Vanilla 3s Gourd Spout can occasionally hijack Second Spring's echoes away from Harvest Bloom, and she carries zero named tea-scholar gear or sets."
+      }
+    },
+    "mac_tam_phong": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Mạc Tam Phong should have been a terrifying three-blade crit duelist—he boasts 80 Căn Cốt, 86 Đạo Tâm, +27% sword crit chance, and an outrageous **+163.3% Crit Damage** via Keen Edge (+83.3% crit dmg, +25% pierce, ignore block) plus three sword canons! Watching Ask (1.4s CD, uncapped +5% crit per mark) feed The Blade Answers (+15% dmg & +8% pierce per mark) while Flying Sword clones leave Afterimages for 60% Phantom Sword echoes and Triple Draw charges slash away is an awesome sword-master fantasy.\n\nInstead, he crashes to the 20.7th percentile of Kết Đan because FOUR brutal simulation traps sabotage him from inside! Trap #1: **Flurry Stance actively suppresses his own sword and saber arts!** Entering Flurry gives +25% basic speed, yet shuts off plain sword and broad saber arts in an 8-art sword/saber deck! Trap #2: **HALF OF HIS NON-KEYSTONE ĐẠO ĐỒ TREE IS DEAD!** Fine Steel gives +6% crit [kim] (DEAD—zero [kim]-tagged arts!), AND Tempered Bone gives +10 block_rating—which his OWN Keen Edge Keystone immediately zeroes out ('your own block rating counts nothing')! Trap #3: **Coiling Thrust is completely orphaned**—he has ZERO Slowed Time and ZERO Bow/Nocked Arrow arts, and Coiling Thrust is his sole spear art, making step 3 unreachable while Drawn-Out Edge Canon's +15% [slow] art speed sits dead! Trap #4: zero named gear/sets, zero healing/wards, zero block, and vanilla 2s Flying Sword Strike stealing Phantom Sword's 60% echoes!",
+      "how_to_improve": "Cut Flurry Stance, Coiling Thrust (Drawn-Out Edge Canon), and vanilla Flying Sword Strike immediately to build a razor-sharp 5-art Asking Blade + Afterimage Sword crit machine! Replace dead Tempered Bone (+10 block) and Fine Steel ([kim] crit) with Sword crit/haste and max HP/leech, and equip a named Three-Notch Sentinel Sword set that grants evade or crit-leech to survive without block under Keen Edge.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Three-Notch Parrying Draw (Tam Khuyết Đoạn Phong): A 6s Physical/Sword defensive art replacing Flurry Stance—grants 1 Afterimage decoy and +20% evade for 3s (surviving without block under Keen Edge!), and counter-cuts with +2 Ask marks when evading."
+        ],
+        "new_items_or_sets": [
+          "Three-Notch Pass Blades (Tam Phong Tam Kiếm, 3pc Set — Close-Ledge Short Sword + Ice-Wall Pick-Blade + Long-Pass Flying Sword): 3pc grants 'Three Tempos, One Wrist' — every 3rd Sword crit heals 4% max HP and guarantees The Blade Answers does not consume more than half of active Ask marks, keeping crit chance sky-high."
+        ],
+        "new_effects_or_systems": [
+          "Keystone-vs-Tree Self-Cancel Linter: Automatically flag any Đạo Đồ notable whose primary stat (like `block_rating +10` on Tempered Bone) is explicitly zeroed out by a Keystone (`Keen Edge`) on the same character!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking uncapped +5% crit Ask marks into Flying Sword Afterimage clones and a +163.3% Keen Edge crit-damage Blade Answers slash is super stylish swordcraft.",
+        "biggest_gap": "Tempered Bone (+10 block) is zeroed by his own Keen Edge Keystone, Fine Steel and Drawn-Out Edge carry dead mods, Flurry Stance suppresses sword/saber arts, and Coiling Thrust is orphaned."
+      }
+    },
+    "nhiep_minh_tien": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Nhiếp Minh Tiễn's build note jokes about 'a spear's patience she does not quite have'—and in live auto-battler simulation, that joke turns into a brutal mechanical trainwreck pinning her at the 18.7th percentile of Kết Đan! Her signature Army-Breaker Spear payoff, The Seventh Star Falls, builds 1 Momentum for 'each full second in which you fire NO damaging or movement art and evade nothing', reaching an armor-breaking 10-Momentum guard-shatter. Now count the damaging arts on her 9-art bar: SEVEN active attacks—including a **2-second vanilla Flying Sword Strike** and a **3-second Coiling Thrust**, plus Sundering Wedge (5s), Weigh the Heart (6s), North Star Writ (8s), and Stone Warden Call (9s)! Because 2-second Flying Sword Strike and 3-second Coiling Thrust fire almost nonstop, she NEVER gets a single quiet second to build Momentum—leaving The Seventh Star Falls permanently stuck at 0–1 Momentum!\n\nEverywhere else in the deck has similar friction: Coiling Thrust needs 6 Coils plus 4 Slowed Time or a Nocked Arrow for its 5-thrust Exposed finisher, yet she carries ZERO Slowed Time and ZERO Bow arts! Mountain Stance drags down her cast speed; Array Gate (+6% formation attack) scales zero-damage The Pivot Does Not Turn; her base weapon Flying Sword Strike lacks both the [metal] and [spear] tags (missing Pivot's +4%/Earth Metal scaling AND Army-Breaker Spear synergy); and she owns zero named gear, zero artifact sets, and zero keystones.",
+      "how_to_improve": "Cut vanilla Flying Sword Strike, Coiling Thrust, and Mountain Stance immediately! Give her a genuine 'Wait-for-the-Marshal' stance/ward (or summon-focused Pivot + Stone Warden + Flying Blade Retinue core) that deliberately holds damaging casts for 4–5s so Stone Warden hits stack +2 Momentum/sec into a colossal 10-Momentum Seventh Star Falls spear nuke! Equip a named Dao Quang War-Spear & Writ Ledger 2-piece set to reward patient summons-first bursts.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "The Marshal Holds the Banner (Phá Quân Trì Kỳ): A 7s Earth/Metal/Formation stance replacing Mountain Stance—deliberately holds your damaging arts for 4s while your summons strike 40% faster (each summon hit granting +1 Momentum AND +1 Pivot Earth Weight!), then automatically unleashes a 10-Momentum Seventh Star Falls!"
+        ],
+        "new_items_or_sets": [
+          "Dao Quang War-Writ Set (Dao Quang Nhị Bảo, 2pc Set — Whistling-Arrow Halberd + Rewritten Writ-Ledger Banner): 2pc grants 'The Broken Column' — while you hold a Ward or Stone Warden, your first cast of The Seventh Star Falls every 10s starts with +6 instant Momentum and applies Sundered."
+        ],
+        "new_effects_or_systems": [
+          "Hold-to-Charge AI Directive ('Marshal's Wait'): Add a simulation AI priority rule for 'no damaging art for X seconds' Momentum skills like The Seventh Star Falls so the AI can actually pause low-value 2s pokes and harvest its signature mechanic."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing The Pivot Does Not Turn's summon-triggered Earth Weights with Army-Breaker Spear's summon-triggered Momentum has an awesome 'marshal lets her troops set up the spear thrust' blueprint.",
+        "biggest_gap": "Seven constantly-firing damaging arts—especially 2s vanilla Flying Sword Strike and 3s Coiling Thrust—make The Seventh Star Falls' wait-for-Momentum mechanic mathematically unreachable."
+      }
+    },
+    "hua_van_quang": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Hứa Vãn Quang is the second **99.4th-percentile (2.326x realm median, 29,695 Elo!)** Ageless Pine + Verdant Cycle Trúc Cơ titan in Wave 10, proving just how monstrous permanent Wood buff stacking is! Trace seconds 0–10: Ageless Pine hands her +41.6% max HP, +2.52% HP/sec regen, and infinite-duration Wood buff stacks. Seed of Spring (+4 permanent Wood buffs + Seeds sprouting into +4 more permanent Wood buffs, +3 Poison, and +1.5% heal) pairs with coexisting Rooted Form (2+ Poison/pulse, +1 Seed/pulse, +2 more Poison per 10 Wood stacks!) AND her unique Yên Quang auxiliary Dusk Haze (6s non-clashing cloud granting +1 permanent Wood buff/s, +1 Poison/s, AND +1 Slowed Time/s!). By second 6, she is swimming in permanent regenerating Wood stacks, spraying Poison and Slowed Time, and launching 4x double-rippling Harvest Blooms echoed by Second Spring!\n\nWhat makes her slightly different—and 1,360 Elo shy of Tạ Trúc Quân—is an interesting built-in tension on Bank the Furnace (7s CD): whenever Dusk Haze is up and she holds 4+ Wood buffs, Bank the Furnace ends Dusk Haze early and CONSUMES ALL WOOD BUFF STACKS to burst-heal 1.2% max HP per stack! On one hand, cashing out 12–16 permanent Wood stacks for an instant 15–20% HP heal (that also advances Second Spring's Springs!) makes her nearly unkillable; on the other hand, wiping her permanent Wood stacks periodically resets Rooted Form's 10-Wood-stack Poison acceleration and Harvest Bloom's 10-Wood trigger! Add generic G2 gear with vanilla 3-second Gourd Spout occasionally stealing Second Spring echoes, and there's still clear room to elevate her from a raw Keystone monster into a true artisan set-piece.",
+      "how_to_improve": "Add a health-threshold cast guard on Bank the Furnace (only consume permanent Wood buffs when HP < 65%!) so she keeps her exponential Ageless Pine + Rooted Form stack ramp intact while healthy and pops the giant burst heal strictly when threatened! Replace vanilla Gourd Spout with a named Dusk-Lantern & Dried-Leaf Satchel 2-piece set that protects Second Spring echoes and adds a Fire-resist ward against Ageless Pine's -25% Fire downside.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lantern-Glow Antidote (Vãn Quang Giải Độc): A 6s Wood/Earth art replacing vanilla Gourd Spout—cleanses 1 Burn or curse, grants +20% Fire resist for 4s (covering Ageless Pine's weakness), and plants 2 Seeds without stealing Second Spring echoes."
+        ],
+        "new_items_or_sets": [
+          "Yên Quang Dusk-Gatherer Pair (Yên Quang Song Bảo, 2pc Set — Twilight Herb Lantern + Miasma-Border Seed Gourd): 2pc grants 'Keep the Ember Banked' — Bank the Furnace consumes only HALF of your Wood buff stacks (never wiping your Ageless Pine ramp!) and turns the spent stacks into +1 Poison per stack on the foe."
+        ],
+        "new_effects_or_systems": [
+          "Defensive-Cashout HP Guard (AI Rule): Give self-buff-consuming emergency heals like Bank the Furnace a built-in HP threshold (e.g., HP < 70%) so they stop prematurely wiping permanent Keystone buff stacks at 95% HP."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Coexisting Rooted Form and Dusk Haze supercharge Ageless Pine's permanent Wood buff stacks into an unkillable 99.4th-percentile Trúc Cơ garden with massive Bank the Furnace emergency heals.",
+        "biggest_gap": "Bank the Furnace prematurely wipes her permanent Wood buff stacks even at high HP, while vanilla Gourd Spout steals Second Spring echoes and generic G2 gear misses her twilight-lantern flavor."
+      }
+    },
+    "luc_truy_van": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Lục Truy Vân's cavalry-charge kit looks SO fun when you read the art rules—until you spot the jaw-dropping omission that drops an 82 Căn Cốt, 84 Mị Lực, 70 Wind-root Tier A outrider all the way to the **14.6th percentile of Kết Đan!** Trace her intended cavalry synergy: The Long Ride (cleverly tracked on its own counter so it coexists beside Swallow Stance!) builds uncapped Momentum (+L5 2 Physical damage each + 0.5% body shield) every pulse she OR her companion lands a hit; Run With the Herd spends Momentum to speed her companion by +100% for a synchronized strike + 0.20c/Momentum + 0.5s delay; Bridle Hand locks the foe with Bound (2s), stops their clock for 1 full second, and buffs companion damage +35%; Whistle Home heals, cleanses, and speeds companions +15%; and The Herd Turns calls a 5s spirit horse for +25% companion damage/speed and per-hit Slowed Time!\n\n**NOW LOOK AT SECTION 1: SHE OWNS ZERO SPIRIT BEAST COMPANIONS!!** Despite her lore revolving around her cloud-maned spirit-mare, despite carrying Beast Tamer (+3% comp HP), Beast-Bonded (+12% comp HP), +14% companion attack, +8% companion art speed, and FIVE companion-synergy arts—she literally walked into battle WITHOUT HER HORSE! Her ONLY companion uptime is The Herd Turns' 5-second temporary horse on an 8-second cooldown, leaving Run With the Herd, Bridle Hand, and Whistle Home whiffing into thin air half the fight! Compounding this: 9-art clutter + Swallow Stance's -25% art speed drag, zero named armor/saddle gear (causing 5%+ hits to repeatedly halve her Long Ride Momentum!), and THREE of her five Đạo Đồ notables (`Drifting`, `Wind Rider`, `Cardinal Points`) being pure out-of-combat travel/escape stats!",
+      "how_to_improve": "Give her a real bonded Kết Đan Cloud-Maned Spirit Mare companion immediately—single-handedly turning on Beast-Bonded, +22% companion stats, permanent Momentum generation on The Long Ride, and 100% uptime on Run With the Herd / Bridle Hand / Whistle Home! Trim Swallow Stance and Held Breath (to focus a clean 7-art Cavalry + Three-Step Chase kit), respec the 3 travel-only tree notables into body shield and companion power, and equip a named Steppe Saddle & Wind-Whistle 2-piece set.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cloud-Mane Vault (Vân Tông Dược): A 5s Wind/Body/Companion art replacing Swallow Stance—grants +20% evade for 2s without slowing art speed and prevents The Long Ride from losing Momentum for 3s while her bonded mare charges."
+        ],
+        "new_items_or_sets": [
+          "Western Steppe Outrider Set (Truy Vân Nhị Bảo, 2pc Set — Unbranded Colt Wind-Whistle + Cloud-Mane Bridle Saddle): 2pc grants 'Ride as One' — while your bonded spirit-mare stands, damage that would halve your Long Ride Momentum is reduced by 25%, and Run With the Herd refunds 3 Momentum on landing!"
+        ],
+        "new_effects_or_systems": [
+          "Missing-Mount / Beast-Bonded Compile Gate: Hard-flag any character carrying Beast-Bonded + Herd Call / Crane Bond Rite without an Owned Spirit Beast entry so iconic cavalry/tamer heroes never fight dismounted."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Coexisting Long Ride Momentum feeding synchronized +100%-haste Run With the Herd charges and 1-second Bridle Hand clock-stops is an exhilarating mounted-cavalry design.",
+        "biggest_gap": "She has no bonded spirit-mare companion despite Beast-Bonded and five companion arts, while 3 of her 5 Đạo Đồ notables are pure travel stats and 9 arts clog her charge cadence."
+      }
+    },
+    "cong_ton_duan": {
+      "score": 3.5,
+      "verdict": "flawed",
+      "deep_dive": "Công Tôn Duẫn is one of the most illuminating simulation disasters we have uncovered across all ten waves: a Tier A Chief Disciple with a complete 3-piece unique set (Plumb and Level) and 21 matched / 0 dead scoped mods who somehow crashes to the **13.6th percentile of Kết Đan (29,065 Elo)!** Trace the math and your jaw will hit the floor. Read his 3-piece set bonus (True Line): 'Every FIFTH SWORD HIT IN A ROW (sword-tagged art hits that land; ANOTHER ART'S HIT BREAKS THE ROW, the basic attack does not) sends one of the Hundred Swords down the same line: a free Physical hit of 0.6.'\n\nNOW COUNT HIS `[sword]`-TAGGED ARTS ACROSS ALL EIGHT COMBAT ARTS: The Pivot Does Not Turn (earth/formation), Mountain Stance (earth/stance), Weigh the Heart (metal/judgement), North Star Writ (metal/seal), Stone Warden Call (earth/summon), Needle Rain (metal/needle), Sundering Wedge (metal/seal), and... **Flying Blade Retinue (`metal,sword,summon`, 9-SECOND COOLDOWN!) — LITERALLY HIS ONLY `[sword]` ART!!** Because FIVE non-sword damaging arts fire every 1.5–2 seconds between 9-second Flying Blade Retinue casts, his '5 sword arts in a row' streak resets to ZERO nonstop—making his entire 3-piece bonus **MATHEMATICALLY IMPOSSIBLE TO EVER PROC!** Worse still, he sinks **+45.5% sword attack AND +20% sword art speed** across Plumb Line, Piercing the Willow, Quick Blade, Sword Array, and Hundred Swords into that ONE 9-second art! Meanwhile, True Line's '+100 accuracy while foe carries Metal stacks' renders his +40% stacked accuracy across gear and tree completely redundant! Add Mountain Stance slowing his tempo plus Diligent/Callous (-4.8% healing) with zero sustain, and a future sect-head contender implodes.",
+      "how_to_improve": "Fix both his art kit and his 3-piece set immediately! Either give him 3–4 genuine fast `[sword]` arts (cutting Needle Rain, Stone Warden Call, and Mountain Stance for crisp Metal-Sword draws that actually use his +45.5% sword attack and +20% sword haste!) OR rewrite True Line (3pc) so EVERY fifth Metal/Sword OR Flying Blade summon hit fires a bonus 0.8c sword without resetting on other Thiên Xu arts! Replace his redundant +40% accuracy notables with crit chance (activating Needle Rain!) or Metal armor penetration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Straight-Line Cut (Chuẩn Thằng Trảm): A 2.5s Metal/Sword art replacing Needle Rain—scales off Pivot Earth Weights, lays 1 Metal debuff stack, and advances True Line's sword streak cleanly without resetting on summons or verdicts."
+        ],
+        "new_items_or_sets": [
+          "Plumb and Level 3pc Rework — 'Hundred Edges in Order': Change True Line from '5 sword arts in a row (reset on other art)' to 'every 4th Metal art or Flying Blade hit launches an extra 0.8c Flying Blade AND converts excess accuracy above 100% into +0.5% Metal pierce per point!'—instantly redeeming his entire accuracy-and-sword tree!"
+        ],
+        "new_effects_or_systems": [
+          "Consecutive-Tag Streak Feasibility Check: Automatically flag any 'N consecutive <tag> arts without another art firing' trigger when the holder carries fewer than 3 arts of `<tag>` or 3+ non-`<tag>` attacking arts, catching mathematically impossible 3pc bonuses like True Line."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Plumb and Level lore and anti-evade 'cannot miss while foe carries Metal stacks' rule cleanly capture an exacting, methodical chief steward.",
+        "biggest_gap": "His 3pc '5 sword arts in a row' payoff is mathematically impossible with only ONE 9s [sword] art amidst 5 non-sword attacks, wasting +45.5% sword attack, +20% sword haste, and +40% redundant accuracy."
+      }
+    },
+    "tan_tuyet_than": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Tần Tuyết Thán has an awesome Yin-Yang alchemist premise ('Fire and Water in balance: steam bursts from her own Burn')—and in live combat simulation it is a complete 4-way mechanical implosion that sinks her to the **8.6th percentile of Kết Đan (27,863 Elo)!** Trace the trainwreck from second 0 to second 10. Trap #1: **The Pot Is Finished (Ký Tế) is mathematically guaranteed to blow up in her own face!** Casting it enters an **8-second** posture and grants 1 Fire buff + 1 Water buff lasting only **6 seconds**—warning that 'if either stack runs out before the 8 s end, the posture breaks and YOU TAKE A 0.6c FIRE HIT.' Look at her other 5 arts: she has **ZERO other Fire buff or Water buff generators** (Snow-Melt Gourd only gives 1 Water buff AFTER taking Fire damage—meaning the posture has to explode on her first!). Every cast expires at second 6 and blasts her own health bar!\n\nTrap #2: **Total Burn cannibalism across her entire Red Sun deck!** Steam from the Jacket (5s CD!) **SPENDS ALL BURN STACKS** on the foe every 5 seconds! That makes it practically impossible to ever reach 15 Burn for Furnace Heart's vent, 15 Burn / 6 Fire buffs for Flint Volley's Flashfire, OR 30 Burn for Twin Flame Echo! Worse, her only steady Burn application is Flint Volley (9s CD, 3x2 Burn) and getting hit in Brazier Form—so Steam from the Jacket repeatedly eats tiny 4-stack scraps! Trap #3: her Snow Hearth 2pc ('Pill timing awaits the Alchemy pass') and Alchemy/Pill tree notables lack full combat pill hooks, her Snow-Melt Gourd's +18% [thuy, buff] barely sees 1 stack, and her Water Over Fire set sits broken at 1/3. Every piece of her kit actively sabotages another.",
+      "how_to_improve": "Fix Ký Tế's math first: make The Pot Is Finished grant 10-second Fire and Water buffs (or refresh both by +2s whenever you cast ANY Fire or Water art!) so the posture rewards alternating elements instead of auto-exploding at second 6! Second, change Steam from the Jacket to consume at most 6 Burn stacks (or trigger steam bursts WITHOUT consuming Burn!) so Furnace Heart, Flint Volley, and Twin Flame Echo can actually stack Burn! Finally, add a real Water-Over-Fire burn/buff generator art so her Yin-Yang balance flows.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Snow-Jacket Quench (Tuyết Giáp Điều Hỏa): A 4s Water/Fire art replacing Twin Flame Echo—grants 2 Fire buffs + 2 Water buffs (keeping Ký Tế alive AND powering Flint Volley's 6-Fire-buff Flashfire!), lays 4 Burn stacks on the foe, and triggers a steam heal without wiping existing Burns."
+        ],
+        "new_items_or_sets": [
+          "Snow Hearth 2pc Completion — 'Simmer Never Boil': Whenever Steam from the Jacket fires, it converts Burn into Steam damage + 2% HP heal per stack while LEAVING HALF THE BURN STACKS ON THE FOE and granting +2 Water buffs (8s), fixing both Ký Tế self-explosions and Burn starvation in one stroke!"
+        ],
+        "new_effects_or_systems": [
+          "Self-Timer Expiry Linter: Automatically flag any posture/stance art whose duration (8s on Ký Tế) strictly exceeds the duration of the buffs it grants (6s) when the character has zero external generators for those buffs."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Alternating Fire Burn with Water Steam explosions that heal 2% max HP per Burn stack spent (Snow Hearth 2pc) is an inspired Yin-Yang alchemist concept.",
+        "biggest_gap": "The Pot Is Finished's 6s buffs mathematically guarantee self-detonation on its 8s timer, while 5s Steam from the Jacket wipes all Burn and starves Furnace Heart, Flint Volley, and Twin Flame Echo."
+      }
+    },
+    "kieu_man_lau": {
+      "score": 2.5,
+      "verdict": "broken",
+      "deep_dive": "Kiều Mãn Lâu is a Kết Đan Stage 2 Great Sect elder crashing all the way to the **5.6th percentile (27,137 Elo, 0.767x median!)**—the single most structurally broken build across Waves 07–10. Trace how every single layer of his build disconnects from every other layer. First, his Main Canon (Thunder in the Rain Canon) loads 6 arts onto a character with **ZERO Thunder root** (Water 62, Metal 50, Wood 30)—leaving The Chain Carries It Down dead, Answering Peal and Chain Arc starved of Thunder stacks, and Rain Before the Peal losing Gathering Rain on every non-Metal cast! Second, his auxiliary Hundred-Blades Canon gives him Needle Rain (which requires crits to apply Metal stacks—yet he has barely +4% crit!) and 9-second Flying Blade Retinue.\n\nNow look at his Đạo Đồ tree and gear—it is pure wreckage for a Stage 2 elder: starting in Water (thuy), he takes **Moonlit Rain (+8% healing)** with **LITERALLY ZERO HEALING ARTS**, **Wind Rose (+13.3% travel speed, +13.3% co_duyen)** with **ZERO COMBAT STATS**, **Metal and Water (+6% [thuy] attack)** which is **100% DEAD (ZERO WATER ARTS!)**, and two plain mana-regen nodes! His lone named artifact—Abacus of the Night Market (G3)—has **NO ITEM EFFECT**, he owns zero artifact sets, zero keystones, zero wards/heals on a soft 52 Căn Cốt frame, and his authored thesis ('Throws coins, pays someone else to finish') has zero coin-throwing or hired-muscle mechanics whatsoever!",
+      "how_to_improve": "Rebuild Kiều Mãn Lâu around his vivid Night Rain Market Boss lore! Give his Abacus of the Night Market a real combat effect (and a 2-piece Night-Market Purse set) that throws Metal/Water Forged-Dipper Coin Talismans and hires a temporary Market-Guard shadow/blade companion when he crits or spends linh lực! Strip out the dead Thunder-root arts, swap his entire Water tree off zero-heal Moonlit Rain and travel-only Wind Rose onto real Metal/Summon/Crit nodes, and give him a forged Dipper ward to survive Stage 2 duels.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Forged Dipper Talisman (Ngụy Đẩu Phù): A 5s Metal/Water/Talisman art inspired by his secret—throws a counterfeit rain-fast coin talisman that steals 1 enemy buff, applies 2 Metal + 2 Water stacks (activating Metal and Water!), and restores 4% HP.",
+          "Night-Market Retainer (Dạ Thị Cố Vệ): A 9s Metal/Summon art replacing The Chain Carries It Down—pays 6% linh lực to hire a ruthless Night-Market blade-hand (12s) whose crits lay Metal stacks and accelerate Flying Blade Retinue."
+        ],
+        "new_items_or_sets": [
+          "Abacus of the Night Market Item Effect ('Short Weight, Long Blade'): Every 3rd art cast flicks 3 Metal abacus beads (0.4c each, rolling independent crits!) that trigger Bronze Answers Peals and heal 2% max HP on crit—giving his G3 weapon an actual combat identity!"
+        ],
+        "new_effects_or_systems": [
+          "Zero-Combat-Value Tree Budget Check: Flag Kết Đan+ characters where >=40% of their Đạo Đồ tree notables are dead-element, zero-heal healing_pct, or out-of-combat travel/co_duyen nodes so Stage 2 elders never fall to bottom-6% Elo."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Night Rain Market forger-merchant lore and Abacus base-weapon concept have tons of roguish personality waiting to be translated into real coin-and-mercenary mechanics.",
+        "biggest_gap": "A Stage 2 elder with zero Thunder root running 6 Thunder arts, zero Water arts on a Water tree with dead [thuy] attack, useless +8% healing, travel-only nodes, and an effectless unique Abacus."
+      }
+    },
+    "ha_pho_lan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Hạ Phố Lan reaches a scorching **95.7th percentile in Trúc Cơ (1.869x realm median, 23,866 Elo!)**—and unpacking WHY reveals both a fun Nam Phố talisman loop and a giant neon sign about Keystone stat balance! Trace seconds 0–15: she lays Catch the Morning Cloud (+1 Wood/s, +1% HP/s, +1 laid talisman), Dawn Flight (+2 Wood/s, +1 Slowed Time/s, +1 laid talisman), and Paper Beam (a huge 12% max HP stance ward that heals 40% of damage soaked + 1 laid talisman!), then cashes out with Painted Rain (2.2c Chaos + 5%/Wood stack + 0.70c/talisman!) and Dusk Curtain (cleanse + heal +2%/talisman + Cold burst eating 5 Wood stacks!). Because her Ageless Pine Keystone gives her **+41.6% max HP and +2.52% HP/sec regen**, her Paper Beam 12% max-HP ward and percentage heals become ridiculously beefy in Trúc Cơ!\n\nHere's the hilarious auto-battler catch: **she generates LITERALLY ZERO WOOD BUFF STACKS in her entire 7-art deck**, meaning Ageless Pine's signature Keystone effect ('Your Wood buff stacks never fall off') does **100% NOTHING**—she is riding purely on its raw +41.6% HP / +2.52% regen statline! Meanwhile, Catch the Morning Cloud and Dawn Flight still compete for the primary stance slot, Painted Rain and Dusk Curtain still cannibalize each other's laid_talisman charges, she carries zero named ferry-dock gear, AND a warm, gentle river-dock herbalist is randomly swinging a giant woodcutter's battle-axe (Mountain Cleave, base phu, 3.2c) alongside Gourd Spout (2.46c)!",
+      "how_to_improve": "Swap generic Mountain Cleave (axe!) and Gourd Spout for a proper Ferry-Lantern Talisman & Ginger-Broth Gourd 2-piece set that actually grants Wood buff stacks (finally turning on Ageless Pine's permanence passive!) and fits her warm dock-herbalist lore! Let Catch the Morning Cloud and Dawn Flight coexist cleanly, and give Dusk Curtain an HP/debuff guard so Painted Rain keeps its laid_talisman burst fuel.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ginger-Orchid Broth (Khương Lan Dược Canh): A 5s Wood/Heal/Talisman art replacing Mountain Cleave—heals 5% max HP, grants 3 Wood buff stacks (finally activating Ageless Pine!), and banks 1 laid_talisman charge without breaking Cloud stances."
+        ],
+        "new_items_or_sets": [
+          "Nam Phố Ferry-Dock Pair (Nam Phố Đò Song Bảo, 2pc Set — Safe-Crossing Lantern + Marsh-Lotus Broth Gourd): 2pc grants 'Dry Cloak After the Storm' — whenever Paper Beam's ward absorbs a blow, gain 2 Wood buff stacks (8s) and grant Painted Rain +1 free phantom talisman charge!"
+        ],
+        "new_effects_or_systems": [
+          "Thematic Base-Weapon Assignment Guard: Prevent gentle herbalist/steward NPCs (like Hạ Phố Lan and Lô Dã Hương) from defaulting to generic `phu` battle-axes (`Mountain Cleave`) when `huong_lo`, `ho_lo`, `phien`, or `phu` talisman-brushes exist."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Paper Beam's 12% max-HP ward-heal scaled by Ageless Pine's +41.6% HP and +2.52%/s regen lets her weather Trúc Cơ storms effortlessly while Painted Rain and Dusk Curtain cycle.",
+        "biggest_gap": "Ageless Pine's permanent Wood-buff passive is 100% unused with zero Wood buff generators, two talismans cannibalize charges, and a gentle dock herbalist swings a generic battle-axe."
+      }
+    },
+    "lam_chieu_loan": {
+      "score": 9.0,
+      "verdict": "masterpiece",
+      "deep_dive": "Lâm Chiếu Loan is an absolute 4-art Trúc Cơ masterpiece—soaring to the **94.8th percentile (1.841x realm median, 23,509 Elo!)** on plain Grade-2 gear with ZERO dead mods (11/11 matched!) and zero wasted motion! Every single second of her combat timeline is a ruthless, crystal-clear 'punish you for acting' bell-cage that feels straight out of an S-tier Backpack Battles comp. Seconds 0–5: Hang the Bells (8s CD) hangs 4 uncapped Bell charges (10s each)—while 2+ Bells stand, EVERY SECOND THE FOE ACTS (`foe_pressed`) inflicts 1 Slowed Time (3s) PLUS ESCALATING Metal debuff stacks (1, then 2, then 3, then 4...!). Simultaneously, Carriage Bell (6s CD) rings for 6 seconds so every second the foe acts (or evades!), the bell strikes for 0.45c Physical + 1 MORE Metal debuff stack! Because Metal debuffs amplify Physical damage taken, active opponents literally shred their own armor every time they push a button!\n\nSeconds 6–14 deliver the two-part knockout punch: Ward Peal (7s CD) delays the foe's soonest art by **2 FULL SECONDS** AND raises an UNCAPPED stance ward worth `6% + 1.5% PER METAL DEBUFF STACK ON THE FOE`—easily exploding into a massive 25%+ max HP golden shield against active foes! Then Alarm Line (7s CD) rings ALL hung Bells WITHOUT SPENDING THEM—laying 2 Earth debuffs, stopping the foe's clock for 0.5 seconds, and blasting 0.25c Physical per hung Bell! Every single Physical bell strike and basic hit benefits from Keen Edge (+83.3% crit damage, +25% pierce, ignore block—with ZERO downside since she has no block rating and tanks purely via uncapped Ward Peal shields!) and +10.5% Metal crit chance! Her only real gap is wearing plain G2 blanks instead of a named acoustic-mirror set that realizes her illusion-deflecting lore.",
+      "how_to_improve": "Reward this phenomenal 4-art engine with a signature 2-piece Bright-Simurgh Acoustic Mirror & Bell-Plate set that adds a thematic first-hit sound/curse reflection (honoring her Way of the Spirit Mirror and lore!) and lets Alarm Line's Physical bell-rings inherit her [kim] crit chance so all four arts scale cleanly with Keen Edge.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Simurgh Mirror-Plate (Chiếu Loan Kính Bảng): A 7s Metal/Ward Reserve art that reflects the next incoming curse or soul hit back onto its caster as a Keen-Edge-crittable Metal bell chime and hangs +2 bonus Bell charges."
+        ],
+        "new_items_or_sets": [
+          "Bright-Simurgh Foundry Pair (Minh Loan Song Bảo, 2pc Set — Cracked Prototype Acoustic Mirror + Twin-Mirror Bell-Plate): 2pc grants 'Surface Shows Truth' — treats all fights as Foreseen (hanging 4 free Bell charges at fight start via Hang the Bells!) and causes Alarm Line's strikes to count as [kim] for crit and attack scaling."
+        ],
+        "new_effects_or_systems": [
+          "Escalating-Ring Counter Visual (Bell HUD): Display the live escalating Metal-stack ring counter (`Ring 1 -> 2 -> 3 -> 4!`) and projected Ward Peal shield % above Bell-Array fighters so players watch the trap tighten in real time."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Punishing enemy actions with escalating Metal armor-shred and Slowed Time, converting those exact stacks into uncapped Ward Peal shields + 2s delays, and ringing Keen-Edge Alarm Line clock-stops is 4-art perfection.",
+        "biggest_gap": "She wears generic G2 blanks with no sound-mirror reflection hook yet, and Earth-tagged Alarm Line misses her +10.5% Metal crit chance notables."
+      }
+    },
+    "kien_vien_chi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Kiển Viễn Chí is a razor-sharp, zero-filler 5-art Trúc Cơ Stage-0 prodigy who tears straight to the **91.0th percentile (1.732x realm median, 22,115 Elo!)** with ZERO dead mods (13/13 matched) and pure, unadulterated Wood tempo! Look at why this 5-art deck feels SO crisp compared to bloated 7-art cousins: every single button (Seed of Spring, Rooted Form, Second Spring, Harvest Bloom, Step into the Green) is pure `[wood]`—zero generic `gourd-spout` or `needle-rain` fillers! That means his +20% Wood art speed (Polygala Needle +10%, Haze Walk +6%, Verdant Cycle +4%) PLUS Step into the Green's **-2s cooldown cut to ALL other arts** (+20 evade + 1 decoy!) completely erases Rooted Form's -20% speed tax! Seconds 0–6: Seed of Spring (+4 Wood buffs + Seeds sprouting into +4 Wood, +3 Poison, +1.5% heal) and Rooted Form (+2–4 Poison/pulse + Seeds) race through hyper-boosted Poison (+39% Poison effect, +20% Poison duration, +25% Wood buff duration!). Seconds 6–12: Harvest Bloom explodes at 4x double-rippling damage + heals, and **Second Spring ALWAYS echoes a high-impact Wood art (Harvest Bloom or Seed of Spring!)** with zero junk pokes to hijack it!\n\nThe one glaring flaw keeping this prodigious Stage-0 build from a 9.5 masterpiece is his 2-piece Far Ambition set (**Everything at Once**): 'when you use a pill, your next NEEDLE art casts at once and puts double Wood stacks, and your heals are 20% stronger for 3 s.' Catch the double catch-22: (1) he has **ZERO `[needle]`-tagged arts** in his 5-art deck (Polygala Needle is a named `cham` that doesn't compile a Wood-needle art!), and (2) arena simulations don't automatically trigger pill usage without a combat-pill hook! Add Diligent (-4.8% healing taken) + Alchemist (-2% HP), and he's crushing Trúc Cơ on sheer 5-art purity while his own 2pc set sits half-dormant.",
+      "how_to_improve": "Compile a dedicated Wood-tagged Polygala Needle art directly onto Polygala Needle (or allow Seed of Spring to count as a [needle] art when Polygala Needle is equipped!) AND give Far Ambition (2pc) an automatic once-every-10s 'Hasty Pill Swallow' combat trigger so Everything at Once actually detonates in live duels! Swapping Diligent's -4.8% healing-taken friction would make his prodigy burst-heal tempo even cleaner.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Polygala Rapid-Prick (Viễn Chí Tật Châm): A 3.5s Wood/Needle/Quick weapon art compiled onto Polygala Needle—lays 2 Wood Poison stacks, banks 1 Seed, and counts as a [needle] art so Everything at Once fires instantaneously!"
+        ],
+        "new_items_or_sets": [
+          "Far Ambition 2pc Activation Fix — 'Too Fast for His Foundation': Automatically swallows a hasty Wood-tonic pill at fight start and every 12s (triggering Everything at Once's instant double-Wood-stack needle cast and +20% healing window for 3s, at a small 3% self-linh-lực backlash matching his impatient lore!)."
+        ],
+        "new_effects_or_systems": [
+          "Pill-Trigger & Tag-Presence Validator: Flag any 2pc/3pc set triggered by 'when you use a pill' + 'your next <tag> art' when the holder has neither an auto-combat pill trigger nor a `<tag>`-tagged compiled art."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-filler 5-art Wood purity pairing Step into the Green's -2s cooldown resets with Seed of Spring, 4x Harvest Bloom, and unpolluted Second Spring echoes hits 91st percentile at Stage 0.",
+        "biggest_gap": "His 2pc Everything at Once requires both using a pill and firing a [needle] art—yet he has zero [needle]-tagged compiled arts and no guaranteed combat pill trigger."
+      }
+    }
+  }
+}

@@ -1,0 +1,440 @@
+{
+  "advisor": "sts-vet",
+  "batch": "batch_02",
+  "reviews": {
+    "luc_thanh_sam": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Razor-tight, zero-filler 6-card Wood Seed-Bloom fortress (100% Kết Đan realm Elo, 1.82x median): bark-closes merges cleanly with rooted-form (rooted-bark combined stance), letting him layer 25% dampen, 2% HP/s, Seeds, and Poison without ever overwriting his stance.",
+        "Ageless Pine makes seed-of-spring's Wood buffs permanent, fueling uncapped rooted-form Poison and massive 4x + ripple harvest-bloom detonations alongside second-spring echoes.",
+        "the-forest-listens (+500 accuracy) guarantees his big harvest swing never whiffs, while Heart of First Light provides a clutch once-per-fight death save."
+      ],
+      "weaknesses": [
+        "First Light 3pc (The Forest Closes) triggers 'after each axe stroke (Mountain Cleave)', yet mountain-cleave is NOT in his 6-card deck—leaving his signature 3-piece set bonus completely dead.",
+        "Zero active linh lực restoration arts (relies strictly on low 0.03-0.05 costs and base regen), and The Asking Axe's One Stroke only procs once per fight."
+      ],
+      "improvements": [
+        "Add mountain-cleave as a 7th art—or retarget First Light 3pc to trigger off harvest-bloom / heavy Wood arts—so his 3-piece set bonus actually fires in combat.",
+        "Add Sun and Rain keystone (or a qi-restore ward) to turn his massive HP regeneration into limitless linh lực for 60s drain matchups."
+      ],
+      "summary": "A brutally cohesive, high-performing 6-card Wood fortress with seamless combined-stance tech (rooted-bark) and satisfying Seed-to-Harvest bursts. Wiring First Light's 3pc trigger to an art he actually owns would easily elevate this deck to masterpiece tier."
+    },
+    "ninh_truc_thuc": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Clean 4-card verdant-cycle-scripture engine (seed-of-spring, rooted-form, second-spring, harvest-bloom) provides dependable Seed, Poison, and Harvest tempo (92% Kết Đan realm Elo).",
+        "store-the-culm coexists smoothly with rooted-form while adding +45 resistance, 8% dampen, and stored bloom layers, and Seed-Warming Censer extends Wood buffs +25%."
+      ],
+      "weaknesses": [
+        "Major deckbuilder self-lock trap: the-flowering permanently SEALS ALL WOOD ARTS for the rest of the fight—and 6 of 6 cards in his deck are Wood arts! Firing it at <=65% HP or foe <=45% HP locks him out of his entire deck.",
+        "The Yearly Seed 3pc (Forced to Seed) expects a Fire art every 10s to refresh Wood buffs, yet he owns ZERO Fire arts—causing all his Wood buffs to involuntarily detonate every 10s and starve harvest-bloom / rooted-form.",
+        "Spirit Garden keystone is purely out-of-combat farming with zero combat-deck synergy."
+      ],
+      "improvements": [
+        "Slot 1-2 low-CD Fire arts (flint-volley or furnace-heart) so Forced to Seed becomes a controllable tactical lever AND so he still has playable cards after the-flowering seals Wood.",
+        "Swap out-of-combat Spirit Garden for Ageless Pine or Sun and Rain to deepen his in-fight tempo."
+      ],
+      "summary": "The core 4-card Verdant Cycle engine carries hard in combat, but his signature mechanics form a notorious deckbuilder trap: a 3pc set asking for Fire arts he doesn't own, and a finisher (the-flowering) that literally seals 100% of his 6-card hand."
+    },
+    "gia_hoi_xuan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Super cohesive 6-card Medicinal Cycle deck (89% Kết Đan realm Elo): draw-the-poison (5s heal + 2 debuff cleanse + 1 curse cleanse) and apricot-second-spring (7s heal + 2 Wood buffs + 5s HoT) turbo-stack Springs to loop second-spring's 3-Spring echoes.",
+        "Ageless Pine keeps Wood buffs permanent to scale rooted-form Poison and 4x harvest-bloom cashouts, while Apricot Clinic 3pc flips drawn enemy poisons/curses into extra healing."
+      ],
+      "weaknesses": [
+        "Offense-light cadence: 4 of 6 cards have c_art=0 direct damage, leaving only seed-of-spring (5s) and harvest-bloom (6s) to apply direct pressure, which drags fights out against anti-heal (Withering) or Poison-resistant foes.",
+        "Zero active linh lực recovery arts and no burst shield/ward against front-loaded nukes."
+      ],
+      "improvements": [
+        "Add Sun and Rain keystone (or ten-thousand-pines-answer as a 7th card) to convert her constant healing into free offensive waves and endless linh lực.",
+        "Include a cast body-shield ward if facing high-burst sword or thunder assassins."
+      ],
+      "summary": "A silky, thematic 6-card healer-cleanser deck where every needle cure feeds Spring echoes, permanent Wood stacks, and Harvest Bloom bursts. Adding one heal-to-damage payoff or qi-regen keystone would make it much snappier to pilot."
+    },
+    "so_ngoc_ho": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Razor-tight 7-card Frost Barricade/Time-Stop deck: sleet-volley (3 charges x 5 icicles) + rime-lotus (5 petals -> 1s clock stop) rapidly push past 10 Ice stacks where Frost Seal freezes decay and Deep Freeze Ring delays the foe's soonest art every 10 stacks.",
+        "shattering-mantle + heart-in-the-jade-vessel layer thick frost shields that explode into massive Cold hits, while frozen-marrow-pact converts high Ice piles into free Cold hits and self-healing (offsetting its 6% HP cost)."
+      ],
+      "weaknesses": [
+        "heart-in-the-jade-vessel pauses damaging Ice arts while channeling, creating brief friction with sleet-volley spam, and clear-heart-mirror is a narrow matchup tech slot (dead vs non-soul foes).",
+        "Deep Freeze Ring imposes +10% art costs with zero active linh lực recovery art in the deck, risking late-fight mana drift, and Ice Heart Regalia sits incomplete at 2/3."
+      ],
+      "improvements": [
+        "Swap situational clear-heart-mirror for a universal Ice/Water mana or setup card (brimming-cup or black-ice-glaze) when not fighting soul casters.",
+        "Sequence heart-in-the-jade-vessel cleanly right after sleet-volley charge dumps so it detonates at 10+ Ice without stalling stilled-instant."
+      ],
+      "summary": "A crisp, deeply satisfying 7-card Ice control deck combining multi-icicle stacking, 1s clock-stops, exploding frost shields, and self-funding blood-ice pacts. Swapping the niche soul-mirror slot for qi recovery would lock down 60s sustain completely."
+    },
+    "dong_hong_lo": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Punchy 4-card Red Sun core (brazier-form, flint-volley 3-charge haste, furnace-heart Heat vents, twin-flame-echo 75% echoes) backed by Nine-Year Ember (evade-proof Burn + cleanse protection) and Kindled Wound (L5+15 Fire vs Burn).",
+        "steam-from-the-jacket gives an emergency Burn-to-heal cashout when HP dips."
+      ],
+      "weaknesses": [
+        "Self-sabotaging buff card: the-pot-is-finished lasts 8s but only grants 6s of Fire+Water buffs—with ZERO other Water buff sources in his deck, the Water buff expires at 6s and the posture breaks to hit himself for 0.6 Fire damage!",
+        "Three competing Burn spenders (furnace-heart eats up to 60 Burn, steam-from-the-jacket eats ALL Burn, gourd-swallows-flame eats 5 Burn) cannibalize a shallow Burn generator pool.",
+        "Volcano notable (costly >=10% LL Fire arts) is completely dead (highest cost is 0.04), and Alchemist's Heart keystone adds no in-deck combat loop."
+      ],
+      "improvements": [
+        "Add a Water-buff art (brimming-cup) so the-pot-is-finished doesn't self-destruct at 6s, and cut one redundant Burn consumer (gourd-swallows-flame or steam-from-the-jacket).",
+        "Replace dead Volcano notable and non-combat Alchemist's Heart with Fire Feeds Fire or Prairie Fire (Wildfire) to stabilize Burn stacks."
+      ],
+      "summary": "A fun Red Sun alchemy kit undermined by three Burn consumers fighting over too few generators and a Water-Over-Fire posture that literally blows up in his face at 6 seconds for lack of a Water buff refresh."
+    },
+    "doan_ngoc_hanh": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Noticeably tighter 8-card Pivot + Deep Vein deck than Quản Hoài Sơn's 12-card sprawl: the-pivot-does-not-turn + mountain-stance + stone-warden-call stack Earth Weights to fuel The Pole Draws from the Vein (+LL/s) and Earth Vein Tap (+50% LL regen) while juicing weigh-the-heart.",
+        "North Star Seal's Sealed Writ turns north-star-writ into a sharp 4s Exposed + buff-strip opener, and aftershock-slam echoes every 3rd heavy cast (weigh-the-heart, quarry-offering, aftershock-slam)."
+      ],
+      "weaknesses": [
+        "Seven-Star Array Flag's Seven Lamps Turn requires 7 formation casts—yet he owns only ONE formation-tagged art (the-pivot-does-not-turn, 4s cd toggle!), making the 7-lamp ward payoff painfully slow or unreachable.",
+        "quarry-offering (5s, 7% HP + 0.08 LL) and stone-warden-call (9s, 0.08 LL) compete for self Earth stacks, and mountain-stance's speed penalty has no Unmoved Stance offset."
+      ],
+      "improvements": [
+        "Swap millstone-palm for an active formation art (plant-the-stele or ring-of-the-hour) so Seven-Star Array Flag reliably reaches 7 lamps inside 15-20s.",
+        "Upgrade the plain G3 base giap to a named Earth ward/armour (or Unmoved Stance shield) to smooth HP drain from quarry-offering."
+      ],
+      "summary": "A solid, well-structured 8-card Earth-Metal Pivot deck with strong opening seal disruption and reliable Weight-to-mana sustain, held back mainly by a 7-lamp Array Flag that only has one toggle formation art to charge it."
+    },
+    "diem_tu_to": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Super creative 7-card 'Delayed-Heal Bomb' concept: The Cold Furnace + The Dusk Field 3pc store all self-heals until <=40% HP, then unleash the entire reservoir with 0 HP cost and 2x HoT for 10s.",
+        "dusk-haze coexists with rooted-form to stack Wood buffs, Poison, and Slowed Time, feeding seed-of-spring -> harvest-bloom and second-spring echoes."
+      ],
+      "weaknesses": [
+        "Severe mechanic anti-synergy drags Elo to 48%: the-haze-gathers suspends ALL health regeneration (hregen_inc -1000) for 10s—which completely shuts off Sun and Rain's HP-regen-to-linh-lực conversion while leaving him stuck with -30% max LL!",
+        "bank-the-furnace ends dusk-haze early and consumes ALL Wood buff stacks—directly starving rooted-form Poison, harvest-bloom's 10-Wood harvest, and the-haze-gathers's Wood-scaled bank.",
+        "Only 2 direct-damage cards (seed-of-spring, harvest-bloom) plus 3 non-combat pill notables make his offensive clock too sluggish."
+      ],
+      "improvements": [
+        "Cut bank-the-furnace (stop eating Wood buffs needed by rooted-form and harvest-bloom) and swap Sun and Rain for Ageless Pine so the-haze-gathers never shuts down his mana engine.",
+        "Add a 3rd offensive Wood/Poison art (thorn-rain or blight-canker) so his huge delayed-heal safety net backs up a real kill clock."
+      ],
+      "summary": "A wonderfully imaginative delayed-heal furnace build whose mechanics trip over each other in live tempo: suspending HP regen turns off his own Sun and Rain mana engine, while bank-the-furnace wipes the Wood buffs his whole kit scales on."
+    },
+    "nhiep_co_tan": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Proven high-tempo 8-card Wood-Palm juggernaut (95% Nguyên Anh realm Elo, Global Rank #6): identical synergistic Pine Wave + Hundred Echo core as Đàm Tùng Lại, supercharged offensively by Strangling Vines (+120% Wood debuff, +30% Wood atk, Slowed Time at 5 Wood debuffs).",
+        "Strangling Vines's automatic Slowed Time smoothly unlocks answering-palm's Ringing/Thousand Echo and gathering-wave crests, while rolling-barrage-fist (4 charges, crit CDR) keeps cooldowns flying.",
+        "ten-thousand-pines-answer converts healing into free Physical waves + Wood debuffs + 1.5% LL, backed by Thorn Hedge block retaliation."
+      ],
+      "weaknesses": [
+        "The Governor's Charge 2pc (Hold the Quay) rewards 3s Composed and extends Off-Guard/Bound roots, yet his deck has ZERO Off-Guard/Bound arts and rapid Barrage/Echo casts break Composed.",
+        "Strangling Vines (-15% art speed) stacks with rooted-form (-20% speed), and pine-wave-true-canon carries a dead moc, buff duration mod without Water Begets Wood."
+      ],
+      "improvements": [
+        "Add Water Begets Wood as a second keystone so Answering Wave's Water buffs count as Wood buffs, fixing the dead duration mod and scaling rooted-form Poison.",
+        "Swap the-wave-comes-back for an Off-Guard/Bound art (the-white-wolf-falls or paddy-mud) if keeping Hold the Quay, or lean fully into aggressive Barrage/Echo gear."
+      ],
+      "summary": "A relentless, top-tier 8-card Heal-Wave-Barrage engine where Strangling Vines Slows bridge Wood attrition straight into Thousand Echo palm combos. Adding Water Begets Wood and aligning the 2pc set's Composed/Bound trigger would make it unstoppable."
+    },
+    "du_tinh_luu": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Surgical 6-card 'Ninth-Bend Echo' engine (75% Nguyên Anh realm Elo): Lamp of Still Water (free Water art every 10s) + Relics of Still Water 3pc (free casts count 2x toward Ring of the Nine Bends's 50% echo + 3% LL-scaled heal) + backwash-seal (2s cd, echoes every 3rd Water art + 2% LL) create an effortless zero-mana-stress cascade.",
+        "Water Begets Wood converts every Answering Wave Water buff into Wood buffs for rooted-form Poison and second-spring steps, while ten-thousand-pines-answer turns heals into free hits + Wood debuffs + 1.5% LL."
+      ],
+      "weaknesses": [
+        "Strike-starved for echo targets: backwash-seal (1.4 c_art) is her ONLY direct-damage card (5 of 6 arts have c_art=0), limiting the burst payoff of both backwash-seal and The Ninth Bend.",
+        "Two tree notables (Deep Pearl, Heavy Water) invest in reserve_eff_pct with ZERO equipped reserve arts, and td-nine-bend-ring has a dead curse duration mod."
+      ],
+      "improvements": [
+        "Add a heavy Water strike (swelling-tide-palm or deep-lake-stance) as a 7th card so backwash-seal and The Ninth Bend echo genuine burst waves.",
+        "Equip a reserve art—or swap Deep Pearl and Heavy Water for Water attack/speed notables—so those tree points stop sitting idle."
+      ],
+      "summary": "A lean, silky-smooth 6-card Water-Wood echo engine with one of the cleanest mana-free casting loops in the cast. Slotting one heavy Water finisher for backwash-seal and The Ninth Bend to duplicate would make piloting it twice as rewarding."
+    },
+    "to_van_chieu": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Strong late-fight scaling blueprint: the-sunset-clouds-fly-with-the-lone-duck (glow_clock) + Robe of the Drifting Glow (+15% heal/regen at 20s, +30% at 40s) + sundering-wedge (Sundered + Exposed) + flying-blade-retinue build real inevitability.",
+        "second-spring and quarry-offering provide decent mid-fight recovery."
+      ],
+      "weaknesses": [
+        "10-card deck bloat and heavy dead-mod drag (81% coherence, 52% realm Elo): Tử Điện is a Lightning sword whose +20% atk, +10% crit, +12% speed, and 4th-hit fork are ALL DEAD with zero Lightning arts; Robe of the Drifting Glow carries a dead moc, buff mod; Sword Rainbow buffs only 1 of 10 arts.",
+        "Hundred Refinements (-20% art speed) bogs down a 10-card rotation where sinking-weight/last-light-on-the-field fight over foe Earth stacks while quarry-offering/stone-warden-call fight over self Earth stacks.",
+        "Zero active linh lực restoration arts across expensive 0.06-0.08 Earth casts."
+      ],
+      "improvements": [
+        "Cut deep-vein-scripture's heavy redundant spenders (millstone-palm, quarry-offering) to tighten the deck to 7-8 cards and relieve mana/HP pressure.",
+        "Drop Hundred Refinements (-20% speed) and replace sleeping Tử Điện (until paired with Thanh Sương) with an Earth/Metal weapon that actually scales her deck."
+      ],
+      "summary": "A thematic long-fight scaling build dragged down by 10-card sprawl, competing Earth spenders, a -20% art speed keystone, and a sleeping Lightning sword with three dead modifiers. Trimming 2-3 Earth cards and fixing the weapon/keystone would wake the loop up."
+    },
+    "tham_trung_binh": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Neat 4-card Nine Seal Ledger core (ambush-talisman, frozen-hour-seal, branding-seal, soul-song-seal-ledger-stamp) where frozen-hour-seal shaves cooldowns off ALL other arts (+0.25s/Slow, +1s on empower) and Echoing Ring adds 25% free echoes.",
+        "The Pole Draws from the Vein + Earth Vein Tap supply steady mana once Pivot stands."
+      ],
+      "weaknesses": [
+        "Textbook 12-card (+1 drain ward) over-stuffing sinks him to 32% Nguyên Anh realm Elo: jamming three full Tier-3 canons buries his fast Seal engine behind slow, costly Deep Vein casts (stone-warden-call 9s/0.08, aftershock-slam 9s/0.08, quarry-offering 5s/0.08 + 7% HP).",
+        "Open Sky keystone taxes -30% artifact power for ZERO benefit because all 3 artifact slots are full!",
+        "long-road-ward (0.377 drain) rapidly empties linh lực alongside 0.06-0.08 Deep Vein costs."
+      ],
+      "improvements": [
+        "Cut deep-vein-scripture entirely (quarry-offering, millstone-palm, aftershock-slam) to slash the deck from 12 cards down to a snappy 8-9 card Pivot + Nine Seal Ledger engine.",
+        "Drop Open Sky keystone immediately to reclaim +30% lost artifact power, and swap the mana-hungry drain ward for a cast shield."
+      ],
+      "summary": "A promising cooldown-shaving Seal deck completely smothered by 12-card bloat, expensive Deep Vein filler, a mana-draining ward, and an Open Sky keystone imposing -30% artifact power for nothing. Cutting 3-4 Earth cards and dropping Open Sky would rescue it overnight."
+    },
+    "uy_thuong_dien": {
+      "score": 8.0,
+      "verdict": "strong",
+      "strengths": [
+        "Ultra-clean, joyful 6-card 'Flood & Harvest' combo loop: open-the-sluice + Rain-Measure Gourd (Measured Flood: 6s flood + 1s lingering Slow!) holds the foe at 3 Slowed Time while shredding -80 Chaos/Poison resistance.",
+        "Every card feeds the flood window: paddy-mud powers up (+30% dmg, +2 Water, Bound + Off-Guard + 0.5s delay), The Rain Record 3pc generates +1 Wood buff/s and heals 1%/Wood stack when the flood ends, and rooted-form + seed-of-spring -> harvest-bloom detonate into shredded Chaos resistance."
+      ],
+      "weaknesses": [
+        "Two dead scoped mods (Rising Tide and Moon over the Tide notables both boost thuy, buff, yet her 6 arts generate zero Water self-buffs—leaving Water Begets Wood keystone's conversion largely dormant too).",
+        "Zero active linh lực restoration arts, though low 0.03-0.05 costs and +25% LL keep 30-60s pacing comfortable."
+      ],
+      "improvements": [
+        "Add brimming-cup as a 7th art to generate Water self-buffs and +10% LL—instantly activating Water Begets Wood, Rising Tide, and Moon over the Tide simultaneously.",
+        "Alternatively swap those two thuy, buff notables for thuy, debuff or moc, buff nodes if staying at a razor-thin 6 cards."
+      ],
+      "summary": "A super crisp, skill-rewarding 6-card Flood-and-Bloom deck where a single 6-second sluice window supercharges mud controls, Wood-buff healing, and resistance-shredded Chaos harvests. Adding one Water-buff generator (brimming-cup) would make every layer click."
+    },
+    "on_trong_luong": {
+      "score": 8.5,
+      "verdict": "strong",
+      "strengths": [
+        "Brutally tight 6-card Ironclad 'Barricade + Body Slam + Qi Leech' juggernaut (99% Kết Đan realm Elo, 1.48x median): Keystone Toll Seal + Twin Bridges 3pc drain 1% foe LL per block + 3% every 5th block with delay immunity above 50% HP—completely funding his expensive 0.06-0.08 Earth slams while starving the foe's ward.",
+        "Immovable Mountain erases both stances' -20% art speed penalties, letting him stack Strata and Earth debuffs straight into crushing 3x-5x bastion-reprisal and strata-hammer Collapse finishers, backed by Debt Stone free hits."
+      ],
+      "weaknesses": [
+        "Two competing toggle stances (mountain-stance vs mountain-root-stance) in a 6-card deck—switching into mountain-root-stance turns off mountain-stance, which sinking-weight, bastion-reprisal, and strata-hammer all want for empowered steps.",
+        "Immovable Mountain carries a dead attack_pct['slow'] mod (zero slow-tagged arts), and he lacks direct HP healing or cleanse against Soul/Poison chip."
+      ],
+      "improvements": [
+        "Swap mountain-root-stance for a non-stance body/Earth ward or heal so mountain-stance stays active 100% of the fight.",
+        "Slot a slow-tagged Earth art (like earth-mooring-drop) to activate Immovable Mountain's +22.5% slow attack bonus."
+      ],
+      "summary": "A monstrously effective, tight 6-card block-and-drain tank whose Toll Seal turns defensive blocks into offensive linh lực fuel for Strata Hammer and Bastion Reprisal slams. Dropping the competing second stance would make its piloting completely seamless."
+    },
+    "tham_chieu_anh": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Clean, zero-waste 3-card Trúc Cơ starter loop: umbral-pivot-veil (3.5s) sets up Blinded + Shadow Erosion + Shadow Veil -> star-plucked-lance (4s) empowers to 1.45x/35% bypass and restores 2.5% LL + re-Blinds on crit -> starlight-pivot-aegis (6s) heals, cleanses 1 debuff, buffs crit, and reflects Blind flares.",
+        "Crisp offense-defense-sustain balance for an early-realm kit with 100% tag coherence."
+      ],
+      "weaknesses": [
+        "Card-starved at only 3 active arts (25% Trúc Cơ realm Elo): 3.5s/4s/6s cooldowns with no charges, echoes, or heavy payoff leave noticeable dead air and low burst.",
+        "Heaven's Eye keystone cuts her ward strength by -30% (hurting starlight-pivot-aegis and Qi-Scattering Robe) while its Exposed-crit L5+20 bonus NEVER triggers because she has ZERO Exposed applicators."
+      ],
+      "improvements": [
+        "Unlock 2-3 more Light/Umbral arts (corona-lance-of-totality or an Exposed-applying seal) to fill cooldown gaps and actually trigger Heaven's Eye.",
+        "Add a named eclipse mirror/blade with an evade-to-crit payoff so Shadow Veil connects directly to star-plucked-lance crits."
+      ],
+      "summary": "A neat, readable 3-card Blind-and-Lance starter triad with good cleansing and ward pacing, but far too card-starved to close fights and penalized by a Heaven's Eye keystone that cuts wards -30% without any Exposed source to pay it back."
+    },
+    "to_cam_loan": {
+      "score": 6.0,
+      "verdict": "solid",
+      "strengths": [
+        "Natural 5-category art coverage (Fire canon, fan, song, Wood, ward) lets five-colour-plumage cleanly trigger its un-repeated +L5+20 damage and 30% lifesteal bonus.",
+        "thorn-lullaby converts Plumage heals and remnant-next-movement heals into bonus soul-thorn strikes, while dawn-clouds-take-the-colour (+1% LL/s) and phoenix-sings-high-ridge keep linh lực steady."
+      ],
+      "weaknesses": [
+        "Glaring mechanic self-sabotage inside an 11-card bloated deck (43% Kết Đan realm Elo): phoenix-sings-high-ridge carries the song tag—and remnant-next-movement explicitly resets back to Movement 1 whenever ANY other song art fires, preventing her from ever reaching Movement 7 or Playing Past the Break!",
+        "Vanilla fan-gust clogs an already overstuffed 11-card hand, Birds Pay Court to the Phoenix has no bird companion, flint-volley lacks Red Sun arts for Flashfire, and she has zero keystones or named artifacts."
+      ],
+      "improvements": [
+        "Cut vanilla fan-gust and resolve the song clash—either drop shao-remnant-score or drop phoenix-sings-high-ridge (or exempt it from resetting the score)—to shrink the deck to 8 clean cards.",
+        "Add a Fire/Dance keystone (Fire Lotus or Fire Feeds Fire) and a named Phoenix/Shao fan to anchor her mid-realm power curve."
+      ],
+      "summary": "A charming dance-and-song concept bogged down by 11-card bloat and a painful rules collision where phoenix-sings-high-ridge constantly resets remnant-next-movement back to Movement 1. Fixing that song conflict and trimming 3 cards would make her cadence shine."
+    },
+    "ve_tinh_han": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "strengths": [
+        "the-pivot-does-not-turn + stone-warden-call + flying-sword can passively pile Earth Weights for weigh-the-heart and The Pole Draws from the Vein LL regen.",
+        "starlight-pivot-aegis adds a helpful heal/cleanse/Blind-reflect defensive button."
+      ],
+      "weaknesses": [
+        "Bloated 11-card 'three-decks-in-a-trenchcoat' trap (2.5% Nguyên Anh realm Elo): zero synergy bridges across techniques—star-plucked-lance wants Blinded (only aegis on-hit applies it), coiling-thrust wants Slowed Time/Nocked Arrow (zero sources), phantom-sword wants Flurry/Bleed (zero sources), stone-warden-call step 3 wants Deep Vein arts (zero), and vanilla flying-sword-strike adds dead filler.",
+        "Self-sabotaging keystones: Heaven's Eye nerfs her wards -30% with ZERO Exposed source to trigger its bonus, while Sun That Never Sets is a non-combat cultivation keystone imposing -30% heart-demon resistance.",
+        "Zero named artifacts at Nguyên Anh and a dead art_speed_pct['slow'] mod on drawn-out-edge-canon."
+      ],
+      "improvements": [
+        "Cut 4 dead/orphaned cards (drop drawn-out-edge-canon and flying-sword-strike) and slot an Umbral/Light Blind+Exposed canon (u_xu_anh_kinh or nhat_thuc_huyen_quang_kinh) so star-plucked-lance and Heaven's Eye actually function.",
+        "Swap non-combat Sun That Never Sets for a real combat keystone and equip named Light/Pivot artifacts appropriate for Nguyên Anh."
+      ],
+      "summary": "A classic bloated 11-card deck where three unrelated techniques leave almost every combo condition orphaned (no Slow, no Bleed, no Exposed, no reliable Blind), explaining her bottom-2.5% Nguyên Anh Elo. Picking one cohesive Light-Pivot lane and cutting 4 dead cards is essential."
+    },
+    "bach_ngung_lo": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Clever, high-performing 4-card Luyện Khí combo gem (95% realm Elo): deep-winter-form makes every hit lay 2 Ice stacks—turning needle-rain's 6 individual needles into a +12 Ice-stack bomb in one cast!",
+        "That instant 12-stack spike unlocks rime-lock-seal's Heavy Breath curse + full-art delay and deep-winter-form's huge thaw-break burst, while frost-breath-palm (3s, 0.5s delay) fills cooldown gaps smoothly."
+      ],
+      "weaknesses": [
+        "Thin early-realm 4-card shell with zero wards, zero HP healing, zero cleanse, and zero active linh lực restoration—vulnerable if an opponent survives the opening thaw-break cycle.",
+        "needle-rain's Physical Metal/Bleed damage does not benefit from her cold/bang passives, serving purely as a 6-hit Ice-application vehicle."
+      ],
+      "improvements": [
+        "Unlock shatter-palm and black-ice-glaze from winter-toll-canon (plus a cold ward like sit-against-the-door) as she advances to Trúc Cơ for real Cold burst and defense.",
+        "Upgrade base cham to a Cold-tagged needle artifact so all 4+ arts scale directly with her Ice passives."
+      ],
+      "summary": "A surprisingly sharp 4-card starter deck with a genuine Slay the Spire 'multi-hit + on-hit aura' exploit (deep-winter-form + 6-hit needle-rain) that rockets past 10 Ice stacks immediately. It just needs mid-realm sustain and a Cold payoff finisher as she grows."
+    },
+    "trieu_xich_ha": {
+      "score": 6.5,
+      "verdict": "solid",
+      "strengths": [
+        "Fast, punchy 6-card Luyện Khí aggro loop (91% realm Elo): flint-volley (3 charges, +4% stacking art speed) + furnace-heart (Heat scaling + Burn vent) deliver brisk early-realm burst.",
+        "phantom-sword adds nice crit-echo upside on cheap 0.03-0.04 costs."
+      ],
+      "weaknesses": [
+        "Stance clash and self-suppression: brazier-form (Fire stance, Burn-tick heal) competes directly with flurry-stance (Saber stance), and entering flurry-stance literally suppresses her own plain sword art (flying-sword-strike)!",
+        "Split Fire/Physical identity leaves her Fire tree notables (First Spark, Fire Root, Fire Start) ignoring half her deck, with zero wards or reliable healing outside Brazier ticks."
+      ],
+      "improvements": [
+        "Cut flurry-stance (stops overwriting brazier-form and stops disabling flying-sword-strike) and unlock twin-flame-echo from red-sun-scripture to tighten the Fire combo loop.",
+        "Replace vanilla flying-sword-strike with a Fire-tagged sword art so her Fire tree scales every swing."
+      ],
+      "summary": "A scrappy, fast-paced Luyện Khí Fire-sword deck that hits hard in short duels, but its two stances fight each other and Flurry Stance actively suppresses her own base sword strike. Dropping Flurry Stance for twin-flame-echo would clean up the cadence immediately."
+    },
+    "ta_thanh_loan": {
+      "score": 7.5,
+      "verdict": "strong",
+      "strengths": [
+        "Delightfully tight 3-card 'Bird Swarm & Feather Volley' deck (84% Trúc Cơ realm Elo, 1.55x median): 3 bonded birds constantly proc The Bird Mother 2pc (All Birds Bow: +1 burning feather per bird hit on shed-feathers-burn + 2 Slowed Time on 3 bird hits in 2s), turning a 4.5s fan cast into a Fire barrage.",
+        "Crisp defensive tempo via under-the-wing (5s decoy + 5% HP heal on strike) and Blue Luan Whistle (8% heal + extra bird on loose-the-flock at <=80% HP), with 100% tag coherence and zero wasted slots."
+      ],
+      "weaknesses": [
+        "Only 3 active arts (4s, 4.5s, 5s cooldowns): lacks a true Burn/Wood stack payoff detonation to cash in the piles of stacks her flock generates.",
+        "Zero cleanse, zero active linh lực restoration, and no keystone or Way unlocked yet for longer mid-realm fights."
+      ],
+      "improvements": [
+        "Add 1-2 payoff arts as she advances (furnace-heart or harvest-bloom / five-colour-plumage) to detonate the Wood and Fire stacks her birds print.",
+        "Route into a Beast/Fire keystone (Fire Feeds Fire or Sun and Rain) to scale 60s sustain without bloating her super lean hand."
+      ],
+      "summary": "A joy to pilot for a Trúc Cơ build—3 bonded birds feeding extra feathers and Slows into a lean 3-card decoy/volley loop with zero dead weight. Adding a single stack-detonation finisher as she reaches Kết Đan will make this deck sing."
+    },
+    "to_duong_chi": {
+      "score": 2.5,
+      "verdict": "broken",
+      "strengths": [
+        "The 4 surviving sword arts (metal-hundred-edge-flight 2s, phantom-sword 3s, flying-sword 8s, flying-blade-retinue 9s) plus Edge Returns the Breath (+0.8% LL on Physical crit) still generate basic Metal/Flying-Sword chip."
+      ],
+      "weaknesses": [
+        "Catastrophic only_tag deck cannibalization (28% Nguyên Anh realm Elo): Ten Thousand Swords Return DELETES 8 OF HER 12 UNLOCKED ARTS—wiping out 100% of her Tier-3 MAIN canon (heavenly-pivot-true-canon) plus coiling-thrust, needle-rain, and sundering-wedge!",
+        "Self-sabotaging keystone pileup: Ten Thousand Swords Return only reads 1 sword artifact (L5+8 of +32) while nerfing metal-ironwall-drain -30%; Keen Edge bricks +10 block on her plate; Hundred Refinements slaps -20% art speed onto a 4-card stub; Called Blow caps crit at 35%.",
+        "Zero HP healing, zero cleanse, and a 0.426 drain ward draining linh lực while 4 dead scoped mods sit on stripped techniques."
+      ],
+      "improvements": [
+        "Remove Ten Thousand Swords Return IMMEDIATELY to restore 8 dead arts—or replace all 3 techniques with 100% sword-tagged canons (one-cut-wandering-sword-canon, lone-branch-sword) and equip 2+ sword artifacts.",
+        "Drop Hundred Refinements (-20% speed) and Keen Edge (wastes plate block), and replace the mana-draining ward with a healing/sustain defensive package."
+      ],
+      "summary": "A textbook broken trap build: Ten Thousand Swords Return strips 8 of her 12 drafted arts—including her entire Tier-3 MAIN technique—while piling on -20% art speed, -30% ward strength, and a 35% crit cap for a fraction of its damage cap. Unplayable as-is without removing the keystone or rebuilding her techniques."
+    },
+    "co_da_lan": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "strengths": [
+        "The 5 surviving sword cards + The Undefeated 2pc (One Cut Drawn Out: +12% crit dmg/s waited, re-arms No Second Cut guaranteed crit after 3s wait) + Ring of Unbroken Edges (non-decaying Afterimages, +1.2% LL on crit) form a genuinely cool iaijutsu one-cut skeleton."
+      ],
+      "weaknesses": [
+        "Severe only_tag cannibalization (40% Nguyên Anh realm Elo): Ten Thousand Swords Return strips 6 of 11 unlocked arts (including 4 of 6 arts from her MAIN thunder-in-the-rain-canon plus coiling-thrust and needle-rain), leaving sundering-wedge dead and capturing only 1 sword artifact (L5+8 of +32).",
+        "Direct tempo contradiction: The Undefeated 2pc and rain-before-the-peal demand waiting 3s Composed without attacking, while bronze-answers (3s), phantom-sword (3s), and blade-unbroken-edge-aura (+12% sword speed) demand constant rapid slashing.",
+        "Zero defensive wards, zero healing, and zero cleanse leave her completely exposed in 30-60s duels."
+      ],
+      "improvements": [
+        "Replace thunder-in-the-rain-canon and drawn-out-edge-canon with pure sword-tagged canons (lone-branch-sword, contract-sword-canon, one-cut-wandering-sword-canon) OR drop Ten Thousand Swords Return so 6 arts aren't deleted.",
+        "Resolve the wait-vs-spam contradiction by committing to high-CD iaijutsu nukes (through-the-mountain, final-count) and adding a defensive step/ward (a-thousand-sleeves or last-blossom)."
+      ],
+      "summary": "A stylish 'one drawn-out cut' duelist fantasy wrecked by Ten Thousand Swords Return deleting 6 of 11 arts and a surviving 5-card stub torn between 3-second waiting and 3-second spamming with zero defensive sustain."
+    },
+    "ngu_tran_bac": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "strengths": [
+        "Neat marshal-summoner concept on paper: War Drum of the Seventh Star + Drum, Flag and Spear 3pc (Beat to Quarters -> -40 res pierce on spear & summon hits) pair with north-star-writ (+30% summon dmg) and stone-warden-call (builds Momentum while waiting).",
+        "The Pole Draws from the Vein + Earth Vein Tap provide reliable mana once Pivot stands."
+      ],
+      "weaknesses": [
+        "10-card bloat, dual-stance clash, and wait-vs-spam contradiction crater him to 15% Nguyên Anh realm Elo: mountain-stance and mountain-root-stance fight over the stance slot (both -20% speed), while coiling-thrust (3s), sundering-wedge (5s), and bone-turning-palm (4s) constantly break the-seventh-star-falls's Composed Momentum wait.",
+        "Severe stat/trigger mismatch: invests 3 named items + 2pc set into +43% companion attack / +10% power / +10% speed with ONLY ONE 9s summon art (stone-warden-call) and zero bonded companions!",
+        "coiling-thrust step 3 is orphaned (zero Slowed Time, zero Bow arts), tx-seventh-star-drum has a dead artifact art-speed mod, and the kit has zero healing, cleanse, or burst shields."
+      ],
+      "improvements": [
+        "Cut mountain-bone-body-art (mountain-root-stance, bone-turning-palm) and coiling-thrust to fix the stance clash and Composed wait interruption.",
+        "Add a second summon/companion source (flying-blade-retinue or a bonded war-steed companion) so his massive companion gear stats actually pay off, plus a defensive ward/heal."
+      ],
+      "summary": "A marshal without an army—stacking massive companion gear multipliers for a single 9s stone warden while jamming 10 conflicting cards (two slow stances plus rapid strikes that break his own Composed spear wait) into a bottom-15% Nguyên Anh trap."
+    },
+    "tram_tich_duong": {
+      "score": 7.0,
+      "verdict": "solid",
+      "strengths": [
+        "Genuinely sharp, fun-to-pilot 7-card 'Debt Counter & Curse Escalation' engine (80% Nguyên Anh realm Elo): sunset-clouds (Earth + Slow) + fraying-thread (Sundered, 3s) + ripening-curse (Stagnation, 4s) + gathered-ruin-verdict (Exposed, 6s) effortlessly hit 4 distinct statuses + high Fray for massive 4x Final Verdicts amplified by Written in the Ledger (+15% dmg per hit taken).",
+        "Debt and Wall 3pc + Vô Định Tally count both blocks (Layered Earth +75 block!) and hits taken to fire two free tally strikes + thick body shields, sustained by second-spring and 20% leech."
+      ],
+      "weaknesses": [
+        "Three dead scoped mods pull coherence down to 70%: lh-vo-dinh-tally (+24% tho, buff) and lh-fathers-copper (+20% tho, buff) have ZERO Earth self-buff generators, while Immovable Mountain carries a dead attack_pct['slow'] mod AND nullifies ruin-ledger-scripture's +12% curse art speed.",
+        "sinking-weight and last-light-on-the-field still compete slightly over foe Earth stacks, and Earthen Armour (-20% max LL) trims mana with no active qi-restore art."
+      ],
+      "improvements": [
+        "Retarget Vô Định Tally and Father's Copper from tho, buff to tho, debuff (or add an Earth self-buff generator) to eliminate both dead gear mods.",
+        "Drop Immovable Mountain keystone so ruin-ledger-scripture's +12% curse art speed actually accelerates the 3-card Fray/Verdict loop."
+      ],
+      "summary": "Unlike the true traps in this group, Trầm Tịch Dương's 7-card Sunset Cloud + Ruin Ledger + Block Tally deck actually plays tightly and hits hard (80% Nguyên Anh Elo). Fixing its 3 dead scoped mods and dropping Immovable Mountain (which blocks his curse haste) would easily turn it into an 8.0+ mastercraft deck."
+    },
+    "lang_hong_tieu": {
+      "score": 2.5,
+      "verdict": "broken",
+      "strengths": [
+        "Beneath the broken tree, afterimage-sword-canon (phantom-sword, triple-draw, flying-sword) + step-back -> final-count hints at a fun agile skirmisher skeleton."
+      ],
+      "weaknesses": [
+        "Complete deck-to-tree disconnect (30.8% coherence, 9 dead mods, 35% Nguyên Anh realm Elo): her entire Fire Đạo Đồ tree (Fire Feeds Fire keystone + 6 Fire notables) is 100% DEAD because she has ZERO Fire arts—her Tier-3 MAIN thien_hoa unlocks zero arts!",
+        "Self-clashing 8-card hand: two vanilla base-weapon strikes (flying-sword-strike, gourd-spout) bloat the deck, flurry-stance actively suppresses plain sword art flying-sword-strike, and Serve a Term (wants pulses with NO art hit landed) directly contradicts rapid triple-draw/phantom-sword spam.",
+        "Zero healing, zero cleanse, zero linh lực recovery, and zero named artifacts at Nguyên Anh."
+      ],
+      "improvements": [
+        "Replace empty MAIN thien_hoa with a real Fire-Sword/Red Sun canon (so Fire Feeds Fire + 6 Fire notables actually work) OR respec her entire tree into kim/phong (Keen Edge, Sword Rainbow, Wind Edge).",
+        "Cut vanilla gourd-spout and flurry-stance immediately, resolve the Term-vs-Spam clash, and equip a named sword/wine-gourd sustain loop."
+      ],
+      "summary": "A broken trap build in every deckbuilder dimension: an empty Tier-3 main canon and an entire 7-node Fire tree supporting zero Fire arts, paired with vanilla filler strikes, Flurry Stance self-suppression, and zero sustain. Needs a full tree or main-technique overhaul."
+    },
+    "tieu_lac_anh": {
+      "score": 3.5,
+      "verdict": "broken",
+      "strengths": [
+        "Raw Earth-Metal base kit weight (sunset-cloud-canon + one-colour 30% Earth echoes + sundering-wedge shred + second-spring/geese-startled-by-the-cold sustain) keeps her afloat at 58% Kết Đan Elo despite a broken build shell."
+      ],
+      "weaknesses": [
+        "Total Fire-tree / Earth-Metal-deck disconnect (50% coherence, 8 dead mods): Fire Feeds Fire keystone + 4 Fire notables (First Spark, Fire Root, Scorching Sun, Sun Crow's Wing) are 100% DEAD with ZERO Fire arts or Burn applicators in all 11 cards!",
+        "Severe 11-card bloat and internal friction: Field contention between sunset-clouds and one-colour, Earth-stack cannibalization between sinking-weight and last-light-on-the-field, orphaned Geese Line passive (no Standard/Geese Stance), and vanilla flying-sword-strike filler.",
+        "Heavy 0.05-0.08 LL + 7% HP (quarry-offering) costs with zero active linh lực restore, zero named gear, and kiem Way while only 2 of 11 arts carry the sword tag."
+      ],
+      "improvements": [
+        "Respec her entire Đạo Đồ tree from hoa to tho/kim—or swap her Earth canons for genuine Fire-Sword techniques to match her Crimson Dusk Sword thesis.",
+        "Cut 3-4 bloated/clashing cards (quarry-offering, flying-sword-strike, and either one-colour or sinking-weight) to form a tight 7-8 card deck with real qi sustain."
+      ],
+      "summary": "A classic trap-tier mismatch: 11 bloated, clashing Earth/Metal cards strapped onto a 100% dead 6-node Fire tree and a Sword Way with almost no sword arts. Respeccing the tree (or switching to Fire-Sword techniques) and trimming 3-4 redundant cards is mandatory."
+    }
+  }
+}

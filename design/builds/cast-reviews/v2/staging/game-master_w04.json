@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "game-master",
+  "wave": "w04",
+  "reviews": {
+    "co_da_lan": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Cố Dạ Lan is another tragic victim of the `Ten Thousand Swords Return` self-amputation bug—and here it hits one of the continent's most hyped martial legends. In lore, she is Thính Vũ Lâu's 560-year-old Nguyên Anh stage 2 war elder who has **never lost a duel** and hangs Phượng Minh's stolen right-wing fan in her quarters. Beneath the bug, her core iaido duel design is electric: Dạ Lan Sword (`No Second Cut`) makes her first sword strike a guaranteed guard-piercing crit; her 2-piece Undefeated set (`One Cut Drawn Out` + `Return to the Scabbard`) adds +12% crit damage per second she waits without attacking, makes her first cut unevadable, and re-arms `No Second Cut` after 3 seconds of stillness; and Ring of Unbroken Edges (`Lingering Afterimage` + `Unbroken Edge Aura`) stops her Afterimages from ever decaying! That is a spine-tingling duel concept.\n\nIn the actual compiled build, however, **Ten Thousand Swords Return (`only_tag='sword'`) deletes 6 of her 11 combat arts (`only_tag_stripped = 6`)**—stripping `Answering Peal`, `Chain Arc`, `Sundering Wedge`, `The Chain Carries It Down`, `Coiling Thrust`, and `Needle Rain`! Losing those six arts leaves her with 2 dead scoped mods (`drawn-out-edge` `[slow]` and `hundred-blades` `[curse]`), removes her Sundered and Bleed triggers that empower `Phantom Sword`, `Flying Sword`, and `Flying Blade Retinue`, and still wastes 75% of Ten Thousand Swords Return's per-sword-artifact bonus because she carries only one sword! Even worse, her surviving flying-sword summons keep chipping away while her set wants quiet 3-second drawn-out pauses. The result: an 'undefeated' stage-2 Great Sect war legend drops below Nguyên Anh median to **57,093 Elo (40.0% realm, 0.991x median)**—losing to her own stage-1 Thunder Hall colleague Lệ Tiêu Hồn by nearly 10,000 Elo.",
+      "how_to_improve": "Remove Ten Thousand Swords Return (or rebuild her techniques strictly around pure `sword`-tagged Metal iaido canons while carrying a second paired sword) so `only_tag_stripped` drops from 6 to **0** and her 2 dead scoped mods vanish. Replace summon-spam flying blades with sharp Metal sword-duel arts that harmonize with Return to the Scabbard's 3-second draw-out window, lifting an undefeated Nguyên Anh s2 war elder to her rightful ~65k–69k Elo tier.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Late-Night Sheathe (Dạ Lan Quy Sao) — Pure Metal-Sword Composed parry art that holds her attacks for 2 s while banking 2 Afterimages and accelerating Return to the Scabbard's re-arm clock so she can unleash repeated guaranteed-crit No Second Cuts mid-duel."
+        ],
+        "new_items_or_sets": [
+          "Trophy-Wall Right Wing Interaction (pm-right-wing-fan) — Optional boss-encounter hook referencing Sử Hoành Dực's stolen fan hanging in her room: challenging Cố Dạ Lan to reclaim it triggers an honorable sword-only duel phase where she fights at peak undefeated focus."
+        ],
+        "new_effects_or_systems": [
+          "Iaido / Pause-Burst AI Cadence Flag — Add an AI behavior preference (`prefer_scabbard_reset`) for Return to the Scabbard duelists like Cố Dạ Lan and Thang Vô Tạ so their auto-duel AI intentionally pauses briefly to trigger their huge re-armed opening crit instead of blindly spamming cheap cooldowns."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her Dạ Lan Sword + The Undefeated (`One Cut Drawn Out` + `Return to the Scabbard`) + Lingering Afterimage iaido concept is lethal, stylish duelist craft.",
+        "biggest_gap": "Ten Thousand Swords Return strips 6 of her 11 arts at compile time, leaves 2 dead mods, and sinks an undefeated stage-2 war elder below Nguyên Anh median (0.991x)."
+      }
+    },
+    "ngu_tran_bac": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Ngũ Trấn Bắc brings great military flavor as Thiên Xu Tông's hawkish master of Dao Quang Hall—a war-writ commander drumming his troops forward and driving a spear into the enemy's weakest line. His complete 3-piece **Drum, Flag and Spear** set (`Beat to Quarters` triggering a free Physical muster strike on summon/formation casts -> `The Weakest File` piercing 40 resistance for spear arts and summons for 6 seconds) tells a clear battlefield story, and his lore quest hunting Lôi Vô Danh's hidden Armoured Horse banner gives him strong narrative momentum.\n\nMechanically, however, four structural leaks drag this Nguyên Anh stage 0 war elder down to **52,659 Elo (15.0% of Nguyên Anh, 0.914x median)**—losing to Kết Đan Lục Thanh Sam by 11,800 Elo and barely inching past Kết Đan clan landlord Ôn Trọng Lương! First, his gear invests massive itemization budget into **companion stats** (`+43% companion attack`, `+10% companion power`, `+10% companion speed` across his Drum, G4 War Flag, and 2-piece set), yet he owns **zero spirit beasts** and commands only a single 9-second-cooldown `Stone Warden Call`! Second, War Drum of the Seventh Star carries a **dead scoped mod (`art_speed_pct +10 [artifact]`)** with zero artifact-tagged arts, while War Flag's `+24% stack_effect_pct [tho, buff]` barely sees any Earth buff stacks. Third, he slots **Earth Vein Tap** ('no linh lực regeneration while no formation stands') with **only ONE formation art** (`The Pivot Does Not Turn`). Fourth, Mountain Stance and Mountain Root Stance collide for his single stance slot while fast arts (`Coiling Thrust`, `Bone-Turning Palm`) interrupt the Composed waiting clock of `The Seventh Star Falls`.",
+      "how_to_improve": "Fix the summon/formation economy so his war-kit actually commands an army: add a second war-formation/summon canon (such as Boundary Stele Array or a Thiên Xu Vanguard Summon art replacing Mountain Bone Body Art) to reliably keep Earth Vein Tap running and give his +43% companion stats real troops to buff! Fix the dead `[artifact]` mod on War Drum of the Seventh Star (switch to `[spear]` or `[formation]` speed), change the War Flag's `[tho, buff]` line to `[tho, debuff]`, and give him a true spear base item once spear bases are added.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fifth-File Vanguard Call (Ngũ Hàng Tiên Phong) — Formation-Summon art summoning a disciplined file of five bronze-armored spear-soldiers for 10 s (striking without breaking Composed for The Seventh Star Falls), instantly making his +43% companion gear and Beat to Quarters roar!"
+        ],
+        "new_items_or_sets": [
+          "Lost Relic Quest: The Armoured Horse Banner (Thiết Mã Chiến Kỳ) — Ties directly to his secret hunt for Lôi Vô Danh's abode: recovering the banner upgrades his 3-piece Drum, Flag and Spear so Beat to Quarters summons an extra armoured cavalry strike every 10 s."
+        ],
+        "new_effects_or_systems": [
+          "Dedicated Spear Base Item Class (`truong_thuong`) — Explicitly called out in his own build note ('sits on the sword base, no spear base yet'): introduce a true Spear weapon base with native pierce/reach rolls so spear masters stop piggybacking on `phi_kiem`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Drum, Flag and Spear 3-piece set mustering troops on formation/summon casts and piercing resistance on The Weakest File captures Thiên Xu's war-hawk marshal vibe.",
+        "biggest_gap": "Pouring +43% companion stats into a 1-summon bar alongside a dead `[artifact]` mod, 1-formation Earth Vein Tap risk, and stance/Composed clashes sinks him to 15.0% Nguyên Anh."
+      }
+    },
+    "tram_tich_duong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Trầm Tịch Dương is a delightfully crusty, deeply clever Karma-Way (`nhan_qua`) boss encounter—Lạc Hà Tông's 550-year-old retired head and treasury keeper who secretly buys up his own sect's debts so he can tear them up once the Lone Duck Ring comes home. His world-balance stature is spot-on: **Nguyên Anh stage 2, 63,871 Elo (Global #13, 80.0% realm, 1.109x median)**, commanding clear veteran authority above his stage-0 successor Tô Vãn Chiếu (57.6k) while remaining well-calibrated among Great Sect elders. What makes fighting him so memorable is his **Double-Ledger Retribution Wall**: every damaging hit you land—AND every hit he blocks behind his ~133 block rating (Layered Earth + Immovable Mountain + Father's Copper + Earthen Gate + 2pc!)—simultaneously ticks up **three clocks**: Sunset Cloud Canon's Glow Clock (+1.5s/hit), Ruin Ledger Scripture's Debt counters (+15% per Debt on `Gathered Ruin Verdict`), and Vô Định Tally's marks! The instant his tally hits 8 marks (or <=50% HP, and a **second time** via `Every Debt Called` at 8 more marks or <=40% HP!), he slams the challenger with a massive Earth-ledger strike AND raises a `2% HP/mark` body shield! Attacking him recklessly literally puts you deeper into debt.\n\nOnly three cleanup bugs keep this awesome 7-art debt-collector fortress from a 9.0 masterpiece. First, he carries **three dead scoped mods**: `tree:3838:attack_pct['slow']` (zero `slow`-tagged arts on Immovable Mountain) AND **+44% dead Earth-buff stack effect** across his unique G4 `Vô Định Tally` (`+24%`) and `Father's Copper` (`+20%`) because his 7 arts lay Earth *debuffs* on the foe and generate zero Earth *buffs* on himself! Second, Immovable Mountain's downside ('art speed modifiers do nothing for you') quietly neutralizes Ruin Ledger Scripture's `+12% art_speed_pct [curse]`.",
+      "how_to_improve": "Fix the two dead `[tho, buff]` mods on Vô Định Tally and Father's Copper by switching them to `[tho, debuff]` (boosting his Sunset Cloud Earth stacks and Last Light on the Field!) or curse/status effect (amplifying Ruin Ledger's Fray/Sunder/Stagnation!). Also either add the `slow` tag to Sinking Weight so Immovable Mountain's `+22.5% [slow]` attack wakes up, or swap Immovable Mountain for a Karma/Block keystone that doesn't erase Ruin Ledger's +12% curse casting speed.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Foreclosure Seal (Thúc Trái Ấn) — Karma-Earth ward/curse art that converts every 2 active Debt or Tally marks into a brief Chaos-Earth counter-thorn and applies 1 Earth buff stack, waking both of his unique Earth-buff lines if kept."
+        ],
+        "new_items_or_sets": [
+          "Unworn Mirror of the Second Seat (Nhị Tòa Kính — Treasury Vault Hook) — Tying to his set story and secret bond-buying: helping Trầm Tịch Dương pay off Lạc Hà's debt to Phan Vật Hoa lets him tear up the notes in a world event and rewards the player with a rare Karma-Way relic."
+        ],
+        "new_effects_or_systems": [
+          "Visible Debt-Tally Abacus Counter UI — Show a glowing 8-bead copper abacus beside Trầm Tịch Dương that clacks forward on every hit or block, building palpable dread as bead 7 -> 8 triggers Every Debt Called!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every hit or block advancing his Glow Clock, Ruin Ledger Debt, and twice-called Vô Định Tally shield-nuke creates an unforgettable Karma-accountant boss fight at ideal 1.109x stature.",
+        "biggest_gap": "Three dead scoped mods (+44% `[tho, buff]` on two G4 uniques plus `[slow]` on Immovable Mountain) and Immovable Mountain canceling his curse art speed leave easy power on the table."
+      }
+    },
+    "lang_hong_tieu": {
+      "score": 3.0,
+      "verdict": "broken",
+      "deep_dive": "Lăng Hồng Tiêu is a glaringly **broken** build hiding behind a wonderful character persona. In lore, she is a charismatic, wine-drinking Tier A Wandering Crimson-Cloud Sword Beauty (`mi_luc:92`, Nguyên Anh stage 0, Way of Carefree Mirth `tieu_ngao`) feared by sect bullies across three regions—the exact kind of roguish senior-sister mentor players fall in love with! In the actual compiled data, however, her build sheet is a hollowed-out mismatch from top to bottom.\n\nCount the structural failures: (1) Her **Main Tier 3 Canon (`thien_hoa`, Layer 13/15) unlocks ZERO combat arts (`Unlocks: -`)**, providing just three generic passive lines; (2) **HER ENTIRE ĐẠO ĐỒ TREE IS DEAD!** She takes **KEYSTONE `Fire Feeds Fire` (`+120% Burn effect, +30% Fire attack, Burn never expires`)** plus five Fire notables (`Fire Start`, `First Spark`, `Fire Root`, `Scorching Sun`, `Sun Crow's Wing`), accumulating **9 DEAD SCOPED MODS** against just 4 matched mods (`focal_layers = 2`!)—because **ZERO of her 8 combat arts deal Fire damage or apply Burn!!** Every single art she casts is Physical or Metal (`Afterimage Sword Canon`, `Contract Sword Canon`, rolled `Flying Sword Strike`, and a generic Physical `Gourd Spout`); (3) Despite being a famous Nguyên Anh rogue legend, she carries **zero unique artifacts and zero sets**—just three generic base G4 slots! Surviving at 56,201 Elo (35.0% Nguyên Anh, 0.976x median) solely on raw Nguyên Anh stat inflation and unboosted Afterimage/Contract arts while her entire Main Canon and passive tree sit lifeless is the definition of a broken build.",
+      "how_to_improve": "Give Lăng Hồng Tiêu a real rebuild worthy of a headline Nguyên Anh Sword Heroine: (1) Replace her empty 0-art `thien_hoa` Main Canon with a live Crimson-Flame Sword Canon (or add Fire-Sword dual-tagging like Gale-Edge Sword Heart!) so every sword slash actually deals Fire/Burn and immediately lights up all 9 dead mods in her Fire tree + Fire Feeds Fire!; (2) Replace her 3 generic base G4 items (removing goofy `Gourd Spout`) with a signature rogue 2–3 piece 'Crimson-Cloud & Plum-Wine' G4 set tying directly into her `tieu_ngao` Carefree Mirth crits and plum-wine drinking lore.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Crimson-Vault Flame-Edge Canon (Hồng Tiêu Hỏa Kiếm Kinh) — Tier 3 Rogue Fire-Wind Sword Canon whose passive grants every `sword` art the `fire` tag and lays 1 Burn stack on crit, instantly bringing all 9 dead Fire-tree mods and Fire Feeds Fire to roaring life!"
+        ],
+        "new_items_or_sets": [
+          "Artifact Set: Roadside Plum-Wine & Crimson Vault (Mai Tửu Hồng Tiêu, 3/3 G4 unique set: Soaring Crimson Blade + Three-Bowl Plum Gourd + Gale-Cinder Cloak) — 3pc 'Laugh Off the Seal': critting a burning foe with a sword art restores 3% HP/Qi and cleanses 1 seal or Slowed Time stack."
+        ],
+        "new_effects_or_systems": [
+          "Zero-Art Main Canon & Majority-Dead-Tree Compiler Error — Fail build verification whenever a character's Main Canon unlocks 0 combat arts OR when >50% of their Đạo Đồ tree mods are dead scoped mods (9 dead vs 4 matched here!)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her swaggering, bully-hating, plum-wine-pouring wandering sword-beauty fantasy has huge player-favorite heroine potential.",
+        "biggest_gap": "A 0-art Main Canon, generic base G4 gear, and 9 dead Fire-tree mods (including a completely dormant `Fire Feeds Fire` keystone on a 0-Fire-art kit) render her entire build skeleton broken."
+      }
+    },
+    "tieu_lac_anh": {
+      "score": 3.5,
+      "verdict": "flawed",
+      "deep_dive": "Tiêu Lạc Anh suffers from the **exact same catastrophic tree-vs-kit disconnect** as Lăng Hồng Tiêu, turning a fierce Tier A Lạc Hà Tông sword-duelist heroine into a mechanically incoherent spreadsheet. Her lore and thesis paint an exhilarating, reckless duelist commanding Lạc Hà's Crimson-Sash patrol ('explodes across the sparring terrace in cascading Sunset-Edge sword arcs, breaking hesitant guards'), yet her compiled build pairs **11 pure Earth, Metal, and Wood arts** (`Sunset Cloud Canon`, `Hundred-Blades Canon`, `Autumn Water and the Long Sky`, plus rolled `Flying Sword Strike`) with a **100% FIRE Đạo Đồ TREE**!\n\nLook at the damage in her audit: **8 DEAD SCOPED MODS** vs only 8 matched mods (`focal_layers = 3`, `focal_tag = debuff`)! Her headline keystone **Fire Feeds Fire (`+120% Burn stack effect, +30% Fire attack, Burn never expires`)** and four of her five notables (`First Spark`, `Fire Root`, `Scorching Sun`, `Sun Crow's Wing`) are **completely dead** because she has **ZERO Fire arts and ZERO Burn generators**! Compounding that disaster, she wears three generic base G3 items with no unique Crimson-Sash blade, runs two competing Field stances (`Sunset Cloud` and `One Colour`), leaves `Geese Line` dormant without a standard, and sits at a sluggish **36,218 Elo (57.6% Kết Đan, 1.024x median)**—more than 6,000 Elo behind Lạc Hà elder Hình Trọng Sơn (42.5k) despite being a Tier A stage 2 sword champion.",
+      "how_to_improve": "Make a clean architectural choice so all 8 dead mods come alive immediately: either align her Đạo Đồ tree with her actual Earth-Metal Lạc Hà canons (moving to a Metal/Sword or Earth-Crit tree with Keen Edge / Sword Rainbow and pruning her 11-art bar down to 7–8 crisp Sunset + Hundred-Blades arts), OR replace `Autumn Water and the Long Sky` with a real Fire-Sword Sunset-Edge auxiliary canon so her Fire root (`hoa:76`) and Fire Feeds Fire keystone actually ignite her blades! Also give a Tier A Kết Đan s2 heroine at least one bespoke Crimson-Sash sword relic.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Falling-Petal Sunset Cut (Lạc Anh Tàn Chiếu Trảm) — Fast Fire-Metal sword art that lays 3 Burn stacks and converts 2 Earth stacks on the foe into instant Crimson-Flame sword crits, bridging Lạc Hà's Sunset Cloud canon with her Fire root and Sword Heart."
+        ],
+        "new_items_or_sets": [
+          "Crimson-Sash Patrol Blade (Hồng Đới Tuần Kiếm, G3 unique replacing base G3 phi_kiem) — Grants +16% sword attack, +8% Fire/Metal crit chance, and triggers a free Fire-Petal cut whenever Sundering Wedge cracks a foe's guard."
+        ],
+        "new_effects_or_systems": [
+          "Elemental Tree-to-Art Mismatch Gate — Automatically block any character build whose Tree Start element and Keystone element (`hoa` / Burn) have 0 matching combat arts in their compiled kit (catching both Lăng Hồng Tiêu and Tiêu Lạc Anh at export time)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her reckless, guard-breaking Crimson-Sash duel-captain personality and Lạc Hà martial-pride tension give her great rival-heroine energy.",
+        "biggest_gap": "Her entire Fire Đạo Đồ tree—including Keystone `Fire Feeds Fire`—produces 8 dead scoped mods on an 11-art Earth/Metal bar with zero Fire arts or Burn stacks."
+      }
+    },
+    "le_tieu_hon": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Lệ Tiêu Hồn is an absolute juggernaut of demonic encounter design—Thính Vũ Lâu's chilling Soul-Vault & Thunder-Hall master who achieves **Global #8 (66,655 Elo, 90.0% Nguyên Anh, 1.157x median)** with **24 matched scoped mods, zero dead scoped mods, 5 focal Thunder layers, and ZERO keystones!** Unlike his sect head Mạnh Dạ Vũ, Lệ Tiêu Hồn actually possesses a potent **Thunder root (`loi:84`)**, unlocking the full volcanic fury of `Thunder in the Rain Canon` (`The Chain Carries It Down`, `Rain Before the Peal`'s delayed bolt, `Chain Arc`, `Answering Peal`) alongside `Lightning-Rod Sword` (`Overload Form` +25% art speed/+15% crit, `Capacitor Palm`, `Sword Raised to the Cloud`) and `Nine Seal Ledger`.\n\nUnpack WHY his combat engine is pure boss-design brilliance: it is a self-feeding **Curse -> Slow -> Infinite Thunder -> Bolt-Extended Curse -> 6x Execute** death spiral! `Frozen Hour Seal`, `Ambush Talisman`, `Branding Seal`, and `Sundering Wedge` pile 2+ curses and Slowed Time onto the challenger; his 2-piece **Keeper of Kinh Lôi Mạch** set (`Branded to the Vein`) marks any foe carrying 2+ curses so **every single Lightning bolt extends EVERY curse on them by +1 second**; simultaneously, Seal of the Ninth Tribulation (`Verdict Stands`) guarantees that **Thunder debuffs on a Slowed foe NEVER EXPIRE**; and once the victim drops below 50% HP carrying 6 Thunder stacks, **`Ninth Verdict`** (tagged `slow`!) procs **`Heaven's Hammer` (`Heaven's Verdict`: +20 L5 below half HP!)** and crashes down for a **6x Lightning execution**! Two small cleanups would polish him to perfection: his 13-art bar is the widest in the cast and includes `Bronze Answers` (explicitly restricted to roots *without* Thunder!), and his 66.6k Elo out-ratings his own stage-2 Sect Head Mạnh Dạ Vũ by 8.8k—though that's an argument to fix Mạnh rather than dim this masterpiece.",
+      "how_to_improve": "Prune the root-contradicting `Bronze Answers` art (and 1–2 overlapping low-impact slots like `Sword Raised to the Cloud`) to tighten his sprawling 13-art bar into a lethal 10-art Curse-Thunder execution engine. Add one fitting Soul-or-Thunder Đạo Đồ notable/keystone if desired (keep power neutral so he stays right around ~1.15x–1.18x Nguyên Anh), and surface his secret forbidden soul-lamp for Mạnh Dạ Vũ as a dramatic campaign quest hook.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Vault-Keeper's Soul-Bolt (Hồn Khố Dẫn Lôi) — Hybrid Thunder-Soul seal art that replaces root-mismatched Bronze Answers, directly connecting his Soul Way (`hon`) and Soul Vault role to his Lightning-extended curses."
+        ],
+        "new_items_or_sets": [
+          "The Head's Unlawful Soul-Lamp (Tông Chủ Mật Hồn Đăng — Secret Quest Relic) — Referencing his explosive secret (keeping a forbidden soul-lamp for Mạnh Dạ Vũ): discovering it in Kinh Lôi Mạch lets a player blackmail Lệ Tiêu Hồn or shatter Mạnh's grip over the Tower."
+        ],
+        "new_effects_or_systems": [
+          "Curse-Extension Lock Telegraph — Visual crackling purple-violet lightning chains around a player's debuff bar whenever `Branded to the Vein` + `Verdict Stands` locks Slowed Time and Thunder stacks, signaling an urgent window to cleanse before `Ninth Verdict` hits at 50% HP."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His Curse -> Slow -> Infinite Thunder (`Verdict Stands`) -> Bolt-Extended Curses (`Branded to the Vein`) -> 6x `Heaven's Verdict` execute loop hits Global #8 with 0 dead mods and 0 keystones.",
+        "biggest_gap": "His sprawling 13-art bar still carries non-Thunder `Bronze Answers` despite his `loi:84` Thunder root, and he has no direct Soul-Way mechanical hook beyond Branding Seal."
+      }
+    },
+    "hua_thanh_dao": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Hứa Thanh Đào brings warm, restorative charm as Tùng Đào Cung's Ageless Peach-Blossom Grand Alchemist Heroine—and her macro Elo placement (**Nguyên Anh stage 1, 65,781 Elo, Global #10, 85.0% realm, 1.142x median**) sits right in the dignified Grand Elder band. Her bespoke auxiliary canon, **Shang Mountain Lingzhi Canon**, adds genuinely lovely flavor to the Tùng Đào shell: `Lingzhi Spores` seeds 3 spores onto the foe that ripen each second into Wood stacks and 1.5% HP bursts, continuously triggering `Answering Wave`, `Ten Thousand Pines Answer`, `Second Spring`, and `Harvest Bloom`.\n\nBeneath that pleasing surface, however, three substantial craft issues keep her firmly in solid rather than strong. First, as a **Tier A Nguyên Anh Grand Elder Heroine**, she wears **ZERO unique artifacts and ZERO sets**—just three bare generic base G4 items (`huong_lo`, `dao_bao`, `nhan`)! That she still beats her own stage-2 Sect Head Đàm Tùng Lại (62.4k, wearing full 3/3 G4 Pine Waves Regalia!) while wearing bare generic gear is another clear sign of how overtuned `Ageless Pine` + `Rooted Form` + `Harvest Bloom` + `Lingzhi Spores` sustain-Chaos loops are. Second, **Ageless Pine's unique effect ('Wood buff stacks never fall off') and Pine Wave True Canon's `stack_duration_pct ['moc', 'buff']` are BOTH DEAD** because none of her 10 arts generate Wood buff stacks (she generates only Water buffs and Wood debuffs, with no `Water Begets Wood`!). Third, `Rooted Form` still risks blocking `Rain Through the Needles` from setting its Pine Rain field, and four of her six tree notables are non-combat herb/breakthrough/cultivation nodes.",
+      "how_to_improve": "Give this Grand Elder Heroine a true 2- or 3-piece **Peach-Blossom Cloister** G4 unique alchemist set (replacing her 3 generic base G4 slots!), swap out dead-passive `Ageless Pine` for `Water Begets Wood` (immediately waking Pine Wave's dead Wood-buff duration mod and tying her Water buffs cleanly into her Wood healing!) or a Genesis (`tao_hoa`) elixir keystone, and resolve the `Rooted Form` vs `Pine Rain` state conflict so her sustain feels crafted rather than carried by raw stat-stick HP.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Peach-Sap Vein Mend (Đào Nhựa Dưỡng Mạch) — Genesis-Way (`tao_hoa`) Wood-Water elixir art referencing her 300-year oath to heal the scarred border spirit-vein: grants 3 Wood buff stacks and converts overflow healing into a gentle sap-ward rather than Harvest Bloom Poison-Chaos nukes."
+        ],
+        "new_items_or_sets": [
+          "Artifact Set: Spirit-Peach Cloister (Linh Đào Đan Cụ, 3/3 G4 unique set: Peach-Bough Censer + Sap-Silk Robe + Scarred-Vein Jade Ring) — 3pc 'Three-Hundred-Year Sap': whenever Lingzhi Spores ripens and heals her, grants 1 Wood buff stack and refunds 1.5% linh lực."
+        ],
+        "new_effects_or_systems": [
+          "Tier A Nguyên Anh Unique-Gear Floor — Audit rule ensuring every Tier A Nguyên Anh Grand Elder or Heroine carries at least 2 named/bespoke relics instead of three generic base G4 placeholders."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Shang Mountain Lingzhi Canon's ripening spores pulsing heals into Answering Wave and Ten Thousand Pines Answer gives her a soothing, distinctive alchemist rhythm.",
+        "biggest_gap": "Wearing bare generic base G4 gear with a dead Ageless Pine Wood-buff rule and dead canon mod, she still out-ratings her own full-regalia stage-2 Sect Head via raw regen-Harvest scaling."
+      }
+    },
+    "hoa_trieu_duong": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Hoa Triêu Dương is the first Great Sect Tong Chu across waves 1–4 who actually hits the **exact right Great Sect Head power stature!** At Nguyên Anh stage 0 with **64,871 Elo (Global #11, 82.5% realm, 1.126x median)**, zero dead scoped mods, and 5 focal Fire layers, she stands cleanly above her War Elder Sử Hoành Dực (62.6k) and just a breath behind her elder stage-1 Grand Elder Nhiếp Tẫn Sa (65.8k)—textbook faction hierarchy! Even better, unlike Sử Hoành Dực cloning Nhiếp's kit, she carves out an unmistakable imperial Phoenix-Music identity through **Nine Shao Phoenix Advent** (Tier 3 movements 1–8 culminating in a 2-second art-lock on Movement 8!) and **Undying Ember Lantern** (`Embers Never Die`: **her Burn CANNOT be cleansed**—cleanses strip her own Fire buffs instead—paired with her 20% Qi reserve `Lantern of the Long Burn` making her very first Burn batch **never expire**!). Her 2/3 Five-Virtue Regalia (missing `Wutong Seal`, kept up on the ridge by Vu Ngô Đồng!) also injects delicious internal sect politics straight into her gear.\n\nThree specific mechanical snags hold this imperial showstopper back from a 9.5 masterpiece. First, just like Tô Cẩm Loan (`#040`), `Nine Shao Next Movement` explicitly resets to Movement 0 if any other `song` art fires—and she slots **`The Phoenix Sings on the High Ridge` (`tags=[fire,song]`)** on a 6-second cooldown, constantly risking an accidental symphony reset! Second, her build thesis celebrates Five-Colour Plumage, yet because she swapped out `Morning Sun Feather Fan` for `Nine Shao Advent`, she owns **zero `fan`-tagged arts**, forcing repeat-colour penalties (`+10 L5 / 15% heal` instead of `+20 L5 / 30% heal`)! Third, she runs both `Ash Rebirth` and `Nirvana` (eating Nirvana's -30% healing taken right across her four Phoenix healing notables!) on a sparse 5-node Đạo Đồ tree.",
+      "how_to_improve": "Make two crisp adjustments to turn Phượng Minh's Sect Head into a 9.5/10 icon: (1) Exempt `The Phoenix Sings on the High Ridge` from resetting Nine Shao (or tag Nine Shao's 1st/5th/8th movements so Phoenix Song harmonizes with the Shao pipes!) AND let `Fan of the Morning Sun` grant a quick `fan`-tagged phoenix art so she naturally completes all five pure Plumage colours; (2) Swap `Nirvana` (-30% healing taken) for a Great Sun (`thai_duong`) Solar/Fire keystone and expand her sparse 5-node tree to 8–10 Nguyên Anh nodes.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Morning-Sun Fan Sweep (Triêu Dương Khởi Phiến) — Quick `fire,fan` art attached directly to her unique G4 Fan of the Morning Sun, finally supplying the missing 5th Plumage colour without cutting Nine Shao or Ashen Phoenix."
+        ],
+        "new_items_or_sets": [
+          "Ridge Schism Quest: Wutong Seal Reunion (pm-wutong-seal, 3/3 Five-Virtue Regalia) — Reconciling the Fire Court and Vu Ngô Đồng's Wutong Court completes The Phoenix Comes with Stately Grace, making Movement 8 of Nine Shao automatically trigger a pure 5-colour Plumage burst."
+        ],
+        "new_effects_or_systems": [
+          "Harmonized Song-Canon Exception — Allow faction-paired canons (`Five-Virtue Phoenix Canon` + `Nine Shao Advent` / `Shao Remnant Score`) to treat `phoenix-sings-high-ridge` as a legal interlude that advances or preserves Shao movement count instead of resetting it to 0."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her un-cleansable, never-expiring Burn (`Undying Ember Lantern` + `Long Burn Light`), Nine Shao symphony, and spot-on 1.126x Tong Chu Elo make her the best-calibrated Great Sect Head so far.",
+        "biggest_gap": "Phoenix Sings on the High Ridge (`song`) risks resetting her own Nine Shao sequence, she lacks a `fan` art for pure 5-colour Plumage, and Nirvana taxes her healing notables by -30%."
+      }
+    },
+    "tham_han_giang": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Thẩm Hàn Giang is a rugged, immediately likable Băng Tâm elder—the frost-coast voice in the Hall of Cold Law who wears a seal-oil coat and coast wine gourd straight into the aristocratic inner halls to remind them who pays the taxes. His compact **6-art Ice-Sword kit** (`Jade Vessel Ice-Heart Canon` + `Snow Plum Sword`: `Five Petals of Cold` multi-hit frost -> `Hidden Fragrance` decoy afterimage -> `Plum Falls on Snow` 1-second clock-stop!) paired with his complete 3-piece **Ice-Fisher's Three** set (`Second Wind on the Ice`: at 50% HP, regains 20% HP + 25% Qi over 4 seconds and loads +1 Ice stack onto his next 5 Snow Plum arts!) delivers a clear, memorable 'outlast then plum-cut' brawler rhythm.\n\nWhy, then, does this Nguyên Anh stage 0 hall master dip down to **54,198 Elo (25.0% of Nguyên Anh, 0.941x median)**? One unmistakable keystone blunder explains almost the entire gap: he invests his lone keystone in **Ebb Tide**, whose two massive offensive scalers—**`attack_pct +37.5 [thuy]` and `art_speed_pct +62.5 [thuy]`**—are **BOTH DEAD SCOPED MODS!** Every single one of his six combat arts is pure Ice (`elem/ice`, `tags=[cold,...]`) with **zero Water (`thuy`) tags!** That means he suffers Ebb Tide's **-15% maximum linh lực** penalty solely for a once-per-fight 30% Qi refill (which his own 3-piece set ALREADY covers with +25% Qi at 50% HP!), while throwing away a keystone's worth of attack and cast speed.",
+      "how_to_improve": "Swap Ebb Tide immediately for **Frost Seal** (permanent Ice stacks at 10+, +150% Ice debuff effect, +300 Cold pen!) or a Cold-Sword tempo keystone—that single change eliminates both dead scoped mods, removes the redundant -15% max Qi tax, supercharges his Snow Plum Ice-stack bursts, and should vault Thẩm Hàn Giang straight from 54.1k (0.941x) into a muscular ~60k–63k Elo (~1.06x) worthy of Băng Tâm's Hall of Cold Law!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ice-Hole Cleave (Băng Huyệt Nhất Đao) — Water-Ice dual-tagged coastal sabre/sword art attached to Ice-Hole Blade: breaks through frozen shields and grants a brief chill-leech burst, giving coastal Băng Tâm elders a true Water-Ice bridge."
+        ],
+        "new_items_or_sets": [
+          "Double-Entry Frost-Coast Tax Ledger (Hàn Ngạn Song Sổ) — Narrative intrigue item referencing his secret forty-year double tax books: uncovering it lets players back Thẩm Hàn Giang's coast faction in Băng Tâm's succession struggle or expose him to Sở Ngọc Hồ."
+        ],
+        "new_effects_or_systems": [
+          "Ice-vs-Water Tag Clarification Lint — Automatically warn when a pure `bang`/`cold` Ice cultivator picks a `thuy`-scoped keystone like Ebb Tide (`[thuy]` attack/speed) so variant-element builds don't silently lose 100% of their keystone stats."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His rugged Ice-Fisher's Three Second Wind (20% HP + 25% Qi + boosted Snow Plum cuts at half health) gives Băng Tâm's coastal faction a gritty, memorable melee identity.",
+        "biggest_gap": "Both of Ebb Tide's flagship stat lines (`+37.5% attack` and `+62.5% art speed [thuy]`) are completely dead on his pure Ice (`cold`) 6-art bar while still taxing -15% max Qi."
+      }
+    },
+    "co_lang_suong": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Cố Lăng Sương holds a captivating, stoic place in Băng Tâm lore as the 640-year-old secluded Grand Elder keeping watch on Ice Cliff since 1010—and mechanically she finally brings `Heart in the Jade Vessel`'s coolest hidden interaction to life! By pairing `Jade Vessel Ice-Heart Canon` with `Frost Lotus Array Canon`, she locks **`Lotus Seal Ground`** (permanent Ice/Slowed-Time Field) directly around **`Heart in the Jade Vessel`** into the combined `jade-vessel-sealed` stance! On top of that, `Glacier Bastion` grows her stance ward by +1%/s while her Field stands, and her complete 3-piece **Glacier Vigil** set (`The Peak Does Not Move`) pumps her stance ward by **+3% of its peak every second with no ceiling** while Composed in her Field—punishing anyone who manages to crack it with 4 Ice stacks and 1 second Off Guard!\n\nYet her combat telemetry reveals a glaring Grand Elder pacing flaw: a **Nguyên Anh stage 2 Great Sect Grand Elder** (`tran_phap:9`, three unique G4 artifacts!) drops to **52,840 Elo (17.5% of Nguyên Anh, 0.917x median)**—behind Kết Đan lumberjack Lục Thanh Sam (64.4k) and essentially tied with Kết Đan clan toll-keeper Ôn Trọng Lương (52.3k)! Why? Because **4 of her 5 combat arts have `c_art = 0`**, leaving `Rime Lotus` (6s CD, `c_art 1.6`) as her ONLY direct offensive spell! She builds an astronomical glacier wall, starts paying 1% Qi/s past 10 seconds Composed, and simply lacks the offensive lethality to punish Nguyên Anh threats—compounded by a **dead scoped mod on her unique G4 `Seal of the Last Order` (`stack_effect_pct +25 [tho, buff]`)** (an Earth-buff stat on a pure Ice Grand Elder!) and zero compiled wards despite `+26% ward_efficiency_pct`.",
+      "how_to_improve": "Fix `Seal of the Last Order`'s dead `[tho, buff]` mod immediately (change to `[bang, debuff]` or `body_shield_pct`), give her one decisive Ice-Formation shatter or Keeping-Way (`thu_keep`) counter-strike art that scales off her massive Glacier Vigil stance ward (so she isn't relying solely on 6-second Rime Lotus!), and slot one Băng Tâm reserved glacier ward to utilize her +26% ward efficiency. That turns an inert glacier wall into a terrifying ~64k–68k Nguyên Anh s2 Grand Elder.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Avalanche of the Silent Peak (Băng Bích Đổ) — Keeping-Way (`thu_keep`) Ice-Formation counter-art (7 s CD) that fires a massive Cold shockwave equal to 35% of her current stance ward without ending `jade-vessel-sealed`, giving her glacier fortress a real kill condition."
+        ],
+        "new_items_or_sets": [
+          "Fixed Seal of the Last Order (`bt-last-order-seal`) — Replace dead `stack_effect_pct +25 [tho, buff]` with `stack_effect_pct +25 [bang, debuff]` and a Keeping-Way passive: while Composed past 10 s, enemies who strike her glacier ward suffer a 0.5 s cooldown chill."
+        ],
+        "new_effects_or_systems": [
+          "Stall-Tank Offensive Budget Check — Flag Nguyên Anh bosses where >=80% of slotted arts have `c_art = 0` so defensive vigil masters still carry a readable, ward-scaled win condition instead of bleeding out in low-Elo stalemates."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Merging Lotus Seal Ground with Heart in the Jade Vessel underneath Glacier Vigil's uncapped stance-ward growth creates a majestic, immovable Ice-Cliff Grand Elder aesthetic.",
+        "biggest_gap": "Having only 1 direct-damage art out of 5 plus a dead `[tho, buff]` mod on her G4 unique seal drags a stage-2 Great Sect Grand Elder down to 17.5% Nguyên Anh (0.917x)."
+      }
+    },
+    "chu_tinh_khu": {
+      "score": 4.0,
+      "verdict": "flawed",
+      "deep_dive": "Chu Tinh Khu has a great geopolitical hook as Thiên Xu Tông's Bắc Thần Điện star-reading liaison who spotted the eclipsed star over the Pivot alongside Thẩm Bắc Thần and can't get an audience with Từ Nhật Minh. Unfortunately, her compiled combat build is a pileup of **four unrelated, self-contradictory items and keystones** that sink her to **52,293 Elo (12.5% of Nguyên Anh, 0.908x median)**—dead even with Kết Đan clan head Ôn Trọng Lương!\n\nLook at how every piece works against the next: (1) She equips **KEYSTONE `3726` Open Sky** ('wards 5% stronger per empty item slot; closes: **artifact power -30%**') while wearing **3 items AND zero compiled wards (`wards=0`)**—so even with `Mirror of the Second Seat` adding `+1 artifact_slots`, she suffers -30% artifact power for zero ward payoff! (2) She equips **`Necklace of Stone Debt`** (`Debt of Stone`: gain Earth buff stacks when an art is paid in **HEALTH**!)—yet **ZERO of her 10 combat arts cost health!** (3) `Mirror of the Second Seat` grants **`Cold Feet`** ('your escape art's first firing comes at cooldown_min')—yet she has **ZERO escape arts!** (4) **Layered Earth** ('your evade counts nothing') erases `Read the Water`'s +25 pp evasion, `Star-Lake Mirror`'s +4 evade, and her `Cautious` trait, while **Earth Vein Tap** ('no Qi regen while no formation stands') rests precariously on a single formation art (`The Pivot Does Not Turn`). Every single slot looks randomly bolted together rather than built for a star-chart seal-keeper.",
+      "how_to_improve": "Strip out all four mismatched pieces cleanly: (1) Drop `Open Sky` and `Layered Earth` (keeping `Read the Water`'s evasion live!) and either add Boundary Stele / Armillary formation arts for `Earth Vein Tap` or swap to a Star/Seal keystone; (2) Replace `Necklace of Stone Debt` (0 HP-cost arts!) and `Mirror of the Second Seat` (0 escape arts!) with real Seal/Star artifacts (like `Ledger Seal`, `Echoing Ring`, or a bespoke Bắc Thần Star-Chart mirror) plus a real Thiên Xu ward; (3) Focus her 10-art bar tightly on Star-Lake Mirror + Nine Seal Ledger + Heavenly Pivot synergy so she lands cleanly around ~57k–60k Tier B Nguyên Anh.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Eclipsed-Star Chart Ward (Thực Tinh Trận Mạc) — Constellation-Way (`tinh_tu`) Earth-Metal formation ward that counts as a standing formation for Earth Vein Tap and pulses orbiting starlight bolts whenever Nine Seal Ledger triggers a Seal."
+        ],
+        "new_items_or_sets": [
+          "Bắc Thần Omen Astrolabe (Bắc Thần Tinh Bàn, G3/G4 unique replacing Mirror of the Second Seat) — Grants +14% seal art speed, +12% formation power, and causes The Star Goes Out to automatically mark the foe with 2 orbiting star-seals."
+        ],
+        "new_effects_or_systems": [
+          "Item-Trigger Prerequisite Lint (`hp_cost`, `escape`, `empty_slot`) — Automatically flag NPCs equipping items whose core trigger requires HP-cost arts (`Debt of Stone`), escape arts (`Cold Feet`), or empty slots (`Open Sky`) when the character owns zero matching arts or wards."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her secret astronomical liaison storyline with Thẩm Bắc Thần—trying to warn Từ Nhật Minh of an eclipsed star over the Pivot—is top-notch world intrigue.",
+        "biggest_gap": "Stacking Open Sky (-30% artifact power, 0 wards), Stone Debt Necklace (0 HP-cost arts), Cold Feet Mirror (0 escape arts), and Layered Earth (deleting Read the Water's evade) collapses her to 12.5% Nguyên Anh."
+      }
+    },
+    "phuong_truc_ngon": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Phương Trực Ngôn is a study in contrast: **A+ mechanical-thematic design trapped inside an under-invested stat chassis!** As Thiên Xu Tông's unbending Chief Judge sitting at the Bridge Court—holding the `Weight of the Heavenly Balance` (`tx-heavenly-weight`, the missing 1/3 piece of `Regalia of the Pivot`!) while still fuming over Doãn Ngọc Hành borrowing it in 1188—her core judicial engine is *chef's kiss*. Every single seal art (`Ambush Talisman`, `Frozen Hour Seal`, `Branding Seal`, `North Star Writ`) triggers **`Weighed`**, slapping an Earth Weight AND **Heavy Breath (+25% enemy art cost)** onto the challenger; that Earth Weight immediately lights up her complete 2-piece **Bridge Court Pair** (`Sentence Stands`), rendering **every curse she lands completely un-cleansable and +50% longer**! Facing a judge who locks un-cleansable Withering, Heavy Breath, and Slowed Time onto you while Branding Seal slices straight through your soul is pure courtroom dread.\n\nSo why is Thiên Xu Tông's Chief Judge languishing near the very bottom of her realm at **50,993 Elo (10.0% of Nguyên Anh, 0.885x median)**—behind Kết Đan Ôn Trọng Lương and Lục Thanh Sam?! Pure under-investment: she has **ZERO Đạo Đồ keystones**, wears **two G3 items** (`Bridge Court Robe` and `Jade`), sits at only **Layer 9/15** on her Main Tier 3 Canon, slots zero wards/reserve arts, and wastes a notable on `Falling Star` (carrying a **dead scoped mod `attack_pct +6 [slow]`** and unused `ward_bill_pct +8`). Her concept is an 8.5—her realm investment drags her down to 6.5.",
+      "how_to_improve": "Keep her awesome `Weighed` -> `Sentence Stands` un-cleansable curse lock 100% intact, and simply give a Tier A Nguyên Anh Chief Judge proper Nguyên Anh stature (~59k–63k Elo, ~1.05x median): (1) Grant her 1 fitting Law/Seal/Earth Đạo Đồ keystone (avoiding evade-killing or empty-slot traps!); (2) Replace dead `Falling Star` (`[slow]`) with a Seal/Soul or Earth-debuff notable; (3) Upgrade her Bridge Court Robe and Jade to G4 (or bump `Heavenly Pivot True Canon` from Layer 9 to Layer 11–12) and add one judicial cast/reserved ward.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Gavel of Impartial Law (Vô Thân Pháp Ấn) — Heaven's-Law Way (`thien_dao`) Seal art that punishes any foe carrying 3+ active buffs by converting their excess buffs into Earth Weights and Heavy Breath, enforcing impartial balance."
+        ],
+        "new_items_or_sets": [
+          "Upgraded G4 Bridge Court Pair (Kiều Đình Song Bảo) — Bump her bench robe and jade to G4 stature and add a subtle judicial ward (+14% HP shield when Sentence Stands locks an un-cleansable curse) so the Chief Judge holds her bench against any Nguyên Anh challenger."
+        ],
+        "new_effects_or_systems": [
+          "Nguyên Anh Keystone & Gear-Grade Floor Check — Warn when a Tier A Nguyên Anh elder has 0 keystones and >=2 G3 artifacts, preventing major narrative authorities like the Chief Judge from falling below top Kết Đan medians."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her Heavenly Weight applying Earth Weights + Heavy Breath to trigger Bridge Court Pair's un-cleansable Sentence Stands curse-lock is razor-sharp judicial design.",
+        "biggest_gap": "Having zero Đạo Đồ keystones, two G3 pieces, a Layer-9 main canon, and a dead Falling Star `[slow]` notable leaves Thiên Xu's Chief Judge down at 10.0% Nguyên Anh (0.885x)."
+      }
+    },
+    "lam_thuy_uyen": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Lâm Thúy Uyển introduces Thúy Vi Tông's dreamy emerald-mist combat style with flair: `Empty Green Wets the Robe` coexists cleanly with `Rooted Form` via combined stance `rooted-haze` (regenerating 2.5% HP and 2.5% Qi every second while dropping Off-Guard Earth stacks!), `Moss in the Returning Light` blooms for double its remaining HoT when struck, and `Haze Walk` (`Step into the Green` +20 evade/decoy/-2s CD, `Haze on the Path` +18 evade) makes her slippery and elusive in mountain fog. Yet as a Game Master evaluating her total package, three major gaps pull this Tier A Heroine down to solid.\n\nFirst, **the Spirit Beast Sovereign owns ZERO spirit beasts!** Her bio, wants, secret, three traits (`Beast tamer`, `Wild-raised`, `Beast-bonded` totaling `+21% companion_health_pct`!), `Crane Bond Rite` (`+8% companion attack`), and canonical Way (`thu` Beasts) all revolve around her mist-leopards and emerald mountain cranes—yet she has **no `Owned Spirit Beasts` entry at all**, relying solely on a temporary 8-second crane spirit once every 20 seconds! Second, she wears **three bare generic base G3 items** with zero uniques or sets, invests four notables into pure non-combat herb/cultivation stats, and takes **Ageless Pine**—whose permanent Wood-buff rule AND Emerald Haze Canon's `stack_effect_pct ['moc', 'buff']` are **COMPLETELY DEAD** (zero Wood-buff generators in her 8 arts!). Third, despite bare base gear, missing beasts, and a dead keystone effect, raw `Ageless Pine` HP/regen + `rooted-haze` + `+38 evade` pushes a Kết Đan stage 1 disciple to **47,154 Elo (95.0% Kết Đan, 1.333x median)**—crushing Great Sect First Elder Hồ Tùng Nguyệt by 5,000 Elo!",
+      "how_to_improve": "Fix both her lore-identity gap and her overtuned regen-evade stat-sticking simultaneously: (1) Give her a real bonded **Mist-Leopard** (or Emerald Mountain Crane) companion (`power_share ~0.4`) so her Beast-Sovereign lore, `+21% companion_health`, and `thu` Way actually exist in combat!; (2) Replace dead-effect `Ageless Pine` (+41.6% HP / +2.52% regen) with a true Beast-Bond or Mist-Evade keystone (and fix Emerald Haze Canon's dead `[moc, buff]` mod by letting Moss or Haze grant 1 Wood buff, or swapping to `[moc, debuff]`), bringing her down from 1.333x to a healthy, thrilling ~39k–42k Kết Đan s1 heroine mark; (3) Replace her generic base G3 bell/robe with a signature Thúy Vi Beast-Sovereign silver bell.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Mist-Leopard Pounce (Vụ Báo Tập) — Wood-Wind Beast-Bond art commanding her bonded mist-leopard to strike from Haze Walk, applying 2 Wood stacks and granting 1 Wood buff stack to wake Emerald Haze Canon."
+        ],
+        "new_items_or_sets": [
+          "Emerald Sanctuary Silver Bell (Thúy Uyển Ngân Linh, G3 unique replacing base G3 chuong) — Grants +12% companion power, +8% evade in Haze, and turns her secret loosened obedience-seals into a loyal 'Uncollared Bond' bonus (+15% companion speed when she evades)."
+        ],
+        "new_effects_or_systems": [
+          "Owned-Beast Requirement Lint — Flag any character carrying `Beast-bonded` (+12% companion HP), `Beast tamer`, or Way `thu` who has zero entries in `Owned Spirit Beasts`, preventing 'Beast Sovereigns' from spawning without their iconic companions."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Her `rooted-haze` merged stance combined with Haze Walk's +38 evade and Moss in the Returning Light's burst-bloom heal showcases Thúy Vi's slippery mist-garden identity.",
+        "biggest_gap": "The 'Spirit Beast Sovereign' owns zero spirit beasts, carries generic base G3 gear with dead Ageless Pine/Wood-buff rules, yet still spikes to 1.333x Kết Đan median via raw regen-evade layering."
+      }
+    },
+    "cat_luu_quang": {
+      "score": 8.5,
+      "verdict": "masterpiece",
+      "deep_dive": "Cát Lưu Quang is an absolute triumph of lean, tactile, unforgettable boss craft—proving once again that a focused **5-art kit** built around one visceral fantasy ('fighting a stubborn star-iron smith at his ringing anvil') eclipses sprawling 12-art bars! Sitting at Kết Đan stage 0 with **39,151 Elo (71.2% Kết Đan, 1.107x median)** and 5 focal Metal layers, his power stature is impeccable for a gritty minor-sect forging master. Walk through his combat rhythm and you can practically hear the hammer ringing: `White Heat` heats his blade red-hot for 4 seconds (every strike splashes a 0.35 Fire hit + 1 Burn and doubles Quench marks against burning foes); `Star-Quench Canon` (`Brittle from Its Own Blow`) quenches enemy Burn stacks into cascading **Quench (Metal) debuffs** AND stamps Quench marks onto attackers whenever he blocks inside `Iron Hide Stance` (+35 block, +120 resist, +1 Metal buff per hit taken!); `Quench Strike` Sunders foes at 3+ Quench marks and supercharges his next Metal blow by +35%; `The Maker's Fold` pays 5% HP for 3 unblockable Quench cuts; and `Ninth Blow` counts every direct hit until the **9th strike explodes for +120% damage**!\n\nOn top of that, his complete 3-piece **Fallen Star Forge** set (`Heat the Edge`) heats his sword +4% pierce per Fire cast until at 5 steps his next sword blow **quenches into a guaranteed crit that wakes `Sky Iron Sings`** on `Three Years' Tax`—making his next 3 Metal strikes ring with bonus **0.45 Lightning bolts** (which also trigger if a Thunder cultivator dares strike his star-iron blade!). Only two tiny scuffs exist: `Star-Brand` carries one dead scoped mod (`stack_effect_pct +20 [hoa, buff]`—he applies Fire *debuffs*, never Fire *buffs*), and reaching 5 Fire casts for `Heat the Edge` with only one 4s-CD Fire art (`White Heat`, slowed by Hundred Refinements's -20% art speed) takes 20+ seconds to quench once.",
+      "how_to_improve": "Keep this jewel of a 5-art blacksmith kit intact and polish its two tiny snags: switch `Star-Brand`'s dead `[hoa, buff]` mod to `[hoa, debuff]` (feeding White Heat -> Brittle from Its Own Blow's Burn-to-Quench conversion!), and tune `Heat the Edge` from 5 Fire art casts down to 3 Fire casts (or let every Burn-to-Quench quench also add +1 Heat step!) so players get to hear `Sky Iron Sings` ring with star-lightning dramatically within every duel.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Bellows-Draft Spark (Phong Tương Dẫn Hỏa) — Fast 2.5 s CD Fire-Metal anvil art (or attachment to Star-Brand) that adds 1 Heat step toward `Heat the Edge` and 2 Burn stacks, accelerating his quench-to-Lightning climax without bloating his crisp bar."
+        ],
+        "new_items_or_sets": [
+          "The Singing Thanh Bách Core (Thanh Bách Tinh Hạch — Secret Quest Relic) — Tying directly to his 400-year secret selling mountain iron as star iron to Thiên Xu: if the player brings him a true fallen star-shard, `Three Years' Tax` upgrades so `Sky Iron Sings` wakes at 3 Heat steps."
+        ],
+        "new_effects_or_systems": [
+          "Anvil-Fold & Forge-Heat Audio-Visual Pips — Display glowing white-hot forge bars (1–5 Heat) and hammer-fold notches (1–9 Ninth Blow) on Cát Lưu Quang's blade so players hear the steel pitch rise before the 9th-fold + Lightning quench crashes down!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "His White Heat -> Burn-to-Quench -> Sunder -> Ninth Blow (+120%!) -> Singing Star-Lightning quench loop turns a 5-art Kết Đan blacksmith into pure combat theater at ideal 1.107x balance.",
+        "biggest_gap": "Star-Brand carries one dead `[hoa, buff]` mod, and `Heat the Edge`'s 5-Fire-cast threshold is slow to reach with only one 4s-CD Fire art under Hundred Refinements (-20% speed)."
+      }
+    },
+    "hang_da_boi": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Hạng Dạ Bôi is a ferocious, adrenaline-pumping desert berserker encounter—achieving **36,682 Elo (59.6% Kết Đan, 1.037x median)** on honest **all-G3 gear** with **zero keystones** and a lean **5-art kit** (5 focal Physical layers)! Everything in his build embodies the bitter desert raider who knelt to Băng Tâm in 1121 and swore never to bend again. Watch his high-wire blood-economy gamble: `Night-Glow Blood Sabre Canon` (`+10% art_cost_health`), `Night Sabre` (`+20% art_cost_health`), `Pay in Blood` (shifting 90% of art Qi costs into HP for +25% Fire damage), `Debt Blade` (5% HP cost, repeating once for every 15% HP missing uncapped!), `Bloodletting Rite` (4% HP cost for 6s of 2% damage leech), and `Blood Casting` (paying Qi shortfalls in HP) all intentionally bleed his own health bar down! Every 5% HP paid or dealt as Bleed fills `Wine in the Night-Glow Cup` (at 5, his next art is free and refunds 20% of paid HP), while breaking his foe to 25% HP fills `The First Night-Glow Cup` for a lethal 3-art leech-frenzy! And his 3-piece **Night-Glow Raider** set (`Cut the Horse First`) turns every 1% missing HP into **+1% more damage on blood-paid arts** plus **4% HP healed on crit**—turning low health into a terrifying, dramatic execution race!\n\nTwo neat craft blemishes keep him at 8.0 strong instead of 9.0 masterpiece. First, `Night Sabre` carries one **dead scoped mod (`stack_duration_pct +20 [kim, debuff]`)** because his 5 arts inflict Bleed, never Metal debuff stacks. Second, both `Tally of the Lost Silver` (`Blood Casting`: `healing taken -50%`) AND his 3-piece `Cut the Horse First` (`heal_taken -50`) impose a redundant `-50% healing taken` penalty (risking double-penalizing his core +65% leech sustain!), and `Shearing Palm` (a Force/Chaos palm) feels slightly off-flavor on a pure Blood-Sabre raider.",
+      "how_to_improve": "Swap `Night Sabre`'s dead `[kim, debuff]` line to `[bleed]` status duration (feeding `Crescent of Red Sand` and `Wine in the Night-Glow Cup`!), deduplicate the overlapping `-50% healing taken` clauses between `Blood Casting` and `Cut the Horse First` so he only takes one clean berserker healing cut (allowing his leech and crit-heals to breathe), and replace off-flavor `Shearing Palm` with a true desert blood-sabre cleave.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Desert Hamstring Sweep (Sa Đao Trảm Mã) — Pure Physical-Fire Blood-Sabre art replacing `Shearing Palm`: costs 5% HP, inflicts Bleed and 1.5 s Slowed Time ('cutting the horse first'), and deals bonus execute damage to foes below 40% HP."
+        ],
+        "new_items_or_sets": [
+          "Buried Hoard of Mai Sa Bảo (Mai Sa Bảo Tàng — World-Quest Treasure) — Referencing his secret desert hoard: unearthing it can finance a Dạ Quang uprising against Băng Tâm Các or unlock his missing 'Blood Kindling Ring' mentioned in his set story."
+        ],
+        "new_effects_or_systems": [
+          "Non-Stacking `heal_taken` Downside Rule for Same-Set Relics — Ensure a unique item (`Blood Casting`) and the 3-piece set containing that exact item (`Cut the Horse First`) never accidentally double-stack identical `-50% healing taken` penalties into `-75%` or `-100%`."
+        ]
+      },
+      "highlights": {
+        "best_thing": "His high-risk HP-payment engine fueling `Wine in the Night-Glow Cup`, uncapped missing-HP `Debt Blade` repeats, and `Cut the Horse First` crit-sustain makes for a thrilling all-G3 berserker duel.",
+        "biggest_gap": "Night Sabre carries a dead `[kim, debuff]` mod, `Blood Casting` and `Cut the Horse First` redundantly stack `-50% healing taken`, and `Shearing Palm` breaks his pure Blood-Sabre silhouette."
+      }
+    }
+  }
+}

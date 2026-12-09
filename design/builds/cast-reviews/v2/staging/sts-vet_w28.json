@@ -1,0 +1,322 @@
+{
+  "schema_version": 2,
+  "advisor": "sts-vet",
+  "wave": "w28",
+  "reviews": {
+    "xa_trong_son": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Look past Xa Trọng Sơn's flashy 99.1% Trúc Cơ Elo and you immediately spot a classic deckbuilder split-archetype mashup being hard-carried by Verdant Cycle Scripture! On the positive side, his base defensive core is genuinely nice: wearing Armor + Shield means zero off-tag weapon bricks, his complete four-card Layer-6 Verdant Cycle engine (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) is ruthlessly strong at Trúc Cơ, and his **Thorn Hedge + Brambles** tree notables (+22 block, +93 physical resist, 30% block-reflect Thorns!) turn his Rooted Form sustain into a punishing front-line wall.\n\nThe mess starts when he bolts a Layer-3 **Hundred Echo Palm Scripture** auxiliary (`answering-palm` + `twin-shadow-fist`) onto that complete four-card Wood shell! First, **Twin Shadow Fist** explicitly writes **Tempo for Rolling Barrage Fist**—which isn't even unlocked at Layer 3, leaving its Tempo clause completely dead, and he has almost zero crit (+4% palm crit only) to ever accelerate the shadow double! Second, **Answering Palm** needs three palm casts to fire its 60% echo, yet he only owns two palms buried inside a six-card deck slowed `-20%` by Rooted Form—meaning slow Echo procs that risk accidentally copying Rooted Form instead of Harvest Bloom! Functional purely because 3s Answering Palm sprouts Seeds and Verdant Cycle dominates Trúc Cơ, yet far clunkier than a lean four-card build.",
+      "how_to_improve": "Cut the half-unlocked Hundred Echo Palm auxiliary completely—or swap it for a lean Wood/Ward or Block-payoff auxiliary that reinforces his Thorn Hedge + Shield identity instead of bloating his deck to six cards with an orphaned Tempo counter. If he really wants an echo partner for Harvest Bloom, Second Spring already fills that role far more cleanly without competing for cast time.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Coiled-Root Reed Shield (Wood/Ward Art, 6s cd): Raises a 9% max HP bramble ward that plants 1 Seed whenever Thorn Hedge reflects a blocked hit—replacing his clunky two-card Palm aux with a tight 5th card that actually feeds Verdant Cycle!"
+        ],
+        "new_items_or_sets": [
+          "Seventh-Man Reed Buckler (Named G2 Thuẫn): Every blocked attack triggers a 1% self-heal that counts toward Second Spring's Spring counter, fusing his block-thorns patrol tree straight into Verdant Cycle."
+        ],
+        "new_effects_or_systems": [
+          "Orphaned-Counter Aux Audit: Flag auxiliary scriptures whose unlocked arts write counters (`tempo`) exclusively consumed by locked higher-layer arts (`rolling-barrage-fist`) so hybrid NPCs don't carry dead sub-mechanics."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairing all four Layer-6 Verdant Cycle arts with Shield + Armor and Thorn Hedge block-reflect creates a punishing, hard-to-kill Trúc Cơ wall.",
+        "biggest_gap": "Bolting a Layer-3 Palm auxiliary onto a complete four-card Wood deck leaves Twin Shadow Fist's Tempo counter dead and clogs his rotation with off-plan casts."
+      }
+    },
+    "su_truong_ngam": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Sử Trường Ngâm pilots a smooth, well-oiled five-card Verdant Cycle deck (97.9% Trúc Cơ Elo, 0 dead mods) that fixes one subtle resource wrinkle: between Verdant Cycle's `-6%` art cost, **Hollow Heart's** `-10%` Wood art cost, and `+10%` linh lực regeneration (`Bamboo Flute` + `Hollow Heart`), his mana tank never blinks even while cycling all four Layer-8 scripture arts (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) nonstop! Better yet, his generic G2 Zither (`cam`) gives him **String Cut** (`2.5s CD, 2.2c` pure **Force** damage)—which acts as a snappy, armor-bypassing Seed-sprouter fitting his chronicle-singer theme.\n\nWhat keeps this clean, reliable engine squarely in 'solid' rather than 'strong' or 'masterpiece' is **zero bespoke synergy and mild Echo dilution**. String Cut carries `[artifact, song]` rather than `[wood]`, so it gains zero benefit from his `-16%` Wood cost or `+4%` Wood speed, plants no Seeds itself, and can occasionally hijack Second Spring's 40%/100% echo away from Harvest Bloom! Meanwhile, he runs plain generic G2 gear, zero sets, and zero unique chronicle-chant mechanics—feeling like a polished stock scripture shell rather than a memorable signature deck.",
+      "how_to_improve": "Upgrade his generic G2 Zither into a named Hall-of-Voices Wood-Song instrument that retags String Cut as `[wood, song]` (so Hollow Heart discounts it and it plants Seeds!) and lets every third song-pluck extend Poison or grant 1 Spring. Giving him a unique chronicler relic would immediately separate him from the wave's other Tùng Đào Cung Verdant Cycle clones.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Nine-Day Pine Chant (Wood/Song Art, 4s cd): A rhythmic 1.6c Wood-Force verse that sprouts banked Seeds, plants 1 new Seed, and extends active Poison stacks by 1.5s—turning his spoken chronicle into a true Verdant Cycle engine!"
+        ],
+        "new_items_or_sets": [
+          "Chronicle-Keeper's Pine Zither (Named G2 Cầm): Retags String Cut as `[wood, song]` and causes every 3rd cast of String Cut to count as a healing-art trigger for Second Spring's Spring echo."
+        ],
+        "new_effects_or_systems": [
+          "Echo-Priority Rule (Second Spring QoL): Let Second Spring's 3-Spring echo prioritize scripture arts (`harvest-bloom` / `seed-of-spring`) over generic base-weapon strikes so weapon-carrying Wood casters never whiff their climax echo."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking -16% Wood art cost and +10% mana regen underneath all four Layer-8 Verdant Cycle arts plus a brisk 2.5s Force String Cut delivers effortless, smooth cycling.",
+        "biggest_gap": "Completely generic gear and an off-tag base Zither leave him feeling like a stock Verdant Cycle template with slight Second Spring echo dilution."
+      }
+    },
+    "luong_thu_hang": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Now HERE is a refreshing break from the Verdant Cycle wave—Lương Thủ Hàng is piloting a gloriously stubborn **Ironclad Barricade + Flame Barrier pure counter-fortress** (97.3% Trúc Cơ Elo, 1.981x median!) with **zero off-tag weapon bloat!** Look at the clever stance stacking inside Wild Geese Formation Canon: **Geese Stance** is deliberately coded as a formation self-counter so it **NEVER clashes with Mountain Root Stance**! That lets him run BOTH simultaneously—layering `-18%` damage taken, `-20%` damage taken (`-30%` more during Trading the Point!), **+55 total block rating** (`+40` from scripture/tree + `+15` from Mountain Root!), 15% blow-damage heal-back, rolling 3% stance wards every 3 seconds, automatic curse cleansing every 8 seconds, and **up to 2 automatic counter-strikes per pulse every time the enemy swings at him!**\n\nSo why doesn't this awesome phalanx score an 8.5 or 9.0? Two very real deckbuilder flaws! First, look at the Modifier Audit: **`0` matched, `2` DEAD!** Both his own scripture (`wild-geese-formation-canon: attack_pct +6 [tho]`) AND his tree notable (`Earth Root: attack_pct +6 [tho]`) are **100% DEAD** because ALL THREE of his formation arts are pure `phys/-` with zero Earth tag! Second, two of his three cards have `c_art = 0` and his third is a 1.0c stance toggle—creating a brutal **polarity cliff** against slow, non-hitting Poison/DoT/Soul opponents who simply refuse to trigger his Mountain Root counter-strikes!",
+      "how_to_improve": "Fix the dead Earth tag bug immediately by tagging Mountain Root Stance (and its counter-strikes) with `[earth]` so both Wild Geese Formation Canon and Earth Root actually work! Then add a fourth card—an Earth/Formation Body-Slam finisher that converts his stacked block/ward into active damage—so he isn't helpless against passive DoT or Soul casters who don't feed his counters.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Close the File (Earth/Formation Art, 6s cd): Strikes for 1.5c Earth-Physical damage plus bonus damage equal to 60% of your active stance ward and block rating—giving this counter-fortress an active Body-Slam closer AND waking up both dead `[tho]` mods!"
+        ],
+        "new_items_or_sets": [
+          "Hidden-Names Roll Banner (Named G2 Kỳ): Every time Trading the Point rotates Geese Stance and cleanses a curse, fires a 2.0c Earth shockwave and turns 15% of your block rating into flat counter damage for 4s."
+        ],
+        "new_effects_or_systems": [
+          "Counter-Tag Inheritance (Wild Geese Fix): Add the `[earth]` tag to Mountain Root Stance and its counter-strikes so `wild-geese-formation-canon` stops carrying a built-in dead `attack_pct['tho']` passive on its own kit."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking non-clashing Geese Stance and Mountain Root Stance with +55 block, rolling wards, curse-cleansing rotation, and double counter-strikes melts aggressive Trúc Cơ attackers.",
+        "biggest_gap": "Both his scripture's and Earth Root's `[tho]` attack mods are 100% dead on his pure-Physical arts, and having zero active attacks leaves a hard stall cliff against passive DoTs."
+      }
+    },
+    "luc_dao_hoa": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Lục Đạo Hoa is piloting one of the most poetic, distinct non-Verdant-Cycle Wood engines in Trúc Cơ—a genuine **Slay the Spire Juggernaut-for-Healing** deck that cruises to **96.3% realm Elo (1.923x median)**! Look at how **Canon of the Good Rain** turns pure sustain into relentless offense: casting **Follows the Wind Into the Night** calls a 6-second soft rain Field that heals 2% HP and grants 1 Wood buff every second while laying Slowed Time every 2 seconds. Every single heal tick simultaneously procs BOTH Layer 4 (**Moistens Without a Sound**: +1 MORE Wood buff stack per heal, up to 3/pulse!) AND Layer 6 (**Water Wears the Stone**: fires a free Physical raindrop hit of `0.15 + 0.01` per Wood buff stack held, up to 3/pulse!)! Backed by `+26%` healing and `+52%` health regen increase with zero dead mods, every gentle shower steadily erodes the opponent while keeping him topped off.\n\nWhat keeps this lovely deck from hitting 8.5–9.0 masterpiece territory are two noticeable frictions: first, **When the Season Comes** eats ALL of his Wood buff stacks the moment he holds 4+ stacks at `<=95%` HP—repeatedly resetting Water Wears the Stone's per-stack damage scaling just as his Wood stacks start ramping up! Second, generic base-weapon **Gourd Spout** (`2.46c` Physical) awkwardly carries a huge chunk of his direct DPS while two of his five tree notables (`Spring Rain`, `New Growth`) spend half their budget on out-of-combat `cultivation_speed_pct`, and he lacks Rooted Form to unlock Follows the Wind's combined field mode.",
+      "how_to_improve": "Solve the Wood-stack cannibalization between When the Season Comes and Water Wears the Stone—either raise When the Season Comes' HP guard (so it only cashes out Wood stacks as an emergency heal below 60% HP instead of wasting stacks at 94% HP!) or pair Good Rain Canon with a Wood-stack-preserving relic/Rooted Form aux. Replacing generic Gourd Spout with a named Terrace-Rain Gourd that triggers mini-heals on hit will turn his weapon slot into a triple-proc Water Wears the Stone machine gun!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Terrace-Sluice Drizzle (Wood/Heal Quick Art, 3.5s cd): Fires 3 tiny 0.8% micro-heals in a row—each individually triggering Moistens Without a Sound (+3 Wood buffs!) and Water Wears the Stone (3 scaling raindrop hits!) in one crisp cast!"
+        ],
+        "new_items_or_sets": [
+          "Tax-Free Seed-Rice Gourd (Named G2 Hồ Lô): Replaces plain Gourd Spout with a 3s Rain-Spit that heals 1.5% HP on hit (triggering both Good Rain passives!) and preserves half your Wood buff stacks when When the Season Comes casts."
+        ],
+        "new_effects_or_systems": [
+          "Smart Emergency Heal Guard (When the Season Comes Tuning): Only consume all Wood buff stacks below 65% HP (instead of 95%), so heal-drip builds don't constantly cannibalize their own scaling damage while nearly full HP."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Follows the Wind Into the Night feeding Moistens Without a Sound and Water Wears the Stone turns gentle healing ticks into a rhythmic, scaling raindrop barrage.",
+        "biggest_gap": "When the Season Comes eats all of his Wood buff stacks at <=95% HP, constantly resetting Water Wears the Stone's scaling while plain Gourd Spout carries his direct damage."
+      }
+    },
+    "dau_tien_xuan": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Đậu Tiễn Xuân runs a clean, fuss-free, zero-dead-mod Trúc Cơ Stage 1 attrition deck (95.9% Elo) built on the reliable three-card Layer-5 **Verdant Cycle Scripture** loop (`seed-of-spring`, `rooted-form`, `second-spring`) plus generic base-weapon **Gourd Spout** (3s CD, 2.46c). To her credit, everything here functions smoothly with zero self-sabotage: 3-second Gourd Spout reliably sprouts banked Seeds into +4 Wood buffs, +3 Poison, and a 1.5% heal while giving Second Spring a chunky 2.46c strike to echo, and her four pure HP/regen Đạo Đồ notables (`Seedling`, `Green Grove`, `Spirit Spring`, `Deep Roots` -> **`+1.6%` max HP flat regen/s, `+19.8%` HP, `+13.3%` regen increase!**) turn her tavern-keeper body into a deceptively tough sustain sponge.\n\nWhy does this score a plain 6.5 instead of climbing higher? **Total template anonymity and zero payoff spice!** She hasn't unlocked Harvest Bloom yet (so her Poison stacks only cash out via Seed of Spring's 8-Poison branch), she wears a generic G1 robe and generic G2 gourd with zero named items or sets, and her wonderful tavern lore (watering down the Farewell Cup's wine by a third for twenty years!) has literally zero mechanical footprint in her deck.",
+      "how_to_improve": "Give this Farewell-Cup tavern keeper a bespoke named Wine Gourd that turns Gourd Spout into a Wood-tagged 'Watered Wine' splash (applying Poison/drunk accuracy debuff or banking Seeds) so her deck stops feeling like a faceless Verdant Cycle + regen clone. Pushing Verdant Cycle to Layer 6+ for Harvest Bloom or adding a Water-dilution auxiliary would give her late fights a real closer.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Farewell-Cup Pour (Wood/Water Quick Art, 4s cd): Splashes watered spirit-wine for 1.4c damage, laying 2 Poison stacks and 1 Slowed Time while restoring 3% linh lực—immediately giving her tavern identity real mechanical flair."
+        ],
+        "new_items_or_sets": [
+          "Watered-Third Wine Gourd (Named G2 Hồ Lô): Upgrades Gourd Spout so every cast also dilutes 1 enemy buff stack and sprouts Seeds for +1 extra Poison stack, celebrating her 20-year secret!"
+        ],
+        "new_effects_or_systems": [
+          "Template Diversity Check (Cast Balance): Across Trúc Cơ, give non-sect rogue/tavern Dan Sư NPCs distinct wine/brew auxiliaries rather than defaulting so many to identical Layer-5 Verdant Cycle + Gourd Spout shells."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layering +1.6%/s flat HP regen and +19.8% HP underneath Verdant Cycle plus 3s Seed-sprouting Gourd Spouts makes a super steady, zero-dead-mod sustain loop.",
+        "biggest_gap": "With generic G1/G2 gear, no Harvest Bloom, and zero tavern/wine mechanics, the deck feels like a faceless Verdant Cycle + regen template."
+      }
+    },
+    "tuyen_bich_ha": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Tuyên Bích Hà pilots a crisp, complete Layer-6 **Verdant Cycle Scripture** four-card engine (`seed-of-spring`, `rooted-form`, `second-spring`, `harvest-bloom`) backed by five solid Tùng Đào Cung Wood/regen notables (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`, `New Growth`, `Spreading Canopy`) and a snappy 2.5-second **Fan Gust** from her generic G2 Fan (95.4% Trúc Cơ Elo, 0 dead mods). Mechanically, there is very little to fault in how cleanly this deck plays: 2.5s Fan Gust triggers Seed sprouts rapidly without eating much mana (`0.03` cost), Harvest Bloom gives her stacking Poison an explosive 4x-plus-ripple detonation, and +40% poison resist plus +11.6% HP and +8% healing give her steady durability.\n\nYet comparing her directly against zero-bloat Layer-7 Thư Phiêu Bình (`w27 #15`) or iconic bespoke builds like Cung Mặc Sương highlights why she lands at an honest 7.0 'solid': Fan Gust is off-tag Physical (can hijack Second Spring's 3-Spring echo away from Harvest Bloom and never plants Seeds itself), `New Growth` spends half a notable on out-of-combat `cultivation_speed_pct`, and she has zero named artifacts, zero sets, and zero mechanical nods to her delightful secret of teaching outer-gate kids a rhyming second primer!",
+      "how_to_improve": "Swap generic G2 Fan for a named Teaching-Rhyme Wood Fan that carries the `[wood]` tag (so Fan Gust plants Seeds and scales with Verdant Cycle's Wood speed) and never steals Second Spring's echo from Harvest Bloom. Replace `New Growth` with a Wood speed or status-duration notable (`Bamboo Grove` / `Clinging Tendril`) to speed up Rooted Form's Poison ramp.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rhyme-Cadence Fan (Wood/Quick Art, 3s cd): A Wood-tagged 1.5c fan sweep that sprouts Seeds, plants 1 new Seed, and grants +6% Wood art speed for 4s—accelerating her whole rotation on theme with her rhyming primer!"
+        ],
+        "new_items_or_sets": [
+          "Outer-Gate Rhyme-Scroll Fan (Named G2 Phiến): Every time Fan Gust sprouts a banked Seed, counts as +1 Spring toward Second Spring's echo without replacing Harvest Bloom as the echoed art."
+        ],
+        "new_effects_or_systems": [
+          "Cadence-Rhyme Bonus (Teacher Archetype Effect): Casting three different Wood arts in a row without repeating grants +10% art speed on the fourth cast, rewarding clean sequencing over spam."
+        ]
+      },
+      "highlights": {
+        "best_thing": "All four Layer-6 Verdant Cycle arts paired with a fast 2.5s Seed-sprouting Fan Gust and clean Wood healing notables produce a smooth, high-floor Trúc Cơ loop.",
+        "biggest_gap": "Completely generic gear, off-tag Fan Gust echo dilution, and sect-template sameness give this outer-gate teacher zero signature build identity."
+      }
+    },
+    "khang_tay_kim": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Khang Tẩy Kim is a textbook demonstration of how **Verdant Cycle Elo inflation hides sloppy six-card deck bloat!** Sitting at 94.5% Trúc Cơ Elo purely because Layer-8 Verdant Cycle Scripture is a Trúc Cơ powerhouse, her actual deckbuilding makes two glaring Slay the Spire mistakes. First, she drafted **Returning Wake Verse (`backwash-seal`)** as an auxiliary—a card whose tooltip literally warns *'Every 3rd Water art you fire is followed by a backwash... Heavy arts make the best echoes.'* Yet Backwash Seal (a tiny 1.4c poke!) is her **ONLY Water art!** She has ZERO heavy Water arts to echo, so every 6 seconds Backwash Seal merely echoes a measly 0.7c copy of itself while failing to plant Seeds, failing to build Wood stacks, and risking stealing Second Spring's full-power echo right away from Harvest Bloom!\n\nSecond, on top of that orphaned Water aux, her generic G2 Seal injects **sluggish 5-second Physical Seal Slam** (`0.05` mana, slow tag) into the exact same six-card pile—while two of her five tree notables (`Dark Water`, `Black Abyss`) sink stats into extra mana that a `-6%` cost Verdant Cycle + mana-refunding Backwash Seal kit doesn't even need! Bloating a razor-sharp four-card Verdant Cycle deck into an unfocused six-card salad drags down both tempo and pilot enjoyment.",
+      "how_to_improve": "Cut BOTH off-plan hangers-on cleanly! Either drop generic Seal Slam and add a real heavy Water finisher (like `gathering-wave` or `swelling-tide-palm`) so Returning Wake Verse actually echoes a heavy Water spell, OR drop Returning Wake Verse and the generic Seal altogether to return to a lethal, zero-bloat four-card Verdant Cycle core reinforced by Wood speed/duration notables.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Gold-Washer's Sluice Wave (Water/Wood Heavy Art, 5.5s cd): A hybrid 2.4c `[water, wood]` surge that plants 1 Seed, counts toward Backwash Seal's 3-Water echo, AND converts Poison on the foe into +10% bonus Cold damage—giving Backwash Seal a real heavy Water target!"
+        ],
+        "new_items_or_sets": [
+          "Đào-Sa Gold-Panning Seal (Named G2 Ấn): Replaces clunky Seal Slam with a fast 3s Water-Wood rinse that counts as a Water art for Backwash Seal AND lets Backwash Seal's 3rd-cast echo copy Harvest Bloom!"
+        ],
+        "new_effects_or_systems": [
+          "Cross-Element Echo Bridge (Water+Wood Keystone): Backwash Seal's every-3rd-Water echo can trigger off Wood healing arts at half charge, uniting Tùng Đào Cung's River Hall hybrid disciples cleanly."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer-8 Verdant Cycle Scripture's four-card core still keeps her competitive and hard to kill at Trúc Cơ.",
+        "biggest_gap": "Bloating Verdant Cycle with a lone-Water-art Backwash Seal (echoing only its own 1.4c poke!) AND clunky 5s Seal Slam—plus redundant mana notables—dilutes every cycle."
+      }
+    },
+    "quan_tuyet_tung": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Quản Tuyết Tung is another classic case of a powerful four-card Layer-6 **Verdant Cycle Scripture** carrying a scattered, non-synergistic shell to 94.2% Trúc Cơ Elo! Strip away Verdant Cycle's baseline numbers and look at the three unrelated fragments bolted onto it: first, he owns a Wood-striking spirit lynx (`Tiềm Ảnh`) backed by `+21%` companion health from traits plus **Beast Den** on his tree—yet Verdant Cycle Scripture has **ZERO companion interactions**, leaving his lynx running on a completely separate track! Second, his generic G2 Needles (`cham`) inject **Needle Rain** (`phys/metal`, **8s CD**, `0.05` mana, `0.35c` split across 6 needles that roll crits to lay Bleed and Metal Physical-vulnerability debuffs) into a deck with **ZERO crit chance and almost ZERO Physical damage**! Worse still, Needle Rain is a horrific low-impact card to accidentally echo with Second Spring!\n\nThird, look at his remaining tree notables: **Bamboo Staff** (`+15%` basic attack speed, `+8%` accuracy) and **Grove Shade** (`+2.6%` evade, `+2.6` stealth) add virtually zero synergy to a Rooted Form Poison-and-Harvest caster! It feels like three different draft archetypes—Verdant Cycle, Crit-Bleed Needles, and Lynx Auto-Attacker—shoved into one five-card Trúc Cơ pouch.",
+      "how_to_improve": "Fuse his hunter-lynx-darts fantasy into one coherent engine! Replace generic Metal Needle Rain with a Wood-tagged poisoned dart art (applying Poison stacks instead of crit-less Metal debuffs!) that benefits from Verdant Cycle's `+10%` Wood duration and accelerates Harvest Bloom to 12 Poison. Swap Bamboo Staff and Grove Shade into Wood speed/Poison duration or companion-to-Poison synergy so Tiềm Ảnh actively helps stack his win condition.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Snare-Venom Dart Fan (Wood/Needle Art, 5s cd): Replaces Metal Needle Rain with 4 poisoned wood darts that lay 4 Poison stacks and command your spirit beast to pounce immediately, syncing his hunter darts and lynx straight into Harvest Bloom!"
+        ],
+        "new_items_or_sets": [
+          "Lãnh-Nguyệt Lynx Collar (Named G2 Utility): Whenever your spirit beast lands a Wood hit, it plants 1 Seed (4s ICD) and lays 1 Poison stack—finally wiring Tiềm Ảnh directly into Verdant Cycle's engine!"
+        ],
+        "new_effects_or_systems": [
+          "Pack-Harvest Synergy (Beast+Wood Mechanic): When Harvest Bloom detonates 12+ Poison stacks, your active spirit beast gains +40% attack speed and heals 15% HP for 5s, turning hunter-lynx builds into cohesive duo decks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Having a Wood-striking spirit lynx alongside all four Layer-6 Verdant Cycle arts sketches a cool forest-trapper hunter fantasy.",
+        "biggest_gap": "8-second crit-less Metal Needle Rain clogs his rotation and ruins Second Spring echoes, while his lynx and basic-attack-speed notable have zero mechanical link to Verdant Cycle."
+      }
+    },
+    "trinh_uc_van": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Trịnh Ức Vân is practically an identical twin to Tuyên Bích Hà three slots earlier—same sect, same Layer-6 four-card **Verdant Cycle Scripture**, same 2.5-second **Fan Gust** from a generic G2 Fan, and the same three core Pine notables (`Pine Bark`, `Pine Strength`, `Pine Needle Tea`)—yielding the same sturdy, zero-dead-mod 93.8% Trúc Cơ Elo floor. Fast Fan Gust still triggers Seed sprouts neatly and Harvest Bloom still blows up stacked Poison cleanly.\n\nHowever, she scores half a point lower than Tuyên Bích Hà for two concrete deckbuilder downgrades: first, she dropped body armor completely (`ngoc_boi` + `phien` -> **ZERO common ward**, zero armor defense!) while taking `Diplomat (-2% HP)`, leaving her noticeably more vulnerable to burst before Rooted Form and Second Spring ramp up. Second, look at the hilarious trait-vs-tree cancellation: she spent one of her five tree slots on **Evergreen** (`+12.5%` status resist, `+0.3%` regen), while her `Calm (-6%)` and `Forgiving (-6%)` traits strip `-12%` status resist right back off—netting just `+0.5%`! Add total generic gear and clone fatigue, and she's a serviceable but uninspired Verdant Cycle pilot.",
+      "how_to_improve": "Swap her plain G2 Jade Pendant for a body-ward robe or a named Đoạn Vân Viện memorial relic that gives her a defensive ward valve and distinguishes her grieving survivor story from generic Tùng Đào Cung disciples. Replace off-tag Physical Fan Gust with a Wood-tagged wind/memory fan so it stops risking Second Spring echo dilution.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cliff-Echo Pebble Ward (Wood/Earth Ward Art, 6s cd): Raises an 8% max HP memorial ward that plants 2 Seeds when broken and cleanses 1 curse, patching her zero-ward vulnerability and trait-gutted status resistance on theme!"
+        ],
+        "new_items_or_sets": [
+          "Buried-Pebble Pendant (Named G2 Ngọc Bội): Grants a recurring 6% max HP ward every time Second Spring triggers a 3-Spring echo, replacing her blank G2 necklace with real defensive tempo."
+        ],
+        "new_effects_or_systems": [
+          "Sect-Clone Guardrail (Design Tooling): When multiple Trúc Cơ disciples in the same sect share Verdant Cycle Scripture, assign distinct auxiliary techniques or signature G2 relics so players feel different deck rhythms across the sect."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Layer-6 Verdant Cycle paired with 2.5s Seed-sprouting Fan Gust and +5% mana regen keeps a smooth, zero-dead-mod Poison and healing engine running.",
+        "biggest_gap": "She is a near-clone of Tuyên Bích Hà minus body armor/wards, with traits (-12% status resist) cancelling out her Evergreen notable."
+      }
+    },
+    "cung_mac_suong": {
+      "score": 9.5,
+      "verdict": "masterpiece",
+      "deep_dive": "STOP EVERYTHING AND BOW DOWN—**Cung Mặc Sương is an absolute 10/10 Slay the Spire masterpiece and the undisputed crown jewel of Wave 28!** Look at what happens when a zero-bloat four-card scripture (`winter-toll-canon` Layer 7: `rime-lock-seal`, `deep-winter-form`, `black-ice-glaze`, `shatter-palm`) meets a game-warping complete 2-piece relic set (**Black and White Stones: `bt-ice-knot-needle` + `bt-black-backed-mirror`**) and a laser-focused six-notable tree (**16/16 matched scoped mods, ZERO dead mods, ZERO off-tag weapon bricks!**).\n\nTrace the jaw-dropping **Hidden Half** exponential feedback loop turn by turn: normally, Rime-Lock Seal needs **10 Ice stacks** just to lay its first Heavy Breath curse. **Hidden Half (2pc)** shatters that bottleneck—the very moment a foe hits just **FOUR Ice stacks** (literally one Shatter Palm + one basic attack in Deep Winter, or one Black Ice Glaze!), it is immediately cursed with **Heavy Breath** (+25% enemy art cost, supercharged by `+22.5%` curse effect and `+25.3%` curse duration from `Tangled Current`, `Endless Knot`, and `Ice Knot Needle`!). AND THEN THE MAGIC KICKS IN: **while cursed, EVERY SINGLE Ice grant lays +1 EXTRA Ice stack!** Every Deep Winter hit now lays **3 Ice stacks instead of 2**; Shatter Palm lays **4 instead of 3**; Black Ice Glaze lays **9 instead of 8**—all hitting **+89% harder** (`+6%` canon, `+15%` needle, `+8%` set, `+60%` tree!) and lasting **+37% longer!** Within seconds, the enemy's mana costs spike, Rime-Lock Seal Step 2 & Step 3 lock down every single enemy cooldown, and Exposed Shatter Palms nuke them off the screen! Piloting this non-Verdant-Cycle 92.8% Trúc Cơ Ice-Curse lock feels like piloting a Snecko/Malaise/Catalyst perfection run!",
+      "how_to_improve": "This deck is already near-flawless at Trúc Cơ! The only exciting next step as she ascends toward Kết Đan is giving her hidden Darkness variant root (`am:30`, 'a black edge she does not use in public') a secret toggleable Shadow-Ice auxiliary or Keystone—so once she stops hiding her dark root, she unlocks an even deadlier Curse-Ice ceiling without ever bloating her spotless four-card core.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Black-Stone Snare (Dark/Ice Reserve Art): Automatically triggers once every 10s when an enemy casts an art taxed by Heavy Breath, draining 4% of their linh lực and adding 2 Ice stacks—unleashing her hidden Darkness root while keeping her 4-card rotation ultra-tight!"
+        ],
+        "new_items_or_sets": [
+          "Black and White Stones — Ko Threat (Optional Kết Đan 3pc Ring): When Shatter Palm consumes 10+ Ice stacks off a Cursed foe, refreshes Heavy Breath for 3s and converts 20% of the shatter damage into Darkness/Chaos damage."
+        ],
+        "new_effects_or_systems": [
+          "Secret-Root Awakening (Story/Combat System): Characters hiding a forbidden variant root (`am:30`) can unlock a high-risk 'Unveiled Root' stance toggle in private duels that converts +25% of Ice damage to Darkness and boosts curse speed, tying narrative secrecy straight into gameplay!"
+        ]
+      },
+      "highlights": {
+        "best_thing": "Black and White Stones' Hidden Half triggering Heavy Breath at 4 Ice stacks—then granting +1 bonus Ice stack on every hit to cursed foes across 16/16 matched mods—is pure deckbuilder ecstasy.",
+        "biggest_gap": "Her secret Darkness variant root (`am:30`) currently has no hidden combat payoff yet, though her spotless Ice-Curse engine already sings without it."
+      }
+    },
+    "ho_truong_pham": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Hỗ Trường Phàm commands a punchy, high-ceiling Tier-2 **Still Moon Tide Scripture** core (`deep-lake-stance`, `gathering-wave`, `brimming-cup`, `swelling-tide-palm`) that naturally powers him to a strong **91.9% Trúc Cơ Elo (1.756x median)**! All four Water arts form a gorgeous stance-to-wave-to-overflow engine where Swelling Tide Palm turns every Water cast and heal into uncapped Tide, priming crested Gathering Waves, Brimming Cup shield-crashes, and massive 5-wave tidal breaks.\n\nWhat keeps this admiral at a 'solid' 7.0 rather than climbing to 8.5+ is a subtle **tempo and mana-economy friction** introduced by his generic G2 Flying Sword (**Flying Sword Strike**, `2s CD, 0.03 mana`, Physical) and his fourth tree notable (**Small Sword**, `+6% sword`). First, Flying Sword Strike lacks the `water` tag, so it neither generates Tide for Swelling Tide Palm nor scales with Still Moon Tide's `+12%` Water speed or `Water Root`. Second—and Sneakier!—firing a 0.03-mana Physical sword every 2 seconds steadily **bleeds his linh lực pool down** (with zero mana-regen notables on his tree!), actively fighting **Brimming Cup's** juicy mana-overflow trigger ('overflowing linh lực spills as a free hit' / 'while nearly full of linh lực')! Yes, 2s Flying Sword pops banked Gathering Waves fast, which keeps the build very playable, yet trimming that sword for pure Water mana-overflow would make the deck dramatically crisper.",
+      "how_to_improve": "Cut generic Physical Flying Sword Strike and Small Sword! Replace the sword with a non-weapon maritime utility or a named Water-tagged Admiral's Blade that refunds 2% mana on hit and carries the `[water]` tag (so it builds Tide AND feeds Brimming Cup overflows!). Adding a mana-regen notable like Dark Water will unlock Brimming Cup's overflow cannon reliably.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Lightened-Hull Cut (Water/Sword Quick Art, 3s cd): A brisk 1.6c Water-tagged blade cut that pops banked Gathering Waves, adds +1 Tide, and restores 2% linh lực—fitting his stripped-hold fast-ship secret while fueling Brimming Cup!"
+        ],
+        "new_items_or_sets": [
+          "Bạch-Sa Stripped-Hold Pennant (Named G2 Utility): Grants +10% Water art speed and +10% mana regen while you carry no armor/heavy weapon, rewarding fast, lean naval Water builds."
+        ],
+        "new_effects_or_systems": [
+          "Overflow Mana-Gate Indicator: Allow Water casters to set a simple 'Preserve Full Mana' cadence so rapid off-tag 2s weapon arts don't accidentally drain mana from 98% to 95% right before Brimming Cup fires."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still Moon Tide Scripture's complete 4-card Tide, Deep Lake, Brimming Cup, and Gathering Wave engine delivers dynamic Trúc Cơ stance-and-burst tempo.",
+        "biggest_gap": "Off-tag 2-second Physical Flying Sword Strike plus Small Sword neither generates Tide nor scales with Water mods and actively drains mana away from Brimming Cup's overflow trigger."
+      }
+    },
+    "quan_anh_ho": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Comparing Quản Ảnh Hồ right next to Hỗ Trường Phàm shows why Slay the Spire players obsess over trimming off-tag filler! Running the exact same Tier-2 **Still Moon Tide Scripture** (at Layer 8/12), Quản Ảnh Hồ equips a G2 Mirror (utility) and G2 Robe—giving her **ZERO base-weapon bloat!** Every single button in her four-card hand is pure Water, meaning every cast increments Swelling Tide Palm's uncapped Tide counter, scales off `+12%` Water speed, and pairs smoothly with **Calm Pool** (`+4%` mana) and **Dark Water** (`+4%` mana, `+0.17` flat mana regen) to keep her linh lực tank full for **Brimming Cup's** mana-overflow hits and shield crashes (91.2% Trúc Cơ Elo, 1.733x median!).\n\nEven better, unlike Thư Vấn Triều in Wave 26 who wasted **Mirror Lake** (`after you evade, next art deals L5 +15`) on tiny 1.4c pokes, Quản Ảnh Hồ has massive Tidal finishers (`swelling-tide-palm` 5-wave break, crested `gathering-wave`, Deep Lake exit eruption) that turn a Reflection proc into a real haymaker! The honest ceilings holding her back from 8.5–9.0 are her tiny **`+2.6%` total evade** (making Mirror Lake's Reflection trigger very rarely), `Still Pond` spending half a notable on `breakthrough_chance`, `Scarred meridians (-4% art speed)` slightly slowing her cadence, and zero named Minh Kính Đường mirror relics.",
+      "how_to_improve": "Either lean into Mirror Lake by giving her a named Minh Kính Đường Water Mirror that grants +12pp evade inside Deep Lake Stance (turning Reflection into a reliable, exhilarating Lake-exit nuke!) or swap `Still Pond` into `Rising Tide` / `Moon over the Tide` to supercharge her Water stacks directly. Adding one Water-buff-effect item will also make her Swelling Tide Palm bursts pop even harder.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Still-Mirror Ripple (Water/Evade Reserve Art): Once every 8s inside Deep Lake Stance, grants +25pp evade against the next incoming strike—guaranteeing Mirror Lake's Reflection (+15) arms right before you exit Deep Lake!"
+        ],
+        "new_items_or_sets": [
+          "Last-Disciple Burned Mirror (Named G2 Kính): Whenever Brimming Cup overflows linh lực, grants +10pp evade for 4s (feeding Mirror Lake!) and clears Scarred Meridians' -4% art speed penalty while in Deep Lake."
+        ],
+        "new_effects_or_systems": [
+          "Mirror-Lake Synergy Hook: Allow evading an attack inside Deep Lake Stance to bank +1 bonus Water stack and +1 Tide alongside Reflection, rewarding defensive mirror-water decks."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero off-tag weapon bloat plus Dark Water mana regen keeps all four Layer-8 Still Moon Tide arts overflowing cleanly into massive Swelling Tide Palm and Mirror Lake payoffs.",
+        "biggest_gap": "With only +2.6% total evade, Mirror Lake's Reflection rarely fires organically, and generic gear plus Scarred Meridians cap her tempo ceiling."
+      }
+    },
+    "trang_hoi_y": {
+      "score": 8.5,
+      "verdict": "strong",
+      "deep_dive": "OH BABY, WHAT A WILD, ORIGINAL, JOY-TO-PILOT THREE-CARD ENGINE!! Trang Hôi Y is *Ten Thousand Daos*' answer to a Slay the Spire Ironclad **Rupture + Combust + Reaper self-immolation deck**—and she rockets to **90.8% Trúc Cơ Elo (1.722x median)** on a razor-tight **three-card** Burning Feather Body Canon kit with zero weapon bloat! Watch this glorious self-burn loop unfold: she casts **Into the Vent**, deliberately lighting **HERSELF** on fire with **10 Burn stacks**! Why doesn't she die? Because she stacked an absurd **`+400` Fire resistance** (`Burning Feather` +100, `Cinder Petals` +150, `Ash Lotus` +150), `-10%` Fire damage taken inside **Feathers Burn**, AND **`+1.6%` max HP flat regen every second** (`Cool Ash`, `Ash Lotus`, `Warm Ash`, `Rekindled`) plus `+8%` healing taken!\n\nWhile her own Burn barely scratches her `+400` Fire resist, every single self-Burn tick pumps **up to 5 uncapped `feather_heat` stacks per pulse** (3 from Into the Vent + 2 from Feathers Burn's tempering window!) AND gives her **`+30%` increased healing!** Then **Feathers Burn** (2.4c, 5s CD) cashes out all that accumulated `feather_heat` as a fiery bonus hit—and if anyone ever manages to drop her to `<=33%` HP, **Stand in the Ash** ignites a jaw-dropping 3-second Phoenix comeback heal (`12% + 1.8% per feather_heat`, multiplied ANOTHER `+30%` while self-burning!). Only three small wrinkles keep this inventive gem just shy of a 9.5 masterpiece: she only has ONE fist art on a 5s CD while `feather_heat` cools by 1 every pulse (losing 5 stacks between punches!), **Cool Ash's `+20%` Burn status resist** awkwardly tugs against her self-Burn theme, and she wears generic G2 gear with zero sets.",
+      "how_to_improve": "Give her a fast 2–2.5s secondary Fire Fist art (like Scorch Fist or a quick ember-knuckle jab!) so she triggers Feathers Burn's once-per-pulse `feather_heat` bonus hit twice as often before heat decays! Swap Cool Ash's `+20%` Burn status resist for pure Fire damage or max HP so nothing ever interferes with her self-Burn uptime, and craft a named Lower-Mouth Vent Cord relic that lets Stand in the Ash leave a permanent ash aura after proccing.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Knotted-Cord Ember Jab (Fire/Fist Quick Art, 2s cd): A crisp 0.9c Fire fist blow that triggers Feathers Burn's once-per-pulse `feather_heat` free hit every 2 seconds instead of waiting 5 seconds while heat cools down!"
+        ],
+        "new_items_or_sets": [
+          "Lower-Mouth Knotted Cord (Named G2 Ngọc Bội): Prevents `feather_heat` from cooling while you carry Burn stacks on yourself, and grants +15% Fire fist speed after Stand in the Ash triggers."
+        ],
+        "new_effects_or_systems": [
+          "Self-Affliction Immunity Bypass (Burn/Poison Engine Rule): Clarify and guarantee that self-inflicted Burn (`into-the-vent`) bypasses the holder's own `status_resist_pct[burn]` (`Cool Ash`), preventing self-burn tanks from accidentally resisting their own combo fuel."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +400 Fire resist and +1.6%/s regen so self-inflicted 10-stack Burn safely prints massive `feather_heat` damage and a +30%-amped Phoenix heal is pure creative brilliance.",
+        "biggest_gap": "Having only one 5-second fist art lets `feather_heat` cool down by 5 stacks between every punch, and Cool Ash's +20% Burn resist sits awkwardly next to a self-Burn engine."
+      }
+    },
+    "luong_tac_bang": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Lương Tạc Băng is our **Exhibit A proof** that deck tightness beats raw scripture layer count every single time! Even though she has maxed **Layer 9/9 Verdant Cycle Scripture**, maxed **Layer 6/6 Returning Wake Verse**, and six Đạo Đồ notables, she lands at **21,461 Elo**—nearly **9,000 Elo BELOW** leaner Layer-7 Verdant Cycle builds like Thư Phiêu Bình (30,233)! Look at her deck and you immediately see why: she committed **HALF HER ENTIRE TREE** (three full Water DPS notables: `Swell`, `Breaker`, `Rolling Waves` -> `+19.5%` Water attack, `+6%` Water crit, `+15%` Water crit dmg, `+60` Cold resist pen!) AND her entire auxiliary slot (`returning-wake-verse`) strictly to buff **ONE SINGLE 1.4-COEFFICIENT CANTRIP (`backwash-seal`)!!**\n\nHer four maxed Verdant Cycle arts are Wood/Chaos—so none of those three Water DPS notables or her massive 68 Water root touch them! Meanwhile, Backwash Seal has ZERO heavy Water arts to echo (echoing only its own tiny 0.7c slap every 3rd cast!) while risking stealing Second Spring's echo away from Harvest Bloom! And as the cherry on top of this six-card split-brain, her generic G2 Anchor drops **Anchor Drop** (`phys/-`, **6s CD**, `0.05` mana—literally the slowest generic Physical brick in the game!) right into her bloated rotation! Great lore ('loudest voice for a Water gate'), painfully split deckbuilding.",
+      "how_to_improve": "Commit to her Water-gate dream! Replace Verdant Cycle Scripture with a real Water main scripture (such as Still Moon Tide Scripture or Pine Wave True Canon's Water-Wood hybrid) so her 68 Water root, all three Water DPS notables, AND Backwash Seal's heavy-Water echo actually fire on all cylinders! And throw that 6-second Physical Anchor overboard immediately—no Water-Wood caster wants a 6s slow Physical brick clogging their echoes.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rain-on-Pine-Sea Surge (Water/Wood Heavy Art, 5.5s cd): A 2.6c Cold-Wood wave (the forbidden Lake Hall verse from her lore!) that plants 2 Seeds, scales with all three of her Water DPS notables, and gives Backwash Seal an explosive heavy Water echo!"
+        ],
+        "new_items_or_sets": [
+          "Ice-Cutter's Lake Chisel (Named G2 Weapon): Replaces sluggish 6s Physical Anchor Drop with a 3s Cold-Water strike that counts as a Water art for Backwash Seal and triggers Seed sprouts cleanly."
+        ],
+        "new_effects_or_systems": [
+          "Single-Card Tree Spend Warning (Build Audit): Flag builds investing >=3 offensive tree notables into an element represented by only 1 low-coefficient auxiliary art (`backwash-seal`), catching split-brain stat traps early."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Maxed Layer-9 Verdant Cycle Scripture still carries her into the upper Trúc Cơ bracket despite massive self-inflicted bloat.",
+        "biggest_gap": "Three full Water DPS notables and a maxed Water Echo aux feed literally one 1.4c cantrip while a sluggish 6-second Physical Anchor brick drags her 9,000 Elo below leaner Verdant Cycle decks."
+      }
+    },
+    "nhieu_tu_uyen": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Nhiêu Tử Uyển sits at the very bottom of Wave 28's nine Verdant Cycle decks (86.3% Trúc Cơ Elo, nearly 11,000 Elo behind Khuất Liệp Nguyên!) for a crystal-clear Slay the Spire reason: **double off-tag weapon bloat plus zero armor!** On top of her clean Layer-5 three-card Verdant Cycle core (`seed-of-spring`, `rooted-form`, `second-spring`) and four healing notables (`Spirit Spring`, `Healing Herbs`, `Water Wears Stone`, `Spirit Berries` -> `+24%` healing, `+0.4%` flat regen, `+0.17` mana regen), she equipped **TWO generic base weapons**—a G2 Needle (`cham`) AND a G2 Gourd (`ho_lo`)—leaving her with **ZERO body armor and ZERO common ward!**\n\nWorse yet, look at what that G2 Needle injects into her healing Wood deck: **Needle Rain** (`phys/metal`, **8s CD**, `0.05` mana, `0.35c` split across 6 needles that want **crits** to apply Bleed and Metal Physical-vulnerability debuffs)! She has **ZERO crit chance**, almost **ZERO Physical damage**, and no Harvest Bloom—so Needle Rain is an 8-second, 0.05-mana brick that dilutes her cycle AND threatens to waste Second Spring's echo on a pathetic 0.35c volley! Meanwhile, her awesome secret lore (sampling Ô Thiềm Tử's venoms at night after taking antidotes!) has zero cleanse or venom payoff in her cards.",
+      "how_to_improve": "Immediately drop the generic G2 Needles for a body-armor robe (restoring a defensive ward valve!) and remove crit-less Metal Needle Rain from her rotation! If she keeps acupuncture needles for her clinic healer identity, upgrade them to a named non-weapon utility or Wood-heal needle that cleanses Poison into Wood buffs rather than rolling Physical Metal Needle Rain, and push Verdant Cycle to Layer 6 for Harvest Bloom.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Venom-Taster's Antidote (Wood/Heal Quick Art, 5s cd): Cleanses 2 Poison/debuff stacks from yourself, heals 4% HP (scaling off her +34.8% total healing!), and reflects those Poison stacks straight onto the foe—bringing her secret Ô Thiềm Tử venom-sampling lore to life!"
+        ],
+        "new_items_or_sets": [
+          "Apricot-Clinic Silver Needles (Named G2 Châm): Replaces Physical Needle Rain with a 4s Wood-Poison Acupuncture strike that heals 1.5% HP on hit (feeding Second Spring's Spring counter!) and lays 2 Poison stacks."
+        ],
+        "new_effects_or_systems": [
+          "Double-Weapon Bloat Guard (NPC Gear Rule): Prevent caster/healer archetypes (`dan_su`) from equipping two common base weapons simultaneously with zero body-gear ward unless both weapons explicitly synergize with the main scripture."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacking +34.8% total healing and +0.17 mana regen underneath Verdant Cycle's core trio keeps Second Spring heals chunky and mana-safe.",
+        "biggest_gap": "Equipping two generic weapons (zero armor/ward!) injects an 8-second crit-less Metal Needle Rain brick that drags down tempo and threatens to ruin Second Spring echoes."
+      }
+    }
+  }
+}

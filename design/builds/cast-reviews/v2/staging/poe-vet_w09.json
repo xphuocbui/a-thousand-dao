@@ -1,0 +1,329 @@
+{
+  "schema_version": 2,
+  "advisor": "poe-vet",
+  "wave": "w09",
+  "reviews": {
+    "tiet_han_mai": {
+      "score": 8.0,
+      "verdict": "strong",
+      "deep_dive": "Tiết Hàn Mai is a razor-tight, zero-dead-mod 5-art Ice Ward-Detonation fortress built around legal combined stances and a completely free Keystone powerhouse. Start with Keystone 9001, Frost Seal (Băng Phong): +150% Ice debuff stack effect, a monstrous +300% Cold resistance penetration, and Ice stacks stop decaying once the foe reaches 10+ stacks—at the cost of -50% Fire art damage, which she dodges 100% by running pure Cold! Now trace her interlocking ward-and-freeze loop: Lotus Seal Ground drops a permanent Field pulsing 1 Ice stack and 1 Slowed Time every second, and Heart in the Jade Vessel legally merges with it into a combined stance (`jade-vessel-sealed`)! Inside the sealed Vessel, her frost ward grows by 3% max HP per second (boosted to 4%/s by Glacier Bastion's +6% HP wall and +1%/s field growth!), reflects 1–2 Ice stacks on every hit absorbed, and automatically detonates at 25% HP ward or 10 foe Ice stacks—dealing Cold damage scaled by +4% MORE per Ice stack consumed (punched straight through armor by +300% Cold pen!) before dropping cleanly back into Lotus Seal Ground! Layer on Rime Lotus (5 petals = 5 Ice stacks + a 1-second clock-stop freeze every 5th petal!), double Soul-to-Cold reflection via Clear-Heart Mirror (both art and G4 Mirror unique!), and her 2-piece Keeper of the Lid set (Walk the Nodes: +4% peak ward regen and +1 Earth buff every 6s while Field stands, freezing the ward unbreakable for 3s at 10 stacks), backed by the unlocked Array Way (`tran_array`).\n\nSo why is this tight engine sitting at 57.1% Kết Đan percentile and an 8.0 Strong instead of a 9.5 Masterpiece? Three specific numerical bottlenecks weigh her down. First, Heart in the Jade Vessel consumes ALL Ice stacks on release, snapping the target from 10+ back to 0 and momentarily breaking Frost Seal's permanent-lock threshold—and while the Vessel holds, her damaging Ice arts wait, leaving Rime Lotus (6s CD) as her only direct attack. Second, Walk the Nodes takes 60 full seconds (1 Earth stack per 6s!) to reach 10 Earth stacks for its unbreakable ward—way too slow for most Kết Đan fights! Third, she suffers a brutal -10% max HP trait double-whammy (Cautious -4% + Waning Years -6%), directly shrinking every % max-HP ward growth and Vessel explosion, while her gear stacks zero Cold `attack_pct` (only +14% total) and Ice Heart Regalia sits orphaned at 1/3.",
+      "how_to_improve": "Accelerate Walk the Nodes' Earth-stack generation (e.g., granting 1 Earth buff stack whenever Glacier Bastion or Heart in the Jade Vessel absorbs a hit) so the 10-stack unbreakable ward fires around 18–24 seconds instead of 60! Add a flat Cold damage scaler or max-HP notable (replacing Still Ice's redundant +150 Cold resist) to offset her -10% max HP traits, and give Heart in the Jade Vessel a partial-consume option so Frost Seal's 10-stack permanent floor stays intact after detonation.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Hundred-Node Frost Anchor (Bách Tiết Băng Đĩnh): An Earth-and-Ice formation ward (6s CD) that grants 2 Earth buff stacks on cast and whenever Lotus Seal Ground slows an attacking foe, making Walk the Nodes' 10-stack unbreakable ward reliably reachable."
+        ],
+        "new_items_or_sets": [
+          "Pavilion Frost Seal (Băng Tâm Ấn, completing 2/3 Ice Heart Regalia or alternate locust piece): Lets Heart in the Jade Vessel release 75% of its detonation damage without consuming the foe's final 10 Ice stacks, preserving Frost Seal's permanent lock."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Sealed Jade Crucible (Ngọc Hồ Vĩnh Phong): Your ward-release explosions scale with 100% of your `ward_efficiency_pct` and `formation_power_pct` as increased Cold damage (rewarding her massive +20% ward efficiency and +27.2% formation power!). Closes: your non-ward direct Ice hits deal 30% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero-downside Frost Seal (+300% Cold pen) merges Lotus Seal Ground and Heart in the Jade Vessel into a single sealed stance that grows a 4%/s frost ward and explodes it as Cold damage.",
+        "biggest_gap": "Walk the Nodes needs 60 seconds to stack 10 Earth buffs, -10% max HP from Cautious/Waning Years directly shrinks her % HP ward bursts, and Vessel detonation wipes Frost Seal's 10-stack lock."
+      }
+    },
+    "khang_thien_chuy": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Khang Thiên Chùy's 7-art combat bar and 3-piece Xích Kim Furnace set form one of the cleanest, hardest-hitting Metal-Artifact armor-shred loops in Kết Đan—with ZERO dead scoped mods across 12 matched modifiers! Trace the forge-combat choreography: almost his entire bar carries both `metal` and `artifact` tags (Assay the Ore, Crucible Guard, Hammer Price, The Treasure Answers, Pawn the Pearl), letting him double-dip `+16% [artifact]`, `+18% artifact_attack_pct`, `+18% art_speed [artifact]`, and `+20% [kim]` simultaneously! In combat, Assay the Ore (blistering 2.5s CD!) stamps 2 Metal debuff stacks (+1 extra if the foe carries Earth) while Crucible Guard (5s Composed stance: +12 block, +40 resist, 8% body shield) counter-strikes twice per pulse to lay BOTH Earth and Metal stacks! Every blocked hit (+36 block rating across stance, Apron, and Crucible Lid!) procs his 3-piece Xích Kim Furnace set (Fights With What He Made: +30% MORE damage, ignores 95 resist, and adds +2 Metal stacks!). Then layer Name the Flaw (+20% ward pierce, -50 resist, +12% MORE), Third Price (-120 resist, +25% MORE for 3 hits), and The Treasure Answers (+35 L3, +15% MORE artifact damage, +50% Metal duration) right into an uncapped Hammer Price (+14% MORE per Metal stack consumed, plus Sundered and 3s Artifact Silence at 10+ stacks!), all backed by Pawn the Pearl's 15% HP cheat-death and the unlocked Metal Way (`kim`).\n\nSo why is this forge beast stuck at 56.1% realm percentile instead of top-15%? Look at his Đạo Đồ tree and groan: ALL SEVEN OF HIS PASSIVE NOTABLES ARE OUT-OF-COMBAT CRAFTING (`refining_success`) NODES! Spirit Coin, Bronze Spade, Silver Ingot, Forging Fire, Spirit Furnace, Nurtured Treasure, and Treasure Nurtured Within spend his ENTIRE 7-node passive tree on `+14 refining_success` and `+13.3% co_duyen`, yielding a meager `+11.3% artifact_power_pct` with ZERO Keystones, ZERO HP, ZERO attack_pct, ZERO crit chance, and ZERO resistance penetration! Worse, check the exact wording of Fights With What He Made ('your Sword's next strike'): NONE of his 7 compiled arts actually carry the `sword` tag (his named G3 Red Gold Furnace Sword doesn't grant Flying Sword Strike), risking a silent trigger miss if the engine checks the `sword` tag instead of weapon/artifact arts! Add Diligent (-4.8% healing taken) and Old Wound (-4% HP), and his passive tree is single-handedly anchoring a masterpiece kit down to mid-pack.",
+      "how_to_improve": "Respec at least four of his seven pure `refining_success` tree notables into real Metal combat scaling—physical penetration, crit chance (to actually feed Appraiser's Eye's +18% Metal crit damage!), block-to-damage, and a Metal Forge Keystone. Explicitly tag Assay the Ore and Hammer Price (or grant an upgraded Furnace Sword Strike from Red Gold Furnace Sword) so Fights With What He Made unambiguously triggers on his artifact swings.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Quench-Strike (Thối Hỏa Kiếm Trảm): A 3s CD Metal-Sword-Artifact art granted by Red Gold Furnace Sword that triggers Fights With What He Made reliably, applies 2 Metal stacks, and converts 25% of your Fire resistance (+250% on his gear!) into bonus Fire/Metal forge damage."
+        ],
+        "new_items_or_sets": [
+          "Ash-Pit Second Key (Hôi Khanh Nhị Thược): Named curio whose effect converts 100% of your `refining_success` stat into `+2% artifact_attack_pct` and `+1% resist_pen_pct` per point—instantly turning a master refiner's entire crafting tree into a terrifying combat engine!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Tempered by a Thousand Blows (Thiên Chùy Bách Luyện): Your `artifact_power_pct` and `refining_success` scale your Hammer Price stack multiplier (+0.5% per point), and blocking an attack refreshes Crucible Guard by 1s. Closes: your non-Artifact arts deal 50% less damage.",
+          "Crafting-Stat Combat Bridge: Give high-tier Refiners (`luyen_khi: 9`) a tree notable or Way passive converting `refining_success` into flat artifact attack/durability so pure forge trees aren't dead in duels."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every single attack scales off stacked Metal + Artifact multipliers while Assay the Ore, Crucible Guard counters, Name the Flaw, and Third Price shred armor into an uncapped Hammer Price detonation.",
+        "biggest_gap": "Spends all seven passive tree notables on out-of-combat `refining_success` crafting nodes with zero Keystones or combat stats, and has zero `sword`-tagged arts for his 3-piece Sword-strike proc."
+      }
+    },
+    "kha_trieu_phi": {
+      "score": 7.0,
+      "verdict": "solid",
+      "deep_dive": "Kha Triêu Phi weaves a really creative, zero-dead-mod Wood-Talisman hoarding and heal-to-Soul-thorn engine across three canons and a complete 3-piece Dusk Half set. Look at how the pieces interlock: Catch the Morning Cloud (10s Field: 1 Wood debuff/s + 1% HP/s), Dawn Flight (10s Field: 2 Wood debuffs/s + 1 Slowed Time/s), and Paper Beam (12% HP ward healing 40% of absorbed damage) all bank `laid_talisman` charges (20s) while enjoying +39% talisman attack and +18% talisman speed! You then cash those talismans into Painted Rain (2.2c Wood/Chaos + +5% MORE per Wood stack + 0.70c Chaos burst per laid talisman!) or Dusk Curtain (cleanse + heal +2%/talisman + bursts up to 5 Wood stacks for Cold damage!). Better yet, his 3-piece Dusk Half set (Roll Up the Western Rain) turns enemy cleanses or natural Wood-stack expirations into +1% HP heal + 1 self-cleanse per stack shed—and EVERY heal tick (from Morning Cloud, Paper Beam, Dusk Curtain, 3pc shedding, and Thorn-and-Ink's +15% leech!) procs Thorn Lullaby's Soul thorns up to 3x per pulse!\n\nWhy does this clever synergy package settle at a 7.0 Solid (53.5% percentile) instead of breaking into 8.0+? Four classic PoE friction points quietly eat his tempo. First, he runs a triple-stance traffic jam: Catch the Morning Cloud, Dawn Flight, AND Marching Dirge all occupy the stance slot! Worse, if Marching Dirge stays toggled on, neither Cloud talisman enters its Field stance properly! Second, Painted Rain and Dusk Curtain directly compete for the exact same `laid_talisman` charges and Wood debuff stacks—with Dusk Curtain dealing unscaled Cold damage when you want Painted Rain's massive Chaos burst! Third, there is an inverse duration tension on his 3-piece set: Roll Up the Western Rain heals and cleanses when Wood stacks expire naturally, yet he stacks +36% Wood debuff duration (Painted Beams + Maple Scholar's Robe), delaying natural shedding! Fourth, he runs zero Keystones, has an un-unlocked Seal Way, burns 8% of his thin 52-can_cot HP on a lone 0.85c Blood-Ink Writ, and allocates Venom Surge (+8% `[poison]`) and Creeping Vine (`[moc, over_time]`) when none of his 8 arts carry the `poison` or `over_time` tags.",
+      "how_to_improve": "Drop Marching Dirge (or replace Thorn-and-Ink Verses with a non-clashing Wood/Talisman seal canon) to eliminate the triple-stance collision and stop Blood-Ink Writ from bleeding his thin HP pool. Align Dusk Curtain and Painted Rain so Dusk Curtain rolls up only 1 talisman without starving Painted Rain's burst—or add a Talisman/Wood Keystone that makes Dusk Curtain deal Wood/Chaos damage and trigger Roll Up the Western Rain's shed-heals immediately!",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Folded-Paper Crane Seal (Chỉ Hạc Tụ Phù): A swift 3s CD Wood/Talisman art that generates 1 `laid_talisman` charge without occupying a stance slot and triggers Thorn Lullaby's Soul thorns once when Painted Rain spends 3+ talismans."
+        ],
+        "new_items_or_sets": [
+          "The Dawn Half Brush (Triêu Phi Bút): Named offhand unique (lore-completing the 'two halves of Painted Beams') that lets Catch the Morning Cloud and Dawn Flight coexist in a combined Field stance and triggers Roll Up the Western Rain whenever Painted Rain or Dusk Curtain consumes Wood stacks."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Ink-Soaked Parchment (Mặc Thấm Phù Chỉ): Your `laid_talisman` charges are no longer capped in uptime by stance overwrites, and spending 3+ talismans in one cast refunds 1 talisman and grants +25% Chaos/Cold penetration for 4s. Closes: your non-Talisman arts cost 50% more linh lực."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Three talisman generators bank `laid_talisman` charges and Wood stacks for Painted Rain's Chaos burst while every heal from Morning Cloud, Paper Beam, and Dusk Half shedding triggers Thorn Lullaby's Soul thorns.",
+        "biggest_gap": "Marching Dirge clashes with both Cloud Field stances, Dusk Curtain steals talismans/Wood stacks from Painted Rain, +36% duration slows 3-piece shedding heals, and he has zero Keystones."
+      }
+    },
+    "thich_hong_linh": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Thích Hồng Linh is the most exciting variant of the Phượng Minh Phoenix+Fan shell across waves 08–09 purely because of ONE brilliant Path of Exile Keystone: Keystone 2979, Overheat (Quá Nhiệt)! Overheat grants an outrageous +75% Fire art speed and +30% Fire attack, AND converts any art speed clipped by `cooldown_min` point-for-point into L5 MORE damage (capped at +30)—at the steep price of +35% art costs! She commits hard to that overflow breakpoint, stacking +120.5% Fire art speed across Overheat (+75), Sun Crow's Wing (+12.5), Three-Legged Crow (+10), Crow Over the Sun (+10), Morning Sun Feather Fan (+10), and Fire-Tempered (+3), PLUS Flint Volley's stacking +4% haste! That effortlessly caps Overheat's +30 L5 MORE damage on every fast Fire cast, turning Hundred Plumes (6 feathers), Furnace Heart's 60-Burn Vent, and Five-Colour Plumage (all 5 colours covered!) into a roaring firestorm.\n\nSo why is this blistering speed-demon stuck at 53.0% realm percentile instead of melting the entire bracket? Four glaring mechanical leaks sabotage Overheat! First and worst is classic PoE mana-suicide: casting over twice as fast at **+35% higher art costs** while running ZERO mana-regen tree nodes and ZERO mana gear (relying solely on +6% canon regen and Phoenix Sings' tiny 1%/colour refund) means she runs dry of linh lực mid-fight! Second, just like Phàn Vọng Hải (#120), her main canon's Level 5 signature passive—**Birds Pay Court to the Phoenix**—is **100% DEAD** with zero bird companions! Third, **Flint Volley's Flashfire** requires 'another Red Sun art fired in the last 3s'—which she does not own, making Flashfire **100% UNTRIGGERABLE!** Fourth, she wears pure generic white gear (zero uniques, zero Artifact Sets!) whose base Fan injects untagged Physical `fan-gust` (stealing Five-Colour Plumage buffs and missing all Fire speed/damage!), while Crow Over the Sun wastes +20% Fire crit damage on a meager +4% Fire crit chance.",
+      "how_to_improve": "Solve Overheat's brutal +35% mana-cost crisis immediately—either via mana-on-Burn-detonation/mana-regen gear or by swapping Phoenix Nest/Phoenix Down for mana sustain and crit chance (to make Crow Over the Sun's +20% crit multi real!). Replace her white Fan with a named Red-Plume Fan unique that eliminates untagged `fan-gust`, counts her Fire arts as Red Sun arts for Flashfire, and summons an ember bird to finally activate Birds Pay Court to the Phoenix.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Cinder-Draft Fanning (Phiến Dẫn Hỏa Mạch): A quick 2s CD Fire/Fan art that refunds 4% max linh lực when cast at `cooldown_min` (solving Overheat's +35% cost crisis!) and lays 2 Burn stacks."
+        ],
+        "new_items_or_sets": [
+          "Stair-Duel Red-Plume Fan (Hồng Linh Chiến Phiến): Named G3 Fire fan unique that replaces plain `fan-gust`, lets Overheat's +30 L5 cap rise to +45 on `fan` arts, and summons a 6s Fire-sparrow companion on Vent to activate Birds Pay Court to the Phoenix.",
+          "Inner-Gate Fire-Fan Pair (Nội Môn Hỏa Phiến, 2-piece set): Every 5 Burn stacks vented by Furnace Heart restores 3% maximum linh lực and grants +15% Fire crit chance for 4s."
+        ],
+        "new_effects_or_systems": [
+          "Engine Tag Cross-Compatibility: Update Flint Volley's Flashfire condition to trigger off 'another quick or feather Fire art in the last 3s' so Morning Sun Feather Fan builds aren't hard-locked out of Flashfire without Red Sun Scripture."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Stacks +120.5% Fire art speed into Keystone 2979 Overheat, smashing through `cooldown_min` to cap +30 L5 MORE damage across her 5-colour Plumage and 60-Burn Furnace Heart engine.",
+        "biggest_gap": "Runs zero mana sustain to pay Overheat's +35% cost penalty at double cast speed, leaves her L5 bird passive and Red-Sun Flashfire 100% dead, and wears pure white gear with `fan-gust` bloat."
+      }
+    },
+    "gian_thu_dich": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Giản Thu Địch packs an exhilarating Path of Exile 'Evasion-as-Primary-Resource' engine where every single attack you dodge sets off five simultaneous payoffs across Gale Courier Scripture and Slow Hour Scripture! Trace the chain: Swallow Stance (+12 evade, +10% basic speed, +1 Wind buff per evade) and Three-Step Chase (3 charges of +20 evade!) layer onto her +20.2% passive evasion to create massive dodge windows. Every time an enemy swings and whiffs, FIVE engines fire at once: (1) Hundred-Feather Flurry banks an uncapped Feather (+0.1c hit each -> 3.5x burn nuke!); (2) Held Breath banks a Breath (up to 10 -> next art fires 0.2c hits + Wind stacks per Breath!); (3) Echo of the Dodge banks an uncapped Echo (replaying your previous art at 25% per Echo + 3.5x hit!); (4) Trailing Gale pushes the foe's longest cooldown back 0.5s (twice/pulse while Slowed!); and (5) Gale Sprite speeds up +15% per evade and +8% per 2 Wind stacks! Top it off with Reckless Gale converting 6% HP (covered by Slow Hour's +10% leech and +12% healing!) into massive missing-HP haste and a 3.5x burst, plus the unlocked Wind-Flower-Snow-Moon Way (`phong_nguyet`).\n\nSo why is this thrilling evade-combo engine sitting at 52.5% realm percentile and a 6.5 Solid? Look closely at her gear and tree—three sharp disconnects leap off the page! First, her ONLY named unique—Flute Between the Notes (+14% attack `[song]`, +8% art speed `[song]`)—ONLY SCALES ONE ART OUT OF NINE (`echo-of-the-dodge`) because her authored `falling-plum-flute-canon` isn't even equipped on her (ironically, Sở Cửu Tiêu #134 has it!). Second, Swaying Bamboo (tree 6145) has a completely DEAD `+10% art_speed [moc]` mod (zero Wood arts!). Third, equipping a generic white Flying Sword (`phi_kiem`) dumps plain 2s CD untagged `flying-sword-strike` into her 9-art rotation—repeatedly stealing Held Breath's banked burst and Echo of the Dodge's replay trigger away from her massive 3.5x Wind nukes! Combine that with zero Artifact Sets, zero Keystones, a tiny 5-node tree, and fragile `dao_tam: 36` + Cautious (-4% HP), and a stellar shell is left half-finished.",
+      "how_to_improve": "Slot Falling Plum Flute Canon (her actual lore manual!) in place of her white Flying Sword clutter—immediately giving Flute Between the Notes multiple `[song]` targets and eliminating `flying-sword-strike` from stealing Echo of the Dodge and Held Breath payoffs! Respec dead Swaying Bamboo (`[moc]`) into a Wind evade/speed Keystone and add a 2-piece Hermit Flute Artifact Set that converts excess evade or Wind stacks into Wind penetration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rest-Between-Notes Riposte (Hưu Chỉ Địch Trảm): A 3s CD Wind-and-Song counter art that triggers automatically when Echo of the Dodge spends 3+ Echoes, dealing +12% more damage per Slowed Time stack on the foe."
+        ],
+        "new_items_or_sets": [
+          "Lương Lạc Mai's Sealed Door Key (Phong Môn Địch Thược, 2-piece set with Flute Between the Notes): Grants the `song` tag to Held Breath and Hundred-Feather Flurry so her signature flute scales her whole courier kit, and grants +1 Echo whenever you evade while Slowed Time holds."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Phantom Step Cadence (Ảnh Bộ Lưu Phong): Your `echo-of-the-dodge` replays ignore base-weapon filler arts (always targeting your highest-multiplier Wind or Song art) and each evade restores 2% HP. Closes: your block rating is 0 and your maximum health is reduced by 10%."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Every single attack evaded simultaneously charges Feathers, Breaths, Echo replays, Gale Sprite attack speed, and 0.5s foe timer delays across Gale Courier and Slow Hour Scriptures.",
+        "biggest_gap": "Her unique Flute Between the Notes (`[song]` mods) scales only 1 of 9 arts without her authored Flute canon, `flying-sword-strike` steals Echo/Breath payoffs, and Swaying Bamboo carries a dead `[moc]` mod."
+      }
+    },
+    "vuu_cam_thu": {
+      "score": 4.5,
+      "verdict": "flawed",
+      "deep_dive": "Vưu Cẩm Thư is the weakest of the three white-gear Five-Virtue Phoenix + Morning Sun Feather Fan clones across waves 08–09—inheriting every single dead link of Phàn Vọng Hải (#120) and then actively making the rotation WORSE with a 1-second cooldown filler trap! Start with the inherited core: yes, Five-Colour Plumage technically covers all 5 colours and Hundred Plumes + Flint Volley can still stack Burns into Furnace Heart's Vent. Everything built around that copy-pasted core, however, is a textbook Path of Exile 'anti-synergy filler' mess.\n\nCount the bricks one by one: (1) **100% DEAD L5 Passive**—Birds Pay Court to the Phoenix does literally nothing with zero bird companions! (2) **100% UNTRIGGERABLE Flashfire**—Flint Volley's 4-hit Flashfire requires firing a Red Sun Scripture art, which she doesn't own! (3) **Catastrophic 1-Second Filler Buff-Theft (`coin-shot` + `fan-gust`)**—she equips TWO generic white base weapons (`phien` + `tien_tieu`), jamming both `fan-gust` (2.5s CD plain Physical) AND `coin-shot` (**1.0s CD** plain 1.48c Physical/Metal coin-flick!) into a 9-art Fire caster! Because `coin-shot` fires almost every single second, it constantly **STEALS Five-Colour Plumage's 5-colour +20 L5 / 30%-heal payoff** AND Perch on the Wutong's tempo while generating zero Heat, zero Burns, and zero Fire scaling! (4) **Dead Scoped Mod**—Fire and Earth (tree 1463) wastes `+6% attack [tho]` with zero Earth arts! (5) Zero named uniques, zero Artifact Sets, zero Keystones, an un-unlocked Craft Way (`ky_craft`), and a tiny 5-node tree with zero mana or penetration scaling.",
+      "how_to_improve": "Remove BOTH white base weapons (`coin-shot` and `fan-gust` are actively sabotaging Five-Colour Plumage!), or transform her coin darts into a true Fire/Craft named unique that deals Fire damage, lays Burns, and spends spirit stones instead of stealing Plumage procs! Give her a gilded mechanical Fire-bird puppet (matching her Craft Way `ky_craft`!) to activate Birds Pay Court to the Phoenix, respec dead Fire and Earth into Fire penetration or a Keystone, and build a Hall-of-Trust 2-piece set.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Molten-Coin Barrage (Dung Tiền Phi Tiêu): A Fire-and-Metal Craft art that flicks 4 molten spirit-coins—each laying 1 Burn stack and 1 Metal stack—and NEVER consumes Five-Colour Plumage's 5-colour buff so Furnace Heart always claims it."
+        ],
+        "new_items_or_sets": [
+          "Hall of Spoils Ledger & Brass Phoenix Automaton (Tín Đường Song Bảo, 2-piece set): Summons a clockwork brass phoenix companion (scaling off `ky_craft`!) that hits every 2s to activate Birds Pay Court to the Phoenix and turns Coin Shot into a Fire/Fan art."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Priced in Ash (Kim Tẫn Chi Giá): Your `artifact` and `quick` base-weapon arts deal 100% Fire damage and grant +1 Heat on hit, and once every 8s you burn spirit-stone reserves for +20% MORE Fire damage for 4s. Closes: your heals are 25% less effective."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Still inherits the baseline 5-colour Plumage + Furnace Heart Burn-Vent dual-canon engine.",
+        "biggest_gap": "A 1-second cooldown untagged `coin-shot` filler constantly steals Five-Colour Plumage payoffs alongside a dead L5 bird passive, untriggerable Red-Sun Flashfire, dead Earth notable, and pure white gear."
+      }
+    },
+    "lan_vien_pham": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Lận Viễn Phàm is the gearless, stripped-down mirror image of Hách Ánh Hà (#093)—running the exact same 7-art Sunset Cloud True Canon plus Evening Song of the Boats pairing—and ironically outperforming her in Elo (49.5% vs 33.3%) simply because he doesn't waste his gear slots on bricked Fan-Gust uniques! Give credit to what works cleanly: having no filler weapon art (`kinh` adds no common art!) keeps his 7-art rotation uncluttered, letting Sunset Cloud Field tick Earth stacks and Glow Clock (+4% more Earth damage/6s + 1.5s per blow taken) while Evening Song of the Boats stalls with Coming Home at Dusk (+2% mana/s, +33% timer resist), Oars Together (+20% art speed, Slowed Time), and The Ninth Verse (low-life 10% DR + 1% HP/s + delay immunity), all feeding Second Spring heal-echoes and Last Light on the Field.\n\nBeyond that clean baseline chassis, however, the build is completely bare-bones and unoptimized from a Path of Exile theorycraft standpoint. First, he wears THREE generic white items (G3 Mirror, G2 Robe, G2 Shield) with ZERO named uniques, ZERO Artifact Sets, ZERO compiled wards despite holding a shield, and ZERO Keystones—leaving all three Boat Songs missing their upgraded 'Stern Lamp of the Evening Boats' durations! Second, his 6-node Earth passive tree contains **ZERO OFFENSIVE SCALING**—not a single `attack_pct`, `resist_pen`, `stack_effect`, or crit node—while burning **TWO full notables** (Gate of Faith and Loam!) on non-combat `+0.8 breakthrough_chance`! Third, Sinking Weight still eats 6–9 Earth stacks right in front of Last Light on the Field's stack-consuming detonation, Fickle (-6% status resist) pokes a hole in his stall game, and his Dream Way (`mong`) isn't unlocked yet.",
+      "how_to_improve": "Equip him with the Stern Lamp of the Evening Boats (or a Cô Vụ Đảo Rudder/Lantern unique and 2-piece sea-warden set!) so all three Boat Songs immediately jump to their upgraded 8s/6s/12s durations. Respec both breakthrough notables (Gate of Faith, Loam) and one redundant mana notable (Seeping Spring—Coming Home at Dusk already restores 2% mana/s!) into Earth penetration, Earth attack, and an Earth or stall-defense Keystone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Rudder-Wake Ward (Đà Lãng Hộ Chướng): An Earth-and-Song ward art (6s CD) that raises a 10% HP storm ward and converts absorbed damage into +2s on your Glow Clock while preventing Sinking Weight from consuming Earth stacks for 4s."
+        ],
+        "new_items_or_sets": [
+          "Stern Lamp of Cô Vụ Đảo (Cô Vụ Vĩ Đăng): Named G3 Water/Earth utility lamp that satisfies the 'Stern Lamp of the Evening Boats' bonus on all three Boat Songs AND causes Coming Home at Dusk's mana ticks to lay 1 Earth stack on the foe.",
+          "Storm-Chart & Rudder Pair (Hải Đồ Song Bảo, 2-piece set): While any Boat Song plays, Last Light on the Field gains +25% Earth resistance penetration and refunds 30% of consumed Earth stacks."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Weathering the Squall (Kinh Phong Bất Đảo): Your Glow Clock advances twice as fast while a Song art is active (+2s/sec), and every 12s on your Glow Clock grants +5% Physical/Earth damage reduction (capped at 25%). Closes: you deal 35% less damage during the first 10 seconds of combat."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Zero base-weapon filler keeps his 7-art Sunset Cloud + Evening Song of the Boats stall-and-detonate loop clean enough to hit exact Kết Đan median.",
+        "biggest_gap": "Wears generic white G2/G3 gear with no Stern Lamp, no uniques/sets/Keystones, zero offensive notables anywhere on his tree, and two wasted breakthrough nodes."
+      }
+    },
+    "thoi_duong_giac": {
+      "score": 6.0,
+      "verdict": "solid",
+      "deep_dive": "Thôi Dương Giác has a really fun Path of Exile evade-stacking Wind engine at the core of her build, anchored by her complete 3-piece Last of Phù Dao set (Ninety Thousand Li) and unlocked Wind Way (`phong`). Trace the Wind-evade core first: Swallow Stance (+12 evade, +1 Wind buff per evade) and Ninety Thousand Li (+1 Wind buff for 8s per evade!) DOUBLE-DIP every dodged attack into TWO Wind buff stacks—while also stacking Feathers on Hundred-Feather Flurry and Breaths on Held Breath! Paired with Three-Step Chase (3 charges of +20 evade with the `step` tag!), Ram's-Horn Pennant (+18% Wind buff effect, +12% Wind speed), Habit (+6% evade), 2-piece (+3% evade, +5% Wind speed), and One-Element Devotee (+6% Wind attack), hitting 8+ Wind stacks lets Three-Step Chase trigger Ninety Thousand Li's gust: 20% less damage taken for 2s plus +20%+ bonus evasion for 4s!\n\nNow watch how a glaring cross-canon stance nonbo and a zero-damage passive tree drag her down to 49.0% realm percentile! First, why on earth is a pure Wind evade-stacker running **Tier 0 Mountain Bone Body Art** as her auxiliary?! Mountain Root Stance directly CLASHES with Swallow Stance over the stance slot, slows arts by 20%, rewards **GETTING HIT (`was_hit`)** (the polar opposite of an evade build!), gives +15 block, and even suppresses Rolling Barrage Fist which she doesn't own! Meanwhile, Bone-Turning Palm is an untagged Physical/Force blow that misses ALL of her Wind speed, Wind attack, and One-Element Devotee scaling! Second, look at her 6-node Wind passive tree: Light Feet, Wind Rider, Open Sky Breath, Cloud Step, Riding the Wind, Wind Escape—she takes **ZERO `attack_pct`, ZERO crit, ZERO penetration, and ZERO Keystones**, burning huge passive equity on +12% escape and +10% travel speed! Third, Ninety Thousand Li spends ALL 8+ Wind stacks defensively right when Hundred-Feather Flurry step 2 wants to burn 3 Wind stacks for a 3.5x burst, creating resource cannibalization.",
+      "how_to_improve": "Drop Tier 0 Mountain Bone Body Art immediately—eliminating the absurd Swallow Stance vs on-hit Mountain Root Stance collision—and swap in Slow Hour Scripture (adding Echo of the Dodge, Trailing Gale, and Gale Sprite to supercharge every evade!). Respec Riding the Wind and Wind Escape (travel/escape bloat) into a Wind offensive Keystone plus Wind crit/penetration, and let Ninety Thousand Li spend only up to 8 stacks (or deal gust damage!) so Hundred-Feather Flurry isn't starved.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Ram's-Horn Updraft (Dương Giác Tuyền Phong): A Tier 2 Wind stance-compatible formation art (6s CD) that creates a 5s whirlwind granting +10% evade and dealing 0.5c Wind damage every time you evade or cast a `step` art."
+        ],
+        "new_items_or_sets": [
+          "Phù Dao Abbey Charter (Phù Dao Đạo Điệp): Named charm replacing Well-Digger's Plumb Stone that makes Ninety Thousand Li's 8-stack gust ALSO fire a 2.5c Wind spiral nuke and refund 3 Wind stacks to feed Hundred-Feather Flurry."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Ninety Thousand Li Ascent (Phù Dao Cửu Vạn): Every 1% of `art_speed_pct` clipped by `cooldown_min` on Wind arts grants +1% Wind penetration, and spending Wind buff stacks deals 0.35c Wind damage per stack spent. Closes: your block rating is 0 and armor defense is halved."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Swallow Stance and 3-piece Ninety Thousand Li double-dip every evaded hit into two Wind buff stacks alongside Feathers and Breaths, converting 8+ stacks into a 20% DR + 20% evade gust on Three-Step Chase.",
+        "biggest_gap": "Clashes Swallow Stance against Tier 0 on-hit Mountain Root Stance, runs zero offensive notables or Keystones across a 6-node escape/travel tree, and cannibalizes Wind stacks between set and Flurry."
+      }
+    },
+    "quan_vu_thanh": {
+      "score": 3.5,
+      "verdict": "broken",
+      "deep_dive": "Quan Vũ Thanh is the most spectacularly fractured mechanical Frankenstein in waves 07–09—a 420-year-old Stage 2 First Elder holding TWO G4 uniques, a complete 2-piece set, a Keystone, and an unlocked Mist Way, where practically EVERY SINGLE SYSTEM IS BRICKED OR FIGHTING ANOTHER SYSTEM! Count the catastrophic nonbos one by one: (1) **100% BRICKED ART (`the-chain-carries-it-down`)**—explicitly gated 'Open only to a root that has formed Thunder,' yet Quan Vũ Thanh has NO Thunder variant root! (2) **DEAD THUNDER SCALERS (`chain-arc`, `answering-peal`, `rain-before-the-peal`)**—because she has no Thunder root and no Lightning auxiliary, she generates ZERO Thunder stacks (even Rain Before the Peal's bolt requires a Thunder root!), permanently locking out Chain Arc's 1.6x/2.5x Thunder escalations and Answering Peal's 3x burst! (3) **ANTI-SYNERGY ON `rain-before-the-peal`**—casting ANY non-Metal art (Backwash Seal, Chain Arc, Answering Peal) immediately wipes all Gathering Rain stacks! (4) **5-SECOND-ONLY KEYSTONE & G4 SWORD**—she allocates **Keystone 9003 Rising Tide** (doubles Water buff stacks above 50% mana) AND equips G4 Umbrella-Bearer's Sword (`+18% stack_effect [thuy, buff]`), yet her ONLY source of Water buff stacks in the entire fight is Words Before Blades (evading hits during the FIRST 5 SECONDS before casting a damaging art, then IMMEDIATELY SPENDING THEM ALL on her first sword strike!)—rendering both Rising Tide's stack-doubling and her G4 sword's +18% mod dead after second 5! (5) **LONELY WATER ART & 0%-CRIT CRIT MULTI**—Backwash Seal is her ONLY Water art (echoing only itself every 6s) while Returning Wake's +10% Water crit damage sits on 0% crit chance! (6) **DEAD HEALING NOTABLE (`Timely Rain` +8% healing_pct)** with ZERO healing arts, only 4 tree nodes total at Stage 2, and Founder's Rain-Chain (`Nine Cups` wanting 9 HITS TAKEN) clashing with Words Before Blades (wanting EVADES)! Only raw 420y Stage 2 stats + G4 base stat-sticks drag this wreckage to 47.5% Elo.",
+      "how_to_improve": "Pick ONE coherent lane instead of colliding Thunder, Metal, and Water! Because she has NO Thunder root (`thuy: 72, kim: 60`), strip out the bricked Thunder arts (`the-chain-carries-it-down`, `chain-arc`, `answering-peal`) and give her a real Water-and-Sword auxiliary canon (like Still Moon Tide or a true Rain-Sword canon!) that generates ongoing Water buff stacks for Rising Tide and Umbrella-Bearer's Sword, plus a healing art to activate Timely Rain. Expand her tiny 4-node tree to 7–8 notables with real Sword/Water scaling.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Where the Drop Falls (Vũ Lạc Kiếm): The actual non-Thunder Metal-and-Water counter-cut explicitly referenced by Bronze Answers! Grants 1 Water buff stack on counter-cut (keeping Rising Tide alive all fight!) and feeds Bronze Answers' Peals without needing a Thunder root.",
+          "Umbrella-Veil Stance (Chấp Tán Thế): A Water-and-Mist defensive stance that grants +12% evade, heals 1% HP/s (activating Timely Rain!), and fills 1 Nine-Cups counter even when you evade instead of taking raw hits."
+        ],
+        "new_items_or_sets": [
+          "Truce-Scroll Sword-Tassel (Hòa Ước Kiếm Tuệ): Named upgrade to Keeper of the Old Tower 2pc that lets Words Before Blades refresh its 5s Water-buff hoarding window whenever Founder's Rain-Chain empties 9 Cups."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Rain Without Thunder (Vô Lôi Chi Vũ): Converts all `elem/thunder` arts in a non-Thunder-root caster's kit into Water-and-Metal Rain arts, replacing Thunder-stack checks with Water buff stacks. Closes: you cannot inflict Shock or Thunder debuffs (instantly fixing non-Thunder Thính Vũ Lâu elders!)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Founder's Rain-Chain (free instant cast every 9 hits taken) and Bronze Answers' Metal crit-echo hint at a classy patient-duelist concept.",
+        "biggest_gap": "Has a 100% bricked Thunder-root art, zero Thunder stack generation for Chain Arc/Answering Peal, Rising Tide + G4 Water-buff sword expiring after second 5, dead +8% healing with zero heals, and only 4 tree nodes."
+      }
+    },
+    "bien_van_tinh": {
+      "score": 4.0,
+      "verdict": "broken",
+      "deep_dive": "Biện Vãn Tình is a classic Path of Exile 'ZDPS support shell with no carry attached'—literally Lô Dã Hương (#113) with her silver marten ripped out and replaced by a generic white fan poke! Inspect her 6-art kit: Second Spring (heal), Rooted Form (defensive Poison stance with -20% art speed), Empty Green Wets the Robe (haze/heal/1-Wood-stack field), Step into the Green (0.5c dodge + decoy + -2s CDR), Haze on the Path (+18% evade strip), and generic white `fan-gust` (2.09c plain untagged Physical hit). With ZERO spirit beast to exploit Off-Guard, ZERO Poison detonation art (no Harvest Bloom or Gather More!), and ZERO offensive damage multipliers, her entire offensive plan is waiting for Rooted Form's unscaled 2 Poison/pulse and an unscaled white `fan-gust` to slowly tick the foe down!\n\nHer gear and passive tree make the diagnosis even harsher. She wears THREE generic white base items (G3 Fan, G2 Jade Pendant, G3 Dao Robe) with ZERO named uniques, ZERO Artifact Sets, ZERO compiled wards, and ZERO Keystones! Look at her 6-node passive tree: Growth Rings (breakthrough!), New Leaf (cultivation + herb growth!), Willow Dance (evade + Wood speed), Cloud Step (speed + escape), Riding the Wind (speed + travel speed!), and Hollow Bamboo (-12.5% Wood cost + 3% mana). Across SIX passive notables she invests literally **ZERO `attack_pct`, ZERO Poison `stack_effect`, ZERO crit, and ZERO penetration!** Worse still, Emerald Haze Canon's `+10% [moc, buff]` sits dead, her Wind-Flower-Snow-Moon Way (`phong_nguyet`) isn't unlocked, and despite her build thesis ('Never stays in a fight long enough to lose it') and stacking escape stats (+6.4% escape!), she does not slot a SINGLE escape art!",
+      "how_to_improve": "Give her an actual win condition—either add a Wood Poison detonation/harvest auxiliary (like Green Furnace Canon's Harvest Bloom or Canon of Longing's Gather More) OR build a true Diplomatic Evade-Counter unique fan and 2-piece Envoy set that converts evaded attacks and Haze stacks into Chaos/Wind bursts! Replace her generic white gear, slot a real escape/feint art matching her thesis, and respec Growth Rings, New Leaf, and Riding the Wind into Poison scaling and a Wood/Wind Keystone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Evening-Border Parley (Vãn Cảnh Nghị Hòa): A Wood-and-Wind escape/feint art (6s CD) that grants +25% evade for 3s, banks 1 Peace Token on every evaded hit, and either guarantees an escape roll or cashes tokens for 0.8c Wind/Chaos damage each."
+        ],
+        "new_items_or_sets": [
+          "Envoy's Clear-Sky Fan (Vãn Tình Phiến): Named G3 Wood/Wind fan replacing plain `fan-gust`—turns Fan Gust into a Wood-tagged gale that spreads 2 Poison stacks and triggers a 1.5x Chaos burst whenever an Off-Guard foe misses an attack.",
+          "Border-Letter Satchel (Biên Thư Cẩm Nang, 2-piece set): Every time Step into the Green's decoy absorbs a hit or you evade while Haze on the Path holds, you gain 2 Wood buff stacks (activating Emerald Haze's dead `[moc, buff]` mod!) and +15% Poison tick rate for 4s."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Ghost of the Mist (Vụ Trung Vô Ảnh): Each 2% of `evade_pct` you stack grants +3% `stack_effect_pct [moc, debuff]`, and evading an attack while Rooted Form holds immediately pulses an extra 2 Poison stacks onto the attacker. Closes: your direct Physical hits deal 50% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Combines Rooted Form, Haze Field, Step into the Green's decoy/-2s CDR, and Haze on the Path into a genuinely annoying, high-evade self-healing stall shell.",
+        "biggest_gap": "Has zero win condition, zero spirit beast, zero uniques/sets/Keystones, zero offensive tree notables across 6 nodes, a dead `[moc, buff]` passive, and zero escape arts despite an escape thesis."
+      }
+    },
+    "lien_thieu_nghi": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Liên Thiều Nghi is a heartbreaking case of an extraordinarily cool 7-movement musical tempo-control archetype getting violently bricked by a single overlooked cross-canon tag collision! First, celebrate the Shao Remnant Score + 3-piece Seven Movements core: Remnant-Score Next Movement (3s CD!) marches sequentially through Movements 1 to 7—layering Slowed Time, mana, Poison, 3% heal, Stagnation, and a 1s art delay—while her 3-piece set (Never the Eighth) tacks +1 Slowed Time onto EVERY movement and, upon reaching Movement 7, blasts 5 Slowed Time stacks and restarts at Movement 1 with +20% faster Soul arts! Meanwhile, Dawn Clouds Take the Colour channels +1% mana/s and Slowed Time behind Thorn Lullaby's 8% body shield + Perch on the Wutong's bark ward, every heal fires Thorn Lullaby's Soul thorns, and her gear actually aligns cleanly with `+27 x_soul`, `+20% art_speed [soul]`, and `+38.5% status_duration`!\n\nNow watch her main canon BLOW THE ENTIRE ENGINE UP!! Read `remnant-next-movement` verbatim: 'Thorn Lullaby and Dawn Clouds are passages of the score and neither advance nor break it; **any other song art fired between starts the piece again at 1!**' NOW LOOK AT HER MAIN CANON'S ART `phoenix-sings-high-ridge`: **`tags=[fire, song]`!!** Every single time Phoenix Sings on the High Ridge fires on its 6s cooldown, **IT RESETS HER REMNANT SCORE ALL THE WAY BACK TO MOVEMENT 1!!** Because reaching Movement 7 takes seven 3-second casts (~15–20 seconds!), a 6-second cooldown `song` art makes reaching Movement 7—and ever proccing her entire 3-piece set bonus (`Never the Eighth`) or canon passive (`Playing Past the Break`)—virtually impossible! The anti-synergies keep stacking: (1) `Playing Past the Break` (attempting Movement 8 at `(80+52)/400 = 33%` odds vs -10% HP/mana backlash!) directly clashes with `Never the Eighth` ('There is no eighth'); (2) **Birds Pay Court to the Phoenix** is 100% DEAD with zero bird companions; (3) **Furnace Heart** will NEVER hit 15 Burns to Vent (she has only Phoenix Sings' 2–5 Burns!) and **Five-Colour Plumage** lacks a `fan` art for its 5th colour; (4) zero Keystones and over-invested Wood mana-cost reduction (`Hollow Heart` + `Hollow Bamboo`, -22.5% cost) on dirt-cheap 0.03–0.04 arts!",
+      "how_to_improve": "Fix the catastrophic `phoenix-sings-high-ridge` vs `remnant-next-movement` collision immediately—either exempt Fire-canon Phoenix Songs from breaking the Remnant Score (via her 3-piece set or a custom Remnant tag rule!) OR swap Five-Virtue Phoenix Canon for a dedicated Music/Soul-Ward main canon that never interrupts Movements 1–7! Respec redundant Wood cost-reduction notables (`Hollow Heart`, `Hollow Bamboo`) into a Music/Soul Keystone or real Soul/Wood damage scaling, and replace Wutong Perch's wasted Fire-debuff duration.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Wutong-Court Interlude (Ngô Đồng Gian Tấu): A Wood/Song/Ward art explicitly whitelisted by Remnant Score (like Thorn Lullaby) that converts active Slowed Time stacks on the foe into Soul Resonance damage and reinforces Dawn Clouds' body shield."
+        ],
+        "new_items_or_sets": [
+          "Vân Môn Chime-Stone (Vân Môn Khánh): Named curio whose effect lets Phoenix Sings on the High Ridge ADVANCE the Remnant Score by +1 Movement instead of resetting it to 1—turning a brutal nonbo into a blazing 7-movement turbo engine!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Unbroken Cadence (Thiều Âm Bất Tuyệt): Your sequential multi-movement arts (Remnant Score) can never be reset by casting other `song` arts, and each Slowed Time stack on the foe increases your Soul damage by +5% MORE. Closes: your direct Fire hits deal 40% less damage.",
+          "Static Nonbo Validator — Interruption Tag Check: Flag builds that slot a skill with a tag (`song`) that explicitly resets another slotted skill's core counter (`remnant-next-movement`)."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Remnant Score's 7-movement progression paired with 3-piece Never the Eighth (+1 Slowed Time per movement, 5 Slows + +20% Soul speed on Movement 7) and aligned `+27 x_soul` gear is super flavorful.",
+        "biggest_gap": "`phoenix-sings-high-ridge` carries the `song` tag and resets `remnant-next-movement` back to Movement 1 every 6 seconds, locking out her entire 3-piece set alongside a dead bird passive and un-ventable Furnace Heart."
+      }
+    },
+    "su_ngung_mac": {
+      "score": 7.5,
+      "verdict": "strong",
+      "deep_dive": "Sử Ngưng Mặc is easily the most refreshing, mechanically distinct Thiên Xu Tông elder across waves 07–09—ditching the overused Hundred-Blades clone template to pair Tier 3 Heavenly Pivot True Canon with Tier 3 Nine Seal Ledger, her complete 3-piece Keeper's Desk set, and the unlocked Seal Way (`an`), achieving ZERO dead scoped mods across 17 matched modifiers! Trace this slick Seal-CDR-Delay lockdown machine: four of her arts carry the `seal` tag (North Star Writ, Ambush Talisman, Frozen Hour Seal, Branding Seal), all supercharged by +42% Seal attack, +12% Seal speed, -9% Seal cost, and +6 Seal `x_soul`. Every Seal cast simultaneously charges her Ledger `Seal` counter AND writes the foe's name in Inkstone of the Compact (The Ink Remembers)! After just THREE Seal casts, ALL her curses double in duration (clamping Withering and Slowed Time at 5s!) AND her 3-piece Keeper's Desk set (The Door Stays Shut) goes nuclear: EVERY Seal art fired delays the foe's soonest art by **2 FULL SECONDS**! Chain that straight into Frozen Hour Seal (each Slowed Time shaves 0.25s off all her other cooldowns, plus 1s on Hour Stopped!) -> faster Seal casts -> nonstop 2-second foe delays -> Ambush Talisman 3x–5x Death Traps (Exposed!) -> 3x pure-Soul Branding Seal nukes -> and Pivot's uncapped Earth-Weight Weigh the Heart!\n\nWhy does such a slick dual-Tier-3 lockdown combo sit at 41.4% realm percentile instead of top-10%? Four concrete PoE vulnerabilities explain it instantly. First, she is an extreme glass cannon: **`can_cot: 34`** (`Frail` -6 + `Waning years` -6% HP!) means fast burst builds shred her before she writes 3 names—and The Door Stays Shut's 4% HP seal-ward ONLY triggers when firing a Seal art **while Composed**, yet all 4 of her Seal arts are damaging arts that end Composed as they fire! Second, Nine Seal Ledger grants a chunky `+27% crit_damage_pct [seal]` with **ZERO crit chance** anywhere in her kit! Third, she wastes two tree notables (Dew Drop, Autumn Dew) on minor mana regeneration when Pivot's `The Pole Draws from the Vein` plus `+32%` gear mana regen ALREADY drown her in mana—while running **ZERO Keystones**! Fourth, her damage is split across Physical/Metal, Chaos, and Soul with zero resistance penetration.",
+      "how_to_improve": "Patch her fragile 34-can_cot glass jaw immediately: add a non-damaging Seal ward art (or let The Door Stays Shut trigger its 4% HP seal-ward on every Seal cast regardless of Composed!) so she reliably survives long enough to reach 3 writings. Respec both redundant mana notables (Dew Drop, Autumn Dew) into Seal crit chance (unlocking Nine Seal Ledger's +27% Seal crit damage!), flat HP/defense, or a Seal/Curse Keystone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Compact-Shelf Barrier (Tàng Ước Ấn Chướng): A non-damaging 5s CD `seal` + `ward` art that preserves Composed, raises an 11% HP ward, writes 1 Name onto Inkstone of the Compact, and adds +1 Ledger Seal stack."
+        ],
+        "new_items_or_sets": [
+          "Lost Half-Tally of 803 (Bát Linh Tam Bán Phù): Named curio whose effect converts 100% of your `attack_pct [seal]` into +0.5% Seal crit chance per 1% (turning Nine Seal Ledger's +27% Seal crit damage into a real multiplier!) and lets Ambush Talisman traps grant a 3% HP ward when sprung."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Set in Permanent Ink (Ngưng Mặc Bất Dịch): Your damaging `seal` arts do not break Composed for `on_cast` ward checks (fixing The Door Stays Shut's awkward Composed timing!), and every 2s of art delay you inflict grants you a 3% HP Seal Ward. Closes: you cannot use movement or escape arts."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Pairs Tier 3 Heavenly Pivot with Tier 3 Nine Seal Ledger and Keeper's Desk 3-piece to lock foes under nonstop 2-second art delays, Slowed-Time CDR, 5x Ambush Death Traps, and 3x pure-Soul Branding Seals.",
+        "biggest_gap": "Extreme 34-can_cot glass-cannon HP, awkward Composed gating on her 3-piece seal-ward when all 4 Seal arts deal damage, +27% Seal crit damage with 0% crit, redundant mana notables, and zero Keystones."
+      }
+    },
+    "tang_ke_ti": {
+      "score": 5.0,
+      "verdict": "flawed",
+      "deep_dive": "Tang Kế Ti brings a super cool PoE 'Shield-Thorns-on-Buff-Gain' 3-piece Artifact Set concept—and then accidentally starves her own set, her main canon, AND her auxiliary canon all at the same time! Look at the dream on paper: her 3-piece Nest Array set (Fire Down the Thread) turns EVERY Fire buff stack gained while a Field stands (Perch on the Wutong!) into a 2% max HP ward thread (1% mana) that explodes back as Fire damage when broken, backed by +36% Fire buff stack effect (Banner + Seal), +22% ward efficiency, and unlocked Thread Way (`ti`).\n\nNow audit her 6-art bar like a PoE vet and watch FOUR brutal resource bottlenecks jump straight out: (1) **ONLY ONE ART GENERATES FIRE BUFF STACKS!** Check every single art: Furnace Heart builds Heat counters (0 Fire buffs), Phoenix Sings lays Burn debuffs (0 Fire buffs), Perch on the Wutong grants 2 **Wood** buffs (0 Fire buffs!), Blood-Fed Pyre deals missing-HP damage (0 Fire buffs), Heat Haze lays Burn debuffs (0 Fire buffs)—literally ONLY `five-colour-plumage` (4s CD, 2 Fire buffs) can trigger her entire +36% `[hoa, buff]` gear stack AND her entire 3-piece `Fire Down the Thread` ward-thread engine! Generating just 4% HP of threads every 4 seconds (and only while Wutong's field holds!) is starvation! (2) **SEVERE BURN STARVATION FOR BOTH FINISHERS:** Furnace Heart needs **15 Burns** to Vent, and Heat Haze needs **25 Burns** for Burn-tick Slowed Time—yet her ONLY Burn applicators are Phoenix Sings (6s CD, 2–5 Burns) and Heat Haze (7s CD, 3 Burns)! She will almost never reach 15 Burns, let alone 25! (3) **100% DEAD L5 PASSIVE (`Birds Pay Court to the Phoenix`)** with zero bird companions, plus missing the `fan` colour for 5-colour Plumage! (4) **DOUBLE SELF-HEALING PENALTIES + DEAD TREE MODS:** Diligent (-4.8% healing taken) and Callous (-4.8% healing_pct) undercut Ashen Phoenix's healing/leech and Blood-Fed Pyre's 5% HP cost; Fire and Earth has a DEAD `+6% [tho]` attack mod; Dry Kindling's `+6% [moc]` attack is effectively dead because Perch on the Wutong has `c_art = 0`; and she runs zero Keystones!",
+      "how_to_improve": "Fix her Fire-buff starvation immediately by adding a rapid Fire-buff generator (or making Perch on the Wutong and Blood-Fed Pyre grant Fire buff stacks!) so Fire Down the Thread actually weaves a dense thorn-web! Add fast multi-Burn application (e.g., swapping Blood-Fed Pyre or upgrading her auxiliary to include Hundred Plumes / Flint Volley) so Furnace Heart's 15-Burn Vent and Heat Haze's 25-Burn Slow lock become reachable, and respec dead Fire and Earth and Dry Kindling into a Fire/Thread Keystone.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Fire-Silk Loom (Hỏa Ti Chức Võng): A 3s CD Fire-and-Formation art that grants 3 Fire buff stacks (instantly printing 3 exploding ward threads via Fire Down the Thread!) and lays 3 Burn stacks whenever a ward thread breaks."
+        ],
+        "new_items_or_sets": [
+          "Chức Hà Spliced Fire-Silk Shuttle (Chức Hà Hỏa Thoi): Named curio whose effect makes every exploding ward thread from Fire Down the Thread inflict 3 Burn stacks AND grant +1 Heat, bridging her ward-thread defense straight into Furnace Heart's 15-Burn Vent and Heat Haze's 25-Burn Slow!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Loom of the Vent (Địa Hỏa Ti Võng): Whenever you apply a Burn stack while a Field stands, you have a 35% chance to gain 1 Fire buff stack (capped 3/pulse), and ward-thread explosions inherit 100% of your `formation_power_pct` as increased Fire damage. Closes: your heals are 30% less effective."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Fire Down the Thread turns Fire buff gains inside a Field into exploding Fire-damage ward threads backed by +36% Fire buff scaling and the unlocked Thread Way.",
+        "biggest_gap": "Only ONE art (Five-Colour Plumage on a 4s CD) generates Fire buff stacks to feed her entire 3-piece set, while 15-Burn Vent and 25-Burn Heat Haze starve with only two slow Burn casts and a dead bird passive."
+      }
+    },
+    "so_cuu_tieu": {
+      "score": 6.5,
+      "verdict": "solid",
+      "deep_dive": "Sở Cửu Tiêu puts together an awesome, zero-dead-mod three-canon Wind-Crane-Flute synergy web that genuinely shows off cross-technique buildcraft—even though pure white gear and a tiny passive tree drag her down to 38.4% Kết Đan percentile. Trace how seamlessly her three manuals talk to each other: Falling Plum Flute Canon's The Fifth-Month Tune lays 2 Slowed Time (5s)—which IMMEDIATELY activates the Slowed-foe 3.5x burst conditions on Gale Courier's Hundred-Feather Flurry and Held Breath!—while counting notes per cast, imbuing her next sword strike with 0.7c Soul damage, and unlocking Plum Falls Between Notes (a blistering 2.5s CD Wind+Sword+Quick+Song finisher hitting up to 2.80c Force at 4+ notes!). Meanwhile, Crane Bond Rite's Crane Descends summons a temporary 8s Wind crane spirit (every 20s) whose hits print Wind buff stacks, adds +8 evade, +10% art speed, Off-Guard, and 0.3s delay, while Cry in the Nine Marshes adds a 0.8s delay and refreshes ALL your buff batches! Paired with Swallow Stance, Three-Step Chase's 3x +20 evade charges, and her unlocked Music Way (`cam`), the mechanical blueprint is genuinely spicy!\n\nWhy does such a fun three-canon blueprint finish at 38.4% Elo? Four very fixable PoE buildcraft wounds: (1) **Pure Generic White Gear & Tiny 5-Node Tree**—zero named uniques, zero Artifact Sets, zero Keystones, zero defensive wards, and Drifting (+13.3% travel speed, +4% escape) wastes 20% of her tiny 5-node tree on map travel while leaving her with only +8% Wind attack on the tree! (2) **No Permanent Bonded Crane**—she carries Beast-Bonded (+12% companion HP) and Crane Bond Rite (+8% companion attack) with NO owned spirit crane, leaving her reliant on a 20s-CD temporary 8s spirit (40% uptime max!). (3) **`string-cut` Filler Bloat**—her generic white G3 Zither (`cam`) injects plain untagged Force `string-cut` into a 9-art bar, clogging The Fifth-Month Tune's tight 3-second note-building window! (4) **Tempo Tug-of-War**—Swallow Stance's -25% art speed actively fights The Fifth-Month Tune's 3-second window where she wants to jam 4+ notes before firing Plum Falls Between Notes.",
+      "how_to_improve": "Give her a permanent bonded Mist-Crane spirit beast (activating Beast-Bonded and A Crane for the Rider at 100% uptime!) and replace her generic white Zither (`string-cut` bloat!) with a named Nine-Marshes Jade Flute unique and 2-piece Crane-Envoy Artifact Set. Respec Drifting (pure travel fluff) and expand her 5-node tree with Wind penetration, crit, and a Wind-Song Keystone that removes Swallow Stance's cast-speed penalty during Song windows.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Marsh-Mist Wing Ward (Cửu Cao Hạc Dực): A Wind-and-Song ward art that grants a 10% HP barrier, counts as 2 notes for The Fifth-Month Tune, and extends an active spirit crane's duration by 3s."
+        ],
+        "new_items_or_sets": [
+          "Nine-Marshes Cipher Jade Flute (Cửu Cao Mật Tiêu): Named G3 Wind flute replacing white `cam`—grants +18% Wind/Song attack, +12% art speed `[song]`, and causes every note counted during The Fifth-Month Tune to trigger a free strike from your crane companion!",
+          "Aerial Dispatch Plumage (Vân Hạc Song Bảo, 2-piece set): Removes Swallow Stance's -25% art speed penalty while The Fifth-Month Tune or Crane Descends' circling buff holds, solving the core tempo clash."
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Unwritten Ninth Stanza (Đệ Cửu Chương Vô Thanh): Plum Falls Between Notes no longer ends The Fifth-Month Tune on its first hit (allowing a second note-stacked cut!) and converts 50% of its Force damage to Soul damage scaled by `x_soul`. Closes: your non-Wind arts deal 50% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "The Fifth-Month Tune's Slowed Time unlocks Gale Courier's 3.5x Flurry/Held-Breath bursts while counting notes into a Soul-imbued 2.80c Plum Falls Between Notes, refreshed by Crane Bond Rite.",
+        "biggest_gap": "Wears pure white gear (`string-cut` bloating a 9-art bar) with no permanent bonded crane, zero Keystones, a tiny 5-node tree diluted by travel speed, and Swallow Stance's -25% cast speed fighting her 3s Tune window."
+      }
+    },
+    "lanh_xuan_gian": {
+      "score": 5.5,
+      "verdict": "flawed",
+      "deep_dive": "Lãnh Xuân Giản has a slick defensive 'Mica Pane + Charging Soul-Lance' concept that unfortunately hits multiple dead clauses and an all-defense passive tree, leaving her languishing at 36.9% Kết Đan percentile. Trace what works cleanly first: Clouds Rise holds a Composed stance that banks uncapped Clouds (+10% Soul damage and +15% status duration per Cloud on your next Soul art!) -> feeding Lamp-Oil Lance (paid in divine sense rather than mana, laying Slackened Soul, refunding 2% mana per Slackened Soul stack, and empowering to Fully Lit at 2+ Slackened Soul for a heavy Soul burst + 8% mana!). Meanwhile, Cloud in the Pane drops Sealed Meridian (3s), a 1.5s delay, AND HALVES incoming hit damage for 3s (`dampen_taken 100`) so her The Water Has Ended stance ward (pumped by Cloud Mother Mirror's +16% ward efficiency and +20% cast ward duration plus +20% tree/canon ward efficiency!) becomes super sturdy while auto-cleansing curses every 8s, backed by Frozen Hour Seal's Slowed Time + 0.25s CDR/stack.\n\nNow spot the four PoE-vet mechanical snags starving her output! First, **Frozen Hour Seal's Hour Stopped** (2.5x + 3 Slowed Time + 1s CDR) requires 2/4 `Seal` stacks or `Ambush Talisman`—she has NO Ambush Talisman and NO auxiliary `Seal`-counter generator (`cloud-in-the-pane` and `seal-slam` do not increment `counters=[seal]`), leaving Hour Stopped painfully slow to arm! Similarly, Lamp-Oil Lance's '4 Tolls or Bell rang' triggers are completely absent without a Bell canon (only 2 Slackened Soul works). Second, equipping a generic white G3 Seal dumps sluggish, untagged `seal-slam` (5s CD plain Physical) into her 6-art kit—actively **BREAKING COMPOSED** (interrupting both Clouds Rise banking AND The Water Has Ended's Composed auto-cleanse!) for unscaled Physical damage! Third, her 6-node Earth tree has **ZERO OFFENSIVE STATS**, zero Keystones, and wastes **TWO full notables** (Gate of Faith and Unshaken Heart) on `+1.6 breakthrough_chance`! Fourth, she has only ONE named unique (Cloud Mother Mirror) with zero Artifact Sets and an un-unlocked Jade Way (`ngoc`).",
+      "how_to_improve": "Drop the generic white Seal (`seal-slam` breaks Composed and deals unscaled Physical damage!) and equip a named Mica-Seal unique plus 2-piece Cloud-Mother Artifact Set that feeds `Seal` stacks to Frozen Hour Seal and scales Soul damage off her huge `+36% ward_efficiency_pct`! Respec both breakthrough notables (Gate of Faith, Unshaken Heart) into `x_soul`, Soul/Curse penetration, or a Ward-to-Soul Keystone so Lamp-Oil Lance actually closes fights.",
+      "wishlist_additions": {
+        "new_arts_or_wards": [
+          "Clear-Mica Refraction (Minh Vân Khúc Xạ): A 4s CD Soul-and-Seal art that generates 2 Ledger `Seal` stacks (reliably unlocking Frozen Hour Seal's Hour Stopped!), deals Soul damage equal to 25% of your current stance ward, and does NOT break Composed."
+        ],
+        "new_items_or_sets": [
+          "Smuggled Clear-Mica Seal (Thanh Vân Mẫu Ấn, 2-piece set with Cloud Mother Mirror): Replaces white `an`—whenever Cloud in the Pane halves an incoming blow on your stance ward, you immediately bank +2 Clouds for Clouds Rise and inflict 1 Slackened Soul on the attacker!"
+        ],
+        "new_effects_or_systems": [
+          "Keystone — Refracted Through Mica (Vân Mẫu Khúc Xạ): Your `ward_efficiency_pct` also applies to your `x_soul` Soul damage at 50% value (rewarding her massive +36% ward efficiency!), and casting `seal` arts does not interrupt Clouds Rise's Composed banking. Closes: your direct Physical hits deal 75% less damage."
+        ]
+      },
+      "highlights": {
+        "best_thing": "Cloud in the Pane's 3s Sealed Meridian and 50% incoming hit damping shields her +36%-efficiency stance ward while Clouds Rise charges divine-sense-paid Lamp-Oil Lance bursts.",
+        "biggest_gap": "Generic `seal-slam` breaks Composed (ruining Clouds Rise and Water Has Ended), Frozen Hour Seal lacks Seal-stack partners, and her 6-node tree has zero offensive stats, zero Keystones, and two breakthrough nodes."
+      }
+    }
+  }
+}
