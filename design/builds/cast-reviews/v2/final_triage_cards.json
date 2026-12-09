@@ -1,0 +1,3424 @@
+{
+  "schema_version": 1,
+  "panel": [
+    "poe-sts-vet",
+    "lore-cast-advocate",
+    "engine-architect",
+    "triage-chair"
+  ],
+  "source_funnel": "design/builds/cast-reviews/v2/triage_candidates.json",
+  "summary": {
+    "total_candidates": 86,
+    "final_rec_counts": {
+      "STRONG YES": 43,
+      "YES": 21,
+      "MERGE": 2,
+      "SPLIT VOTE": 5,
+      "DEFER": 11,
+      "CUT": 4
+    },
+    "true_layer_counts": {
+      "Data-Only JSON": 50,
+      "Small C++ Hook": 23,
+      "Already in Sprint 1": 1,
+      "Med C++ System": 2,
+      "Godot UI/HUD": 10
+    },
+    "reclassifications_from_provisional": 11,
+    "counts_by_batch": {
+      "A": {
+        "total": 16,
+        "STRONG YES": 10,
+        "YES": 3,
+        "MERGE": 0,
+        "SPLIT VOTE": 2,
+        "DEFER": 1,
+        "CUT": 0
+      },
+      "B": {
+        "total": 18,
+        "STRONG YES": 9,
+        "YES": 6,
+        "MERGE": 1,
+        "SPLIT VOTE": 0,
+        "DEFER": 2,
+        "CUT": 0
+      },
+      "C": {
+        "total": 22,
+        "STRONG YES": 8,
+        "YES": 6,
+        "MERGE": 1,
+        "SPLIT VOTE": 1,
+        "DEFER": 2,
+        "CUT": 4
+      },
+      "D": {
+        "total": 14,
+        "STRONG YES": 8,
+        "YES": 2,
+        "MERGE": 0,
+        "SPLIT VOTE": 1,
+        "DEFER": 3,
+        "CUT": 0
+      },
+      "E": {
+        "total": 16,
+        "STRONG YES": 8,
+        "YES": 4,
+        "MERGE": 0,
+        "SPLIT VOTE": 1,
+        "DEFER": 3,
+        "CUT": 0
+      }
+    },
+    "split_vote_ids": [
+      "A12",
+      "A14",
+      "C16",
+      "D2",
+      "E2"
+    ],
+    "shared_primitives": [
+      {
+        "shared_primitive": "compile_counts_and_life_bridge",
+        "dedup_cpp_min": 15,
+        "approved_ids": [
+          "C4",
+          "C9",
+          "C10",
+          "C17",
+          "D8"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [],
+        "engine_hook": "`build_compiler.hpp` (`count_exact`, `active_art_count`, `art_speed_deficit`, forward `out_of_fight` crafting/life stats to `Profile::life`)"
+      },
+      {
+        "shared_primitive": "stat_and_stack_inherit",
+        "dedup_cpp_min": 18,
+        "approved_ids": [
+          "C2",
+          "C13"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [
+          "C16"
+        ],
+        "deferred_or_cut_ids": [
+          "C19(CUT)"
+        ],
+        "engine_hook": "`build_compiler.hpp:3088` (extend `stack_alias`/`unscoped_to_scope` for foe-debuff-as-own-buff & cross-tag/companion stat inheritance)"
+      },
+      {
+        "shared_primitive": "overcap_and_flood_pool",
+        "dedup_cpp_min": 20,
+        "approved_ids": [
+          "C11",
+          "E1"
+        ],
+        "merged_ids": [
+          "C12"
+        ],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [
+          "C15(DEFER)"
+        ],
+        "engine_hook": "`effect_runner.hpp:1866` (emit `EV_OVERFLOW` in `V_GAIN_QI`, add `RK_OVERCAP_RES` & `RK_QI_MAX_BONUS_PCT`; NO infinite-duration retention)"
+      },
+      {
+        "shared_primitive": "multi_stance_policy",
+        "dedup_cpp_min": 20,
+        "approved_ids": [
+          "E5"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [
+          "C22(DEFER)"
+        ],
+        "engine_hook": "`fight_engine.hpp:187` (upgrade scalar `Side::state_idx` to coexisting 2-slot/bitset + `StateDef.coexists_with`)"
+      },
+      {
+        "shared_primitive": "incomplete_set_count",
+        "dedup_cpp_min": 15,
+        "approved_ids": [
+          "C5",
+          "D5"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [],
+        "engine_hook": "`build_compiler.hpp:4919` (allow `pieces: 1` fractured shards + expose `counts[incomplete_sets]` & `no_full_set`)"
+      },
+      {
+        "shared_primitive": "counter_reset_guard",
+        "dedup_cpp_min": 12,
+        "approved_ids": [
+          "C7"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [
+          "C1(CUT)"
+        ],
+        "engine_hook": "`effect_runner.hpp` (`MK_PROTECT_COUNTER` preventing cross-`[song]` arts from wiping Remnant Score/Nine Shao counters)"
+      },
+      {
+        "shared_primitive": "damage_stagger",
+        "dedup_cpp_min": 20,
+        "approved_ids": [
+          "C14"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [],
+        "engine_hook": "`fight_engine.hpp` (35% hit-damage stagger pool ticking over 4s for Petrified Blood low-life survival)"
+      },
+      {
+        "shared_primitive": "trigger_can_crit",
+        "dedup_cpp_min": 10,
+        "approved_ids": [
+          "C21"
+        ],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [],
+        "engine_hook": "`fight_engine.hpp:3598` (3-line `MK_TRIGGER_CRIT` exemption allowing passive bells/echoes/reflects to crit)"
+      },
+      {
+        "shared_primitive": "virtual_cost_credit",
+        "dedup_cpp_min": 12,
+        "approved_ids": [],
+        "merged_ids": [],
+        "split_vote_ids": [],
+        "deferred_or_cut_ids": [
+          "E3(DEFER)"
+        ],
+        "engine_hook": "`fight_engine.hpp:3288,3348` (`MK_VIRTUAL_COST_CREDIT` crediting pre-waiver HP/Qi cost — **DEFERRED**)"
+      },
+      {
+        "shared_primitive": "non_lethal_win_mode",
+        "dedup_cpp_min": 60,
+        "approved_ids": [],
+        "merged_ids": [],
+        "split_vote_ids": [
+          "E2"
+        ],
+        "deferred_or_cut_ids": [],
+        "engine_hook": "`fight_engine.hpp:380-396` + GDScript + `assign_build_levels.py` (outlast/disengage/pacifist win modes — **SPLIT VOTE / Med C++**)"
+      }
+    ],
+    "sprint_execution_estimate_strong_yes_plus_yes": {
+      "approved_items_count": 64,
+      "absorbed_merges": [
+        "B5->B14",
+        "C12->C11"
+      ],
+      "data_only_pack": {
+        "count": 41,
+        "serial_min": 752,
+        "parallel_4_lanes_est_hrs": 3.1
+      },
+      "engine_hook_pack": {
+        "count": 15,
+        "distinct_cpp_primitives": 8,
+        "dedup_cpp_core_min": 130,
+        "item_sum_serial_min": 221,
+        "parallel_2_lanes_est_hrs": 1.8
+      },
+      "ui_hud_pack": {
+        "count": 8,
+        "serial_min": 200,
+        "parallel_2_lanes_est_hrs": 1.7
+      },
+      "total_serial_min": 1173,
+      "total_wall_clock_est_hrs": "4.5–5.5 hrs (Data-Only 4-lane swarm + C++ Hook lane + Godot UI lane)"
+    }
+  },
+  "cards": [
+    {
+      "id": "A1",
+      "batch": "A",
+      "name_en": "Drain Ward — Pear-Blossom Frost Veil (Ice / Cold Ward)",
+      "name_hv": "Lê Hoa Sương Màn (Băng Hấp Hộ Thuẫn)",
+      "enables_plain": "Ice/Frost Drain Ward turning incoming hits into Chill/Ice stacks & sustain for Ice-sword builds.",
+      "builds_unbricked": 35,
+      "total_matched_builds": 66,
+      "traps_unbricked": 11,
+      "raw_pitch_count": 145,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Distinct Drain Ward archetype converting incoming pressure into Chill/Ice stacks and ward sustain (35 unbricked, 11 traps) rather than a flat shield stat-stick."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Fills the Ice-sword drain-ward void with iconic Pear-Blossom Frost Veil imagery for 3 Heroines (bach_ngung_lo, ngu_tich_nguyet, tan_tuyet_cam) and 65 cold-school cultivators."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Fully expressible now via items[].wards (model: drain, build_compiler.hpp:2017) plus EV_WARD_ABSORBED/EV_WAS_HIT + V_STACKS (ice) and V_WARD_GROW in combat_effects.json."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3; pure Data-Only Drain Ward filling the Ice-sword ward void (3 Heroines, 11 traps)."
+    },
+    {
+      "id": "A2",
+      "batch": "A",
+      "name_en": "Cast Ward — Simmer-Lid Wood & Alchemy Ward",
+      "name_hv": "Văn Hỏa Ổn Đỉnh Hộ (Mộc / Đan Thi Pháp Thuẫn)",
+      "enables_plain": "Wood/Alchemy Cast Ward triggered on heal/pill/simmer casts for apothecary, herb & furnace builds.",
+      "builds_unbricked": 103,
+      "total_matched_builds": 188,
+      "traps_unbricked": 27,
+      "raw_pitch_count": 374,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Highest-leverage Cast Ward in the pool (102 unbricked, 27 traps) turning heal/pill casts into defensive tempo—strictly cap overheal conversion so pre-S1 immortal Wood loops never return."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Essential Simmer-Lid Wood & Alchemy Cast Ward grounding 6 Heroines and 185 apothecary, herb-sustain, and furnace cultivators in lived Xianxia dan-stove defense."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Fully expressible now via items[].wards (model: cast, build_compiler.hpp:2023) plus EV_HEAL_OVERFLOW/EV_PILL_BURNED/EV_ART_FIRED with V_SHIELD and V_CLEANSE."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 flagship (103 unbricked, 27 traps); Data-Only JSON. Guardrail: cap overheal conversion."
+    },
+    {
+      "id": "A3",
+      "batch": "A",
+      "name_en": "Reactive / Counter-Thorns & Overheal-Reflect Ward",
+      "name_hv": "Thiết Phản Chấn Hộ (Phản Kích / Hoàn Thương Thuẫn)",
+      "enables_plain": "Reactive Thorns/Reflect Ward firing on hit/block/evade or banking overheal wrath for counter kits.",
+      "builds_unbricked": 65,
+      "total_matched_builds": 106,
+      "traps_unbricked": 30,
+      "raw_pitch_count": 127,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Essential StS Flame-Barrier / PoE Tempest-Shield Reactive Ward archetype (65 unbricked, 30 traps) giving counter/block/evade decks a true non-attack win engine."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Core reactive counter-thorns and overheal-reflect ward serving 8 Heroines and iconic defensive/pacifist masters (ngu_lam_son, thich_minh_thu, doan_moc_thinh)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Fully expressible now via EV_WAS_HIT/EV_BLOCKED/EV_EVADED/EV_HEAL_OVERFLOW paired with V_STORE_DAMAGE, V_RETURN_DAMAGE, V_FREE_HIT, and V_SHIELD in effect_runner.hpp."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 core StS Flame-Barrier / counter ward (65 unbricked, 30 traps); Data-Only JSON."
+    },
+    {
+      "id": "A4",
+      "batch": "A",
+      "name_en": "t=0 Cornerstone Anchor Reserve & Earth Formation Ward",
+      "name_hv": "Khai Trận Định Thạch (Thổ / Trận Pháp Khởi Chiến Trữ)",
+      "enables_plain": "Frame-0 Anchor Reserve + Earth/Formation Ward protecting slow Stele/Array rampers at t=0.",
+      "builds_unbricked": 85,
+      "total_matched_builds": 155,
+      "traps_unbricked": 25,
+      "raw_pitch_count": 329,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Frame-0 opening Anchor Reserve + Earth/Formation Ward (83 unbricked, 25 traps) is the exact StS Anchor survival valve slow Stele/Formation rampers need to reach their payoff."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Unlocks frame-0 Earth/Formation cornerstone defense for 5 Heroines, Nguyen Anh Elder la_trung_tin, and slow Stele/Array cultivators while breaking Thien Xu clone templates."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: WM_RESERVED (build_compiler.hpp:2022,5415) is active at t=0 and EV_FIGHT_START (fight_engine.hpp:339) + combat_effects.json reserve + V_SHIELD already ship frame-0 anchor wards with zero C++ edits."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5; Engine verified Data-Only (`WM_RESERVED` + `EV_FIGHT_START`, zero C++!). Breaks Thiên Xu clones."
+    },
+    {
+      "id": "A5",
+      "batch": "A",
+      "name_en": "Dipper-Metal & Sword-Parry Ward",
+      "name_hv": "Đẩu Bính Kim Hộ (Kim / Kiếm Hộ Thuẫn)",
+      "enables_plain": "[metal, sword] Parry Ward defending Metal/Sword builds without breaking Dipper streaks or sword-only bars.",
+      "builds_unbricked": 60,
+      "total_matched_builds": 102,
+      "traps_unbricked": 24,
+      "raw_pitch_count": 220,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Solves a genuine tag-constraint puzzle by giving Metal/Sword kits a defensive ward that never breaks Dipper Metal streaks or only_tag:sword bars (60 unbricked, 24 traps)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Lets Metal and Sword-purist cultivators (4 Heroines, co_da_lan, Dipper Handle masters) defend gracefully without breaking Metal streaks or sword-only oaths."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible via [metal,sword,ward] arts/items[].wards + items[].reserve_arts (build_compiler.hpp:2985,3004) so Metal streaks and only_tag:sword bars stay intact."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 tag-constraint solver (60 unbricked, 24 traps); Data-Only JSON preserving Metal/Sword streaks."
+    },
+    {
+      "id": "A6",
+      "batch": "A",
+      "name_en": "Spirit-Parasol Canopy & Water/Mirror-Tide Ward",
+      "name_hv": "Linh Tán Thủy Màn (Thủy / Vũ / Kính Hộ Thuẫn)",
+      "enables_plain": "Water/Rain/Mirror Canopy Ward rewarding deliberate shield breaks with Tide/mist reflection charges.",
+      "builds_unbricked": 39,
+      "total_matched_builds": 73,
+      "traps_unbricked": 16,
+      "raw_pitch_count": 117,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "True break-payoff Canopy/Mirror Ward creating deliberate 'absorb the nuke to fuel Tide/Canopy charges' decision tension (39 unbricked, 16 traps)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Spirit-Parasol Canopy and Water/Mirror-Tide identity rescuing Heroine tham_tich_vu plus 3 other Heroines and river/sea masters; must not be flattened into generic Water."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].wards (cast/per_hit) + EV_SHIELD_BROKEN/EV_WARD_ABSORBED + V_STACKS/V_SHIELD/MK_REFLECT_FIRST in combat_effects.json."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 break-payoff Canopy Ward rescuing Heroine `tham_tich_vu` + 39 builds; Data-Only JSON."
+    },
+    {
+      "id": "A7",
+      "batch": "A",
+      "name_en": "Glacier-Lock & Frozen-Tide Reserve Art",
+      "name_hv": "Băng Phong Tích Trữ (Băng / Thủy Trữ Thức)",
+      "enables_plain": "Ice/Water threshold Reserve Art firing at low HP/chill milestones to blunt burst spikes.",
+      "builds_unbricked": 38,
+      "total_matched_builds": 70,
+      "traps_unbricked": 12,
+      "raw_pitch_count": 120,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Strong threshold-triggered Ice/Water Reserve Art (36 unbricked, 12 traps) filling the empty reserve slot—strictly limit clock-freeze to once per fight to prevent perma-stall loops."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Fills the empty Reserve-Art slot for 64 Ice/Water builds and 4 Heroines with distinct Glacier-Lock threshold drama (khuong_luu_ly, pho_am_huong, lieu_ngu_ca)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].reserve_arts + combat_effects.json reserve with EV_WAS_HIT (own.hp_share <= 0.40) -> V_STOP_CLOCK, V_SHIELD, or V_FREE_HIT."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 threshold Ice/Water Reserve (38 unbricked); Data-Only. Guardrail: 1x/fight clock-freeze cap."
+    },
+    {
+      "id": "A8",
+      "batch": "A",
+      "name_en": "Hundred-Bell Eaves & Soul-Cadence Reserve Art",
+      "name_hv": "Bách Chung Thiềm Hưởng (Âm Luật / Thần Hồn Trữ Thức)",
+      "enables_plain": "[metal/soul, bell, song] Reserve Art tolling automatically at HP/stack milestones for musicians.",
+      "builds_unbricked": 29,
+      "total_matched_builds": 53,
+      "traps_unbricked": 11,
+      "raw_pitch_count": 80,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Gives Bell/Zither/Soul-Song decks a dedicated milestone/interruption-guard Reserve slot (29 unbricked, 11 traps) and cleanly absorbs A9's silence-ward role."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Essential Hundred-Bell Eaves & Soul-Cadence Reserve Art rescuing 3 Heroines (to_cam_loan, ninh_da_dang, ve_tinh_han) and iconic bell/zither musicians (lien_thieu_nghi, lo_van_khanh, yen_boi_ngoc)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].reserve_arts + combat_effects.json reserve + EV_WAS_HIT/EV_PULSE counter checks firing V_FREE_HIT, V_COUNTER, and MK_SOUL_REFLECT."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Bell/Zither Reserve rescuing 3 Heroines & 29 musical builds; Data-Only JSON."
+    },
+    {
+      "id": "A9",
+      "batch": "A",
+      "name_en": "Rest-as-Charge Silence Ward & Musical Cadence Ward",
+      "name_hv": "Hưu Thanh Tụ Hộ (Tĩnh Mặc / Âm Luật Hộ Thuẫn)",
+      "enables_plain": "Musical/Soul Silence Ward that stays active through voluntary Held Rest to guard quiet casters.",
+      "builds_unbricked": 15,
+      "total_matched_builds": 25,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 48,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Confirmed Data-Only JSON occupying the ward slot (distinct from A8's reserve_art slot) and C20 is cut—cleanly gives Held-Rest Soul-Song builds a dedicated deflection/Chorus ward."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Preserves the haunting Dao of Silence and funeral-veil identity for Held-Rest musicians and mourners (cu_dong_moc, co_ky_am, bao_thu_xuong) who need a ward that survives voluntary stillness."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: fight_engine.hpp:2728,3437 only holds [song] arts during is_in_held_rest(s) without disabling xwards, and own.counter.held_rest >= 1 is already readable in combat_effects.json."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; Engine verified Data-Only (`held_rest` never disables `xwards`), distinct from A8 reserve."
+    },
+    {
+      "id": "A10",
+      "batch": "A",
+      "name_en": "Furnace Ash-Veil & Quench-Steam Fire Ward",
+      "name_hv": "Hôi Trần Luyện Hộ (Hỏa / Luyện Lô Hộ Thuẫn)",
+      "enables_plain": "Fire/Ash/Steam Ward converting self-Burn recoil and quench-steam vents into active shields.",
+      "builds_unbricked": 35,
+      "total_matched_builds": 65,
+      "traps_unbricked": 16,
+      "raw_pitch_count": 107,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Authentic PoE self-ignite recoil-to-shield build-around (35 unbricked, 16 traps) converting self-Burn ticks and quench-steam venting into active defensive value."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Delivers iconic Furnace Ash-Veil and Quench-Steam fire defense for 5 Heroines (including lang_hong_tieu and yen_thinh_dang) and self-burn smiths (doi_liet_cuong, chu_xich_thiet)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].wards + EV_TICK_TAKEN/EV_CONSUME/EV_WAS_HIT triggering V_SHIELD, V_STACKS (fire), and MK_DAMPEN_TAKEN in combat_effects.json."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 self-Burn recoil-to-shield ward (35 unbricked, 5 Heroines); Data-Only JSON."
+    },
+    {
+      "id": "A11",
+      "batch": "A",
+      "name_en": "Blood-Ward & 1-HP Death-Refusal / Last-Breath Reserve",
+      "name_hv": "Huyết Màn Cự Tử (Huyết / Cự Tử Hộ Trữ)",
+      "enables_plain": "Blood Ward (overleech-to-shield) + 1x/fight 1-HP Last-Breath Reserve for low-life Blood builds.",
+      "builds_unbricked": 13,
+      "total_matched_builds": 22,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 38,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Iconic low-life Blood-Ward + once-per-fight 1-HP Last-Breath Reserve (StS Lizard Tail) is a foundational risk-reward pillar for self-cost Blood builds."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Peak Xianxia 1-HP Death-Refusal and Blood-Ward fantasy rescuing low-life demonic and blood-debt fighters (dam_da_hoa, trieu_huyet_y, hang_da_boi, thang_vo_ta)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via EV_HEAL_OVERFLOW + V_SHIELD and EV_DOWN + V_REFUSE_DOWN (fight_engine.hpp:5166), mirroring the existing Nine Wicks reserve schema in combat_effects.json."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 low-life pillar (`EV_DOWN + V_REFUSE_DOWN` already live like Nine Wicks); Data-Only JSON."
+    },
+    {
+      "id": "A12",
+      "batch": "A",
+      "name_en": "Oath-Covenant & Radiant Sun-Stele Sanctuary Ward",
+      "name_hv": "Thệ Ước Quang Hộ (Quang / Ấn Quyết Hộ Thuẫn)",
+      "enables_plain": "Light/Seal Cast Ward protecting Oath/Law & Radiant Sun-Stele builds with Exposed synergy.",
+      "builds_unbricked": 18,
+      "total_matched_builds": 27,
+      "traps_unbricked": 8,
+      "raw_pitch_count": 39,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "MERGE",
+          "merge_into": "A4",
+          "player_buildcraft_score": 2,
+          "rationale": "Disguised Light/Seal stat-ward duplicating A4's Stele/Seal ward role (only 17 unbricked); add Covenant/Light-Seal tag support to A4 instead of bloating the ward catalog."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Protects distinct Radiant Sun-Stele and Oath-Covenant sect identity (ve_tinh_han, trinh_quang_chieu, duong_minh_chinh, van_tu_khe) that would lose its Light/Law soul if merged into Earth."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].wards (model: cast) + [light,seal,ward] arts using V_STATUS (exposed), V_SHIELD, and MK_DAMPEN_TAKEN."
+        }
+      },
+      "votes_compact": "MERGE(A4) / YES / YES",
+      "final_rec": "SPLIT VOTE",
+      "synthesis_note": "2 YES (Lore/Eng: Data-Only Light/Law sect identity) vs 1 MERGE into A4 (PoE: avoid 15th stat-ward bloat)."
+    },
+    {
+      "id": "A13",
+      "batch": "A",
+      "name_en": "Grave-Veil & Dark Omen-Curse Ward",
+      "name_hv": "U Mộ Chú Màn (Ám / Chú Thuật Hộ Thuẫn)",
+      "enables_plain": "Dark/Grave-Veil Ward that hexes attackers or detonates Curse/Omen stacks when broken.",
+      "builds_unbricked": 13,
+      "total_matched_builds": 20,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 27,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 3,
+          "rationale": "Confirmed Data-Only JSON with a distinct break-to-detonate-Curse/Omen trigger (distinct from A3's direct thorns) pairing cleanly with B3's 40 Curse builds."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Grave-Veil and Dark Omen-Curse Ward rescuing mourners and dark-ink casters (on_tich_nhai, co_ky_am, tham_tho_bich, doi_huyen_nghien, yen_thinh_dang) from off-theme shields."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].wards + EV_SHIELD_BROKEN/EV_WARD_ABSORBED firing V_STATUS (curse/slackened_soul), V_FREE_HIT, and MK_EVADE."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; Data-Only break-to-Curse detonation ward pairing cleanly with B3's 40 Curse builds."
+    },
+    {
+      "id": "A14",
+      "batch": "A",
+      "name_en": "Storm-Screen & Lightning-Arc Thunder Ward",
+      "name_hv": "Lôi Bình Chấn Hộ (Lôi Điện Phản Chấn Thuẫn)",
+      "enables_plain": "Thunder/Storm Ward discharging Thunder stacks on hit for Thính Vũ Lâu lightning kits.",
+      "builds_unbricked": 9,
+      "total_matched_builds": 14,
+      "traps_unbricked": 4,
+      "raw_pitch_count": 25,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 1,
+          "rationale": "Only 9 unbricked with muddled pitches, and making a ward 'immune to Glass Meridians' half-shield penalty' violates keystone tradeoff integrity; Thunder kits can use A3 or A6."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Zero-C++ Data-Only Storm-Screen ward vital to revive Thinh Vu Lau's dead Thunder sect identity (ha_trieu_dao, chu_tri_am, bien_chan_loi), explicitly stripping any Glass Meridians half-shield bypass."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].wards (per_hit/cast) + EV_WAS_HIT/EV_WARD_ABSORBED firing V_STACKS (thunder) and V_RETURN_DAMAGE; enforce guardrail stripping any Glass Meridians downside bypass."
+        }
+      },
+      "votes_compact": "CUT / YES / YES",
+      "final_rec": "SPLIT VOTE",
+      "synthesis_note": "2 YES (Lore/Eng: Data-Only Thính Vũ Thunder identity) vs 1 CUT (PoE: 9 builds, muddled). Guardrail if YES: NO Glass Meridians bypass."
+    },
+    {
+      "id": "A15",
+      "batch": "A",
+      "name_en": "White-Sail Veil & Wind Escape-Tempo Reserve",
+      "name_hv": "Bạch Phàm Tỵ Phong (Phong / Thân Pháp Trữ Hộ)",
+      "enables_plain": "Wind/Mobility Ward & Disengage Reserve converting evades into shield recovery and tempo.",
+      "builds_unbricked": 29,
+      "total_matched_builds": 45,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 65,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Distinct Evasion/Mobility Reserve archetype (28 unbricked) giving fragile Wind/dodger decks a non-shield defensive tempo valve."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Gives con-artists, travelers, and Lac Ha boatmen (gia_chi_lo, thuong_bach_pham, hach_anh_ha, tham_chieu_anh, ly_hong_sa) an authentic White-Sail Wind evasion and escape-tempo reserve."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now via items[].wards (evade payload, build_compiler.hpp:2061) + items[].reserve_arts + EV_EVADED triggering V_SHIELD, V_STACKS (wind), and MK_ESCAPE."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 evasion/mobility Reserve for Wind dodgers & Lạc Hà boatmen (29 unbricked); Data-Only JSON."
+    },
+    {
+      "id": "A16",
+      "batch": "A",
+      "name_en": "Qi-Reservoir, Coin-Vault & Companion-Link Reserve Arts",
+      "name_hv": "Tích Linh / Đồng Tức Trữ Thức (Linh Lực / Linh Thú Trữ)",
+      "enables_plain": "Emergency Qi-bank, Coin-vault & Beast-link Reserve trio for OOM/merchant/tamer edge cases.",
+      "builds_unbricked": 29,
+      "total_matched_builds": 46,
+      "traps_unbricked": 9,
+      "raw_pitch_count": 54,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Kitchen-sink grab-bag of 3 unrelated 1-NPC fixes (only 8 unbricked); defer until a clean universal Qi-Reservoir Reserve is designed alongside E1's mana ecosystem."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Low-count grab-bag (5 matched builds) whose flagship cast (mac_van_thu, giai_van_tieu, kieu_man_lau, tu_binh_quyen) already receive far stronger identity rescues in D1, D3, B18, and C6."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Data-Only JSON via items[].reserve_arts + EV_PULSE/EV_WAS_HIT -> V_GAIN_QI/V_SUMMON, but low urgency grab-bag (8 builds); aligned with both design chairs to defer to Wave 2."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER: Data-Only grab-bag of 3 unrelated fixes; flagships already rescued by D1/D3/B18/C6."
+    },
+    {
+      "id": "B1",
+      "batch": "B",
+      "name_en": "Rain-Veil Sword Cut (Non-loi Thunder/Rain Active Art)",
+      "name_hv": "Vũ Màn Kiếm Trảm (Phi Lôi Căn Kiếm Chiêu)",
+      "enables_plain": "Non-Lôi [metal, sword, rain] active cut unbricking root-locked Thính Vũ Lâu builds (LINT-B07).",
+      "builds_unbricked": 14,
+      "total_matched_builds": 15,
+      "traps_unbricked": 13,
+      "raw_pitch_count": 9,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "High-impact Data-Only P0 unbricker (13 live traps) giving non-Loi Thunder/Rain swordsmen a legal active loop without breaking variant-root gating."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable rescue of Thinh Vu Lau's dead Thunder/Rain sect identity, unbricking 13 trapped builds (tham_tich_vu, chu_tri_am, lu_tan_ha, tuong_lau_thanh, kieu_man_lau) locked behind loi>=40."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [metal,sword,rain] active art entry with no req_root_has: loi gate (build_compiler.hpp:128), unbricking all 13 live P0 LINT-B07 builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only P0 unbricker (13 live LINT-B07 root-locked Thính Vũ Lâu traps)."
+    },
+    {
+      "id": "B2",
+      "batch": "B",
+      "name_en": "Elemental & Artisan Needle Suite (Fire / Rime-Pin / Herb-Pulse / Đào Sa)",
+      "name_hv": "Hỏa / Băng / Dược / Đào Sa Châm Pháp",
+      "enables_plain": "Fire/Ice/Wood/Earth [needle] active arts waking up dead 0-needle LINT-B04 artisan sets.",
+      "builds_unbricked": 20,
+      "total_matched_builds": 34,
+      "traps_unbricked": 7,
+      "raw_pitch_count": 85,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Unbricks dead [needle] LINT-B04 loops (20 builds, 7 traps) with real fast-hit and multi-nail split-crit identity rather than generic weapon filler."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Iconic Xianxia needlecraft (Fire-Silk, Acupoint Dew, Dao Sa river-nails) rescuing 3 Heroines (bach_ngung_lo, do_thanh_tieu, tham_tich_vu) and 0-needle LINT-B04 artisans (doi_tam_nuong, lu_tan_chu)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [needle] active arts using existing split, statuses, buff/debuff, and element fields (is_allowed_art_key, build_compiler.hpp:331)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only elemental needle suite curing 0-needle LINT-B04 loops & 3 Heroines."
+    },
+    {
+      "id": "B3",
+      "batch": "B",
+      "name_en": "Grave-Lining, Darkness-Starter & Mind-Blanking Curse Arts",
+      "name_hv": "Mộ Lệ Chú / Ám Chú / Vong Âm Chú",
+      "enables_plain": "Active [soul/dark, curse] arts activating dead Grave Drum echoes & 0-curse LINT-B19 trees.",
+      "builds_unbricked": 41,
+      "total_matched_builds": 67,
+      "traps_unbricked": 7,
+      "raw_pitch_count": 140,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Massive Curse-archetype unbricker (40 builds, 6 P0s) waking up dead LINT-B19 Curse trees and Grave Drum echo loops with genuine hex-payoff play."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Grave-Lining and Darkness-Curse active suite rescuing dead Mourner, Grave-Drum, and dark-ink identities across 40 unbricked builds (on_tich_nhai, doi_huyen_nghien, co_ky_am, tham_tho_bich)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [soul,dark,curse,song] arts using soul_pct, statuses (curse/slackened_soul), and existing Grave Drum EV_STATUS_APPLIED hooks."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only Curse unbricker (41 builds) waking dead Grave Drum & LINT-B19 trees."
+    },
+    {
+      "id": "B4",
+      "batch": "B",
+      "name_en": "Vermilion Brushstroke (c_art > 0 Brush / Ink Active Art)",
+      "name_hv": "Chu Sa Nhất Bút (Họa Bút Thực Sát Chiêu)",
+      "enables_plain": "Damaging [wood/ink, brush] active art giving painters & Reed-Brush scribes a real win condition.",
+      "builds_unbricked": 19,
+      "total_matched_builds": 32,
+      "traps_unbricked": 8,
+      "raw_pitch_count": 62,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Essential damaging [brush/ink] payoff (17 unbricked, 7 traps) converting non-damaging painter/scribe reflection loops into real win conditions."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Vermilion Brushstroke active art rescuing all 5 cloud-in-the-pool painters, Reed-Brush scribes (ta_quy_yen, diep_to_quyen, me_phu_van), and 2 Heroines (mac_van_thu, vuong_kim_tri)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [wood,brush,ink] active art with c_art > 0 giving Cloud in the Pool and Reed-Brush builds a live damaging target."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only damaging brush art rescuing all 5 cloud-in-the-pool painters & 2 Heroines."
+    },
+    {
+      "id": "B5",
+      "batch": "B",
+      "name_en": "Aloud-Verse Chime (1.8s Fast Soul Cantrip)",
+      "name_hv": "Tụng Thanh Linh (Tốc Phát Thần Hồn Khúc)",
+      "enables_plain": "Fast 1.8s [soul, song] cantrip fixing van_nhan_huong's LINT-B21 6.25s > 6.0s clock break.",
+      "builds_unbricked": 1,
+      "total_matched_builds": 3,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 5,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 5,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "MERGE",
+          "merge_into": "B14",
+          "player_buildcraft_score": 3,
+          "rationale": "Unbricks only 1 build (van_nhan_huong) with the exact same LINT-B21 fast-CD clock-bridge role as B14; bundle this 1.8s Soul cantrip into B14's fast-cantrip pack."
+        },
+        "lore_cast_advocate": {
+          "verdict": "MERGE",
+          "merge_into": "B14",
+          "fantasy_cast_score": 3,
+          "rationale": "van_nhan_huong's fast 1.8s Empty-Mountain Soul Verse fixes her LINT-B21 clock and merges cleanly into B14's fast-cantrip pack while preserving its [soul, song] recitation identity."
+        },
+        "engine_architect": {
+          "verdict": "MERGE",
+          "merge_into": "B14",
+          "rationale": "Pure 1.8s CD [soul,song,quick] combat_library.json art curing 1 build's LINT-B21 CD > decay break; cleanly merges into B14's fast-CD debuff-bridge art suite."
+        }
+      },
+      "votes_compact": "MERGE(B14) / MERGE(B14) / MERGE(B14)",
+      "final_rec": "MERGE INTO B14",
+      "synthesis_note": "Unanimous 3/3 MERGE -> B14: fold `van_nhan_huong`'s 1.8s `[soul, song]` cantrip into B14's fast-CD pack."
+    },
+    {
+      "id": "B6",
+      "batch": "B",
+      "name_en": "Cavalry Lance Charge & True Spear / Pole Arts",
+      "name_hv": "Thiết Kỵ Xung Thương (Thương / Trường Can Chiêu)",
+      "enables_plain": "Kinetic [spear/pole, physical] momentum arts pairing with Sprint 1's new thuong spear base.",
+      "builds_unbricked": 23,
+      "total_matched_builds": 32,
+      "traps_unbricked": 8,
+      "raw_pitch_count": 78,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Gives Sprint 1's new Spear/Pole base genuine momentum-charge and Off-Guard active loops instead of dead weapon stats (22 unbricked, 8 traps)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Gives Sprint 1's new spear base authentic kinetic lance and ferry-pole arts for 3 Heroines (ha_trieu_dao, tham_chieu_anh, ve_tinh_han) and iconic polearm masters (cuu_bat_ngu, huong_van_chu, trinh_quang_chieu)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [spear,pole,physical] active arts pairing directly with Sprint 1's new thuong weapon base."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only kinetic spear/pole arts pairing with Sprint 1's `thuong` base (23 builds, 3 Heroines)."
+    },
+    {
+      "id": "B7",
+      "batch": "B",
+      "name_en": "Hunter's Volley & Pure Archery Bow Suite",
+      "name_hv": "Liệp Ưng Liên Tiễn (Cung Tiễn Chiêu Thức)",
+      "enables_plain": "Nocked-arrow & volley [bow, physical] arts deepening Sprint 1's cung archery loop.",
+      "builds_unbricked": 10,
+      "total_matched_builds": 25,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 48,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Completes Sprint 1's Bow base with real Nocked-Arrow/evade-coil archery loops beyond generic auto-pokes (10 unbricked, 4 traps)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Completes Sprint 1's bow base with authentic Xianxia archery arts (Standing-Shot Rule, Hunter's Volley) for Heroine trieu_xich_ha and pure bow hunters (sam_van_nuong, hua_van_cung, ngac_hai_tieu)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [bow,physical] active arts pairing directly with Sprint 1's new cung weapon base and [bow/physical] re-scoping."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only archery volley arts completing Sprint 1's `cung` base (10 builds, Heroine `trieu_xich_ha`)."
+    },
+    {
+      "id": "B8",
+      "batch": "B",
+      "name_en": "Staff-Flow & Artisan Con-Stick Arts",
+      "name_hv": "Hành Côn Lưu Pháp (Côn Bổng Chiêu Thức)",
+      "enables_plain": "Active [staff] arts pairing with Sprint 1's con base for courier & bamboo-staff fighters.",
+      "builds_unbricked": 4,
+      "total_matched_builds": 7,
+      "traps_unbricked": 0,
+      "raw_pitch_count": 13,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 3,
+          "rationale": "Zero P0s and zero traps (only 4 unbricked); fun Walk-Slowly staff flavor that can safely wait for a post-unbrick weapon expansion pass."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Charming courier and untaught-bamboo staff flavor (ky_khinh_ma, uc_diep_thanh) that should stay distinct from spears, but with 0 live traps and only 4 unbricked builds it can safely wait for Wave 2."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [staff] active arts pairing with Sprint 1's con base, but 0 P0 / 0 trap urgency; aligned with design chairs to defer to Wave 2."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER: Data-Only staff flavor with 0 live traps / 0 P0s; clean Wave 2 weapon expansion."
+    },
+    {
+      "id": "B9",
+      "batch": "B",
+      "name_en": "Blood-Ink Writ (`blood-ink-canon`) & Ember-Quench Blood Sabre Arts",
+      "name_hv": "Huyết Mặc Thư / Phần Huyết Đao Pháp",
+      "enables_plain": "Missing blood-ink-writ (LINT-B04) + HP-cost Blood Sabre active spenders.",
+      "builds_unbricked": 7,
+      "total_matched_builds": 15,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 26,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Ships a literal missing set-required art (blood-ink-writ, LINT-B04) and gives HP-cost Blood Sabre builds real risk-reward active spenders (7 unbricked, 3 P0s)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Ships the missing blood-ink-writ needed by trieu_huyet_y's signature set alongside fierce Blood-Sabre desert arts for dam_da_hoa, hang_da_boi, and do_xich_linh."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [blood,curse,sabre] arts using existing hp_cost, statuses, and empower keys to ship missing blood-ink-writ (LINT-B04)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only; ships missing set-required `blood-ink-writ` (LINT-B04) + Blood Sabre spenders."
+    },
+    {
+      "id": "B10",
+      "batch": "B",
+      "name_en": "Evening-Market Fan, Non-Resetting Song & Zither/Bell Active Arts",
+      "name_hv": "Vãn Thị Phiến / Bất Đoạn Phượng Minh Khúc",
+      "enables_plain": "Active [fan] arts (0-fan LINT-B04 fix) + non-resetting [song]/zither/bell arts (LINT-B17).",
+      "builds_unbricked": 28,
+      "total_matched_builds": 52,
+      "traps_unbricked": 12,
+      "raw_pitch_count": 100,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "High-leverage dual unbricker (28 builds, 12 traps, 9 P0s) curing 0-fan LINT-B04 dead sets and LINT-B17 musical sequence self-wipes."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Evening-Market Fan and Non-Resetting Song/Zither suite rescuing 3 Heroines (to_cam_loan, do_thanh_tieu, tan_tuyet_cam), Fan sets (hach_anh_ha), and Phuong Minh musical sequences."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [fan,song,zither,bell] active arts curing LINT-B04 0-fan sets and providing canon-matched movement arts (note: arbitrary cross-song immunity lives in C7)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only dual unbricker (28 builds, 12 traps, 3 Heroines) fixing 0-fan B04 & song B17."
+    },
+    {
+      "id": "B11",
+      "batch": "B",
+      "name_en": "Quench-Steam Valve, Venom-Detonator & Furnace Self-Burn Finishers",
+      "name_hv": "Thối Hỏa Khí Phạt / Độc Bộc / Lô Hỏa Quyền",
+      "enables_plain": "Fire/Water quench-steam, poison-burst & self-Burn fist status-detonator finishers.",
+      "builds_unbricked": 32,
+      "total_matched_builds": 62,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 124,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 3,
+          "rationale": "Good StS Catalyst/Discharge status-detonator concept on paper, but under-evidenced (2 raw pitches, 1 P0, muddled samples); defer to a focused status-payoff pass."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Flavorful furnace quench-steam and venom detonators (chu_xich_thiet, o_thiem_tu), but with only 2 raw pitches and A2/A10/D14 already elevating alchemists and smiths in Sprint 2, this can wait for Wave 2."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json arts using V_CONSUME/V_SELF_HIT/V_STACKS, but only 2 raw pitches while A2/A10/D14 cover furnace/alchemy; aligned with design chairs to defer."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER: only 2 raw pitches; A2/A10/D14 already elevate smiths & alchemists in Sprint 2."
+    },
+    {
+      "id": "B12",
+      "batch": "B",
+      "name_en": "Repeatable Granary Refill & Lower-Layer Payoff Unlocks (Catch / Burning Thread)",
+      "name_hv": "Tái Khai Thương Lẫm / Thu Câu / Phần Tuyến",
+      "enables_plain": "Repeatable Opened Granary refill (LINT-B22) + lower-layer Catch/Burning Thread unlocks (LINT-B25).",
+      "builds_unbricked": 9,
+      "total_matched_builds": 14,
+      "traps_unbricked": 4,
+      "raw_pitch_count": 21,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Fixes genuine structural deck exhaustion (1-use Opened Granary LINT-B22) and unreachable Catch/Burning-Thread payoff layers (LINT-B25, 4 P0s)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Rescues deeply grounded Xianxia artisan identities—granary keeper luc_ke_dien, ice-fishers nham_do_han and phuong_lo_hoa, and weaver tang_mong_kien—from dead 1-use or missing lower-layer payoffs."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json + cong_phap.json data edits adding repeatable granary refill art (V_COUNTER) and lowering unlock_layer on Catch/Burning Thread payoffs (LINT-B25)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only; fixes 1-use Opened Granary exhaustion (B22) & unreachable Catch/Thread layers (B25)."
+    },
+    {
+      "id": "B13",
+      "batch": "B",
+      "name_en": "Second T0 Starters & Stub-Rescue Active Arts (0-Offense / 1-Art / 0-Art Main)",
+      "name_hv": "Sơ Môn Nhị Thức (Cứu Bộ Chiêu Đơn / Vô Công)",
+      "enables_plain": "T0 damaging starter arts rescuing 0-offense/1-art traps & lang_hong_tieu's 0-art main canon (LINT-B05/B22).",
+      "builds_unbricked": 27,
+      "total_matched_builds": 34,
+      "traps_unbricked": 20,
+      "raw_pitch_count": 17,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Highest trap-rescue density in Batch B (19/20 P0 traps!) rescuing 0-damage stubs and lang_hong_tieu's 0-art main canon (LINT-B05) in Data-Only JSON."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable rescue of 19 trapped 0-offense/1-art builds including Wave 1 Heroine lang_hong_tieu (0-art main canon) and iconic con-artist/clerk stubs (gia_chi_lo, kim_tich_phuc, ho_tieu_dam)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json + cong_phap.json T0 damaging starter arts directly rescuing 19 live P0 LINT-B22/B05 zero-offense trap builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only highest trap-rescue density (20 traps incl. Heroine `lang_hong_tieu` 0-art main canon)."
+    },
+    {
+      "id": "B14",
+      "batch": "B",
+      "name_en": "Quick Flaw-Strike & Fast-CD Debuff-Bridge Arts (LINT-B21 CD > Decay Fixers)",
+      "name_hv": "Tốc Kích Điểm Khuyết (Chiêu Nối Chu Kỳ Nhanh)",
+      "enables_plain": "Fast-CD (<=2.5s) debuff-bridge cantrips curing impossible LINT-B21 CD > decay timers.",
+      "builds_unbricked": 7,
+      "total_matched_builds": 9,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 14,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Core fast-CD (<=2.5s) debuff-bridge cantrip pack curing impossible LINT-B21 CD > decay clocks (5 P0s, 6 traps) and clean merge home for B5's Soul cantrip."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Fast-CD tactical follow-ups (Strike the Seam, Red-Cocoon Snap) unbricking 6 trapped cast members (lieu_thinh_kim, doi_hau_cam, hang_minh_sa, tu_binh_quyen) whose signature debuffs expire before cashout."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json fast-CD (<=2.5s) bridge arts using existing empower/if status checks to fix all LINT-B21 CD > decay breaks."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only fast-CD (<=2.5s) debuff bridges curing LINT-B21 clocks; absorbs B5 cleanly."
+    },
+    {
+      "id": "B15",
+      "batch": "B",
+      "name_en": "Oath-Seal, Frost-Tomb Seal, Radiant Sun-Stele & Plumb-Line Formation Arts",
+      "name_hv": "Thệ Ấn / Sương Mộ Ấn / Nhật Bi / Chuẩn Thằng",
+      "enables_plain": "Active [seal, formation, light/earth/ice] arts fixing 0-seal & 0-Exposed LINT-B03/B04 kits.",
+      "builds_unbricked": 25,
+      "total_matched_builds": 36,
+      "traps_unbricked": 14,
+      "raw_pitch_count": 62,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Major [seal/formation] active unbricker (26 builds, 14 traps, 12 P0s) waking up dead Exposed/Seal triggers across Oath, Frost-Tomb, and Sun-Stele kits."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Essential Oath-Seal, Frost-Tomb Seal, and Radiant Sun-Stele active arts rescuing Heroine ve_tinh_han, phan_co_dang (0-seal), trinh_quang_chieu, duong_minh_chinh, and Thien Xu clone builds."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json [seal,formation,light,earth,ice] arts laying exposed/sundered/weight statuses to cure LINT-B03/B04 gaps."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only [seal/formation] unbricker (25 builds, 14 traps) waking dead Exposed/Seal kits."
+    },
+    {
+      "id": "B16",
+      "batch": "B",
+      "name_en": "Ferry-Anchor, Cold-Geese / Breath-Held Sword, White-Sail & Mist-Axe Lạc Hà Arts",
+      "name_hv": "Thiết Mão Trụy / Hàn Nhạn Kiếm / Bạch Phàm / Vụ Phủ",
+      "enables_plain": "Lạc Hà dual-tag active kit (Ferry-Anchor, Cold-Geese/Breath-Held Swords, White-Sail) fixing LINT-B04.",
+      "builds_unbricked": 30,
+      "total_matched_builds": 41,
+      "traps_unbricked": 12,
+      "raw_pitch_count": 71,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Unbricks 12 live P0 Lac Ha dead-trigger builds (30 total, 12 traps) with dual-tag weapon combo bridges (Earth/Sword, Slow/Anchor) instead of dead tags."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Lac Ha Tong martial identity kit (Ferry-Anchor, Cold-Geese & Breath-Held Swords, White-Sail) unbricking 30 builds including Heroine ninh_da_dang, canh_truong_thien, hinh_lac_nhan, and hinh_trong_son."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json Lạc Hà kit arts with dual [earth,sword]/[slow]/[water] tags waking up dead LINT-B04 triggers."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only Lạc Hà dual-tag kit unbricking 30 builds & 12 traps (Ferry-Anchor, Cold-Geese, White-Sail)."
+    },
+    {
+      "id": "B17",
+      "batch": "B",
+      "name_en": "Tidal Surge Mana-Spender, Meltwater Ice-Sword & Canal-Skiff Omen Detonator",
+      "name_hv": "Triều Dũng / Băng Huyệt Kiếm / Vận Hà Điềm Bộc",
+      "enables_plain": "Heavy %max-Qi Water spender, Meltwater Ice-Sword & Canal-Skiff Omen detonator.",
+      "builds_unbricked": 9,
+      "total_matched_builds": 19,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 34,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Despite only 1 P0, a heavy %max-Qi Water spender is an indispensable payoff piece for high-mana Water and Archmage (C11/E1) deckbuilding."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Data-only Tidal Surge Qi-spender, Meltwater Ice-Sword, and Canal-Skiff Omen Detonator giving Water casters and Heroines yen_thinh_dang and lieu_binh_lan distinct aqueous payoffs."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json heavy Water Qi-spender (high cost_share), Ice-Water sword, and Omen detonator using existing empower/statuses schemas."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only Water %max-Qi spender + Meltwater Sword + Omen detonator; essential C11/E1 payoff."
+    },
+    {
+      "id": "B18",
+      "batch": "B",
+      "name_en": "Abacus Barrage, Night-Market Hireling, Vault-Shears & Beast Pack-Fang Arts",
+      "name_hv": "Bàn Toán Liên Châu / Khố Tiễn / Bầy Thú Hợp Kích",
+      "enables_plain": "Merchant/Vault active arts (Abacus Barrage, Hireling, Vault-Shears) + Beast Pack-Fang arts.",
+      "builds_unbricked": 8,
+      "total_matched_builds": 12,
+      "traps_unbricked": 8,
+      "raw_pitch_count": 20,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Rescues 8 live traps (5 P0s) with distinct non-sword mechanical loops (multi-hit coin barrage, Qi-paid hireling, hybrid Fire+Soul shears, beast pack-fang)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Night-Market, Merchant, Vault-Shears, and Beast-Flock active arts unbricking 8/8 traps including 2 Heroines (kim_ngoc_khe, mac_van_thu), kieu_man_lau, tu_binh_quyen, ninh_tich_dang, and giai_van_tieu."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure combat_library.json arts using split, V_SUMMON, soul_part, and V_COUNTER for merchant, vault-shears, and pack-fang loops."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only rescuing 8/8 traps (2 Heroines, merchants, vault-shears & beast pack-fang)."
+    },
+    {
+      "id": "C1",
+      "batch": "C",
+      "name_en": "[B1] Balanced Scales / Unbroken Counter [PARTIAL S1 OVERLAP: 0.2 rolled-poke fix]",
+      "name_hv": "Thiên Bình Bất Phá",
+      "enables_plain": "Keystone stopping non-Metal arts from resetting Dipper counters + per-cycle scaling (S1 0.2 overlap).",
+      "builds_unbricked": 6,
+      "total_matched_builds": 14,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 6,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "counter_reset_guard",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 1,
+          "rationale": "Redundant with Sprint 1 0.2 rolled-poke exemption, carries a fake downside (-10% common-weapon dmg), and turns an art-tagging fix into unbounded cycle-scaling bloat."
+        },
+        "lore_cast_advocate": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "fantasy_cast_score": 2,
+          "rationale": "Redundant post-Sprint-1 (0.2 already fixed rolled pokes) with a fake downside; proper Metal/Seal tags in A5 and B15 solve authored Dipper wipes cleanly without keystone bloat."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Sprint 1 (0.2) already exempted is_common_rolled pokes (types.hpp:525) and C7 alone justifies counter_reset_guard; aligned with design chairs to defer C1."
+        }
+      },
+      "votes_compact": "CUT / CUT / DEFER",
+      "final_rec": "CUT",
+      "synthesis_note": "0 YES (CUT/CUT/DEFER): S1 0.2 fixed rolled pokes, fake downside, A5/B15 tags + C7 cover remaining cases."
+    },
+    {
+      "id": "C2",
+      "batch": "C",
+      "name_en": "[B2] Petrified Heartwood / Generating-Cycle Bridge",
+      "name_hv": "Hóa Thạch Tâm Mộc (Ngũ Hành Tương Sinh)",
+      "enables_plain": "Five-Element Generating-Cycle keystone (Wood feeds Fire; 50% foe debuffs count as own buffs; -15% dur).",
+      "builds_unbricked": 10,
+      "total_matched_builds": 13,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 5,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "stat_and_stack_inherit",
+      "effort_min_est": 18,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Peak PoE-grade build-around keystone (Five-Element Generating-Cycle + 50% foe-debuff-as-self-buff bridge) with a real -15% debuff duration constraint; guard against recursive loops."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Five-Element Generating Cycle (Ngu Hanh Tuong Sinh: Wood feeds Fire, debuffs fuel self-buffs) is foundational Xianxia Dao philosophy rescuing 10 builds (chu_xich_thiet, mac_quy_khu, me_thanh_dai)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "build_compiler.hpp:3088 stack_alias only aliases own buffs; counting foe debuffs at 50% as own buffs and inheriting Wood->Fire mods needs a small hook extending stack_alias/unscoped_to_scope."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 PoE/Xianxia centerpiece (Ngũ Hành Generating Cycle); shares `stat_and_stack_inherit` (18m). Guard against recursion."
+    },
+    {
+      "id": "C3",
+      "batch": "C",
+      "name_en": "[B3] Iron Covenant / Zero-Crit Verdict",
+      "name_hv": "Thiết Ước Bất Bạo",
+      "enables_plain": "Zero-Crit Law keystone (0% crit for +22% MORE Force/Earth/Seal + No-Crit Pact; fixes LINT-B02).",
+      "builds_unbricked": 8,
+      "total_matched_builds": 15,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 14,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 10,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Textbook PoE Resolute Technique keystone (0% crit tradeoff for +22% MORE Force/Earth/Seal + No-Crit Pact) curing LINT-B02 crit clashes in Data-Only JSON."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Data-only Iron Covenant / Zero-Crit Verdict keystone embodying incorruptible Law Dao while curing Keen Edge clashes for trinh_quang_chieu, Nguyen Anh Elder la_trung_tin, and van_tu_khe."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Expressible now in combat_effects.json via crit: -999 (note: avoid crit_cap_to: 0 because fight_engine.hpp:1429 ignores cap_to <= 0), dmg_more: 22, block: 20, and a 6s crit_down: 1.0 status in combat_engine.json."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only Resolute Technique (cures B02). Engine gotcha: use `crit: -999`, NEVER `crit_cap_to: 0`!"
+    },
+    {
+      "id": "C4",
+      "batch": "C",
+      "name_en": "[B4] One Sword Only (Non-Stripping Single-Blade Keystone)",
+      "name_hv": "Độc Kiếm Vô Nhị",
+      "enables_plain": "Single-Blade keystone rewarding 1 sword without stripping stances (fixes 6 P0 LINT-B01 traps).",
+      "builds_unbricked": 8,
+      "total_matched_builds": 10,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 14,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "compile_counts_and_life_bridge",
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Brilliant 'Lone Blade' build-around contrasting Ten Thousand Swords—real 1-blade/no-shield constraint that keeps stances unstripped and rescues 6 P0 LINT-B01 traps."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable Lone-Swordmaster fantasy (Doc Kiem Vo Nhi) rescuing 6 trapped single-blade icons (co_da_lan, hinh_lac_nhan, mac_tam_phong, thang_vo_ta) amputated by Ten Thousand Swords Return."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "build_compiler.hpp:5077 only_tag strips non-sword arts while count.of:carried_sword scales linearly; adding count_exact: 1 in LibCountSpec grants single-blade bonuses without stripping stances (LINT-B01)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Lone-Blade keystone rescuing 6 P0 LINT-B01 traps without stripping stances; shares `compile_counts_and_life_bridge`."
+    },
+    {
+      "id": "C5",
+      "batch": "C",
+      "name_en": "[B5] Keeper of the Shard (Incomplete-Set Keystone)",
+      "name_hv": "Thủ Tàn Bảo",
+      "enables_plain": "Incomplete-Set keystone rewarding mismatched 1pc/2pc shards while disabling full 3/3 bonuses.",
+      "builds_unbricked": 9,
+      "total_matched_builds": 19,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 15,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "incomplete_set_count",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Clever Legacy-of-Dreams build-around rewarding mismatched incomplete sets while disabling 3/3 bonuses—cap at 3 incomplete sets to prevent runaway MORE-damage stacking."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Shares the 15-minute incomplete_set_count hook with D5, letting players pair D5's authored broken-heirloom stories with a systemic Keeper-of-the-Shard incomplete-set Dao."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "build_compiler.hpp:4919 skips sets below set_bonus_min_pieces (2) and lacks counts[incomplete_sets] + no_full_set; shares exact 15-min hook with D5."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; pairs with D5 on one 15m `incomplete_set_count` hook. Guardrail: cap at 3 incomplete sets."
+    },
+    {
+      "id": "C6",
+      "batch": "C",
+      "name_en": "[B6] Ledger of Coin, Debt & Short-Selling",
+      "name_hv": "Kim Tiền Khế Sổ",
+      "enables_plain": "Bidirectional Debt & Short-Selling merchant keystone turning foe actions/cleanses into ledger payoffs.",
+      "builds_unbricked": 10,
+      "total_matched_builds": 21,
+      "traps_unbricked": 4,
+      "raw_pitch_count": 21,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "High-identity bidirectional Debt/Short-Selling engine (10 unbricked); tighten its downside (real interest recoil, not just -10% elem dmg) so Metal/Phys merchants feel the tradeoff."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Peak Xianxia merchant, moneylender, and con-artist Dao (Ledger of Coin & Debt) rescuing 2 Heroines (kim_ngoc_khe, vuong_kim_tri) plus tang_bach_thong, kieu_man_lau, and tu_binh_quyen."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: EV_FOE_ART_FIRED, EV_CLEANSED, EV_WAS_HIT(is_crit), V_COUNTER (dual debt/credit counters), V_BURN_QI, and V_SUMMON all already exist in effect_runner.hpp."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3; Engine verified Data-Only (all Debt/Credit/Burn-Qi verbs live!). Guardrail: add real interest recoil downside."
+    },
+    {
+      "id": "C7",
+      "batch": "C",
+      "name_en": "[B7] Unbroken Cadence (Non-Resetting Musical Sequence Keystone)",
+      "name_hv": "Thiều Âm Bất Tuyệt",
+      "enables_plain": "Musical Sequence keystone stopping cross-Song arts from wiping Remnant Score/Nine Shao (LINT-B17).",
+      "builds_unbricked": 7,
+      "total_matched_builds": 10,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 8,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "counter_reset_guard",
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "True multi-song deckbuilder unbricking 5 P0 LINT-B17 wipes—replace its fake -15% basic-speed downside with -20% non-Song dmg and move bell-crit to C21."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Non-negotiable musical Dao keystone (Unbroken Cadence / Thieu Am Bat Tuyet) rescuing Heroine to_cam_loan and 6 trapped Shao/Remnant-Score musicians (lien_thieu_nghi, lo_van_khanh, gian_thu_dich)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Shares counter_reset_guard with C1 to prevent other [song] arts from resetting Remnant Score/Nine Shao counters (LINT-B17) in effect_runner.hpp."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 musical Dao curing 5 P0 LINT-B17 wipes; `counter_reset_guard` (12m). Guardrail: -20% non-Song dmg downside."
+    },
+    {
+      "id": "C8",
+      "batch": "C",
+      "name_en": "[B8] Never Drawn Blood / Empty Mountain Stillness",
+      "name_hv": "Bất Kiến Huyết (Không Sơn Tĩnh Đạo)",
+      "enables_plain": "Pacifist restraint keystone (-40% opening dmg/no opening crits for 6s -> heavy ward & reflect payoff).",
+      "builds_unbricked": 7,
+      "total_matched_builds": 10,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 4,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Clean pacifist/counter-ramp keystone turning a real 6s opening-restraint drawback (-40% direct dmg, no opening crits) into ward and reflect payoff without new win-mode engines."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Deeply authentic Xianxia pacifist-restraint Dao (Never Drawn Blood / Empty Mountain Stillness) giving Heroine do_thanh_tieu, ngu_lam_son, thich_minh_thu, and chau_phi_van immediate combat dignity."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: RK_TIME <= 6, MK_DMG_MORE (-40), MK_WARD_PCT (+35), crit: -999, EV_WAS_HIT + V_COUNTER, V_RETURN_DAMAGE, and EV_HEAL_OVERFLOW all already live in effect_runner.hpp."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3; Engine verified Data-Only (`RK_TIME <= 6`, `V_RETURN_DAMAGE` live!). Bridges pacifist fantasy in Sprint 2."
+    },
+    {
+      "id": "C9",
+      "batch": "C",
+      "name_en": "[B9] Mithridatic Vessel / Living Apothecary",
+      "name_hv": "Thường Độc Thành Thân",
+      "enables_plain": "Self-Poison apothecary keystone (cap 50% Poison res, gain MORE dmg from self-Poison + herb/pill bridge).",
+      "builds_unbricked": 5,
+      "total_matched_builds": 18,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 12,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "compile_counts_and_life_bridge",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Classic PoE Golden Rule self-poison build-around with a real 50% Poison-res cap risk; cap counted self-Poison stacks (e.g. 10 max) to prevent runaway MORE scaling."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Classic Xianxia Poison-Taster / Living-Medicine-Vessel Dao (Thuong Doc Thanh Than) unifying apothecary poison-tolerance and Spirit Garden alchemy for o_thiem_tu, me_thanh_dai, and nghiem_linh_chi."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Self-poison reflection and Poison-scaled dmg_more are Data-Only, while exporting pill_effect_pct/herb_growth_pct into Profile::life (RK_LIFE) shares compile_counts_and_life_bridge with D8."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 PoE Golden Rule self-poison build-around; shares `compile_counts_and_life_bridge`. Guardrail: cap counted Poison at 10."
+    },
+    {
+      "id": "C10",
+      "batch": "C",
+      "name_en": "[B10] Endless Road, Steady Pace (Thin-Deck <=4 Arts Keystone)",
+      "name_hv": "Nhất Đạo Hành Viễn",
+      "enables_plain": "Thin-Deck (<=4 arts) ascetic keystone boosting heavy finishers & Thorns basic attacks.",
+      "builds_unbricked": 4,
+      "total_matched_builds": 11,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 4,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "compile_counts_and_life_bridge",
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Crisp Slay the Spire thin-deck build-around rewarding strict <=4-art deck discipline with heavy-finisher and Thorns basic-attack payoff."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Iconic 'few techniques honed to perfection' wanderer/ascetic Dao (Nhat Dao Hanh Vien) directly supporting lean-bar Heroine tham_chieu_anh and disciplined travelers (phi_thoa_y, kha_thuy_cung)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "build_compiler.hpp:4955 tracks empty_art_slots (realm-dependent) rather than active_art_count <= 4 or highest_cd art tagging; shares compile_counts_and_life_bridge."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 StS thin-deck (<=4 arts) keystone; shares `compile_counts_and_life_bridge`. Supports Heroine `tham_chieu_anh`."
+    },
+    {
+      "id": "C11",
+      "batch": "C",
+      "name_en": "[B11] Steeped to Saturation (Water Archmage Keystone)",
+      "name_hv": "Tẩm Thủy Thành Hải",
+      "enables_plain": "Water Archmage keystone doubling Water Qi costs to scale spell power off max Qi (+ C12 overflow).",
+      "builds_unbricked": 5,
+      "total_matched_builds": 11,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 5,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "overcap_and_flood_pool",
+      "effort_min_est": 10,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Premier PoE Archmage Water mana-scaling keystone creating genuine Qi-cost vs regen tension (cap max-Qi bonus to prevent Indigon one-shots; absorbs C12's overflow flavor)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Mythic Water-Ocean Archmage Dao (Steeped to Saturation / Tam Thuy Thanh Hai) giving high-Qi Water masters (bo_toa_tuyet, doan_thuong_hai, nhiem_thanh_lam, mai_le_tuyen) a defining centerpiece."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "MK_COST_RED: -1.0 already doubles Water art cost; only exposing own.qi_max_bonus_pct as a ReadKeyId is needed, shared directly with E1/C12/C15."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Water Archmage keystone on `overcap_and_flood_pool`; absorbs C12. Guardrail: cap max-Qi bonus."
+    },
+    {
+      "id": "C12",
+      "batch": "C",
+      "name_en": "[B12] Arcane Flood / Overflow Reservoir",
+      "name_hv": "Hồng Thủy Tích Mạch",
+      "enables_plain": "Overflow Reservoir keystone banking excess Qi regen/gain into ward & damage spikes.",
+      "builds_unbricked": 3,
+      "total_matched_builds": 8,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 2,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "overcap_and_flood_pool",
+      "effort_min_est": 10,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "MERGE",
+          "merge_into": "C11",
+          "player_buildcraft_score": 2,
+          "rationale": "Targets the exact same 3 Water builds (bo_toa_tuyet, doan_thuong_hai, mai_le_tuyen) as C11; fold a capped overflow-to-ward rider into C11 instead of maintaining two Water-mana keystones."
+        },
+        "lore_cast_advocate": {
+          "verdict": "MERGE",
+          "merge_into": "C11",
+          "fantasy_cast_score": 3,
+          "rationale": "Targets the exact same Water Qi-ocean cast (bo_toa_tuyet, doan_thuong_hai, mai_le_tuyen) and E1 hook as C11; fold overflow-to-ward/damage cleanly into C11 for one unforgettable Water Archmage Dao."
+        },
+        "engine_architect": {
+          "verdict": "MERGE",
+          "merge_into": "C11",
+          "rationale": "EV_OVERFLOW already fires on Qi regen (fight_engine.hpp:1569) and V_WARD_GROW/V_COUNTER bank it; adding 6-line EV_OVERFLOW emission in V_GAIN_QI (effect_runner.hpp:1866) lets C12 merge cleanly into C11's Water Archmage keystone."
+        }
+      },
+      "votes_compact": "MERGE(C11) / MERGE(C11) / MERGE(C11)",
+      "final_rec": "MERGE INTO C11",
+      "synthesis_note": "Unanimous 3/3 MERGE -> C11: identical 3 Water builds & `overcap_and_flood_pool` hook; unify into one Water Archmage."
+    },
+    {
+      "id": "C13",
+      "batch": "C",
+      "name_en": "[B13] Spiritual Aid of the Hundred Birds / Frozen Pack",
+      "name_hv": "Bách Điểu Đồng Mạch",
+      "enables_plain": "Spiritual Aid tamer keystone sharing companion power onto player Cold/Fan arts (-15% personal HP).",
+      "builds_unbricked": 5,
+      "total_matched_builds": 10,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 8,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "stat_and_stack_inherit",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Textbook PoE Spiritual Aid + Soul Link hybrid-tamer keystone—real -15% personal HP glass-jaw risk if your beast falls, huge buildcraft unlock alongside D3."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Quintessential Xianxia Beast-Sovereign Dao (Hundred Birds, One Pulse) uniting tamer and bonded Spirit Beast stats for giai_van_tieu, lam_tuyet_dieu, sam_man_dang, and khau_muc_van."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "MK_COMPANION_SINK (pack_common.hpp:439) and pool_more.n_body already handle 25% damage redirect and -15% HP; only inheriting companion_power_pct onto player Cold/Fan arts needs stat_and_stack_inherit."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 PoE Spiritual Aid hybrid-tamer keystone pairing with D3 beasts; shares `stat_and_stack_inherit`."
+    },
+    {
+      "id": "C14",
+      "batch": "C",
+      "name_en": "[B14] Blood-Debt Petrification / Asura's Blood-Price",
+      "name_hv": "Huyết Trái Thạch Hóa",
+      "enables_plain": "Petrified Blood keystone staggering 35% of hit damage over 4s & converting overleech to Blood Ward.",
+      "builds_unbricked": 5,
+      "total_matched_builds": 10,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 16,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "damage_stagger",
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "PoE Petrified Blood adapted cleanly to Xianxia—hard 65% external-heal cap + 4s staggered burst solves low-life survivability while capping Blood Ward to prevent immortality."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Fierce Asura Blood-Price and Debt-Petrification Dao giving demonic and blood-sabre cultivators (dam_da_hoa, trieu_huyet_y, hang_da_boi, do_liet_co) an unforgettable high-risk low-HP identity."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "EV_HEAL_OVERFLOW + V_SHIELD and MK_HEAL_CAP (pack_common.hpp:384) already exist; only staggering 35% of hit damage over 4s needs a small stagger-tick hook in fight_engine.hpp."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 PoE Petrified Blood low-life keystone (`damage_stagger`, 20m). Guardrail: cap Blood Ward."
+    },
+    {
+      "id": "C15",
+      "batch": "C",
+      "name_en": "[B15] Mokou's Furnace / Tempered in One's Own Fire [PARTIAL S1 OVERLAP: 0.3 resist bypass]",
+      "name_hv": "Tự Phần Luyện Thể",
+      "enables_plain": "Self-Burn tank keystone (-50% self-Burn, Fire leech/pen, overcap Fire-res transfer; S1 0.3 overlap).",
+      "builds_unbricked": 5,
+      "total_matched_builds": 10,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 12,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "overcap_and_flood_pool",
+      "effort_min_est": 10,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Overlaps Sprint 1 0.3 resist-bypass and A10, packs 4 stacked upsides risking an unkillable Chieftain tank outlier, and touches only 1 P0; keep self-Burn payoff on A10/relics."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Evocative self-immolation furnace lore, but Sprint 1 (0.3) already fixed self-debuff resist bypass, only 1 live trap remains, and A10 plus C2 already deliver rich Furnace identity in Sprint 2."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Sprint 1 (0.3) shipped self-debuff resist bypass and E1+C11 already justify overcap_and_flood_pool; aligned with design chairs to defer C15 due to S1 overlap and Chieftain tank risk."
+        }
+      },
+      "votes_compact": "CUT / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "0 YES (CUT/DEFER/DEFER): S1 0.3 overlap + 4 stacked upsides risk Chieftain tank outlier; A10/C2 carry Furnace now."
+    },
+    {
+      "id": "C16",
+      "batch": "C",
+      "name_en": "[B16] Untaught Root Surge (Variant-Root Phys-as-Extra Keystone)",
+      "name_hv": "Tự Khai Dị Căn",
+      "enables_plain": "Untaught Variant-Root keystone adding +30% Phys-as-Extra when your highest Variant Root has 0 arts.",
+      "builds_unbricked": 4,
+      "total_matched_builds": 8,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 6,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "stat_and_stack_inherit",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Reads like a free +30% Phys-as-Extra stat-stick for martial builds carrying a stray unused variant root (only 1 P0); B1 already solves real root-locks cleanly."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Pure Xianxia prodigy-trope gold (Untaught Variant Root bursting through raw martial arts) supporting 2 Heroines (ha_trieu_dao, ly_hong_sa) and uninstructed root geniuses (uc_diep_thanh, phuong_doan_vu)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Needs compile-time check for highest Variant Root having 0 matching arts to inject 30% Phys-as-Extra and tag/element mod inheritance onto [physical] arts via stat_and_stack_inherit."
+        }
+      },
+      "votes_compact": "DEFER / YES / YES",
+      "final_rec": "SPLIT VOTE",
+      "synthesis_note": "2 YES (Lore/Eng: prodigy trope for 2 Heroines, piggybacks on `stat_and_stack_inherit`) vs 1 DEFER (PoE: free +30% stat-stick for 1 P0)."
+    },
+    {
+      "id": "C17",
+      "batch": "C",
+      "name_en": "[B17] Gravity of the Mountain (Slow-Speed-to-More-Damage Keystone)",
+      "name_hv": "Sơn Nhạc Trọng Áp",
+      "enables_plain": "Slow-to-Power keystone converting negative art-speed penalties into MORE heavy-hit damage (100% speed cap).",
+      "builds_unbricked": 7,
+      "total_matched_builds": 16,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 18,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "compile_counts_and_life_bridge",
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Pure PoE/StS stat-inversion keystone flipping slow-stance speed penalties into heavy-hit payoff with a real 100% speed cap in Data-Only JSON (cap conversion at -40% speed)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Data-only Gravity of the Mountain Dao turning deliberate heavy-stance slowness into crushing force for smiths, ferry-post wardens, and Earth masters (tuong_bach_luyen, nhac_chinh_hanh, dinh_van_do)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Understated as Data-Only JSON: pack_common.hpp:600-638 has no own.art_speed_deficit read (only MK_SPEED_LOCKED); converting -art_speed_pct to dmg_more + 100% cap requires compile_counts_and_life_bridge."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 stat-inversion keystone; Engine flagged Small C++ (`compile_counts_and_life_bridge`). Guardrail: cap at -40% speed."
+    },
+    {
+      "id": "C18",
+      "batch": "C",
+      "name_en": "[B18] Dual-Resource Harmonic (Linh Lực <-> Thần Thức Alternation)",
+      "name_hv": "Khí Thần Cộng Chấn",
+      "enables_plain": "Dual-resource keystone granting +15% haste & 8% refund when alternating Qi and Divine-Sense arts.",
+      "builds_unbricked": 2,
+      "total_matched_builds": 7,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 6,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 1,
+          "rationale": "Only 2 unbricked and all sample pitches praise existing dual-resource loops; '+15% haste + 8% refund for alternating' is a win-more stat-stick, not a new build-around."
+        },
+        "lore_cast_advocate": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "fantasy_cast_score": 2,
+          "rationale": "Win-more stat-stick (+15% haste and 8% refund) on already-healthy Hollow Bell builds (only 2 unbricked); A8, B14, and E16 carry the real Soul-Qi fantasy cleanly."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Context/FilterDef (effect_runner.hpp:583-678) does not expose ArtDef.pool (POOL_THAN_THUC) and V_REFUND only refunds Qi (effect_runner.hpp:1978); bespoke hook for only 2 unbricked builds."
+        }
+      },
+      "votes_compact": "CUT / CUT / DEFER",
+      "final_rec": "CUT",
+      "synthesis_note": "0 YES (CUT/CUT/DEFER): win-more stat-stick (+15% haste/8% refund) needing a bespoke `POOL_THAN_THUC` hook for 2 builds."
+    },
+    {
+      "id": "C19",
+      "batch": "C",
+      "name_en": "[B19] Cold-Kept Vitality (Ice-Frozen HoT/Seed Keystone)",
+      "name_hv": "Hàn Bảo Sinh Cơ",
+      "enables_plain": "Cryo-vitality keystone freezing HoT/Seed decay timers while Chilled + Ice-to-Wood debuff scaling.",
+      "builds_unbricked": 4,
+      "total_matched_builds": 8,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 6,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "stat_and_stack_inherit",
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 1,
+          "rationale": "Zero P0s and severe degenerate-loop risk—freezing HoT/Seed decay timers while chilled invites pre-S1 Verdant Cycle infinite-sustain exploits; cross-element bridging belongs in C2."
+        },
+        "lore_cast_advocate": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "fantasy_cast_score": 2,
+          "rationale": "Charming Ice-plus-Wood poetry, but freezing HoT/Seed decay timers risks reviving pre-Sprint-1 infinite-sustain loops for a 1-trap niche; A1, A7, and B15 serve Ice cleanly."
+        },
+        "engine_architect": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "rationale": "Freezing HoT/Seed decay via V_REFRESH(hold:true) conflicts with our E1 guardrail stripping infinite-duration sustain and only targets 4 niche builds; cut."
+        }
+      },
+      "votes_compact": "CUT / CUT / CUT",
+      "final_rec": "CUT",
+      "synthesis_note": "Unanimous 3/3 CUT: freezing HoT/Seed decay risks reviving pre-S1 `Verdant Cycle` infinite sustain; banned under E1 guardrail."
+    },
+    {
+      "id": "C20",
+      "batch": "C",
+      "name_en": "[B20] Sound of Silence (Held-Rest Nuke Keystone) [PARTIAL S1 OVERLAP: 0.3 Held Rest charge]",
+      "name_hv": "Vô Thanh Thắng Hữu Thanh",
+      "enables_plain": "Held-Rest silence-nuke keystone (ward keep + 40% DR + 40% MORE/sec — already shipped in S1 0.3).",
+      "builds_unbricked": 7,
+      "total_matched_builds": 10,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 11,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Already in Sprint 1",
+      "shared_primitive": null,
+      "effort_min_est": 0,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Overlaps Sprint 1 0.3 Held-Rest banking, has a near-fake downside during silence, and +40% DR + +40% MORE/sec risks degenerate turtle-nuke stalls; put ward-persistence in A8."
+        },
+        "lore_cast_advocate": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "fantasy_cast_score": 2,
+          "rationale": "Already shipped in Sprint 1 (fight_engine.hpp already keeps wards up during held_rest with 35% DR and +30% MORE/sec); Data-Only A9 covers the remaining Silence Ward flavor."
+        },
+        "engine_architect": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "rationale": "Already 90% shipped in Sprint 1 (0.3): fight_engine.hpp:1937-1940,2728,3436-3438,3622,4037 already preserve wards during held_rest, grant +35% DR, and bank +30% MORE Force/Soul dmg/sec onto next [song] art."
+        }
+      },
+      "votes_compact": "CUT / CUT / CUT",
+      "final_rec": "CUT",
+      "synthesis_note": "Unanimous 3/3 CUT: **Already in Sprint 1!** `fight_engine.hpp:1937-4037` already ships Held-Rest ward keep + 35% DR + 30% MORE/sec."
+    },
+    {
+      "id": "C21",
+      "batch": "C",
+      "name_en": "[MINED-KS1] Unstruck Bronze, Unending Ring (Passive/Triggered Bell & Proc Crit Keystone)",
+      "name_hv": "Bất Kích Tự Minh",
+      "enables_plain": "Triggered-Proc Crit keystone letting passive bells/echoes/reflects crit (-20% active-cast damage).",
+      "builds_unbricked": 8,
+      "total_matched_builds": 15,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 17,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "trigger_can_crit",
+      "effort_min_est": 10,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Authentic PoE triggered-proc/reflect crit keystone with a real -20% active-cast tradeoff (cap chime ward-efficiency bonus at +25% to prevent infinite-fight scaling)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Distinct Xianxia 'Unstruck Bronze Bell' Dao (Bat Kich Tu Minh) elevating passive bell chimes, echoes, and ward-reflects across 48+ mined builds (yen_boi_ngoc, an_thanh_linh, ta_tri_xuan, bach_vong_ngon)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "fight_engine.hpp:3598 explicitly blocks triggered hits from critting (!trig); adding MK_TRIGGER_CRIT is a 3-line hook unlocking 48+ bell/echo/reflect keystone pitches."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 triggered-proc crit keystone (`trigger_can_crit`: 3 lines at `fight_engine.hpp:3598`). Guardrail: cap chime ward at +25%."
+    },
+    {
+      "id": "C22",
+      "batch": "C",
+      "name_en": "[MINED-KS2] Array Sovereign / Twin-Stance Harmony (Formation & Coexisting-Stance Keystone)",
+      "name_hv": "Trận Chủ Song Thế",
+      "enables_plain": "Dual-Stance keystone letting arbitrary non-coexisting stances stack at -15% speed (overlaps E5).",
+      "builds_unbricked": 64,
+      "total_matched_builds": 105,
+      "traps_unbricked": 19,
+      "raw_pitch_count": 123,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "multi_stance_policy",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 1,
+          "rationale": "Zero P0s/traps, muddled pitches, overlaps E5's clean stance-coexistence engine, and letting arbitrary stances double-stack for -15% speed invites gross C17/stance-stacking abuse."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Strong Array Sovereign flavor, but with 0 live traps it overlaps E5; ship E5's clean legal multi-stance coexistence engine first instead of taxing dual-stance builds with a keystone downside."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "E5 already justifies upgrading Side::state_idx (fight_engine.hpp:187) via multi_stance_policy; aligned with design chairs to defer C22 until E5 coexistence lands cleanly."
+        }
+      },
+      "votes_compact": "CUT / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "0 YES (CUT/DEFER/DEFER): overlaps E5's clean `multi_stance_policy` and invites abusive dual-stance stacking with C17."
+    },
+    {
+      "id": "D1",
+      "batch": "D",
+      "name_en": "Heroine Signature Relic Wave 1 (8 Priority Broken/Trap Heroines)",
+      "name_hv": "Hồng Nhan Danh Khí — Đợt 1 (8 Vị Trọng Điểm)",
+      "enables_plain": "Signature named relics for the 8 highest-priority trapped/broken Heroines (Wave 1).",
+      "builds_unbricked": 8,
+      "total_matched_builds": 8,
+      "traps_unbricked": 7,
+      "raw_pitch_count": 17,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 30,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "High-impact Data-Only uniques rescuing 7 live trap Heroines (5 P0s) with genuine build-enabling mechanics rather than generic stat templates."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Absolute non-negotiable Wave 1 Heroine Signature Relics rescuing all 8 priority trapped/broken flagship Heroines (lang_hong_tieu, tham_tich_vu, tieu_lac_anh, to_cam_loan, mac_van_thu, ve_tinh_han, yen_thinh_dang, ngu_tich_nguyet) from generic gear."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json, items_sets.json, combat_library.json, and combat_effects.json authoring lifting the 8 priority trap/low-scoring Heroines out of generic gear."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only Wave 1 signature relics rescuing the 8 priority trapped/broken Heroines."
+    },
+    {
+      "id": "D2",
+      "batch": "D",
+      "name_en": "Heroine Signature Relic Wave 2 (14 Remaining Generic-Geared Heroines)",
+      "name_hv": "Hồng Nhan Danh Khí — Đợt 2 (14 Vị Còn Lại)",
+      "enables_plain": "Signature named relics for the remaining 14 generic-geared Heroines (completing 22/22).",
+      "builds_unbricked": 8,
+      "total_matched_builds": 14,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 29,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 45,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 3,
+          "rationale": "Only 2 live traps (pull tham_chieu_anh & lam_thuy_uyen into D1/D3); defer the 12 healthy Heroine uniques to Wave 2 so we avoid rushing filler stat-sticks."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Absolute non-negotiable Wave 2 Heroine Signature Relics ensuring all 22/22 flagship Heroines (including live traps tham_chieu_anh and lam_thuy_uyen) carry bespoke named treasures instead of generic gear."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json, items_sets.json, and combat_effects.json authoring completing signature gear for the remaining 14/22 Heroines."
+        }
+      },
+      "votes_compact": "DEFER / YES / YES",
+      "final_rec": "SPLIT VOTE",
+      "synthesis_note": "2 YES (Lore/Eng: Data-Only, complete all 22/22 Heroines now) vs 1 DEFER (PoE: pull 2 traps into D1/D3, hold 12 healthy for Wave 2)."
+    },
+    {
+      "id": "D3",
+      "batch": "D",
+      "name_en": "The 10 Missing Bonded Spirit Beasts (+ Live LINT-B08 Tamer Unbrickers)",
+      "name_hv": "Thập Đại Linh Thú Khuyết (Cứu LINT-B08)",
+      "enables_plain": "Author the 10 missing bonded Spirit Beasts, unbricking every live LINT-B08 tamer.",
+      "builds_unbricked": 18,
+      "total_matched_builds": 29,
+      "traps_unbricked": 8,
+      "raw_pitch_count": 75,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Pure Data-Only P0 unbricker (8 P0s, 18 builds) filling the 10 missing bonded Spirit Beasts so Tamer trees and C13 Spiritual Aid actually function."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Absolute non-negotiable authoring of all 10 missing bonded Spirit Beasts (giai_van_tieu's Post-Birds, diep_suong_ngai's Frost-Moths, lam_thuy_uyen's Emerald Crane, etc.), unbricking every live LINT-B08 tamer."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure creatures_linh_thu.json + character companion roster data authoring unbricking all 7 live P0 LINT-B08 tamers in 502 (11 in 1,833)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only authoring of all 10 missing bonded Spirit Beasts, curing every live LINT-B08 tamer."
+    },
+    {
+      "id": "D4",
+      "batch": "D",
+      "name_en": "27 Standalone Effectless Named Relics + Empty Notable 7790 (Live LINT-B13)",
+      "name_hv": "Nhị Thập Thất Vô Hiệu Danh Bảo & Nút Rỗng 7790",
+      "enables_plain": "Add real 1-line effects to all 27 blank named relics + empty Dao Do notable 7790 (LINT-B13).",
+      "builds_unbricked": 28,
+      "total_matched_builds": 29,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 104,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 35,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Zero-controversy Data-Only cleanup giving all 27 effectless named relics and empty notable 7790 real 1-line mechanical hooks (28 builds unbricked)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Absolute non-negotiable fix for all 27 blank named signature relics (Scribe's Reed Brush, Nine-Graves Zither, Night-Market Abacus, Last Ferry Anchor) and empty notable 7790 so named treasures actually do something."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json + combat_effects.json + dao_do_map.json (tree:7790) authoring eliminating all 28 live LINT-B13 blank relics/notables."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only fix giving all 27 blank named relics + empty notable 7790 real effects (28 LINT-B13 builds)."
+    },
+    {
+      "id": "D5",
+      "batch": "D",
+      "name_en": "Fractured-Regalia & Split-Authority Partial-Set Shards (SYS-A11)",
+      "name_hv": "Tàn Bảo Phân Quyền (Bộ Khuyết Hữu Hiệu)",
+      "enables_plain": "1pc/2pc fractured-heirloom bonuses rewarding lore-broken regalia without forcing 3/3 completion.",
+      "builds_unbricked": 7,
+      "total_matched_builds": 8,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 5,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "incomplete_set_count",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Authored 1pc solo effects on lore-split heirlooms (via Data-Only item lines or C5's shared 15m incomplete_set_count hook) pair cleanly alongside C5's systemic Legacy-of-Dreams keystone."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Deeply poetic Xianxia storytelling—rewarding lore-broken 1/3 and 2/3 heirlooms and estranged siblings' split hooks (cu_thuy_bach, ngu_lam_son, ninh_tich_dang, do_liet_co/do_vo_cuu) without forcing completionism."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "build_compiler.hpp:4919 hard-skips sets with n < set_bonus_min_pieces (2); allowing explicit pieces: 1 fractured-shard bonuses shares incomplete_set_count with C5."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; 1pc fractured-heirloom hooks share C5's 15m `incomplete_set_count` hook (or Data-Only solo lines)."
+    },
+    {
+      "id": "D6",
+      "batch": "D",
+      "name_en": "Hidden-Set Discovery & Secret-Lining Sets (SYS-A11)",
+      "name_hv": "Ẩn Bộ Ám Lót (Cơ Chế Phục Bút Pháp Bảo)",
+      "enables_plain": "Undercover Hidden-Set & secret-lining 2pc sets for covert/espionage builds.",
+      "builds_unbricked": 5,
+      "total_matched_builds": 5,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 6,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Narrow 2-build covert-flavor gimmick requiring C++ hooks; buffing The Second Copy's 2pc is a trivial JSON edit, while a Hidden-Set Discovery system can safely wait."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Clever undercover secret-lining flavor (co_ky_am, han_thuy_mac), but narrow scope (5 builds) needing a C++ hook that can safely wait for a future espionage/narrative polish pass."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: items_sets.json already evaluates any 2pc hidden-lining bonus with zero C++ edits (discovery reveal is UI-only), but only touches 5 builds so defer behind D1-D4."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER: Engine verified Data-Only 2pc sets, but narrow 5-build covert scope waits behind D1-D4."
+    },
+    {
+      "id": "D7",
+      "batch": "D",
+      "name_en": "Seasonal Relic Maintenance & Reweaving Sets (SYS-A11)",
+      "name_hv": "Tứ Quý Tu Bổ Bộ (Bảo Trì Theo Mùa)",
+      "enables_plain": "Out-of-fight seasonal calendar gear maintenance & reweaving upkeep sets.",
+      "builds_unbricked": 4,
+      "total_matched_builds": 10,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 13,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Med C++ System",
+      "shared_primitive": null,
+      "effort_min_est": 45,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "CUT",
+          "merge_into": null,
+          "player_buildcraft_score": 1,
+          "rationale": "Seasonal gear-reweaving/durability chores add tedious maintenance friction for only 1 P0 / 4 builds without contributing meaningful combat buildcraft depth."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Lovely lived-in Xianxia seasonal robe/blade maintenance worldbuilding (tang_mong_kien), but pure campaign-layer flavor (1 trap) that does not belong on the combat-enabler critical path."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Chars in a Season is marked not_run in combat_effects.json because seasonal decay/reweaving requires an out-of-fight campaign/calendar upkeep system feeding RK_LIFE, for only 4 niche builds."
+        }
+      },
+      "votes_compact": "CUT / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "0 YES (CUT/DEFER/DEFER): Engine verified Med C++ System (out-of-fight seasonal calendar loop) for 1 trap; upkeep chore."
+    },
+    {
+      "id": "D8",
+      "batch": "D",
+      "name_en": "Crafting, Alchemy & Travel-to-Combat Bridge Relics (SYS-A12)",
+      "name_hv": "Luyện Khí Thông Chiến Bảo (Kỹ Nghệ Chuyển Chiến)",
+      "enables_plain": "Opt-in unique relics bridging refining, alchemy, herb-growth & travel mastery into combat riders.",
+      "builds_unbricked": 10,
+      "total_matched_builds": 39,
+      "traps_unbricked": 4,
+      "raw_pitch_count": 78,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "compile_counts_and_life_bridge",
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Piggybacks free on C4/C9/C10/C17's compile_counts_and_life_bridge hook (77 pitches, 10 unbricked)—strictly gate to opt-in unique relic slots so life-skills never become a mandatory passive DPS tax."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Validates artisan, alchemist, and traveler life paths (khang_thien_chuy, tao_mo_tu, bo_hanh_lam, ky_khinh_ma) by bridging refining, alchemy, herb-growth, and travel mastery into real combat riders."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "fighter_compiler.gd currently drops refining/alchemy/herb/travel stats into out_of_fight (build_compiler.hpp:215); forwarding them into Profile::life (RK_LIFE) shares compile_counts_and_life_bridge with C9."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; piggybacks free on `compile_counts_and_life_bridge`. Guardrail: strict opt-in unique-slot gating."
+    },
+    {
+      "id": "D9",
+      "batch": "D",
+      "name_en": "Humble Artisan, Clerk & Con-Artist Weapon Bases",
+      "name_hv": "Bách Công Phàm Khí (Toán Bàn / Họa Bút / Lục Lạc / Chùy)",
+      "enables_plain": "Native Artisan weapon bases (Abacus, Brush, Fan, Bell, Hammer, Shears, Ferry Pole) replacing generic axes.",
+      "builds_unbricked": 46,
+      "total_matched_builds": 85,
+      "traps_unbricked": 17,
+      "raw_pitch_count": 135,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 30,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Massive Data-Only buildcraft win (45 unbricked, 15 P0s, 17 traps) giving artisans, clerks, and con artists native tag-matching weapon bases instead of jarring generic axes."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Absolute non-negotiable Humble Artisan weapon bases (Abacus, Brush, Ledger Fan, Pedlar's Bell, Smith's Hammer, Vault Shears, Ferry Pole) ending generic axes on 45 clerks, mourners, painters, and con-artists."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_artifacts.json + combat_library.json + L10N weapon-base additions matching Sprint 1's cung/thuong/con pattern across 45 artisan/clerk/con-artist builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Data-Only Artisan weapon bases (46 unbricked, 17 traps) ending jarring axes on clerks/painters/con-artists."
+    },
+    {
+      "id": "D10",
+      "batch": "D",
+      "name_en": "Thiên Xu Tông De-Cloning & Nguyên Anh Elder Sets (la_trung_tin + LINT-B15)",
+      "name_hv": "Thiên Xu Phá Khuôn Bộ & Nguyên Anh Danh Khí",
+      "enables_plain": "Nguyên Anh Elder la_trung_tin signature regalia + Thiên Xu Tông de-cloning sets.",
+      "builds_unbricked": 29,
+      "total_matched_builds": 52,
+      "traps_unbricked": 13,
+      "raw_pitch_count": 89,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 30,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Data-Only set pack unbricking 10 P0s (13 traps, 28 total) including Nguyen Anh Elder la_trung_tin while giving Thien Xu archetypes distinct mechanical set payoffs."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Gives sole generic-geared Nguyen Anh Elder la_trung_tin his rightful signature regalia, supports Heroine ve_tinh_han, and breaks Thien Xu Tong's 6x/5x clone clusters across 28 unbricked builds."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json + items_sets.json + combat_effects.json authoring giving Nguyên Anh Elder la_trung_tin and Thiên Xu clones distinct sets."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only giving sole generic Nguyên Anh Elder `la_trung_tin` his set & de-cloning Thiên Xu (29 builds)."
+    },
+    {
+      "id": "D11",
+      "batch": "D",
+      "name_en": "Lạc Hà Tông & Thính Vũ Lâu De-Cloning Signature Sets",
+      "name_hv": "Lạc Hà / Thính Vũ Phá Khuôn Bộ",
+      "enables_plain": "Lạc Hà Tông & Thính Vũ Lâu signature sets fixing broken triggers and breaking clone templates.",
+      "builds_unbricked": 43,
+      "total_matched_builds": 75,
+      "traps_unbricked": 13,
+      "raw_pitch_count": 178,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 30,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "High-leverage Data-Only set pack (41 unbricked, 13 P0s, 14 traps) repairing broken Lac Ha & Thinh Vu trigger conditions and breaking clone templates."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Huge cast-identity rescue breaking Lac Ha Tong and Thinh Vu Lau clone clusters across 41 unbricked builds and 4 Heroines (hinh_lac_nhan, huong_van_chu, hach_anh_ha, ninh_tich_dang, canh_truong_thien)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json + items_sets.json + combat_effects.json authoring de-cloning Lạc Hà and Thính Vũ Lâu sets across 41 unbricked builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only de-cloning Lạc Hà & Thính Vũ Lâu sets across 43 unbricked builds & 4 Heroines."
+    },
+    {
+      "id": "D12",
+      "batch": "D",
+      "name_en": "Phượng Minh, Minh Loan & Musical Lineage Signature Sets",
+      "name_hv": "Phượng Minh / Minh Loan Âm Bộ",
+      "enables_plain": "Phượng Minh, Minh Loan & Musical Lineage signature sets curing Remnant Score self-resets.",
+      "builds_unbricked": 33,
+      "total_matched_builds": 64,
+      "traps_unbricked": 11,
+      "raw_pitch_count": 146,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Data-Only musical set pack (32 unbricked, 9 P0s) resolving 3pc Remnant Score self-resets and differentiating bell, zither, and flute playstyles."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Rescues Phuong Minh, Minh Loan, and Musical Lineage identity across 32 unbricked builds and 4 Heroines (to_cam_loan, do_thanh_tieu, tan_tuyet_cam, ly_hong_sa) plus icons vu_ngo_dong and yen_boi_ngoc."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json + items_sets.json + combat_effects.json authoring breaking Phượng Minh/Minh Loan musical clone clusters across 32 builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only musical lineage sets curing Remnant Score self-resets across 33 builds & 4 Heroines."
+    },
+    {
+      "id": "D13",
+      "batch": "D",
+      "name_en": "Ice, Wood-Cycle, Red-Sun & Blood/Tomb Sect De-Cloning Sets",
+      "name_hv": "Băng / Mộc / Nhật / Huyết Tông Phá Khuôn Bộ",
+      "enables_plain": "Wave 2 cosmetic/sect de-cloning sets for Ice, Wood-Cycle, Red-Sun & Blood/Tomb clusters.",
+      "builds_unbricked": 97,
+      "total_matched_builds": 155,
+      "traps_unbricked": 33,
+      "raw_pitch_count": 272,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Only 2 unbricked builds (patch phan_co_dang/trieu_huyet_y via D4/B9); broad cosmetic de-cloning for healthy Ice/Wood/Red-Sun clones can safely wait."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Helpful de-cloning for Red Sun and Verdant Cycle clusters, but only unbricks 2 builds (both already helped by B9, B15, and D4), making it clean Wave 2 polish behind D10-D12."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Pure items_named.json/items_sets.json de-cloning work, but only unbricks 2 live P0/P1 builds (phan_co_dang, trieu_huyet_y) so defer behind D1-D4 and D9-D12."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER: Data-Only Wave 2 cosmetic/sect de-cloning behind D10-D12 (traps `phan_co_dang`/`trieu_huyet_y` covered by B9/B15/D4)."
+    },
+    {
+      "id": "D14",
+      "batch": "D",
+      "name_en": "Bespoke Combat Pills, Poultices & Pill-Rider Relics (Belt Expansion)",
+      "name_hv": "Chiến Đan Dược Nang & Pháp Bảo Đan Dược",
+      "enables_plain": "Authored Combat Pills, venom vials & pill-rider relics paying off Sprint 1's Combat Pill Belt.",
+      "builds_unbricked": 21,
+      "total_matched_builds": 48,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 114,
+      "provisional_layer": "Data-Only JSON",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Pays off Sprint 1's Combat Pill Belt (0.6) with true StS Potion-Belt / Alchemize build-around pills and reload sets in Data-Only JSON (20 unbricked)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Brings Sprint 1's Combat Pill Belt to life with authored pills, venom vials, and gourds for 2 Heroines and 47 alchemist/apothecary builds (o_thiem_tu, bo_hanh_lam, ke_chu_sa, la_tu_vi)."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure items_named.json + combat_effects.json expansion directly leveraging Sprint 1 (0.6) pill_smoke_el/pill_grade/pill_count, EV_PILL_BURNED, and V_BURN_PILL (types.hpp:744-748)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 Data-Only authored combat pills & gourds paying off Sprint 1's Pill Belt (0.6) across 21 builds."
+    },
+    {
+      "id": "E1",
+      "batch": "E",
+      "name_en": "[SYS-A04] Overcap, Infinite-Duration, Overleech & Mana-Overflow / Archmage Hooks",
+      "name_hv": "Cơ Chế Vượt Ngưỡng, Vĩnh Cửu & Hồng Thủy Linh Lực",
+      "enables_plain": "Qi-gain overflow emission, overcap resist read & max-Qi bonus read backing C11/C14/A11 (no inf-dur).",
+      "builds_unbricked": 17,
+      "total_matched_builds": 35,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 45,
+      "provisional_layer": "Med C++ System",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "overcap_and_flood_pool",
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Essential engine backing for Overleech-to-Ward (A11/C14) and Water Archmage (C11/B17)—explicitly strip out the dangerous infinite-duration retention sub-hook."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Foundational engine primitive unlocking iconic Xianxia high-realm fantasies—Water Archmage Qi-floods (C11) and Blood overleech-to-ward (C14)—across 17 unbricked builds and Heroine ninh_da_dang."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Med C++ System: EV_HEAL_OVERFLOW (fight_engine.hpp:2628) and regen EV_OVERFLOW (L1569) already exist; ship ONLY V_GAIN_QI overflow emit + RK_OVERCAP_RES + RK_QI_MAX_BONUS_PCT (guardrail: strip infinite-duration retention)."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3; Engine downgraded Med -> Small C++ (20m `overcap_and_flood_pool`). **Guardrail: STRIP infinite-duration retention!**"
+    },
+    {
+      "id": "E2",
+      "batch": "E",
+      "name_en": "[SYS-A09] Non-Lethal / Disengage / Outlast / Con-Artist Win Modes & Pacifist Scoring",
+      "name_hv": "Cơ Chế Thắng Bất Sát / Thoát Thân / Thủ Thắng",
+      "enables_plain": "Non-lethal, disengage, outlast & con-artist win modes + pacifist Elo scoring in combat sim.",
+      "builds_unbricked": 23,
+      "total_matched_builds": 31,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 36,
+      "provisional_layer": "Med C++ System",
+      "true_layer": "Med C++ System",
+      "shared_primitive": "non_lethal_win_mode",
+      "effort_min_est": 60,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "High risk of uninteractive stall/turtle metas in core combat; B13 + A3 + C8 already give defensive/pacifist kits honest reactive win conditions until story-duel modes are scoped separately."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Transformative Jianghu world fantasy letting pacifist monks, ferrymen, clerks, and con-artists (ngu_lam_son, gia_chi_lo, thich_minh_thu, 2 Heroines) win through restraint, endurance, or escape rather than lethal DPS."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "True Med C++ System: fight_engine.hpp:380-396 only resolves fled/down/timeout, so outlast/disengage/pacifist win modes require FightOptions, Result, GDScript parity, and assign_build_levels.py Elo scoring changes."
+        }
+      },
+      "votes_compact": "DEFER / YES / DEFER",
+      "final_rec": "SPLIT VOTE",
+      "synthesis_note": "1 YES (Lore: iconic Jianghu pacifist/con-artist/outlast wins, 23 builds) vs 2 DEFER (PoE/Eng: 60m Med C++ + Elo changes + stall-meta risk; C8 bridges S2)."
+    },
+    {
+      "id": "E3",
+      "batch": "E",
+      "name_en": "[SYS-A10] Virtual Cost Credit (Free-Pay Synergy Hook)",
+      "name_hv": "Cơ Chế Tín Dụng Hư Phí",
+      "enables_plain": "Virtual HP/Qi cost credit so cost-waiver relics don't break pay-life/pay-Qi triggers.",
+      "builds_unbricked": 3,
+      "total_matched_builds": 4,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 2,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "virtual_cost_credit",
+      "effort_min_est": 12,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 3,
+          "rationale": "Good anti-trap QoL rule, but requires a standalone 12m C++ hook for only 3 Blood builds already rescued by A11/B9/C14—defer cleanly to Sprint 3 polish."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Clever free-pay synergy for Red Band blood-cup builds (do_xich_linh, dam_da_hoa), but tiny 3-build footprint that can wait while A11, B9, and C14 establish Blood identity."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Clean 12-min hook in fight_engine.hpp:3288,3348 crediting pre-waiver raw HP/Qi cost under MK_VIRTUAL_COST_CREDIT, but only unbricks 3 builds so defer behind higher-leverage hooks."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER after R2: clean 12m hook, but only 3 Blood builds already rescued by A11/B9/C14."
+    },
+    {
+      "id": "E4",
+      "batch": "E",
+      "name_en": "bind-the-flame Wall-Mode vs. Fuse-Mode Toggle (Last 2 Live P0 ENGINE_SYSTEM_GAPs!)",
+      "name_hv": "Công Tắc Tường / Ngòi Trói Lửa (Diệt 2 P0 Engine Cuối)",
+      "enables_plain": "bind-the-flame Wall vs Fuse mode branching — eliminates the final 2 live P0 engine gaps (LINT-B24).",
+      "builds_unbricked": 2,
+      "total_matched_builds": 5,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 18,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 10,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Eliminates the final 2 live P0 engine gaps (LINT-B24 on on_thu_dang & yen_thinh_dang) and turns dual-mode Wall/Fuse selection into a crisp tactical choice."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Directly unbricks Wave 1 Heroine yen_thinh_dang and on_thu_dang (eliminating the last 2 live P0 engine gaps) while honoring the thematic talisman choice between holding a steady Wall or flaring a Fuse."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: set-the-lamp and The Lamp Flares already implement seal_fuse; branching bind-the-flame on own.counter.has_lamp_flares or own.life.prep.bind_the_flame.fuse kills the last 2 live P0s with zero C++ edits."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5; Engine verified **Data-Only JSON** (10m)! Kills the final 2 live P0 engine gaps (`on_thu_dang`, Heroine `yen_thinh_dang`)."
+    },
+    {
+      "id": "E5",
+      "batch": "E",
+      "name_en": "Legal Multi-Stance Coexistence & Stance-Slot Policy Engine (32 Live P1 LINT-B12 Builds)",
+      "name_hv": "Hệ Thống Cộng Tồn Đa Thế (32 Lối Tu LINT-B12)",
+      "enables_plain": "2-slot/bitset multi-stance coexistence engine resolving 32 live P1 LINT-B12 stance-clash builds.",
+      "builds_unbricked": 40,
+      "total_matched_builds": 42,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 17,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Small C++ Hook",
+      "shared_primitive": "multi_stance_policy",
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Eliminates silent stance-overwrite traps across 40+ builds (LINT-B12) via explicit coexistence policy instead of hidden conflicts or abusive keystone stacking."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Resolves 40 multi-stance friction builds and 3 Heroines so dual-tradition masters (hinh_trong_son, cu_thuy_bach, duong_minh_chinh) can harmonize combined martial forms instead of canceling their own Dao."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Upgrading scalar Side::state_idx (fight_engine.hpp:187) to a coexisting 2-slot/bitset stance policy with StateDef.coexists_with resolves 32 live P1 LINT-B12 builds (46 living) and unlocks C22."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 `multi_stance_policy` (20m Small C++), resolving 32 live P1 LINT-B12 multi-stance friction builds (46 living)."
+    },
+    {
+      "id": "E6",
+      "batch": "E",
+      "name_en": "False-Clean Scoped-Mod & Residual Engine-Gap Cleanup (41 LINT-B23 + 10 P1 B03 + 1 B25)",
+      "name_hv": "Hoàn Thiện Kiểm Chứng Mod Chiêu 0 Sát Thương & Khoảng Trống Engine",
+      "enables_plain": "Data/build cleanup fixing 44 false-clean scoped mods & residual LINT-B23/B03/B25 gaps.",
+      "builds_unbricked": 44,
+      "total_matched_builds": 48,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 8,
+      "provisional_layer": "Small C++ Hook",
+      "true_layer": "Data-Only JSON",
+      "shared_primitive": null,
+      "effort_min_est": 15,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Fixes 44 silent dead-stat / false-clean build traps (LINT-B23/B03/B25) so player sheet math actually reflects live combat damage behavior."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Cleans up 44 silent false-clean mod and Ageless Pine mismatches (including 3 Heroines and quan_than_ngon) so every cultivator's mechanical reality matches their authored sheet."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Overstated as Small C++ Hook: adapted_copy already shipped in Sprint 1 (build_compiler.hpp:338), Ageless Pine already uses V_REFRESH, and LINT-B23/B03/B25 residuals are pure JSON build/data fixes."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3; Engine verified **Data-Only JSON** (15m) fixing 44 false-clean scoped mods & residual B23/B03/B25 gaps."
+    },
+    {
+      "id": "E7",
+      "batch": "E",
+      "name_en": "[UI #1] Pre-Flight Red/Amber Keystone Override Strikethroughs & only_tag Card Slashes",
+      "name_hv": "UI #1 — Gạch Đỏ Keystone & Thẻ Chiêu Bị Lược",
+      "enables_plain": "Pre-Flight UI: Red/Amber Keystone override strikethroughs & only_tag stripped-card slashes.",
+      "builds_unbricked": 8,
+      "total_matched_builds": 9,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 5,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Essential PoE-grade build-sheet clarity: players must instantly see Keystone stat overrides and only_tag-stripped art slashes (and merged E8 root padlocks) pre-fight."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Clear pre-flight red strikethroughs and slashed cards make Keystone Dao vows and restrictions unmistakable on builds like mac_van_thu, trinh_quang_chieu, and la_trung_tin."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py red_strikethrough payloads for Keystone overrides and only_tag-stripped cards."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 thin Pre-Flight UI consumer rendering Keystone override strikethroughs & `only_tag` card slashes."
+    },
+    {
+      "id": "E8",
+      "batch": "E",
+      "name_en": "[UI #2] Pre-Flight Red Variant-Root Padlocks & 0-Damage Bar Banners",
+      "name_hv": "UI #2 — Khóa Đỏ Dị Căn & Cảnh Báo Vô Công",
+      "enables_plain": "Pre-Flight UI: Red Variant-Root padlocks (Requires Lôi >= 40) & 0-damage bar alert banners.",
+      "builds_unbricked": 7,
+      "total_matched_builds": 7,
+      "traps_unbricked": 6,
+      "raw_pitch_count": 6,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Essential Variant-Root padlocks and 0-damage bar banners—aligns cleanly as its own UI item shipped inside the same Pre-Flight Red-Alert UI pass as E7."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Stamping red Variant-Root padlocks (Requires Loi >= 40) makes the Xianxia Spirit Root world law viscerally legible to players while catching 0-offense stubs immediately."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py padlock/root-meter warnings and 0-offense banners."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; thin Pre-Flight UI rendering Variant-Root padlocks & 0-damage banners (ships in same pass as E7)."
+    },
+    {
+      "id": "E9",
+      "batch": "E",
+      "name_en": "[UI #3] Pre-Flight Live 'Matches X Arts' & Phantom-Tree Pills",
+      "name_hv": "UI #3 — Nhãn Khớp Chiêu Trực Tiếp & Nhánh Ảo",
+      "enables_plain": "Pre-Flight UI: Live green/red \"Matches X Arts\" & phantom-tree pills across 192+ builds.",
+      "builds_unbricked": 14,
+      "total_matched_builds": 16,
+      "traps_unbricked": 11,
+      "raw_pitch_count": 12,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Highest-leverage buildcraft teacher in the UI (192+ builds): live green/red 'Matches X Arts' pills immediately expose dead scoped mods and phantom trees."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Practical pre-flight clarity surfacing phantom companion/curse/heal trees (giai_van_tieu, on_tich_nhai, huong_van_chu) so players immediately see whether a cultivator's tree matches their arts."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py match_pill payloads showing live Matches X Arts counts on 192+ builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 3/3 highest-leverage buildcraft teacher UI: live green/red \"Matches X Arts\" & phantom-tree pills (192+ builds)."
+    },
+    {
+      "id": "E10",
+      "batch": "E",
+      "name_en": "[UI #4] Pre-Flight Self-Interference, Charge-Poacher, Clock Chips & 'Coexists' Badge",
+      "name_hv": "UI #4 — Thẻ Xung Đột Chu Kỳ & Nhãn Cộng Tồn",
+      "enables_plain": "Pre-Flight UI: Self-interference clock chips & green \"Coexists\" dual-stance badges (pairs with E5).",
+      "builds_unbricked": 13,
+      "total_matched_builds": 18,
+      "traps_unbricked": 5,
+      "raw_pitch_count": 14,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 20,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Surfaces hidden self-interference clocks and green 'Coexists' stance badges (170+ builds), directly pairing with E5 to make complex synergies legible."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 3,
+          "rationale": "Zero-authoring pre-flight renderer that surfaces E5's green Coexists dual-stance harmony badge alongside clear conflict chips for players."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py amber_conflict_chip warnings and green Coexists badges for multi_stance_policy."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 after R2; zero-authoring Pre-Flight renderer for E5's green `Coexists` badge & conflict clock chips."
+    },
+    {
+      "id": "E11",
+      "batch": "E",
+      "name_en": "[UI #5] One-Glance 3-Line 'Battle Readout' Sheet Header",
+      "name_hv": "UI #5 — Khung Đọc Chiến Thuật 3 Dòng",
+      "enables_plain": "Pre-Flight UI: Hand-authored 3-line \"Battle Readout\" tactical header across all 502 sheets.",
+      "builds_unbricked": 2,
+      "total_matched_builds": 2,
+      "traps_unbricked": 0,
+      "raw_pitch_count": 2,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 40,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 2,
+          "rationale": "Nice-to-have late-polish scouting header (0 P0s, 1 pitch), but authoring 502 readout blurbs can wait behind live mechanical badges (E7/E9/E10)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "High Jianghu readability across all 502 sheets, but clean Wave 2 polish once core Pre-Flight overlays (E7-E10) and live combat HUD upgrades land."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Requires authoring or generating 502 bespoke 3-line tactical readouts (high content/L10N maintenance) while E7-E10 surface deterministic live warnings automatically."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER after R2: authoring 502 bespoke 3-line blurbs is clean Wave 2 polish behind automated badges (E7-E10)."
+    },
+    {
+      "id": "E12",
+      "batch": "E",
+      "name_en": "[UI #6] Live Combat HUD — Calibrated HP/Qi Threshold Notches & Shattering 1-HP Pips",
+      "name_hv": "UI #6 — Khắc Ngưỡng Huyết/Khí & Ngọc Cự Tử 1 HP",
+      "enables_plain": "Combat HUD: Calibrated HP/Qi threshold notches & shattering 1-HP death-refusal pips.",
+      "builds_unbricked": 5,
+      "total_matched_builds": 12,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 10,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Zero-clutter diegetic HP/Qi threshold notches and shattering 1-HP death-refusal pips make low-life, Tide, and A11 mechanics instantly readable mid-fight."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Diegetic brass/jade Tide notches and shattering 1-HP death-refusal petals turn abstract HP/Qi thresholds into palpable Xianxia combat drama across 62+ builds."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure Godot combat HUD overlay reading live hp/hp_max, qi/qi_max, and refusals_left (fight_engine.hpp:193) to render threshold notches and 1-HP pips."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 zero-clutter Combat HUD HP/Qi threshold notches & shattering 1-HP death-refusal pips (pairs with A11)."
+    },
+    {
+      "id": "E13",
+      "batch": "E",
+      "name_en": "[UI #7] Live Combat HUD — Dedicated Encounter Clock Widget (Dusk / Hours / Grain Rain)",
+      "name_hv": "UI #7 — Đồng Hồ Trận Đấu & Canh Giờ",
+      "enables_plain": "Combat HUD: Multi-ring Dusk Bell / 12 Celestial Hours / Grain Rain encounter clock widget.",
+      "builds_unbricked": 4,
+      "total_matched_builds": 10,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 18,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 45,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "player_buildcraft_score": 3,
+          "rationale": "Helpful for timed-phase builds, but adding a separate encounter clock dial risks HUD clutter; defer behind core bar notches (E12), resource pips (E14), and Soul/Ward clarity (E16)."
+        },
+        "lore_cast_advocate": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "fantasy_cast_score": 4,
+          "rationale": "Wonderful Dusk Bell, Celestial Hours, and Grain Rain atmosphere for 75 timed builds, cleanly deferred to Wave 2 Combat HUD polish behind E12 and E14-E16."
+        },
+        "engine_architect": {
+          "verdict": "DEFER",
+          "merge_into": null,
+          "rationale": "Bespoke multi-ring encounter clock widget (Dusk/12-Hour/Grain Rain) is the heaviest custom HUD asset for only 3 unbricked builds; defer to HUD Wave 2."
+        }
+      },
+      "votes_compact": "DEFER / DEFER / DEFER",
+      "final_rec": "DEFER",
+      "synthesis_note": "Unanimous 3/3 DEFER after R2: heaviest custom HUD dial (45m) for 4 unbricked builds; clean Wave 2 HUD polish."
+    },
+    {
+      "id": "E14",
+      "batch": "E",
+      "name_en": "[UI #8] Live Combat HUD — Max-6-Slot Resource Pips, Constellation Counters & Empower Reticles",
+      "name_hv": "UI #8 — Hạt Tích Lũy, Chòm Đẩu & Tâm Ngắm Cường Hóa",
+      "enables_plain": "Combat HUD: Max-6-slot resource pips, 7-star Dipper constellation & queued Empower reticles.",
+      "builds_unbricked": 14,
+      "total_matched_builds": 31,
+      "traps_unbricked": 3,
+      "raw_pitch_count": 33,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 30,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Core StS/PoE combat readability (110+ builds): players must see stack fractions, Dipper stars, and queued Empower reticles to read and plan around combat spikes."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Watching the 7-star Big Dipper constellation light up star-by-star alongside pulsing cashout pips delivers unforgettable Xianxia combat spectacle across 110+ builds."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure Godot combat HUD widget reading existing Side::counters and empower states for 110+ Dipper/stack/empower builds with zero C++ sim changes."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Combat HUD resource pips, 7-star Dipper constellation & Empower reticles across 110+ builds."
+    },
+    {
+      "id": "E15",
+      "batch": "E",
+      "name_en": "[UI #9] Live Combat HUD — Composed Stillness Halo, Stance Banner & Mode/Silence Pill",
+      "name_hv": "UI #9 — Vầng Tĩnh Tâm, Biểu Ngữ Thế & Nhãn Tĩnh Mặc",
+      "enables_plain": "Combat HUD: Jade Composed Stillness halo (147 builds), Stance banner & Wall/Fuse/Silence pills.",
+      "builds_unbricked": 7,
+      "total_matched_builds": 7,
+      "traps_unbricked": 2,
+      "raw_pitch_count": 2,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 25,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 4,
+          "rationale": "Covers 29.3% of the cast (147 Composed builds) plus E4 Wall/Fuse and E5 dual-stance banners—essential live combat state telemetry."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "A glowing jade Stillness Halo for 147 Composed builds (29.3% of the cast!), martial Stance banners, and crimson Silence pills make Xianxia breathing poise visible every second."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure Godot combat HUD widget reading live composed_time, state_idx/multi-stance flags, and sid_silence/is_in_held_rest across 147+ Composed builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "YES",
+      "synthesis_note": "Unanimous 3/3 Combat HUD Composed Stillness halo (147 builds / 29.3% of cast), Stance banner & Wall/Fuse/Silence pills."
+    },
+    {
+      "id": "E16",
+      "batch": "E",
+      "name_en": "[UI #10] Live Combat HUD — Dual-Track HP/Soul Bar (Parity Notches) & Ward-Intent Icons",
+      "name_hv": "UI #10 — Thanh Song Hành Huyết–Hồn & Biểu Tượng Ý Định Hộ Thuẫn",
+      "enables_plain": "Combat HUD: Parallel HP/Soul parity bars (60+ builds) & Ward-Intent icons (Canopy/Vessel/Mirror).",
+      "builds_unbricked": 7,
+      "total_matched_builds": 10,
+      "traps_unbricked": 1,
+      "raw_pitch_count": 9,
+      "provisional_layer": "Godot UI/HUD",
+      "true_layer": "Godot UI/HUD",
+      "shared_primitive": null,
+      "effort_min_est": 30,
+      "votes": {
+        "poe_sts_vet": {
+          "verdict": "YES",
+          "merge_into": null,
+          "player_buildcraft_score": 5,
+          "rationale": "Non-negotiable companion to Batch A and 60 Soul builds: dual HP/Soul parity tracks and unmistakable Ward-Intent icons make Soul kills and ward counterplay legible."
+        },
+        "lore_cast_advocate": {
+          "verdict": "YES",
+          "merge_into": null,
+          "fantasy_cast_score": 5,
+          "rationale": "Parallel indigo Soul Integrity bar and iconic Ward-Intent icons (Parasol Canopy, Jade Vessel, Reflect Mirror) make Soul-warfare and defensive school identity instantly readable in live combat."
+        },
+        "engine_architect": {
+          "verdict": "YES",
+          "merge_into": null,
+          "rationale": "Pure Godot combat HUD widget reading existing Side::soul_bar_share (Sprint 1 0.3) and xwards/sward state for 60+ Soul and Ward-intent builds."
+        }
+      },
+      "votes_compact": "YES / YES / YES",
+      "final_rec": "STRONG YES",
+      "synthesis_note": "Unanimous 5/5 Combat HUD parallel HP/Soul parity tracks (60+ Soul builds) & Ward-Intent icons pairing with Batch A."
+    }
+  ]
+}

@@ -1,0 +1,518 @@
+{
+  "A1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Distinct Drain Ward archetype converting incoming pressure into Chill/Ice stacks and ward sustain (35 unbricked, 11 traps) rather than a flat shield stat-stick."
+  },
+  "A2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Highest-leverage Cast Ward in the pool (102 unbricked, 27 traps) turning heal/pill casts into defensive tempo—strictly cap overheal conversion so pre-S1 immortal Wood loops never return."
+  },
+  "A3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Essential StS Flame-Barrier / PoE Tempest-Shield Reactive Ward archetype (65 unbricked, 30 traps) giving counter/block/evade decks a true non-attack win engine."
+  },
+  "A4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Frame-0 opening Anchor Reserve + Earth/Formation Ward (83 unbricked, 25 traps) is the exact StS Anchor survival valve slow Stele/Formation rampers need to reach their payoff."
+  },
+  "A5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Solves a genuine tag-constraint puzzle by giving Metal/Sword kits a defensive ward that never breaks Dipper Metal streaks or only_tag:sword bars (60 unbricked, 24 traps)."
+  },
+  "A6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "True break-payoff Canopy/Mirror Ward creating deliberate 'absorb the nuke to fuel Tide/Canopy charges' decision tension (39 unbricked, 16 traps)."
+  },
+  "A7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Strong threshold-triggered Ice/Water Reserve Art (36 unbricked, 12 traps) filling the empty reserve slot—strictly limit clock-freeze to once per fight to prevent perma-stall loops."
+  },
+  "A8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Gives Bell/Zither/Soul-Song decks a dedicated milestone/interruption-guard Reserve slot (29 unbricked, 11 traps) and cleanly absorbs A9's silence-ward role."
+  },
+  "A9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Confirmed Data-Only JSON occupying the ward slot (distinct from A8's reserve_art slot) and C20 is cut—cleanly gives Held-Rest Soul-Song builds a dedicated deflection/Chorus ward."
+  },
+  "A10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Authentic PoE self-ignite recoil-to-shield build-around (35 unbricked, 16 traps) converting self-Burn ticks and quench-steam venting into active defensive value."
+  },
+  "A11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Iconic low-life Blood-Ward + once-per-fight 1-HP Last-Breath Reserve (StS Lizard Tail) is a foundational risk-reward pillar for self-cost Blood builds."
+  },
+  "A12": {
+    "verdict": "MERGE",
+    "merge_into": "A4",
+    "player_buildcraft_score": 2,
+    "rationale": "Disguised Light/Seal stat-ward duplicating A4's Stele/Seal ward role (only 17 unbricked); add Covenant/Light-Seal tag support to A4 instead of bloating the ward catalog."
+  },
+  "A13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 3,
+    "rationale": "Confirmed Data-Only JSON with a distinct break-to-detonate-Curse/Omen trigger (distinct from A3's direct thorns) pairing cleanly with B3's 40 Curse builds."
+  },
+  "A14": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 1,
+    "rationale": "Only 9 unbricked with muddled pitches, and making a ward 'immune to Glass Meridians' half-shield penalty' violates keystone tradeoff integrity; Thunder kits can use A3 or A6."
+  },
+  "A15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Distinct Evasion/Mobility Reserve archetype (28 unbricked) giving fragile Wind/dodger decks a non-shield defensive tempo valve."
+  },
+  "A16": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Kitchen-sink grab-bag of 3 unrelated 1-NPC fixes (only 8 unbricked); defer until a clean universal Qi-Reservoir Reserve is designed alongside E1's mana ecosystem."
+  },
+  "B1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "High-impact Data-Only P0 unbricker (13 live traps) giving non-Loi Thunder/Rain swordsmen a legal active loop without breaking variant-root gating."
+  },
+  "B2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Unbricks dead [needle] LINT-B04 loops (20 builds, 7 traps) with real fast-hit and multi-nail split-crit identity rather than generic weapon filler."
+  },
+  "B3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Massive Curse-archetype unbricker (40 builds, 6 P0s) waking up dead LINT-B19 Curse trees and Grave Drum echo loops with genuine hex-payoff play."
+  },
+  "B4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Essential damaging [brush/ink] payoff (17 unbricked, 7 traps) converting non-damaging painter/scribe reflection loops into real win conditions."
+  },
+  "B5": {
+    "verdict": "MERGE",
+    "merge_into": "B14",
+    "player_buildcraft_score": 3,
+    "rationale": "Unbricks only 1 build (van_nhan_huong) with the exact same LINT-B21 fast-CD clock-bridge role as B14; bundle this 1.8s Soul cantrip into B14's fast-cantrip pack."
+  },
+  "B6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Gives Sprint 1's new Spear/Pole base genuine momentum-charge and Off-Guard active loops instead of dead weapon stats (22 unbricked, 8 traps)."
+  },
+  "B7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Completes Sprint 1's Bow base with real Nocked-Arrow/evade-coil archery loops beyond generic auto-pokes (10 unbricked, 4 traps)."
+  },
+  "B8": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 3,
+    "rationale": "Zero P0s and zero traps (only 4 unbricked); fun Walk-Slowly staff flavor that can safely wait for a post-unbrick weapon expansion pass."
+  },
+  "B9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Ships a literal missing set-required art (blood-ink-writ, LINT-B04) and gives HP-cost Blood Sabre builds real risk-reward active spenders (7 unbricked, 3 P0s)."
+  },
+  "B10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "High-leverage dual unbricker (28 builds, 12 traps, 9 P0s) curing 0-fan LINT-B04 dead sets and LINT-B17 musical sequence self-wipes."
+  },
+  "B11": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 3,
+    "rationale": "Good StS Catalyst/Discharge status-detonator concept on paper, but under-evidenced (2 raw pitches, 1 P0, muddled samples); defer to a focused status-payoff pass."
+  },
+  "B12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Fixes genuine structural deck exhaustion (1-use Opened Granary LINT-B22) and unreachable Catch/Burning-Thread payoff layers (LINT-B25, 4 P0s)."
+  },
+  "B13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Highest trap-rescue density in Batch B (19/20 P0 traps!) rescuing 0-damage stubs and lang_hong_tieu's 0-art main canon (LINT-B05) in Data-Only JSON."
+  },
+  "B14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Core fast-CD (<=2.5s) debuff-bridge cantrip pack curing impossible LINT-B21 CD > decay clocks (5 P0s, 6 traps) and clean merge home for B5's Soul cantrip."
+  },
+  "B15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Major [seal/formation] active unbricker (26 builds, 14 traps, 12 P0s) waking up dead Exposed/Seal triggers across Oath, Frost-Tomb, and Sun-Stele kits."
+  },
+  "B16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Unbricks 12 live P0 Lac Ha dead-trigger builds (30 total, 12 traps) with dual-tag weapon combo bridges (Earth/Sword, Slow/Anchor) instead of dead tags."
+  },
+  "B17": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Despite only 1 P0, a heavy %max-Qi Water spender is an indispensable payoff piece for high-mana Water and Archmage (C11/E1) deckbuilding."
+  },
+  "B18": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Rescues 8 live traps (5 P0s) with distinct non-sword mechanical loops (multi-hit coin barrage, Qi-paid hireling, hybrid Fire+Soul shears, beast pack-fang)."
+  },
+  "C1": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 1,
+    "rationale": "Redundant with Sprint 1 0.2 rolled-poke exemption, carries a fake downside (-10% common-weapon dmg), and turns an art-tagging fix into unbounded cycle-scaling bloat."
+  },
+  "C2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Peak PoE-grade build-around keystone (Five-Element Generating-Cycle + 50% foe-debuff-as-self-buff bridge) with a real -15% debuff duration constraint; guard against recursive loops."
+  },
+  "C3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Textbook PoE Resolute Technique keystone (0% crit tradeoff for +22% MORE Force/Earth/Seal + No-Crit Pact) curing LINT-B02 crit clashes in Data-Only JSON."
+  },
+  "C4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Brilliant 'Lone Blade' build-around contrasting Ten Thousand Swords—real 1-blade/no-shield constraint that keeps stances unstripped and rescues 6 P0 LINT-B01 traps."
+  },
+  "C5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Clever Legacy-of-Dreams build-around rewarding mismatched incomplete sets while disabling 3/3 bonuses—cap at 3 incomplete sets to prevent runaway MORE-damage stacking."
+  },
+  "C6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "High-identity bidirectional Debt/Short-Selling engine (10 unbricked); tighten its downside (real interest recoil, not just -10% elem dmg) so Metal/Phys merchants feel the tradeoff."
+  },
+  "C7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "True multi-song deckbuilder unbricking 5 P0 LINT-B17 wipes—replace its fake -15% basic-speed downside with -20% non-Song dmg and move bell-crit to C21."
+  },
+  "C8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Clean pacifist/counter-ramp keystone turning a real 6s opening-restraint drawback (-40% direct dmg, no opening crits) into ward and reflect payoff without new win-mode engines."
+  },
+  "C9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Classic PoE Golden Rule self-poison build-around with a real 50% Poison-res cap risk; cap counted self-Poison stacks (e.g. 10 max) to prevent runaway MORE scaling."
+  },
+  "C10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Crisp Slay the Spire thin-deck build-around rewarding strict <=4-art deck discipline with heavy-finisher and Thorns basic-attack payoff."
+  },
+  "C11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Premier PoE Archmage Water mana-scaling keystone creating genuine Qi-cost vs regen tension (cap max-Qi bonus to prevent Indigon one-shots; absorbs C12's overflow flavor)."
+  },
+  "C12": {
+    "verdict": "MERGE",
+    "merge_into": "C11",
+    "player_buildcraft_score": 2,
+    "rationale": "Targets the exact same 3 Water builds (bo_toa_tuyet, doan_thuong_hai, mai_le_tuyen) as C11; fold a capped overflow-to-ward rider into C11 instead of maintaining two Water-mana keystones."
+  },
+  "C13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Textbook PoE Spiritual Aid + Soul Link hybrid-tamer keystone—real -15% personal HP glass-jaw risk if your beast falls, huge buildcraft unlock alongside D3."
+  },
+  "C14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "PoE Petrified Blood adapted cleanly to Xianxia—hard 65% external-heal cap + 4s staggered burst solves low-life survivability while capping Blood Ward to prevent immortality."
+  },
+  "C15": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Overlaps Sprint 1 0.3 resist-bypass and A10, packs 4 stacked upsides risking an unkillable Chieftain tank outlier, and touches only 1 P0; keep self-Burn payoff on A10/relics."
+  },
+  "C16": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Reads like a free +30% Phys-as-Extra stat-stick for martial builds carrying a stray unused variant root (only 1 P0); B1 already solves real root-locks cleanly."
+  },
+  "C17": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Pure PoE/StS stat-inversion keystone flipping slow-stance speed penalties into heavy-hit payoff with a real 100% speed cap in Data-Only JSON (cap conversion at -40% speed)."
+  },
+  "C18": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 1,
+    "rationale": "Only 2 unbricked and all sample pitches praise existing dual-resource loops; '+15% haste + 8% refund for alternating' is a win-more stat-stick, not a new build-around."
+  },
+  "C19": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 1,
+    "rationale": "Zero P0s and severe degenerate-loop risk—freezing HoT/Seed decay timers while chilled invites pre-S1 Verdant Cycle infinite-sustain exploits; cross-element bridging belongs in C2."
+  },
+  "C20": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Overlaps Sprint 1 0.3 Held-Rest banking, has a near-fake downside during silence, and +40% DR + +40% MORE/sec risks degenerate turtle-nuke stalls; put ward-persistence in A8."
+  },
+  "C21": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Authentic PoE triggered-proc/reflect crit keystone with a real -20% active-cast tradeoff (cap chime ward-efficiency bonus at +25% to prevent infinite-fight scaling)."
+  },
+  "C22": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 1,
+    "rationale": "Zero P0s/traps, muddled pitches, overlaps E5's clean stance-coexistence engine, and letting arbitrary stances double-stack for -15% speed invites gross C17/stance-stacking abuse."
+  },
+  "D1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "High-impact Data-Only uniques rescuing 7 live trap Heroines (5 P0s) with genuine build-enabling mechanics rather than generic stat templates."
+  },
+  "D2": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 3,
+    "rationale": "Only 2 live traps (pull tham_chieu_anh & lam_thuy_uyen into D1/D3); defer the 12 healthy Heroine uniques to Wave 2 so we avoid rushing filler stat-sticks."
+  },
+  "D3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Pure Data-Only P0 unbricker (8 P0s, 18 builds) filling the 10 missing bonded Spirit Beasts so Tamer trees and C13 Spiritual Aid actually function."
+  },
+  "D4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Zero-controversy Data-Only cleanup giving all 27 effectless named relics and empty notable 7790 real 1-line mechanical hooks (28 builds unbricked)."
+  },
+  "D5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Authored 1pc solo effects on lore-split heirlooms (via Data-Only item lines or C5's shared 15m incomplete_set_count hook) pair cleanly alongside C5's systemic Legacy-of-Dreams keystone."
+  },
+  "D6": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Narrow 2-build covert-flavor gimmick requiring C++ hooks; buffing The Second Copy's 2pc is a trivial JSON edit, while a Hidden-Set Discovery system can safely wait."
+  },
+  "D7": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "player_buildcraft_score": 1,
+    "rationale": "Seasonal gear-reweaving/durability chores add tedious maintenance friction for only 1 P0 / 4 builds without contributing meaningful combat buildcraft depth."
+  },
+  "D8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Piggybacks free on C4/C9/C10/C17's compile_counts_and_life_bridge hook (77 pitches, 10 unbricked)—strictly gate to opt-in unique relic slots so life-skills never become a mandatory passive DPS tax."
+  },
+  "D9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Massive Data-Only buildcraft win (45 unbricked, 15 P0s, 17 traps) giving artisans, clerks, and con artists native tag-matching weapon bases instead of jarring generic axes."
+  },
+  "D10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Data-Only set pack unbricking 10 P0s (13 traps, 28 total) including Nguyen Anh Elder la_trung_tin while giving Thien Xu archetypes distinct mechanical set payoffs."
+  },
+  "D11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "High-leverage Data-Only set pack (41 unbricked, 13 P0s, 14 traps) repairing broken Lac Ha & Thinh Vu trigger conditions and breaking clone templates."
+  },
+  "D12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Data-Only musical set pack (32 unbricked, 9 P0s) resolving 3pc Remnant Score self-resets and differentiating bell, zither, and flute playstyles."
+  },
+  "D13": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Only 2 unbricked builds (patch phan_co_dang/trieu_huyet_y via D4/B9); broad cosmetic de-cloning for healthy Ice/Wood/Red-Sun clones can safely wait."
+  },
+  "D14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Pays off Sprint 1's Combat Pill Belt (0.6) with true StS Potion-Belt / Alchemize build-around pills and reload sets in Data-Only JSON (20 unbricked)."
+  },
+  "E1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Essential engine backing for Overleech-to-Ward (A11/C14) and Water Archmage (C11/B17)—explicitly strip out the dangerous infinite-duration retention sub-hook."
+  },
+  "E2": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "High risk of uninteractive stall/turtle metas in core combat; B13 + A3 + C8 already give defensive/pacifist kits honest reactive win conditions until story-duel modes are scoped separately."
+  },
+  "E3": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 3,
+    "rationale": "Good anti-trap QoL rule, but requires a standalone 12m C++ hook for only 3 Blood builds already rescued by A11/B9/C14—defer cleanly to Sprint 3 polish."
+  },
+  "E4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Eliminates the final 2 live P0 engine gaps (LINT-B24 on on_thu_dang & yen_thinh_dang) and turns dual-mode Wall/Fuse selection into a crisp tactical choice."
+  },
+  "E5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Eliminates silent stance-overwrite traps across 40+ builds (LINT-B12) via explicit coexistence policy instead of hidden conflicts or abusive keystone stacking."
+  },
+  "E6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Fixes 44 silent dead-stat / false-clean build traps (LINT-B23/B03/B25) so player sheet math actually reflects live combat damage behavior."
+  },
+  "E7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Essential PoE-grade build-sheet clarity: players must instantly see Keystone stat overrides and only_tag-stripped art slashes (and merged E8 root padlocks) pre-fight."
+  },
+  "E8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Essential Variant-Root padlocks and 0-damage bar banners—aligns cleanly as its own UI item shipped inside the same Pre-Flight Red-Alert UI pass as E7."
+  },
+  "E9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Highest-leverage buildcraft teacher in the UI (192+ builds): live green/red 'Matches X Arts' pills immediately expose dead scoped mods and phantom trees."
+  },
+  "E10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Surfaces hidden self-interference clocks and green 'Coexists' stance badges (170+ builds), directly pairing with E5 to make complex synergies legible."
+  },
+  "E11": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 2,
+    "rationale": "Nice-to-have late-polish scouting header (0 P0s, 1 pitch), but authoring 502 readout blurbs can wait behind live mechanical badges (E7/E9/E10)."
+  },
+  "E12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Zero-clutter diegetic HP/Qi threshold notches and shattering 1-HP death-refusal pips make low-life, Tide, and A11 mechanics instantly readable mid-fight."
+  },
+  "E13": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "player_buildcraft_score": 3,
+    "rationale": "Helpful for timed-phase builds, but adding a separate encounter clock dial risks HUD clutter; defer behind core bar notches (E12), resource pips (E14), and Soul/Ward clarity (E16)."
+  },
+  "E14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Core StS/PoE combat readability (110+ builds): players must see stack fractions, Dipper stars, and queued Empower reticles to read and plan around combat spikes."
+  },
+  "E15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 4,
+    "rationale": "Covers 29.3% of the cast (147 Composed builds) plus E4 Wall/Fuse and E5 dual-stance banners—essential live combat state telemetry."
+  },
+  "E16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "player_buildcraft_score": 5,
+    "rationale": "Non-negotiable companion to Batch A and 60 Soul builds: dual HP/Soul parity tracks and unmistakable Ward-Intent icons make Soul kills and ward counterplay legible."
+  }
+}

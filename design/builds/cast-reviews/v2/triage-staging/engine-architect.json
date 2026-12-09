@@ -1,0 +1,690 @@
+{
+  "A1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Fully expressible now via items[].wards (model: drain, build_compiler.hpp:2017) plus EV_WARD_ABSORBED/EV_WAS_HIT + V_STACKS (ice) and V_WARD_GROW in combat_effects.json."
+  },
+  "A2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Fully expressible now via items[].wards (model: cast, build_compiler.hpp:2023) plus EV_HEAL_OVERFLOW/EV_PILL_BURNED/EV_ART_FIRED with V_SHIELD and V_CLEANSE."
+  },
+  "A3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Fully expressible now via EV_WAS_HIT/EV_BLOCKED/EV_EVADED/EV_HEAL_OVERFLOW paired with V_STORE_DAMAGE, V_RETURN_DAMAGE, V_FREE_HIT, and V_SHIELD in effect_runner.hpp."
+  },
+  "A4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Overstated as Small C++ Hook: WM_RESERVED (build_compiler.hpp:2022,5415) is active at t=0 and EV_FIGHT_START (fight_engine.hpp:339) + combat_effects.json reserve + V_SHIELD already ship frame-0 anchor wards with zero C++ edits."
+  },
+  "A5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible via [metal,sword,ward] arts/items[].wards + items[].reserve_arts (build_compiler.hpp:2985,3004) so Metal streaks and only_tag:sword bars stay intact."
+  },
+  "A6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].wards (cast/per_hit) + EV_SHIELD_BROKEN/EV_WARD_ABSORBED + V_STACKS/V_SHIELD/MK_REFLECT_FIRST in combat_effects.json."
+  },
+  "A7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].reserve_arts + combat_effects.json reserve with EV_WAS_HIT (own.hp_share <= 0.40) -> V_STOP_CLOCK, V_SHIELD, or V_FREE_HIT."
+  },
+  "A8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].reserve_arts + combat_effects.json reserve + EV_WAS_HIT/EV_PULSE counter checks firing V_FREE_HIT, V_COUNTER, and MK_SOUL_REFLECT."
+  },
+  "A9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Overstated as Small C++ Hook: fight_engine.hpp:2728,3437 only holds [song] arts during is_in_held_rest(s) without disabling xwards, and own.counter.held_rest >= 1 is already readable in combat_effects.json."
+  },
+  "A10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].wards + EV_TICK_TAKEN/EV_CONSUME/EV_WAS_HIT triggering V_SHIELD, V_STACKS (fire), and MK_DAMPEN_TAKEN in combat_effects.json."
+  },
+  "A11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via EV_HEAL_OVERFLOW + V_SHIELD and EV_DOWN + V_REFUSE_DOWN (fight_engine.hpp:5166), mirroring the existing Nine Wicks reserve schema in combat_effects.json."
+  },
+  "A12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].wards (model: cast) + [light,seal,ward] arts using V_STATUS (exposed), V_SHIELD, and MK_DAMPEN_TAKEN."
+  },
+  "A13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].wards + EV_SHIELD_BROKEN/EV_WARD_ABSORBED firing V_STATUS (curse/slackened_soul), V_FREE_HIT, and MK_EVADE."
+  },
+  "A14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].wards (per_hit/cast) + EV_WAS_HIT/EV_WARD_ABSORBED firing V_STACKS (thunder) and V_RETURN_DAMAGE; enforce guardrail stripping any Glass Meridians downside bypass."
+  },
+  "A15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Expressible now via items[].wards (evade payload, build_compiler.hpp:2061) + items[].reserve_arts + EV_EVADED triggering V_SHIELD, V_STACKS (wind), and MK_ESCAPE."
+  },
+  "A16": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Data-Only JSON via items[].reserve_arts + EV_PULSE/EV_WAS_HIT -> V_GAIN_QI/V_SUMMON, but low urgency grab-bag (8 builds); aligned with both design chairs to defer to Wave 2."
+  },
+  "B1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json [metal,sword,rain] active art entry with no req_root_has: loi gate (build_compiler.hpp:128), unbricking all 13 live P0 LINT-B07 builds."
+  },
+  "B2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json [needle] active arts using existing split, statuses, buff/debuff, and element fields (is_allowed_art_key, build_compiler.hpp:331)."
+  },
+  "B3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json [soul,dark,curse,song] arts using soul_pct, statuses (curse/slackened_soul), and existing Grave Drum EV_STATUS_APPLIED hooks."
+  },
+  "B4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json [wood,brush,ink] active art with c_art > 0 giving Cloud in the Pool and Reed-Brush builds a live damaging target."
+  },
+  "B5": {
+    "verdict": "MERGE",
+    "merge_into": "B14",
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 5,
+    "rationale": "Pure 1.8s CD [soul,song,quick] combat_library.json art curing 1 build's LINT-B21 CD > decay break; cleanly merges into B14's fast-CD debuff-bridge art suite."
+  },
+  "B6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json [spear,pole,physical] active arts pairing directly with Sprint 1's new thuong weapon base."
+  },
+  "B7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json [bow,physical] active arts pairing directly with Sprint 1's new cung weapon base and [bow/physical] re-scoping."
+  },
+  "B8": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json [staff] active arts pairing with Sprint 1's con base, but 0 P0 / 0 trap urgency; aligned with design chairs to defer to Wave 2."
+  },
+  "B9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json [blood,curse,sabre] arts using existing hp_cost, statuses, and empower keys to ship missing blood-ink-writ (LINT-B04)."
+  },
+  "B10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json [fan,song,zither,bell] active arts curing LINT-B04 0-fan sets and providing canon-matched movement arts (note: arbitrary cross-song immunity lives in C7)."
+  },
+  "B11": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json arts using V_CONSUME/V_SELF_HIT/V_STACKS, but only 2 raw pitches while A2/A10/D14 cover furnace/alchemy; aligned with design chairs to defer."
+  },
+  "B12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json + cong_phap.json data edits adding repeatable granary refill art (V_COUNTER) and lowering unlock_layer on Catch/Burning Thread payoffs (LINT-B25)."
+  },
+  "B13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json + cong_phap.json T0 damaging starter arts directly rescuing 19 live P0 LINT-B22/B05 zero-offense trap builds."
+  },
+  "B14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json fast-CD (<=2.5s) bridge arts using existing empower/if status checks to fix all LINT-B21 CD > decay breaks."
+  },
+  "B15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json [seal,formation,light,earth,ice] arts laying exposed/sundered/weight statuses to cure LINT-B03/B04 gaps."
+  },
+  "B16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json Lạc Hà kit arts with dual [earth,sword]/[slow]/[water] tags waking up dead LINT-B04 triggers."
+  },
+  "B17": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Pure combat_library.json heavy Water Qi-spender (high cost_share), Ice-Water sword, and Omen detonator using existing empower/statuses schemas."
+  },
+  "B18": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure combat_library.json arts using split, V_SUMMON, soul_part, and V_COUNTER for merchant, vault-shears, and pack-fang loops."
+  },
+  "C1": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "counter_reset_guard",
+    "effort_min_est": 15,
+    "rationale": "Sprint 1 (0.2) already exempted is_common_rolled pokes (types.hpp:525) and C7 alone justifies counter_reset_guard; aligned with design chairs to defer C1."
+  },
+  "C2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "stat_and_stack_inherit",
+    "effort_min_est": 18,
+    "rationale": "build_compiler.hpp:3088 stack_alias only aliases own buffs; counting foe debuffs at 50% as own buffs and inheriting Wood->Fire mods needs a small hook extending stack_alias/unscoped_to_scope."
+  },
+  "C3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 10,
+    "rationale": "Expressible now in combat_effects.json via crit: -999 (note: avoid crit_cap_to: 0 because fight_engine.hpp:1429 ignores cap_to <= 0), dmg_more: 22, block: 20, and a 6s crit_down: 1.0 status in combat_engine.json."
+  },
+  "C4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "compile_counts_and_life_bridge",
+    "effort_min_est": 12,
+    "rationale": "build_compiler.hpp:5077 only_tag strips non-sword arts while count.of:carried_sword scales linearly; adding count_exact: 1 in LibCountSpec grants single-blade bonuses without stripping stances (LINT-B01)."
+  },
+  "C5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "incomplete_set_count",
+    "effort_min_est": 15,
+    "rationale": "build_compiler.hpp:4919 skips sets below set_bonus_min_pieces (2) and lacks counts[incomplete_sets] + no_full_set; shares exact 15-min hook with D5."
+  },
+  "C6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Overstated as Small C++ Hook: EV_FOE_ART_FIRED, EV_CLEANSED, EV_WAS_HIT(is_crit), V_COUNTER (dual debt/credit counters), V_BURN_QI, and V_SUMMON all already exist in effect_runner.hpp."
+  },
+  "C7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "counter_reset_guard",
+    "effort_min_est": 12,
+    "rationale": "Shares counter_reset_guard with C1 to prevent other [song] arts from resetting Remnant Score/Nine Shao counters (LINT-B17) in effect_runner.hpp."
+  },
+  "C8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 12,
+    "rationale": "Overstated as Small C++ Hook: RK_TIME <= 6, MK_DMG_MORE (-40), MK_WARD_PCT (+35), crit: -999, EV_WAS_HIT + V_COUNTER, V_RETURN_DAMAGE, and EV_HEAL_OVERFLOW all already live in effect_runner.hpp."
+  },
+  "C9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "compile_counts_and_life_bridge",
+    "effort_min_est": 15,
+    "rationale": "Self-poison reflection and Poison-scaled dmg_more are Data-Only, while exporting pill_effect_pct/herb_growth_pct into Profile::life (RK_LIFE) shares compile_counts_and_life_bridge with D8."
+  },
+  "C10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "compile_counts_and_life_bridge",
+    "effort_min_est": 12,
+    "rationale": "build_compiler.hpp:4955 tracks empty_art_slots (realm-dependent) rather than active_art_count <= 4 or highest_cd art tagging; shares compile_counts_and_life_bridge."
+  },
+  "C11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "overcap_and_flood_pool",
+    "effort_min_est": 10,
+    "rationale": "MK_COST_RED: -1.0 already doubles Water art cost; only exposing own.qi_max_bonus_pct as a ReadKeyId is needed, shared directly with E1/C12/C15."
+  },
+  "C12": {
+    "verdict": "MERGE",
+    "merge_into": "C11",
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "overcap_and_flood_pool",
+    "effort_min_est": 10,
+    "rationale": "EV_OVERFLOW already fires on Qi regen (fight_engine.hpp:1569) and V_WARD_GROW/V_COUNTER bank it; adding 6-line EV_OVERFLOW emission in V_GAIN_QI (effect_runner.hpp:1866) lets C12 merge cleanly into C11's Water Archmage keystone."
+  },
+  "C13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "stat_and_stack_inherit",
+    "effort_min_est": 15,
+    "rationale": "MK_COMPANION_SINK (pack_common.hpp:439) and pool_more.n_body already handle 25% damage redirect and -15% HP; only inheriting companion_power_pct onto player Cold/Fan arts needs stat_and_stack_inherit."
+  },
+  "C14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "damage_stagger",
+    "effort_min_est": 20,
+    "rationale": "EV_HEAL_OVERFLOW + V_SHIELD and MK_HEAL_CAP (pack_common.hpp:384) already exist; only staggering 35% of hit damage over 4s needs a small stagger-tick hook in fight_engine.hpp."
+  },
+  "C15": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "overcap_and_flood_pool",
+    "effort_min_est": 10,
+    "rationale": "Sprint 1 (0.3) shipped self-debuff resist bypass and E1+C11 already justify overcap_and_flood_pool; aligned with design chairs to defer C15 due to S1 overlap and Chieftain tank risk."
+  },
+  "C16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "stat_and_stack_inherit",
+    "effort_min_est": 15,
+    "rationale": "Needs compile-time check for highest Variant Root having 0 matching arts to inject 30% Phys-as-Extra and tag/element mod inheritance onto [physical] arts via stat_and_stack_inherit."
+  },
+  "C17": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "compile_counts_and_life_bridge",
+    "effort_min_est": 12,
+    "rationale": "Understated as Data-Only JSON: pack_common.hpp:600-638 has no own.art_speed_deficit read (only MK_SPEED_LOCKED); converting -art_speed_pct to dmg_more + 100% cap requires compile_counts_and_life_bridge."
+  },
+  "C18": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Context/FilterDef (effect_runner.hpp:583-678) does not expose ArtDef.pool (POOL_THAN_THUC) and V_REFUND only refunds Qi (effect_runner.hpp:1978); bespoke hook for only 2 unbricked builds."
+  },
+  "C19": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "stat_and_stack_inherit",
+    "effort_min_est": 12,
+    "rationale": "Freezing HoT/Seed decay via V_REFRESH(hold:true) conflicts with our E1 guardrail stripping infinite-duration sustain and only targets 4 niche builds; cut."
+  },
+  "C20": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "true_layer": "Already in Sprint 1",
+    "shared_primitive": null,
+    "effort_min_est": 0,
+    "rationale": "Already 90% shipped in Sprint 1 (0.3): fight_engine.hpp:1937-1940,2728,3436-3438,3622,4037 already preserve wards during held_rest, grant +35% DR, and bank +30% MORE Force/Soul dmg/sec onto next [song] art."
+  },
+  "C21": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "trigger_can_crit",
+    "effort_min_est": 10,
+    "rationale": "fight_engine.hpp:3598 explicitly blocks triggered hits from critting (!trig); adding MK_TRIGGER_CRIT is a 3-line hook unlocking 48+ bell/echo/reflect keystone pitches."
+  },
+  "C22": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "multi_stance_policy",
+    "effort_min_est": 15,
+    "rationale": "E5 already justifies upgrading Side::state_idx (fight_engine.hpp:187) via multi_stance_policy; aligned with design chairs to defer C22 until E5 coexistence lands cleanly."
+  },
+  "D1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 30,
+    "rationale": "Pure items_named.json, items_sets.json, combat_library.json, and combat_effects.json authoring lifting the 8 priority trap/low-scoring Heroines out of generic gear."
+  },
+  "D2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 45,
+    "rationale": "Pure items_named.json, items_sets.json, and combat_effects.json authoring completing signature gear for the remaining 14/22 Heroines."
+  },
+  "D3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Pure creatures_linh_thu.json + character companion roster data authoring unbricking all 7 live P0 LINT-B08 tamers in 502 (11 in 1,833)."
+  },
+  "D4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 35,
+    "rationale": "Pure items_named.json + combat_effects.json + dao_do_map.json (tree:7790) authoring eliminating all 28 live LINT-B13 blank relics/notables."
+  },
+  "D5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "incomplete_set_count",
+    "effort_min_est": 15,
+    "rationale": "build_compiler.hpp:4919 hard-skips sets with n < set_bonus_min_pieces (2); allowing explicit pieces: 1 fractured-shard bonuses shares incomplete_set_count with C5."
+  },
+  "D6": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Overstated as Small C++ Hook: items_sets.json already evaluates any 2pc hidden-lining bonus with zero C++ edits (discovery reveal is UI-only), but only touches 5 builds so defer behind D1-D4."
+  },
+  "D7": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Med C++ System",
+    "shared_primitive": null,
+    "effort_min_est": 45,
+    "rationale": "Chars in a Season is marked not_run in combat_effects.json because seasonal decay/reweaving requires an out-of-fight campaign/calendar upkeep system feeding RK_LIFE, for only 4 niche builds."
+  },
+  "D8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "compile_counts_and_life_bridge",
+    "effort_min_est": 15,
+    "rationale": "fighter_compiler.gd currently drops refining/alchemy/herb/travel stats into out_of_fight (build_compiler.hpp:215); forwarding them into Profile::life (RK_LIFE) shares compile_counts_and_life_bridge with C9."
+  },
+  "D9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 30,
+    "rationale": "Pure items_artifacts.json + combat_library.json + L10N weapon-base additions matching Sprint 1's cung/thuong/con pattern across 45 artisan/clerk/con-artist builds."
+  },
+  "D10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 30,
+    "rationale": "Pure items_named.json + items_sets.json + combat_effects.json authoring giving Nguyên Anh Elder la_trung_tin and Thiên Xu clones distinct sets."
+  },
+  "D11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 30,
+    "rationale": "Pure items_named.json + items_sets.json + combat_effects.json authoring de-cloning Lạc Hà and Thính Vũ Lâu sets across 41 unbricked builds."
+  },
+  "D12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Pure items_named.json + items_sets.json + combat_effects.json authoring breaking Phượng Minh/Minh Loan musical clone clusters across 32 builds."
+  },
+  "D13": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Pure items_named.json/items_sets.json de-cloning work, but only unbricks 2 live P0/P1 builds (phan_co_dang, trieu_huyet_y) so defer behind D1-D4 and D9-D12."
+  },
+  "D14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Pure items_named.json + combat_effects.json expansion directly leveraging Sprint 1 (0.6) pill_smoke_el/pill_grade/pill_count, EV_PILL_BURNED, and V_BURN_PILL (types.hpp:744-748)."
+  },
+  "E1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "overcap_and_flood_pool",
+    "effort_min_est": 20,
+    "rationale": "Overstated as Med C++ System: EV_HEAL_OVERFLOW (fight_engine.hpp:2628) and regen EV_OVERFLOW (L1569) already exist; ship ONLY V_GAIN_QI overflow emit + RK_OVERCAP_RES + RK_QI_MAX_BONUS_PCT (guardrail: strip infinite-duration retention)."
+  },
+  "E2": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Med C++ System",
+    "shared_primitive": "non_lethal_win_mode",
+    "effort_min_est": 60,
+    "rationale": "True Med C++ System: fight_engine.hpp:380-396 only resolves fled/down/timeout, so outlast/disengage/pacifist win modes require FightOptions, Result, GDScript parity, and assign_build_levels.py Elo scoring changes."
+  },
+  "E3": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "virtual_cost_credit",
+    "effort_min_est": 12,
+    "rationale": "Clean 12-min hook in fight_engine.hpp:3288,3348 crediting pre-waiver raw HP/Qi cost under MK_VIRTUAL_COST_CREDIT, but only unbricks 3 builds so defer behind higher-leverage hooks."
+  },
+  "E4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 10,
+    "rationale": "Overstated as Small C++ Hook: set-the-lamp and The Lamp Flares already implement seal_fuse; branching bind-the-flame on own.counter.has_lamp_flares or own.life.prep.bind_the_flame.fuse kills the last 2 live P0s with zero C++ edits."
+  },
+  "E5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Small C++ Hook",
+    "shared_primitive": "multi_stance_policy",
+    "effort_min_est": 20,
+    "rationale": "Upgrading scalar Side::state_idx (fight_engine.hpp:187) to a coexisting 2-slot/bitset stance policy with StateDef.coexists_with resolves 32 live P1 LINT-B12 builds (46 living) and unlocks C22."
+  },
+  "E6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Data-Only JSON",
+    "shared_primitive": null,
+    "effort_min_est": 15,
+    "rationale": "Overstated as Small C++ Hook: adapted_copy already shipped in Sprint 1 (build_compiler.hpp:338), Ageless Pine already uses V_REFRESH, and LINT-B23/B03/B25 residuals are pure JSON build/data fixes."
+  },
+  "E7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py red_strikethrough payloads for Keystone overrides and only_tag-stripped cards."
+  },
+  "E8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py padlock/root-meter warnings and 0-offense banners."
+  },
+  "E9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py match_pill payloads showing live Matches X Arts counts on 192+ builds."
+  },
+  "E10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 20,
+    "rationale": "Thin Godot UI consumer rendering existing lint_compiled_builds.py amber_conflict_chip warnings and green Coexists badges for multi_stance_policy."
+  },
+  "E11": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 40,
+    "rationale": "Requires authoring or generating 502 bespoke 3-line tactical readouts (high content/L10N maintenance) while E7-E10 surface deterministic live warnings automatically."
+  },
+  "E12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Pure Godot combat HUD overlay reading live hp/hp_max, qi/qi_max, and refusals_left (fight_engine.hpp:193) to render threshold notches and 1-HP pips."
+  },
+  "E13": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 45,
+    "rationale": "Bespoke multi-ring encounter clock widget (Dusk/12-Hour/Grain Rain) is the heaviest custom HUD asset for only 3 unbricked builds; defer to HUD Wave 2."
+  },
+  "E14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 30,
+    "rationale": "Pure Godot combat HUD widget reading existing Side::counters and empower states for 110+ Dipper/stack/empower builds with zero C++ sim changes."
+  },
+  "E15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 25,
+    "rationale": "Pure Godot combat HUD widget reading live composed_time, state_idx/multi-stance flags, and sid_silence/is_in_held_rest across 147+ Composed builds."
+  },
+  "E16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "true_layer": "Godot UI/HUD",
+    "shared_primitive": null,
+    "effort_min_est": 30,
+    "rationale": "Pure Godot combat HUD widget reading existing Side::soul_bar_share (Sprint 1 0.3) and xwards/sward state for 60+ Soul and Ward-intent builds."
+  }
+}

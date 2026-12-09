@@ -1,0 +1,518 @@
+{
+  "A1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Fills the Ice-sword drain-ward void with iconic Pear-Blossom Frost Veil imagery for 3 Heroines (bach_ngung_lo, ngu_tich_nguyet, tan_tuyet_cam) and 65 cold-school cultivators."
+  },
+  "A2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Essential Simmer-Lid Wood & Alchemy Cast Ward grounding 6 Heroines and 185 apothecary, herb-sustain, and furnace cultivators in lived Xianxia dan-stove defense."
+  },
+  "A3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Core reactive counter-thorns and overheal-reflect ward serving 8 Heroines and iconic defensive/pacifist masters (ngu_lam_son, thich_minh_thu, doan_moc_thinh)."
+  },
+  "A4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Unlocks frame-0 Earth/Formation cornerstone defense for 5 Heroines, Nguyen Anh Elder la_trung_tin, and slow Stele/Array cultivators while breaking Thien Xu clone templates."
+  },
+  "A5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Lets Metal and Sword-purist cultivators (4 Heroines, co_da_lan, Dipper Handle masters) defend gracefully without breaking Metal streaks or sword-only oaths."
+  },
+  "A6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Spirit-Parasol Canopy and Water/Mirror-Tide identity rescuing Heroine tham_tich_vu plus 3 other Heroines and river/sea masters; must not be flattened into generic Water."
+  },
+  "A7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Fills the empty Reserve-Art slot for 64 Ice/Water builds and 4 Heroines with distinct Glacier-Lock threshold drama (khuong_luu_ly, pho_am_huong, lieu_ngu_ca)."
+  },
+  "A8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Essential Hundred-Bell Eaves & Soul-Cadence Reserve Art rescuing 3 Heroines (to_cam_loan, ninh_da_dang, ve_tinh_han) and iconic bell/zither musicians (lien_thieu_nghi, lo_van_khanh, yen_boi_ngoc)."
+  },
+  "A9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Preserves the haunting Dao of Silence and funeral-veil identity for Held-Rest musicians and mourners (cu_dong_moc, co_ky_am, bao_thu_xuong) who need a ward that survives voluntary stillness."
+  },
+  "A10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Delivers iconic Furnace Ash-Veil and Quench-Steam fire defense for 5 Heroines (including lang_hong_tieu and yen_thinh_dang) and self-burn smiths (doi_liet_cuong, chu_xich_thiet)."
+  },
+  "A11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Peak Xianxia 1-HP Death-Refusal and Blood-Ward fantasy rescuing low-life demonic and blood-debt fighters (dam_da_hoa, trieu_huyet_y, hang_da_boi, thang_vo_ta)."
+  },
+  "A12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Protects distinct Radiant Sun-Stele and Oath-Covenant sect identity (ve_tinh_han, trinh_quang_chieu, duong_minh_chinh, van_tu_khe) that would lose its Light/Law soul if merged into Earth."
+  },
+  "A13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Grave-Veil and Dark Omen-Curse Ward rescuing mourners and dark-ink casters (on_tich_nhai, co_ky_am, tham_tho_bich, doi_huyen_nghien, yen_thinh_dang) from off-theme shields."
+  },
+  "A14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Zero-C++ Data-Only Storm-Screen ward vital to revive Thinh Vu Lau's dead Thunder sect identity (ha_trieu_dao, chu_tri_am, bien_chan_loi), explicitly stripping any Glass Meridians half-shield bypass."
+  },
+  "A15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Gives con-artists, travelers, and Lac Ha boatmen (gia_chi_lo, thuong_bach_pham, hach_anh_ha, tham_chieu_anh, ly_hong_sa) an authentic White-Sail Wind evasion and escape-tempo reserve."
+  },
+  "A16": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Low-count grab-bag (5 matched builds) whose flagship cast (mac_van_thu, giai_van_tieu, kieu_man_lau, tu_binh_quyen) already receive far stronger identity rescues in D1, D3, B18, and C6."
+  },
+  "B1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable rescue of Thinh Vu Lau's dead Thunder/Rain sect identity, unbricking 13 trapped builds (tham_tich_vu, chu_tri_am, lu_tan_ha, tuong_lau_thanh, kieu_man_lau) locked behind loi>=40."
+  },
+  "B2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Iconic Xianxia needlecraft (Fire-Silk, Acupoint Dew, Dao Sa river-nails) rescuing 3 Heroines (bach_ngung_lo, do_thanh_tieu, tham_tich_vu) and 0-needle LINT-B04 artisans (doi_tam_nuong, lu_tan_chu)."
+  },
+  "B3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Grave-Lining and Darkness-Curse active suite rescuing dead Mourner, Grave-Drum, and dark-ink identities across 40 unbricked builds (on_tich_nhai, doi_huyen_nghien, co_ky_am, tham_tho_bich)."
+  },
+  "B4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Vermilion Brushstroke active art rescuing all 5 cloud-in-the-pool painters, Reed-Brush scribes (ta_quy_yen, diep_to_quyen, me_phu_van), and 2 Heroines (mac_van_thu, vuong_kim_tri)."
+  },
+  "B5": {
+    "verdict": "MERGE",
+    "merge_into": "B14",
+    "fantasy_cast_score": 3,
+    "rationale": "van_nhan_huong's fast 1.8s Empty-Mountain Soul Verse fixes her LINT-B21 clock and merges cleanly into B14's fast-cantrip pack while preserving its [soul, song] recitation identity."
+  },
+  "B6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Gives Sprint 1's new spear base authentic kinetic lance and ferry-pole arts for 3 Heroines (ha_trieu_dao, tham_chieu_anh, ve_tinh_han) and iconic polearm masters (cuu_bat_ngu, huong_van_chu, trinh_quang_chieu)."
+  },
+  "B7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Completes Sprint 1's bow base with authentic Xianxia archery arts (Standing-Shot Rule, Hunter's Volley) for Heroine trieu_xich_ha and pure bow hunters (sam_van_nuong, hua_van_cung, ngac_hai_tieu)."
+  },
+  "B8": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Charming courier and untaught-bamboo staff flavor (ky_khinh_ma, uc_diep_thanh) that should stay distinct from spears, but with 0 live traps and only 4 unbricked builds it can safely wait for Wave 2."
+  },
+  "B9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Ships the missing blood-ink-writ needed by trieu_huyet_y's signature set alongside fierce Blood-Sabre desert arts for dam_da_hoa, hang_da_boi, and do_xich_linh."
+  },
+  "B10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Evening-Market Fan and Non-Resetting Song/Zither suite rescuing 3 Heroines (to_cam_loan, do_thanh_tieu, tan_tuyet_cam), Fan sets (hach_anh_ha), and Phuong Minh musical sequences."
+  },
+  "B11": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Flavorful furnace quench-steam and venom detonators (chu_xich_thiet, o_thiem_tu), but with only 2 raw pitches and A2/A10/D14 already elevating alchemists and smiths in Sprint 2, this can wait for Wave 2."
+  },
+  "B12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Rescues deeply grounded Xianxia artisan identities—granary keeper luc_ke_dien, ice-fishers nham_do_han and phuong_lo_hoa, and weaver tang_mong_kien—from dead 1-use or missing lower-layer payoffs."
+  },
+  "B13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable rescue of 19 trapped 0-offense/1-art builds including Wave 1 Heroine lang_hong_tieu (0-art main canon) and iconic con-artist/clerk stubs (gia_chi_lo, kim_tich_phuc, ho_tieu_dam)."
+  },
+  "B14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Fast-CD tactical follow-ups (Strike the Seam, Red-Cocoon Snap) unbricking 6 trapped cast members (lieu_thinh_kim, doi_hau_cam, hang_minh_sa, tu_binh_quyen) whose signature debuffs expire before cashout."
+  },
+  "B15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Essential Oath-Seal, Frost-Tomb Seal, and Radiant Sun-Stele active arts rescuing Heroine ve_tinh_han, phan_co_dang (0-seal), trinh_quang_chieu, duong_minh_chinh, and Thien Xu clone builds."
+  },
+  "B16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Lac Ha Tong martial identity kit (Ferry-Anchor, Cold-Geese & Breath-Held Swords, White-Sail) unbricking 30 builds including Heroine ninh_da_dang, canh_truong_thien, hinh_lac_nhan, and hinh_trong_son."
+  },
+  "B17": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Data-only Tidal Surge Qi-spender, Meltwater Ice-Sword, and Canal-Skiff Omen Detonator giving Water casters and Heroines yen_thinh_dang and lieu_binh_lan distinct aqueous payoffs."
+  },
+  "B18": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Night-Market, Merchant, Vault-Shears, and Beast-Flock active arts unbricking 8/8 traps including 2 Heroines (kim_ngoc_khe, mac_van_thu), kieu_man_lau, tu_binh_quyen, ninh_tich_dang, and giai_van_tieu."
+  },
+  "C1": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "fantasy_cast_score": 2,
+    "rationale": "Redundant post-Sprint-1 (0.2 already fixed rolled pokes) with a fake downside; proper Metal/Seal tags in A5 and B15 solve authored Dipper wipes cleanly without keystone bloat."
+  },
+  "C2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Five-Element Generating Cycle (Ngu Hanh Tuong Sinh: Wood feeds Fire, debuffs fuel self-buffs) is foundational Xianxia Dao philosophy rescuing 10 builds (chu_xich_thiet, mac_quy_khu, me_thanh_dai)."
+  },
+  "C3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Data-only Iron Covenant / Zero-Crit Verdict keystone embodying incorruptible Law Dao while curing Keen Edge clashes for trinh_quang_chieu, Nguyen Anh Elder la_trung_tin, and van_tu_khe."
+  },
+  "C4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable Lone-Swordmaster fantasy (Doc Kiem Vo Nhi) rescuing 6 trapped single-blade icons (co_da_lan, hinh_lac_nhan, mac_tam_phong, thang_vo_ta) amputated by Ten Thousand Swords Return."
+  },
+  "C5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Shares the 15-minute incomplete_set_count hook with D5, letting players pair D5's authored broken-heirloom stories with a systemic Keeper-of-the-Shard incomplete-set Dao."
+  },
+  "C6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Peak Xianxia merchant, moneylender, and con-artist Dao (Ledger of Coin & Debt) rescuing 2 Heroines (kim_ngoc_khe, vuong_kim_tri) plus tang_bach_thong, kieu_man_lau, and tu_binh_quyen."
+  },
+  "C7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Non-negotiable musical Dao keystone (Unbroken Cadence / Thieu Am Bat Tuyet) rescuing Heroine to_cam_loan and 6 trapped Shao/Remnant-Score musicians (lien_thieu_nghi, lo_van_khanh, gian_thu_dich)."
+  },
+  "C8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Deeply authentic Xianxia pacifist-restraint Dao (Never Drawn Blood / Empty Mountain Stillness) giving Heroine do_thanh_tieu, ngu_lam_son, thich_minh_thu, and chau_phi_van immediate combat dignity."
+  },
+  "C9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Classic Xianxia Poison-Taster / Living-Medicine-Vessel Dao (Thuong Doc Thanh Than) unifying apothecary poison-tolerance and Spirit Garden alchemy for o_thiem_tu, me_thanh_dai, and nghiem_linh_chi."
+  },
+  "C10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Iconic 'few techniques honed to perfection' wanderer/ascetic Dao (Nhat Dao Hanh Vien) directly supporting lean-bar Heroine tham_chieu_anh and disciplined travelers (phi_thoa_y, kha_thuy_cung)."
+  },
+  "C11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Mythic Water-Ocean Archmage Dao (Steeped to Saturation / Tam Thuy Thanh Hai) giving high-Qi Water masters (bo_toa_tuyet, doan_thuong_hai, nhiem_thanh_lam, mai_le_tuyen) a defining centerpiece."
+  },
+  "C12": {
+    "verdict": "MERGE",
+    "merge_into": "C11",
+    "fantasy_cast_score": 3,
+    "rationale": "Targets the exact same Water Qi-ocean cast (bo_toa_tuyet, doan_thuong_hai, mai_le_tuyen) and E1 hook as C11; fold overflow-to-ward/damage cleanly into C11 for one unforgettable Water Archmage Dao."
+  },
+  "C13": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Quintessential Xianxia Beast-Sovereign Dao (Hundred Birds, One Pulse) uniting tamer and bonded Spirit Beast stats for giai_van_tieu, lam_tuyet_dieu, sam_man_dang, and khau_muc_van."
+  },
+  "C14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Fierce Asura Blood-Price and Debt-Petrification Dao giving demonic and blood-sabre cultivators (dam_da_hoa, trieu_huyet_y, hang_da_boi, do_liet_co) an unforgettable high-risk low-HP identity."
+  },
+  "C15": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Evocative self-immolation furnace lore, but Sprint 1 (0.3) already fixed self-debuff resist bypass, only 1 live trap remains, and A10 plus C2 already deliver rich Furnace identity in Sprint 2."
+  },
+  "C16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Pure Xianxia prodigy-trope gold (Untaught Variant Root bursting through raw martial arts) supporting 2 Heroines (ha_trieu_dao, ly_hong_sa) and uninstructed root geniuses (uc_diep_thanh, phuong_doan_vu)."
+  },
+  "C17": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Data-only Gravity of the Mountain Dao turning deliberate heavy-stance slowness into crushing force for smiths, ferry-post wardens, and Earth masters (tuong_bach_luyen, nhac_chinh_hanh, dinh_van_do)."
+  },
+  "C18": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "fantasy_cast_score": 2,
+    "rationale": "Win-more stat-stick (+15% haste and 8% refund) on already-healthy Hollow Bell builds (only 2 unbricked); A8, B14, and E16 carry the real Soul-Qi fantasy cleanly."
+  },
+  "C19": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "fantasy_cast_score": 2,
+    "rationale": "Charming Ice-plus-Wood poetry, but freezing HoT/Seed decay timers risks reviving pre-Sprint-1 infinite-sustain loops for a 1-trap niche; A1, A7, and B15 serve Ice cleanly."
+  },
+  "C20": {
+    "verdict": "CUT",
+    "merge_into": null,
+    "fantasy_cast_score": 2,
+    "rationale": "Already shipped in Sprint 1 (fight_engine.hpp already keeps wards up during held_rest with 35% DR and +30% MORE/sec); Data-Only A9 covers the remaining Silence Ward flavor."
+  },
+  "C21": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Distinct Xianxia 'Unstruck Bronze Bell' Dao (Bat Kich Tu Minh) elevating passive bell chimes, echoes, and ward-reflects across 48+ mined builds (yen_boi_ngoc, an_thanh_linh, ta_tri_xuan, bach_vong_ngon)."
+  },
+  "C22": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Strong Array Sovereign flavor, but with 0 live traps it overlaps E5; ship E5's clean legal multi-stance coexistence engine first instead of taxing dual-stance builds with a keystone downside."
+  },
+  "D1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Absolute non-negotiable Wave 1 Heroine Signature Relics rescuing all 8 priority trapped/broken flagship Heroines (lang_hong_tieu, tham_tich_vu, tieu_lac_anh, to_cam_loan, mac_van_thu, ve_tinh_han, yen_thinh_dang, ngu_tich_nguyet) from generic gear."
+  },
+  "D2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Absolute non-negotiable Wave 2 Heroine Signature Relics ensuring all 22/22 flagship Heroines (including live traps tham_chieu_anh and lam_thuy_uyen) carry bespoke named treasures instead of generic gear."
+  },
+  "D3": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Absolute non-negotiable authoring of all 10 missing bonded Spirit Beasts (giai_van_tieu's Post-Birds, diep_suong_ngai's Frost-Moths, lam_thuy_uyen's Emerald Crane, etc.), unbricking every live LINT-B08 tamer."
+  },
+  "D4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Absolute non-negotiable fix for all 27 blank named signature relics (Scribe's Reed Brush, Nine-Graves Zither, Night-Market Abacus, Last Ferry Anchor) and empty notable 7790 so named treasures actually do something."
+  },
+  "D5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Deeply poetic Xianxia storytelling—rewarding lore-broken 1/3 and 2/3 heirlooms and estranged siblings' split hooks (cu_thuy_bach, ngu_lam_son, ninh_tich_dang, do_liet_co/do_vo_cuu) without forcing completionism."
+  },
+  "D6": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Clever undercover secret-lining flavor (co_ky_am, han_thuy_mac), but narrow scope (5 builds) needing a C++ hook that can safely wait for a future espionage/narrative polish pass."
+  },
+  "D7": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Lovely lived-in Xianxia seasonal robe/blade maintenance worldbuilding (tang_mong_kien), but pure campaign-layer flavor (1 trap) that does not belong on the combat-enabler critical path."
+  },
+  "D8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Validates artisan, alchemist, and traveler life paths (khang_thien_chuy, tao_mo_tu, bo_hanh_lam, ky_khinh_ma) by bridging refining, alchemy, herb-growth, and travel mastery into real combat riders."
+  },
+  "D9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Absolute non-negotiable Humble Artisan weapon bases (Abacus, Brush, Ledger Fan, Pedlar's Bell, Smith's Hammer, Vault Shears, Ferry Pole) ending generic axes on 45 clerks, mourners, painters, and con-artists."
+  },
+  "D10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Gives sole generic-geared Nguyen Anh Elder la_trung_tin his rightful signature regalia, supports Heroine ve_tinh_han, and breaks Thien Xu Tong's 6x/5x clone clusters across 28 unbricked builds."
+  },
+  "D11": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Huge cast-identity rescue breaking Lac Ha Tong and Thinh Vu Lau clone clusters across 41 unbricked builds and 4 Heroines (hinh_lac_nhan, huong_van_chu, hach_anh_ha, ninh_tich_dang, canh_truong_thien)."
+  },
+  "D12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Rescues Phuong Minh, Minh Loan, and Musical Lineage identity across 32 unbricked builds and 4 Heroines (to_cam_loan, do_thanh_tieu, tan_tuyet_cam, ly_hong_sa) plus icons vu_ngo_dong and yen_boi_ngoc."
+  },
+  "D13": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Helpful de-cloning for Red Sun and Verdant Cycle clusters, but only unbricks 2 builds (both already helped by B9, B15, and D4), making it clean Wave 2 polish behind D10-D12."
+  },
+  "D14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Brings Sprint 1's Combat Pill Belt to life with authored pills, venom vials, and gourds for 2 Heroines and 47 alchemist/apothecary builds (o_thiem_tu, bo_hanh_lam, ke_chu_sa, la_tu_vi)."
+  },
+  "E1": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Foundational engine primitive unlocking iconic Xianxia high-realm fantasies—Water Archmage Qi-floods (C11) and Blood overleech-to-ward (C14)—across 17 unbricked builds and Heroine ninh_da_dang."
+  },
+  "E2": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Transformative Jianghu world fantasy letting pacifist monks, ferrymen, clerks, and con-artists (ngu_lam_son, gia_chi_lo, thich_minh_thu, 2 Heroines) win through restraint, endurance, or escape rather than lethal DPS."
+  },
+  "E3": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Clever free-pay synergy for Red Band blood-cup builds (do_xich_linh, dam_da_hoa), but tiny 3-build footprint that can wait while A11, B9, and C14 establish Blood identity."
+  },
+  "E4": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Directly unbricks Wave 1 Heroine yen_thinh_dang and on_thu_dang (eliminating the last 2 live P0 engine gaps) while honoring the thematic talisman choice between holding a steady Wall or flaring a Fuse."
+  },
+  "E5": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Resolves 40 multi-stance friction builds and 3 Heroines so dual-tradition masters (hinh_trong_son, cu_thuy_bach, duong_minh_chinh) can harmonize combined martial forms instead of canceling their own Dao."
+  },
+  "E6": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Cleans up 44 silent false-clean mod and Ageless Pine mismatches (including 3 Heroines and quan_than_ngon) so every cultivator's mechanical reality matches their authored sheet."
+  },
+  "E7": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Clear pre-flight red strikethroughs and slashed cards make Keystone Dao vows and restrictions unmistakable on builds like mac_van_thu, trinh_quang_chieu, and la_trung_tin."
+  },
+  "E8": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Stamping red Variant-Root padlocks (Requires Loi >= 40) makes the Xianxia Spirit Root world law viscerally legible to players while catching 0-offense stubs immediately."
+  },
+  "E9": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Practical pre-flight clarity surfacing phantom companion/curse/heal trees (giai_van_tieu, on_tich_nhai, huong_van_chu) so players immediately see whether a cultivator's tree matches their arts."
+  },
+  "E10": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 3,
+    "rationale": "Zero-authoring pre-flight renderer that surfaces E5's green Coexists dual-stance harmony badge alongside clear conflict chips for players."
+  },
+  "E11": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "High Jianghu readability across all 502 sheets, but clean Wave 2 polish once core Pre-Flight overlays (E7-E10) and live combat HUD upgrades land."
+  },
+  "E12": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Diegetic brass/jade Tide notches and shattering 1-HP death-refusal petals turn abstract HP/Qi thresholds into palpable Xianxia combat drama across 62+ builds."
+  },
+  "E13": {
+    "verdict": "DEFER",
+    "merge_into": null,
+    "fantasy_cast_score": 4,
+    "rationale": "Wonderful Dusk Bell, Celestial Hours, and Grain Rain atmosphere for 75 timed builds, cleanly deferred to Wave 2 Combat HUD polish behind E12 and E14-E16."
+  },
+  "E14": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Watching the 7-star Big Dipper constellation light up star-by-star alongside pulsing cashout pips delivers unforgettable Xianxia combat spectacle across 110+ builds."
+  },
+  "E15": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "A glowing jade Stillness Halo for 147 Composed builds (29.3% of the cast!), martial Stance banners, and crimson Silence pills make Xianxia breathing poise visible every second."
+  },
+  "E16": {
+    "verdict": "YES",
+    "merge_into": null,
+    "fantasy_cast_score": 5,
+    "rationale": "Parallel indigo Soul Integrity bar and iconic Ward-Intent icons (Parasol Canopy, Jade Vessel, Reflect Mirror) make Soul-warfare and defensive school identity instantly readable in live combat."
+  }
+}
