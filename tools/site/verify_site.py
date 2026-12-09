@@ -69,9 +69,11 @@ HTML_PAGES: tuple[str, ...] = (
 LIVE_SECTIONS: tuple[str, ...] = ("characters", "places", "history", "dao", "dao-do", "codex", "planner")
 SITE_META_MAX_BYTES: int = 1_500_000  # 1.5 MB ceiling
 WASM_MAX_BYTES: int = 1_200_000  # 1.2 MB ceiling for fight_core.wasm
+CHARACTERS_DATA_MAX_BYTES: int = 20_000_000  # 20 MB ceiling for characters.data.js
+BUILD_REVIEWS_V2_MAX_BYTES: int = 15_000_000  # 15 MB ceiling for build_reviews_v2.data.js
 
 ALLOWED_HASH_PARAMS: dict[str, set[str]] = {
-    "characters/index.html": {"id", "char", "tab", "sect", "trait", "heroine", "romanceable", "portraits"},
+    "characters/index.html": {"id", "char", "tab", "sect", "trait", "heroine", "romanceable", "portraits", "cl", "bl", "mimic", "stature", "panel"},
     "places/index.html": {"id", "region", "project", "view"},
     "history/index.html": {"event", "sect", "region", "year", "tab"},
     "dao/index.html": {"id", "el", "node", "tab"},
@@ -381,6 +383,450 @@ def check_media_paths(v: Verifier) -> None:
             f"Character flags & multi-portraits verified (0 Tier S, {c_counts['heroines']} heroines, "
             f"{c_counts['romanceable']} romanceable, {c_counts['multi_portrait']} multi-portrait cast / "
             f"{variant_count} phase images collected)"
+        )
+
+    # Verify standardized 0-10 Content Level & Build Level checklists and procedural counts
+    c_lookups = chars_bundle.get("lookups") or {}
+    depth_errs: list[str] = []
+    unauth_proc = c_counts.get("unauthored_procedural")
+    if not isinstance(unauth_proc, int) or unauth_proc <= 0:
+        depth_errs.append(f"invalid counts.unauthored_procedural={unauth_proc!r}")
+    by_cl = c_counts.get("by_content_level") or {}
+    by_bl = c_counts.get("by_build_level") or {}
+    cl_auth_sum = sum(int(by_cl.get(str(lv), 0)) for lv in range(1, 11))
+    bl_auth_sum = int(by_bl.get("0", 0)) + sum(int(by_bl.get(str(lv), 0)) for lv in range(1, 11))
+    if by_cl.get("0") != unauth_proc or cl_auth_sum != len(chars_list):
+        depth_errs.append(f"by_content_level mismatch: lv0={by_cl.get('0')}, authored_sum={cl_auth_sum} vs {len(chars_list)}")
+    if by_bl.get("0_procedural") != unauth_proc or bl_auth_sum != len(chars_list):
+        depth_errs.append(f"by_build_level mismatch: lv0_proc={by_bl.get('0_procedural')}, authored_sum={bl_auth_sum} vs {len(chars_list)}")
+    if len(c_lookups.get("content_levels") or []) != 11 or len(c_lookups.get("build_levels") or []) != 11:
+        depth_errs.append("lookups.content_levels / build_levels must have 11 rubric entries (0..10)")
+    cl_gates = c_lookups.get("content_gates") or {}
+    bl_gates = c_lookups.get("build_gates") or {}
+    if not cl_gates or not bl_gates:
+        depth_errs.append("lookups.content_gates / build_gates missing or empty")
+    bad_levels: list[str] = []
+    for c in chars_list:
+        cl_v = c.get("content_level")
+        bl_v = c.get("build_level")
+        if type(cl_v) is not int or not (1 <= cl_v <= 10):
+            bad_levels.append(f"{c.get('id')}:cl={cl_v!r}")
+        if type(bl_v) is not int or not (0 <= bl_v <= 10):
+            bad_levels.append(f"{c.get('id')}:bl={bl_v!r}")
+    if bad_levels:
+        depth_errs.append(f"{len(bad_levels)} invalid content/build level(s): {bad_levels[:6]}")
+    if depth_errs:
+        v.fail(f"Character 0-10 depth checklist verification failed: {'; '.join(depth_errs)}")
+    else:
+        v.ok(
+            f"Character 0-10 Content & Build checklists verified ({len(chars_list):,} authored cast, "
+            f"{unauth_proc:,} Lv0 procedural NPCs, {c_counts.get('timed_arrivals', 0)} timed arrivals, "
+            f"{len(cl_gates)} content gates, {len(bl_gates)} build gates)"
+        )
+
+    # Verify Pass 3 / v3.1 Synergy-First Build Scoring, Stature, Pre-Flight Lints & 14/14 Grade-S Apex
+    syn_errs: list[str] = []
+    valid_mrs = {"apex", "high", "solid", "partial", "trap", "unauthored"}
+    valid_statures = {"OVERTUNED", "HOT", "HONEST", "UNDERSTATURED", "UNDERPOWERED"}
+    valid_roles = {"COMBAT", "ARTISAN", "PACIFIST"}
+    valid_dev_badges = {"CLONE_CLUSTER", "ENGINE_SYSTEM_GAP", "DORMANT_CLAUSE", "POLARIZED"}
+    valid_warn_sevs = {"P0", "P1"}
+    valid_warn_fixes = {"BUILD_AUTHOR_BUG", "ENGINE_SYSTEM_GAP"}
+    req_syn_keys = {
+        "mr", "craft", "syn", "via", "clr", "stature", "role",
+        "arts", "ma", "wd", "rs", "rc", "roles", "mc", "ks", "el",
+        "ft", "fl", "coh", "sm", "sd", "st", "rp", "sp", "em", "cp", "cs", "pb", "en", "vi",
+    }
+    opt_syn_keys = {"dm", "db", "links", "warns"}
+    allowed_syn_keys = req_syn_keys | opt_syn_keys
+
+    by_mr = c_counts.get("by_mimic_rating")
+    if not isinstance(by_mr, dict) or set(by_mr.keys()) != valid_mrs:
+        syn_errs.append(f"counts.by_mimic_rating missing or invalid keys: {by_mr!r}")
+    elif sum(int(val) for val in by_mr.values()) != len(chars_list):
+        syn_errs.append(f"counts.by_mimic_rating sum={sum(int(val) for val in by_mr.values())} != {len(chars_list)}")
+
+    by_st = c_counts.get("by_stature")
+    if not isinstance(by_st, dict) or set(by_st.keys()) != valid_statures:
+        syn_errs.append(f"counts.by_stature missing or invalid keys: {by_st!r}")
+    elif sum(int(val) for val in by_st.values()) != len(chars_list):
+        syn_errs.append(f"counts.by_stature sum={sum(int(val) for val in by_st.values())} != {len(chars_list)}")
+
+    by_rl = c_counts.get("by_role")
+    if not isinstance(by_rl, dict) or set(by_rl.keys()) != valid_roles:
+        syn_errs.append(f"counts.by_role missing or invalid keys: {by_rl!r}")
+    elif sum(int(val) for val in by_rl.values()) != len(chars_list):
+        syn_errs.append(f"counts.by_role sum={sum(int(val) for val in by_rl.values())} != {len(chars_list)}")
+
+    pf_counts = c_counts.get("preflight_warnings")
+    if not isinstance(pf_counts, dict) or set(pf_counts.keys()) != {"p0_builds", "p1_builds", "p0_total", "p1_total"}:
+        syn_errs.append(f"counts.preflight_warnings missing or invalid: {pf_counts!r}")
+
+    mr_lkp = c_lookups.get("mimic_ratings")
+    if not isinstance(mr_lkp, dict) or set(mr_lkp.keys()) != valid_mrs:
+        syn_errs.append("lookups.mimic_ratings missing or incomplete")
+    else:
+        for rk, rmeta in mr_lkp.items():
+            if not isinstance(rmeta, dict) or not all(str(rmeta.get(f) or "").strip() for f in ("name_en", "name_vi", "desc_en", "desc_vi")):
+                syn_errs.append(f"lookups.mimic_ratings.{rk} missing bilingual fields")
+
+    st_lkp = c_lookups.get("stature_badges")
+    if not isinstance(st_lkp, dict) or set(st_lkp.keys()) != valid_statures:
+        syn_errs.append("lookups.stature_badges missing or incomplete")
+    else:
+        for sk, smeta in st_lkp.items():
+            if not isinstance(smeta, dict) or not all(str(smeta.get(f) or "").strip() for f in ("name_en", "name_vi", "desc_en", "desc_vi")):
+                syn_errs.append(f"lookups.stature_badges.{sk} missing bilingual fields")
+
+    bs_lkp = c_lookups.get("build_scoring")
+    if not isinstance(bs_lkp, dict) or bs_lkp.get("version") != "3.1" or len(bs_lkp.get("bars") or []) != 3:
+        syn_errs.append("lookups.build_scoring missing or invalid v3.1 metadata")
+
+    mr_tallies: dict[str, int] = {rk: 0 for rk in valid_mrs}
+    st_tallies: dict[str, int] = {sk: 0 for sk in valid_statures}
+    rl_tallies: dict[str, int] = {rk: 0 for rk in valid_roles}
+    pf_tallies: dict[str, int] = {"p0_builds": 0, "p1_builds": 0, "p0_total": 0, "p1_total": 0}
+    grade_s_total = 0
+    grade_s_apex = 0
+    grade_s_bad: list[str] = []
+    bad_syn: list[str] = []
+    by_char_id: dict[str, dict[str, Any]] = {}
+    for c in chars_list:
+        cid = str(c.get("id") or "?")
+        by_char_id[cid] = c
+        baud = c.get("build_audit") or {}
+        syn = baud.get("syn")
+        if not isinstance(syn, dict) or not req_syn_keys.issubset(syn.keys()) or not set(syn.keys()).issubset(allowed_syn_keys):
+            bad_syn.append(f"{cid}:keys")
+            continue
+        mr = syn.get("mr")
+        if mr not in valid_mrs:
+            bad_syn.append(f"{cid}:mr={mr!r}")
+        else:
+            mr_tallies[mr] += 1
+        for sc_k in ("craft", "syn", "via", "clr"):
+            sc_v = syn.get(sc_k)
+            if not isinstance(sc_v, (int, float)) or isinstance(sc_v, bool) or not (0.0 <= float(sc_v) <= 10.0):
+                bad_syn.append(f"{cid}:{sc_k}={sc_v!r}")
+                break
+        st_v = syn.get("stature")
+        if st_v not in valid_statures:
+            bad_syn.append(f"{cid}:stature={st_v!r}")
+        else:
+            st_tallies[st_v] += 1
+        rl_v = syn.get("role")
+        if rl_v not in valid_roles:
+            bad_syn.append(f"{cid}:role={rl_v!r}")
+        else:
+            rl_tallies[rl_v] += 1
+        coh = syn.get("coh")
+        if not isinstance(coh, (int, float)) or isinstance(coh, bool) or not (0.0 <= float(coh) <= 1.0):
+            bad_syn.append(f"{cid}:coh={coh!r}")
+        if not str(syn.get("en") or "").strip() or not str(syn.get("vi") or "").strip():
+            bad_syn.append(f"{cid}:summary")
+        if "db" in syn:
+            if not isinstance(syn["db"], list) or not syn["db"] or any(b not in valid_dev_badges for b in syn["db"]):
+                bad_syn.append(f"{cid}:db")
+        if "links" in syn:
+            if not isinstance(syn["links"], list) or not syn["links"] or any(not isinstance(x, str) or not x.strip() for x in syn["links"]):
+                bad_syn.append(f"{cid}:links")
+        if "warns" in syn:
+            ws = syn["warns"]
+            if not isinstance(ws, list) or not ws:
+                bad_syn.append(f"{cid}:warns_empty")
+            else:
+                has_p0 = False
+                has_p1 = False
+                for w_it in ws:
+                    if (
+                        not isinstance(w_it, dict)
+                        or set(w_it.keys()) != {"id", "sev", "fix", "msg_en", "msg_vi"}
+                        or not str(w_it["id"]).startswith("LINT-")
+                        or w_it["sev"] not in valid_warn_sevs
+                        or w_it["fix"] not in valid_warn_fixes
+                        or not str(w_it["msg_en"]).strip()
+                        or not str(w_it["msg_vi"]).strip()
+                    ):
+                        bad_syn.append(f"{cid}:warn_entry")
+                        break
+                    if w_it["sev"] == "P0":
+                        has_p0 = True
+                        pf_tallies["p0_total"] += 1
+                    elif w_it["sev"] == "P1":
+                        has_p1 = True
+                        pf_tallies["p1_total"] += 1
+                if has_p0:
+                    pf_tallies["p0_builds"] += 1
+                if has_p1:
+                    pf_tallies["p1_builds"] += 1
+        pr_c = c.get("panel_review")
+        if isinstance(pr_c, dict) and pr_c.get("grade") == "S":
+            grade_s_total += 1
+            if mr == "apex":
+                grade_s_apex += 1
+            else:
+                grade_s_bad.append(f"{cid}:{mr}")
+
+    if bad_syn:
+        syn_errs.append(f"{len(bad_syn)} malformed build_audit.syn entries: {bad_syn[:6]}")
+    if isinstance(by_mr, dict) and set(by_mr.keys()) == valid_mrs and mr_tallies != {k: int(val) for k, val in by_mr.items()}:
+        syn_errs.append(f"by_mimic_rating tally mismatch: {mr_tallies} != {by_mr}")
+    if isinstance(by_st, dict) and set(by_st.keys()) == valid_statures and st_tallies != {k: int(val) for k, val in by_st.items()}:
+        syn_errs.append(f"by_stature tally mismatch: {st_tallies} != {by_st}")
+    if isinstance(by_rl, dict) and set(by_rl.keys()) == valid_roles and rl_tallies != {k: int(val) for k, val in by_rl.items()}:
+        syn_errs.append(f"by_role tally mismatch: {rl_tallies} != {by_rl}")
+    if isinstance(pf_counts, dict) and set(pf_counts.keys()) == set(pf_tallies.keys()) and pf_tallies != {k: int(val) for k, val in pf_counts.items()}:
+        syn_errs.append(f"preflight_warnings tally mismatch: {pf_tallies} != {pf_counts}")
+    if grade_s_total != 14 or grade_s_apex != 14 or grade_s_bad:
+        syn_errs.append(f"Grade-S v3.1 apex parity failed: {grade_s_apex}/{grade_s_total} apex (non-apex: {grade_s_bad})")
+
+    # Sentinel checks for key v3.1 archetypes
+    cms_syn = ((by_char_id.get("cung_mac_suong") or {}).get("build_audit") or {}).get("syn") or {}
+    if cms_syn.get("mr") != "apex" or cms_syn.get("warns") or float(cms_syn.get("syn") or 0) < 8.5:
+        syn_errs.append(f"sentinel cung_mac_suong unexpected v3.1 state: mr={cms_syn.get('mr')}, syn={cms_syn.get('syn')}, warns={len(cms_syn.get('warns') or [])}")
+    nls_syn = ((by_char_id.get("ngu_lam_son") or {}).get("build_audit") or {}).get("syn") or {}
+    nls_warns = nls_syn.get("warns") or []
+    if nls_syn.get("mr") != "apex" or not any(w.get("sev") == "P1" for w in nls_warns) or any(w.get("sev") == "P0" for w in nls_warns):
+        syn_errs.append(f"sentinel ngu_lam_son unexpected v3.1 state: mr={nls_syn.get('mr')}, warns={nls_warns}")
+    otd_syn = ((by_char_id.get("on_thu_dang") or {}).get("build_audit") or {}).get("syn") or {}
+    otd_warns = otd_syn.get("warns") or []
+    if otd_syn.get("mr") != "trap" or float(otd_syn.get("craft") or 0) != 4.8 or not any(w.get("id") == "LINT-B24" and w.get("sev") == "P0" for w in otd_warns):
+        syn_errs.append(f"sentinel on_thu_dang unexpected v3.1 state: mr={otd_syn.get('mr')}, craft={otd_syn.get('craft')}, warns={otd_warns}")
+    bnt_syn = ((by_char_id.get("bao_nham_tinh") or {}).get("build_audit") or {}).get("syn") or {}
+    if bnt_syn.get("stature") != "OVERTUNED":
+        syn_errs.append(f"sentinel bao_nham_tinh expected stature=OVERTUNED, got {bnt_syn.get('stature')!r}")
+
+    if syn_errs:
+        v.fail(f"Pass 3 / v3.1 Synergy-First Build Scoring & Pre-Flight Lints verification failed: {'; '.join(syn_errs)}")
+    else:
+        v.ok(
+            f"Pass 3 / v3.1 Synergy-First Build Scoring & Pre-Flight Lints verified "
+            f"(mimic: apex={by_mr['apex']}, high={by_mr['high']}, solid={by_mr['solid']}, partial={by_mr['partial']}, "
+            f"trap={by_mr['trap']}, unauthored={by_mr['unauthored']}; stature: OVERTUNED={by_st['OVERTUNED']}, "
+            f"HOT={by_st['HOT']}, HONEST={by_st['HONEST']}, UNDERSTATURED={by_st['UNDERSTATURED']}, "
+            f"UNDERPOWERED={by_st['UNDERPOWERED']}; P0={pf_counts['p0_total']} across {pf_counts['p0_builds']} builds, "
+            f"P1={pf_counts['p1_total']} across {pf_counts['p1_builds']} builds; Grade-S apex={grade_s_apex}/{grade_s_total})"
+        )
+
+    # Verify 502-build v2 5-Advisor Panel Review counts, lookups, compact summaries & full build_reviews_v2.data.js bundle
+    panel_errs: list[str] = []
+    req_advisors = ["lore-advisor", "game-master", "poe-vet", "sts-vet", "autobattler-vet"]
+    valid_grades = {"S", "A", "B", "C", "D"}
+    valid_verdicts = {"masterpiece", "strong", "solid", "flawed", "broken"}
+    wishlist_cats = ("new_arts_or_wards", "new_items_or_sets", "new_effects_or_systems")
+    req_pr_keys = {
+        "rank", "composite", "grade", "verdict", "spread",
+        "lore_score", "mech_mean", "group", "wave", "pitch_count",
+        "best_thing", "biggest_gap", "advisors",
+    }
+    req_adv_entry_keys = {"score", "verdict", "best_thing", "biggest_gap"}
+    req_full_adv_keys = {
+        "score", "verdict", "best_thing", "biggest_gap",
+        "deep_dive", "how_to_improve", "wishlist_additions",
+    }
+
+    chars_bundle_path = SITE_DATA_DIR / "characters.data.js"
+    chars_bundle_bytes = chars_bundle_path.stat().st_size if chars_bundle_path.is_file() else -1
+    if chars_bundle_bytes <= 0:
+        panel_errs.append("missing site/data/characters.data.js")
+    elif chars_bundle_bytes > CHARACTERS_DATA_MAX_BYTES:
+        panel_errs.append(
+            f"characters.data.js exceeds 20 MB budget: {chars_bundle_bytes:,} bytes"
+        )
+
+    if c_counts.get("panel_reviewed") != 502:
+        panel_errs.append(f"counts.panel_reviewed={c_counts.get('panel_reviewed')!r}, expected 502")
+    if c_counts.get("panel_wishlist_pitches") != 10200:
+        panel_errs.append(
+            f"counts.panel_wishlist_pitches={c_counts.get('panel_wishlist_pitches')!r}, expected 10200"
+        )
+    if c_counts.get("panel_waves") != 34:
+        panel_errs.append(f"counts.panel_waves={c_counts.get('panel_waves')!r}, expected 34")
+    by_pg = c_counts.get("by_panel_grade")
+    if not isinstance(by_pg, dict) or set(by_pg.keys()) != valid_grades:
+        panel_errs.append(f"counts.by_panel_grade missing or invalid keys: {by_pg!r}")
+    elif sum(int(val) for val in by_pg.values()) != 502:
+        panel_errs.append(f"counts.by_panel_grade sum={sum(int(val) for val in by_pg.values())} != 502")
+
+    adv_lkp = c_lookups.get("panel_advisors")
+    if not isinstance(adv_lkp, list) or [a.get("id") for a in adv_lkp if isinstance(a, dict)] != req_advisors:
+        panel_errs.append("lookups.panel_advisors must list all 5 advisors in canonical order")
+    else:
+        for a in adv_lkp:
+            if not all(str(a.get(f) or "").strip() for f in ("id", "code", "name_en", "name_vi", "role_en", "role_vi")):
+                panel_errs.append(f"lookups.panel_advisors.{a.get('id')} missing bilingual fields")
+
+    pg_lkp = c_lookups.get("panel_grades")
+    if not isinstance(pg_lkp, dict) or set(pg_lkp.keys()) != valid_grades:
+        panel_errs.append("lookups.panel_grades missing or incomplete")
+    else:
+        for g, gmeta in pg_lkp.items():
+            if not isinstance(gmeta, dict) or not isinstance(gmeta.get("min_score"), (int, float)):
+                panel_errs.append(f"lookups.panel_grades.{g} invalid min_score")
+            elif not all(str(gmeta.get(f) or "").strip() for f in ("name_en", "name_vi", "short_en", "short_vi")):
+                panel_errs.append(f"lookups.panel_grades.{g} missing bilingual labels")
+
+    ps_lkp = c_lookups.get("panel_summary")
+    if not isinstance(ps_lkp, dict) or ps_lkp.get("version") != 2 or ps_lkp.get("total_builds") != 502 or ps_lkp.get("total_pitches") != 10200:
+        panel_errs.append(f"lookups.panel_summary invalid: {ps_lkp!r}")
+
+    pr_ranks: list[int] = []
+    reviewed_ids: set[str] = set()
+    pr_grade_tallies: dict[str, int] = {g: 0 for g in valid_grades}
+    compact_pitches = 0
+    bad_pr: list[str] = []
+    for c in chars_list:
+        cid = str(c.get("id") or "?")
+        if "panel_review" not in c:
+            bad_pr.append(f"{cid}:missing_key")
+            continue
+        pr = c["panel_review"]
+        if pr is None:
+            continue
+        reviewed_ids.add(cid)
+        if not isinstance(pr, dict) or set(pr.keys()) != req_pr_keys:
+            bad_pr.append(f"{cid}:keys")
+            continue
+        rk_v = pr.get("rank")
+        if type(rk_v) is not int or not (1 <= rk_v <= 502):
+            bad_pr.append(f"{cid}:rank={rk_v!r}")
+        else:
+            pr_ranks.append(rk_v)
+        bad_score_field = ""
+        for sc_k in ("composite", "lore_score", "mech_mean"):
+            sc_v = pr.get(sc_k)
+            if not isinstance(sc_v, (int, float)) or isinstance(sc_v, bool) or not (1.0 <= float(sc_v) <= 10.0):
+                bad_score_field = f"{sc_k}={sc_v!r}"
+                break
+        if bad_score_field:
+            bad_pr.append(f"{cid}:{bad_score_field}")
+        sp_v = pr.get("spread")
+        if not isinstance(sp_v, (int, float)) or isinstance(sp_v, bool) or not (0.0 <= float(sp_v) <= 9.0):
+            bad_pr.append(f"{cid}:spread={sp_v!r}")
+        gr_v = pr.get("grade")
+        if gr_v not in valid_grades:
+            bad_pr.append(f"{cid}:grade={gr_v!r}")
+        else:
+            pr_grade_tallies[gr_v] += 1
+        if pr.get("verdict") not in valid_verdicts:
+            bad_pr.append(f"{cid}:verdict={pr.get('verdict')!r}")
+        if not str(pr.get("group") or "").strip() or not str(pr.get("wave") or "").strip():
+            bad_pr.append(f"{cid}:group/wave")
+        pc_v = pr.get("pitch_count")
+        if type(pc_v) is not int or pc_v < 0:
+            bad_pr.append(f"{cid}:pitch_count={pc_v!r}")
+        else:
+            compact_pitches += pc_v
+        if not str(pr.get("best_thing") or "").strip() or not str(pr.get("biggest_gap") or "").strip():
+            bad_pr.append(f"{cid}:best_thing/biggest_gap")
+        advs = pr.get("advisors")
+        if not isinstance(advs, dict) or set(advs.keys()) != set(req_advisors):
+            bad_pr.append(f"{cid}:advisors")
+        else:
+            for aid in req_advisors:
+                aobj = advs.get(aid)
+                if not isinstance(aobj, dict) or set(aobj.keys()) != req_adv_entry_keys:
+                    bad_pr.append(f"{cid}:{aid}:keys")
+                    break
+                asc = aobj.get("score")
+                if not isinstance(asc, (int, float)) or isinstance(asc, bool) or not (1.0 <= float(asc) <= 10.0):
+                    bad_pr.append(f"{cid}:{aid}:score={asc!r}")
+                    break
+                if (
+                    aobj.get("verdict") not in valid_verdicts
+                    or not str(aobj.get("best_thing") or "").strip()
+                    or not str(aobj.get("biggest_gap") or "").strip()
+                ):
+                    bad_pr.append(f"{cid}:{aid}:verdict/highlights")
+                    break
+
+    if bad_pr:
+        panel_errs.append(f"{len(bad_pr)} malformed panel_review entries: {bad_pr[:6]}")
+    if sorted(pr_ranks) != list(range(1, 503)):
+        panel_errs.append(f"panel_review ranks not contiguous 1..502 (count={len(pr_ranks)}, unique={len(set(pr_ranks))})")
+    if isinstance(by_pg, dict) and set(by_pg.keys()) == valid_grades and pr_grade_tallies != {k: int(val) for k, val in by_pg.items()}:
+        panel_errs.append(f"by_panel_grade tally mismatch: {pr_grade_tallies} != {by_pg}")
+    if compact_pitches != 10200:
+        panel_errs.append(f"panel_review pitch_count sum={compact_pitches} != 10200")
+
+    v2_path = SITE_DATA_DIR / "build_reviews_v2.data.js"
+    v2_bytes = v2_path.stat().st_size if v2_path.is_file() else -1
+    full_pitches = 0
+    if not v2_path.is_file():
+        panel_errs.append("missing site/data/build_reviews_v2.data.js")
+    else:
+        if v2_bytes > BUILD_REVIEWS_V2_MAX_BYTES:
+            panel_errs.append(
+                f"build_reviews_v2.data.js exceeds 15 MB budget: {v2_bytes:,} bytes"
+            )
+        try:
+            v2_bundle = load_data_bundle("build_reviews_v2.data.js")
+        except Exception as exc:
+            panel_errs.append(f"failed to parse build_reviews_v2.data.js: {exc}")
+            v2_bundle = None
+        if isinstance(v2_bundle, dict):
+            if v2_bundle.get("schema_version") != 2:
+                panel_errs.append(f"build_reviews_v2.schema_version={v2_bundle.get('schema_version')!r}, expected 2")
+            if v2_bundle.get("total_builds") != 502:
+                panel_errs.append(f"build_reviews_v2.total_builds={v2_bundle.get('total_builds')!r}, expected 502")
+            if v2_bundle.get("total_pitches") != 10200:
+                panel_errs.append(f"build_reviews_v2.total_pitches={v2_bundle.get('total_pitches')!r}, expected 10200")
+            v2_builds = v2_bundle.get("builds")
+            if not isinstance(v2_builds, dict) or len(v2_builds) != 502:
+                panel_errs.append(
+                    f"build_reviews_v2.builds count={len(v2_builds) if isinstance(v2_builds, dict) else type(v2_builds).__name__}, expected 502"
+                )
+            elif set(v2_builds.keys()) != reviewed_ids:
+                panel_errs.append("build_reviews_v2.builds keys do not match panel-reviewed character IDs")
+            else:
+                bad_v2: list[str] = []
+                for cid, fentry in v2_builds.items():
+                    fadvs = fentry.get("advisors") if isinstance(fentry, dict) else None
+                    if not isinstance(fadvs, dict) or set(fadvs.keys()) != set(req_advisors):
+                        bad_v2.append(f"{cid}:advisors")
+                        continue
+                    for aid in req_advisors:
+                        fa = fadvs.get(aid)
+                        if not isinstance(fa, dict) or set(fa.keys()) != req_full_adv_keys:
+                            bad_v2.append(f"{cid}:{aid}:keys")
+                            break
+                        if (
+                            not str(fa.get("deep_dive") or "").strip()
+                            or not str(fa.get("how_to_improve") or "").strip()
+                            or not str(fa.get("best_thing") or "").strip()
+                            or not str(fa.get("biggest_gap") or "").strip()
+                        ):
+                            bad_v2.append(f"{cid}:{aid}:empty_prose")
+                            break
+                        wl = fa.get("wishlist_additions")
+                        if not isinstance(wl, dict) or set(wl.keys()) != set(wishlist_cats):
+                            bad_v2.append(f"{cid}:{aid}:wishlist_keys")
+                            break
+                        wl_bad = False
+                        for wcat in wishlist_cats:
+                            witems = wl.get(wcat)
+                            if not isinstance(witems, list) or any(not isinstance(it, str) or not it.strip() for it in witems):
+                                wl_bad = True
+                                break
+                            full_pitches += len(witems)
+                        if wl_bad:
+                            bad_v2.append(f"{cid}:{aid}:wishlist_items")
+                            break
+                if bad_v2:
+                    panel_errs.append(f"{len(bad_v2)} malformed build_reviews_v2 entries: {bad_v2[:6]}")
+                elif full_pitches != 10200:
+                    panel_errs.append(f"build_reviews_v2 total wishlist pitches={full_pitches} != 10200")
+        elif v2_bundle is not None:
+            panel_errs.append(f"build_reviews_v2.data.js root must be dict, got {type(v2_bundle).__name__}")
+
+    if panel_errs:
+        v.fail(f"502-build v2 5-Advisor Panel Review verification failed: {'; '.join(panel_errs)}")
+    else:
+        v.ok(
+            f"502-build v2 5-Advisor Panel Review verified (502 reviewed, 5 advisors, "
+            f"S={by_pg['S']}, A={by_pg['A']}, B={by_pg['B']}, C={by_pg['C']}, D={by_pg['D']}, "
+            f"{full_pitches:,} wishlist pitches; characters.data.js={chars_bundle_bytes / 1_000_000:.2f} MB < 20 MB, "
+            f"build_reviews_v2.data.js={v2_bytes / 1_000_000:.2f} MB < 15 MB)"
         )
 
 

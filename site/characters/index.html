@@ -165,6 +165,501 @@
   border-color: var(--brass-border);
 }
 
+/* Mimicability Rating Badges */
+.badge-mimic-apex {
+  background: rgba(217, 168, 90, 0.26);
+  color: #f8da92;
+  border-color: rgba(240, 202, 130, 0.72);
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.16);
+}
+[data-theme="light"] .badge-mimic-apex {
+  background: #fbf0d3;
+  color: #7a4b06;
+  border-color: #c79335;
+}
+.badge-mimic-high {
+  background: rgba(94, 169, 135, 0.22);
+  color: #8ee0bc;
+  border-color: rgba(94, 169, 135, 0.54);
+}
+[data-theme="light"] .badge-mimic-high {
+  background: #dcf2e7;
+  color: #1c6042;
+  border-color: #74b898;
+}
+.badge-mimic-solid {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border-color: var(--brass-border);
+}
+.badge-mimic-partial {
+  background: rgba(140, 126, 114, 0.20);
+  color: #c7bbb0;
+  border-color: rgba(140, 126, 114, 0.42);
+}
+[data-theme="light"] .badge-mimic-partial {
+  background: #eae4dc;
+  color: #5a5046;
+  border-color: #c2b8aa;
+}
+.badge-mimic-trap {
+  background: rgba(199, 77, 65, 0.22);
+  color: #f39c92;
+  border-color: rgba(219, 98, 84, 0.58);
+}
+[data-theme="light"] .badge-mimic-trap {
+  background: #fdeae7;
+  color: #932418;
+  border-color: #d9897f;
+}
+.badge-mimic-unauthored {
+  background: rgba(138, 128, 118, 0.16);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+/* v3.1 Stature, Role, Dev & Craft Badges */
+.badge-stature-OVERTUNED {
+  background: rgba(230, 118, 52, 0.24);
+  color: #ffb884;
+  border-color: rgba(242, 140, 74, 0.68);
+}
+[data-theme="light"] .badge-stature-OVERTUNED {
+  background: #fdebd8;
+  color: #9c3d04;
+  border-color: #d98245;
+}
+.badge-stature-HOT {
+  background: rgba(217, 168, 90, 0.22);
+  color: #f6d58b;
+  border-color: rgba(235, 188, 108, 0.56);
+}
+[data-theme="light"] .badge-stature-HOT {
+  background: #fbf1d8;
+  color: #7d4e07;
+  border-color: #cca04b;
+}
+.badge-stature-HONEST {
+  background: rgba(94, 169, 135, 0.16);
+  color: #93dec0;
+  border-color: rgba(94, 169, 135, 0.42);
+}
+[data-theme="light"] .badge-stature-HONEST {
+  background: #e1f3ea;
+  color: #1e5f41;
+  border-color: #7dbca0;
+}
+.badge-stature-UNDERSTATURED {
+  background: rgba(199, 77, 65, 0.20);
+  color: #f39c92;
+  border-color: rgba(219, 98, 84, 0.52);
+}
+[data-theme="light"] .badge-stature-UNDERSTATURED {
+  background: #fdebe8;
+  color: #8f2217;
+  border-color: #d9897f;
+}
+.badge-stature-UNDERPOWERED {
+  background: rgba(140, 126, 114, 0.20);
+  color: #c7bbb0;
+  border-color: rgba(140, 126, 114, 0.44);
+}
+[data-theme="light"] .badge-stature-UNDERPOWERED {
+  background: #ebe5dd;
+  color: #5a5046;
+  border-color: #c2b8aa;
+}
+.badge-role-tag {
+  background: rgba(146, 120, 206, 0.20);
+  color: #d4c0fb;
+  border-color: rgba(164, 138, 222, 0.50);
+}
+[data-theme="light"] .badge-role-tag {
+  background: #efe8fb;
+  color: #4d2f8a;
+  border-color: #b196df;
+}
+.badge-dev-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  background: rgba(138, 128, 118, 0.16);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+.badge-craft-pill {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.tbl-craft-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* v3.1 Synergy-First Craft 3-Bar Breakdown, Causal Links & Pre-Flight Warnings */
+.v3-craft-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v3-craft-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.v3-craft-head-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.v3-craft-score-num {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.v3-craft-score-denom {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.v3-depth-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  line-height: 1.35;
+}
+.v3-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (max-width: 520px) {
+  .v3-bars-grid { grid-template-columns: 1fr; }
+}
+.v3-bar-tile {
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.v3-bar-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.v3-bar-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+.v3-bar-wt {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.v3-bar-val {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.v3-bar-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--inset);
+  overflow: hidden;
+}
+.v3-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+.v3-bar-fill.is-syn { background: #d5a356; }
+.v3-bar-fill.is-via { background: #5aa382; }
+.v3-bar-fill.is-clr { background: #5d94bf; }
+.v3-bar-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+.v3-links-box {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v3-links-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.v3-links-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.v3-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.32;
+  padding: 2.5px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  max-width: 100%;
+}
+.v3-link-pill.is-bridge {
+  border-color: rgba(213, 163, 86, 0.48);
+  background: rgba(213, 163, 86, 0.11);
+}
+[data-theme="light"] .v3-link-pill.is-bridge {
+  background: #fbf3e2;
+  border-color: #d6b269;
+}
+.v3-link-pill.is-cross {
+  border-color: rgba(94, 169, 135, 0.48);
+  background: rgba(94, 169, 135, 0.11);
+}
+[data-theme="light"] .v3-link-pill.is-cross {
+  background: #e4f4ec;
+  border-color: #7ab99b;
+}
+.v3-link-pill.is-loop {
+  border-color: rgba(158, 126, 214, 0.48);
+  background: rgba(158, 126, 214, 0.12);
+}
+[data-theme="light"] .v3-link-pill.is-loop {
+  background: #f1eafa;
+  border-color: #b496df;
+}
+.v3-link-pill.is-chain {
+  border-color: rgba(98, 154, 197, 0.44);
+  background: rgba(98, 154, 197, 0.10);
+}
+[data-theme="light"] .v3-link-pill.is-chain {
+  background: #e5f0f9;
+  border-color: #84b0d4;
+}
+.v3-link-kind {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.82;
+  flex-shrink: 0;
+}
+.v3-warns-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.v3-warns-clean {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(94, 169, 135, 0.12);
+  border: 1px solid rgba(94, 169, 135, 0.42);
+  color: #8ee0bc;
+  align-self: flex-start;
+}
+[data-theme="light"] .v3-warns-clean {
+  background: #e1f3ea;
+  border-color: #7dbca0;
+  color: #1c6042;
+}
+.v3-warn-card {
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+}
+.v3-warn-card.is-p0 {
+  background: rgba(199, 77, 65, 0.13);
+  border-color: rgba(219, 98, 84, 0.48);
+  border-left-color: #e05a4b;
+}
+[data-theme="light"] .v3-warn-card.is-p0 {
+  background: #fdf0ee;
+  border-color: #dfa69e;
+  border-left-color: #b53224;
+}
+.v3-warn-card.is-p1 {
+  background: rgba(214, 154, 58, 0.13);
+  border-color: rgba(224, 166, 72, 0.48);
+  border-left-color: #d99b38;
+}
+[data-theme="light"] .v3-warn-card.is-p1 {
+  background: #fdf4e3;
+  border-color: #dfb973;
+  border-left-color: #a6690a;
+}
+.v3-warn-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.v3-warn-sev {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5.5px;
+  border-radius: 4px;
+}
+.v3-warn-sev.is-p0 {
+  background: rgba(219, 82, 68, 0.28);
+  color: #ffb2a8;
+  border: 1px solid rgba(235, 108, 94, 0.65);
+}
+[data-theme="light"] .v3-warn-sev.is-p0 {
+  background: #f9d7d2;
+  color: #8b1e13;
+  border: 1px solid #d47b70;
+}
+.v3-warn-sev.is-p1 {
+  background: rgba(219, 160, 56, 0.26);
+  color: #f8d48c;
+  border: 1px solid rgba(235, 180, 82, 0.62);
+}
+[data-theme="light"] .v3-warn-sev.is-p1 {
+  background: #fae8c3;
+  color: #7c4c06;
+  border: 1px solid #cfa04c;
+}
+.v3-warn-id {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.v3-warn-fix {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5.5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.v3-warn-fix.is-author {
+  background: rgba(98, 154, 197, 0.18);
+  color: #9ec9ec;
+  border-color: rgba(98, 154, 197, 0.46);
+}
+[data-theme="light"] .v3-warn-fix.is-author {
+  background: #e1eef9;
+  color: #1f537d;
+  border-color: #82b0d4;
+}
+.v3-warn-fix.is-engine {
+  background: rgba(169, 129, 210, 0.20);
+  color: #d8bcf8;
+  border-color: rgba(169, 129, 210, 0.50);
+}
+[data-theme="light"] .v3-warn-fix.is-engine {
+  background: #efe5fa;
+  color: #552e82;
+  border-color: #b08cd9;
+}
+.v3-warn-msg {
+  color: var(--text);
+  line-height: 1.44;
+}
+
+/* 5-Advisor Panel Grade & Verdict Badges */
+.badge-panel-S, .panel-v-masterpiece {
+  background: rgba(217, 168, 90, 0.28);
+  color: #f8da92;
+  border-color: rgba(240, 202, 130, 0.74);
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.18);
+}
+[data-theme="light"] .badge-panel-S,
+[data-theme="light"] .panel-v-masterpiece {
+  background: #fbf0d3;
+  color: #7a4b06;
+  border-color: #c79335;
+}
+.badge-panel-A, .panel-v-strong {
+  background: rgba(94, 169, 135, 0.22);
+  color: #8ee0bc;
+  border-color: rgba(94, 169, 135, 0.56);
+}
+[data-theme="light"] .badge-panel-A,
+[data-theme="light"] .panel-v-strong {
+  background: #dcf2e7;
+  color: #1c6042;
+  border-color: #74b898;
+}
+.badge-panel-B, .panel-v-solid {
+  background: rgba(98, 154, 197, 0.22);
+  color: #99caef;
+  border-color: rgba(98, 154, 197, 0.52);
+}
+[data-theme="light"] .badge-panel-B,
+[data-theme="light"] .panel-v-solid {
+  background: #dfedf8;
+  color: #1f537d;
+  border-color: #7eaed4;
+}
+.badge-panel-C, .panel-v-flawed {
+  background: rgba(204, 146, 68, 0.22);
+  color: #f0c584;
+  border-color: rgba(214, 158, 82, 0.56);
+}
+[data-theme="light"] .badge-panel-C,
+[data-theme="light"] .panel-v-flawed {
+  background: #faecd6;
+  color: #7d4c0c;
+  border-color: #d4a056;
+}
+.badge-panel-D, .panel-v-broken {
+  background: rgba(199, 77, 65, 0.24);
+  color: #f39c92;
+  border-color: rgba(219, 98, 84, 0.60);
+}
+[data-theme="light"] .badge-panel-D,
+[data-theme="light"] .panel-v-broken {
+  background: #fdeae7;
+  color: #932418;
+  border-color: #d9897f;
+}
+
 /* Flag Filter Toggle Pills */
 .char-flag-pills {
   display: inline-flex;
@@ -210,6 +705,1210 @@
   background: var(--brass-soft);
   border-color: var(--brass-border);
   color: var(--brass);
+}
+.filter-pill-depth.active {
+  background: var(--azure-soft);
+  border-color: rgba(98, 154, 197, 0.56);
+  color: #9ec9ec;
+}
+[data-theme="light"] .filter-pill-depth.active {
+  background: #dcebf7;
+  border-color: #6b9ec7;
+  color: #1c4c73;
+}
+.filter-pill-panel.active {
+  background: rgba(217, 168, 90, 0.26);
+  border-color: rgba(240, 202, 130, 0.68);
+  color: #f8da92;
+}
+[data-theme="light"] .filter-pill-panel.active {
+  background: #fbf0d3;
+  border-color: #c79335;
+  color: #7a4b06;
+}
+
+/* Color-Coded Content & Build Level Badges (0..10 in 6 bands) */
+.lv-badge {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.lv-badge-btn {
+  cursor: pointer;
+  transition: filter 0.12s, transform 0.1s;
+}
+.lv-badge-btn:hover {
+  filter: brightness(1.14);
+  transform: translateY(-0.5px);
+}
+.lv-band-0 {
+  background: rgba(138, 128, 118, 0.18);
+  color: #b7aba0;
+  border-color: rgba(138, 128, 118, 0.42);
+}
+[data-theme="light"] .lv-band-0 {
+  background: #eae4dc;
+  color: #5a5046;
+  border-color: #c2b8aa;
+}
+.lv-band-1 {
+  background: rgba(173, 125, 76, 0.20);
+  color: #dfb485;
+  border-color: rgba(173, 125, 76, 0.48);
+}
+[data-theme="light"] .lv-band-1 {
+  background: #f4e8d8;
+  color: #74481c;
+  border-color: #cfa97c;
+}
+.lv-band-2 {
+  background: rgba(98, 154, 197, 0.20);
+  color: #99caef;
+  border-color: rgba(98, 154, 197, 0.48);
+}
+[data-theme="light"] .lv-band-2 {
+  background: #dfedf8;
+  color: #1f537d;
+  border-color: #7eaed4;
+}
+.lv-band-3 {
+  background: rgba(94, 169, 135, 0.22);
+  color: #8ee0bc;
+  border-color: rgba(94, 169, 135, 0.52);
+}
+[data-theme="light"] .lv-band-3 {
+  background: #dcf2e7;
+  color: #1c6042;
+  border-color: #74b898;
+}
+.lv-band-4 {
+  background: rgba(169, 129, 210, 0.22);
+  color: #d4b5f6;
+  border-color: rgba(169, 129, 210, 0.54);
+}
+[data-theme="light"] .lv-band-4 {
+  background: #efe5fa;
+  color: #552e82;
+  border-color: #b08cd9;
+}
+.lv-band-5 {
+  background: rgba(217, 168, 90, 0.26);
+  color: #f6d58b;
+  border-color: rgba(240, 202, 130, 0.68);
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.16);
+}
+[data-theme="light"] .lv-band-5 {
+  background: #fbf0d3;
+  color: #7a4b06;
+  border-color: #c79335;
+}
+
+/* Toggleable Depth Overview Strip (0..10 Matrix) */
+.depth-overview-strip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.depth-overview-strip[hidden] { display: none; }
+.depth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.depth-row-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  min-width: 116px;
+  flex-shrink: 0;
+}
+.depth-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1 1 auto;
+}
+.depth-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.25;
+  transition: filter 0.12s, box-shadow 0.12s, transform 0.1s;
+}
+.depth-chip:hover { filter: brightness(1.13); transform: translateY(-0.5px); }
+.depth-chip.active {
+  box-shadow: 0 0 0 2px var(--brass);
+}
+.depth-chip.is-zero {
+  opacity: 0.56;
+}
+.depth-chip-cnt {
+  font-weight: 600;
+  opacity: 0.88;
+}
+.depth-chip-proc {
+  border-style: dashed;
+  cursor: help;
+}
+.depth-chip-proc:hover { transform: none; }
+.depth-chip-sub {
+  font-size: 9.5px;
+  opacity: 0.78;
+}
+.depth-overview-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.depth-foot-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+}
+.depth-foot-item strong { color: var(--text); }
+.depth-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.depth-chip-mimic-apex {
+  background: rgba(217, 168, 90, 0.22);
+  color: #f8da92;
+  border-color: rgba(240, 202, 130, 0.62);
+}
+[data-theme="light"] .depth-chip-mimic-apex {
+  background: #fbf0d3;
+  color: #7a4b06;
+  border-color: #c79335;
+}
+.depth-chip-mimic-trap {
+  background: rgba(199, 77, 65, 0.18);
+  color: #f39c92;
+  border-color: rgba(219, 98, 84, 0.52);
+}
+[data-theme="light"] .depth-chip-mimic-trap {
+  background: #fdeae7;
+  color: #932418;
+  border-color: #d9897f;
+}
+
+/* Dossier Build Synergy & Mimicability Profile */
+.audit-syn-box {
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.audit-syn-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.audit-syn-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.audit-syn-summary {
+  font-size: 11.5px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.audit-syn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .audit-syn-grid { grid-template-columns: 1fr; }
+}
+.audit-syn-tile {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.audit-syn-tile-k {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.audit-syn-tile-v {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  word-break: break-word;
+}
+.audit-syn-warn {
+  padding: 7px 9px;
+  border-radius: 5px;
+  background: rgba(199, 77, 65, 0.12);
+  border: 1px solid rgba(219, 98, 84, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+}
+[data-theme="light"] .audit-syn-warn {
+  background: #fdf0ee;
+  border-color: #dfa69e;
+}
+.audit-syn-warn-title {
+  font-weight: 700;
+  color: #f39c92;
+  font-size: 11.5px;
+}
+[data-theme="light"] .audit-syn-warn-title { color: #932418; }
+.audit-syn-warn-line {
+  color: var(--text);
+  line-height: 1.38;
+}
+.audit-syn-dead-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.audit-syn-dead-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1.5px 5.5px;
+  border-radius: 4px;
+  background: var(--card);
+  border: 1px solid rgba(219, 98, 84, 0.42);
+  color: #f3a89f;
+  word-break: break-all;
+}
+[data-theme="light"] .audit-syn-dead-chip {
+  background: #fff8f7;
+  border-color: #d9897f;
+  color: #8f2217;
+}
+
+/* Dossier 5-Advisor Panel Review Tab */
+.panel-review-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.panel-header-box {
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-header-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.panel-grade-seal {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  line-height: 1.2;
+}
+.panel-score-num {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.panel-score-denom {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.panel-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.panel-meta-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.panel-meta-pill.spread-high {
+  background: rgba(214, 154, 58, 0.18);
+  border-color: rgba(224, 166, 72, 0.58);
+  color: #f4ca78;
+}
+[data-theme="light"] .panel-meta-pill.spread-high {
+  background: #fdf3dc;
+  border-color: #cfa048;
+  color: #825207;
+}
+.panel-advisors-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 560px) {
+  .panel-advisors-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.panel-adv-card {
+  padding: 7px 6px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  min-width: 0;
+}
+.panel-adv-code {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.panel-adv-score {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.15;
+}
+.panel-adv-verdict {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-syn-box {
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.panel-subhead {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.panel-syn-text {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.48;
+  margin: 0;
+}
+.panel-disagree-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(214, 154, 58, 0.14);
+  border: 1px solid rgba(224, 166, 72, 0.54);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+[data-theme="light"] .panel-disagree-box {
+  background: #fdf4e3;
+  border-color: #d9a952;
+}
+.panel-disagree-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f4ca78;
+}
+[data-theme="light"] .panel-disagree-title {
+  color: #825207;
+}
+.panel-disagree-text {
+  font-size: 11.5px;
+  color: var(--text);
+  line-height: 1.42;
+}
+.panel-actions-box {
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.panel-actions-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--text);
+}
+.panel-adv-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.panel-adv-summary-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.panel-adv-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11.5px;
+  line-height: 1.42;
+}
+.panel-adv-role {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.panel-adv-exec {
+  margin: 0;
+  color: var(--text);
+}
+.panel-adv-sec-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+.panel-adv-sec-lbl.is-str { color: var(--jade); }
+.panel-adv-sec-lbl.is-wk { color: var(--crimson); }
+.panel-adv-sec-lbl.is-imp { color: var(--brass); }
+.panel-adv-ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text);
+}
+
+/* v2 Panel Split Badges, Two-Axis Readout, Deep-Dive Prose & Wishlist */
+.badge-panel-split {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(124, 152, 184, 0.16);
+  color: #b7d2eb;
+  border-color: rgba(124, 152, 184, 0.42);
+}
+[data-theme="light"] .badge-panel-split {
+  background: #e9f1f8;
+  color: #294c6e;
+  border-color: #9cb9d4;
+}
+.badge-panel-split.is-polar {
+  background: rgba(214, 154, 58, 0.22);
+  color: #f6cd7a;
+  border-color: rgba(224, 166, 72, 0.62);
+}
+[data-theme="light"] .badge-panel-split.is-polar {
+  background: #fdf2d9;
+  color: #825207;
+  border-color: #cfa048;
+}
+.tbl-panel-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.tbl-panel-sub.is-polar {
+  color: #f4ca78;
+  font-weight: 600;
+}
+[data-theme="light"] .tbl-panel-sub.is-polar {
+  color: #825207;
+}
+.panel-v2-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1.5px 5.5px;
+  border-radius: 4px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  letter-spacing: 0.03em;
+}
+.panel-axes-box {
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.panel-axes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panel-axes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (max-width: 520px) {
+  .panel-axes-grid { grid-template-columns: 1fr; }
+}
+.panel-axis-tile {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.panel-axis-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.panel-axis-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.panel-axis-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+}
+.panel-axis-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--inset);
+  overflow: hidden;
+}
+.panel-axis-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+.panel-axis-fill.is-lore { background: #c58ce6; }
+.panel-axis-fill.is-mech { background: #5aa382; }
+.panel-axis-fill.is-gm { background: #5d94bf; }
+.panel-axis-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.panel-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (max-width: 540px) {
+  .panel-highlights-grid { grid-template-columns: 1fr; }
+}
+.panel-hl-card {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.panel-hl-card.is-best {
+  border-left: 3px solid var(--jade);
+}
+.panel-hl-card.is-gap {
+  border-left: 3px solid var(--crimson);
+}
+.panel-hl-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.panel-hl-card.is-best .panel-hl-lbl { color: var(--jade); }
+.panel-hl-card.is-gap .panel-hl-lbl { color: var(--crimson); }
+.panel-hl-text {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text);
+  margin: 0;
+}
+.panel-adv-card[data-jump-advisor] {
+  cursor: pointer;
+  transition: border-color 0.12s, transform 0.1s;
+}
+.panel-adv-card[data-jump-advisor]:hover {
+  border-color: var(--brass-border);
+  transform: translateY(-1px);
+}
+.panel-reports-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panel-adv-hl-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 540px) {
+  .panel-adv-hl-strip { grid-template-columns: 1fr; }
+}
+.panel-adv-hl-item {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.44;
+  color: var(--text);
+}
+.panel-adv-hl-item.is-best { border-left: 2.5px solid var(--jade); }
+.panel-adv-hl-item.is-gap { border-left: 2.5px solid var(--crimson); }
+.panel-dd-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.panel-dd-p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.64;
+  color: var(--text);
+}
+.panel-inline-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 4.5px;
+  border-radius: 3px;
+  background: rgba(213, 163, 86, 0.14);
+  border: 1px solid rgba(213, 163, 86, 0.28);
+  color: #f2cf88;
+}
+[data-theme="light"] .panel-inline-code {
+  background: #f5ebd4;
+  border-color: #d6ba7d;
+  color: #6b4308;
+}
+.panel-improve-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(213, 163, 86, 0.09);
+  border: 1px solid rgba(213, 163, 86, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+[data-theme="light"] .panel-improve-box {
+  background: #fcf6e8;
+  border-color: #d8ba78;
+}
+.panel-wishlist-details {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  overflow: hidden;
+}
+.panel-wishlist-details > summary {
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  user-select: none;
+  background: var(--panel);
+}
+.panel-wishlist-details > summary:hover {
+  filter: brightness(1.06);
+}
+.panel-wishlist-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.panel-wl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.panel-wl-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brass);
+}
+.panel-wl-cnt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 0.5px 5px;
+  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.panel-wl-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.panel-fallback-note {
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: var(--inset);
+  border: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* v2 Roundtable & Wishlist Overview Modal */
+.roundtable-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(10, 9, 8, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.roundtable-modal-backdrop[hidden] { display: none; }
+.roundtable-modal {
+  width: min(760px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--brass-border);
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+}
+[data-theme="light"] .roundtable-modal {
+  box-shadow: 0 16px 40px rgba(42, 30, 18, 0.24);
+}
+.rt-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.rt-modal-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--text);
+}
+.rt-modal-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.rt-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .rt-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.rt-stat-card {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rt-stat-k {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.rt-stat-v {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.rt-stat-s {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.rt-sec {
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rt-sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brass);
+}
+.rt-grade-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rt-adv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.rt-adv-table th,
+.rt-adv-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.rt-adv-table th {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.rt-adv-table td.num,
+.rt-adv-table th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+.rt-ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+/* Dossier Interactive Dual Checklists */
+.depth-audit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.audit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.audit-head .section-title { margin: 0; }
+.audit-head .segmented button {
+  font-size: 11.5px;
+  padding: 4px 8px;
+}
+.audit-summary-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.audit-summary-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.audit-rubric-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.audit-rubric-desc {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.audit-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  height: 7px;
+}
+.audit-seg {
+  border-radius: 2px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+}
+.audit-seg.filled.lv-band-1 { background: #b58450; border-color: #c8965f; }
+.audit-seg.filled.lv-band-2 { background: #5a95c4; border-color: #77add8; }
+.audit-seg.filled.lv-band-3 { background: #4ea07c; border-color: #6ab996; }
+.audit-seg.filled.lv-band-4 { background: #9b70c9; border-color: #b58ee0; }
+.audit-seg.filled.lv-band-5 { background: #d9a85a; border-color: #f0ca82; }
+.audit-gaps-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(199, 93, 77, 0.10);
+  border: 1px solid rgba(199, 93, 77, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+[data-theme="light"] .audit-gaps-box {
+  background: #fdf2f0;
+  border-color: #dfb1a8;
+}
+.audit-gaps-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e69284;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+[data-theme="light"] .audit-gaps-title { color: #8f2d1e; }
+.audit-max-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brass);
+}
+.audit-details {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.audit-details > summary {
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.audit-details > summary::-webkit-details-marker { display: none; }
+.audit-details > summary::after {
+  content: "▸";
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 0.14s;
+}
+.audit-details[open] > summary::after {
+  transform: rotate(90deg);
+}
+.audit-details[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.audit-levels-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+.audit-lv-group {
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 5px;
+  background: var(--card);
+  padding: 6px 8px;
+}
+.audit-lv-group.lv-passed { border-left-color: var(--jade); }
+.audit-lv-group.lv-local-only { border-left-color: var(--amber); }
+.audit-lv-group.lv-failed { border-left-color: var(--crimson); }
+.audit-lv-hdr {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.audit-lv-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  width: 15px;
+  text-align: center;
+}
+.audit-lv-status.ok { color: var(--jade); }
+.audit-lv-status.warn { color: var(--amber); }
+.audit-lv-status.fail { color: var(--crimson); }
+.audit-lv-note {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--amber);
+  margin-left: auto;
+}
+.audit-gate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.audit-gate-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.audit-gate-icon {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  margin-top: 1px;
+}
+.audit-gate-icon.ok { color: var(--jade); }
+.audit-gate-icon.fail { color: var(--crimson); }
+.audit-gate-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.audit-gate-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+}
+.audit-axis-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.5px 5px;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.audit-gate-detail {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  word-break: break-word;
 }
 .rank-badge {
   font-family: var(--font-mono);
@@ -691,15 +2390,22 @@
     </div>
     <select id="filterSect" class="filter-select" aria-label="Filter by sect"></select>
     <select id="filterTier" class="filter-select" aria-label="Filter by tier"></select>
+    <select id="filterContentLevel" class="filter-select" aria-label="Filter by content level"></select>
+    <select id="filterBuildLevel" class="filter-select" aria-label="Filter by build authoring depth"></select>
+    <select id="filterMimic" class="filter-select" aria-label="Filter by v3.1 build mimic tier"></select>
+    <select id="filterStature" class="filter-select" aria-label="Filter by build stature and pre-flight warnings"></select>
+    <select id="filterPanelGrade" class="filter-select" aria-label="Filter by 5-advisor panel grade"></select>
     <select id="filterElement" class="filter-select" aria-label="Filter by root element"></select>
     <select id="filterArchetype" class="filter-select" aria-label="Filter by archetype"></select>
     <select id="filterTrait" class="filter-select" aria-label="Filter by trait"></select>
     <select id="sortSelect" class="filter-select" aria-label="Sort by"></select>
     <select id="pageSizeSelect" class="filter-select" aria-label="Page size"></select>
     <div class="filter-pills char-flag-pills" id="flagFilterPills" role="group" aria-label="Special filters">
+      <button type="button" class="filter-pill filter-pill-panel" id="togglePanelReviewed" aria-pressed="false"></button>
       <button type="button" class="filter-pill filter-pill-heroine" id="toggleHeroine" aria-pressed="false"></button>
       <button type="button" class="filter-pill filter-pill-romance" id="toggleRomanceable" aria-pressed="false"></button>
       <button type="button" class="filter-pill filter-pill-portraits" id="toggleMultiPortrait" aria-pressed="false"></button>
+      <button type="button" class="filter-pill filter-pill-depth" id="toggleDepthOverview" aria-pressed="false"></button>
     </div>
     <button id="btnReset" class="btn" type="button">Reset</button>
   </div>
@@ -707,6 +2413,7 @@
 
 <div class="workspace">
   <main class="main-col">
+    <section id="depthOverviewStrip" class="depth-overview-strip" aria-label="Content and Build depth matrix 0 to 10" hidden></section>
     <div class="toolbar-meta">
       <span id="matchSummary">—</span>
       <div class="pager">
@@ -735,11 +2442,14 @@
   <button id="lightboxClose" class="btn" type="button">Close (Esc)</button>
 </div>
 
+<div id="roundtableModal" class="roundtable-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="roundtableModalTitle" hidden></div>
+
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
 <script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/characters.data.js"></script>
+<script id="buildReviewsV2Script" src="../data/build_reviews_v2.data.js" defer></script>
 <script src="../data/codex.data.js"></script>
 <script src="../data/dao.data.js"></script>
 <script src="../data/history.data.js"></script>
@@ -807,6 +2517,93 @@
     "lifestyle", "upbringing", "gained", "health", "coping"
   ];
 
+  const MIMIC_ORDER = ["apex", "high", "solid", "partial", "trap", "unauthored"];
+
+  const STATURE_ORDER = ["OVERTUNED", "HOT", "HONEST", "UNDERSTATURED", "UNDERPOWERED"];
+
+  const STATURE_SHORT_LABELS = {
+    OVERTUNED: { en: "Overtuned", vi: "Quá Mạnh" },
+    HOT: { en: "Hot", vi: "Nổi Bật" },
+    HONEST: { en: "Honest", vi: "Chuẩn Mực" },
+    UNDERSTATURED: { en: "Understatured", vi: "Dưới Tầm" },
+    UNDERPOWERED: { en: "Underpowered", vi: "Yếu Thế" }
+  };
+
+  const ROLE_LABELS = {
+    COMBAT: { en: "Combat", vi: "Chiến Đấu" },
+    ARTISAN: { en: "Artisan", vi: "Nghệ Nhân" },
+    PACIFIST: { en: "Pacifist", vi: "Hỗ Trợ" }
+  };
+
+  const PANEL_GRADE_ORDER = ["S", "A", "B", "C", "D"];
+
+  const PANEL_VERDICT_LABELS = {
+    masterpiece: { en: "Masterpiece", vi: "Kiệt Tác" },
+    strong: { en: "Strong", vi: "Xuất Sắc" },
+    solid: { en: "Solid", vi: "Ổn Định" },
+    flawed: { en: "Flawed", vi: "Có Khuyết" },
+    broken: { en: "Broken", vi: "Hỏng / Lệch" }
+  };
+
+  const PANEL_GROUP_LABELS = {
+    apex_lv9: { en: "Apex Lv9", vi: "Đỉnh Phong Lv9" },
+    mastercraft_lv8: { en: "Mastercraft Lv8", vi: "Tinh Hoa Lv8" },
+    synergy_engine_lv7: { en: "Synergy Engine Lv7", vi: "Động Cơ Phối Hợp Lv7" },
+    signature_concept_lv6: { en: "Signature Concept Lv6", vi: "Bản Sắc Riêng Lv6" },
+    kit_complete_lv5: { en: "Kit Complete Lv5", vi: "Trọn Bộ Kỹ Năng Lv5" },
+    stat_tree_crafted_lv4: { en: "Stat & Tree Crafted Lv4", vi: "Chỉ Số & Đạo Đồ Lv4" },
+    flagship_heroine: { en: "Flagship Heroine", vi: "Hồng Nhan Hạt Nhân" },
+    flagged_trap: { en: "Flagged Trap", vi: "Cảnh Báo Lệch Khớp" }
+  };
+
+  const WISHLIST_CATEGORY_META = [
+    { key: "new_arts_or_wards", en: "New Arts / Wards", vi: "Chiêu Thức / Hộ Thuẫn Mới" },
+    { key: "new_items_or_sets", en: "New Items / Sets", vi: "Pháp Bảo / Bộ Trang Bị Mới" },
+    { key: "new_effects_or_systems", en: "New Effects / Systems", vi: "Hiệu Ứng / Cơ Chế Mới" }
+  ];
+
+  const FOCAL_TAG_LABELS = {
+    fire: { en: "Fire", vi: "Hỏa" },
+    water: { en: "Water", vi: "Thủy" },
+    earth: { en: "Earth", vi: "Thổ" },
+    metal: { en: "Metal", vi: "Kim" },
+    wood: { en: "Wood", vi: "Mộc" },
+    ice: { en: "Ice", vi: "Băng" },
+    thunder: { en: "Thunder", vi: "Lôi" },
+    wind: { en: "Wind", vi: "Phong" },
+    light: { en: "Light", vi: "Quang" },
+    dark: { en: "Dark", vi: "Ám" },
+    chaos: { en: "Chaos", vi: "Hỗn Độn" },
+    physical: { en: "Physical", vi: "Vật Lý" },
+    force: { en: "Force", vi: "Kình Lực" },
+    soul: { en: "Soul", vi: "Thần Hồn" },
+    blood: { en: "Blood", vi: "Huyết" },
+    void: { en: "Void", vi: "Hư Không" },
+    sword: { en: "Sword", vi: "Kiếm" },
+    saber: { en: "Saber", vi: "Đao" },
+    spear: { en: "Spear", vi: "Thương" },
+    palm: { en: "Palm", vi: "Chưởng" },
+    fist: { en: "Fist", vi: "Quyền" },
+    bow: { en: "Bow", vi: "Cung" },
+    needle: { en: "Needle", vi: "Châm" },
+    bell: { en: "Bell", vi: "Chung" },
+    song: { en: "Song", vi: "Âm Luật" },
+    seal: { en: "Seal", vi: "Ấn Quyết" },
+    talisman: { en: "Talisman", vi: "Phù Lục" },
+    formation: { en: "Formation", vi: "Trận Pháp" },
+    companion: { en: "Companion", vi: "Linh Thú" },
+    artifact: { en: "Artifact", vi: "Pháp Bảo" },
+    curse: { en: "Curse", vi: "Chú Thuật" },
+    poison: { en: "Poison", vi: "Độc" },
+    bleed: { en: "Bleed", vi: "Xuất Huyết" },
+    burn: { en: "Burn", vi: "Thiêu Đốt" },
+    over_time: { en: "DoT", vi: "Sát Thương Theo Giây" },
+    heal: { en: "Heal", vi: "Trị Liệu" },
+    guard: { en: "Guard", vi: "Hộ Thuẫn" },
+    buff: { en: "Buff", vi: "Cường Hóa" },
+    debuff: { en: "Debuff", vi: "Suy Yếu" }
+  };
+
   let DATA = null;
   let BY_ID = new Map();
   let SEARCH_INDEX = new Map();
@@ -818,12 +2615,18 @@
     search: "",
     sect: "",
     tier: "",
+    contentLevel: "",
+    buildLevel: "",
+    mimic: "",
+    stature: "",
+    panelGrade: "",
     element: "",
     archetype: "",
     trait: "",
     heroineOnly: false,
     romanceableOnly: false,
     multiPortraitOnly: false,
+    depthOverviewOpen: false,
     sort: "rank",
     sortDir: "asc",
     tableSortCol: "rank",
@@ -832,6 +2635,7 @@
     selectedId: null,
     portraitIdx: 0,
     dossierTab: "build",
+    auditTab: "content",
     secretOpen: false,
     eventLang: "auto"
   };
@@ -861,6 +2665,481 @@
   function realmShortName(realmObj) {
     if (!realmObj) return "";
     return S.lang() === "vi" ? (realmObj.name || realmObj.name_en) : (realmObj.name_en || realmObj.name);
+  }
+
+  function levelBand(lv) {
+    const n = Number(lv) || 0;
+    if (n <= 0) return 0;
+    if (n <= 2) return 1;
+    if (n <= 4) return 2;
+    if (n <= 6) return 3;
+    if (n <= 8) return 4;
+    return 5;
+  }
+
+  function getLevelRubric(kind, lv) {
+    const arr = DATA && DATA.lookups && (kind === "build" ? DATA.lookups.build_levels : DATA.lookups.content_levels);
+    if (!Array.isArray(arr)) return null;
+    const n = Number(lv);
+    return arr.find(r => r.level === n) || null;
+  }
+
+  function levelTitle(kind, lv) {
+    const r = getLevelRubric(kind, lv);
+    if (!r) return `Lv ${lv}`;
+    return S.lang() === "vi" ? (r.name_vi || r.name_en) : (r.name_en || r.name_vi);
+  }
+
+  function levelDesc(kind, lv) {
+    const r = getLevelRubric(kind, lv);
+    if (!r) return "";
+    return S.lang() === "vi" ? (r.desc_vi || r.desc_en) : (r.desc_en || r.desc_vi);
+  }
+
+  function axisLabel(kind, axisId) {
+    const arr = DATA && DATA.lookups && (kind === "build" ? DATA.lookups.build_axes : DATA.lookups.content_axes);
+    if (Array.isArray(arr)) {
+      const hit = arr.find(a => a.id === axisId);
+      if (hit) return S.lang() === "vi" ? (hit.name_vi || hit.name_en) : (hit.name_en || hit.name_vi);
+    }
+    return axisId || "";
+  }
+
+  function gateMeta(kind, gateId) {
+    const mp = DATA && DATA.lookups && (kind === "build" ? DATA.lookups.build_gates : DATA.lookups.content_gates);
+    return (mp && mp[gateId]) || null;
+  }
+
+  function gateLabel(kind, gateId) {
+    const gm = gateMeta(kind, gateId);
+    if (!gm) return gateId;
+    return S.lang() === "vi" ? (gm.label_vi || gm.label_en) : (gm.label_en || gm.label_vi);
+  }
+
+  function mimicMeta(mr) {
+    const mp = DATA && DATA.lookups && DATA.lookups.mimic_ratings;
+    return (mp && mp[mr]) || null;
+  }
+
+  function mimicLabel(mr) {
+    const m = mimicMeta(mr);
+    if (!m) return mr || "";
+    return S.lang() === "vi" ? (m.name_vi || m.name_en) : (m.name_en || m.name_vi);
+  }
+
+  function mimicDesc(mr) {
+    const m = mimicMeta(mr);
+    if (!m) return "";
+    return S.lang() === "vi" ? (m.desc_vi || m.desc_en) : (m.desc_en || m.desc_vi);
+  }
+
+  function focalTagLabel(ft) {
+    if (!ft) return t("Unfocused", "Chưa tụ hướng");
+    const pair = FOCAL_TAG_LABELS[ft];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return ft.charAt(0).toUpperCase() + ft.slice(1).replace(/_/g, " ");
+  }
+
+  function getBuildSyn(c) {
+    return (c && c.build_audit && c.build_audit.syn) || null;
+  }
+
+  function statureMeta(st) {
+    const mp = DATA && DATA.lookups && DATA.lookups.stature_badges;
+    return (mp && mp[st]) || null;
+  }
+
+  function statureLabel(st) {
+    const m = statureMeta(st);
+    if (m) return S.lang() === "vi" ? (m.name_vi || m.name_en) : (m.name_en || m.name_vi);
+    const pair = STATURE_SHORT_LABELS[st];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return st || "";
+  }
+
+  function statureShortLabel(st) {
+    const pair = STATURE_SHORT_LABELS[st];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return statureLabel(st);
+  }
+
+  function statureDesc(st) {
+    const m = statureMeta(st);
+    if (!m) return "";
+    return S.lang() === "vi" ? (m.desc_vi || m.desc_en) : (m.desc_en || m.desc_vi);
+  }
+
+  function roleLabel(rl) {
+    const mp = DATA && DATA.lookups && DATA.lookups.role_tags;
+    const m = mp && mp[rl];
+    if (m) return S.lang() === "vi" ? (m.name_vi || m.name_en) : (m.name_en || m.name_vi);
+    const pair = ROLE_LABELS[rl];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return rl || "";
+  }
+
+  function devBadgeLabel(db) {
+    const mp = DATA && DATA.lookups && DATA.lookups.dev_badges;
+    const m = mp && mp[db];
+    if (m) return S.lang() === "vi" ? (m.name_vi || m.name_en) : (m.name_en || m.name_vi);
+    return String(db || "").replace(/_/g, " ");
+  }
+
+  function devBadgeDesc(db) {
+    const mp = DATA && DATA.lookups && DATA.lookups.dev_badges;
+    const m = mp && mp[db];
+    if (!m) return "";
+    return S.lang() === "vi" ? (m.desc_vi || m.desc_en) : (m.desc_en || m.desc_vi);
+  }
+
+  function fmtCraftScore(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return "0.0";
+    return n.toFixed(1);
+  }
+
+  function humanizeSlug(slug) {
+    return String(slug || "")
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\b\w/g, ch => ch.toUpperCase());
+  }
+
+  function resolveBuildArtName(aid) {
+    const adef = DATA && DATA.lookups && DATA.lookups.arts && DATA.lookups.arts[aid];
+    if (adef) return S.pick(adef, "name") || aid;
+    return humanizeSlug(aid);
+  }
+
+  function resolveBuildSetName(sid, c) {
+    const sets = c && c.build && Array.isArray(c.build.sets) ? c.build.sets : [];
+    const hit = sets.find(s => s.id === sid);
+    if (hit) return S.pick(hit, "name") || sid;
+    return humanizeSlug(sid);
+  }
+
+  function resolveBuildItemName(nid, c) {
+    const gear = c && c.build && Array.isArray(c.build.gear) ? c.build.gear : [];
+    const hit = gear.find(g => g.id === nid);
+    if (hit) return S.pick(hit, "name") || nid;
+    return humanizeSlug(nid);
+  }
+
+  function resolveBuildTechName(tid, c) {
+    if (c && c.build) {
+      if (c.build.main_technique && c.build.main_technique.id === tid) {
+        return S.pick(c.build.main_technique, "name") || tid;
+      }
+      const aux = Array.isArray(c.build.aux_techniques) ? c.build.aux_techniques : [];
+      const hit = aux.find(a => a.id === tid);
+      if (hit) return S.pick(hit, "name") || tid;
+    }
+    return humanizeSlug(tid);
+  }
+
+  function formatSynergyToken(tok) {
+    const raw = String(tok || "").trim();
+    const isVi = S.lang() === "vi";
+    if (!raw) return "";
+    if (raw.startsWith("stack:")) {
+      const parts = raw.split(":");
+      const el = focalTagLabel(parts[1] || "");
+      const kd = parts[2] === "buff" ? t("Buff", "Cường Hóa") : t("Debuff", "Suy Yếu");
+      return isVi ? `${kd} ${el}` : `${el} ${kd}`;
+    }
+    if (raw.startsWith("status:")) {
+      const st = raw.slice(7);
+      return isVi ? `Trạng thái: ${humanizeSlug(st)}` : `${humanizeSlug(st)}`;
+    }
+    if (raw.startsWith("counter:")) {
+      const co = raw.slice(8);
+      return isVi ? `Tích tầng: ${humanizeSlug(co)}` : `${humanizeSlug(co)} Counter`;
+    }
+    if (raw.startsWith("state:")) {
+      const st = raw.slice(6);
+      return isVi ? `Thế: ${humanizeSlug(st)}` : `${humanizeSlug(st)} State`;
+    }
+    if (raw === "event:heal") return t("Heal Trigger", "Kích Trị Liệu");
+    if (raw === "event:shield") return t("Shield / Ward", "Hộ Thuẫn");
+    if (raw === "event:qi") return t("Qi Economy", "Linh Lực");
+    if (raw === "event:soul_hit") return t("Soul Hit", "Thần Hồn");
+    if (raw === "event:companion" || raw === "companion") return t("Companion", "Linh Thú");
+    if (raw === "combat_rewire") return t("Combat Rewire", "Đổi Nhịp Chiến Đấu");
+    if (raw === "item_trigger") return t("Relic Trigger", "Kích Pháp Bảo");
+    if (raw === "stack_alias") return t("Elemental Bridge", "Chuyển Hóa Tầng");
+    if (raw === "keystone_rewire") return t("Keystone Rewire", "Cơ Chế Keystone");
+    return humanizeSlug(raw);
+  }
+
+  function resolveSynergyNode(nodeStr, c) {
+    const s = String(nodeStr || "").trim();
+    if (s.startsWith("set:")) return resolveBuildSetName(s.slice(4), c);
+    if (s.startsWith("item:")) return resolveBuildItemName(s.slice(5), c);
+    if (s.startsWith("ks:")) return s.slice(3);
+    if (s.startsWith("tech_eff:")) return s.slice(9);
+    if (s.startsWith("tech:")) return resolveBuildTechName(s.slice(5), c);
+    return resolveBuildArtName(s);
+  }
+
+  function formatSynergyLink(rawLink, c) {
+    const raw = String(rawLink || "").trim();
+    if (!raw) return null;
+    if (raw.startsWith("bridge:")) {
+      const body = raw.slice(7);
+      const arrowIdx = body.indexOf("->");
+      const left = arrowIdx !== -1 ? body.slice(0, arrowIdx) : body;
+      const right = arrowIdx !== -1 ? body.slice(arrowIdx + 2) : "";
+      const parts = left.split(":");
+      const bType = parts[0] || "";
+      let text = "";
+      if (bType === "set") {
+        const sName = resolveBuildSetName(parts[1] || "", c);
+        const effName = parts.slice(2).join(":");
+        const tokLbl = formatSynergyToken(right);
+        text = `${sName}${effName ? " (" + effName + ")" : ""}${tokLbl ? " → " + tokLbl : ""}`;
+      } else if (bType === "item") {
+        const iName = resolveBuildItemName(parts[1] || "", c);
+        const effName = parts.slice(2).join(":");
+        const tokLbl = formatSynergyToken(right);
+        text = `${iName}${effName ? " (" + effName + ")" : ""}${tokLbl ? " → " + tokLbl : ""}`;
+      } else if (bType === "item_art") {
+        const iName = resolveBuildItemName(parts[1] || "", c);
+        const aName = resolveBuildArtName(right);
+        text = `${iName} → ${aName}`;
+      } else if (bType === "keystone") {
+        const kName = parts.slice(1).join(":");
+        const tokLbl = formatSynergyToken(right);
+        text = `${kName}${tokLbl ? " → " + tokLbl : ""}`;
+      } else if (bType === "beast") {
+        const bids = (parts[1] || "").split(",").filter(Boolean);
+        const bNames = bids.map(bid => {
+          const hit = BY_ID.get(bid);
+          return hit ? hit.name : humanizeSlug(bid);
+        }).join(", ");
+        text = `${bNames || t("Spirit Beast", "Linh Thú")} → ${formatSynergyToken(right || "companion")}`;
+      } else if (bType === "tech") {
+        const tName = resolveBuildTechName(parts[1] || "", c);
+        const effName = parts.slice(2).join(":");
+        text = effName ? `${tName} → ${effName}` : tName;
+      } else {
+        text = body.replace(/->/g, " → ");
+      }
+      return { kind: "bridge", badge: t("Bridge", "Cầu Nối"), text, raw };
+    }
+    if (raw.startsWith("cross:") || raw.startsWith("chain:")) {
+      const isCross = raw.startsWith("cross:");
+      const body = raw.slice(6);
+      const m = body.match(/^(.+?)->(.+?)(?:\s+\(([^)]+)\))?$/);
+      if (m) {
+        const prod = resolveSynergyNode(m[1], c);
+        const cons = resolveSynergyNode(m[2], c);
+        const tok = m[3] ? formatSynergyToken(m[3]) : "";
+        const text = tok ? `${prod} → ${tok} → ${cons}` : `${prod} → ${cons}`;
+        return {
+          kind: isCross ? "cross" : "chain",
+          badge: isCross ? t("Cross-Layer", "Liên Tầng") : t("Combo", "Liên Chiêu"),
+          text,
+          raw
+        };
+      }
+    }
+    if (raw.startsWith("loop:")) {
+      const body = raw.slice(5);
+      let text = humanizeSlug(body);
+      if (body === "resource_economy") text = t("Qi / HP Resource Economy", "Kinh Tế Linh Lực / HP");
+      else if (body === "echo_recast_combo") text = t("Echo / Recast Combo Engine", "Vòng Liên Kích / Vọng Âm");
+      else if (body === "reactive_defense") text = t("Reactive Defense → Offense", "Phòng Thủ → Phản Kích");
+      else if (body.startsWith("coexisting_stances(")) {
+        const inner = body.slice(19, body.endsWith(")") ? -1 : undefined);
+        const names = inner.split(",").filter(Boolean).map(resolveBuildArtName).join(" + ");
+        text = `${t("Coexisting Stances", "Song Chiến Thế")}: ${names}`;
+      }
+      return { kind: "loop", badge: t("Loop", "Vòng Lặp"), text, raw };
+    }
+    return { kind: "chain", badge: t("Synergy", "Phối Hợp"), text: raw.replace(/->/g, " → "), raw };
+  }
+
+  function hasBuildCraft(c, syn) {
+    return Boolean(syn && c && c.kind === "cast" && c.alive && syn.mr !== "unauthored");
+  }
+
+  function buildCraftTooltip(c, syn) {
+    if (!syn) return "";
+    const isVi = S.lang() === "vi";
+    const wCount = Array.isArray(syn.warns) ? syn.warns.length : 0;
+    const p0Count = Array.isArray(syn.warns) ? syn.warns.filter(w => w.sev === "P0").length : 0;
+    const warnPart = wCount > 0
+      ? (isVi ? ` · ${p0Count > 0 ? p0Count + " bẫy P0 / " : ""}${wCount} cảnh báo` : ` · ${p0Count > 0 ? p0Count + " P0 / " : ""}${wCount} warn(s)`)
+      : (isVi ? " · 0 cảnh báo" : " · 0 warnings");
+    return isVi
+      ? `v3.1 Craft ${fmtCraftScore(syn.craft)}/10 (${mimicLabel(syn.mr)}) · Phối Hợp ${fmtCraftScore(syn.syn)} / Thực Chiến ${fmtCraftScore(syn.via)} / Mạch Lạc ${fmtCraftScore(syn.clr)} · Vị Thế: ${statureLabel(syn.stature)}${warnPart}`
+      : `v3.1 Craft ${fmtCraftScore(syn.craft)}/10 (${mimicLabel(syn.mr)}) · Synergy ${fmtCraftScore(syn.syn)} / Viability ${fmtCraftScore(syn.via)} / Clarity ${fmtCraftScore(syn.clr)} · Stature: ${statureLabel(syn.stature)}${warnPart}`;
+  }
+
+  function panelAdvisorsList() {
+    const arr = DATA && DATA.lookups && DATA.lookups.panel_advisors;
+    if (Array.isArray(arr) && arr.length) return arr;
+    return [
+      { id: "lore-advisor", code: "Lore", name_en: "Lore & Xianxia Advisor", name_vi: "Cố Vấn Bối Cảnh & Tiên Hiệp", role_en: "", role_vi: "" },
+      { id: "game-master", code: "GM", name_en: "Game Master & World Balance", name_vi: "Quản Trò & Cân Bằng Thế Giới", role_en: "", role_vi: "" },
+      { id: "poe-vet", code: "PoE", name_en: "PoE Theorycrafter", name_vi: "Chuyên Gia Cơ Chế (PoE)", role_en: "", role_vi: "" },
+      { id: "sts-vet", code: "StS", name_en: "Slay the Spire Strategist", name_vi: "Chiến Lược Gia Vòng Chiêu (StS)", role_en: "", role_vi: "" },
+      { id: "autobattler-vet", code: "AB", name_en: "Autobattler AI & Tactics Specialist", name_vi: "Chuyên Gia Tự Chiến & Trận Đồ (AB)", role_en: "", role_vi: "" }
+    ];
+  }
+
+  function panelGradeMeta(grade) {
+    const mp = DATA && DATA.lookups && DATA.lookups.panel_grades;
+    return (mp && mp[grade]) || null;
+  }
+
+  function panelGradeLabel(grade) {
+    const gm = panelGradeMeta(grade);
+    if (!gm) return `Grade ${grade}`;
+    return S.lang() === "vi" ? (gm.name_vi || gm.name_en) : (gm.name_en || gm.name_vi);
+  }
+
+  function panelVerdictLabel(v) {
+    const pair = PANEL_VERDICT_LABELS[v];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return v || "";
+  }
+
+  function panelGroupLabel(grp) {
+    const pair = PANEL_GROUP_LABELS[grp];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return grp || "";
+  }
+
+  function fmtAdvScore(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return "—";
+    return n.toFixed(1);
+  }
+
+  function getPanelComposite(pr) {
+    if (!pr) return NaN;
+    const val = pr.composite != null ? pr.composite : pr.score;
+    return Number(val);
+  }
+
+  function getAdvScore(rv) {
+    if (!rv) return NaN;
+    return Number(rv.score != null ? rv.score : rv.s);
+  }
+
+  function getAdvVerdict(rv) {
+    if (!rv) return "";
+    return String(rv.verdict != null ? rv.verdict : (rv.v || ""));
+  }
+
+  function getV2FullReview(charId) {
+    const store = window.BUILD_REVIEWS_V2_DATA;
+    if (!store || !store.builds || !charId) return null;
+    return store.builds[charId] || null;
+  }
+
+  function formatReviewProse(raw) {
+    const safe = esc(String(raw || ""));
+    return safe
+      .replace(/`([^`\n]+)`/g, '<code class="panel-inline-code">$1</code>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[\s(—–\-\/'"“‘])\*([^\s*\n](?:[^*\n]*?[^\s*\n])?)\*(?=$|[\s.,;:!?)\]—–\-\/'"”’])/g, "$1<em>$2</em>");
+  }
+
+  function renderProseParagraphs(raw, paraCls) {
+    const txt = String(raw || "").trim();
+    if (!txt) return "";
+    const cls = paraCls || "panel-dd-p";
+    return txt
+      .split(/\r?\n\s*\r?\n/)
+      .map(p => p.trim())
+      .filter(Boolean)
+      .map(p => `<p class="${cls}">${formatReviewProse(p).replace(/\r?\n/g, "<br>")}</p>`)
+      .join("");
+  }
+
+  function isPolarSplit(pr) {
+    if (!pr) return false;
+    const lore = Number(pr.lore_score);
+    const mech = Number(pr.mech_mean);
+    return Number.isFinite(lore) && Number.isFinite(mech) && Math.abs(lore - mech) >= 2.0;
+  }
+
+  function panelTooltip(pr) {
+    if (!pr) return "";
+    const advs = panelAdvisorsList();
+    const parts = advs.map(a => {
+      const rv = pr.advisors && pr.advisors[a.id];
+      return `${a.code} ${rv ? fmtAdvScore(getAdvScore(rv)) : "—"}`;
+    });
+    const total = (DATA && DATA.counts && DATA.counts.panel_reviewed) || 502;
+    const loreStr = fmtAdvScore(pr.lore_score);
+    const mechStr = fmtAdvScore(pr.mech_mean);
+    const wavePart = pr.wave ? ` · ${pr.wave}` : "";
+    const pitchPart = pr.pitch_count != null
+      ? (S.lang() === "vi" ? ` · ${pr.pitch_count} đề xuất` : ` · ${pr.pitch_count} pitches`)
+      : "";
+    const prefix = S.lang() === "vi"
+      ? `Hội Đồng v2 #${pr.rank}/${total}${wavePart} · Bối cảnh ${loreStr} / Cơ chế ${mechStr}`
+      : `v2 Panel Rank #${pr.rank}/${total}${wavePart} · Lore ${loreStr} / Mech ${mechStr}`;
+    return `${prefix} · ${parts.join(" | ")}${pitchPart}`;
+  }
+
+  function panelDisagreeDisplay(pr) {
+    if (!pr) return "";
+    const advs = panelAdvisorsList();
+    const scored = advs
+      .map(a => ({ code: a.code, s: pr.advisors && pr.advisors[a.id] ? getAdvScore(pr.advisors[a.id]) : NaN }))
+      .filter(x => Number.isFinite(x.s));
+    const lore = Number(pr.lore_score);
+    const mech = Number(pr.mech_mean);
+    const axisNote = (Number.isFinite(lore) && Number.isFinite(mech) && Math.abs(lore - mech) >= 2.0)
+      ? (S.lang() === "vi"
+          ? ` Lệch trục Bối Cảnh (${lore.toFixed(1)}) ↔ Cơ Chế Mech3 (${mech.toFixed(1)}).`
+          : ` Two-axis split: Fantasy/Lore (${lore.toFixed(1)}) vs Mechanical Craft Mech3 (${mech.toFixed(1)}).`)
+      : "";
+    if (scored.length) {
+      let hi = -Infinity;
+      let lo = Infinity;
+      for (const x of scored) {
+        if (x.s > hi) hi = x.s;
+        if (x.s < lo) lo = x.s;
+      }
+      const hiStr = scored.filter(x => Math.abs(x.s - hi) < 1e-6).map(x => `${x.code} (${fmtAdvScore(x.s)})`).join(", ");
+      const loStr = scored.filter(x => Math.abs(x.s - lo) < 1e-6).map(x => `${x.code} (${fmtAdvScore(x.s)})`).join(", ");
+      if (S.lang() === "vi") {
+        return `Phân hóa giữa 5 cố vấn (độ lệch ${Number(pr.spread || 0).toFixed(1)}): cao nhất ${hiStr} ↔ thấp nhất ${loStr}.${axisNote}`;
+      }
+      return `Panel split (spread ${Number(pr.spread || 0).toFixed(1)}): highest ${hiStr} vs lowest ${loStr}.${axisNote}`;
+    }
+    return axisNote.trim();
+  }
+
+  function matchesLevelFilter(val, spec) {
+    if (!spec) return true;
+    const v = Number(val);
+    if (spec.indexOf("-") !== -1) {
+      const parts = spec.split("-");
+      const lo = parseInt(parts[0], 10);
+      const hi = parseInt(parts[1], 10);
+      return v >= lo && v <= hi;
+    }
+    return v === parseInt(spec, 10);
+  }
+
+  function countForLevelSpec(countsMap, spec) {
+    if (!countsMap) return 0;
+    if (spec.indexOf("-") !== -1) {
+      const parts = spec.split("-");
+      const lo = parseInt(parts[0], 10);
+      const hi = parseInt(parts[1], 10);
+      let total = 0;
+      for (let lv = lo; lv <= hi; lv++) total += Number(countsMap[String(lv)] || 0);
+      return total;
+    }
+    return Number(countsMap[String(spec)] || 0);
   }
 
   function traitDisplayName(tr) {
@@ -986,6 +3265,35 @@
     if (c.heroine) parts.push("heroine", "hồng nhan");
     if (c.romanceable) parts.push("romanceable", "đạo lữ", "dao lu");
     if (c.portraits && c.portraits.length > 1) parts.push("multi portrait", "nhiều chân dung");
+    if (c.content_level != null) parts.push("cl" + c.content_level, "content lv " + c.content_level);
+    if (c.build_level != null) parts.push("bl" + c.build_level, "build lv " + c.build_level);
+    const syn = getBuildSyn(c);
+    if (syn) {
+      parts.push(syn.mr, syn.stature || "", syn.role || "");
+      if (syn.mr === "trap") parts.push("trap", "anti-synergy", "cạm bẫy", "lệch khớp");
+      if (syn.mr === "apex") parts.push("apex", "mimicable", "đỉnh phong");
+      if (syn.stature) parts.push(statureLabel(syn.stature));
+      if (Array.isArray(syn.db)) parts.push(...syn.db);
+      if (Array.isArray(syn.warns)) {
+        for (const w of syn.warns) parts.push(w.id, w.sev, w.fix);
+      }
+      if (syn.ft) {
+        parts.push(syn.ft);
+        const ftPair = FOCAL_TAG_LABELS[syn.ft];
+        if (ftPair) parts.push(ftPair.en, ftPair.vi);
+      }
+    }
+    if (c.panel_review) {
+      const pr = c.panel_review;
+      parts.push(
+        "panel", "panel reviewed", "panel v2", "v2", "roundtable", "hội đồng",
+        "grade " + pr.grade, "hạng " + pr.grade,
+        pr.verdict, pr.group, pr.wave || "", "rank #" + pr.rank
+      );
+      if (Number(pr.spread) >= 2.5) parts.push("split", "spread", "phân hóa");
+      const vdPair = PANEL_VERDICT_LABELS[pr.verdict];
+      if (vdPair) parts.push(vdPair.en, vdPair.vi);
+    }
     if (c.build) {
       parts.push(c.build.archetype);
       if (c.build.canonical_dao) {
@@ -1063,9 +3371,27 @@
 
   function updateFlagToggleButtons() {
     const ct = (DATA && DATA.counts) || {};
+    const bPanel = document.getElementById("togglePanelReviewed");
     const bHer = document.getElementById("toggleHeroine");
     const bRom = document.getElementById("toggleRomanceable");
     const bMp = document.getElementById("toggleMultiPortrait");
+    if (bPanel) {
+      const panelActive = Boolean(state.panelGrade);
+      bPanel.classList.toggle("active", panelActive);
+      bPanel.setAttribute("aria-pressed", String(panelActive));
+      let panelLabel = t("Panel v2", "Hội Đồng v2");
+      let panelCnt = Number(ct.panel_reviewed || 0);
+      if (state.panelGrade === "split") {
+        panelLabel = t("Panel Split ≥2.5", "Phân Hóa ≥2.5");
+        panelCnt = DATA && Array.isArray(DATA.characters)
+          ? DATA.characters.filter(ch => ch.panel_review && Number(ch.panel_review.spread) >= 2.5).length
+          : 0;
+      } else if (state.panelGrade && state.panelGrade !== "reviewed") {
+        panelLabel = `${t("Panel v2 Grade", "Hội Đồng Hạng")} ${state.panelGrade}`;
+        panelCnt = Number((ct.by_panel_grade && ct.by_panel_grade[state.panelGrade]) || 0);
+      }
+      bPanel.innerHTML = `★ ${esc(panelLabel)} <span class="pill-cnt">${fmtNum(panelCnt)}</span>`;
+    }
     if (bHer) {
       bHer.classList.toggle("active", state.heroineOnly);
       bHer.setAttribute("aria-pressed", String(state.heroineOnly));
@@ -1080,6 +3406,12 @@
       bMp.classList.toggle("active", state.multiPortraitOnly);
       bMp.setAttribute("aria-pressed", String(state.multiPortraitOnly));
       bMp.innerHTML = `▣ ${esc(t("Multiple Portraits", "Nhiều chân dung"))} <span class="pill-cnt">${fmtNum(ct.multi_portrait || 0)}</span>`;
+    }
+    const bDepth = document.getElementById("toggleDepthOverview");
+    if (bDepth) {
+      bDepth.classList.toggle("active", state.depthOverviewOpen);
+      bDepth.setAttribute("aria-pressed", String(state.depthOverviewOpen));
+      bDepth.innerHTML = `▤ ${esc(t("Depth Matrix 0–10", "Thống Kê Chiều Sâu 0–10"))}`;
     }
   }
 
@@ -1159,6 +3491,117 @@
     ].map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
     tierSel.value = state.tier;
 
+    const byCl = (DATA.counts && DATA.counts.by_content_level) || {};
+    const clSel = document.getElementById("filterContentLevel");
+    const clRanges = [
+      ["8-10", t("CL 8–10 · Major & Flagship", "ND 8–10 · Quan Trọng & Hạt Nhân")],
+      ["5-7", t("CL 5–7 · Voiced & Storied", "ND 5–7 · Có Thoại & Cốt Truyện")],
+      ["1-4", t("CL 1–4 · Roster & Profiled", "ND 1–4 · Sơ Khai & Có Nét")]
+    ];
+    const clExactOpts = [];
+    for (let lv = 10; lv >= 1; lv--) {
+      const cnt = Number(byCl[String(lv)] || 0);
+      clExactOpts.push(`<option value="${lv}">${esc(`CL ${lv} · ${levelTitle("content", lv)} (${fmtNum(cnt)})`)}</option>`);
+    }
+    clSel.innerHTML =
+      `<option value="">${esc(t("All Content Lv", "Tất cả Mức Nội Dung"))}</option>` +
+      `<optgroup label="${esc(t("Content Ranges", "Nhóm Mức Nội Dung"))}">` +
+      clRanges.map(([v, lbl]) => `<option value="${v}">${esc(`${lbl} (${fmtNum(countForLevelSpec(byCl, v))})`)}</option>`).join("") +
+      `</optgroup>` +
+      `<optgroup label="${esc(t("Exact Content Level (1–10)", "Mức Nội Dung Cụ Thể (1–10)"))}">` +
+      clExactOpts.join("") +
+      `</optgroup>`;
+    clSel.value = state.contentLevel;
+
+    const byBl = (DATA.counts && DATA.counts.by_build_level) || {};
+    const blSel = document.getElementById("filterBuildLevel");
+    const blRanges = [
+      ["8-10", t("Depth 8–10 · Flagship & Masterwork", "Độ Sâu 8–10 · Thủ Lĩnh & Chí Tôn")],
+      ["4-7", t("Depth 4–7 · Crafted & Custom", "Độ Sâu 4–7 · Biên Soạn & Chuyên Sâu")],
+      ["1-3", t("Depth 1–3 · Skeleton & Multi-Piece", "Độ Sâu 1–3 · Sơ Khai & Cơ Bản")],
+      ["0", t("Depth 0 · Historical / Unauthored", "Độ Sâu 0 · Cố Nhân / Chưa Biên Soạn")]
+    ];
+    const blExactOpts = [];
+    for (let lv = 10; lv >= 0; lv--) {
+      const cnt = Number(byBl[String(lv)] || 0);
+      blExactOpts.push(`<option value="${lv}">${esc(`BL ${lv} · ${levelTitle("build", lv)} (${fmtNum(cnt)})`)}</option>`);
+    }
+    blSel.innerHTML =
+      `<option value="">${esc(t("All Build Depth (Authoring)", "Tất cả Độ Sâu Biên Soạn"))}</option>` +
+      `<optgroup label="${esc(t("Authoring Depth (Not Quality)", "Nhóm Độ Sâu Biên Soạn (Không phải Chất Lượng)"))}">` +
+      blRanges.map(([v, lbl]) => `<option value="${v}">${esc(`${lbl} (${fmtNum(countForLevelSpec(byBl, v))})`)}</option>`).join("") +
+      `</optgroup>` +
+      `<optgroup label="${esc(t("Exact Build Depth (0–10)", "Độ Sâu Biên Soạn Cụ Thể (0–10)"))}">` +
+      blExactOpts.join("") +
+      `</optgroup>`;
+    blSel.value = state.buildLevel;
+
+    const byMr = (DATA.counts && DATA.counts.by_mimic_rating) || {};
+    const mimicSel = document.getElementById("filterMimic");
+    if (mimicSel) {
+      const mimicShortLabels = {
+        apex: { en: "✦ Apex (v3.1)", vi: "✦ Đỉnh Phong (v3.1)" },
+        high: { en: "High (v3.1)", vi: "Rất Đáng Học (v3.1)" },
+        solid: { en: "Solid (v3.1)", vi: "Ổn Định (v3.1)" },
+        partial: { en: "Partial (v3.1)", vi: "Khung Sơ Bộ (v3.1)" },
+        trap: { en: "⚠ Trap / P0 Lint", vi: "⚠ Cạm Bẫy / Lỗi P0" },
+        unauthored: { en: "Unauthored", vi: "Chưa Biên Soạn" }
+      };
+      mimicSel.innerHTML =
+        `<option value="">${esc(t("All v3.1 Mimic Tiers", "Tất cả Hạng Đáng Học v3.1"))}</option>` +
+        MIMIC_ORDER.map(rk => {
+          const cnt = Number(byMr[rk] || 0);
+          const lblObj = mimicShortLabels[rk];
+          const lbl = lblObj ? t(lblObj.en, lblObj.vi) : mimicLabel(rk);
+          return `<option value="${rk}">${esc(`${lbl} (${fmtNum(cnt)})`)}</option>`;
+        }).join("");
+      mimicSel.value = state.mimic;
+    }
+
+    const bySt = (DATA.counts && DATA.counts.by_stature) || {};
+    const pfCnt = (DATA.counts && DATA.counts.preflight_warnings) || {};
+    const statureSel = document.getElementById("filterStature");
+    if (statureSel) {
+      const warnBuilds = Array.isArray(DATA.characters)
+        ? DATA.characters.filter(ch => {
+            const s = getBuildSyn(ch);
+            return s && Array.isArray(s.warns) && s.warns.length > 0;
+          }).length
+        : 0;
+      statureSel.innerHTML =
+        `<option value="">${esc(t("All Stature / Lints", "Tất cả Vị Thế / Cảnh Báo"))}</option>` +
+        `<optgroup label="${esc(t("v3.1 Stature Badges", "Huy Hiệu Vị Thế v3.1"))}">` +
+        STATURE_ORDER.map(sk => {
+          const cnt = Number(bySt[sk] || 0);
+          return `<option value="${sk}">${esc(`${statureLabel(sk)} (${fmtNum(cnt)})`)}</option>`;
+        }).join("") +
+        `</optgroup>` +
+        `<optgroup label="${esc(t("Pre-Flight Lint Warnings", "Cảnh Báo Tiền Kiểm"))}">` +
+        `<option value="__p0">${esc(`⚠ ${t("Has P0 Trap", "Có Bẫy P0")} (${fmtNum(pfCnt.p0_builds || 0)})`)}</option>` +
+        `<option value="__p1">${esc(`▲ ${t("Has P1 Warning", "Có Cảnh Báo P1")} (${fmtNum(pfCnt.p1_builds || 0)})`)}</option>` +
+        `<option value="__warn">${esc(`${t("Any P0 / P1 Warning", "Mọi Cảnh Báo P0 / P1")} (${fmtNum(warnBuilds)})`)}</option>` +
+        `</optgroup>`;
+      statureSel.value = state.stature;
+    }
+
+    const panelSel = document.getElementById("filterPanelGrade");
+    if (panelSel) {
+      const byPg = (DATA.counts && DATA.counts.by_panel_grade) || {};
+      const panelTotal = Number((DATA.counts && DATA.counts.panel_reviewed) || 0);
+      const splitCnt = Array.isArray(DATA.characters)
+        ? DATA.characters.filter(ch => ch.panel_review && Number(ch.panel_review.spread) >= 2.5).length
+        : 0;
+      panelSel.innerHTML =
+        `<option value="">${esc(t("All Panel v2 Grades", "Tất cả Hạng Hội Đồng v2"))}</option>` +
+        `<option value="reviewed">${esc(`★ ${t("All v2 Reviewed", "Toàn bộ Hội Đồng v2")} (${fmtNum(panelTotal)})`)}</option>` +
+        `<option value="split">${esc(`⚡ ${t("High Spread ≥2.5", "Phân Hóa Cao ≥2.5")} (${fmtNum(splitCnt)})`)}</option>` +
+        PANEL_GRADE_ORDER.map(g => {
+          const cnt = Number(byPg[g] || 0);
+          return `<option value="${g}">${esc(`${panelGradeLabel(g)} (${fmtNum(cnt)})`)}</option>`;
+        }).join("");
+      panelSel.value = state.panelGrade;
+    }
+
     const elemSel = document.getElementById("filterElement");
     elemSel.innerHTML =
       `<option value="">${esc(t("All Root Elements", "Tất cả Linh Căn"))}</option>` +
@@ -1206,6 +3649,14 @@
     const sortSel = document.getElementById("sortSelect");
     sortSel.innerHTML = [
       ["rank", t("Sort: Rank / Power", "Sắp xếp: Thứ hạng / Chiến lực")],
+      ["v3_craft", t("Sort: v3.1 Craft Score", "Sắp xếp: Điểm Craft v3.1")],
+      ["v3_synergy", t("Sort: v3.1 Synergy", "Sắp xếp: Điểm Phối Hợp v3.1")],
+      ["content_level", t("Sort: Content Level", "Sắp xếp: Mức Nội Dung")],
+      ["build_level", t("Sort: Build Depth (Authoring)", "Sắp xếp: Độ Sâu Biên Soạn")],
+      ["panel_score", t("Sort: Panel v2 Composite", "Sắp xếp: Điểm Hội Đồng v2")],
+      ["panel_lore", t("Sort: Panel Lore / Fantasy", "Sắp xếp: Điểm Bối Cảnh (Lore)")],
+      ["panel_mech", t("Sort: Panel Mech3 Craft", "Sắp xếp: Điểm Cơ Chế (Mech3)")],
+      ["panel_spread", t("Sort: Panel Spread (Split)", "Sắp xếp: Độ Lệch Hội Đồng")],
       ["name", t("Sort: Name", "Sắp xếp: Tên")],
       ["age", t("Sort: Age", "Sắp xếp: Tuổi")],
       ["ties", t("Sort: Ties", "Sắp xếp: Quan hệ")],
@@ -1221,6 +3672,139 @@
       ["99999", t("Show All", "Hiện tất cả")]
     ].map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
     psSel.value = String(state.pageSize);
+  }
+
+  function renderDepthOverview() {
+    const strip = document.getElementById("depthOverviewStrip");
+    if (!strip || !DATA) return;
+    strip.hidden = !state.depthOverviewOpen;
+    if (!state.depthOverviewOpen) return;
+
+    const ct = DATA.counts || {};
+    const byCl = ct.by_content_level || {};
+    const byBl = ct.by_build_level || {};
+    const unauthTotal = Number(ct.unauthored_procedural || 0);
+    const unauthByRealm = ct.unauthored_by_realm || {};
+    const timedArrivals = Number(ct.timed_arrivals || 0);
+    const blZeroAuth = Number(byBl["0"] || 0);
+    const blZeroProc = Number(byBl["0_procedural"] || unauthTotal);
+
+    const realmAbbrev = [
+      ["luyen_khi", "LK", "Luyện Khí"],
+      ["truc_co", "TC", "Trúc Cơ"],
+      ["ket_dan", "KD", "Kết Đan"],
+      ["nguyen_anh", "NA", "Nguyên Anh"],
+      ["hoa_than", "HT", "Hóa Thần"]
+    ];
+    const realmBreakdownShort = realmAbbrev
+      .map(([rid, abbr]) => `${fmtNum(unauthByRealm[rid] || 0)} ${abbr}`)
+      .join(" · ");
+    const realmBreakdownFull = realmAbbrev
+      .map(([rid, abbr, viName]) => `${fmtNum(unauthByRealm[rid] || 0)} ${S.lang() === "vi" ? viName : abbr}`)
+      .join(" · ");
+
+    const procTip = S.lang() === "vi"
+      ? `Cấp 0 · Chưa biên soạn: ${fmtNum(unauthTotal)} NPC sinh ngẫu nhiên ngoài world_history.json (${realmBreakdownFull}) · ${timedArrivals} nhân vật xuất hiện theo niên đại`
+      : `Lv 0 · Unauthored: ${fmtNum(unauthTotal)} procedural world-fill NPCs outside world_history.json (${realmBreakdownShort}) · ${timedArrivals} mid-game timed arrivals`;
+
+    const clChips = [
+      `<span class="depth-chip depth-chip-proc lv-band-0" title="${esc(procTip)}">Lv 0 <span class="depth-chip-cnt">${fmtNum(unauthTotal)}</span> <span class="depth-chip-sub">${esc(t("proc", "ngẫu nhiên"))}</span></span>`
+    ];
+    for (let lv = 1; lv <= 10; lv++) {
+      const cnt = Number(byCl[String(lv)] || 0);
+      const isAct = state.contentLevel === String(lv);
+      const tip = `${t("Content Lv", "Nội Dung Cấp")} ${lv}: ${levelTitle("content", lv)} (${fmtNum(cnt)})`;
+      clChips.push(
+        `<button type="button" class="depth-chip lv-band-${levelBand(lv)}${isAct ? " active" : ""}${cnt === 0 ? " is-zero" : ""}" data-cl-chip="${lv}" aria-pressed="${isAct}" title="${esc(tip)}">Lv ${lv} <span class="depth-chip-cnt">${fmtNum(cnt)}</span></button>`
+      );
+    }
+
+    const blZeroTip = S.lang() === "vi"
+      ? `Độ Sâu Biên Soạn Cấp 0 (KHÔNG phải chất lượng): ${fmtNum(blZeroAuth)} cố nhân/lịch sử không có lối tu + ${fmtNum(blZeroProc)} NPC ngẫu nhiên. Nhấn để lọc.`
+      : `Build Depth (Authoring, NOT Quality) Lv 0: ${fmtNum(blZeroAuth)} historical/dead cast without builds + ${fmtNum(blZeroProc)} procedural NPCs. Click to filter.`;
+    const blZeroAct = state.buildLevel === "0";
+    const blChips = [
+      `<button type="button" class="depth-chip lv-band-0${blZeroAct ? " active" : ""}" data-bl-chip="0" aria-pressed="${blZeroAct}" title="${esc(blZeroTip)}">BL 0 <span class="depth-chip-cnt">${fmtNum(blZeroAuth)}</span> <span class="depth-chip-sub">+${fmtNum(blZeroProc)}</span></button>`
+    ];
+    for (let lv = 1; lv <= 10; lv++) {
+      const cnt = Number(byBl[String(lv)] || 0);
+      const isAct = state.buildLevel === String(lv);
+      const tip = `${t("Build Depth (Authoring) BL", "Độ Sâu Biên Soạn BL")} ${lv}: ${levelTitle("build", lv)} (${fmtNum(cnt)})`;
+      blChips.push(
+        `<button type="button" class="depth-chip lv-band-${levelBand(lv)}${isAct ? " active" : ""}${cnt === 0 ? " is-zero" : ""}" data-bl-chip="${lv}" aria-pressed="${isAct}" title="${esc(tip)}">BL ${lv} <span class="depth-chip-cnt">${fmtNum(cnt)}</span></button>`
+      );
+    }
+
+    const byMr = ct.by_mimic_rating || {};
+    const bySt = ct.by_stature || {};
+    const v3MimicChips = ["apex", "high", "solid", "partial", "trap"].map(rk => {
+      const cnt = Number(byMr[rk] || 0);
+      const isAct = state.mimic === rk;
+      const prefix = rk === "apex" ? "✦ " : (rk === "trap" ? "⚠ " : "");
+      return `<button type="button" class="depth-chip badge-mimic-${rk}${isAct ? " active" : ""}" data-mimic-chip="${rk}" aria-pressed="${isAct}" title="${esc(mimicDesc(rk))}">${prefix}${esc(mimicLabel(rk))} <span class="depth-chip-cnt">${fmtNum(cnt)}</span></button>`;
+    });
+    const statureQuickChips = ["OVERTUNED", "HOT", "UNDERSTATURED", "UNDERPOWERED"].map(sk => {
+      const cnt = Number(bySt[sk] || 0);
+      const isAct = state.stature === sk;
+      return `<button type="button" class="depth-chip badge-stature-${sk}${isAct ? " active" : ""}" data-stature-chip="${sk}" aria-pressed="${isAct}" title="${esc(statureDesc(sk))}">${esc(statureShortLabel(sk))} <span class="depth-chip-cnt">${fmtNum(cnt)}</span></button>`;
+    });
+
+    const byPg = ct.by_panel_grade || {};
+    const panelTotal = Number(ct.panel_reviewed || 0);
+    const totalPitches = Number(ct.panel_wishlist_pitches || 0);
+    const splitCnt = Array.isArray(DATA.characters)
+      ? DATA.characters.filter(ch => ch.panel_review && Number(ch.panel_review.spread) >= 2.5).length
+      : 0;
+    const panelChips = [
+      `<button type="button" class="depth-chip badge-panel-S${state.panelGrade === "reviewed" ? " active" : ""}" data-panel-chip="reviewed" aria-pressed="${state.panelGrade === "reviewed"}" title="${esc(t(`Filter all ${panelTotal} v2 5-advisor panel reviewed builds`, `Lọc toàn bộ ${panelTotal} lối tu đã qua Hội Đồng v2`))}">★ v2 <span class="depth-chip-cnt">${fmtNum(panelTotal)}</span></button>`
+    ];
+    for (const g of PANEL_GRADE_ORDER) {
+      const cnt = Number(byPg[g] || 0);
+      const isAct = state.panelGrade === g;
+      panelChips.push(
+        `<button type="button" class="depth-chip badge-panel-${g}${isAct ? " active" : ""}${cnt === 0 ? " is-zero" : ""}" data-panel-chip="${g}" aria-pressed="${isAct}" title="${esc(`${panelGradeLabel(g)} (${fmtNum(cnt)})`)}">${g} <span class="depth-chip-cnt">${fmtNum(cnt)}</span></button>`
+      );
+    }
+    panelChips.push(
+      `<button type="button" class="depth-chip badge-panel-split is-polar${state.panelGrade === "split" ? " active" : ""}" data-panel-chip="split" aria-pressed="${state.panelGrade === "split"}" title="${esc(t("Filter builds with high cross-advisor disagreement (spread ≥ 2.5)", "Lọc các lối tu có độ lệch ý kiến cố vấn cao (≥ 2.5)"))}">⚡ ${esc(t("Split ≥2.5", "Lệch ≥2.5"))} <span class="depth-chip-cnt">${fmtNum(splitCnt)}</span></button>`
+    );
+    panelChips.push(
+      `<button type="button" class="depth-chip" id="btnOpenRoundtable" title="${esc(t("Inspect v2 502-build Roundtable & 10,200-pitch Wishlist synthesis", "Xem tổng hợp Hội Đồng v2 (502 lối tu) & 10.200 đề xuất Wishlist"))}">◈ ${esc(t(`Roundtable & ${fmtNum(totalPitches)} Pitches`, `Tổng Hợp Hội Đồng · ${fmtNum(totalPitches)} Đề Xuất`))}</button>`
+    );
+
+    const hasActiveDepth = Boolean(state.contentLevel || state.buildLevel || state.mimic || state.stature || state.panelGrade);
+    const clearBtn = hasActiveDepth
+      ? `<button type="button" class="btn btn-xs" id="btnClearDepthFilters">${esc(t("Clear Level Filters", "Xóa lọc cấp độ"))}</button>`
+      : "";
+
+    strip.innerHTML = `
+      <div class="depth-row">
+        <span class="depth-row-label">${esc(t("Content Lv 0–10", "Nội Dung 0–10"))}</span>
+        <div class="depth-chips">${clChips.join("")}</div>
+      </div>
+      <div class="depth-row">
+        <span class="depth-row-label" title="${esc(t("Authoring Depth — NOT build quality", "Độ Sâu Biên Soạn — KHÔNG phải chất lượng lối tu"))}">${esc(t("Build Depth 0–10", "Độ Sâu Biên Soạn"))}</span>
+        <div class="depth-chips">${blChips.join("")}</div>
+      </div>
+      <div class="depth-row">
+        <span class="depth-row-label">${esc(t("v3.1 Craft & Stature", "Craft & Vị Thế v3.1"))}</span>
+        <div class="depth-chips">${v3MimicChips.join("")}${statureQuickChips.join("")}</div>
+      </div>
+      <div class="depth-row">
+        <span class="depth-row-label">${esc(t("5-Advisor Panel", "Hội Đồng 5 Cố Vấn"))}</span>
+        <div class="depth-chips">${panelChips.join("")}</div>
+      </div>
+      <div class="depth-overview-foot">
+        <div class="depth-foot-notes">
+          <span class="depth-foot-item"><strong>${esc(t("Lv 0 Unauthored", "Cấp 0 Chưa biên soạn"))}:</strong> ${fmtNum(unauthTotal)} ${esc(t("procedural NPCs", "NPC ngẫu nhiên"))} (${esc(realmBreakdownFull)})</span>
+          <span class="depth-foot-item"><strong>${esc(t("Timed Arrivals", "Nhân Vật Niên Đại"))}:</strong> ${fmtNum(timedArrivals)}</span>
+          <span class="depth-foot-item"><strong>${esc(t("BL 0–10", "BL 0–10"))}:</strong> ${esc(t("Authoring Depth (decoupled from v3.1 Craft)", "Độ Sâu Biên Soạn (tách khỏi Craft v3.1)"))}</span>
+        </div>
+        <div class="depth-foot-actions">
+          ${clearBtn}
+        </div>
+      </div>
+    `;
   }
 
   function syncSubbarHeight() {
@@ -1262,6 +3846,37 @@
 
     document.getElementById("filterSect").addEventListener("change", e => { state.sect = e.target.value; state.page = 1; applyFilters(); });
     document.getElementById("filterTier").addEventListener("change", e => { state.tier = e.target.value; state.page = 1; applyFilters(); });
+    document.getElementById("filterContentLevel").addEventListener("change", e => {
+      state.contentLevel = e.target.value;
+      state.page = 1;
+      applyFilters();
+      renderDepthOverview();
+    });
+    document.getElementById("filterBuildLevel").addEventListener("change", e => {
+      state.buildLevel = e.target.value;
+      state.page = 1;
+      applyFilters();
+      renderDepthOverview();
+    });
+    document.getElementById("filterMimic").addEventListener("change", e => {
+      state.mimic = e.target.value;
+      state.page = 1;
+      applyFilters();
+      renderDepthOverview();
+    });
+    document.getElementById("filterStature").addEventListener("change", e => {
+      state.stature = e.target.value;
+      state.page = 1;
+      applyFilters();
+      renderDepthOverview();
+    });
+    document.getElementById("filterPanelGrade").addEventListener("change", e => {
+      state.panelGrade = e.target.value;
+      state.page = 1;
+      updateFlagToggleButtons();
+      applyFilters();
+      renderDepthOverview();
+    });
     document.getElementById("filterElement").addEventListener("change", e => { state.element = e.target.value; state.page = 1; applyFilters(); });
     document.getElementById("filterArchetype").addEventListener("change", e => { state.archetype = e.target.value; state.page = 1; applyFilters(); });
     document.getElementById("filterTrait").addEventListener("change", e => { state.trait = e.target.value; state.page = 1; applyFilters(); renderDossier(); });
@@ -1276,6 +3891,15 @@
       state.pageSize = parseInt(e.target.value, 10) || 48;
       state.page = 1;
       renderContent();
+    });
+    document.getElementById("togglePanelReviewed").addEventListener("click", () => {
+      state.panelGrade = state.panelGrade ? "" : "reviewed";
+      const pSel = document.getElementById("filterPanelGrade");
+      if (pSel) pSel.value = state.panelGrade;
+      state.page = 1;
+      updateFlagToggleButtons();
+      renderDepthOverview();
+      applyFilters();
     });
     document.getElementById("toggleHeroine").addEventListener("click", () => {
       state.heroineOnly = !state.heroineOnly;
@@ -1295,18 +3919,114 @@
       updateFlagToggleButtons();
       applyFilters();
     });
+    document.getElementById("toggleDepthOverview").addEventListener("click", () => {
+      state.depthOverviewOpen = !state.depthOverviewOpen;
+      updateFlagToggleButtons();
+      renderDepthOverview();
+    });
+    document.getElementById("depthOverviewStrip").addEventListener("click", (e) => {
+      const clBtn = e.target.closest("[data-cl-chip]");
+      if (clBtn) {
+        const val = clBtn.dataset.clChip;
+        state.contentLevel = state.contentLevel === val ? "" : val;
+        const sel = document.getElementById("filterContentLevel");
+        if (sel) sel.value = state.contentLevel;
+        state.page = 1;
+        applyFilters();
+        renderDepthOverview();
+        return;
+      }
+      const blBtn = e.target.closest("[data-bl-chip]");
+      if (blBtn) {
+        const val = blBtn.dataset.blChip;
+        state.buildLevel = state.buildLevel === val ? "" : val;
+        const sel = document.getElementById("filterBuildLevel");
+        if (sel) sel.value = state.buildLevel;
+        state.page = 1;
+        applyFilters();
+        renderDepthOverview();
+        return;
+      }
+      const mimicBtn = e.target.closest("[data-mimic-chip]");
+      if (mimicBtn) {
+        const val = mimicBtn.dataset.mimicChip;
+        state.mimic = state.mimic === val ? "" : val;
+        const sel = document.getElementById("filterMimic");
+        if (sel) sel.value = state.mimic;
+        state.page = 1;
+        applyFilters();
+        renderDepthOverview();
+        return;
+      }
+      const statureBtn = e.target.closest("[data-stature-chip]");
+      if (statureBtn) {
+        const val = statureBtn.dataset.statureChip;
+        state.stature = state.stature === val ? "" : val;
+        const sel = document.getElementById("filterStature");
+        if (sel) sel.value = state.stature;
+        state.page = 1;
+        applyFilters();
+        renderDepthOverview();
+        return;
+      }
+      const openRt = e.target.closest("#btnOpenRoundtable");
+      if (openRt) {
+        openRoundtableModal();
+        return;
+      }
+      const panelBtn = e.target.closest("[data-panel-chip]");
+      if (panelBtn) {
+        const val = panelBtn.dataset.panelChip;
+        state.panelGrade = state.panelGrade === val ? "" : val;
+        const sel = document.getElementById("filterPanelGrade");
+        if (sel) sel.value = state.panelGrade;
+        state.page = 1;
+        updateFlagToggleButtons();
+        applyFilters();
+        renderDepthOverview();
+        return;
+      }
+      if (e.target.closest("#btnClearDepthFilters")) {
+        state.contentLevel = "";
+        state.buildLevel = "";
+        state.mimic = "";
+        state.stature = "";
+        state.panelGrade = "";
+        const clSel = document.getElementById("filterContentLevel");
+        const blSel = document.getElementById("filterBuildLevel");
+        const mSel = document.getElementById("filterMimic");
+        const stSel = document.getElementById("filterStature");
+        const pSel = document.getElementById("filterPanelGrade");
+        if (clSel) clSel.value = "";
+        if (blSel) blSel.value = "";
+        if (mSel) mSel.value = "";
+        if (stSel) stSel.value = "";
+        if (pSel) pSel.value = "";
+        state.page = 1;
+        updateFlagToggleButtons();
+        applyFilters();
+        renderDepthOverview();
+      }
+    });
     document.getElementById("btnReset").addEventListener("click", () => {
-      state.search = ""; state.sect = ""; state.tier = ""; state.element = ""; state.archetype = ""; state.trait = "";
+      state.search = ""; state.sect = ""; state.tier = ""; state.contentLevel = ""; state.buildLevel = ""; state.mimic = ""; state.stature = ""; state.panelGrade = "";
+      state.element = ""; state.archetype = ""; state.trait = "";
       state.heroineOnly = false; state.romanceableOnly = false; state.multiPortraitOnly = false;
       state.sort = "rank"; state.tableSortCol = "rank"; state.sortDir = "asc"; state.page = 1;
       sInput.value = ""; sClear.classList.remove("visible");
       document.getElementById("filterSect").value = "";
       document.getElementById("filterTier").value = "";
+      document.getElementById("filterContentLevel").value = "";
+      document.getElementById("filterBuildLevel").value = "";
+      document.getElementById("filterMimic").value = "";
+      document.getElementById("filterStature").value = "";
+      document.getElementById("filterPanelGrade").value = "";
       document.getElementById("filterElement").value = "";
       document.getElementById("filterArchetype").value = "";
       document.getElementById("filterTrait").value = "";
       document.getElementById("sortSelect").value = "rank";
       updateFlagToggleButtons();
+      renderDepthOverview();
       applyFilters();
       renderDossier();
     });
@@ -1335,11 +4055,83 @@
       if (tf) { activateTraitFilter(tf.dataset.traitFilter); return; }
       const jump = e.target.closest("[data-jump]");
       if (jump) { selectChar(jump.dataset.jump, true); return; }
+      const auditTabBtn = e.target.closest("[data-audit-tab]");
+      if (auditTabBtn) {
+        const nextTab = auditTabBtn.dataset.auditTab;
+        if (nextTab === "content" || nextTab === "build" || nextTab === "panel") {
+          state.auditTab = nextTab;
+          renderDossier();
+        }
+        return;
+      }
+      const jumpAudit = e.target.closest("[data-jump-audit]");
+      if (jumpAudit) {
+        const targetTab = jumpAudit.dataset.jumpAudit;
+        if (targetTab === "content" || targetTab === "build" || targetTab === "panel") {
+          state.auditTab = targetTab;
+          renderDossier();
+          const card = document.getElementById("dossierAuditCard");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
+      const jumpAdv = e.target.closest("[data-jump-advisor]");
+      if (jumpAdv) {
+        const aid = jumpAdv.dataset.jumpAdvisor;
+        const det = document.querySelector(`#dossierPanelReview details[data-advisor="${CSS.escape(aid)}"]`);
+        if (det) {
+          det.open = true;
+          det.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
+      const expandAllBtn = e.target.closest("[data-panel-expand-all]");
+      if (expandAllBtn) {
+        const dets = Array.from(document.querySelectorAll("#dossierPanelReview details[data-advisor]"));
+        const allOpen = dets.length > 0 && dets.every(d => d.open);
+        for (const d of dets) d.open = !allOpen;
+        expandAllBtn.textContent = allOpen
+          ? t("Expand All (5)", "Mở Tất Cả (5)")
+          : t("Collapse All", "Thu Gọn Tất Cả");
+        return;
+      }
+      const openRtBtn = e.target.closest("[data-open-roundtable]");
+      if (openRtBtn) {
+        openRoundtableModal();
+        return;
+      }
       const secBtn = e.target.closest("#btnToggleSecret");
       if (secBtn) { state.secretOpen = !state.secretOpen; renderDossier(); return; }
       const langBtn = e.target.closest("[data-evlang]");
       if (langBtn) { state.eventLang = langBtn.dataset.evlang; renderDossier(); }
     });
+
+    const rtModal = document.getElementById("roundtableModal");
+    if (rtModal) {
+      rtModal.addEventListener("click", (e) => {
+        if (e.target === rtModal || e.target.closest("[data-close-roundtable]")) {
+          closeRoundtableModal();
+          return;
+        }
+        const gradeBtn = e.target.closest("[data-rt-grade]");
+        if (gradeBtn) {
+          const val = gradeBtn.dataset.rtGrade || "";
+          state.panelGrade = val;
+          state.sort = "panel_score";
+          state.tableSortCol = "panel_score";
+          state.sortDir = "asc";
+          state.page = 1;
+          const pSel = document.getElementById("filterPanelGrade");
+          if (pSel) pSel.value = state.panelGrade;
+          const sSel = document.getElementById("sortSelect");
+          if (sSel) sSel.value = state.sort;
+          closeRoundtableModal();
+          updateFlagToggleButtons();
+          renderDepthOverview();
+          applyFilters();
+        }
+      });
+    }
 
     const lb = document.getElementById("lightbox");
     document.getElementById("lightboxClose").addEventListener("click", () => lb.classList.remove("open"));
@@ -1347,7 +4139,11 @@
     document.getElementById("lightboxNext").addEventListener("click", (e) => { e.stopPropagation(); stepSelectedPortrait(1); });
     lb.addEventListener("click", (e) => { if (e.target === lb) lb.classList.remove("open"); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { lb.classList.remove("open"); return; }
+      if (e.key === "Escape") {
+        lb.classList.remove("open");
+        closeRoundtableModal();
+        return;
+      }
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       const tag = (document.activeElement && document.activeElement.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable)) return;
@@ -1365,8 +4161,11 @@
       updateStaticChromeText();
       buildTabs();
       populateFilterDropdowns();
+      renderDepthOverview();
       renderContent();
       renderDossier();
+      const rtModalEl = document.getElementById("roundtableModal");
+      if (rtModalEl && !rtModalEl.hidden) renderRoundtableModal();
       syncSubbarHeight();
     });
   }
@@ -1396,6 +4195,34 @@
       else if (state.sect && c.sect.id !== state.sect) return false;
       if (state.tier === "__none") { if (c.tier !== "") return false; }
       else if (state.tier && c.tier !== state.tier) return false;
+      if (state.contentLevel && !matchesLevelFilter(c.content_level, state.contentLevel)) return false;
+      if (state.buildLevel && !matchesLevelFilter(c.build_level, state.buildLevel)) return false;
+      if (state.mimic) {
+        const syn = getBuildSyn(c);
+        if (!syn || syn.mr !== state.mimic) return false;
+      }
+      if (state.stature) {
+        const syn = getBuildSyn(c);
+        if (!syn) return false;
+        const ws = Array.isArray(syn.warns) ? syn.warns : [];
+        if (state.stature === "__p0") {
+          if (!ws.some(w => w.sev === "P0")) return false;
+        } else if (state.stature === "__p1") {
+          if (!ws.some(w => w.sev === "P1")) return false;
+        } else if (state.stature === "__warn") {
+          if (ws.length === 0) return false;
+        } else if (syn.stature !== state.stature) {
+          return false;
+        }
+      }
+      if (state.panelGrade) {
+        if (!c.panel_review) return false;
+        if (state.panelGrade === "split") {
+          if (!(Number(c.panel_review.spread) >= 2.5)) return false;
+        } else if (state.panelGrade !== "reviewed" && c.panel_review.grade !== state.panelGrade) {
+          return false;
+        }
+      }
       if (state.element) {
         const b = c.build;
         if (!b || (!(state.element in b.root.elements) && !(state.element in b.root.variants))) return false;
@@ -1447,6 +4274,98 @@
               (a.realm.index * 10 + (a.realm.stage == null ? -1 : a.realm.stage));
       } else if (col === "tier") {
         cmp = (tierOrder[a.tier] ?? 9) - (tierOrder[b.tier] ?? 9);
+      } else if (col === "v3_craft") {
+        const sa = getBuildSyn(a);
+        const sb = getBuildSyn(b);
+        const ha = hasBuildCraft(a, sa);
+        const hb = hasBuildCraft(b, sb);
+        if (ha && hb) {
+          cmp = Number(sb.craft || 0) - Number(sa.craft || 0);
+          if (cmp === 0) cmp = Number(sb.syn || 0) - Number(sa.syn || 0);
+          if (cmp === 0) cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        } else if (ha) {
+          cmp = -1;
+        } else if (hb) {
+          cmp = 1;
+        } else {
+          cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        }
+      } else if (col === "v3_synergy") {
+        const sa = getBuildSyn(a);
+        const sb = getBuildSyn(b);
+        const ha = hasBuildCraft(a, sa);
+        const hb = hasBuildCraft(b, sb);
+        if (ha && hb) {
+          cmp = Number(sb.syn || 0) - Number(sa.syn || 0);
+          if (cmp === 0) cmp = Number(sb.craft || 0) - Number(sa.craft || 0);
+          if (cmp === 0) cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        } else if (ha) {
+          cmp = -1;
+        } else if (hb) {
+          cmp = 1;
+        } else {
+          cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        }
+      } else if (col === "content_level") {
+        cmp = (b.content_level || 0) - (a.content_level || 0);
+        if (cmp === 0) cmp = (b.build_level || 0) - (a.build_level || 0);
+        if (cmp === 0) cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+      } else if (col === "build_level") {
+        cmp = (b.build_level || 0) - (a.build_level || 0);
+        if (cmp === 0) cmp = (b.content_level || 0) - (a.content_level || 0);
+        if (cmp === 0) cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+      } else if (col === "panel_score") {
+        const pa = a.panel_review;
+        const pb = b.panel_review;
+        if (pa && pb) {
+          cmp = pa.rank - pb.rank;
+          if (cmp === 0) cmp = getPanelComposite(pb) - getPanelComposite(pa);
+        } else if (pa) {
+          cmp = -1;
+        } else if (pb) {
+          cmp = 1;
+        } else {
+          cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        }
+      } else if (col === "panel_lore") {
+        const pa = a.panel_review;
+        const pb = b.panel_review;
+        if (pa && pb) {
+          cmp = Number(pb.lore_score || 0) - Number(pa.lore_score || 0);
+          if (cmp === 0) cmp = pa.rank - pb.rank;
+        } else if (pa) {
+          cmp = -1;
+        } else if (pb) {
+          cmp = 1;
+        } else {
+          cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        }
+      } else if (col === "panel_mech") {
+        const pa = a.panel_review;
+        const pb = b.panel_review;
+        if (pa && pb) {
+          cmp = Number(pb.mech_mean || 0) - Number(pa.mech_mean || 0);
+          if (cmp === 0) cmp = pa.rank - pb.rank;
+        } else if (pa) {
+          cmp = -1;
+        } else if (pb) {
+          cmp = 1;
+        } else {
+          cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        }
+      } else if (col === "panel_spread") {
+        const pa = a.panel_review;
+        const pb = b.panel_review;
+        if (pa && pb) {
+          cmp = Number(pb.spread || 0) - Number(pa.spread || 0);
+          if (cmp === 0) cmp = pa.rank - pb.rank;
+        } else if (pa) {
+          cmp = -1;
+        } else if (pb) {
+          cmp = 1;
+        } else {
+          cmp = (b.rating ? b.rating.elo : -1e9) - (a.rating ? a.rating.elo : -1e9);
+        }
       } else if (col === "traits") {
         cmp = collectCharTraits(b).length - collectCharTraits(a).length;
       } else if (col === "power") {
@@ -1533,6 +4452,27 @@
       ? `<span class="portrait-count-pill" title="${esc(portraits.length + " " + t("portraits", "chân dung"))}">▣ ${portraits.length}</span>`
       : "";
     const cardFlags = [];
+    const depthTip = `${t("Content Lv", "Nội Dung Cấp")} ${c.content_level}: ${levelTitle("content", c.content_level)} · ${t("Build Depth (Authoring, not quality)", "Độ Sâu Biên Soạn (không phải chất lượng)")} BL ${c.build_level}: ${levelTitle("build", c.build_level)}`;
+    cardFlags.push(`<span class="badge lv-badge lv-band-${levelBand(c.content_level)}" title="${esc(depthTip)}">CL ${c.content_level}</span>`);
+    cardFlags.push(`<span class="badge lv-badge lv-band-${levelBand(c.build_level)}" title="${esc(depthTip)}">BL ${c.build_level}</span>`);
+    const syn = getBuildSyn(c);
+    if (hasBuildCraft(c, syn)) {
+      const cTip = buildCraftTooltip(c, syn);
+      const mrPrefix = syn.mr === "apex" ? "✦ " : (syn.mr === "trap" ? "⚠ " : "");
+      cardFlags.push(`<span class="badge badge-craft-pill badge-mimic-${esc(syn.mr)}" title="${esc(cTip)}">${mrPrefix}${esc(t("Craft", "Craft"))} ${fmtCraftScore(syn.craft)} · ${esc(t("Syn", "PH"))} ${fmtCraftScore(syn.syn)}</span>`);
+      if (syn.stature === "OVERTUNED" || syn.stature === "UNDERSTATURED" || syn.stature === "HOT") {
+        cardFlags.push(`<span class="badge badge-stature-${esc(syn.stature)}" title="${esc(statureDesc(syn.stature))}">${esc(statureShortLabel(syn.stature))}</span>`);
+      }
+    }
+    if (c.panel_review) {
+      const pr = c.panel_review;
+      const comp = getPanelComposite(pr);
+      const polar = isPolarSplit(pr);
+      const loreLbl = t("Lore", "Cốt");
+      const mechLbl = t("Mech", "Cơ");
+      cardFlags.push(`<span class="badge lv-badge badge-panel-${esc(pr.grade)}" title="${esc(panelTooltip(pr))}">★ ${esc(pr.grade)} · ${comp.toFixed(1)}</span>`);
+      cardFlags.push(`<span class="badge badge-panel-split${polar ? " is-polar" : ""}" title="${esc(panelTooltip(pr))}">${esc(loreLbl)} ${fmtAdvScore(pr.lore_score)} · ${esc(mechLbl)} ${fmtAdvScore(pr.mech_mean)}</span>`);
+    }
     if (c.heroine) {
       cardFlags.push(`<span class="badge badge-heroine">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>`);
     }
@@ -1579,6 +4519,10 @@
       { id: "sect", label: t("Sect / Owner", "Tông Môn / Chủ") },
       { id: "stage", label: t("Realm & Stage", "Cảnh Giới") },
       { id: "tier", label: t("Tier", "Hạng") },
+      { id: "content_level", label: t("Content", "Nội Dung"), num: true },
+      { id: "build_level", label: t("Depth (BL)", "Độ Sâu"), num: true },
+      { id: "v3_craft", label: t("v3.1 Craft", "Craft v3.1"), num: true },
+      { id: "panel_score", label: t("Panel", "Hội Đồng"), num: true },
       { id: "traits", label: t("Traits", "Đặc Tính") },
       { id: "power", label: t("Power", "Chiến Lực"), num: true },
       { id: "elo", label: "Elo", num: true },
@@ -1595,10 +4539,24 @@
         ? `${t("Owner", "Chủ")}: ${c.owner.name}`
         : (c.sect.fallen ? `${c.sect.name} (${t("Fallen", "Đã diệt")})` : c.sect.name);
       const traitPills = renderCompactTraitPills(c, 3);
+      const syn = getBuildSyn(c);
+      const synFlagHtml = syn && syn.mr === "trap"
+        ? `<span class="badge badge-mimic-trap" style="font-size:9.5px;padding:0.5px 5px" title="${esc(buildCraftTooltip(c, syn))}">⚠ ${esc(t("Trap", "Lệch"))}</span>`
+        : (syn && syn.mr === "apex"
+            ? `<span class="badge badge-mimic-apex" style="font-size:9.5px;padding:0.5px 5px" title="${esc(buildCraftTooltip(c, syn))}">✦ ${esc(t("Apex", "Đỉnh"))}</span>`
+            : "");
+      const statureFlagHtml = hasBuildCraft(c, syn) && (syn.stature === "OVERTUNED" || syn.stature === "UNDERSTATURED")
+        ? `<span class="badge badge-stature-${esc(syn.stature)}" style="font-size:9.5px;padding:0.5px 5px" title="${esc(statureDesc(syn.stature))}">${esc(statureShortLabel(syn.stature))}</span>`
+        : "";
       const nameFlags = [
         c.heroine ? `<span class="badge badge-heroine" style="font-size:9.5px;padding:0.5px 5px">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>` : "",
+        synFlagHtml,
+        statureFlagHtml,
         getCharPortraits(c).length > 1 ? `<span class="badge badge-portraits" style="font-size:9.5px;padding:0.5px 5px">▣ ${getCharPortraits(c).length}</span>` : ""
       ].filter(Boolean).join(" ");
+      const craftCellHtml = hasBuildCraft(c, syn)
+        ? `<span class="badge lv-badge badge-mimic-${esc(syn.mr)}" title="${esc(buildCraftTooltip(c, syn))}">${fmtCraftScore(syn.craft)}</span><div class="tbl-craft-sub">${esc(t("Syn", "PH"))} ${fmtCraftScore(syn.syn)} · ${esc(statureShortLabel(syn.stature))}</div>`
+        : "—";
       return `<tr data-id="${esc(c.id)}"${sel}>
         <td class="num">${c.rating ? "#" + c.rating.global_rank : "—"}</td>
         <td class="num">${c.rating ? "#" + c.rating.sub_rank : "—"}</td>
@@ -1606,6 +4564,10 @@
         <td>${esc(sectOrOwner)}</td>
         <td><span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span></td>
         <td>${c.tier ? `<span class="badge tier-${esc(c.tier)}">${c.tier === "beast" ? esc(t("Beast", "Thú")) : esc(c.tier)}</span>` : "—"}</td>
+        <td class="num"><span class="badge lv-badge lv-band-${levelBand(c.content_level)}" title="${esc(`${t("Content Lv", "Nội Dung Cấp")} ${c.content_level}: ${levelTitle("content", c.content_level)}`)}">Lv ${c.content_level}</span></td>
+        <td class="num"><span class="badge lv-badge lv-band-${levelBand(c.build_level)}" title="${esc(`${t("Build Depth (Authoring)", "Độ Sâu Biên Soạn")} BL ${c.build_level}: ${levelTitle("build", c.build_level)}`)}">BL ${c.build_level}</span></td>
+        <td class="num">${craftCellHtml}</td>
+        <td class="num">${c.panel_review ? `<span class="badge lv-badge badge-panel-${esc(c.panel_review.grade)}" title="${esc(panelTooltip(c.panel_review))}">★ ${esc(c.panel_review.grade)} ${getPanelComposite(c.panel_review).toFixed(1)} (#${c.panel_review.rank})</span><div class="tbl-panel-sub${isPolarSplit(c.panel_review) ? " is-polar" : ""}">L ${fmtAdvScore(c.panel_review.lore_score)} · M ${fmtAdvScore(c.panel_review.mech_mean)}</div>` : "—"}</td>
         <td>${traitPills ? `<div class="tbl-traits-cell">${traitPills}</div>` : "—"}</td>
         <td class="num">${c.rating ? esc(fmtNum(c.rating.power)) : "—"}</td>
         <td class="num">${c.rating ? c.rating.elo.toFixed(1) : "—"}</td>
@@ -1664,6 +4626,48 @@
       if (sel) sel.value = state.trait;
       filterChanged = true;
     }
+    if (params.cl !== undefined && params.cl !== state.contentLevel) {
+      state.contentLevel = params.cl;
+      const sel = document.getElementById("filterContentLevel");
+      if (sel) sel.value = state.contentLevel;
+      filterChanged = true;
+    }
+    if (params.bl !== undefined && params.bl !== state.buildLevel) {
+      state.buildLevel = params.bl;
+      const sel = document.getElementById("filterBuildLevel");
+      if (sel) sel.value = state.buildLevel;
+      filterChanged = true;
+    }
+    if (params.mimic !== undefined && params.mimic !== state.mimic) {
+      state.mimic = params.mimic;
+      const sel = document.getElementById("filterMimic");
+      if (sel) sel.value = state.mimic;
+      filterChanged = true;
+    }
+    if (params.stature !== undefined && params.stature !== state.stature) {
+      state.stature = params.stature;
+      const sel = document.getElementById("filterStature");
+      if (sel) sel.value = state.stature;
+      filterChanged = true;
+    }
+    if (params.panel !== undefined) {
+      const rawP = String(params.panel).trim();
+      const lowP = rawP.toLowerCase();
+      let wantPanel = "";
+      if (lowP === "reviewed" || lowP === "1" || lowP === "true") {
+        wantPanel = "reviewed";
+      } else if (lowP === "split") {
+        wantPanel = "split";
+      } else if (PANEL_GRADE_ORDER.indexOf(rawP.toUpperCase()) !== -1) {
+        wantPanel = rawP.toUpperCase();
+      }
+      if (wantPanel !== state.panelGrade) {
+        state.panelGrade = wantPanel;
+        const sel = document.getElementById("filterPanelGrade");
+        if (sel) sel.value = state.panelGrade;
+        filterChanged = true;
+      }
+    }
     if (params.heroine !== undefined) {
       const want = params.heroine === "1" || params.heroine === "true";
       if (want !== state.heroineOnly) { state.heroineOnly = want; filterChanged = true; }
@@ -1678,6 +4682,7 @@
     }
     if (filterChanged) {
       updateFlagToggleButtons();
+      renderDepthOverview();
     }
     if (filterChanged && DATA) {
       applyFilters();
@@ -1797,6 +4802,18 @@
           : `<span class="badge" style="background:var(--brass-soft);color:var(--brass);border-color:var(--brass-border)">${esc(t("Living Cast", "Nhân Vật Hiện Thế"))}</span>`);
     const tierBadge = c.tier && c.tier !== "beast"
       ? `<span class="badge tier-${esc(c.tier)}">${esc(t("Tier " + c.tier, "Hạng " + c.tier))}</span>`
+      : "";
+    const clBadge = `<button type="button" class="badge lv-badge lv-badge-btn lv-band-${levelBand(c.content_level)}" data-jump-audit="content" title="${esc(`${t("Content Lv", "Nội Dung Cấp")} ${c.content_level}/10 — ${levelTitle("content", c.content_level)}`)}">${esc(t("Content", "Nội Dung"))} Lv ${c.content_level}/10</button>`;
+    const blBadge = `<button type="button" class="badge lv-badge lv-badge-btn lv-band-${levelBand(c.build_level)}" data-jump-audit="build" title="${esc(`${t("Build Depth (Authoring — NOT Quality)", "Độ Sâu Biên Soạn — KHÔNG phải Chất Lượng")} BL ${c.build_level}/10 — ${levelTitle("build", c.build_level)}`)}">${esc(t("Depth", "Độ Sâu"))} BL ${c.build_level}/10</button>`;
+    const synHdr = getBuildSyn(c);
+    const v3CraftBadge = hasBuildCraft(c, synHdr)
+      ? `<button type="button" class="badge lv-badge lv-badge-btn badge-mimic-${esc(synHdr.mr)}" data-jump-audit="build" title="${esc(buildCraftTooltip(c, synHdr))}">${synHdr.mr === "apex" ? "✦ " : (synHdr.mr === "trap" ? "⚠ " : "")}v3.1 ${esc(t("Craft", "Craft"))} ${fmtCraftScore(synHdr.craft)} · ${esc(mimicLabel(synHdr.mr))}</button>`
+      : "";
+    const v3StatureBadge = hasBuildCraft(c, synHdr)
+      ? `<span class="badge badge-stature-${esc(synHdr.stature)}" title="${esc(statureDesc(synHdr.stature))}">${esc(statureLabel(synHdr.stature))}</span>`
+      : "";
+    const panelBadge = c.panel_review
+      ? `<button type="button" class="badge lv-badge lv-badge-btn badge-panel-${esc(c.panel_review.grade)}" data-jump-audit="panel" title="${esc(panelTooltip(c.panel_review))}">★ ${esc(t("Panel v2", "Hội Đồng v2"))} ${esc(c.panel_review.grade)} · ${getPanelComposite(c.panel_review).toFixed(1)} (#${c.panel_review.rank})</button>`
       : "";
     const heroineBadge = c.heroine
       ? `<span class="badge badge-heroine">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>`
@@ -1948,6 +4965,11 @@
             <span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span>
             ${statusBadge}
             ${tierBadge}
+            ${clBadge}
+            ${blBadge}
+            ${v3CraftBadge}
+            ${v3StatureBadge}
+            ${panelBadge}
             ${heroineBadge}
             ${romBadge}
             ${multiPortBadge}
@@ -1963,6 +4985,7 @@
       <div class="meta-grid">${metaRows.join("")}</div>
       ${traitsStripHtml}
       ${barsHtml}
+      ${renderDossierAudit(c)}
       <div class="subtabs" id="dossierSubtabs">
         <button type="button" class="subtab-btn${state.dossierTab === "build" ? " active" : ""}" data-sub="build">${esc(t("Build", "Công Pháp & Trang Bị"))}</button>
         <button type="button" class="subtab-btn${state.dossierTab === "traits" ? " active" : ""}" data-sub="traits">${esc(t("Traits", "Đặc Tính"))} (${allTraits.length}) &amp; ${esc(t("Lore", "Tiểu Sử"))}</button>
@@ -1993,6 +5016,702 @@
       state.dossierTab = btn.dataset.sub;
       renderDossier();
     });
+  }
+
+  function renderV3CraftBreakdown(c, syn, opts) {
+    if (!syn) return "";
+    const isVi = S.lang() === "vi";
+    const idPrefix = (opts && opts.idPrefix) || "dossierV3";
+    const mr = syn.mr || "unauthored";
+    const mrPrefix = mr === "apex" ? "✦ " : (mr === "trap" ? "⚠ " : "");
+    const mrBadge = `<span class="badge badge-mimic-${esc(mr)}" title="${esc(mimicDesc(mr))}">${mrPrefix}${esc(mimicLabel(mr))}</span>`;
+    const isAuthoredCast = hasBuildCraft(c, syn);
+    const statureBadgeHtml = isAuthoredCast && syn.stature
+      ? `<span class="badge badge-stature-${esc(syn.stature)}" title="${esc(statureDesc(syn.stature))}">${esc(statureLabel(syn.stature))}</span>`
+      : "";
+    const roleBadgeHtml = isAuthoredCast && syn.role && syn.role !== "COMBAT"
+      ? `<span class="badge badge-role-tag">${esc(roleLabel(syn.role))}</span>`
+      : "";
+    const devBadgesHtml = Array.isArray(syn.db) && syn.db.length
+      ? syn.db.map(db => `<span class="badge badge-dev-tag" title="${esc(devBadgeDesc(db))}">${esc(devBadgeLabel(db))}</span>`).join("")
+      : "";
+
+    let barsHtml = "";
+    if (isAuthoredCast) {
+      const synVal = Number(syn.syn || 0);
+      const viaVal = Number(syn.via || 0);
+      const clrVal = Number(syn.clr || 0);
+      const barTile = (lbl, wt, val, fillCls, sub) => {
+        const pct = Math.max(0, Math.min(100, val * 10));
+        return `<div class="v3-bar-tile">
+          <div class="v3-bar-top">
+            <span class="v3-bar-lbl">${esc(lbl)} <span class="v3-bar-wt">${esc(wt)}</span></span>
+            <span class="v3-bar-val">${fmtCraftScore(val)}</span>
+          </div>
+          <div class="v3-bar-track"><div class="v3-bar-fill ${fillCls}" style="width:${pct}%"></div></div>
+          <div class="v3-bar-sub">${esc(sub)}</div>
+        </div>`;
+      };
+      const cohPct = Math.round(Number(syn.coh || 0) * 100);
+      const spPct = syn.sp != null ? Math.round(Number(syn.sp) * 100) : (syn.rp != null ? Math.round(Number(syn.rp) * 100) : null);
+      const synSub = isVi
+        ? `${focalTagLabel(syn.ft)} (${syn.fl} tầng) · ${cohPct}% khớp`
+        : `${focalTagLabel(syn.ft)} (${syn.fl}L) · ${cohPct}% coherent`;
+      const viaSub = spPct != null
+        ? (isVi ? `${spPct}% Elo tầng · ${statureShortLabel(syn.stature)}` : `${spPct}% stage Elo · ${statureShortLabel(syn.stature)}`)
+        : t("Unrated", "Chưa xếp hạng");
+      const clrSub = isVi
+        ? `${syn.arts} chiêu · ${syn.rc} vai trò · ${syn.ks} Keystone`
+        : `${syn.arts} arts · ${syn.rc} roles · ${syn.ks} KS`;
+
+      barsHtml = `<div class="v3-bars-grid" id="${esc(idPrefix)}Bars">
+        ${barTile(t("Synergy", "Phối Hợp"), "40%", synVal, "is-syn", synSub)}
+        ${barTile(t("Viability", "Thực Chiến"), "25%", viaVal, "is-via", viaSub)}
+        ${barTile(t("Clarity", "Mạch Lạc"), "35%", clrVal, "is-clr", clrSub)}
+      </div>`;
+    }
+
+    let linksHtml = "";
+    const rawLinks = Array.isArray(syn.links) ? syn.links : [];
+    if (isAuthoredCast && rawLinks.length) {
+      const formatted = rawLinks.map(lk => formatSynergyLink(lk, c)).filter(Boolean);
+      if (formatted.length) {
+        linksHtml = `<div class="v3-links-box" id="${esc(idPrefix)}Links">
+          <div class="v3-links-head">
+            <span>◈ ${esc(t("Detected Causal Synergy Links (A → B → C)", "Mạch Nhân Quả Phối Hợp (A → B → C)"))}</span>
+            <span style="font-family:var(--font-mono)">${formatted.length}</span>
+          </div>
+          <div class="v3-links-list">${formatted.map(item =>
+            `<span class="v3-link-pill is-${esc(item.kind)}" title="${esc(item.raw)}"><span class="v3-link-kind">${esc(item.badge)}</span><span>${esc(item.text)}</span></span>`
+          ).join("")}</div>
+        </div>`;
+      }
+    }
+
+    let warnsHtml = "";
+    const rawWarns = Array.isArray(syn.warns) ? syn.warns : [];
+    if (isAuthoredCast) {
+      if (rawWarns.length) {
+        const warnCards = rawWarns.map(w => {
+          const isP0 = w.sev === "P0";
+          const isEngine = w.fix === "ENGINE_SYSTEM_GAP";
+          const sevLbl = isP0 ? t("P0 Trap", "Bẫy P0") : t("P1 Warning", "Cảnh Báo P1");
+          const fixLbl = isEngine ? t("[Engine Gap]", "[Khoảng Trống Hệ Thống]") : t("[Author]", "[Biên Soạn]");
+          const msg = isVi ? (w.msg_vi || w.msg_en || "") : (w.msg_en || w.msg_vi || "");
+          return `<div class="v3-warn-card ${isP0 ? "is-p0" : "is-p1"}" data-lint-id="${esc(w.id)}" data-lint-sev="${esc(w.sev)}">
+            <div class="v3-warn-top">
+              <span class="v3-warn-sev ${isP0 ? "is-p0" : "is-p1"}">${isP0 ? "⚠ " : "▲ "}${esc(sevLbl)}</span>
+              <span class="v3-warn-id">${esc(w.id)}</span>
+              <span class="v3-warn-fix ${isEngine ? "is-engine" : "is-author"}">${esc(fixLbl)}</span>
+            </div>
+            <div class="v3-warn-msg">${formatReviewProse(msg)}</div>
+          </div>`;
+        }).join("");
+        warnsHtml = `<div class="v3-warns-box" id="${esc(idPrefix)}Warns">
+          <div class="audit-syn-title">${esc(t(`Pre-Flight Warnings (${rawWarns.length})`, `Cảnh Báo Tiền Kiểm (${rawWarns.length})`))}</div>
+          ${warnCards}
+        </div>`;
+      } else {
+        warnsHtml = `<div class="v3-warns-clean" id="${esc(idPrefix)}Warns">✓ ${esc(t("0 Pre-Flight Warnings (P0/P1 Clean)", "0 Cảnh Báo Tiền Kiểm (Sạch P0/P1)"))}</div>`;
+      }
+    }
+
+    const scoreHdr = isAuthoredCast
+      ? `<div><span class="v3-craft-score-num">${Number(syn.craft || 0).toFixed(2)}</span><span class="v3-craft-score-denom"> / 10</span></div>`
+      : "";
+    const depthNoteHtml = isAuthoredCast && !(opts && opts.hideDepthNote)
+      ? `<div class="v3-depth-note">${esc(t(
+          `Build Depth BL ${c.build_level}/10 measures Authoring Completeness (NOT quality). v3.1 Craft evaluates Synergy-First mechanical quality.`,
+          `Độ Sâu Biên Soạn BL ${c.build_level}/10 đo mức độ hoàn thiện dữ liệu (KHÔNG phải chất lượng). Craft v3.1 chấm chất lượng cơ chế ưu tiên Phối Hợp.`
+        ))}</div>`
+      : "";
+
+    return `<div class="v3-craft-wrap" id="${esc(idPrefix)}Craft">
+      <div class="v3-craft-head">
+        <div class="v3-craft-head-main">
+          <span class="panel-v2-tag">v3.1</span>
+          ${scoreHdr}
+          ${mrBadge}
+          ${statureBadgeHtml}
+          ${roleBadgeHtml}
+          ${devBadgesHtml}
+        </div>
+      </div>
+      ${depthNoteHtml}
+      ${barsHtml}
+      ${linksHtml}
+      ${warnsHtml}
+    </div>`;
+  }
+
+  function renderBuildSynergyProfile(c, syn) {
+    if (!syn) return "";
+    const isVi = S.lang() === "vi";
+    const mr = syn.mr || "unauthored";
+    const sumTxt = isVi ? (syn.vi || syn.en || "") : (syn.en || syn.vi || "");
+
+    let tilesHtml = "";
+    if (mr !== "unauthored") {
+      const extraParts = [];
+      if (syn.wd > 0) extraParts.push(isVi ? `${syn.wd} hộ thuẫn` : `${syn.wd} ${syn.wd === 1 ? "ward" : "wards"}`);
+      if (syn.rs > 0) extraParts.push(isVi ? `${syn.rs} dự trữ` : `${syn.rs} reserve`);
+      const extraSuffix = extraParts.length ? ` · ${extraParts.join(" · ")}` : "";
+      const artsVal = isVi
+        ? `${syn.arts} chiêu (${syn.ma} cơ chế) · ${syn.rc} vai trò · ${syn.mc} loại cơ chế${extraSuffix}`
+        : `${syn.arts} arts (${syn.ma} mech) · ${syn.rc} roles · ${syn.mc} mech types${extraSuffix}`;
+
+      const cohPct = Math.round(Number(syn.coh || 0) * 100);
+      const totalScoped = Number(syn.sm || 0) + Number(syn.sd || 0);
+      const focalLbl = focalTagLabel(syn.ft);
+      const synVal = isVi
+        ? `${focalLbl} (${syn.fl} tầng) · ${cohPct}% khớp (${syn.sm}/${totalScoped})`
+        : `${focalLbl} (${syn.fl} ${syn.fl === 1 ? "layer" : "layers"}) · ${cohPct}% coherent (${syn.sm}/${totalScoped})`;
+
+      const enVal = isVi
+        ? `${syn.el}/5 tầng · ${syn.ks} Keystone`
+        : `${syn.el}/5 layers · ${syn.ks} Keystone${syn.ks === 1 ? "" : "s"}`;
+
+      let combatVal = isVi ? "Chưa xếp hạng" : "Unrated";
+      if (syn.rp != null || syn.sp != null) {
+        const rpct = syn.rp != null ? Math.round(Number(syn.rp) * 100) : null;
+        const spct = syn.sp != null ? Math.round(Number(syn.sp) * 100) : null;
+        const emPart = syn.em != null
+          ? (isVi ? ` (${Number(syn.em).toFixed(2)}× trung vị)` : ` (${Number(syn.em).toFixed(2)}× median)`)
+          : "";
+        if (spct != null && rpct != null && spct !== rpct) {
+          combatVal = isVi
+            ? `${spct}% tầng / ${rpct}% cảnh giới${emPart}`
+            : `${spct}% stage / ${rpct}% realm Elo${emPart}`;
+        } else {
+          const pct = spct != null ? spct : rpct;
+          combatVal = isVi ? `${pct}% Elo cảnh giới${emPart}` : `${pct}% realm Elo${emPart}`;
+        }
+      }
+
+      tilesHtml = `<div class="audit-syn-grid">
+        <div class="audit-syn-tile">
+          <span class="audit-syn-tile-k">${esc(t("Active Arts & Roles", "Chiêu Thực Chiến & Vai Trò"))}</span>
+          <span class="audit-syn-tile-v">${esc(artsVal)}</span>
+        </div>
+        <div class="audit-syn-tile">
+          <span class="audit-syn-tile-k">${esc(t("Synergy & Focal", "Đồng Bộ & Trọng Tâm"))}</span>
+          <span class="audit-syn-tile-v">${esc(synVal)}</span>
+        </div>
+        <div class="audit-syn-tile">
+          <span class="audit-syn-tile-k">${esc(t("Enabler Layers", "Tầng Kích Hoạt"))}</span>
+          <span class="audit-syn-tile-v">${esc(enVal)}</span>
+        </div>
+        <div class="audit-syn-tile">
+          <span class="audit-syn-tile-k">${esc(t("Stage & Realm Combat", "Thực Chiến Tầng & Cảnh Giới"))}</span>
+          <span class="audit-syn-tile-v">${esc(combatVal)}</span>
+        </div>
+      </div>`;
+    }
+
+    let deadHtml = "";
+    if (syn.sd > 0 || syn.st > 0) {
+      const dmList = Array.isArray(syn.dm) ? syn.dm : [];
+      const chips = dmList.map(d => `<span class="audit-syn-dead-chip">${esc(d)}</span>`).join("");
+      const moreNote = syn.sd > dmList.length
+        ? `<span class="audit-syn-dead-chip">+${syn.sd - dmList.length}</span>`
+        : "";
+      const lines = [];
+      if (syn.st > 0) {
+        lines.push(`<div class="audit-syn-warn-line">⚠ ${esc(isVi
+          ? `${syn.st} chiêu bị loại bởi giới hạn thẻ (only_tag)`
+          : `${syn.st} ${syn.st === 1 ? "art" : "arts"} stripped by only_tag`
+        )}</div>`);
+      }
+      if (syn.sd > 0) {
+        lines.push(`<div class="audit-syn-warn-line"><strong>${esc(isVi
+          ? `Dòng cộng hưởng chết (${syn.sd}):`
+          : `Dead Scoped Modifiers (${syn.sd}):`
+        )}</strong>${chips ? `<div class="audit-syn-dead-list">${chips}${moreNote}</div>` : ""}</div>`);
+      }
+      if (lines.length) {
+        deadHtml = `<div class="audit-syn-warn" id="dossierSynWarn">${lines.join("")}</div>`;
+      }
+    }
+
+    return `<div class="audit-syn-box" id="dossierBuildSynergy">
+      <div class="audit-syn-title">${esc(t("v3.1 Synergy-First Mechanical Craft", "Điểm Craft Cơ Chế Ưu Tiên Phối Hợp (v3.1)"))}</div>
+      ${renderV3CraftBreakdown(c, syn, { idPrefix: "auditV3", hideDepthNote: true })}
+      ${sumTxt ? `<div class="audit-syn-summary">${esc(sumTxt)}</div>` : ""}
+      ${tilesHtml}
+      ${deadHtml}
+    </div>`;
+  }
+
+  function renderRoundtableModal() {
+    const modal = document.getElementById("roundtableModal");
+    if (!modal || !DATA) return;
+    const isVi = S.lang() === "vi";
+    const ct = DATA.counts || {};
+    const ps = (DATA.lookups && DATA.lookups.panel_summary) || {};
+    const byPg = ct.by_panel_grade || {};
+    const totalBuilds = Number(ps.total_builds || ct.panel_reviewed || 502);
+    const totalWaves = Number(ps.total_waves || ct.panel_waves || 34);
+    const totalPitches = Number(ps.total_pitches || ct.panel_wishlist_pitches || 10200);
+    const wlCats = ps.wishlist_by_category || {};
+    const advMeans = ps.advisor_means || {};
+    const advList = panelAdvisorsList();
+
+    const gradeBtns = PANEL_GRADE_ORDER.map(g => {
+      const cnt = Number(byPg[g] || 0);
+      const pct = totalBuilds ? ((cnt / totalBuilds) * 100).toFixed(1) : "0.0";
+      return `<button type="button" class="depth-chip badge-panel-${g}" data-rt-grade="${g}">${esc(g)} · ${fmtNum(cnt)} <span class="depth-chip-sub">(${pct}%)</span></button>`;
+    }).join("");
+
+    const advRows = advList.map(adv => {
+      const am = advMeans[adv.id] || {};
+      const advName = isVi ? (adv.name_vi || adv.name_en) : (adv.name_en || adv.name_vi);
+      return `<tr>
+        <td><span class="panel-meta-pill">${esc(adv.code)}</span> ${esc(advName)}</td>
+        <td class="num">${Number(am.mean || 0).toFixed(2)}</td>
+        <td class="num">${Number(am.median || 0).toFixed(1)}</td>
+        <td class="num">${fmtNum(am.pitches || 0)}</td>
+      </tr>`;
+    }).join("");
+
+    const wlCatsHtml = WISHLIST_CATEGORY_META.map(cat => {
+      const cnt = Number(wlCats[cat.key] || 0);
+      const lbl = isVi ? cat.vi : cat.en;
+      return `<div class="rt-stat-card">
+        <span class="rt-stat-k">${esc(lbl)}</span>
+        <span class="rt-stat-v">${fmtNum(cnt)}</span>
+        <span class="rt-stat-s">${totalPitches ? ((cnt / totalPitches) * 100).toFixed(1) + "%" : "—"}</span>
+      </div>`;
+    }).join("");
+
+    modal.innerHTML = `<div class="roundtable-modal">
+      <div class="rt-modal-head">
+        <div>
+          <h2 class="rt-modal-title" id="roundtableModalTitle">◈ ${esc(t(
+            "v2 502-Build Expressive Review & 9-Chair Roundtable Synthesis",
+            "Tổng Hợp Hội Đồng v2 (502 Lối Tu) & Bàn Tròn 9 Cố Vấn"
+          ))}</h2>
+          <p class="rt-modal-sub">${esc(t(
+            `All ${fmtNum(totalBuilds)} handcrafted builds audited blind across ${totalWaves} waves (${fmtNum(totalBuilds * 5)} long-form reviews + ${fmtNum(totalPitches)} creative wishlist pitches).`,
+            `Toàn bộ ${fmtNum(totalBuilds)} lối tu biên soạn được 5 cố vấn chấm độc lập qua ${totalWaves} đợt (${fmtNum(totalBuilds * 5)} bài phân tích chuyên sâu + ${fmtNum(totalPitches)} đề xuất Wishlist).`
+          ))}</p>
+        </div>
+        <button type="button" class="btn btn-xs" data-close-roundtable>${esc(t("Close (Esc)", "Đóng (Esc)"))}</button>
+      </div>
+
+      <div class="rt-stat-grid">
+        <div class="rt-stat-card">
+          <span class="rt-stat-k">${esc(t("Reviewed Builds", "Lối Tu Đánh Giá"))}</span>
+          <span class="rt-stat-v">${fmtNum(totalBuilds)}</span>
+          <span class="rt-stat-s">${esc(t(`${totalWaves} waves · ${fmtNum(totalBuilds * 5)} essays`, `${totalWaves} đợt · ${fmtNum(totalBuilds * 5)} bài viết`))}</span>
+        </div>
+        <div class="rt-stat-card">
+          <span class="rt-stat-k">${esc(t("Mean / Median", "Trung Bình / Trung Vị"))}</span>
+          <span class="rt-stat-v">${Number(ps.overall_mean || 6.32).toFixed(2)} / ${Number(ps.overall_median || 6.4).toFixed(1)}</span>
+          <span class="rt-stat-s">σ = ${Number(ps.overall_stdev || 1.51).toFixed(2)}</span>
+        </div>
+        <div class="rt-stat-card">
+          <span class="rt-stat-k">${esc(t("Advisor Spread", "Độ Lệch Cố Vấn"))}</span>
+          <span class="rt-stat-v">${Number(ps.mean_spread || 1.83).toFixed(2)}</span>
+          <span class="rt-stat-s">${esc(t(`Max spread ${Number(ps.max_spread || 6.0).toFixed(1)}`, `Tối đa ${Number(ps.max_spread || 6.0).toFixed(1)}`))}</span>
+        </div>
+        <div class="rt-stat-card">
+          <span class="rt-stat-k">${esc(t("Wishlist Pitches", "Đề Xuất Wishlist"))}</span>
+          <span class="rt-stat-v">${fmtNum(totalPitches)}</span>
+          <span class="rt-stat-s">${esc(t("Arts, Relics & Systems", "Chiêu, Pháp Bảo & Cơ Chế"))}</span>
+        </div>
+      </div>
+
+      <div class="rt-sec">
+        <div class="rt-sec-title">${esc(t("Grade Distribution (Click to Filter)", "Phân Bố Hạng (Nhấn Để Lọc)"))}</div>
+        <div class="rt-grade-chips">
+          <button type="button" class="depth-chip badge-panel-S" data-rt-grade="reviewed">★ ${esc(t("All", "Tất cả"))} ${fmtNum(totalBuilds)}</button>
+          ${gradeBtns}
+          <button type="button" class="depth-chip badge-panel-split is-polar" data-rt-grade="split">⚡ ${esc(t("Split ≥2.5", "Lệch ≥2.5"))}</button>
+        </div>
+      </div>
+
+      <div class="rt-sec">
+        <div class="rt-sec-title">${esc(t("Two-Axis Insight: Fantasy (Lore) vs. Mechanical Craft (Mech3)", "Phát Hiện Hai Trục: Bối Cảnh (Lore) ↔ Cơ Chế (Mech3)"))}</div>
+        <table class="rt-adv-table">
+          <thead>
+            <tr>
+              <th>${esc(t("Advisor", "Cố Vấn"))}</th>
+              <th class="num">${esc(t("Mean", "TB"))}</th>
+              <th class="num">${esc(t("Median", "TV"))}</th>
+              <th class="num">${esc(t("Pitches", "Đề Xuất"))}</th>
+            </tr>
+          </thead>
+          <tbody>${advRows}</tbody>
+        </table>
+      </div>
+
+      <div class="rt-sec">
+        <div class="rt-sec-title">${esc(t("10,200-Pitch Wishlist Breakdown & v3 Redesign Takeaways", "Phân Tích 10.200 Đề Xuất & Cải Tiến Chấm Điểm v3"))}</div>
+        <div class="rt-stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${wlCatsHtml}</div>
+        <ul class="rt-ul">
+          <li>${esc(t(
+            "Two-Axis Separation: Lore (+0.90 above Mech4) decouples from fused PoE/StS/AB mechanical scores (r = 0.92–0.93), so Compendium cards now surface Lore vs. Mech side-by-side.",
+            "Tách Hai Trục Độc Lập: Điểm Bối Cảnh (Lore, cao hơn trung bình cơ chế +0.90) tách bạch với nhóm cơ chế PoE/StS/AB (r = 0.92–0.93), giúp thẻ nhân vật hiển thị song song Cốt ↔ Cơ."
+          ))}</li>
+          <li>${esc(t(
+            "v3 Scoring Proof (n = 502): Deterministic v3 raises Mech3 variance explained 19.1× (R² 3.0% → 57.3%), restores 14/14 S-tiers to Apex (0 false traps), and removes 100% of Grade D builds from Apex.",
+            "Kiểm Chứng v3 (n = 502): Hệ chấm v3 tăng độ giải thích Mech3 gấp 19.1 lần (R² 3.0% → 57.3%), đưa 14/14 lối tu Hạng S lên Đỉnh Phong (0 cảnh báo oan) và loại sạch Hạng D khỏi Đỉnh Phong."
+          ))}</li>
+          <li>${esc(t(
+            "Top-ROI Wishlist: 6 Tier 0 engine fixes (SYS-A01..A14: weapon-tag inheritance, safe rolled pokes, HP/Soul parity, AI thresholds, combat pills) rescue 250+ builds; 86.7% of builds requested Wards/Reserves.",
+            "Ưu Tiên Wishlist Cao Nhất: 6 bản vá lõi Tier 0 (SYS-A01..A14) giải cứu 250+ lối tu; 86.7% lối tu đề xuất bổ sung Hộ Thuẫn & Chiêu Dự Trữ (1.593 lượt)."
+          ))}</li>
+        </ul>
+      </div>
+    </div>`;
+  }
+
+  function openRoundtableModal() {
+    const modal = document.getElementById("roundtableModal");
+    if (!modal) return;
+    renderRoundtableModal();
+    modal.hidden = false;
+  }
+
+  function closeRoundtableModal() {
+    const modal = document.getElementById("roundtableModal");
+    if (modal) modal.hidden = true;
+  }
+
+  function renderPanelReviewTab(c, pr) {
+    const isVi = S.lang() === "vi";
+    const totalReviewed = Number((DATA && DATA.counts && DATA.counts.panel_reviewed) || 502);
+    const advList = panelAdvisorsList();
+    const comp = getPanelComposite(pr);
+    const spreadNum = Number(pr.spread || 0);
+    const loreNum = Number(pr.lore_score);
+    const mechNum = Number(pr.mech_mean);
+    const gmRv = pr.advisors && pr.advisors["game-master"];
+    const gmNum = gmRv ? getAdvScore(gmRv) : NaN;
+    const highSpread = spreadNum >= 2.5 || isPolarSplit(pr);
+    const fullRev = getV2FullReview(c.id);
+    const fullLoaded = Boolean(window.BUILD_REVIEWS_V2_DATA && window.BUILD_REVIEWS_V2_DATA.builds);
+
+    const advCardsHtml = advList.map(adv => {
+      const rv = (pr.advisors && pr.advisors[adv.id]) || null;
+      const scStr = rv ? fmtAdvScore(getAdvScore(rv)) : "—";
+      const vKey = getAdvVerdict(rv);
+      const vLbl = panelVerdictLabel(vKey);
+      const advTitle = isVi ? (adv.name_vi || adv.name_en) : (adv.name_en || adv.name_vi);
+      const advRole = isVi ? (adv.role_vi || adv.role_en) : (adv.role_en || adv.role_vi);
+      const tip = advRole ? `${advTitle} — ${advRole}` : advTitle;
+      return `<div class="panel-adv-card" data-jump-advisor="${esc(adv.id)}" title="${esc(tip)}">
+        <span class="panel-adv-code">${esc(adv.code)}</span>
+        <span class="panel-adv-score">${esc(scStr)}</span>
+        <span class="panel-adv-verdict panel-v-${esc(vKey)}">${esc(vLbl)}</span>
+      </div>`;
+    }).join("");
+
+    const axisTile = (lbl, val, fillCls, sub) => {
+      const pct = Number.isFinite(val) ? Math.max(0, Math.min(100, val * 10)) : 0;
+      return `<div class="panel-axis-tile">
+        <div class="panel-axis-top">
+          <span class="panel-axis-lbl">${esc(lbl)}</span>
+          <span class="panel-axis-val">${esc(fmtAdvScore(val))}</span>
+        </div>
+        <div class="panel-axis-track"><div class="panel-axis-fill ${fillCls}" style="width:${pct}%"></div></div>
+        <div class="panel-axis-sub">${esc(sub)}</div>
+      </div>`;
+    };
+    const deltaLm = (Number.isFinite(loreNum) && Number.isFinite(mechNum))
+      ? (loreNum - mechNum)
+      : NaN;
+    const deltaStr = Number.isFinite(deltaLm)
+      ? `${deltaLm >= 0 ? "+" : ""}${deltaLm.toFixed(1)}`
+      : "—";
+
+    const axesHtml = `<div class="panel-axes-box">
+      <div class="panel-axes-head">
+        <span class="panel-subhead">${esc(t("Two-Axis Roundtable Readout (Lore vs. Mech3)", "Hai Trục Hội Đồng (Bối Cảnh ↔ Cơ Chế Mech3)"))}</span>
+        <span class="panel-meta-pill${isPolarSplit(pr) ? " spread-high" : ""}">${esc(t(`Δ Lore−Mech ${deltaStr}`, `Chênh Cốt−Cơ ${deltaStr}`))}</span>
+      </div>
+      <div class="panel-axes-grid">
+        ${axisTile(t("Fantasy / Lore", "Bối Cảnh (Lore)"), loreNum, "is-lore", t("Lore Advisor", "Cố Vấn Bối Cảnh"))}
+        ${axisTile(t("Mech Craft (Mech3)", "Cơ Chế (Mech3)"), mechNum, "is-mech", t("Mean(PoE · StS · AB)", "TB(PoE · StS · AB)"))}
+        ${axisTile(t("World / GM", "Cân Bằng (GM)"), gmNum, "is-gm", t("Game Master", "Quản Trò"))}
+      </div>
+    </div>`;
+
+    const highlightsHtml = (pr.best_thing || pr.biggest_gap)
+      ? `<div class="panel-highlights-grid">
+          ${pr.best_thing ? `<div class="panel-hl-card is-best"><div class="panel-hl-lbl">✦ ${esc(t("Best Thing", "Điểm Sáng Nhất"))}</div><p class="panel-hl-text">${formatReviewProse(pr.best_thing)}</p></div>` : ""}
+          ${pr.biggest_gap ? `<div class="panel-hl-card is-gap"><div class="panel-hl-lbl">⚠ ${esc(t("Biggest Gap", "Khoảng Trống Lớn Nhất"))}</div><p class="panel-hl-text">${formatReviewProse(pr.biggest_gap)}</p></div>` : ""}
+        </div>`
+      : "";
+
+    const disagreeHtml = highSpread
+      ? `<div class="panel-disagree-box" id="dossierPanelDisagree">
+          <div class="panel-disagree-title">⚠ ${esc(isVi
+            ? `Hội Đồng Phân Hóa Ý Kiến (Độ Lệch ${spreadNum.toFixed(1)})`
+            : `Cross-Advisor Disagreement (Spread ${spreadNum.toFixed(1)})`
+          )}</div>
+          <div class="panel-disagree-text">${esc(panelDisagreeDisplay(pr))}</div>
+        </div>`
+      : "";
+
+    const reportsHtml = advList.map((adv, idx) => {
+      const compactRv = (pr.advisors && pr.advisors[adv.id]) || null;
+      const fullAdv = (fullRev && fullRev.advisors && fullRev.advisors[adv.id]) || null;
+      const rv = fullAdv || compactRv;
+      if (!rv) return "";
+
+      const scVal = getAdvScore(rv);
+      const vKey = getAdvVerdict(rv);
+      const advTitle = isVi ? (adv.name_vi || adv.name_en) : (adv.name_en || adv.name_vi);
+      const advRole = isVi ? (adv.role_vi || adv.role_en) : (adv.role_en || adv.role_vi);
+      const bt = rv.best_thing || (compactRv && compactRv.best_thing) || "";
+      const bg = rv.biggest_gap || (compactRv && compactRv.biggest_gap) || "";
+
+      const wlObj = (fullAdv && fullAdv.wishlist_additions) || null;
+      let wlTotal = 0;
+      const wlGroupsHtml = [];
+      if (wlObj) {
+        for (const cat of WISHLIST_CATEGORY_META) {
+          const items = Array.isArray(wlObj[cat.key]) ? wlObj[cat.key] : [];
+          if (!items.length) continue;
+          wlTotal += items.length;
+          const catLbl = isVi ? cat.vi : cat.en;
+          wlGroupsHtml.push(`<div class="panel-wl-group" data-wl-cat="${esc(cat.key)}">
+            <div class="panel-wl-head">
+              <span>${esc(catLbl)}</span>
+              <span class="panel-wl-cnt">${items.length}</span>
+            </div>
+            <ul class="panel-wl-list">${items.map(item => `<li>${formatReviewProse(item)}</li>`).join("")}</ul>
+          </div>`);
+        }
+      }
+
+      const hlStripHtml = (bt || bg)
+        ? `<div class="panel-adv-hl-strip">
+            ${bt ? `<div class="panel-adv-hl-item is-best"><div class="panel-adv-sec-lbl is-str">${esc(t("Best Thing", "Điểm Sáng"))}</div>${formatReviewProse(bt)}</div>` : ""}
+            ${bg ? `<div class="panel-adv-hl-item is-gap"><div class="panel-adv-sec-lbl is-wk">${esc(t("Biggest Gap", "Khoảng Trống"))}</div>${formatReviewProse(bg)}</div>` : ""}
+          </div>`
+        : "";
+
+      const deepDiveHtml = (fullAdv && fullAdv.deep_dive)
+        ? `<div class="panel-dd-prose" data-deep-dive="${esc(adv.id)}">
+            <div class="panel-adv-sec-lbl" style="color:var(--text-muted)">${esc(t("Deep Dive Analysis", "Phân Tích Chuyên Sâu"))}</div>
+            ${renderProseParagraphs(fullAdv.deep_dive, "panel-dd-p")}
+          </div>`
+        : (!fullLoaded
+            ? `<div class="panel-fallback-note">${esc(t(
+                "Loading full v2 deep-dive prose from build_reviews_v2.data.js…",
+                "Đang nạp bài phân tích chuyên sâu v2 từ build_reviews_v2.data.js…"
+              ))}</div>`
+            : "");
+
+      const improveHtml = (fullAdv && fullAdv.how_to_improve)
+        ? `<div class="panel-improve-box" data-how-to-improve="${esc(adv.id)}">
+            <div class="panel-adv-sec-lbl is-imp">${esc(t("How to Improve", "Hướng Nâng Cấp Lối Tu"))}</div>
+            ${renderProseParagraphs(fullAdv.how_to_improve, "panel-dd-p")}
+          </div>`
+        : "";
+
+      const wishlistHtml = wlTotal > 0
+        ? `<details class="panel-wishlist-details" data-wishlist="${esc(adv.id)}">
+            <summary>
+              <span>✦ ${esc(t("Wishlist Additions", "Đề Xuất Bổ Sung (Wishlist)"))}</span>
+              <span class="panel-wl-cnt">${wlTotal} ${esc(t(wlTotal === 1 ? "pitch" : "pitches", "đề xuất"))}</span>
+            </summary>
+            <div class="panel-wishlist-body">${wlGroupsHtml.join("")}</div>
+          </details>`
+        : "";
+
+      const pitchBadge = wlTotal > 0
+        ? `<span class="panel-meta-pill" style="font-size:9.5px">${wlTotal} ${esc(t("pitches", "đề xuất"))}</span>`
+        : "";
+
+      return `<details class="audit-details" data-advisor="${esc(adv.id)}"${idx === 0 ? " open" : ""}>
+        <summary>
+          <span class="panel-adv-summary-left">
+            <span class="panel-meta-pill">${esc(adv.code)}</span>
+            <span>${esc(advTitle)}</span>
+            <span class="badge lv-badge panel-v-${esc(vKey)}" style="font-size:10px;padding:0.5px 5.5px">${esc(fmtAdvScore(scVal))} · ${esc(panelVerdictLabel(vKey))}</span>
+            ${pitchBadge}
+          </span>
+        </summary>
+        <div class="panel-adv-body">
+          ${advRole ? `<div class="panel-adv-role">${esc(advRole)}</div>` : ""}
+          ${hlStripHtml}
+          ${deepDiveHtml}
+          ${improveHtml}
+          ${wishlistHtml}
+        </div>
+      </details>`;
+    }).join("");
+
+    return `<div class="panel-review-wrap" id="dossierPanelReview">
+      <div class="panel-header-box">
+        <div class="panel-header-main">
+          <span class="panel-grade-seal badge-panel-${esc(pr.grade)}">★ ${esc(pr.grade)}</span>
+          <div>
+            <span class="panel-score-num">${comp.toFixed(2)}</span>
+            <span class="panel-score-denom"> / 10</span>
+          </div>
+          <span class="badge panel-v-${esc(pr.verdict)}">${esc(panelVerdictLabel(pr.verdict))}</span>
+          <span class="panel-v2-tag">v2 · ${fmtNum(totalReviewed)}</span>
+        </div>
+        <div class="panel-header-meta">
+          <span class="panel-meta-pill">${esc(t(`Rank #${pr.rank} / ${totalReviewed}`, `Hạng #${pr.rank} / ${totalReviewed}`))}</span>
+          ${pr.wave ? `<span class="panel-meta-pill">${esc(pr.wave)}</span>` : ""}
+          <span class="panel-meta-pill${highSpread ? " spread-high" : ""}">${esc(t(`Spread ${spreadNum.toFixed(1)}`, `Độ lệch ${spreadNum.toFixed(1)}`))}</span>
+          ${pr.group ? `<span class="panel-meta-pill">${esc(panelGroupLabel(pr.group))}</span>` : ""}
+          ${pr.pitch_count != null ? `<span class="panel-meta-pill">${esc(t(`${pr.pitch_count} pitches`, `${pr.pitch_count} đề xuất`))}</span>` : ""}
+          <button type="button" class="btn btn-xs" data-open-roundtable>◈ ${esc(t("v2 Roundtable", "Tổng Hợp v2"))}</button>
+        </div>
+      </div>
+      ${axesHtml}
+      ${highlightsHtml}
+      <div class="panel-advisors-grid">${advCardsHtml}</div>
+      ${disagreeHtml}
+      <div class="panel-adv-reports">
+        <div class="panel-reports-head">
+          <div class="panel-subhead">${esc(t("5-Advisor Deep Dives, Improvements & Wishlists", "Phân Tích Chuyên Sâu, Nâng Cấp & Wishlist (5 Cố Vấn)"))}</div>
+          <button type="button" class="btn btn-xs" data-panel-expand-all>${esc(t("Expand All (5)", "Mở Tất Cả (5)"))}</button>
+        </div>
+        ${reportsHtml}
+      </div>
+    </div>`;
+  }
+
+  function renderDossierAudit(c) {
+    const hasPanel = Boolean(c.panel_review);
+    const kind = (state.auditTab === "panel" && hasPanel)
+      ? "panel"
+      : (state.auditTab === "build" || (state.auditTab === "panel" && !hasPanel) ? "build" : "content");
+
+    const panelTabBtn = hasPanel
+      ? `<button type="button" role="tab" aria-selected="${kind === "panel"}" class="${kind === "panel" ? "active" : ""}" data-audit-tab="panel">★ ${esc(t("Panel v2", "Hội Đồng v2"))} ${esc(c.panel_review.grade)} ${getPanelComposite(c.panel_review).toFixed(1)} (#${c.panel_review.rank})</button>`
+      : "";
+
+    if (kind === "panel") {
+      return `<div class="section-card depth-audit-card" id="dossierAuditCard">
+        <div class="audit-head">
+          <h3 class="section-title">${esc(t("Depth & Panel Review", "Chiều Sâu & Hội Đồng"))}</h3>
+          <div class="segmented" role="tablist" aria-label="${esc(t("Depth checklist switcher", "Chuyển bảng kiểm chiều sâu"))}">
+            <button type="button" role="tab" aria-selected="false" data-audit-tab="content">${esc(t("Content", "Nội Dung"))} ${c.content_level}/10</button>
+            <button type="button" role="tab" aria-selected="false" data-audit-tab="build">${esc(t("Build Depth", "Độ Sâu"))} ${c.build_level}/10</button>
+            ${panelTabBtn}
+          </div>
+        </div>
+        ${renderPanelReviewTab(c, c.panel_review)}
+      </div>`;
+    }
+
+    const lv = kind === "build" ? Number(c.build_level || 0) : Number(c.content_level || 1);
+    const audit = kind === "build" ? c.build_audit : c.content_audit;
+    if (!audit || !Array.isArray(audit.lv)) return "";
+
+    const band = levelBand(lv);
+    const segs = [];
+    for (let i = 1; i <= 10; i++) {
+      segs.push(`<span class="audit-seg${i <= lv ? " filled lv-band-" + levelBand(i) : ""}"></span>`);
+    }
+    const synProfileHtml = kind === "build" && audit.syn ? renderBuildSynergyProfile(c, audit.syn) : "";
+
+    let nextBoxHtml = "";
+    if (lv >= 10) {
+      nextBoxHtml = `<div class="audit-max-box">★ ${esc(t(
+        "Level 10 Gold Standard achieved — all cumulative gates passed.",
+        "Đã đạt Chuẩn Vàng Cấp 10 — hoàn thành toàn bộ tiêu chí tích lũy."
+      ))}</div>`;
+    } else {
+      const nextLv = lv + 1;
+      const nextTitle = levelTitle(kind, nextLv);
+      const gaps = Array.isArray(audit.gaps) ? audit.gaps : [];
+      const gapRows = gaps.map(([gid, detail]) => {
+        const gm = gateMeta(kind, gid);
+        const axLbl = gm ? axisLabel(kind, gm.axis) : "";
+        return `<div class="audit-gate-row">
+          <span class="audit-gate-icon fail" aria-hidden="true">✗</span>
+          <div class="audit-gate-body">
+            <div class="audit-gate-top">
+              ${axLbl ? `<span class="audit-axis-tag">${esc(axLbl)}</span>` : ""}
+              <span>${esc(gateLabel(kind, gid))}</span>
+            </div>
+            ${detail ? `<div class="audit-gate-detail">${esc(detail)}</div>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      nextBoxHtml = `<div class="audit-gaps-box">
+        <div class="audit-gaps-title">
+          <span>${esc(t(`Next Level (Lv ${nextLv}: ${nextTitle}) — Missing Gates`, `Cấp Kế Tiếp (Cấp ${nextLv}: ${nextTitle}) — Còn Thiếu`))}</span>
+          <span style="font-family:var(--font-mono)">${gaps.length}</span>
+        </div>
+        <div class="audit-gate-list">${gapRows}</div>
+      </div>`;
+    }
+
+    const levelsHtml = audit.lv.map(lvRow => {
+      const n = Number(lvRow.l);
+      const cumPassed = Boolean(lvRow.p);
+      const gates = Array.isArray(lvRow.g) ? lvRow.g : [];
+      const localPassed = gates.every(g => Boolean(g[1]));
+      const grpCls = cumPassed ? "lv-passed" : (localPassed ? "lv-local-only" : "lv-failed");
+      const stCls = cumPassed ? "ok" : (localPassed ? "warn" : "fail");
+      const stGlyph = cumPassed ? "✓" : (localPassed ? "~" : "✗");
+      const blockedNote = !cumPassed && localPassed
+        ? `<span class="audit-lv-note">${esc(t("local ok · blocked earlier", "đạt cục bộ · bị chặn cấp trước"))}</span>`
+        : "";
+      const gateRowsHtml = gates.map(([gid, passed, detail]) => {
+        const gm = gateMeta(kind, gid);
+        const axLbl = gm ? axisLabel(kind, gm.axis) : "";
+        return `<div class="audit-gate-row">
+          <span class="audit-gate-icon ${passed ? "ok" : "fail"}" aria-hidden="true">${passed ? "✓" : "✗"}</span>
+          <div class="audit-gate-body">
+            <div class="audit-gate-top">
+              ${axLbl ? `<span class="audit-axis-tag">${esc(axLbl)}</span>` : ""}
+              <span>${esc(gateLabel(kind, gid))}</span>
+            </div>
+            ${detail ? `<div class="audit-gate-detail">${esc(detail)}</div>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      return `<div class="audit-lv-group ${grpCls}">
+        <div class="audit-lv-hdr">
+          <span class="audit-lv-status ${stCls}" aria-hidden="true">${stGlyph}</span>
+          <span class="badge lv-badge lv-band-${levelBand(n)}" style="font-size:10px;padding:0.5px 5px">Lv ${n}</span>
+          <span>${esc(levelTitle(kind, n))}</span>
+          ${blockedNote}
+        </div>
+        <div class="audit-gate-list">${gateRowsHtml}</div>
+      </div>`;
+    }).join("");
+
+    const summaryLbl = S.lang() === "vi"
+      ? `Xem Toàn Bộ 10 Cấp & Tiêu Chí (${lv}/10 đạt liên tiếp)`
+      : `Inspect All 10 Levels & Gates (${lv}/10 cumulative passed)`;
+
+    return `<div class="section-card depth-audit-card" id="dossierAuditCard">
+      <div class="audit-head">
+        <h3 class="section-title">${esc(hasPanel ? t("Depth & Panel Review", "Chiều Sâu & Hội Đồng") : t("Depth Checklists", "Bảng Kiểm Chiều Sâu"))}</h3>
+        <div class="segmented" role="tablist" aria-label="${esc(t("Depth checklist switcher", "Chuyển bảng kiểm chiều sâu"))}">
+          <button type="button" role="tab" aria-selected="${kind === "content"}" class="${kind === "content" ? "active" : ""}" data-audit-tab="content">${esc(t("Content", "Nội Dung"))} ${c.content_level}/10</button>
+          <button type="button" role="tab" aria-selected="${kind === "build"}" class="${kind === "build" ? "active" : ""}" data-audit-tab="build">${esc(t("Build Depth", "Độ Sâu"))} ${c.build_level}/10</button>
+          ${panelTabBtn}
+        </div>
+      </div>
+      <div class="audit-summary-box">
+        <div class="audit-summary-top">
+          <span class="badge lv-badge lv-band-${band}">${kind === "build" ? "BL" : "Lv"} ${lv} / 10</span>
+          <span class="audit-rubric-name">${esc(levelTitle(kind, lv))}</span>
+          ${kind === "build" ? `<span class="panel-meta-pill">${esc(t("Authoring Depth · Not Quality", "Độ Sâu Biên Soạn · Không Phải Chất Lượng"))}</span>` : ""}
+        </div>
+        <div class="audit-seg-bar" aria-hidden="true">${segs.join("")}</div>
+        <div class="audit-rubric-desc">${esc(levelDesc(kind, lv))}</div>
+      </div>
+      ${synProfileHtml}
+      ${nextBoxHtml}
+      <details class="audit-details">
+        <summary>${esc(summaryLbl)}</summary>
+        <div class="audit-levels-list">${levelsHtml}</div>
+      </details>
+    </div>`;
   }
 
   function renderBar(label, val, max, color, opts) {
@@ -2043,6 +5762,15 @@
     }
     const b = c.build;
     const parts = [];
+
+    // v3.1 Synergy-First Build Craft Breakdown (3-Bar, Causal Synergy Links & Pre-Flight Warnings)
+    const syn = getBuildSyn(c);
+    if (hasBuildCraft(c, syn)) {
+      parts.push(`<div class="section-card" id="dossierBuildV3Card">
+        <h3 class="section-title">${esc(t("v3.1 Build Craft · Synergy-First Breakdown", "Craft Lối Tu v3.1 · Phân Tích Ưu Tiên Phối Hợp"))}</h3>
+        ${renderV3CraftBreakdown(c, syn, { idPrefix: "buildTabV3" })}
+      </div>`);
+    }
 
     // Archetype + Dao Ways + Skills
     const daoLinks = [];
@@ -2266,6 +5994,17 @@
     applyFilters();
     renderDossier();
     syncSubbarHeight();
+
+    const onV2Ready = () => {
+      if (state.auditTab === "panel") renderDossier();
+      const rtEl = document.getElementById("roundtableModal");
+      if (rtEl && !rtEl.hidden) renderRoundtableModal();
+    };
+    if (!window.BUILD_REVIEWS_V2_DATA) {
+      const v2Script = document.getElementById("buildReviewsV2Script");
+      if (v2Script) v2Script.addEventListener("load", onV2Ready, { once: true });
+      document.addEventListener("DOMContentLoaded", onV2Ready, { once: true });
+    }
   }
 
   if (window.CHARACTERS_DATA) {
