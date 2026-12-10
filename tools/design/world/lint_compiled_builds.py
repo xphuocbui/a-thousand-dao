@@ -115,6 +115,13 @@ WEAPON_BASE_FAMILY_TAG: dict[str, str] = {
     "chuong": "bell",
     "an": "seal",
     "phu_luc": "talisman",
+    "ban_tinh": "coin",
+    "but_long": "brush",
+    "quat_so": "fan",
+    "chuong_rong": "bell",
+    "bua_ren": "hammer",
+    "keo_cat": "cut",
+    "sao_do": "staff",
 }
 
 DT_TO_EL: dict[str, str] = {
@@ -165,6 +172,53 @@ COEXISTING_STANCE_IDS: frozenset[str] = frozenset(
         "eighth-month-snow",
     }
 )
+
+
+def _states_can_coexist(s1: dict[str, Any], s2: dict[str, Any]) -> bool:
+    """Mirror C++ StateDef::can_coexist_with (effect_runner.hpp)."""
+    g1 = str(s1.get("stance_group") or "").strip()
+    g2 = str(s2.get("stance_group") or "").strip()
+    if g1 and g2 and g1 == g2:
+        return False
+    cw1_raw = s1.get("coexists_with")
+    cw2_raw = s2.get("coexists_with")
+    if cw1_raw in ("*", True) or cw2_raw in ("*", True):
+        return True
+    id1 = str(s1.get("id") or "")
+    id2 = str(s2.get("id") or "")
+    cw1 = (
+        {str(x) for x in cw1_raw}
+        if isinstance(cw1_raw, list)
+        else ({str(cw1_raw)} if isinstance(cw1_raw, str) and cw1_raw else set())
+    )
+    cw2 = (
+        {str(x) for x in cw2_raw}
+        if isinstance(cw2_raw, list)
+        else ({str(cw2_raw)} if isinstance(cw2_raw, str) and cw2_raw else set())
+    )
+    if (id2 and id2 in cw1) or (id1 and id1 in cw2):
+        return True
+    if g1 and g2 and g1 != g2:
+        return True
+    return False
+
+
+def _has_protect_counter(held_effect_names: list[str], effects_lib: dict[str, Any]) -> bool:
+    """Return True if any active effect record grants protect_counter > 0 (C++ MK_PROTECT_COUNTER)."""
+    for ename in held_effect_names:
+        edef = effects_lib.get(ename)
+        if not isinstance(edef, dict):
+            continue
+        for rec in edef.get("records") or []:
+            if not isinstance(rec, dict):
+                continue
+            for act in rec.get("do") or []:
+                if not isinstance(act, dict):
+                    continue
+                mod = act.get("mod")
+                if isinstance(mod, dict) and float(mod.get("protect_counter") or 0.0) > 0.0:
+                    return True
+    return False
 
 ONCE_PER_FIGHT_ART_IDS: frozenset[str] = frozenset({"opened-granary"})
 
@@ -1449,20 +1503,39 @@ def lint_character(
 
     # =========================================================================
     # LINT-B12 (P1 -> P0 via sim): Multi-stance friction, rooted+thorn-rain, non-rolled coin-shot poacher
-    # (0.4 runtime protects empowers from cheap rolled coin-shot & enforces <35% qi guard)
+    # (0.4 runtime protects empowers from cheap rolled coin-shot & enforces <35% qi guard;
+    #  E5 runtime allows up to 2 coexisting stances via stance_group / coexists_with)
     # =========================================================================
-    stance_arts = [
-        str(a.get("id") or "")
-        for a in active_arts
-        if "stance" in [str(t).lower() for t in (a.get("tags") or [])]
-        and str(a.get("id") or "") not in COEXISTING_STANCE_IDS
-    ]
+    state_stance_entries: list[tuple[str, dict[str, Any]]] = []
+    for a in active_arts:
+        aid = str(a.get("id") or "")
+        if "stance" not in [str(t).lower() for t in (a.get("tags") or [])]:
+            continue
+        if aid in COEXISTING_STANCE_IDS:
+            continue
+        st_list = [s for s in (a.get("states") or []) if isinstance(s, dict) and s.get("id")]
+        if not st_list:
+            continue  # Counter-based stance (no StateDef slot occupied; coexists freely)
+        state_stance_entries.append((aid, st_list[0]))
     b12_reasons: list[tuple[str, str, list[str]]] = []
-    if len(stance_arts) >= 2:
+    colliding_stances: list[str] = []
+    if len(state_stance_entries) >= 2:
+        for idx_i in range(len(state_stance_entries)):
+            aid_i, st_i = state_stance_entries[idx_i]
+            for idx_j in range(idx_i + 1, len(state_stance_entries)):
+                aid_j, st_j = state_stance_entries[idx_j]
+                if not _states_can_coexist(st_i, st_j):
+                    if aid_i not in colliding_stances:
+                        colliding_stances.append(aid_i)
+                    if aid_j not in colliding_stances:
+                        colliding_stances.append(aid_j)
+        if not colliding_stances and len(state_stance_entries) > 2:
+            colliding_stances = [aid for aid, _ in state_stance_entries]
+    if colliding_stances:
         b12_reasons.append((
-            f"Multi-Stance Friction: {len(stance_arts)} non-coexisting stances ({', '.join(stance_arts)}) overwrite each other.",
-            f"Xung đột thế đứng: {len(stance_arts)} chiêu thế đứng ({', '.join(stance_arts)}) ghi đè lẫn nhau.",
-            [f"art:{x}" for x in stance_arts],
+            f"Multi-Stance Friction: {len(colliding_stances)} non-coexisting stances ({', '.join(colliding_stances)}) overwrite each other.",
+            f"Xung đột thế đứng: {len(colliding_stances)} chiêu thế đứng ({', '.join(colliding_stances)}) ghi đè lẫn nhau.",
+            [f"art:{x}" for x in colliding_stances],
         ))
     if "rooted-form" in active_art_ids and "thorn-rain" in active_art_ids:
         b12_reasons.append((
@@ -1680,7 +1753,7 @@ def lint_character(
                 )
             )
 
-    if "remnant-next-movement" in active_art_ids:
+    if "remnant-next-movement" in active_art_ids and not _has_protect_counter(held_effect_names, effects_lib):
         other_songs = [
             str(a.get("id") or "")
             for a in non_rolled_arts
@@ -2099,7 +2172,12 @@ def lint_character(
                 )
 
     # 2. Wall-mode bind-the-flame disabling The Lamp Flares on low-damage bar (on_thu_dang, yen_thinh_dang)
-    if "bind-the-flame" in active_art_ids and "The Lamp Flares" in held_effect_set:
+    btf_effects = (arts_lib.get("bind-the-flame") or {}).get("effects") or []
+    btf_has_fuse_auto_branch = any(
+        isinstance(e, dict) and str(e.get("id") or "") == "bind-the-flame-fuse"
+        for e in btf_effects
+    )
+    if "bind-the-flame" in active_art_ids and "The Lamp Flares" in held_effect_set and not btf_has_fuse_auto_branch:
         if len(dmg_arts) <= 2:
             warnings.append(
                 make_warning(
