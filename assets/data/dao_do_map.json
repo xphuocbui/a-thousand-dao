@@ -4827,7 +4827,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -4938,7 +4938,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.3,
+          "value": 0.07,
           "w": 3
         }
       ]
@@ -7025,7 +7025,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -12953,7 +12953,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -12967,7 +12967,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -13523,7 +13523,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -15457,7 +15457,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -16215,7 +16215,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -18943,7 +18943,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -18959,7 +18959,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -18979,7 +18979,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -18994,7 +18994,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -19009,7 +19009,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -19025,7 +19025,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -20197,7 +20197,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -20708,7 +20708,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -20849,7 +20849,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -21403,7 +21403,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21418,7 +21418,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21448,7 +21448,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21463,7 +21463,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21499,7 +21499,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21515,7 +21515,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -21556,7 +21556,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -21571,7 +21571,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21587,7 +21587,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -21623,12 +21623,12 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.5,
+          "value": 0.12,
           "w": 5
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 10.0,
+          "value": 5.0,
           "w": 3
         }
       ]
@@ -21709,7 +21709,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -21760,7 +21760,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -21776,7 +21776,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -21796,7 +21796,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -21811,7 +21811,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -21826,7 +21826,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -21841,7 +21841,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -21856,7 +21856,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -21907,7 +21907,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -21958,7 +21958,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21973,7 +21973,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -21989,7 +21989,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -22312,7 +22312,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -22369,7 +22369,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -22385,7 +22385,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -22435,7 +22435,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -23110,7 +23110,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -23167,7 +23167,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -23183,7 +23183,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -23233,7 +23233,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -23464,7 +23464,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -23480,7 +23480,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -23503,7 +23503,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -23518,7 +23518,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -23533,7 +23533,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -30363,7 +30363,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -30837,7 +30837,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -36638,7 +36638,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -36683,7 +36683,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -36728,7 +36728,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -36749,7 +36749,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -39426,7 +39426,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -39621,7 +39621,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -41981,7 +41981,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -42068,7 +42068,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -42356,7 +42356,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -42371,7 +42371,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -42387,7 +42387,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -42407,7 +42407,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -42954,7 +42954,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -42969,7 +42969,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -42985,7 +42985,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -43005,7 +43005,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43152,7 +43152,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43167,7 +43167,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43182,7 +43182,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43197,7 +43197,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43213,7 +43213,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -43314,7 +43314,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43329,7 +43329,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43344,7 +43344,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43359,7 +43359,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43375,7 +43375,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -43395,7 +43395,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43674,7 +43674,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43689,7 +43689,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43704,7 +43704,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43719,7 +43719,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -43735,7 +43735,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -43755,7 +43755,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -57877,7 +57877,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -58435,7 +58435,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -58671,7 +58671,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -58686,7 +58686,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -58701,7 +58701,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -58716,7 +58716,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -58732,7 +58732,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -63307,7 +63307,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63322,7 +63322,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63337,7 +63337,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63352,7 +63352,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63367,7 +63367,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63382,7 +63382,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63398,7 +63398,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -63733,7 +63733,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63748,7 +63748,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63763,7 +63763,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -63779,7 +63779,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -64428,7 +64428,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64443,7 +64443,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64458,7 +64458,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64473,7 +64473,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64488,7 +64488,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64503,7 +64503,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64519,7 +64519,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -64854,7 +64854,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64869,7 +64869,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64884,7 +64884,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -64900,7 +64900,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -68850,7 +68850,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -69219,7 +69219,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -69525,7 +69525,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -69768,7 +69768,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -73400,7 +73400,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -73415,7 +73415,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73430,7 +73430,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73445,7 +73445,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73461,7 +73461,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
@@ -73481,7 +73481,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73711,7 +73711,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73726,7 +73726,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73756,7 +73756,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73772,7 +73772,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -73807,7 +73807,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73822,7 +73822,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -73859,12 +73859,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 16.6,
+          "value": 8.3,
           "w": 5
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.3,
+          "value": 0.07,
           "w": 3
         }
       ]
@@ -76525,7 +76525,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -77699,7 +77699,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77714,7 +77714,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77744,7 +77744,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77760,7 +77760,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -77795,7 +77795,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77810,7 +77810,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77846,7 +77846,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77862,12 +77862,12 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.5,
+          "value": 0.12,
           "w": 5
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 10.0,
+          "value": 5.0,
           "w": 3
         }
       ]
@@ -77882,7 +77882,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77897,7 +77897,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77912,7 +77912,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -77928,7 +77928,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -78197,7 +78197,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -78278,7 +78278,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78293,7 +78293,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78309,12 +78309,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -78329,7 +78329,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78344,7 +78344,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78360,7 +78360,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -78381,7 +78381,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -78401,7 +78401,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78581,7 +78581,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78596,7 +78596,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78611,7 +78611,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78626,7 +78626,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78641,7 +78641,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -78657,12 +78657,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -78713,7 +78713,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -78728,7 +78728,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78743,7 +78743,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78773,7 +78773,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78789,7 +78789,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -78824,7 +78824,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78839,7 +78839,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78875,7 +78875,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78891,12 +78891,12 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.5,
+          "value": 0.12,
           "w": 5
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 10.0,
+          "value": 5.0,
           "w": 3
         }
       ]
@@ -78911,7 +78911,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78926,7 +78926,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78941,7 +78941,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -78957,7 +78957,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -79226,7 +79226,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -79307,7 +79307,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79322,7 +79322,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79338,12 +79338,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -79358,7 +79358,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -79373,7 +79373,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -79389,7 +79389,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -79410,7 +79410,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -79430,7 +79430,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -79592,7 +79592,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79607,7 +79607,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79622,7 +79622,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79637,7 +79637,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79652,7 +79652,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -79668,12 +79668,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -79724,7 +79724,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -81246,7 +81246,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -82019,7 +82019,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -82579,7 +82579,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -82594,7 +82594,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -82609,7 +82609,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -82624,7 +82624,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -82640,7 +82640,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -82660,7 +82660,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -82676,7 +82676,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -82696,7 +82696,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -86080,7 +86080,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -86458,7 +86458,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -86473,7 +86473,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -86488,7 +86488,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -86503,7 +86503,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -86519,7 +86519,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -86539,7 +86539,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -86555,7 +86555,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -86647,7 +86647,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -86926,7 +86926,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -87064,7 +87064,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.3,
+          "value": 0.07,
           "w": 3
         }
       ]
@@ -87913,7 +87913,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -89915,7 +89915,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -90035,7 +90035,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -90131,7 +90131,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -90182,7 +90182,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -90212,7 +90212,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -90344,7 +90344,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -90359,7 +90359,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -90375,7 +90375,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -90396,7 +90396,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -90416,7 +90416,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -90431,7 +90431,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -90446,7 +90446,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -90462,7 +90462,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -90599,7 +90599,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -90680,7 +90680,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -90776,7 +90776,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -90827,7 +90827,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -90857,7 +90857,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -91265,7 +91265,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -91382,7 +91382,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -91493,7 +91493,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -91559,7 +91559,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -91574,7 +91574,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -91589,7 +91589,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -91605,12 +91605,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -92041,7 +92041,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -92056,7 +92056,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -92071,7 +92071,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -92087,12 +92087,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -92189,7 +92189,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -92204,7 +92204,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -92219,7 +92219,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -92235,7 +92235,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -92255,7 +92255,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -92270,7 +92270,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -92285,7 +92285,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -92301,7 +92301,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -92390,7 +92390,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -94468,7 +94468,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -96033,7 +96033,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 83.3,
+          "value": 41.6,
           "w": 25
         },
         {
@@ -96850,7 +96850,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -96865,7 +96865,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -96881,7 +96881,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         },
         {
@@ -97003,7 +97003,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4.0
         }
       ]
@@ -97378,7 +97378,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4.0
         }
       ]
@@ -104943,7 +104943,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 10.0,
+          "value": 5.0,
           "w": 3
         }
       ]
@@ -105150,7 +105150,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -105393,7 +105393,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 10.0,
+          "value": 5.0,
           "w": 3
         }
       ]
@@ -105600,7 +105600,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -110497,7 +110497,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -114517,7 +114517,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -116130,7 +116130,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -116895,7 +116895,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -116911,7 +116911,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.5,
+          "value": 0.12,
           "w": 5
         },
         {
@@ -116931,7 +116931,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -116946,7 +116946,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -116976,7 +116976,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -117006,7 +117006,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -117021,7 +117021,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -117051,7 +117051,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -117066,7 +117066,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -117082,7 +117082,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -117117,7 +117117,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -124711,7 +124711,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -124744,7 +124744,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -124781,7 +124781,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -124797,7 +124797,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -124813,7 +124813,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -124829,7 +124829,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -124846,7 +124846,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 16.6,
+          "value": 8.3,
           "w": 5
         },
         {
@@ -124883,7 +124883,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -126618,7 +126618,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -126688,7 +126688,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.3,
+          "value": 0.07,
           "w": 3
         }
       ]
@@ -128844,7 +128844,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -128876,7 +128876,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -128908,7 +128908,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -128924,7 +128924,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -128941,7 +128941,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         },
         {
@@ -128962,7 +128962,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -128978,7 +128978,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -129010,7 +129010,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.12,
+          "value": 0.03,
           "w": 1.2
         }
       ]
@@ -133234,7 +133234,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -134933,7 +134933,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -135479,7 +135479,7 @@
         },
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         }
       ]
@@ -135511,7 +135511,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -135565,7 +135565,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -135581,7 +135581,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -135645,7 +135645,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -135678,12 +135678,12 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 4
         }
       ]
@@ -135700,7 +135700,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -135722,7 +135722,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -135797,7 +135797,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -135851,7 +135851,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -135931,7 +135931,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136001,7 +136001,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136017,7 +136017,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136065,7 +136065,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136097,7 +136097,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136113,7 +136113,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136161,7 +136161,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136200,7 +136200,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -136253,7 +136253,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136301,7 +136301,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136333,7 +136333,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 4.0,
+          "value": 2.0,
           "w": 1.2
         }
       ]
@@ -136420,7 +136420,7 @@
       "mods": [
         {
           "stat": "health_regen_inc_pct",
-          "value": 13.3,
+          "value": 6.7,
           "w": 4
         },
         {
@@ -137902,7 +137902,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.4,
+          "value": 0.1,
           "w": 25
         },
         {
@@ -138030,7 +138030,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 2.02,
+          "value": 0.51,
           "w": 20
         }
       ],
@@ -138176,7 +138176,7 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 2.52,
+          "value": 0.63,
           "w": 25
         },
         {
@@ -138263,7 +138263,7 @@
         },
         {
           "stat": "health_regen_pct",
-          "value": 2.52,
+          "value": 0.63,
           "w": 25
         }
       ],
@@ -138314,7 +138314,7 @@
         }
       ],
       "effect": "Ledger of Coin and Debt (Thương Đạo Khế Ước)",
-      "closes": "-10 % direct art damage; every 4 s with >= 3 uncollected Debt, interest recoil deals a 0.25 c Soul self-hit"
+      "closes": "-2 % direct art damage; every 6 s with >= 6 uncollected Debt, interest recoil deals a 0.08 c Soul self-hit"
     },
     {
       "id": 9019,
@@ -138429,7 +138429,7 @@
         }
       ],
       "effect": "Unbroken Measure (Bất Đoạn Tiết Luật)",
-      "closes": "your non-Song active arts deal 20 % less damage"
+      "closes": "your non-Song active arts deal 8 % less damage"
     },
     {
       "id": 9024,

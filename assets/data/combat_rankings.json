@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "_doc": "Power Rankings data (design/gdd/power-rankings.md; ADR-0003). Written by tools/design/combat_sim/export_rankings_calibration.py; do not edit the measured fields by hand. Knobs: the GDD's Tuning Knobs (enabled is the feature flag). anchors: A_r, each realm's typical fighter's rating (A_0 fixed, the rest measured, Formulas C). ladders[r]: the rating of rungs k_min..k_max of realm r's ladder (index k - k_min; rung rule in the exporter's doc: stage_mult, n_body and n_qi x g, block and body_block / g, g = 2^(k / (2 rung_div))). health_elo: Elo per tenfold of health (Formulas F). data_version: hash of the combat data the ladder was measured on; a mismatch at load marks every fighter Stale.",
- "data_version": "e98314b110fe8c6c",
+ "data_version": "e362806a58abf334",
  "health_elo": 2207.449,
  "anchors": [
   1000.0,

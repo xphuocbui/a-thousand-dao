@@ -211,7 +211,7 @@
   "_doc": "The ladder. design/gdd/canh-gioi.md Parameter keys. levels = [lo, hi]; climb_total = sum of climbing costs; climb_growth = last cost / first cost; bottleneck_bar = the bar at the realm's last level (null: no next realm); entry_requirement.gate_factor = heavenly suppression on the attempt into this realm.",
   "ladder": {
     "level_cap": 110,
-    "stage_power_step": 0.15,
+    "stage_power_step": 0.37,
     "bare_attempt_cap": 3,
     "great_breakthrough_bonus": [
       30,

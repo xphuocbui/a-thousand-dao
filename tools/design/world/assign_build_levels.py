@@ -1663,7 +1663,21 @@ def _score_v3_1_build(
     # 7. v3.1 Mimic Tier ("Copy-Without-Regret" — 100% decoupled from build_depth)
     # -------------------------------------------------------------------------
     non_dilution_ok = (2 <= n_arts <= 7) or (synergy_score >= 8.0 and dead_mods == 0 and words <= 650)
-    severe_elo_collapse = has_elo and eff_elo_pct < 0.12 and not viable_floor_ok and role_tag != "ARTISAN"
+    # Truthful absolute stage-peer Elo collapse (replaces forced bottom-12% percentile quota):
+    # >= 8,000 Elo below same-(realm, stage) peer median = catastrophic collapse;
+    # >= 5,000 Elo below peer median combined with weak mechanical craft (< 6.0) = low-craft collapse.
+    elo_stage_deficit = m.get("elo_stage_deficit")
+    severe_elo_collapse = bool(
+        has_elo
+        and elo_stage_deficit is not None
+        and not viable_floor_ok
+        and role_tag != "ARTISAN"
+        and not is_top5
+        and (
+            float(elo_stage_deficit) >= 8000.0
+            or (float(elo_stage_deficit) >= 5000.0 and craft < 6.0)
+        )
+    )
 
     if n_p0 > 0 or not m.get("player_buildable") or severe_elo_collapse:
         mimic_tier = "trap"
@@ -2839,6 +2853,11 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
 
             s_vals = stage_elos.get((realm, stage), [])
             s_med = stage_medians.get((realm, stage))
+            peer_med_for_deficit = s_med if (len(s_vals) >= 5 and s_med is not None) else r_med
+            if alive and elo_val is not None and peer_med_for_deficit is not None:
+                elo_stage_deficit = round(float(peer_med_for_deficit) - float(elo_val), 1)
+            else:
+                elo_stage_deficit = None
             if alive and elo_val is not None and len(s_vals) >= 5 and s_med is not None and s_med > 0.0:
                 stage_elo_pct = round(sum(1 for e in s_vals if e <= elo_val) / len(s_vals), 4)
                 elo_vs_stage_median = round(elo_val / s_med, 4)
@@ -3016,6 +3035,7 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                 "elo_vs_median": elo_vs_median,
                 "stage_elo_pct": stage_elo_pct,
                 "elo_vs_stage_median": elo_vs_stage_median,
+                "elo_stage_deficit": elo_stage_deficit,
                 "eff_elo_pct": eff_elo_pct,
                 "eff_vs_median": eff_vs_median,
                 "combat_proven": combat_proven,
@@ -3191,6 +3211,7 @@ def compute_cast_build_metrics(repo_root: Path | str | None = None) -> dict[str,
                 "elo_vs_median": b_vmed,
                 "stage_elo_pct": b_rpct,
                 "elo_vs_stage_median": b_vmed,
+                "elo_stage_deficit": round(float(r_med) - float(elo_val), 1) if (elo_val is not None and r_med is not None) else None,
                 "eff_elo_pct": b_rpct,
                 "eff_vs_median": b_vmed,
                 "combat_proven": bool(b_rpct >= 0.50 or (b_vmed is not None and b_vmed >= 0.95)),

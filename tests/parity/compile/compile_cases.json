@@ -232,14 +232,14 @@
      },
      {
       "name": "a-branch-in-spring",
-      "c": 1.2,
+      "c": 3.8,
       "cost": 0.08,
-      "cd": 5.0,
+      "cd": 3.4,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
       "debuff": [
-       1,
+       4,
        10
       ],
       "heal": 0.0,
@@ -2792,8 +2792,8 @@
      {
       "name": "aloud-verse-chime",
       "c": 0.0,
-      "cost": 0.04,
-      "cd": 1.8,
+      "cost": 0.06,
+      "cd": 2.0,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -2817,7 +2817,7 @@
        }
       ],
       "split": [],
-      "soul_pct": 0.018,
+      "soul_pct": 0.025,
       "soul_part": 0.0,
       "bypass": 0.0,
       "pool": "qi",
@@ -5044,15 +5044,15 @@
     "arts": [
      {
       "name": "meltwater-ice-sword",
-      "c": 1.85,
-      "cost": 0.08,
-      "cd": 4.4,
+      "c": 2.35,
+      "cost": 0.07,
+      "cd": 3.8,
       "element": "ice",
       "dtype": "elem",
       "buff": [],
       "debuff": [
-       2,
-       6.0
+       3,
+       8.0
       ],
       "heal": 0.0,
       "qi_restore": 0.0,
@@ -5240,13 +5240,13 @@
        {
         "read": "foe.debuff.ice",
         "op": ">=",
-        "value": 4
+        "value": 3
        }
       ],
       "do": [
        {
         "free_hit": {
-         "c": 0.45,
+         "c": 0.85,
          "dtype": "elem"
         }
        }
@@ -5677,9 +5677,9 @@
     "arts": [
      {
       "name": "assay",
-      "c": 1.2,
+      "c": 2.5,
       "cost": 0.08,
-      "cd": 5.0,
+      "cd": 3.5,
       "element": "",
       "dtype": "phys",
       "buff": [],
@@ -6878,7 +6878,7 @@
          "then": [
           {
            "heal": {
-            "share": 0.012
+            "share": 0.008
            }
           }
          ]
@@ -7970,7 +7970,7 @@
       "do": [
        {
         "mod": {
-         "dampen_taken": 25,
+         "dampen_taken": 12,
          "no_evade": 1
         }
        }
@@ -7990,7 +7990,7 @@
        {
         "stacks": {
          "el": "wood",
-         "n": 2,
+         "n": 1,
          "for": 5,
          "side": "foe"
         }
@@ -8015,13 +8015,14 @@
       ],
       "scale": {
        "read": "own.buff.wood",
-       "per": 10
+       "per": 10,
+       "cap": 3
       },
       "do": [
        {
         "stacks": {
          "el": "wood",
-         "n": 2,
+         "n": 1,
          "for": 5,
          "side": "foe"
         }
@@ -8041,7 +8042,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.02
+         "share": 0.008
         }
        },
        {
@@ -8170,7 +8171,7 @@
       "do": [
        {
         "mod": {
-         "hregen": 0.5
+         "hregen": 0.005
         }
        }
       ]
@@ -8594,9 +8595,9 @@
      {
       "id": "rooted",
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -8617,9 +8618,9 @@
        "composed"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -11395,9 +11396,9 @@
      },
      {
       "name": "blood-ink-writ",
-      "c": 0.85,
-      "cost": 0.06,
-      "cd": 3,
+      "c": 3.25,
+      "cost": 0.05,
+      "cd": 2.5,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -11430,7 +11431,7 @@
       "bypass": 0.0,
       "pool": "qi",
       "convert": {},
-      "hp_cost": 0.03,
+      "hp_cost": 0.015,
       "charges": 1,
       "group": "",
       "steps": [],
@@ -11438,7 +11439,7 @@
      },
      {
       "name": "blood-quench-blade",
-      "c": 1.1,
+      "c": 1.75,
       "cost": 0.08,
       "cd": 4,
       "element": "metal",
@@ -11465,7 +11466,7 @@
       "bypass": 0.0,
       "pool": "qi",
       "convert": {},
-      "hp_cost": 0.06,
+      "hp_cost": 0.02,
       "charges": 1,
       "group": "nine-temper-scripture",
       "steps": [],
@@ -13367,7 +13368,7 @@
       ],
       "debuff": [],
       "heal": 0.0,
-      "qi_restore": 0.1,
+      "qi_restore": 0.07,
       "cleanse": 0,
       "m_mult": 1.0,
       "tags": [
@@ -13518,7 +13519,7 @@
       "do": [
        {
         "shield": {
-         "body": 0.1
+         "body": 0.07
         }
        }
       ]
@@ -13527,12 +13528,12 @@
       "id": "cup-spill",
       "on": "overflow",
       "limit": {
-       "cooldown": 1.5
+       "cooldown": 2.5
       },
       "do": [
        {
         "free_hit": {
-         "c": 0.7,
+         "c": 0.25,
          "dtype": "elem"
         }
        }
@@ -13544,7 +13545,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 1.2,
+         "c": 0.45,
          "dtype": "elem"
         }
        },
@@ -14866,9 +14867,9 @@
      },
      {
       "name": "burning-thread",
-      "c": 1.2,
+      "c": 1.9,
       "cost": 0.08,
-      "cd": 5.0,
+      "cd": 3.8,
       "element": "fire",
       "dtype": "elem",
       "buff": [],
@@ -17999,9 +18000,9 @@
     "arts": [
      {
       "name": "blood-ink-writ",
-      "c": 0.85,
-      "cost": 0.06,
-      "cd": 3,
+      "c": 3.25,
+      "cost": 0.05,
+      "cd": 2.5,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -18034,7 +18035,7 @@
       "bypass": 0.0,
       "pool": "qi",
       "convert": {},
-      "hp_cost": 0.03,
+      "hp_cost": 0.015,
       "charges": 1,
       "group": "",
       "steps": [],
@@ -20346,7 +20347,7 @@
      },
      {
       "name": "coiling-thrust",
-      "c": 1.3,
+      "c": 1.85,
       "cost": 0.08,
       "cd": 3,
       "element": "",
@@ -20760,7 +20761,7 @@
        {
         "read": "own.composed_time",
         "op": ">=",
-        "value": 2
+        "value": 1
        },
        {
         "read": "own.qi_share",
@@ -20775,7 +20776,7 @@
       "do": [
        {
         "gain_qi": {
-         "share": -0.003
+         "share": -0.0015
         }
        }
       ]
@@ -20792,7 +20793,7 @@
        {
         "read": "own.composed_time",
         "op": ">=",
-        "value": 2
+        "value": 1
        },
        {
         "read": "own.qi_share",
@@ -20803,7 +20804,7 @@
       "do": [
        {
         "gain_qi": {
-         "share": -0.003
+         "share": -0.0015
         }
        },
        {
@@ -20836,8 +20837,9 @@
       "do": [
        {
         "mod": {
-         "x_soul": 10,
-         "status_dur": 15
+         "x_soul": 12,
+         "status_dur": 15,
+         "for": 6.0
         }
        }
       ]
@@ -20986,7 +20988,9 @@
       "tags": [
        "composed"
       ],
-      "mods": {},
+      "mods": {
+       "dampen_taken": 10
+      },
       "stance_group": "guard"
      }
     ],
@@ -24533,7 +24537,7 @@
      {
       "name": "dawn-clouds-take-the-colour",
       "c": 0.0,
-      "cost": 0.08,
+      "cost": 0.05,
       "cd": 6.0,
       "element": "wood",
       "dtype": "elem",
@@ -24670,6 +24674,11 @@
          "id": "dawn_clouds",
          "set": 1
         }
+       },
+       {
+        "shield": {
+         "body": 0.09
+        }
        }
       ]
      },
@@ -24686,7 +24695,7 @@
       "do": [
        {
         "gain_qi": {
-         "share": 0.01
+         "share": 0.025
         }
        },
        {
@@ -25367,7 +25376,7 @@
            "then": [
             {
              "free_hit": {
-              "c": 0.4,
+              "c": 0.25,
               "dtype": "elem"
              }
             }
@@ -25381,7 +25390,7 @@
           }
          }
         ],
-        "c_art": 3.5
+        "c_art": 2.0
        }
       ]
      },
@@ -26027,9 +26036,9 @@
      {
       "id": "deep-lake",
       "mods": {
-       "regen": 0.02,
-       "hregen": 0.006,
-       "healing": 30,
+       "regen": 0.012,
+       "hregen": 0.004,
+       "healing": 20,
        "dmg_more": -0.3
       },
       "stance_group": "breath"
@@ -28499,7 +28508,7 @@
        {
         "counter": {
          "id": "haze_sec",
-         "set": 6
+         "set": 4
         }
        }
       ]
@@ -29993,12 +30002,12 @@
       "do": [
        {
         "heal": {
-         "share": 0.025
+         "share": 0.02
         }
        },
        {
         "gain_qi": {
-         "share": 0.025
+         "share": 0.02
         }
        },
        {
@@ -30440,9 +30449,9 @@
      {
       "id": "rooted",
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -30463,9 +30472,9 @@
        "field"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -30499,9 +30508,9 @@
        "composed"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -30515,9 +30524,9 @@
        "field"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -30530,7 +30539,7 @@
        "dampen_taken": 14,
        "block": 8,
        "art_speed": -8,
-       "hregen": 0.2
+       "hregen": 0.008
       },
       "suppress": [
        "rolling-barrage-fist"
@@ -30546,7 +30555,7 @@
        "dampen_taken": 14,
        "block": 8,
        "art_speed": -8,
-       "hregen": 0.2
+       "hregen": 0.008
       },
       "suppress": [
        "rolling-barrage-fist"
@@ -31193,7 +31202,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.02
+         "share": 0.008
         }
        },
        {
@@ -31401,9 +31410,9 @@
     "arts": [
      {
       "name": "empty-ravine",
-      "c": 1.4,
+      "c": 2.25,
       "cost": 0.06,
-      "cd": 5.0,
+      "cd": 4.0,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -32374,9 +32383,9 @@
      },
      {
       "name": "feathers-burn",
-      "c": 2.4,
+      "c": 3.15,
       "cost": 0.08,
-      "cd": 5.0,
+      "cd": 3.2,
       "element": "fire",
       "dtype": "phys",
       "buff": [],
@@ -34543,9 +34552,9 @@
      },
      {
       "name": "fixed-pole",
-      "c": 2.3,
+      "c": 3.2,
       "cost": 0.08,
-      "cd": 7.0,
+      "cd": 5.5,
       "element": "earth",
       "dtype": "elem",
       "buff": [],
@@ -37146,9 +37155,9 @@
      },
      {
       "name": "flying-blade-retinue",
-      "c": 0.6,
-      "cost": 0.12,
-      "cd": 9,
+      "c": 1.25,
+      "cost": 0.09,
+      "cd": 7.0,
       "element": "metal",
       "dtype": "phys",
       "buff": [],
@@ -37377,7 +37386,7 @@
       "do": [
        {
         "summon": {
-         "c": 0.2,
+         "c": 0.35,
          "dtype": "phys",
          "cd": 2,
          "for": 12
@@ -38361,7 +38370,7 @@
        {
         "stacks": {
          "el": "wood",
-         "n": 2,
+         "n": 1,
          "for": 5,
          "side": "foe"
         }
@@ -38391,13 +38400,14 @@
       ],
       "scale": {
        "read": "own.buff.wood",
-       "per": 10
+       "per": 10,
+       "cap": 3
       },
       "do": [
        {
         "stacks": {
          "el": "wood",
-         "n": 2,
+         "n": 1,
          "for": 5,
          "side": "foe"
         }
@@ -38719,9 +38729,9 @@
      {
       "id": "rooted",
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -38742,9 +38752,9 @@
        "field"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -41794,7 +41804,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.015
+         "share": 0.012
         }
        }
       ]
@@ -41821,7 +41831,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.005
+         "share": 0.003
         }
        }
       ]
@@ -43183,9 +43193,9 @@
      },
      {
       "name": "gather-more",
-      "c": 1.8,
+      "c": 4.8,
       "cost": 0.1,
-      "cd": 8.0,
+      "cd": 4.0,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -43354,7 +43364,7 @@
           "value": 1
          }
         ],
-        "c_art": 3.5
+        "c_art": 1.9
        },
        {
         "if": [
@@ -43369,7 +43379,7 @@
           "value": 2
          }
         ],
-        "c_art": 3.5
+        "c_art": 1.9
        },
        {
         "if": [
@@ -43392,7 +43402,7 @@
           }
          }
         ],
-        "c_art": 3.5
+        "c_art": 1.9
        }
       ]
      },
@@ -43531,7 +43541,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.12,
+         "c": 0.3,
          "dtype": "chaos",
          "pass_shields": true,
          "outside_budget": true
@@ -43539,7 +43549,7 @@
        },
        {
         "heal": {
-         "share": 0.004
+         "share": 0.01
         }
        }
       ]
@@ -43567,7 +43577,7 @@
          "then": [
           {
            "free_hit": {
-            "c": 0.18,
+            "c": 0.4,
             "dtype": "chaos",
             "pass_shields": true,
             "outside_budget": true
@@ -43575,7 +43585,7 @@
           },
           {
            "heal": {
-            "share": 0.004
+            "share": 0.01
            }
           }
          ]
@@ -43617,7 +43627,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.8,
+         "c": 0.6,
          "dtype": "elem"
         }
        },
@@ -43641,13 +43651,13 @@
       "do": [
        {
         "free_hit": {
-         "c": 1.5,
+         "c": 0.85,
          "dtype": "elem"
         }
        },
        {
         "heal": {
-         "share": 0.05
+         "share": 0.025
         }
        }
       ]
@@ -46369,7 +46379,13 @@
        "bell",
        "formation"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.counter.canopy_bell",
+        "op": "<",
+        "value": 4
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -46521,7 +46537,7 @@
           }
          }
         ],
-        "c_mult": 2.5
+        "c_mult": 2.25
        },
        {
         "if": [
@@ -46549,7 +46565,7 @@
           }
          }
         ],
-        "c_mult": 2.5
+        "c_mult": 2.25
        },
        {
         "if": [
@@ -46903,7 +46919,7 @@
        },
        {
         "heal": {
-         "share": 0.015
+         "share": 0.01
         }
        }
       ]
@@ -47306,7 +47322,7 @@
       "id": "canopy_bell",
       "upkeep": {
        "pool": "qi",
-       "per_stack": 0.003
+       "per_stack": 0.002
       }
      },
      {
@@ -47634,7 +47650,7 @@
       "name": "heart-in-the-jade-vessel",
       "c": 0.0,
       "cost": 0.08,
-      "cd": 6,
+      "cd": 4.5,
       "element": "ice",
       "dtype": "elem",
       "buff": [],
@@ -47930,7 +47946,7 @@
       "do": [
        {
         "ward_grow": {
-         "share": 0.03,
+         "share": 0.13,
          "of": "hp"
         }
        }
@@ -48015,12 +48031,17 @@
          {
           "read": "own.ward_share",
           "op": ">=",
-          "value": 0.25
+          "value": 0.18
          },
          {
           "read": "foe.debuff.ice",
           "op": ">=",
-          "value": 10
+          "value": 6
+         },
+         {
+          "read": "own.composed_time",
+          "op": ">=",
+          "value": 3
          }
         ]
        }
@@ -48029,7 +48050,7 @@
        {
         "release_ward": {
          "dtype": "cold",
-         "more_per_stack": 0.04,
+         "more_per_stack": 0.16,
          "consume": "ice"
         }
        },
@@ -48054,12 +48075,17 @@
          {
           "read": "own.ward_share",
           "op": ">=",
-          "value": 0.25
+          "value": 0.18
          },
          {
           "read": "foe.debuff.ice",
           "op": ">=",
-          "value": 10
+          "value": 6
+         },
+         {
+          "read": "own.composed_time",
+          "op": ">=",
+          "value": 3
          }
         ]
        }
@@ -48068,7 +48094,7 @@
        {
         "release_ward": {
          "dtype": "cold",
-         "more_per_stack": 0.04,
+         "more_per_stack": 0.16,
          "consume": "ice"
         }
        },
@@ -50431,7 +50457,13 @@
        "force",
        "stance"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.state.hollow-husk",
+        "op": "<",
+        "value": 1
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -52178,9 +52210,9 @@
      },
      {
       "name": "indigo-steep",
-      "c": 1.5,
+      "c": 2.05,
       "cost": 0.08,
-      "cd": 4.0,
+      "cd": 3.2,
       "element": "water",
       "dtype": "elem",
       "buff": [
@@ -52344,7 +52376,7 @@
       "do": [
        {
         "gain_qi": {
-         "share": 0.02
+         "share": 0.04
         }
        }
       ]
@@ -53418,6 +53450,12 @@
        {
         "mod": {
          "healing": 30
+        }
+       },
+       {
+        "mod": {
+         "dampen_taken": 45,
+         "dtype": "fire"
         }
        }
       ]
@@ -54517,7 +54555,13 @@
        "ward",
        "seal"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.counter.ward",
+        "op": "<",
+        "value": 6
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -54688,7 +54732,7 @@
        },
        {
         "free_hit": {
-         "c": 0.5,
+         "c": 1.15,
          "dtype": "chaos",
          "outside_budget": true
         }
@@ -54740,7 +54784,7 @@
        },
        {
         "free_hit": {
-         "c": 0.7,
+         "c": 1.45,
          "dtype": "chaos",
          "outside_budget": true
         }
@@ -58505,9 +58549,9 @@
     "arts": [
      {
       "name": "tidal-surge-immersion",
-      "c": 2.35,
-      "cost": 0.28,
-      "cd": 5.5,
+      "c": 2.85,
+      "cost": 0.16,
+      "cd": 4.5,
       "element": "water",
       "dtype": "elem",
       "buff": [],
@@ -60246,9 +60290,9 @@
      },
      {
       "name": "long-oar-stroke",
-      "c": 1.5,
+      "c": 1.95,
       "cost": 0.06,
-      "cd": 3.5,
+      "cd": 3.0,
       "element": "water",
       "dtype": "elem",
       "buff": [
@@ -61144,9 +61188,9 @@
      },
      {
       "name": "marrow-siphon-palm",
-      "c": 1.1,
+      "c": 1.55,
       "cost": 0.08,
-      "cd": 4,
+      "cd": 3.2,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -61597,7 +61641,7 @@
       "do": [
        {
         "mod": {
-         "regen": 0.2
+         "regen": 0.01
         }
        }
       ]
@@ -62678,9 +62722,9 @@
     "arts": [
      {
       "name": "millstone-palm",
-      "c": 0.6,
-      "cost": 0.14,
-      "cd": 6,
+      "c": 1.4,
+      "cost": 0.08,
+      "cd": 4.2,
       "element": "earth",
       "dtype": "elem",
       "buff": [],
@@ -63887,7 +63931,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.015
+         "share": 0.0125
         }
        },
        {
@@ -63915,7 +63959,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.03
+         "share": 0.025
         }
        },
        {
@@ -64464,7 +64508,13 @@
        "stance",
        "mountain"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.state.mountain",
+        "op": "<",
+        "value": 1
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -64623,12 +64673,12 @@
        }
       ],
       "limit": {
-       "cooldown": 3
+       "cooldown": 2.5
       },
       "do": [
        {
         "free_hit": {
-         "c": 0.6,
+         "c": 0.9,
          "dtype": "phys"
         }
        }
@@ -64959,7 +65009,7 @@
        "dampen_taken": 14,
        "block": 8,
        "art_speed": -8,
-       "hregen": 0.2
+       "hregen": 0.008
       },
       "suppress": [
        "rolling-barrage-fist"
@@ -64969,9 +65019,9 @@
      {
       "id": "mountain",
       "mods": {
-       "dampen_taken": 10,
-       "basic_speed": -40,
-       "art_speed": -15
+       "dampen_taken": 16,
+       "basic_speed": -25,
+       "art_speed": -8
       },
       "suppress": [],
       "start": false,
@@ -65193,9 +65243,9 @@
      },
      {
       "name": "name-the-flaw",
-      "c": 1.4,
+      "c": 1.85,
       "cost": 0.06,
-      "cd": 5.0,
+      "cd": 3.8,
       "element": "metal",
       "dtype": "phys",
       "buff": [],
@@ -65919,9 +65969,9 @@
      },
      {
       "name": "night-moth-ink",
-      "c": 1.2,
+      "c": 1.46,
       "cost": 0.08,
-      "cd": 4,
+      "cd": 3.0,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -67463,7 +67513,7 @@
       "do": [
        {
         "mod": {
-         "evade": 12,
+         "evade": 8,
          "for": 3.5
         }
        }
@@ -67527,7 +67577,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": 1.0,
+         "dmg_more": 0.65,
          "acc": 500
         }
        },
@@ -69042,8 +69092,8 @@
      {
       "name": "unbroken-shao-note",
       "c": 0.0,
-      "cost": 0.08,
-      "cd": 4.5,
+      "cost": 0.05,
+      "cd": 3.0,
       "element": "fire",
       "dtype": "elem",
       "buff": [],
@@ -69113,9 +69163,9 @@
      },
      {
       "name": "north-star-writ",
-      "c": 1.4,
+      "c": 2.35,
       "cost": 0.08,
-      "cd": 8,
+      "cd": 6.0,
       "element": "metal",
       "dtype": "phys",
       "buff": [],
@@ -69197,12 +69247,12 @@
       "do": [
        {
         "gain_qi": {
-         "share": 0.03
+         "share": 0.045
         }
        },
        {
         "mod": {
-         "art_speed": 12,
+         "art_speed": 15,
          "for": 3.0
         }
        }
@@ -70429,7 +70479,7 @@
     "arts": [
      {
       "name": "rain-veil-sword-cut",
-      "c": 1.6,
+      "c": 1.95,
       "cost": 0.08,
       "cd": 3.5,
       "element": "metal",
@@ -70680,7 +70730,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.45,
+         "c": 0.6,
          "dtype": "lightning"
         }
        }
@@ -71550,7 +71600,18 @@
        "form",
        "stance"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.state.overload",
+        "op": "<",
+        "value": 1
+       },
+       {
+        "read": "own.qi_share",
+        "op": ">",
+        "value": 0.25
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -71636,7 +71697,7 @@
      },
      {
       "name": "paddy-mud",
-      "c": 1.6,
+      "c": 1.4,
       "cost": 0.08,
       "cd": 5.0,
       "element": "water",
@@ -71717,15 +71778,15 @@
           }
          }
         ],
-        "c_mult": 1.3
+        "c_mult": 1.2
        }
       ]
      },
      {
       "name": "painted-rain",
-      "c": 2.2,
+      "c": 3.0,
       "cost": 0.08,
-      "cd": 5.0,
+      "cd": 4.2,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -71819,7 +71880,7 @@
       "do": [
        {
         "mod": {
-         "pen": 80,
+         "pen": 50,
          "dtype": "chaos"
         }
        }
@@ -75825,7 +75886,7 @@
       "do": [
        {
         "mod": {
-         "dampen_taken": 25,
+         "dampen_taken": 16,
          "dtype": "phys"
         }
        }
@@ -75892,7 +75953,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": 0.1,
+         "dmg_more": 0.07,
          "kind": "art"
         }
        }
@@ -76538,9 +76599,9 @@
        "composed"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -76554,9 +76615,9 @@
        "field"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -80548,7 +80609,7 @@
      },
      {
       "name": "rain-veil-sword-cut",
-      "c": 1.6,
+      "c": 1.95,
       "cost": 0.08,
       "cd": 3.5,
       "element": "metal",
@@ -80585,15 +80646,15 @@
      },
      {
       "name": "meltwater-ice-sword",
-      "c": 1.85,
-      "cost": 0.08,
-      "cd": 4.4,
+      "c": 2.35,
+      "cost": 0.07,
+      "cd": 3.8,
       "element": "ice",
       "dtype": "elem",
       "buff": [],
       "debuff": [
-       2,
-       6.0
+       3,
+       8.0
       ],
       "heal": 0.0,
       "qi_restore": 0.0,
@@ -80722,7 +80783,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.45,
+         "c": 0.6,
          "dtype": "lightning"
         }
        }
@@ -80738,13 +80799,13 @@
        {
         "read": "foe.debuff.ice",
         "op": ">=",
-        "value": 4
+        "value": 3
        }
       ],
       "do": [
        {
         "free_hit": {
-         "c": 0.45,
+         "c": 0.85,
          "dtype": "elem"
         }
        }
@@ -81101,7 +81162,7 @@
       "do": [
        {
         "mod": {
-         "L1": 8,
+         "L1": 14,
          "tags": [
           "sword"
          ]
@@ -81109,7 +81170,7 @@
        },
        {
         "mod": {
-         "art_speed": 6
+         "art_speed": 10
         }
        }
       ]
@@ -81126,22 +81187,22 @@
       "do": [
        {
         "shield": {
-         "body": 0.035
+         "body": 0.055
         }
        },
        {
         "mod": {
-         "art_speed": 12,
-         "for": 3.5
+         "art_speed": 16,
+         "for": 4.0
         }
        },
        {
         "mod": {
-         "dmg_more": 0.15,
+         "dmg_more": 0.22,
          "tags": [
           "sword"
          ],
-         "for": 3.5
+         "for": 4.0
         }
        }
       ]
@@ -81174,18 +81235,18 @@
        }
       ],
       "limit": {
-       "cooldown": 2.5
+       "cooldown": 2.0
       },
       "do": [
        {
         "free_hit": {
-         "c": 0.48,
+         "c": 0.78,
          "dtype": "lightning"
         }
        },
        {
         "gain_qi": {
-         "share": 0.02
+         "share": 0.03
         }
        }
       ]
@@ -81356,8 +81417,8 @@
      {
       "name": "aloud-verse-chime",
       "c": 0.0,
-      "cost": 0.04,
-      "cd": 1.8,
+      "cost": 0.06,
+      "cd": 2.0,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -81381,7 +81442,7 @@
        }
       ],
       "split": [],
-      "soul_pct": 0.018,
+      "soul_pct": 0.025,
       "soul_part": 0.0,
       "bypass": 0.0,
       "pool": "qi",
@@ -84968,9 +85029,9 @@
     "arts": [
      {
       "name": "reel-in",
-      "c": 1.2,
+      "c": 2.35,
       "cost": 0.08,
-      "cd": 3.5,
+      "cd": 2.5,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -85076,9 +85137,9 @@
      },
      {
       "name": "remnant-next-movement",
-      "c": 0.7,
-      "cost": 0.08,
-      "cd": 3.0,
+      "c": 2.55,
+      "cost": 0.04,
+      "cd": 2.3,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -85514,7 +85575,7 @@
       "do": [
        {
         "heal": {
-         "share": 0.03
+         "share": 0.05
         }
        },
        {
@@ -85601,7 +85662,7 @@
       "do": [
        {
         "gain_qi": {
-         "share": 0.02
+         "share": 0.04
         }
        },
        {
@@ -87662,9 +87723,9 @@
     "arts": [
      {
       "name": "rime-lotus",
-      "c": 1.6,
+      "c": 3.15,
       "cost": 0.08,
-      "cd": 6,
+      "cd": 3.6,
       "element": "ice",
       "dtype": "elem",
       "buff": [],
@@ -88852,9 +88913,9 @@
     "arts": [
      {
       "name": "roadside-snap-palm",
-      "c": 1.25,
+      "c": 1.65,
       "cost": 0.04,
-      "cd": 3.2,
+      "cd": 2.6,
       "element": "",
       "dtype": "phys",
       "buff": [],
@@ -89791,7 +89852,7 @@
       "do": [
        {
         "mod": {
-         "hregen": 0.03,
+         "hregen": 0.0003,
          "L2": 1.5
         }
        }
@@ -90006,9 +90067,9 @@
      {
       "id": "rooted",
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -90029,9 +90090,9 @@
        "field"
       ],
       "mods": {
-       "hregen": 0.3,
-       "healing": 25,
-       "dampen_taken": 10,
+       "hregen": 0.007,
+       "healing": 18,
+       "dampen_taken": 8,
        "art_speed": -20
       },
       "suppress": [
@@ -91925,7 +91986,7 @@
        {
         "fire_art": {
          "which": "last",
-         "share": 0.4
+         "share": 0.3
         }
        },
        {
@@ -92597,7 +92658,7 @@
      },
      {
       "name": "seven-star-talisman",
-      "c": 1.4,
+      "c": 1.68,
       "cost": 0.06,
       "cd": 2.5,
       "element": "wood",
@@ -97062,7 +97123,7 @@
     "arts": [
      {
       "name": "sheathed-edge",
-      "c": 1.1,
+      "c": 1.45,
       "cost": 0.06,
       "cd": 3,
       "element": "metal",
@@ -103559,9 +103620,9 @@
      },
      {
       "name": "stone-warden-call",
-      "c": 0.8,
-      "cost": 0.16,
-      "cd": 9,
+      "c": 1.4,
+      "cost": 0.1,
+      "cd": 7.0,
       "element": "earth",
       "dtype": "elem",
       "buff": [],
@@ -103811,9 +103872,9 @@
       "do": [
        {
         "summon": {
-         "c": 0.3,
+         "c": 0.6,
          "dtype": "phys",
-         "cd": 4,
+         "cd": 3,
          "for": 14
         }
        }
@@ -107077,7 +107138,7 @@
      },
      {
       "name": "swelling-tide-palm",
-      "c": 1.6,
+      "c": 1.45,
       "cost": 0.1,
       "cd": 4,
       "element": "water",
@@ -107134,7 +107195,7 @@
            "then": [
             {
              "free_hit": {
-              "c": 0.3,
+              "c": 0.2,
               "dtype": "elem"
              }
             }
@@ -107148,7 +107209,7 @@
           }
          }
         ],
-        "c_mult": 1.8,
+        "c_mult": 1.25,
         "split": [
          0.5,
          0.5,
@@ -107178,7 +107239,7 @@
           }
          }
         ],
-        "c_mult": 1.5,
+        "c_mult": 1.15,
         "split": [
          0.5,
          0.5,
@@ -107627,7 +107688,7 @@
       "id": "pines-wave-stack",
       "on": "heal_restored",
       "limit": {
-       "cooldown": 1.5
+       "cooldown": 2.0
       },
       "if": [
        {
@@ -107657,7 +107718,7 @@
       "id": "pines-wave-hit",
       "on": "heal_restored",
       "limit": {
-       "cooldown": 1.5
+       "cooldown": 2.0
       },
       "if": [
        {
@@ -107673,7 +107734,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.055,
+         "c": 0.04,
          "dtype": "phys"
         }
        },
@@ -108228,9 +108289,9 @@
     "arts": [
      {
       "name": "ten-thousand-ravines",
-      "c": 1.5,
-      "cost": 0.12,
-      "cd": 6.0,
+      "c": 2.8,
+      "cost": 0.1,
+      "cd": 4.5,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -108498,7 +108559,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.25,
+         "c": 0.35,
          "dtype": "force"
         }
        }
@@ -109469,9 +109530,9 @@
      },
      {
       "name": "the-furnace-shows",
-      "c": 1.0,
+      "c": 2.35,
       "cost": 0.08,
-      "cd": 7.0,
+      "cd": 5.0,
       "element": "",
       "dtype": "phys",
       "buff": [],
@@ -111429,7 +111490,7 @@
        {
         "mod": {
          "healing": 8,
-         "hregen": 0.08
+         "hregen": 0.0008
         }
        }
       ]
@@ -111731,8 +111792,8 @@
      {
       "name": "the-held-rest",
       "c": 0.0,
-      "cost": 0.06,
-      "cd": 5.0,
+      "cost": 0.03,
+      "cd": 4.5,
       "element": "",
       "dtype": "elem",
       "buff": [],
@@ -111998,6 +112059,11 @@
         "counter": {
          "id": "held_rest",
          "set": 2
+        }
+       },
+       {
+        "gain_qi": {
+         "share": 0.05
         }
        }
       ]
@@ -112677,9 +112743,9 @@
      },
      {
       "name": "the-line-rings",
-      "c": 1.0,
+      "c": 2.45,
       "cost": 0.08,
-      "cd": 6.0,
+      "cd": 3.6,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -113472,7 +113538,7 @@
       "id": "canopy_bell",
       "upkeep": {
        "pool": "qi",
-       "per_stack": 0.003
+       "per_stack": 0.002
       }
      },
      {
@@ -113769,7 +113835,13 @@
        "earth",
        "formation"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.counter.pivot",
+        "op": "<",
+        "value": 1
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -114147,7 +114219,7 @@
        {
         "stacks": {
          "el": "earth",
-         "n": 1,
+         "n": 2,
          "for": 10,
          "side": "foe"
         }
@@ -114915,7 +114987,7 @@
        {
         "mod": {
          "healing": 8,
-         "hregen": 0.08
+         "hregen": 0.0008
         }
        }
       ]
@@ -115137,7 +115209,7 @@
     "arts": [
      {
       "name": "rain-veil-sword-cut",
-      "c": 1.6,
+      "c": 1.95,
       "cost": 0.08,
       "cd": 3.5,
       "element": "metal",
@@ -115175,8 +115247,8 @@
      {
       "name": "the-second-cup",
       "c": 0.0,
-      "cost": 0.08,
-      "cd": 12.0,
+      "cost": 0.06,
+      "cd": 9.0,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -115297,7 +115369,7 @@
       "do": [
        {
         "free_hit": {
-         "c": 0.45,
+         "c": 0.6,
          "dtype": "lightning"
         }
        }
@@ -117319,7 +117391,7 @@
       "do": [
        {
         "ward_grow": {
-         "share": 0.05,
+         "share": 0.1,
          "of": "hp"
         }
        },
@@ -117328,6 +117400,11 @@
          "soul_res": 12,
          "status_resist": 20,
          "for": 8.0
+        }
+       },
+       {
+        "gain_qi": {
+         "share": 0.04
         }
        }
       ]
@@ -117462,7 +117539,7 @@
        },
        {
         "gain_qi": {
-         "share": 0.03
+         "share": 0.05
         }
        },
        {
@@ -118545,9 +118622,9 @@
      },
      {
       "name": "thorn-rain",
-      "c": 2.4,
+      "c": 4.6,
       "cost": 0.08,
-      "cd": 5,
+      "cd": 4.0,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -118585,9 +118662,9 @@
      },
      {
       "name": "thornling-grove",
-      "c": 1.4,
+      "c": 3.1,
       "cost": 0.1,
-      "cd": 8,
+      "cd": 6.0,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -118642,7 +118719,7 @@
         "pay": [
          {
           "summon": {
-           "c": 0.5,
+           "c": 1.1,
            "dtype": "chaos",
            "cd": 2,
            "for": 12
@@ -118676,7 +118753,7 @@
         "pay": [
          {
           "summon": {
-           "c": 0.6,
+           "c": 1.25,
            "dtype": "chaos",
            "cd": 2,
            "for": 12
@@ -118692,7 +118769,7 @@
            "then": [
             {
              "summon": {
-              "c": 0.6,
+              "c": 1.25,
               "dtype": "chaos",
               "cd": 2,
               "for": 12
@@ -118836,7 +118913,7 @@
       "do": [
        {
         "summon": {
-         "c": 0.45,
+         "c": 1.25,
          "dtype": "chaos",
          "cd": 2,
          "for": 12
@@ -120910,9 +120987,9 @@
     "arts": [
      {
       "name": "toad-venom-mist",
-      "c": 1.0,
+      "c": 1.58,
       "cost": 0.08,
-      "cd": 4.0,
+      "cd": 3.2,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
@@ -122613,8 +122690,8 @@
      {
       "name": "unbroken-shao-note",
       "c": 0.0,
-      "cost": 0.08,
-      "cd": 4.5,
+      "cost": 0.05,
+      "cd": 3.0,
       "element": "fire",
       "dtype": "elem",
       "buff": [],
@@ -122859,12 +122936,12 @@
       "do": [
        {
         "gain_qi": {
-         "share": 0.03
+         "share": 0.045
         }
        },
        {
         "mod": {
-         "art_speed": 12,
+         "art_speed": 15,
          "for": 3.0
         }
        }
@@ -126184,7 +126261,13 @@
        "movement",
        "stance"
       ],
-      "guards": [],
+      "guards": [
+       {
+        "read": "own.state.walk-slowly",
+        "op": "<",
+        "value": 1
+       }
+      ],
       "statuses": [],
       "split": [],
       "soul_pct": 0.0,
@@ -127826,7 +127909,7 @@
        {
         "heal": {
          "of": "amount",
-         "share": 1.0,
+         "share": 0.5,
          "body_shield": true
         }
        },
@@ -128965,7 +129048,7 @@
       "do": [
        {
         "mod": {
-         "hregen": 0.025,
+         "hregen": 0.015,
          "for": 4.0
         }
        }
@@ -129462,9 +129545,9 @@
      },
      {
       "name": "weigh-the-heart",
-      "c": 3.0,
+      "c": 3.15,
       "cost": 0.1,
-      "cd": 6,
+      "cd": 5.0,
       "element": "metal",
       "dtype": "phys",
       "buff": [],
@@ -132054,13 +132137,16 @@
      },
      {
       "name": "where-the-drop-falls",
-      "c": 1.5,
-      "cost": 0.08,
-      "cd": 4.0,
+      "c": 3.25,
+      "cost": 0.06,
+      "cd": 3.0,
       "element": "metal",
       "dtype": "phys",
       "buff": [],
-      "debuff": [],
+      "debuff": [
+       2,
+       8
+      ],
       "heal": 0.0,
       "qi_restore": 0.0,
       "cleanse": 0,
@@ -132264,9 +132350,6 @@
      {
       "id": "drop-falls-arm-hit",
       "on": "was_hit",
-      "filter": {
-       "kind": "art"
-      },
       "do": [
        {
         "counter": {
@@ -132279,9 +132362,6 @@
      {
       "id": "drop-falls-arm-evade",
       "on": "evaded",
-      "filter": {
-       "kind": "art"
-      },
       "do": [
        {
         "counter": {
@@ -132331,7 +132411,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": 0.08,
+         "dmg_more": 0.12,
          "kind": "art",
          "element": "metal"
         }
@@ -132943,9 +133023,9 @@
      },
      {
       "name": "who-is-afraid",
-      "c": 1.8,
+      "c": 2.4,
       "cost": 0.08,
-      "cd": 5.5,
+      "cd": 3.8,
       "element": "",
       "dtype": "phys",
       "buff": [],
@@ -137256,6 +137336,13 @@
       "filter": {
        "element": "wood"
       },
+      "if": [
+       {
+        "read": "own.buff.wood",
+        "op": "<=",
+        "value": 3
+       }
+      ],
       "do": [
        {
         "refresh": {
@@ -137263,26 +137350,6 @@
          "side": "own",
          "kind": "buff",
          "hold": true
-        }
-       }
-      ]
-     },
-     {
-      "id": "eff:Ageless Pine wood-held",
-      "on": "always",
-      "if": [
-       {
-        "read": "own.buff.wood",
-        "op": ">=",
-        "value": 1
-       }
-      ],
-      "do": [
-       {
-        "mod": {
-         "hregen": 0.0212,
-         "dampen_taken": 18,
-         "healing": 10
         }
        }
       ]
@@ -138664,7 +138731,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": 0.25,
+         "dmg_more": 0.16,
          "kind": "art",
          "not_tags": [
           "quick"
@@ -138694,7 +138761,7 @@
       "do": [
        {
         "return_damage": {
-         "share": 0.15,
+         "share": 0.1,
          "dtype": "force"
         }
        }
@@ -139878,14 +139945,14 @@
      },
      {
       "name": "a-branch-in-spring",
-      "c": 1.2,
+      "c": 3.8,
       "cost": 0.08,
-      "cd": 5.0,
+      "cd": 3.4,
       "element": "wood",
       "dtype": "elem",
       "buff": [],
       "debuff": [
-       1,
+       4,
        10
       ],
       "heal": 0.0,
@@ -140970,7 +141037,7 @@
       "id": "eff:Ledger of Coin and Debt write_foe",
       "on": "foe_art_fired",
       "limit": {
-       "cooldown": 2.0
+       "cooldown": 1.0
       },
       "do": [
        {
@@ -141003,7 +141070,7 @@
        "kind": "art"
       },
       "limit": {
-       "cooldown": 3.0
+       "cooldown": 1.5
       },
       "if": [
        {
@@ -141022,13 +141089,13 @@
        {
         "burn_qi": {
          "of": "qi_max",
-         "share": 0.04,
+         "share": 0.1,
          "to_self": 0.5
         }
        },
        {
         "free_hit": {
-         "c": 0.55,
+         "c": 2.35,
          "dtype": "force"
         }
        }
@@ -141038,19 +141105,19 @@
       "id": "eff:Ledger of Coin and Debt interest_recoil",
       "on": "pulse",
       "limit": {
-       "cooldown": 4.0
+       "cooldown": 6.0
       },
       "if": [
        {
         "read": "own.counter.ledger_debt",
         "op": ">=",
-        "value": 3
+        "value": 6
        }
       ],
       "do": [
        {
         "self_hit": {
-         "c": 0.25,
+         "c": 0.08,
          "dtype": "soul"
         }
        }
@@ -141062,7 +141129,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": -0.1,
+         "dmg_more": -0.02,
          "not_tags": [
           "trigger"
          ]
@@ -141864,7 +141931,7 @@
       "do": [
        {
         "refuse_down": {
-         "hp_share": 0.3
+         "hp_share": 0.2
         }
        }
       ]
@@ -144394,7 +144461,8 @@
       "do": [
        {
         "mod": {
-         "dmg_more": 0.12,
+         "dmg_more": 0.35,
+         "cost_red": 0.2,
          "tags": [
           "song"
          ]
@@ -144408,7 +144476,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": -0.2,
+         "dmg_more": -0.08,
          "kind": "art",
          "not_tags": [
           "song"
@@ -144673,7 +144741,7 @@
     "arts": [
      {
       "name": "blood-quench-blade",
-      "c": 1.1,
+      "c": 1.75,
       "cost": 0.08,
       "cd": 4,
       "element": "metal",
@@ -144700,7 +144768,7 @@
       "bypass": 0.0,
       "pool": "qi",
       "convert": {},
-      "hp_cost": 0.06,
+      "hp_cost": 0.02,
       "charges": 1,
       "group": "nine-temper-scripture",
       "steps": [],

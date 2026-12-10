@@ -12184,7 +12184,7 @@
    "birthplace": 82,
    "master": "tuong_bach_luyen",
    "content_level": 5,
-   "build_level": 4
+   "build_level": 7
   },
   {
    "key": "la_minh_nhan",
@@ -19750,7 +19750,7 @@
    "birthplace": 603,
    "master": "luong_lac_mai",
    "content_level": 6,
-   "build_level": 7
+   "build_level": 9
   },
   {
    "key": "ke_thinh_dao",
@@ -56251,7 +56251,7 @@
    "birthplace": 54,
    "master": "le_tieu_hon",
    "content_level": 6,
-   "build_level": 7
+   "build_level": 8
   },
   {
    "key": "phan_lo_kien",
@@ -72311,7 +72311,7 @@
    "birthplace": 371,
    "master": "la_dang_huyen",
    "content_level": 2,
-   "build_level": 1
+   "build_level": 2
   },
   {
    "key": "phan_linh_sach",
@@ -105919,12 +105919,22 @@
    "stage": 0,
    "main": {
     "tech": "jade-vessel-ice-heart-canon",
-    "layer": 4
+    "layer": 6
    },
    "aux": [],
    "gear": [
     {
+     "base": "an",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
      "base": "thuan",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "dao_bao",
      "grade": 3,
      "element": "tho"
     }
@@ -105965,7 +105975,17 @@
    "aux": [],
    "gear": [
     {
+     "base": "phi_kiem",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
      "base": "dang",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
+     "base": "dao_bao",
      "grade": 3,
      "element": "thuy"
     }
@@ -105996,14 +106016,24 @@
    "stage": 0,
    "main": {
     "tech": "jade-vessel-ice-heart-canon",
-    "layer": 4
+    "layer": 6
    },
    "aux": [],
    "gear": [
     {
+     "base": "phi_kiem",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
      "base": "kinh",
      "grade": 3,
      "element": "kim"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "thuy"
     }
    ],
    "skills": {},
@@ -110758,25 +110788,23 @@
    "stage": 1,
    "main": {
     "tech": "true-gold-canon",
-    "layer": 4
+    "layer": 6
    },
    "aux": [
     {
      "tech": "appraisers-eye",
-     "layer": 4,
+     "layer": 6,
      "adapted_copy": true
     }
    ],
    "gear": [
     {
      "base": "ban_tinh",
-     "grade": 2,
+     "grade": 3,
      "element": "thuy"
     },
     {
-     "base": "ngoc_boi",
-     "grade": 2,
-     "element": "moc"
+     "named": "s2c-d12-hidden-string-bell"
     },
     {
      "named": "s2a-a9-silence-cadence-robe"
@@ -110794,14 +110822,15 @@
    "tree": {
     "start": "thuy",
     "targets": [
-     4241,
-     4128,
-     4114,
-     5374,
-     5363
+     744,
+     748,
+     4794,
+     4806,
+     1441,
+     3891
     ]
    },
-   "note": "The tolls."
+   "note": "Weighs every opening like a bridge toll: assays and strips enemy buffs before cashing in on exposed flaws behind her warded jade chime."
   },
   "la_minh_nhan": {
    "root": {
@@ -111292,7 +111321,12 @@
     "tech": "indigo-vat-canon",
     "layer": 8
    },
-   "aux": [],
+   "aux": [
+    {
+     "tech": "returning-wake-verse",
+     "layer": 6
+    }
+   ],
    "gear": [
     {
      "base": "ho_lo",
@@ -111301,12 +111335,12 @@
     },
     {
      "base": "dao_bao",
-     "grade": 2,
+     "grade": 3,
      "element": "thuy"
     },
     {
      "base": "ngoc_boi",
-     "grade": 2,
+     "grade": 3,
      "element": "moc"
     }
    ],
@@ -116750,6 +116784,11 @@
     },
     {
      "named": "dm-ink-grinder-robe"
+    },
+    {
+     "base": "but_long",
+     "element": "am",
+     "grade": 3
     }
    ],
    "skills": {
@@ -117521,19 +117560,19 @@
    ],
    "gear": [
     {
-     "base": "dang",
-     "grade": 2,
-     "element": "thuy"
+     "base": "ho_lo",
+     "element": "thuy",
+     "grade": 3
     },
     {
      "base": "dao_bao",
-     "grade": 2,
-     "element": "thuy"
+     "element": "thuy",
+     "grade": 3
     },
     {
      "base": "ngoc_boi",
-     "grade": 2,
-     "element": "moc"
+     "element": "moc",
+     "grade": 3
     }
    ],
    "skills": {},
@@ -117659,7 +117698,7 @@
     },
     {
      "tech": "three-nights-on-the-road",
-     "layer": 6
+     "layer": 9
     }
    ],
    "gear": [
@@ -117669,12 +117708,13 @@
      "element": "kim"
     },
     {
-     "base": "dao_bao",
-     "grade": 3,
-     "element": "tho"
+     "named": "s2a-a6-spirit-parasol-canopy-ward"
     },
     {
      "named": "hs-between-the-notes-flute"
+    },
+    {
+     "named": "s2c-d12-hidden-string-bell"
     }
    ],
    "skills": {},
@@ -117693,7 +117733,8 @@
      808,
      6441,
      6151,
-     6433
+     6433,
+     3891
     ]
    },
    "note": "A flute duelist on Wind: she plays the falling-plum tune (falling-plum-flute-canon, a proposal) on her own bamboo flute and cuts in the rests.",
@@ -119792,12 +119833,12 @@
    "stage": 0,
    "main": {
     "tech": "painted-dipper-canon",
-    "layer": 4
+    "layer": 6
    },
    "aux": [
     {
      "tech": "rainfast-ink-art",
-     "layer": 4
+     "layer": 5
     }
    ],
    "gear": [
@@ -119810,6 +119851,11 @@
      "base": "dao_bao",
      "grade": 2,
      "element": "thuy"
+    },
+    {
+     "base": "ngoc_boi",
+     "element": "thuy",
+     "grade": 2
     }
    ],
    "skills": {
@@ -125009,12 +125055,16 @@
    "stage": 0,
    "main": {
     "tech": "anvil-thunder-canon",
-    "layer": 6
+    "layer": 9
    },
    "aux": [
     {
      "tech": "iron-hide-manual",
-     "layer": 6
+     "layer": 9
+    },
+    {
+     "tech": "fallen-star-forging-rite",
+     "layer": 8
     }
    ],
    "gear": [
@@ -125024,13 +125074,11 @@
      "element": "kim"
     },
     {
-     "base": "giap",
-     "grade": 3,
-     "element": "kim"
+     "named": "s2a-a10-furnace-ash-veil-armour"
     },
     {
      "base": "loi_truong",
-     "grade": 2,
+     "grade": 3,
      "element": "hoa"
     }
    ],
@@ -125051,7 +125099,10 @@
      8082,
      8088,
      8096,
-     8053
+     8053,
+     723,
+     730,
+     3891
     ]
    },
    "note": "A forge-hand's fight: hammer, lightning, and a hide like his anvil.",
@@ -132403,13 +132454,13 @@
    "archetype": "the_tu",
    "stage": 0,
    "main": {
-    "tech": "river-ice-groom-breath",
+    "tech": "cloud-herd-body-canon",
     "layer": 6
    },
    "aux": [
     {
-     "tech": "cloud-herd-body-canon",
-     "layer": 4
+     "tech": "river-ice-groom-breath",
+     "layer": 5
     },
     {
      "tech": "herd-call",
@@ -132426,6 +132477,11 @@
      "base": "giap",
      "grade": 2,
      "element": "tho"
+    },
+    {
+     "base": "ngoc_boi",
+     "element": "tho",
+     "grade": 2
     }
    ],
    "skills": {},
@@ -139539,13 +139595,13 @@
    "archetype": "phap_tu",
    "stage": 1,
    "main": {
-    "tech": "five-virtue-phoenix-canon",
-    "layer": 7
+    "tech": "shao-remnant-score",
+    "layer": 9
    },
    "aux": [
     {
-     "tech": "shao-remnant-score",
-     "layer": 9
+     "tech": "five-virtue-phoenix-canon",
+     "layer": 7
     }
    ],
    "gear": [
@@ -140552,8 +140608,13 @@
     },
     {
      "base": "dao_bao",
-     "grade": 1,
+     "grade": 2,
      "element": "thuy"
+    },
+    {
+     "base": "an",
+     "element": "moc",
+     "grade": 2
     }
    ],
    "skills": {
@@ -142854,12 +142915,12 @@
    "stage": 0,
    "main": {
     "tech": "heavenly-pivot-true-canon",
-    "layer": 4
+    "layer": 7
    },
    "aux": [
     {
      "tech": "nine-seal-ledger",
-     "layer": 4
+     "layer": 6
     }
    ],
    "gear": [
@@ -142875,7 +142936,7 @@
     },
     {
      "base": "nhan",
-     "grade": 2,
+     "grade": 3,
      "element": "hoa"
     }
    ],
@@ -143066,7 +143127,7 @@
    "stage": 2,
    "main": {
     "tech": "heavenly-pivot-true-canon",
-    "layer": 5
+    "layer": 8
    },
    "aux": [
     {
@@ -143087,7 +143148,7 @@
     },
     {
      "base": "ho_lo",
-     "grade": 2,
+     "grade": 3,
      "element": "thuy"
     }
    ],
@@ -143138,12 +143199,12 @@
    "stage": 0,
    "main": {
     "tech": "heavenly-pivot-true-canon",
-    "layer": 5
+    "layer": 8
    },
    "aux": [
     {
      "tech": "hundred-blades-canon",
-     "layer": 5
+     "layer": 8
     }
    ],
    "gear": [
@@ -150456,12 +150517,12 @@
    "archetype": "kiem_tu",
    "stage": 2,
    "main": {
-    "tech": "thunder-in-the-rain-canon",
+    "tech": "drawn-out-edge-canon",
     "layer": 9
    },
    "aux": [
     {
-     "tech": "hundred-echo-palm-scripture",
+     "tech": "returning-wake-verse",
      "layer": 8
     }
    ],
@@ -150474,6 +150535,11 @@
     },
     {
      "named": "s2c-d11-rain-screen-pendant"
+    },
+    {
+     "base": "kinh",
+     "element": "thuy",
+     "grade": 3
     }
    ],
    "skills": {
@@ -150516,10 +150582,14 @@
    "archetype": "dan_su",
    "stage": 1,
    "main": {
-    "tech": "black-toad-venom-manual",
+    "tech": "rotting-canopy-canon",
     "layer": 8
    },
    "aux": [
+    {
+     "tech": "black-toad-venom-manual",
+     "layer": 8
+    },
     {
      "tech": "censer-smoke-manual",
      "layer": 6
@@ -150536,7 +150606,7 @@
     },
     {
      "base": "dao_bao",
-     "grade": 2,
+     "grade": 3,
      "element": "moc"
     }
    ],
@@ -150584,7 +150654,7 @@
    "stage": 0,
    "main": {
     "tech": "thunder-in-the-rain-canon",
-    "layer": 6
+    "layer": 9
    },
    "aux": [
     {
@@ -150597,9 +150667,7 @@
      "named": "tvl-snuffing-shears"
     },
     {
-     "base": "dang",
-     "grade": 3,
-     "element": "hoa"
+     "named": "s2c-d11-rain-screen-pendant"
     },
     {
      "named": "s2a-a6-spirit-parasol-canopy-ward"
@@ -150617,12 +150685,13 @@
     "mi_luc": 54
    },
    "tree": {
-    "start": "hoa",
+    "start": "kim",
     "targets": [
      2811,
-     2812,
-     2504,
-     2579,
+     723,
+     727,
+     732,
+     3891,
      9022
     ]
    },
@@ -163243,7 +163312,7 @@
    "aux": [
     {
      "tech": "hundred-echo-palm-scripture",
-     "layer": 6
+     "layer": 9
     }
    ],
    "gear": [
@@ -163258,9 +163327,7 @@
      "element": "tho"
     },
     {
-     "base": "nhan",
-     "grade": 2,
-     "element": "kim"
+     "named": "s2c-d12-hidden-string-bell"
     }
    ],
    "skills": {
@@ -163277,8 +163344,8 @@
    "tree": {
     "start": "kim",
     "targets": [
-     3432,
-     3425,
+     3891,
+     730,
      4110,
      4299,
      4307,
@@ -163438,13 +163505,18 @@
    "aux": [],
    "gear": [
     {
+     "base": "but_long",
+     "grade": 2,
+     "element": "thuy"
+    },
+    {
      "base": "dao_bao",
      "grade": 2,
      "element": "thuy"
     },
     {
      "base": "kinh",
-     "grade": 1,
+     "grade": 2,
      "element": "thuy"
     }
    ],
@@ -165140,6 +165212,16 @@
    "aux": [],
    "gear": [
     {
+     "base": "an",
+     "grade": 1,
+     "element": "hoa"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 1,
+     "element": "hoa"
+    },
+    {
      "base": "ngoc_boi",
      "grade": 1,
      "element": "moc"
@@ -165262,11 +165344,15 @@
    "stage": 2,
    "main": {
     "tech": "canopy-bell-canon",
-    "layer": 8
+    "layer": 9
    },
    "aux": [
     {
      "tech": "molten-bronze-litany",
+     "layer": 9
+    },
+    {
+     "tech": "ashen-phoenix-canon",
      "layer": 9
     }
    ],
@@ -165280,9 +165366,7 @@
      "element": "hoa"
     },
     {
-     "base": "chuong",
-     "grade": 3,
-     "element": "moc"
+     "named": "s2a-a4-cornerstone-anchor-ward"
     }
    ],
    "skills": {
@@ -165304,7 +165388,8 @@
      2579,
      2586,
      2736,
-     2901
+     2901,
+     3891
     ]
    },
    "note": "Slow and heavy; a bell and a hammer.",
@@ -167243,13 +167328,13 @@
    "archetype": "phap_tu",
    "stage": 1,
    "main": {
-    "tech": "heavenly-pivot-true-canon",
+    "tech": "heavenly-tribulation-scripture",
     "layer": 12
    },
    "aux": [
     {
-     "tech": "lightning-rod-sword",
-     "layer": 9
+     "tech": "heavenly-pivot-true-canon",
+     "layer": 12
     },
     {
      "tech": "nine-seal-ledger",
@@ -167265,6 +167350,11 @@
     },
     {
      "named": "thunder-peal-heart-pendant"
+    },
+    {
+     "base": "phi_kiem",
+     "element": "loi",
+     "grade": 4
     }
    ],
    "skills": {
@@ -167284,7 +167374,7 @@
      846,
      844,
      843,
-     8996,
+     8160,
      7949,
      7929,
      8105
@@ -167902,7 +167992,7 @@
    "stage": 1,
    "main": {
     "tech": "heavenly-pivot-true-canon",
-    "layer": 7
+    "layer": 8
    },
    "aux": [
     {
@@ -169623,11 +169713,11 @@
    "aux": [
     {
      "tech": "tinh_quang_xu_kinh",
-     "layer": 9
+     "layer": 12
     },
     {
      "tech": "drawn-out-edge-canon",
-     "layer": 10
+     "layer": 2
     }
    ],
    "gear": [
@@ -169664,7 +169754,7 @@
      819,
      827,
      8994,
-     8995,
+     3891,
      6706,
      6723
     ]
@@ -169898,7 +169988,8 @@
    "stage": 1,
    "main": {
     "tech": "thunder-in-the-rain-canon",
-    "layer": 9
+    "layer": 9,
+    "adapted_copy": true
    },
    "aux": [
     {
@@ -170397,7 +170488,7 @@
      806,
      808,
      5361,
-     5585
+     3287
     ]
    },
    "note": "Flicks ink-born crane talismans off a painted tavern fan, riding Wind-Earth gusts that turn heavy charges into stumbling dust.",
@@ -170972,9 +171063,9 @@
      "element": "tho"
     },
     {
-     "base": "nhan",
-     "grade": 3,
-     "element": "phong"
+     "base": "thuong",
+     "element": "phong",
+     "grade": 3
     }
    ],
    "skills": {
@@ -187122,7 +187213,7 @@
     "rule": "Bonded by shared grain and waxed message-tubes; the whole flock turns on the click of his tongue."
    },
    "backstory": "Hatched in the upper eaves of Bách Vũ Các's letter-loft in 1158, the white-throated lead swallow learned every relay roost between the jungle ridge and the river ports before its second moult, and its brood now flies only at Giải Vân Tiêu's whistle.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187168,7 +187259,7 @@
     "rule": "Bonded in the snow-pens of Băng Tâm; it kneels low so its rider's clicking knee never has to vault."
    },
    "backstory": "Pulled half-frozen from a drift outside the Beast Hall in 1165, the lean white wolf shed its winter coat across Ninh Bạch Hồ's sleeves every spring since and refuses any saddle cinched by another hand.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187215,7 +187306,7 @@
     "rule": "Bonded on the northern post road; she lands only where she smells his travel flask."
    },
    "backstory": "Assigned to Tống Phi Thư on his first winter relay out of Cửu Cao in 1157, the sturdy crane outflew two snow-squalls across the northern pass and still waits beside every inn gate where he stops to drink.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187261,7 +187352,7 @@
     "rule": "Bonded by cliff-edge hawking; she stoops whenever her keeper squints toward the upper shelf."
    },
    "backstory": "Snared on the wind-scoured goat-trails beneath the roc's cliff in 1177, the hawk learned to gauge the giant bird's wing-gusts for Khổng Tường Vũ and strikes down any scavenger that nears their camp.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187304,7 +187395,7 @@
     "rule": "Bonded by a century of false-moon lantern light; she rises through mist whenever he lifts his wet sleeve."
    },
    "backstory": "The sole survivor of a cold winter blight in Hàm Nguyệt's moon pool in 1078, she was hand-fed dew-moss by Mục Tiềm Uyên for six seasons and now leads the entire school whenever he lights the false moon.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187347,7 +187438,7 @@
     "rule": "Bonded by humming at the stone lip of the breeding trough; it follows her damp hem in a floating ribbon of pool-water."
    },
    "backstory": "Hatched from the first spawn Đào Nguyệt Lân tended alone under Mục Tiềm Uyên's watch in 1177, its shed silver scales are the ones forever drying on her cuffs.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187390,7 +187481,7 @@
     "rule": "Bonded on the salt rocks of Đồ Nam Đảo; it perches on his shoulder and watches the southern horizon with him."
    },
    "backstory": "Blown onto Đồ Nam Đảo in a summer typhoon in 1148 with one wing-feather snapped, the petrel stayed after Trâu Vọng Bằng splinted it with driftwood and now keeps his long watch for the returning Bằng.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187433,7 +187524,7 @@
     "rule": "Bonded in the Marten Yard rafters; two of its shed silver whiskers are threaded into her vine-ring hairpin."
    },
    "backstory": "Found curled inside a hollow herb-basket in Thúy Vi Tông's Marten Yard in 1193, the silver-whiskered marten chose Sầm Mạn Đằng's sleeve over every elder's cage and sleeps draped across her collar in the rafters.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187479,7 +187570,7 @@
     "rule": "Bonded by the tiny silver beast-bell in her keeper's hair; one soft chime brings the crane diving out of the mountain mist."
    },
    "backstory": "Reared in Thúy Vi Tông's inner beast sanctuary in 1135 after a storm toppled its cedar nest, the emerald crane learned to hunt alongside Lâm Thúy Uyển's mist-leopards and answers no other cultivator's bell.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187522,7 +187613,7 @@
     "rule": "Bonded on the jungle ridge air-routes; it spots movement through the canopy a mile ahead of her bowstring."
    },
    "backstory": "A fierce canopy jay that defended a moulting-loft fledgling from a jungle viper in 1141, taking a wing-nick that Tống Thúy Vũ bound herself; ever since, it has patrolled the ridge line perched above her left gauntlet.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187568,7 +187659,7 @@
     "rule": "Bonded to the cadence of her pale-jade vertical flute; each phrase turns its wing-beat without a spoken word."
    },
    "backstory": "Chosen from the nine-marsh breeding flocks in 1131 when it answered the lowest note of Sở Cửu Tiêu's jade flute across half a league of reed fog, it has carried every high dispatch between the central peaks and the northern plateau.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187612,7 +187703,7 @@
     "rule": "Bonded during the autumn herd tallies; she stands stock-still while her steward tallies brands from the saddle."
    },
    "backstory": "Foaled in the lower grass-pens of Mục Vân Trang in 1160, she was passed over by flashier outriders for her unhurried trot and became Khấu Thanh Thảo's lifelong tally-mount across every grazing border.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187658,7 +187749,7 @@
     "rule": "Bonded bareback on a three-day steppe gale run; he breaks stride for no rein but her knee and laugh."
    },
    "backstory": "Outran the entire remount string of Mục Vân Trang as a three-year-old colt in 1139 until Lục Truy Vân raced him beside the western ridge wind; since that afternoon, he has led every long remount run across the plain.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187701,7 +187792,7 @@
     "rule": "Bonded beside a dry caravan well in Cô Yên Mạc; she circles every oasis camp at dusk at the chime of her keeper's bronze hip-bell."
    },
    "backstory": "Rescued from a collapsed well-shaft on the salt road in 1177, the ochre desert lynx grew up trotting beside camel trains with Lý Hồng Sa and sheds the milk-teeth she wears braided into her hair clasp.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   },
   {
@@ -187746,7 +187837,7 @@
     "rule": "Bonded in the mist terraces of Thải Chi Cốc; the moths gather around her pale ice-jade hairpin whenever root-rot stirs in the beds."
    },
    "backstory": "Emerged from a winter mugwort cocoon tucked beneath a damp terrace stone in 1195, the pale frost-moth and its drifting swarm followed Diệp Sương Ngải back to the drying shed and chill every basket of fresh roots she gathers.",
-   "content_level": 1,
+   "content_level": 3,
    "build_level": 3
   }
  ]

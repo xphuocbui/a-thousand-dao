@@ -109,7 +109,7 @@ func test_one_grant_climbs_several_levels_and_stages_ac08() -> void:
 	assert_near(c.tu_vi, 1.0, 0.05, "bar 1")
 	assert_eq(r.stages_reached, [1, 2], "middle then late")
 	assert_eq(r.levels_gained.size(), 4, "4 levels")
-	assert_near(Ladder.stage_mult(gd, c.stage), 1.30, 1e-9, "stage_mult")
+	assert_near(Ladder.stage_mult(gd, c.stage), 1.74, 1e-9, "stage_mult")
 
 
 func test_overflow_past_a_full_bar_is_wasted_ac09_ac10() -> void:
@@ -135,7 +135,7 @@ func test_level_110_is_capped_ac11() -> void:
 
 func test_stage_multiplier_steps_at_each_small_breakthrough_ac13() -> void:
 	var gd := game_data()
-	var want := {3: 1.00, 4: 1.15, 6: 1.15, 7: 1.30, 9: 1.30, 10: 1.45, 11: 1.00, 41: 1.00, 81: 1.00, 101: 1.00}
+	var want := {3: 1.00, 4: 1.37, 6: 1.37, 7: 1.74, 9: 1.74, 10: 2.11, 11: 1.00, 41: 1.00, 81: 1.00, 101: 1.00}
 	for l in want.keys():
 		assert_near(Ladder.stage_mult(gd, Ladder.stage_of_level(gd, l)), want[l], 1e-9, "level %d" % l)
 
@@ -144,10 +144,10 @@ func test_derived_values_take_the_stage_multiplier_ac14() -> void:
 	var gd := game_data()
 	var c := _at(31)
 	var sheet := _sheet(c)
-	assert_near(CharacterRules.khi_huyet_max(c, gd, sheet).total, 50.0 * 10.0 * 4.0 * 1.30, 0.01, "vitality")
-	assert_near(CharacterRules.than_thuc(c, gd, sheet).total, 50.0 * 1.0 * 3.0 * 1.30, 0.01, "divine sense")
+	assert_near(CharacterRules.khi_huyet_max(c, gd, sheet).total, 50.0 * 10.0 * 4.0 * 1.74, 0.01, "vitality")
+	assert_near(CharacterRules.than_thuc(c, gd, sheet).total, 50.0 * 1.0 * 3.0 * 1.74, 0.01, "divine sense")
 	var power := func(l): return float(gd.realm(Ladder.realm_of_level(gd, l)).power_base) * Ladder.stage_mult(gd, Ladder.stage_of_level(gd, l))
-	assert_near(power.call(80), 14500.0, 0.01, "CF 80")
+	assert_near(power.call(80), 21100.0, 0.01, "CF 80")
 	assert_near(power.call(81), 100000.0, 0.01, "NS 81")
 
 

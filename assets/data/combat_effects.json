@@ -1676,7 +1676,7 @@
       ]
     },
     "Ageless Pine": {
-      "rule": "Your Wood buff stacks never fall off during a fight. While you hold at least 1 Wood buff stack, gain +2.12 % health regeneration per second, 18 % damage reduction and +10 % healing. Closes: Fire resistance -25.",
+      "rule": "Up to 3 of your Wood buff stacks never fall off during a fight. Closes: Fire resistance -25.",
       "source": "Đạo Đồ",
       "records": [
         {
@@ -1685,6 +1685,13 @@
           "filter": {
             "element": "wood"
           },
+          "if": [
+            {
+              "read": "own.buff.wood",
+              "op": "<=",
+              "value": 3
+            }
+          ],
           "do": [
             {
               "refresh": {
@@ -1692,26 +1699,6 @@
                 "side": "own",
                 "kind": "buff",
                 "hold": true
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Ageless Pine wood-held",
-          "on": "always",
-          "if": [
-            {
-              "read": "own.buff.wood",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "do": [
-            {
-              "mod": {
-                "hregen": 0.0212,
-                "dampen_taken": 18,
-                "healing": 10
               }
             }
           ]
@@ -2081,7 +2068,7 @@
       ]
     },
     "Answering Wave": {
-      "rule": "Pine Wave True Canon layer 4 passive art: each heal from your arts (1.5 s internal cooldown) lays one Wood stack on the foe per 1 % of your health restored (up to 4 stacks) and gives you one Water stack.",
+      "rule": "Pine Wave True Canon layer 4 passive art: each heal from your arts (2 s internal cooldown) lays one Wood stack on the foe per 1 % of your health restored (up to 2 stacks) and gives you one Water stack.",
       "source": "world-depth:tung_dao",
       "approx": "Fires on any heal_restored with a 1.5 s internal cooldown because art heals (a.heal) emit before s.cur_ev is populated; Wood stacks scale by floor(event.share / 0.01) capped at 4 while Water buff is always 1 stack per proc.",
       "records": [
@@ -2089,12 +2076,12 @@
           "id": "eff:Answering Wave",
           "on": "heal_restored",
           "limit": {
-            "cooldown": 1.5
+            "cooldown": 2.0
           },
           "scale": {
             "read": "event.share",
             "per": 0.01,
-            "cap": 4
+            "cap": 2
           },
           "do": [
             {
@@ -2111,7 +2098,7 @@
           "id": "eff:Answering Wave water",
           "on": "heal_restored",
           "limit": {
-            "cooldown": 1.5
+            "cooldown": 2.0
           },
           "do": [
             {
@@ -20940,7 +20927,7 @@
       ]
     },
     "Nirvana": {
-      "rule": "Once per fight, the blow that would kill you leaves you at 30 % health instead. Closes: healing taken -30 %.",
+      "rule": "Once per fight, the blow that would kill you leaves you at 20 % health instead. Closes: healing taken -30 %.",
       "source": "Đạo Đồ",
       "hosts": [
         "dao_do",
@@ -20959,7 +20946,7 @@
           "do": [
             {
               "refuse_down": {
-                "hp_share": 0.3
+                "hp_share": 0.2
               }
             }
           ]
@@ -22229,7 +22216,7 @@
       ]
     },
     "Not a Drop Spilled": {
-      "rule": "Rain-Chain Sword Scripture (passive art, layer 4, authored wish d10): Each second in which you fire no damaging art fills a bronze cup: each cup raises your linh lực regeneration by 5 %. Your next art with a damage part spends every cup for 3 % more damage each.",
+      "rule": "Rain-Chain Sword Scripture (passive art, layer 4, authored wish d10): Each second in which you fire no damaging art fills a bronze cup: each cup raises your linh lực regeneration by 8 %. Your next art with a damage part spends every cup for 14 % more damage each.",
       "source": "world-depth:thinh_vu",
       "approx": "Tracks damaging-art pulses via not_a_drop_acted (immune to evades and non-damaging arts); each cup grants regen +0.00175 (= 5 * 0.00035, +5 % linh_luc_regen_inc_pct); spends all Cups via 1 ms temp_mod L5 (+3 per Cup, scoped to kind: art) on damaging art_fired (not_tags: movement, own.since_act <= 0).",
       "counters": [
@@ -22290,7 +22277,7 @@
           "do": [
             {
               "mod": {
-                "regen": 0.00175
+                "regen": 0.0028
               }
             }
           ]
@@ -22322,7 +22309,7 @@
           "do": [
             {
               "mod": {
-                "L5": 3,
+                "L5": 14,
                 "kind": "art"
               }
             },
@@ -37477,7 +37464,7 @@
       ]
     },
     "The Forest Closes": {
-      "rule": "First Light, full set (3 pieces): after each axe stroke (Mountain Cleave) you brace for 6 s: your evade is 0, you regenerate 2 % of your health each second, and the foe that hits you gains a Wood stack (8 s).",
+      "rule": "First Light, full set (3 pieces): after each axe stroke (Mountain Cleave) you brace for 6 s: your evade is 0, you regenerate 0.8 % of your health each second, and the foe that hits you gains a Wood stack (8 s).",
       "source": "world-depth:ho_lam",
       "counters": [
         {
@@ -37532,7 +37519,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.02
+                "share": 0.008
               }
             },
             {
@@ -214562,7 +214549,7 @@
       ]
     },
     "Ledger of Coin and Debt": {
-      "rule": "When the foe casts an art (cooldown 2 s) or you cleanse an effect (cooldown 2 s), write 1 Debt on your ledger (up to 8, 10 s). On your art hits with at least 3 Debt (cooldown 3 s), collect 3 Debt to burn 4 % of the foe's max linh lực (half siphoned to you) and call a 0.55 c Force Hired-Guard strike. Closes: -10 % non-trigger damage, and every 4 s while Debt >= 3 remains uncollected, interest recoil deals a 0.25 c Soul self-hit.",
+      "rule": "When the foe casts an art (cooldown 1 s) or you cleanse an effect (cooldown 2 s), write 1 Debt on your ledger (up to 8, 10 s). On your art hits with at least 3 Debt (cooldown 1.5 s), collect 3 Debt to burn 10 % of the foe's max linh lực (half siphoned to you) and call a 2.35 c Force Hired-Guard strike. Closes: -2 % non-trigger damage, and every 6 s while Debt >= 6 remains uncollected, interest recoil deals a 0.08 c Soul self-hit.",
       "source": "Đạo Đồ",
       "counters": [
         {
@@ -214576,7 +214563,7 @@
           "id": "eff:Ledger of Coin and Debt write_foe",
           "on": "foe_art_fired",
           "limit": {
-            "cooldown": 2.0
+            "cooldown": 1.0
           },
           "do": [
             {
@@ -214609,7 +214596,7 @@
             "kind": "art"
           },
           "limit": {
-            "cooldown": 3.0
+            "cooldown": 1.5
           },
           "if": [
             {
@@ -214628,13 +214615,13 @@
             {
               "burn_qi": {
                 "of": "qi_max",
-                "share": 0.04,
+                "share": 0.1,
                 "to_self": 0.5
               }
             },
             {
               "free_hit": {
-                "c": 0.55,
+                "c": 2.35,
                 "dtype": "force"
               }
             }
@@ -214644,19 +214631,19 @@
           "id": "eff:Ledger of Coin and Debt interest_recoil",
           "on": "pulse",
           "limit": {
-            "cooldown": 4.0
+            "cooldown": 6.0
           },
           "if": [
             {
               "read": "own.counter.ledger_debt",
               "op": ">=",
-              "value": 3
+              "value": 6
             }
           ],
           "do": [
             {
               "self_hit": {
-                "c": 0.25,
+                "c": 0.08,
                 "dtype": "soul"
               }
             }
@@ -214669,7 +214656,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -0.1,
+                "dmg_more": -0.02,
                 "not_tags": [
                   "trigger"
                 ]
@@ -217349,7 +217336,7 @@
       ]
     },
     "Curtain of Conductive Rain": {
-      "rule": "Thính Vũ Rain-Screen Panoply, full set (2 pieces): whenever you cast Rain-Veil Sword Cut, gain 3.5 % max health as body shield, +12 % art speed, and +15 % more Sword damage for 3.5 s. Whenever a Sword hit lands on a foe carrying a Water or Metal debuff (cooldown 2.5 s), discharge a 0.48 c Lightning arc and restore 2 % linh lực.",
+      "rule": "Thính Vũ Rain-Screen Panoply, full set (2 pieces): whenever you cast Rain-Veil Sword Cut, gain 5.5 % max health as body shield, +16 % art speed, and +22 % more Sword damage for 4 s. Whenever a Sword hit lands on a foe carrying a Water or Metal debuff (cooldown 2 s), discharge a 0.78 c Lightning arc and restore 3 % linh lực.",
       "source": "sprint2c-sect-sets",
       "records": [
         {
@@ -217364,22 +217351,22 @@
           "do": [
             {
               "shield": {
-                "body": 0.035
+                "body": 0.055
               }
             },
             {
               "mod": {
-                "art_speed": 12,
-                "for": 3.5
+                "art_speed": 16,
+                "for": 4.0
               }
             },
             {
               "mod": {
-                "dmg_more": 0.15,
+                "dmg_more": 0.22,
                 "tags": [
                   "sword"
                 ],
-                "for": 3.5
+                "for": 4.0
               }
             }
           ]
@@ -217412,18 +217399,18 @@
             }
           ],
           "limit": {
-            "cooldown": 2.5
+            "cooldown": 2.0
           },
           "do": [
             {
               "free_hit": {
-                "c": 0.48,
+                "c": 0.78,
                 "dtype": "lightning"
               }
             },
             {
               "gain_qi": {
-                "share": 0.02
+                "share": 0.03
               }
             }
           ]
@@ -218687,7 +218674,7 @@
       ]
     },
     "Unbroken Measure": {
-      "rule": "Your musical sequence counters (Remnant Score and Nine Shao movements) are protected from cross-Song art resets, and your Song arts deal +12 % more damage. Closes: your non-Song active arts deal 20 % less damage.",
+      "rule": "Your musical sequence counters (Remnant Score and Nine Shao movements) are protected from cross-Song art resets, and your Song arts deal +35 % more damage and cost 20 % less linh lực. Closes: your non-Song active arts deal 8 % less damage.",
       "source": "Đạo Đồ",
       "records": [
         {
@@ -218707,7 +218694,8 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 0.12,
+                "dmg_more": 0.35,
+                "cost_red": 0.2,
                 "tags": [
                   "song"
                 ]
@@ -218721,7 +218709,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": -0.2,
+                "dmg_more": -0.08,
                 "kind": "art",
                 "not_tags": [
                   "song"
@@ -218878,7 +218866,7 @@
       ]
     },
     "Endless Road, Steady Pace": {
-      "rule": "While you carry at most 4 active arts, your non-quick active arts deal +25 % more damage and hits you endure return 15 % damage as Force (cooldown 1 s). Closes: disables completely if you carry more than 4 active arts.",
+      "rule": "While you carry at most 4 active arts, your non-quick active arts deal +16 % more damage and hits you endure return 10 % damage as Force (cooldown 1 s). Closes: disables completely if you carry more than 4 active arts.",
       "source": "Đạo Đồ",
       "records": [
         {
@@ -218894,7 +218882,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 0.25,
+                "dmg_more": 0.16,
                 "kind": "art",
                 "not_tags": [
                   "quick"
@@ -218924,7 +218912,7 @@
           "do": [
             {
               "return_damage": {
-                "share": 0.15,
+                "share": 0.1,
                 "dtype": "force"
               }
             }
@@ -219701,7 +219689,7 @@
             {
               "mod": {
                 "healing": 8,
-                "hregen": 0.08
+                "hregen": 0.0008
               }
             }
           ]
@@ -219861,7 +219849,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 0.03,
+                "hregen": 0.0003,
                 "L2": 1.5
               }
             }

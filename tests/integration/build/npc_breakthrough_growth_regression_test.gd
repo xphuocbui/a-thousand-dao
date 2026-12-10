@@ -360,6 +360,11 @@ func test_lower_realm_breakthrough_growth_fixes_and_canonical_dao_preservation()
 			var bn2: Array = _block_notables(tree, rec2)
 			if not bn2.is_empty():
 				block_notable_failures.append("%s@+2:%s" % [ck, str(bn2)])
+		if ck == "lam_chieu_loan":
+			assert_false(Array(rec1.get("aux_tech", [])).has("army-breaker-spear"),
+				"lam_chieu_loan (Keen Edge) must not take army-breaker-spear at +1")
+			assert_false(Array(rec2.get("aux_tech", [])).has("army-breaker-spear"),
+				"lam_chieu_loan (Keen Edge) must not take army-breaker-spear at +2")
 
 		# Verify watched Heroine signature relic ascended +2 tiers with bound=true and preserved properties
 		if watch_named != "":
@@ -533,3 +538,107 @@ func test_build_aware_allocator_gdscript_native_parity_and_cap17_multi_beast_gua
 		assert_eq(rng_nat2.state, rng_gd2.state, "phase2 parity rng.state (%s)" % mode)
 		if mode == "keen_edge_closed_block":
 			assert_eq(_block_notables(tree, c_nat2.to_dict()), [], "Keen Edge opens 0 +block notables in parity run")
+
+
+func test_high_realm_polish_cap6_tu_khong_hac_nien_and_tham_tich_vu() -> void:
+	var w: Dictionary = _build_cast_world()
+	var gd: GameData = w.gd as GameData
+	var tree: DaoDoTree = w.tree as DaoDoTree
+	var db: WorldDB = w.db as WorldDB
+	var bg: BuildGenerator = w.bg as BuildGenerator
+	var by_key: Dictionary = w.by_key as Dictionary
+
+	# 1. Heroine tham_tich_vu: Year-0 main_tech is legally usable, and KD -> NA -> HT never takes bow aux on base:cham
+	assert_true(by_key.has("tham_tich_vu"), "tham_tich_vu must exist in cast-only world")
+	var ttv_pid: String = str(by_key["tham_tich_vu"])
+	var ttv_rec0: Dictionary = db.get_record("people", ttv_pid)
+	var ttv_c0 := Character.from_dict(ttv_rec0)
+	var ttv_main0: Dictionary = CongPhap.main_entry(ttv_c0)
+	assert_false(ttv_main0.is_empty(), "tham_tich_vu must have a legally usable Year-0 main_tech")
+	assert_true(CongPhap.usable(ttv_c0, ttv_main0.def), "tham_tich_vu Year-0 main_tech must pass CongPhap.usable()")
+	var ttv_cc0: Dictionary = _compile_check(gd, db, bg, ttv_rec0)
+	assert_true(bool(ttv_cc0.ok), "tham_tich_vu compiles cleanly at Year-0: %s" % str(ttv_cc0.errors))
+	var ttv_s1: int = _advance_one_realm(gd, db, bg, ttv_pid, 0)
+	var ttv_rec1: Dictionary = db.get_record("people", ttv_pid)
+	var ttv_cc1: Dictionary = _compile_check(gd, db, bg, ttv_rec1)
+	assert_true(bool(ttv_cc1.ok), "tham_tich_vu compiles cleanly at NA: %s" % str(ttv_cc1.errors))
+	assert_false(Array(ttv_rec1.get("aux_tech", [])).has("whale-line-harpoon"),
+		"tham_tich_vu (base:cham needles) must not take bow aux whale-line-harpoon at NA")
+	_advance_one_realm(gd, db, bg, ttv_pid, ttv_s1)
+	var ttv_rec2: Dictionary = db.get_record("people", ttv_pid)
+	var ttv_cc2: Dictionary = _compile_check(gd, db, bg, ttv_rec2)
+	assert_true(bool(ttv_cc2.ok), "tham_tich_vu compiles cleanly at HT: %s" % str(ttv_cc2.errors))
+	assert_false(Array(ttv_rec2.get("aux_tech", [])).has("whale-line-harpoon"),
+		"tham_tich_vu (base:cham needles) must not take bow aux whale-line-harpoon at HT")
+
+	# 2. tu_khong_hac_nien: Keen Edge (forbid_block) NA -> HT has 0 block / no army-breaker-spear & compiles cleanly
+	assert_true(by_key.has("tu_khong_hac_nien"), "tu_khong_hac_nien must exist in cast-only world")
+	var tk_pid: String = str(by_key["tu_khong_hac_nien"])
+	_advance_one_realm(gd, db, bg, tk_pid, 0)
+	var tk_rec_ht: Dictionary = db.get_record("people", tk_pid)
+	var tk_cc_ht: Dictionary = _compile_check(gd, db, bg, tk_rec_ht)
+	assert_true(bool(tk_cc_ht.ok), "tu_khong_hac_nien compiles cleanly at HT: %s" % str(tk_cc_ht.errors))
+	assert_false(Array(tk_rec_ht.get("aux_tech", [])).has("army-breaker-spear"),
+		"tu_khong_hac_nien (Keen Edge) must not take block aux army-breaker-spear on NA -> HT")
+	var tk_c_ht := Character.from_dict(tk_rec_ht)
+	var tk_sh_ht: StatSheet = bg.sheet_of(tk_c_ht)
+	assert_eq(tk_sh_ht.total("block_rating"), 0.0,
+		"tu_khong_hac_nien (Keen Edge) must keep block_rating == 0 on NA -> HT")
+	assert_eq(_block_notables(tree, tk_rec_ht), [],
+		"tu_khong_hac_nien (Keen Edge) must open 0 +block notables on NA -> HT")
+
+	# 3. Positive Cap #6 (second_tech) breakthrough unlock on a synthetic Chaos-gate NPC
+	var items := ItemFactory.new(gd)
+	var syn := Character.new()
+	syn.id = "test_chaos_cap6_npc"
+	syn.name = "Synthetic Chaos Cap6 NPC"
+	syn.alive = true
+	syn.realm_index = 2
+	syn.stage = 3
+	syn.level = Ladder.stage_first_level(gd, 2, 3)
+	syn.level_peak = syn.level
+	syn.archetype = "kiem_tu"
+	syn.linh_can.elements = {"kim": 85.0}
+	syn.linh_can.road = {"hon_don": 90.0}
+	syn.tree_nodes = [int(tree.starts["kim"]), 8219]
+	syn.capabilities = [6]
+	syn.tree_points = 0
+	var main_tpl: Dictionary = {}
+	for t in gd.cong_phap_file().get("templates", []):
+		if str(t.get("id", "")) == "lone-crane-metal-canon":
+			main_tpl = t
+			break
+	assert_false(main_tpl.is_empty(), "lone-crane-metal-canon template exists")
+	var cp_main: Dictionary = items.manual_from_template(main_tpl)
+	CongPhap.learn(syn, cp_main)
+	syn.main_tech = str(cp_main.tech_id)
+	syn.techniques[syn.main_tech]["layer"] = 9
+	syn.second_tech = ""
+	var syn_rec: Dictionary = syn.to_dict()
+	db.put("people", syn_rec)
+	# Advance KD s3 -> NA s0 breakthrough
+	var p_bt: Dictionary = db.get_record("people", syn.id)
+	p_bt["realm_index"] = 3
+	p_bt["stage"] = 0
+	p_bt["level"] = Ladder.stage_first_level(gd, 3, 0)
+	var bt_res: Dictionary = bg.on_breakthrough(syn.id, SEED_STR, 20, true, 0.0)
+	assert_true(bool(bt_res.get("ok", false)), "synthetic Cap #6 breakthrough succeeds")
+	var syn_after_rec: Dictionary = db.get_record("people", syn.id)
+	var syn_after := Character.from_dict(syn_after_rec)
+	assert_true(syn_after.has_capability(6), "synthetic Chaos-gate NPC retains Capability #6")
+	assert_true(syn_after.second_tech != "", "Cap #6 breakthrough populates second_tech")
+	assert_true(syn_after.second_tech != syn_after.main_tech, "second_tech is distinct from main_tech")
+	var sec_entry: Dictionary = syn_after.techniques.get(syn_after.second_tech, {})
+	assert_false(sec_entry.is_empty(), "second_tech exists in techniques dictionary")
+	assert_true(CongPhap.usable(syn_after, sec_entry.def), "populated second_tech is legally usable")
+	var syn_cc: Dictionary = _compile_check(gd, db, bg, syn_after_rec)
+	assert_true(bool(syn_cc.ok), "synthetic Cap #6 NPC compiles cleanly after breakthrough: %s" % str(syn_cc.errors))
+
+	# 4. Symmetric remnant-next-movement guard: wutong-dawn-breath LK (kha_thanh_mieu) must not take shao-remnant-score without Unbroken Measure
+	if by_key.has("kha_thanh_mieu"):
+		var ktm_pid: String = str(by_key["kha_thanh_mieu"])
+		var ktm_s1: int = _advance_one_realm(gd, db, bg, ktm_pid, 0)
+		_advance_one_realm(gd, db, bg, ktm_pid, ktm_s1)
+		var ktm_rec2: Dictionary = db.get_record("people", ktm_pid)
+		assert_false(Array(ktm_rec2.get("aux_tech", [])).has("shao-remnant-score"),
+			"kha_thanh_mieu (no Unbroken Measure) must not take shao-remnant-score on LK -> TC -> KD")

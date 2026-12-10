@@ -4520,16 +4520,27 @@ func _build_aux_filter_ctx(c: Character) -> Dictionary:
 		for ab_v in _as_arr(def_d.get("abilities")):
 			if ab_v is Dictionary and layer >= int((ab_v as Dictionary).get("unlock_layer", 1)):
 				record_art.call(str((ab_v as Dictionary).get("ability_id", "")), is_m)
+	var has_cham_weapon: bool = false
+	var has_cung_weapon: bool = false
 	if _db != null:
 		for raw_iid in c.equipped:
 			var it: Dictionary = _db.get_record("items", str(raw_iid))
 			var named: String = str(it.get("named", ""))
+			var base_k: String = str(it.get("base", ""))
 			if named != "":
+				var nb: String = str(_gd.named_item(named).get("base", ""))
+				if nb != "":
+					base_k = nb
 				for raw_aid in _as_arr(_as_dict(lib_items.get(named)).get("arts")):
 					record_art.call(str(raw_aid), false)
+			if base_k == "cham":
+				has_cham_weapon = true
+			elif base_k == "cung":
+				has_cung_weapon = true
 
 	var only_tags: Array = []
 	var has_protect_counter: bool = false
+	var forbid_block: bool = false
 	var forbidden_el_mask: int = 0
 	for short_v in _collect_held_effect_shorts(c):
 		var short: String = str(short_v)
@@ -4540,6 +4551,8 @@ func _build_aux_filter_ctx(c: Character) -> Dictionary:
 			only_tags.append(ot)
 		if bool(emd.get("protect_counter", false)):
 			has_protect_counter = true
+		if bool(emd.get("block_shield", false)) or (int(emd.get("closed_mask", 0)) & _NativeDaoDoAllocator.PROF_CLOSED_BLOCK) != 0:
+			forbid_block = true
 		match short:
 			"Fire Feeds Fire":
 				forbidden_el_mask |= _NativeDaoDoAllocator.TAG_WATER
@@ -4567,6 +4580,8 @@ func _build_aux_filter_ctx(c: Character) -> Dictionary:
 		"has_remnant_unprotected": existing_art_ids.has("remnant-next-movement") and not has_protect_counter,
 		"has_protect_counter": has_protect_counter,
 		"has_song_art": bool(st["has_song_art"]),
+		"forbid_block": forbid_block,
+		"has_cham_no_bow": has_cham_weapon and not has_cung_weapon,
 		"only_tags": only_tags,
 		"forbidden_el_mask": forbidden_el_mask,
 		"main_elements": main_elements,
@@ -4599,13 +4614,22 @@ func _aux_candidate_blocked(c: Character, cand: Dictionary, layers_per_realm: in
 	var pass_arr: Array = _as_arr(cand.get("passives"))
 	if pass_arr.is_empty() and not tpl.is_empty():
 		pass_arr = _as_arr(tpl.get("passives"))
+	var bonus_arr: Array = _as_arr(cand.get("bonuses"))
+	if bonus_arr.is_empty() and not tpl.is_empty():
+		bonus_arr = _as_arr(tpl.get("bonuses"))
 	var is_adapted: bool = bool(cand.get("adapted_copy", false))
 	var existing_art_ids: Dictionary = ctx["existing_art_ids"] as Dictionary
 	var existing_stances: Array = ctx["existing_stances"] as Array
 	var only_tags: Array = ctx["only_tags"] as Array
 	var forbidden_el_mask: int = int(ctx.get("forbidden_el_mask", 0))
+	var forbid_block: bool = bool(ctx.get("forbid_block", false))
+	var has_cham_no_bow: bool = bool(ctx.get("has_cham_no_bow", false))
 	var cand_stances: Array = []
 	var cand_af: int = 0
+	var cand_has_remnant: bool = false
+	var cand_has_other_song: bool = false
+	var cand_has_handle_east: bool = false
+	var cand_has_non_metal: bool = false
 
 	for ab_v in abs_arr:
 		if not (ab_v is Dictionary):
@@ -4649,6 +4673,14 @@ func _aux_candidate_blocked(c: Character, cand: Dictionary, layers_per_realm: in
 				cand_stances.append(st_new)
 
 		# 2. Sequence-breaker check (LINT-B17)
+		if aid == "the-handle-points-east":
+			cand_has_handle_east = true
+		elif (tm & _NativeDaoDoAllocator.TAG_METAL) == 0:
+			cand_has_non_metal = true
+		if aid == "remnant-next-movement":
+			cand_has_remnant = true
+		elif (af & _AF_SONG) != 0:
+			cand_has_other_song = true
 		if bool(ctx["has_handle_east"]) and aid != "the-handle-points-east" and (tm & _NativeDaoDoAllocator.TAG_METAL) == 0:
 			return true
 		if aid == "the-handle-points-east" and bool(ctx["has_non_metal_art"]):
@@ -4656,6 +4688,10 @@ func _aux_candidate_blocked(c: Character, cand: Dictionary, layers_per_realm: in
 		if bool(ctx["has_remnant_unprotected"]) and aid != "remnant-next-movement" and (af & _AF_SONG) != 0:
 			return true
 		if aid == "remnant-next-movement" and not bool(ctx["has_protect_counter"]) and bool(ctx["has_song_art"]):
+			return true
+
+		# 2b. Homograph weapon-tag guard (LINT-B20: reject bow arts when carrying base:cham without base:cung)
+		if has_cham_no_bow and (af & _AF_BOW) != 0:
 			return true
 
 		# 3. only_tag compatibility check (LINT-B01)
@@ -4691,7 +4727,23 @@ func _aux_candidate_blocked(c: Character, cand: Dictionary, layers_per_realm: in
 		if forbidden_el_mask != 0 and (em & forbidden_el_mask) != 0:
 			return true
 
-	# 6. Unscoped dead mechanic passive check (LINT-B19 / LINT-B08: e.g. slow-hour-scripture +12% healing_pct on 0-heal build)
+	# 2c. Intra-manual sequence-breaker check (LINT-B17): e.g. shao-remnant-score carries both remnant-next-movement
+	# and other [song] arts, so it requires protect_counter (Unbroken Measure) to avoid self-resetting.
+	if cand_has_remnant and not bool(ctx["has_protect_counter"]) and (bool(ctx["has_song_art"]) or cand_has_other_song):
+		return true
+	if cand_has_handle_east and (bool(ctx["has_non_metal_art"]) or cand_has_non_metal):
+		return true
+
+	# 6. Closed-stat & unscoped dead mechanic passive check (LINT-B02 / LINT-B20 / LINT-B19 / LINT-B08)
+	if forbid_block:
+		for mod_arr in [pass_arr, bonus_arr]:
+			for mv in mod_arr:
+				if not (mv is Dictionary):
+					continue
+				var md: Dictionary = mv as Dictionary
+				var mk: String = str(md.get("key", md.get("stat", "")))
+				if (mk == "block_rating" or mk == "block_pct" or mk == "block") and float(md.get("value", 0.0)) > 0.0:
+					return true
 	var p_heal: float = 0.0
 	var p_curse: float = 0.0
 	var p_status: float = 0.0
@@ -4703,6 +4755,10 @@ func _aux_candidate_blocked(c: Character, cand: Dictionary, layers_per_realm: in
 		var psc: Array = _as_arr(pd.get("scope"))
 		var pk: String = str(pd.get("key", pd.get("stat", "")))
 		var pval: float = float(pd.get("value", 0.0))
+		if has_cham_no_bow:
+			for sc_v in psc:
+				if str(sc_v).strip_edges().to_lower() == "bow":
+					return true
 		if pk.begins_with("companion_"):
 			p_comp = true
 		elif psc.is_empty():

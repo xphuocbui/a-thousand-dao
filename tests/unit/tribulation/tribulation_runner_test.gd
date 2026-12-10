@@ -55,7 +55,7 @@ func test_lifespan_check_follows_survival_ac07() -> void:
 func test_three_ordered_requests_and_setup_consistency_ac08_ac22_ac23_ac24() -> void:
 	var gd := game_data()
 	var prof := FighterCompiler.from_data("typical", 3, gd)
-	prof.stage_mult = Ladder.stage_mult(gd, 3)   # Nascent Soul great perfection: 1.45
+	prof.stage_mult = Ladder.stage_mult(gd, 3)   # Nascent Soul great perfection: 2.11
 	var captured: Array = []
 	var fn := func(req: FightRequest, _ctx: Dictionary) -> FightResult:
 		captured.append({
@@ -106,9 +106,9 @@ func test_three_ordered_requests_and_setup_consistency_ac08_ac22_ac23_ac24() -> 
 		assert_eq(c.situation, FightRequest.Situation.FORESEEN, "situation is Foreseen")
 		assert_eq(c.ground_tags, [&"vein", &"tribulation"], "ground tags exact [vein, tribulation]")
 		assert_true(bool(c.no_heal), "no_heal set on every tribulation wave")
-		# AC-TK-24: player NS GP (realm 3, stage_mult 1.45), boss dest realm 4 -> gap g = 1
+		# AC-TK-24: player NS GP (realm 3, stage_mult 2.11), boss dest realm 4 -> gap g = 1
 		assert_eq(int(c.a_realm), 3, "player realm is Nascent Soul (3)")
-		assert_near(float(c.a_stage_mult), 1.45, 1e-6, "player stage_mult is great perfection (1.45)")
+		assert_near(float(c.a_stage_mult), 2.11, 1e-6, "player stage_mult is great perfection (2.11)")
 		assert_eq(int(c.b_realm), 4, "boss realm is Deity Transformation (4)")
 		assert_eq(int(c.b_realm) - int(c.a_realm), 1, "realm gap g = 1")
 	assert_eq(boss_ids.size(), 3, "one distinct boss per wave")
@@ -117,7 +117,7 @@ func test_three_ordered_requests_and_setup_consistency_ac08_ac22_ac23_ac24() -> 
 func test_identical_inputs_are_byte_identical_with_real_combat_ac09() -> void:
 	var gd := game_data()
 	var prof := FighterCompiler.from_data("top_end", 3, gd)
-	prof.stage_mult = 1.45
+	prof.stage_mult = Ladder.stage_mult(gd, 3)
 	var params := {
 		"world_seed": 2026,
 		"char_id": "hero_det",

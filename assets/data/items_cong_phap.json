@@ -4520,13 +4520,13 @@
     {
       "id": "night-moth-karst-canon",
       "name": "Night Moth Karst Canon (U Lan Dạ Nga Kinh)",
-      "tier": 1,
+      "tier": 2,
       "tech_kind": "main",
       "names": [
         "am",
         "thuy"
       ],
-      "layers": 9,
+      "layers": 12,
       "bonuses": [
         {
           "stat": "than_thuc_pct",
@@ -4558,6 +4558,10 @@
         {
           "ability_id": "night-moth-ink",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "mind-blanking-ink-curse",
+          "unlock_layer": 3
         }
       ],
       "seal_clusters": [],
@@ -9389,12 +9393,12 @@
     {
       "id": "shao-remnant-score",
       "name": "Shao Remnant Score (Thiều Âm Tàn Phổ)",
-      "tier": 1,
+      "tier": 2,
       "tech_kind": "secret",
       "names": [
         "moc"
       ],
-      "layers": 9,
+      "layers": 12,
       "bonuses": [
         {
           "stat": "than_thuc_pct",

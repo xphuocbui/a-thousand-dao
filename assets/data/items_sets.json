@@ -5284,14 +5284,14 @@
           "modifiers": [
             {
               "key": "attack_pct",
-              "value": 8,
+              "value": 14,
               "scope": [
                 "sword"
               ]
             },
             {
               "key": "art_speed_pct",
-              "value": 6,
+              "value": 10,
               "scope": []
             }
           ],

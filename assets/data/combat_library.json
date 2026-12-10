@@ -3,11 +3,11 @@
   "_doc": "The combat library (ADR-0001 step 3). Written by tools/design/combat_sim/export_combat_library.py from fight.py's library, ward parser, reference enemies and constants; do not edit by hand. Read by FighterCompiler. arts: library forms by id (build-file art fields, effects, counters, states; source family | part_common | part_authored | common_arts | item). items: named items' combat records (role = the base's first role; wards parsed and unscaled, fields null when not run). tech_effects: technique id -> [{name, unlock_layer}] for techniques carrying passive-art / technique Effects. bases: per artifact base, its roles, common art id and common ward (Item Database rule 21: what a rolled piece gives). typical: the typical fighter's build file per realm 0-4. constants: fight.py constants (Combat Formulas B, Combat Defence & Healing A0-D) the compiler reads; lib_art_keys: the art fields a library art brings; build_defaults: an engine Build's fields before to_build() sets them; file_defaults: fight.py's literal defaults for a build file's missing fields.",
   "arts": {
     "a-branch-in-spring": {
-      "c_art": 1.2,
-      "cooldown": 5.0,
+      "c_art": 3.8,
+      "cooldown": 3.4,
       "cost_share": 0.04,
       "debuff": [
-        1,
+        4,
         10
       ],
       "element": "wood",
@@ -19,7 +19,7 @@
         "poison"
       ],
       "name": "A Branch in Spring (Xuân Phát Chi)",
-      "rule": "Plants a red bean in the foe: a light Wood hit laying 1 Wood poison stack (10 s) that grows by 1 Wood stack each second while un-cleansed; it stops growing (keeping existing stacks) once the holder goes 5.5 s without laying another Wood poison.",
+      "rule": "Plants a red bean in the foe: a Wood hit laying 4 Wood poison stacks (10 s) that grows by 1 Wood stack each second while un-cleansed; it stops growing (keeping existing stacks) once the holder goes 5.5 s without laying another Wood poison.",
       "source": "part_authored",
       "effects": [
         {
@@ -2037,8 +2037,8 @@
       ]
     },
     "assay": {
-      "c_art": 1.2,
-      "cooldown": 5.0,
+      "c_art": 2.5,
+      "cooldown": 3.5,
       "cost_share": 0.04,
       "element": "",
       "group": "true-gold-canon",
@@ -2620,7 +2620,7 @@
         "heal"
       ],
       "name": "Bank the Furnace (Phong Lô)",
-      "rule": "While your Dusk Haze is up and you hold 4 or more Wood buff stacks, ends the haze early, consumes all Wood buff stacks on you to heal 1.2 % of maximum health per stack (150 % of an 8 s stack's healing over time), and halves the linh lực cost of your next Dusk Haze.",
+      "rule": "While your Dusk Haze is up and you hold 4 or more Wood buff stacks, ends the haze early, consumes all Wood buff stacks on you to heal 0.8 % of maximum health per stack (150 % of an 8 s stack's healing over time), and halves the linh lực cost of your next Dusk Haze.",
       "source": "part_authored",
       "effects": [
         {
@@ -2645,7 +2645,7 @@
                 "then": [
                   {
                     "heal": {
-                      "share": 0.012
+                      "share": 0.008
                     }
                   }
                 ]
@@ -3075,7 +3075,7 @@
         "ward"
       ],
       "name": "Bark Closes (Bì Hợp)",
-      "rule": "Wraps you in bark for 4 s: you take less damage (dampen_taken 25), heal 2 % of health each second, your evade is 0, and you enter a Composed bark stance (cannot be Pressing), coexisting cleanly with Rooted Form via combined stance rooted-bark.",
+      "rule": "Wraps you in bark for 4 s: you take less damage (dampen_taken 12), heal 0.8 % of health each second, your evade is 0, and you enter a Composed bark stance (cannot be Pressing), coexisting cleanly with Rooted Form via combined stance rooted-bark.",
       "source": "part_authored",
       "effects": [
         {
@@ -3200,7 +3200,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 25,
+                "dampen_taken": 12,
                 "no_evade": 1
               }
             }
@@ -3220,7 +3220,7 @@
             {
               "stacks": {
                 "el": "wood",
-                "n": 2,
+                "n": 1,
                 "for": 5,
                 "side": "foe"
               }
@@ -3245,13 +3245,14 @@
           ],
           "scale": {
             "read": "own.buff.wood",
-            "per": 10
+            "per": 10,
+            "cap": 3
           },
           "do": [
             {
               "stacks": {
                 "el": "wood",
-                "n": 2,
+                "n": 1,
                 "for": 5,
                 "side": "foe"
               }
@@ -3271,7 +3272,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.02
+                "share": 0.008
               }
             },
             {
@@ -3353,9 +3354,9 @@
         {
           "id": "rooted",
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -3376,9 +3377,9 @@
             "composed"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -3566,7 +3567,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 0.5
+                "hregen": 0.005
               }
             }
           ]
@@ -4588,11 +4589,11 @@
       ]
     },
     "blood-ink-writ": {
-      "c_art": 0.85,
-      "cooldown": 3,
-      "cost_share": 0.03,
+      "c_art": 3.25,
+      "cooldown": 2.5,
+      "cost_share": 0.025,
       "element": "",
-      "hp_cost": 0.03,
+      "hp_cost": 0.015,
       "id": "blood-ink-writ",
       "kind": "elem",
       "statuses": [
@@ -4641,12 +4642,12 @@
         5,
         8
       ],
-      "c_art": 1.1,
+      "c_art": 1.75,
       "cooldown": 4,
       "cost_share": 0.04,
       "element": "metal",
       "group": "nine-temper-scripture",
-      "hp_cost": 0.06,
+      "hp_cost": 0.02,
       "id": "blood-quench-blade",
       "kind": "phys",
       "tags": [
@@ -5550,7 +5551,7 @@
       "group": "still-moon-tide-scripture",
       "id": "brimming-cup",
       "kind": "elem",
-      "qi_restore": 0.1,
+      "qi_restore": 0.07,
       "steps": [
         {
           "unlock": [
@@ -5616,7 +5617,7 @@
         "cup"
       ],
       "name": "Brimming Cup (Doanh Bôi)",
-      "rule": "Restores 10 % linh lực, raises a body shield of 10 % health and gives 2 Water stacks; overflowing linh lực spills as a free hit and a broken shield bursts and heals 3 %. Fired again with 2 Tide while nearly full of linh lực or in the Deep Lake, it overflows as a hit; fired a third time with 3 Tide and a shield standing or half health it crashes down and renews the shield.",
+      "rule": "Restores 7 % linh lực, raises a body shield of 7 % health and gives 2 Water stacks; overflowing linh lực spills as a free hit and a broken shield bursts and heals 3 %. Fired again with 2 Tide while nearly full of linh lực or in the Deep Lake, it overflows as a hit; fired a third time with 3 Tide and a shield standing or half health it crashes down and renews the shield.",
       "source": "family",
       "effects": [
         {
@@ -5628,7 +5629,7 @@
           "do": [
             {
               "shield": {
-                "body": 0.1
+                "body": 0.07
               }
             }
           ]
@@ -5637,12 +5638,12 @@
           "id": "cup-spill",
           "on": "overflow",
           "limit": {
-            "cooldown": 1.5
+            "cooldown": 2.5
           },
           "do": [
             {
               "free_hit": {
-                "c": 0.7,
+                "c": 0.25,
                 "dtype": "elem"
               }
             }
@@ -5654,7 +5655,7 @@
           "do": [
             {
               "free_hit": {
-                "c": 1.2,
+                "c": 0.45,
                 "dtype": "elem"
               }
             },
@@ -6120,8 +6121,8 @@
       ]
     },
     "burning-thread": {
-      "c_art": 1.2,
-      "cooldown": 5.0,
+      "c_art": 1.9,
+      "cooldown": 3.8,
       "cost_share": 0.04,
       "debuff": [
         2,
@@ -7944,7 +7945,7 @@
             {
               "read": "own.composed_time",
               "op": ">=",
-              "value": 2
+              "value": 1
             },
             {
               "read": "own.qi_share",
@@ -7959,7 +7960,7 @@
           "do": [
             {
               "gain_qi": {
-                "share": -0.003
+                "share": -0.0015
               }
             }
           ]
@@ -7976,7 +7977,7 @@
             {
               "read": "own.composed_time",
               "op": ">=",
-              "value": 2
+              "value": 1
             },
             {
               "read": "own.qi_share",
@@ -7987,7 +7988,7 @@
           "do": [
             {
               "gain_qi": {
-                "share": -0.003
+                "share": -0.0015
               }
             },
             {
@@ -8020,8 +8021,9 @@
           "do": [
             {
               "mod": {
-                "x_soul": 10,
-                "status_dur": 15
+                "x_soul": 12,
+                "status_dur": 15,
+                "for": 6.0
               }
             }
           ]
@@ -8062,13 +8064,15 @@
           "tags": [
             "composed"
           ],
-          "mods": {},
+          "mods": {
+            "dampen_taken": 10
+          },
           "stance_group": "guard"
         }
       ]
     },
     "coiling-thrust": {
-      "c_art": 1.3,
+      "c_art": 1.85,
       "cooldown": 3,
       "cost_share": 0.04,
       "element": "",
@@ -9621,7 +9625,7 @@
     "dawn-clouds-take-the-colour": {
       "c_art": 0.0,
       "cooldown": 6.0,
-      "cost_share": 0.04,
+      "cost_share": 0.025,
       "element": "wood",
       "group": "shao-remnant-score",
       "guards": [
@@ -9639,7 +9643,7 @@
         "wood"
       ],
       "name": "Dawn Clouds Take the Colour (Triêu Hà Nhiễm Sắc)",
-      "rule": "A sustained note: you regain 1 % linh lực each second and lay Slowed Time while it plays; it ends when a hit gets past your ward or body shield.",
+      "rule": "A sustained note: raises a 9 % max-health body shield on start, regains 2.5 % linh lực each second and lays Slowed Time while it plays; it ends when a hit gets past your ward or body shield.",
       "source": "part_authored",
       "effects": [
         {
@@ -9653,6 +9657,11 @@
               "counter": {
                 "id": "dawn_clouds",
                 "set": 1
+              }
+            },
+            {
+              "shield": {
+                "body": 0.09
               }
             }
           ]
@@ -9670,7 +9679,7 @@
           "do": [
             {
               "gain_qi": {
-                "share": 0.01
+                "share": 0.025
               }
             },
             {
@@ -10029,7 +10038,7 @@
                 "then": [
                   {
                     "free_hit": {
-                      "c": 0.4,
+                      "c": 0.25,
                       "dtype": "elem"
                     }
                   }
@@ -10043,7 +10052,7 @@
               }
             }
           ],
-          "c_art": 3.5
+          "c_art": 2.0
         }
       ],
       "group": "still-moon-tide-scripture",
@@ -10110,9 +10119,9 @@
         {
           "id": "deep-lake",
           "mods": {
-            "regen": 0.02,
-            "hregen": 0.006,
-            "healing": 30,
+            "regen": 0.012,
+            "hregen": 0.004,
+            "healing": 20,
             "dmg_more": -0.3
           },
           "stance_group": "breath"
@@ -10903,7 +10912,7 @@
         "field"
       ],
       "name": "Dusk Haze (Vãn Yên)",
-      "rule": "Raises a cloud of medicinal haze for 6 s (tracked by haze_sec, leaving Rooted Form intact): each second you gain 1 Wood buff stack (8 s) and the foe gains 1 Wood poison stack (8 s) and 1 Slowed Time stack (1 s).",
+      "rule": "Raises a cloud of medicinal haze for 4 s (tracked by haze_sec, leaving Rooted Form intact): each second you gain 1 Wood buff stack (8 s) and the foe gains 1 Wood poison stack (8 s) and 1 Slowed Time stack (1 s).",
       "source": "part_authored",
       "effects": [
         {
@@ -10916,7 +10925,7 @@
             {
               "counter": {
                 "id": "haze_sec",
-                "set": 6
+                "set": 4
               }
             }
           ]
@@ -11943,7 +11952,7 @@
         "heal"
       ],
       "name": "Empty Green Wets the Robe (Không Thúy Thấp Y)",
-      "rule": "Lays a haze field around the holder for 8 s (coexists cleanly with Rooted Form, Pine Against the Wind, and Mountain Root Stance via combined stances): each second you regain 2.5 % health and 2.5 % linh lực and put 1 Wood stack on the foe; while the foe holds 5 or more Wood stacks, it takes 1 Earth stack and cannot evade for 1 s (Off Guard, once every 2 s).",
+      "rule": "Lays a haze field around the holder for 8 s (coexists cleanly with Rooted Form, Pine Against the Wind, and Mountain Root Stance via combined stances): each second you regain 2 % health and 2 % linh lực and put 1 Wood stack on the foe; while the foe holds 5 or more Wood stacks, it takes 1 Earth stack and cannot evade for 1 s (Off Guard, once every 2 s).",
       "source": "part_authored",
       "effects": [
         {
@@ -12177,12 +12186,12 @@
           "do": [
             {
               "heal": {
-                "share": 0.025
+                "share": 0.02
               }
             },
             {
               "gain_qi": {
-                "share": 0.025
+                "share": 0.02
               }
             },
             {
@@ -12388,9 +12397,9 @@
         {
           "id": "rooted",
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -12411,9 +12420,9 @@
             "field"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -12447,9 +12456,9 @@
             "composed"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -12463,9 +12472,9 @@
             "field"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -12478,7 +12487,7 @@
             "dampen_taken": 14,
             "block": 8,
             "art_speed": -8,
-            "hregen": 0.2
+            "hregen": 0.008
           },
           "suppress": [
             "rolling-barrage-fist"
@@ -12494,7 +12503,7 @@
             "dampen_taken": 14,
             "block": 8,
             "art_speed": -8,
-            "hregen": 0.2
+            "hregen": 0.008
           },
           "suppress": [
             "rolling-barrage-fist"
@@ -12624,12 +12633,12 @@
       ]
     },
     "empty-ravine": {
-      "c_art": 1.4,
+      "c_art": 2.25,
       "convert": {
         "to": "force",
         "share": 1.0
       },
-      "cooldown": 5.0,
+      "cooldown": 4.0,
       "cost_share": 0.03,
       "element": "",
       "group": "the-monks-rest",
@@ -12905,12 +12914,12 @@
       ]
     },
     "feathers-burn": {
-      "c_art": 2.4,
+      "c_art": 3.15,
       "convert": {
         "to": "fire",
         "share": 0.5
       },
-      "cooldown": 5.0,
+      "cooldown": 3.2,
       "cost_share": 0.04,
       "element": "fire",
       "group": "burning-feather-body-canon",
@@ -14676,8 +14685,8 @@
       ]
     },
     "fixed-pole": {
-      "c_art": 2.3,
-      "cooldown": 7.0,
+      "c_art": 3.2,
+      "cooldown": 5.5,
       "cost_share": 0.04,
       "debuff": [
         2,
@@ -15051,9 +15060,9 @@
       ]
     },
     "flying-blade-retinue": {
-      "c_art": 0.6,
-      "cooldown": 9,
-      "cost_share": 0.06,
+      "c_art": 1.25,
+      "cooldown": 7.0,
+      "cost_share": 0.045,
       "element": "metal",
       "empower": [
         {
@@ -15137,7 +15146,7 @@
           "do": [
             {
               "summon": {
-                "c": 0.2,
+                "c": 0.35,
                 "dtype": "phys",
                 "cd": 2,
                 "for": 12
@@ -15463,7 +15472,7 @@
             {
               "stacks": {
                 "el": "wood",
-                "n": 2,
+                "n": 1,
                 "for": 5,
                 "side": "foe"
               }
@@ -15493,13 +15502,14 @@
           ],
           "scale": {
             "read": "own.buff.wood",
-            "per": 10
+            "per": 10,
+            "cap": 3
           },
           "do": [
             {
               "stacks": {
                 "el": "wood",
-                "n": 2,
+                "n": 1,
                 "for": 5,
                 "side": "foe"
               }
@@ -15595,9 +15605,9 @@
         {
           "id": "rooted",
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -15618,9 +15628,9 @@
             "field"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -16504,7 +16514,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.015
+                "share": 0.012
               }
             }
           ]
@@ -16531,7 +16541,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.005
+                "share": 0.003
               }
             }
           ]
@@ -16903,8 +16913,8 @@
       "source": "part_common"
     },
     "gather-more": {
-      "c_art": 1.8,
-      "cooldown": 8.0,
+      "c_art": 4.8,
+      "cooldown": 4.0,
       "cost_share": 0.05,
       "element": "wood",
       "group": "canon-of-longing",
@@ -16923,7 +16933,7 @@
         "heavy"
       ],
       "name": "Gather More (Đa Thải Hiệt)",
-      "rule": "When the foe holds 4 or more Wood poison stacks, harvests every Wood poison on the foe at once: deals Chaos damage scaled by both the seconds the poison has ripened (0.12 per second) and the stacks consumed (0.18 per stack), and heals you for 0.4 % max health per second of age and per stack harvested.",
+      "rule": "When the foe holds 4 or more Wood poison stacks, harvests every Wood poison on the foe at once: deals Chaos damage scaled by both the seconds the poison has ripened (0.30 per second) and the stacks consumed (0.40 per stack), and heals you for 1.0 % max health per second of age and per stack harvested.",
       "source": "part_authored",
       "effects": [
         {
@@ -16989,7 +16999,7 @@
           "do": [
             {
               "free_hit": {
-                "c": 0.12,
+                "c": 0.3,
                 "dtype": "chaos",
                 "pass_shields": true,
                 "outside_budget": true
@@ -16997,7 +17007,7 @@
             },
             {
               "heal": {
-                "share": 0.004
+                "share": 0.01
               }
             }
           ]
@@ -17025,7 +17035,7 @@
                 "then": [
                   {
                     "free_hit": {
-                      "c": 0.18,
+                      "c": 0.4,
                       "dtype": "chaos",
                       "pass_shields": true,
                       "outside_budget": true
@@ -17033,7 +17043,7 @@
                   },
                   {
                     "heal": {
-                      "share": 0.004
+                      "share": 0.01
                     }
                   }
                 ]
@@ -17175,7 +17185,7 @@
               "value": 1
             }
           ],
-          "c_art": 3.5
+          "c_art": 1.9
         },
         {
           "if": [
@@ -17190,7 +17200,7 @@
               "value": 2
             }
           ],
-          "c_art": 3.5
+          "c_art": 1.9
         },
         {
           "if": [
@@ -17213,7 +17223,7 @@
               }
             }
           ],
-          "c_art": 3.5
+          "c_art": 1.9
         }
       ],
       "group": "still-moon-tide-scripture",
@@ -17240,7 +17250,7 @@
           "do": [
             {
               "free_hit": {
-                "c": 0.8,
+                "c": 0.6,
                 "dtype": "elem"
               }
             },
@@ -17264,13 +17274,13 @@
           "do": [
             {
               "free_hit": {
-                "c": 1.5,
+                "c": 0.85,
                 "dtype": "elem"
               }
             },
             {
               "heal": {
-                "share": 0.05
+                "share": 0.025
               }
             }
           ]
@@ -18493,8 +18503,15 @@
           "id": "canopy_bell",
           "upkeep": {
             "pool": "qi",
-            "per_stack": 0.003
+            "per_stack": 0.002
           }
+        }
+      ],
+      "guards": [
+        {
+          "read": "own.counter.canopy_bell",
+          "op": "<",
+          "value": 4
         }
       ]
     },
@@ -18789,7 +18806,7 @@
               }
             }
           ],
-          "c_mult": 2.5
+          "c_mult": 2.25
         },
         {
           "if": [
@@ -18817,7 +18834,7 @@
               }
             }
           ],
-          "c_mult": 2.5
+          "c_mult": 2.25
         },
         {
           "if": [
@@ -18869,7 +18886,7 @@
         "heavy"
       ],
       "name": "Harvest Bloom (Thu Hoạch Khai Hoa)",
-      "rule": "A heavy Wood hit that lays 2 Poison stacks for 8 s. With 12 Poison stacks on the foe it harvests them, every 2 blooming as a 0.25 c Chaos hit and a heal (2.5 times hit); or it spends 4 Seeds (2.5 times), or 10 of your own Wood stacks (every 5 blooming as a 0.45 c Chaos hit, 2.2 times). Any harvest ripples once more (0.45 c Chaos and 1.5 % heal).",
+      "rule": "A heavy Wood hit that lays 2 Poison stacks for 8 s. With 12 Poison stacks on the foe it harvests them, every 2 blooming as a 0.25 c Chaos hit and a heal (2.25 times hit); or it spends 4 Seeds (2.25 times), or 10 of your own Wood stacks (every 5 blooming as a 0.45 c Chaos hit, 2.2 times). Any harvest ripples once more (0.45 c Chaos and 1 % heal).",
       "source": "family",
       "effects": [
         {
@@ -18887,7 +18904,7 @@
             },
             {
               "heal": {
-                "share": 0.015
+                "share": 0.01
               }
             }
           ]
@@ -19094,7 +19111,7 @@
     },
     "heart-in-the-jade-vessel": {
       "c_art": 0.0,
-      "cooldown": 6,
+      "cooldown": 4.5,
       "cost_share": 0.04,
       "element": "ice",
       "group": "jade-vessel-ice-heart-canon",
@@ -19185,7 +19202,7 @@
           "do": [
             {
               "ward_grow": {
-                "share": 0.03,
+                "share": 0.13,
                 "of": "hp"
               }
             }
@@ -19270,12 +19287,17 @@
                 {
                   "read": "own.ward_share",
                   "op": ">=",
-                  "value": 0.25
+                  "value": 0.18
                 },
                 {
                   "read": "foe.debuff.ice",
                   "op": ">=",
-                  "value": 10
+                  "value": 6
+                },
+                {
+                  "read": "own.composed_time",
+                  "op": ">=",
+                  "value": 3
                 }
               ]
             }
@@ -19284,7 +19306,7 @@
             {
               "release_ward": {
                 "dtype": "cold",
-                "more_per_stack": 0.04,
+                "more_per_stack": 0.16,
                 "consume": "ice"
               }
             },
@@ -19309,12 +19331,17 @@
                 {
                   "read": "own.ward_share",
                   "op": ">=",
-                  "value": 0.25
+                  "value": 0.18
                 },
                 {
                   "read": "foe.debuff.ice",
                   "op": ">=",
-                  "value": 10
+                  "value": 6
+                },
+                {
+                  "read": "own.composed_time",
+                  "op": ">=",
+                  "value": 3
                 }
               ]
             }
@@ -19323,7 +19350,7 @@
             {
               "release_ward": {
                 "dtype": "cold",
-                "more_per_stack": 0.04,
+                "more_per_stack": 0.16,
                 "consume": "ice"
               }
             },
@@ -20557,6 +20584,13 @@
           "suppress": [],
           "stance_group": "posture"
         }
+      ],
+      "guards": [
+        {
+          "read": "own.state.hollow-husk",
+          "op": "<",
+          "value": 1
+        }
       ]
     },
     "hollow-palm-feint": {
@@ -21348,8 +21382,8 @@
         1,
         8
       ],
-      "c_art": 1.5,
-      "cooldown": 4.0,
+      "c_art": 2.05,
+      "cooldown": 3.2,
       "cost_share": 0.04,
       "element": "water",
       "group": "indigo-vat-canon",
@@ -21371,7 +21405,7 @@
           "do": [
             {
               "gain_qi": {
-                "share": 0.02
+                "share": 0.04
               }
             }
           ]
@@ -21674,6 +21708,12 @@
             {
               "mod": {
                 "healing": 30
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 45,
+                "dtype": "fire"
               }
             }
           ]
@@ -22070,7 +22110,7 @@
             },
             {
               "free_hit": {
-                "c": 0.5,
+                "c": 1.15,
                 "dtype": "chaos",
                 "outside_budget": true
               }
@@ -22122,7 +22162,7 @@
             },
             {
               "free_hit": {
-                "c": 0.7,
+                "c": 1.45,
                 "dtype": "chaos",
                 "outside_budget": true
               }
@@ -22344,6 +22384,13 @@
         },
         {
           "id": "ward_spared"
+        }
+      ],
+      "guards": [
+        {
+          "read": "own.counter.ward",
+          "op": "<",
+          "value": 6
         }
       ]
     },
@@ -24685,8 +24732,8 @@
         1,
         8
       ],
-      "c_art": 1.5,
-      "cooldown": 3.5,
+      "c_art": 1.95,
+      "cooldown": 3.0,
       "cost_share": 0.03,
       "element": "water",
       "group": "vermilion-tide-breath",
@@ -25143,8 +25190,8 @@
       ]
     },
     "marrow-siphon-palm": {
-      "c_art": 1.1,
-      "cooldown": 4,
+      "c_art": 1.55,
+      "cooldown": 3.2,
       "cost_share": 0.04,
       "element": "",
       "group": "hollow-tide-scripture",
@@ -25400,7 +25447,7 @@
           "do": [
             {
               "mod": {
-                "regen": 0.2
+                "regen": 0.01
               }
             }
           ]
@@ -25789,13 +25836,13 @@
       "source": "item"
     },
     "millstone-palm": {
-      "c_art": 0.6,
+      "c_art": 1.4,
       "convert": {
         "to": "phys",
         "share": 0.5
       },
-      "cooldown": 6,
-      "cost_share": 0.07,
+      "cooldown": 4.2,
+      "cost_share": 0.04,
       "debuff": [
         2,
         6
@@ -25997,7 +26044,7 @@
         "heal"
       ],
       "name": "Moss in the Returning Light (Phản Cảnh Thanh Đài)",
-      "rule": "Plants a 4 s slow heal (1.5 % health each second); the next hit you take blooms the moss at once for twice what remained over time (3 % health per remaining second).",
+      "rule": "Plants a 4 s slow heal (1.25 % health each second); the next hit you take blooms the moss at once for twice what remained over time (2.5 % health per remaining second).",
       "source": "part_authored",
       "effects": [
         {
@@ -26028,7 +26075,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.015
+                "share": 0.0125
               }
             },
             {
@@ -26056,7 +26103,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.03
+                "share": 0.025
               }
             },
             {
@@ -26215,7 +26262,7 @@
             "dampen_taken": 14,
             "block": 8,
             "art_speed": -8,
-            "hregen": 0.2
+            "hregen": 0.008
           },
           "suppress": [
             "rolling-barrage-fist"
@@ -26313,12 +26360,12 @@
             }
           ],
           "limit": {
-            "cooldown": 3
+            "cooldown": 2.5
           },
           "do": [
             {
               "free_hit": {
-                "c": 0.6,
+                "c": 0.9,
                 "dtype": "phys"
               }
             }
@@ -26334,13 +26381,20 @@
         {
           "id": "mountain",
           "mods": {
-            "dampen_taken": 10,
-            "basic_speed": -40,
-            "art_speed": -15
+            "dampen_taken": 16,
+            "basic_speed": -25,
+            "art_speed": -8
           },
           "suppress": [],
           "start": false,
           "stance_group": "posture"
+        }
+      ],
+      "guards": [
+        {
+          "read": "own.state.mountain",
+          "op": "<",
+          "value": 1
         }
       ]
     },
@@ -26413,8 +26467,8 @@
       ]
     },
     "name-the-flaw": {
-      "c_art": 1.4,
-      "cooldown": 5.0,
+      "c_art": 1.85,
+      "cooldown": 3.8,
       "cost_share": 0.03,
       "debuff": [
         1,
@@ -26655,8 +26709,8 @@
       ]
     },
     "night-moth-ink": {
-      "c_art": 1.2,
-      "cooldown": 4,
+      "c_art": 1.46,
+      "cooldown": 3.0,
       "cost_share": 0.04,
       "element": "",
       "group": "night-moth-karst-canon",
@@ -27463,7 +27517,7 @@
         "step"
       ],
       "name": "Ninth Bend (Cửu Khúc)",
-      "rule": "Slips blows in a long curve: a Water strike (c_art 1.5) that grants +12 evade for 3.5 s. Each blow you evade builds 1 Bend; at 9 Bends they clear and your next damaging Water art deals double damage (dmg_more 1.0) and cannot be evaded (+500 accuracy).",
+      "rule": "Slips blows in a long curve: a Water strike (c_art 1.5) that grants +8 evade for 3.5 s. Each blow you evade builds 1 Bend; at 9 Bends they clear and your next damaging Water art deals +65 % more damage (dmg_more 0.65) and cannot be evaded (+500 accuracy).",
       "source": "part_authored",
       "effects": [
         {
@@ -27475,7 +27529,7 @@
           "do": [
             {
               "mod": {
-                "evade": 12,
+                "evade": 8,
                 "for": 3.5
               }
             }
@@ -27539,7 +27593,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 1.0,
+                "dmg_more": 0.65,
                 "acc": 500
               }
             },
@@ -28419,8 +28473,8 @@
       ]
     },
     "north-star-writ": {
-      "c_art": 1.4,
-      "cooldown": 8,
+      "c_art": 2.35,
+      "cooldown": 6.0,
       "cost_share": 0.04,
       "element": "metal",
       "group": "heavenly-pivot-true-canon",
@@ -29397,7 +29451,7 @@
         "field"
       ],
       "name": "Open the Sluice (Khai Áp)",
-      "rule": "Floods the terrace for 3 s (4 initial flood_sec -> 3 pulses after first pulse-start decay, leaving Rooted Form intact; +3 from Measured Flood -> 6 pulses). While the flood holds, the foe carries 3 stacks of Slowed Time (18 % slower, about a fifth) and your Chaos damage and Wood poison ticks ignore 80 points of the foe's resistance.",
+      "rule": "Floods the terrace for 3 s (4 initial flood_sec -> 3 pulses after first pulse-start decay, leaving Rooted Form intact; +3 from Measured Flood -> 6 pulses). While the flood holds, the foe carries 3 stacks of Slowed Time (18 % slower, about a fifth) and your Chaos damage and Wood poison ticks ignore 50 points of the foe's resistance.",
       "source": "part_authored",
       "effects": [
         {
@@ -29459,7 +29513,7 @@
           "do": [
             {
               "mod": {
-                "pen": 80,
+                "pen": 50,
                 "dtype": "chaos"
               }
             }
@@ -29646,6 +29700,18 @@
           "suppress": [],
           "stance_group": "aura"
         }
+      ],
+      "guards": [
+        {
+          "read": "own.state.overload",
+          "op": "<",
+          "value": 1
+        },
+        {
+          "read": "own.qi_share",
+          "op": ">",
+          "value": 0.25
+        }
       ]
     },
     "packed-earth-stance": {
@@ -29668,7 +29734,7 @@
       "source": "part_common"
     },
     "paddy-mud": {
-      "c_art": 1.6,
+      "c_art": 1.4,
       "cooldown": 5.0,
       "cost_share": 0.04,
       "debuff": [
@@ -29727,7 +29793,7 @@
               }
             }
           ],
-          "c_mult": 1.3
+          "c_mult": 1.2
         }
       ],
       "group": "flooded-field-verse",
@@ -29738,7 +29804,7 @@
         "cold"
       ],
       "name": "Paddy Mud (Điền Nê)",
-      "rule": "A heavy mud-tide blow laying 1 Water stack for 8 s. While your flood (flood_sec) or a Field is up, it hits 30 % harder, lays 2 more Water stacks for 8 s, holds the foe Bound and Off Guard for 1 s, and delays its next ready art by 0.5 s.",
+      "rule": "A heavy mud-tide blow laying 1 Water stack for 8 s. While your flood (flood_sec) or a Field is up, it hits 20 % harder, lays 2 more Water stacks for 8 s, holds the foe Bound and Off Guard for 1 s, and delays its next ready art by 0.5 s.",
       "source": "part_authored",
       "counters": [
         {
@@ -29748,8 +29814,8 @@
       ]
     },
     "painted-rain": {
-      "c_art": 2.2,
-      "cooldown": 5.0,
+      "c_art": 3.0,
+      "cooldown": 4.2,
       "cost_share": 0.04,
       "element": "wood",
       "group": "southern-shore-cloud-canon",
@@ -31150,7 +31216,7 @@
         "composed"
       ],
       "name": "Pine Against the Wind (Tùng Kháng Phong)",
-      "rule": "Enters Pine Against the Wind (Composed; coexists with Rooted Form and Haze Field via combined stances, and stays held until Root in the Crack splits the cliff): cuts incoming Physical and Metal hit damage (+25 dampen_taken), and each hit taken while holding the stance banks +10 % damage onto your next landing art (and feeds Root in the Crack's cliff-split).",
+      "rule": "Enters Pine Against the Wind (Composed; coexists with Rooted Form and Haze Field via combined stances, and stays held until Root in the Crack splits the cliff): cuts incoming Physical and Metal hit damage (+16 dampen_taken), and each hit taken while holding the stance banks +7 % damage onto your next landing art (and feeds Root in the Crack's cliff-split).",
       "source": "part_authored",
       "effects": [
         {
@@ -31388,7 +31454,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 25,
+                "dampen_taken": 16,
                 "dtype": "phys"
               }
             }
@@ -31455,7 +31521,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 0.1,
+                "dmg_more": 0.07,
                 "kind": "art"
               }
             }
@@ -31523,9 +31589,9 @@
             "composed"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -31539,9 +31605,9 @@
             "field"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -34111,8 +34177,8 @@
       "source": "part_common"
     },
     "reel-in": {
-      "c_art": 1.2,
-      "cooldown": 3.5,
+      "c_art": 2.35,
+      "cooldown": 2.5,
       "cost_share": 0.04,
       "debuff": [
         1,
@@ -34494,9 +34560,9 @@
       ]
     },
     "remnant-next-movement": {
-      "c_art": 0.7,
-      "cooldown": 3.0,
-      "cost_share": 0.04,
+      "c_art": 2.55,
+      "cooldown": 2.3,
+      "cost_share": 0.02,
       "element": "wood",
       "group": "shao-remnant-score",
       "id": "remnant-next-movement",
@@ -34508,7 +34574,7 @@
         "shao"
       ],
       "name": "The Next Movement, Remnant Score (Tàn Phổ Tấu Tiếp)",
-      "rule": "Each firing plays the Remnant Score's next movement, 1 to 7, each with its own small rule: 1 one Slowed Time; 2 you regain 2 % linh lực; 3 three Poison stacks; 4 two Slowed Time; 5 heals you 3 %; 6 four Stagnation; 7 the foe's slowest-ready art is delayed 1 s. Thorn Lullaby and Dawn Clouds are passages of the score and neither advance nor break it; any other song art fired between starts the piece again at 1. After the seventh, the next firing is the attempt at the eighth (Playing Past the Break), or the first again.",
+      "rule": "Each firing plays the Remnant Score's next movement, 1 to 7, each with its own small rule: 1 one Slowed Time; 2 you regain 4 % linh lực; 3 three Poison stacks; 4 two Slowed Time; 5 heals you 5 %; 6 four Stagnation; 7 the foe's slowest-ready art is delayed 1 s. Thorn Lullaby and Dawn Clouds are passages of the score and neither advance nor break it; any other song art fired between starts the piece again at 1. After the seventh, the next firing is the attempt at the eighth (Playing Past the Break), or the first again.",
       "source": "part_authored",
       "effects": [
         {
@@ -34621,7 +34687,7 @@
           "do": [
             {
               "heal": {
-                "share": 0.03
+                "share": 0.05
               }
             },
             {
@@ -34708,7 +34774,7 @@
           "do": [
             {
               "gain_qi": {
-                "share": 0.02
+                "share": 0.04
               }
             },
             {
@@ -35176,8 +35242,8 @@
       ]
     },
     "rime-lotus": {
-      "c_art": 1.6,
-      "cooldown": 6,
+      "c_art": 3.15,
+      "cooldown": 3.6,
       "cost_share": 0.04,
       "element": "ice",
       "group": "jade-vessel-ice-heart-canon",
@@ -36215,9 +36281,9 @@
         {
           "id": "rooted",
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -36238,9 +36304,9 @@
             "field"
           ],
           "mods": {
-            "hregen": 0.3,
-            "healing": 25,
-            "dampen_taken": 10,
+            "hregen": 0.007,
+            "healing": 18,
+            "dampen_taken": 8,
             "art_speed": -20
           },
           "suppress": [
@@ -36345,7 +36411,7 @@
         {
           "id": "rooted",
           "mods": {
-            "hregen": 0.2,
+            "hregen": 0.007,
             "healing": 18,
             "dampen_taken": 8,
             "art_speed": -20
@@ -36898,7 +36964,7 @@
         "spring"
       ],
       "name": "Second Spring (Tái Xuân)",
-      "rule": "Heals you when you are at 95 % health or less. Every heal from a healing art counts a Spring, and at 3 Springs your last art fires again at 40 % (once more per further 3), resetting the count. Fired with 6 Wood stacks, 2 Seeds or in Rooted Form it heals more and strikes; the firing after that, with 3 Springs or you at 40 % health or less, heals hugely, strikes for a great hit and fires your last art again in full.",
+      "rule": "Heals you when you are at 95 % health or less. Every heal from a healing art counts a Spring, and at 3 Springs your last art fires again at 30 % (once more per further 3), resetting the count. Fired with 6 Wood stacks, 2 Seeds or in Rooted Form it heals more and strikes; the firing after that, with 3 Springs or you at 40 % health or less, heals hugely, strikes for a great hit and fires your last art again in full.",
       "source": "family",
       "effects": [
         {
@@ -36941,7 +37007,7 @@
             {
               "fire_art": {
                 "which": "last",
-                "share": 0.4
+                "share": 0.3
               }
             },
             {
@@ -39022,7 +39088,7 @@
       ]
     },
     "seven-star-talisman": {
-      "c_art": 1.4,
+      "c_art": 1.68,
       "cooldown": 2.5,
       "cost_share": 0.03,
       "debuff": [
@@ -40053,7 +40119,7 @@
       "source": "part_common"
     },
     "sheathed-edge": {
-      "c_art": 1.1,
+      "c_art": 1.45,
       "cooldown": 3,
       "cost_share": 0.03,
       "element": "metal",
@@ -42936,9 +43002,9 @@
       ]
     },
     "stone-warden-call": {
-      "c_art": 0.8,
-      "cooldown": 9,
-      "cost_share": 0.08,
+      "c_art": 1.4,
+      "cooldown": 7.0,
+      "cost_share": 0.05,
       "element": "earth",
       "group": "deep-vein-scripture",
       "id": "stone-warden-call",
@@ -43022,9 +43088,9 @@
           "do": [
             {
               "summon": {
-                "c": 0.3,
+                "c": 0.6,
                 "dtype": "phys",
-                "cd": 4,
+                "cd": 3,
                 "for": 14
               }
             }
@@ -43881,7 +43947,7 @@
       "source": "part_authored"
     },
     "swelling-tide-palm": {
-      "c_art": 1.6,
+      "c_art": 1.45,
       "cooldown": 4,
       "cost_share": 0.05,
       "element": "water",
@@ -43914,7 +43980,7 @@
                 "then": [
                   {
                     "free_hit": {
-                      "c": 0.3,
+                      "c": 0.2,
                       "dtype": "elem"
                     }
                   }
@@ -43928,7 +43994,7 @@
               }
             }
           ],
-          "c_mult": 1.8,
+          "c_mult": 1.25,
           "split": [
             0.5,
             0.5,
@@ -43958,7 +44024,7 @@
               }
             }
           ],
-          "c_mult": 1.5,
+          "c_mult": 1.15,
           "split": [
             0.5,
             0.5,
@@ -44266,7 +44332,7 @@
         "heal"
       ],
       "name": "Ten Thousand Pines Answer (Vạn Tùng Ứng)",
-      "rule": "Mends a little and opens an 8 s window: each heal you receive (1.5 s internal cooldown) sends a wave that lays 1 Wood debuff stack on the foe, restores 1.5 % linh lực and strikes as a free Physical hit (c 0.55 on the first wave, +10 % per wave).",
+      "rule": "Mends a little and opens an 8 s window: each heal you receive (2 s internal cooldown) sends a wave that lays 1 Wood debuff stack on the foe, restores 1.5 % linh lực and strikes as a free Physical hit (c 0.40 on the first wave, +10 % per wave).",
       "source": "part_authored",
       "effects": [
         {
@@ -44313,7 +44379,7 @@
           "id": "pines-wave-stack",
           "on": "heal_restored",
           "limit": {
-            "cooldown": 1.5
+            "cooldown": 2.0
           },
           "if": [
             {
@@ -44343,7 +44409,7 @@
           "id": "pines-wave-hit",
           "on": "heal_restored",
           "limit": {
-            "cooldown": 1.5
+            "cooldown": 2.0
           },
           "if": [
             {
@@ -44359,7 +44425,7 @@
           "do": [
             {
               "free_hit": {
-                "c": 0.055,
+                "c": 0.04,
                 "dtype": "phys"
               }
             },
@@ -44382,13 +44448,13 @@
       ]
     },
     "ten-thousand-ravines": {
-      "c_art": 1.5,
+      "c_art": 2.8,
       "convert": {
         "to": "force",
         "share": 1.0
       },
-      "cooldown": 6.0,
-      "cost_share": 0.06,
+      "cooldown": 4.5,
+      "cost_share": 0.05,
       "element": "",
       "group": "ten-thousand-ravines-zither-canon",
       "id": "ten-thousand-ravines",
@@ -44399,7 +44465,7 @@
         "heavy"
       ],
       "name": "Ten Thousand Ravines (Vạn Hác)",
-      "rule": "Strikes with Force damage, then sets every Resonance stack on the foe ringing for 0.25 c Force free-hit damage per stack; half the foe's Resonance stacks (rounded down) remain on it.",
+      "rule": "Strikes with Force damage, then sets every Resonance stack on the foe ringing for 0.35 c Force free-hit damage per stack; half the foe's Resonance stacks (rounded down) remain on it.",
       "source": "part_authored",
       "effects": [
         {
@@ -44422,7 +44488,7 @@
           "do": [
             {
               "free_hit": {
-                "c": 0.25,
+                "c": 0.35,
                 "dtype": "force"
               }
             }
@@ -45607,8 +45673,8 @@
       ]
     },
     "the-furnace-shows": {
-      "c_art": 1.0,
-      "cooldown": 7.0,
+      "c_art": 2.35,
+      "cooldown": 5.0,
       "cost_share": 0.04,
       "element": "",
       "group": "true-gold-canon",
@@ -46474,8 +46540,8 @@
     },
     "the-held-rest": {
       "c_art": 0.0,
-      "cooldown": 5.0,
-      "cost_share": 0.03,
+      "cooldown": 4.5,
+      "cost_share": 0.015,
       "element": "",
       "group": "the-monks-rest",
       "id": "the-held-rest",
@@ -46499,6 +46565,11 @@
               "counter": {
                 "id": "held_rest",
                 "set": 2
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.05
               }
             }
           ]
@@ -47003,8 +47074,8 @@
       ]
     },
     "the-line-rings": {
-      "c_art": 1.0,
-      "cooldown": 6.0,
+      "c_art": 2.45,
+      "cooldown": 3.6,
       "cost_share": 0.04,
       "element": "wood",
       "group": "canopy-bell-canon",
@@ -47075,7 +47146,7 @@
           "id": "canopy_bell",
           "upkeep": {
             "pool": "qi",
-            "per_stack": 0.003
+            "per_stack": 0.002
           }
         }
       ]
@@ -47811,7 +47882,7 @@
             {
               "stacks": {
                 "el": "earth",
-                "n": 1,
+                "n": 2,
                 "for": 10,
                 "side": "foe"
               }
@@ -48010,6 +48081,13 @@
         },
         {
           "id": "pivot_half"
+        }
+      ],
+      "guards": [
+        {
+          "read": "own.counter.pivot",
+          "op": "<",
+          "value": 1
         }
       ]
     },
@@ -48400,8 +48478,8 @@
     },
     "the-second-cup": {
       "c_art": 0.0,
-      "cooldown": 12.0,
-      "cost_share": 0.04,
+      "cooldown": 9.0,
+      "cost_share": 0.03,
       "element": "wood",
       "group": "canon-of-longing",
       "guards": [
@@ -49298,7 +49376,7 @@
           "do": [
             {
               "ward_grow": {
-                "share": 0.05,
+                "share": 0.1,
                 "of": "hp"
               }
             },
@@ -49307,6 +49385,11 @@
                 "soul_res": 12,
                 "status_resist": 20,
                 "for": 8.0
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.04
               }
             }
           ]
@@ -49441,7 +49524,7 @@
             },
             {
               "gain_qi": {
-                "share": 0.03
+                "share": 0.05
               }
             },
             {
@@ -49974,8 +50057,8 @@
       ]
     },
     "thorn-rain": {
-      "c_art": 2.4,
-      "cooldown": 5,
+      "c_art": 4.6,
+      "cooldown": 4.0,
       "cost_share": 0.04,
       "element": "wood",
       "group": "rotting-canopy-canon",
@@ -50040,8 +50123,8 @@
       ]
     },
     "thornling-grove": {
-      "c_art": 1.4,
-      "cooldown": 8,
+      "c_art": 3.1,
+      "cooldown": 6.0,
       "cost_share": 0.05,
       "debuff": [
         2,
@@ -50077,7 +50160,7 @@
           "pay": [
             {
               "summon": {
-                "c": 0.5,
+                "c": 1.1,
                 "dtype": "chaos",
                 "cd": 2,
                 "for": 12
@@ -50111,7 +50194,7 @@
           "pay": [
             {
               "summon": {
-                "c": 0.6,
+                "c": 1.25,
                 "dtype": "chaos",
                 "cd": 2,
                 "for": 12
@@ -50127,7 +50210,7 @@
                 "then": [
                   {
                     "summon": {
-                      "c": 0.6,
+                      "c": 1.25,
                       "dtype": "chaos",
                       "cd": 2,
                       "for": 12
@@ -50159,7 +50242,7 @@
           "do": [
             {
               "summon": {
-                "c": 0.45,
+                "c": 1.25,
                 "dtype": "chaos",
                 "cd": 2,
                 "for": 12
@@ -50759,8 +50842,8 @@
       "source": "part_common"
     },
     "toad-venom-mist": {
-      "c_art": 1.0,
-      "cooldown": 4.0,
+      "c_art": 1.58,
+      "cooldown": 3.2,
       "cost_share": 0.04,
       "debuff": [
         3,
@@ -52550,6 +52633,13 @@
           "mods": {},
           "stance_group": "posture"
         }
+      ],
+      "guards": [
+        {
+          "read": "own.state.walk-slowly",
+          "op": "<",
+          "value": 1
+        }
       ]
     },
     "walking-on-still-water": {
@@ -53401,7 +53491,7 @@
             {
               "heal": {
                 "of": "amount",
-                "share": 1.0,
+                "share": 0.5,
                 "body_shield": true
               }
             },
@@ -53483,7 +53573,7 @@
         "ward"
       ],
       "name": "Wash the Hat Strings (Trạc Anh)",
-      "rule": "A breath held under pressure: for 4 s your health regenerates by 2.5 % of your maximum health each second and Cold damage taken is halved.",
+      "rule": "A breath held under pressure: for 4 s your health regenerates by 1.5 % of your maximum health each second and Cold damage taken is halved.",
       "source": "part_authored",
       "effects": [
         {
@@ -53495,7 +53585,7 @@
           "do": [
             {
               "mod": {
-                "hregen": 0.025,
+                "hregen": 0.015,
                 "for": 4.0
               }
             }
@@ -53902,8 +53992,8 @@
       "source": "part_common"
     },
     "weigh-the-heart": {
-      "c_art": 3.0,
-      "cooldown": 6,
+      "c_art": 3.15,
+      "cooldown": 5.0,
       "cost_share": 0.05,
       "element": "metal",
       "group": "heavenly-pivot-true-canon",
@@ -54474,9 +54564,9 @@
       ]
     },
     "where-the-drop-falls": {
-      "c_art": 1.5,
-      "cooldown": 4.0,
-      "cost_share": 0.04,
+      "c_art": 3.25,
+      "cooldown": 3.0,
+      "cost_share": 0.03,
       "element": "metal",
       "group": "rain-chain-sword-scripture",
       "guards": [
@@ -54494,15 +54584,12 @@
         "rain"
       ],
       "name": "Where the Drop Falls (Trích Lạc Kiếm)",
-      "rule": "A waiting counter-cut: when a foe's art strikes at you (hit or evaded), this cut opens for 4 s and answers with a Metal sword strike that cannot miss and deals 8 % more damage for each Metal stack on the foe.",
+      "rule": "A waiting counter-cut: when a foe's art strikes at you (hit or evaded), this cut opens for 4 s and answers with a Metal sword strike that cannot miss, lays 2 Metal debuff stacks (8 s), and deals 12 % more damage for each Metal stack on the foe.",
       "source": "part_authored",
       "effects": [
         {
           "id": "drop-falls-arm-hit",
           "on": "was_hit",
-          "filter": {
-            "kind": "art"
-          },
           "do": [
             {
               "counter": {
@@ -54515,9 +54602,6 @@
         {
           "id": "drop-falls-arm-evade",
           "on": "evaded",
-          "filter": {
-            "kind": "art"
-          },
           "do": [
             {
               "counter": {
@@ -54567,7 +54651,7 @@
           "do": [
             {
               "mod": {
-                "dmg_more": 0.08,
+                "dmg_more": 0.12,
                 "kind": "art",
                 "element": "metal"
               }
@@ -54580,6 +54664,10 @@
           "id": "drop_ready",
           "each_for": 4.0
         }
+      ],
+      "debuff": [
+        2,
+        8
       ]
     },
     "whetstone-pass": {
@@ -54878,8 +54966,8 @@
       ]
     },
     "who-is-afraid": {
-      "c_art": 1.8,
-      "cooldown": 5.5,
+      "c_art": 2.4,
+      "cooldown": 3.8,
       "cost_share": 0.04,
       "element": "",
       "group": "calm-wind-staff-canon",
@@ -55589,7 +55677,7 @@
       "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
       "kind": "elem",
       "element": "metal",
-      "c_art": 1.6,
+      "c_art": 1.95,
       "cooldown": 3.5,
       "cost_share": 0.04,
       "debuff": [
@@ -55605,7 +55693,7 @@
         "lightning"
       ],
       "source": "part_authored",
-      "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash.",
+      "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.60 c Lightning lash.",
       "effects": [
         {
           "id": "art:rain-veil-sword-cut:mist",
@@ -55655,7 +55743,7 @@
           "do": [
             {
               "free_hit": {
-                "c": 0.45,
+                "c": 0.6,
                 "dtype": "lightning"
               }
             }
@@ -56391,10 +56479,10 @@
       "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
       "kind": "elem",
       "element": "fire",
-      "c_art": 1.65,
+      "c_art": 2.85,
       "soul_pct": 0.03,
-      "cooldown": 4.5,
-      "cost_share": 0.04,
+      "cooldown": 3.0,
+      "cost_share": 0.025,
       "group": "shao-remnant-score",
       "tags": [
         "song",
@@ -56405,7 +56493,7 @@
         "artifact"
       ],
       "source": "part_authored",
-      "rule": "A resonant Shao bell-and-string passage (1.65 c Fire hit plus 3 % soul damage) written into the Remnant Score so it never breaks the movement sequence. On landing, restores 3 % linh lực and hastens your art speed by 12 % for 3 s.",
+      "rule": "A resonant Shao bell-and-string passage (2.85 c Fire hit plus 3 % soul damage) written into the Remnant Score so it never breaks the movement sequence. On landing, restores 4.5 % linh lực and hastens your art speed by 15 % for 3 s.",
       "effects": [
         {
           "id": "art:unbroken-shao-note:cadence",
@@ -56419,12 +56507,12 @@
           "do": [
             {
               "gain_qi": {
-                "share": 0.03
+                "share": 0.045
               }
             },
             {
               "mod": {
-                "art_speed": 12,
+                "art_speed": 15,
                 "for": 3.0
               }
             }
@@ -56589,8 +56677,8 @@
         "quick",
         "body"
       ],
-      "c_art": 1.25,
-      "cooldown": 3.2,
+      "c_art": 1.65,
+      "cooldown": 2.6,
       "cost_share": 0.02,
       "group": "straw-sandal-step-primer",
       "source": "part_authored",
@@ -56624,10 +56712,10 @@
         "song",
         "quick"
       ],
-      "c_art": 0.0,
-      "soul_pct": 0.018,
-      "cooldown": 1.8,
-      "cost_share": 0.02,
+      "c_art": 1.15,
+      "soul_pct": 0.025,
+      "cooldown": 2.0,
+      "cost_share": 0.03,
       "statuses": [
         {
           "id": "slackened_soul",
@@ -56948,9 +57036,9 @@
         "heavy",
         "costly"
       ],
-      "c_art": 2.35,
-      "cooldown": 5.5,
-      "cost_share": 0.14,
+      "c_art": 2.85,
+      "cooldown": 4.5,
+      "cost_share": 0.08,
       "debuff": [
         2,
         6.0
@@ -56986,16 +57074,16 @@
         "water",
         "sword"
       ],
-      "c_art": 1.85,
-      "cooldown": 4.4,
-      "cost_share": 0.04,
+      "c_art": 2.35,
+      "cooldown": 3.8,
+      "cost_share": 0.035,
       "debuff": [
-        2,
-        6.0
+        3,
+        8.0
       ],
       "group": "bt-ice-hole",
       "source": "part_authored",
-      "rule": "Carves a meltwater blade stroke (Ice/Water/Sword damage) laying 2 Ice debuff stacks (6 s). When the foe holds 4 or more Ice debuff stacks, adds a bonus 0.45 c Water strike.",
+      "rule": "Carves a meltwater blade stroke (Ice/Water/Sword damage) laying 3 Ice debuff stacks (8 s). When the foe holds 3 or more Ice debuff stacks, adds a bonus 0.85 c Water strike.",
       "effects": [
         {
           "id": "art:meltwater-ice-sword:surge",
@@ -57007,13 +57095,13 @@
             {
               "read": "foe.debuff.ice",
               "op": ">=",
-              "value": 4
+              "value": 3
             }
           ],
           "do": [
             {
               "free_hit": {
-                "c": 0.45,
+                "c": 0.85,
                 "dtype": "elem"
               }
             }
