@@ -2224,7 +2224,7 @@ static func gear_layer(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet
 	var atk := 0.0
 	for n in nums:
 		atk += float(n.attack)
-	return 100.0 * atk / (float(gd.realm(c.realm_index).power_base) * Ladder.stage_mult(gd, c.stage))
+	return 100.0 * atk / (float(gd.realm(c.realm_index).power_base) * sqrt(maxf(1e-9, Ladder.stage_mult(gd, c.stage))))
 
 
 ## A Character's ward and body from its worn gear (Combat Defence & Healing A0, A2): {ward, body}. [param n_body] is
@@ -2238,7 +2238,7 @@ static func gear_defence(
 	art_nums: Variant = null
 ) -> Dictionary:
 	var cfg: Dictionary = gd.combat().fighter_gear
-	var unit: float = float(gd.realm(c.realm_index).power_base) * Ladder.stage_mult(gd, c.stage)
+	var unit: float = float(gd.realm(c.realm_index).power_base) * sqrt(maxf(1e-9, Ladder.stage_mult(gd, c.stage)))
 	var nums: Array = art_nums as Array if art_nums is Array else CombatPower.artifact_numbers(c, gd, db, sheet)
 	var a_w := 0.0
 	var a_b := 0.0

@@ -4367,11 +4367,11 @@ constants:
       - design/gdd/canh-gioi.md
       - design/gdd/character-stats.md
       - design/gdd/combat.md
-    value: 0.15
+    value: 0.37
     unit: multiplier per small breakthrough
-    notes: "User decision; derived ceiling 0.24."
+    notes: "2026-12-10 user ruling (was 0.15): 1.00 / 1.37 / 1.74 / 2.11 for strict Early < Mid < Late combat hierarchy while staying below 3x Divine Sense realm multiplier (2.11 < 3.0)."
     added: 2026-11-03
-    revised: ""
+    revised: 2026-12-10
   - name: realm_climb_totals
     status: active
     source: design/gdd/canh-gioi.md

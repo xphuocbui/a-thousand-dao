@@ -440,7 +440,7 @@ class TestV31BuildScoring(unittest.TestCase):
             ("cu_thuy_bach", "apex", "HONEST", "COMBAT"),         # Wood sustain normalization cooled HOT -> HONEST (still apex, craft=9.70)
             ("cung_mac_suong", "apex", "HOT", "COMBAT"),
             ("ham_tan_chung", "apex", "HOT", "COMBAT"),
-            ("yen_boi_ngoc", "apex", "HOT", "COMBAT"),            # Stage hierarchy alignment lifted stage-relative stature HONEST -> HOT (still apex, craft=9.70)
+            ("yen_boi_ngoc", "apex", "HONEST", "COMBAT"),          # sqrt(stage_mult) gear scaling normalized stage peers so stature cooled HOT -> HONEST (still apex, craft=9.70)
             ("chuc_du_am", "high", "HONEST", "COMBAT"),
             ("bao_nham_tinh", "apex", "OVERTUNED", "COMBAT"),
             ("thang_vo_ta", "high", "HONEST", "COMBAT"),          # Rescued from LINT-B01 trap by Sprint 3 C4 One Sword Only (9021)

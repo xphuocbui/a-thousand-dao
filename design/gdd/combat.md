@@ -763,7 +763,7 @@ The layer_total formula is defined as:
 |---|---|---|
 | L1 | Increased | The increased sum of damage modifiers: `attack_pct` and its scoped rows (Modifier System rule 5; Đạo Đồ and Way W, 1 W = +1). **W fills only this layer** |
 | L2 | Art "more" | `damage_more` points on techniques, arts and Way art nodes (Modifier System rule 6, Formulas D); typical +40, up to the cap |
-| L3 | Gear | `100 · Σ artifact attack / (B_p · stage_mult)`, with each artifact's attack after `artifact_power_pct` and its other multipliers, as built |
+| L3 | Gear | `100 · Σ artifact attack / (B_p · sqrt(stage_mult))` (2026-12-10 user ruling, was `B_p · stage_mult`, so cultivation stage partially empowers worn artifacts), with each artifact's attack after `artifact_power_pct` and its other multipliers, as built |
 | L4 | Preparation and ground | `damage_more` on L4 from formations, carried ground, talismans, pills and coatings (rule 12); typical +20. When blind, x4 holds only carried ground at its blind share (amended 2026-11-25: place ground tags no longer fill L4, rule 26) |
 | L5 | Effects | `damage_more` on L5, granted only as an Effect's payload (Modifier System rule 6), applied only while active |
 

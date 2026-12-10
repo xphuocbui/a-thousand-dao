@@ -231,7 +231,7 @@ func test_ac1_uncapped_natal_mult_and_combat_compiler_a_b_vs_a_w_routing() -> vo
 
 	# FighterCompiler routes sword defense to a_w (ward.ws_base & ward.we), body remains {}
 	var bf_sword: Dictionary = FighterCompiler.character_build_file(c, gd, db, sh_sword)
-	var unit: float = float(gd.realm(c.realm_index).power_base) * Ladder.stage_mult(gd, c.stage)
+	var unit: float = float(gd.realm(c.realm_index).power_base) * sqrt(maxf(1e-9, Ladder.stage_mult(gd, c.stage)))
 	var fg_cfg: Dictionary = gd.combat().fighter_gear
 	var expected_l3: float = 100.0 * (100.0 * expected_mult_40) / unit
 	var expected_aw: float = (20.0 * expected_mult_40) / unit

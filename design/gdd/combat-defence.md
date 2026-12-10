@@ -428,7 +428,7 @@ resistance ×1.25 (typical r 0.8175), drain ×0.2. Typical ehp is now 1,376.2 an
 Moved here from Combat Formulas D (re-review CD 2; the Combat revision #43 leaves a stub there). The values
 are unchanged.
 
-`ws_base = max(ward_floor, defense_pct + Σ ward_strength + 100 · ward_gear_scale · a_w)` ; `ws = 100 · ((1 + ws_base/100) · M_w / w_ref − 1)`, with `M_w` the ward layers below (2026-11-11) ; `we = max(0, ward_efficiency_pct + 100 · ward_gear_scale · a_w)` (no ceiling since 2026-11-10) ; `a_w = Σ (defence of artifacts without the body_gear tag) / (B_p · stage_mult)` ; `a_b = Σ (defence of body_gear-tagged artifacts) / (B_p · stage_mult)`
+`ws_base = max(ward_floor, defense_pct + Σ ward_strength + 100 · ward_gear_scale · a_w)` ; `ws = 100 · ((1 + ws_base/100) · M_w / w_ref − 1)`, with `M_w` the ward layers below (2026-11-11) ; `we = max(0, ward_efficiency_pct + 100 · ward_gear_scale · a_w)` (no ceiling since 2026-11-10) ; `a_w = Σ (defence of artifacts without the body_gear tag) / (B_p · sqrt(stage_mult))` ; `a_b = Σ (defence of body_gear-tagged artifacts) / (B_p · sqrt(stage_mult))` (2026-12-10 user ruling: `sqrt(stage_mult)` divisor replaces `stage_mult` so cultivation stage partially empowers worn artifacts and wards)
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
@@ -622,7 +622,7 @@ ward shield `S_w = σ · qi_max · (1 + ws/100)`, recharging at `shield_recharge
 | σ | float | 0–0.50 | ward record | Ward shield size as a share of the full `qi_max` |
 | σ_b | float | ≥ 0 | body techniques, body gear, `body_shield_pct` | Body shield as a share of `health_max`. Not scaled by ws or by the body layers: it is the body's pool (Formulas A0) |
 | body_gear_shield | float | 0.60 per unit of a_b | data file | Body gear's shield (user decision 2026-11-07: body gear gives mainly shield; parity with ward gear's 0.648 W/pt was dropped 2026-11-10 after body-shield re-pricing, leaving ~35.4 W / ~0.35 W per defence point at `a_b` 1.0, re-review Q8) |
-| a_b | float | 0–1.0 per piece at top end | Formulas A0 | body_gear-tagged artifact defence / (B_p · stage_mult). Top-end body gear is 1.0 × B_p, against 5 × B_p for ward gear; 2.0 is two top-end pieces |
+| a_b | float | 0–1.0 per piece at top end | Formulas A0 | body_gear-tagged artifact defence / (B_p · sqrt(stage_mult)) (2026-12-10 user ruling). Top-end body gear is 1.0 × B_p, against 5 × B_p for ward gear; 2.0 is two top-end pieces |
 | κ | float | 0.02–0.25 (0 for cast-ward talismans) | ward record | Cast cost share (cast-ward talismans use 0, lint-checked at `κ_equiv = 0.05`, `talismans.md` F3) |
 | β | float | 1.0–2.5 | Modifier System Formulas B | The ward's breadth multiplier |
 | shield_per_cost | float | 3.81 | price check (1.25 · ε_0 3.05) | Cast shields are sized against their cost: `σ ≤ shield_per_cost · β · κ` (Golden Light Shield, β 1: 0.09 ≤ 3.81 × 1 × 0.024). Raised from 0.76 with the shield re-price (2026-11-10) |

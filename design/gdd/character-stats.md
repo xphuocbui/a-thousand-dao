@@ -781,7 +781,7 @@ effect kinds "root" and "ceiling_raise" were removed with the relocated mutation
 
 **`cultivation_realms.json`:**
 - per realm: `than_thuc_mult`, `khi_huyet_mult`, `linh_luc_base`, `power_base`;
-- `ladder.stage_power_step` 0.15, one global key;
+- `ladder.stage_power_step` 0.37 (2026-12-10 user ruling, was 0.15), one global key;
 - `breakthrough.failure_khi_huyet_loss_frac` 0.4;
 - `breakthrough.vitality_floor` 0.05, read-only here: Realms & Bottlenecks owns it, and
   this is its only copy;
@@ -985,7 +985,7 @@ Ranges marked *derived* follow from another constraint in this GDD or an approve
 | `roll.mean` / `roll.sd` | 45 / 16 | 40–50 / 12–20 | Talent rarity: Supreme 0.54 %, Heavenly 0.033 % |
 | `grade_bands` | 30 / 60 / 85 / 99 / 100 | keep in order | How talents are labelled |
 | Effective talent clamp | 1–150 | upper 120–157 (legacy `presence_price` loop constraint superseded 2026-11-29 by Market `#20` F1 `ch ∈ [−0.20, +0.20]` clamp and universal `0.56`/`1.32` bounds) | How far modifiers can push a talent |
-| `stage_power_step` (Realms & Bottlenecks) | 0.15 | 0.10–0.20; *derived* hard limit < 0.244 | The in-realm ladder against the great-breakthrough jump |
+| `stage_power_step` (Realms & Bottlenecks) | 0.37 (2026-12-10 user ruling, was 0.15) | 0.30–0.45; *derived* hard limit `< 0.667` (`2.11 < 3.0` Divine Sense realm multiplier, strictly monotonic) | The in-realm ladder against the great-breakthrough jump |
 | Realm multipliers and bases | as Formulas C | each realm ratio ≥ (1 + 3 × step)² (*derived*) | Realm jumps |
 | `than_thuc_per_than_hon`, `khi_huyet_per_can_cot` | 1.0, 10 | ±50 % | How much soul strength and physique matter |
 | `linh_luc_conversion` (#4) | 0.20 | 0.05–0.25 | #4's spiritual power: about +22 % at CF at physique 45, about +50 % at physique 100 |
@@ -1251,7 +1251,7 @@ Drafted with `qa-lead`, which recomputed every GDD number in double precision.
     and never reaches the sheet.
 - **AC-CS-36** [Config/Data] Parameter keys.
   - Every listed `derived` value is present.
-  - `stage_power_step` is one global 0.15.
+  - `stage_power_step` is one global 0.37 (2026-12-10 user ruling, was 0.15).
   - The renamed `…_frac` keys are present and the old `…_pct` names are gone.
   - `vitality_floor` exists only as `breakthrough.vitality_floor`.
   - Every rule 15 key has a label entry with its unit, and the six talents show their

@@ -341,7 +341,7 @@
     },
     "Called Blow": {
       "name": "Called Blow",
-      "summary": "Hiệu ứng chiến đấu: Your crit chance is counted on a visible meter, not rolled (Effects Formulas A). Closes: crit chance cap 0.50 -> 0.35."
+      "summary": "Tỉ lệ chí mạng được tích lũy trên thanh đếm hiển thị thay vì tung ngẫu nhiên; đòn chí mạng tích đủ gây thêm +45 % sát thương và xuyên +25 kháng tính. Đóng: giới hạn tỉ lệ chí mạng 0.50 -> 0.35."
     },
     "Called by Name": {
       "name": "Gọi Tên",

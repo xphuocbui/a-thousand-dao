@@ -341,7 +341,7 @@
     },
     "Called Blow": {
       "name": "Called Blow",
-      "summary": "Your crit chance is counted on a visible meter, not rolled (Effects Formulas A). Closes: crit chance cap 0.50 -> 0.35."
+      "summary": "Your crit chance is counted on a visible meter, not rolled (Effects Formulas A); your counted crits deal +45 % more damage and pierce +25 resistance. Closes: crit chance cap 0.50 -> 0.35."
     },
     "Called by Name": {
       "name": "Called by Name",

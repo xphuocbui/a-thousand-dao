@@ -138176,12 +138176,12 @@
       "mods": [
         {
           "stat": "health_regen_pct",
-          "value": 0.63,
+          "value": 0.18,
           "w": 25
         },
         {
           "stat": "linh_luc_pct",
-          "value": 25.0,
+          "value": 15.0,
           "w": 25
         }
       ],
@@ -138350,12 +138350,12 @@
       "mods": [
         {
           "stat": "stack_effect_pct",
-          "value": 15.0,
+          "value": 35.0,
           "w": 25
         },
         {
           "stat": "khi_huyet_pct",
-          "value": 15.0,
+          "value": 20.0,
           "w": 25
         }
       ],

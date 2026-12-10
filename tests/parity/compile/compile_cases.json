@@ -138040,6 +138040,19 @@
       ]
      },
      {
+      "id": "eff:Called Blow strike",
+      "on": "always",
+      "do": [
+       {
+        "mod": {
+         "dmg_more": 0.45,
+         "pen": 25,
+         "is_crit": true
+        }
+       }
+      ]
+     },
+     {
       "id": "eff:Called Blow closes",
       "on": "always",
       "do": [

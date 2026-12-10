@@ -5684,7 +5684,7 @@ static func estimate_reserved_share(
 		)
 		var free_art: int = maxi(0, max_art_slots - used_arts)
 		var a_w: float = 0.0
-		var unit: float = maxf(1.0, float(gd.realm(r).power_base) * Ladder.stage_mult(gd, c.stage))
+		var unit: float = maxf(1.0, float(gd.realm(r).power_base) * sqrt(maxf(1e-9, Ladder.stage_mult(gd, c.stage))))
 		for n in CombatPower.artifact_numbers(c, gd, db, sh, control):
 			var art_rec: Dictionary = db.get_record("items", str(n.id)) if db != null else {}
 			var roles: Array = (

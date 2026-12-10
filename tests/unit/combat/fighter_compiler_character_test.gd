@@ -138,7 +138,7 @@ func test_pct_bonuses_count_once_through_the_sheet_lines() -> void:
 
 
 func test_the_gear_layer_follows_worn_artifacts_attack() -> void:
-	# Combat Formulas B, L3 = 100 x attack as built / (power_base x stage_mult)
+	# Combat Formulas B, L3 = 100 x attack as built / (power_base x sqrt(stage_mult))
 	var gd := game_data()
 	var db := WorldDB.new()
 	var c := TestFixtures.character({"hoa": 50}, 50, 0, 0)
@@ -148,7 +148,7 @@ func test_the_gear_layer_follows_worn_artifacts_attack() -> void:
 	assert_near(FighterCompiler.gear_layer(c, gd, db, sheet), want, 1e-9, "attack 10 at Qi Refining")
 	assert_near(float(FighterCompiler.character_build_file(c, gd, db, sheet).layers[2]), want, 1e-9, "in L3")
 	c.stage = 2
-	assert_near(FighterCompiler.gear_layer(c, gd, db, StatSheet.build(c, gd, db, null)), want / Ladder.stage_mult(gd, 2), 1e-9, "a later stage needs more gear")
+	assert_near(FighterCompiler.gear_layer(c, gd, db, StatSheet.build(c, gd, db, null)), want / sqrt(Ladder.stage_mult(gd, 2)), 1e-9, "a later stage normalizes gear by sqrt(stage_mult)")
 
 
 func test_a_generated_common_carries_one_common_art_of_its_element() -> void:
