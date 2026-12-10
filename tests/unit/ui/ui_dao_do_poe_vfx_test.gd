@@ -351,3 +351,222 @@ func test_way_graph_view_poe_halos_awakening_pulse_reduced_motion_and_zero_orpha
 	await get_tree().process_frame
 	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	assert_eq(orphans_after - orphans_before, 0, "WayGraphView PoE VFX leaves 0 orphans on teardown")
+
+
+func test_celestial_astrolabe_sky_shader_procedural_textures_and_capability_dots() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var c := _make_canvas()
+
+	# 1. CosmicSkyBg mounts dao_do_sky.gdshader ShaderMaterial and syncs camera & accessibility uniforms
+	var sky: Control = c.find_child("CosmicSkyBg", false, false) as Control
+	assert_true(sky != null, "CosmicSkyBg mounted")
+	assert_true(sky.material is ShaderMaterial, "CosmicSkyBg uses ShaderMaterial")
+	var sm := sky.material as ShaderMaterial
+	assert_true(sm.shader != null, "CosmicSkyBg shader compiled and loaded")
+	assert_eq(sm.shader.resource_path, DaoDoCanvas.SKY_SHADER_PATH, "CosmicSkyBg uses dao_do_sky.gdshader")
+
+	var start_id: int = int(_tree.starts.values()[0])
+	c.centre_on(start_id, 42.0)
+	c.set_accessibility(true, true)
+	await get_tree().process_frame
+	var u_center: Vector2 = sm.get_shader_parameter(&"u_center") as Vector2
+	var u_scale: float = float(sm.get_shader_parameter(&"u_scale"))
+	var u_rm: float = float(sm.get_shader_parameter(&"u_reduced_motion"))
+	var u_cb: float = float(sm.get_shader_parameter(&"u_colourblind"))
+	var expected_center: Vector2 = c.view_world_rect().get_center()
+	assert_true(u_center.distance_to(expected_center) < 0.01, "u_center synced to camera world center")
+	assert_true(absf(u_scale - 42.0) < 0.01, "u_scale synced to 42.0 (got %.2f)" % u_scale)
+	assert_eq(u_rm, 1.0, "u_reduced_motion synced to 1.0")
+	assert_eq(u_cb, 1.0, "u_colourblind synced to 1.0")
+	c.set_accessibility(false, false)
+	assert_eq(float(sm.get_shader_parameter(&"u_reduced_motion")), 0.0, "u_reduced_motion resets to 0.0")
+	assert_eq(float(sm.get_shader_parameter(&"u_colourblind")), 0.0, "u_colourblind resets to 0.0")
+
+	# 2. Procedural soft beam & soft disc textures initialize cleanly once with smooth edge fade and 0 leaks
+	var ptex: Dictionary = DaoDoCanvas.procedural_vfx_textures()
+	var beam_tex: Texture2D = ptex.get("edge_beam") as Texture2D
+	var disc_tex: Texture2D = ptex.get("soft_disc") as Texture2D
+	assert_true(beam_tex != null and disc_tex != null, "procedural beam & disc textures created")
+	assert_eq(beam_tex.get_size(), Vector2(4, 32), "edge_beam texture is 4x32")
+	assert_eq(disc_tex.get_size(), Vector2(64, 64), "soft_disc texture is 64x64")
+	var beam_img: Image = beam_tex.get_image()
+	assert_true(beam_img.get_pixel(2, 16).a > 0.90, "beam center is luminous")
+	assert_true(beam_img.get_pixel(2, 0).a < 0.15, "beam outer edge tapers smoothly")
+	var disc_img: Image = disc_tex.get_image()
+	assert_true(disc_img.get_pixel(32, 32).a > 0.90, "soft disc center is luminous")
+	assert_eq(disc_img.get_pixel(0, 0).a, 0.0, "soft disc corners are fully transparent")
+
+	# 3. Capability nodes resolve distinct jade-teal far-zoom dot color & refined 1.30x visual spread hierarchy
+	assert_true(absf(DaoDoCanvas.VISUAL_SPREAD - 1.30) < 0.001, "VISUAL_SPREAD == 1.30")
+	assert_true(absf(c.icons_from - 11.7) < 0.001, "icons_from scaled to 11.7 (got %.2f)" % c.icons_from)
+	var cap_id: int = -1
+	var notable_id: int = -1
+	var small_id: int = -1
+	var road_id: int = -1
+	var keystone_id: int = -1
+	for raw_id in _tree.nodes:
+		var nd: Dictionary = _tree.nodes[raw_id]
+		var nk: String = str(nd.get("kind", ""))
+		if cap_id < 0 and int(nd.get("cap", 0)) > 0:
+			cap_id = int(nd["id"])
+		elif notable_id < 0 and nk == "notable" and int(nd.get("cap", 0)) == 0:
+			notable_id = int(nd["id"])
+		elif small_id < 0 and nk == "small" and int(nd.get("cap", 0)) == 0:
+			small_id = int(nd["id"])
+		elif road_id < 0 and nk == "road":
+			road_id = int(nd["id"])
+		elif keystone_id < 0 and nk == "keystone":
+			keystone_id = int(nd["id"])
+		if cap_id >= 0 and notable_id >= 0 and small_id >= 0 and road_id >= 0 and keystone_id >= 0:
+			break
+	assert_true(cap_id >= 0 and notable_id >= 0 and small_id >= 0 and road_id >= 0 and keystone_id >= 0, "found all node kinds")
+	var cap_style: Dictionary = c.dot_style_for_node(cap_id)
+	var not_style: Dictionary = c.dot_style_for_node(notable_id)
+	var sml_style: Dictionary = c.dot_style_for_node(small_id)
+	var rd_style: Dictionary = c.dot_style_for_node(road_id)
+	var ks_style: Dictionary = c.dot_style_for_node(keystone_id)
+	var st_style: Dictionary = c.dot_style_for_node(start_id)
+	assert_true(bool(cap_style.get("is_capability", false)), "capability node flagged in _is_cap")
+	assert_eq(cap_style.get("color") as Color, DaoDoCanvas.CAPABILITY_DOT_COLOUR, "capability dot uses jade-teal #5FD0B4")
+	assert_eq(float(cap_style.get("min_px", 0.0)), 2.3, "capability dot min_px == 2.3")
+	assert_eq(float(rd_style.get("min_px", 0.0)), 0.85, "road dot min_px == 0.85")
+	assert_eq(float(sml_style.get("min_px", 0.0)), 1.05, "small dot min_px == 1.05")
+	assert_eq(float(not_style.get("min_px", 0.0)), 2.1, "notable dot min_px == 2.1")
+	assert_eq(float(ks_style.get("min_px", 0.0)), 3.2, "keystone dot min_px == 3.2")
+	assert_eq(float(st_style.get("min_px", 0.0)), 3.8, "start dot min_px == 3.8")
+	assert_true((cap_style.get("color") as Color) != (not_style.get("color") as Color), "capability dot color distinct from regular notable")
+
+	# 4. Exercise whole-tree fit & watermark draw path cleanly
+	c.fit()
+	await get_tree().process_frame
+	assert_true(c.drawn_nodes > 5000, "whole-tree fit draws all constellation dots (%d)" % c.drawn_nodes)
+
+	remove_child(c)
+	c.free()
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0, "Celestial Astrolabe sky & procedural textures leave 0 orphans")
+
+
+func test_edge_styles_motif_arcs_gate_crossings_and_set_gate_open_redraw_discipline() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var c := _make_canvas()
+
+	# 1. assets/data/dao_do_edge_styles.json loads >= 1,750 colored motif edges and >= 5,500 curved arcs
+	var estyles: Dictionary = c.load_edge_styles()
+	assert_eq(int(estyles.get("schema_version", 0)), 1, "dao_do_edge_styles.json schema_version == 1")
+	var colors_tbl: Dictionary = estyles.get("colors", {}) as Dictionary
+	var arcs_tbl: Dictionary = estyles.get("arcs", {}) as Dictionary
+	assert_true(colors_tbl.size() >= 1750, "edge styles catalog has >= 1750 colored motif edges (%d)" % colors_tbl.size())
+	assert_true(arcs_tbl.size() >= 5500, "edge styles catalog has >= 5500 curved arcs (%d)" % arcs_tbl.size())
+
+	# Precomputed per-edge arrays align with _edge_ids and contain the expected motifs & arcs
+	var curved_count: int = 0
+	var motif_count: int = 0
+	for ei in c._edge_arc_pts.size():
+		if c._edge_arc_pts[ei] != null:
+			curved_count += 1
+		if c._edge_motif_hex[ei] != "":
+			motif_count += 1
+	assert_true(motif_count >= 1750, "precomputed motif edges >= 1750 (%d)" % motif_count)
+	assert_true(curved_count >= 5500, "precomputed curved arcs >= 5500 (%d)" % curved_count)
+
+	# 2. Exact 18 Chaos Gate boundary-crossing edges on the v5 map
+	assert_eq(c._gate_crossing_edges.size(), 18, "v5 map has exactly 18 Chaos Gate crossing edges")
+	assert_eq(c.gate_crossing_edge_count(), 18, "gate_crossing_edge_count() == 18")
+
+	# 3. set_gate_open(true/false) syncs u_gate_open on CosmicSkyBg and redraws ONLY on change
+	var sky: Control = c.find_child("CosmicSkyBg", false, false) as Control
+	var sm := sky.material as ShaderMaterial
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(c.is_gate_open(), "gate starts closed")
+	assert_eq(float(sm.get_shader_parameter(&"u_gate_open")), 0.0, "u_gate_open starts at 0.0")
+
+	var draws_before: int = c.draws
+	c.set_gate_open(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(c.draws, draws_before, "set_gate_open(false) when already false does not trigger a redraw")
+
+	c.set_gate_open(true)
+	await get_tree().process_frame
+	assert_true(c.is_gate_open(), "gate flips to open")
+	assert_eq(float(sm.get_shader_parameter(&"u_gate_open")), 1.0, "u_gate_open updates to 1.0")
+	assert_eq(c.draws, draws_before + 1, "set_gate_open(true) redraws exactly once")
+
+	c.set_gate_open(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(c.draws, draws_before + 1, "repeated set_gate_open(true) does not trigger another redraw")
+
+	c.set_gate_open(false)
+	await get_tree().process_frame
+	assert_false(c.is_gate_open(), "gate flips back to closed")
+	assert_eq(float(sm.get_shader_parameter(&"u_gate_open")), 0.0, "u_gate_open updates back to 0.0")
+	assert_eq(c.draws, draws_before + 2, "set_gate_open(false) redraws exactly once")
+
+	remove_child(c)
+	c.free()
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0, "edge styles & gate open test leaves 0 orphans")
+
+
+func test_pan_skips_static_cache_rebuild_spatial_node_at_and_zero_orphans() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var c := _make_canvas()
+	var icons_path: String = str(_gd.file("ui_windows").get("dao_do", {}).get("icons", "res://assets/icons/dao_do/game/icons.json"))
+	assert_eq(c.load_icons(icons_path), c.node_count(), "icons loaded for icon-zoom pan test")
+
+	# 1. Far-zoom fit(): initial draw builds static caches; pan() increments draws by 1 with 0 static rebuilds
+	c.fit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(c.static_rebuilds >= 1, "initial draw builds static geometry caches (%d)" % c.static_rebuilds)
+	var rebuilds_fit: int = c.static_rebuilds
+	var draws_fit: int = c.draws
+	c.pan(Vector2(24.0, -16.0))
+	await get_tree().process_frame
+	assert_eq(c.draws, draws_fit + 1, "far-zoom pan() redraws once")
+	assert_eq(c.static_rebuilds, rebuilds_fit, "far-zoom pan() triggers 0 static cache rebuilds")
+
+	# 2. Icon-zoom (scale = 18.0): zoom rebuilds for new scale, then consecutive pans trigger 0 static rebuilds
+	var start_id: int = int(_tree.starts.values()[0])
+	c.centre_on(start_id, 18.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rebuilds_icon: int = c.static_rebuilds
+	var draws_icon: int = c.draws
+	assert_true(rebuilds_icon > rebuilds_fit, "zooming into icon mode updates static geometry once")
+	for step in 3:
+		c.pan(Vector2(12.0 * float(step + 1), -8.0))
+		await get_tree().process_frame
+	assert_eq(c.draws, draws_icon + 3, "3 icon-zoom pans redraw exactly 3 times")
+	assert_eq(c.static_rebuilds, rebuilds_icon, "icon-zoom pan() triggers 0 static cache rebuilds")
+
+	# 3. Spatial hash node_at() returns exact expected node IDs on Start, Notable, Keystone, and Small nodes
+	var samples: Dictionary = {}
+	for raw_id in _tree.nodes:
+		var nd: Dictionary = _tree.nodes[raw_id]
+		var nk: String = str(nd.get("kind", ""))
+		if nk in ["start", "notable", "keystone", "small"] and not samples.has(nk):
+			samples[nk] = int(nd["id"])
+		if samples.size() == 4:
+			break
+	assert_eq(samples.size(), 4, "found Start, Notable, Keystone, and Small sample nodes")
+	for nk in samples:
+		var target_id: int = int(samples[nk])
+		c.centre_on(target_id, 28.0)
+		var sp: Vector2 = c.screen_pos_of(target_id)
+		assert_eq(c.node_at(sp), target_id, "spatial node_at() hits exact %s node #%d at icon zoom" % [nk, target_id])
+		# Also verify far-zoom dot hit testing via spatial grid
+		c.fit()
+		var sp_far: Vector2 = c.screen_pos_of(target_id)
+		var hit_far: int = c.node_at(sp_far, 3.0)
+		assert_true(hit_far >= 0, "spatial node_at() hits node at far zoom for %s #%d (got %d)" % [nk, target_id, hit_far])
+	c.centre_on(start_id, 54.0)
+	assert_eq(c.node_at(Vector2(-5000.0, -5000.0)), -1, "spatial node_at() returns -1 in empty void")
+
+	remove_child(c)
+	c.free()
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_eq(orphans_after - orphans_before, 0, "static cache & spatial grid test leaves 0 orphans")

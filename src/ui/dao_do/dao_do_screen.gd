@@ -1321,6 +1321,7 @@ func _ensure_main_canvas_setup() -> void:
 func _refresh_state() -> void:
 	if not _canvas_initialized:
 		return
+	_canvas.set_gate_open(bool(view.get("gate_open", false)))
 	_canvas.set_state(Array(view.get("open", [])), Array(view.get("frontier", [])), _plan)
 	_canvas.set_mastery_state(
 		_effective_unlocked_mastery_clusters(),
