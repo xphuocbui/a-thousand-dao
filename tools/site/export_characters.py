@@ -2293,11 +2293,11 @@ def run_selftest(
 
     counts = dataset["counts"]
     expected_counts = {
-        "total": 2015,
+        "total": 2030,
         "living_cast": 1833,
         "dead_cast": 161,
-        "beasts": 21,
-        "rated": 1854,
+        "beasts": 36,
+        "rated": 1869,
     }
     for k, exp in expected_counts.items():
         if counts.get(k) != exp:
@@ -2332,10 +2332,10 @@ def run_selftest(
             if by_cl["0"] != unauth_proc:
                 errors.append(f"counts.by_content_level['0'] = {by_cl['0']}, expected {unauth_proc}")
             cl_authored_sum = sum(int(by_cl[str(lv)]) for lv in range(1, 11))
-            if cl_authored_sum != 2015:
-                errors.append(f"counts.by_content_level 1..10 sum = {cl_authored_sum}, expected 2015")
-            if sum(int(v) for v in by_cl.values()) != 2015 + int(unauth_proc or 0):
-                errors.append("counts.by_content_level total sum != 2015 + unauthored_procedural")
+            if cl_authored_sum != 2030:
+                errors.append(f"counts.by_content_level 1..10 sum = {cl_authored_sum}, expected 2030")
+            if sum(int(v) for v in by_cl.values()) != 2030 + int(unauth_proc or 0):
+                errors.append("counts.by_content_level total sum != 2030 + unauthored_procedural")
 
     by_bl = counts.get("by_build_level")
     if not isinstance(by_bl, dict):
@@ -2348,10 +2348,10 @@ def run_selftest(
             if by_bl["0_procedural"] != unauth_proc:
                 errors.append(f"counts.by_build_level['0_procedural'] = {by_bl['0_procedural']}, expected {unauth_proc}")
             bl_authored_sum = int(by_bl["0"]) + sum(int(by_bl[str(lv)]) for lv in range(1, 11))
-            if bl_authored_sum != 2015:
-                errors.append(f"counts.by_build_level authored 0..10 sum = {bl_authored_sum}, expected 2015")
-            if sum(int(v) for v in by_bl.values()) != 2015 + int(unauth_proc or 0):
-                errors.append("counts.by_build_level total sum != 2015 + unauthored_procedural")
+            if bl_authored_sum != 2030:
+                errors.append(f"counts.by_build_level authored 0..10 sum = {bl_authored_sum}, expected 2030")
+            if sum(int(v) for v in by_bl.values()) != 2030 + int(unauth_proc or 0):
+                errors.append("counts.by_build_level total sum != 2030 + unauthored_procedural")
 
     by_mr = counts.get("by_mimic_rating")
     if not isinstance(by_mr, dict):
@@ -2359,8 +2359,8 @@ def run_selftest(
     else:
         if set(by_mr.keys()) != VALID_MIMIC_RATINGS:
             errors.append(f"counts.by_mimic_rating keys mismatch: {sorted(by_mr.keys())}")
-        elif sum(int(v) for v in by_mr.values()) != 2015:
-            errors.append(f"counts.by_mimic_rating sum = {sum(int(v) for v in by_mr.values())}, expected 2015")
+        elif sum(int(v) for v in by_mr.values()) != 2030:
+            errors.append(f"counts.by_mimic_rating sum = {sum(int(v) for v in by_mr.values())}, expected 2030")
 
     by_st = counts.get("by_stature")
     if not isinstance(by_st, dict):
@@ -2368,8 +2368,8 @@ def run_selftest(
     else:
         if set(by_st.keys()) != VALID_STATURE_BADGES:
             errors.append(f"counts.by_stature keys mismatch: {sorted(by_st.keys())}")
-        elif sum(int(v) for v in by_st.values()) != 2015:
-            errors.append(f"counts.by_stature sum = {sum(int(v) for v in by_st.values())}, expected 2015")
+        elif sum(int(v) for v in by_st.values()) != 2030:
+            errors.append(f"counts.by_stature sum = {sum(int(v) for v in by_st.values())}, expected 2030")
 
     by_rl = counts.get("by_role")
     if not isinstance(by_rl, dict):
@@ -2377,8 +2377,8 @@ def run_selftest(
     else:
         if set(by_rl.keys()) != VALID_ROLE_TAGS:
             errors.append(f"counts.by_role keys mismatch: {sorted(by_rl.keys())}")
-        elif sum(int(v) for v in by_rl.values()) != 2015:
-            errors.append(f"counts.by_role sum = {sum(int(v) for v in by_rl.values())}, expected 2015")
+        elif sum(int(v) for v in by_rl.values()) != 2030:
+            errors.append(f"counts.by_role sum = {sum(int(v) for v in by_rl.values())}, expected 2030")
 
     pf_counts = counts.get("preflight_warnings")
     if not isinstance(pf_counts, dict) or set(pf_counts.keys()) != {"p0_builds", "p1_builds", "p0_total", "p1_total"}:
@@ -2400,8 +2400,8 @@ def run_selftest(
             errors.append(f"counts.by_panel_grade sum = {sum(int(v) for v in by_pg.values())}, expected 502")
 
     chars = dataset["characters"]
-    if len(chars) != 2015:
-        errors.append(f"len(characters) = {len(chars)}, expected 2015")
+    if len(chars) != 2030:
+        errors.append(f"len(characters) = {len(chars)}, expected 2030")
 
     all_ids = {c["id"] for c in chars}
     if len(all_ids) != len(chars):
@@ -2866,8 +2866,8 @@ def run_selftest(
                 if st["id"] not in set_ids:
                     errors.append(f"{cid}: unresolved set id {st['id']}")
 
-    if rated_seen != 1854:
-        errors.append(f"rated_seen = {rated_seen}, expected 1854")
+    if rated_seen != 1869:
+        errors.append(f"rated_seen = {rated_seen}, expected 1869")
     if portrait_on_disk != int(counts.get("with_portrait", 0)):
         errors.append(f"portrait_on_disk = {portrait_on_disk}, expected counts.with_portrait ({counts.get('with_portrait')})")
     if portrait_on_disk < 1993:
@@ -2896,8 +2896,8 @@ def run_selftest(
         errors.append(f"panel_grade_seen = {panel_grade_seen} != counts.by_panel_grade ({by_pg})")
 
     ranks = [c["rating"]["global_rank"] for c in chars if c["rating"] is not None]
-    if ranks != list(range(1, 1855)):
-        errors.append("global_rank sequence is not strictly 1..1854 in canonical order")
+    if ranks != list(range(1, 1870)):
+        errors.append("global_rank sequence is not strictly 1..1869 in canonical order")
 
     bundle_bytes = len(render_data_bundle_bytes("CHARACTERS_DATA", dataset))
     if bundle_bytes > CHARACTERS_BUNDLE_MAX_BYTES:

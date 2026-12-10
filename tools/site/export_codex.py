@@ -2714,12 +2714,12 @@ def run_selftest(payload: dict[str, Any]) -> int:
     tabs = payload["tabs"]
 
     expected_mins = {
-        "arts": 634,
-        "items": 666,
-        "bases": 22,
+        "arts": 664,
+        "items": 731,
+        "bases": 32,
         "affixes": 10,
         "treasures": 14,
-        "sets": 166,
+        "sets": 173,
         "cong_phap": 269,
         "tech_effects": 33,
         "diagrams": 50,
@@ -2729,7 +2729,7 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "herbs": 28,
         "materials": 25,
         "beast_families": 8,
-        "beasts": 21,
+        "beasts": 36,
         "insects": 8,
         "traits": 151,
         "elements": 5,
@@ -2881,11 +2881,11 @@ def run_selftest(payload: dict[str, Any]) -> int:
                 if "_" in str(s_val or ""):
                     errors.append(f"Underscore leaked in dao_lineage.{map_k}[{lk!r}]: {lv!r}")
 
-    # Verify Act IX + Act X bilingual provenance lore coverage (1,569 + 88 = 1,657)
+    # Verify Act IX + Act X bilingual provenance lore coverage (1,664 + 88 = 1,752)
     lore_buckets = (
-        ("named_items", tabs["items"]["named"], 666),
+        ("named_items", tabs["items"]["named"], 731),
         ("cong_phap", tabs["cong_phap"]["templates"], 269),
-        ("arts", tabs["arts"], 634),
+        ("arts", tabs["arts"], 664),
         ("herbs", tabs["alchemy"]["herbs"], 28),
         ("recipes", tabs["alchemy"]["recipes"], 34),
         ("formations", tabs["formations"]["protective"], 12),

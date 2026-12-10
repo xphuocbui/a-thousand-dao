@@ -586,12 +586,24 @@ def check_media_paths(v: Verifier) -> None:
         syn_errs.append(f"sentinel cung_mac_suong unexpected v3.1 state: mr={cms_syn.get('mr')}, syn={cms_syn.get('syn')}, warns={len(cms_syn.get('warns') or [])}")
     nls_syn = ((by_char_id.get("ngu_lam_son") or {}).get("build_audit") or {}).get("syn") or {}
     nls_warns = nls_syn.get("warns") or []
-    if nls_syn.get("mr") != "apex" or not any(w.get("sev") == "P1" for w in nls_warns) or any(w.get("sev") == "P0" for w in nls_warns):
-        syn_errs.append(f"sentinel ngu_lam_son unexpected v3.1 state: mr={nls_syn.get('mr')}, warns={nls_warns}")
+    if nls_syn.get("mr") != "apex" or any(w.get("sev") == "P0" for w in nls_warns):
+        syn_errs.append(f"sentinel ngu_lam_son unexpected post-Sprint-3 v3.1 state: mr={nls_syn.get('mr')}, warns={nls_warns}")
+    clq_syn = ((by_char_id.get("cat_luu_quang") or {}).get("build_audit") or {}).get("syn") or {}
+    clq_warns = clq_syn.get("warns") or []
+    if clq_syn.get("mr") not in ("apex", "high") or float(clq_syn.get("craft") or 0) < 9.0 or clq_warns:
+        syn_errs.append(f"sentinel cat_luu_quang unexpected post-Sprint-4 v3.1 state: mr={clq_syn.get('mr')}, craft={clq_syn.get('craft')}, warns={clq_warns}")
     otd_syn = ((by_char_id.get("on_thu_dang") or {}).get("build_audit") or {}).get("syn") or {}
     otd_warns = otd_syn.get("warns") or []
-    if otd_syn.get("mr") != "trap" or float(otd_syn.get("craft") or 0) != 4.8 or not any(w.get("id") == "LINT-B24" and w.get("sev") == "P0" for w in otd_warns):
-        syn_errs.append(f"sentinel on_thu_dang unexpected v3.1 state: mr={otd_syn.get('mr')}, craft={otd_syn.get('craft')}, warns={otd_warns}")
+    if otd_syn.get("mr") not in ("high", "partial") or float(otd_syn.get("craft") or 0) < 7.5 or any(w.get("sev") == "P0" for w in otd_warns):
+        syn_errs.append(f"sentinel on_thu_dang unexpected post-Sprint-2C v3.1 state: mr={otd_syn.get('mr')}, craft={otd_syn.get('craft')}, warns={otd_warns}")
+    tvt_syn = ((by_char_id.get("thang_vo_ta") or {}).get("build_audit") or {}).get("syn") or {}
+    tvt_warns = tvt_syn.get("warns") or []
+    if tvt_syn.get("mr") != "high" or float(tvt_syn.get("craft") or 0) < 8.0 or any(w.get("sev") == "P0" for w in tvt_warns):
+        syn_errs.append(f"sentinel thang_vo_ta unexpected post-Sprint-3 v3.1 state: mr={tvt_syn.get('mr')}, craft={tvt_syn.get('craft')}, warns={tvt_warns}")
+    tnm_syn = ((by_char_id.get("tu_nhat_minh") or {}).get("build_audit") or {}).get("syn") or {}
+    tnm_warns = tnm_syn.get("warns") or []
+    if tnm_syn.get("mr") != "apex" or float(tnm_syn.get("craft") or 0) < 8.0 or tnm_warns:
+        syn_errs.append(f"sentinel tu_nhat_minh unexpected post-Sprint-4 rescued state: mr={tnm_syn.get('mr')}, craft={tnm_syn.get('craft')}, warns={tnm_warns}")
     bnt_syn = ((by_char_id.get("bao_nham_tinh") or {}).get("build_audit") or {}).get("syn") or {}
     if bnt_syn.get("stature") != "OVERTUNED":
         syn_errs.append(f"sentinel bao_nham_tinh expected stature=OVERTUNED, got {bnt_syn.get('stature')!r}")
@@ -599,8 +611,8 @@ def check_media_paths(v: Verifier) -> None:
     if any(w.get("sev") == "P0" for w in (svn_syn.get("warns") or [])):
         syn_errs.append(f"sentinel sam_van_nuong still has P0 warns: {svn_syn.get('warns')}")
     mtn_syn = ((by_char_id.get("mat_thu_ninh") or {}).get("build_audit") or {}).get("syn") or {}
-    if mtn_syn.get("mr") != "high" or any(w.get("sev") == "P0" for w in (mtn_syn.get("warns") or [])):
-        syn_errs.append(f"sentinel mat_thu_ninh unexpected v3.1 state: mr={mtn_syn.get('mr')}, warns={mtn_syn.get('warns')}")
+    if mtn_syn.get("mr") != "apex" or (mtn_syn.get("warns") or []):
+        syn_errs.append(f"sentinel mat_thu_ninh unexpected post-Sprint-4 v3.1 state: mr={mtn_syn.get('mr')}, warns={mtn_syn.get('warns')}")
 
     if syn_errs:
         v.fail(f"Pass 3 / v3.1 Synergy-First Build Scoring & Pre-Flight Lints verification failed: {'; '.join(syn_errs)}")
@@ -1042,8 +1054,8 @@ def check_cross_page_links(meta: dict[str, Any], v: Verifier) -> None:
             missing_refs["trib_boss->reward_tab"].add(f"{tb.get('id')}:{rw_tab}")
 
     n_bases = len(codex_tabs["items"]["bases"])
-    if n_bases != 25:
-        missing_refs["codex_artifact_bases"].add(f"count={n_bases} (want 25)")
+    if n_bases != 32:
+        missing_refs["codex_artifact_bases"].add(f"count={n_bases} (want 32)")
 
     if missing_refs:
         details = "; ".join(f"{k}:{len(vs)}({sorted(vs)[:4]})" for k, vs in sorted(missing_refs.items()))
