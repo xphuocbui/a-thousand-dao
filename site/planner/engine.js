@@ -2593,7 +2593,7 @@
 
     // --- 14. Defence, Ward & EHP (`FighterCompiler.gear_defence` + `BuildFileCompiler._to_build`) ---
     const fgCfg = RULES.combat_rules.fighter_gear;
-    const realmPowerUnit = realmObj.power_base * stageMult;
+    const realmPowerUnit = realmObj.power_base * Math.sqrt(Math.max(1e-9, stageMult));
     const aW = totalWardGearDef / realmPowerUnit;
     const aB = totalBodyGearDef / realmPowerUnit;
     const wLayers = [40.0, 100.0 * fgCfg.layer_gear_scale * aW, 20.0, 10.0];
