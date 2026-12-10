@@ -489,6 +489,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "fighter_gear": crules["fighter_gear"],
             "duel": crules["duel"],
             "beast_power_mult": float(crules.get("beast", {}).get("power_mult", 1.1)),
+            "beast_power_mult_by_realm": [
+                float(x) for x in (crules.get("beast", {}).get("power_mult_by_realm") or [])
+            ],
         },
         "diagrams": {
             "strength": diags_raw["strength"],
