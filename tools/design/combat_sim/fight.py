@@ -168,7 +168,8 @@ TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct"
             "stack_eff", "stack_dur", "wards", "pierce_pct", "stage_mult", "tree_effects", "tree_lines_on_sheet",
             "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao", "life",
             "free_slots", "prep_choices", "alt_arts", "chosen_tag",
-            "_free_slots", "_body_l3_floor", "_unscoped_to_scope", "_body_as_L3", "_carried_ground"}
+            "_free_slots", "_body_l3_floor", "_unscoped_to_scope", "_body_as_L3", "_carried_ground", "_incomplete_sets",
+            "_disable_full_set", "_weapon_count", "_sword_count", "_qi_max_bonus_pct"}
 FREE_SLOT_KINDS = {"talisman", "artifact_active", "escape", "pill", "feint", "palm"}
 WARD_KEYS = {"model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"}
 BODY_KEYS = {"block", "resistance", "shield", "layers"}
@@ -254,21 +255,28 @@ def build_counts(d):
     max_art_slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
     out.setdefault("empty_art_slots", max(0, max_art_slots - len(arts)))
     out.setdefault("art_elements", len({a.get("element", "") for a in arts if isinstance(a, dict)} & set(BASE_ELEMENTS)))
+    out.setdefault("weapon_count", int(d.get("_weapon_count", 0)))
+    out.setdefault("sword_count", int(out["carried_sword"]) if "carried_sword" in out else int(d.get("_sword_count", 0)))
+    out.setdefault("incomplete_sets", min(3, max(0, int(d.get("_incomplete_sets", 0)))))
     return out
 
 
 def _lib_count(spec, worn, counts=None):
     """The compile-time multiplier of a library Effect: worn items by first role, or by an art tag (less `minus`), or a
-    build count ("of", see build_counts), capped at "cap" when given."""
+    build count ("of", see build_counts), capped at "cap" when given, with optional exact equality match."""
     items, bases = _LIB.get("items", {}), _LIB.get("bases", {})
     if "of" in spec:
         n = float((counts or {}).get(spec["of"], 0))
-        return min(n, spec["cap"]) if spec.get("cap") is not None else n
-    if "role" in spec:
-        n = sum(1 for iid in worn if (bases.get(items.get(iid, {}).get("base"), {}).get("roles") or [None])[0] == spec["role"])
+        res = min(n, spec["cap"]) if spec.get("cap") is not None else n
     else:
-        n = sum(1 for iid in worn if any(spec["art_tag"] in a.get("tags", []) for a in items.get(iid, {}).get("arts", [])))
-    return max(0, n - spec.get("minus", 0))
+        if "role" in spec:
+            n = sum(1 for iid in worn if (bases.get(items.get(iid, {}).get("base"), {}).get("roles") or [None])[0] == spec["role"])
+        else:
+            n = sum(1 for iid in worn if any(spec["art_tag"] in a.get("tags", []) for a in items.get(iid, {}).get("arts", [])))
+        res = float(max(0, n - spec.get("minus", 0)))
+    if spec.get("exact") is not None:
+        return 1.0 if abs(res - float(spec["exact"])) < 1e-9 else 0.0
+    return res
 
 
 def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None, lines=True, states=None):
@@ -341,6 +349,8 @@ def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None
         d["_unscoped_to_scope"] = float(lib["unscoped_to_scope"])
     if lib.get("carried_ground"):
         d["_carried_ground"] = True
+    if lib.get("disable_full_set"):
+        d["_disable_full_set"] = True
     if name == "Playing Past the Break":   # Effects rule 12 / carried-meter (Stage 6 b01): neutral fallback if unseeded
         d.setdefault("meters", {}).setdefault("playing_past_the_break", {"start": 0.0, "p": 0.25})
     if lib.get("approx"):
@@ -408,25 +418,34 @@ def add_sets(worn, d, effects, unmod, counters=None, states=None):
     unmodelled."""
     data = item_sets()
     need = int(data.get("constants", {}).get("set_bonus_min_pieces", 2))
+    disable_full = bool(d.get("_disable_full_set", False))
     have = set(worn)
+    inc_cnt = 0
     for s in data.get("sets", []):
+        total_pieces = len(set(s["pieces"]))
         n = len(set(s["pieces"]) & have)
-        if n < need:
+        if n <= 0:
             continue
+        if n < total_pieces:
+            inc_cnt += 1
         for b in s.get("bonuses", []):
-            if b.get("modifiers") and n >= int(b.get("pieces", need)):
-                apply_static(d, b["modifiers"], "set %s" % s["id"], unmod)
-                e = passive_effect(dict(id=s["id"]), unmod, lines=b["modifiers"], what="set", prefix="set")
-                if e:
-                    effects.append(e)
-            eff_need = int(b.get("pieces", len(set(s["pieces"]))))
+            mod_need = int(b.get("pieces", need))
+            if b.get("modifiers") and n >= mod_need:
+                if not (disable_full and mod_need >= total_pieces):
+                    apply_static(d, b["modifiers"], "set %s" % s["id"], unmod)
+                    e = passive_effect(dict(id=s["id"]), unmod, lines=b["modifiers"], what="set", prefix="set")
+                    if e:
+                        effects.append(e)
+            eff_need = int(b.get("pieces", total_pieces))
             if (b.get("effect") or b.get("record")) and n >= eff_need:
-                if b.get("record"):
-                    rid = "set:%s:full" % s["id"] if eff_need == len(set(s["pieces"])) else "set:%s:%d" % (s["id"], eff_need)
-                    effects.append(dict(b["record"], id=rid))
-                elif counters is None or not add_library_effect(str(b["effect"]).split(" (")[0], d, effects, counters,
-                                                                unmod, "set %s" % s["id"], worn, states=states):
-                    unmod.append("set %s full-set Effect %s: no engine record yet (not run)" % (s["id"], b["effect"]))
+                if not (disable_full and eff_need >= total_pieces):
+                    if b.get("record"):
+                        rid = "set:%s:full" % s["id"] if eff_need == total_pieces else "set:%s:%d" % (s["id"], eff_need)
+                        effects.append(dict(b["record"], id=rid))
+                    elif counters is None or not add_library_effect(str(b["effect"]).split(" (")[0], d, effects, counters,
+                                                                    unmod, "set %s" % s["id"], worn, states=states):
+                        unmod.append("set %s full-set Effect %s: no engine record yet (not run)" % (s["id"], b["effect"]))
+    d["_incomplete_sets"] = min(3, inc_cnt)
 
 
 def passive_effect(t, unmod, lines=None, what="technique", prefix="tech"):
@@ -466,8 +485,14 @@ def apply_static(d, lines, who, unmod):
     # increased % on the pools add up across every source (modifiers.md rule 6a), so they are summed and applied once
     # over the build's own pool: n = n_file x (1 + sum / 100), recomputed from the file's n each call
     pools = d.setdefault("_pool_pct", {"n_body": [d.get("n_body", 1.0883), 0.0], "n_qi": [d.get("n_qi", 1.053), 0.0]})
+    bridged_oof = {"travel_speed_pct", "pill_effect_pct", "herb_growth_pct", "alchemy_success", "refining_success", "dan_doc_resist_pct"}
     for ln in lines:
         key, val, scope = ln["key"], ln["value"], list(ln.get("scope", []))
+        if key in OUT_OF_FIGHT and key in bridged_oof:
+            la = d.setdefault("_life_add", {})
+            lk = "skill." + key
+            la[lk] = float(la.get(lk, 0.0)) + float(val)
+            continue
         if key not in STATIC:
             continue
         if key in ("khi_huyet_pct", "linh_luc_pct"):
@@ -756,6 +781,17 @@ def expand_library(d):
             if not add_library_effect(short, d, effects, counters, unmod, "item %s" % iid, worn, states=states):
                 unmod.append("item %s Effect %s: not in assets/data/combat_effects.json; write it in \"effects\" (id "
                              "\"eff:<name>\") to run it" % (iid, name))
+    # Sprint 3 (C4/C5/D5): Compute weapon/sword counts matching BuildFileCompiler.
+    bases_tbl = _LIB.get("bases", {})
+    wc, sc = 0, 0
+    for iid in worn:
+        it_c = items.get(iid) or {}
+        if (bases_tbl.get(it_c.get("base"), {}).get("roles") or [None])[0] == "weapon":
+            wc += 1
+        if any("sword" in (a.get("tags") or []) for a in (it_c.get("arts") or [])):
+            sc += 1
+    d["_weapon_count"] = wc
+    d["_sword_count"] = sc
     add_sets(worn, d, effects, unmod, counters, states=states)
     # the Đạo Đồ's held Effects by name (keystones and crown notables; ADR-0004 decision 3)
     tree = list(d.pop("tree_effects", []) or [])
@@ -767,7 +803,13 @@ def expand_library(d):
         lib_done.add(short)
         if not add_library_effect(short, d, effects, counters, unmod, "Đạo Đồ", worn, build_counts(d), lines=not on_sheet, states=states):
             unmod.append("Đạo Đồ Effect %s: not in assets/data/combat_effects.json (not run)" % ef)
-    for f, mult in d.pop("_pool_more", {}).items():
+    pm = d.pop("_pool_more", {})
+    pool_pct_qi = 0.0
+    if isinstance(d.get("_pool_pct"), dict) and isinstance(d["_pool_pct"].get("n_qi"), (list, tuple)) and len(d["_pool_pct"]["n_qi"]) >= 2:
+        pool_pct_qi = float(d["_pool_pct"]["n_qi"][1])
+    pool_more_qi = float(pm.get("n_qi", 1.0))
+    d["_qi_max_bonus_pct"] = max(0.0, (1.0 + pool_pct_qi / 100.0) * pool_more_qi - 1.0)
+    for f, mult in pm.items():
         d[f] = d.get(f, 1.0883 if f == "n_body" else 1.053) * mult
     if d.get("_stack_alias"):
         alias = d.setdefault("stack_alias", {})
@@ -778,6 +820,13 @@ def expand_library(d):
         if len(kept) < len(d.get("arts", [])):
             unmod.append("Đạo Đồ: only arts tagged %s may be slotted; %d left out" % (tag, len(d["arts"]) - len(kept)))
         d["arts"] = kept
+    life_add = d.pop("_life_add", None)
+    if isinstance(life_add, dict) and life_add:
+        life_m = dict(d.get("life") or {})
+        for lk, lv in life_add.items():
+            if lk not in life_m:
+                life_m[lk] = float(lv)
+        d["life"] = life_m
     if d.get("prep_choices"):
         _apply_prep_choices(d, effects, lib_done)
     uts = float(d.pop("_unscoped_to_scope", 0.0) or 0.0)
@@ -832,6 +881,8 @@ def parse_ward(w):
     payment: "drain 0.176", "per hit 0.035", "reserved 0.49", "cast 0.036"; activation: "standing" or
     "cast, cooldown 4 s, up 3 s"."""
     import re as _re
+    if "fields" in w and "payment" not in w:
+        return (copy.deepcopy(w["fields"]) if isinstance(w.get("fields"), dict) else None), list(w.get("not_run", []))
     out, skip = {"id": w.get("id") or w.get("name", "ward"), "payload": {}}, []
     for part in _re.split(r"[;,]|\s\+\s| and ", str(w.get("payload", ""))):
         part = part.strip()
@@ -1177,6 +1228,37 @@ def to_build(d, r, notes, who):
         eb.reserved = max(0.0, eb.reserved - _xres)
     if d.get("diagram_always"):
         eb.diagram_always = True
+    bc_final = build_counts(d)
+    wc_f = int(bc_final.get("weapon_count", 0))
+    sc_f = int(bc_final.get("sword_count", 0))
+    inc_f = min(3, max(0, int(bc_final.get("incomplete_sets", 0))))
+    qmb_f = float(d.get("_qi_max_bonus_pct", 0.0) or 0.0)
+    if wc_f:
+        eb.weapon_count = wc_f
+    if sc_f:
+        eb.sword_count = sc_f
+    if inc_f:
+        eb.incomplete_sets = inc_f
+    if qmb_f > 0.0:
+        eb.qi_max_bonus_pct = qmb_f
+    best_ve, best_pur = "", 0.0
+    pur_map = d.get("purity") or {}
+    for els in ("ice", "thunder", "wind", "light", "dark"):
+        pv = float(pur_map.get(els, 0.0) or 0.0)
+        if pv <= 0.0:
+            continue
+        has_art = False
+        for ad in d.get("arts", []):
+            if not isinstance(ad, dict) or ad.get("is_common_rolled"):
+                continue
+            if str(ad.get("element", "")) == els or els in (ad.get("extra_elements") or ()):
+                has_art = True
+                break
+        if not has_art and pv > best_pur:
+            best_pur = pv
+            best_ve = els
+    if best_ve:
+        eb.untaught_variant_elem = best_ve
     eb.tags = tuple(d.get("tags", ()))
     eb.life = {str(k): float(v) for k, v in (d.get("life") or {}).items()}
     eb.states = list(d.get("states", []))

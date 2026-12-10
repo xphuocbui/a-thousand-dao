@@ -35,7 +35,15 @@ const SIDE_READS := [
 	"ward_share",
 	"ward_peak",
 	"ward_of_peak",
-	"divine_sense_lead"
+	"divine_sense_lead",
+	"weapon_count",
+	"sword_count",
+	"active_art_count",
+	"art_speed_deficit",
+	"overcap_res",
+	"qi_max_bonus_pct",
+	"incomplete_sets",
+	"untaught_variant"
 ]
 ## Filter and mod-argument keys that are not mod keys.
 const FILTER_KEYS := [
@@ -85,6 +93,14 @@ const _SIDE_READS_SET := {
 	"ward_peak": true,
 	"ward_of_peak": true,
 	"divine_sense_lead": true,
+	"weapon_count": true,
+	"sword_count": true,
+	"active_art_count": true,
+	"art_speed_deficit": true,
+	"overcap_res": true,
+	"qi_max_bonus_pct": true,
+	"incomplete_sets": true,
+	"untaught_variant": true,
 }
 const _FILTER_KEYS_SET := {
 	"for": true,
@@ -420,11 +436,22 @@ func _read(key: String, w: String, counters: Dictionary) -> EffectDef.ReadDef:
 		if r.param == "":
 			errors.append("%s: read %s: missing life key" % [w, key])
 		return r
-	for pre in ["buff.", "debuff.", "status.", "counter.", "state.", "since.", "step."]:
+	if k.begins_with("overcap_res."):  # Sprint 3 E1: overcapped resistance points above 300.0
+		r.key = "overcap_res"
+		r.param = k.substr(12)
+		if (
+			r.param != ""
+			and r.param != "all"
+			and not _DTYPES_SET.has(r.param)
+			and not CombatConstants.ELEMENT_SET.has(r.param)
+		):
+			errors.append("%s: read %s: %s is not a dtype or element" % [w, key, r.param])
+		return r
+	for pre in ["buff.", "stack.", "debuff.", "status.", "counter.", "state.", "since.", "step."]:
 		if k.begins_with(pre):
-			r.key = pre.trim_suffix(".")
+			r.key = "buff" if pre == "stack." else pre.trim_suffix(".")
 			r.param = k.substr(pre.length())
-			if pre in ["buff.", "debuff."] and (r.param == "" or not CombatConstants.ELEMENT_SET.has(r.param)):
+			if pre in ["buff.", "stack.", "debuff."] and (r.param == "" or not CombatConstants.ELEMENT_SET.has(r.param)):
 				errors.append("%s: read %s: %s is not an element" % [w, key, r.param])
 			if pre == "status." and not _k.status.has(r.param) and r.param != "internal_injury":
 				errors.append("%s: read %s: %s is not a status" % [w, key, r.param])

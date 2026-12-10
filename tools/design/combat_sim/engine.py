@@ -178,6 +178,12 @@ class Build:
     # Track C R30: optional 2nd loadout bar & ordinary slot cap (unannotated so build_defaults stays clean unless set).
     alt_arts: list = field(default_factory=list)
     max_art_slots = 0
+    # Sprint 3 compile-time Profile metadata (unannotated so dataclasses.asdict() leaves defaults untouched).
+    weapon_count = 0
+    sword_count = 0
+    incomplete_sets = 0
+    qi_max_bonus_pct = 0.0
+    untaught_variant_elem = ""
 
 
 def from_sim(b):

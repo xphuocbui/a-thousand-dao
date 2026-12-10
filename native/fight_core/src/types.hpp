@@ -755,11 +755,19 @@ struct Profile {
 	std::vector<CounterDef> counter_defs;
 	std::vector<StateDef> states;
 	int state_start_idx = -1;
+	std::vector<int> state_start_indices; // Sprint 3 E5: all coexisting start:true state indices
 	int refusals = 1;
 	std::vector<EffectDef> effects;
 	std::vector<CullEntry> culls;
 	std::vector<int32_t> tags;                      // Lane B3b: fighter-level tags (own/foe.has_tag.<tag>)
 	std::vector<std::pair<int32_t, double>> life;   // Lane B3b R13: extensible life map keyed by fnv1a_32
+	// Sprint 3 Wave 1 compile-time counts & derived build metadata
+	int weapon_count = 0;
+	int sword_count = 0;
+	int incomplete_sets = 0;
+	double qi_max_bonus_pct = 0.0;
+	int untaught_variant_elem = -1;
+	bool has_full_set_bonus = false;
 	bool has_stack_more = false;
 	size_t n_unique_eids = 0;
 	std::vector<AlwaysModEntry> always_by_key[MK_COUNT];
@@ -1057,6 +1065,18 @@ struct Side {
 	int state_idx = -1;
 	uint64_t state_hash = EMPTY_STR_HASH;
 	int64_t state_since = 0;
+	// Sprint 3 E5: multi-stance coexistence set (state_idx/state_hash always mirror most-recently entered active state)
+	static constexpr int MAX_ACTIVE_STATES = 4;
+	int active_states[MAX_ACTIVE_STATES] = { -1, -1, -1, -1 };
+	int n_active_states = 0;
+	uint64_t active_states_mask = 0ULL;
+	// Sprint 3 C14: 4-pulse damage stagger pool
+	double stagger_pool = 0.0;
+	double stagger_buckets[4] = { 0.0, 0.0, 0.0, 0.0 };
+	// Sprint 3 recursion guards (C2 foe debuff read, C17 art speed deficit read, E1 overcap res read)
+	bool in_foe_debuff_read = false;
+	bool in_art_speed_deficit_read = false;
+	bool in_overcap_res_read = false;
 	std::vector<int64_t> delays;
 	std::vector<SummonState> summons;
 	uint64_t next_summon_id = 1;
@@ -1107,6 +1127,128 @@ struct Side {
 		return n_order == 0;
 	}
 
+	bool has_active_state(int idx) const {
+		if (idx < 0) {
+			return false;
+		}
+		if (idx < 64) {
+			return (active_states_mask & (uint64_t(1) << idx)) != 0ULL;
+		}
+		for (int i = 0; i < n_active_states; i++) {
+			if (active_states[i] == idx) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool has_active_state_hash(uint64_t h) const {
+		if (p == nullptr || n_active_states == 0) {
+			return false;
+		}
+		for (int i = 0; i < n_active_states; i++) {
+			int idx = active_states[i];
+			if (idx >= 0 && at_checked(p->states, static_cast<size_t>(idx)).id_hash == h) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void rebuild_active_state_mask_and_primary() {
+		active_states_mask = 0ULL;
+		for (int i = 0; i < n_active_states; i++) {
+			int idx = active_states[i];
+			if (idx >= 0 && idx < 64) {
+				active_states_mask |= (uint64_t(1) << idx);
+			}
+		}
+		if (n_active_states > 0 && p != nullptr) {
+			state_idx = active_states[n_active_states - 1];
+			state_hash = at_checked(p->states, static_cast<size_t>(state_idx)).id_hash;
+		} else {
+			state_idx = -1;
+			state_hash = EMPTY_STR_HASH;
+		}
+	}
+
+	void clear_active_states(int64_t now_t) {
+		if (n_active_states > 0) {
+			state_since = now_t;
+		}
+		for (int i = 0; i < MAX_ACTIVE_STATES; i++) {
+			active_states[i] = -1;
+		}
+		n_active_states = 0;
+		active_states_mask = 0ULL;
+		state_idx = -1;
+		state_hash = EMPTY_STR_HASH;
+		mods_ver += 1;
+	}
+
+	void enter_state(int idx, bool toggle, int64_t now_t, int max_slots = 2) {
+		if (idx < 0 || p == nullptr || static_cast<size_t>(idx) >= p->states.size()) {
+			clear_active_states(now_t);
+			return;
+		}
+		if (max_slots < 1) {
+			max_slots = 1;
+		}
+		if (max_slots > MAX_ACTIVE_STATES) {
+			max_slots = MAX_ACTIVE_STATES;
+		}
+		// Check if already active
+		int existing_pos = -1;
+		for (int i = 0; i < n_active_states; i++) {
+			if (active_states[i] == idx) {
+				existing_pos = i;
+				break;
+			}
+		}
+		if (existing_pos >= 0) {
+			if (toggle) {
+				// Toggle off only this stance; keep any coexisting stance intact
+				for (int j = existing_pos; j + 1 < n_active_states; j++) {
+					active_states[j] = active_states[j + 1];
+				}
+				n_active_states -= 1;
+				active_states[n_active_states] = -1;
+				state_since = now_t;
+				rebuild_active_state_mask_and_primary();
+				mods_ver += 1;
+			} else {
+				// Already active, non-toggle: preserve state_since, keep primary synced
+				mods_ver += 1;
+			}
+			return;
+		}
+		// Entering a new stance: remove any currently active stance that cannot coexist with it
+		const StateDef &entering = at_checked(p->states, static_cast<size_t>(idx));
+		int dst = 0;
+		for (int i = 0; i < n_active_states; i++) {
+			int old_idx = active_states[i];
+			const StateDef &old_sd = at_checked(p->states, static_cast<size_t>(old_idx));
+			if (entering.can_coexist_with(old_sd)) {
+				active_states[dst++] = old_idx;
+			}
+		}
+		n_active_states = dst;
+		// Enforce max_slots by evicting oldest active stance(s)
+		while (n_active_states >= max_slots) {
+			for (int j = 0; j + 1 < n_active_states; j++) {
+				active_states[j] = active_states[j + 1];
+			}
+			n_active_states -= 1;
+		}
+		active_states[n_active_states++] = idx;
+		for (int j = n_active_states; j < MAX_ACTIVE_STATES; j++) {
+			active_states[j] = -1;
+		}
+		state_since = now_t;
+		rebuild_active_state_mask_and_primary();
+		mods_ver += 1;
+	}
+
 	void refresh_live_mask() const {
 		if (live_mask_ver == mods_ver) {
 			return;
@@ -1119,10 +1261,13 @@ struct Side {
 			live_mask[ki >> 6] |= (uint64_t(1) << (ki & 63));
 		}
 		if (p != nullptr) {
-			if (state_idx >= 0) {
-				const StateDef &st = at_checked(p->states, static_cast<size_t>(state_idx));
-				live_mask[0] |= st.mod_mask[0];
-				live_mask[1] |= st.mod_mask[1];
+			for (int si = 0; si < n_active_states; si++) {
+				int idx = active_states[si];
+				if (idx >= 0) {
+					const StateDef &st = at_checked(p->states, static_cast<size_t>(idx));
+					live_mask[0] |= st.mod_mask[0];
+					live_mask[1] |= st.mod_mask[1];
+				}
 			}
 			for (const Banked &b : banked) {
 				const EffectDef &e = at_checked(p->effects, b.eff_idx);

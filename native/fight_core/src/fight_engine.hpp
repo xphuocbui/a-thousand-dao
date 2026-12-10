@@ -1326,6 +1326,49 @@ public:
 		return best_dt;
 	}
 
+	double speed_buff_pct(Side &s) {
+		return bsum(s, B_SPEED) * 100.0;
+	}
+
+	double qi_max_buff_share(Side &s) {
+		return bsum(s, B_QI_MAX);
+	}
+
+	double critdmg_taken_debuff(Side &s) {
+		return dsum(s, D_CRITDMG_TAKEN);
+	}
+
+	// Sprint 3 (E1): Overcapped resistance points above 300.0 (75% mitigation threshold).
+	// Read-only, guarded by Side::in_overcap_res_read in EffectRunner::read().
+	double overcap_res(Side &dfn, int dt) {
+		static constexpr double kResCapPts = 300.0;
+		const Profile &dp = *dfn.p;
+		bool dm = has_mods(dfn);
+		auto calc_one = [&](int d_idx) -> double {
+			if (d_idx < 0 || d_idx >= k.ndt) {
+				return 0.0;
+			}
+			double r_dt = dp.body_pts * dp.bs_mult + at_checked(dp.resist, static_cast<size_t>(d_idx));
+			if (dm && may_mod(dfn, MK_RESIST)) {
+				Context dt_ctx;
+				dt_ctx.dtype = d_idx;
+				r_dt += m(dfn, MK_RESIST, &dt_ctx);
+			}
+			return fmax_(0.0, r_dt - kResCapPts);
+		};
+		if (dt >= 0) {
+			return calc_one(dt);
+		}
+		double sum = 0.0;
+		for (int d_idx = 0; d_idx < k.ndt; d_idx++) {
+			if (d_idx == k.dt_soul || d_idx == k.dt_elem) {
+				continue;
+			}
+			sum += calc_one(d_idx);
+		}
+		return sum;
+	}
+
 	double layers_m(Side &s, const ArtDef *art, const Context *ctx = nullptr) {
 		double mm = art != nullptr ? art->m_mult : 1.0;
 		int seal = (st(s, k.sid_sealed) > 0.0) ? at_checked(s.sts, static_cast<size_t>(k.sid_sealed)).layer : -1;
@@ -1553,6 +1596,27 @@ public:
 				s.hp -= amt;
 				side(inj.src_idx).dealt += amt;
 				note_dmg(s, 0);
+			}
+		}
+
+		// Sprint 3 (C14): Damage stagger pool drains smoothly across 4 pulses (4.0s).
+		if (s.stagger_pool > 1e-12) {
+			double tick_amt = s.stagger_buckets[0];
+			s.stagger_buckets[0] = s.stagger_buckets[1];
+			s.stagger_buckets[1] = s.stagger_buckets[2];
+			s.stagger_buckets[2] = s.stagger_buckets[3];
+			s.stagger_buckets[3] = 0.0;
+			s.stagger_pool = s.stagger_buckets[0] + s.stagger_buckets[1] + s.stagger_buckets[2] + s.stagger_buckets[3];
+			if (s.stagger_pool <= 1e-12) {
+				s.stagger_pool = 0.0;
+			}
+			if (tick_amt > 0.0) {
+				s.hp -= tick_amt;
+				foe_of(s).dealt += tick_amt;
+				note_dmg(s, 0);
+				if (!s.crossed && s.hp <= k.broken_threshold * s.hp_max) {
+					check_cross(s, Context{});
+				}
 			}
 		}
 
@@ -2432,15 +2496,33 @@ public:
 	}
 
 	bool stance_is_composed(const Side &s) const {
-		return s.state_idx >= 0 && at_checked(s.p->states, static_cast<size_t>(s.state_idx)).is_composed;
+		for (int i = 0; i < s.n_active_states; i++) {
+			int idx = s.active_states[i];
+			if (idx >= 0 && at_checked(s.p->states, static_cast<size_t>(idx)).is_composed) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	bool stance_is_pressing(const Side &s) const {
-		return s.state_idx >= 0 && at_checked(s.p->states, static_cast<size_t>(s.state_idx)).is_pressing;
+		for (int i = 0; i < s.n_active_states; i++) {
+			int idx = s.active_states[i];
+			if (idx >= 0 && at_checked(s.p->states, static_cast<size_t>(idx)).is_pressing) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	bool stance_is_field(const Side &s) const {
-		return s.state_idx >= 0 && at_checked(s.p->states, static_cast<size_t>(s.state_idx)).is_field;
+		for (int i = 0; i < s.n_active_states; i++) {
+			int idx = s.active_states[i];
+			if (idx >= 0 && at_checked(s.p->states, static_cast<size_t>(idx)).is_field) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	bool is_composed(const Side &s) const {
@@ -2691,14 +2773,21 @@ public:
 			if (stopped || (held && (slot_art.c != 0.0 || slot_art.soul_pct != 0.0 || slot_art.soul_part != 0.0))) {
 				continue;
 			}
-			const std::vector<uint64_t> *sup = nullptr;
-			if (s.state_idx >= 0) {
-				const StateDef &sd = at_checked(p.states, static_cast<size_t>(s.state_idx));
-				if (!sd.suppress_art_hashes.empty()) {
-					sup = &sd.suppress_art_hashes;
+			bool art_suppressed = false;
+			for (int si = 0; si < s.n_active_states; si++) {
+				int sidx = s.active_states[si];
+				if (sidx < 0) {
+					continue;
+				}
+				const StateDef &sd = at_checked(p.states, static_cast<size_t>(sidx));
+				if (!sd.suppress_art_hashes.empty()
+						&& std::find(sd.suppress_art_hashes.begin(), sd.suppress_art_hashes.end(), slot_art.id_hash)
+								!= sd.suppress_art_hashes.end()) {
+					art_suppressed = true;
+					break;
 				}
 			}
-			if (sup != nullptr && std::find(sup->begin(), sup->end(), slot_art.id_hash) != sup->end()) {
+			if (art_suppressed) {
 				continue;
 			}
 			if (!slot_art.tags.empty() && st(s, k.sid_silence) > 0.0) {
@@ -2755,7 +2844,7 @@ public:
 				}
 			}
 			// 0.4 AI Guard: hold toggle-exit stances until breakpoint or >= 6s elapsed
-			if (slot_art.id_hash == kDeepLakeHash && s.state_hash == kDeepLakeStateHash) {
+			if (slot_art.id_hash == kDeepLakeHash && s.has_active_state_hash(kDeepLakeStateHash)) {
 				bool deep_ready = (get_live_counter_val(s, kTideHash) >= 5.0)
 						|| (k.el_water >= 0 && EffectRunner::count_buffs(s, k.el_water) >= 6.0)
 						|| (s.hp <= 0.5 * s.hp_max) || ((t - s.state_since) >= 6000);
@@ -2763,7 +2852,7 @@ public:
 					continue;
 				}
 			}
-			if (slot_art.id_hash == kMarchingDirgeHash && s.state_hash == kMarchStateHash) {
+			if (slot_art.id_hash == kMarchingDirgeHash && s.has_active_state_hash(kMarchStateHash)) {
 				bool march_ready = (get_live_counter_val(s, kMeasureHash) >= 4.0) || ((t - s.state_since) >= 6000);
 				if (!march_ready) {
 					continue;
@@ -2788,7 +2877,17 @@ public:
 					continue;
 				}
 			}
-			int state_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
+			int state_ov_el = -1;
+			for (int si = s.n_active_states - 1; si >= 0; si--) {
+				int sidx = s.active_states[si];
+				if (sidx >= 0) {
+					int ov = at_checked(p.states, static_cast<size_t>(sidx)).override_element;
+					if (ov >= 0) {
+						state_ov_el = ov;
+						break;
+					}
+				}
+			}
 			ArtDef pay_art_storage;
 			const ArtDef *pay_art_ptr = &slot_art;
 			if (state_ov_el >= 0 && slot_art.element != state_ov_el) {
@@ -2864,7 +2963,17 @@ public:
 				art_ptr = &shaped_storage;
 			}
 			const bool swapped_in_shape = (at_checked(loadout_gen, static_cast<size_t>(s.idx)) != iter_loadout_gen);
-			int post_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
+			int post_ov_el = -1;
+			for (int si = s.n_active_states - 1; si >= 0; si--) {
+				int sidx = s.active_states[si];
+				if (sidx >= 0) {
+					int ov = at_checked(p.states, static_cast<size_t>(sidx)).override_element;
+					if (ov >= 0) {
+						post_ov_el = ov;
+						break;
+					}
+				}
+			}
 			if (post_ov_el >= 0 && art_ptr->element != post_ov_el) {
 				if (art_ptr == &base_art) {
 					shaped_storage = base_art.copy_for_firing();
@@ -3595,7 +3704,9 @@ public:
 			}
 		}
 		bool is_crit = false;
-		if (kind != HK_COMPANION && !trig) {
+		bool trig_crit_ok = trig && am && may_mod(att, MK_TRIGGER_CAN_CRIT)
+				&& m(att, MK_TRIGGER_CAN_CRIT, ctx_p) > 0.0;
+		if (kind != HK_COMPANION && (!trig || trig_crit_ok)) {
 			double ch = crit_chance(att, dfn, ctx_p);
 			if (am && m(att, MK_COUNTED_CRIT, nullptr) > 0.0) {
 				att.crit_meter += static_cast<int64_t>(std::floor(fmax_(0.0, ch) * 1000.0 + 0.5));
@@ -3619,6 +3730,16 @@ public:
 		bool phys = dtype == k.dt_phys;
 		double more = 1.0 + bsum(att, B_DMG) + (phys ? (bsum(att, B_DMG_PHYS) + dsum(dfn, D_PHYS_TAKEN)) : 0.0);
 		more *= 1.0 + (am ? m(att, MK_DMG_MORE, ctx_p) : 0.0);
+		// Sprint 3 (C13 Spiritual Aid): scale player arts by fraction of companion_power.
+		if (kind != HK_COMPANION && am && may_mod(att, MK_COMPANION_TO_PLAYER_PCT)) {
+			double share = fmax_(0.0, m(att, MK_COMPANION_TO_PLAYER_PCT, ctx_p));
+			if (share > 0.0) {
+				double cp = fmax_(0.0, m(att, MK_COMPANION_POWER, nullptr)) / 100.0;
+				if (cp > 0.0) {
+					more *= 1.0 + share * cp;
+				}
+			}
+		}
 		if (att.held_rest_active_bonus != 0.0) {
 			more *= 1.0 + att.held_rest_active_bonus;
 		}
@@ -3747,6 +3868,26 @@ public:
 		} else {
 			dealt = defend_ctx(att, dfn, d, dtype, art, ctx, false, is_comp);
 		}
+		// Sprint 3 (C16 Untaught Root Surge): grant extra elemental damage of untaught variant root on physical hits.
+		if (att.p->untaught_variant_elem >= 0 && dtype == k.dt_phys && kind != HK_COMPANION && am
+				&& may_mod(att, MK_UNTAUGHT_VARIANT_EXTRA)) {
+			double ex_sh = fmax_(0.0, m(att, MK_UNTAUGHT_VARIANT_EXTRA, ctx_p));
+			if (ex_sh > 0.0) {
+				int ex_dt = at_checked(k.elem_dt, static_cast<size_t>(att.p->untaught_variant_elem));
+				if (ex_dt >= 0) {
+					Context ex_ctx = fx ? ctx : Context{};
+					if (fx) {
+						ex_ctx.dtype = ex_dt;
+						ex_ctx.element = att.p->untaught_variant_elem;
+						ex_ctx.has_element = true;
+					}
+					if (pass_shields) {
+						ex_ctx.pass_shields = true;
+					}
+					dealt += defend_ctx(att, dfn, d * ex_sh, ex_dt, art, ex_ctx, false, is_comp);
+				}
+			}
+		}
 		if (soul_d != 0.0) {
 			double sr = soul_res(att, dfn);
 			double sd = sr >= 0.0 ? soul_d / (1.0 + sr / 100.0) : soul_d * (1.0 + std::fabs(sr) / 100.0);
@@ -3844,6 +3985,21 @@ public:
 					dfn.hp += (dealt - cap_hp);
 					dealt = cap_hp;
 				}
+			}
+		}
+		// Sprint 3 (C14 Blood-Debt Petrification): deflect share of direct hit damage into a 4.0s stagger DoT pool.
+		if (dealt > 0.0 && dm && may_mod(dfn, MK_DAMAGE_STAGGER_PCT)) {
+			double stag_sh = fmin_(0.75, fmax_(0.0, m(dfn, MK_DAMAGE_STAGGER_PCT, ctx_p)));
+			if (stag_sh > 0.0) {
+				double stag = dealt * stag_sh;
+				dfn.hp += stag;
+				dealt -= stag;
+				double quarter = stag * 0.25;
+				dfn.stagger_buckets[0] += quarter;
+				dfn.stagger_buckets[1] += quarter;
+				dfn.stagger_buckets[2] += quarter;
+				dfn.stagger_buckets[3] += quarter;
+				dfn.stagger_pool += stag;
 			}
 		}
 		if (dealt > 0.0) {
@@ -5602,10 +5758,23 @@ private:
 		s.live_mask_ver = -1;
 		s.has_cur_ev = false;
 		s.last_art = -1;
-		s.state_idx = p.state_start_idx;
-		s.state_hash = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).id_hash
-										  : EMPTY_STR_HASH;
+		s.clear_active_states(0);
+		if (!p.state_start_indices.empty()) {
+			for (int sidx : p.state_start_indices) {
+				s.enter_state(sidx, false, 0);
+			}
+		} else if (p.state_start_idx >= 0) {
+			s.enter_state(p.state_start_idx, false, 0);
+		}
 		s.state_since = 0;
+		s.stagger_pool = 0.0;
+		s.stagger_buckets[0] = 0.0;
+		s.stagger_buckets[1] = 0.0;
+		s.stagger_buckets[2] = 0.0;
+		s.stagger_buckets[3] = 0.0;
+		s.in_foe_debuff_read = false;
+		s.in_art_speed_deficit_read = false;
+		s.in_overcap_res_read = false;
 		s.refusals_left = p.refusals;
 		s.reflected = false;
 		s.crit_meter = 0;

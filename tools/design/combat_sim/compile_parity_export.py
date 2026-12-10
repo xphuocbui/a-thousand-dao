@@ -151,6 +151,8 @@ def _sync_library_from_shipped():
             cit["effects"] = copy.deepcopy(lit.get("effects", []))
             if "art_tags" in lit:
                 cit["arts"] = [{"tags": list(t)} for t in lit.get("art_tags", [])]
+            if "wards" in lit:
+                cit["wards"] = copy.deepcopy(lit.get("wards", []))
             if role and not (bases.get(cit.get("base"), {}).get("roles") or []):
                 cit["base"] = role_base
         else:
@@ -161,7 +163,7 @@ def _sync_library_from_shipped():
                 "modifiers": copy.deepcopy(lit.get("modifiers", [])),
                 "effects": copy.deepcopy(lit.get("effects", [])),
                 "arts": [{"tags": list(t)} for t in lit.get("art_tags", [])],
-                "wards": [],
+                "wards": copy.deepcopy(lit.get("wards", [])),
                 "reserve_arts": copy.deepcopy(lit.get("reserve_arts", [])),
             }
     _LIB_SYNCED = True
@@ -182,6 +184,16 @@ def compile_case(inp):
     rec = dataclasses.asdict(b)
     if getattr(b, "diagram_always", False):
         rec["diagram_always"] = True
+    if getattr(b, "weapon_count", 0):
+        rec["weapon_count"] = int(b.weapon_count)
+    if getattr(b, "sword_count", 0):
+        rec["sword_count"] = int(b.sword_count)
+    if getattr(b, "incomplete_sets", 0):
+        rec["incomplete_sets"] = int(b.incomplete_sets)
+    if getattr(b, "qi_max_bonus_pct", 0.0) > 0.0:
+        rec["qi_max_bonus_pct"] = float(b.qi_max_bonus_pct)
+    if getattr(b, "untaught_variant_elem", ""):
+        rec["untaught_variant_elem"] = str(b.untaught_variant_elem)
     for late, dv in (("pill", {}), ("tech_layers", {}), ("meters", {}), ("phu_bao", {}), ("life", {}), ("alt_arts", [])):   # fields added later stay out at their default
         if rec.get(late) == dv:
             rec.pop(late, None)

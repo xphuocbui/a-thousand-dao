@@ -342,6 +342,14 @@ const CANONICAL_READABLES := {
 	"ward_peak": true,
 	"ward_of_peak": true,
 	"divine_sense_lead": true,
+	"weapon_count": true,
+	"sword_count": true,
+	"active_art_count": true,
+	"art_speed_deficit": true,
+	"overcap_res": true,
+	"qi_max_bonus_pct": true,
+	"incomplete_sets": true,
+	"untaught_variant": true,
 	# Parameterized side readables
 	"tech_layer": true,
 	"layer": true,
@@ -469,6 +477,13 @@ const CANONICAL_MOD_KEYS := {
 	"snap_cd_to_pulse": true,
 	"cost_over_pulse": true,
 	"leech_on_ticks": true,
+	"foe_debuff_as_own_buff": true,
+	"companion_to_player_pct": true,
+	"untaught_variant_extra": true,
+	"disable_full_set": true,
+	"protect_counter": true,
+	"damage_stagger_pct": true,
+	"trigger_can_crit": true,
 }
 
 ## Non-stat filter/metadata keys allowed inside a "mod" action's arg dictionary.
@@ -590,6 +605,11 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 	d["has_batch_ended_listener"] = p.listeners.has("batch_ended")
 	d["refusals"] = p.refusals
 	d["max_art_slots"] = p.max_art_slots
+	d["weapon_count"] = p.weapon_count
+	d["sword_count"] = p.sword_count
+	d["incomplete_sets"] = p.incomplete_sets
+	d["qi_max_bonus_pct"] = p.qi_max_bonus_pct
+	d["untaught_variant_elem"] = p.untaught_variant_elem
 	# Prepared pill (world-depth Stage 5, smoke only): {} when absent, else {element, grade, fail}.
 	var pill_out: Dictionary = {}
 	if not p.pill.is_empty():
@@ -650,12 +670,19 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 		var ov_el: String = str(st.get("override_element", ""))
 		if ov_el != "" and not CombatConstants.ELEMENT_SET.has(ov_el):
 			return {"refused": "state %s: unknown override_element %s" % [sid, ov_el]}
-		states_dict[sid] = {
+		var st_out: Dictionary = {
 			"mods": mods_out,
 			"suppress": _str_list(st.get("suppress")),
 			"tags": _str_list(st.get("tags"), true),
-			"override_element": ov_el
+			"override_element": ov_el,
+			"start": bool(st.get("start", false)),
 		}
+		var sg: String = str(st.get("stance_group", ""))
+		if sg != "":
+			st_out["stance_group"] = sg
+		if st.has("coexists_with") and st.get("coexists_with") != null:
+			st_out["coexists_with"] = _to_plain_variant(st.get("coexists_with"))
+		states_dict[sid] = st_out
 	if p.state_start != "" and not states_dict.has(p.state_start):
 		return {"refused": "unknown state_start %s" % p.state_start}
 	d["states"] = states_dict
@@ -1603,6 +1630,14 @@ static func _validate_read(k: CombatConstants, r: EffectDef.ReadDef) -> String:
 		return "unknown layer read %s" % r.param
 	if (r.key == "has_tag" or r.key == "life") and r.param == "":
 		return "missing param for %s" % r.key
+	if (
+		r.key == "overcap_res"
+		and r.param != ""
+		and r.param != "all"
+		and not (r.param in CombatConstants.DTYPES)
+		and not CombatConstants.ELEMENT_SET.has(r.param)
+	):
+		return "unknown overcap_res param %s" % r.param
 	return ""
 
 

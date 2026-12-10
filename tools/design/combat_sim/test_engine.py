@@ -2728,7 +2728,7 @@ def t_m2_nb_004_standalone_beast_compile_parity():
     with open(os.path.join(assets_dir, "world_history.json"), encoding="utf-8") as fh:
         wh = json.load(fh)
     beasts = wh.get("beasts", [])
-    check("m2-nb-004 AC-3: world_history.json has all 21 authored beasts", len(beasts) == 21, "got=%d" % len(beasts))
+    check("m2-nb-004 AC-3: world_history.json has all 36 authored beasts", len(beasts) == 36, "got=%d" % len(beasts))
 
     allowed_bfc_keys = {
         "name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "purity", "effects", "stage_mult",

@@ -513,6 +513,15 @@ Dictionary FightProbe::get_side_state(int si) {
 	d["refusals_left"] = s.refusals_left;
 	d["reflected"] = s.reflected;
 	d["state"] = s.state_idx >= 0 ? probe_to_utf8(s.p->states[static_cast<size_t>(s.state_idx)].id) : String();
+	Array active_states;
+	for (int si = 0; si < s.n_active_states; si++) {
+		int sidx = s.active_states[si];
+		if (sidx >= 0 && static_cast<size_t>(sidx) < s.p->states.size()) {
+			active_states.push_back(probe_to_utf8(s.p->states[static_cast<size_t>(sidx)].id));
+		}
+	}
+	d["active_states"] = active_states;
+	d["stagger_pool"] = s.stagger_pool;
 	d["state_since"] = s.state_since;
 	d["pill_used"] = s.pill_used;
 	d["pills_left"] = s.pills_left;

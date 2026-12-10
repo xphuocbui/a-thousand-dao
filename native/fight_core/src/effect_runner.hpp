@@ -389,6 +389,14 @@ enum ModKeyId {
 	MK_SNAP_CD_TO_PULSE,
 	MK_COST_OVER_PULSE,
 	MK_LEECH_ON_TICKS,
+	// Sprint 3 Wave 1 shared engine hooks
+	MK_FOE_DEBUFF_AS_OWN_BUFF,
+	MK_COMPANION_TO_PLAYER_PCT,
+	MK_UNTAUGHT_VARIANT_EXTRA,
+	MK_DISABLE_FULL_SET,
+	MK_PROTECT_COUNTER,
+	MK_DAMAGE_STAGGER_PCT,
+	MK_TRIGGER_CAN_CRIT,
 	MK_COUNT
 };
 static_assert(MK_COUNT <= 128, "ModKeyId must fit in uint64_t[2] bitmask");
@@ -441,7 +449,16 @@ enum ReadKeyId {
 	RK_LAYER,
 	RK_HAS_TAG,
 	RK_LIFE,
-	RK_DIVINE_SENSE_LEAD
+	RK_DIVINE_SENSE_LEAD,
+	// Sprint 3 Wave 1 shared engine hooks
+	RK_WEAPON_COUNT,
+	RK_SWORD_COUNT,
+	RK_ACTIVE_ART_COUNT,
+	RK_ART_SPEED_DEFICIT,
+	RK_OVERCAP_RES,
+	RK_QI_MAX_BONUS_PCT,
+	RK_INCOMPLETE_SETS,
+	RK_UNTAUGHT_VARIANT
 };
 
 enum EventFieldId {
@@ -692,6 +709,7 @@ struct ReadDef {
 	bool lost_last_hp = true; // true: hp, false: qi
 	int layer_idx = -1;       // 0..4 for RK_LAYER (L1..L5)
 	int32_t life_key = 0;     // fnv1a_32 key for RK_LIFE
+	int dt = -1;              // damage type index for RK_OVERCAP_RES (-1 = total across non-soul/non-elem dtypes)
 };
 
 struct CondDef {
@@ -881,6 +899,7 @@ struct EffectDef {
 	EventId held_until = EV_ALWAYS;
 	double held_cap = -1.0;
 	bool is_down_special = false; // true if any action is refuse_down or last_act (skipped in EffectRunner::fire on EV_DOWN)
+	bool is_full_set_bonus = false; // Sprint 3 C5: true for set:<id>:full effects (suppressed by MK_DISABLE_FULL_SET)
 	std::vector<ActionDef> actions;
 	uint64_t bank_mod_mask[2] = { 0ULL, 0ULL }; // bitmask of ModKeyIds modified by this effect's V_MOD actions
 };
@@ -896,6 +915,35 @@ struct StateDef {
 	bool is_pressing = false;
 	bool is_field = false;
 	int override_element = -1; // R29: optional element index overriding art element while state is active
+	// Sprint 3 E5: multi-stance coexistence policy
+	std::vector<uint64_t> coexists_with_hashes;
+	bool coexists_any = false;
+	uint64_t stance_group_hash = 0ULL;
+
+	bool can_coexist_with(const StateDef &other) const {
+		if (stance_group_hash != 0ULL && other.stance_group_hash != 0ULL
+				&& stance_group_hash == other.stance_group_hash) {
+			return false;
+		}
+		if (coexists_any || other.coexists_any) {
+			return true;
+		}
+		for (uint64_t h : coexists_with_hashes) {
+			if (h == other.id_hash) {
+				return true;
+			}
+		}
+		for (uint64_t h : other.coexists_with_hashes) {
+			if (h == id_hash) {
+				return true;
+			}
+		}
+		if (stance_group_hash != 0ULL && other.stance_group_hash != 0ULL
+				&& stance_group_hash != other.stance_group_hash) {
+			return true;
+		}
+		return false;
+	}
 };
 
 struct CullEntry {
@@ -1037,6 +1085,13 @@ struct EffectRunner {
 		return id_hash == kHandleDamaging || id_hash == kHandleLoseOrder || id_hash == kRemnantBroken
 				|| id_hash == kCounterweightPanClear || id_hash == kServeTermHit || id_hash == kServeTermEvaded
 				|| id_hash == kNotADropSpend || id_hash == kNotADropMark || id_hash == kScabbardMark;
+	}
+
+	// Sprint 3 C7 (Unbroken Cadence): cross-[song] musical sequence reset effects guarded by MK_PROTECT_COUNTER.
+	static bool is_musical_sequence_reset_effect(uint64_t id_hash) {
+		static const uint64_t kRemnantBroken = fnv1a_64("remnant-broken");
+		static const uint64_t kNineShaoSongInterrupt = fnv1a_64("nineshao-song-interrupt");
+		return id_hash == kRemnantBroken || id_hash == kNineShaoSongInterrupt;
 	}
 
 	// 0.4 Next-hit empower charge protection:
@@ -1268,8 +1323,41 @@ struct EffectRunner {
 				return x.qi / f.qi_max(x);
 			case RK_QI_MISSING_SHARE:
 				return 1.0 - x.qi / f.qi_max(x);
-			case RK_BUFF:
-				return count_buffs(x, r.el);
+			case RK_BUFF: {
+				double tot = count_buffs(x, r.el);
+				// Sprint 3 C2 (Petrified Heartwood): count share of foe debuffs as own buffs with non-recursive guard
+				if (!x.in_foe_debuff_read && f.has_mods(x) && f.may_mod(x, MK_FOE_DEBUFF_AS_OWN_BUFF)) {
+					x.in_foe_debuff_read = true;
+					Context bctx;
+					bctx.element = r.el;
+					bctx.has_element = true;
+					bctx.kind = CK_BUFF;
+					double share = fmax_(0.0, f.m(x, MK_FOE_DEBUFF_AS_OWN_BUFF, &bctx));
+					if (share > 0.0) {
+						SideT &foe_x = f.foe_of(x);
+						double foe_deb = count_batches(foe_x.debuffs, r.el);
+						if (x.p->has_alias) {
+							for (int src_el = 0; src_el < f.k.nel; src_el++) {
+								if (src_el == r.el) {
+									continue;
+								}
+								const auto &al = at_checked(x.p->alias, static_cast<size_t>(src_el));
+								for (int el2 : al) {
+									if (el2 == r.el) {
+										foe_deb += count_batches(foe_x.debuffs, src_el);
+										break;
+									}
+								}
+							}
+						}
+						if (foe_deb > 0.0) {
+							tot += std::floor(share * foe_deb + 1e-9);
+						}
+					}
+					x.in_foe_debuff_read = false;
+				}
+				return tot;
+			}
 			case RK_DEBUFF:
 				return count_batches(x.debuffs, r.el);
 			case RK_STATUS:
@@ -1387,9 +1475,9 @@ struct EffectRunner {
 			case RK_HP_MAX_LEAD:
 				return fmax_(0.0, x.hp_max / f.foe_of(x).hp_max - 1.0);
 			case RK_STATE_ANY:
-				return x.state_idx >= 0 ? 1.0 : 0.0;
+				return x.n_active_states > 0 ? 1.0 : 0.0;
 			case RK_STATE:
-				return x.state_hash == r.str_hash ? 1.0 : 0.0;
+				return x.has_active_state_hash(r.str_hash) ? 1.0 : 0.0;
 			case RK_BUFF_ELEMENTS: {
 				uint32_t seen = 0u;
 				int cnt = 0;
@@ -1488,6 +1576,50 @@ struct EffectRunner {
 				double foe_ds = foe_x.p->divine_sense * (1.0 - foe_x.ts_spent);
 				return foe_ds > 0.0 ? (own_ds / foe_ds - 1.0) : (own_ds > 0.0 ? 1e9 : 0.0);
 			}
+			case RK_WEAPON_COUNT:
+				return static_cast<double>(x.p->weapon_count);
+			case RK_SWORD_COUNT:
+				return static_cast<double>(x.p->sword_count);
+			case RK_ACTIVE_ART_COUNT: {
+				const auto &xarts = x.arts();
+				int cnt = 0;
+				for (size_t i = 0; i < xarts.size(); i++) {
+					if (i < x.art_removed.size() && x.art_removed[i] != 0) {
+						continue;
+					}
+					if (!xarts[i].is_common_rolled) {
+						cnt++;
+					}
+				}
+				return static_cast<double>(cnt);
+			}
+			case RK_ART_SPEED_DEFICIT: {
+				if (x.in_art_speed_deficit_read) {
+					return 0.0;
+				}
+				x.in_art_speed_deficit_read = true;
+				double spd_pct = x.p->art_speed_pct + (f.has_mods(x) ? f.m(x, MK_ART_SPEED, nullptr) : 0.0)
+						+ f.speed_buff_pct(x) - f.status_art_speed_down(x) * 100.0;
+				x.in_art_speed_deficit_read = false;
+				return fmin_(0.40, fmax_(0.0, -spd_pct / 100.0));
+			}
+			case RK_OVERCAP_RES: {
+				if (x.in_overcap_res_read) {
+					return 0.0;
+				}
+				x.in_overcap_res_read = true;
+				double ov_r = f.overcap_res(x, r.dt);
+				x.in_overcap_res_read = false;
+				return ov_r;
+			}
+			case RK_QI_MAX_BONUS_PCT:
+				return fmin_(1.50, fmax_(0.0, x.p->qi_max_bonus_pct + f.qi_max_buff_share(x)));
+			case RK_INCOMPLETE_SETS: {
+				int inc = x.p->incomplete_sets;
+				return static_cast<double>(inc < 0 ? 0 : (inc > 3 ? 3 : inc));
+			}
+			case RK_UNTAUGHT_VARIANT:
+				return x.p->untaught_variant_elem >= 0 ? 1.0 : 0.0;
 			default:
 				return 0.0;
 		}
@@ -1553,18 +1685,23 @@ struct EffectRunner {
 		}
 		bool suppress_cond_l5 = (key == MK_L5 && f.may_mod(s, MK_NO_CONDITIONAL_L5)
 				&& mod(f, s, MK_NO_CONDITIONAL_L5, nullptr) > 0.0);
+		bool disable_full_set = (key != MK_DISABLE_FULL_SET && s.p->has_full_set_bonus
+				&& f.may_mod(s, MK_DISABLE_FULL_SET) && mod(f, s, MK_DISABLE_FULL_SET, nullptr) > 0.0);
 		double tot = 0.0;
 		if (!always.empty()) {
 			const ModSplitMeta &sp = at_checked(s.p->always_splits, static_cast<size_t>(key));
-			if (sp.all_unfiltered_fixed) {
+			if (!disable_full_set && sp.all_unfiltered_fixed) {
 				tot = sp.unfiltered_sum;
-			} else if (ctx == nullptr && sp.all_fixed) {
+			} else if (!disable_full_set && ctx == nullptr && sp.all_fixed) {
 				tot = sp.null_ctx_sum;
 			} else {
 				const size_t nf = static_cast<size_t>(sp.n_fixed);
 				for (size_t i = 0; i < nf; i++) {
 					const AlwaysModEntry &entry = always[i];
 					const EffectDef &e = at_checked(s.p->effects, entry.eff_idx);
+					if (disable_full_set && e.is_full_set_bonus) {
+						continue;
+					}
 					const ActionDef &a = at_checked(e.actions, entry.act_idx);
 					if (matches(f.k, a.mod_filt, ctx)) {
 						tot += entry.val * 1.0;
@@ -1575,6 +1712,9 @@ struct EffectRunner {
 					for (size_t i = nf; i < always.size(); i++) {
 						const AlwaysModEntry &entry = always[i];
 						const EffectDef &e = at_checked(s.p->effects, entry.eff_idx);
+						if (disable_full_set && e.is_full_set_bonus) {
+							continue;
+						}
 						if (skip_cheap_emp && is_cheap_rolled_empower_mod_effect(e.id_hash)) {
 							continue;
 						}
@@ -1597,20 +1737,26 @@ struct EffectRunner {
 				}
 			}
 		}
-		if (s.state_idx >= 0) {
-			const StateDef &sd = at_checked(s.p->states, static_cast<size_t>(s.state_idx));
+		if (s.n_active_states > 0) {
 			const uint64_t bit = uint64_t(1) << (static_cast<int>(key) & 63);
 			const int w = static_cast<int>(key) >> 6;
-			if ((sd.mod_mask[w] & bit) != 0ULL) {
-				for (const ModKV &kv : sd.mods) {
-					if (kv.key == key) {
-						double v = kv.val;
-						// Unmoved Stance: a stance's speed penalties do not apply
-						if (!(v < 0.0 && (key == MK_ART_SPEED || key == MK_BASIC_SPEED)
-								&& f.m(s, MK_UNMOVED, nullptr) > 0.0)) {
-							tot += v;
+			for (int si = 0; si < s.n_active_states; si++) {
+				const int st_idx = s.active_states[si];
+				if (st_idx < 0) {
+					continue;
+				}
+				const StateDef &sd = at_checked(s.p->states, static_cast<size_t>(st_idx));
+				if ((sd.mod_mask[w] & bit) != 0ULL) {
+					for (const ModKV &kv : sd.mods) {
+						if (kv.key == key) {
+							double v = kv.val;
+							// Unmoved Stance: a stance's speed penalties do not apply
+							if (!(v < 0.0 && (key == MK_ART_SPEED || key == MK_BASIC_SPEED)
+									&& f.m(s, MK_UNMOVED, nullptr) > 0.0)) {
+								tot += v;
+							}
+							break;
 						}
-						break;
 					}
 				}
 			}
@@ -1757,8 +1903,18 @@ struct EffectRunner {
 			if (is_down && e.is_down_special) {
 				continue;
 			}
+			// Sprint 3 C5: MK_DISABLE_FULL_SET suppresses set:<id>:full effects
+			if (e.is_full_set_bonus && f.may_mod(s, MK_DISABLE_FULL_SET) && f.m(s, MK_DISABLE_FULL_SET, nullptr) > 0.0) {
+				continue;
+			}
 			// 0.2 Counter-safe rolled common weapons & 0.4 cheap-rolled empower charge protection
 			if (ev.is_common_rolled && is_counter_safe_exempt_effect(e.id_hash)) {
+				continue;
+			}
+			// Sprint 3 C7 (Unbroken Cadence): MK_PROTECT_COUNTER shields musical sequence counters from cross-[song] resets
+			if (ev_id == EV_ART_FIRED && f.may_mod(s, MK_PROTECT_COUNTER)
+					&& is_musical_sequence_reset_effect(e.id_hash)
+					&& f.m(s, MK_PROTECT_COUNTER, &ev) > 0.0) {
 				continue;
 			}
 			if (ev.is_cheap_rolled && s.has_non_rolled_payoff && is_cheap_rolled_empower_spend_effect(e.id_hash)) {
@@ -1863,7 +2019,17 @@ struct EffectRunner {
 				case V_GAIN_QI: {
 					double base_q = a.of_amount ? ev.amount : f.qi_max(s);
 					double amt_q = a.share * base_q * n;
-					s.qi = fmin_(f.qi_use(s), s.qi + amt_q);
+					double q_cap = f.qi_use(s);
+					double room = fmax_(0.0, q_cap - s.qi);
+					s.qi = fmin_(q_cap, s.qi + amt_q);
+					// Sprint 3 E1/C11/C12: emit EV_OVERFLOW on Qi gain exceeding max usable Qi
+					if (amt_q > room && f.listens(s, EV_OVERFLOW)) {
+						double ov_q = amt_q - room;
+						Context oev;
+						oev.amount = ov_q;
+						oev.share = ov_q / f.qi_max(s);
+						f.fire_event(s, EV_OVERFLOW, oev);
+					}
 					break;
 				}
 				case V_HEAL: {
@@ -2019,6 +2185,17 @@ struct EffectRunner {
 					break;
 				}
 				case V_COUNTER: {
+					// Sprint 3 C7: MK_PROTECT_COUNTER blocks cross-[song] sequence counter resets to 0
+					if (!a.side_foe && a.has_set && a.set_val == 0.0 && e.on == EV_ART_FIRED
+							&& (e.filter.has_not_art_id || is_musical_sequence_reset_effect(e.id_hash))
+							&& f.may_mod(s, MK_PROTECT_COUNTER)) {
+						static const uint64_t kRemnantMovementHash = fnv1a_64("remnant_movement");
+						static const uint64_t kShaoMovementHash = fnv1a_64("shao_movement");
+						if ((a.cid_hash == kRemnantMovementHash || a.cid_hash == kShaoMovementHash)
+								&& f.m(s, MK_PROTECT_COUNTER, &ev) > 0.0) {
+							break;
+						}
+					}
 					SideT &tgt_c = a.side_foe ? o : s;
 					auto apply_one = [&](int ci_idx) {
 						const CounterDef &cdef = at_checked(tgt_c.p->counter_defs, static_cast<size_t>(ci_idx));
@@ -2166,14 +2343,7 @@ struct EffectRunner {
 					break;
 				}
 				case V_STATE: {
-					int new_idx = (a.state_toggle && s.state_idx == a.state_idx) ? -1 : a.state_idx;
-					if (new_idx != s.state_idx) {
-						s.state_since = f.t;
-					}
-					s.state_idx = new_idx;
-					s.state_hash = (new_idx >= 0) ? at_checked(s.p->states, static_cast<size_t>(new_idx)).id_hash
-												  : EMPTY_STR_HASH;
-					s.mods_ver += 1;
+					s.enter_state(a.state_idx, a.state_toggle, f.t);
 					break;
 				}
 				case V_SUMMON: {
@@ -2416,8 +2586,37 @@ struct EffectRunner {
 						Context rctx;
 						rctx.dtype = a.dtype;
 						rctx.kind = CK_TRIGGER;
+						rctx.add_tag(k.tag_trigger);
+						bool r_crit = false;
+						if (f.has_mods(s) && f.may_mod(s, MK_TRIGGER_CAN_CRIT)
+								&& f.m(s, MK_TRIGGER_CAN_CRIT, &rctx) > 0.0) {
+							double ch = f.crit_chance(s, o, &rctx);
+							if (f.m(s, MK_COUNTED_CRIT, nullptr) > 0.0) {
+								s.crit_meter += static_cast<int64_t>(std::floor(fmax_(0.0, ch) * 1000.0 + 0.5));
+								if (s.crit_meter >= 1000) {
+									s.crit_meter -= 1000;
+									r_crit = true;
+								}
+							} else {
+								r_crit = static_cast<double>(f.rng.randf()) < ch;
+							}
+							if (f.m(s, MK_SURE_CRIT, &rctx) > 0.0) {
+								r_crit = true;
+							}
+							if (r_crit) {
+								rctx.is_crit = true;
+								double cmult = s.p->crit_mult + f.m(s, MK_CRIT_MULT, &rctx) / 100.0
+										+ f.critdmg_taken_debuff(o);
+								amt_r *= cmult;
+							}
+						}
 						double got_r = f.defend_ctx(s, o, amt_r, a.dtype, nullptr, rctx, false, false);
 						s.dealt += got_r;
+						if (r_crit && f.fx && f.depth < k.trig_depth) {
+							Context cev = rctx;
+							cev.amount = got_r;
+							fire(f, s, EV_CRIT, cev);
+						}
 						if (f.log_enabled) {
 							f.log_effect(LK_RETURN, s, "", { amt_r, got_r, o.hp, o.qi });
 						}
@@ -2459,8 +2658,37 @@ struct EffectRunner {
 						Context wctx;
 						wctx.dtype = a.dtype;
 						wctx.kind = CK_TRIGGER;
+						wctx.add_tag(k.tag_trigger);
+						bool w_crit = false;
+						if (f.has_mods(s) && f.may_mod(s, MK_TRIGGER_CAN_CRIT)
+								&& f.m(s, MK_TRIGGER_CAN_CRIT, &wctx) > 0.0) {
+							double ch = f.crit_chance(s, o, &wctx);
+							if (f.m(s, MK_COUNTED_CRIT, nullptr) > 0.0) {
+								s.crit_meter += static_cast<int64_t>(std::floor(fmax_(0.0, ch) * 1000.0 + 0.5));
+								if (s.crit_meter >= 1000) {
+									s.crit_meter -= 1000;
+									w_crit = true;
+								}
+							} else {
+								w_crit = static_cast<double>(f.rng.randf()) < ch;
+							}
+							if (f.m(s, MK_SURE_CRIT, &wctx) > 0.0) {
+								w_crit = true;
+							}
+							if (w_crit) {
+								wctx.is_crit = true;
+								double cmult = s.p->crit_mult + f.m(s, MK_CRIT_MULT, &wctx) / 100.0
+										+ f.critdmg_taken_debuff(o);
+								amt_w *= cmult;
+							}
+						}
 						double got_w = f.defend_ctx(s, o, amt_w, a.dtype, nullptr, wctx, false, false);
 						s.dealt += got_w;
+						if (w_crit && f.fx && f.depth < k.trig_depth) {
+							Context cev = wctx;
+							cev.amount = got_w;
+							fire(f, s, EV_CRIT, cev);
+						}
 					}
 					break;
 				}

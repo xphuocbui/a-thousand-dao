@@ -554,10 +554,26 @@ func _expand(src: Dictionary) -> Dictionary:
 						)
 					)
 				)
+	# Sprint 3 (C4/C5/D5): Compute weapon/sword counts and pre-detect disable_full_set before sets.
+	var wc := 0
+	var sc := 0
+	for iid in worn:
+		var it_c: Dictionary = _items.get(str(iid), {})
+		if str(it_c.get("role", "")) == "weapon":
+			wc += 1
+		for tags_row in it_c.get("art_tags", []):
+			if "sword" in Array(tags_row):
+				sc += 1
+				break
+	d["_weapon_count"] = wc
+	d["_sword_count"] = sc
+	var tree: Array = Array(d.get("tree_effects", [])).duplicate()
+	if not bool(d.get("_disable_full_set", false)):
+		if _effects_have_disable_full_set(effects) or _lib_names_disable_full_set(tree):
+			d["_disable_full_set"] = true
 	_add_sets(worn, d, effects, unmod, counters, states)
 	d.erase("items")
 	# the Đạo Đồ's held Effects by name (keystones and crown notables; ADR-0004 decision 3), as fight.py
-	var tree: Array = Array(d.get("tree_effects", [])).duplicate()
 	var on_sheet: bool = bool(d.get("tree_lines_on_sheet", false))
 	d.erase("tree_effects")
 	d.erase("tree_lines_on_sheet")
@@ -571,6 +587,13 @@ func _expand(src: Dictionary) -> Dictionary:
 		):
 			unmod.append("Đạo Đồ Effect %s: not in assets/data/combat_effects.json (not run)" % str(ef))
 	var pm: Dictionary = d.get("_pool_more", {})
+	var pool_pct_qi: float = 0.0
+	if d.get("_pool_pct") is Dictionary and (d._pool_pct as Dictionary).get("n_qi") is Array:
+		var nq_arr: Array = (d._pool_pct as Dictionary)["n_qi"] as Array
+		if nq_arr.size() >= 2:
+			pool_pct_qi = float(nq_arr[1])
+	var pool_more_qi: float = float(pm.get("n_qi", 1.0))
+	d["_qi_max_bonus_pct"] = maxf(0.0, (1.0 + pool_pct_qi / 100.0) * pool_more_qi - 1.0)
 	for f in pm:
 		d[f] = float(d.get(f, _file.n_body if str(f) == "n_body" else _file.n_qi)) * float(pm[f])
 	d.erase("_pool_more")
@@ -595,6 +618,15 @@ func _expand(src: Dictionary) -> Dictionary:
 			)
 		d["arts"] = kept
 	d.erase("_only_tag")
+	# Sprint 3 (C9/D8): Merge bridged out_of_fight life skills when not already supplied by Character sheet.
+	if d.get("_life_add") is Dictionary and not (d._life_add as Dictionary).is_empty():
+		var life_m: Dictionary = (d.get("life", {}) as Dictionary).duplicate() if d.get("life") is Dictionary else {}
+		for lk in d._life_add as Dictionary:
+			var lks: String = str(lk)
+			if not life_m.has(lks):
+				life_m[lks] = float((d._life_add as Dictionary)[lk])
+		d["life"] = life_m
+	d.erase("_life_add")
 	# Track C R8: pre-fight preparation choices (situation-gated)
 	if d.get("prep_choices") is Dictionary and not (d.prep_choices as Dictionary).is_empty():
 		_apply_prep_choices(d, effects, lib_done)
@@ -612,10 +644,11 @@ func _expand(src: Dictionary) -> Dictionary:
 	d["states"] = states
 	d["unmodelled"] = unmod
 	d.erase("_pool_pct")
+	d.erase("_disable_full_set")
 	return d
 
 
-static func _apply_art_tag_grants(d: Dictionary) -> void:
+func _apply_art_tag_grants(d: Dictionary) -> void:
 	var rules: Array = Array(d.get("_art_tag_grant", []))
 	if rules.is_empty():
 		return
@@ -635,7 +668,8 @@ static func _apply_art_tag_grants(d: Dictionary) -> void:
 				var if_tag: String = str(rule.get("if_tag", ""))
 				if if_tag == "":
 					continue
-				var matched: bool = (el == if_tag) or (if_tag in tags)
+				var if_el: String = str(_scope_el.get(if_tag, if_tag))
+				var matched: bool = (el == if_tag) or (el == if_el) or (if_tag in tags)
 				if not matched:
 					continue
 				for t_v in Array(rule.get("add_tags", [])):
@@ -647,6 +681,8 @@ static func _apply_art_tag_grants(d: Dictionary) -> void:
 					tags.append(ts)
 					changed = true
 				var also_el: String = str(rule.get("also_element", ""))
+				if also_el != "" and not CombatConstants.ELEMENT_SET.has(also_el) and _scope_el.has(also_el):
+					also_el = str(_scope_el[also_el])
 				if also_el != "" and CombatConstants.ELEMENT_SET.has(also_el):
 					if not (also_el in extra_els):
 						extra_els.append(also_el)
@@ -873,6 +909,18 @@ func build_counts(d: Dictionary) -> Dictionary:
 	var out: Dictionary = (d.get("counts", {}) as Dictionary).duplicate()
 	var arts: Array = d.get("arts", [])
 	var r: int = int(d.get("realm", 0))
+	if not out.has("weapon_count"):
+		out["weapon_count"] = int(d.get("_weapon_count", 0))
+	if not out.has("sword_count"):
+		out["sword_count"] = int(out["carried_sword"]) if out.has("carried_sword") else int(d.get("_sword_count", 0))
+	if not out.has("incomplete_sets"):
+		out["incomplete_sets"] = mini(3, maxi(0, int(d.get("_incomplete_sets", 0))))
+	if not out.has("active_art_count"):
+		var act_cnt := 0
+		for a in arts:
+			if a is Dictionary and not bool((a as Dictionary).get("is_common_rolled", false)):
+				act_cnt += 1
+		out["active_art_count"] = act_cnt
 	if not out.has("empty_art_slots"):
 		out["empty_art_slots"] = maxi(0, _max_art_slots(d, r) - _count_ordinary_arts(arts))
 	if not out.has("art_elements"):
@@ -894,21 +942,26 @@ static func _union(a: Array, b: Array) -> Array:
 
 
 func _lib_count(spec: Dictionary, worn: Array, counts: Dictionary = {}) -> float:
+	var res: float = 0.0
 	if spec.has("of"):
 		var c: float = float(counts.get(str(spec.of), 0))
-		return minf(c, float(spec.cap)) if spec.get("cap") != null else c
-	var n := 0
-	for iid in worn:
-		var it: Dictionary = _items.get(str(iid), {})
-		if spec.has("role"):
-			if str(it.get("role", "")) == str(spec.role) and str(spec.role) != "":
-				n += 1
-		else:
-			for tags in it.get("art_tags", []):
-				if str(spec.art_tag) in Array(tags):
+		res = minf(c, float(spec.cap)) if spec.get("cap") != null else c
+	else:
+		var n := 0
+		for iid in worn:
+			var it: Dictionary = _items.get(str(iid), {})
+			if spec.has("role"):
+				if str(it.get("role", "")) == str(spec.role) and str(spec.role) != "":
 					n += 1
-					break
-	return float(maxi(0, n - int(spec.get("minus", 0))))
+			else:
+				for tags in it.get("art_tags", []):
+					if str(spec.art_tag) in Array(tags):
+						n += 1
+						break
+		res = float(maxi(0, n - int(spec.get("minus", 0))))
+	if spec.get("exact") != null:
+		return 1.0 if absf(res - float(spec.exact)) < 1e-9 else 0.0
+	return res
 
 
 ## fight.py add_library_effect: a named Effect's library form. A Đạo Đồ entry (2026-11-20) may also carry "lines"
@@ -1005,6 +1058,8 @@ func _add_library_effect(
 		d["_unscoped_to_scope"] = float(lib.unscoped_to_scope)
 	if bool(lib.get("carried_ground", false)):
 		d["_carried_ground"] = true
+	if bool(lib.get("disable_full_set", false)):
+		d["_disable_full_set"] = true
 	if lib.get("art_tag_grant") is Array:
 		if not d.has("_art_tag_grant"):
 			d["_art_tag_grant"] = []
@@ -1021,9 +1076,38 @@ func _add_library_effect(
 	return true
 
 
+static func _effects_have_disable_full_set(effects: Array) -> bool:
+	for ef in effects:
+		if not (ef is Dictionary):
+			continue
+		for act in Array((ef as Dictionary).get("do", [])):
+			if act is Dictionary and (act as Dictionary).get("mod") is Dictionary:
+				var md: Dictionary = (act as Dictionary)["mod"] as Dictionary
+				if float(md.get("disable_full_set", 0.0)) > 0.0:
+					return true
+	return false
+
+
+func _lib_names_disable_full_set(names: Array) -> bool:
+	for raw_n in names:
+		var short: String = str(raw_n).split(" (")[0]
+		if not _effects_lib.has(short):
+			continue
+		var lib: Dictionary = _effects_lib[short] as Dictionary
+		if lib.get("not_run"):
+			continue
+		if bool(lib.get("disable_full_set", false)):
+			return true
+		if _effects_have_disable_full_set(Array(lib.get("records", []))):
+			return true
+	return false
+
+
 ## Item sets (Item Database rule 22, Formulas J): distinct worn pieces of each set; its modifiers from
 func _add_sets(worn: Array, d: Dictionary, effects: Array, unmod: Array, counters: Array, states: Array = []) -> void:
 	var need: int = int(_sets.get("constants", {}).get("set_bonus_min_pieces", 2))
+	var disable_full: bool = bool(d.get("_disable_full_set", false))
+	var incomplete_cnt := 0
 	for s in _sets.get("sets", []):
 		var pieces := {}
 		for pc in s.pieces:
@@ -1034,29 +1118,36 @@ func _add_sets(worn: Array, d: Dictionary, effects: Array, unmod: Array, counter
 			if pieces.has(str(iid)) and not seen.has(str(iid)):
 				seen[str(iid)] = true
 				n += 1
-		if n < need:
+		if n <= 0:
 			continue
+		var total_pieces: int = pieces.size()
+		if n < total_pieces:
+			incomplete_cnt += 1
 		for b in s.get("bonuses", []):
 			var mods: Array = b.get("modifiers", [])
-			if not mods.is_empty() and n >= int(b.get("pieces", need)):
-				_apply_static(d, mods, "set %s" % str(s.id), unmod)
-				var se: Variant = _passive_effect(str(s.id), unmod, mods, "set", "set")
-				if se != null:
-					effects.append(se)
-			var eff_need: int = int(b.get("pieces", pieces.size()))
+			var mod_need: int = int(b.get("pieces", need))
+			if not mods.is_empty() and n >= mod_need:
+				if not (disable_full and mod_need >= total_pieces):
+					_apply_static(d, mods, "set %s" % str(s.id), unmod)
+					var se: Variant = _passive_effect(str(s.id), unmod, mods, "set", "set")
+					if se != null:
+						effects.append(se)
+			var eff_need: int = int(b.get("pieces", total_pieces))
 			if (b.get("effect") != null or b.get("record") != null) and n >= eff_need:
-				if b.get("record") is Dictionary:
-					var rec: Dictionary = (b.record as Dictionary).duplicate(true)
-					rec["id"] = (
-						"set:%s:full" % str(s.id) if eff_need == pieces.size() else "set:%s:%d" % [str(s.id), eff_need]
-					)
-					effects.append(rec)
-				elif not _add_library_effect(
-					str(b.effect).split(" (")[0], d, effects, counters, states, unmod, "set %s" % str(s.id), worn
-				):
-					unmod.append(
-						"set %s full-set Effect %s: no engine record yet (not run)" % [str(s.id), str(b.effect)]
-					)
+				if not (disable_full and eff_need >= total_pieces):
+					if b.get("record") is Dictionary:
+						var rec: Dictionary = (b.record as Dictionary).duplicate(true)
+						rec["id"] = (
+							"set:%s:full" % str(s.id) if eff_need == total_pieces else "set:%s:%d" % [str(s.id), eff_need]
+						)
+						effects.append(rec)
+					elif not _add_library_effect(
+						str(b.effect).split(" (")[0], d, effects, counters, states, unmod, "set %s" % str(s.id), worn
+					):
+						unmod.append(
+							"set %s full-set Effect %s: no engine record yet (not run)" % [str(s.id), str(b.effect)]
+						)
+	d["_incomplete_sets"] = mini(3, incomplete_cnt)
 
 
 func _passive_effect(id: String, unmod: Array, lines: Array, what: String, prefix: String) -> Variant:
@@ -1103,6 +1194,16 @@ func _passive_effect(id: String, unmod: Array, lines: Array, what: String, prefi
 	return {"id": "%s:%s" % [prefix, id], "on": "always", "do": do} if not do.is_empty() else null
 
 
+const _BRIDGED_OOF_LIFE_KEYS := {
+	"travel_speed_pct": true,
+	"pill_effect_pct": true,
+	"herb_growth_pct": true,
+	"alchemy_success": true,
+	"refining_success": true,
+	"dan_doc_resist_pct": true,
+}
+
+
 func _apply_static(d: Dictionary, lines: Array, who: String, unmod: Array) -> void:
 	var r: int = int(d.get("realm", 0))
 	if not d.has("_pool_pct"):
@@ -1114,6 +1215,12 @@ func _apply_static(d: Dictionary, lines: Array, who: String, unmod: Array) -> vo
 		var key: String = str(ln.key)
 		var val: float = float(ln.value)
 		var scope: Array = Array(ln.get("scope", []))
+		if _out_of_fight.has(key) and _BRIDGED_OOF_LIFE_KEYS.has(key):
+			if not d.has("_life_add"):
+				d["_life_add"] = {}
+			var lkey: String = "skill." + key
+			d._life_add[lkey] = float(d._life_add.get(lkey, 0.0)) + val
+			continue
 		if not _static.has(key):
 			continue
 		if key == "khi_huyet_pct" or key == "linh_luc_pct":
@@ -1369,6 +1476,44 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		b["diagram_always"] = true
 	if _effects_use_copy_foe_art(b["effects"]):
 		b["max_art_slots"] = max_art_slots
+	# Sprint 3 compile-time Profile metadata (C4, C5, C10, C11, C16) — omit when 0/empty so legacy snapshots stay unchanged.
+	var bc_final: Dictionary = build_counts(d)
+	var wc_f: int = int(bc_final.get("weapon_count", 0))
+	var sc_f: int = int(bc_final.get("sword_count", 0))
+	var inc_f: int = mini(3, maxi(0, int(bc_final.get("incomplete_sets", 0))))
+	var qmb_f: float = float(d.get("_qi_max_bonus_pct", 0.0))
+	if wc_f != 0:
+		b["weapon_count"] = wc_f
+	if sc_f != 0:
+		b["sword_count"] = sc_f
+	if inc_f != 0:
+		b["incomplete_sets"] = inc_f
+	if qmb_f > 0.0:
+		b["qi_max_bonus_pct"] = qmb_f
+	var best_ve: String = ""
+	var best_pur: float = 0.0
+	for el_v in CombatConstants.ELEMENTS:
+		var els: String = str(el_v)
+		if not (els in ["ice", "thunder", "wind", "light", "dark"]):
+			continue
+		var pv: float = float(pur.get(els, 0.0))
+		if pv <= 0.0:
+			continue
+		var has_art := false
+		for a_v in b["arts"] as Array:
+			if not (a_v is Dictionary):
+				continue
+			var ad: Dictionary = a_v as Dictionary
+			if bool(ad.get("is_common_rolled", false)):
+				continue
+			if str(ad.get("element", "")) == els or (els in Array(ad.get("extra_elements", []))):
+				has_art = true
+				break
+		if not has_art and pv > best_pur:
+			best_pur = pv
+			best_ve = els
+	if best_ve != "":
+		b["untaught_variant_elem"] = best_ve
 	return b
 
 

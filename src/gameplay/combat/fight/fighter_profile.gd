@@ -125,3 +125,9 @@ var phu_bao: Dictionary = {}
 ## Compiled guard and Formation Gate conditions for [member phu_bao] (built by loader/compiler).
 var phu_bao_guards: Array[EffectDef.CondDef] = []
 var phu_bao_gate_conds: Array[EffectDef.CondDef] = []
+## Sprint 3 compile-time counts & metadata (C4, C5, C10, C11, C16).
+var weapon_count: int = 0
+var sword_count: int = 0
+var incomplete_sets: int = 0
+var qi_max_bonus_pct: float = 0.0
+var untaught_variant_elem: String = ""

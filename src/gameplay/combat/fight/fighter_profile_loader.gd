@@ -174,7 +174,12 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 					"alt_arts",
 					"max_art_slots",
 					"formation_standing",
-					"base_lifespan"
+					"base_lifespan",
+					"weapon_count",
+					"sword_count",
+					"incomplete_sets",
+					"qi_max_bonus_pct",
+					"untaught_variant_elem"
 				]
 			)
 			or name in BUILD_NEUTRAL
@@ -206,6 +211,13 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 	p.formation_standing = bool(d.get("formation_standing", false))
 	p.base_lifespan = float(d.get("base_lifespan", 0.0))
 	p.refusals = int(d.get("refusals", 1))
+	p.weapon_count = int(d.get("weapon_count", 0))
+	p.sword_count = int(d.get("sword_count", 0))
+	p.incomplete_sets = int(d.get("incomplete_sets", 0))
+	p.qi_max_bonus_pct = float(d.get("qi_max_bonus_pct", 0.0))
+	p.untaught_variant_elem = str(d.get("untaught_variant_elem", ""))
+	if p.untaught_variant_elem != "" and not (p.untaught_variant_elem in ELEMENTS):
+		errors.append("%s: untaught_variant_elem %s is not an element" % [where, p.untaught_variant_elem])
 	for st in d.get("states", []):
 		if not (st is Dictionary) or str(st.get("id", "")) == "":
 			errors.append("%s: a state has no id" % where)
@@ -633,7 +645,7 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 
 func _companion(d: Dictionary, where: String) -> FighterProfile.Companion:
 	for key in d:
-		if not (str(key) in ["c", "dtype", "cd", "tags", "comp_id", "comp_name", "comp_kind", "count"]):
+		if not (str(key) in ["c", "dtype", "cd", "tags", "comp_id", "comp_name", "comp_kind", "count", "share_dr_applied"]):
 			errors.append("%s: unknown companion field %s" % [where, str(key)])
 	var comp := FighterProfile.Companion.new()
 	comp.c = float(d.get("c", 0.0))

@@ -787,6 +787,21 @@ inline bool normalize_resolved_build_json(const fc::Constants &k, const fc::json
 	if (const JsonVal *ss = d.find("state_start")) {
 		out.obj_set("state_start", *ss);
 	}
+	if (const JsonVal *wc = d.find("weapon_count")) {
+		out.obj_set("weapon_count", *wc);
+	}
+	if (const JsonVal *sc = d.find("sword_count")) {
+		out.obj_set("sword_count", *sc);
+	}
+	if (const JsonVal *isv = d.find("incomplete_sets")) {
+		out.obj_set("incomplete_sets", *isv);
+	}
+	if (const JsonVal *qmb = d.find("qi_max_bonus_pct")) {
+		out.obj_set("qi_max_bonus_pct", *qmb);
+	}
+	if (const JsonVal *uve = d.find("untaught_variant_elem")) {
+		out.obj_set("untaught_variant_elem", *uve);
+	}
 	JsonVal cdef = JsonVal::make_object();
 	bool has_cdef = false;
 	if (const JsonVal *cd = d.find("counter_def"); cd && cd->type == JsonVal::Type::OBJECT) {

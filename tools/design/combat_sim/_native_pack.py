@@ -32,6 +32,8 @@ SIDE_READS = frozenset((
     "buff_elements", "evade", "since_hit", "hp_max_lead", "composed", "composed_time", "pressing",
     "foe_pressed", "since_act", "field_up", "broken", "wounded", "ward_share", "ward_peak",
     "ward_of_peak", "divine_sense_lead",
+    "weapon_count", "sword_count", "active_art_count", "art_speed_deficit",
+    "overcap_res", "qi_max_bonus_pct", "incomplete_sets", "untaught_variant",
 ))
 
 FIRE_LOG_MS = 30000
@@ -280,6 +282,10 @@ def parse_read(key, err_cls=ValueError):
         if not p:
             raise err_cls("read %r: missing life key" % s)
         return {"side": side, "key": "life", "param": p, "window_ms": 0, "what": ""}
+    if k.startswith("overcap_res."):
+        return {"side": side, "key": "overcap_res", "param": k[12:], "window_ms": 0, "what": ""}
+    if k.startswith("stack."):
+        return {"side": side, "key": "buff", "param": k[6:], "window_ms": 0, "what": ""}
     for pre in ("buff.", "debuff.", "status.", "counter.", "state.", "since.", "step."):
         if k.startswith(pre):
             return {"side": side, "key": pre[:-1], "param": k[len(pre):], "window_ms": 0, "what": ""}
@@ -559,12 +565,18 @@ def profile_to_dict(b, E):
         sid = str(st["id"])
         if st.get("start") and not state_start:
             state_start = sid
-        states_dict[sid] = {
+        st_out = {
             "mods": {str(mk): float(mv) for mk, mv in (st.get("mods") or {}).items()},
             "suppress": [str(aid) for aid in (st.get("suppress") or ())],
             "tags": [str(tg) for tg in (st.get("tags") or ()) if str(tg)],
             "override_element": str(st.get("override_element") or ""),
+            "start": bool(st.get("start", False)),
         }
+        if st.get("stance_group"):
+            st_out["stance_group"] = str(st["stance_group"])
+        if st.get("coexists_with") is not None:
+            st_out["coexists_with"] = _to_plain(st["coexists_with"])
+        states_dict[sid] = st_out
 
     cdef_dict = {}
     for cd in (b.counters or ()):
@@ -786,6 +798,11 @@ def profile_to_dict(b, E):
         "arts": arts_arr,
         "alt_arts": alt_arts_arr,
         "max_art_slots": int(getattr(b, "max_art_slots", 0) or 0),
+        "weapon_count": int(getattr(b, "weapon_count", 0) or 0),
+        "sword_count": int(getattr(b, "sword_count", 0) or 0),
+        "incomplete_sets": int(getattr(b, "incomplete_sets", 0) or 0),
+        "qi_max_bonus_pct": float(getattr(b, "qi_max_bonus_pct", 0.0) or 0.0),
+        "untaught_variant_elem": str(getattr(b, "untaught_variant_elem", "") or ""),
         "companions": comps_arr,
     }
 

@@ -456,6 +456,13 @@ inline bool parse_mod_key(std::string_view s, ModKeyId &out) {
 		{ "snap_cd_to_pulse", MK_SNAP_CD_TO_PULSE },
 		{ "cost_over_pulse", MK_COST_OVER_PULSE },
 		{ "leech_on_ticks", MK_LEECH_ON_TICKS },
+		{ "foe_debuff_as_own_buff", MK_FOE_DEBUFF_AS_OWN_BUFF },
+		{ "companion_to_player_pct", MK_COMPANION_TO_PLAYER_PCT },
+		{ "untaught_variant_extra", MK_UNTAUGHT_VARIANT_EXTRA },
+		{ "disable_full_set", MK_DISABLE_FULL_SET },
+		{ "protect_counter", MK_PROTECT_COUNTER },
+		{ "damage_stagger_pct", MK_DAMAGE_STAGGER_PCT },
+		{ "trigger_can_crit", MK_TRIGGER_CAN_CRIT },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -628,6 +635,13 @@ inline bool parse_simple_side_read(std::string_view s, ReadKeyId &out) {
 		{ "ward_share", RK_WARD_SHARE },
 		{ "ward_peak", RK_WARD_PEAK },
 		{ "ward_of_peak", RK_WARD_OF_PEAK },
+		{ "weapon_count", RK_WEAPON_COUNT },
+		{ "sword_count", RK_SWORD_COUNT },
+		{ "active_art_count", RK_ACTIVE_ART_COUNT },
+		{ "art_speed_deficit", RK_ART_SPEED_DEFICIT },
+		{ "qi_max_bonus_pct", RK_QI_MAX_BONUS_PCT },
+		{ "incomplete_sets", RK_INCOMPLETE_SETS },
+		{ "untaught_variant", RK_UNTAUGHT_VARIANT },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -657,6 +671,7 @@ inline void index_effects(const Constants &k, Profile &p) {
 	p.has_any_always = false;
 	p.has_stack_more = false;
 	p.has_buff_batch_ended_listener = false;
+	p.has_full_set_bonus = false;
 	p.culls.clear();
 	p.listener_mask = 0ULL;
 	for (int mk = 0; mk < MK_COUNT; mk++) {
@@ -672,6 +687,11 @@ inline void index_effects(const Constants &k, Profile &p) {
 		e.bank_mod_mask[0] = 0ULL;
 		e.bank_mod_mask[1] = 0ULL;
 		e.is_down_special = false;
+		e.is_full_set_bonus = (e.id.size() > 9 && e.id.compare(0, 4, "set:") == 0
+				&& e.id.compare(e.id.size() - 5, 5, ":full") == 0);
+		if (e.is_full_set_bonus) {
+			p.has_full_set_bonus = true;
+		}
 		for (uint32_t ai = 0; ai < static_cast<uint32_t>(e.actions.size()); ai++) {
 			const ActionDef &a = e.actions[ai];
 			if (a.verb == V_MOD) {
@@ -1221,14 +1241,32 @@ inline bool unpack_read(const Constants &k, const std::unordered_map<std::string
 	if (parse_simple_side_read(key, out.key)) {
 		return true;
 	}
-	if (key == "buff") {
+	if (key == "buff" || key == "stack") {
 		int el = index_of_name(k.el_names, param);
 		if (el < 0) {
-			err = "read buff unknown element: " + param;
+			err = "read " + key + " unknown element: " + param;
 			return false;
 		}
 		out.key = RK_BUFF;
 		out.el = el;
+	} else if (key == "overcap_res") {
+		out.key = RK_OVERCAP_RES;
+		if (param.empty() || param == "all") {
+			out.dt = -1;
+		} else {
+			int dt = index_of_name(k.dt_names, param);
+			if (dt < 0) {
+				int el = index_of_name(k.el_names, param);
+				if (el >= 0 && el < MAXEL) {
+					dt = k.elem_dt[el];
+				}
+			}
+			if (dt < 0) {
+				err = "read overcap_res unknown dtype/element: " + param;
+				return false;
+			}
+			out.dt = dt;
+		}
 	} else if (key == "debuff") {
 		int el = index_of_name(k.el_names, param);
 		if (el < 0) {
@@ -3269,12 +3307,38 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 	p.has_batch_ended_listener = r.flag(d, "has_batch_ended_listener");
 	p.refusals = static_cast<int>(r.num_or(d, "refusals", 1.0));
 	p.max_art_slots = static_cast<int>(r.num_or(d, "max_art_slots", 0.0));
+	p.weapon_count = static_cast<int>(r.num_or(d, "weapon_count", 0.0));
+	p.sword_count = static_cast<int>(r.num_or(d, "sword_count", 0.0));
+	p.incomplete_sets = static_cast<int>(r.num_or(d, "incomplete_sets", 0.0));
+	p.qi_max_bonus_pct = r.num_or(d, "qi_max_bonus_pct", 0.0);
+	p.untaught_variant_elem = -1;
+	{
+		Val uv;
+		if (detail::try_get_non_nil<Adapter>(d, "untaught_variant_elem", uv)) {
+			if (detail::adapter_is_string<Adapter>(uv)) {
+				std::string us = Adapter::as_string(uv);
+				if (!us.empty()) {
+					int uel = index_of_name(k.el_names, us);
+					if (uel < 0) {
+						err = "untaught_variant_elem unknown element: " + us;
+						return false;
+					}
+					p.untaught_variant_elem = uel;
+				}
+			} else if (detail::adapter_is_number<Adapter>(uv)) {
+				int uel = static_cast<int>(Adapter::as_int(uv));
+				if (uel >= 0 && uel < k.nel) {
+					p.untaught_variant_elem = uel;
+				}
+			}
+		}
+	}
 	if (!r.ok()) {
 		err = r.err;
 		return false;
 	}
 
-	// Stances / states (Slice 3 + Slice 5a tags) — unpacked before effects so V_STATE resolves densely.
+	// Stances / states (Slice 3 + Slice 5a tags + Sprint 3 E5 coexistence) — unpacked before effects so V_STATE resolves densely.
 	// Accepts both Dictionary ({id: state_dict}) and Array ([{id, ...}]) layouts.
 	std::unordered_map<std::string, int> state_index;
 	auto unpack_one_state = [&](const std::string &sid, const Val &sd) -> bool {
@@ -3285,7 +3349,7 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		bool ok_fields = true;
 		Adapter::for_each_key(sd, [&](const std::string &f, const Val &) -> bool {
 			if (f != "id" && f != "mods" && f != "suppress" && f != "start" && f != "tags" && f != "name"
-					&& f != "text" && f != "override_element") {
+					&& f != "text" && f != "override_element" && f != "coexists_with" && f != "stance_group") {
 				err = "state " + sid + " unknown field: " + f;
 				ok_fields = false;
 				return false;
@@ -3298,6 +3362,39 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		StateDef st;
 		st.id = sid;
 		st.id_hash = fnv1a_64(sid);
+		{
+			std::string sg = r.str_or(sd, "stance_group");
+			if (!sg.empty()) {
+				st.stance_group_hash = fnv1a_64(sg);
+			}
+			Val cw;
+			if (detail::try_get_non_nil<Adapter>(sd, "coexists_with", cw)) {
+				if (detail::adapter_is_bool<Adapter>(cw)) {
+					st.coexists_any = Adapter::as_bool(cw);
+				} else if (detail::adapter_is_string<Adapter>(cw)) {
+					std::string cws = Adapter::as_string(cw);
+					if (cws == "*" || cws == "any") {
+						st.coexists_any = true;
+					} else if (!cws.empty()) {
+						st.coexists_with_hashes.push_back(fnv1a_64(cws));
+					}
+				} else if (Adapter::is_array(cw)) {
+					std::vector<std::string> cw_raw;
+					if (!r.read_strings(cw, cw_raw)) {
+						err = "state " + sid + " coexists_with must be a string array, string, or bool";
+						return false;
+					}
+					st.coexists_with_hashes.reserve(cw_raw.size());
+					for (const std::string &cws : cw_raw) {
+						if (cws == "*" || cws == "any") {
+							st.coexists_any = true;
+						} else if (!cws.empty()) {
+							st.coexists_with_hashes.push_back(fnv1a_64(cws));
+						}
+					}
+				}
+			}
+		}
 		if (detail::has_non_nil<Adapter>(sd, "tags")) {
 			std::vector<std::string> stags;
 			if (!r.read_strings(Adapter::get(sd, "tags"), stags)) {
@@ -3366,8 +3463,11 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		int idx = static_cast<int>(p.states.size());
 		state_index[sid] = idx;
 		p.states.push_back(std::move(st));
-		if (r.flag(sd, "start") && p.state_start_idx < 0) {
-			p.state_start_idx = idx;
+		if (r.flag(sd, "start")) {
+			if (p.state_start_idx < 0) {
+				p.state_start_idx = idx;
+			}
+			p.state_start_indices.push_back(idx);
 		}
 		return true;
 	};

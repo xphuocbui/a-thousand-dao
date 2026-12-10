@@ -35,7 +35,8 @@ enum StaticModKind {
 	SM_WARD_EFF,
 	SM_THAN_THUC,
 	SM_STACK_EFF,
-	SM_STACK_DUR
+	SM_STACK_DUR,
+	SM_LIFE_SKILL
 };
 
 struct StaticModLine {
@@ -43,6 +44,7 @@ struct StaticModLine {
 	double val = 0.0;
 	int el_idx = MAXEL; // 0..k.nel-1 or MAXEL for "*"
 	int kind_idx = 2;   // 0=buff, 1=debuff, 2="*"
+	int32_t life_key = 0; // SM_LIFE_SKILL: life_key_hash("skill.<stat>")
 };
 
 struct LibWard {
@@ -80,6 +82,8 @@ struct LibCountSpec {
 	std::string of;
 	bool has_cap = false;
 	double cap = 0.0;
+	bool has_exact = false;
+	double exact_val = 0.0;
 	bool has_role = false;
 	std::string role;
 	std::string art_tag;
@@ -118,6 +122,7 @@ struct LibEffectEntry {
 	bool body_as_l3 = false;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
+	bool disable_full_set = false;
 	std::vector<ArtTagGrantRule> art_tag_grants;
 };
 
@@ -496,8 +501,34 @@ inline bool compile_raw_read(const Constants &k, const std::string &key, ReadDef
 		out.life_key = life_key_hash(p.data(), p.size());
 		return true;
 	}
-	if (starts_with(rest, "buff.")) {
-		std::string_view p = rest.substr(5);
+	if (rest == "overcap_res") {
+		out.key = RK_OVERCAP_RES;
+		out.dt = -1;
+		return true;
+	}
+	if (starts_with(rest, "overcap_res.")) {
+		std::string_view p = rest.substr(12);
+		out.key = RK_OVERCAP_RES;
+		if (p.empty() || p == "all") {
+			out.dt = -1;
+			return true;
+		}
+		int dt = fc::pack::index_of_name(k.dt_names, p);
+		if (dt < 0) {
+			int el = fc::pack::index_of_name(k.el_names, p);
+			if (el >= 0 && el < MAXEL) {
+				dt = k.elem_dt[el];
+			}
+		}
+		if (dt < 0) {
+			err = "read " + key + ": unknown dtype/element";
+			return false;
+		}
+		out.dt = dt;
+		return true;
+	}
+	if (starts_with(rest, "buff.") || starts_with(rest, "stack.")) {
+		std::string_view p = starts_with(rest, "buff.") ? rest.substr(5) : rest.substr(6);
 		int el = p.empty() ? -1 : fc::pack::index_of_name(k.el_names, p);
 		if (el < 0) {
 			err = "read " + key + ": unknown element";
@@ -1782,6 +1813,36 @@ inline bool compile_raw_state(const Constants &k, const typename Adapter::Val &s
 		}
 		out.override_element = el_i;
 	}
+	std::string sg = r.str_or(sd, "stance_group");
+	if (!sg.empty()) {
+		out.stance_group_hash = fnv1a_64(sg);
+	}
+	Val cw_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(sd, "coexists_with", cw_v)) {
+		if (fc::pack::detail::adapter_is_bool<Adapter>(cw_v)) {
+			out.coexists_any = Adapter::as_bool(cw_v);
+		} else if (fc::pack::detail::adapter_is_string<Adapter>(cw_v)) {
+			std::string cws = Adapter::as_string(cw_v);
+			if (cws == "*" || cws == "any") {
+				out.coexists_any = true;
+			} else if (!cws.empty()) {
+				out.coexists_with_hashes.push_back(fnv1a_64(cws));
+			}
+		} else if (Adapter::is_array(cw_v)) {
+			std::vector<std::string> cw_raw;
+			if (!r.read_strings(cw_v, cw_raw)) {
+				err = "state " + out.id + " coexists_with must be a string array, string, or bool";
+				return false;
+			}
+			for (const std::string &cws : cw_raw) {
+				if (cws == "*" || cws == "any") {
+					out.coexists_any = true;
+				} else if (!cws.empty()) {
+					out.coexists_with_hashes.push_back(fnv1a_64(cws));
+				}
+			}
+		}
+	}
 	return true;
 }
 
@@ -1907,6 +1968,14 @@ inline bool parse_modifier_lines(const Constants &k, const LibraryData &lib, con
 			return true;
 		}
 		if (lib.out_of_fight.find(key) != lib.out_of_fight.end()) {
+			if (key == "travel_speed_pct" || key == "pill_effect_pct" || key == "herb_growth_pct"
+					|| key == "alchemy_success" || key == "refining_success" || key == "dan_doc_resist_pct") {
+				StaticModLine sl;
+				sl.kind = SM_LIFE_SKILL;
+				sl.val = val;
+				sl.life_key = life_key_hash("skill." + key);
+				static_out.push_back(sl);
+			}
 			return true;
 		}
 		auto pm_it = lib.passive_mods.find(key);
@@ -3117,6 +3186,11 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 				Val cnt_v;
 				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "count", cnt_v) && Adapter::is_dict(cnt_v)) {
 					entry.has_count = true;
+					Val ex_v;
+					if (fc::pack::detail::try_get_non_nil<Adapter>(cnt_v, "exact", ex_v)) {
+						entry.count_spec.has_exact = true;
+						entry.count_spec.exact_val = Adapter::as_double(ex_v);
+					}
 					Val of_v;
 					if (fc::pack::detail::try_get_non_nil<Adapter>(cnt_v, "of", of_v)) {
 						entry.count_spec.has_of = true;
@@ -3214,6 +3288,7 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 				entry.body_as_l3 = r.flag(ev, "body_as_L3");
 				entry.unscoped_to_scope = r.num_or(ev, "unscoped_to_scope", 0.0);
 				entry.carried_ground = r.flag(ev, "carried_ground");
+				entry.disable_full_set = r.flag(ev, "disable_full_set");
 				Val atg_v;
 				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "art_tag_grant", atg_v) && Adapter::is_array(atg_v)) {
 					Adapter::for_each_elem(atg_v, [&](const Val &rv) -> bool {
@@ -3227,6 +3302,12 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 						ArtTagGrantRule rule;
 						rule.if_tag_id = k.intern_tag(if_s);
 						rule.if_element = fc::pack::index_of_name(k.el_names, if_s);
+						if (rule.if_element < 0) {
+							auto eit = lib.scope_element.find(if_s);
+							if (eit != lib.scope_element.end()) {
+								rule.if_element = eit->second;
+							}
+						}
 						Val add_v;
 						if (fc::pack::detail::try_get_non_nil<Adapter>(rv, "add_tags", add_v)
 								&& Adapter::is_array(add_v)) {
@@ -3244,6 +3325,12 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 						std::string also_el = r.str_or(rv, "also_element");
 						if (!also_el.empty()) {
 							int eel = fc::pack::index_of_name(k.el_names, also_el);
+							if (eel < 0) {
+								auto eit = lib.scope_element.find(also_el);
+								if (eit != lib.scope_element.end()) {
+									eel = eit->second;
+								}
+							}
 							if (eel >= 0 && eel < 32) {
 								rule.also_element = eel;
 							}
@@ -3421,6 +3508,7 @@ struct CompileState {
 	std::vector<StateDef> states;
 	std::unordered_map<uint64_t, int> state_idx;
 	int state_start_idx = -1;
+	std::vector<int> state_start_indices;
 	std::vector<MeterDef> meters;
 	std::unordered_map<uint64_t, int> meter_idx;
 	std::unordered_set<std::string> lib_done;
@@ -3430,8 +3518,13 @@ struct CompileState {
 	bool body_as_l3 = false;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
+	bool disable_full_set = false;
+	int incomplete_sets = 0;
+	int weapon_count = 0;
+	int sword_count = 0;
 	std::vector<ArtTagGrantRule> art_tag_grants;
 	std::vector<std::pair<int32_t, double>> life_extra;
+	std::vector<std::pair<int32_t, double>> life_add;
 
 	CompileState() {
 		for (int e = 0; e <= MAXEL; e++) {
@@ -3509,6 +3602,20 @@ struct CompileState {
 					stack_dur[ln.el_idx][ln.kind_idx] += ln.val;
 					has_stack_dur = true;
 					break;
+				case SM_LIFE_SKILL: {
+					bool found = false;
+					for (auto &kv : life_add) {
+						if (kv.first == ln.life_key) {
+							kv.second += ln.val;
+							found = true;
+							break;
+						}
+					}
+					if (!found) {
+						life_add.emplace_back(ln.life_key, ln.val);
+					}
+					break;
+				}
 			}
 		}
 	}
@@ -3525,8 +3632,11 @@ struct CompileState {
 			int idx = static_cast<int>(states.size());
 			state_idx[st.id_hash] = idx;
 			states.push_back(st);
-			if (is_start && state_start_idx < 0) {
-				state_start_idx = idx;
+			if (is_start) {
+				if (state_start_idx < 0) {
+					state_start_idx = idx;
+				}
+				state_start_indices.push_back(idx);
 			}
 		}
 	}
@@ -3553,31 +3663,37 @@ struct CompileState {
 	double compute_lib_count(const LibCountSpec &spec,
 			const std::vector<const LibItemEntry *> &worn_items,
 			const std::unordered_map<std::string, double> &build_counts) const {
+		double res = 0.0;
 		if (spec.has_of) {
 			auto it = build_counts.find(spec.of);
 			double c = (it != build_counts.end()) ? it->second : 0.0;
-			return spec.has_cap ? fmin_(c, spec.cap) : c;
-		}
-		int n = 0;
-		for (const LibItemEntry *it : worn_items) {
-			if (it == nullptr) {
-				continue;
-			}
-			if (spec.has_role) {
-				if (!spec.role.empty() && it->role == spec.role) {
-					n++;
+			res = spec.has_cap ? fmin_(c, spec.cap) : c;
+		} else {
+			int n = 0;
+			for (const LibItemEntry *it : worn_items) {
+				if (it == nullptr) {
+					continue;
 				}
-			} else {
-				for (const auto &tags : it->art_tags) {
-					if (std::find(tags.begin(), tags.end(), spec.art_tag) != tags.end()) {
+				if (spec.has_role) {
+					if (!spec.role.empty() && it->role == spec.role) {
 						n++;
-						break;
+					}
+				} else {
+					for (const auto &tags : it->art_tags) {
+						if (std::find(tags.begin(), tags.end(), spec.art_tag) != tags.end()) {
+							n++;
+							break;
+						}
 					}
 				}
 			}
+			int diff = n - spec.minus;
+			res = static_cast<double>(diff > 0 ? diff : 0);
 		}
-		int res = n - spec.minus;
-		return static_cast<double>(res > 0 ? res : 0);
+		if (spec.has_exact) {
+			return (std::fabs(res - spec.exact_val) < 1e-9) ? 1.0 : 0.0;
+		}
+		return res;
 	}
 
 	bool add_library_effect(const LibraryData &lib, const std::string &name,
@@ -3685,6 +3801,9 @@ struct CompileState {
 		}
 		if (le.carried_ground) {
 			carried_ground = true;
+		}
+		if (le.disable_full_set) {
+			disable_full_set = true;
 		}
 		for (const ArtTagGrantRule &rule : le.art_tag_grants) {
 			art_tag_grants.push_back(rule);
@@ -4906,7 +5025,59 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		}
 	}
 
-	// 6. Item sets (exact BuildFileCompiler._add_sets order)
+	// 6. Item sets (exact BuildFileCompiler._add_sets order + Sprint 3 D5/C5 pieces:1, incomplete_sets & disable_full_set)
+	auto effect_has_disable_full_set = [](const EffectDef &ef) -> bool {
+		for (const ActionDef &act : ef.actions) {
+			if (act.verb != V_MOD) {
+				continue;
+			}
+			for (const ModKV &kv : act.mod_entries) {
+				if (kv.key == MK_DISABLE_FULL_SET && kv.val > 0.0) {
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	auto lib_effect_disables_full_set = [&](const std::string &sh) -> bool {
+		auto it = lib.effects.find(sh);
+		if (it == lib.effects.end() || it->second.not_run) {
+			return false;
+		}
+		if (it->second.disable_full_set) {
+			return true;
+		}
+		if (it->second.has_lines_passive && effect_has_disable_full_set(it->second.lines_passive)) {
+			return true;
+		}
+		for (const LibEffectRecord &rec : it->second.records) {
+			if (effect_has_disable_full_set(rec.def)) {
+				return true;
+			}
+		}
+		return false;
+	};
+	if (!st.disable_full_set) {
+		for (const EffectDef &ef : st.effects) {
+			if (effect_has_disable_full_set(ef)) {
+				st.disable_full_set = true;
+				break;
+			}
+		}
+	}
+	if (!st.disable_full_set) {
+		Val tree_scan_v;
+		if (fc::pack::detail::try_get_non_nil<Adapter>(d, "tree_effects", tree_scan_v) && Adapter::is_array(tree_scan_v)) {
+			Adapter::for_each_elem(tree_scan_v, [&](const Val &efv) -> bool {
+				std::string sh = detail::split_effect_short(Adapter::as_string(efv));
+				if (lib_effect_disables_full_set(sh)) {
+					st.disable_full_set = true;
+					return false;
+				}
+				return true;
+			});
+		}
+	}
 	if (!worn_ids.empty() && !lib.sets.empty()) {
 		std::unordered_set<std::string> worn_set(worn_ids.begin(), worn_ids.end());
 		for (const LibSetEntry &se : lib.sets) {
@@ -4916,26 +5087,79 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					n++;
 				}
 			}
-			if (n < lib.set_bonus_min_pieces) {
+			if (n <= 0) {
 				continue;
+			}
+			const int total_pieces = static_cast<int>(se.pieces.size());
+			if (n < total_pieces) {
+				st.incomplete_sets++;
 			}
 			for (const LibSetBonus &sb : se.bonuses) {
 				int mod_need = sb.has_pieces ? sb.pieces : lib.set_bonus_min_pieces;
 				if ((!sb.static_lines.empty() || sb.has_passive) && n >= mod_need) {
-					st.apply_static_lines(lib, sb.static_lines);
-					if (sb.has_passive) {
-						st.effects.push_back(sb.passive);
+					if (!(st.disable_full_set && mod_need >= total_pieces)) {
+						st.apply_static_lines(lib, sb.static_lines);
+						if (sb.has_passive) {
+							st.effects.push_back(sb.passive);
+						}
 					}
 				}
-				int eff_need = sb.has_pieces ? sb.pieces : static_cast<int>(se.pieces.size());
+				int eff_need = sb.has_pieces ? sb.pieces : total_pieces;
 				if ((sb.has_effect || sb.has_record) && n >= eff_need) {
-					if (sb.has_record) {
-						st.effects.push_back(sb.inline_record);
-					} else if (!st.add_library_effect(lib, sb.effect_short, worn_ptrs, kEmptyCounts, true, err)) {
-						return false;
+					if (!(st.disable_full_set && eff_need >= total_pieces)) {
+						if (sb.has_record) {
+							st.effects.push_back(sb.inline_record);
+						} else if (!st.add_library_effect(lib, sb.effect_short, worn_ptrs, kEmptyCounts, true, err)) {
+							return false;
+						}
 					}
 				}
 			}
+		}
+	}
+
+	// Sprint 3 (C4/C5/C10): Compute compile-time weapon, sword, active_art, and incomplete_sets counts unconditionally.
+	for (const LibItemEntry *it : worn_ptrs) {
+		if (it == nullptr) {
+			continue;
+		}
+		if (it->role == "weapon") {
+			st.weapon_count++;
+		}
+		for (const auto &tags : it->art_tags) {
+			if (std::find(tags.begin(), tags.end(), std::string("sword")) != tags.end()) {
+				st.sword_count++;
+				break;
+			}
+		}
+	}
+	std::unordered_map<std::string, double> counts;
+	{
+		Val cnt_in_v;
+		if (fc::pack::detail::try_get_non_nil<Adapter>(d, "counts", cnt_in_v) && Adapter::is_dict(cnt_in_v)) {
+			Adapter::for_each_key(cnt_in_v, [&](const std::string &ck, const Val &cv) -> bool {
+				counts[ck] = Adapter::as_double(cv);
+				return true;
+			});
+		}
+		if (counts.find("weapon_count") == counts.end()) {
+			counts["weapon_count"] = static_cast<double>(st.weapon_count);
+		}
+		if (counts.find("sword_count") == counts.end()) {
+			auto cs_it = counts.find("carried_sword");
+			counts["sword_count"] = (cs_it != counts.end()) ? cs_it->second : static_cast<double>(st.sword_count);
+		}
+		if (counts.find("incomplete_sets") == counts.end()) {
+			counts["incomplete_sets"] = static_cast<double>(std::min(3, st.incomplete_sets));
+		}
+		if (counts.find("active_art_count") == counts.end()) {
+			int act_cnt = 0;
+			for (const ArtDef &a : st.arts) {
+				if (!a.is_common_rolled) {
+					act_cnt++;
+				}
+			}
+			counts["active_art_count"] = static_cast<double>(act_cnt);
 		}
 	}
 
@@ -4944,14 +5168,6 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "tree_effects", tree_v) && Adapter::is_array(tree_v)
 			&& !fc::pack::detail::array_is_empty<Adapter>(tree_v)) {
 		bool on_sheet = r.flag(d, "tree_lines_on_sheet");
-		std::unordered_map<std::string, double> counts;
-		Val cnt_in_v;
-		if (fc::pack::detail::try_get_non_nil<Adapter>(d, "counts", cnt_in_v) && Adapter::is_dict(cnt_in_v)) {
-			Adapter::for_each_key(cnt_in_v, [&](const std::string &ck, const Val &cv) -> bool {
-				counts[ck] = Adapter::as_double(cv);
-				return true;
-			});
-		}
 		if (counts.find("empty_art_slots") == counts.end()) {
 			int ord_cnt = 0;
 			for (const ArtDef &a : st.arts) {
@@ -5644,13 +5860,25 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		}
 	}
 
-	// Extensible R13 life map (Lane B3b: own/foe.life.<key>) + R8 prep.* readables
+	// Extensible R13 life map (Lane B3b: own/foe.life.<key>) + Sprint 3 bridged out_of_fight skills + R8 prep.* readables
 	Val life_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "life", life_v) && Adapter::is_dict(life_v)) {
 		Adapter::for_each_key(life_v, [&](const std::string &lk, const Val &lv) -> bool {
 			p.life.emplace_back(life_key_hash(lk), Adapter::as_double(lv));
 			return true;
 		});
+	}
+	for (const auto &kv : st.life_add) {
+		bool exists = false;
+		for (const auto &ex : p.life) {
+			if (ex.first == kv.first) {
+				exists = true;
+				break;
+			}
+		}
+		if (!exists) {
+			p.life.push_back(kv);
+		}
 	}
 	for (const auto &kv : st.life_extra) {
 		bool updated = false;
@@ -5783,10 +6011,51 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	p.counter_defs = std::move(st.counters);
 	p.states = std::move(st.states);
 	p.state_start_idx = st.state_start_idx;
+	p.state_start_indices = std::move(st.state_start_indices);
 	p.meters = std::move(st.meters);
 	p.arts = std::move(st.arts);
 	p.alt_arts = std::move(st.alt_arts);
 	p.effects = std::move(st.effects);
+
+	// Sprint 3 compile-time Profile metadata (C4, C5, C10, C11, C16)
+	p.weapon_count = static_cast<int>(counts["weapon_count"]);
+	p.sword_count = static_cast<int>(counts["sword_count"]);
+	p.incomplete_sets = std::max(0, std::min(3, static_cast<int>(counts["incomplete_sets"])));
+	p.qi_max_bonus_pct = fmax_(0.0, (1.0 + st.pool_pct_qi / 100.0) * st.pool_more_qi - 1.0);
+	p.untaught_variant_elem = -1;
+	{
+		static constexpr const char *kVariantNames[5] = { "ice", "thunder", "wind", "light", "dark" };
+		int best_ve = -1;
+		double best_pur = 0.0;
+		for (int e = 0; e < k.nel; e++) {
+			bool is_var = false;
+			for (const char *vn : kVariantNames) {
+				if (k.el_names[static_cast<size_t>(e)] == vn) {
+					is_var = true;
+					break;
+				}
+			}
+			if (!is_var || st.purity[e] <= 0.0) {
+				continue;
+			}
+			bool has_art = false;
+			uint32_t bit = (e < 32) ? (1u << e) : 0u;
+			for (const ArtDef &a : p.arts) {
+				if (a.is_common_rolled) {
+					continue;
+				}
+				if (a.element == e || (bit != 0u && (a.extra_elements_mask & bit) != 0u)) {
+					has_art = true;
+					break;
+				}
+			}
+			if (!has_art && st.purity[e] > best_pur) {
+				best_pur = st.purity[e];
+				best_ve = e;
+			}
+		}
+		p.untaught_variant_elem = best_ve;
+	}
 
 	// 12. Bind all fighter-local indices (counter_idx, state_idx, meter_idx, movement_counter_idx, eff_state_idx)
 	auto bind_arts_vec = [&](std::vector<ArtDef> &vec) -> bool {

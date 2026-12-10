@@ -583,10 +583,10 @@ static func character_build_file(
 	var held: Array = _merge_held_effects_list(
 		tree.held_effects(c), DaoWay.held_effects(c, gd), DaoDoMastery.held_effects(c, gd)
 	)
+	d["counts"] = tree_counts(c, gd, db, control)
 	if not held.is_empty():
 		d["tree_effects"] = held
 		d["tree_lines_on_sheet"] = true
-		d["counts"] = tree_counts(c, gd, db, control)
 	var inline_effects: Array = []
 	if c.has_capability(16):
 		var c16: Dictionary = gd.capability(16).get("params", {})
@@ -772,6 +772,23 @@ static func _character_tags_and_life(c: Character, sheet: StatSheet) -> Dictiona
 				tags.append("undead")
 	var dao_tam: float = sheet.effective("dao_tam", c) if sheet != null else float(c.base_stat("dao_tam"))
 	var life := {"dao_tam": dao_tam, "dan_doc": float(c.dan_doc), "age_years": float(c.age)}
+	# Sprint 3 (C9/D8): Bridge out-of-fight craft/life skill levels & sheet stats into opt-in life["skill.*"].
+	for sid in ["dan_dao", "luyen_khi", "linh_thuc", "phu_luc", "tran_phap", "ngu_thu"]:
+		var slv: int = c.skill_level(sid)
+		if slv > 0:
+			life["skill." + sid] = float(slv)
+	if sheet != null:
+		for st_key in [
+			"travel_speed_pct",
+			"pill_effect_pct",
+			"herb_growth_pct",
+			"alchemy_success",
+			"refining_success",
+			"dan_doc_resist_pct"
+		]:
+			var sv: float = sheet.total(st_key)
+			if not is_zero_approx(sv):
+				life["skill." + st_key] = sv
 	return {"tags": tags, "life": life}
 
 
@@ -1252,10 +1269,10 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 	d["arts"] = arts
 	d["purity"] = (baseline.purity as Dictionary).duplicate()
 	var build_held: Array = baseline.build_held as Array
+	d["counts"] = tree_counts(c_swap, gd, db, control)
 	if not build_held.is_empty():
 		d["tree_effects"] = build_held.duplicate()
 		d["tree_lines_on_sheet"] = true
-		d["counts"] = tree_counts(c_swap, gd, db, control)
 	var inline_effects: Array = (baseline.cap16_effects as Array).duplicate(true)
 	if bool(baseline.has_colonies):
 		var cc: Dictionary = compile_companions(c_swap, gd, db, sheet_swap, eff_opts)
@@ -2146,13 +2163,20 @@ static func _compile_insect_hook(hook: Dictionary, comp_id: String, p_scale: flo
 ## The build counts a held Đạo Đồ Effect may read (BuildFileCompiler.build_counts): empty extra item slots (Open Sky),
 static func tree_counts(c: Character, gd: GameData, db: WorldDB, control: Dictionary) -> Dictionary:
 	var swords := 0
+	var weapons := 0
 	var bases: Array = gd.tree_config().get("sword_bases", [])
 	for item_id in control.get("used", []):
-		if str(db.get_record("items", item_id).get("base", "")) in bases:
+		var rec: Dictionary = db.get_record("items", item_id)
+		if str(rec.get("base", "")) in bases:
 			swords += 1
+		var roles: Array = EquipSlots.roles(gd, rec) if not rec.is_empty() else []
+		if roles.has("weapon") or str(rec.get("role", "")) == "weapon":
+			weapons += 1
 	return {
 		"empty_extra_slots": maxi(0, int(control.get("limit", 0)) - int(control.get("extra_used", 0))),
 		"carried_sword": swords,
+		"sword_count": swords,
+		"weapon_count": weapons,
 		"root_elements": c.linh_can.base_count()
 	}
 
