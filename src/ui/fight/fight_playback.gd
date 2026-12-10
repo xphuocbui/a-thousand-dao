@@ -24,6 +24,8 @@ var max_qi := {"A": 1.0, "B": 1.0}
 var fires := {"A": {}, "B": {}}
 ## Per side, per art id: its cooldown in seconds (from the loadout).
 var cooldowns := {"A": {}, "B": {}}
+## Per side: true if the fighter carries any Soul art (drives E16 parallel Soul Integrity bar).
+var has_soul_art := {"A": false, "B": false}
 
 
 ## Builds the model from [param fight] (a practice_fight result).
@@ -32,9 +34,18 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 	p.rows = Array(fight.get("rows", []))
 	for side in ["A", "B"]:
 		var info: Dictionary = fight.get("a" if side == "A" else "b", {})
+		if bool(info.get("has_soul_art", false)):
+			p.has_soul_art[side] = true
 		for art in Array(info.get("arts", [])):
 			if art is Dictionary:
-				p.cooldowns[side][str(art.id)] = float(art.get("cd", 3.0))
+				var ad: Dictionary = art as Dictionary
+				p.cooldowns[side][str(ad.id)] = float(ad.get("cd", 3.0))
+				if (
+					str(ad.get("dtype", "")).to_lower() == "soul"
+					or str(ad.get("element", "")).to_lower() == "soul"
+					or float(ad.get("soul_pct", 0.0)) > 0.0
+				):
+					p.has_soul_art[side] = true
 		for comp in Array(info.get("companions", [])):
 			if comp is Dictionary:
 				var cid: String = str((comp as Dictionary).get("id", (comp as Dictionary).get("comp_id", "")))
@@ -107,8 +118,25 @@ func charge(side: String, art_id: String, t: float) -> float:
 func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 	var sides := {}
 	for side in ["A", "B"]:
-		sides[side] = {"hp": max_hp[side], "qi": max_qi[side], "down": false, "arts": {}, "buffs": [], "debuffs": [],
-			"statuses": {}, "effects": {}, "bank": {}}
+		sides[side] = {
+			"hp": max_hp[side],
+			"qi": max_qi[side],
+			"soul_share": 1.0,
+			"dealt_soul": bool(has_soul_art.get(side, false)),
+			"last_act_ms": 0.0,
+			"counters": {},
+			"bind_flame_mode": "",
+			"held_rest_until_ms": -1.0,
+			"held_rest": false,
+			"refuse_down_spent": false,
+			"down": false,
+			"arts": {},
+			"buffs": [],
+			"debuffs": [],
+			"statuses": {},
+			"effects": {},
+			"bank": {},
+		}
 	var log_rows: Array = []
 	var recent: Array = []
 	var heal_events: Array = []
@@ -177,6 +205,10 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 				var a: Dictionary = _art(sides[side], str(r.art))
 				a.count += 1
 				a.empowered = false
+				if side in ["A", "B"]:
+					sides[side].last_act_ms = tm
+					if str(r.art) == "the-held-rest":
+						sides[side].held_rest_until_ms = maxf(float(sides[side].held_rest_until_ms), tm + 2000.0)
 			"hit":
 				var hkind: String = str(r.get("hit_kind", ""))
 				var key: String = str(r.art) if str(r.art) != "" else ("companion" if hkind == "companion" else "basic")
@@ -184,6 +216,21 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 				if hkind == "companion":
 					a2.count += 1
 				a2.dmg += float(v[1]) if v.size() > 1 else 0.0
+				if side in ["A", "B"] and hkind != "companion":
+					sides[side].last_act_ms = tm
+			"soul":
+				if side in ["A", "B"]:
+					sides[side].dealt_soul = true
+				if target in ["A", "B"]:
+					if r.has("soul_share"):
+						sides[target].soul_share = clampf(float(r.get("soul_share", 1.0)), 0.0, 1.0)
+					elif v.size() >= 1:
+						var soul_dmg: float = maxf(0.0, float(v[0]))
+						var denom: float = maxf(1.0, float(max_hp.get(target, 1.0)))
+						sides[target].soul_share = clampf(float(sides[target].soul_share) - soul_dmg / denom, 0.0, 1.0)
+			"meter":
+				if side in ["A", "B"] and str(r.art) != "" and v.size() >= 1:
+					sides[side].counters[str(r.art)] = float(v[0])
 			"step":
 				_art(sides[side], str(r.art)).step = int(v[0]) if v.size() > 0 else 0
 			"empower":
@@ -221,9 +268,21 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 					for rk in rem_keys:
 						sides[side].statuses.erase(rk)
 			"effect":
-				sides[side].effects[str(r.art)] = int(sides[side].effects.get(str(r.art), 0)) + 1
+				var eff_id: String = str(r.art)
+				sides[side].effects[eff_id] = int(sides[side].effects.get(eff_id, 0)) + 1
+				var eff_l: String = eff_id.to_lower()
+				if eff_l == "bind-the-flame-fuse":
+					sides[side].bind_flame_mode = "fuse"
+				elif eff_l == "bind-the-flame-wall":
+					sides[side].bind_flame_mode = "wall"
+				elif eff_l == "held-rest-start":
+					sides[side].held_rest_until_ms = maxf(float(sides[side].held_rest_until_ms), tm + 2000.0)
+				elif bool(r.get("refuse_down", false)) or eff_l.contains("refuse_down") or eff_l.contains("grave-silk") or eff_l.contains("nine-wicks") or eff_l.contains("nine_wicks") or eff_l.contains("blood-debt") or eff_l.contains("last breath"):
+					sides[side].refuse_down_spent = true
 			"bank":
 				sides[side].bank[str(r.art)] = float(v[0]) if v.size() > 0 else 0.0
+				if side in ["A", "B"] and str(r.art) != "" and v.size() > 0:
+					sides[side].counters[str(r.art)] = float(v[0])
 			"down":
 				sides[side].down = true
 		log_rows.append(r)
@@ -247,6 +306,11 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			if float(st.until) < 0.0 or float(st.until) > t:
 				live[sid] = st
 		sides[side].statuses = live
+		sides[side].held_rest = (
+			float(sides[side].held_rest_until_ms) > t
+			or live.has("held_rest")
+			or float(sides[side].counters.get("held_rest", 0.0)) >= 1.0
+		)
 	return {"sides": sides, "pulses": pulses, "log": log_rows, "recent": recent, "heal_events": heal_events}
 
 

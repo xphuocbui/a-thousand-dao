@@ -6385,6 +6385,7 @@ func _notification(what: int) -> void:
 func _free_unparented_member_nodes() -> void:
 	for n in [
 		_map,
+		_context_menu,
 		_loading,
 		_loading_label,
 		_z1,

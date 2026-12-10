@@ -29,6 +29,16 @@ var lag_value: float = 0.0
 
 ## Width in pixels of the dark outline drawn behind the stat bar label for crisp contrast over fills.
 var text_outline_size: int = 3
+## Calibrated threshold notches in [0.0, 1.0] drawn as diegetic brass/jade tick marks (Sprint 5 E12).
+var threshold_notches: PackedFloat32Array = PackedFloat32Array()
+## Colour of calibrated threshold notches.
+var notch_color: Color = Color("#F0D48C", 0.92)
+## Optional min(HP%, Soul%) parity marker in [0.0, 1.0] (< 0 disables; Sprint 5 E16).
+var parity_notch: float = -1.0
+## 1-HP Death-Refusal pip state (Sprint 5 E12): 0 = none, 1 = armed (glowing jade shield), 2 = spent (shattered).
+var death_refusal_state: int = 0
+## Colourblind palette flag for Death-Refusal & parity accents.
+var colourblind: bool = false
 
 var _lag_hold_left: float = 0.0
 var _lag_drain_start: float = 0.0
@@ -44,6 +54,14 @@ const TEXT_SHADOW := Color(0.05, 0.03, 0.02, 0.90)
 const BRIGHT_FILL_SCRIM := Color(0.08, 0.05, 0.03, 0.52)
 const BRIGHT_FILL_LUMINANCE_THRESHOLD := 0.18
 const TEXT_DEFAULT := Color("#F8F4EC")
+const NOTCH_SHADOW := Color(0.05, 0.03, 0.02, 0.88)
+const PARITY_GOLD := Color("#F4DC96")
+const PARITY_INDIGO := Color("#A89AFF")
+const REFUSAL_JADE := Color("#54E0A2")
+const REFUSAL_JADE_CB := Color("#56B4E9")
+const REFUSAL_SPENT_BG := Color("#3B312B", 0.92)
+const REFUSAL_SPENT_EDGE := Color("#8A7664", 0.85)
+const REFUSAL_CRACK := Color("#160E0A", 0.95)
 
 
 ## Computes WCAG 2.1 sRGB relative luminance for [param c] in [0.0, 1.0].
@@ -100,6 +118,38 @@ func set_reading(v: float, mx: float, res: float = 0.0) -> void:
 func snap_lag() -> void:
 	_reset_lag(true)
 	queue_redraw()
+
+
+## Sets calibrated HP/Qi threshold notches (normalized shares in 0..1; Sprint 5 E12) and redraws.
+func set_threshold_notches(notches: PackedFloat32Array) -> void:
+	if threshold_notches == notches:
+		return
+	threshold_notches = notches.duplicate()
+	queue_redraw()
+
+
+## Sets the min(HP%, Soul%) parity notch share in 0..1 (pass < 0.0 to hide; Sprint 5 E16) and redraws.
+func set_parity_notch(share: float) -> void:
+	var clamped: float = clampf(share, 0.0, 1.0) if share >= 0.0 else -1.0
+	if is_equal_approx(parity_notch, clamped):
+		return
+	parity_notch = clamped
+	queue_redraw()
+
+
+## Sets the 1-HP Death-Refusal pip state (0 = none, 1 = armed, 2 = spent/shattered; Sprint 5 E12) and redraws.
+func set_death_refusal(state: int) -> void:
+	var clamped: int = clampi(state, 0, 2)
+	if death_refusal_state == clamped:
+		return
+	death_refusal_state = clamped
+	queue_redraw()
+
+
+## Maps a normalized share [param s] in [0, 1] to an X coordinate inside bar inner rect [param r].
+func share_to_x(r: Rect2, s: float) -> float:
+	var cs: float = clampf(s, 0.0, 1.0)
+	return (r.end.x - r.size.x * cs) if mirrored else (r.position.x + r.size.x * cs)
 
 
 ## Advances the trailing damage-lag hold and ease-out drain by [param delta] seconds; snaps under [param reduced_motion].
@@ -189,8 +239,14 @@ func _draw() -> void:
 			)
 			x += 6.0
 	draw_rect(outer.grow(-0.5), TROUGH_RIM, false, 1.0)
+	if r.size.x > 8.0 and r.size.y > 4.0:
+		_draw_threshold_notches(r)
+		if parity_notch >= 0.0:
+			_draw_parity_notch(r)
+		if death_refusal_state > 0:
+			_draw_death_refusal_pip(r)
 	var font: Font = get_theme_default_font()
-	var fs: int = 12 if size.y <= 19.0 else 14
+	var fs: int = 10 if size.y <= 14.0 else (12 if size.y <= 19.0 else 14)
 	var text: String = (
 		"%s  %s / %s%s"
 		% [
@@ -218,3 +274,83 @@ func _draw() -> void:
 	elif not bright_fill and has_theme_color(&"text", &"FightStatBar"):
 		ink = get_theme_color(&"text", &"FightStatBar")
 	draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+func _draw_threshold_notches(r: Rect2) -> void:
+	for s in threshold_notches:
+		if s < 0.03 or s > 0.97:
+			continue
+		var nx: float = share_to_x(r, s)
+		draw_line(Vector2(nx + 1.0, r.position.y), Vector2(nx + 1.0, r.end.y), NOTCH_SHADOW, 1.5)
+		draw_line(Vector2(nx, r.position.y), Vector2(nx, r.end.y), notch_color, 1.4)
+		# Tiny top and bottom brass caret notches so threshold ticks read crisply over any bar fill
+		var cw: float = 2.5
+		var ch: float = 3.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(nx - cw, r.position.y),
+			Vector2(nx + cw, r.position.y),
+			Vector2(nx, r.position.y + ch),
+		]), notch_color)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(nx - cw, r.end.y),
+			Vector2(nx + cw, r.end.y),
+			Vector2(nx, r.end.y - ch),
+		]), notch_color)
+
+
+func _draw_parity_notch(r: Rect2) -> void:
+	var px: float = share_to_x(r, parity_notch)
+	var cy: float = r.position.y + r.size.y * 0.5
+	draw_line(Vector2(px + 1.0, r.position.y - 1.0), Vector2(px + 1.0, r.end.y + 1.0), NOTCH_SHADOW, 2.0)
+	draw_line(Vector2(px, r.position.y - 1.0), Vector2(px, r.end.y + 1.0), PARITY_INDIGO, 2.0)
+	var d: float = minf(4.2, r.size.y * 0.34)
+	var dia := PackedVector2Array([
+		Vector2(px, cy - d),
+		Vector2(px + d, cy),
+		Vector2(px, cy + d),
+		Vector2(px - d, cy),
+	])
+	draw_colored_polygon(dia, PARITY_GOLD)
+	draw_polyline(dia + PackedVector2Array([dia[0]]), NOTCH_SHADOW, 1.0)
+
+
+func _draw_death_refusal_pip(r: Rect2) -> void:
+	var ph: float = clampf(r.size.y - 3.0, 10.0, 16.0)
+	var pw: float = ph + 2.0
+	# Seat at the bar end opposite the text readout so it never collides with HP numbers
+	var cx: float = (r.position.x + pw * 0.5 + 3.0) if mirrored else (r.end.x - pw * 0.5 - 3.0)
+	var cy: float = r.position.y + r.size.y * 0.5
+	var hw: float = pw * 0.48
+	var hh: float = ph * 0.5
+	var shield := PackedVector2Array([
+		Vector2(cx, cy - hh),
+		Vector2(cx + hw, cy - hh * 0.45),
+		Vector2(cx + hw * 0.82, cy + hh * 0.42),
+		Vector2(cx, cy + hh),
+		Vector2(cx - hw * 0.82, cy + hh * 0.42),
+		Vector2(cx - hw, cy - hh * 0.45),
+	])
+	if death_refusal_state == 1:
+		var jade: Color = REFUSAL_JADE_CB if colourblind else REFUSAL_JADE
+		draw_circle(Vector2(cx, cy), hh + 2.2, Color(jade, 0.28))
+		draw_colored_polygon(shield, jade.darkened(0.28))
+		draw_polyline(shield + PackedVector2Array([shield[0]]), jade.lightened(0.25), 1.5)
+		# Bright inner lotus-core diamond signaling 1-HP refusal armed
+		var core := PackedVector2Array([
+			Vector2(cx, cy - hh * 0.42),
+			Vector2(cx + hw * 0.42, cy),
+			Vector2(cx, cy + hh * 0.42),
+			Vector2(cx - hw * 0.42, cy),
+		])
+		draw_colored_polygon(core, Color("#FFF7DC"))
+	else:
+		# Spent / shattered 1-HP pip: dimmed bronze shield split by diagonal fracture lines
+		draw_colored_polygon(shield, REFUSAL_SPENT_BG)
+		draw_polyline(shield + PackedVector2Array([shield[0]]), REFUSAL_SPENT_EDGE, 1.1)
+		draw_polyline(PackedVector2Array([
+			Vector2(cx - hw * 0.55, cy - hh * 0.55),
+			Vector2(cx + 0.5, cy - 0.5),
+			Vector2(cx - 1.5, cy + 1.5),
+			Vector2(cx + hw * 0.55, cy + hh * 0.60),
+		]), REFUSAL_CRACK, 1.6)
+		draw_line(Vector2(cx + hw * 0.45, cy - hh * 0.35), Vector2(cx - 0.5, cy + 0.5), REFUSAL_CRACK, 1.2)

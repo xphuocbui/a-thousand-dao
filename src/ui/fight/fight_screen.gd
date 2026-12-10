@@ -1980,6 +1980,41 @@ func vitals_hud_bar() -> PanelContainer:
 	return _vitals_hud_bar
 
 
+## Returns [param side]'s live Tier 4 Combat HUD Telegraph snapshot (`E12, E14, E15, E16`).
+func hud_telegraph_state(side: String) -> Dictionary:
+	return Dictionary(_cols.get(side, {}).get("hud_telegraph_state", {})).duplicate(true)
+
+
+## Returns [param side]'s Health [FightStatBar] (or null before open_fight).
+func hp_bar(side: String) -> FightStatBar:
+	return _cols.get(side, {}).get("hp", null) as FightStatBar
+
+
+## Returns [param side]'s Linh Lực [FightStatBar] (or null before open_fight).
+func qi_bar(side: String) -> FightStatBar:
+	return _cols.get(side, {}).get("qi", null) as FightStatBar
+
+
+## Returns [param side]'s parallel Indigo Soul Integrity [FightStatBar] (`E16`).
+func soul_bar(side: String) -> FightStatBar:
+	return _cols.get(side, {}).get("soul", null) as FightStatBar
+
+
+## Returns [param side]'s compact Tier 4 Telegraph Strip container (`E14/E15/E16`).
+func telegraph_strip(side: String) -> Control:
+	return _cols.get(side, {}).get("telegraph_row", null) as Control
+
+
+## Returns [param side]'s active Coexisting Stance Banner control (`E15`), or null when inactive.
+func stance_banner(side: String) -> Control:
+	return _cols.get(side, {}).get("stance_banner", null) as Control
+
+
+## Returns [param side]'s Ward-Intent corner/HUD badge controls (`E16`).
+func ward_intent_badges(side: String) -> Array:
+	return Array(_cols.get(side, {}).get("ward_intent_badges", [])).duplicate()
+
+
 ## Sets reduced-motion mode (suppresses companion strike flashes, floating rise, HP lag, and backdrop drift).
 func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
@@ -2490,16 +2525,19 @@ func _art_icon_for(side: String, art_id: String) -> Texture2D:
 
 
 func _find_active_stance_for_side(side: String) -> Dictionary:
+	var all_st: Array[Dictionary] = _find_active_stances_for_side(side)
+	return all_st[0] if not all_st.is_empty() else {"active": false}
+
+
+## Finds 1 or 2 simultaneous active stances on [param side] (Sprint 3 E5 legal dual-stance coexistence).
+func _find_active_stances_for_side(side: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	if _pb == null:
-		return {"active": false}
+		return out
+	var info: Dictionary = _fight.get("a" if side == "A" else "b", {})
 	var vfx_arts: Variant = _vfx_recipes.get("arts", {})
-	if not (vfx_arts is Dictionary):
-		return {"active": false}
-	var arts_dict: Dictionary = vfx_arts as Dictionary
-	var last_art: String = ""
-	var last_t: float = -1.0
-	var last_elem: String = ""
-	var last_dur_s: float = 10.0
+	var arts_dict: Dictionary = vfx_arts as Dictionary if vfx_arts is Dictionary else {}
+	var active_slots: Array[Dictionary] = []
 	for raw_r in _pb.rows:
 		if not (raw_r is Dictionary):
 			continue
@@ -2510,55 +2548,84 @@ func _find_active_stance_for_side(side: String) -> Dictionary:
 		if str(r.get("kind", "")).to_lower() != "art" or str(r.get("side", "")) != side:
 			continue
 		var aid: String = str(r.get("art", ""))
-		if aid == "" or not arts_dict.has(aid):
+		if aid == "":
 			continue
-		var vrec: Dictionary = arts_dict[aid] as Dictionary
+		var vrec: Dictionary = arts_dict.get(aid, {}) as Dictionary if arts_dict.has(aid) else {}
 		var is_stance: bool = (
 			str(vrec.get("linger_kind", "")) == "stance"
 			or str(vrec.get("cast_role", "")) == "self_stance"
+			or FightHudTelegraphs.COMPOSED_STANCE_IDS.has(aid.to_lower())
 		)
-		if is_stance:
-			if _art_has_flipbook_override(side, aid, r):
-				last_art = ""
-				last_t = -1.0
-				last_elem = ""
-				last_dur_s = 0.0
+		if not is_stance:
+			continue
+		if _art_has_flipbook_override(side, aid, r):
+			active_slots.clear()
+			continue
+		var dur_s: float = float(vrec.get("linger_duration_s", -1.0 if FightHudTelegraphs.COMPOSED_STANCE_IDS.has(aid.to_lower()) else 10.0))
+		# Prune expired slots at timestamp tm
+		var kept: Array[Dictionary] = []
+		for sl in active_slots:
+			var sl_dur: float = float(sl.get("dur_s", -1.0))
+			if sl_dur < 0.0 or tm <= float(sl.get("t_ms", 0.0)) + sl_dur * 1000.0:
+				kept.append(sl)
+		active_slots = kept
+		# Firing the same held/toggleable stance again toggles it off
+		var same_idx: int = -1
+		for idx in active_slots.size():
+			if str(active_slots[idx].get("art_id", "")) == aid:
+				same_idx = idx
+				break
+		if same_idx >= 0:
+			if dur_s < 0.0:
+				active_slots.remove_at(same_idx)
+			else:
+				active_slots[same_idx]["t_ms"] = tm
+				active_slots[same_idx]["dur_s"] = dur_s
+			continue
+		var new_entry := {
+			"art_id": aid,
+			"t_ms": tm,
+			"elem": str(vrec.get("element", "")),
+			"dur_s": dur_s,
+		}
+		# Keep existing stances only if they can legally coexist with the new stance (max 2 simultaneous)
+		var next_slots: Array[Dictionary] = []
+		for sl in active_slots:
+			if FightHudTelegraphs.stances_can_coexist(str(sl.get("art_id", "")), aid, info):
+				next_slots.append(sl)
+		if next_slots.size() >= 2:
+			next_slots = [next_slots[next_slots.size() - 1]]
+		next_slots.append(new_entry)
+		active_slots = next_slots
+
+	for sl in active_slots:
+		var aid2: String = str(sl.get("art_id", ""))
+		var dur_s2: float = float(sl.get("dur_s", -1.0))
+		var t_ms2: float = float(sl.get("t_ms", 0.0))
+		var is_held: bool = dur_s2 < 0.0
+		var until_ms: float = -1.0
+		var rem_s: float = -1.0
+		if not is_held:
+			until_ms = t_ms2 + dur_s2 * 1000.0
+			if _t > until_ms:
 				continue
-			var dur_s: float = float(vrec.get("linger_duration_s", 10.0))
-			if dur_s < 0.0 and last_art == aid:
-				# Firing the same held/toggleable stance again toggles it off.
-				last_art = ""
-				last_t = -1.0
-				last_elem = ""
-				last_dur_s = 0.0
-				continue
-			last_art = aid
-			last_t = tm
-			last_elem = str(vrec.get("element", ""))
-			last_dur_s = dur_s
-	if last_art == "":
-		return {"active": false}
-	var is_held: bool = last_dur_s < 0.0
-	var until_ms: float = -1.0
-	var rem_s: float = -1.0
-	if not is_held:
-		until_ms = last_t + last_dur_s * 1000.0
-		if _t > until_ms:
-			return {"active": false}
-		rem_s = maxf(0.0, (until_ms - _t) / 1000.0)
-	var pal: Dictionary = _vfx_layer.resolved_art_palette(last_art, {"element": last_elem})
-	return {
-		"active": true,
-		"held": is_held,
-		"art_id": last_art,
-		"name": _art_name(side, last_art),
-		"element": last_elem,
-		"t_ms": last_t,
-		"until_ms": until_ms,
-		"rem_s": rem_s,
-		"tint": pal.get("primary", Color.WHITE),
-		"core": pal.get("highlight", Color.WHITE),
-	}
+			rem_s = maxf(0.0, (until_ms - _t) / 1000.0)
+		var elem2: String = str(sl.get("elem", ""))
+		var pal: Dictionary = _vfx_layer.resolved_art_palette(aid2, {"element": elem2})
+		out.append({
+			"active": true,
+			"held": is_held,
+			"art_id": aid2,
+			"name": _art_name(side, aid2),
+			"element": elem2,
+			"t_ms": t_ms2,
+			"until_ms": until_ms,
+			"rem_s": rem_s,
+			"composed": FightHudTelegraphs.COMPOSED_STANCE_IDS.has(aid2.to_lower()),
+			"tint": pal.get("primary", Color.WHITE),
+			"core": pal.get("highlight", Color.WHITE),
+		})
+	return out
 
 
 func _find_active_hots_for_side(side: String) -> Array[Dictionary]:
@@ -3870,8 +3937,8 @@ func _back_button_label() -> String:
 	if ended():
 		return _tr("ui.fight.back_to_the_map_esc")
 	if bool(_fight.get("debug_showcase", false)):
-		return "✕ %s" % _tr("ui.dyn.close_esc")
-	return "✕ %s" % _tr("ui.menu.back")
+		return "× %s" % _tr("ui.dyn.close_esc")
+	return "× %s" % _tr("ui.menu.back")
 
 
 func _check_flash_active(fkey: String, event_t: float, flash_ms: float, now_wall: int) -> bool:
@@ -3888,9 +3955,13 @@ func _render_column(side: String) -> void:
 	var col: Dictionary = _cols[side]
 	var st: Dictionary = _state.sides[side]
 	var info: Dictionary = _fight.a if side == "A" else _fight.b
+	var foe_side: String = FightPlayback.foe_of(side)
+	var foe_info: Dictionary = _fight.a if foe_side == "A" else _fight.b
+	var foe_st: Dictionary = _state.sides[foe_side]
 	col.hp.set_reading(float(st.hp), float(_pb.max_hp[side]))
 	_sync_tribulation_portrait_phase(side, float(st.hp), float(_pb.max_hp[side]), _playing)
 	col.qi.set_reading(float(st.qi), float(_pb.max_qi[side]), _reserved_amount(info, float(_pb.max_qi[side])))
+	_render_hud_telegraphs(side, col, info, st, foe_info, foe_st)
 	var flash_ms: float = float(_cfg.get("flash_ms", 350))
 	var now_wall: int = Time.get_ticks_msec()
 	for i in col.slots.size():
@@ -4033,6 +4104,368 @@ func _render_column(side: String) -> void:
 	if col.get("portrait") is Control:
 		(col.portrait as Control).modulate = Color(0.55, 0.52, 0.50, 1.0) if bool(st.down) else Color.WHITE
 	_render_companion_strip(side, col, info, flash_ms)
+
+
+func _merge_telegraph_override(info: Dictionary, st: Dictionary) -> Dictionary:
+	var raw_ov: Variant = info.get("hud_telegraphs", null)
+	if not (raw_ov is Dictionary) or (raw_ov as Dictionary).is_empty():
+		return st
+	var out: Dictionary = st.duplicate(true)
+	var ov: Dictionary = raw_ov as Dictionary
+	for k in ov.keys():
+		if k == "counters" and ov[k] is Dictionary:
+			var merged_c: Dictionary = Dictionary(out.get("counters", {})).duplicate()
+			merged_c.merge(ov[k] as Dictionary, true)
+			out["counters"] = merged_c
+		else:
+			out[k] = ov[k]
+	return out
+
+
+func _derive_ward_intents_for_side(info: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for raw_w in Array(info.get("wards", [])):
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		var cls: Dictionary = FightHudTelegraphs.classify_ward_intent(wd, _loc(), _colourblind)
+		cls["ward_id"] = str(wd.get("id", ""))
+		cls["ward_name"] = _pretty(str(wd.get("name", wd.get("id", ""))))
+		var sig: String = str(cls.get("intent", "")) + ":" + str(cls.get("ward_id", ""))
+		if not seen.has(sig):
+			seen[sig] = true
+			out.append(cls)
+	return out
+
+
+## Updates all Tier 4 Live Combat HUD Telegraphs (`E12, E14, E15, E16`) for [param side].
+func _render_hud_telegraphs(
+	side: String,
+	col: Dictionary,
+	info: Dictionary,
+	st: Dictionary,
+	foe_info: Dictionary,
+	foe_st: Dictionary
+) -> void:
+	var eff_st: Dictionary = _merge_telegraph_override(info, st)
+	var foe_eff_st: Dictionary = _merge_telegraph_override(foe_info, foe_st)
+	var short: bool = _is_short_screen()
+	var mirror: bool = side == "B"
+
+	# E12: Calibrated HP/Qi threshold notches + shattering 1-HP Death-Refusal pip
+	var notches: Dictionary = FightHudTelegraphs.derive_threshold_notches(info, eff_st)
+	var hp_notches: PackedFloat32Array = notches.get("hp", PackedFloat32Array())
+	var qi_notches: PackedFloat32Array = notches.get("qi", PackedFloat32Array())
+	var refusal: Dictionary = FightHudTelegraphs.derive_death_refusal_state(info, eff_st)
+	var hp_b: FightStatBar = col.hp as FightStatBar
+	var qi_b: FightStatBar = col.qi as FightStatBar
+	hp_b.colourblind = _colourblind
+	hp_b.set_threshold_notches(hp_notches)
+	hp_b.set_death_refusal(int(refusal.get("state", 0)))
+	qi_b.set_threshold_notches(qi_notches)
+	if int(refusal.get("state", 0)) > 0:
+		var ref_status: String = (
+			FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.refusal_armed", "1-HP Death-Refusal Armed")
+			if bool(refusal.get("armed", false))
+			else FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.refusal_spent", "1-HP Death-Refusal Shattered (Spent)")
+		)
+		TooltipLayer.set_tip(hp_b, {
+			"title": _tr("ui.fight.health_2"),
+			"fact": "%s · %s" % [ref_status, str(refusal.get("source", ""))],
+			"summary": _tr("ui.fight.health_at_0_this_side_is_down"),
+		})
+
+	# E16: Parallel Indigo Soul Integrity Bar with min(HP%, Soul%) parity notches
+	var soul_track: Dictionary = FightHudTelegraphs.derive_soul_track(
+		info, eff_st, foe_info, foe_eff_st, float(st.hp), float(_pb.max_hp[side])
+	)
+	var soul_b: FightStatBar = col.get("soul", null) as FightStatBar
+	if soul_b != null and is_instance_valid(soul_b):
+		var show_soul: bool = bool(soul_track.get("visible", false))
+		soul_b.visible = show_soul
+		if show_soul:
+			var parity_sh: float = float(soul_track.get("parity_share", 1.0))
+			soul_b.title = FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.soul_bar", "Soul")
+			soul_b.fill = FightHudTelegraphs.COL_INDIGO_SOUL_CB if _colourblind else FightHudTelegraphs.COL_INDIGO_SOUL
+			soul_b.colourblind = _colourblind
+			soul_b.set_reading(float(soul_track.get("soul_cur", 1.0)), float(soul_track.get("soul_max", 1.0)))
+			soul_b.set_threshold_notches(hp_notches)
+			soul_b.set_parity_notch(parity_sh)
+			hp_b.set_parity_notch(parity_sh)
+			TooltipLayer.set_tip(soul_b, {
+				"title": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.soul_integrity_title", "Soul Integrity"),
+				"fact": FightHudTelegraphs.tr_hud(
+					_loc(),
+					"ui.fight_hud.soul_parity_fact",
+					"Soul {soul}% · Parity min(HP%, Soul%) = {parity}%",
+					{
+						"soul": int(round(float(soul_track.get("soul_share", 1.0)) * 100.0)),
+						"parity": int(round(parity_sh * 100.0)),
+					}
+				),
+				"summary": FightHudTelegraphs.tr_hud(
+					_loc(),
+					"ui.fight_hud.soul_integrity_summary",
+					"Parallel Soul track; Broken and threshold checks read min(HP%, Soul%)."
+				),
+			})
+		else:
+			hp_b.set_parity_notch(-1.0)
+
+	# E15: Composed Stillness Halo + Dual Coexisting Stances + [WALL]/[FUSE] + [HELD REST +35% DR]
+	var active_stances: Array[Dictionary] = _find_active_stances_for_side(side)
+	var modes: Dictionary = FightHudTelegraphs.derive_stillness_and_modes(info, eff_st, active_stances, _t)
+	var wrap: Control = col.get("portrait_wrap", null) as Control
+	var ring_ov: Control = col.get("ring_overlay", null) as Control
+	if wrap != null and is_instance_valid(wrap):
+		var was_comp: bool = bool(wrap.get_meta(&"composed_active", false))
+		var now_comp: bool = bool(modes.get("composed", false))
+		wrap.set_meta(&"composed_active", now_comp)
+		wrap.set_meta(&"composed_sec", float(modes.get("composed_sec", 0.0)))
+		if was_comp != now_comp and ring_ov != null and is_instance_valid(ring_ov):
+			ring_ov.queue_redraw()
+
+	# E14: Max-6-slot Resource Pips, 7-Star Dipper Constellation & Queued Empower Reticle
+	var slots: Array[Dictionary] = FightHudTelegraphs.derive_telegraph_slots(info, eff_st, _loc())
+	var ward_intents: Array[Dictionary] = _derive_ward_intents_for_side(info)
+
+	# Populate compact TelegraphStrip inside UnitInfoVBox (zero overflow at 1280x720)
+	_render_telegraph_strip(side, col, modes, slots, ward_intents, short, mirror)
+
+	col.hud_telegraph_state = {
+		"notches": {"hp": Array(hp_notches), "qi": Array(qi_notches)},
+		"death_refusal": refusal,
+		"soul_track": soul_track,
+		"modes": modes,
+		"slots": slots,
+		"ward_intents": ward_intents,
+	}
+
+
+func _render_telegraph_strip(
+	side: String,
+	col: Dictionary,
+	modes: Dictionary,
+	slots: Array[Dictionary],
+	ward_intents: Array[Dictionary],
+	short: bool,
+	mirror: bool
+) -> void:
+	var row: HFlowContainer = col.get("telegraph_row", null) as HFlowContainer
+	if row == null or not is_instance_valid(row):
+		return
+	var stances: Array = Array(modes.get("stances", []))
+	var bind_mode: String = str(modes.get("bind_flame_mode", ""))
+	var held_rest: bool = bool(modes.get("held_rest", false))
+	var silenced: bool = bool(modes.get("silenced", false))
+	var has_anything: bool = (
+		not stances.is_empty()
+		or bind_mode != ""
+		or held_rest
+		or silenced
+		or not slots.is_empty()
+		or not ward_intents.is_empty()
+	)
+	if not has_anything:
+		row.visible = false
+		col.stance_banner = null
+		if row.get_child_count() > 0:
+			_W.clear(row)
+		return
+
+	# Build a deterministic signature so we only rebuild controls when state actually changes
+	var sig_parts: PackedStringArray = PackedStringArray([
+		"s:" + str(short),
+		"cb:" + str(_colourblind),
+		"bm:" + bind_mode,
+		"hr:" + str(held_rest),
+		"si:" + str(silenced),
+	])
+	for st_i in stances:
+		if st_i is Dictionary:
+			sig_parts.append("st:" + str((st_i as Dictionary).get("art_id", "")) + ":" + str((st_i as Dictionary).get("name", "")))
+	for sl in slots:
+		sig_parts.append("p:" + str(sl.get("key", "")) + ":" + str(sl.get("stars", sl.get("cur", sl.get("count", 0)))) + ":" + str(sl.get("lost", sl.get("pulse_gold", false))))
+	for wi in ward_intents:
+		sig_parts.append("w:" + str(wi.get("intent", "")) + ":" + str(wi.get("short_tag", "")))
+	var new_sig: String = "|".join(sig_parts)
+	if str(row.get_meta(&"telegraph_sig", "")) == new_sig and row.visible:
+		return
+	row.set_meta(&"telegraph_sig", new_sig)
+	_W.clear(row)
+	row.visible = true
+	row.alignment = FlowContainer.ALIGNMENT_END if mirror else FlowContainer.ALIGNMENT_BEGIN
+	col.stance_banner = null
+
+	var added: Array[Control] = []
+	var font_sz: int = 10 if short else 11
+
+	# 1. E15 Coexisting Stance Banner (1 or 2 simultaneous stances with emerald "Coexists" link dot)
+	if not stances.is_empty():
+		var coex: bool = stances.size() >= 2
+		var jade_c: Color = FightHudTelegraphs.COL_JADE_CB if _colourblind else FightHudTelegraphs.COL_JADE
+		var sbanner := PanelContainer.new()
+		sbanner.name = "StanceBanner" + side
+		sbanner.mouse_filter = Control.MOUSE_FILTER_PASS
+		sbanner.add_theme_stylebox_override(
+			&"panel",
+			_W.sb(Color("#121D19", 0.94) if coex else Color("#1A130D", 0.92), jade_c if coex else FightHudTelegraphs.COL_BRASS, 1, 4, 5, 1)
+		)
+		var shbox := _W.hbox(sbanner, 4)
+		shbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var first_nm: String = _short_stance_name(str((stances[0] as Dictionary).get("name", "")), short)
+		var l1 := _W.lbl(shbox, first_nm, font_sz, FightHudTelegraphs.COL_BONE_TEXT, false, &"RowLabel", "StancePrimaryLbl")
+		l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if coex:
+			var dot_lbl := _W.lbl(
+				shbox,
+				"● " + FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.coexists", "Coexists"),
+				9 if short else 10,
+				jade_c,
+				false,
+				&"RowLabel",
+				"StanceCoexistsBadge"
+			)
+			dot_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var second_nm: String = _short_stance_name(str((stances[1] as Dictionary).get("name", "")), short)
+			var l2 := _W.lbl(shbox, second_nm, font_sz, FightHudTelegraphs.COL_BONE_TEXT, false, &"RowLabel", "StanceSecondaryLbl")
+			l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			TooltipLayer.set_tip(sbanner, {
+				"title": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.dual_stance_title", "Coexisting Stances"),
+				"fact": "%s · %s" % [str((stances[0] as Dictionary).get("name", "")), str((stances[1] as Dictionary).get("name", ""))],
+				"summary": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.dual_stance_summary", "Two compatible martial stances running simultaneously without displacing each other."),
+			})
+		else:
+			TooltipLayer.set_tip(sbanner, {
+				"title": str((stances[0] as Dictionary).get("name", "")),
+				"fact": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.active_stance_fact", "Active Stance"),
+				"summary": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.active_stance_summary", "Currently held martial stance on this cultivator."),
+			})
+		col.stance_banner = sbanner
+		added.append(sbanner)
+
+	# 2. E15 Explicit [WALL] / [FUSE] mode pill for bind-the-flame (Sprint 2A E4)
+	if bind_mode == "wall" or bind_mode == "fuse":
+		var is_fuse: bool = bind_mode == "fuse"
+		var mode_col: Color = FightHudTelegraphs.COL_FUSE_FLAME if is_fuse else FightHudTelegraphs.COL_WALL_AMBER
+		var mode_txt: String = (
+			FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.mode_fuse", "[FUSE]")
+			if is_fuse
+			else FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.mode_wall", "[WALL]")
+		)
+		var mpill := PanelContainer.new()
+		mpill.name = "ModePill" + side
+		mpill.mouse_filter = Control.MOUSE_FILTER_PASS
+		mpill.add_theme_stylebox_override(&"panel", _W.sb(Color("#24120B", 0.95) if is_fuse else Color("#20180C", 0.95), mode_col, 1, 3, 5, 1))
+		var mlbl := _W.lbl(mpill, mode_txt, font_sz, mode_col.lightened(0.35), false, &"RowLabel", "ModePillLabel")
+		mlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		TooltipLayer.set_tip(mpill, {
+			"title": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.bind_flame_title", "Bind the Flame Mode"),
+			"fact": mode_txt,
+			"summary": (
+				FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.mode_fuse_summary", "Fuse Mode: The Lamp Flares strikes twice as hard while each Seal turns 1 fewer blow.")
+				if is_fuse
+				else FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.mode_wall_summary", "Wall Mode: Ward Seals never burn out; each turned blow costs a 0.15 Soul self-hit.")
+			),
+		})
+		added.append(mpill)
+
+	# 3. E15 Crimson [HELD REST +35% DR] / Silence pill
+	if held_rest or silenced:
+		var rest_col: Color = FightHudTelegraphs.COL_CRIMSON_REST_CB if _colourblind else FightHudTelegraphs.COL_CRIMSON_REST
+		var rtxt: String = (
+			FightHudTelegraphs.tr_hud(
+				_loc(),
+				"ui.fight_hud.held_rest_pill",
+				"[HELD REST +{dr}% DR]",
+				{"dr": int(modes.get("held_rest_dr_pct", 35))}
+			)
+			if held_rest
+			else FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.silenced_pill", "[SILENCED]")
+		)
+		var rpill := PanelContainer.new()
+		rpill.name = "HeldRestPill" + side
+		rpill.mouse_filter = Control.MOUSE_FILTER_PASS
+		rpill.add_theme_stylebox_override(&"panel", _W.sb(rest_col.darkened(0.45), rest_col.lightened(0.25), 1, 3, 5, 1))
+		var rlbl := _W.lbl(rpill, rtxt, font_sz, Color("#FFEAE6"), false, &"RowLabel", "HeldRestLabel")
+		rlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		TooltipLayer.set_tip(rpill, {
+			"title": FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.held_rest_title", "Held Rest — Voluntary Silence") if held_rest else FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.silenced_title", "Silenced"),
+			"fact": rtxt,
+			"summary": (
+				FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.held_rest_summary", "Voluntarily holding Song arts grants +35% damage reduction and banks +30% MORE damage per second onto the next Song art.")
+				if held_rest
+				else FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.silenced_summary", "Unable to cast arts while Silenced.")
+			),
+		})
+		added.append(rpill)
+
+	# 4. E14 Max-6-Slot Resource Pips (Dipper 7-Star Constellation, Empower Reticle, Pre-Cashout Fractions)
+	var pip_count: int = 0
+	for sl in slots:
+		if pip_count >= FightHudTelegraphs.MAX_TELEGRAPH_SLOTS:
+			break
+		var kind: String = str(sl.get("kind", ""))
+		if kind == "dipper":
+			var dip := FightHudTelegraphs.DipperBadge.new()
+			dip.name = "DipperBadge" + side
+			dip.configure_dipper(int(sl.get("stars", 0)), bool(sl.get("lost", false)), short, _colourblind)
+			TooltipLayer.set_tip(dip, sl.get("tip", {}))
+			added.append(dip)
+			pip_count += 1
+		elif kind == "empower":
+			var emp := FightHudTelegraphs.EmpowerReticleBadge.new()
+			emp.name = "EmpowerReticle" + side
+			emp.configure_empower(str(sl.get("short_label" if short else "label", "Empower Ready")), short)
+			TooltipLayer.set_tip(emp, sl.get("tip", {}))
+			added.append(emp)
+			pip_count += 1
+		elif kind == "counter":
+			var cpip := FightHudTelegraphs.CounterPipBadge.new()
+			cpip.name = "CounterPip_%s_%d" % [side, pip_count]
+			cpip.configure_counter(
+				str(sl.get("label", "")),
+				int(sl.get("cur", 0)),
+				int(sl.get("cap", 1)),
+				sl.get("color", FightHudTelegraphs.COL_BRASS) as Color,
+				bool(sl.get("pulse_gold", false)),
+				short
+			)
+			TooltipLayer.set_tip(cpip, sl.get("tip", {}))
+			added.append(cpip)
+			pip_count += 1
+
+	# 5. E16 Compact Active Ward-Intent Badges (max 2 in top HUD strip so 720p stays clean)
+	var shown_w: int = 0
+	for wi in ward_intents:
+		if shown_w >= 2:
+			break
+		var wb := FightHudTelegraphs.WardIntentBadge.new()
+		wb.name = "HudWardIntent_%s_%d" % [side, shown_w]
+		var wtag: String = str(wi.get("short_tag" if short else "label", wi.get("short_tag", "WARD")))
+		wb.configure_intent(str(wi.get("glyph", "cast")), wtag, wi.get("color", FightHudTelegraphs.COL_BRASS) as Color, short, false)
+		TooltipLayer.set_tip(wb, {
+			"title": str(wi.get("ward_name", wi.get("label", "Ward"))),
+			"fact": str(wi.get("label", "")),
+			"summary": str(wi.get("summary", "")),
+		})
+		added.append(wb)
+		shown_w += 1
+
+	for ctrl in added:
+		row.add_child(ctrl)
+
+
+static func _short_stance_name(raw_name: String, compact: bool) -> String:
+	var s: String = raw_name.strip_edges()
+	var paren: int = s.find(" (")
+	if paren > 0:
+		s = s.left(paren).strip_edges()
+	var limit: int = 14 if compact else 20
+	if s.length() > limit:
+		return s.left(limit - 1).strip_edges() + "…"
+	return s
 
 
 func _render_companion_strip(side: String, col: Dictionary, info: Dictionary, flash_ms: float) -> void:
@@ -6726,16 +7159,20 @@ func _apply_unit_frame_responsive() -> void:
 			(col.unit_scrim as PanelContainer).add_theme_stylebox_override(
 				&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6 if short else 8, 1 if short else 2)
 			)
+		var sh_val: int = 11 if short else 14
 		for sz in [
 			["portrait_wrap", psz],
 			["portrait", psz],
 			["unit_scrim", Vector2.ZERO],
 			["callout_lane", Vector2(84.0 if short else 110.0, 16.0 if short else 18.0)],
 			["hp", Vector2(0, hp_h)],
+			["soul", Vector2(0, sh_val)],
 			["qi", Vector2(0, sub_h)]
 		]:
 			if col.get(sz[0]) is Control:
 				(col[sz[0]] as Control).custom_minimum_size = sz[1]
+		if col.get("telegraph_row") is Control:
+			(col.telegraph_row as Control).set_meta(&"telegraph_sig", "")
 		var port_frame: Control = col.get("portrait") as Control
 		if port_frame != null and port_frame.get_child_count() > 0:
 			var art_child: Control = port_frame.get_child(0) as Control
@@ -6784,6 +7221,11 @@ func _apply_unit_frame_responsive() -> void:
 					t_lbl.add_theme_font_size_override("font_size", 11)
 				elif t_lbl.has_theme_font_size_override("font_size"):
 					t_lbl.remove_theme_font_size_override("font_size")
+		if _pb != null and not _state.is_empty() and _fight.has("a") and _fight.has("b"):
+			var f_side: String = FightPlayback.foe_of(side)
+			var info_s: Dictionary = _fight.a if side == "A" else _fight.b
+			var foe_s: Dictionary = _fight.a if f_side == "A" else _fight.b
+			_render_hud_telegraphs(side, col, info_s, _state.sides[side], foe_s, _state.sides[f_side])
 
 
 ## Builds [param side]'s fighting-game Top Vitals HUD panel (`UnitInfoScrim` in `VitalsHostA/B`),
@@ -7010,6 +7452,22 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.hp.item_rect_changed.connect(_float_overlay.queue_redraw)
 	col.hp_bar = col.hp
 
+	# Row 2a2: Parallel Indigo Soul Integrity Bar (E16 — visible only when Soul arts or Soul bar damage exist)
+	var soul_bar_ctl := _bar(
+		unit_info,
+		FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.soul_bar", "Soul"),
+		"#" + FightHudTelegraphs.COL_INDIGO_SOUL.to_html(false),
+		mirror,
+		FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.soul_integrity_summary", "Parallel Soul track; Broken and threshold checks read min(HP%, Soul%).")
+	)
+	soul_bar_ctl.name = "SoulIntegrityBar" + side
+	soul_bar_ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	soul_bar_ctl.custom_minimum_size = Vector2(0, 11 if short else 14)
+	soul_bar_ctl.add_theme_color_override(&"text", QI_TEXT)
+	soul_bar_ctl.visible = false
+	col.soul = soul_bar_ctl
+	col.soul_bar = soul_bar_ctl
+
 	# Row 2b: Compact Qi + Shield sub-bars side-by-side (zero height jump when shields appear/disappear)
 	var sub_bars_row := _W.hbox(unit_info, 4, "SubBarsRow")
 	sub_bars_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -7077,6 +7535,22 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.ward = ward_bar
 	col.ward_bar = ward_bar
 	col.shield_row = shield_row
+
+	# Row 2c: Compact Tier 4 Live Combat Telegraph Strip (E14/E15/E16; 0 px height when empty, clipped for 720p safety)
+	var telegraph_row := HFlowContainer.new()
+	telegraph_row.name = "TelegraphStrip" + side
+	telegraph_row.alignment = FlowContainer.ALIGNMENT_END if mirror else FlowContainer.ALIGNMENT_BEGIN
+	telegraph_row.add_theme_constant_override("h_separation", 3 if short else 4)
+	telegraph_row.add_theme_constant_override("v_separation", 2)
+	telegraph_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	telegraph_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	telegraph_row.clip_contents = true
+	telegraph_row.custom_minimum_size = Vector2.ZERO
+	telegraph_row.visible = false
+	unit_info.add_child(telegraph_row)
+	col.telegraph_row = telegraph_row
+	col.stance_banner = null
+	col.hud_telegraph_state = {}
 
 	# Row 3: Compact wrapping Status Chips row (0 px height when empty so idle HUD stays sleek)
 	var hud_status_row := HFlowContainer.new()
@@ -7310,6 +7784,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var side_pb: Dictionary = _side_phu_bao(info)
 	col.talisman_slots = {}
 	col.phu_bao_slot = null
+	col.ward_intent_badges = []
 	var ward_tals: Array = []
 	var item_tals: Array = []
 	for raw_t in _side_talismans(info):
@@ -7323,11 +7798,25 @@ func _build_column(side: String, info: Dictionary) -> void:
 		ws.set_px(wpx)
 		ws.frame = "ward"
 		ws.icon = _ward_icon(w)
+		var wi_cls: Dictionary = FightHudTelegraphs.classify_ward_intent(w, _loc(), _colourblind)
+		var wi_corner := FightHudTelegraphs.WardIntentBadge.new()
+		wi_corner.name = "WardIntentCorner"
+		wi_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wi_corner.configure_intent(str(wi_cls.get("glyph", "cast")), str(wi_cls.get("short_tag", "")), wi_cls.get("color", FightHudTelegraphs.COL_BRASS) as Color, short, true)
+		wi_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		wi_corner.offset_left = -wi_corner.custom_minimum_size.x
+		wi_corner.offset_top = -wi_corner.custom_minimum_size.y
+		wi_corner.offset_right = 0.0
+		wi_corner.offset_bottom = 0.0
+		wi_corner.set_meta(&"ward_dict", w)
+		ws.add_child(wi_corner)
+		col.ward_intent_badges.append(wi_corner)
 		TooltipLayer.set_tip(
 			ws,
 			{
 				"title": _pretty(str(w.id)),
-				"fact": "%s · %s" % [_tr("ui.fight.ward"), _pretty(str(w.model))],
+				"fact": "%s · %s · %s" % [_tr("ui.fight.ward"), _pretty(str(w.model)), str(wi_cls.get("label", ""))],
+				"summary": str(wi_cls.get("summary", "")),
 				"lines":
 				[
 					"%s %s" % [_tr("ui.fight.cost"), HudReadouts.stones_text(float(w.cost))],
@@ -7692,12 +8181,48 @@ func _sync_tribulation_portrait_phase(side: String, hp_cur: float, hp_max: float
 				tw.tween_property(wrap, "modulate", Color.WHITE, 0.15)
 
 
-## Draws a subtle warm antique-brass hover glow or Rosewood double focus ring around the vertical bust portrait frame.
+## Draws the Jade Composed Stillness Halo (`E15`), antique-brass hover glow, or Rosewood double focus ring around the portrait frame.
 func _draw_portrait_ring(wrap: Control, ov: Control) -> void:
 	if ov.size.x <= 2.0 or ov.size.y <= 2.0:
 		return
 	var outer_r := Rect2(Vector2(-1.5, -1.5), ov.size + Vector2(3.0, 3.0))
 	var inner_r := Rect2(Vector2(1.0, 1.0), ov.size - Vector2(2.0, 2.0))
+	if bool(wrap.get_meta(&"composed_active", false)):
+		var jade: Color = FightHudTelegraphs.COL_JADE_CB if _colourblind else FightHudTelegraphs.COL_JADE
+		# Smooth outer radial jade Stillness Halo framing the portrait (draw_center = false -> 100% unobstructed face)
+		for ring_spec in [
+			[7.5, 4, 11, 0.16],
+			[4.5, 3, 9, 0.34],
+			[2.0, 2, 6, 0.92],
+		]:
+			var hsb := StyleBoxFlat.new()
+			hsb.draw_center = false
+			hsb.border_color = Color(jade, float(ring_spec[3]))
+			hsb.set_border_width_all(int(ring_spec[1]))
+			hsb.set_corner_radius_all(int(ring_spec[2]))
+			ov.draw_style_box(hsb, outer_r.grow(float(ring_spec[0])))
+		# Subtle jade cardinal breath ticks at the 4 midpoints of the halo frame
+		var mid_x: float = ov.size.x * 0.5
+		var mid_y: float = ov.size.y * 0.5
+		for pt in [
+			Vector2(outer_r.position.x - 4.0, mid_y),
+			Vector2(outer_r.end.x + 4.0, mid_y),
+			Vector2(mid_x, outer_r.end.y + 4.0),
+		]:
+			ov.draw_circle(pt, 2.6, jade.lightened(0.25))
+		# Crisp top-center jade "COMPOSED" micro-crest
+		var font: Font = ov.get_theme_default_font()
+		if font != null:
+			var ctxt: String = FightHudTelegraphs.tr_hud(_loc(), "ui.fight_hud.composed_crest", "COMPOSED")
+			var fs: int = 9 if _is_short_screen() else 10
+			var tw: float = font.get_string_size(ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var pw: float = tw + 12.0
+			var ph: float = 15.0 if _is_short_screen() else 16.0
+			var pr := Rect2(Vector2((ov.size.x - pw) * 0.5, -ph * 0.5 - 2.0), Vector2(pw, ph))
+			ov.draw_rect(pr, Color("#0E1D18", 0.96))
+			ov.draw_rect(pr, jade, false, 1.3)
+			var ty: float = pr.position.y + (ph + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+			ov.draw_string(font, Vector2(pr.position.x + 6.0, ty), ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, jade.lightened(0.35))
 	if wrap.has_focus():
 		ov.draw_rect(outer_r, RosewoodTheme.FOCUS_OUTER, false, 2.2)
 		ov.draw_rect(inner_r, RosewoodTheme.FOCUS_INNER, false, 2.0)
@@ -7781,6 +8306,10 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 		else Dictionary(info.get("portrait", {})).duplicate()
 	)
 	var sect_name: String = str(info.get("sect_name", ""))
+	var tele_st: Dictionary = col_tip.get("hud_telegraph_state", {}) as Dictionary
+	var soul_t: Dictionary = tele_st.get("soul_track", {}) as Dictionary
+	var ref_t: Dictionary = tele_st.get("death_refusal", {}) as Dictionary
+	var modes_t: Dictionary = tele_st.get("modes", {}) as Dictionary
 	return {
 		"id": "fighter:" + side,
 		"title": str(info.name),
@@ -7818,6 +8347,19 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 			"techniques": Array(info.get("techniques", [])).duplicate(),
 			"formation_label": form_label,
 			"colourblind": _colourblind,
+			"has_soul_bar": bool(soul_t.get("visible", false)),
+			"soul_share": float(soul_t.get("soul_share", 1.0)),
+			"soul_cur": float(soul_t.get("soul_cur", hp_max)),
+			"soul_max": float(soul_t.get("soul_max", hp_max)),
+			"parity_share": float(soul_t.get("parity_share", 1.0)),
+			"death_refusal_state": int(ref_t.get("state", 0)),
+			"death_refusal_source": str(ref_t.get("source", "")),
+			"composed": bool(modes_t.get("composed", false)),
+			"active_stances": Array(modes_t.get("stances", [])).duplicate(true),
+			"bind_flame_mode": str(modes_t.get("bind_flame_mode", "")),
+			"held_rest": bool(modes_t.get("held_rest", false)),
+			"held_rest_dr_pct": int(modes_t.get("held_rest_dr_pct", 35)),
+			"ward_intents": Array(tele_st.get("ward_intents", [])).duplicate(true),
 		},
 	}
 
@@ -8116,7 +8658,24 @@ func _apply_colourblind_styles() -> void:
 				bar.fill = (
 					bspec[1] if _colourblind else Color.from_string(str(bc.get(bspec[2], bspec[3])), Color(bspec[3]))
 				)
+				bar.colourblind = _colourblind
 				bar.queue_redraw()
+		if col.get("soul") is FightStatBar:
+			var sb_soul: FightStatBar = col.soul as FightStatBar
+			sb_soul.fill = FightHudTelegraphs.COL_INDIGO_SOUL_CB if _colourblind else FightHudTelegraphs.COL_INDIGO_SOUL
+			sb_soul.colourblind = _colourblind
+			sb_soul.queue_redraw()
+		if col.get("ring_overlay") is Control:
+			(col.ring_overlay as Control).queue_redraw()
+		if col.get("telegraph_row") is Control:
+			(col.telegraph_row as Control).set_meta(&"telegraph_sig", "")
+		for raw_wb in Array(col.get("ward_intent_badges", [])):
+			if raw_wb is FightHudTelegraphs.WardIntentBadge and is_instance_valid(raw_wb):
+				var wb_c: FightHudTelegraphs.WardIntentBadge = raw_wb as FightHudTelegraphs.WardIntentBadge
+				var wd_m: Variant = wb_c.get_meta(&"ward_dict", null)
+				if wd_m is Dictionary:
+					var wi_r: Dictionary = FightHudTelegraphs.classify_ward_intent(wd_m as Dictionary, _loc(), _colourblind)
+					wb_c.configure_intent(str(wi_r.get("glyph", "cast")), str(wi_r.get("short_tag", "")), wi_r.get("color", FightHudTelegraphs.COL_BRASS) as Color, _is_short_screen(), true)
 		if col.has("name_lbl"):
 			(col.name_lbl as Label).add_theme_color_override("font_color", _side_colour(side))
 		if col.get("portrait") is PanelContainer:

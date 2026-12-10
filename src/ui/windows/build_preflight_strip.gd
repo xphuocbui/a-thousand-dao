@@ -1,0 +1,490 @@
+class_name BuildPreflightStrip
+extends RefCounted
+## Tier 4 In-Game Build Sheet Pre-Flight UI widget & helpers (Sprint 5: E7, E8, E9, E10).
+##
+## Builds clutter-free, theme-matched rosewood & Xuan-parchment summary strips, inline pills,
+## vector micro-icons (zero font tofu), and stat-tile override styling for [CharacterWindow].
+
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
+const COL_ERR_BG := Color("#3D1619")
+const COL_ERR_EDGE := Color("#D85C5E")
+const COL_ERR_TEXT := Color("#FFD9D9")
+const COL_ERR_INK := Color("#9E1C1C")
+
+const COL_WARN_BG := Color("#3A2710")
+const COL_WARN_EDGE := Color("#D99B38")
+const COL_WARN_TEXT := Color("#FCE3B2")
+const COL_WARN_INK := Color("#8A4E00")
+
+const COL_OK_BG := Color("#173623")
+const COL_OK_EDGE := Color("#4FB577")
+const COL_OK_TEXT := Color("#CEF5DC")
+
+const COL_NEUTRAL_BG := Color("#2B1C12")
+const COL_NEUTRAL_EDGE := Color("#9E7F45")
+const COL_NEUTRAL_TEXT := Color("#F0E4C8")
+
+
+## Lightweight vector micro-icon Control (`"lock"`, `"warn"`, `"strike"`) avoiding emoji/tofu glyphs.
+class MicroIcon extends Control:
+	var icon_kind: String = "warn"
+	var icon_color: Color = Color.WHITE
+
+	func _init(kind: String, col: Color, px: float = 12.0) -> void:
+		icon_kind = kind
+		icon_color = col
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var s: float = minf(size.x, size.y)
+		if s <= 2.0:
+			return
+		var ox: float = (size.x - s) * 0.5
+		var oy: float = (size.y - s) * 0.5
+		match icon_kind:
+			"lock":
+				# Shackle arc + solid lock body
+				var cx: float = ox + s * 0.5
+				var rad: float = s * 0.24
+				draw_arc(Vector2(cx, oy + s * 0.42), rad, PI, TAU, 12, icon_color, maxf(1.4, s * 0.13), true)
+				draw_rect(Rect2(ox + s * 0.16, oy + s * 0.44, s * 0.68, s * 0.48), icon_color, true)
+				draw_circle(Vector2(cx, oy + s * 0.66), maxf(1.0, s * 0.08), Color("#2B1113"))
+			"warn":
+				# Warning triangle + exclamation stem
+				var pts := PackedVector2Array([
+					Vector2(ox + s * 0.50, oy + s * 0.08),
+					Vector2(ox + s * 0.94, oy + s * 0.90),
+					Vector2(ox + s * 0.06, oy + s * 0.90),
+				])
+				draw_colored_polygon(pts, icon_color)
+				var cx: float = ox + s * 0.50
+				draw_line(
+					Vector2(cx, oy + s * 0.34),
+					Vector2(cx, oy + s * 0.64),
+					Color("#2B170A"),
+					maxf(1.4, s * 0.13),
+					true
+				)
+				draw_circle(Vector2(cx, oy + s * 0.77), maxf(1.0, s * 0.075), Color("#2B170A"))
+			"strike":
+				var cx: float = ox + s * 0.5
+				var cy: float = oy + s * 0.5
+				var r: float = s * 0.40
+				draw_arc(Vector2(cx, cy), r, 0.0, TAU, 16, icon_color, maxf(1.4, s * 0.13), true)
+				draw_line(
+					Vector2(cx - r * 0.68, cy - r * 0.68),
+					Vector2(cx + r * 0.68, cy + r * 0.68),
+					icon_color,
+					maxf(1.4, s * 0.13),
+					true
+				)
+
+
+## Draws a crisp crimson strikethrough line over a Control (used for E7 `only_tag`-stripped art names).
+static func add_strikethrough_overlay(target: Control, col: Color = COL_ERR_INK) -> void:
+	if target == null:
+		return
+	var ov := Control.new()
+	ov.name = "StrikethroughOverlay"
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.draw.connect(
+		func():
+			var y: float = ov.size.y * 0.50
+			ov.draw_line(Vector2(0.0, y), Vector2(ov.size.x, y), col, 1.8, true)
+	)
+	target.resized.connect(ov.queue_redraw)
+	target.add_child(ov)
+
+
+## Resolves a localized `ui.preflight.*` string from `assets/data/l10n/<locale>/ui_terms.json`.
+static func pf_text(loc_ref: Loc, key: String, params: Dictionary = {}) -> String:
+	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
+	if l == null:
+		return key
+	var tpl: String = l.resolve_optional_data("ui_terms", key, "title")
+	if tpl == "":
+		return key
+	return l.substitute_tokens(tpl, params) if not params.is_empty() else tpl
+
+
+## Localized combat stat name for E7 override chips.
+static func stat_label(loc_ref: Loc, stat_key: String) -> String:
+	var k: String = "ui.preflight.stat." + stat_key
+	var resolved: String = pf_text(loc_ref, k)
+	return resolved if resolved != k else stat_key.replace("_", " ").capitalize()
+
+
+## Localized variant root element name for E8 padlock badges.
+static func elem_label(loc_ref: Loc, elem_key: String) -> String:
+	var k: String = "ui.preflight.elem." + elem_key.to_lower()
+	var resolved: String = pf_text(loc_ref, k)
+	return resolved if resolved != k else elem_key.capitalize()
+
+
+## Formats a numeric or string stat value cleanly for E7 `before → after` display.
+static func format_stat_val(val: Variant) -> String:
+	if val is String or val is StringName:
+		return str(val)
+	var fv: float = float(val)
+	if is_equal_approx(fv, roundf(fv)):
+		return "%d" % roundi(fv)
+	return "%.1f" % fv
+
+
+## Maps a [CharacterWindow] Combat Numbers tile key (`block`, `crit`, `ward_pts`, etc.)
+## to its active E7 override dictionary in [param preflight], or `{}` if none applies.
+static func override_for_combat_key(preflight: Dictionary, combat_key: String) -> Dictionary:
+	var ovs: Dictionary = Dictionary(preflight.get("stat_overrides", {}))
+	if ovs.is_empty():
+		return {}
+	var candidates: Array = []
+	match combat_key:
+		"block":
+			candidates = ["block", "block_rating"]
+		"crit":
+			candidates = ["crit_chance", "crit"]
+		"ward_pts", "ward_layer":
+			candidates = ["ward_strength"]
+		"evade":
+			candidates = ["evade"]
+		"body_shield":
+			candidates = ["body_shield"]
+		"hregen":
+			candidates = ["healing_taken"]
+		_:
+			candidates = [combat_key]
+	for ck in candidates:
+		if ovs.has(ck) and ovs[ck] is Dictionary:
+			return ovs[ck] as Dictionary
+	return {}
+
+
+## Applies E7 crimson/amber override styling (`107 → 0 — Keen Edge`) onto a Combat Numbers tile.
+static func apply_stat_tile_override(
+	tl: PanelContainer, ov: Dictionary, base_shown: String, stat_title: String, loc_ref: Loc
+) -> void:
+	if tl == null or ov.is_empty():
+		return
+	var is_err: bool = str(ov.get("severity", "warn")) == "error"
+	var edge: Color = Color("#B83B3B") if is_err else Color("#C98A2B")
+	var bg: Color = Color("#F5E7E5") if is_err else Color("#F5EFE0")
+	var ink: Color = COL_ERR_INK if is_err else COL_WARN_INK
+	tl.add_theme_stylebox_override("panel", Illustrated.recess(bg, edge, 2, 7.0, 3))
+	var before_v: Variant = ov.get("before", "")
+	var before_s: String = format_stat_val(before_v)
+	if (
+		before_s == ""
+		or (before_s == "0" and base_shown != "" and base_shown != "0")
+		or (str(ov.get("kind", "")) == "tax" and before_s == "100%" and base_shown != "")
+	):
+		before_s = base_shown
+	var after_s: String = format_stat_val(ov.get("after", 0))
+	var source_s: String = str(ov.get("source_name", ""))
+	var val_lbl: Label = tl.find_child("TileValue", true, false) as Label
+	if val_lbl != null:
+		val_lbl.text = "%s → %s" % [before_s, after_s]
+		val_lbl.add_theme_color_override("font_color", ink)
+	var note_lbl: Label = tl.find_child("TileNote", true, false) as Label
+	if note_lbl != null:
+		note_lbl.text = pf_text(loc_ref, "ui.preflight.override_tile_note", {"source": source_s})
+		note_lbl.visible = true
+		note_lbl.add_theme_color_override("font_color", ink)
+	elif val_lbl != null and val_lbl.get_parent() != null:
+		var added := _UI.lbl(
+			val_lbl.get_parent(),
+			pf_text(loc_ref, "ui.preflight.override_tile_note", {"source": source_s}),
+			11,
+			ink,
+			false,
+			&"",
+			"TileOverrideNote"
+		)
+		added.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	TooltipLayer.set_tip(
+		tl,
+		{
+			"title": stat_title,
+			"fact": "%s → %s" % [before_s, after_s],
+			"summary": pf_text(
+				loc_ref,
+				"ui.preflight.override_tip",
+				{"source": source_s, "before": before_s, "after": after_s}
+			),
+		}
+	)
+
+
+## Builds a compact inline pill (`error` / `warn` / `ok` / `neutral`) with optional vector icon.
+static func make_pill(
+	parent: Control,
+	text: String,
+	tone: String,
+	pill_name: String = "",
+	icon_kind: String = "",
+	tip: Variant = null,
+	font_px: int = 11
+) -> PanelContainer:
+	var bg: Color = COL_NEUTRAL_BG
+	var edge: Color = COL_NEUTRAL_EDGE
+	var fg: Color = COL_NEUTRAL_TEXT
+	match tone:
+		"error":
+			bg = COL_ERR_BG
+			edge = COL_ERR_EDGE
+			fg = COL_ERR_TEXT
+		"warn":
+			bg = COL_WARN_BG
+			edge = COL_WARN_EDGE
+			fg = COL_WARN_TEXT
+		"ok":
+			bg = COL_OK_BG
+			edge = COL_OK_EDGE
+			fg = COL_OK_TEXT
+	var sb := _UI.sb(bg, edge, 1, 3, 6.0, 2.0)
+	var p := _UI.panel(parent, sb, pill_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var hb := _UI.hbox(p, 4)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_kind != "":
+		hb.add_child(MicroIcon.new(icon_kind, edge, float(font_px)))
+	var lbl := _UI.lbl(hb, text, font_px, fg)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if tip != null:
+		TooltipLayer.set_tip(p, tip)
+	return p
+
+
+## Builds the compact inline Match / Inactive pill for E9 notable or gear rows.
+static func make_match_pill(
+	parent: Control,
+	matched_count: int,
+	loc_ref: Loc,
+	pill_name: String = "",
+	prefix_name: String = ""
+) -> PanelContainer:
+	var txt: String = ""
+	var tone: String = "ok"
+	if matched_count <= 0:
+		tone = "error"
+		txt = pf_text(loc_ref, "ui.preflight.inactive_zero_arts")
+	elif matched_count == 1:
+		txt = pf_text(loc_ref, "ui.preflight.matches_one_art")
+	else:
+		txt = pf_text(loc_ref, "ui.preflight.matches_arts", {"count": matched_count})
+	var shown: String = ("%s · %s" % [prefix_name, txt]) if prefix_name != "" else txt
+	if tone == "ok":
+		shown = "✓ " + shown
+	else:
+		shown = "✗ " + shown
+	return make_pill(parent, shown, tone, pill_name, "", null, 11)
+
+
+## Builds the Combat Tab Pre-Flight Summary Strip (`BuildPreflightStrip`) covering E7, E8, E9, E10.
+static func build_summary_strip(
+	preflight: Dictionary, parent: Control, loc_ref: Loc, compact: bool
+) -> PanelContainer:
+	var err_cnt: int = int(preflight.get("error_count", 0))
+	var warn_cnt: int = int(preflight.get("warning_count", 0))
+	var is_clean: bool = bool(preflight.get("is_clean", err_cnt == 0 and warn_cnt == 0))
+	var border_col: Color = (
+		COL_ERR_EDGE if err_cnt > 0 else (COL_WARN_EDGE if warn_cnt > 0 else COL_OK_EDGE)
+	)
+	var strip := _UI.panel(
+		parent,
+		Illustrated.box(Color("#23160F"), border_col, 1, 8.0 if not compact else 6.0, 4),
+		"BuildPreflightStrip",
+		true
+	)
+	var root_box := _UI.vbox(strip, 6 if not compact else 4, "PreflightBody", true)
+
+	# 1. Header row: Title + Active Arts X / Y badge + status pill
+	var head: Container = _UI.hflow(root_box, 8, 4, "PreflightHeader") if compact else _UI.hbox(root_box, 8, "PreflightHeader")
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title_lbl := _UI.lbl(head, pf_text(loc_ref, "ui.preflight.title"), 14 if not compact else 13, Color("#F4E5C0"))
+	title_lbl.name = "PreflightTitle"
+	if not compact:
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(sp)
+	var ratio_s: String = str(preflight.get("active_art_ratio", "0 / 0"))
+	var has_stripped: bool = not PackedStringArray(preflight.get("stripped_art_ids", PackedStringArray())).is_empty()
+	var has_locked: bool = not Array(preflight.get("root_locked_arts", [])).is_empty()
+	make_pill(
+		head,
+		pf_text(loc_ref, "ui.preflight.active_arts", {"ratio": ratio_s}),
+		"error" if (has_stripped or has_locked) else "neutral",
+		"PreflightActiveArtsBadge",
+		"strike" if has_stripped else "",
+		null,
+		11
+	)
+	if is_clean:
+		make_pill(head, "✓ " + pf_text(loc_ref, "ui.preflight.status_clean"), "ok", "PreflightStatusBadge", "", null, 11)
+	else:
+		make_pill(
+			head,
+			pf_text(loc_ref, "ui.preflight.issue_counts", {"errors": err_cnt, "warnings": warn_cnt}),
+			"error" if err_cnt > 0 else "warn",
+			"PreflightStatusBadge",
+			"warn",
+			null,
+			11
+		)
+
+	# 2. E8 Zero-Offense Banner
+	if bool(preflight.get("has_zero_offense", false)):
+		var zban := _UI.panel(
+			root_box,
+			Illustrated.box(Color("#4B171A"), Color("#E65C5F"), 2, 7.0, 3),
+			"PreflightZeroOffenseBanner",
+			true
+		)
+		var zb_row := _UI.hbox(zban, 8)
+		zb_row.add_child(MicroIcon.new("warn", Color("#F5C16C"), 16.0))
+		var zb_col := _UI.vbox(zb_row, 2, "", true)
+		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_banner"), 13, Color("#FFE2E2"), &"", "ZeroOffenseTitle", true)
+		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_summary"), 11, Color("#F2C4C4"), &"", "ZeroOffenseDesc", true)
+
+	# 3. E7 Keystone Stat Overrides row
+	var ovs: Dictionary = Dictionary(preflight.get("stat_overrides", {}))
+	if not ovs.is_empty():
+		var ov_flow := _UI.hflow(root_box, 6, 4, "PreflightOverridesRow")
+		ov_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var ov_keys: Array = ovs.keys()
+		ov_keys.sort()
+		for ok in ov_keys:
+			var ov: Dictionary = ovs[ok] as Dictionary
+			var sk: String = str(ov.get("stat", ok))
+			var txt: String = pf_text(
+				loc_ref,
+				"ui.preflight.override_line",
+				{
+					"stat": stat_label(loc_ref, sk),
+					"before": format_stat_val(ov.get("before", 0)),
+					"after": format_stat_val(ov.get("after", 0)),
+					"source": str(ov.get("source_name", "")),
+				}
+			)
+			var tone: String = "error" if str(ov.get("severity", "warn")) == "error" else "warn"
+			make_pill(ov_flow, txt, tone, "PreflightOverride_" + sk, "warn" if tone == "warn" else "strike", null, 11)
+
+	# 4. E9 Scoped Match / Phantom Companion / Dead Healing pills
+	var notable_m: Dictionary = Dictionary(preflight.get("notable_matches", {}))
+	var item_m: Dictionary = Dictionary(preflight.get("item_matches", {}))
+	var scoped_m: Array = Array(preflight.get("scoped_matches", []))
+	var phantom: Dictionary = Dictionary(preflight.get("phantom_companions", {}))
+	var dead_h: Dictionary = Dictionary(preflight.get("dead_healing", {}))
+	var has_e9: bool = (
+		not notable_m.is_empty()
+		or not item_m.is_empty()
+		or not scoped_m.is_empty()
+		or bool(phantom.get("detected", false))
+		or bool(dead_h.get("detected", false))
+	)
+	if has_e9:
+		var e9_flow := _UI.hflow(root_box, 6, 4, "PreflightMatchPillsRow")
+		e9_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var rendered_groups: int = 0
+		var nkeys: Array = notable_m.keys()
+		nkeys.sort()
+		for nk in nkeys:
+			var nm: Dictionary = notable_m[nk] as Dictionary
+			make_match_pill(
+				e9_flow,
+				int(nm.get("matched_art_count", 0)),
+				loc_ref,
+				"PreflightNotablePill_" + str(nk).replace(":", "_"),
+				str(nm.get("source_name", nk))
+			)
+			rendered_groups += 1
+		var ikeys: Array = item_m.keys()
+		ikeys.sort()
+		for ik in ikeys:
+			var im: Dictionary = item_m[ik] as Dictionary
+			make_match_pill(
+				e9_flow,
+				int(im.get("matched_art_count", 0)),
+				loc_ref,
+				"PreflightItemPill_" + str(ik).replace(":", "_"),
+				str(im.get("source_name", ik))
+			)
+			rendered_groups += 1
+		if rendered_groups == 0:
+			for idx in mini(scoped_m.size(), 6):
+				var sm: Dictionary = scoped_m[idx] as Dictionary
+				make_match_pill(
+					e9_flow,
+					int(sm.get("matched_art_count", 0)),
+					loc_ref,
+					"PreflightScopedPill_%d" % idx,
+					str(sm.get("source_name", sm.get("stat", "")))
+				)
+		if bool(phantom.get("detected", false)):
+			var p_srcs: Array = Array(phantom.get("sources", []))
+			var p_prefix: String = (
+				str((p_srcs[0] as Dictionary).get("name", "")) if (not p_srcs.is_empty() and p_srcs[0] is Dictionary) else ""
+			)
+			var p_txt: String = pf_text(loc_ref, "ui.preflight.no_bonded_beast")
+			var shown_p: String = ("✗ %s · %s" % [p_prefix, p_txt]) if p_prefix != "" else ("✗ " + p_txt)
+			make_pill(e9_flow, shown_p, "error", "PreflightPhantomCompanionPill", "", null, 11)
+		if bool(dead_h.get("detected", false)):
+			var pct_s: String = format_stat_val(dead_h.get("healing_pct", 0.0))
+			make_pill(
+				e9_flow,
+				"✗ " + pf_text(loc_ref, "ui.preflight.dead_healing", {"pct": pct_s}),
+				"error",
+				"PreflightDeadHealingPill",
+				"",
+				null,
+				11
+			)
+
+	# 5. E10 Coexisting Dual-Stance & Stance/Clock Conflict chips
+	var coex: Array = Array(preflight.get("coexisting_stance_pairs", []))
+	var clashes: Array = Array(preflight.get("stance_clashes", []))
+	var clocks: Array = Array(preflight.get("clock_conflicts", []))
+	if not coex.is_empty() or not clashes.is_empty() or not clocks.is_empty():
+		var e10_flow := _UI.hflow(root_box, 6, 4, "PreflightStanceClockRow")
+		e10_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for i in coex.size():
+			var cp: Dictionary = coex[i] as Dictionary
+			make_pill(
+				e10_flow,
+				pf_text(loc_ref, "ui.preflight.coexists_pair", {"a": str(cp.get("name_a", cp.get("art_a", ""))), "b": str(cp.get("name_b", cp.get("art_b", "")))}),
+				"ok",
+				"PreflightCoexistsChip_%d" % i,
+				"",
+				null,
+				11
+			)
+		for i in clashes.size():
+			var cl: Dictionary = clashes[i] as Dictionary
+			make_pill(
+				e10_flow,
+				pf_text(loc_ref, "ui.preflight.stance_clash_pair", {"a": str(cl.get("name_a", cl.get("art_a", ""))), "b": str(cl.get("name_b", cl.get("art_b", "")))}),
+				"warn",
+				"PreflightStanceClashChip_%d" % i,
+				"warn",
+				null,
+				11
+			)
+		for i in clocks.size():
+			var ck: Dictionary = clocks[i] as Dictionary
+			var cd_v: float = float(ck.get("cd", 0.0))
+			var win_v: float = float(ck.get("window", 0.0))
+			var ctxt: String = (
+				pf_text(
+					loc_ref,
+					"ui.preflight.clock_conflict",
+					{"source": str(ck.get("source_name", "")), "cd": "%.1f" % cd_v, "window": "%.1f" % win_v}
+				)
+				if win_v > 0.0
+				else pf_text(loc_ref, "ui.preflight.sequence_conflict", {"source": str(ck.get("source_name", ""))})
+			)
+			make_pill(e10_flow, ctxt, "warn", "PreflightClockChip_%d" % i, "warn", null, 11)
+
+	return strip

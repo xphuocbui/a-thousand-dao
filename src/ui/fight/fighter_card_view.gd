@@ -238,6 +238,9 @@ static func populate_body(body_box: VBoxContainer, card: Dictionary, width: floa
 	var cb: bool = bool(card.get("colourblind", false))
 	body_box.add_child(_build_linh_can_section(card, eff_w, cb, loc_override))
 	body_box.add_child(_build_vitals_grid(card, eff_w, loc_override))
+	var live_sec: Control = _build_live_telegraphs_section(card, eff_w, cb, loc_override)
+	if live_sec != null:
+		body_box.add_child(live_sec)
 	body_box.add_child(_build_stats_strip(card, eff_w, loc_override))
 	body_box.add_child(_build_resist_section(card, eff_w, cb, loc_override))
 	var clean_techs: PackedStringArray = PackedStringArray()
@@ -393,7 +396,102 @@ static func _build_vitals_grid(card: Dictionary, width: float, loc_override: Loc
 	)
 	bs_cell.name = "VitalBodyShield"
 	row2.add_child(bs_cell)
+	var has_soul_bar: bool = bool(card.get("has_soul_bar", false)) or float(card.get("soul_share", 1.0)) < 0.999
+	var ref_state: int = int(card.get("death_refusal_state", 0))
+	if has_soul_bar or ref_state > 0:
+		col.add_child(_h_hairline())
+		var row3 := _hbox(col, 8)
+		if has_soul_bar:
+			var s_pct: int = int(round(clampf(float(card.get("soul_share", 1.0)), 0.0, 1.0) * 100.0))
+			var p_pct: int = int(round(clampf(float(card.get("parity_share", 1.0)), 0.0, 1.0) * 100.0))
+			var soul_cell := _vital_cell(
+				FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.soul_integrity_title", "Soul Integrity"),
+				"%d%%" % s_pct,
+				FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.parity_short", "parity {p}%", {"p": p_pct}),
+				13
+			)
+			soul_cell.name = "VitalSoulIntegrity"
+			row3.add_child(soul_cell)
+		if has_soul_bar and ref_state > 0:
+			row3.add_child(_v_hairline())
+		if ref_state > 0:
+			var r_lbl: String = (
+				FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.refusal_armed_short", "Armed (1 HP)")
+				if ref_state == 1
+				else FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.refusal_spent_short", "Shattered")
+			)
+			var ref_cell := _vital_cell(
+				FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.refusal_heading", "Death Refusal"),
+				r_lbl,
+				str(card.get("death_refusal_source", "")),
+				13,
+				ref_state == 2
+			)
+			ref_cell.name = "VitalDeathRefusal"
+			row3.add_child(ref_cell)
 	return sec
+
+
+static func _build_live_telegraphs_section(
+	card: Dictionary, width: float, cb: bool, loc_override: Loc = null
+) -> PanelContainer:
+	var composed: bool = bool(card.get("composed", false))
+	var stances: Array = Array(card.get("active_stances", []))
+	var bind_mode: String = str(card.get("bind_flame_mode", "")).strip_edges().to_lower()
+	var held_rest: bool = bool(card.get("held_rest", false))
+	var ward_intents: Array = Array(card.get("ward_intents", []))
+	if not composed and stances.is_empty() and bind_mode == "" and not held_rest and ward_intents.is_empty():
+		return null
+	var sb := _W.sb(PARCHMENT_STRIP, DIVIDER_SEPIA, 1, 3, 8, 5)
+	var sec := _panel("FighterLiveTelegraphsSection", width, sb)
+	var col := _vbox(sec, 4)
+	col.add_child(_micro_heading(FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.live_state_heading", "LIVE COMBAT STATE")))
+	var inner_w: float = maxf(120.0, width - 16.0)
+	var flow := _W.hflow(col, 6, 4, "FighterTelegraphsFlow")
+	_W.ctl(flow, {"sfh": Control.SIZE_EXPAND_FILL, "min": Vector2(inner_w, 0.0), "mf": Control.MOUSE_FILTER_IGNORE})
+	flow.size.x = inner_w
+	if composed:
+		var jade_c: Color = FightHudTelegraphs.COL_JADE_CB if cb else FightHudTelegraphs.COL_JADE
+		flow.add_child(_make_telegraph_pill(
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.composed_crest", "COMPOSED"),
+			jade_c,
+			"TelegraphPillComposed"
+		))
+	if not stances.is_empty():
+		var st_names: PackedStringArray = PackedStringArray()
+		for raw_s in stances:
+			if raw_s is Dictionary:
+				st_names.append(str((raw_s as Dictionary).get("name", "")))
+		var st_txt: String = " ● ".join(st_names) if stances.size() >= 2 else (st_names[0] if not st_names.is_empty() else "")
+		if st_txt != "":
+			var st_col: Color = (FightHudTelegraphs.COL_JADE_CB if cb else FightHudTelegraphs.COL_JADE) if stances.size() >= 2 else Illustrated.BRASS
+			flow.add_child(_make_telegraph_pill(st_txt, st_col, "TelegraphPillStance"))
+	if bind_mode == "wall" or bind_mode == "fuse":
+		var is_fuse: bool = bind_mode == "fuse"
+		flow.add_child(_make_telegraph_pill(
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.mode_fuse", "[FUSE]") if is_fuse else FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.mode_wall", "[WALL]"),
+			FightHudTelegraphs.COL_FUSE_FLAME if is_fuse else FightHudTelegraphs.COL_WALL_AMBER,
+			"TelegraphPillMode"
+		))
+	if held_rest:
+		flow.add_child(_make_telegraph_pill(
+			FightHudTelegraphs.tr_hud(loc_override, "ui.fight_hud.held_rest_pill", "[HELD REST +{dr}% DR]", {"dr": int(card.get("held_rest_dr_pct", 35))}),
+			FightHudTelegraphs.COL_CRIMSON_REST_CB if cb else FightHudTelegraphs.COL_CRIMSON_REST,
+			"TelegraphPillHeldRest"
+		))
+	for raw_wi in ward_intents:
+		if raw_wi is Dictionary:
+			var wid: Dictionary = raw_wi as Dictionary
+			var wcol: Color = wid.get("color", Illustrated.BRASS) as Color if wid.get("color") is Color else Illustrated.BRASS
+			flow.add_child(_make_telegraph_pill(str(wid.get("label", wid.get("short_tag", "Ward"))), wcol, "TelegraphPillWard_" + str(wid.get("intent", "cast"))))
+	return sec
+
+
+static func _make_telegraph_pill(text: String, hue: Color, node_name: String) -> PanelContainer:
+	var pill := _W.panel(null, _W.sb(CHIP_BG, hue, 1, 3, 6, 2), node_name)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl(pill, text, 11, CHIP_TEXT)
+	return pill
 
 
 static func _build_stats_strip(card: Dictionary, width: float, loc_override: Loc = null) -> PanelContainer:

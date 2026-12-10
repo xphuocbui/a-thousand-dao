@@ -61,6 +61,8 @@ const ROMAN_TIERS := ["", "I", "II", "III", "IV", "V"]
 ## Layout height threshold below which non-compact Overview trims portrait height (e.g. 125% scale at 1080p -> 864 px).
 const MID_LAYOUT_H := 920.0
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
+const _Preflight = preload("res://src/ui/windows/build_preflight_strip.gd")
+const _PreflightAnalyzer = preload("res://src/gameplay/combat/fight/build_preflight_analyzer.gd")
 const PORTRAIT_H_FULL := 295.0
 const PORTRAIT_H_MID := 236.0
 const PORTRAIT_H_COMPACT := 114.0
@@ -334,6 +336,18 @@ static func enrich_from_talismans(
 	pouch["realm_index"] = p_realm
 	pouch["blocker"] = Dictionary(tal_view.get("blocker", {})).duplicate(true)
 	out["talisman_pouch"] = pouch
+	return out
+
+
+## Enriches a pure-peek [method GameQuery.character] view with deterministic Tier-4 Pre-Flight
+## findings ([method BuildPreflightAnalyzer.analyze]) covering E7, E8, E9, and E10.
+static func enrich_from_preflight(
+	char_view: Dictionary, character: Variant, gd: GameData, db: Variant = null, sheet: StatSheet = null
+) -> Dictionary:
+	if char_view.is_empty():
+		return char_view
+	var out: Dictionary = char_view.duplicate(true)
+	out["preflight"] = _PreflightAnalyzer.analyze(character, gd, db, sheet)
 	return out
 
 
@@ -2815,6 +2829,9 @@ const COMBAT_HINTS := {
 # The Combat tab (the user's pick 2026-11-24, mock-up r5-tab-a; design/ux/diagram-editor.md): the formation editor,
 # then every combat number in its groups.
 func _build_combat(v: Dictionary, parent: Control) -> void:
+	var pf_v: Variant = v.get("preflight", {})
+	if pf_v is Dictionary and not (pf_v as Dictionary).is_empty():
+		_Preflight.build_summary_strip(pf_v as Dictionary, parent, _loc(), compact)
 	if v.has("formations") and not (v.formations as Dictionary).is_empty():
 		_build_formations(v.formations, parent)
 	_build_combat_numbers(v, parent)
@@ -4398,16 +4415,105 @@ func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> B
 	col.add_child(where)
 	var aid: String = str(a.id)
 	var l_art: Loc = _loc()
+	var pf: Dictionary = view.get("preflight", {}) if view.get("preflight") is Dictionary else {}
+	var pf_extra_tip: PackedStringArray = PackedStringArray()
+	if not pf.is_empty():
+		var badges_row: HFlowContainer = null
+		var ensure_badges := func() -> HFlowContainer:
+			if badges_row == null:
+				badges_row = _UI.hflow(col, 4, 2, "ArtPreflightBadges_" + aid)
+				badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.custom_minimum_size = Vector2(b.custom_minimum_size.x, maxf(b.custom_minimum_size.y, 90.0))
+			return badges_row
+		var stripped_ids: PackedStringArray = PackedStringArray(pf.get("stripped_art_ids", PackedStringArray()))
+		if stripped_ids.has(aid):
+			b.modulate = Color(1.0, 1.0, 1.0, 0.38)
+			_Preflight.add_strikethrough_overlay(nm)
+			var reasons: Dictionary = Dictionary(pf.get("stripped_art_reasons", {}))
+			var sr: Dictionary = Dictionary(reasons.get(aid, {}))
+			var strip_tip: String = _Preflight.pf_text(
+				l_art,
+				"ui.preflight.stripped_tip",
+				{"source": str(sr.get("source_name", "")), "tag": str(sr.get("only_tag", ""))}
+			)
+			pf_extra_tip.append(strip_tip)
+			_Preflight.make_pill(
+				ensure_badges.call(),
+				_Preflight.pf_text(l_art, "ui.preflight.stripped_badge"),
+				"error",
+				"ArtStrippedBadge_" + aid,
+				"strike",
+				null,
+				10
+			)
+		for raw_rl in Array(pf.get("root_locked_arts", [])):
+			if raw_rl is Dictionary and str((raw_rl as Dictionary).get("art_id", "")) == aid:
+				var rl: Dictionary = raw_rl as Dictionary
+				var el_lbl: String = _Preflight.elem_label(l_art, str(rl.get("elem_key", rl.get("elem", ""))))
+				var cur_s: String = _Preflight.format_stat_val(rl.get("current", 0.0))
+				var req_s: String = _Preflight.format_stat_val(rl.get("required", 40))
+				var lock_txt: String = _Preflight.pf_text(
+					l_art,
+					"ui.preflight.root_locked_badge",
+					{"elem": el_lbl, "cur": cur_s, "req": req_s}
+				)
+				pf_extra_tip.append(
+					_Preflight.pf_text(
+						l_art,
+						"ui.preflight.root_locked_tip",
+						{"elem": el_lbl, "cur": cur_s, "req": req_s}
+					)
+				)
+				_Preflight.make_pill(
+					ensure_badges.call(), lock_txt, "error", "ArtRootLockBadge_" + aid, "lock", null, 10
+				)
+				break
+		var is_coex: bool = false
+		for raw_cp in Array(pf.get("coexisting_stance_pairs", [])):
+			if raw_cp is Dictionary:
+				var cp: Dictionary = raw_cp as Dictionary
+				if str(cp.get("art_a", "")) == aid or str(cp.get("art_b", "")) == aid:
+					is_coex = true
+					break
+		var is_clash: bool = false
+		for raw_cl in Array(pf.get("stance_clashes", [])):
+			if raw_cl is Dictionary:
+				var cl: Dictionary = raw_cl as Dictionary
+				if str(cl.get("art_a", "")) == aid or str(cl.get("art_b", "")) == aid:
+					is_clash = true
+					break
+		if is_clash:
+			_Preflight.make_pill(
+				ensure_badges.call(),
+				_Preflight.pf_text(l_art, "ui.preflight.clash_chip"),
+				"warn",
+				"ArtClashBadge_" + aid,
+				"warn",
+				null,
+				10
+			)
+		elif is_coex:
+			_Preflight.make_pill(
+				ensure_badges.call(),
+				_Preflight.pf_text(l_art, "ui.preflight.coexists_chip"),
+				"ok",
+				"ArtCoexistsBadge_" + aid,
+				"",
+				null,
+				10
+			)
 	var art_lore: String = l_art.resolve_optional_data("combat_library", aid, "lore") if l_art != null else ""
+	var art_summary: String = (
+		_t("ui.char.select_a_node_on_the_board_then_click_this_a")
+		if _sel_node == 0
+		else _t("ui.char.place_it_in_node", {"p0": _sel_node})
+	)
+	if not pf_extra_tip.is_empty():
+		art_summary = " ".join(pf_extra_tip) + " " + art_summary
 	var art_tip := {
 		"title": str(a.name),
 		"fact": where.text,
-		"summary":
-		(
-			_t("ui.char.select_a_node_on_the_board_then_click_this_a")
-			if _sel_node == 0
-			else _t("ui.char.place_it_in_node", {"p0": _sel_node})
-		)
+		"summary": art_summary
 	}
 	if art_lore != "":
 		art_tip["lore"] = art_lore
@@ -4539,6 +4645,11 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 					_combat_hint_text(str(k)) + " " + _t("ui.char.from_the_fighter_the_game_compiles_for_your")
 				}
 			)
+			var pf_c: Dictionary = v.get("preflight", {}) if v.get("preflight") is Dictionary else {}
+			if not pf_c.is_empty():
+				var ov_c: Dictionary = _Preflight.override_for_combat_key(pf_c, str(k))
+				if not ov_c.is_empty():
+					_Preflight.apply_stat_tile_override(tl, ov_c, shown, _t_dyn(str(st.label)), _loc())
 			grid.add_child(tl)
 
 
@@ -4732,6 +4843,34 @@ func _build_dao_do(v: Dictionary, parent: Control) -> void:
 	var d: Dictionary = v.get("dao_do", {})
 	row(_t("ui.char.dao_marks_open"), "%d" % int(d.get("open", 0)), null, box)
 	row(_t("ui.char.points_unspent"), "%d" % int(d.get("unspent", 0)), null, box)
+	var pf_d: Dictionary = v.get("preflight", {}) if v.get("preflight") is Dictionary else {}
+	if not pf_d.is_empty():
+		var nm_map: Dictionary = Dictionary(pf_d.get("notable_matches", {}))
+		var ph_d: Dictionary = Dictionary(pf_d.get("phantom_companions", {}))
+		if not nm_map.is_empty() or bool(ph_d.get("detected", false)):
+			var dd_pills := _UI.hflow(box, 6, 4, "DaoDoPreflightPills")
+			dd_pills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var nkeys: Array = nm_map.keys()
+			nkeys.sort()
+			for nk in nkeys:
+				var nm: Dictionary = nm_map[nk] as Dictionary
+				_Preflight.make_match_pill(
+					dd_pills,
+					int(nm.get("matched_art_count", 0)),
+					_loc(),
+					"DaoDoNotablePill_" + str(nk).replace(":", "_"),
+					str(nm.get("source_name", nk))
+				)
+			if bool(ph_d.get("detected", false)):
+				_Preflight.make_pill(
+					dd_pills,
+					"✗ " + _Preflight.pf_text(_loc(), "ui.preflight.no_bonded_beast"),
+					"error",
+					"DaoDoNoBeastPill",
+					"",
+					null,
+					11
+				)
 	_UI.btn(box, _t("ui.char.open_ao_o"), func(): open_requested.emit("dao_do", "", ""))
 
 
@@ -4838,6 +4977,23 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 					}
 				}
 			)
+		var pf_g: Dictionary = v.get("preflight", {}) if v.get("preflight") is Dictionary else {}
+		if not pf_g.is_empty():
+			var im_map: Dictionary = Dictionary(pf_g.get("item_matches", {}))
+			var gid_key: String = str(g.get("id", ""))
+			var gname_key: String = str(g.get("name", ""))
+			var im_hit: Dictionary = {}
+			if gid_key != "" and im_map.has(gid_key):
+				im_hit = im_map[gid_key] as Dictionary
+			elif gname_key != "" and im_map.has(gname_key):
+				im_hit = im_map[gname_key] as Dictionary
+			if not im_hit.is_empty():
+				_Preflight.make_match_pill(
+					r,
+					int(im_hit.get("matched_art_count", 0)),
+					_loc(),
+					"GearMatchPill_" + (gid_key if gid_key != "" else gname_key)
+				)
 
 
 func _effective_layout_h() -> float:
