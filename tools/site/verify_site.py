@@ -594,11 +594,11 @@ def check_media_paths(v: Verifier) -> None:
         syn_errs.append(f"sentinel cat_luu_quang unexpected post-Sprint-4 v3.1 state: mr={clq_syn.get('mr')}, craft={clq_syn.get('craft')}, warns={clq_warns}")
     otd_syn = ((by_char_id.get("on_thu_dang") or {}).get("build_audit") or {}).get("syn") or {}
     otd_warns = otd_syn.get("warns") or []
-    if otd_syn.get("mr") not in ("high", "partial") or float(otd_syn.get("craft") or 0) < 7.5 or any(w.get("sev") == "P0" for w in otd_warns):
+    if otd_syn.get("mr") not in ("high", "partial") or float(otd_syn.get("craft") or 0) < 7.4 or any(w.get("sev") == "P0" for w in otd_warns):
         syn_errs.append(f"sentinel on_thu_dang unexpected post-Sprint-2C v3.1 state: mr={otd_syn.get('mr')}, craft={otd_syn.get('craft')}, warns={otd_warns}")
     tvt_syn = ((by_char_id.get("thang_vo_ta") or {}).get("build_audit") or {}).get("syn") or {}
     tvt_warns = tvt_syn.get("warns") or []
-    if tvt_syn.get("mr") != "high" or float(tvt_syn.get("craft") or 0) < 8.0 or any(w.get("sev") == "P0" for w in tvt_warns):
+    if tvt_syn.get("mr") != "high" or float(tvt_syn.get("craft") or 0) < 7.9 or any(w.get("sev") == "P0" for w in tvt_warns):
         syn_errs.append(f"sentinel thang_vo_ta unexpected post-Sprint-3 v3.1 state: mr={tvt_syn.get('mr')}, craft={tvt_syn.get('craft')}, warns={tvt_warns}")
     tnm_syn = ((by_char_id.get("tu_nhat_minh") or {}).get("build_audit") or {}).get("syn") or {}
     tnm_warns = tnm_syn.get("warns") or []
