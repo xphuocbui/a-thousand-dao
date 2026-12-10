@@ -97,6 +97,354 @@
       "title": "Cave Abode & Works",
       "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
       "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+    },
+    "ui.preflight.title": {
+      "title": "Kiểm tra lối tu",
+      "summary": "Rà soát xung đột trụ cột, dị linh căn, dòng chỉ số có phạm vi và nhịp thế đứng trước khi xuất chiến."
+    },
+    "ui.preflight.status_clean": {
+      "title": "Sẵn sàng",
+      "summary": "Không phát hiện xung đột trong lối tu hiện tại."
+    },
+    "ui.preflight.active_arts": {
+      "title": "Chiêu hiệu lực: {ratio}",
+      "summary": "Số chiêu thức còn giữ lại sau bộ lọc thẻ và cổng dị linh căn."
+    },
+    "ui.preflight.issue_counts": {
+      "title": "{errors} lỗi · {warnings} cảnh báo",
+      "summary": "Tổng hợp cảnh báo kiểm tra lối tu."
+    },
+    "ui.preflight.stripped_badge": {
+      "title": "BỊ LƯỢC",
+      "summary": "Bị xóa khỏi thanh chiêu khi biên dịch chiến đấu."
+    },
+    "ui.preflight.stripped_tip": {
+      "title": "Bị lược khi biên dịch bởi {source} (chỉ giữ thẻ {tag}).",
+      "summary": "Điều kiện lọc thẻ của trụ cột loại bỏ chiêu này khi vào trận."
+    },
+    "ui.preflight.override_line": {
+      "title": "{stat}: {before} → {after} — {source}",
+      "summary": "Chỉ số bị ghi đè hoặc trừ phạt bởi trụ cột đang bật."
+    },
+    "ui.preflight.override_tile_note": {
+      "title": "— {source}",
+      "summary": "Trụ cột đang ghi đè chỉ số này."
+    },
+    "ui.preflight.override_tip": {
+      "title": "Bị ghi đè bởi {source}: {before} → {after}.",
+      "summary": "Trụ cột đang bật thay thế hoặc cắt giảm chỉ số chiến đấu này."
+    },
+    "ui.preflight.root_locked_badge": {
+      "title": "{elem} {cur}/{req}",
+      "summary": "Chưa đạt độ thuần dị linh căn yêu cầu."
+    },
+    "ui.preflight.root_locked_tip": {
+      "title": "Bị khóa bởi dị linh căn: cần {elem} {req}, hiện tại {cur}.",
+      "summary": "Nâng độ thuần dị linh căn đạt 40 hoặc dùng bản chép thích ứng để mở khóa."
+    },
+    "ui.preflight.zero_offense_banner": {
+      "title": "KHÔNG CÓ CHIÊU KẾT LIỄU",
+      "summary": "Không có chiêu gây sát thương hay thần hồn nào còn hiệu lực trên thanh chiêu."
+    },
+    "ui.preflight.zero_offense_summary": {
+      "title": "Không có chiêu gây sát thương hay thần hồn nào còn hiệu lực trên thanh chiêu.",
+      "summary": "Hãy gắn ít nhất một chiêu gây sát thương, thần hồn hoặc sát thương theo thời gian."
+    },
+    "ui.preflight.matches_arts": {
+      "title": "Khớp {count} chiêu",
+      "summary": "Số chiêu hiệu lực đang nhận dòng chỉ số này."
+    },
+    "ui.preflight.matches_one_art": {
+      "title": "Khớp 1 chiêu",
+      "summary": "Có 1 chiêu hiệu lực đang nhận dòng chỉ số này."
+    },
+    "ui.preflight.inactive_zero_arts": {
+      "title": "Không kích hoạt (0 chiêu)",
+      "summary": "Chưa có chiêu hiệu lực nào khớp phạm vi của dòng chỉ số này."
+    },
+    "ui.preflight.no_bonded_beast": {
+      "title": "Chưa có linh thú",
+      "summary": "Các nút linh thú chưa có linh thú khế ước hay chiêu triệu hồi nào."
+    },
+    "ui.preflight.dead_healing": {
+      "title": "Trị liệu +{pct}% — Không kích hoạt (0 chiêu)",
+      "summary": "Chỉ số trị liệu không có chiêu hay hiệu ứng hồi máu nào để khuếch đại."
+    },
+    "ui.preflight.coexists_chip": {
+      "title": "✓ Song hành",
+      "summary": "Thế đứng này song hành hợp lệ cùng thế đứng khác."
+    },
+    "ui.preflight.coexists_pair": {
+      "title": "✓ Song hành: {a} + {b}",
+      "summary": "Hai thế đứng vận hành đồng thời mà không ghi đè nhau."
+    },
+    "ui.preflight.clash_chip": {
+      "title": "Xung đột",
+      "summary": "Thế đứng hoặc nhịp chiêu đang xung đột với chiêu khác."
+    },
+    "ui.preflight.stance_clash_pair": {
+      "title": "Xung đột thế đứng: {a} × {b}",
+      "summary": "Hai thế đứng cùng nhóm hoặc không tương thích sẽ ghi đè lẫn nhau."
+    },
+    "ui.preflight.clock_conflict": {
+      "title": "Lệch nhịp hồi: {source} ({cd}s > {window}s)",
+      "summary": "Thời gian hồi chiêu dài hơn cửa sổ duy trì hiệu ứng."
+    },
+    "ui.preflight.sequence_conflict": {
+      "title": "Đứt chuỗi chiêu: {source}",
+      "summary": "Chiêu thức khác trên thanh chiêu sẽ ngắt chuỗi tích lũy này."
+    },
+    "ui.preflight.stat.block_rating": {
+      "title": "Chỉ số đỡ đòn",
+      "summary": "Chỉ số đỡ đòn gốc trước khi bị trụ cột ghi đè."
+    },
+    "ui.preflight.stat.block": {
+      "title": "Đỡ đòn",
+      "summary": "Tỉ lệ đỡ đòn trước khi bị trụ cột ghi đè."
+    },
+    "ui.preflight.stat.crit_chance": {
+      "title": "Tỉ lệ bạo kích",
+      "summary": "Tỉ lệ bạo kích trước khi bị trụ cột ghi đè."
+    },
+    "ui.preflight.stat.ward_strength": {
+      "title": "Cường độ hộ thuẫn",
+      "summary": "Cường độ hộ thuẫn trước khi chịu phạt trụ cột."
+    },
+    "ui.preflight.stat.passive_qi_regen": {
+      "title": "Hồi linh lực tự nhiên",
+      "summary": "Tốc độ hồi linh lực mỗi giây."
+    },
+    "ui.preflight.stat.evade": {
+      "title": "Né tránh",
+      "summary": "Tỉ lệ né tránh trước khi bị trụ cột ghi đè."
+    },
+    "ui.preflight.stat.body_shield": {
+      "title": "Hộ thuẫn nhục thân",
+      "summary": "Tỉ trọng hộ thuẫn nhục thân trước khi bị trụ cột ghi đè."
+    },
+    "ui.preflight.stat.art_speed_pct": {
+      "title": "Tốc độ thi triển",
+      "summary": "Chỉ số tốc độ thi triển trước khi bị khóa."
+    },
+    "ui.preflight.stat.healing_taken": {
+      "title": "Trị liệu nhận vào",
+      "summary": "Hệ số trị liệu nhận vào."
+    },
+    "ui.preflight.stat.max_hp": {
+      "title": "Khí huyết tối đa",
+      "summary": "Hệ số khí huyết tối đa."
+    },
+    "ui.preflight.elem.loi": {
+      "title": "Lôi",
+      "summary": "Dị linh căn Lôi."
+    },
+    "ui.preflight.elem.bang": {
+      "title": "Băng",
+      "summary": "Dị linh căn Băng."
+    },
+    "ui.preflight.elem.quang": {
+      "title": "Quang",
+      "summary": "Dị linh căn Quang."
+    },
+    "ui.preflight.elem.am": {
+      "title": "Ám",
+      "summary": "Dị linh căn Ám."
+    },
+    "ui.preflight.elem.phong": {
+      "title": "Phong",
+      "summary": "Dị linh căn Phong."
+    },
+    "ui.fight_hud.active_stance_fact": {
+      "title": "Thế Đang Giữ"
+    },
+    "ui.fight_hud.active_stance_summary": {
+      "title": "Thế chiến đấu hiện đang duy trì trên tu sĩ này."
+    },
+    "ui.fight_hud.bind_flame_title": {
+      "title": "Chế Độ Phược Diễm"
+    },
+    "ui.fight_hud.cashout_imminent": {
+      "title": "Còn 1 tầng nữa kích nổ!"
+    },
+    "ui.fight_hud.cashout_ready": {
+      "title": "Sẵn sàng kích nổ!"
+    },
+    "ui.fight_hud.coexists": {
+      "title": "Cộng Tồn"
+    },
+    "ui.fight_hud.composed_crest": {
+      "title": "TĨNH TÂM"
+    },
+    "ui.fight_hud.counter_building": {
+      "title": "Đang tích tầng kích nổ"
+    },
+    "ui.fight_hud.counter_cloud": {
+      "title": "Vân"
+    },
+    "ui.fight_hud.counter_fold": {
+      "title": "Gấp"
+    },
+    "ui.fight_hud.counter_ice": {
+      "title": "Băng"
+    },
+    "ui.fight_hud.counter_measure": {
+      "title": "Nhịp"
+    },
+    "ui.fight_hud.counter_plumage": {
+      "title": "Vũ"
+    },
+    "ui.fight_hud.counter_seal": {
+      "title": "Ấn"
+    },
+    "ui.fight_hud.counter_stagnation": {
+      "title": "Trệ"
+    },
+    "ui.fight_hud.counter_summary": {
+      "title": "Bộ đếm tầng trước khi kích nổ. Nhấp nháy vàng khi chỉ còn 1 tầng."
+    },
+    "ui.fight_hud.counter_tide": {
+      "title": "Triều"
+    },
+    "ui.fight_hud.counter_tolls": {
+      "title": "Chuông"
+    },
+    "ui.fight_hud.dipper_label": {
+      "title": "Đẩu {cur}/7"
+    },
+    "ui.fight_hud.dipper_stars": {
+      "title": "Sao"
+    },
+    "ui.fight_hud.dipper_summary": {
+      "title": "Mỗi chiêu Kim gây sát thương thắp sáng 1 sao. Đủ 7 sao, Đẩu Bính Chỉ Đông chém kép."
+    },
+    "ui.fight_hud.dipper_title": {
+      "title": "Bắc Đẩu Thất Tinh · Đẩu Bính"
+    },
+    "ui.fight_hud.dual_stance_summary": {
+      "title": "Hai thế võ tương thích cùng duy trì song song mà không đè nhau."
+    },
+    "ui.fight_hud.dual_stance_title": {
+      "title": "Song Thế Cộng Tồn"
+    },
+    "ui.fight_hud.empower_ready": {
+      "title": "Cường Hóa Sẵn Sàng"
+    },
+    "ui.fight_hud.empower_short": {
+      "title": "Cường Hóa"
+    },
+    "ui.fight_hud.empower_summary": {
+      "title": "Hiệu ứng cường hóa đòn đánh kế tiếp đã nạp sẵn và sẽ kích phát ở đòn kế."
+    },
+    "ui.fight_hud.held_rest_pill": {
+      "title": "[TRẦM HƯU +{dr}% GIẢM THƯƠNG]"
+    },
+    "ui.fight_hud.held_rest_summary": {
+      "title": "Chủ động ngưng khúc nhạc giúp giảm 35% sát thương nhận vào và tích +30% sát thương mỗi giây cho khúc kế."
+    },
+    "ui.fight_hud.held_rest_title": {
+      "title": "Trầm Hưu — Tĩnh Mặc Chủ Động"
+    },
+    "ui.fight_hud.live_state_heading": {
+      "title": "TRẠNG THÁI CHIẾN ĐẤU"
+    },
+    "ui.fight_hud.mode_fuse": {
+      "title": "[NGÒI]"
+    },
+    "ui.fight_hud.mode_fuse_summary": {
+      "title": "Chế độ Ngòi: Đăng Diễm Bùng Phát đánh gấp đôi sát thương, mỗi Hộ Ấn đỡ ít hơn 1 đòn."
+    },
+    "ui.fight_hud.mode_wall": {
+      "title": "[TƯỜNG]"
+    },
+    "ui.fight_hud.mode_wall_summary": {
+      "title": "Chế độ Tường: Hộ Ấn không bao giờ tắt; mỗi đòn chặn tốn 0,15 tự thương Thần Hồn."
+    },
+    "ui.fight_hud.next_hit_primed": {
+      "title": "Đòn kế đã tích lực"
+    },
+    "ui.fight_hud.parity_short": {
+      "title": "đối ứng {p}%"
+    },
+    "ui.fight_hud.refusal_armed": {
+      "title": "Ngọc Cự Tử 1 HP · Sẵn Sàng"
+    },
+    "ui.fight_hud.refusal_armed_short": {
+      "title": "Sẵn Sàng (1 HP)"
+    },
+    "ui.fight_hud.refusal_heading": {
+      "title": "Cự Tử 1 HP"
+    },
+    "ui.fight_hud.refusal_spent": {
+      "title": "Ngọc Cự Tử 1 HP · Đã Vỡ"
+    },
+    "ui.fight_hud.refusal_spent_short": {
+      "title": "Đã Vỡ"
+    },
+    "ui.fight_hud.silenced_pill": {
+      "title": "[TĨNH MẶC]"
+    },
+    "ui.fight_hud.silenced_summary": {
+      "title": "Không thể thi triển công pháp khi đang bị Tĩnh Mặc."
+    },
+    "ui.fight_hud.silenced_title": {
+      "title": "Tĩnh Mặc"
+    },
+    "ui.fight_hud.soul_bar": {
+      "title": "Thần Hồn"
+    },
+    "ui.fight_hud.soul_integrity_summary": {
+      "title": "Thanh Thần Hồn song hành; ngưỡng Trọng Thương đọc theo min(Huyết%, Hồn%)."
+    },
+    "ui.fight_hud.soul_integrity_title": {
+      "title": "Toàn Vẹn Thần Hồn"
+    },
+    "ui.fight_hud.soul_parity_fact": {
+      "title": "Thần Hồn {soul}% · Đối ứng min(Huyết%, Hồn%) = {parity}%"
+    },
+    "ui.fight_hud.ward_canopy_label": {
+      "title": "Hoa Cái · Phá Nổ!"
+    },
+    "ui.fight_hud.ward_canopy_short": {
+      "title": "HOA CÁI"
+    },
+    "ui.fight_hud.ward_canopy_summary": {
+      "title": "Hộ Thuẫn Hoa Cái kích thưởng khi vỡ: phá màn sẽ phóng sóng phản kích hoặc sương mù."
+    },
+    "ui.fight_hud.ward_cast_label": {
+      "title": "Thi Pháp Thuẫn"
+    },
+    "ui.fight_hud.ward_cast_short": {
+      "title": "THI PHÁP"
+    },
+    "ui.fight_hud.ward_cast_summary": {
+      "title": "Hộ Thuẫn Thi Pháp theo hồi chiêu: dựng khiên tức thời hoặc mở cửa sổ kích hoạt."
+    },
+    "ui.fight_hud.ward_drain_label": {
+      "title": "Màn Duy Trì"
+    },
+    "ui.fight_hud.ward_drain_short": {
+      "title": "DUY TRÌ"
+    },
+    "ui.fight_hud.ward_drain_summary": {
+      "title": "Hộ Thuẫn Hút Linh Lực: tiêu hao Linh Lực mỗi giây để giữ kháng tính ổn định."
+    },
+    "ui.fight_hud.ward_reflect_label": {
+      "title": "Phản Kích · Gai"
+    },
+    "ui.fight_hud.ward_reflect_short": {
+      "title": "PHẢN KÍCH"
+    },
+    "ui.fight_hud.ward_reflect_summary": {
+      "title": "Hộ Thuẫn Phản Kích / Gương: trừng phạt đòn đánh tới bằng sát thương phản hồi."
+    },
+    "ui.fight_hud.ward_reserved_label": {
+      "title": "Trấn Cơ Trữ Khí"
+    },
+    "ui.fight_hud.ward_reserved_short": {
+      "title": "TRỮ KHÍ"
+    },
+    "ui.fight_hud.ward_reserved_summary": {
+      "title": "Hộ Thuẫn Trữ Linh Lực: khóa một phần Linh Lực tối đa để bảo hộ ngay từ giây đầu."
     }
   }
 }

@@ -97,6 +97,354 @@
       "title": "洞府与设施",
       "summary": "洞府品阶决定设施槽位与免维护等级；拖欠维护灵石会导致设施衰败乃至洞府降阶。",
       "body": "你的[[dong_phu|洞府]]可容纳聚灵阵、灵田及各类百艺设施。提升洞府品阶可在当前[[canh_gioi|境界]]上限内解锁更多槽位与免维护设施等级；若拖欠维护费用，需维护的设施将会衰败，二阶及以上洞府连续四季欠费还会跌落品阶。"
+    },
+    "ui.preflight.title": {
+      "title": "出战构筑预检",
+      "summary": "在进入斗法前检查基石覆写、异灵根锁定、词条协同与双姿冷却冲突。"
+    },
+    "ui.preflight.status_clean": {
+      "title": "构筑就绪",
+      "summary": "当前构筑未发现预检冲突。"
+    },
+    "ui.preflight.active_arts": {
+      "title": "生效术法：{ratio}",
+      "summary": "经基石过滤与灵根门槛后仍可出战的术法数量。"
+    },
+    "ui.preflight.issue_counts": {
+      "title": "{errors} 项错误 · {warnings} 项预警",
+      "summary": "构筑预检问题汇总。"
+    },
+    "ui.preflight.stripped_badge": {
+      "title": "已剔除",
+      "summary": "编译时被移出出战术法栏。"
+    },
+    "ui.preflight.stripped_tip": {
+      "title": "编译时被 {source} 剔除（仅限 {tag} 标签术法）。",
+      "summary": "基石的标签限制在斗法编译阶段过滤了该术法。"
+    },
+    "ui.preflight.override_line": {
+      "title": "{stat}：{before} → {after} — {source}",
+      "summary": "受当前基石覆写或减益影响的战斗属性。"
+    },
+    "ui.preflight.override_tile_note": {
+      "title": "— {source}",
+      "summary": "覆写该属性的基石来源。"
+    },
+    "ui.preflight.override_tip": {
+      "title": "受到 {source} 覆写：{before} → {after}。",
+      "summary": "激活的基石已替换或削减此项战斗属性。"
+    },
+    "ui.preflight.root_locked_badge": {
+      "title": "{elem} {cur}/{req}",
+      "summary": "未满足异灵根纯度要求。"
+    },
+    "ui.preflight.root_locked_tip": {
+      "title": "受异灵根纯度锁定：需 {elem} {req}，当前 {cur}。",
+      "summary": "提升异灵根纯度至 40 或使用适配抄本即可解锁。"
+    },
+    "ui.preflight.zero_offense_banner": {
+      "title": "缺乏进攻制胜手段",
+      "summary": "当前生效术法栏中没有任何伤害或神魂进攻术法。"
+    },
+    "ui.preflight.zero_offense_summary": {
+      "title": "当前生效术法栏中没有任何伤害或神魂进攻术法。",
+      "summary": "请至少装备一门直接伤害、神魂或持续伤害术法。"
+    },
+    "ui.preflight.matches_arts": {
+      "title": "匹配 {count} 门术法",
+      "summary": "受此限定词条加成的生效术法数量。"
+    },
+    "ui.preflight.matches_one_art": {
+      "title": "匹配 1 门术法",
+      "summary": "有 1 门生效术法匹配此限定词条。"
+    },
+    "ui.preflight.inactive_zero_arts": {
+      "title": "未生效（0 门术法）",
+      "summary": "没有任何生效术法匹配此限定词条。"
+    },
+    "ui.preflight.no_bonded_beast": {
+      "title": "未契约灵兽",
+      "summary": "灵兽相关投入在未携灵兽与召唤术时不会生效。"
+    },
+    "ui.preflight.dead_healing": {
+      "title": "治疗 +{pct}% — 未生效（0 门术法）",
+      "summary": "通用治疗加成缺少可生效的治疗术法或回血效果。"
+    },
+    "ui.preflight.coexists_chip": {
+      "title": "✓ 双姿共存",
+      "summary": "该姿态可与另一门生效姿态合法共存。"
+    },
+    "ui.preflight.coexists_pair": {
+      "title": "✓ 双姿共存：{a} + {b}",
+      "summary": "两门姿态可同时生效且互不覆盖。"
+    },
+    "ui.preflight.clash_chip": {
+      "title": "冲突",
+      "summary": "该姿态或冷却节奏与另一门术法冲突。"
+    },
+    "ui.preflight.stance_clash_pair": {
+      "title": "姿态冲突：{a} × {b}",
+      "summary": "同组或不兼容姿态会相互顶替覆盖。"
+    },
+    "ui.preflight.clock_conflict": {
+      "title": "冷却窗口冲突：{source}（{cd}秒 > {window}秒）",
+      "summary": "术法冷却超过状态持续或刷新窗口。"
+    },
+    "ui.preflight.sequence_conflict": {
+      "title": "连招序列冲突：{source}",
+      "summary": "栏内其他主动术法会重置或打断该连招序列。"
+    },
+    "ui.preflight.stat.block_rating": {
+      "title": "格挡值",
+      "summary": "受基石覆写前的格挡值。"
+    },
+    "ui.preflight.stat.block": {
+      "title": "格挡",
+      "summary": "受基石覆写前的格挡率。"
+    },
+    "ui.preflight.stat.crit_chance": {
+      "title": "暴击率",
+      "summary": "受基石覆写前的暴击率。"
+    },
+    "ui.preflight.stat.ward_strength": {
+      "title": "护盾强度",
+      "summary": "受基石修正前的护盾强度。"
+    },
+    "ui.preflight.stat.passive_qi_regen": {
+      "title": "自然灵力回复",
+      "summary": "每秒自然灵力回复速率。"
+    },
+    "ui.preflight.stat.evade": {
+      "title": "闪避",
+      "summary": "受基石覆写前的闪避率。"
+    },
+    "ui.preflight.stat.body_shield": {
+      "title": "肉身护盾",
+      "summary": "受基石覆写前的肉身护盾比例。"
+    },
+    "ui.preflight.stat.art_speed_pct": {
+      "title": "施法速度",
+      "summary": "受基石锁定前的施法速度加成。"
+    },
+    "ui.preflight.stat.healing_taken": {
+      "title": "受治疗效果",
+      "summary": "受治疗加成或减益。"
+    },
+    "ui.preflight.stat.max_hp": {
+      "title": "最大气血",
+      "summary": "最大气血修正。"
+    },
+    "ui.preflight.elem.loi": {
+      "title": "雷",
+      "summary": "雷系异灵根。"
+    },
+    "ui.preflight.elem.bang": {
+      "title": "冰",
+      "summary": "冰系异灵根。"
+    },
+    "ui.preflight.elem.quang": {
+      "title": "光",
+      "summary": "光系异灵根。"
+    },
+    "ui.preflight.elem.am": {
+      "title": "暗",
+      "summary": "暗系异灵根。"
+    },
+    "ui.preflight.elem.phong": {
+      "title": "风",
+      "summary": "风系异灵根。"
+    },
+    "ui.fight_hud.active_stance_fact": {
+      "title": "当前架势"
+    },
+    "ui.fight_hud.active_stance_summary": {
+      "title": "该修士当前维持的战斗架势。"
+    },
+    "ui.fight_hud.bind_flame_title": {
+      "title": "缚焰模式"
+    },
+    "ui.fight_hud.cashout_imminent": {
+      "title": "仅差1层即可引爆！"
+    },
+    "ui.fight_hud.cashout_ready": {
+      "title": "引爆就绪！"
+    },
+    "ui.fight_hud.coexists": {
+      "title": "共存"
+    },
+    "ui.fight_hud.composed_crest": {
+      "title": "静心"
+    },
+    "ui.fight_hud.counter_building": {
+      "title": "正在积蓄引爆层数"
+    },
+    "ui.fight_hud.counter_cloud": {
+      "title": "云气"
+    },
+    "ui.fight_hud.counter_fold": {
+      "title": "叠斩"
+    },
+    "ui.fight_hud.counter_ice": {
+      "title": "寒冰"
+    },
+    "ui.fight_hud.counter_measure": {
+      "title": "节拍"
+    },
+    "ui.fight_hud.counter_plumage": {
+      "title": "五羽"
+    },
+    "ui.fight_hud.counter_seal": {
+      "title": "火印"
+    },
+    "ui.fight_hud.counter_stagnation": {
+      "title": "滞瘴"
+    },
+    "ui.fight_hud.counter_summary": {
+      "title": "引爆前层数计数。距满层仅差1层时闪烁金光。"
+    },
+    "ui.fight_hud.counter_tide": {
+      "title": "潮汐"
+    },
+    "ui.fight_hud.counter_tolls": {
+      "title": "钟鸣"
+    },
+    "ui.fight_hud.dipper_label": {
+      "title": "北斗 {cur}/7"
+    },
+    "ui.fight_hud.dipper_stars": {
+      "title": "星"
+    },
+    "ui.fight_hud.dipper_summary": {
+      "title": "每次造成伤害的金系法术点亮1星。满7星时，斗柄指东发动二连斩。"
+    },
+    "ui.fight_hud.dipper_title": {
+      "title": "北斗七星 · 斗柄"
+    },
+    "ui.fight_hud.dual_stance_summary": {
+      "title": "两种兼容架势同时运转，互不顶替。"
+    },
+    "ui.fight_hud.dual_stance_title": {
+      "title": "双势共存"
+    },
+    "ui.fight_hud.empower_ready": {
+      "title": "强化就绪"
+    },
+    "ui.fight_hud.empower_short": {
+      "title": "强化"
+    },
+    "ui.fight_hud.empower_summary": {
+      "title": "队列中的下次攻击强化已就绪，将在下一次符合条件的打击中释放。"
+    },
+    "ui.fight_hud.held_rest_pill": {
+      "title": "[休止 +{dr}% 减伤]"
+    },
+    "ui.fight_hud.held_rest_summary": {
+      "title": "主动休止曲艺可获得35%减伤，并每秒为下一首曲艺蓄积+30%额外伤害。"
+    },
+    "ui.fight_hud.held_rest_title": {
+      "title": "休止蓄势 — 主动静默"
+    },
+    "ui.fight_hud.live_state_heading": {
+      "title": "实时战斗状态"
+    },
+    "ui.fight_hud.mode_fuse": {
+      "title": "[引信]"
+    },
+    "ui.fight_hud.mode_fuse_summary": {
+      "title": "引信模式：灯焰暴涨造成双倍伤害，每道护印少挡1击。"
+    },
+    "ui.fight_hud.mode_wall": {
+      "title": "[壁垒]"
+    },
+    "ui.fight_hud.mode_wall_summary": {
+      "title": "壁垒模式：护印永不熄灭，每次格挡承受0.15神魂自伤。"
+    },
+    "ui.fight_hud.next_hit_primed": {
+      "title": "下一击已蓄势"
+    },
+    "ui.fight_hud.parity_short": {
+      "title": "同步 {p}%"
+    },
+    "ui.fight_hud.refusal_armed": {
+      "title": "1血拒死玉印 · 就绪"
+    },
+    "ui.fight_hud.refusal_armed_short": {
+      "title": "就绪 (1 HP)"
+    },
+    "ui.fight_hud.refusal_heading": {
+      "title": "一息拒死"
+    },
+    "ui.fight_hud.refusal_spent": {
+      "title": "1血拒死玉印 · 已碎"
+    },
+    "ui.fight_hud.refusal_spent_short": {
+      "title": "已碎"
+    },
+    "ui.fight_hud.silenced_pill": {
+      "title": "[沉默]"
+    },
+    "ui.fight_hud.silenced_summary": {
+      "title": "沉默期间无法施展法术。"
+    },
+    "ui.fight_hud.silenced_title": {
+      "title": "沉默"
+    },
+    "ui.fight_hud.soul_bar": {
+      "title": "神魂"
+    },
+    "ui.fight_hud.soul_integrity_summary": {
+      "title": "并行神魂条；重伤与阈值判定取 min(气血%, 神魂%)。"
+    },
+    "ui.fight_hud.soul_integrity_title": {
+      "title": "神魂完整度"
+    },
+    "ui.fight_hud.soul_parity_fact": {
+      "title": "神魂 {soul}% · 同步线 min(气血%, 神魂%) = {parity}%"
+    },
+    "ui.fight_hud.ward_canopy_label": {
+      "title": "华盖 · 破盾反击"
+    },
+    "ui.fight_hud.ward_canopy_short": {
+      "title": "华盖"
+    },
+    "ui.fight_hud.ward_canopy_summary": {
+      "title": "破盾收益型华盖护盾：击破屏障将触发反潮或迷雾反击。"
+    },
+    "ui.fight_hud.ward_cast_label": {
+      "title": "施放护盾"
+    },
+    "ui.fight_hud.ward_cast_short": {
+      "title": "施放"
+    },
+    "ui.fight_hud.ward_cast_summary": {
+      "title": "定时施放护盾：按冷却循环升起爆发屏障或触发窗口。"
+    },
+    "ui.fight_hud.ward_drain_label": {
+      "title": "维持灵幕"
+    },
+    "ui.fight_hud.ward_drain_short": {
+      "title": "维持"
+    },
+    "ui.fight_hud.ward_drain_summary": {
+      "title": "持续消耗护盾：每秒汲取灵力以维持稳定抗性。"
+    },
+    "ui.fight_hud.ward_reflect_label": {
+      "title": "反伤 · 荆棘"
+    },
+    "ui.fight_hud.ward_reflect_short": {
+      "title": "反伤"
+    },
+    "ui.fight_hud.ward_reflect_summary": {
+      "title": "反应型荆棘/镜面护盾：以反弹伤害或招架惩罚来袭攻击。"
+    },
+    "ui.fight_hud.ward_reserved_label": {
+      "title": "镇基锁灵盾"
+    },
+    "ui.fight_hud.ward_reserved_short": {
+      "title": "锁灵"
+    },
+    "ui.fight_hud.ward_reserved_summary": {
+      "title": "保留灵力镇基护盾：锁定部分灵力上限以换取开局零帧防护。"
     }
   }
 }

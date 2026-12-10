@@ -2538,6 +2538,126 @@
     "writ-of-reckoning": {
       "name": "Writ of Reckoning (Thúc Nợ Trạng)",
       "lore": "Town debt courts once issued this stark strike to bailiffs. Even after guild heads complained it was too harsh, private house guards kept drilling it behind closed yards."
+    },
+    "rain-veil-sword-cut": {
+      "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+      "lore": "Eaves-Watch Pavilion disciples without a Thunder spirit root drill this slashing cut under dripping eaves until steel alone pulls stray sparks down through the curtain of rain."
+    },
+    "fire-silk-needle": {
+      "name": "Fire-Silk Reeling Needle (Hỏa Ti Trừu Châm)",
+      "lore": "Silk-reelers heating bronze needles over charcoal braziers turned a loom-mending flick into a searing acupoint thrust that threads ember and thorn straight through cloth armor."
+    },
+    "frost-sand-needle": {
+      "name": "Frost-Sand Acupoint Needle (Sương Sa Điểm Châm)",
+      "lore": "River-ferry bone-setters and winter apothecaries weigh three iron needles with cold silt so each flight needles a meridian shut while steadying the caster's own pulse."
+    },
+    "grave-lining-curse": {
+      "name": "Grave-Lining Soul Chant (Khâm Hồn Mộ Chú)",
+      "lore": "Chanted by shroud-sewers in quiet autumn courtyards, this dry funerary verse binds a withering hex to the beat of the burial drum so every third strike rings twice as deep."
+    },
+    "mind-blanking-ink-curse": {
+      "name": "Mind-Blanking Ink Curse (Mặc Huyễn Tâm Chú)",
+      "lore": "Born in the ink-mills of Southern Shore, a flicked brush-curse clouds a rival's inner mirror with lampblack, halting breath and stalling their slowest art mid-cycle."
+    },
+    "vermilion-brushstroke": {
+      "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+      "lore": "Painters of the Reflection Pavilion dip their wolf-hair brush in cinnabar paste so even a water-mirror double can carry a sharp, decisive finishing stroke across the scroll."
+    },
+    "cavalry-lance-charge": {
+      "name": "Cavalry Lance Charge (Thiết Kỵ Trường Thương)",
+      "lore": "Frontier outriders couch the long iron lance beneath the armpit, building unstoppable stride with each charge until the fourth pass pries open even a shielded vanguard."
+    },
+    "boiling-wake-harpoon": {
+      "name": "Boiling-Wake Harpoon (Phí Lãng Trường Thương)",
+      "lore": "Whale-road harpooners drive a salt-cured barbed shaft through churning surf, riding the recoil of the wake to steady their breathing before the cold undertow snaps shut."
+    },
+    "hunters-volley": {
+      "name": "Hunter's Volley (Liệp Ưng Liên Tiễn)",
+      "lore": "Pine-ridge wardens hold three iron-tipped arrows between their knuckles, loosing them on a side-step so every glancing hit tightens the coil for a killing draw."
+    },
+    "blood-ink-edict": {
+      "name": "Blood-Ink Edict (Huyết Mặc Thư)",
+      "lore": "Inscribed when ordinary vermilion refuses to hold a dark seal, this crimson edict trades a measured drop of the scribe's own lifeblood for a deeper, draining curse."
+    },
+    "ember-quench-blood-sabre": {
+      "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+      "lore": "Desert riders quench a glowing sabre edge with a nick of their own palm, turning scorching sand-wind and spilled blood into a desperate cleave that rewards the boldest edge."
+    },
+    "evening-market-fan": {
+      "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+      "lore": "Brokers along the twilight wharves hide weighted iron ribs beneath painted paper, snapping the fan wide to dust grit across a bully's stance and pry gaps in heavy ward-plates."
+    },
+    "unbroken-shao-note": {
+      "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
+      "lore": "Copied into the margin of the Remnant Score, this clear bell-and-string bridge carries flame and spirit without snapping the fragile seven-movement cadence of the ancient piece."
+    },
+    "tally-sack-stash": {
+      "name": "Tally-Sack Stash (Tàng Lương Bổ Kho)",
+      "lore": "Granary stewards of Phong Đăng Trấn stack three measure-sacks behind every sparring mat: once the third tally settles, the cellar door unlatches again and even a drained storehouse draws fresh breath."
+    },
+    "blazing-heaven-cut": {
+      "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+      "lore": "Drawn straight out of a wind-fanned crimson cloud, this sword stroke burns twice as bright when embers already cling to an enemy's robe, leaving only ash where sect formations stood."
+    },
+    "roadside-snap-palm": {
+      "name": "Roadside Snap Palm (Lộ Biên Tốc Chưởng)",
+      "lore": "Every wandering courier learns one plain palm before leaving the post-road: strike straight from the hip, keep the heel light, and step clear before the dust settles."
+    },
+    "aloud-verse-chime": {
+      "name": "Aloud-Verse Chime (Tụng Thanh Linh)",
+      "lore": "A crisp half-breath bell syllable tapped between recited lines, tuned so a scholar with scarred meridians can still finish three verses before the hall's resonance fades."
+    },
+    "quick-flaw-strike": {
+      "name": "Quick Flaw-Strike (Tật Sát Phá Trán)",
+      "lore": "Appraisers who listen for hairline cracks never wait for a second toll: the moment a bell trembles or a stance slips, the probing tip drives straight through the gap."
+    },
+    "oath-sluice-seal": {
+      "name": "Oath-Sluice Seal (Khải Cổng Thệ Ấn)",
+      "lore": "Carved along flooded tomb-locks in the northern marshes, this water-ink seal pries open bolted barriers and leaves an enemy's guard laid bare."
+    },
+    "frost-tomb-seal": {
+      "name": "Frost-Tomb Seal (Sương Mộ Ấn)",
+      "lore": "A swift cold stamp pressed onto frost-numbed joints before a foe can catch its breath, sealing chill deeper into every ragged inhale."
+    },
+    "sun-stele-verdict": {
+      "name": "Radiant Sun-Stele Verdict (Nhật Bi Minh Ấn)",
+      "lore": "Boundary wardens angle bronze mirrors against noon steles so one straight beam of glare marks every trespasser in the open."
+    },
+    "ferry-anchor-strike": {
+      "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+      "lore": "Driven with the iron-shod butt of a river pole, this heavy downward check jolts a foe off balance on slick planks and holds the stern steady against the swell."
+    },
+    "cold-geese-sword": {
+      "name": "Breath-Held Cold-Geese Sword (Hàn Nhạn Tức Kiếm)",
+      "lore": "Frontier bladesmen of Lạc Hà draw on a held breath through grey mist, letting one level stroke sweep miasma off the sleeve while keeping the point true."
+    },
+    "white-sail-sweep": {
+      "name": "White-Sail Sweep (Bạch Phàm Lược Lãng)",
+      "lore": "A luffing river-wind cut born on grain barges: the sail snaps full, the wake lifts, and the boatman slips sideways before the return blow arrives."
+    },
+    "tidal-surge-immersion": {
+      "name": "Tidal Surge Immersion (Triều Dũng Tẩm Đỉnh)",
+      "lore": "Dyers and tide-watchers alike know the weight of a full vat: pour a deep measure of spiritual Qi all at once and the surge drowns out shallow defences."
+    },
+    "meltwater-ice-sword": {
+      "name": "Meltwater Ice-Sword (Băng Huyệt Dung Kiếm)",
+      "lore": "Cut along the seam where winter ice yields to dark spring current, the blade chills the blood first and lets the cold flood rush in behind the edge."
+    },
+    "canal-skiff-omen": {
+      "name": "Canal-Skiff Omen (Vận Hà Điềm Bộc)",
+      "lore": "Night watchmen along the sluice-canals read ripples around drifting lantern-skiffs; once an ill sign gathers, a single dark seal snaps the current and scatters the foe's Qi."
+    },
+    "abacus-coin-barrage": {
+      "name": "Abacus Coin Barrage (Bàn Toán Liên Châu)",
+      "lore": "Three brass tally coins snap off the thumb in the space of a heartbeat—marking credit on the ledger while signaling a hired night-market blade to step from the alley."
+    },
+    "vault-shears-snip": {
+      "name": "Vault-Shears Snip (Khố Tiễn Đoạn Tâm)",
+      "lore": "Keepers of the subterranean vaults trim lamp-wicks with ember-warm shears; turned toward an intruder, the twin blades scorch flesh and shear the spirit in one crisp click."
+    },
+    "pack-fang-pounce": {
+      "name": "Pack-Fang Pounce (Bầy Thú Hợp Kích)",
+      "lore": "One low whistle through clenched teeth sends bonded hounds, hawks, and forest kin surging together so prey has no breath left to face both master and pack."
     }
   }
 }

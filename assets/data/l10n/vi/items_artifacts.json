@@ -137,6 +137,27 @@
     },
     "con": {
       "name": "Côn"
+    },
+    "ban_tinh": {
+      "name": "Bàn Tính"
+    },
+    "but_long": {
+      "name": "Bút Lông"
+    },
+    "quat_so": {
+      "name": "Quạt Sổ"
+    },
+    "chuong_rong": {
+      "name": "Chuông Rong"
+    },
+    "bua_ren": {
+      "name": "Búa Rèn"
+    },
+    "keo_cat": {
+      "name": "Kéo Cắt"
+    },
+    "sao_do": {
+      "name": "Sào Đò"
     }
   }
 }

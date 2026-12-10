@@ -1932,8 +1932,8 @@
       "summary": "Hiệu ứng chiến đấu: In a sealed fight, every 10 s apply Pressed (-3 pp evade per stack, cap 5)."
     },
     "Price on the Ribs": {
-      "name": "Price on the Ribs",
-      "summary": "Hiệu ứng chiến đấu: Fan of the Evening Market: when the fan's art (Fan Gust) lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries (approximating -5 % defence per Earth stack..."
+      "name": "Định Giá Trên Nan Quạt (Price on the Ribs)",
+      "summary": "Vãn Thị Phiến: khi Phiến Phong hoặc chiêu thức thuộc dòng quạt đánh trúng kẻ địch đang mang tầng Thổ, đòn đánh của bạn xuyên qua 25 điểm kháng trong 4 giây với mỗi tầng Thổ trên địch."
     },
     "Primal Haze": {
       "name": "Hồng Mông",
@@ -2912,8 +2912,8 @@
       "summary": "Hiệu ứng chiến đấu: The Lamp and the Road, full set (2 pieces): each hit you evade keeps the lamp lit for 3 more seconds, and while it is lit you regenerate 1 % of your health each second. Below a quarter of your health the lamp lights i..."
     },
     "The Lamp Flares": {
-      "name": "The Lamp Flares",
-      "summary": "Hiệu ứng chiến đấu: The Lamp Flares (Đăng Bùng, lamp-ward-seal-canon L4 passive art): when a blow spends the last of a ward seal, the seal flares with a crack of Force light striking the foe (0.3 + 0.1 per blow the seal turned; doubled u..."
+      "name": "Đăng Bùng",
+      "summary": "Khi đòn đánh tiêu hao lượt cuối của Hộ Ấn, ấn bùng nổ tia kình quang đánh trúng địch (0,3 + 0,1 mỗi đòn đã đỡ; nhân đôi khi dùng Phược Diễm ở thế Ngòi) và gây 1 tầng Trì Hoãn trong 3 giây. Tự động chuyển Phược Diễm sang thế Ngòi."
     },
     "The Lamp That Is Not Out": {
       "name": "The Lamp That Is Not Out",
@@ -23758,6 +23758,454 @@
     "All Rivers Return to the Abyss": {
       "name": "Bách Xuyên Quy Khư",
       "summary": "Bách Pháp Hiền Kinh: tăng 20% sát thương gây ra và +100 xuyên kháng; khi địch mang ít nhất 6 tầng giảm ích Băng và 6 tầng giảm ích Hỏa, nhận thêm 30% sát thương gây ra, +100 xuyên kháng và +25 điểm giảm sát thương nhận vào, đồng thời khi đánh trúng gây 1 tầng Khô Héo trong 3 giây (hồi chiêu 4 giây)."
+    },
+    "Pear-Blossom Frost Veil": {
+      "name": "Lê Hoa Sương Màn",
+      "summary": "Khi hộ tráo hấp thụ đòn đánh (hồi chiêu 1,5 giây), đặt 2 cộng dồn giảm ích Băng trong 8 giây lên địch và tăng hộ thuẫn thế đứng thêm 2,5% khí huyết tối đa. Khi bị đánh trúng lúc địch có từ 4 cộng dồn giảm ích Băng trở lên (hồi chiêu 2,5 giây), nhận 1 cộng dồn tăng ích Băng trong 6 giây và 3% hộ thuẫn thể xác."
+    },
+    "Simmer-Lid Ward": {
+      "name": "Ôn Lô Mộc Tráo",
+      "summary": "Khi thi triển chiêu hệ Mộc (hồi chiêu 2,5 giây), nhận 1 cộng dồn tăng ích Mộc trong 8 giây và 2,5% hộ thuẫn thể xác; khi dùng đan dược chiến đấu (mỗi nhịp một lần), nhận 2 cộng dồn tăng ích Mộc trong 8 giây, thanh tẩy 1 bất lợi và nhận 4% hộ thuẫn thể xác. Hồi máu tràn (hồi chiêu 2 giây, tối đa 6 lần mỗi trận) chuyển hóa thành 3% hộ thuẫn thể xác và 1 cộng dồn tăng ích Mộc trong 6 giây."
+    },
+    "Counter-Thorns Reflection": {
+      "name": "Phản Châm Hộ Chướng",
+      "summary": "Khi bị đánh trúng (hồi chiêu 1,5 giây), phản lại 22% sát thương dưới dạng sát thương Vật lý. Khi đỡ đòn thành công (hồi chiêu 1,5 giây), tung đòn phản công Lực hệ số 0,55 và nhận 3% hộ thuẫn thể xác. Hồi máu tràn tích tối đa 6 điểm Phản Nộ (hồi chiêu 2 giây); khi chịu đòn lúc có từ 2 điểm trở lên, tiêu 2 điểm để phát sóng phản công Lực hệ số 0,75."
+    },
+    "Cornerstone Anchor": {
+      "name": "Trấn Cơ Khai Trận",
+      "summary": "Ngay khi khai chiến, nhận 14% hộ thuẫn thể xác và 3 cộng dồn tăng ích Thổ trong 10 giây. Trong 8 giây đầu trận khi còn giữ thế Trấn Cơ, mỗi nhịp nhận thêm +10 điểm giảm sát thương nhận vào."
+    },
+    "Dipper-Handle Parry": {
+      "name": "Đẩu Bính Kim Chướng",
+      "summary": "Khi thi triển chiêu Kiếm (hồi chiêu 2 giây), nhận 3,5% hộ thuẫn thể xác và 1 cộng dồn tăng ích Kim trong 8 giây. Khi đỡ đòn (hồi chiêu 2 giây), nhận 1 cộng dồn tăng ích Kim trong 8 giây và chém phản đòn Vật lý hệ số 0,50. Khi hộ tráo hấp thụ đòn đánh (hồi chiêu 2,5 giây), tăng +12 chỉ số đỡ đòn trong 3 giây."
+    },
+    "Spirit-Parasol Canopy": {
+      "name": "Linh Tán Hoa Cái",
+      "summary": "Khi hộ thuẫn hoặc hộ tráo bị phá vỡ (hồi chiêu 2 giây), nhận 3 cộng dồn tăng ích Thủy trong 10 giây, tung sóng phản công Hàn hệ số 0,65 và tích 1 điểm Kính Vụ (tối đa 3) giúp phản 30% sát thương đòn đánh tiếp theo thành sát thương Hàn. Khi hộ tráo hấp thụ đòn (hồi chiêu 2 giây), nhận 1 cộng dồn tăng ích Thủy trong 8 giây và tăng hộ thuẫn thế đứng thêm 2% khí huyết tối đa."
+    },
+    "Glacier-Lock Reserve": {
+      "name": "Băng Phong Tích Khí",
+      "summary": "Mỗi trận một lần khi bị đánh lúc khí huyết từ 45% trở xuống, đóng băng nhịp thời gian của địch trong 1,6 giây, dựng 14% hộ thuẫn thể xác và đặt 4 cộng dồn giảm ích Băng trong 8 giây. Khi địch mang từ 5 cộng dồn giảm ích Băng trở lên (hồi chiêu 4 giây), nhận 3% hộ thuẫn thể xác và 1 cộng dồn tăng ích Thủy trong 6 giây."
+    },
+    "Hundred-Bell Cadence": {
+      "name": "Bách Chung Thiềm Hưởng",
+      "summary": "Mỗi 3 chiêu đã thi triển (hồi chiêu 3 giây), chuông mái hiên tự rung gây đòn Thần Hồn hệ số 0,55 và tạo 4% hộ thuẫn thể xác. Mỗi trận một lần khi bị đánh lúc khí huyết từ 50% trở xuống, rung hồi chuông Thần Hồn hệ số 0,70, nhận 8% hộ thuẫn thể xác, 2 cộng dồn tăng ích Kim trong 8 giây và +15 điểm giảm sát thương nhận vào trong 4 giây."
+    },
+    "Silence-Cadence Guard": {
+      "name": "Tịch Âm Hộ Tiết",
+      "summary": "Khi đang giữ khoảng lặng Hưu Thanh, hộ chướng vẫn duy trì và giảm 25 điểm sát thương nhận vào. Mỗi khi hộ chướng hấp thu đòn đánh (hồi 2 giây), cộng 1 tầng Cộng Hưởng lên địch và tích 1 thanh Hợp Xướng; nếu đang trong khoảng lặng, cộng thêm 1 Cộng Hưởng và bồi thêm hộ thuẫn tư thế bằng 3 % khí huyết tối đa."
+    },
+    "Quench-Steam Vent": {
+      "name": "Tôi Hỏa Xả Hơi",
+      "summary": "Mỗi khi chịu sát thương thiêu đốt (hồi 1.5 giây), hơi tôi lò chuyển thành 3.5 % khí huyết tối đa hộ thân và 2.5 % hộ thuẫn tư thế. Khi hộ chướng hấp thu đòn đánh (hồi 2.5 giây), thiêu kẻ địch 2 tầng Hỏa suy yếu (6 giây) và giảm 15 điểm sát thương nhận vào trong 2 giây."
+    },
+    "Blood-Debt Last Breath": {
+      "name": "Huyết Trái Tàn Tức",
+      "summary": "Lượng hồi phục và hút máu tràn vượt mức tối đa (tối đa 1 lần mỗi nhịp) chuyển hóa 60 % thành hộ thân. Một lần mỗi trận, khi chịu đòn chí mạng sắp gục ngã, bạn giữ lại 1 khí huyết và dựng ngay lớp hộ thân khẩn cấp bằng 16 % khí huyết tối đa."
+    },
+    "Radiant Oath Verdict": {
+      "name": "Nhật Thệ Phán Ấn",
+      "summary": "Mỗi khi hộ thuẫn đỡ đòn (hồi 2,5 giây), khắc Ấn Lộ Sơ Hở lên địch trong 4 giây và nhận +12 giảm sát thương trong 2 giây. Đánh trúng địch bằng chiêu thức (hồi 4 giây) cũng gây Lộ Sơ Hở trong 3 giây và bồi thêm 3 % khí huyết tối đa cho hộ thuẫn thân pháp."
+    },
+    "Grave-Omen Detonation": {
+      "name": "U Minh Tế Chú",
+      "summary": "Khi hộ chướng hấp thu đòn đánh (hồi 2.5 giây), yểm Hồn Trễ (4 giây) lên kẻ địch và tăng 8 né tránh trong 2 giây. Khi lớp khiên hộ chướng bị phá vỡ (hồi 4 giây), điềm chú bùng nổ gây Khô Héo (5 giây), Hơi Nặng (4 giây) cùng đòn phản chấn Hồn 0.85 hệ số."
+    },
+    "Lightning-Arc Discharge": {
+      "name": "Lôi Màn Phóng Điện",
+      "summary": "Khi lôi màn hấp thu đòn đánh (hồi 2 giây), phóng ngược tia sét hệ số 0.45 vào kẻ công kích, chồng 2 tầng Lôi suy yếu (6 giây) lên địch và tích 1 tầng Lôi tăng cường (6 giây) cho bản thân."
+    },
+    "White-Sail Slipstream": {
+      "name": "Bạch Phàm Thuận Gió",
+      "summary": "Mỗi khi né tránh đòn đánh (hồi 1.5 giây), hồi lại 4 % khí huyết tối đa hộ thuẫn tư thế cùng 3 % hộ thân, nhận 1 tầng Phong tăng cường (5 giây) và rút ngắn 0.4 giây hồi chiêu toàn bộ thuật pháp."
+    },
+    "Ninety-Nine Plumes": {
+      "name": "Cửu Thập Cửu Vũ",
+      "summary": "Cửu Thập Cửu Vũ Phiến: Mỗi 2,5 giây khi đánh trúng, chiếc quạt dở dang thổi 1 cộng dồn bất lợi Hỏa lên địch trong 5 giây và ban cho bản thân 1 cộng dồn tăng ích Mộc trong 5 giây."
+    },
+    "Lantern at the Stern": {
+      "name": "Đèn Lái Qua Đò",
+      "summary": "Độ Đầu Đăng: Mỗi 4 giây khi linh lực trên 60%, ngọn đèn lái ban 1 cộng dồn tăng ích Thủy trong 5 giây và hồi 2% linh lực tối đa."
+    },
+    "Stamped on the Solar Term": {
+      "name": "Ấn Định Tiết Khí",
+      "summary": "Tiết Khí Ấn: Mỗi khi thi triển chiêu hệ Mộc, nhận 1 cộng dồn tăng ích Mộc trong 5 giây và +8% tốc độ chiêu thức trong 3 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Highland Felt and Crane Down": {
+      "name": "Nỉ Cao Nguyên Lót Lông Hạc",
+      "summary": "Đông Đài Sưởng: Mỗi lần né tránh đòn đánh, nhận hộ thuẫn thân thể bằng 4% khí huyết tối đa và 1 cộng dồn tăng ích Phong trong 4 giây (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Cut in the Rests": {
+      "name": "Trảm Giữa Quãng Ngưng",
+      "summary": "Âm Gian Địch: Mỗi lần né tránh đòn đánh, phản kích một đường gió sáo Chấn 0,45c và gây 1 cộng dồn Sơ Hở trong 2 giây (tối đa mỗi 2 giây một lần)."
+    },
+    "Signal of the Spring Flood": {
+      "name": "Hiệu Cờ Lũ Xuân",
+      "summary": "Đầu Phiệt Kỳ: Mỗi khi thi triển chiêu hệ Thủy, hồi 2,5% linh lực tối đa và tăng +10% sát thương (L2) trong 3 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Certified in Boxwood": {
+      "name": "Ấn Hoàng Dương Chứng Bút",
+      "summary": "Bắc Đẩu Phù Ấn: Mỗi khi thi triển chiêu Phù Lục, hoàn lại 20% linh lực tiêu hao và tăng +10% tốc độ chiêu thức trong 3 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Salt-Cured Harpoon Line": {
+      "name": "Dây Lao Ướp Muối Biển",
+      "summary": "Kình Lộ Mâu: Khi đòn đánh hệ Thủy trúng đích, sợi dây lao tẩm dầu gây 1 cộng dồn bất lợi Băng trong 5 giây và 1 cộng dồn Trì Hoãn Thời Gian trong 2,5 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Reed-Tip Ink Flick": {
+      "name": "Ngòi Lô Điểm Mặc",
+      "summary": "Lô Bút: Mỗi khi thi triển chiêu thức, vẩy ra một giọt mực Hỗn Độn 0,35c và gắn 1 cộng dồn bất lợi Mộc trong 5 giây (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Autumn Sap Seal": {
+      "name": "Nhựa Phong Hàn Nứt",
+      "summary": "Hồng Phong Hồ Lô: Mỗi lần trị liệu hồi khí huyết, nhận 1 cộng dồn tăng ích Mộc trong 5 giây và thanh tẩy 1 cộng dồn bất lợi (tối đa mỗi 3 giây một lần)."
+    },
+    "Grapnel in the Silt": {
+      "name": "Mỏ Neo Ghìm Đáy Bùn",
+      "summary": "Mạt Độ Mao: Mỗi khi đòn đánh hệ Thổ trúng đích, mỏ neo ghìm địch với 1 cộng dồn bất lợi Thổ trong 6 giây và 1 cộng dồn Nặng Nề trong 3 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Snapped Snare-Wire": {
+      "name": "Đứt Dây Thòng Lọng",
+      "summary": "Liệp Sách Tiền: Mỗi khi đòn đánh Vật Lý trúng đích, gây 1 cộng dồn Mắc Bẫy trong 2,5 giây và 1 cộng dồn bất lợi Kim trong 5 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Hairline Bronze Toll": {
+      "name": "Rạn Đông Ngân Tiếng",
+      "summary": "Đông Liệt Chung: Mỗi khi đỡ đòn thành công, tiếng chuông rạn dội ngược một xung chấn Vật Lý 0,45c và gây 1 cộng dồn bất lợi Kim trong 5 giây (tối đa mỗi 2 giây một lần)."
+    },
+    "Three Rolls on the Shore": {
+      "name": "Ba Hồi Trống Bãi Hồ",
+      "summary": "Lạc Nhạn Cổ: Mỗi 4 giây theo nhịp xung, tiếng trống hương binh ban +10% sát thương (L2) và +10 điểm đỡ đòn trong 3 giây."
+    },
+    "Checked in the Glass": {
+      "name": "Soi Kính Định Bút",
+      "summary": "Ảnh Đường Kính: Mỗi khi thi triển chiêu thức, tấm gương đồng ban 1 cộng dồn tăng ích Thủy trong 5 giây và hồi 2% linh lực tối đa (tối đa mỗi 3 giây một lần)."
+    },
+    "Rain-Chain Grounding": {
+      "name": "Vũ Liên Dẫn Kiếm",
+      "summary": "Vũ Liên Lâu Kiếm: Mỗi khi đòn đánh hệ Kim trúng đích, tia sét truyền dọc xích mưa gây 0,35c sát thương Lôi và 1 cộng dồn bất lợi Lôi trong 4 giây (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Gray Barrow Dust": {
+      "name": "Bụi Chướng Mộ Cổ",
+      "summary": "Chướng Căn Bội: Khi bị trúng đòn, bụi chướng làm khô cổ kẻ tấn công với 1 cộng dồn bất lợi Mộc trong 5 giây và 1 cộng dồn Khó Thở trong 3 giây, đồng thời tạo hộ thuẫn 3% khí huyết tối đa (tối đa mỗi 3 giây một lần)."
+    },
+    "Three Silk Strings Beneath": {
+      "name": "Ba Dây Tơ Ẩn Đáy",
+      "summary": "Tàng Huyền Cầm: Mỗi khi đòn đánh hệ Kim trúng đích, ba dây tơ ẩn vang lên gây 0,35c sát thương Thần Hồn và +10% tỉ lệ bạo kích trong 3 giây (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Tapping the Raw Stone": {
+      "name": "Gõ Bàn Tính Thử Đá",
+      "summary": "Dạ Thị Toán Bàn: Mỗi khi đánh bạo kích, tước 1 cộng dồn tăng ích của địch và hồi 3% linh lực tối đa (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Anvil Before the Squall": {
+      "name": "Đe Nóng Trước Cơn Giông",
+      "summary": "Lôi Lô Chùy: Mỗi khi đánh bạo kích, giáng búa gây 1 cộng dồn Phá Giáp trong 3 giây và nhận 1 cộng dồn tăng ích Lôi trong 5 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Tally-Stitched Felt": {
+      "name": "Tạp Dề Nỉ Giắt Thẻ Than",
+      "summary": "Hắc Thán Vi: Khi bị trúng đòn, tấm tạp dề lò rèn hấp thụ chấn lực với hộ thuẫn thân thể 4% khí huyết tối đa và 1 cộng dồn tăng ích Kim trong 5 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Frost Around the Nine Mounds": {
+      "name": "Sương Lạnh Quanh Cửu Phần",
+      "summary": "Cửu Phần Cầm: Mỗi khi đòn Thần Hồn trúng đích, khí lạnh quấn chân địch gây 1 cộng dồn bất lợi Băng trong 5 giây và 1 cộng dồn Hồn Tán trong 3 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Old Abbey Cadence": {
+      "name": "Nhịp Tràng Hạt Cổ Quán",
+      "summary": "Tê Nhạn Châu: Mỗi khi thi triển chiêu Chưởng, hồi 2% linh lực tối đa và trị liệu 1,5% khí huyết tối đa (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Flick Off the Red Scale": {
+      "name": "Gạt Vảy Thép Đỏ",
+      "summary": "Thối Kim Chùy: Mỗi khi đòn đánh Vật Lý trúng đích, nhận 1 cộng dồn tăng ích Kim trong 5 giây và gây 1 cộng dồn Ăn Mòn trong 3 giây (tối đa mỗi 2,5 giây một lần)."
+    },
+    "Mica Held to the Light": {
+      "name": "Vân Mẫu Soi Sáng",
+      "summary": "Vân Mẫu Kính: Mỗi khi hộ thuẫn hấp thụ sát thương, mặt kính vân mẫu bổ sung 6% hộ thuẫn thân thể và tăng +10% hiệu suất hộ thuẫn trong 4 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Unlit Wick Beside the Kettle": {
+      "name": "Tim Đèn Chưa Thắp Bên Ấm Trà",
+      "summary": "Thanh Đăng: Mỗi khi thi triển chiêu hệ Hỏa, gây 1 cộng dồn bất lợi Hỏa lên địch trong 5 giây và nhận 1 cộng dồn tăng ích Hỏa trong 5 giây (tối đa mỗi 3 giây một lần)."
+    },
+    "Sharp-Scented Dusk Sprig": {
+      "name": "Nhánh Thảo Thơm Chiều Tà",
+      "summary": "Tàn Quang Hồ Lô: Mỗi 4 giây theo nhịp xung, hồ lô hoàng hôn trị liệu 2% khí huyết tối đa và ban 1 cộng dồn tăng ích Mộc trong 5 giây."
+    },
+    "Iron Covenant": {
+      "name": "Thiết Ước Bất Bạo",
+      "summary": "Đòn Kình Lực, hệ Thổ và Ấn Pháp tăng +22% sát thương cuối; +20 điểm đỡ đòn; đầu trận đặt 3 tầng Loá Mắt trong 6 giây lên địch (Ước Định Bất Bạo). Đóng cửa: tỷ lệ chí mạng cố định 0%."
+    },
+    "Ledger of Coin and Debt": {
+      "name": "Thương Đạo Khế Ước",
+      "summary": "Địch ra chiêu hoặc bản thân giải trừ trạng thái sẽ ghi 1 tầng Khế Nợ (tối đa 8 tầng, 10 giây); chiêu trúng đích khi có từ 3 tầng sẽ thu hồi 3 tầng để đốt 4% linh lực tối đa của địch và gọi một đòn Kình Lực 0,55 hệ số. Đóng cửa: giảm 10% sát thương chiêu trực tiếp, và cứ mỗi 4 giây còn từ 3 tầng Khế Nợ chưa thu sẽ chịu phản phệ 0,25 hệ số sát thương thần hồn."
+    },
+    "Never Drawn Blood": {
+      "name": "Bất Xuất Huyết Nhận",
+      "summary": "Trong 6 giây đầu trận: +35% cường độ hộ thuẫn, +15% giảm thương nhận vào; mỗi khi chịu đòn sẽ bồi hộ thuẫn thế bằng 3% khí huyết tối đa, cộng 2,5% hộ thể và phản lại 28% sát thương Kình Lực (sau 6 giây còn phản 18%). Đóng cửa: 6 giây đầu giảm 40% sát thương trực tiếp và không thể chí mạng."
+    },
+    "Cloud-Crane Ink Gust": {
+      "name": "Vân Hạc Mặc Phong",
+      "summary": "Thi triển chiêu Phong (hồi chiêu 2.5 giây) hồi 4.5 % linh lực và tung luồng gió hạc hệ số 0.65 sát thương Lực. Thi triển chiêu Ấn (hồi chiêu 2.5 giây) hồi 5 % linh lực, tung luồng gió hạc hệ số 0.70 sát thương Lực và nhận 1 cộng dồn tăng ích Phong (6 giây). Thi triển chiêu Phù (hồi chiêu 2.5 giây) hồi 4.5 % linh lực, tạo hộ thân bằng 4.5 % khí huyết tối đa và gây 1 Trì Hoãn (3 giây). Thi triển chiêu Hồn (hồi chiêu 3 giây) hồi 3.5 % linh lực, nhận 1 cộng dồn tăng ích Phong (5 giây) và làm chậm chiêu kế tiếp của địch 0.35 giây."
+    },
+    "Laughing Above Three Regions": {
+      "name": "Tiếu Ngạo Tam Vực",
+      "summary": "Đánh chí mạng bằng chiêu Kiếm (hồi chiêu 1.5 giây) gây 2 cộng dồn suy yếu Hỏa (6 giây), tung tia lửa hệ số 0.55 sát thương Hỏa, hồi 2.5 % khí huyết cùng 2.5 % linh lực và hóa giải 1 trạng thái bất lợi. Né đòn (hồi chiêu 2.5 giây) nhận 1 cộng dồn tăng ích Phong và 1 cộng dồn tăng ích Hỏa (6 giây), đồng thời rút ngắn 0.5 giây hồi chiêu toàn bộ thuật pháp."
+    },
+    "Crimson-Sash Dusk Edge": {
+      "name": "Xích Đới Lạc Anh Nhận",
+      "summary": "Đánh trúng bằng chiêu trực tiếp (hồi chiêu 1.8 giây) thiêu đối thủ 2 cộng dồn suy yếu Hỏa (6 giây) và chém bồi tia Hỏa hệ số 0.45. Đánh chí mạng (hồi chiêu 2.5 giây) gây 1 Lộ Hở (3 giây), 1 Áp Bức (3 giây) và rút ngắn 0.4 giây hồi chiêu toàn bộ thuật pháp. Khi trúng đòn ở mức từ 65 % khí huyết trở xuống (hồi chiêu 4 giây), nhận hộ thân 5 % khí huyết tối đa và +12 né tránh trong 2.5 giây."
+    },
+    "Clear as Starlight": {
+      "name": "Tinh Quang Minh Luật",
+      "summary": "Đánh chí mạng (hồi chiêu 2 giây) gây 1 Mù Lòa (3 giây), 1 Lộ Hở (4 giây), 1 cộng dồn suy yếu Thổ (8 giây) và bắn tia phán quyết Quang hệ số 0.65. Thi triển chiêu Quang (hồi chiêu 2.5 giây) tăng hộ thuẫn tư thế thêm 4 % khí huyết tối đa, tạo hộ thân 4 % và tăng +12 sát thương L5 trong 3 giây. Trước kẻ địch bị Mù Lòa, nhận +12 % tỷ lệ chí mạng và +10 sát thương L5."
+    },
+    "Twilight Canal Omen": {
+      "name": "Hoàng Hôn Vận Hà Điềm",
+      "summary": "Khi hộ thuẫn hấp thu đòn đánh (hồi chiêu 2 giây), bắn tia điềm Quang hệ số 0.65, làm chậm chiêu kế tiếp của địch 0.35 giây và hồi 2.5 % linh lực. Khi né đòn (hồi chiêu 2.5 giây), phóng tia Hồn hệ số 0.55, gây 1 Thất Thế (2.5 giây) và tăng hộ thuẫn tư thế thêm 3 % khí huyết tối đa. Thi triển chiêu Ấn (hồi chiêu 3 giây) gây 1 cộng dồn suy yếu Ám (6 giây) và tạo hộ thân 3 % khí huyết tối đa."
+    },
+    "Hushed Rain Rib-Volley": {
+      "name": "Tịch Vũ Nan Tán Châm",
+      "summary": "Mỗi khi né đòn (hồi chiêu 1.5 giây), nhận 2 cộng dồn tăng ích Thủy (8 giây), phóng loạt châm lạnh phản kích hệ số 0.65 sát thương Hàn, gây 1 Thất Thế (2.5 giây) và hồi 2.5 % linh lực. Thi triển chiêu Mưa (hồi chiêu 2.5 giây) bắn một mũi ảnh châm hệ số 0.50 sát thương Hồn, gây 1 cộng dồn suy yếu Ám (6 giây) và tăng +10 né tránh trong 2.5 giây."
+    },
+    "Moon-Tide Single-Breath Pivot": {
+      "name": "Nguyệt Triều Nhất Tức Chuyển",
+      "summary": "Khi hộ thuẫn hấp thu đòn đánh (hồi chiêu 2 giây), phản lại tia nguyệt quang hệ số 0.75 sát thương Quang, gây 2 cộng dồn suy yếu Băng (6 giây) và hồi 2.5 % linh lực. Khi né đòn (hồi chiêu 2 giây), bắn tia Hàn hệ số 0.70, nhận 2 cộng dồn tăng ích Thủy (8 giây) và hồi 2.5 % linh lực. Khi bóng giả trúng đòn (hồi chiêu 2 giây), phóng mũi thương Quang hệ số 0.85 và gây 1 Mù Lòa (2.5 giây)."
+    },
+    "Seventh-Turn Ash-Terrace Cadence": {
+      "name": "Hôi Đài Thất Chuyển Khúc",
+      "summary": "Thi triển chiêu Âm Luật (hồi chiêu 2 giây) vung luồng lông lửa hệ số 0.55 sát thương Hỏa, gây 1 cộng dồn suy yếu Hỏa (6 giây), tăng +10 né tránh (2.5 giây) và tích 1 nhịp Thiều Phiến (tối đa 4). Thi triển chiêu Quạt (hồi chiêu 2 giây) hồi 2.5 % linh lực, rút ngắn 0.4 giây hồi chiêu thuật pháp và nhận 1 cộng dồn tăng ích Mộc (6 giây). Đủ 3 nhịp (hồi chiêu 3.5 giây), tiêu hao 3 nhịp để tung khúc cao trào Hỏa hệ số 0.85, gây 2 Trì Hoãn (3 giây) và hồi 4 % khí huyết."
+    },
+    "Celadon Steam-Seal": {
+      "name": "Thanh Từ Ngưng Sương",
+      "summary": "Đòn Châm hoặc Ấn đánh trúng (hồi chiêu 2,5 giây) cộng 1 điểm Hàn Sương, đặt 2 cộng dồn bất lợi Băng trong 8 giây lên địch và tạo 2,5% hộ thuẫn thể xác. Khi bị đánh trúng (hồi chiêu 3,5 giây), ngưng hơi nóng thành 3% hộ thuẫn thể xác và đặt 2 cộng dồn bất lợi Băng trong 6 giây lên kẻ công kích; nếu địch đã có từ 6 cộng dồn Băng trở lên, kèm thêm 1 cộng dồn Khí Trệ trong 2,5 giây."
+    },
+    "Quiet Pause Between Notes": {
+      "name": "Khoảng Lặng Tiếng Tiêu",
+      "summary": "Khi chiêu hệ Mộc đánh trúng lúc âm kiếm Thần Hồn của Khúc Tháng Năm đang nạp, giải phóng dư âm Thần Hồn 0,65 hệ số, nhận 2 cộng dồn tăng ích Mộc trong 8 giây, thêm 1 Hạt Giống và hồi 2,5% khí huyết tối đa. Thi triển chiêu Âm Luật (hồi chiêu 4 giây) đặt 2 bất lợi Mộc trong 6 giây, nhận 2 tăng ích Mộc trong 8 giây và hồi 2% khí huyết; đốt đan dược chiến đấu (mỗi nhịp một lần) hồi 3% khí huyết, thêm 1 Hạt Giống và 2 tăng ích Mộc trong 8 giây."
+    },
+    "Typhoon Pearl-Spear Crest": {
+      "name": "Triều Lôi Phá Lãng",
+      "summary": "Chiêu hệ Thủy đánh trúng (hồi chiêu 2 giây) nhận 1 cộng dồn tăng ích Thủy trong 8 giây và tích 1 Đỉnh Bão; đủ 3 Đỉnh Bão sẽ tiêu hao để giáng tia Lôi 0,75 hệ số, đặt 2 bất lợi Lôi trong 6 giây và cộng 1 điểm Cửu Khúc. Khi né đòn (hồi chiêu 3 giây), nhận 2 tăng ích Thủy trong 6 giây và hồi 2% linh lực tối đa. Một lần mỗi trận khi khí huyết còn từ 40% trở xuống, dựng 12% hộ thuẫn thể xác và thanh tẩy 1 bất lợi."
+    },
+    "Spirit-Butterfly Bitter Tonic": {
+      "name": "Linh Điệp Khổ Dược",
+      "summary": "Khi Nhổ Cỏ Độc đánh trúng (hồi chiêu 3 giây), đặt 2 cộng dồn bất lợi Mộc trong 8 giây và 1 Chậm Nhịp trong 3 giây lên địch, cộng 1 Hạt Giống và triệu hồi linh điệp (đòn ngũ hành 0,32 hệ số mỗi 1,5 giây trong 6 giây). Khi hồi khí huyết (hồi chiêu 2,5 giây), nhận 1 tăng ích Mộc trong 8 giây và đặt 1 bất lợi Mộc trong 6 giây; đốt đan dược chiến đấu (mỗi nhịp một lần) thanh tẩy 1 bất lợi và dựng 5% hộ thuẫn thể xác."
+    },
+    "Three-Hundred-Year Peach Sap": {
+      "name": "Nhựa Đào Ba Trăm Năm",
+      "summary": "Hồi khí huyết tràn (hồi chiêu 2 giây) ban 2 cộng dồn tăng ích Mộc trong 10 giây, hồi 1,5% linh lực tối đa và tạo 2,5% hộ thuẫn thể xác. Thi triển chiêu hệ Thủy (hồi chiêu 2,5 giây) nhận 2 tăng ích Mộc trong 8 giây và đặt 2 bất lợi Mộc trong 8 giây lên địch. Vào nhịp bào tử Linh Chi chín rộ (hồi chiêu 3 giây), nhận 1 tăng ích Mộc trong 10 giây, hồi 1,5% linh lực và giảm 0,5 giây hồi chiêu dài nhất của bản thân."
+    },
+    "Sold to the Highest Bid": {
+      "name": "Chốt Giá Hạt Vàng",
+      "summary": "Chiêu hệ Kim đánh trúng (hồi chiêu 1,5 giây) gẩy 1 Hạt Bàn Tính và đặt thêm 1 bất lợi Kim trong 8 giây lên địch. Khi gõ Búa Định Giá với từ 3 Hạt Bàn Tính trở lên, tiêu hao 3 Hạt để gieo lại 3 bất lợi Kim trong 8 giây, dựng 6% hộ thuẫn thể xác và nhận +15% tỷ lệ chí mạng cùng +100 xuyên kháng trong 4 giây. Đòn chí mạng (hồi chiêu 2,5 giây) gây 1 Phơi Bày trong 2,5 giây và hồi 2% linh lực tối đa."
+    },
+    "Uncollared Mist-Leopard Bell": {
+      "name": "Ngân Linh Giải Ấn",
+      "summary": "Đầu trận triệu hồi một con Báo Sương không vòng cổ (linh thú vật lý 0,42 hệ số mỗi 1,6 giây trong 12 giây). Khi né đòn (hồi chiêu 2 giây), nhận 1 tăng ích Mộc trong 8 giây, +15% tốc độ linh thú trong 3 giây và giáng một đòn tập kích vật lý 0,45 hệ số. Khi thi triển chiêu Linh Thú (hồi chiêu 6 giây), gọi tiếp Báo Sương 0,45 hệ số trong 8 giây (nhịp 1,5 giây) và nhận 2 tăng ích Mộc trong 8 giây."
+    },
+    "Hidden Third-Ripple Current": {
+      "name": "Ám Lưu Tam Ba",
+      "summary": "Mỗi lần thi triển chiêu hệ Thủy (mỗi nhịp một lần) tích 1 Làn Sóng; cứ đủ 3 Làn Sóng sẽ phát động kiếm quang Băng 0,85 hệ số, đặt 2 bất lợi Thủy trong 6 giây lên địch và nhận 2 tăng ích Thủy trong 8 giây. Khi bị đánh trúng lúc đang có hộ thuẫn thể xác (hồi chiêu 2,5 giây), hồi 2,5% linh lực tối đa và phản kích bằng luồng nước ngược hệ Băng 0,45 hệ số."
+    },
+    "Oasis Pack & Mirage Bell": {
+      "name": "Chuông Đàn Ốc Đảo",
+      "summary": "Thi triển Trấn Sa (hồi chiêu 4 giây) triệu hồi Linh Miêu Cát Lửa (linh thú hệ Hỏa 0,38 hệ số mỗi 1,5 giây trong 7 giây), tăng +15% tốc độ linh thú trong 4 giây và đặt 2 bất lợi Hỏa trong 6 giây. Đòn đánh của linh thú (hồi chiêu 2 giây) đặt 1 bất lợi Hỏa cùng 1 bất lợi Thổ trong 6 giây và nạp sẵn thế phản đòn cho Đao Đáp Trả. Khi đỡ đòn (hồi chiêu 3 giây), hồi 2,5% khí huyết và 2% linh lực tối đa."
+    },
+    "Wreck-Oil & Three Charred Tallies": {
+      "name": "Dầu Trầm Ba Thẻ Đò",
+      "summary": "Khi Hàng Đèn Bến Đêm đánh trúng (hồi chiêu 3 giây), ánh dầu bùng lên một dư âm Thần Hồn 0,45 hệ số (tích Tiếng Chuông cho Khúc Chuông Đưa Tiễn), thêm 1 Ấn Đèn Hộ và đặt 1 bất lợi Ám trong 6 giây lên địch. Một lần mỗi trận khi khí huyết còn từ 40% trở xuống, đốt thẻ đò nhận 2 Ấn Đèn Hộ, dựng 10% hộ thuẫn thể xác và giải 1 lời nguyền."
+    },
+    "Warm-Tuned Glacier Seven-String": {
+      "name": "Thất Huyền Ấm Dưới Băng",
+      "summary": "Thi triển chiêu Âm Luật (hồi chiêu 2 giây) đặt 3 bất lợi Băng trong 8 giây lên địch, hồi 2,5% khí huyết và 2% linh lực tối đa. Khi Mai Rơi Trên Tuyết đánh trúng (hồi chiêu 3 giây), gieo lại ngay 5 bất lợi Băng trong 8 giây để giữ vững Băng Phong và rung một dư âm Thần Hồn 0,55 hệ số. Khi Mai Rơi Giữa Nhịp Đàn đánh trúng (hồi chiêu 2 giây), đặt 2 bất lợi Băng trong 8 giây và cộng 1 Cánh Hoa cho Liên Hoa Băng."
+    },
+    "Corona-Rim Orchard Shard": {
+      "name": "Mảnh Đồng Nhật Thực",
+      "summary": "Khi U Xu Ảnh Màn đánh trúng (hồi chiêu 3 giây), gây 1 Phơi Bày trong 3,5 giây (kích hoạt Thiên Nhãn), giảm 0,8 giây hồi chiêu dài nhất và tăng +8% tỷ lệ chí mạng trong 3,5 giây. Khi bị đánh trúng lúc Tinh Quang Xu Thuẫn đang bật (hồi chiêu 4 giây), gây 1 Phơi Bày trong 3 giây, tăng +6% né tránh trong 2,5 giây và tạo 4% hộ thuẫn thể xác. Đòn chí mạng (hồi chiêu 2,5 giây) hồi 2,5% linh lực tối đa và lóe một tia Quang 0,4 hệ số."
+    },
+    "Sparks Struck in Cold Ash": {
+      "name": "Tàn Tro Bật Lửa",
+      "summary": "Đòn Kiếm đánh trúng (hồi chiêu 1,5 giây) đặt 2 bất lợi Hỏa trong 6 giây lên địch, cộng 1 Hỏa Nhiệt và giáng thêm tia lửa Hỏa 0,35 hệ số. Thi triển chiêu hệ Hỏa (hồi chiêu 2,5 giây) để lại 1 Dư Ảnh cho Ảo Ảnh Kiếm và tăng +8% tỷ lệ chí mạng trong 3 giây."
+    },
+    "Shadow-Ledger Hairline Wax-Seal": {
+      "name": "Tế Văn Ám Sổ Ấn",
+      "summary": "Thi triển chiêu Nguyền (hồi chiêu 2,5 giây) đóng dấu sáp đặt 2 bất lợi Thổ trong 8 giây (kích hoạt Thẩm Khoáng) cùng 1 bất lợi Kim trong 8 giây lên địch và dựng 4% hộ thuẫn thể xác. Khi địch thi triển chiêu thức (hồi chiêu 3 giây), đặt 1 bất lợi Kim trong 8 giây, giảm 0,4 giây hồi chiêu dài nhất và giáng một đòn ấn Lực 0,3 hệ số."
+    },
+    "Unshaved Weight": {
+      "name": "Thực Cân Bất Khuy",
+      "summary": "Khi chiêu Ấn hoặc Thổ đánh trúng (hồi 2,5 giây), khắc Phơi Bày (4 giây) và 2 cộng dồn bất lợi Thổ (6 giây) lên địch, đồng thời tăng +12% sát thương Nội Lực và Thổ trong 3,5 giây."
+    },
+    "Iron-Verdict Assay": {
+      "name": "Thiết Phán Định Cân",
+      "summary": "Bộ 2 món: tăng +14% sát thương chiêu Ấn, Thổ và Nội Lực cùng +12 giảm sát thương nhận vào. Đòn đánh không kích hoạt phụ (hồi 2,5 giây) bồi thêm 0,55 c sát thương Nội Lực, tạo 3% hộ thuẫn thể xác và 1 tăng ích Thổ (6 giây)."
+    },
+    "Plumb-Line Alignment": {
+      "name": "Tinh Chùy Chuẩn Trục",
+      "summary": "Bộ 2 món: thi triển chiêu Trận hoặc Ấn (hồi 3 giây) nhận 1 tăng ích Kim (6 giây), 3,5% hộ thuẫn thể xác và giảm 0,6 giây hồi chiêu lâu nhất. Đòn Kim đánh trúng (hồi 3 giây) gắn 1 bất lợi Kim và bồi 0,40 c đòn Nội Lực."
+    },
+    "Pole Against the Tide": {
+      "name": "Nghịch Triều Chống Sào",
+      "summary": "Bộ 2 món: thi triển chiêu Thủy (hồi 2,5 giây) nhận 1 tăng ích Thủy, 1 tăng ích Phong (5 giây) và hồi 2,5% linh lực; đòn Thủy trúng địch có bất lợi Thủy bồi thêm 0,45 c sát thương Băng. Né đòn tạo 3,5% hộ thuẫn thể xác, giảm 0,4 giây hồi mọi chiêu và gắn 1 bất lợi Thủy."
+    },
+    "Curtain of Conductive Rain": {
+      "name": "Dẫn Lôi Vũ Màn",
+      "summary": "Bộ 2 món: thi triển Vũ Màn Kiếm Trảm nhận 3,5% hộ thuẫn thể xác, +12% tốc độ xuất chiêu và +15% sát thương Kiếm trong 3,5 giây. Đòn Kiếm trúng địch mang bất lợi Thủy hoặc Kim (hồi 2,5 giây) phóng tia Lôi 0,48 c và hồi 2% linh lực."
+    },
+    "Fan the Sulphur Vent": {
+      "name": "Phiến Cổ Lưu Yên",
+      "summary": "Bộ 2 món: thi triển chiêu Phiến (hồi 2,5 giây) gắn 2 bất lợi Hỏa (6 giây) và tăng +12% tốc độ xuất chiêu (3 giây). Đòn Hỏa trúng địch mang từ 3 bất lợi Hỏa trở lên (hồi 2,5 giây) kích nổ 0,50 c sát thương Hỏa và hồi 2,5% linh lực."
+    },
+    "Breeze Through the Jade Reeds": {
+      "name": "Ngọc Sanh Độ Phong",
+      "summary": "Bộ 2 món: thi triển chiêu Âm Luật (hồi 2,5 giây) nhận 1 tăng ích Phong (5 giây), +6% né tránh (3 giây), thêm 1 Cộng Hưởng, Mê Hoặc (2,5 giây) và đòn Thần Hồn 0,38 c. Né đòn (hồi 2,5 giây) hồi 3% linh lực và 3% hộ thuẫn thể xác."
+    },
+    "Unbroken String-Pick": {
+      "name": "Liên Huyền Ám Gảy",
+      "summary": "Khi thi triển chiêu Âm Luật hoặc Chuông (hồi 2 giây), gảy họa âm 0,42 c sát thương Thần Hồn, cộng 2 Cộng Hưởng lên địch và hồi 2,5% linh lực."
+    },
+    "Unbroken Silk Cadence": {
+      "name": "Tàng Huyền Bất Đoạn",
+      "summary": "Bộ 2 món: thi triển chiêu Âm Luật hoặc Chuông (hồi 1,5 giây) tích Tiết Tấu không đứt tối đa 7 tầng (+12% tốc độ xuất chiêu, 3,5% hộ thuẫn thể xác, +4% sát thương Âm Luật/Thần Hồn mỗi tầng). Nếu Tàn Phổ bị về 0 khi Tiết Tấu >= 2, lập tức giữ lại khúc 2 và hồi 3% linh lực."
+    },
+    "Cinnabar Furnace Flash": {
+      "name": "Chu Sa Bùng Lò",
+      "summary": "Khi khí huyết còn từ 65 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan phóng luồng lửa hệ số 0.55, chồng 3 tầng Hỏa suy yếu (6 giây), đồng thời tăng thêm 1 tầng và 25 % thời gian Hỏa suy yếu cùng +15 L5 sát thương Hỏa trong 5 giây. Thi triển thuật pháp Hỏa (hồi 3.5 giây) chồng 2 tầng Hỏa suy yếu (5 giây) và tăng +10 L5 sát thương Hỏa trong 4 giây."
+    },
+    "Green-Dew Herb Satchel": {
+      "name": "Thanh Lộ Dưỡng Khí",
+      "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan nhận 4 tầng Mộc hồi phục (7 giây), hồi 8 % khí huyết tối đa, tăng 18 % hiệu quả hồi phục và 20 % uy lực Mộc tăng cường trong 5 giây. Lượng hồi phục tràn (hồi 1.5 giây) chuyển 50 % thành hộ thân."
+    },
+    "Venom-Taster's Jade Draught": {
+      "name": "Thường Độc Tiễn Tán",
+      "summary": "Khi khí huyết còn từ 65 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan bắn luồng độc Hỗn Độn hệ số 0.45, chồng 4 tầng Độc (Mộc suy yếu, 7 giây), đồng thời tăng thêm 1 tầng và 25 % thời gian Độc trong 5 giây. Thi triển thuật pháp Mộc hoặc Độc (hồi 3.5 giây) chồng 2 tầng Độc (6 giây) và kéo dài 15 % thời gian Độc trong 4 giây."
+    },
+    "Nine-Turn Brass Cycling": {
+      "name": "Cửu Chuyển Hồi Khí",
+      "summary": "Khi khí huyết còn từ 65 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan hồi 16 % linh lực tối đa, giảm 1.8 giây hồi chiêu toàn bộ thuật pháp và tăng 12 % tốc độ thi triển trong 4 giây. Thi triển thuật pháp bất kỳ (hồi 4 giây) hồi 4 % linh lực tối đa và rút ngắn 0.6 giây hồi chiêu lâu nhất."
+    },
+    "Ash-Sealed Quench Poultice": {
+      "name": "Tàn Hôi Giải Viêm",
+      "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan giải trừ 4 tầng Hỏa suy yếu cùng 1 nguyền rủa, tạo hộ thân bằng 11 % khí huyết tối đa và nhận +18 giảm sát thương trong 4 giây. Khi chịu đòn (hồi 3 giây), giải trừ 1 tầng Hỏa suy yếu, tạo 3.5 % hộ thân và nhận 1 tầng Thủy tăng cường (5 giây)."
+    },
+    "Clear-Spirit Dew Calm": {
+      "name": "Thanh Thần Tịnh Lộ",
+      "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan tạo hộ thân 10 % khí huyết tối đa hấp thu tối đa 30 % sát thương Thần Hồn, nhận +22 kháng Thần Hồn và +12 % tỷ lệ Thần Thức trong 5 giây cùng hồi 10 % linh lực tối đa. Khi chịu đòn (hồi 3.5 giây), nhận +10 kháng Thần Hồn, +8 % tỷ lệ Thần Thức (3 giây) và hồi 3.5 % linh lực tối đa."
+    },
+    "Iron-Marrow Bone Mend": {
+      "name": "Thiết Tủy Cố Cốt",
+      "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan tạo hộ thân bằng 13 % khí huyết tối đa, nhận +24 chỉ số Chặn Đòn, +20 giảm sát thương trong 5 giây và 2 tầng Thổ tăng cường (6 giây). Khi chịu đòn (hồi 3 giây), tạo 3.5 % hộ thân, nhận +10 Chặn Đòn (2.5 giây) và 1 tầng Thổ tăng cường (5 giây)."
+    },
+    "Smoke-Woven Belt Rush": {
+      "name": "Yên Chức Tốc Chướng",
+      "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 6 (hồi 7.5 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan bồi thêm hộ thuẫn tư thế 10 % khí huyết tối đa, tạo 8 % hộ thân, đồng thời tăng 20 % tốc độ thi triển và 15 % hiệu quả hộ chướng trong 5 giây. Thi triển thuật pháp Mộc, Hỏa, Yên hoặc Đan (hồi 3.5 giây) cộng 3 % hộ thuẫn tư thế, 3 % hộ thân và tăng 8 % tốc độ thi triển trong 3 giây."
+    },
+    "Petrified Heartwood": {
+      "name": "Hóa Thạch Tâm Mộc",
+      "summary": "Tầng bất lợi ngũ hành trên địch được tính 50% như tầng tăng ích cùng hệ của bản thân; tăng ích hệ Mộc kiêm tính hệ Hỏa; theo vòng tương sinh, chiêu Mộc kiêm tính chiêu Hỏa và chiêu Ám mang thêm ấn ký Thần Hồn. Đóng cửa: thời lượng tầng bất lợi bản thân gây ra giảm 15%."
+    },
+    "One Sword Only": {
+      "name": "Độc Kiếm Vô Nhị",
+      "summary": "Khi trang bị đúng 1 thanh kiếm, kiếm chiêu tăng +25% sát thương cuối và +15 xuyên kháng mà không lược bỏ thế đứng hay chiêu ngoài kiếm. Đóng cửa: vô hiệu khi không cầm đúng 1 kiếm (không cộng dồn đa kiếm) và giảm 100 điểm đỡ đòn (không dùng khiên)."
+    },
+    "Keeper of the Shard": {
+      "name": "Thủ Tàn Bảo",
+      "summary": "Mỗi bộ pháp bảo danh phẩm mặc dở dang (chưa đủ bộ) tăng +12% sát thương cuối (tối đa 3 bộ, tối đa +36%). Đóng cửa: không thể kích hoạt hiệu ứng đủ bộ pháp bảo."
+    },
+    "Mithridatic Vessel": {
+      "name": "Bách Độc Bất Xâm",
+      "summary": "Gây Độc (bất lợi hệ Mộc, hồi 1 giây) sẽ tự dẫn 1 tầng Độc vào thân trong 8 giây; mỗi tầng Độc mang trên người tăng +3,5% sát thương cuối (tối đa 10 tầng, +35%); khi đang trúng Độc, 50% điểm đỡ đòn áp dụng cho sát thương theo nhịp và giảm 15% sát thương Hỗn Độn nhận vào; mỗi cấp Đan Đạo (tối đa 10) tăng +2,5% uy lực Độc và +1,5% hồi phục. Đóng cửa: giảm 25 kháng Hỗn Độn và không thể vượt trần kháng."
+    },
+    "Endless Road, Steady Pace": {
+      "name": "Nhất Đạo Hành Viễn",
+      "summary": "Khi mang tối đa 4 chiêu chủ động, chiêu chủ động không phải chiêu nhanh tăng +25% sát thương cuối và mỗi khi chịu đòn phản lại 15% sát thương Kình Lực (hồi 1 giây). Đóng cửa: hoàn toàn vô hiệu nếu mang quá 4 chiêu chủ động."
+    },
+    "Unbroken Measure": {
+      "name": "Bất Đoạn Tiết Luật",
+      "summary": "Bảo hộ chuỗi nhịp âm luật (Tàn Phổ và Cửu Thiều) khỏi bị xóa khi xen chiêu âm luật khác; chiêu âm luật tăng +12% sát thương cuối. Đóng cửa: chiêu chủ động ngoài âm luật giảm 20% sát thương cuối."
+    },
+    "Steeped to Saturation": {
+      "name": "Thấm Thủy Thành Triều",
+      "summary": "Chiêu hệ Thủy hao thêm +100% linh lực để nhận +3% sát thương cuối cho mỗi 10% linh lực tối đa cộng thêm (tối đa +45% ở +150%); khi tràn linh lực (hồi 2 giây) kết 4% hộ thể và tăng +12% sát thương cuối hệ Thủy trong 4 giây. Đóng cửa: giảm 25% hồi phục khí huyết."
+    },
+    "Spiritual Aid of the Hundred Birds": {
+      "name": "Bách Điểu Đồng Tâm",
+      "summary": "50% thưởng sức mạnh linh thú đồng hành được chia sẻ thành sát thương cuối cho chiêu hệ Băng, Quạt và hệ Mộc của bản thân. Đóng cửa: giảm 15% khí huyết tối đa."
+    },
+    "Blood-Debt Petrification": {
+      "name": "Huyết Trái Hóa Thạch",
+      "summary": "35% sát thương trực tiếp chịu vào được trì hoãn rải đều trong 4 giây thay vì giáng tức thì; nhận +4% hút huyết, và lượng trị liệu tràn (1 lần mỗi nhịp, tối đa 10 lần mỗi trận) kết thành Huyết Thuẫn bằng 5% hộ thể. Đóng cửa: giảm 20% trị liệu trực tiếp nhận vào."
+    },
+    "Untaught Root Surge": {
+      "name": "Tàng Căn Bộc Phát",
+      "summary": "Khi sở hữu dị linh căn chưa học chiêu cùng hệ, các đòn binh khí vật lý gây thêm +30% sát thương phụ mang thuộc tính dị linh căn đó. Đóng cửa: giảm 10% tốc độ chiêu ngũ hành và dị hệ."
+    },
+    "Gravity of the Mountain": {
+      "name": "Trọng Sơn Tích Thế",
+      "summary": "Mỗi 1% tốc độ chiêu thấp hơn mức chuẩn giúp đòn chiêu tăng +1% sát thương cuối (tối đa +40% sát thương cuối ở -40% tốc độ). Đóng cửa: giảm 15% tốc độ chiêu."
+    },
+    "Unstruck Bronze, Unending Ring": {
+      "name": "Vô Kích Dư Âm",
+      "summary": "Các đòn kích phát, dư âm chuông và phản thương có thể chí mạng; mỗi đòn kích phát trúng đích (hồi 1,5 giây) hoặc khi chịu đòn (hồi 2 giây) tích 1 tầng Dư Âm (tối đa 5 tầng), mỗi tầng tăng +5% cường độ hộ thuẫn (tối đa +25%). Đóng cửa: giảm 20% sát thương cuối của chiêu chủ động."
+    },
+    "Ridge-Seed Remnant": {
+      "name": "Di Mầm Thúy Lĩnh",
+      "summary": "Mảnh 1 món: mỗi 5 giây nhận 1 tăng ích Mộc (8 giây) và hồi 1,2% khí huyết. Khi có từ 2 tăng ích Mộc trở lên, nhận +8% hồi phục và +3 giảm sát thương nhận vào."
+    },
+    "Mirror-Shard Stillness": {
+      "name": "Băng Kính Di Tĩnh",
+      "summary": "Mảnh 1 món: mở đầu trận bồi thêm 5% khí huyết vào hộ tráo. Khi hộ tráo hấp thụ sát thương (hồi 4 giây), đặt 1 giảm ích Băng (8 giây) lên địch và hồi 2,5% linh lực."
+    },
+    "Swallow's Lone Feather": {
+      "name": "Cố Yến Cô Vũ",
+      "summary": "Mảnh 1 món: thi triển chiêu thức (hồi 4 giây) nhận 1 tăng ích Mộc (8 giây) và hồi 2% linh lực. Khi có ít nhất 1 tăng ích Mộc, nhận +5 né tránh và +6% tốc độ chiêu thức."
+    },
+    "Eaves-Drop Cadence": {
+      "name": "Hiên Vũ Tàn Thanh",
+      "summary": "Mảnh 1 món: chiêu thức trúng địch (hồi 4 giây) nhận 1 tăng ích Thủy (8 giây) và đặt 1 giảm ích Lôi (6 giây). Khi có từ 2 tăng ích Thủy, nhận +5 né tránh và +6% sát thương."
+    },
+    "Half-Balance of the Pivot": {
+      "name": "Thiên Xu Bán Hành",
+      "summary": "Mảnh 1 món: mở đầu trận tạo 5% hộ thuẫn thể xác. Chiêu thức trúng địch (hồi 4 giây) đặt 1 giảm ích Thổ (8 giây). Trước địch có từ 2 giảm ích Thổ, nhận +8 đỡ đòn và +6% sát thương."
+    },
+    "Banked Half-Furnace": {
+      "name": "Bán Lô Ký Tế",
+      "summary": "Mảnh 1 món: mỗi 5 giây nhận 1 tăng ích Hỏa và 1 tăng ích Thủy (8 giây). Khi giữ cả hai cùng lúc, nhận +6% sát thương và +8% hồi phục."
+    },
+    "Lone Traveller in the Mist": {
+      "name": "Độc Hành Yên Vũ",
+      "summary": "Mảnh 1 món: nhận +4 giảm sát thương nhận vào và +4 né tránh. Khi chịu sát thương (hồi 4 giây), hồi 1,5% khí huyết và 2% linh lực."
+    },
+    "Parted Hook's Bite": {
+      "name": "Cô Câu Độc Hàm",
+      "summary": "Mảnh 1 món: nhận +5 tỉ lệ bạo kích và +6 xuyên giáp. Đòn bạo kích (hồi 4 giây) bồi thêm 0,35 c sát thương vật lý và hồi 2,5% linh lực."
+    },
+    "Frost-Bitten Plum Branch": {
+      "name": "Hàn Mai Cô Chi",
+      "summary": "Mảnh 1 món: đòn bạo kích (hồi 4 giây) đặt 2 giảm ích Băng (8 giây) lên địch. Trước địch có từ 2 giảm ích Băng, nhận +14% hệ số bạo kích và +6% sát thương."
+    },
+    "First-Sown Furrow": {
+      "name": "Xuân Canh Di Luống",
+      "summary": "Mảnh 1 món: nhận +8% hồi phục và +0,08% khí huyết hồi mỗi giây. Mỗi 5 giây hồi 1,4% khí huyết và bồi 1,5% khí huyết vào hộ tráo."
+    },
+    "Pill-Fire Temper": {
+      "name": "Đan Hỏa Thối Nhận",
+      "summary": "Mỗi cấp Luyện Khí (tối đa 8): +1,5% sát thương và +1,5 đỡ đòn. Từ cấp 3, chiêu thức trúng địch (hồi 4 giây) bồi 0,12 c sát thương Hỏa và 1% hộ thuẫn thể xác mỗi 2 cấp (tối đa 4 bậc)."
+    },
+    "Pestle and Mortar Draught": {
+      "name": "Nghiên Dược Tế Sinh",
+      "summary": "Mỗi cấp Đan Đạo (tối đa 8): +1,5% hồi phục và +1,5% hộ tráo. Từ cấp 3, mỗi 5 giây hồi 0,6% khí huyết và bồi 0,6% hộ tráo mỗi 2 cấp (tối đa 4 bậc)."
+    },
+    "Dew on the Transplanted Root": {
+      "name": "Linh Lộ Dưỡng Căn",
+      "summary": "Mỗi cấp Linh Thực (tối đa 8): +0,03% hồi khí huyết/giây và +1,5% sát thương. Từ cấp 3, mỗi 5 giây nhận 1 tăng ích Mộc (8 giây) và hồi 0,6% khí huyết mỗi 2 cấp (tối đa 4 bậc)."
+    },
+    "Wet-Cinnabar Stroke": {
+      "name": "Nhuận Chu Hạ Bút",
+      "summary": "Mỗi cấp Phù Lục (tối đa 8): +1,5% tốc độ chiêu thức và +1,25% sát thương. Từ cấp 3, thi triển chiêu thức (hồi 4 giây) bắn 0,11 c sát thương ngũ hành và hồi 0,5% linh lực mỗi 2 cấp (tối đa 4 bậc)."
+    },
+    "True-North Anchor Line": {
+      "name": "Định Bắc Bố Trận",
+      "summary": "Mỗi cấp Trận Pháp (tối đa 8): +1,5 đỡ đòn và +0,5 giảm sát thương nhận vào; khai chiến tạo 1,5% hộ thuẫn thể xác và bồi 1% hộ tráo mỗi cấp (tối đa 8)."
+    },
+    "Tailwind Stride": {
+      "name": "Thuận Phong Đạp Bộ",
+      "summary": "Mỗi 10% tốc độ hành trình (tối đa 60%): +2 né tránh và +2% tốc độ chiêu thức. Từ 20%, né đòn (hồi 3 giây) nhận 1 tăng ích Phong (6 giây) và hồi 2,5% linh lực."
     }
   }
 }

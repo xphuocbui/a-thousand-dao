@@ -97,6 +97,354 @@
       "title": "Cave Abode & Works",
       "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
       "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+    },
+    "ui.preflight.title": {
+      "title": "Build Pre-Flight",
+      "summary": "Compile-time readiness checks for keystones, root gates, scoped synergy, and stance clocks."
+    },
+    "ui.preflight.status_clean": {
+      "title": "Ready",
+      "summary": "No pre-flight build conflicts detected."
+    },
+    "ui.preflight.active_arts": {
+      "title": "Active Arts: {ratio}",
+      "summary": "Arts remaining active after keystone stripping and root gates."
+    },
+    "ui.preflight.issue_counts": {
+      "title": "{errors} errors · {warnings} warnings",
+      "summary": "Summary of detected build pre-flight issues."
+    },
+    "ui.preflight.stripped_badge": {
+      "title": "STRIPPED",
+      "summary": "Removed from the active bar at compile time."
+    },
+    "ui.preflight.stripped_tip": {
+      "title": "Removed at compile time by {source} (requires tag {tag}).",
+      "summary": "Keystone tag filter excludes this art during combat compilation."
+    },
+    "ui.preflight.override_line": {
+      "title": "{stat}: {before} → {after} — {source}",
+      "summary": "Keystone override or penalty applied to this stat."
+    },
+    "ui.preflight.override_tile_note": {
+      "title": "— {source}",
+      "summary": "Source keystone overriding this stat."
+    },
+    "ui.preflight.override_tip": {
+      "title": "Overridden by {source}: {before} → {after}.",
+      "summary": "Active keystone replaces or taxes this combat value."
+    },
+    "ui.preflight.root_locked_badge": {
+      "title": "{elem} {cur}/{req}",
+      "summary": "Variant root purity requirement not met."
+    },
+    "ui.preflight.root_locked_tip": {
+      "title": "Locked by variant spiritual root purity: requires {elem} {req}, current {cur}.",
+      "summary": "Raise variant root purity to 40 or use an adapted copy to unlock."
+    },
+    "ui.preflight.zero_offense_banner": {
+      "title": "NO OFFENSIVE WIN CONDITION",
+      "summary": "Zero active damaging or soul arts are compiled on your bar."
+    },
+    "ui.preflight.zero_offense_summary": {
+      "title": "Zero active damaging or soul arts are compiled on your bar.",
+      "summary": "Slot at least one damaging, soul, or damage-over-time art to win fights."
+    },
+    "ui.preflight.matches_arts": {
+      "title": "Matches {count} Arts",
+      "summary": "Active arts matching this scoped modifier."
+    },
+    "ui.preflight.matches_one_art": {
+      "title": "Matches 1 Art",
+      "summary": "One active art matches this scoped modifier."
+    },
+    "ui.preflight.inactive_zero_arts": {
+      "title": "Inactive (0 Arts)",
+      "summary": "No active arts match this scoped modifier."
+    },
+    "ui.preflight.no_bonded_beast": {
+      "title": "No Bonded Beast",
+      "summary": "Companion investment has zero bonded beasts or summon arts."
+    },
+    "ui.preflight.dead_healing": {
+      "title": "Healing +{pct}% — Inactive (0 Arts)",
+      "summary": "Unscoped healing bonuses have no healing art or heal effect to boost."
+    },
+    "ui.preflight.coexists_chip": {
+      "title": "✓ Coexists",
+      "summary": "This stance legally coexists with another active stance."
+    },
+    "ui.preflight.coexists_pair": {
+      "title": "✓ Coexists: {a} + {b}",
+      "summary": "Both stances operate together without overwriting each other."
+    },
+    "ui.preflight.clash_chip": {
+      "title": "Clash",
+      "summary": "This stance or cadence clashes with another active art."
+    },
+    "ui.preflight.stance_clash_pair": {
+      "title": "Stance Clash: {a} × {b}",
+      "summary": "Same stance group or incompatible states overwrite each other."
+    },
+    "ui.preflight.clock_conflict": {
+      "title": "Clock Clash: {source} ({cd}s > {window}s)",
+      "summary": "Cooldown exceeds the refresh or decay window."
+    },
+    "ui.preflight.sequence_conflict": {
+      "title": "Sequence Clash: {source}",
+      "summary": "Another active art resets or interrupts this sequence."
+    },
+    "ui.preflight.stat.block_rating": {
+      "title": "Block Rating",
+      "summary": "Base block rating before keystone overrides."
+    },
+    "ui.preflight.stat.block": {
+      "title": "Block",
+      "summary": "Block chance before keystone overrides."
+    },
+    "ui.preflight.stat.crit_chance": {
+      "title": "Crit Chance",
+      "summary": "Critical strike chance before keystone overrides."
+    },
+    "ui.preflight.stat.ward_strength": {
+      "title": "Ward Strength",
+      "summary": "Ward strength before keystone modifiers."
+    },
+    "ui.preflight.stat.passive_qi_regen": {
+      "title": "Passive Qi Regen",
+      "summary": "Natural spiritual power regeneration per second."
+    },
+    "ui.preflight.stat.evade": {
+      "title": "Evade",
+      "summary": "Evasion chance before keystone overrides."
+    },
+    "ui.preflight.stat.body_shield": {
+      "title": "Body Shield",
+      "summary": "Body shield share before keystone overrides."
+    },
+    "ui.preflight.stat.art_speed_pct": {
+      "title": "Art Speed",
+      "summary": "Art cast speed modifier before keystone locks."
+    },
+    "ui.preflight.stat.healing_taken": {
+      "title": "Healing Taken",
+      "summary": "Incoming healing modifier."
+    },
+    "ui.preflight.stat.max_hp": {
+      "title": "Max Health",
+      "summary": "Maximum health modifier."
+    },
+    "ui.preflight.elem.loi": {
+      "title": "Thunder",
+      "summary": "Thunder variant spiritual root."
+    },
+    "ui.preflight.elem.bang": {
+      "title": "Ice",
+      "summary": "Ice variant spiritual root."
+    },
+    "ui.preflight.elem.quang": {
+      "title": "Light",
+      "summary": "Light variant spiritual root."
+    },
+    "ui.preflight.elem.am": {
+      "title": "Dark",
+      "summary": "Dark variant spiritual root."
+    },
+    "ui.preflight.elem.phong": {
+      "title": "Wind",
+      "summary": "Wind variant spiritual root."
+    },
+    "ui.fight_hud.active_stance_fact": {
+      "title": "Active Stance"
+    },
+    "ui.fight_hud.active_stance_summary": {
+      "title": "Currently held martial stance on this cultivator."
+    },
+    "ui.fight_hud.bind_flame_title": {
+      "title": "Bind the Flame Mode"
+    },
+    "ui.fight_hud.cashout_imminent": {
+      "title": "1 stack from cashout!"
+    },
+    "ui.fight_hud.cashout_ready": {
+      "title": "Cashout ready!"
+    },
+    "ui.fight_hud.coexists": {
+      "title": "Coexists"
+    },
+    "ui.fight_hud.composed_crest": {
+      "title": "COMPOSED"
+    },
+    "ui.fight_hud.counter_building": {
+      "title": "Building toward cashout"
+    },
+    "ui.fight_hud.counter_cloud": {
+      "title": "Cloud"
+    },
+    "ui.fight_hud.counter_fold": {
+      "title": "Fold"
+    },
+    "ui.fight_hud.counter_ice": {
+      "title": "Ice"
+    },
+    "ui.fight_hud.counter_measure": {
+      "title": "Measure"
+    },
+    "ui.fight_hud.counter_plumage": {
+      "title": "Plumage"
+    },
+    "ui.fight_hud.counter_seal": {
+      "title": "Seal"
+    },
+    "ui.fight_hud.counter_stagnation": {
+      "title": "Stag"
+    },
+    "ui.fight_hud.counter_summary": {
+      "title": "Pre-cashout stack tracker. Pulses gold when 1 stack away from cashout."
+    },
+    "ui.fight_hud.counter_tide": {
+      "title": "Tide"
+    },
+    "ui.fight_hud.counter_tolls": {
+      "title": "Tolls"
+    },
+    "ui.fight_hud.dipper_label": {
+      "title": "Dipper {cur}/7"
+    },
+    "ui.fight_hud.dipper_stars": {
+      "title": "Stars"
+    },
+    "ui.fight_hud.dipper_summary": {
+      "title": "Each damaging Metal art lights 1 star. At 7 stars, The Handle Points East strikes twice."
+    },
+    "ui.fight_hud.dipper_title": {
+      "title": "7-Star Dipper Handle"
+    },
+    "ui.fight_hud.dual_stance_summary": {
+      "title": "Two compatible martial stances running simultaneously without displacing each other."
+    },
+    "ui.fight_hud.dual_stance_title": {
+      "title": "Coexisting Stances"
+    },
+    "ui.fight_hud.empower_ready": {
+      "title": "Empower Ready"
+    },
+    "ui.fight_hud.empower_short": {
+      "title": "Empower"
+    },
+    "ui.fight_hud.empower_summary": {
+      "title": "Queued next-hit empower charge is primed and will discharge on the next qualifying strike."
+    },
+    "ui.fight_hud.held_rest_pill": {
+      "title": "[HELD REST +{dr}% DR]"
+    },
+    "ui.fight_hud.held_rest_summary": {
+      "title": "Voluntarily holding Song arts grants +35% damage reduction and banks +30% MORE damage per second onto the next Song art."
+    },
+    "ui.fight_hud.held_rest_title": {
+      "title": "Held Rest — Voluntary Silence"
+    },
+    "ui.fight_hud.live_state_heading": {
+      "title": "LIVE COMBAT STATE"
+    },
+    "ui.fight_hud.mode_fuse": {
+      "title": "[FUSE]"
+    },
+    "ui.fight_hud.mode_fuse_summary": {
+      "title": "Fuse Mode: The Lamp Flares strikes twice as hard while each Seal turns 1 fewer blow."
+    },
+    "ui.fight_hud.mode_wall": {
+      "title": "[WALL]"
+    },
+    "ui.fight_hud.mode_wall_summary": {
+      "title": "Wall Mode: Ward Seals never burn out; each turned blow costs a 0.15 Soul self-hit."
+    },
+    "ui.fight_hud.next_hit_primed": {
+      "title": "Next hit primed"
+    },
+    "ui.fight_hud.parity_short": {
+      "title": "parity {p}%"
+    },
+    "ui.fight_hud.refusal_armed": {
+      "title": "1-HP Death-Refusal Armed"
+    },
+    "ui.fight_hud.refusal_armed_short": {
+      "title": "Armed (1 HP)"
+    },
+    "ui.fight_hud.refusal_heading": {
+      "title": "Death Refusal"
+    },
+    "ui.fight_hud.refusal_spent": {
+      "title": "1-HP Death-Refusal Shattered (Spent)"
+    },
+    "ui.fight_hud.refusal_spent_short": {
+      "title": "Shattered"
+    },
+    "ui.fight_hud.silenced_pill": {
+      "title": "[SILENCED]"
+    },
+    "ui.fight_hud.silenced_summary": {
+      "title": "Unable to cast arts while Silenced."
+    },
+    "ui.fight_hud.silenced_title": {
+      "title": "Silenced"
+    },
+    "ui.fight_hud.soul_bar": {
+      "title": "Soul"
+    },
+    "ui.fight_hud.soul_integrity_summary": {
+      "title": "Parallel Soul track; Broken and threshold checks read min(HP%, Soul%)."
+    },
+    "ui.fight_hud.soul_integrity_title": {
+      "title": "Soul Integrity"
+    },
+    "ui.fight_hud.soul_parity_fact": {
+      "title": "Soul {soul}% · Parity min(HP%, Soul%) = {parity}%"
+    },
+    "ui.fight_hud.ward_canopy_label": {
+      "title": "Canopy · Break Me!"
+    },
+    "ui.fight_hud.ward_canopy_short": {
+      "title": "CANOPY"
+    },
+    "ui.fight_hud.ward_canopy_summary": {
+      "title": "Break-payoff Canopy Ward: shattering this barrier triggers a counter-tide or mist burst."
+    },
+    "ui.fight_hud.ward_cast_label": {
+      "title": "Cast Ward"
+    },
+    "ui.fight_hud.ward_cast_short": {
+      "title": "CAST"
+    },
+    "ui.fight_hud.ward_cast_summary": {
+      "title": "Timed Cast Ward: cycles on cooldown to raise a burst barrier or reactive trigger window."
+    },
+    "ui.fight_hud.ward_drain_label": {
+      "title": "Drain Veil"
+    },
+    "ui.fight_hud.ward_drain_short": {
+      "title": "DRAIN"
+    },
+    "ui.fight_hud.ward_drain_summary": {
+      "title": "Continuous Drain Ward: draws Linh Lực per second to maintain steady elemental resistance."
+    },
+    "ui.fight_hud.ward_reflect_label": {
+      "title": "Reflect · Thorns"
+    },
+    "ui.fight_hud.ward_reflect_short": {
+      "title": "REFLECT"
+    },
+    "ui.fight_hud.ward_reflect_summary": {
+      "title": "Reactive Thorns / Mirror Ward: punishes incoming hits with reflected damage or parries."
+    },
+    "ui.fight_hud.ward_reserved_label": {
+      "title": "Reserved Anchor"
+    },
+    "ui.fight_hud.ward_reserved_short": {
+      "title": "RESERVE"
+    },
+    "ui.fight_hud.ward_reserved_summary": {
+      "title": "Reserved-Linh-Lực Anchor Ward: locks a slice of maximum Linh Lực for standing Frame-0 protection."
     }
   }
 }

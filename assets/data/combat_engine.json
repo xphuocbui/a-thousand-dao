@@ -582,7 +582,14 @@
     "batch_decay_share",
     "snap_cd_to_pulse",
     "cost_over_pulse",
-    "leech_on_ticks"
+    "leech_on_ticks",
+    "foe_debuff_as_own_buff",
+    "companion_to_player_pct",
+    "untaught_variant_extra",
+    "disable_full_set",
+    "protect_counter",
+    "damage_stagger_pct",
+    "trigger_can_crit"
   ],
   "ACTIONS": [
     "bank",
@@ -804,7 +811,13 @@
       "status_chance",
       "status_dur",
       "status_resist",
-      "x_soul"
+      "x_soul",
+      "foe_debuff_as_own_buff",
+      "companion_to_player_pct",
+      "untaught_variant_extra",
+      "protect_counter",
+      "damage_stagger_pct",
+      "trigger_can_crit"
     ],
     "out_of_fight": [
       "alchemy_success",

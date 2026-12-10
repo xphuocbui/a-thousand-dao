@@ -380,6 +380,90 @@
       "defense": 10.0,
       "base_value": 18,
       "weight": 6
+    },
+    {
+      "id": "ban_tinh",
+      "name": "Bàn Tính",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Physical",
+      "attack": 22.0,
+      "defense": 4.0,
+      "base_value": 16,
+      "weight": 6
+    },
+    {
+      "id": "but_long",
+      "name": "Bút Lông",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Force",
+      "attack": 24.0,
+      "defense": 2.0,
+      "base_value": 16,
+      "weight": 6
+    },
+    {
+      "id": "quat_so",
+      "name": "Quạt Sổ",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Physical",
+      "attack": 26.0,
+      "defense": 6.0,
+      "base_value": 18,
+      "weight": 6
+    },
+    {
+      "id": "chuong_rong",
+      "name": "Chuông Rong",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Force",
+      "attack": 24.0,
+      "defense": 8.0,
+      "base_value": 17,
+      "weight": 6
+    },
+    {
+      "id": "bua_ren",
+      "name": "Búa Rèn",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Physical",
+      "attack": 38.0,
+      "defense": 4.0,
+      "base_value": 20,
+      "weight": 7
+    },
+    {
+      "id": "keo_cat",
+      "name": "Kéo Cắt",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Physical",
+      "attack": 28.0,
+      "defense": 2.0,
+      "base_value": 18,
+      "weight": 5
+    },
+    {
+      "id": "sao_do",
+      "name": "Sào Đò",
+      "roles": [
+        "weapon"
+      ],
+      "damage_type": "Physical",
+      "attack": 28.0,
+      "defense": 10.0,
+      "base_value": 18,
+      "weight": 6
     }
   ],
   "affixes": [

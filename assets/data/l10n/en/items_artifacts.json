@@ -137,6 +137,27 @@
     },
     "con": {
       "name": "Staff"
+    },
+    "ban_tinh": {
+      "name": "Abacus"
+    },
+    "but_long": {
+      "name": "Scribe's Brush"
+    },
+    "quat_so": {
+      "name": "Ledger Fan"
+    },
+    "chuong_rong": {
+      "name": "Pedlar's Bell"
+    },
+    "bua_ren": {
+      "name": "Smith's Hammer"
+    },
+    "keo_cat": {
+      "name": "Vault Shears"
+    },
+    "sao_do": {
+      "name": "Ferry Pole"
     }
   }
 }

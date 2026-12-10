@@ -666,6 +666,34 @@
     "yq-evening-glow": {
       "name": "Mộ Quang Song Bảo",
       "story": "The founder's furnace and gourd, the one carried lit across the steppe, the other stoppered with his swaddling cloth. Tào Mộ Tử holds both."
+    },
+    "s2c-set-iron-verdict": {
+      "name": "Thiết Phán Nghi",
+      "story": "Đúc từ quả cân chuẩn của Ngọc Hành Điện cùng hòn đá thử vàng đen của La Trọng Tín. Cả hai đều không dung thứ cân non hay đòn ăn may: mỗi đạo ấn giáng xuống đều chuẩn đúng phân lượng ghi trong sổ."
+    },
+    "s2c-set-thien-xu-star-plumb": {
+      "name": "Thiên Xu Tinh Chùy Nghi",
+      "story": "Ban cho tuần sơn và chấp khế của Thiên Xu Tông để căn chỉnh trận giới dưới sao Bắc Đẩu. Nhắm theo dây rọi đồng, mọi đạo ấn và trận pháp đều khóa chặt vào đúng trục kinh mạch."
+    },
+    "s2c-set-lac-ha-ferry-current": {
+      "name": "Lạc Hà Độ Lưu Trang",
+      "story": "Sào thiết mộc và áo mưa phết dầu trẩu của người giữ luồng lạch Lạc Hà Tông. Chế tác để nương gió ngang, lách xoáy cạn mà không hề mất đà tiến thân."
+    },
+    "s2c-set-thinh-vu-rain-screen": {
+      "name": "Thính Vũ Vũ Màn Trang",
+      "story": "Tôi luyện dưới mái hiên rỏ nước của Thính Vũ Lâu cho kiếm tu mang kiếm mưa mà không có lôi căn thiên phú. Thép ướt hút tĩnh điện từ màn sương, biến mỗi nhát kiếm mưa thành tia sét bén."
+    },
+    "s2c-set-phuong-minh-sulphur-plume": {
+      "name": "Phượng Minh Lưu Vũ Nghi",
+      "story": "Quạt xếp nan lông và áo bào nhuộm lưu hoàng hun qua miệng khói Phượng Minh. Chỉ một cái phẩy quạt đã thổi tàn tro âm ỉ bùng thành luồng hỏa diệm khó dập."
+    },
+    "s2c-set-minh-loan-jade-reed": {
+      "name": "Minh Loan Ngọc Sanh Bộ",
+      "story": "Chuông bến biển và đạo bào lụa điều phong từ Bến Chuông của Minh Loan Các. Mỗi nhịp ca nương gió biển thổi tới, làm dịu sát ý bằng mê âm trong khi chủ nhân nhẹ gót thoái lui."
+    },
+    "s2c-set-hidden-string-zither": {
+      "name": "Tàng Huyền Cổ Cầm Bộ",
+      "story": "Nhẫn gảy giấu trong tay áo và chuông hiên bọc nỉ do Bách Vong Ngôn tự định âm để hòa cùng cây cổ cầm cấm kỵ. Dù ngoại âm chen ngang khúc Thiều, dây ngầm vẫn giữ nhịp không đứt."
     }
   }
 }

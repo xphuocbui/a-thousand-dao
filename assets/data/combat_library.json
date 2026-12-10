@@ -2806,7 +2806,8 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard"
         }
       ]
     },
@@ -3343,7 +3344,11 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard",
+          "coexists_with": [
+            "rooted"
+          ]
         },
         {
           "id": "rooted",
@@ -3355,6 +3360,14 @@
           },
           "suppress": [
             "thorn-rain"
+          ],
+          "stance_group": "posture",
+          "coexists_with": [
+            "pine",
+            "haze-field",
+            "pine-haze",
+            "good-rain",
+            "bark-closes"
           ]
         },
         {
@@ -3708,7 +3721,7 @@
         "ward"
       ],
       "name": "Bind the Flame (Phược Diễm)",
-      "rule": "Chosen when slotted (Wall mode in standard slot; Fuse mode via seal_fuse build variant). Wall: for the rest of the fight your Ward Seals never burn out, and each blow they turn costs you a 0.15 Soul self-hit. Fuse: each Seal turns 1 blow fewer and The Lamp Flares strikes twice as hard.",
+      "rule": "Auto-selects mode in combat: Fuse mode when The Lamp Flares is held (each Seal turns 1 blow fewer and The Lamp Flares strikes twice as hard); Wall mode otherwise (for the rest of the fight your Ward Seals never burn out, and each blow they turn costs you a 0.15 Soul self-hit).",
       "source": "part_authored",
       "effects": [
         {
@@ -3717,11 +3730,72 @@
           "filter": {
             "art_id": "bind-the-flame"
           },
+          "if": [
+            {
+              "read": "own.counter.has_lamp_flares",
+              "op": "==",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "counter": {
                 "id": "seal_wall",
                 "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "bind-the-flame-fuse",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "bind-the-flame"
+          },
+          "if": [
+            {
+              "read": "own.counter.has_lamp_flares",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "seal_fuse",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "bind-the-flame-fuse-trim",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "bind-the-flame"
+          },
+          "if": [
+            {
+              "read": "own.counter.has_lamp_flares",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.counter.seal",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.counter.seal_blows",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "seal_blows",
+                "add": -1
               }
             }
           ]
@@ -3768,6 +3842,13 @@
         {
           "id": "seal_fuse",
           "cap": 1
+        },
+        {
+          "id": "has_lamp_flares",
+          "cap": 1
+        },
+        {
+          "id": "seal_blows"
         }
       ]
     },
@@ -5334,9 +5415,7 @@
           "id": "brazier-toggle",
           "on": "art_fired",
           "filter": {
-            "tags": [
-              "stance"
-            ]
+            "art_id": "brazier-form"
           },
           "do": [
             {
@@ -5403,7 +5482,8 @@
           },
           "suppress": [
             "ember-rain"
-          ]
+          ],
+          "stance_group": "aura"
         }
       ]
     },
@@ -6879,9 +6959,9 @@
           },
           "if": [
             {
-              "read": "own.state.any",
-              "op": "==",
-              "value": 0
+              "read": "own.state.morning-cloud",
+              "op": "<",
+              "value": 1
             }
           ],
           "do": [
@@ -6943,7 +7023,8 @@
           "do": [
             {
               "state": {
-                "set": null
+                "set": "morning-cloud",
+                "toggle": true
               }
             }
           ]
@@ -6964,7 +7045,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -7980,7 +8062,8 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard"
         }
       ]
     },
@@ -9302,7 +9385,8 @@
           "mods": {
             "block": 12,
             "resist": 40
-          }
+          },
+          "stance_group": "guard"
         }
       ]
     },
@@ -9684,9 +9768,9 @@
           },
           "if": [
             {
-              "read": "own.state.any",
-              "op": "==",
-              "value": 0
+              "read": "own.state.dawn-flight",
+              "op": "<",
+              "value": 1
             }
           ],
           "do": [
@@ -9751,7 +9835,8 @@
           "do": [
             {
               "state": {
-                "set": null
+                "set": "dawn-flight",
+                "toggle": true
               }
             }
           ]
@@ -9772,7 +9857,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -10028,7 +10114,8 @@
             "hregen": 0.006,
             "healing": 30,
             "dmg_more": -0.3
-          }
+          },
+          "stance_group": "breath"
         }
       ]
     },
@@ -10172,7 +10259,13 @@
           "mods": {
             "art_speed": -20,
             "resist": 20
-          }
+          },
+          "stance_group": "breath",
+          "coexists_with": [
+            "sitting-in-the-snow",
+            "lotus-seal",
+            "jade-vessel"
+          ]
         }
       ]
     },
@@ -12284,6 +12377,12 @@
           "id": "haze-field",
           "tags": [
             "field"
+          ],
+          "stance_group": "formation",
+          "coexists_with": [
+            "rooted",
+            "pine",
+            "mountain-root"
           ]
         },
         {
@@ -12296,6 +12395,14 @@
           },
           "suppress": [
             "thorn-rain"
+          ],
+          "stance_group": "posture",
+          "coexists_with": [
+            "pine",
+            "haze-field",
+            "pine-haze",
+            "good-rain",
+            "bark-closes"
           ]
         },
         {
@@ -12318,7 +12425,13 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard",
+          "coexists_with": [
+            "rooted",
+            "haze-field",
+            "rooted-haze"
+          ]
         },
         {
           "id": "pine-haze",
@@ -12369,7 +12482,8 @@
           },
           "suppress": [
             "rolling-barrage-fist"
-          ]
+          ],
+          "stance_group": "posture"
         },
         {
           "id": "mountain-root-haze",
@@ -14931,7 +15045,8 @@
           "suppress": [
             "broad-saber-sweep",
             "plain-sword-cut"
-          ]
+          ],
+          "stance_group": "posture"
         }
       ]
     },
@@ -15471,7 +15586,11 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation",
+          "coexists_with": [
+            "rooted"
+          ]
         },
         {
           "id": "rooted",
@@ -15483,6 +15602,14 @@
           },
           "suppress": [
             "thorn-rain"
+          ],
+          "stance_group": "posture",
+          "coexists_with": [
+            "pine",
+            "haze-field",
+            "pine-haze",
+            "good-rain",
+            "bark-closes"
           ]
         },
         {
@@ -17791,7 +17918,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -19222,6 +19350,11 @@
             "shatter-palm",
             "rime-lock-seal",
             "black-ice-glaze"
+          ],
+          "stance_group": "guard",
+          "coexists_with": [
+            "lotus-seal",
+            "deep-winter"
           ]
         },
         {
@@ -19250,7 +19383,12 @@
           ],
           "mods": {
             "art_speed": -10
-          }
+          },
+          "stance_group": "formation",
+          "coexists_with": [
+            "jade-vessel",
+            "deep-winter"
+          ]
         }
       ]
     },
@@ -20314,7 +20452,11 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation",
+          "coexists_with": [
+            "iron-hide"
+          ]
         },
         {
           "id": "iron-hide",
@@ -20326,7 +20468,11 @@
           "suppress": [
             "shatter-edge-cleave"
           ],
-          "start": false
+          "start": false,
+          "stance_group": "guard",
+          "coexists_with": [
+            "hold-the-sand"
+          ]
         },
         {
           "id": "hold-the-sand-iron",
@@ -20408,7 +20554,8 @@
             "basic_speed": 30,
             "cost_red": -0.35
           },
-          "suppress": []
+          "suppress": [],
+          "stance_group": "posture"
         }
       ]
     },
@@ -20638,7 +20785,8 @@
           "mods": {
             "resist": 40,
             "block": 8
-          }
+          },
+          "stance_group": "guard"
         }
       ]
     },
@@ -21619,7 +21767,11 @@
           "suppress": [
             "shatter-edge-cleave"
           ],
-          "start": false
+          "start": false,
+          "stance_group": "guard",
+          "coexists_with": [
+            "hold-the-sand"
+          ]
         }
       ]
     },
@@ -23845,7 +23997,8 @@
           "tags": [
             "pressing"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "posture"
         }
       ]
     },
@@ -24470,7 +24623,8 @@
           "id": "mist-lock-field",
           "tags": [
             "field"
-          ]
+          ],
+          "stance_group": "formation"
         }
       ]
     },
@@ -24771,7 +24925,12 @@
           ],
           "mods": {
             "art_speed": -10
-          }
+          },
+          "stance_group": "formation",
+          "coexists_with": [
+            "jade-vessel",
+            "deep-winter"
+          ]
         },
         {
           "id": "jade-vessel-sealed",
@@ -24978,7 +25137,8 @@
             "art_speed": 35,
             "basic_speed": 35,
             "cost_red": -0.05
-          }
+          },
+          "stance_group": "aura"
         }
       ]
     },
@@ -25992,9 +26152,7 @@
           "id": "root-toggle",
           "on": "art_fired",
           "filter": {
-            "tags": [
-              "stance"
-            ]
+            "art_id": "mountain-root-stance"
           },
           "do": [
             {
@@ -26061,7 +26219,8 @@
           },
           "suppress": [
             "rolling-barrage-fist"
-          ]
+          ],
+          "stance_group": "posture"
         }
       ]
     },
@@ -26180,7 +26339,8 @@
             "art_speed": -15
           },
           "suppress": [],
-          "start": false
+          "start": false,
+          "stance_group": "posture"
         }
       ]
     },
@@ -28253,7 +28413,8 @@
           "id": "noon-guard",
           "mods": {
             "dampen_taken": 18
-          }
+          },
+          "stance_group": "guard"
         }
       ]
     },
@@ -28444,7 +28605,8 @@
           "do": [
             {
               "state": {
-                "set": null
+                "set": "uncounted-walk",
+                "toggle": true
               }
             },
             {
@@ -28471,7 +28633,8 @@
           "tags": [
             "pressing"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "posture"
         }
       ]
     },
@@ -28919,7 +29082,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -29464,7 +29628,8 @@
           "do": [
             {
               "state": {
-                "set": null
+                "set": "overload",
+                "toggle": true
               }
             }
           ]
@@ -29478,7 +29643,8 @@
             "crit": 15,
             "evade": -25
           },
-          "suppress": []
+          "suppress": [],
+          "stance_group": "aura"
         }
       ]
     },
@@ -30465,7 +30631,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -30942,7 +31109,8 @@
           ],
           "mods": {
             "block": 40
-          }
+          },
+          "stance_group": "guard"
         }
       ]
     },
@@ -31333,7 +31501,13 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard",
+          "coexists_with": [
+            "rooted",
+            "haze-field",
+            "rooted-haze"
+          ]
         },
         {
           "id": "pine-haze",
@@ -33302,7 +33476,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -33914,7 +34089,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -34583,7 +34759,8 @@
             "not_art_id": [
               "remnant-next-movement",
               "thorn-lullaby",
-              "dawn-clouds-take-the-colour"
+              "dawn-clouds-take-the-colour",
+              "unbroken-shao-note"
             ]
           },
           "do": [
@@ -35316,14 +35493,16 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         },
         {
           "id": "stars-bow",
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -36025,6 +36204,12 @@
           "id": "haze-field",
           "tags": [
             "field"
+          ],
+          "stance_group": "formation",
+          "coexists_with": [
+            "rooted",
+            "pine",
+            "mountain-root"
           ]
         },
         {
@@ -36037,6 +36222,14 @@
           },
           "suppress": [
             "thorn-rain"
+          ],
+          "stance_group": "posture",
+          "coexists_with": [
+            "pine",
+            "haze-field",
+            "pine-haze",
+            "good-rain",
+            "bark-closes"
           ]
         },
         {
@@ -36159,6 +36352,14 @@
           },
           "suppress": [
             "thorn-rain"
+          ],
+          "stance_group": "posture",
+          "coexists_with": [
+            "pine",
+            "haze-field",
+            "pine-haze",
+            "good-rain",
+            "bark-closes"
           ]
         }
       ]
@@ -39190,7 +39391,8 @@
           ],
           "mods": {
             "dampen_taken": 15
-          }
+          },
+          "stance_group": "formation"
         }
       ]
     },
@@ -40510,7 +40712,11 @@
           ],
           "mods": {
             "regen": 0.025
-          }
+          },
+          "stance_group": "breath",
+          "coexists_with": [
+            "deep-winter"
+          ]
         }
       ]
     },
@@ -42428,7 +42634,8 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard"
         }
       ]
     },
@@ -43570,7 +43777,8 @@
             "evade": 12,
             "art_speed": -25
           },
-          "suppress": []
+          "suppress": [],
+          "stance_group": "posture"
         }
       ]
     },
@@ -46583,7 +46791,8 @@
           "tags": [
             "composed"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "guard"
         }
       ]
     },
@@ -47409,7 +47618,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -48792,14 +49002,16 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         },
         {
           "id": "armillary-ring",
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -49002,7 +49214,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -52334,7 +52547,8 @@
           "tags": [
             "pressing"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "posture"
         }
       ]
     },
@@ -52678,21 +52892,24 @@
           ],
           "mods": {
             "dampen_taken": 12
-          }
+          },
+          "stance_group": "formation"
         },
         {
           "id": "stars-bow",
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         },
         {
           "id": "armillary-ring",
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -52820,7 +53037,8 @@
           "tags": [
             "field"
           ],
-          "mods": {}
+          "mods": {},
+          "stance_group": "formation"
         }
       ]
     },
@@ -53102,7 +53320,8 @@
           ],
           "mods": {
             "dampen_taken": 15
-          }
+          },
+          "stance_group": "formation"
         }
       ]
     },
@@ -53194,7 +53413,8 @@
             },
             {
               "state": {
-                "set": null
+                "set": "wash-the-feet",
+                "toggle": true
               }
             }
           ]
@@ -53243,7 +53463,8 @@
           ],
           "mods": {
             "block": 10
-          }
+          },
+          "stance_group": "guard"
         }
       ]
     },
@@ -55362,6 +55583,1601 @@
       "name": "Writ of Reckoning (Thúc Nợ Trạng)",
       "rule": "A Physical hit that lays 3 Metal debuff stacks for 6 s and Withering (healing taken -50 %) for 2 pulses. The answer to a healer.",
       "source": "part_authored"
+    },
+    "rain-veil-sword-cut": {
+      "id": "rain-veil-sword-cut",
+      "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+      "kind": "elem",
+      "element": "metal",
+      "c_art": 1.6,
+      "cooldown": 3.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "thunder-in-the-rain-canon",
+      "tags": [
+        "metal",
+        "sword",
+        "rain",
+        "water",
+        "lightning"
+      ],
+      "source": "part_authored",
+      "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash.",
+      "effects": [
+        {
+          "id": "art:rain-veil-sword-cut:mist",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "rain-veil-sword-cut"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:rain-veil-sword-cut:arc",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "rain-veil-sword-cut"
+          },
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.debuff.metal",
+                  "op": ">=",
+                  "value": 2
+                },
+                {
+                  "read": "foe.debuff.thunder",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "lightning"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fire-silk-needle": {
+      "id": "fire-silk-needle",
+      "name": "Fire-Silk Reeling Needle (Hỏa Ti Trừu Châm)",
+      "kind": "elem",
+      "element": "fire",
+      "c_art": 1.35,
+      "cooldown": 3.5,
+      "cost_share": 0.03,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "bleed",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "reeling-thread-breath",
+      "tags": [
+        "fire",
+        "wood",
+        "needle",
+        "over_time"
+      ],
+      "source": "part_authored",
+      "rule": "Draws a glowing thread through the seam: a Fire-Wood needle prick laying 2 Fire debuffs (8 s) and 1 Bleed (4 s). On hit, stitches 1 Wood debuff (6 s), and against a foe carrying 2 or more Fire debuffs flicks a 0.35 c Fire spark.",
+      "effects": [
+        {
+          "id": "art:fire-silk-needle:stitch",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "fire-silk-needle"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:fire-silk-needle:spark",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "fire-silk-needle"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.fire",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.35,
+                "dtype": "fire"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "frost-sand-needle": {
+      "id": "frost-sand-needle",
+      "name": "Frost-Sand Acupoint Needle (Sương Sa Điểm Châm)",
+      "kind": "phys",
+      "element": "earth",
+      "c_art": 1.45,
+      "split": [
+        0.34,
+        0.33,
+        0.33
+      ],
+      "cooldown": 4.0,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "winter-toll-canon",
+      "tags": [
+        "earth",
+        "water",
+        "ice",
+        "wood",
+        "needle",
+        "split"
+      ],
+      "source": "part_authored",
+      "rule": "Releases three weighted acupoint needles in one breath (each rolling its own crit and laying Earth debuffs for 8 s). On landing, chills the meridian with 1 Water debuff (6 s) and grants you 1 Wood buff stack (6 s).",
+      "effects": [
+        {
+          "id": "art:frost-sand-needle:meridian",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "frost-sand-needle"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "grave-lining-curse": {
+      "id": "grave-lining-curse",
+      "name": "Grave-Lining Soul Chant (Khâm Hồn Mộ Chú)",
+      "kind": "elem",
+      "element": "",
+      "c_art": 1.25,
+      "soul_pct": 0.04,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "statuses": [
+        {
+          "id": "withering",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "autumn-grave-canon",
+      "tags": [
+        "soul",
+        "curse",
+        "song",
+        "talisman",
+        "seal"
+      ],
+      "source": "part_authored",
+      "rule": "A low grave-side dirge that strikes both body and soul (4 % soul damage) and brands the foe with Withering (4 s). Whenever it lands on a foe already carrying Withering, echoes a second 0.45 c force strike.",
+      "effects": [
+        {
+          "id": "art:grave-lining-curse:echo",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "grave-lining-curse"
+          },
+          "if": [
+            {
+              "read": "foe.status.withering",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "force"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "mind-blanking-ink-curse": {
+      "id": "mind-blanking-ink-curse",
+      "name": "Mind-Blanking Ink Curse (Mặc Huyễn Tâm Chú)",
+      "kind": "elem",
+      "element": "dark",
+      "c_art": 1.35,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "stagnation",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "thorn-and-ink-verses",
+      "tags": [
+        "dark",
+        "curse",
+        "song",
+        "wood",
+        "seal",
+        "over_time"
+      ],
+      "source": "part_authored",
+      "rule": "Blots the foe's inner mirror with dark ink: lays 2 Dark debuffs (8 s) and Stagnation (4 s). On hit, spills a 0.35 c Chaos backlash and delays the foe's longest timer by 0.35 s.",
+      "effects": [
+        {
+          "id": "art:mind-blanking-ink-curse:blot",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "mind-blanking-ink-curse"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.35,
+                "dtype": "chaos"
+              }
+            },
+            {
+              "timer": {
+                "side": "foe",
+                "which": "longest",
+                "by": 0.35
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "vermilion-brushstroke": {
+      "id": "vermilion-brushstroke",
+      "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+      "kind": "elem",
+      "element": "wood",
+      "c_art": 1.4,
+      "cooldown": 3.5,
+      "cost_share": 0.03,
+      "debuff": [
+        1,
+        8.0
+      ],
+      "group": "idle-cloud-reflection-canon",
+      "tags": [
+        "wood",
+        "water",
+        "ink",
+        "brush",
+        "talisman"
+      ],
+      "source": "part_authored",
+      "rule": "One crisp vermilion-and-ink stroke (1.4 c Wood damage, 1 Wood debuff for 8 s) built to be echoed cleanly by Cloud in the Pool. On hit, splashes 1 Water debuff (6 s) and hastens your art speed by 12 % for 3 s.",
+      "effects": [
+        {
+          "id": "art:vermilion-brushstroke:flow",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "vermilion-brushstroke"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "cavalry-lance-charge": {
+      "id": "cavalry-lance-charge",
+      "name": "Cavalry Lance Charge (Thiết Kỵ Trường Thương)",
+      "kind": "phys",
+      "element": "metal",
+      "c_art": 1.75,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "off_guard",
+          "stacks": 1,
+          "dur": 2.0
+        }
+      ],
+      "group": "army-breaker-spear",
+      "tags": [
+        "spear",
+        "physical",
+        "metal",
+        "quick",
+        "movement"
+      ],
+      "source": "part_authored",
+      "rule": "A full-gallop Metal spear charge laying 2 Metal debuffs (8 s) and Off-Guard (2 s). Each cast builds 1 Charge Momentum (up to 4, 8 s) and grants +10 % art speed for 3 s; at 2 Momentum it hits 1.35x as hard, and at 4 Momentum 1.65x.",
+      "counters": [
+        {
+          "id": "lance_momentum",
+          "cap": 4,
+          "each_for": 8.0
+        }
+      ],
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.counter.lance_momentum",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "c_mult": 1.65
+        },
+        {
+          "if": [
+            {
+              "read": "own.counter.lance_momentum",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "c_mult": 1.35
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:cavalry-lance-charge:momentum",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "cavalry-lance-charge"
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "lance_momentum",
+                "add": 1
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 10,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "boiling-wake-harpoon": {
+      "id": "boiling-wake-harpoon",
+      "name": "Boiling-Wake Harpoon (Phí Lãng Trường Thương)",
+      "kind": "phys",
+      "element": "water",
+      "c_art": 1.55,
+      "cooldown": 3.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "whale-road-harpoon",
+      "tags": [
+        "pole",
+        "harpoon",
+        "water",
+        "wood",
+        "physical",
+        "quick"
+      ],
+      "source": "part_authored",
+      "rule": "A brine-soaked harpoon thrust laying 2 Water debuffs (8 s). On landing, draws strength from the swell to grant you 1 Wood buff stack (6 s), and if the foe already carries 3 or more Water debuffs deals a 0.4 c Cold surge.",
+      "effects": [
+        {
+          "id": "art:boiling-wake-harpoon:swell",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "boiling-wake-harpoon"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:boiling-wake-harpoon:surge",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "boiling-wake-harpoon"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.water",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.4,
+                "dtype": "cold"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "hunters-volley": {
+      "id": "hunters-volley",
+      "name": "Hunter's Volley (Liệp Ưng Liên Tiễn)",
+      "kind": "phys",
+      "element": "",
+      "c_art": 1.5,
+      "split": [
+        0.34,
+        0.33,
+        0.33
+      ],
+      "cooldown": 4.0,
+      "cost_share": 0.04,
+      "statuses": [
+        {
+          "id": "bleed",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "hunters-reach-canon",
+      "tags": [
+        "bow",
+        "physical",
+        "metal",
+        "wood",
+        "reach",
+        "split"
+      ],
+      "source": "part_authored",
+      "rule": "Looses three rapid iron-tipped arrows in a staggered volley (each rolling crit independently and inflicting Bleed for 4 s). Casting grants +12 evade for 2 s, and landing builds 1 Coil counter to feed drawn-bow finishers.",
+      "counters": [
+        {
+          "id": "coil",
+          "cap": 6,
+          "each_for": 8.0
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:hunters-volley:step",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "hunters-volley"
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 12,
+                "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:hunters-volley:coil",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "hunters-volley"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "coil",
+                "add": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "blood-ink-edict": {
+      "id": "blood-ink-edict",
+      "name": "Blood-Ink Edict (Huyết Mặc Thư)",
+      "kind": "elem",
+      "element": "dark",
+      "c_art": 1.45,
+      "cooldown": 4.0,
+      "cost_share": 0.03,
+      "hp_cost": 0.05,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "withering",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "hollow-tide-scripture",
+      "tags": [
+        "dark",
+        "curse",
+        "blood",
+        "talisman"
+      ],
+      "source": "part_authored",
+      "rule": "Inscribes a crimson edict in your own blood (costs 5 % health): a Dark curse laying 2 Dark debuffs (8 s) and Withering (4 s). While you are below 70 % health, hits 1.35x as hard and restores 3 % health on landing.",
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.7
+            }
+          ],
+          "c_mult": 1.35
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:blood-ink-edict:siphon",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "blood-ink-edict"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.7
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.03
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ember-quench-blood-sabre": {
+      "id": "ember-quench-blood-sabre",
+      "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+      "kind": "phys",
+      "element": "fire",
+      "c_art": 1.85,
+      "cooldown": 4.0,
+      "cost_share": 0.03,
+      "hp_cost": 0.06,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "bleed",
+          "stacks": 2,
+          "dur": 4.0
+        }
+      ],
+      "group": "night-glow-blood-sabre-canon",
+      "tags": [
+        "fire",
+        "sabre",
+        "blood",
+        "metal"
+      ],
+      "source": "part_authored",
+      "rule": "Feeds the sabre's fuller with 6 % of your health: a blazing Fire-Metal slash laying 2 Fire debuffs (8 s) and 2 Bleed (4 s). Below 65 % health it cleaves 1.45x as hard, and a critical hit restores 4 % health.",
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.65
+            }
+          ],
+          "c_mult": 1.45
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:ember-quench-blood-sabre:repay",
+          "on": "crit",
+          "filter": {
+            "art_id": "ember-quench-blood-sabre"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.04
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "evening-market-fan": {
+      "id": "evening-market-fan",
+      "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+      "kind": "phys",
+      "element": "earth",
+      "c_art": 1.35,
+      "cooldown": 3.5,
+      "cost_share": 0.03,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "sunset-cloud-canon",
+      "tags": [
+        "earth",
+        "fan",
+        "quick",
+        "artifact"
+      ],
+      "source": "part_authored",
+      "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5).",
+      "effects": [
+        {
+          "id": "art:evening-market-fan:sidestep",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "evening-market-fan"
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 12,
+                "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:evening-market-fan:ribs",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "evening-market-fan"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.earth",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "foe.debuff.earth",
+            "per": 1,
+            "cap": 5
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 15,
+                "for": 4.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "unbroken-shao-note": {
+      "id": "unbroken-shao-note",
+      "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
+      "kind": "elem",
+      "element": "fire",
+      "c_art": 1.65,
+      "soul_pct": 0.03,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "group": "shao-remnant-score",
+      "tags": [
+        "song",
+        "bell",
+        "shao",
+        "soul",
+        "fire",
+        "artifact"
+      ],
+      "source": "part_authored",
+      "rule": "A resonant Shao bell-and-string passage (1.65 c Fire hit plus 3 % soul damage) written into the Remnant Score so it never breaks the movement sequence. On landing, restores 3 % linh lực and hastens your art speed by 12 % for 3 s.",
+      "effects": [
+        {
+          "id": "art:unbroken-shao-note:cadence",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "unbroken-shao-note"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.03
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "tally-sack-stash": {
+      "id": "tally-sack-stash",
+      "name": "Tally-Sack Stash (Tàng Lương Bổ Kho)",
+      "kind": "elem",
+      "element": "wood",
+      "tags": [
+        "wood",
+        "buff",
+        "quick"
+      ],
+      "c_art": 1.3,
+      "cooldown": 4.5,
+      "cost_share": 0.03,
+      "buff": [
+        1,
+        6.0
+      ],
+      "group": "seed-store-method",
+      "source": "part_authored",
+      "rule": "Strikes with packed timber-Qi (Wood damage) and grants 1 Wood buff stack (6 s) while banking 1 Stored Sack (cap 3). On the third Stored Sack, if Opened Granary has already been spent, empties the sacks to refill Opened Granary and restore 4% max health.",
+      "counters": [
+        {
+          "id": "granary_sacks",
+          "start": 0,
+          "cap": 3
+        },
+        {
+          "id": "granary_open",
+          "start": 0,
+          "cap": 1
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:tally-sack-stash:bank",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "tally-sack-stash"
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "granary_sacks",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:tally-sack-stash:refill",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "tally-sack-stash"
+          },
+          "if": [
+            {
+              "read": "own.counter.granary_sacks",
+              "op": ">=",
+              "value": 3
+            },
+            {
+              "read": "own.counter.granary_open",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "granary_open",
+                "set": 0
+              }
+            },
+            {
+              "counter": {
+                "id": "granary_sacks",
+                "set": 0
+              }
+            },
+            {
+              "heal": {
+                "share": 0.04
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "blazing-heaven-cut": {
+      "id": "blazing-heaven-cut",
+      "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+      "kind": "elem",
+      "element": "fire",
+      "tags": [
+        "fire",
+        "wind",
+        "sword",
+        "heavy"
+      ],
+      "c_art": 2.15,
+      "cooldown": 4.5,
+      "cost_share": 0.05,
+      "debuff": [
+        2,
+        6.0
+      ],
+      "group": "thien_hoa",
+      "source": "part_authored",
+      "rule": "Draws a wind-fanned crimson arc (Fire/Sword damage) and lays 2 Fire debuff stacks for 6 s. Against a foe carrying 4 or more Fire debuff stacks, flares for 35% more damage and lays 3 Fire debuff stacks instead.",
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "foe.debuff.fire",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "c_mult": 1.35,
+          "debuff": [
+            3,
+            6.0
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:blazing-heaven-cut:gale",
+          "on": "crit",
+          "filter": {
+            "art_id": "blazing-heaven-cut"
+          },
+          "do": [
+            {
+              "mod": {
+                "art_speed": 15,
+                "tags": [
+                  "sword"
+                ],
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "roadside-snap-palm": {
+      "id": "roadside-snap-palm",
+      "name": "Roadside Snap Palm (Lộ Biên Tốc Chưởng)",
+      "kind": "phys",
+      "element": "",
+      "tags": [
+        "physical",
+        "palm",
+        "quick",
+        "body"
+      ],
+      "c_art": 1.25,
+      "cooldown": 3.2,
+      "cost_share": 0.02,
+      "group": "straw-sandal-step-primer",
+      "source": "part_authored",
+      "rule": "A crisp travelling-road palm strike (Physical damage). Landing the blow steadies your footwork, granting +8 evade rating for 2.5 s.",
+      "effects": [
+        {
+          "id": "art:roadside-snap-palm:step",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "roadside-snap-palm"
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 8,
+                "for": 2.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "aloud-verse-chime": {
+      "id": "aloud-verse-chime",
+      "name": "Aloud-Verse Chime (Tụng Thanh Linh)",
+      "kind": "elem",
+      "element": "",
+      "tags": [
+        "soul",
+        "bell",
+        "song",
+        "quick"
+      ],
+      "c_art": 0.0,
+      "soul_pct": 0.018,
+      "cooldown": 1.8,
+      "cost_share": 0.02,
+      "statuses": [
+        {
+          "id": "slackened_soul",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "sitting-cloud-canon",
+      "source": "part_authored",
+      "rule": "A quick chanted bell syllable (1.8 s cooldown) that strikes the foe's spirit directly (1.8% soul damage) and lays 1 Slackened Soul stack for 4 s, keeping Read Aloud cadences alive even under meridian penalties."
+    },
+    "quick-flaw-strike": {
+      "id": "quick-flaw-strike",
+      "name": "Quick Flaw-Strike (Tật Sát Phá Trán)",
+      "kind": "phys",
+      "element": "metal",
+      "tags": [
+        "metal",
+        "quick",
+        "pierce"
+      ],
+      "c_art": 1.15,
+      "cooldown": 2.0,
+      "cost_share": 0.02,
+      "group": "bronze-sounding-canon",
+      "source": "part_authored",
+      "rule": "A rapid probing thrust (2.0 s cooldown, Metal/Physical damage) meant to catch short opening windows. Against a foe suffering Sundered, Slowed Time, or Bound, deals 40% more damage and pierces +120 resistance.",
+      "empower": [
+        {
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.status.sundered",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.slowed_time",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.bound",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "c_mult": 1.4
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:quick-flaw-strike:pen",
+          "on": "empowered",
+          "filter": {
+            "art_id": "quick-flaw-strike"
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 120,
+                "for": 2.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "oath-sluice-seal": {
+      "id": "oath-sluice-seal",
+      "name": "Oath-Sluice Seal (Khải Cổng Thệ Ấn)",
+      "kind": "elem",
+      "element": "water",
+      "tags": [
+        "water",
+        "seal",
+        "formation"
+      ],
+      "c_art": 1.55,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "buff": [
+        1,
+        6.0
+      ],
+      "statuses": [
+        {
+          "id": "exposed",
+          "stacks": 1,
+          "dur": 3.0
+        }
+      ],
+      "group": "ln-digger-kit",
+      "source": "part_authored",
+      "rule": "Stamps a lock-breaking sluice seal (Water/Seal damage), granting 1 Water buff stack (6 s) and leaving the foe Exposed for 3 s."
+    },
+    "frost-tomb-seal": {
+      "id": "frost-tomb-seal",
+      "name": "Frost-Tomb Seal (Sương Mộ Ấn)",
+      "kind": "elem",
+      "element": "ice",
+      "tags": [
+        "cold",
+        "water",
+        "seal",
+        "quick"
+      ],
+      "c_art": 1.2,
+      "cooldown": 2.2,
+      "cost_share": 0.02,
+      "debuff": [
+        1,
+        6.0
+      ],
+      "group": "winter-toll-canon",
+      "source": "part_authored",
+      "rule": "A crisp cold-seal tap (2.2 s cooldown, Ice damage) that lays 1 Ice debuff stack for 6 s. Against a foe suffering Heavy Breath or 3+ Ice debuff stacks, strikes 35% harder.",
+      "empower": [
+        {
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.status.heavy_breath",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.debuff.ice",
+                  "op": ">=",
+                  "value": 3
+                }
+              ]
+            }
+          ],
+          "c_mult": 1.35
+        }
+      ]
+    },
+    "sun-stele-verdict": {
+      "id": "sun-stele-verdict",
+      "name": "Radiant Sun-Stele Verdict (Nhật Bi Minh Ấn)",
+      "kind": "elem",
+      "element": "",
+      "tags": [
+        "light",
+        "quang",
+        "metal",
+        "seal",
+        "formation"
+      ],
+      "c_art": 1.65,
+      "cooldown": 4.2,
+      "cost_share": 0.04,
+      "statuses": [
+        {
+          "id": "exposed",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "boundary-stele-array-canon",
+      "source": "part_authored",
+      "rule": "Casts a gilded sunlight decree off a boundary stele (Light/Metal/Seal damage), leaving the foe Exposed for 4 s and raising 1 Earth buff stack (6 s) on hit.",
+      "effects": [
+        {
+          "id": "art:sun-stele-verdict:earth",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "sun-stele-verdict"
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ferry-anchor-strike": {
+      "id": "ferry-anchor-strike",
+      "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+      "kind": "phys",
+      "element": "water",
+      "tags": [
+        "water",
+        "wood",
+        "pole",
+        "artifact",
+        "heavy"
+      ],
+      "c_art": 1.7,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "buff": [
+        1,
+        6.0
+      ],
+      "statuses": [
+        {
+          "id": "off_guard",
+          "stacks": 1,
+          "dur": 3.0
+        }
+      ],
+      "group": "tv-evening-ferry",
+      "source": "part_authored",
+      "rule": "Drives an iron-shod ferry pole downward (Water/Physical damage), gaining 1 Water buff stack (6 s) and knocking the foe Off Guard for 3 s."
+    },
+    "cold-geese-sword": {
+      "id": "cold-geese-sword",
+      "name": "Breath-Held Cold-Geese Sword (Hàn Nhạn Tức Kiếm)",
+      "kind": "phys",
+      "element": "earth",
+      "tags": [
+        "earth",
+        "sword",
+        "quick"
+      ],
+      "c_art": 1.65,
+      "cooldown": 3.4,
+      "cost_share": 0.03,
+      "buff": [
+        1,
+        6.0
+      ],
+      "group": "lh-off-the-field",
+      "source": "part_authored",
+      "rule": "A level frontier sword cut (Earth/Sword damage) granting 1 Earth buff stack (6 s). If you carry Wood debuff stacks or Corpse Rot when it lands, sheds 1 debuff from yourself.",
+      "effects": [
+        {
+          "id": "art:cold-geese-sword:shed",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "cold-geese-sword"
+          },
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.debuff.wood",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "own.status.corpse_rot",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "do": [
+            {
+              "cleanse": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "white-sail-sweep": {
+      "id": "white-sail-sweep",
+      "name": "White-Sail Sweep (Bạch Phàm Lược Lãng)",
+      "kind": "elem",
+      "element": "water",
+      "tags": [
+        "water",
+        "wind",
+        "movement",
+        "quick"
+      ],
+      "c_art": 1.45,
+      "cooldown": 3.6,
+      "cost_share": 0.03,
+      "buff": [
+        2,
+        6.0
+      ],
+      "group": "river-road-breath",
+      "source": "part_authored",
+      "rule": "Sweeps a river-wind wake (Water/Wind damage), banking 2 Water buff stacks (6 s) and granting +10 evade rating for 3 s.",
+      "effects": [
+        {
+          "id": "art:white-sail-sweep:evade",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "white-sail-sweep"
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 10,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "tidal-surge-immersion": {
+      "id": "tidal-surge-immersion",
+      "name": "Tidal Surge Immersion (Triều Dũng Tẩm Đỉnh)",
+      "kind": "elem",
+      "element": "water",
+      "tags": [
+        "water",
+        "cold",
+        "heavy",
+        "costly"
+      ],
+      "c_art": 2.35,
+      "cooldown": 5.5,
+      "cost_share": 0.14,
+      "debuff": [
+        2,
+        6.0
+      ],
+      "group": "indigo-vat-canon",
+      "source": "part_authored",
+      "rule": "Spends 14% of maximum spiritual Qi to flood the field in a heavy Water surge, laying 2 Water debuff stacks (6 s). Cast above 60% Qi, deals 35% more damage and lays 3 Water debuff stacks instead.",
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.qi_share",
+              "op": ">=",
+              "value": 0.6
+            }
+          ],
+          "c_mult": 1.35,
+          "debuff": [
+            3,
+            6.0
+          ]
+        }
+      ]
+    },
+    "meltwater-ice-sword": {
+      "id": "meltwater-ice-sword",
+      "name": "Meltwater Ice-Sword (Băng Huyệt Dung Kiếm)",
+      "kind": "elem",
+      "element": "ice",
+      "tags": [
+        "ice",
+        "cold",
+        "water",
+        "sword"
+      ],
+      "c_art": 1.85,
+      "cooldown": 4.4,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        6.0
+      ],
+      "group": "bt-ice-hole",
+      "source": "part_authored",
+      "rule": "Carves a meltwater blade stroke (Ice/Water/Sword damage) laying 2 Ice debuff stacks (6 s). When the foe holds 4 or more Ice debuff stacks, adds a bonus 0.45 c Water strike.",
+      "effects": [
+        {
+          "id": "art:meltwater-ice-sword:surge",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "meltwater-ice-sword"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "elem"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "canal-skiff-omen": {
+      "id": "canal-skiff-omen",
+      "name": "Canal-Skiff Omen (Vận Hà Điềm Bộc)",
+      "kind": "elem",
+      "element": "",
+      "tags": [
+        "dark",
+        "am",
+        "water",
+        "curse",
+        "seal"
+      ],
+      "c_art": 1.65,
+      "cooldown": 4.8,
+      "cost_share": 0.04,
+      "statuses": [
+        {
+          "id": "qi_disruption",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "tide-reading-gaze",
+      "source": "part_authored",
+      "rule": "Detonates a dark canal omen (Dark/Water/Curse damage), inflicting Qi Disruption for 4 s. Against a foe already under Qi Disruption or carrying 2+ Dark debuff stacks, deals 40% more damage.",
+      "empower": [
+        {
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.status.qi_disruption",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.debuff.dark",
+                  "op": ">=",
+                  "value": 2
+                }
+              ]
+            }
+          ],
+          "c_mult": 1.4
+        }
+      ]
+    },
+    "abacus-coin-barrage": {
+      "id": "abacus-coin-barrage",
+      "name": "Abacus Coin Barrage (Bàn Toán Liên Châu)",
+      "kind": "phys",
+      "element": "metal",
+      "tags": [
+        "metal",
+        "coin",
+        "quick",
+        "summon"
+      ],
+      "c_art": 1.35,
+      "split": [
+        0.34,
+        0.33,
+        0.33
+      ],
+      "cooldown": 3.0,
+      "cost_share": 0.04,
+      "group": "golden-valley-ledger-canon",
+      "source": "part_authored",
+      "rule": "Flicks three rapid brass tally coins (Metal/Physical hits that each enter +1 credit on Balance the Books) and hires a Night-Market blade-hand for 8 s (0.35 c Physical strike every 2 s).",
+      "effects": [
+        {
+          "id": "art:abacus-coin-barrage:hireling",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "abacus-coin-barrage"
+          },
+          "do": [
+            {
+              "summon": {
+                "c": 0.35,
+                "dtype": "phys",
+                "cd": 2.0,
+                "for": 8.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "vault-shears-snip": {
+      "id": "vault-shears-snip",
+      "name": "Vault-Shears Snip (Khố Tiễn Đoạn Tâm)",
+      "kind": "elem",
+      "element": "fire",
+      "tags": [
+        "fire",
+        "soul",
+        "needle",
+        "quick"
+      ],
+      "c_art": 1.45,
+      "soul_part": 0.3,
+      "cooldown": 3.2,
+      "cost_share": 0.03,
+      "debuff": [
+        1,
+        6.0
+      ],
+      "statuses": [
+        {
+          "id": "slackened_soul",
+          "stacks": 1,
+          "dur": 3.0
+        }
+      ],
+      "group": "tvl-snuffing-shears",
+      "source": "part_authored",
+      "rule": "Snips the foe's lamp-wick with ember-heated vault shears (hybrid Fire and Soul damage), laying 1 Fire debuff stack (6 s) and 1 Slackened Soul stack (3 s)."
+    },
+    "pack-fang-pounce": {
+      "id": "pack-fang-pounce",
+      "name": "Pack-Fang Pounce (Bầy Thú Hợp Kích)",
+      "kind": "phys",
+      "element": "wood",
+      "tags": [
+        "wood",
+        "beast",
+        "companion",
+        "quick"
+      ],
+      "c_art": 1.4,
+      "cooldown": 3.4,
+      "cost_share": 0.03,
+      "buff": [
+        1,
+        6.0
+      ],
+      "group": "roosting-branch-canon",
+      "source": "part_authored",
+      "rule": "Signals your bonded beasts and companions to lunge in unison (Wood/Beast damage), gaining 1 Wood buff stack (6 s) and accelerating companion attack speed by +25% for 3.5 s.",
+      "effects": [
+        {
+          "id": "art:pack-fang-pounce:rally",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "pack-fang-pounce"
+          },
+          "do": [
+            {
+              "mod": {
+                "companion_speed": 25,
+                "for": 3.5
+              }
+            }
+          ]
+        }
+      ]
     }
   },
   "items": {
@@ -56844,8 +58660,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "meltwater-ice-sword"
+      ],
+      "art_tags": [
+        [
+          "ice",
+          "cold",
+          "water",
+          "sword"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -57388,7 +59213,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Lantern at the Stern"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -57659,7 +59486,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Ninety-Nine Plumes"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -57768,7 +59597,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Highland Felt and Crane Down"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -58241,8 +60072,17 @@
       "effects": [
         "The Drawn Thread"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "fire-silk-needle"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "wood",
+          "needle",
+          "over_time"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -58536,8 +60376,17 @@
       "effects": [
         "The Swallow Returns"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "evening-market-fan"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "fan",
+          "quick",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -58894,7 +60743,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Stamped on the Solar Term"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -58996,8 +60847,17 @@
       "effects": [
         "Within a Breath"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "ember-quench-blood-sabre"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "sabre",
+          "blood",
+          "metal"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -59246,8 +61106,23 @@
       "effects": [
         "Draw the Ink"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "blood-ink-writ",
+        "blood-ink-edict"
+      ],
+      "art_tags": [
+        [
+          "seal",
+          "talisman",
+          "blood"
+        ],
+        [
+          "dark",
+          "curse",
+          "blood",
+          "talisman"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -59519,8 +61394,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "ember-quench-blood-sabre"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "sabre",
+          "blood",
+          "metal"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -59557,8 +61441,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "ember-quench-blood-sabre"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "sabre",
+          "blood",
+          "metal"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -62099,8 +63992,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "evening-market-fan"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "fan",
+          "quick",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -62134,8 +64036,17 @@
       "effects": [
         "The Second Cup Is Poured"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "evening-market-fan"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "fan",
+          "quick",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -62390,8 +64301,15 @@
       "effects": [
         "One Stroke"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "mountain-cleave"
+      ],
+      "art_tags": [
+        [
+          "artifact",
+          "slow"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -62460,7 +64378,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Signal of the Spring Flood"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -62710,9 +64630,22 @@
           "scope": []
         }
       ],
-      "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "effects": [
+        "Salt-Cured Harpoon Line"
+      ],
+      "arts": [
+        "boiling-wake-harpoon"
+      ],
+      "art_tags": [
+        [
+          "pole",
+          "harpoon",
+          "water",
+          "wood",
+          "physical",
+          "quick"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -62886,7 +64819,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Cut in the Rests"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -63449,7 +65384,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Certified in Boxwood"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -64136,8 +66073,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "ferry-anchor-strike"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wood",
+          "pole",
+          "artifact",
+          "heavy"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -64172,8 +66119,17 @@
       "effects": [
         "The Boat That Did Not Burn"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "white-sail-sweep"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wind",
+          "movement",
+          "quick"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -64487,8 +66443,16 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "cold-geese-sword"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "sword",
+          "quick"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -64584,8 +66548,19 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "frost-sand-needle"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "water",
+          "ice",
+          "wood",
+          "needle",
+          "split"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -64720,8 +66695,17 @@
       "effects": [
         "Price on the Ribs"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "evening-market-fan"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "fan",
+          "quick",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -64913,8 +66897,16 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "cold-geese-sword"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "sword",
+          "quick"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -64951,7 +66943,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Grapnel in the Silt"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -65149,7 +67143,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Autumn Sap Seal"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -65189,8 +67185,15 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "anchor-drop"
+      ],
+      "art_tags": [
+        [
+          "artifact",
+          "slow"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -65213,9 +67216,21 @@
           ]
         }
       ],
-      "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "effects": [
+        "Reed-Tip Ink Flick"
+      ],
+      "arts": [
+        "vermilion-brushstroke"
+      ],
+      "art_tags": [
+        [
+          "wood",
+          "water",
+          "ink",
+          "brush",
+          "talisman"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -65683,8 +67698,16 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "oath-sluice-seal"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "seal",
+          "formation"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -66113,7 +68136,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Snapped Snare-Wire"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -66450,8 +68475,19 @@
       "effects": [
         "Needle of Mending"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "frost-sand-needle"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "water",
+          "ice",
+          "wood",
+          "needle",
+          "split"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -67883,8 +69919,17 @@
       "effects": [
         "Heavy Keel"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "tidal-surge-immersion"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "cold",
+          "heavy",
+          "costly"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -68301,7 +70346,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Hairline Bronze Toll"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -69125,7 +71172,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Three Rolls on the Shore"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -69218,11 +71267,9 @@
       "role": "weapon",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 16,
-          "scope": [
-            "thuy"
-          ]
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
         },
         {
           "key": "art_speed_pct",
@@ -69246,8 +71293,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "vermilion-brushstroke"
+      ],
+      "art_tags": [
+        [
+          "wood",
+          "water",
+          "ink",
+          "brush",
+          "talisman"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -69274,8 +71331,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "vermilion-brushstroke"
+      ],
+      "art_tags": [
+        [
+          "wood",
+          "water",
+          "ink",
+          "brush",
+          "talisman"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -69379,7 +71446,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Checked in the Glass"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -69958,8 +72027,19 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "unbroken-shao-note"
+      ],
+      "art_tags": [
+        [
+          "song",
+          "bell",
+          "shao",
+          "soul",
+          "fire",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -70200,9 +72280,21 @@
           ]
         }
       ],
-      "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "effects": [
+        "Rain-Chain Grounding"
+      ],
+      "arts": [
+        "rain-veil-sword-cut"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "sword",
+          "rain",
+          "water",
+          "lightning"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -71548,7 +73640,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Old Abbey Cadence"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -71996,9 +74090,7 @@
         {
           "key": "attack_pct",
           "value": 12,
-          "scope": [
-            "moc"
-          ]
+          "scope": []
         },
         {
           "key": "pierce_pct",
@@ -72012,8 +74104,16 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "cold-geese-sword"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "sword",
+          "quick"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -72291,8 +74391,8 @@
       "role": "weapon",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 18,
+          "key": "art_speed_pct",
+          "value": 12,
           "scope": [
             "moc"
           ]
@@ -72627,11 +74727,9 @@
       "role": "weapon",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 22,
-          "scope": [
-            "moc"
-          ]
+          "key": "healing_pct",
+          "value": 16,
+          "scope": []
         },
         {
           "key": "art_speed_pct",
@@ -72925,7 +75023,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Tally-Stitched Felt"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -73959,8 +76059,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "grave-lining-curse"
+      ],
+      "art_tags": [
+        [
+          "soul",
+          "curse",
+          "song",
+          "talisman",
+          "seal"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -74017,7 +76127,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Frost Around the Nine Mounds"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -74156,7 +76268,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Flick Off the Red Scale"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -74258,8 +76372,19 @@
       "effects": [
         "The Pack Turns"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "hunters-volley"
+      ],
+      "art_tags": [
+        [
+          "bow",
+          "physical",
+          "metal",
+          "wood",
+          "reach",
+          "split"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -74613,11 +76738,9 @@
       "role": "weapon",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 18,
-          "scope": [
-            "moc"
-          ]
+          "key": "healing_pct",
+          "value": 16,
+          "scope": []
         },
         {
           "key": "stack_effect_pct",
@@ -74985,8 +77108,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "fire-silk-needle"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "wood",
+          "needle",
+          "over_time"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -75090,8 +77222,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "ferry-anchor-strike"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wood",
+          "pole",
+          "artifact",
+          "heavy"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -75520,8 +77662,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "rain-veil-sword-cut"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "sword",
+          "rain",
+          "water",
+          "lightning"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -76043,9 +78195,20 @@
           "scope": []
         }
       ],
-      "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "effects": [
+        "Tapping the Raw Stone"
+      ],
+      "arts": [
+        "abacus-coin-barrage"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "coin",
+          "quick",
+          "summon"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -76161,8 +78324,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "vault-shears-snip"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "soul",
+          "needle",
+          "quick"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -76241,7 +78413,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Anvil Before the Squall"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -76974,9 +79148,22 @@
           "scope": []
         }
       ],
-      "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "effects": [
+        "Three Silk Strings Beneath"
+      ],
+      "arts": [
+        "unbroken-shao-note"
+      ],
+      "art_tags": [
+        [
+          "song",
+          "bell",
+          "shao",
+          "soul",
+          "fire",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -77153,7 +79340,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Gray Barrow Dust"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -77191,8 +79380,17 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "evening-market-fan"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "fan",
+          "quick",
+          "artifact"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -77238,8 +79436,18 @@
       "effects": [
         "The Called Blow"
       ],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "cavalry-lance-charge"
+      ],
+      "art_tags": [
+        [
+          "spear",
+          "physical",
+          "metal",
+          "quick",
+          "movement"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -77283,8 +79491,18 @@
         }
       ],
       "effects": [],
-      "arts": [],
-      "art_tags": [],
+      "arts": [
+        "sun-stele-verdict"
+      ],
+      "art_tags": [
+        [
+          "light",
+          "quang",
+          "metal",
+          "seal",
+          "formation"
+        ]
+      ],
       "wards": [],
       "reserve_arts": []
     },
@@ -77772,7 +79990,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Mica Held to the Light"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -78034,7 +80254,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Unlit Wick Beside the Kettle"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -80533,7 +82755,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Sharp-Scented Dusk Sprig"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -80560,6 +82784,2770 @@
         }
       ],
       "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2a-a1-pear-blossom-frost-veil": {
+      "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 140,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Pear-Blossom Frost Veil"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a1-pear-blossom-ward",
+          "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+          "fields": {
+            "id": "s2a-a1-pear-blossom-ward",
+            "payload": {
+              "all": 420.0
+            },
+            "model": "drain",
+            "drain_base": 0.36
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a2-simmer-lid-wood-ward": {
+      "name": "Simmer-Lid Wood & Alchemy Ward (Ôn Lô Mộc Tráo)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "cast_ward_duration_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Simmer-Lid Ward"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a2-simmer-lid-cast-ward",
+          "name": "Simmer-Lid Canopy (Ôn Lô Mộc Tráo)",
+          "fields": {
+            "id": "s2a-a2-simmer-lid-cast-ward",
+            "payload": {},
+            "shield": 0.14,
+            "model": "cast",
+            "cost": 0.036,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a3-counter-thorns-ward": {
+      "name": "Reactive Counter-Thorns & Overheal-Reflect Ward (Phản Châm Hộ Chướng)",
+      "role": "ward_gear",
+      "modifiers": [
+        {
+          "key": "block_rating",
+          "value": 22,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Counter-Thorns Reflection"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a3-counter-thorns-shell",
+          "name": "Counter-Thorns Barrier (Phản Châm Chướng)",
+          "fields": {
+            "id": "s2a-a3-counter-thorns-shell",
+            "payload": {
+              "all": 115.0
+            },
+            "model": "per_hit",
+            "cost": 0.0085
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a4-cornerstone-anchor-ward": {
+      "name": "Cornerstone Anchor & Earth Formation Ward (Trấn Cơ Khai Trận)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 16,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cornerstone Anchor"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a4-cornerstone-reserved-ward",
+          "name": "Cornerstone Formation Ward (Trấn Cơ Trận Chướng)",
+          "fields": {
+            "id": "s2a-a4-cornerstone-reserved-ward",
+            "payload": {},
+            "shield": 0.26,
+            "block": 24.0,
+            "model": "reserved",
+            "reserve": 0.09
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a4-cornerstone-anchor-reserve",
+          "name": "Cornerstone Anchor Reserve (Trấn Cơ Trữ Thế)",
+          "reserve": 0.06,
+          "rule": "While reserved, your body shields are 12 % stronger and your defense is 8 % higher, steadying slow formations from t = 0.",
+          "grants": [
+            {
+              "key": "body_shield_pct",
+              "value": 12,
+              "scope": []
+            },
+            {
+              "key": "defense_pct",
+              "value": 8,
+              "scope": []
+            }
+          ]
+        }
+      ]
+    },
+    "s2a-a5-dipper-metal-parry-ward": {
+      "name": "Dipper-Metal & Sword-Parry Ward (Đẩu Bính Kim Chướng)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Dipper-Handle Parry"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a5-dipper-parry-ward",
+          "name": "Dipper-Handle Parry Shell (Đẩu Bính Kim Chướng)",
+          "fields": {
+            "id": "s2a-a5-dipper-parry-ward",
+            "payload": {
+              "phys": 145.0
+            },
+            "model": "cast",
+            "cost": 0.048,
+            "cooldown": 4.5,
+            "up": 2.5
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a6-spirit-parasol-canopy-ward": {
+      "name": "Spirit-Parasol Canopy & Water-Tide Ward (Linh Tán Hoa Cái)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 11,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 130,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Spirit-Parasol Canopy"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a6-spirit-parasol-canopy",
+          "name": "Spirit-Parasol Canopy (Linh Tán Hoa Cái)",
+          "fields": {
+            "id": "s2a-a6-spirit-parasol-canopy",
+            "payload": {},
+            "shield": 0.13,
+            "model": "cast",
+            "cost": 0.032,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a7-glacier-lock-reserve": {
+      "name": "Glacier-Lock & Frozen-Tide Reserve Art (Băng Phong Tích Khí)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Glacier-Lock Reserve"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a7-glacier-lock-aura",
+          "name": "Glacier-Lock Reserve (Băng Phong Tích Khí)",
+          "reserve": 0.12,
+          "rule": "While reserved, your body shields are 14 % stronger and you resist 120 points more Cold and 80 points more Physical damage; once per fight when struck at or below 45 % health, freezes the foe's clock and raises a glacial barrier.",
+          "grants": [
+            {
+              "key": "body_shield_pct",
+              "value": 14,
+              "scope": []
+            },
+            {
+              "key": "resist_pct",
+              "value": 120,
+              "scope": [
+                "cold"
+              ]
+            },
+            {
+              "key": "resist_pct",
+              "value": 80,
+              "scope": [
+                "physical"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "s2a-a8-hundred-bell-eaves-reserve": {
+      "name": "Hundred-Bell Eaves & Soul-Cadence Reserve Art (Bách Chung Thiềm Hưởng)",
+      "role": "ward_gear",
+      "modifiers": [
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Hundred-Bell Cadence"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a8-hundred-bell-cadence",
+          "name": "Hundred-Bell Cadence (Bách Chung Thiềm Hưởng)",
+          "reserve": 0.12,
+          "rule": "While reserved, your soul resistance increases by 12 %, your divine sense grows by 6 %, and your status resistance rises by 10 %; eaves bells toll automatically at cast and health milestones without interrupting musical cadences.",
+          "grants": [
+            {
+              "key": "soul_res_pct",
+              "value": 12,
+              "scope": []
+            },
+            {
+              "key": "than_thuc_pct",
+              "value": 6,
+              "scope": []
+            },
+            {
+              "key": "status_resist_pct",
+              "value": 10,
+              "scope": []
+            }
+          ]
+        }
+      ]
+    },
+    "s2a-a9-silence-cadence-robe": {
+      "name": "Silence-Cadence Robe (Tịch Âm Đạo Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "soul_res_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Silence-Cadence Guard"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a9-silence-ward",
+          "name": "Rest-as-Charge Silence Ward (Tịch Âm Hộ Chướng)",
+          "fields": {
+            "id": "s2a-a9-silence-ward",
+            "payload": {
+              "force": 285.0
+            },
+            "model": "drain",
+            "drain_base": 0.31
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a10-furnace-ash-veil-armour": {
+      "name": "Furnace Ash-Veil Mail (Tôi Hỏa Khí Môn Giáp)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Quench-Steam Vent"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a10-furnace-ash-veil",
+          "name": "Furnace Ash-Veil (Tôi Hỏa Khí Môn)",
+          "fields": {
+            "id": "s2a-a10-furnace-ash-veil",
+            "payload": {},
+            "shield": 0.14,
+            "model": "cast",
+            "cost": 0.036,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a11-blood-debt-shroud": {
+      "name": "Blood-Debt Shroud Mantle (Huyết Trái Hộ Màn)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "leech_health_pct",
+          "value": 25,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "healing_taken_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Blood-Debt Last Breath"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a11-blood-ward",
+          "name": "Blood-Debt Ward (Huyết Trái Chướng)",
+          "fields": {
+            "id": "s2a-a11-blood-ward",
+            "payload": {},
+            "shield": 0.13,
+            "model": "cast",
+            "cost": 0.034,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a11-last-breath-reserve",
+          "name": "Last-Breath Reserve (Tàn Tức Cự Tử)",
+          "reserve": 0.1,
+          "rule": "While reserved, your body shields are 10 % stronger and healing taken is 10 % higher, keeping your once-per-fight 1-health death refusal ready.",
+          "grants": [
+            {
+              "key": "body_shield_pct",
+              "value": 10,
+              "scope": []
+            },
+            {
+              "key": "healing_taken_pct",
+              "value": 10,
+              "scope": []
+            }
+          ]
+        }
+      ]
+    },
+    "s2a-a12-sun-stele-sanctuary-shield": {
+      "name": "Sun-Stele Sanctuary Shield (Nhật Ấn Quang Thuẫn)",
+      "role": "ward_gear",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 100,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Radiant Oath Verdict"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a12-sun-stele-ward",
+          "name": "Radiant Sun-Stele Ward (Nhật Ấn Quang Chướng)",
+          "fields": {
+            "id": "s2a-a12-sun-stele-ward",
+            "payload": {},
+            "shield": 0.145,
+            "model": "cast",
+            "cost": 0.038,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a13-grave-omen-veil-robe": {
+      "name": "Grave-Veil Omen Robe (U Minh Tế Màn Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "curse_effect_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Grave-Omen Detonation"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a13-grave-omen-veil",
+          "name": "Grave-Veil Omen Ward (U Minh Tế Màn)",
+          "fields": {
+            "id": "s2a-a13-grave-omen-veil",
+            "payload": {},
+            "shield": 0.135,
+            "model": "cast",
+            "cost": 0.036,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a14-storm-screen-armour": {
+      "name": "Storm-Screen Lightning Mail (Lôi Màn Điện Chướng Giáp)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 12,
+          "scope": [
+            "loi",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [
+        "Lightning-Arc Discharge"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a14-storm-screen-ward",
+          "name": "Storm-Screen Thunder Ward (Lôi Màn Điện Chướng)",
+          "fields": {
+            "id": "s2a-a14-storm-screen-ward",
+            "payload": {
+              "all": 125.0
+            },
+            "model": "per_hit",
+            "cost": 0.0098
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a15-white-sail-wind-veil": {
+      "name": "White-Sail Wind-Veil Robe (Bạch Phàm Phong Sa Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": [
+            "escape"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "White-Sail Slipstream"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a15-white-sail-ward",
+          "name": "White-Sail Veil Ward (Bạch Phàm Phong Màn)",
+          "fields": {
+            "id": "s2a-a15-white-sail-ward",
+            "payload": {},
+            "shield": 0.12,
+            "model": "cast",
+            "cost": 0.032,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a15-wind-escape-tempo",
+          "name": "Wind Escape-Tempo Reserve (Phong Tốc Trữ Khí)",
+          "reserve": 0.08,
+          "rule": "While reserved, you gain +6 % evade and +6 % escape evade, keeping wind-borne disengagement and tempo ready.",
+          "grants": [
+            {
+              "key": "evade_pct",
+              "value": 6,
+              "scope": []
+            },
+            {
+              "key": "evade_pct",
+              "value": 6,
+              "scope": [
+                "escape"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "s2c-d1-napping-abbot-tavern-fan": {
+      "name": "Napping-Abbot Tavern Fan (Tọa Tùng Trà Phiến)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 18,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cloud-Crane Ink Gust"
+      ],
+      "arts": [
+        "wind-fanning-gust"
+      ],
+      "art_tags": [
+        [
+          "wind",
+          "artifact",
+          "quick"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-soaring-crimson-vault-sword": {
+      "name": "Soaring Crimson-Vault Sword (Hồng Tiêu Phi Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 10,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 36,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_on_crit_pct",
+          "value": 1.2,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Laughing Above Three Regions"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-falling-petal-sunset-blade": {
+      "name": "Falling-Petal Sunset Blade (Lạc Anh Hồng Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 16,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 18,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Crimson-Sash Dusk Edge"
+      ],
+      "arts": [
+        "blazing-heaven-cut"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "wind",
+          "sword",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-dipper-law-starlight-sword": {
+      "name": "Dipper-Law Starlight Sword (Bắc Thần Tinh Hàn Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 40,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "pierce_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Clear as Starlight"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-black-lacquer-skiff-lantern": {
+      "name": "Black-Lacquer Skiff Lantern (Ô Tất Chu Đăng)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Twilight Canal Omen"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-hollow-rib-cipher-needles": {
+      "name": "Hollow-Rib Cipher Needles (Không Cốt Mật Tán Châm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 15,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Hushed Rain Rib-Volley"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-hao-nguyet-silver-mirror": {
+      "name": "Hạo Nguyệt Silver Moon-Mirror (Hạo Nguyệt Ngân Kính)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 16,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Moon-Tide Single-Breath Pivot"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-vermilion-luan-shao-fan": {
+      "name": "Vermilion Brocade-Luan Fan (Chu Cẩm Loan Phiến)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 16,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Seventh-Turn Ash-Terrace Cadence"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-celadon-steam-bowl": {
+      "name": "Cracked Celadon Steam-Bowl (Liệt Thanh Từ Oản)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 6,
+          "scope": [
+            "cold"
+          ]
+        },
+        {
+          "key": "resist_pct",
+          "value": 55,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "bang",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [
+        "Celadon Steam-Seal"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-bitter-pine-flute-pendant": {
+      "name": "Emerald-Tipped Pine-Flute Pendant (Thúy Chỉ Tùng Tiêu Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Quiet Pause Between Notes"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-tide-jasper-pearl-spear": {
+      "name": "Tide-Jasper Storm-Pearl Spear (Triều Dao Lôi Châu Thương)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "thuy",
+            "buff"
+          ]
+        },
+        {
+          "key": "resist_pct",
+          "value": 90,
+          "scope": [
+            "lightning"
+          ]
+        }
+      ],
+      "effects": [
+        "Typhoon Pearl-Spear Crest"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-lingzhi-butterfly-gourd": {
+      "name": "Lingzhi-Dew Butterfly Gourd (Chi Lộ Thải Điệp Hồ)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "dan_doc_resist_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "moc",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Spirit-Butterfly Bitter Tonic"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-spirit-peach-censer": {
+      "name": "Spirit-Peach Cloister Elixir Censer (Thanh Đào Linh Lô)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 16,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 22,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Three-Hundred-Year Peach Sap"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-brook-clear-abacus": {
+      "name": "Brook-Clear Golden Abacus (Khê Thanh Kim Bàn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "metal"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "metal"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_van",
+          "value": 4,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Sold to the Highest Bid"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-orchid-sanctuary-bell": {
+      "name": "Jade-Orchid Sanctuary Silver Bell (Thúy Uyển Ngân Linh)",
+      "role": "ward_gear",
+      "modifiers": [
+        {
+          "key": "companion_power_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "companion_speed_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "wood"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        }
+      ],
+      "effects": [
+        "Uncollared Mist-Leopard Bell"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-duckweed-lotus-blade": {
+      "name": "Duckweed-Ripple Lotus Blade (Bình Lan Liên Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Hidden Third-Ripple Current"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-crimson-oasis-bell": {
+      "name": "Crimson-Scarf Oasis Bronze Bell (Hồng Sa Lục Châu Linh)",
+      "role": "ward_gear",
+      "modifiers": [
+        {
+          "key": "companion_power_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "companion_speed_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": [
+            "physical"
+          ]
+        }
+      ],
+      "effects": [
+        "Oasis Pack & Mirage Bell"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-wreck-oil-ferry-lantern": {
+      "name": "Wreck-Oil Night-Ferry Lantern (Trầm Bình Dạ Độ Đăng)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "ward_efficiency_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "x_soul",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Wreck-Oil & Three Charred Tallies"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-glacier-snow-zither": {
+      "name": "Cold-Lacquer Seven-String Snow Zither (Hàn Tất Tuyết Cầm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "cold"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "bang",
+            "debuff"
+          ]
+        },
+        {
+          "key": "x_soul",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Warm-Tuned Glacier Seven-String"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-eclipse-bronze-shard": {
+      "name": "Blackened Bronze Eclipse Shard (Hắc Đồng Nhật Vựng Phiến)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "crit_chance_pct",
+          "value": 7,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 18,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Corona-Rim Orchard Shard"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-dusk-marker-blade": {
+      "name": "Smelting-Terrace Rusted Marker-Blade (Thiết Bi Xích Hà Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 7,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 5,
+          "scope": [
+            "quick"
+          ]
+        }
+      ],
+      "effects": [
+        "Sparks Struck in Cold Ash"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-shadow-ledger-brush": {
+      "name": "Golden-Ink Shadow-Ledger Brush (Kim Mặc Ám Sổ Bút)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 6,
+          "scope": [
+            "metal"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Shadow-Ledger Hairline Wax-Seal"
+      ],
+      "arts": [
+        "gold-buys-the-blow"
+      ],
+      "art_tags": [
+        [
+          "earth",
+          "coin",
+          "ward"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-iron-verdict-seal": {
+      "name": "Iron-Verdict Assay Seal (Thiết Phán Thí Ấn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "tho"
+          ]
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "pierce_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unshaved Weight"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-iron-verdict-touchstone": {
+      "name": "Assay Elder's Black Touchstone (Thí Kim Hắc Thạch Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 15,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-star-plumb-line": {
+      "name": "Dipper Star-Plumb Seal (Bắc Đẩu Tinh Chùy Ấn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "sun-stele-verdict"
+      ],
+      "art_tags": [
+        [
+          "light",
+          "quang",
+          "metal",
+          "seal",
+          "formation"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-star-plumb-jade": {
+      "name": "Plumb-Axis Meridian Pendant (Chuẩn Trục Kinh Lạc Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "quick-flaw-strike"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "quick",
+          "pierce"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-ferry-current-pole": {
+      "name": "Ferry-Current Ironwood Pole (Độ Lưu Thiết Mộc Sào)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "artifact"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "escape_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "ferry-anchor-strike"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wood",
+          "pole",
+          "artifact",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-ferry-current-cloak": {
+      "name": "Tide-Slip Oiled Raincoat (Triều Hoạt Du Y)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "quick"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "white-sail-sweep"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wind",
+          "movement",
+          "quick"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-rain-screen-blade": {
+      "name": "Rain-Screen Eaves Blade (Vũ Màn Thiềm Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "sword"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "rain-veil-sword-cut"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "sword",
+          "rain",
+          "water",
+          "lightning"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-rain-screen-pendant": {
+      "name": "Eaves-Drop Resonance Jade (Thiềm Tích Hưởng Ngọc)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "meltwater-ice-sword"
+      ],
+      "art_tags": [
+        [
+          "ice",
+          "cold",
+          "water",
+          "sword"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-sulphur-plume-fan": {
+      "name": "Sulphur-Plume Folding Fan (Lưu Hoàng Vũ Phiến)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "hoa"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 18,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "hoa"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "ash-feather-gale"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "artifact",
+          "fan"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-sulphur-plume-mantle": {
+      "name": "Brimstone-Hem Feather Coat (Lưu Duyên Vũ Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 20,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "blazing-heaven-cut"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "wind",
+          "sword",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-jade-reed-chime": {
+      "name": "Jade-Reed Coastal Bell (Ngọc Sanh Hải Linh)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "aloud-verse-chime"
+      ],
+      "art_tags": [
+        [
+          "soul",
+          "bell",
+          "song",
+          "quick"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-jade-reed-robe": {
+      "name": "Breeze-Tuned Reed Silk Robe (Phong Luật Sanh Y)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-hidden-string-pick": {
+      "name": "Sleeved Silk-String Plectrum Ring (Tụ Trung Tàng Huyền Giới)",
+      "role": "ring",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unbroken String-Pick"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-hidden-string-bell": {
+      "name": "Muted Eaves-Bell Pendant (Ám Hưởng Thiềm Linh Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-cinnabar-furnace-gourd": {
+      "name": "Cinnabar Furnace Gourd (Chu Sa Luyện Lô Hồ)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cinnabar Furnace Flash"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-green-dew-herb-satchel": {
+      "name": "Green-Dew Herb Satchel (Thanh Lộ Dược Nang)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Green-Dew Herb Satchel"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-venom-tasters-jade-vial": {
+      "name": "Venom-Taster's Jade Vial (Thường Độc Ngọc Bình)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "dan_doc_resist_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Venom-Taster's Jade Draught"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-nine-turn-brass-pill-box": {
+      "name": "Nine-Turn Brass Pill-Box (Cửu Chuyển Đồng Đan Hạp)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Nine-Turn Brass Cycling"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-ash-sealed-cooling-poultice": {
+      "name": "Ash-Sealed Cooling Poultice (Tàn Hôi Thanh Lương Tán)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 110,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Ash-Sealed Quench Poultice"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-clear-spirit-dew-phial": {
+      "name": "Clear-Spirit Dew Phial (Thanh Thần Lộ Bình)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "than_thuc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Clear-Spirit Dew Calm"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-iron-marrow-bone-balm": {
+      "name": "Iron-Marrow Bone-Setting Balm (Thiết Tủy Tiếp Cốt Cao)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Iron-Marrow Bone Mend"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-smoke-woven-apothecary-belt": {
+      "name": "Smoke-Woven Apothecary Belt (Yên Chức Dược Đới)",
+      "role": "ring",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Smoke-Woven Belt Rush"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s3-d8-pill-fire-tempered-ring": {
+      "name": "Pill-Fire Tempered Ring (Đan Hỏa Thối Luyện Giới)",
+      "role": "ring",
+      "modifiers": [
+        {
+          "key": "refining_success",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 60,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Pill-Fire Temper"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s3-d8-apothecarys-mortar-charm": {
+      "name": "Apothecary's Mortar Charm (Dược Cữu Hộ Phù)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "alchemy_success",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "healing_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Pestle and Mortar Draught"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s3-d8-spirit-dew-trowel": {
+      "name": "Spirit-Dew Trowel (Linh Lộ Dược Xẻng)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "herb_growth_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "healing_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Dew on the Transplanted Root"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s3-d8-cinnabar-brush-rest": {
+      "name": "Cinnabar Brush-Rest (Chu Sa Bút Sơn)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Wet-Cinnabar Stroke"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s3-d8-surveyors-array-compass": {
+      "name": "Surveyor's Array Compass (Kham Dư La Bàn)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 4,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "True-North Anchor Line"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s3-d8-current-riders-mile-boots": {
+      "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "travel_speed_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Tailwind Stride"
+      ],
       "arts": [],
       "art_tags": [],
       "wards": [],
@@ -81199,6 +86187,55 @@
       "common_ward": null
     },
     "con": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "wolf-ring",
+      "common_ward": null
+    },
+    "ban_tinh": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "coin-shot",
+      "common_ward": null
+    },
+    "but_long": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "streak-on-the-stone",
+      "common_ward": null
+    },
+    "quat_so": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "fan-gust",
+      "common_ward": null
+    },
+    "chuong_rong": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "delaying-gong",
+      "common_ward": null
+    },
+    "bua_ren": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "mountain-cleave",
+      "common_ward": null
+    },
+    "keo_cat": {
+      "roles": [
+        "weapon"
+      ],
+      "common_art": "exposing-thread",
+      "common_ward": null
+    },
+    "sao_do": {
       "roles": [
         "weapon"
       ],

@@ -435,7 +435,12 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "blazing-heaven-cut",
+          "unlock_layer": 1
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -708,6 +713,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "sun-stele-verdict",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "corona-lance-of-totality",
           "unlock_layer": 2
         },
@@ -823,6 +832,10 @@
         {
           "ability_id": "pinning-arrow",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "hunters-volley",
+          "unlock_layer": 2
         },
         {
           "ability_id": "nocked-arrow",
@@ -1505,6 +1518,10 @@
           "unlock_layer": 2
         },
         {
+          "ability_id": "blood-ink-edict",
+          "unlock_layer": 3
+        },
+        {
           "ability_id": "hollowing-strike",
           "unlock_layer": 4
         }
@@ -1830,8 +1847,16 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "frost-tomb-seal",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "deep-winter-form",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "frost-sand-needle",
+          "unlock_layer": 3
         },
         {
           "ability_id": "black-ice-glaze",
@@ -2212,6 +2237,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "pack-fang-pounce",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "under-the-wing",
           "unlock_layer": 2
         }
@@ -2365,6 +2394,10 @@
       "abilities": [
         {
           "ability_id": "frost-breath-palm",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "frost-tomb-seal",
           "unlock_layer": 1
         }
       ],
@@ -2899,6 +2932,10 @@
         {
           "ability_id": "warp-and-weft",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "burning-thread",
+          "unlock_layer": 4
         }
       ],
       "seal_clusters": [],
@@ -3028,6 +3065,10 @@
         {
           "ability_id": "mordant-fix",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "tidal-surge-immersion",
+          "unlock_layer": 3
         }
       ],
       "seal_clusters": [],
@@ -3197,6 +3238,10 @@
         {
           "ability_id": "pillar-in-the-current",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
+          "unlock_layer": 1
         }
       ],
       "seal_clusters": [],
@@ -3286,6 +3331,10 @@
         {
           "ability_id": "opened-granary",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "tally-sack-stash",
+          "unlock_layer": 1
         }
       ],
       "seal_clusters": [],
@@ -3329,6 +3378,14 @@
         {
           "ability_id": "unbroken-thread",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "quick-flaw-strike",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "fire-silk-needle",
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -3370,6 +3427,10 @@
       "abilities": [
         {
           "ability_id": "plant-the-seedling",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "tally-sack-stash",
           "unlock_layer": 1
         }
       ],
@@ -3786,10 +3847,11 @@
           ]
         },
         {
-          "key": "attack_pct",
-          "value": 2,
+          "key": "stack_effect_pct",
+          "value": 6,
           "scope": [
-            "moc"
+            "moc",
+            "debuff"
           ]
         }
       ],
@@ -3854,6 +3916,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "pack-fang-pounce",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "cry-in-the-nine-marshes",
           "unlock_layer": 4
         }
@@ -3906,6 +3972,14 @@
         {
           "ability_id": "cut-the-horse",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "quick-flaw-strike",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "ember-quench-blood-sabre",
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -3973,6 +4047,10 @@
         {
           "ability_id": "pay-in-blood",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "ember-quench-blood-sabre",
+          "unlock_layer": 3
         }
       ],
       "seal_clusters": [],
@@ -4084,6 +4162,10 @@
         {
           "ability_id": "borrowed-sleep",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "mind-blanking-ink-curse",
+          "unlock_layer": 3
         }
       ],
       "seal_clusters": [],
@@ -4235,6 +4317,10 @@
         },
         {
           "ability_id": "drink-within-a-breath",
+          "unlock_layer": 3
+        },
+        {
+          "ability_id": "ember-quench-blood-sabre",
           "unlock_layer": 3
         }
       ],
@@ -4570,6 +4656,10 @@
         },
         {
           "ability_id": "full-pool",
+          "unlock_layer": 2
+        },
+        {
+          "ability_id": "oath-sluice-seal",
           "unlock_layer": 2
         },
         {
@@ -5034,6 +5124,10 @@
         {
           "ability_id": "long-oar-stroke",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "tidal-surge-immersion",
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -5905,6 +5999,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "boiling-wake-harpoon",
+          "unlock_layer": 2
+        },
+        {
           "ability_id": "line-on-the-whale",
           "unlock_layer": 3
         }
@@ -6674,11 +6772,11 @@
         },
         {
           "ability_id": "sitting-in-the-snow",
-          "unlock_layer": 2
+          "unlock_layer": 3
         },
         {
           "ability_id": "landing-the-fish",
-          "unlock_layer": 6
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -6717,6 +6815,10 @@
       "abilities": [
         {
           "ability_id": "bar-the-gate",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
           "unlock_layer": 1
         }
       ],
@@ -7162,6 +7264,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "abacus-coin-barrage",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "call-the-debt",
           "unlock_layer": 2
         }
@@ -7393,6 +7499,10 @@
         {
           "ability_id": "ring-the-flaw",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "quick-flaw-strike",
+          "unlock_layer": 1
         }
       ],
       "seal_clusters": [],
@@ -7463,6 +7573,10 @@
       "abilities": [
         {
           "ability_id": "ferryman-step",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "white-sail-sweep",
           "unlock_layer": 1
         }
       ],
@@ -7876,6 +7990,10 @@
         {
           "ability_id": "two-bucket-haul",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "cavalry-lance-charge",
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -7990,6 +8108,10 @@
         {
           "ability_id": "painted-rain",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "mind-blanking-ink-curse",
+          "unlock_layer": 3
         },
         {
           "ability_id": "paper-beam",
@@ -8309,6 +8431,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "roadside-snap-palm",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "trading-the-point",
           "unlock_layer": 2
         },
@@ -8530,6 +8656,10 @@
           "unlock_layer": 2
         },
         {
+          "ability_id": "vermilion-brushstroke",
+          "unlock_layer": 3
+        },
+        {
           "ability_id": "deep-lake-stance",
           "unlock_layer": 4
         }
@@ -8599,6 +8729,10 @@
         {
           "ability_id": "ink-rain",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "vermilion-brushstroke",
+          "unlock_layer": 3
         }
       ],
       "seal_clusters": [],
@@ -8916,6 +9050,10 @@
       "abilities": [
         {
           "ability_id": "noon-guard",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
           "unlock_layer": 1
         }
       ],
@@ -9297,6 +9435,10 @@
         {
           "ability_id": "dawn-clouds-take-the-colour",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "unbroken-shao-note",
+          "unlock_layer": 3
         },
         {
           "ability_id": "remnant-next-movement",
@@ -10528,6 +10670,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "sun-stele-verdict",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "no-crossing-the-line",
           "unlock_layer": 2
         },
@@ -10589,7 +10735,7 @@
           "unlock_layer": 1
         },
         {
-          "ability_id": "coiling-thrust",
+          "ability_id": "cavalry-lance-charge",
           "unlock_layer": 2
         },
         {
@@ -10938,6 +11084,10 @@
         {
           "ability_id": "bell-struck-palm",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "rain-veil-sword-cut",
+          "unlock_layer": 3
         }
       ],
       "seal_clusters": [],
@@ -11092,7 +11242,7 @@
           "unlock_layer": 4
         },
         {
-          "ability_id": "the-chain-carries-it-down",
+          "ability_id": "rain-veil-sword-cut",
           "unlock_layer": 5
         },
         {
@@ -11542,10 +11692,11 @@
           ]
         },
         {
-          "key": "attack_pct",
-          "value": 10,
+          "key": "stack_duration_pct",
+          "value": 14,
           "scope": [
-            "hoa"
+            "hoa",
+            "debuff"
           ]
         },
         {
@@ -11663,6 +11814,10 @@
         {
           "ability_id": "add-a-voice",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "grave-lining-curse",
+          "unlock_layer": 3
         },
         {
           "ability_id": "autumn-comes",
@@ -12456,6 +12611,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "hunters-volley",
+          "unlock_layer": 2
+        },
+        {
           "ability_id": "haul-in",
           "unlock_layer": 4
         }
@@ -12494,6 +12653,10 @@
       "abilities": [
         {
           "ability_id": "hold-the-line",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
           "unlock_layer": 1
         }
       ],
@@ -12881,6 +13044,10 @@
           "unlock_layer": 2
         },
         {
+          "ability_id": "hunters-volley",
+          "unlock_layer": 3
+        },
+        {
           "ability_id": "nocked-arrow",
           "unlock_layer": 4
         }
@@ -12984,6 +13151,10 @@
         {
           "ability_id": "the-leader-first",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "hunters-volley",
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -13067,14 +13238,14 @@
           "scope": []
         },
         {
-          "key": "attack_pct",
+          "key": "art_speed_pct",
           "value": 10,
           "scope": [
             "moc"
           ]
         },
         {
-          "key": "attack_pct",
+          "key": "art_speed_pct",
           "value": 8,
           "scope": [
             "thuy"
@@ -13105,6 +13276,10 @@
         },
         {
           "ability_id": "gathering-wave",
+          "unlock_layer": 3
+        },
+        {
+          "ability_id": "boiling-wake-harpoon",
           "unlock_layer": 3
         },
         {
@@ -13507,6 +13682,10 @@
         {
           "ability_id": "not-counting-the-steps",
           "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
+          "unlock_layer": 1
         }
       ],
       "seal_clusters": [],
@@ -13555,6 +13734,10 @@
       "abilities": [
         {
           "ability_id": "lamp-oil-lance",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "aloud-verse-chime",
           "unlock_layer": 1
         },
         {
@@ -13722,6 +13905,10 @@
         {
           "ability_id": "far-watch",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "canal-skiff-omen",
+          "unlock_layer": 2
         }
       ],
       "seal_clusters": [],
@@ -13808,6 +13995,10 @@
       "abilities": [
         {
           "ability_id": "a-breath-of-road-mist",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "tally-sack-stash",
           "unlock_layer": 1
         }
       ],
@@ -13979,6 +14170,10 @@
       "abilities": [
         {
           "ability_id": "bank-the-kiln-stance",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
           "unlock_layer": 1
         }
       ],
@@ -14262,6 +14457,10 @@
       "abilities": [
         {
           "ability_id": "lighter-than-a-horse",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "roadside-snap-palm",
           "unlock_layer": 1
         }
       ],
@@ -14688,6 +14887,10 @@
           "unlock_layer": 1
         },
         {
+          "ability_id": "mind-blanking-ink-curse",
+          "unlock_layer": 2
+        },
+        {
           "ability_id": "thorn-lullaby",
           "unlock_layer": 3
         },
@@ -15048,6 +15251,10 @@
         {
           "ability_id": "hundred-feather-flurry",
           "unlock_layer": 2
+        },
+        {
+          "ability_id": "cavalry-lance-charge",
+          "unlock_layer": 3
         },
         {
           "ability_id": "three-step-chase",

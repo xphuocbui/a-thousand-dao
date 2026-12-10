@@ -2666,6 +2666,266 @@
     "yq-purple-haze-gourd": {
       "name": "Gourd of the Purple Haze (Tử Yên Hồ Lô)",
       "lore": "Hồ lô đất màu khói Tào Mộ Tử dùng chứa dược thảo hái lúc chạng vạng ở Yên Quang Các từ năm 1150. Thói quen nhấm thử thuốc trực tiếp từ miệng bầu suốt năm mươi năm đã nhuộm đôi môi ông sắc tím nhạt không phai."
+    },
+    "s2a-a1-pear-blossom-frost-veil": {
+      "name": "Lê Hoa Sương Màn",
+      "lore": "Dệt từ lụa hồ tẩy lạnh ướp cánh hoa lê mùa đông, chiếc đạo bào hút lực công kích vào màn sương mỏng lạnh buốt, khiến bàn tay kẻ ra đòn lập tức nhiễm hàn ý."
+    },
+    "s2a-a2-simmer-lid-wood-ward": {
+      "name": "Ôn Lô Mộc Tráo",
+      "lore": "Khâu từ nan gỗ long não ủ kỹ và chỉ thảo mộc của bậc lão y sư, tà áo tỏa làn hơi ấm tựa nắp lò đang riu lửa mỗi khi thi triển mộc pháp hay đốt đan dược."
+    },
+    "s2a-a3-counter-thorns-ward": {
+      "name": "Phản Châm Hộ Chướng",
+      "lore": "Mặt thuẫn viền thép khảm hàng gai ngược rung lên sau từng cú va chạm, dội ngược sát thương về kẻ tấn công và trút phần hồi phục dư thừa thành sóng chấn phản kích."
+    },
+    "s2a-a4-cornerstone-anchor-ward": {
+      "name": "Trấn Cơ Khai Trận",
+      "lore": "Rèn từ mảnh sắt bia ranh nối bằng xích trắc địa, bộ giáp nặng giữ vững thế đứng ngay từ khoảnh khắc khai chiến để các trận pháp khởi động chậm kịp bám rễ."
+    },
+    "s2a-a5-dipper-metal-parry-ward": {
+      "name": "Đẩu Bính Kim Chướng",
+      "lore": "Bảy lớp vảy thép rèn theo vòng cung cán sao Bắc Đẩu gạt lệch mũi đao theo đúng tiết tấu, che chở cho kiếm tu thuần túy mà không làm đứt chuỗi kiếm ý."
+    },
+    "s2a-a6-spirit-parasol-canopy-ward": {
+      "name": "Linh Tán Hoa Cái",
+      "lore": "Lót bằng lụa dầu chắn mưa và nan trúc mảnh, tán hộ tráo này cố tình đón đòn nặng để vỡ tan, tung làn sương lạnh phản công và bật ngược đòn kế tiếp về phía địch."
+    },
+    "s2a-a7-glacier-lock-reserve": {
+      "name": "Băng Phong Tích Khí",
+      "lore": "Miếng ngọc bội băng thanh ngâm trong nước tuyết đầu nguồn, giữ sẵn một phần linh lực dự trữ cho đến lúc nguy cấp để đông cứng nhịp ra chiêu của đối thủ trong tích tắc."
+    },
+    "s2a-a8-hundred-bell-eaves-reserve": {
+      "name": "Bách Chung Thiềm Hưởng",
+      "lore": "Chùm chuông gió mái chùa được lên dây hòa theo hơi thở người đeo, tự động ngân vang đòn thần hồn theo nhịp thi triển và ngưỡng khí huyết mà không phá vỡ khúc nhạc."
+    },
+    "s2a-a9-silence-cadence-robe": {
+      "name": "Tịch Âm Đạo Bào",
+      "lore": "Dệt từ sợi gai mộc ngâm tro thông và nhựa chùa cổ, tay áo rộng của chiếc bào này nuốt trọn tiếng vải khẽ chạm gió. Giới cầm sư giữ khoảng lặng chủ động chuộng mặc nó vì hộ chướng vẫn giữ nguyên khi ngón tay rời khỏi dây đàn."
+    },
+    "s2a-a10-furnace-ash-veil-armour": {
+      "name": "Tôi Hỏa Khí Môn Giáp",
+      "lore": "Rèn từ mảnh xỉ lò tôi lạnh ghép khe thoát hơi đồng hẹp dọc xương quai xanh. Hễ ngọn lửa tự luyện phản phệ vào thân, khe giáp lập tức xì hơi trắng kết thành lớp vỏ tro sương cản đòn."
+    },
+    "s2a-a11-blood-debt-shroud": {
+      "name": "Huyết Trái Hộ Màn",
+      "lore": "Viền gấu bằng chỉ chu sa tẩm muối mặn và cỏ sắt, tấm choàng thẫm màu này hút giữ phần sinh lực trào dư trước khi tan mất. Võ tu biên ải đồn rằng nút thắt cuối cùng trên cổ áo chỉ chịu đứt sau khi chủ nhân giữ lại được một hơi tàn."
+    },
+    "s2a-a12-sun-stele-sanctuary-shield": {
+      "name": "Nhật Ấn Quang Thuẫn",
+      "lore": "Tấm thuẫn đá vôi sáng màu khảm những dòng thệ ước mạ vàng mảnh như sợi tóc chép từ bia giới trên núi. Mọi đòn đánh bật khỏi mặt thuẫn đều hắt ánh nắng chính ngọ, phơi bày sơ hở của kẻ công kích trước ánh nhìn xét xử."
+    },
+    "s2a-a13-grave-omen-veil-robe": {
+      "name": "U Minh Tế Màn Bào",
+      "lore": "May từ lớp sa tang màu than đá dằn những hạt chì khắc thẻ nhỏ nơi cổ tay. Khi màn hộ còn nguyên, nó khiến thần hồn kẻ đánh tới chùng xuống; hễ tấm màn vỡ tan, toàn bộ điềm chú giấu bên trong liền bùng nổ cùng lúc."
+    },
+    "s2a-a14-storm-screen-armour": {
+      "name": "Lôi Màn Điện Chướng Giáp",
+      "lore": "Kết bằng vảy đồng xích dẫn mưa tháo từ mái hiên núi cao, bộ giáp khẽ ngân mỗi khi mây dông kéo tới. Đòn đánh chạm lưới giáp sẽ phóng ngược tia điện chấn lùi kẻ địch mà không hề che lấp điểm yếu vốn có của kinh mạch mong manh."
+    },
+    "s2a-a15-white-sail-wind-veil": {
+      "name": "Bạch Phàm Phong Sa Bào",
+      "lore": "Cắt từ vải buồm giặt nước sông của thuyền nhanh chạy kênh đào, lót thêm nếp lụa sậy mềm nơi sườn áo. Mỗi bước né nghiêng đều lùa gió căng vạt áo, cuộn lại thành lớp màng gió hộ thân trước khi đối thủ kịp xoay người."
+    },
+    "s2c-d1-napping-abbot-tavern-fan": {
+      "name": "Tọa Tùng Trà Phiến",
+      "lore": "Chiếc quạt gấp Vân Khởi Quán vẽ hạc mực vân mẫu mặt trước, mặt sau giấu bức họa Quán chủ Tống Tọa Vân ngủ gật dưới tán tùng. Mỗi nhịp phất cổ tay Mạc Vân Thư đều hóa hạc giấy thành gió hộ thân và hồi lại linh lực."
+    },
+    "s2c-d1-soaring-crimson-vault-sword": {
+      "name": "Hồng Tiêu Phi Kiếm",
+      "lore": "Thanh phi kiếm mảnh trong vỏ son không mang dấu ấn tông môn nào, thoang thoảng hương rượu mai quán bên đường. Lăng Hồng Tiêu vung kiếm nhẹ như gió núi, để từng đường kiếm đỏ rực nhen lên tàn hỏa cháy mãi không tắt suốt cơn cuồng phong."
+    },
+    "s2c-d1-falling-petal-sunset-blade": {
+      "name": "Lạc Anh Hồng Kiếm",
+      "lore": "Thanh tuần kiếm tua đỏ được rèn cho đội tiên phong sơn môn Lạc Hà Tông sau ngày dời từ Cô Vụ Đảo lên núi. Tiêu Lạc Anh đánh ra từng đợt kiếm ánh chiều tà nhen lửa trên lưỡi thép, trong khi hộ thủ cân bằng che chắn vết thương cũ nơi vai trái."
+    },
+    "s2c-d1-dipper-law-starlight-sword": {
+      "name": "Bắc Thần Tinh Hàn Kiếm",
+      "lore": "Thanh phán kiếm đen bạc khắc bảy thước luật Minh Ước của Bắc Thần Điện. Vệ Tinh Hàn chẳng bao giờ vội vã kết án: mỗi nét kiếm tinh quang đều phơi bày sơ hở của đối thủ và củng cố hộ thuẫn canh đêm trước đòn phản kích."
+    },
+    "s2c-d1-black-lacquer-skiff-lantern": {
+      "name": "Ô Tất Chu Đăng",
+      "lore": "Ngọn đèn thuyền sơn mài đen tuyền lắp kính hổ phách mỏng làm dịu sương hoàng hôn trên bến chợ kênh đào. Treo trước mũi thuyền của Yến Thính Đăng, bấc đèn kín gió lóe ánh điềm lành mỗi khi đòn địch trượt qua hộ tráo."
+    },
+    "s2c-d1-hollow-rib-cipher-needles": {
+      "name": "Không Cốt Mật Tán Châm",
+      "lore": "Những mũi ngân châm tôi nước ẩn dọc nan trúc rỗng trong chiếc ô dầu của Thẩm Tịch Vũ cùng mật thư gửi về Thu Trì Thành. Mỗi bước né người dưới tán ô mở rộng đều phóng ra loạt châm lạnh lặng lẽ trước khi kẻ địch kịp thu chiêu."
+    },
+    "s2c-d1-hao-nguyet-silver-mirror": {
+      "name": "Hạo Nguyệt Ngân Kính",
+      "lore": "Chiếc gương bạc vừa lòng bàn tay buộc dải lụa ngọc trai nơi cổ tay chủ nhân Hàm Nguyệt Trang. Ngu Tịch Nguyệt đọc đường đòn trên vành gương rồi xoay triều nguyệt quang phản lại trong một hơi thở, hóa đòn cản và bóng vỡ thành tia lạnh."
+    },
+    "s2c-d1-vermilion-luan-shao-fan": {
+      "name": "Chu Cẩm Loan Phiến",
+      "lore": "Chiếc quạt lụa đỏ lông phượng được gia cố bằng đinh đồng mảnh lấy từ những quả chuông tế nứt của Ngô Đồng Cổ Đình. Trong tay Tô Cẩm Loan, mỗi âm Thiều đều rắc vũ diễm còn từng nhịp phất quạt giữ trọn tiết tấu điệu múa khúc thứ bảy giữa đêm khuya."
+    },
+    "s2c-d2-celadon-steam-bowl": {
+      "name": "Liệt Thanh Từ Oản",
+      "lore": "Chiếc chén trà sứ thanh rạn chân chim mà Bạch Ngưng Lộ mang lên khe hơi ấm phía nam Hàn Giao Chử ba đêm mỗi tháng, đóng băng từng lớp hơi nước sống để chứng minh sương giá có thể bọc giữ hơi ấm chứ không chỉ trốn chạy nó."
+    },
+    "s2c-d2-bitter-pine-flute-pendant": {
+      "name": "Thúy Chỉ Tùng Tiêu Bội",
+      "lore": "Chạm từ ngọc quả thông xanh nhạt, tua rủ nhuốm sắc biếc mờ bởi khói lá thông đắng lúc nửa đêm, chiếc ngọc bội giúp Đỗ Thanh Tiêu biến những khoảng lặng giữa tiếng tiêu thành hơi ấm dịu dàng giữ lửa lò đan."
+    },
+    "s2c-d2-tide-jasper-pearl-spear": {
+      "name": "Triều Dao Lôi Châu Thương",
+      "lore": "Khảm hạt hải châu tụ lôi ngay dưới cổ thương gỗ thiết, ngọn thương của Hạ Triều Dao rạch sấm giữa đầu sóng khắp chín khúc sông—dưới tay cầm vẫn buộc mảnh mái chèo khúc sông thứ tám để không bao giờ bỏ mặc chiếc bè trôi nào trong bão."
+    },
+    "s2c-d2-lingzhi-butterfly-gourd": {
+      "name": "Chi Lộ Thải Điệp Hồ",
+      "lore": "Bình hồ lô thuốc màu nâu tím đánh bóng treo bên tạp dề thảo dược của Hứa Thải Điệp; dưới nút bình giấu hai ngăn chứa thuốc đắng trị kẻ cậy thế và phấn sương ngọt gọi đàn linh điệp dò độc."
+    },
+    "s2c-d2-spirit-peach-censer": {
+      "name": "Thanh Đào Linh Lô",
+      "lore": "Đúc từ đồng xanh tẩm nhựa thông và sương hoa đào suốt ba trăm năm, chiếc đan lô ở Thanh Đào Am của Hứa Thanh Đào chắt lọc từng giọt sinh cơ dư thừa để nuôi hồi linh mạch phương bắc nàng từng lập thệ cứu chữa."
+    },
+    "s2c-d2-brook-clear-abacus": {
+      "name": "Khê Thanh Kim Bàn",
+      "lore": "Chiếc bàn tính đồng ngọc vừa lòng bàn tay đeo bên đai lưng của Kim Ngọc Khê; mỗi tiếng hạt gẩy trong trẻo vừa nhận ra linh ngọc giả trong chớp mắt vừa ghi sổ những phiên đấu giá thầm lặng chuộc lại gia bảo cho dân làng."
+    },
+    "s2c-d2-orchid-sanctuary-bell": {
+      "name": "Thúy Uyển Ngân Linh",
+      "lore": "Đeo cạnh trâm ngọc lan của Lâm Thúy Uyển, chiếc chuông bạc nhỏ không khắc bất kỳ ấn chế ngự nào—chỉ vang lên nhịp núi non mà báo sương và hạc biếc tự nguyện đáp lời."
+    },
+    "s2c-d2-duckweed-lotus-blade": {
+      "name": "Bình Lan Liên Kiếm",
+      "lore": "Thanh đoản kiếm thủy luyện mảnh mai giấu kín trong dải lụa xanh nhạt của Liễu Bình Lan; hai nhịp đầu êm như mưa rơi lá sen, còn làn sóng thứ ba giấu kín lại mượn chính dư ba của kẻ xâm phạm để đoạt mệnh."
+    },
+    "s2c-d2-crimson-oasis-bell": {
+      "name": "Hồng Sa Lục Châu Linh",
+      "lore": "Đánh bóng bởi cát gió Cô Yên Mạc và buộc bên hông Lý Hồng Sa bằng dải lụa đỏ thắm, chiếc chuông đồng gọi linh miêu sa mạc lao xuyên ảo ảnh nắng gắt và dẫn lối về những giếng nước ngọt ẩn dưới cồn cát."
+    },
+    "s2c-d2-wreck-oil-ferry-lantern": {
+      "name": "Trầm Bình Dạ Độ Đăng",
+      "lore": "Đốt thứ dầu vớt từ hũ tàu đắm dưới đáy Thủy Khẩu, chiếc đèn đồng cũ của Ninh Dạ Đăng giấu dưới đế ba thẻ đò cháy dở—kỷ vật của những gia đình nàng từng lặng lẽ đưa qua bến sông mùa đông."
+    },
+    "s2c-d2-glacier-snow-zither": {
+      "name": "Hàn Tất Tuyết Cầm",
+      "lore": "Lớp sơn băng lạnh bọc ngoài bảy dây đàn rèn tuyết, còn lá bùa nới lỏng dưới đáy hộp đàn cho phép Tần Tuyết Cầm gảy những khúc dân ca phương nam ấm áp lúc nửa đêm bên bầu rượu gừng giấu kín."
+    },
+    "s2c-d2-eclipse-bronze-shard": {
+      "name": "Hắc Đồng Nhật Vựng Phiến",
+      "lore": "Mảnh đồng cháy sạm từ trận nhật vựng năm 1196 khi Thẩm Chiếu Ảnh hút lấy một tia u khí phương bắc để che chắn vườn cây đang cháy dưới triền núi; giấu trong tay áo, mảnh đồng hòa ánh chói và bóng tối thành một lưỡi nhật thực sắc lạnh."
+    },
+    "s2c-d2-dusk-marker-blade": {
+      "name": "Thiết Bi Xích Hà Kiếm",
+      "lore": "Mài thành thanh kiếm luyện mảnh từ một tấm bia sắt gỉ của Nhan Tề Phi bị bỏ dưới chân cầu Lạc Hà, lưỡi sắt rỗ vẩy đầy hoa lửa hoàng hôn qua từng chiếc lá phong rơi mỗi lần Triệu Xích Hà tập thức Thất Hà Kiếm."
+    },
+    "s2c-d2-shadow-ledger-brush": {
+      "name": "Kim Mặc Ám Sổ Bút",
+      "lore": "Cây bút vẽ phù mực vàng mảnh như sợi tóc Vương Kim Tri luôn giấu bên cổ tay áo kho báu; chỉ một nét ấn ẩn dưới dấu sáp của kẻ buôn gian, mọi món khoáng giả đều tự lộ vết trước khi búa đấu giá gõ xuống."
+    },
+    "s2c-d10-iron-verdict-seal": {
+      "name": "Thiết Phán Thí Ấn",
+      "lore": "Đúc từ đồng quả cân chuẩn của Ngọc Hành Điện, chiếc ấn vuông nặng khắc dấu kiểm định của La Trọng Tín khiến từng đòn đánh giáng xuống đúng thực lực, chẳng mảy may non cân."
+    },
+    "s2c-d10-iron-verdict-touchstone": {
+      "name": "Thí Kim Hắc Thạch Bội",
+      "lore": "Phiến đá đen nhẵn bóng hằn vết thử bạc mà La Trọng Tín thường gõ nhẹ vào lòng bàn tay mỗi khi thương nhân báo giá, giữ thế đứng vững như đá gốc dưới bàn cân."
+    },
+    "s2c-d10-star-plumb-line": {
+      "name": "Bắc Đẩu Tinh Chùy Ấn",
+      "lore": "Treo trên sợi xích thép bện, chiếc ấn đồng gắn quả rọi này giúp tuần sơn Thiên Xu giáng xuống đạo phán quyết ranh giới thẳng tắp theo trục Bắc Đẩu."
+    },
+    "s2c-d10-star-plumb-jade": {
+      "name": "Chuẩn Trục Kinh Lạc Bội",
+      "lore": "Khắc bảy vạch ngắm mảnh trên ngọc núi nhạt màu, miếng bội giữ nhịp thở người giữ trận luôn đều đặn và kéo dài dấu ấn hệ Kim suốt phiên canh dài."
+    },
+    "s2c-d11-ferry-current-pole": {
+      "name": "Độ Lưu Thiết Mộc Sào",
+      "lore": "Ngâm bùn bãi bồi Lạc Hà nhiều năm rồi bọc mũi sắt có vòng khóa, cây sào dài cắm vững giữa dòng xiết trước khi bật ngược theo con nước."
+    },
+    "s2c-d11-ferry-current-cloak": {
+      "name": "Triều Hoạt Du Y",
+      "lore": "Phết hai lớp dầu trẩu ép lạnh bởi thợ may bến đò, chiếc áo nhẹ của sông chiều gạt sạch nước bắn và làm trượt lưỡi đao khi chủ nhân lướt theo ngọn gió."
+    },
+    "s2c-d11-rain-screen-blade": {
+      "name": "Vũ Màn Thiềm Kiếm",
+      "lore": "Tôi trong nước mưa hứng từ mái đồng Thính Vũ Lâu, thanh kiếm mảnh dẫn tĩnh điện trong màn sương để cả tu sĩ không có lôi căn vẫn chém rách màn mưa."
+    },
+    "s2c-d11-rain-screen-pendant": {
+      "name": "Thiềm Tích Hưởng Ngọc",
+      "lore": "Chạm rỗng như máng nước mái hiên thu nhỏ, miếng ngọc nhạt ngân vang theo nhịp mưa rơi và giữ sắc dấu kiếm hệ Kim giữa hai hồi sấm."
+    },
+    "s2c-d12-sulphur-plume-fan": {
+      "name": "Lưu Hoàng Vũ Phiến",
+      "lore": "Làm từ nan trúc đỏ hong lửa rắc bụi lưu hoàng miệng núi Phượng Minh, mỗi cái phẩy quạt rộng lại cuộn tàn than thành cơn gió tro rực cháy."
+    },
+    "s2c-d12-sulphur-plume-mantle": {
+      "name": "Lưu Duyên Vũ Bào",
+      "lore": "Dệt từ lụa khoáng chịu nhiệt nhuộm màu thổ hoàng miệng khói, chiếc áo bào đỡ sức bật hỏa lò đồng thời giữ ngọn lửa thiêu trên địch không hề nguội tắt."
+    },
+    "s2c-d12-jade-reed-chime": {
+      "name": "Ngọc Sanh Hải Linh",
+      "lore": "Chiếc chuông bến đúc tay gắn lưỡi lam ngọc mảnh bên trong quả lắc, ngân lên nhịp âm thanh thúy lanh lảnh xuyên sương biển Minh Loan trước khi địch kịp áp sát."
+    },
+    "s2c-d12-jade-reed-robe": {
+      "name": "Phong Luật Sanh Y",
+      "lore": "Viền gấu áo bằng hạt sáo bạc rỗng thì thầm trong gió mặn, bộ đạo bào thướt tha của Minh Loan giúp bước chân thêm nhẹ và đẩy lùi tà âm công tâm."
+    },
+    "s2c-d12-hidden-string-pick": {
+      "name": "Tụ Trung Tàng Huyền Giới",
+      "lore": "Đeo sâu trong ống tay áo rộng ngoài tầm mắt giám sát, chiếc nhẫn ngón cái chạm xương bọc bạc khẽ gảy họa âm nối liền mọi nhịp nhạc bị gián đoạn."
+    },
+    "s2c-d12-hidden-string-bell": {
+      "name": "Ám Hưởng Thiềm Linh Bội",
+      "lore": "Lót dải nỉ sẫm để chỉ riêng người gảy nghe thấy dư âm trầm, chiếc chuông đồng nhỏ giữ vững tiết tấu Tàng Huyền trước mọi đòn ngắt nhịp."
+    },
+    "s2c-d14-cinnabar-furnace-gourd": {
+      "name": "Chu Sa Luyện Lô Hồ",
+      "lore": "Nung trong lò đan chu sa cho tới khi vỏ hồ lô kết men đỏ rực như xỉ nóng, chiếc hồ lô nặng tay này biến mỗi viên đan đốt lên thành luồng lửa lò khuếch đại thiêu đốt."
+    },
+    "s2c-d14-green-dew-herb-satchel": {
+      "name": "Thanh Lộ Dược Nang",
+      "lore": "Khâu từ vải gai ngâm sương và lót thân bạc hà nghiền nát, chiếc túi dược giữ hơi thuốc quẩn quanh thân thể rồi gom phần hồi phục dư thừa hóa thành lớp hộ thân bền bỉ."
+    },
+    "s2c-d14-venom-tasters-jade-vial": {
+      "name": "Thường Độc Ngọc Bình",
+      "lore": "Tiện từ khối ngọc xanh đục nhuộm đen nơi miệng nhỏ, chiếc bình nút kín phả khói đan đắng ngắt thành làn sương độc khiến độc tính trong huyết mạch càng thêm sâu."
+    },
+    "s2c-d14-nine-turn-brass-pill-box": {
+      "name": "Cửu Chuyển Đồng Đan Hạp",
+      "lore": "Hộp đồng chín ngăn lớn bằng lòng bàn tay với nắp lò xo bật mở theo đúng nhịp, luân chuyển linh lực mới mẻ trở thẳng vào các chiêu thức đang chờ hồi."
+    },
+    "s2c-d14-ash-sealed-cooling-poultice": {
+      "name": "Tàn Hôi Thanh Lương Tán",
+      "lore": "Nhồi tro lò, lõi rễ tuyết thảo cùng bùn sông mát dưới lớp sáp niêm, gói thuốc đắp này dập tắt tàn lửa ngay khi chạm vào và hạ hỏa cho kinh mạch bỏng rát."
+    },
+    "s2c-d14-clear-spirit-dew-phial": {
+      "name": "Thanh Thần Lộ Bình",
+      "lore": "Đựng sương sen chưng cất luôn mát lạnh ngay cả cạnh lò đan rực lửa; chỉ một giọt đủ định tâm, củng cố thần thức và khiến hộ thân chặn bớt công kích thần hồn."
+    },
+    "s2c-d14-iron-marrow-bone-balm": {
+      "name": "Thiết Tủy Tiếp Cốt Cao",
+      "lore": "Thứ cao nhựa sẫm nấu từ nhựa thiết mộc và tủy đá sông nghiền mịn; hễ gặp hơi ấm khói đan liền đông cứng trên tứ chi bầm dập như lớp giáp rèn."
+    },
+    "s2c-d14-smoke-woven-apothecary-belt": {
+      "name": "Yên Chức Dược Đới",
+      "lore": "Bện từ dây gai tẩm dầu quanh vòng khâu đồng gắn hai vòng giữ đan, đai dược sư quấn làn khói đan đang bốc lên thành lớp hộ chướng linh hoạt và thúc nhanh mọi chiêu tiếp theo."
+    },
+    "s3-d8-pill-fire-tempered-ring": {
+      "name": "Đan Hỏa Thối Luyện Giới",
+      "lore": "Chiếc nhẫn đồng thau ám khói được Tống Thối Kim tôi bảy lượt trong máng than Trấn Sa. Mép nhẫn khía rãnh giữ lại nhịp búa rèn khí, chuyển tay nghề luyện khí vững vàng thành tia lửa hộ thân khi giao đấu."
+    },
+    "s3-d8-apothecarys-mortar-charm": {
+      "name": "Dược Cữu Hộ Phù",
+      "lore": "Mảnh ngọc lục gân mài từ chày giã dược cũ của Kế Chu Sa, xỏ dây gai tẩm sáp đeo trước ngực. Giữa trận đột kích, hương thuốc thoang thoảng vẫn giữ hộ tráo đầy đặn và điều hòa mạch khí."
+    },
+    "s3-d8-spirit-dew-trowel": {
+      "name": "Linh Lộ Dược Xẻng",
+      "lore": "Chiếc xẻng ngọc nhỏ đeo bên hông Điền Phong Niên, lưỡi còn vương sắc xanh qua mười mùa bứng linh căn lúc tảng sáng. Lớp sương nhuận trên lưỡi ngọc giúp khí huyết hồi phục đều đặn trong chiến đấu."
+    },
+    "s3-d8-cinnabar-brush-rest": {
+      "name": "Chu Sa Bút Sơn",
+      "lore": "Ngọn bút sơn ba đỉnh nhuốm đỏ tươi trên sống đá qua bao đêm Trịnh Chu Sa thảo phù vội vã. Đeo bên mình làm bội sức, chu sa còn đọng giúp nét ấn nhanh hơn và bắn tia linh hỏa theo mỗi lần xuất chiêu."
+    },
+    "s3-d8-surveyors-array-compass": {
+      "name": "Kham Dư La Bàn",
+      "lore": "Đĩa la bàn đồng rộng bằng lòng bàn tay của Tất Hành Vụ, khắc hai mươi bốn phương vị đóng cọc trận trong sương núi. Ngay nhịp khai chiến, kim nặng định bắc lập tức dựng tuyến phòng hộ vững chắc."
+    },
+    "s3-d8-current-riders-mile-boots": {
+      "name": "Thừa Lưu Thiên Lý Ngoa",
+      "lore": "Đôi hài da hạc khâu chỉ phong nhạt theo Sở Cửu Tiêu đi sứ khắp dải Cửu Cao. Từng dặm đường nương theo luồng gió hóa thành bộ pháp nhẹ bẫng và nhịp hồi linh lực gọn ghẽ mỗi khi tránh đòn."
     }
   }
 }

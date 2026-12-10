@@ -115866,7 +115866,21 @@
       "name": "Burning Life to Break Through (Thiêu Thọ Phá Cảnh)",
       "area": "var:loi",
       "cluster": 9786,
-      "mods": [],
+      "mods": [
+        {
+          "stat": "breakthrough_chance",
+          "value": 0.4,
+          "w": 2
+        },
+        {
+          "stat": "attack_pct",
+          "value": 4.0,
+          "w": 2,
+          "scope": [
+            "loi"
+          ]
+        }
+      ],
       "cap": 23
     },
     {
@@ -138255,6 +138269,351 @@
       ],
       "effect": "Wood Begets Fire (Mộc Sinh Hỏa)",
       "closes": "arts of Metal (Kim) you slot deal 50 % less"
+    },
+    {
+      "id": 9017,
+      "x": 29.583,
+      "y": -8.588,
+      "kind": "keystone",
+      "name": "Iron Covenant (Thiết Ước Bất Bạo)",
+      "area": "exact",
+      "cluster": 9886,
+      "mods": [
+        {
+          "stat": "block_rating",
+          "value": 50,
+          "w": 20
+        },
+        {
+          "stat": "defense_pct",
+          "value": 30.0,
+          "w": 30
+        }
+      ],
+      "effect": "Iron Covenant (Thiết Ước Bất Bạo)",
+      "closes": "your critical strike chance is 0 % (cannot crit)"
+    },
+    {
+      "id": 9018,
+      "x": 9.191,
+      "y": -51.895,
+      "kind": "keystone",
+      "name": "Ledger of Coin and Debt (Thương Đạo Khế Ước)",
+      "area": "exact",
+      "cluster": 9887,
+      "mods": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "linh_luc_regen_pct",
+          "value": 1.09,
+          "w": 25
+        }
+      ],
+      "effect": "Ledger of Coin and Debt (Thương Đạo Khế Ước)",
+      "closes": "-10 % direct art damage; every 4 s with >= 3 uncollected Debt, interest recoil deals a 0.25 c Soul self-hit"
+    },
+    {
+      "id": 9019,
+      "x": -52.884,
+      "y": -7.775,
+      "kind": "keystone",
+      "name": "Never Drawn Blood (Bất Xuất Huyết Nhận)",
+      "area": "exact",
+      "cluster": 9888,
+      "mods": [
+        {
+          "stat": "ward_efficiency_pct",
+          "value": 20.0,
+          "w": 20
+        },
+        {
+          "stat": "defense_pct",
+          "value": 30.0,
+          "w": 30
+        }
+      ],
+      "effect": "Never Drawn Blood (Bất Xuất Huyết Nhận)",
+      "closes": "during the first 6 s of each fight, direct damage is reduced by 40 % and you cannot critically strike"
+    },
+    {
+      "id": 9020,
+      "x": -43.27,
+      "y": 63.938,
+      "kind": "keystone",
+      "name": "Petrified Heartwood (Hóa Thạch Tâm Mộc)",
+      "area": "exact",
+      "cluster": 9889,
+      "mods": [
+        {
+          "stat": "stack_effect_pct",
+          "value": 15.0,
+          "w": 25
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 15.0,
+          "w": 25
+        }
+      ],
+      "effect": "Petrified Heartwood (Hóa Thạch Tâm Mộc)",
+      "closes": "your debuff stack durations are 15 % shorter"
+    },
+    {
+      "id": 9021,
+      "x": 60.134,
+      "y": -47.99,
+      "kind": "keystone",
+      "name": "One Sword Only (Độc Kiếm Vô Nhị)",
+      "area": "exact",
+      "cluster": 9890,
+      "mods": [
+        {
+          "stat": "attack_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "resist_pen_pct",
+          "value": 10.0,
+          "w": 25
+        }
+      ],
+      "effect": "One Sword Only (Độc Kiếm Vô Nhị)",
+      "closes": "bonuses disable if you do not equip exactly 1 sword (no multi-sword scaling), and your block rating is reduced by 100 (no shields)"
+    },
+    {
+      "id": 9022,
+      "x": 68.153,
+      "y": 23.959,
+      "kind": "keystone",
+      "name": "Keeper of the Shard (Thủ Tàn Bảo)",
+      "area": "exact",
+      "cluster": 9891,
+      "mods": [
+        {
+          "stat": "artifact_power_pct",
+          "value": 20.0,
+          "w": 25
+        },
+        {
+          "stat": "defense_pct",
+          "value": 20.0,
+          "w": 25
+        }
+      ],
+      "effect": "Keeper of the Shard (Thủ Tàn Bảo)",
+      "closes": "full-set artifact bonuses cannot activate"
+    },
+    {
+      "id": 9023,
+      "x": -56.835,
+      "y": 12.497,
+      "kind": "keystone",
+      "name": "Unbroken Measure (Bất Đoạn Tiết Luật)",
+      "area": "exact",
+      "cluster": 9892,
+      "mods": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 20.0,
+          "w": 25
+        },
+        {
+          "stat": "ward_efficiency_pct",
+          "value": 15.0,
+          "w": 25
+        }
+      ],
+      "effect": "Unbroken Measure (Bất Đoạn Tiết Luật)",
+      "closes": "your non-Song active arts deal 20 % less damage"
+    },
+    {
+      "id": 9024,
+      "x": -58.413,
+      "y": 49.811,
+      "kind": "keystone",
+      "name": "Mithridatic Vessel (Bách Độc Bất Xâm)",
+      "area": "exact",
+      "cluster": 9893,
+      "mods": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 20.0,
+          "w": 25
+        },
+        {
+          "stat": "healing_pct",
+          "value": 15.0,
+          "w": 25
+        }
+      ],
+      "effect": "Mithridatic Vessel (Bách Độc Bất Xâm)",
+      "closes": "Poison/Chaos resistance is reduced by 25 and cannot exceed cap"
+    },
+    {
+      "id": 9025,
+      "x": 34.524,
+      "y": -26.936,
+      "kind": "keystone",
+      "name": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn)",
+      "area": "exact",
+      "cluster": 9894,
+      "mods": [
+        {
+          "stat": "defense_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 20.0,
+          "w": 25
+        }
+      ],
+      "effect": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn)",
+      "closes": "disables completely if you have more than 4 active arts"
+    },
+    {
+      "id": 9026,
+      "x": -20.249,
+      "y": -63.744,
+      "kind": "keystone",
+      "name": "Steeped to Saturation (Thấm Thủy Thành Triều)",
+      "area": "exact",
+      "cluster": 9895,
+      "mods": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 30.0,
+          "w": 30
+        },
+        {
+          "stat": "linh_luc_regen_pct",
+          "value": 0.85,
+          "w": 20
+        }
+      ],
+      "effect": "Steeped to Saturation (Thấm Thủy Thành Triều)",
+      "closes": "-25 % health regeneration (`hregen_inc` -25)"
+    },
+    {
+      "id": 9027,
+      "x": -69.204,
+      "y": -30.89,
+      "kind": "keystone",
+      "name": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm)",
+      "area": "exact",
+      "cluster": 9896,
+      "mods": [
+        {
+          "stat": "companion_power_pct",
+          "value": 75.0,
+          "w": 30
+        },
+        {
+          "stat": "companion_health_pct",
+          "value": 75.0,
+          "w": 20
+        }
+      ],
+      "effect": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm)",
+      "closes": "maximum health -15 % (`khi_huyet_pct` -15)"
+    },
+    {
+      "id": 9028,
+      "x": 14.758,
+      "y": -75.904,
+      "kind": "keystone",
+      "name": "Blood-Debt Petrification (Huyết Trái Hóa Thạch)",
+      "area": "exact",
+      "cluster": 9897,
+      "mods": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 50.0,
+          "w": 30
+        },
+        {
+          "stat": "defense_pct",
+          "value": 20.0,
+          "w": 20
+        }
+      ],
+      "effect": "Blood-Debt Petrification (Huyết Trái Hóa Thạch)",
+      "closes": "-20 % direct healing received (`heal_taken` -20)"
+    },
+    {
+      "id": 9029,
+      "x": 20.731,
+      "y": 74.372,
+      "kind": "keystone",
+      "name": "Untaught Root Surge (Tàng Căn Bộc Phát)",
+      "area": "exact",
+      "cluster": 9898,
+      "mods": [
+        {
+          "stat": "attack_pct",
+          "value": 30.0,
+          "w": 30
+        },
+        {
+          "stat": "pierce_pct",
+          "value": 20.0,
+          "w": 20
+        }
+      ],
+      "effect": "Untaught Root Surge (Tàng Căn Bộc Phát)",
+      "closes": "-10 % elemental art speed"
+    },
+    {
+      "id": 9030,
+      "x": 75.151,
+      "y": 15.827,
+      "kind": "keystone",
+      "name": "Gravity of the Mountain (Trọng Sơn Tích Thế)",
+      "area": "exact",
+      "cluster": 9899,
+      "mods": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 50.0,
+          "w": 30
+        },
+        {
+          "stat": "defense_pct",
+          "value": 20.0,
+          "w": 20
+        }
+      ],
+      "effect": "Gravity of the Mountain (Trọng Sơn Tích Thế)",
+      "closes": "art speed -15 % (`art_speed_pct` -15)"
+    },
+    {
+      "id": 9031,
+      "x": 33.386,
+      "y": -45.585,
+      "kind": "keystone",
+      "name": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm)",
+      "area": "exact",
+      "cluster": 9900,
+      "mods": [
+        {
+          "stat": "crit_chance_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "crit_damage_pct",
+          "value": 83.3,
+          "w": 25
+        }
+      ],
+      "effect": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm)",
+      "closes": "-20 % more damage on active art casts"
     }
   ],
   "edges": [
@@ -173929,6 +174288,66 @@
     [
       8992,
       8993
+    ],
+    [
+      1518,
+      9017
+    ],
+    [
+      1746,
+      9018
+    ],
+    [
+      6136,
+      9019
+    ],
+    [
+      518,
+      9020
+    ],
+    [
+      3993,
+      9021
+    ],
+    [
+      3467,
+      9022
+    ],
+    [
+      5708,
+      9023
+    ],
+    [
+      6575,
+      9024
+    ],
+    [
+      1706,
+      9025
+    ],
+    [
+      4944,
+      9026
+    ],
+    [
+      5139,
+      9027
+    ],
+    [
+      4693,
+      9028
+    ],
+    [
+      2073,
+      9029
+    ],
+    [
+      3768,
+      9030
+    ],
+    [
+      3927,
+      9031
     ]
   ]
 }

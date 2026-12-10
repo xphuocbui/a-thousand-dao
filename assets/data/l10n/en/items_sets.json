@@ -666,6 +666,34 @@
     "yq-evening-glow": {
       "name": "Evening Glow",
       "story": "The founder's furnace and gourd, the one carried lit across the steppe, the other stoppered with his swaddling cloth. Tào Mộ Tử holds both."
+    },
+    "s2c-set-iron-verdict": {
+      "name": "Iron-Verdict Regalia",
+      "story": "Forged from Ngọc Hành Hall's standard counterweight bronze and La Trọng Tín's own black assay touchstone. Neither piece allows a shaved measure or a lucky strike: every seal falls with the exact weight written in the ledger."
+    },
+    "s2c-set-thien-xu-star-plumb": {
+      "name": "Thiên Xu Star-Plumb Regalia",
+      "story": "Issued to Thiên Xu Tông's ridge wardens and treaty keepers who align boundary arrays under the Northern Dipper. Sighted along the bronze plumb-bob, every seal and formation locks onto a true meridian axis."
+    },
+    "s2c-set-lac-ha-ferry-current": {
+      "name": "Lạc Hà Ferry-Current Rig",
+      "story": "Ironwood river-pole and tung-oiled dusk raincoat worn by Lạc Hà Tông's channel wardens and ferrymen. Built to lean into crosswinds and slip past shoal eddies without losing a single stroke of headway."
+    },
+    "s2c-set-thinh-vu-rain-screen": {
+      "name": "Thính Vũ Rain-Screen Panoply",
+      "story": "Tempered under the dripping eaves of Thính Vũ Lâu for swordsmen who carry rain-steel without a natural Thunder root. Wet steel draws static out of the mist and turns every rain-veil cut into a crackling arc."
+    },
+    "s2c-set-phuong-minh-sulphur-plume": {
+      "name": "Phượng Minh Sulphur-Plume Regalia",
+      "story": "Feather-ribbed folding fan and brimstone-dyed coat cured over Phượng Minh's fumarole vents. One sweep of the ribs feeds smouldering ash into a roaring vent-flare that refuses to die down."
+    },
+    "s2c-set-minh-loan-jade-reed": {
+      "name": "Minh Loan Jade-Reed Ensemble",
+      "story": "Coastal chime-bell and wind-tuned silk robe from Minh Loan Các's Bell Wharf. Each sung measure rides the sea breeze, disarming hostile intent with a lilting charm while the wearer drifts out of reach."
+    },
+    "s2c-set-hidden-string-zither": {
+      "name": "Hidden-String Zither Set",
+      "story": "A sleeve-hidden silk plectrum ring and a felt-damped bronze eaves-bell tuned by Bách Vong Ngôn to accompany his forbidden zither. Even when stray airs interrupt a Shao movement, the under-strings hold the bar unbroken."
     }
   }
 }

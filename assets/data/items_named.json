@@ -1701,7 +1701,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "meltwater-ice-sword",
+          "name": "Meltwater Ice-Sword (Băng Huyệt Dung Kiếm)",
+          "rule": "Carves a meltwater blade stroke (Ice/Water/Sword damage) laying 2 Ice debuff stacks (6 s). When the foe holds 4 or more Ice debuff stacks, adds a bonus 0.45 c Water strike."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -2389,7 +2395,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Lantern at the Stern"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -2729,7 +2737,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Ninety-Nine Plumes"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -2865,7 +2875,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Highland Felt and Crane Down"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -3461,7 +3473,13 @@
       "effects": [
         "The Drawn Thread"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "fire-silk-needle",
+          "name": "Fire-Silk Reeling Needle (Hỏa Ti Trừu Châm)",
+          "rule": "Draws a glowing thread through the seam: a Fire-Wood needle prick laying 2 Fire debuffs (8 s) and 1 Bleed (4 s). On hit, stitches 1 Wood debuff (6 s), and against a foe carrying 2 or more Fire debuffs flicks a 0.35 c Fire spark."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -3834,7 +3852,13 @@
       "effects": [
         "The Swallow Returns"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "evening-market-fan",
+          "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+          "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -4277,7 +4301,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Stamped on the Solar Term"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -4406,7 +4432,13 @@
       "effects": [
         "Within a Breath"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "ember-quench-blood-sabre",
+          "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+          "rule": "Feeds the sabre's fuller with 6 % of your health: a blazing Fire-Metal slash laying 2 Fire debuffs (8 s) and 2 Bleed (4 s). Below 65 % health it cleaves 1.45x as hard, and a critical hit restores 4 % health."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -4717,7 +4749,18 @@
       "effects": [
         "Draw the Ink"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "blood-ink-writ",
+          "name": "Blood-Ink Writ (Huyết Mặc Phù)",
+          "rule": "Written in your own blood: it costs 8 % of your health on top of its linh lực, and brands the foe with Withering and Stagnation. Every different status on the foe makes your seal arts 4 % stronger, with no limit."
+        },
+        {
+          "id": "blood-ink-edict",
+          "name": "Blood-Ink Edict (Huyết Mặc Thư)",
+          "rule": "Inscribes a crimson edict in your own blood (costs 5 % health): a Dark curse laying 2 Dark debuffs (8 s) and Withering (4 s). While you are below 70 % health, hits 1.35x as hard and restores 3 % health on landing."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -5058,7 +5101,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "ember-quench-blood-sabre",
+          "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+          "rule": "Feeds the sabre's fuller with 6 % of your health: a blazing Fire-Metal slash laying 2 Fire debuffs (8 s) and 2 Bleed (4 s). Below 65 % health it cleaves 1.45x as hard, and a critical hit restores 4 % health."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -5105,7 +5154,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "ember-quench-blood-sabre",
+          "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+          "rule": "Feeds the sabre's fuller with 6 % of your health: a blazing Fire-Metal slash laying 2 Fire debuffs (8 s) and 2 Bleed (4 s). Below 65 % health it cleaves 1.45x as hard, and a critical hit restores 4 % health."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -8026,7 +8081,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "evening-market-fan",
+          "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+          "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -8070,7 +8131,13 @@
       "effects": [
         "The Second Cup Is Poured"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "evening-market-fan",
+          "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+          "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -8388,7 +8455,13 @@
       "effects": [
         "One Stroke"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "mountain-cleave",
+          "name": "Mountain Cleave (Khai Sơn Phủ)",
+          "rule": "The axe comes down once: a slow, heavy Physical hit."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -8475,7 +8548,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Signal of the Spring Flood"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -8784,8 +8859,16 @@
           "scope": []
         }
       ],
-      "effects": [],
-      "arts": [],
+      "effects": [
+        "Salt-Cured Harpoon Line"
+      ],
+      "arts": [
+        {
+          "id": "boiling-wake-harpoon",
+          "name": "Boiling-Wake Harpoon (Phí Lãng Trường Thương)",
+          "rule": "A brine-soaked harpoon thrust laying 2 Water debuffs (8 s). On landing, draws strength from the swell to grant you 1 Wood buff stack (6 s), and if the foe already carries 3 or more Water debuffs deals a 0.4 c Cold surge."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -9004,7 +9087,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Cut in the Rests"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -9563,7 +9648,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Certified in Boxwood"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -10351,7 +10438,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "ferry-anchor-strike",
+          "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+          "rule": "Drives an iron-shod ferry pole downward (Water/Physical damage), gaining 1 Water buff stack (6 s) and knocking the foe Off Guard for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -10396,7 +10489,13 @@
       "effects": [
         "The Boat That Did Not Burn"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "white-sail-sweep",
+          "name": "White-Sail Sweep (Bạch Phàm Lược Lãng)",
+          "rule": "Sweeps a river-wind wake (Water/Wind damage), banking 2 Water buff stacks (6 s) and granting +10 evade rating for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -10789,7 +10888,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "cold-geese-sword",
+          "name": "Breath-Held Cold-Geese Sword (Hàn Nhạn Tức Kiếm)",
+          "rule": "A level frontier sword cut (Earth/Sword damage) granting 1 Earth buff stack (6 s). If you carry Wood debuff stacks or Corpse Rot when it lands, sheds 1 debuff from yourself."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -10913,7 +11018,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "frost-sand-needle",
+          "name": "Frost-Sand Acupoint Needle (Sương Sa Điểm Châm)",
+          "rule": "Releases three weighted acupoint needles in one breath (each rolling its own crit and laying Earth debuffs for 8 s). On landing, chills the meridian with 1 Water debuff (6 s) and grants you 1 Wood buff stack (6 s)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -11013,7 +11124,7 @@
     {
       "id": "lh-evening-glow-brush",
       "name": "Evening-Glow Brush (Vãn Hà Bút)",
-      "base": "cham",
+      "base": "but_long",
       "grade": 2,
       "element": "tho",
       "family": "earth",
@@ -11085,7 +11196,13 @@
       "effects": [
         "Price on the Ribs"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "evening-market-fan",
+          "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+          "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -11331,7 +11448,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "cold-geese-sword",
+          "name": "Breath-Held Cold-Geese Sword (Hàn Nhạn Tức Kiếm)",
+          "rule": "A level frontier sword cut (Earth/Sword damage) granting 1 Earth buff stack (6 s). If you carry Wood debuff stacks or Corpse Rot when it lands, sheds 1 debuff from yourself."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -11378,7 +11501,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Grapnel in the Silt"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -11628,7 +11753,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Autumn Sap Seal"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -11677,7 +11804,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "anchor-drop",
+          "name": "Anchor Drop (Mao Trầm)",
+          "rule": "The anchor drops on its chain: the slowest, heaviest Physical hit of the common arts."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -11690,7 +11823,7 @@
     {
       "id": "lh-scribes-reed-brush",
       "name": "Scribe's Reed Brush (Lô Bút)",
-      "base": "cham",
+      "base": "but_long",
       "grade": 1,
       "element": "moc",
       "family": "wood",
@@ -11710,8 +11843,16 @@
           ]
         }
       ],
-      "effects": [],
-      "arts": [],
+      "effects": [
+        "Reed-Tip Ink Flick"
+      ],
+      "arts": [
+        {
+          "id": "vermilion-brushstroke",
+          "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+          "rule": "One crisp vermilion-and-ink stroke (1.4 c Wood damage, 1 Wood debuff for 8 s) built to be echoed cleanly by Cloud in the Pool. On hit, splashes 1 Water debuff (6 s) and hastens your art speed by 12 % for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -12300,7 +12441,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "oath-sluice-seal",
+          "name": "Oath-Sluice Seal (Khải Cổng Thệ Ấn)",
+          "rule": "Stamps a lock-breaking sluice seal (Water/Seal damage), granting 1 Water buff stack (6 s) and leaving the foe Exposed for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -12853,7 +13000,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Snapped Snare-Wire"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -13277,7 +13426,13 @@
       "effects": [
         "Needle of Mending"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "frost-sand-needle",
+          "name": "Frost-Sand Acupoint Needle (Sương Sa Điểm Châm)",
+          "rule": "Releases three weighted acupoint needles in one breath (each rolling its own crit and laying Earth debuffs for 8 s). On landing, chills the meridian with 1 Water debuff (6 s) and grants you 1 Wood buff stack (6 s)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -14975,7 +15130,13 @@
       "effects": [
         "Heavy Keel"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "tidal-surge-immersion",
+          "name": "Tidal Surge Immersion (Triều Dũng Tẩm Đỉnh)",
+          "rule": "Spends 14% of maximum spiritual Qi to flood the field in a heavy Water surge, laying 2 Water debuff stacks (6 s). Cast above 60% Qi, deals 35% more damage and lays 3 Water debuff stacks instead."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -15503,7 +15664,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Hairline Bronze Toll"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -16089,7 +16252,7 @@
     {
       "id": "np-dawn-cloud-brush",
       "name": "Dawn Cloud Brush (Triêu Vân Bút)",
-      "base": "cham",
+      "base": "but_long",
       "grade": 3,
       "element": "moc",
       "family": "wood",
@@ -16471,7 +16634,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Three Rolls on the Shore"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -16593,17 +16758,15 @@
     {
       "id": "nv-cloud-washing-brush",
       "name": "Cloud-Washing Brush (Tẩy Vân Bút)",
-      "base": "cham",
+      "base": "but_long",
       "grade": 3,
       "element": "thuy",
       "family": "water",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 16,
-          "scope": [
-            "thuy"
-          ]
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
         },
         {
           "key": "art_speed_pct",
@@ -16627,7 +16790,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "vermilion-brushstroke",
+          "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+          "rule": "One crisp vermilion-and-ink stroke (1.4 c Wood damage, 1 Wood debuff for 8 s) built to be echoed cleanly by Cloud in the Pool. On hit, splashes 1 Water debuff (6 s) and hastens your art speed by 12 % for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -16640,7 +16809,7 @@
     {
       "id": "nv-mothers-portrait-brush",
       "name": "Mother's Portrait Brush (Mẫu Họa Bút)",
-      "base": "cham",
+      "base": "but_long",
       "grade": 2,
       "element": "thuy",
       "family": "water",
@@ -16664,7 +16833,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "vermilion-brushstroke",
+          "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+          "rule": "One crisp vermilion-and-ink stroke (1.4 c Wood damage, 1 Wood debuff for 8 s) built to be echoed cleanly by Cloud in the Pool. On hit, splashes 1 Water debuff (6 s) and hastens your art speed by 12 % for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -16795,7 +16970,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Checked in the Glass"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -17508,7 +17685,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "unbroken-shao-note",
+          "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
+          "rule": "A resonant Shao bell-and-string passage (1.65 c Fire hit plus 3 % soul damage) written into the Remnant Score so it never breaks the movement sequence. On landing, restores 3 % linh lực and hastens your art speed by 12 % for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -17812,8 +17995,16 @@
           ]
         }
       ],
-      "effects": [],
-      "arts": [],
+      "effects": [
+        "Rain-Chain Grounding"
+      ],
+      "arts": [
+        {
+          "id": "rain-veil-sword-cut",
+          "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+          "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -19307,7 +19498,7 @@
     {
       "id": "st-lantern-maker-brush",
       "name": "Lantern-Maker's Brush (Đăng Tượng Bút)",
-      "base": "cham",
+      "base": "but_long",
       "grade": 2,
       "element": "moc",
       "family": "wood",
@@ -19425,7 +19616,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Old Abbey Cadence"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -19985,9 +20178,7 @@
         {
           "key": "attack_pct",
           "value": 12,
-          "scope": [
-            "moc"
-          ]
+          "scope": []
         },
         {
           "key": "pierce_pct",
@@ -20001,7 +20192,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "cold-geese-sword",
+          "name": "Breath-Held Cold-Geese Sword (Hàn Nhạn Tức Kiếm)",
+          "rule": "A level frontier sword cut (Earth/Sword damage) granting 1 Earth buff stack (6 s). If you carry Wood debuff stacks or Corpse Rot when it lands, sheds 1 debuff from yourself."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -20357,8 +20554,8 @@
       "family": "wood",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 18,
+          "key": "art_speed_pct",
+          "value": 12,
           "scope": [
             "moc"
           ]
@@ -20778,11 +20975,9 @@
       "family": "wood",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 22,
-          "scope": [
-            "moc"
-          ]
+          "key": "healing_pct",
+          "value": 16,
+          "scope": []
         },
         {
           "key": "art_speed_pct",
@@ -21145,7 +21340,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Tally-Stitched Felt"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -22332,7 +22529,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "grave-lining-curse",
+          "name": "Grave-Lining Soul Chant (Khâm Hồn Mộ Chú)",
+          "rule": "A low grave-side dirge that strikes both body and soul (4 % soul damage) and brands the foe with Withering (4 s). Whenever it lands on a foe already carrying Withering, echoes a second 0.45 c force strike."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -22407,7 +22610,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Frost Around the Nine Mounds"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -22549,7 +22754,7 @@
     {
       "id": "ts-quench-hammer",
       "name": "Quenching Hammer (Thối Kim Chùy)",
-      "base": "an",
+      "base": "bua_ren",
       "grade": 3,
       "element": "kim",
       "family": "metal",
@@ -22582,7 +22787,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Flick Off the Red Scale"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -22711,7 +22918,13 @@
       "effects": [
         "The Pack Turns"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "hunters-volley",
+          "name": "Hunter's Volley (Liệp Ưng Liên Tiễn)",
+          "rule": "Looses three rapid iron-tipped arrows in a staggered volley (each rolling crit independently and inflicting Bleed for 4 s). Casting grants +12 evade for 2 s, and landing builds 1 Coil counter to feed drawn-bow finishers."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -23163,11 +23376,9 @@
       "family": "wood",
       "modifiers": [
         {
-          "key": "attack_pct",
-          "value": 18,
-          "scope": [
-            "moc"
-          ]
+          "key": "healing_pct",
+          "value": 16,
+          "scope": []
         },
         {
           "key": "stack_effect_pct",
@@ -23622,7 +23833,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "fire-silk-needle",
+          "name": "Fire-Silk Reeling Needle (Hỏa Ti Trừu Châm)",
+          "rule": "Draws a glowing thread through the seam: a Fire-Wood needle prick laying 2 Fire debuffs (8 s) and 1 Bleed (4 s). On hit, stitches 1 Wood debuff (6 s), and against a foe carrying 2 or more Fire debuffs flicks a 0.35 c Fire spark."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -23725,7 +23942,7 @@
     {
       "id": "tv-punt-pole",
       "name": "Evening Punt-Pole (Vãn Chu Cao)",
-      "base": "mao",
+      "base": "sao_do",
       "grade": 2,
       "element": "moc",
       "family": "wood",
@@ -23754,7 +23971,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "ferry-anchor-strike",
+          "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+          "rule": "Drives an iron-shod ferry pole downward (Water/Physical damage), gaining 1 Water buff stack (6 s) and knocking the foe Off Guard for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -24298,7 +24521,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "rain-veil-sword-cut",
+          "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+          "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -24923,7 +25152,7 @@
     {
       "id": "tvl-night-market-abacus",
       "name": "Abacus of the Night Market (Dạ Thị Toán Bàn)",
-      "base": "tien_tieu",
+      "base": "ban_tinh",
       "grade": 3,
       "element": "kim",
       "family": "metal",
@@ -24951,8 +25180,16 @@
           "scope": []
         }
       ],
-      "effects": [],
-      "arts": [],
+      "effects": [
+        "Tapping the Raw Stone"
+      ],
+      "arts": [
+        {
+          "id": "abacus-coin-barrage",
+          "name": "Abacus Coin Barrage (Bàn Toán Liên Châu)",
+          "rule": "Flicks three rapid brass tally coins (Metal/Physical hits that each enter +1 credit on Balance the Books) and hires a Night-Market blade-hand for 8 s (0.35 c Physical strike every 2 s)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -25065,7 +25302,7 @@
     {
       "id": "tvl-snuffing-shears",
       "name": "Wick Shears of the Vaults (Hồn Khố Tiễn)",
-      "base": "cham",
+      "base": "keo_cat",
       "grade": 3,
       "element": "",
       "family": "soul-song-seal",
@@ -25096,7 +25333,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "vault-shears-snip",
+          "name": "Vault-Shears Snip (Khố Tiễn Đoạn Tâm)",
+          "rule": "Snips the foe's lamp-wick with ember-heated vault shears (hybrid Fire and Soul damage), laying 1 Fire debuff stack (6 s) and 1 Slackened Soul stack (3 s)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -25161,7 +25404,7 @@
     {
       "id": "tvl-storm-forge-hammer",
       "name": "Storm-Forge Hammer (Lôi Lô Chùy)",
-      "base": "phu",
+      "base": "bua_ren",
       "grade": 3,
       "element": "kim",
       "family": "metal",
@@ -25193,7 +25436,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Anvil Before the Squall"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -26108,8 +26353,16 @@
           "scope": []
         }
       ],
-      "effects": [],
-      "arts": [],
+      "effects": [
+        "Three Silk Strings Beneath"
+      ],
+      "arts": [
+        {
+          "id": "unbroken-shao-note",
+          "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
+          "rule": "A resonant Shao bell-and-string passage (1.65 c Fire hit plus 3 % soul damage) written into the Remnant Score so it never breaks the movement sequence. On landing, restores 3 % linh lực and hastens your art speed by 12 % for 3 s."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -26328,7 +26581,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Gray Barrow Dust"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -26374,7 +26629,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "evening-market-fan",
+          "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+          "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5)."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -26430,7 +26691,13 @@
       "effects": [
         "The Called Blow"
       ],
-      "arts": [],
+      "arts": [
+        {
+          "id": "cavalry-lance-charge",
+          "name": "Cavalry Lance Charge (Thiết Kỵ Trường Thương)",
+          "rule": "A full-gallop Metal spear charge laying 2 Metal debuffs (8 s) and Off-Guard (2 s). Each cast builds 1 Charge Momentum (up to 4, 8 s) and grants +10 % art speed for 3 s; at 2 Momentum it hits 1.35x as hard, and at 4 Momentum 1.65x."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -26484,7 +26751,13 @@
         }
       ],
       "effects": [],
-      "arts": [],
+      "arts": [
+        {
+          "id": "sun-stele-verdict",
+          "name": "Radiant Sun-Stele Verdict (Nhật Bi Minh Ấn)",
+          "rule": "Casts a gilded sunlight decree off a boundary stele (Light/Metal/Seal damage), leaving the foe Exposed for 4 s and raising 1 Earth buff stack (6 s) on hit."
+        }
+      ],
       "wards": [],
       "reserve_arts": [],
       "sources": [
@@ -27091,7 +27364,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Mica Held to the Light"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -27423,7 +27698,9 @@
           "scope": []
         }
       ],
-      "effects": [],
+      "effects": [
+        "Unlit Wick Beside the Kettle"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -30334,7 +30611,9 @@
           ]
         }
       ],
-      "effects": [],
+      "effects": [
+        "Sharp-Scented Dusk Sprig"
+      ],
       "arts": [],
       "wards": [],
       "reserve_arts": [],
@@ -30512,6 +30791,3111 @@
       ],
       "holder": "han_tu_nguu",
       "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2a-a1-pear-blossom-frost-veil",
+      "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 140,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Pear-Blossom Frost Veil"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a1-pear-blossom-ward",
+          "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+          "rule": "Drain ward: absorbs incoming blows across all damage types while seeding Chill onto attackers and replenishing your frost veil."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a2-simmer-lid-wood-ward",
+      "name": "Simmer-Lid Wood & Alchemy Ward (Ôn Lô Mộc Tráo)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "cast_ward_duration_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Simmer-Lid Ward"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a2-simmer-lid-cast-ward",
+          "name": "Simmer-Lid Canopy (Ôn Lô Mộc Tráo)",
+          "rule": "Cast ward: raises a simmering herb-steam barrier every 4 s; Wood casts, burned pills, and capped overhealing (up to 6 times per fight) reinforce your body shield and grant Wood buff stacks."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a3-counter-thorns-ward",
+      "name": "Reactive Counter-Thorns & Overheal-Reflect Ward (Phản Châm Hộ Chướng)",
+      "base": "thuan",
+      "grade": 3,
+      "element": "",
+      "family": "body",
+      "modifiers": [
+        {
+          "key": "block_rating",
+          "value": 22,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Counter-Thorns Reflection"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a3-counter-thorns-shell",
+          "name": "Counter-Thorns Barrier (Phản Châm Chướng)",
+          "rule": "Per-hit ward: blunts each incoming blow for a small spirit-energy outlay while returning thorny damage on hits, counter-striking on blocks, and venting banked overheal wrath."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest"
+      ]
+    },
+    {
+      "id": "s2a-a4-cornerstone-anchor-ward",
+      "name": "Cornerstone Anchor & Earth Formation Ward (Trấn Cơ Khai Trận)",
+      "base": "giap",
+      "grade": 3,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 16,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cornerstone Anchor"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a4-cornerstone-reserved-ward",
+          "name": "Cornerstone Formation Ward (Trấn Cơ Trận Chướng)",
+          "rule": "Reserved ward: active from the opening instant of combat, anchoring slow formations with a reserved barrier and block."
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a4-cornerstone-anchor-reserve",
+          "name": "Cornerstone Anchor Reserve (Trấn Cơ Trữ Thế)",
+          "rule": "While reserved, your body shields are 12 % stronger and your defense is 8 % higher, steadying slow formations from t = 0.",
+          "reserve": 0.06
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a5-dipper-metal-parry-ward",
+      "name": "Dipper-Metal & Sword-Parry Ward (Đẩu Bính Kim Chướng)",
+      "base": "giap",
+      "grade": 3,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Dipper-Handle Parry"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a5-dipper-parry-ward",
+          "name": "Dipper-Handle Parry Shell (Đẩu Bính Kim Chướng)",
+          "rule": "Cast ward: defends Metal and Sword cultivators without adding non-sword active arts or resetting Dipper streaks; sword casts and blocks feed Metal stacks and counter-cuts."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a6-spirit-parasol-canopy-ward",
+      "name": "Spirit-Parasol Canopy & Water-Tide Ward (Linh Tán Hoa Cái)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 11,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 130,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Spirit-Parasol Canopy"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a6-spirit-parasol-canopy",
+          "name": "Spirit-Parasol Canopy (Linh Tán Hoa Cái)",
+          "rule": "Cast ward: weaves a breakable rain-canopy shield every 4 s; when the canopy shatters, it releases a Cold counter-pulse, grants Water stacks, and banks a Mirror-Mist reflection charge."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest"
+      ]
+    },
+    {
+      "id": "s2a-a7-glacier-lock-reserve",
+      "name": "Glacier-Lock & Frozen-Tide Reserve Art (Băng Phong Tích Khí)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Glacier-Lock Reserve"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a7-glacier-lock-aura",
+          "name": "Glacier-Lock Reserve (Băng Phong Tích Khí)",
+          "rule": "While reserved, your body shields are 14 % stronger and you resist 120 points more Cold and 80 points more Physical damage; once per fight when struck at or below 45 % health, freezes the foe's clock and raises a glacial barrier.",
+          "reserve": 0.12
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a8-hundred-bell-eaves-reserve",
+      "name": "Hundred-Bell Eaves & Soul-Cadence Reserve Art (Bách Chung Thiềm Hưởng)",
+      "base": "chuong",
+      "grade": 3,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Hundred-Bell Cadence"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a8-hundred-bell-cadence",
+          "name": "Hundred-Bell Cadence (Bách Chung Thiềm Hưởng)",
+          "rule": "While reserved, your soul resistance increases by 12 %, your divine sense grows by 6 %, and your status resistance rises by 10 %; eaves bells toll automatically at cast and health milestones without interrupting musical cadences.",
+          "reserve": 0.12
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a9-silence-cadence-robe",
+      "name": "Silence-Cadence Robe (Tịch Âm Đạo Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "soul_res_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Silence-Cadence Guard"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a9-silence-ward",
+          "name": "Rest-as-Charge Silence Ward (Tịch Âm Hộ Chướng)",
+          "rule": "A continuous soul-damped drain ward (285 Force resistance, 0.31 drain) that stays raised through voluntary Held Rest."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a10-furnace-ash-veil-armour",
+      "name": "Furnace Ash-Veil Mail (Tôi Hỏa Khí Môn Giáp)",
+      "base": "giap",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Quench-Steam Vent"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a10-furnace-ash-veil",
+          "name": "Furnace Ash-Veil (Tôi Hỏa Khí Môn)",
+          "rule": "Raises a cast ash-and-steam shield (14 % of maximum health, 4 s cooldown, 3 s duration) that vents furnace recoil into fresh shielding."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a11-blood-debt-shroud",
+      "name": "Blood-Debt Shroud Mantle (Huyết Trái Hộ Màn)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "",
+      "family": "body",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "leech_health_pct",
+          "value": 25,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "healing_taken_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Blood-Debt Last Breath"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a11-blood-ward",
+          "name": "Blood-Debt Ward (Huyết Trái Chướng)",
+          "rule": "Raises a cast crimson shield (13 % of maximum health, 4 s cooldown, 3 s duration) fed by blood-debt overflow."
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a11-last-breath-reserve",
+          "name": "Last-Breath Reserve (Tàn Tức Cự Tử)",
+          "rule": "While reserved, your body shields are 10 % stronger and healing taken is 10 % higher, keeping your once-per-fight 1-health death refusal ready.",
+          "reserve": 0.1
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a12-sun-stele-sanctuary-shield",
+      "name": "Sun-Stele Sanctuary Shield (Nhật Ấn Quang Thuẫn)",
+      "base": "thuan",
+      "grade": 3,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 100,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Radiant Oath Verdict"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a12-sun-stele-ward",
+          "name": "Radiant Sun-Stele Ward (Nhật Ấn Quang Chướng)",
+          "rule": "Raises a cast sanctuary shield (14.5 % of maximum health, 4 s cooldown, 3 s duration) inscribed with radiant covenant seals."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a13-grave-omen-veil-robe",
+      "name": "Grave-Veil Omen Robe (U Minh Tế Màn Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "curse_effect_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Grave-Omen Detonation"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a13-grave-omen-veil",
+          "name": "Grave-Veil Omen Ward (U Minh Tế Màn)",
+          "rule": "Raises a cast grave-veil shield (13.5 % of maximum health, 4 s cooldown, 3 s duration) that hexes attackers and detonates dark omens when shattered."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a14-storm-screen-armour",
+      "name": "Storm-Screen Lightning Mail (Lôi Màn Điện Chướng Giáp)",
+      "base": "giap",
+      "grade": 3,
+      "element": "loi",
+      "family": "thunder",
+      "modifiers": [
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 12,
+          "scope": [
+            "loi",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [
+        "Lightning-Arc Discharge"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a14-storm-screen-ward",
+          "name": "Storm-Screen Thunder Ward (Lôi Màn Điện Chướng)",
+          "rule": "A per-hit storm screen (125 all-damage resistance, 0.0098 linh lực per hit) that arcs thunder stacks back at attackers."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a15-white-sail-wind-veil",
+      "name": "White-Sail Wind-Veil Robe (Bạch Phàm Phong Sa Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "phong",
+      "family": "wind",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": [
+            "escape"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "White-Sail Slipstream"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a15-white-sail-ward",
+          "name": "White-Sail Veil Ward (Bạch Phàm Phong Màn)",
+          "rule": "Raises a light cast wind-veil shield (12 % of maximum health, 4 s cooldown, 3 s duration) that restores itself on evades."
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a15-wind-escape-tempo",
+          "name": "Wind Escape-Tempo Reserve (Phong Tốc Trữ Khí)",
+          "rule": "While reserved, you gain +6 % evade and +6 % escape evade, keeping wind-borne disengagement and tempo ready.",
+          "reserve": 0.08
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d1-napping-abbot-tavern-fan",
+      "name": "Napping-Abbot Tavern Fan (Tọa Tùng Trà Phiến)",
+      "base": "quat_so",
+      "grade": 3,
+      "element": "phong",
+      "family": "wind",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 18,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cloud-Crane Ink Gust"
+      ],
+      "arts": [
+        {
+          "id": "wind-fanning-gust",
+          "name": "Fanning Gust (Quạt Phong Trận)",
+          "rule": "One sweep of the fan: a quick Wind hit that gives you 2 Wind buff stacks for 6 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "mac_van_thu",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-soaring-crimson-vault-sword",
+      "name": "Soaring Crimson-Vault Sword (Hồng Tiêu Phi Kiếm)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 10,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 36,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_on_crit_pct",
+          "value": 1.2,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Laughing Above Three Regions"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "lang_hong_tieu",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-falling-petal-sunset-blade",
+      "name": "Falling-Petal Sunset Blade (Lạc Anh Hồng Kiếm)",
+      "base": "phi_kiem",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 16,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 18,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Crimson-Sash Dusk Edge"
+      ],
+      "arts": [
+        {
+          "id": "blazing-heaven-cut",
+          "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+          "rule": "Draws a wind-fanned crimson arc (Fire/Sword damage) and lays 2 Fire debuff stacks for 6 s. Against a foe carrying 4 or more Fire debuff stacks, flares for 35% more damage and lays 3 Fire debuff stacks instead."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "tieu_lac_anh",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-dipper-law-starlight-sword",
+      "name": "Dipper-Law Starlight Sword (Bắc Thần Tinh Hàn Kiếm)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "kim",
+      "family": "sword",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 22,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 40,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "pierce_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Clear as Starlight"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "ve_tinh_han",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-black-lacquer-skiff-lantern",
+      "name": "Black-Lacquer Skiff Lantern (Ô Tất Chu Đăng)",
+      "base": "dang",
+      "grade": 2,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Twilight Canal Omen"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "yen_thinh_dang",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-hollow-rib-cipher-needles",
+      "name": "Hollow-Rib Cipher Needles (Không Cốt Mật Tán Châm)",
+      "base": "cham",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 15,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Hushed Rain Rib-Volley"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "tham_tich_vu",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-hao-nguyet-silver-mirror",
+      "name": "Hạo Nguyệt Silver Moon-Mirror (Hạo Nguyệt Ngân Kính)",
+      "base": "kinh",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 16,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Moon-Tide Single-Breath Pivot"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "ngu_tich_nguyet",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-vermilion-luan-shao-fan",
+      "name": "Vermilion Brocade-Luan Fan (Chu Cẩm Loan Phiến)",
+      "base": "phien",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 16,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Seventh-Turn Ash-Terrace Cadence"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "to_cam_loan",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-celadon-steam-bowl",
+      "name": "Cracked Celadon Steam-Bowl (Liệt Thanh Từ Oản)",
+      "base": "huong_lo",
+      "grade": 1,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 6,
+          "scope": [
+            "cold"
+          ]
+        },
+        {
+          "key": "resist_pct",
+          "value": 55,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "bang",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [
+        "Celadon Steam-Seal"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "bach_ngung_lo",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-bitter-pine-flute-pendant",
+      "name": "Emerald-Tipped Pine-Flute Pendant (Thúy Chỉ Tùng Tiêu Bội)",
+      "base": "ngoc_boi",
+      "grade": 1,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Quiet Pause Between Notes"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "do_thanh_tieu",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-tide-jasper-pearl-spear",
+      "name": "Tide-Jasper Storm-Pearl Spear (Triều Dao Lôi Châu Thương)",
+      "base": "thuong",
+      "grade": 3,
+      "element": "loi",
+      "family": "thunder",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "thuy",
+            "buff"
+          ]
+        },
+        {
+          "key": "resist_pct",
+          "value": 90,
+          "scope": [
+            "lightning"
+          ]
+        }
+      ],
+      "effects": [
+        "Typhoon Pearl-Spear Crest"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "ha_trieu_dao",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-lingzhi-butterfly-gourd",
+      "name": "Lingzhi-Dew Butterfly Gourd (Chi Lộ Thải Điệp Hồ)",
+      "base": "ho_lo",
+      "grade": 2,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "dan_doc_resist_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "moc",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Spirit-Butterfly Bitter Tonic"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "hua_thai_diep",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-spirit-peach-censer",
+      "name": "Spirit-Peach Cloister Elixir Censer (Thanh Đào Linh Lô)",
+      "base": "huong_lo",
+      "grade": 4,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 16,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 22,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Three-Hundred-Year Peach Sap"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "hua_thanh_dao",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-brook-clear-abacus",
+      "name": "Brook-Clear Golden Abacus (Khê Thanh Kim Bàn)",
+      "base": "ban_tinh",
+      "grade": 2,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "metal"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "metal"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        },
+        {
+          "key": "khi_van",
+          "value": 4,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Sold to the Highest Bid"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "kim_ngoc_khe",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-orchid-sanctuary-bell",
+      "name": "Jade-Orchid Sanctuary Silver Bell (Thúy Uyển Ngân Linh)",
+      "base": "chuong",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "companion_power_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "companion_speed_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "wood"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "moc",
+            "buff"
+          ]
+        }
+      ],
+      "effects": [
+        "Uncollared Mist-Leopard Bell"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "lam_thuy_uyen",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-duckweed-lotus-blade",
+      "name": "Duckweed-Ripple Lotus Blade (Bình Lan Liên Kiếm)",
+      "base": "phi_kiem",
+      "grade": 2,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "water"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Hidden Third-Ripple Current"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "lieu_binh_lan",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-crimson-oasis-bell",
+      "name": "Crimson-Scarf Oasis Bronze Bell (Hồng Sa Lục Châu Linh)",
+      "base": "chuong",
+      "grade": 2,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "companion_power_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "companion_speed_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": [
+            "physical"
+          ]
+        }
+      ],
+      "effects": [
+        "Oasis Pack & Mirage Bell"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "ly_hong_sa",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-wreck-oil-ferry-lantern",
+      "name": "Wreck-Oil Night-Ferry Lantern (Trầm Bình Dạ Độ Đăng)",
+      "base": "dang",
+      "grade": 1,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "ward_efficiency_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "x_soul",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Wreck-Oil & Three Charred Tallies"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "ninh_da_dang",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-glacier-snow-zither",
+      "name": "Cold-Lacquer Seven-String Snow Zither (Hàn Tất Tuyết Cầm)",
+      "base": "cam",
+      "grade": 3,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "cold"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "bang",
+            "debuff"
+          ]
+        },
+        {
+          "key": "x_soul",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Warm-Tuned Glacier Seven-String"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "tan_tuyet_cam",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-eclipse-bronze-shard",
+      "name": "Blackened Bronze Eclipse Shard (Hắc Đồng Nhật Vựng Phiến)",
+      "base": "ngoc_boi",
+      "grade": 2,
+      "element": "kim",
+      "family": "force-chaos",
+      "modifiers": [
+        {
+          "key": "crit_chance_pct",
+          "value": 7,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 18,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Corona-Rim Orchard Shard"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "tham_chieu_anh",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-dusk-marker-blade",
+      "name": "Smelting-Terrace Rusted Marker-Blade (Thiết Bi Xích Hà Kiếm)",
+      "base": "phi_kiem",
+      "grade": 1,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 7,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 5,
+          "scope": [
+            "quick"
+          ]
+        }
+      ],
+      "effects": [
+        "Sparks Struck in Cold Ash"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "trieu_xich_ha",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-shadow-ledger-brush",
+      "name": "Golden-Ink Shadow-Ledger Brush (Kim Mặc Ám Sổ Bút)",
+      "base": "but_long",
+      "grade": 1,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 6,
+          "scope": [
+            "metal"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Shadow-Ledger Hairline Wax-Seal"
+      ],
+      "arts": [
+        {
+          "id": "gold-buys-the-blow",
+          "name": "Gold Buys the Blow (Kim Mãi Kích)",
+          "rule": "A weighted Earth coin strike (1.4 c, 2 Earth stacks for 6 s) that refills 15 % of your body shield bar."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "event",
+        "quest"
+      ],
+      "holder": "vuong_kim_tri",
+      "unique": true
+    },
+    {
+      "id": "s2c-d10-iron-verdict-seal",
+      "name": "Iron-Verdict Assay Seal (Thiết Phán Thí Ấn)",
+      "base": "an",
+      "grade": 4,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "tho"
+          ]
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "pierce_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unshaved Weight"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "la_trung_tin",
+      "unique": true
+    },
+    {
+      "id": "s2c-d10-iron-verdict-touchstone",
+      "name": "Assay Elder's Black Touchstone (Thí Kim Hắc Thạch Bội)",
+      "base": "ngoc_boi",
+      "grade": 4,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 15,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "la_trung_tin",
+      "unique": true
+    },
+    {
+      "id": "s2c-d10-star-plumb-line",
+      "name": "Dipper Star-Plumb Seal (Bắc Đẩu Tinh Chùy Ấn)",
+      "base": "an",
+      "grade": 3,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "sun-stele-verdict",
+          "name": "Radiant Sun-Stele Verdict (Nhật Bi Minh Ấn)",
+          "rule": "Casts a gilded sunlight decree off a boundary stele (Light/Metal/Seal damage), leaving the foe Exposed for 4 s and raising 1 Earth buff stack (6 s) on hit."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d10-star-plumb-jade",
+      "name": "Plumb-Axis Meridian Pendant (Chuẩn Trục Kinh Lạc Bội)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "quick-flaw-strike",
+          "name": "Quick Flaw-Strike (Tật Sát Phá Trán)",
+          "rule": "A rapid probing thrust (2.0 s cooldown, Metal/Physical damage) meant to catch short opening windows. Against a foe suffering Sundered, Slowed Time, or Bound, deals 40% more damage and pierces +120 resistance."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-ferry-current-pole",
+      "name": "Ferry-Current Ironwood Pole (Độ Lưu Thiết Mộc Sào)",
+      "base": "sao_do",
+      "grade": 2,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "artifact"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "escape_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "ferry-anchor-strike",
+          "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+          "rule": "Drives an iron-shod ferry pole downward (Water/Physical damage), gaining 1 Water buff stack (6 s) and knocking the foe Off Guard for 3 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-ferry-current-cloak",
+      "name": "Tide-Slip Oiled Raincoat (Triều Hoạt Du Y)",
+      "base": "dao_bao",
+      "grade": 2,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "quick"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "white-sail-sweep",
+          "name": "White-Sail Sweep (Bạch Phàm Lược Lãng)",
+          "rule": "Sweeps a river-wind wake (Water/Wind damage), banking 2 Water buff stacks (6 s) and granting +10 evade rating for 3 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-rain-screen-blade",
+      "name": "Rain-Screen Eaves Blade (Vũ Màn Thiềm Kiếm)",
+      "base": "phi_kiem",
+      "grade": 3,
+      "element": "kim",
+      "family": "sword",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "sword"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "rain-veil-sword-cut",
+          "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+          "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-rain-screen-pendant",
+      "name": "Eaves-Drop Resonance Jade (Thiềm Tích Hưởng Ngọc)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "kim",
+      "family": "thunder",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "meltwater-ice-sword",
+          "name": "Meltwater Ice-Sword (Băng Huyệt Dung Kiếm)",
+          "rule": "Carves a meltwater blade stroke (Ice/Water/Sword damage) laying 2 Ice debuff stacks (6 s). When the foe holds 4 or more Ice debuff stacks, adds a bonus 0.45 c Water strike."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-sulphur-plume-fan",
+      "name": "Sulphur-Plume Folding Fan (Lưu Hoàng Vũ Phiến)",
+      "base": "phien",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "hoa"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 18,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "hoa"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "ash-feather-gale",
+          "name": "Ash-Feather Gale (Tro Vũ Cuồng Phong)",
+          "rule": "Counts as an Ashen Phoenix Canon art. A Fire gale that lays 3 Burn stacks for 6 s. Every Burn tick you deal blows a Cinder into the fan (twice a pulse at most). With 4 Cinders, and either 40 % of your health gone or another Ashen Phoenix art fired in the last 3 s, the fan unleashes the Ash-Feather Gale: four times as hard, spending the Cinders."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-sulphur-plume-mantle",
+      "name": "Brimstone-Hem Feather Coat (Lưu Duyên Vũ Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 20,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "blazing-heaven-cut",
+          "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+          "rule": "Draws a wind-fanned crimson arc (Fire/Sword damage) and lays 2 Fire debuff stacks for 6 s. Against a foe carrying 4 or more Fire debuff stacks, flares for 35% more damage and lays 3 Fire debuff stacks instead."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-jade-reed-chime",
+      "name": "Jade-Reed Coastal Bell (Ngọc Sanh Hải Linh)",
+      "base": "chuong_rong",
+      "grade": 2,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "aloud-verse-chime",
+          "name": "Aloud-Verse Chime (Tụng Thanh Linh)",
+          "rule": "A quick chanted bell syllable (1.8 s cooldown) that strikes the foe's spirit directly (1.8% soul damage) and lays 1 Slackened Soul stack for 4 s, keeping Read Aloud cadences alive even under meridian penalties."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-jade-reed-robe",
+      "name": "Breeze-Tuned Reed Silk Robe (Phong Luật Sanh Y)",
+      "base": "dao_bao",
+      "grade": 2,
+      "element": "kim",
+      "family": "wind",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-hidden-string-pick",
+      "name": "Sleeved Silk-String Plectrum Ring (Tụ Trung Tàng Huyền Giới)",
+      "base": "nhan",
+      "grade": 3,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unbroken String-Pick"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "quest"
+      ]
+    },
+    {
+      "id": "s2c-d12-hidden-string-bell",
+      "name": "Muted Eaves-Bell Pendant (Ám Hưởng Thiềm Linh Bội)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "quest"
+      ]
+    },
+    {
+      "id": "s2c-d14-cinnabar-furnace-gourd",
+      "name": "Cinnabar Furnace Gourd (Chu Sa Luyện Lô Hồ)",
+      "base": "ho_lo",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cinnabar Furnace Flash"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-green-dew-herb-satchel",
+      "name": "Green-Dew Herb Satchel (Thanh Lộ Dược Nang)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Green-Dew Herb Satchel"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-venom-tasters-jade-vial",
+      "name": "Venom-Taster's Jade Vial (Thường Độc Ngọc Bình)",
+      "base": "huong_lo",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "dan_doc_resist_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Venom-Taster's Jade Draught"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-nine-turn-brass-pill-box",
+      "name": "Nine-Turn Brass Pill-Box (Cửu Chuyển Đồng Đan Hạp)",
+      "base": "huong_lo",
+      "grade": 3,
+      "element": "kim",
+      "family": "general",
+      "modifiers": [
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Nine-Turn Brass Cycling"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-ash-sealed-cooling-poultice",
+      "name": "Ash-Sealed Cooling Poultice (Tàn Hôi Thanh Lương Tán)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 110,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Ash-Sealed Quench Poultice"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-clear-spirit-dew-phial",
+      "name": "Clear-Spirit Dew Phial (Thanh Thần Lộ Bình)",
+      "base": "huong_lo",
+      "grade": 3,
+      "element": "thuy",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "than_thuc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Clear-Spirit Dew Calm"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-iron-marrow-bone-balm",
+      "name": "Iron-Marrow Bone-Setting Balm (Thiết Tủy Tiếp Cốt Cao)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "tho",
+      "family": "body",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Iron-Marrow Bone Mend"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-smoke-woven-apothecary-belt",
+      "name": "Smoke-Woven Apothecary Belt (Yên Chức Dược Đới)",
+      "base": "nhan",
+      "grade": 3,
+      "element": "moc",
+      "family": "general",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Smoke-Woven Belt Rush"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s3-d8-pill-fire-tempered-ring",
+      "name": "Pill-Fire Tempered Ring (Đan Hỏa Thối Luyện Giới)",
+      "base": "nhan",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "refining_success",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 60,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Pill-Fire Temper"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "tong_thoi_kim",
+      "unique": true
+    },
+    {
+      "id": "s3-d8-apothecarys-mortar-charm",
+      "name": "Apothecary's Mortar Charm (Dược Cữu Hộ Phù)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "alchemy_success",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "healing_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Pestle and Mortar Draught"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "ke_chu_sa",
+      "unique": true
+    },
+    {
+      "id": "s3-d8-spirit-dew-trowel",
+      "name": "Spirit-Dew Trowel (Linh Lộ Dược Xẻng)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "herb_growth_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "healing_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Dew on the Transplanted Root"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "dien_phong_nien",
+      "unique": true
+    },
+    {
+      "id": "s3-d8-cinnabar-brush-rest",
+      "name": "Cinnabar Brush-Rest (Chu Sa Bút Sơn)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "hoa",
+      "family": "talisman",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Wet-Cinnabar Stroke"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "trinh_chu_sa",
+      "unique": true
+    },
+    {
+      "id": "s3-d8-surveyors-array-compass",
+      "name": "Surveyor's Array Compass (Kham Dư La Bàn)",
+      "base": "kinh",
+      "grade": 3,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 4,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "True-North Anchor Line"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "tat_hanh_vu",
+      "unique": true
+    },
+    {
+      "id": "s3-d8-current-riders-mile-boots",
+      "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "phong",
+      "family": "wind",
+      "modifiers": [
+        {
+          "key": "travel_speed_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Tailwind Stride"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "so_cuu_tieu",
       "unique": true
     }
   ]

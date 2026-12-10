@@ -1904,6 +1904,96 @@
     },
     "writ-of-reckoning": {
       "name": "催债状"
+    },
+    "rain-veil-sword-cut": {
+      "name": "雨幕剑斩"
+    },
+    "fire-silk-needle": {
+      "name": "火丝抽针"
+    },
+    "frost-sand-needle": {
+      "name": "霜沙点针"
+    },
+    "grave-lining-curse": {
+      "name": "殓魂墓咒"
+    },
+    "mind-blanking-ink-curse": {
+      "name": "墨幻心咒"
+    },
+    "vermilion-brushstroke": {
+      "name": "朱砂一笔"
+    },
+    "cavalry-lance-charge": {
+      "name": "铁骑长枪"
+    },
+    "boiling-wake-harpoon": {
+      "name": "沸浪长枪"
+    },
+    "hunters-volley": {
+      "name": "猎鹰连箭"
+    },
+    "blood-ink-edict": {
+      "name": "血墨书"
+    },
+    "ember-quench-blood-sabre": {
+      "name": "血刀焚灰"
+    },
+    "evening-market-fan": {
+      "name": "晚市轻扇"
+    },
+    "unbroken-shao-note": {
+      "name": "九韶不断"
+    },
+    "tally-sack-stash": {
+      "name": "藏粮补库"
+    },
+    "blazing-heaven-cut": {
+      "name": "焚天剑斩"
+    },
+    "roadside-snap-palm": {
+      "name": "路边速掌"
+    },
+    "aloud-verse-chime": {
+      "name": "诵声铃"
+    },
+    "quick-flaw-strike": {
+      "name": "疾杀破绽"
+    },
+    "oath-sluice-seal": {
+      "name": "启闸誓印"
+    },
+    "frost-tomb-seal": {
+      "name": "霜墓印"
+    },
+    "sun-stele-verdict": {
+      "name": "日碑明印"
+    },
+    "ferry-anchor-strike": {
+      "name": "晚渡沉篙"
+    },
+    "cold-geese-sword": {
+      "name": "寒雁息剑"
+    },
+    "white-sail-sweep": {
+      "name": "白帆掠浪"
+    },
+    "tidal-surge-immersion": {
+      "name": "潮涌浸鼎"
+    },
+    "meltwater-ice-sword": {
+      "name": "冰穴融剑"
+    },
+    "canal-skiff-omen": {
+      "name": "运河兆爆"
+    },
+    "abacus-coin-barrage": {
+      "name": "算盘连珠"
+    },
+    "vault-shears-snip": {
+      "name": "库剪断心"
+    },
+    "pack-fang-pounce": {
+      "name": "群兽合击"
     }
   }
 }

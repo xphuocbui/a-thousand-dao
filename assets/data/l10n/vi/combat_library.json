@@ -2538,6 +2538,126 @@
     "writ-of-reckoning": {
       "name": "Writ of Reckoning (Thúc Nợ Trạng)",
       "lore": "Phiên tòa phạt nợ ở các thị trấn lớn từng phát bài quyền thúc nợ này cho lính tuần giữ trật tự; sau khi bị thương hội phản đối vì quá nặng tay, nó vẫn lén truyền trong giới hộ vệ tư."
+    },
+    "rain-veil-sword-cut": {
+      "name": "Vũ Màn Kiếm Trảm (Rain-Veil Sword Cut)",
+      "lore": "Đệ tử Thính Vũ Lâu không mang lôi linh căn thường luyện đường kiếm chém màn mưa dưới hiên ướt, mượn hàn thiết dẫn điện khí lạc rơi xuống giữa sương mù."
+    },
+    "fire-silk-needle": {
+      "name": "Hỏa Ti Trừu Châm (Fire-Silk Reeling Needle)",
+      "lore": "Thợ ươm tơ hơ kim đồng trên bếp than đã biến cú rút chỉ vá khung thành mũi châm điểm huyệt bỏng rát, xuyên thẳng gai mộc và tàn lửa qua giáp vải."
+    },
+    "frost-sand-needle": {
+      "name": "Sương Sa Điểm Châm (Frost-Sand Acupoint Needle)",
+      "lore": "Thầy xương bến sông cùng dược sư mùa đông nạm cát lạnh vào ba cây thiết châm để mỗi loạt phóng vừa khóa huyệt đối thủ vừa điều hòa khí mạch bản thân."
+    },
+    "grave-lining-curse": {
+      "name": "Khâm Hồn Mộ Chú (Grave-Lining Soul Chant)",
+      "lore": "Khúc chú khâm liệm khẽ ngân trong sân thu tĩnh mịch, buộc lời nguyền khô héo vào nhịp trống tang để mỗi hồi vang thứ ba đánh thẳng vào thần hồn sâu gấp bội."
+    },
+    "mind-blanking-ink-curse": {
+      "name": "Mặc Huyễn Tâm Chú (Mind-Blanking Ink Curse)",
+      "lore": "Khởi nguồn từ phường mực Nam Phố, một nét chú vẩy mực đen làm mờ tâm kính kẻ địch, chặn đứng hơi thở và kéo trễ chiêu thức hồi chậm nhất của đối phương."
+    },
+    "vermilion-brushstroke": {
+      "name": "Chu Sa Nhất Bút (Vermilion Brushstroke)",
+      "lore": "Họa sư ở Nhàn Vân Các chấm bút lông sói vào son chu sa để ngay cả bóng nước phản chiếu cũng hạ được một nét thực sát sắc bén xuyên qua tranh cuộn."
+    },
+    "cavalry-lance-charge": {
+      "name": "Thiết Kỵ Trường Thương (Cavalry Lance Charge)",
+      "lore": "Kỵ binh biên ải kẹp cán thương sắt dài dưới nách mà thúc ngựa xung phong, dồn thế lao tới từng đợt cho đến khi mũi thứ tư xuyên toạc cả hàng tiền quân."
+    },
+    "boiling-wake-harpoon": {
+      "name": "Phí Lãng Trường Thương (Boiling-Wake Harpoon)",
+      "lore": "Thợ săn cá kình phóng ngọn lao ngâm muối xuyên qua ngọn sóng sôi, nương theo lực dội của dòng nước để ổn định hơi thở trước khi xoáy lạnh siết chặt."
+    },
+    "hunters-volley": {
+      "name": "Liệp Ưng Liên Tiễn (Hunter's Volley)",
+      "lore": "Người gác rừng tùng kẹp ba mũi tên đầu sắt giữa kẽ tay, vừa lách bước né đòn vừa bắn liên hoàn để mỗi mũi sượt qua đều siết thêm thế dây cho phát kết liễu."
+    },
+    "blood-ink-edict": {
+      "name": "Huyết Mặc Thư (Blood-Ink Edict)",
+      "lore": "Khi son chu sa thường không giữ nổi ấn chú âm trầm, người chép phù trích một giọt máu tươi làm mực viết sắc lệnh đỏ thẫm, đổi sinh lực lấy lời nguyền bào mòn."
+    },
+    "ember-quench-blood-sabre": {
+      "name": "Huyết Đao Phần Hôi (Ember-Quench Blood Sabre)",
+      "lore": "Khách sa mạc tôi lưỡi đao nóng rực bằng vết cắt nơi lòng bàn tay, gom gió cát bỏng cháy cùng máu tươi thành một nhát bổ liều lĩnh càng lâm nguy càng sắc bén."
+    },
+    "evening-market-fan": {
+      "name": "Vãn Thị Khinh Phiến (Evening-Market Fan)",
+      "lore": "Thương khách bến chiều giấu nan sắt nặng dưới lớp giấy vẽ, khẽ phất quạt hất cát bụi làm rối thế đứng kẻ gây sự rồi lách thẳng vào khe hở của hộ thuẫn dày."
+    },
+    "unbroken-shao-note": {
+      "name": "Cửu Thiều Bất Đoạn (Unbroken Shao Note)",
+      "lore": "Đoạn nối chuông đàn chép bên lề Tàn Phổ mang theo hỏa khí và âm hồn trong trẻo, giữ mạch nhạc Cửu Thiều nối liền không làm đứt nhịp bảy chương cổ khúc."
+    },
+    "tally-sack-stash": {
+      "name": "Tally-Sack Stash (Tàng Lương Bổ Kho)",
+      "lore": "Người coi kho ở Phong Đăng Trấn luôn xếp ba bao thóc định mức sau chiếu luyện: hễ gom đủ ba thẻ, cửa vựa lại bật chốt để kho dự trữ đã cạn được nạp đầy nhịp thở mới."
+    },
+    "blazing-heaven-cut": {
+      "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+      "lore": "Một đường kiếm rực đỏ mượn gió cuốn lửa, càng bùng dữ dội khi tàn hỏa đã bám trên vạt áo đối thủ, thiêu rụi mọi trận pháp ngăn đường."
+    },
+    "roadside-snap-palm": {
+      "name": "Roadside Snap Palm (Lộ Biên Tốc Chưởng)",
+      "lore": "Kẻ chạy trạm nào trước khi rời đường cái cũng thuộc một chưởng gọn tay: phát lực thẳng từ hông, giữ gót nhẹ rồi lách người khỏi tầm phản công trước khi bụi kịp lắng."
+    },
+    "aloud-verse-chime": {
+      "name": "Aloud-Verse Chime (Tụng Thanh Linh)",
+      "lore": "Một tiếng linh ngắn chen giữa hai câu xướng, giữ nhịp vừa vặn để người kinh mạch mang sẹo vẫn kịp hoàn thành ba lượt thần hồn trước khi dư âm trong sảnh tắt hẳn."
+    },
+    "quick-flaw-strike": {
+      "name": "Quick Flaw-Strike (Tật Sát Phá Trán)",
+      "lore": "Thợ thẩm chuông nghe ra vết rạn chưa bao giờ chờ tiếng gõ thứ hai: vừa thấy thế địch hở nhịp hay chân bị kìm, mũi đòn liền chọc thẳng vào khe khuyết."
+    },
+    "oath-sluice-seal": {
+      "name": "Oath-Sluice Seal (Khải Cổng Thệ Ấn)",
+      "lore": "Khắc dọc các cửa cống mộ cổ vùng đầm bắc, thủy ấn này bật tung chốt chặn và khiến sơ hở phòng thủ của đối thủ phơi bày trọn vẹn."
+    },
+    "frost-tomb-seal": {
+      "name": "Frost-Tomb Seal (Sương Mộ Ấn)",
+      "lore": "Cú ấn lạnh gọn ép lên khớp xương đang tê cóng trước khi địch kịp lấy hơi, khóa sâu hàn khí vào từng nhịp thở nặng nề."
+    },
+    "sun-stele-verdict": {
+      "name": "Radiant Sun-Stele Verdict (Nhật Bi Minh Ấn)",
+      "lore": "Người giữ ranh dựng gương đồng đón nắng trưa trên mặt bia đá, chiếu thẳng một tia sáng chói đánh dấu kẻ xâm phạm không còn chỗ ẩn mình."
+    },
+    "ferry-anchor-strike": {
+      "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+      "lore": "Đầu sào bọc sắt giáng thẳng xuống mặt ván trơn, vừa làm đối thủ hụt thế mất thăng bằng vừa ghìm vững mũi đò trước con nước xiết."
+    },
+    "cold-geese-sword": {
+      "name": "Breath-Held Cold-Geese Sword (Hàn Nhạn Tức Kiếm)",
+      "lore": "Kiếm khách biên ải Lạc Hà nín thở rút kiếm giữa làn chướng khí xám, một đường lia ngang vừa giữ mũi kiếm chuẩn xác vừa gạt sạch độc khí bám tay áo."
+    },
+    "white-sail-sweep": {
+      "name": "White-Sail Sweep (Bạch Phàm Lược Lãng)",
+      "lore": "Chiêu lướt gió sinh ra trên thuyền chở thóc: cánh buồm căng phồng, sóng rẽ đôi, người lái kịp lách mình tránh mũi phản công trước khi gió đổi chiều."
+    },
+    "tidal-surge-immersion": {
+      "name": "Tidal Surge Immersion (Triều Dũng Tẩm Đỉnh)",
+      "lore": "Thợ nhuộm chàm lẫn kẻ canh triều đều hiểu sức nặng của một vại nước đầy: dồn mạnh một phần lớn linh lực cùng lúc sẽ cuốn trôi mọi lớp phòng ngự mỏng."
+    },
+    "meltwater-ice-sword": {
+      "name": "Meltwater Ice-Sword (Băng Huyệt Dung Kiếm)",
+      "lore": "Chém dọc khe băng vừa nứt đón dòng xuân lạnh, lưỡi kiếm làm tê cứng huyết mạch trước rồi cuốn theo luồng nước băng tràn ngập sau mũi thép."
+    },
+    "canal-skiff-omen": {
+      "name": "Canal-Skiff Omen (Vận Hà Điềm Bộc)",
+      "lore": "Kẻ gác đêm dọc kênh đào nhìn gợn nước quanh thuyền đèn mà đoán điềm dữ; hễ âm khí tụ đủ, một đạo hắc ấn lập tức kích nổ làm rối loạn linh lực đối phương."
+    },
+    "abacus-coin-barrage": {
+      "name": "Abacus Coin Barrage (Bàn Toán Liên Châu)",
+      "lore": "Ba đồng tiền đồng bật liên tiếp khỏi đầu ngón cái trong chớp mắt, vừa ghi sổ nợ liên hoàn vừa ra hiệu cho tay đao thuê từ chợ đêm lao ra trợ chiến."
+    },
+    "vault-shears-snip": {
+      "name": "Vault-Shears Snip (Khố Tiễn Đoạn Tâm)",
+      "lore": "Người coi kho ngầm dùng kéo hơ lửa cắt tim đèn; chĩa sang kẻ đột nhập, đôi lưỡi kéo vừa đốt cháy da thịt vừa cắt thẳng vào thần hồn trong một tiếng tách gọn."
+    },
+    "pack-fang-pounce": {
+      "name": "Pack-Fang Pounce (Bầy Thú Hợp Kích)",
+      "lore": "Một tiếng huýt trầm qua kẽ răng khiến bầy linh thú kết khế đồng loạt lao tới, ép con mồi không còn khoảng thở để chống đỡ cả chủ lẫn đàn."
     }
   }
 }

@@ -137,6 +137,27 @@
     },
     "con": {
       "name": "棍"
+    },
+    "ban_tinh": {
+      "name": "算盘"
+    },
+    "but_long": {
+      "name": "毛笔"
+    },
+    "quat_so": {
+      "name": "账扇"
+    },
+    "chuong_rong": {
+      "name": "货郎铃"
+    },
+    "bua_ren": {
+      "name": "铁匠锤"
+    },
+    "keo_cat": {
+      "name": "金库剪"
+    },
+    "sao_do": {
+      "name": "撑船篙"
     }
   }
 }

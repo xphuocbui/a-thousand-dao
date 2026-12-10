@@ -21708,6 +21708,1058 @@
           "lowpass_hz": 15500
         }
       ]
+    },
+    "rain-veil-sword-cut": {
+      "tier": 1,
+      "group": "thunder-in-the-rain-canon",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/blade_draw",
+          "delay_ms": 0,
+          "pitch_scale": 0.941,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_ring",
+          "delay_ms": 52,
+          "pitch_scale": 0.962,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/slash_cut",
+          "delay_ms": 148,
+          "pitch_scale": 0.918,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "fire-silk-needle": {
+      "tier": 1,
+      "group": "reeling-thread-breath",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/spear_thrust",
+          "delay_ms": 0,
+          "pitch_scale": 1.042,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_whoosh",
+          "delay_ms": 44,
+          "pitch_scale": 0.985,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/pierce_stab",
+          "delay_ms": 136,
+          "pitch_scale": 1.018,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "frost-sand-needle": {
+      "tier": 1,
+      "group": "winter-toll-canon",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/spear_thrust",
+          "delay_ms": 0,
+          "pitch_scale": 0.912,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/ice_chime",
+          "delay_ms": 48,
+          "pitch_scale": 0.945,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/pierce_stab",
+          "delay_ms": 152,
+          "pitch_scale": 0.892,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "grave-lining-curse": {
+      "tier": 1,
+      "group": "autumn-grave-canon",
+      "element": "soul",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/soul_whisper",
+          "delay_ms": 0,
+          "pitch_scale": 0.956,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/phys_whoosh",
+          "delay_ms": 58,
+          "pitch_scale": 0.914,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/soul_rend",
+          "delay_ms": 166,
+          "pitch_scale": 0.928,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "mind-blanking-ink-curse": {
+      "tier": 1,
+      "group": "thorn-and-ink-verses",
+      "element": "dark",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.884,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/wood_rustle",
+          "delay_ms": 62,
+          "pitch_scale": 0.902,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 158,
+          "pitch_scale": 0.868,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "vermilion-brushstroke": {
+      "tier": 1,
+      "group": "idle-cloud-reflection-canon",
+      "element": "wood",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/qi_channel",
+          "delay_ms": 0,
+          "pitch_scale": 1.035,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/wood_rustle",
+          "delay_ms": 46,
+          "pitch_scale": 1.015,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 134,
+          "pitch_scale": 0.992,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "cavalry-lance-charge": {
+      "tier": 1,
+      "group": "army-breaker-spear",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/spear_thrust",
+          "delay_ms": 0,
+          "pitch_scale": 0.978,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_ring",
+          "delay_ms": 40,
+          "pitch_scale": 0.934,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/pierce_stab",
+          "delay_ms": 128,
+          "pitch_scale": 0.946,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "boiling-wake-harpoon": {
+      "tier": 1,
+      "group": "whale-road-harpoon",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/spear_thrust",
+          "delay_ms": 0,
+          "pitch_scale": 0.954,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_surge",
+          "delay_ms": 48,
+          "pitch_scale": 0.972,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/water_splash",
+          "delay_ms": 142,
+          "pitch_scale": 0.938,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "hunters-volley": {
+      "tier": 1,
+      "group": "hunters-reach-canon",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/blade_draw",
+          "delay_ms": 0,
+          "pitch_scale": 1.062,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_ring",
+          "delay_ms": 38,
+          "pitch_scale": 1.024,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/pierce_stab",
+          "delay_ms": 130,
+          "pitch_scale": 1.044,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "blood-ink-edict": {
+      "tier": 1,
+      "group": "hollow-tide-scripture",
+      "element": "dark",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.916,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/phys_whoosh",
+          "delay_ms": 56,
+          "pitch_scale": 0.892,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 154,
+          "pitch_scale": 0.904,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "ember-quench-blood-sabre": {
+      "tier": 1,
+      "group": "night-glow-blood-sabre-canon",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/blade_draw",
+          "delay_ms": 0,
+          "pitch_scale": 0.922,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_whoosh",
+          "delay_ms": 42,
+          "pitch_scale": 0.948,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/slash_cut",
+          "delay_ms": 138,
+          "pitch_scale": 0.896,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "evening-market-fan": {
+      "tier": 1,
+      "group": "sunset-cloud-canon",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/sword_whip",
+          "delay_ms": 0,
+          "pitch_scale": 0.988,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_rumble",
+          "delay_ms": 46,
+          "pitch_scale": 0.952,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/slash_cut",
+          "delay_ms": 132,
+          "pitch_scale": 0.974,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "unbroken-shao-note": {
+      "tier": 1,
+      "group": "shao-remnant-score",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/bell_charge",
+          "delay_ms": 0,
+          "pitch_scale": 0.964,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_whoosh",
+          "delay_ms": 54,
+          "pitch_scale": 0.992,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/bell_toll",
+          "delay_ms": 160,
+          "pitch_scale": 0.948,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "tally-sack-stash": {
+      "tier": 0,
+      "group": "seed-store-method",
+      "element": "wood",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/qi_channel",
+          "delay_ms": 0,
+          "pitch_scale": 0.961,
+          "gain_db": -3.5,
+          "lowpass_hz": 12500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 150,
+          "pitch_scale": 0.931,
+          "gain_db": -1.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "blazing-heaven-cut": {
+      "tier": 2,
+      "group": "thien_hoa",
+      "element": "fire",
+      "hero_clip": "combat/t2/crescent-of-red-sand",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/soul_whisper",
+          "delay_ms": 0,
+          "pitch_scale": 0.878,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/fire_flare",
+          "delay_ms": 80,
+          "pitch_scale": 0.918,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/soul_rend",
+          "delay_ms": 225,
+          "pitch_scale": 0.848,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/phoenix_cry",
+          "delay_ms": 265,
+          "pitch_scale": 0.818,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "roadside-snap-palm": {
+      "tier": 0,
+      "group": "straw-sandal-step-primer",
+      "element": "phys",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/palm_gather",
+          "delay_ms": 0,
+          "pitch_scale": 1.106,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_ring",
+          "delay_ms": 60,
+          "pitch_scale": 1.116,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/palm_thud",
+          "delay_ms": 125,
+          "pitch_scale": 1.112,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "aloud-verse-chime": {
+      "tier": 1,
+      "group": "sitting-cloud-canon",
+      "element": "soul",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/talisman_snap",
+          "delay_ms": 0,
+          "pitch_scale": 0.948,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_ring",
+          "delay_ms": 60,
+          "pitch_scale": 0.978,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 225,
+          "pitch_scale": 0.93,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/sword_hum",
+          "delay_ms": 265,
+          "pitch_scale": 0.888,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "quick-flaw-strike": {
+      "tier": 1,
+      "group": "bronze-sounding-canon",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/bell_charge",
+          "delay_ms": 0,
+          "pitch_scale": 0.953,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_shing",
+          "delay_ms": 50,
+          "pitch_scale": 0.993,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/bell_toll",
+          "delay_ms": 137,
+          "pitch_scale": 0.947,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "oath-sluice-seal": {
+      "tier": 1,
+      "group": "ln-digger-kit",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/qi_channel",
+          "delay_ms": 0,
+          "pitch_scale": 1.044,
+          "gain_db": -3.5,
+          "lowpass_hz": 12500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/water_splash",
+          "delay_ms": 138,
+          "pitch_scale": 0.99,
+          "gain_db": -1.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "frost-tomb-seal": {
+      "tier": 1,
+      "group": "winter-toll-canon",
+      "element": "ice",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/qi_channel",
+          "delay_ms": 0,
+          "pitch_scale": 0.932,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/ice_freeze",
+          "delay_ms": 80,
+          "pitch_scale": 0.972,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/ice_shatter",
+          "delay_ms": 225,
+          "pitch_scale": 0.866,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/frost_echo",
+          "delay_ms": 265,
+          "pitch_scale": 0.872,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "sun-stele-verdict": {
+      "tier": 1,
+      "group": "boundary-stele-array-canon",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/heavy_swing",
+          "delay_ms": 0,
+          "pitch_scale": 1.074,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_crack",
+          "delay_ms": 80,
+          "pitch_scale": 1.084,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/stone_crush",
+          "delay_ms": 177,
+          "pitch_scale": 1.032,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/earth_tremor",
+          "delay_ms": 217,
+          "pitch_scale": 1.014,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "ferry-anchor-strike": {
+      "tier": 1,
+      "group": "tv-evening-ferry",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/heavy_swing",
+          "delay_ms": 0,
+          "pitch_scale": 0.932,
+          "gain_db": -3.5,
+          "lowpass_hz": 12500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/stone_crush",
+          "delay_ms": 102,
+          "pitch_scale": 0.89,
+          "gain_db": -1.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "cold-geese-sword": {
+      "tier": 1,
+      "group": "lh-off-the-field",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/array_hum",
+          "delay_ms": 0,
+          "pitch_scale": 1.076,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_crack",
+          "delay_ms": 60,
+          "pitch_scale": 1.116,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 189,
+          "pitch_scale": 1.022,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/earth_tremor",
+          "delay_ms": 229,
+          "pitch_scale": 1.016,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "white-sail-sweep": {
+      "tier": 1,
+      "group": "river-road-breath",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/sword_whip",
+          "delay_ms": 0,
+          "pitch_scale": 0.912,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_surge",
+          "delay_ms": 60,
+          "pitch_scale": 0.952,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/slash_cut",
+          "delay_ms": 225,
+          "pitch_scale": 0.858,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 265,
+          "pitch_scale": 0.852,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "tidal-surge-immersion": {
+      "tier": 1,
+      "group": "indigo-vat-canon",
+      "element": "water",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/palm_gather",
+          "delay_ms": 0,
+          "pitch_scale": 0.998,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/water_surge",
+          "delay_ms": 90,
+          "pitch_scale": 1.038,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/palm_thud",
+          "delay_ms": 213,
+          "pitch_scale": 1.004,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/jade_chime",
+          "delay_ms": 253,
+          "pitch_scale": 0.938,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "meltwater-ice-sword": {
+      "tier": 1,
+      "group": "bt-ice-hole",
+      "element": "ice",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/blade_draw",
+          "delay_ms": 0,
+          "pitch_scale": 0.924,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_shing",
+          "delay_ms": 80,
+          "pitch_scale": 0.964,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/slash_cut",
+          "delay_ms": 149,
+          "pitch_scale": 0.858,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "canal-skiff-omen": {
+      "tier": 1,
+      "group": "tide-reading-gaze",
+      "element": "chaos",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/qi_channel",
+          "delay_ms": 0,
+          "pitch_scale": 0.81,
+          "gain_db": -2.5,
+          "lowpass_hz": 14500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/soul_wail",
+          "delay_ms": 70,
+          "pitch_scale": 0.82,
+          "gain_db": -2.0,
+          "lowpass_hz": 16000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/water_splash",
+          "delay_ms": 189,
+          "pitch_scale": 0.78,
+          "gain_db": -0.5,
+          "lowpass_hz": 16500
+        },
+        {
+          "role": "resonance",
+          "stem": "combat/resonance/void_drone",
+          "delay_ms": 229,
+          "pitch_scale": 0.75,
+          "gain_db": -3.5,
+          "lowpass_hz": 11500
+        }
+      ]
+    },
+    "abacus-coin-barrage": {
+      "tier": 1,
+      "group": "golden-valley-ledger-canon",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/spear_thrust",
+          "delay_ms": 0,
+          "pitch_scale": 1.116,
+          "gain_db": -3.5,
+          "lowpass_hz": 12500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/pierce_stab",
+          "delay_ms": 90,
+          "pitch_scale": 1.074,
+          "gain_db": -1.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "vault-shears-snip": {
+      "tier": 1,
+      "group": "tvl-snuffing-shears",
+      "element": "fire",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/soul_whisper",
+          "delay_ms": 0,
+          "pitch_scale": 1.072,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/chaos_warp",
+          "delay_ms": 50,
+          "pitch_scale": 1.112,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/soul_rend",
+          "delay_ms": 185,
+          "pitch_scale": 1.03,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "pack-fang-pounce": {
+      "tier": 1,
+      "group": "roosting-branch-canon",
+      "element": "wood",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/spear_thrust",
+          "delay_ms": 0,
+          "pitch_scale": 1.017,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/phys_whoosh",
+          "delay_ms": 50,
+          "pitch_scale": 1.057,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/pierce_stab",
+          "delay_ms": 137,
+          "pitch_scale": 0.951,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
     }
   },
   "wards": {
@@ -22060,6 +23112,110 @@
       "raise_stem": "combat/ward_unique/wood-moss-ledger-ward_raise",
       "absorb_stem": "combat/ward/absorb_veil_wood",
       "shatter_stem": "combat/ward_unique/wood-moss-ledger-ward_shatter",
+      "pitch_scale": 0.92,
+      "gain_db": -2.0
+    },
+    "s2a-a1-pear-blossom-ward": {
+      "element": "water",
+      "raise_stem": "combat/ward_unique/water-layered-cloud_raise",
+      "absorb_stem": "combat/ward/absorb_veil_water",
+      "shatter_stem": "combat/ward_unique/water-layered-cloud_shatter",
+      "pitch_scale": 1.028,
+      "gain_db": -2.0
+    },
+    "s2a-a2-simmer-lid-cast-ward": {
+      "element": "wood",
+      "raise_stem": "combat/ward_unique/wood-grave-silk-veil_raise",
+      "absorb_stem": "combat/ward/absorb_veil_wood",
+      "shatter_stem": "combat/ward_unique/wood-grave-silk-veil_shatter",
+      "pitch_scale": 1.016,
+      "gain_db": -2.0
+    },
+    "s2a-a3-counter-thorns-shell": {
+      "element": "wood",
+      "raise_stem": "combat/ward_unique/wood-grave-silk-veil_raise",
+      "absorb_stem": "combat/ward/absorb_veil_wood",
+      "shatter_stem": "combat/ward_unique/wood-grave-silk-veil_shatter",
+      "pitch_scale": 1.016,
+      "gain_db": -2.0
+    },
+    "s2a-a4-cornerstone-reserved-ward": {
+      "element": "earth",
+      "raise_stem": "combat/ward_unique/body-mountain-gate-ward_raise",
+      "absorb_stem": "combat/ward/absorb_shell_earth",
+      "shatter_stem": "combat/ward_unique/body-mountain-gate-ward_shatter",
+      "pitch_scale": 1.04,
+      "gain_db": -2.0
+    },
+    "s2a-a5-dipper-parry-ward": {
+      "element": "metal",
+      "raise_stem": "combat/ward_unique/golden-bell_raise",
+      "absorb_stem": "combat/ward/absorb_bell_metal",
+      "shatter_stem": "combat/ward_unique/golden-bell_shatter",
+      "pitch_scale": 1.004,
+      "gain_db": -1.5
+    },
+    "s2a-a6-spirit-parasol-canopy": {
+      "element": "wood",
+      "raise_stem": "combat/ward_unique/wood-grave-silk-veil_raise",
+      "absorb_stem": "combat/ward/absorb_veil_wood",
+      "shatter_stem": "combat/ward_unique/wood-grave-silk-veil_shatter",
+      "pitch_scale": 1.016,
+      "gain_db": -2.0
+    },
+    "s2a-a9-silence-ward": {
+      "element": "soul",
+      "raise_stem": "combat/ward_unique/soul-song-seal-clear-mind-ward_raise",
+      "absorb_stem": "combat/ward/absorb_veil_soul",
+      "shatter_stem": "combat/ward_unique/soul-song-seal-clear-mind-ward_shatter",
+      "pitch_scale": 0.932,
+      "gain_db": -2.0
+    },
+    "s2a-a10-furnace-ash-veil": {
+      "element": "fire",
+      "raise_stem": "combat/ward_unique/cinder-veil_raise",
+      "absorb_stem": "combat/ward/absorb_veil_fire",
+      "shatter_stem": "combat/ward_unique/cinder-veil_shatter",
+      "pitch_scale": 1.004,
+      "gain_db": -2.0
+    },
+    "s2a-a11-blood-ward": {
+      "element": "fire",
+      "raise_stem": "combat/ward_unique/cinder-veil_raise",
+      "absorb_stem": "combat/ward/absorb_veil_fire",
+      "shatter_stem": "combat/ward_unique/cinder-veil_shatter",
+      "pitch_scale": 1.004,
+      "gain_db": -2.0
+    },
+    "s2a-a12-sun-stele-ward": {
+      "element": "metal",
+      "raise_stem": "combat/ward_unique/golden-light-shield_raise",
+      "absorb_stem": "combat/ward/absorb_shell_metal",
+      "shatter_stem": "combat/ward_unique/golden-light-shield_shatter",
+      "pitch_scale": 1.076,
+      "gain_db": -2.0
+    },
+    "s2a-a13-grave-omen-veil": {
+      "element": "phys",
+      "raise_stem": "combat/ward_unique/black-tortoise-shell_raise",
+      "absorb_stem": "combat/ward/absorb_shell_phys",
+      "shatter_stem": "combat/ward_unique/black-tortoise-shell_shatter",
+      "pitch_scale": 0.98,
+      "gain_db": -2.0
+    },
+    "s2a-a14-storm-screen-ward": {
+      "element": "thunder",
+      "raise_stem": "combat/ward_unique/cloudflash-shell_raise",
+      "absorb_stem": "combat/ward/absorb_shell_thunder",
+      "shatter_stem": "combat/ward_unique/cloudflash-shell_shatter",
+      "pitch_scale": 0.956,
+      "gain_db": -2.0
+    },
+    "s2a-a15-white-sail-ward": {
+      "element": "wind",
+      "raise_stem": "combat/ward_unique/cloud-veil_raise",
+      "absorb_stem": "combat/ward/absorb_veil_wind",
+      "shatter_stem": "combat/ward_unique/cloud-veil_shatter",
       "pitch_scale": 0.92,
       "gain_db": -2.0
     }

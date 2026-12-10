@@ -2666,6 +2666,266 @@
     "yq-purple-haze-gourd": {
       "name": "Gourd of the Purple Haze (Tử Yên Hồ Lô)",
       "lore": "The smoke-hued clay gourd Tào Mộ Tử has filled with dusk-picked steppe herbs at Yên Quang Các since Year 1150. Fifty years tasting brews straight off its lip have stained his mouth a faint lasting purple."
+    },
+    "s2a-a1-pear-blossom-frost-veil": {
+      "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+      "lore": "Woven from cold-bleached lake silk dusted with winter pear petals, this robe draws incoming blows into a whispering veil of rime that chills every hand that strikes it."
+    },
+    "s2a-a2-simmer-lid-wood-ward": {
+      "name": "Simmer-Lid Wood & Alchemy Ward (Ôn Lô Mộc Tráo)",
+      "lore": "Stitched with cured camphor slats and fragrant herb twine by apothecary elders, its hem vents a steady lid of warm steam whenever remedies are drawn or pills are kindled."
+    },
+    "s2a-a3-counter-thorns-ward": {
+      "name": "Reactive Counter-Thorns & Overheal-Reflect Ward (Phản Châm Hộ Chướng)",
+      "lore": "A rimmed buckler inlaid with reverse-beveled iron brambles that shudder against every blow, throwing back impact and venting surplus vitality into jarring counter-pulses."
+    },
+    "s2a-a4-cornerstone-anchor-ward": {
+      "name": "Cornerstone Anchor & Earth Formation Ward (Trấn Cơ Khai Trận)",
+      "lore": "Forged from boundary-stele iron plates linked by surveyor chain, this heavy coat anchors a cultivator's stance from the opening heartbeat so slow formations can finish taking root."
+    },
+    "s2a-a5-dipper-metal-parry-ward": {
+      "name": "Dipper-Metal & Sword-Parry Ward (Đẩu Bính Kim Chướng)",
+      "lore": "Seven overlapping lamellae hammered along the arc of the Dipper Handle turn incoming cuts aside in strict cadence, protecting sword purists without breaking their blade rhythm."
+    },
+    "s2a-a6-spirit-parasol-canopy-ward": {
+      "name": "Spirit-Parasol Canopy & Water-Tide Ward (Linh Tán Hoa Cái)",
+      "lore": "Lined with oiled rain-silk and slender bamboo ribs, its folded canopy welcomes heavy strikes to shatter on purpose—scattering cold mist and turning the next blow back upon the attacker."
+    },
+    "s2a-a7-glacier-lock-reserve": {
+      "name": "Glacier-Lock & Frozen-Tide Reserve Art (Băng Phong Tích Khí)",
+      "lore": "A pale frost-jade pendant cooled in mountain meltwater that keeps a sliver of spirit energy banked until danger bites deep, locking the foe's tempo in a single decisive snap of winter."
+    },
+    "s2a-a8-hundred-bell-eaves-reserve": {
+      "name": "Hundred-Bell Eaves & Soul-Cadence Reserve Art (Bách Chung Thiềm Hưởng)",
+      "lore": "A cluster of temple-eave chime bells tuned to answer the cultivator's own breathing, tolling clear soul strikes at rhythmic intervals without disturbing a single note of their score."
+    },
+    "s2a-a9-silence-cadence-robe": {
+      "name": "Silence-Cadence Robe (Tịch Âm Đạo Bào)",
+      "lore": "Woven from unbleached hemp steeped in pine-ash and temple resin, its loose sleeves hush every rustle of cloth. Zither players who keep voluntary silence prize it because its barrier never falters when their fingers leave the strings."
+    },
+    "s2a-a10-furnace-ash-veil-armour": {
+      "name": "Furnace Ash-Veil Mail (Tôi Hỏa Khí Môn Giáp)",
+      "lore": "Hammered from kiln-quenched slag plates with narrow brass steam vents along the collarbone. When a smith's own flames bite back, the plates hiss white vapor that hardens into a brief crust of cinder and mist."
+    },
+    "s2a-a11-blood-debt-shroud": {
+      "name": "Blood-Debt Shroud Mantle (Huyết Trái Hộ Màn)",
+      "lore": "Stitched along the hem with cinnabar thread dipped in salt and ironwort, this dark mantle drinks excess vitality before it spills. Border duelists say its last knot refuses to part until the wearer draws one final breath."
+    },
+    "s2a-a12-sun-stele-sanctuary-shield": {
+      "name": "Sun-Stele Sanctuary Shield (Nhật Ấn Quang Thuẫn)",
+      "lore": "A pale limestone buckler inlaid with hairline gilt oath-clauses copied from mountain boundary steles. Any strike that rebounds off its face catches noon glare, laying bare the attacker's guard to lawful eyes."
+    },
+    "s2a-a13-grave-omen-veil-robe": {
+      "name": "Grave-Veil Omen Robe (U Minh Tế Màn Bào)",
+      "lore": "Tailored from charcoal funerary gauze weighted with tiny lead tally-beads at the cuffs. So long as the veil holds it chills the striker's spirit; shatter it, and every bound omen snaps loose at once."
+    },
+    "s2a-a14-storm-screen-armour": {
+      "name": "Storm-Screen Lightning Mail (Lôi Màn Điện Chướng Giáp)",
+      "lore": "Linked with bronze rain-chain scales salvaged from mountain eaves, the mail hums whenever storm clouds gather. Blows caught on its mesh ground out in crackling sparks without sparing a fragile frame from its own meridian flaws."
+    },
+    "s2a-a15-white-sail-wind-veil": {
+      "name": "White-Sail Wind-Veil Robe (Bạch Phàm Phong Sa Bào)",
+      "lore": "Cut from river-bleached sailcloth salvaged off fast canal skiffs and lined with reed-silk gussets. Every sidestep spills air across the hem, billowing back into a fresh slipstream barrier before the pursuer can turn."
+    },
+    "s2c-d1-napping-abbot-tavern-fan": {
+      "name": "Napping-Abbot Tavern Fan (Tọa Tùng Trà Phiến)",
+      "lore": "A worn Vân Khởi Quán folding fan brushed with mica-ink cranes on the front—and an irreverent sketch of Abbot Tống Tọa Vân dozing under a pine on the back. Each brisk snap spins paper cranes into wind wards that restore Mạc Vân Thư's spirit energy."
+    },
+    "s2c-d1-soaring-crimson-vault-sword": {
+      "name": "Soaring Crimson-Vault Sword (Hồng Tiêu Phi Kiếm)",
+      "lore": "A slender, red-scabbarded flying sword carrying no sect stamp and smelling faintly of roadside plum wine. Lăng Hồng Tiêu draws it light as a mountain gale, letting each laughing crimson arc kindle stubborn embers that never go out while her steel keeps moving."
+    },
+    "s2c-d1-falling-petal-sunset-blade": {
+      "name": "Falling-Petal Sunset Blade (Lạc Anh Hồng Kiếm)",
+      "lore": "A crimson-tasseled patrol blade forged for Lạc Hà Tông's vanguard after moving inland from Cô Vụ Đảo. Tiêu Lạc Anh drives it in cascading sunset arcs that ignite metal chips, its balanced guard covering the scar along her left shoulder."
+    },
+    "s2c-d1-dipper-law-starlight-sword": {
+      "name": "Dipper-Law Starlight Sword (Bắc Thần Tinh Hàn Kiếm)",
+      "lore": "An obsidian-and-silver decree blade engraved with the seven measures of Bắc Thần Điện's Compact. Vệ Tinh Hàn drafts no hasty verdict with it: each clear starlight stroke exposes a rival's blind flank and steadies her night-watch barrier against retaliation."
+    },
+    "s2c-d1-black-lacquer-skiff-lantern": {
+      "name": "Black-Lacquer Skiff Lantern (Ô Tất Chu Đăng)",
+      "lore": "A hooded river-boat lantern lacquered midnight black and fitted with thin amber glass panes that soften twilight mist over canal markets. Hung at Yến Thính Đăng's prow, its sheltered wick flashes clean omen-light whenever an enemy blow glances off her ward."
+    },
+    "s2c-d1-hollow-rib-cipher-needles": {
+      "name": "Hollow-Rib Cipher Needles (Không Cốt Mật Tán Châm)",
+      "lore": "Slender water-quenched silver needles tucked inside the hollow bamboo ribs of Thẩm Tịch Vũ's oiled umbrella beside cipher slips for Thu Trì Thành. Every sidestep beneath her canopy looses a hushed volley before the attacker can recover."
+    },
+    "s2c-d1-hao-nguyet-silver-mirror": {
+      "name": "Hạo Nguyệt Silver Moon-Mirror (Hạo Nguyệt Ngân Kính)",
+      "lore": "A palm-sized silver moon-mirror tied with pearl silk to Hàm Nguyệt Trang's astronomer-mistress. Ngu Tịch Nguyệt reads incoming arcs on its pale rim and pivots tide-light back in one breath, turning warded blows or broken decoys into cold beams."
+    },
+    "s2c-d1-vermilion-luan-shao-fan": {
+      "name": "Vermilion Brocade-Luan Fan (Chu Cẩm Loan Phiến)",
+      "lore": "A crimson silk-and-phoenix-plume fan mended with brass rivets salvaged from the old Wutong Court's cracked ritual bells. In Tô Cẩm Loan's hand, every Shao note scatters burning feathers and keeps her seventh-movement dance right on beat."
+    },
+    "s2c-d2-celadon-steam-bowl": {
+      "name": "Cracked Celadon Steam-Bowl (Liệt Thanh Từ Oản)",
+      "lore": "A hairline-cracked celadon tea-bowl Bạch Ngưng Lộ carries to the south-ridge vent of Hàn Giao Chử three nights a month, freezing living steam plate by plate to prove that frost can shelter warmth rather than flee it."
+    },
+    "s2c-d2-bitter-pine-flute-pendant": {
+      "name": "Emerald-Tipped Pine-Flute Pendant (Thúy Chỉ Tùng Tiêu Bội)",
+      "lore": "Carved from pale pine-cone jade and stained faint emerald along its tassel by midnight bitter-pine smoke, this keepsake lets Đỗ Thanh Tiêu turn the quiet rests between flute phrases into steady furnace warmth."
+    },
+    "s2c-d2-tide-jasper-pearl-spear": {
+      "name": "Tide-Jasper Storm-Pearl Spear (Triều Dao Lôi Châu Thương)",
+      "lore": "Fitted with a storm-charged sea pearl beneath its iron-wood socket, Hạ Triều Dao's spear cracks thunder off cresting spray across all nine river bends—and carries an eighth-bend oar splinter lashed beneath the grip so no drifting raft is ever abandoned."
+    },
+    "s2c-d2-lingzhi-butterfly-gourd": {
+      "name": "Lingzhi-Dew Butterfly Gourd (Chi Lộ Thải Điệp Hồ)",
+      "lore": "A polished purple-brown medicine gourd hung beside Hứa Thải Điệp's herb apron; its stopper hides a twin-chamber vial of harmless bitter tonic for bullying enforcers and sweet mist-pollen that summons toxin-sensing spirit butterflies."
+    },
+    "s2c-d2-spirit-peach-censer": {
+      "name": "Spirit-Peach Cloister Elixir Censer (Thanh Đào Linh Lô)",
+      "lore": "Cast from evergreen bronze and seasoned with three centuries of pine resin and peach-blossom dew, Hứa Thanh Đào's cloister censer distills every spare drop of vitality back into the withered northern spirit-vein she swore to heal."
+    },
+    "s2c-d2-brook-clear-abacus": {
+      "name": "Brook-Clear Golden Abacus (Khê Thanh Kim Bàn)",
+      "lore": "A palm-sized brass-and-jade abacus slung from Kim Ngọc Khê's sash; every bright clack of its beads weighs forged spirit-jade in a heartbeat and tallies the quiet side-bids she uses to buy back village heirlooms."
+    },
+    "s2c-d2-orchid-sanctuary-bell": {
+      "name": "Jade-Orchid Sanctuary Silver Bell (Thúy Uyển Ngân Linh)",
+      "lore": "Looped beside Lâm Thúy Uyển's jade-orchid hairpin, this tiny silver bell carries no obedience-seal at all—only the mountain cadence that wild mist-leopards and emerald cranes answer by choice."
+    },
+    "s2c-d2-duckweed-lotus-blade": {
+      "name": "Duckweed-Ripple Lotus Blade (Bình Lan Liên Kiếm)",
+      "lore": "A narrow water-tempered straight blade tucked cleanly inside Liễu Bình Lan's pale-green sash; two strokes calm the strait like falling rain on lotus leaves, while the secret third ripple turns a pirate's own wake lethal."
+    },
+    "s2c-d2-crimson-oasis-bell": {
+      "name": "Crimson-Scarf Oasis Bronze Bell (Hồng Sa Lục Châu Linh)",
+      "lore": "Polished bright by Cô Yên Mạc grit and tied to Lý Hồng Sa's hip with a strip of crimson desert gauze, this bronze bell rallies her desert lynx through blinding heat-mirages and rings clear over every hidden sweet-water cistern."
+    },
+    "s2c-d2-wreck-oil-ferry-lantern": {
+      "name": "Wreck-Oil Night-Ferry Lantern (Trầm Bình Dạ Độ Đăng)",
+      "lore": "Burning oil skimmed from sunken wreck-jars below Thủy Khẩu, Ninh Dạ Đăng's tarnished bronze lantern conceals three half-burned ferryman tallies in its hollow base—reminders of every fugitive family she guided safely past winter pickets."
+    },
+    "s2c-d2-glacier-snow-zither": {
+      "name": "Cold-Lacquer Seven-String Snow Zither (Hàn Tất Tuyết Cầm)",
+      "lore": "Cold glacier lacquer shields seven frost-tempered strings on the outside, while a loosened lower soundboard talisman lets Tần Tuyết Cầm play warm southern folk ballads by midnight beside a hidden flask of spiced ginger wine."
+    },
+    "s2c-d2-eclipse-bronze-shard": {
+      "name": "Blackened Bronze Eclipse Shard (Hắc Đồng Nhật Vựng Phiến)",
+      "lore": "Scorched black during the solar halo of 1196 when Thẩm Chiếu Ảnh drank a stray thread of northern Umbral spirit energy to shield a burning ridge orchard, this sleeve-hidden bronze shard turns glare and shadow into one clean eclipse edge."
+    },
+    "s2c-d2-dusk-marker-blade": {
+      "name": "Smelting-Terrace Rusted Marker-Blade (Thiết Bi Xích Hà Kiếm)",
+      "lore": "Ground into a lean practice sword from one of Nhan Tề Phi's rusted iron war markers dumped beneath Lạc Hà's bridge, this pitted blade showers dusk sparks through falling maple leaves whenever Triệu Xích Hà drills the Seventh Stance."
+    },
+    "s2c-d2-shadow-ledger-brush": {
+      "name": "Golden-Ink Shadow-Ledger Brush (Kim Mặc Ám Sổ Bút)",
+      "lore": "A needle-fine golden-ink talisman brush Vương Kim Tri keeps tucked beside her vault sleeve; with one invisible stroke beneath a crooked broker's wax seal, every counterfeit lot marks itself before the gavel falls."
+    },
+    "s2c-d10-iron-verdict-seal": {
+      "name": "Iron-Verdict Assay Seal (Thiết Phán Thí Ấn)",
+      "lore": "Cast from Ngọc Hành Hall's master counterweight bronze, this heavy square seal carries La Trọng Tín's assay stamp so every blow lands with honest, unshaved force."
+    },
+    "s2c-d10-iron-verdict-touchstone": {
+      "name": "Assay Elder's Black Touchstone (Thí Kim Hắc Thạch Bội)",
+      "lore": "A palm-worn Lydian stone streaked with silver test-marks that La Trọng Tín taps whenever merchants quote a price, steadying his stance like bedrock under the scales."
+    },
+    "s2c-d10-star-plumb-line": {
+      "name": "Dipper Star-Plumb Seal (Bắc Đẩu Tinh Chùy Ấn)",
+      "lore": "Suspended from a braided steel cord, this plumb-weighted bronze seal lets Thiên Xu wardens drop a bright boundary verdict straight down the Northern Dipper axis."
+    },
+    "s2c-d10-star-plumb-jade": {
+      "name": "Plumb-Axis Meridian Pendant (Chuẩn Trục Kinh Lạc Bội)",
+      "lore": "Etched with seven fine sighting notches in pale ridge jade, this pendant keeps a formation-keeper's breathing steady and stretches every Metal seal across a long vigil."
+    },
+    "s2c-d11-ferry-current-pole": {
+      "name": "Ferry-Current Ironwood Pole (Độ Lưu Thiết Mộc Sào)",
+      "lore": "Seasoned in Lạc Hà's silt shoals and shod with a ringed river-iron ferrule, this long pole plants firmly against swift eddies before snapping back with the current."
+    },
+    "s2c-d11-ferry-current-cloak": {
+      "name": "Tide-Slip Oiled Raincoat (Triều Hoạt Du Y)",
+      "lore": "Double-glazed in cold-pressed tung oil by ferry-wharf tailors, this light Dusk-River coat sheds spray and glances blades aside as the wearer sweeps clear on the wind."
+    },
+    "s2c-d11-rain-screen-blade": {
+      "name": "Rain-Screen Eaves Blade (Vũ Màn Thiềm Kiếm)",
+      "lore": "Quenched in rainwater caught off Thính Vũ Lâu's bronze eaves, this slender blade channels mist-borne static so even cultivators without a Thunder root can cleave through storm-veil."
+    },
+    "s2c-d11-rain-screen-pendant": {
+      "name": "Eaves-Drop Resonance Jade (Thiềm Tích Hưởng Ngọc)",
+      "lore": "Carved hollow like a miniature eaves-trough, this pale jade pendant hums in cadence with falling rain and holds Metal sword-marks sharp between thunderclaps."
+    },
+    "s2c-d12-sulphur-plume-fan": {
+      "name": "Sulphur-Plume Folding Fan (Lưu Hoàng Vũ Phiến)",
+      "lore": "Ribbed with scorched crimson bamboo and dusted with Phượng Minh vent-sulphur, each flick of this wide fan whips loose embers into an ash-feather gale."
+    },
+    "s2c-d12-sulphur-plume-mantle": {
+      "name": "Brimstone-Hem Feather Coat (Lưu Duyên Vũ Bào)",
+      "lore": "Woven from heat-cured mineral silk dyed in fumarole ochre, this mantle wards off furnace recoil while keeping every burn kindled on the foe from cooling."
+    },
+    "s2c-d12-jade-reed-chime": {
+      "name": "Jade-Reed Coastal Bell (Ngọc Sanh Hải Linh)",
+      "lore": "A hand-cast wharf chime fitted with a slender jade reed inside its clapper, ringing crisp quick notes across Minh Loan's sea-mist before an attacker can close."
+    },
+    "s2c-d12-jade-reed-robe": {
+      "name": "Breeze-Tuned Reed Silk Robe (Phong Luật Sanh Y)",
+      "lore": "Hemmed with hollow silver reed-beads that whisper in the salt wind, this flowing Minh Loan robe lightens every step and turns hostile soul-tones away."
+    },
+    "s2c-d12-hidden-string-pick": {
+      "name": "Sleeved Silk-String Plectrum Ring (Tụ Trung Tàng Huyền Giới)",
+      "lore": "Worn high inside a wide sleeve where censors never look, this carved bone-and-silver thumb ring plucks silent harmonics that bridge every broken musical measure."
+    },
+    "s2c-d12-hidden-string-bell": {
+      "name": "Muted Eaves-Bell Pendant (Ám Hưởng Thiềm Linh Bội)",
+      "lore": "Damped with a strip of dark felt so only the player hears its undertone, this bronze pendant steadies the pulse of hidden-string music against every interruption."
+    },
+    "s2c-d14-cinnabar-furnace-gourd": {
+      "name": "Cinnabar Furnace Gourd (Chu Sa Luyện Lô Hồ)",
+      "lore": "Fired inside a vermilion pill kiln until its rind glazed red as cooling slag, this heavy gourd turns every burning belt pill into a jet of furnace flame that feeds ongoing burns."
+    },
+    "s2c-d14-green-dew-herb-satchel": {
+      "name": "Green-Dew Herb Satchel (Thanh Lộ Dược Nang)",
+      "lore": "Stitched from dew-washed hemp and lined with crushed mint stems, this apothecary pouch keeps medicinal steam circling the body and folds spare healing into a resilient ward of skin."
+    },
+    "s2c-d14-venom-tasters-jade-vial": {
+      "name": "Venom-Taster's Jade Vial (Thường Độc Ngọc Bình)",
+      "lore": "Turned from cloudy green jade stained black around its narrow lip, this stopper vial vents bitter pill smoke into a stinging mist that deepens every toxin already in the blood."
+    },
+    "s2c-d14-nine-turn-brass-pill-box": {
+      "name": "Nine-Turn Brass Pill-Box (Cửu Chuyển Đồng Đan Hạp)",
+      "lore": "A palm-sized nine-chambered brass drum whose sprung lids click open in strict sequence, cycling fresh spiritual power straight back into waiting techniques."
+    },
+    "s2c-d14-ash-sealed-cooling-poultice": {
+      "name": "Ash-Sealed Cooling Poultice (Tàn Hôi Thanh Lương Tán)",
+      "lore": "Packed with kiln ash, snow-root pith, and damp river clay beneath a wax seal, this poultice charm quenches stray embers on contact and cools scorched meridians."
+    },
+    "s2c-d14-clear-spirit-dew-phial": {
+      "name": "Clear-Spirit Dew Phial (Thanh Thần Lộ Bình)",
+      "lore": "Filled with distilled lotus dew that stays cool even beside a roaring furnace, a single drop steadies the mind, fortifies Divine Sense, and lets body shields turn aside soul strikes."
+    },
+    "s2c-d14-iron-marrow-bone-balm": {
+      "name": "Iron-Marrow Bone-Setting Balm (Thiết Tủy Tiếp Cốt Cao)",
+      "lore": "A dark resinous salve boiled from iron-bark gum and crushed river-stone marrow; once warmed by pill smoke, it hardens over bruised limbs like hammered plate."
+    },
+    "s2c-d14-smoke-woven-apothecary-belt": {
+      "name": "Smoke-Woven Apothecary Belt (Yên Chức Dược Đới)",
+      "lore": "Braided from oil-cured cord around a brass cinch ring with twin pill loops, this apothecary clasp coils rising pill smoke into a swift defensive veil that accelerates every follow-up cast."
+    },
+    "s3-d8-pill-fire-tempered-ring": {
+      "name": "Pill-Fire Tempered Ring (Đan Hỏa Thối Luyện Giới)",
+      "lore": "A soot-darkened brass finger-band quenched seven times in Tống Thối Kim's charcoal trough at Trấn Sa. Its grooved rim remembers every hammer-blow of the forge, turning a smith's steady refining hand into a flare of ember and iron guard."
+    },
+    "s3-d8-apothecarys-mortar-charm": {
+      "name": "Apothecary's Mortar Charm (Dược Cữu Hộ Phù)",
+      "lore": "Carved from a thumb-sized chip of Kế Chu Sa's green-veined herbal pestle and strung on waxed hemp. Even in a sudden duel, the faint scent of ground herbs keeps an alchemist's ward plump and steadies the pulse."
+    },
+    "s3-d8-spirit-dew-trowel": {
+      "name": "Spirit-Dew Trowel (Linh Lộ Dược Xẻng)",
+      "lore": "A miniature jade transplanting spade worn at Điền Phong Niên's belt, still green along its edge from ten seasons of lifting young spirit-roots before dawn. Its dew-slick sheen feeds a steady green mend in battle."
+    },
+    "s3-d8-cinnabar-brush-rest": {
+      "name": "Cinnabar Brush-Rest (Chu Sa Bút Sơn)",
+      "lore": "A three-peaked red inkstone ridge stained bright along its saddle from Trịnh Chu Sa's hurried talisman drafts. When worn as a pendant, the residual cinnabar quickens every stroke and snaps loose sparks off each seal."
+    },
+    "s3-d8-surveyors-array-compass": {
+      "name": "Surveyor's Array Compass (Kham Dư La Bàn)",
+      "lore": "Tất Hành Vụ's palm-wide bronze compass disc, etched with twenty-four ridge bearings for laying boundary stakes in mountain fog. At the first step of a fight, its weighted needle snaps a clean protective line around its bearer."
+    },
+    "s3-d8-current-riders-mile-boots": {
+      "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
+      "lore": "Supple crane-hide riding boots stitched with pale wind-thread for Sở Cửu Tiêu's long diplomatic circuits across Cửu Cao. Every mile spent reading crosswinds turns into lighter footwork and sharper recovery when a blow misses."
     }
   }
 }

@@ -1933,7 +1933,7 @@
     },
     "Price on the Ribs": {
       "name": "Price on the Ribs",
-      "summary": "Fan of the Evening Market: when the fan's art (Fan Gust) lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries (approximating -5 % defence per Earth stack..."
+      "summary": "Fan of the Evening Market: when Fan Gust or any fan art lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries."
     },
     "Primal Haze": {
       "name": "Primal Haze",
@@ -2913,7 +2913,7 @@
     },
     "The Lamp Flares": {
       "name": "The Lamp Flares",
-      "summary": "The Lamp Flares (Đăng Bùng, lamp-ward-seal-canon L4 passive art): when a blow spends the last of a ward seal, the seal flares with a crack of Force light striking the foe (0.3 + 0.1 per blow the seal turned; doubled u..."
+      "summary": "When a blow spends the last of a Ward Seal, the seal flares with a crack of Force light striking the foe (0.3 + 0.1 per blow turned; doubled under Bind the Flame Fuse) and inflicts 1 Slowed Time for 3 s. Automatically sets Bind the Flame to Fuse mode."
     },
     "The Lamp That Is Not Out": {
       "name": "The Lamp That Is Not Out",
@@ -23758,6 +23758,454 @@
     "All Rivers Return to the Abyss": {
       "name": "All Rivers Return to the Abyss",
       "summary": "Hundred Arts Sage Canon: gain +20% more damage and +100 penetration; while the foe carries at least 6 Ice and 6 Fire debuff stacks, gain an additional +30% more damage, +100 penetration, and +25 incoming damage dampening, and landing a hit inflicts 1 stack of Withering for 3 s (4 s cooldown)."
+    },
+    "Pear-Blossom Frost Veil": {
+      "name": "Pear-Blossom Frost Veil",
+      "summary": "When your ward absorbs a hit (1.5 s cooldown), inflict 2 Ice debuff stacks for 8 s and grow your stance ward by 2.5 % of maximum health. When struck while the foe has at least 4 Ice debuff stacks (2.5 s cooldown), gain 1 Ice buff stack for 6 s and 3 % body shield."
+    },
+    "Simmer-Lid Ward": {
+      "name": "Simmer-Lid Ward",
+      "summary": "Wood casts (2.5 s cooldown) grant 1 Wood buff stack (8 s) and 2.5 % body shield; burning pills (once per pulse) grants 2 Wood buff stacks (8 s), cleanses 1 debuff, and grants 4 % body shield. Overhealing (2 s cooldown, capped at 6 triggers per fight) converts into 3 % body shield and 1 Wood buff stack (6 s)."
+    },
+    "Counter-Thorns Reflection": {
+      "name": "Counter-Thorns Reflection",
+      "summary": "When struck (1.5 s cooldown), return 22 % of the hit as Physical damage. Blocking (1.5 s cooldown) answers with a 0.55 Force counter-hit and 3 % body shield. Overhealing banks Wrath (max 6); taking a hit at 2 or more charges spends 2 for a 0.75 Force counter-pulse."
+    },
+    "Cornerstone Anchor": {
+      "name": "Cornerstone Anchor",
+      "summary": "At fight start, gain 14 % body shield and 3 Earth buff stacks for 10 s. During the opening 8 s of combat while anchored, gain +10 incoming damage dampening each pulse."
+    },
+    "Dipper-Handle Parry": {
+      "name": "Dipper-Handle Parry",
+      "summary": "Sword casts (2 s cooldown) grant 3.5 % body shield and 1 Metal buff stack (8 s). Blocking (2 s cooldown) grants 1 Metal buff stack (8 s) and deals a 0.50 Physical parry cut. Ward absorption (2.5 s cooldown) grants +12 block rating for 3 s."
+    },
+    "Spirit-Parasol Canopy": {
+      "name": "Spirit-Parasol Canopy",
+      "summary": "When your shield or ward breaks (2 s cooldown), gain 3 Water buff stacks (10 s), unleash a 0.65 Cold counter-pulse, and bank 1 Mirror-Mist charge (max 3) that reflects 30 % of the next hit as Cold damage. Ward absorption (2 s cooldown) grants 1 Water buff stack (8 s) and grows your stance ward by 2 % of maximum health."
+    },
+    "Glacier-Lock Reserve": {
+      "name": "Glacier-Lock Reserve",
+      "summary": "Once per fight when struck at or below 45 % health, stop the foe's combat clock for 1.6 s, gain 14 % body shield, and inflict 4 Ice debuff stacks (8 s). While the foe has at least 5 Ice debuff stacks (4 s cooldown), gain 3 % body shield and 1 Water buff stack (6 s)."
+    },
+    "Hundred-Bell Cadence": {
+      "name": "Hundred-Bell Cadence",
+      "summary": "Every 3 arts cast (3 s cooldown), eaves bells toll for a 0.55 Soul hit and 4 % body shield. Once per fight when struck at or below 50 % health, ring a 0.70 Soul chorus, gain 8 % body shield, 2 Metal buff stacks (8 s), and +15 incoming damage dampening for 4 s."
+    },
+    "Silence-Cadence Guard": {
+      "name": "Silence-Cadence Guard",
+      "summary": "While holding The Held Rest, your ward stays raised and grants +25 damage dampening. Absorbing a hit (2 s cooldown) lays 1 Resonance on the foe and banks +1 Chorus voice, plus 1 extra Resonance and 3 % max-health stance ward during Held Rest."
+    },
+    "Quench-Steam Vent": {
+      "name": "Quench-Steam Vent",
+      "summary": "Taking a Burn tick (1.5 s cooldown) vents steam into a 3.5 % max-health body shield and 2.5 % stance ward. Absorbing a hit on your ward (2.5 s cooldown) inflicts 2 Fire debuff stacks (6 s) and grants +15 damage dampening for 2 s."
+    },
+    "Blood-Debt Last Breath": {
+      "name": "Blood-Debt Last Breath",
+      "summary": "Excess healing and leech (up to once per pulse) converts 60 % of the overflow into body shield. Once per fight, a fatal blow leaves you standing at 1 health with an emergency 16 % max-health body shield."
+    },
+    "Radiant Oath Verdict": {
+      "name": "Radiant Oath Verdict",
+      "summary": "Whenever your ward absorbs a hit (2.5 s cooldown), brand the attacker with Exposed for 4 s and gain +12 damage dampening for 2 s. Landing an art hit (4 s cooldown) also inflicts Exposed for 3 s and reinforces your stance ward by 3 % of maximum health."
+    },
+    "Grave-Omen Detonation": {
+      "name": "Grave-Omen Detonation",
+      "summary": "Absorbing a hit on your ward (2.5 s cooldown) inflicts Slackened Soul (4 s) and grants +8 evade for 2 s. When your ward shield breaks (4 s cooldown), it detonates for Withering (5 s), Heavy Breath (4 s), and a 0.85 c Soul backlash."
+    },
+    "Lightning-Arc Discharge": {
+      "name": "Lightning-Arc Discharge",
+      "summary": "Absorbing a hit on your storm screen (2 s cooldown) arcs a 0.45 c Lightning hit back at the attacker, applying 2 Thunder debuff stacks (6 s) to the foe and granting 1 Thunder buff stack (6 s) to you."
+    },
+    "White-Sail Slipstream": {
+      "name": "White-Sail Slipstream",
+      "summary": "Evading an attack (1.5 s cooldown) recovers 4 % max health as stance ward and 3 % as body shield, grants 1 Wind buff stack (5 s), and shortens your art cooldowns by 0.4 s."
+    },
+    "Ninety-Nine Plumes": {
+      "name": "Ninety-Nine Plumes",
+      "summary": "Fan of Ninety-Nine Feathers: Every 2.5 s when a hit lands, the unfinished fan fans 1 Fire debuff stack onto the foe for 5 s and grants you 1 Wood buff stack for 5 s."
+    },
+    "Lantern at the Stern": {
+      "name": "Lantern at the Stern",
+      "summary": "Stern Lamp of the Crossing: Every 4 s while above 60 % linh lực, the ferry lantern grants 1 Water buff stack for 5 s and restores 2 % of your maximum linh lực."
+    },
+    "Stamped on the Solar Term": {
+      "name": "Stamped on the Solar Term",
+      "summary": "Seal of the Twenty-Four Seasons: Whenever you fire a Wood art, you gain 1 Wood buff stack for 5 s and +8 % art speed for 3 s (at most once every 3 s)."
+    },
+    "Highland Felt and Crane Down": {
+      "name": "Highland Felt and Crane Down",
+      "summary": "Winter Terrace Cloak: Each attack you evade wraps you in a 4 % max-health body shield and grants 1 Wind buff stack for 4 s (at most once every 2.5 s)."
+    },
+    "Cut in the Rests": {
+      "name": "Cut in the Rests",
+      "summary": "Flute Between the Notes: Each attack you evade answers with a 0.45 c Force flute-wind cut and inflicts 1 Off Guard stack for 2 s (at most once every 2 s)."
+    },
+    "Signal of the Spring Flood": {
+      "name": "Signal of the Spring Flood",
+      "summary": "Banner of the Lead Raft: Each Water art you fire restores 2.5 % of your maximum linh lực and grants +10 % more damage (L2) for 3 s (at most once every 3 s)."
+    },
+    "Certified in Boxwood": {
+      "name": "Certified in Boxwood",
+      "summary": "Dipper Talisman Seal: Each talisman art you fire refunds 20 % of its linh lực cost and grants +10 % art speed for 3 s (at most once every 3 s)."
+    },
+    "Salt-Cured Harpoon Line": {
+      "name": "Salt-Cured Harpoon Line",
+      "summary": "Whale Road Spear: When a Water hit lands, the oiled whale-line inflicts 1 Ice debuff stack for 5 s and 1 Slowed Time stack for 2.5 s (at most once every 3 s)."
+    },
+    "Reed-Tip Ink Flick": {
+      "name": "Reed-Tip Ink Flick",
+      "summary": "Scribe's Reed Brush: Each art you fire flicks a 0.35 c Chaos ink-drop and lays 1 Wood debuff stack for 5 s (at most once every 2.5 s)."
+    },
+    "Autumn Sap Seal": {
+      "name": "Autumn Sap Seal",
+      "summary": "Red Maple Gourd: Each time a heal restores health, you gain 1 Wood buff stack for 5 s and cleanse 1 debuff stack (at most once every 3 s)."
+    },
+    "Grapnel in the Silt": {
+      "name": "Grapnel in the Silt",
+      "summary": "Anchor of the Last Ferry: Each Earth hit you land drags the foe with 1 Earth debuff stack for 6 s and 1 Weighed stack for 3 s (at most once every 3 s)."
+    },
+    "Snapped Snare-Wire": {
+      "name": "Snapped Snare-Wire",
+      "summary": "Snare-Wire Coins: Each Physical hit you land inflicts 1 Snared stack for 2.5 s and 1 Metal debuff stack for 5 s (at most once every 3 s)."
+    },
+    "Hairline Bronze Toll": {
+      "name": "Hairline Bronze Toll",
+      "summary": "The Winter Crack: Whenever you block a hit, the cracked bronze rings back for a 0.45 c Physical shock and 1 Metal debuff stack for 5 s (at most once every 2 s)."
+    },
+    "Three Rolls on the Shore": {
+      "name": "Three Rolls on the Shore",
+      "summary": "Drum of Lạc Nhạn Hồ: Every 4 s on the pulse, the levy drum grants +10 % more damage (L2) and +10 block rating for 3 s."
+    },
+    "Checked in the Glass": {
+      "name": "Checked in the Glass",
+      "summary": "Pool House Mirror: Whenever you fire an art, the bronze mirror grants 1 Water buff stack for 5 s and restores 2 % of your maximum linh lực (at most once every 3 s)."
+    },
+    "Rain-Chain Grounding": {
+      "name": "Rain-Chain Grounding",
+      "summary": "Tower Sword of the Rain-Chain: Each Metal hit you land crackles down the chain for a 0.35 c Lightning arc and 1 Thunder debuff stack for 4 s (at most once every 2.5 s)."
+    },
+    "Gray Barrow Dust": {
+      "name": "Gray Barrow Dust",
+      "summary": "Miasma-Root Charm: When struck, the parching root-dust inflicts 1 Wood debuff stack for 5 s and 1 Heavy Breath stack for 3 s on the attacker, and shields you for 3 % max health (at most once every 3 s)."
+    },
+    "Three Silk Strings Beneath": {
+      "name": "Three Silk Strings Beneath",
+      "summary": "Zither of the Hidden Strings: Each Metal hit you land plucks a hidden silk chord for a 0.35 c Soul strike and +10 % crit chance for 3 s (at most once every 2.5 s)."
+    },
+    "Tapping the Raw Stone": {
+      "name": "Tapping the Raw Stone",
+      "summary": "Abacus of the Night Market: Each critical hit you land strips 1 buff stack from the foe and restores 3 % of your maximum linh lực (at most once every 2.5 s)."
+    },
+    "Anvil Before the Squall": {
+      "name": "Anvil Before the Squall",
+      "summary": "Storm-Forge Hammer: Each critical hit you land slams the anvil for 1 Sundered stack for 3 s and grants 1 Thunder buff stack for 5 s (at most once every 3 s)."
+    },
+    "Tally-Stitched Felt": {
+      "name": "Tally-Stitched Felt",
+      "summary": "Coal-Black Apron: When struck, the heavy forge apron absorbs the shock with a 4 % max-health body shield and 1 Metal buff stack for 5 s (at most once every 3 s)."
+    },
+    "Frost Around the Nine Mounds": {
+      "name": "Frost Around the Nine Mounds",
+      "summary": "Zither of the Nine Graves: Each Soul hit you land chills the foe with 1 Ice debuff stack for 5 s and 1 Slackened Soul stack for 3 s (at most once every 3 s)."
+    },
+    "Old Abbey Cadence": {
+      "name": "Old Abbey Cadence",
+      "summary": "Roosting Geese Beads: Each Palm art you fire restores 2 % of your maximum linh lực and heals 1.5 % of your maximum health (at most once every 2.5 s)."
+    },
+    "Flick Off the Red Scale": {
+      "name": "Flick Off the Red Scale",
+      "summary": "Quenching Hammer: Each Physical hit you land grants 1 Metal buff stack for 5 s and inflicts 1 Eroded stack for 3 s (at most once every 2.5 s)."
+    },
+    "Mica Held to the Light": {
+      "name": "Mica Held to the Light",
+      "summary": "Cloud Mother Mirror: Whenever a ward absorbs damage, the mica pane refills 6 % of your body shield and grants +10 % ward efficiency for 4 s (at most once every 3 s)."
+    },
+    "Unlit Wick Beside the Kettle": {
+      "name": "Unlit Wick Beside the Kettle",
+      "summary": "The Last Blue Lamp: Each Fire art you fire lays 1 Fire debuff stack on the foe for 5 s and grants 1 Fire buff stack for 5 s (at most once every 3 s)."
+    },
+    "Sharp-Scented Dusk Sprig": {
+      "name": "Sharp-Scented Dusk Sprig",
+      "summary": "Gourd of the Last Light: Every 4 s on the pulse, the sunset gourd heals 2 % of your maximum health and grants 1 Wood buff stack for 5 s."
+    },
+    "Iron Covenant": {
+      "name": "Iron Covenant",
+      "summary": "Force, Earth, and Seal hits deal +22 % more damage; +20 block rating; fight start lays 3 Blinded stacks for 6 s (No-Crit Pact). Closes: critical strike chance is 0 %."
+    },
+    "Ledger of Coin and Debt": {
+      "name": "Ledger of Coin and Debt",
+      "summary": "Foe art casts and your cleanses write 1 Debt (up to 8, 10 s); art hits at >= 3 Debt collect 3 Debt to burn 4 % foe max spiritual power and trigger a 0.55 c Force strike. Closes: -10 % direct damage, and uncollected Debt >= 3 deals a 0.25 c Soul self-hit every 4 s."
+    },
+    "Never Drawn Blood": {
+      "name": "Never Drawn Blood",
+      "summary": "First 6 s: +35 % ward strength, +15 % damage dampening taken, and hits taken grow stance ward by 3 % max health, body shield by 2.5 %, and return 28 % Force damage (18 % after 6 s). Closes: first 6 s direct damage -40 % and cannot critically strike."
+    },
+    "Cloud-Crane Ink Gust": {
+      "name": "Cloud-Crane Ink Gust",
+      "summary": "Wind casts (2.5 s cooldown) restore 4.5 % spirit energy and send a 0.65 Force crane-gust. Seal casts (2.5 s cooldown) restore 5 % spirit energy, send a 0.70 Force crane-gust, and grant 1 Wind buff stack (6 s). Talisman casts (2.5 s cooldown) restore 4.5 % spirit energy, raise a 4.5 % max-health body shield, and inflict 1 Slowed Time (3 s). Soul casts (3 s cooldown) restore 3.5 % spirit energy, grant 1 Wind buff stack (5 s), and delay the foe's soonest art by 0.35 s."
+    },
+    "Laughing Above Three Regions": {
+      "name": "Laughing Above Three Regions",
+      "summary": "Sword critical strikes (1.5 s cooldown) inflict 2 Fire debuff stacks (6 s), unleash a 0.55 Fire flare, restore 2.5 % health and 2.5 % spirit energy, and cleanse 1 debuff. Evading an attack (2.5 s cooldown) grants 1 Wind and 1 Fire buff stack (6 s) and shortens your art cooldowns by 0.5 s."
+    },
+    "Crimson-Sash Dusk Edge": {
+      "name": "Crimson-Sash Dusk Edge",
+      "summary": "Non-triggered hits (1.8 s cooldown) inflict 2 Fire debuff stacks (6 s) and deal a 0.45 Fire cut. Critical strikes (2.5 s cooldown) inflict 1 Exposed (3 s) and 1 Pressed (3 s) and trim your art cooldowns by 0.4 s. Being struck at or below 65 % health (4 s cooldown) grants a 5 % max-health body shield and +12 evade for 2.5 s."
+    },
+    "Clear as Starlight": {
+      "name": "Clear as Starlight",
+      "summary": "Critical strikes (2 s cooldown) inflict 1 Blinded (3 s), 1 Exposed (4 s), and 1 Earth debuff stack (8 s), and fire a 0.65 Light beam. Light casts (2.5 s cooldown) grow your stance ward by 4 % max health, raise a 4 % body shield, and grant +12 L5 damage for 3 s. Against Blinded foes, gain +12 % critical chance and +10 L5 damage."
+    },
+    "Twilight Canal Omen": {
+      "name": "Twilight Canal Omen",
+      "summary": "Ward absorptions (2 s cooldown) fire a 0.65 Light flare, delay the foe's soonest art by 0.35 s, and restore 2.5 % spirit energy. Evades (2.5 s cooldown) fire a 0.55 Soul bolt, inflict 1 Off Guard (2.5 s), and grow your stance ward by 3 % max health. Seal casts (3 s cooldown) inflict 1 Dark debuff stack (6 s) and grant a 3 % body shield."
+    },
+    "Hushed Rain Rib-Volley": {
+      "name": "Hushed Rain Rib-Volley",
+      "summary": "Evades (1.5 s cooldown) grant 2 Water buff stacks (8 s), fire a 0.65 Cold needle counter, inflict 1 Off Guard (2.5 s), and restore 2.5 % spirit energy. Rain casts (2.5 s cooldown) fire a 0.50 Soul shadow-needle, inflict 1 Dark debuff stack (6 s), and grant +10 evade for 2.5 s."
+    },
+    "Moon-Tide Single-Breath Pivot": {
+      "name": "Moon-Tide Single-Breath Pivot",
+      "summary": "Ward absorptions (2 s cooldown) reflect a 0.75 Light beam, inflict 2 Ice debuff stacks (6 s), and restore 2.5 % spirit energy. Evades (2 s cooldown) fire a 0.70 Cold beam, grant 2 Water buff stacks (8 s), and restore 2.5 % spirit energy. Decoy hits (2 s cooldown) fire a 0.85 Light lance and inflict 1 Blinded (2.5 s)."
+    },
+    "Seventh-Turn Ash-Terrace Cadence": {
+      "name": "Seventh-Turn Ash-Terrace Cadence",
+      "summary": "Song casts (2 s cooldown) fire a 0.55 Fire plume, inflict 1 Fire debuff stack (6 s), grant +10 evade (2.5 s), and bank 1 Shao Fan beat (max 4). Fan casts (2 s cooldown) restore 2.5 % spirit energy, trim art cooldowns by 0.4 s, and grant 1 Wood buff stack (6 s). At 3 beats (3.5 s cooldown), spend 3 beats for a 0.85 Fire crescendo, 2 Slowed Time (3 s), and 4 % health restored."
+    },
+    "Celadon Steam-Seal": {
+      "name": "Celadon Steam-Seal",
+      "summary": "Needle or Seal hits (2.5 s cooldown) add 1 Frost counter, apply 2 Ice debuff stacks (8 s), and grant 2.5 % body shield. Taking a hit (3.5 s cooldown) raises a 3 % body shield and lays 2 Ice debuff stacks (6 s) on the attacker, plus 1 Heavy Breath stack (2.5 s) if the foe holds at least 6 Ice debuff stacks."
+    },
+    "Quiet Pause Between Notes": {
+      "name": "Quiet Pause Between Notes",
+      "summary": "Wood art hits while your Fifth-Month Tune Soul charge is armed spend it for a 0.65 c Soul echo, 2 Wood buff stacks (8 s), 1 Seed counter, and 2.5 % health restored. Song casts (4 s cooldown) lay 2 Wood debuff stacks (6 s), grant 2 Wood buff stacks (8 s), and heal 2 % health; burning a combat pill (once per pulse) heals 3 % health and grants 1 Seed counter plus 2 Wood buff stacks (8 s)."
+    },
+    "Typhoon Pearl-Spear Crest": {
+      "name": "Typhoon Pearl-Spear Crest",
+      "summary": "Water art hits (2 s cooldown) grant 1 Water buff stack (8 s) and 1 Storm Crest; at 3 Storm Crests, spend them to unleash a 0.75 c Lightning bolt, lay 2 Thunder debuff stacks (6 s), and add 1 Ninth Bend counter. Evading (3 s cooldown) grants 2 Water buff stacks (6 s) and 2 % spirit energy. Once per fight at or below 40 % health, gain a 12 % body shield and cleanse 1 debuff."
+    },
+    "Spirit-Butterfly Bitter Tonic": {
+      "name": "Spirit-Butterfly Bitter Tonic",
+      "summary": "Weeding Hand hits (3 s cooldown) apply 2 Wood debuff stacks (8 s) and 1 Slowed Time stack (3 s), add 1 Seed counter, and summon a spirit butterfly (0.32 c elemental strike every 1.5 s for 6 s). Healing restored (2.5 s cooldown) grants 1 Wood buff stack (8 s) and lays 1 Wood debuff stack (6 s); burning a combat pill (once per pulse) cleanses 1 debuff and grants 5 % body shield."
+    },
+    "Three-Hundred-Year Peach Sap": {
+      "name": "Three-Hundred-Year Peach Sap",
+      "summary": "Overhealing (2 s cooldown) grants 2 Wood buff stacks (10 s), restores 1.5 % maximum spirit energy, and adds 2.5 % body shield. Water casts (2.5 s cooldown) grant 2 Wood buff stacks (8 s) and lay 2 Wood debuff stacks (8 s) on the foe. On pulses where Lingzhi Spores ripens (3 s cooldown), gain 1 Wood buff stack (10 s), 1.5 % spirit energy, and -0.5 s on your longest active cooldown."
+    },
+    "Sold to the Highest Bid": {
+      "name": "Sold to the Highest Bid",
+      "summary": "Metal art hits (1.5 s cooldown) click 1 Abacus Bead and lay 1 Metal debuff stack (8 s). Firing Hammer Price with 3+ Abacus Beads spends 3 Beads to re-seed 3 Metal debuff stacks (8 s), raise a 6 % body shield, and grant +15 % critical chance and +100 penetration for 4 s. Critical hits (2.5 s cooldown) apply 1 Exposed stack (2.5 s) and restore 2 % spirit energy."
+    },
+    "Uncollared Mist-Leopard Bell": {
+      "name": "Uncollared Mist-Leopard Bell",
+      "summary": "At fight start, summon an uncollared Mist-Leopard (0.42 c physical companion every 1.6 s for 12 s). Evading (2 s cooldown) grants 1 Wood buff stack (8 s), +15 % companion speed for 3 s, and a 0.45 c physical flank strike. Companion casts (6 s cooldown) call a 0.45 c Mist-Leopard for 8 s (1.5 s interval) and grant 2 Wood buff stacks (8 s)."
+    },
+    "Hidden Third-Ripple Current": {
+      "name": "Hidden Third-Ripple Current",
+      "summary": "Water art casts (once per pulse) build 1 Ripple; every 3rd Ripple unleashes a 0.85 c Cold sword arc, lays 2 Water debuff stacks (6 s), and grants 2 Water buff stacks (8 s). Taking a hit while holding a body shield (2.5 s cooldown) restores 2.5 % spirit energy and returns a 0.45 c Cold counter-current."
+    },
+    "Oasis Pack & Mirage Bell": {
+      "name": "Oasis Pack & Mirage Bell",
+      "summary": "Casting Hold the Sand (4 s cooldown) summons a Scorch-Sand Lynx (0.38 c Fire companion every 1.5 s for 7 s), grants +15 % companion speed for 4 s, and applies 2 Fire debuff stacks (6 s). Companion hits (2 s cooldown) lay 1 Fire and 1 Earth debuff stack (6 s) and arm Answering Cut's guard counter. Blocking (3 s cooldown) heals 2.5 % health and restores 2 % spirit energy."
+    },
+    "Wreck-Oil & Three Charred Tallies": {
+      "name": "Wreck-Oil & Three Charred Tallies",
+      "summary": "Line of Lamps hits (3 s cooldown) flare with a 0.45 c Soul echo (feeding Tolling Bell Requiem), add 1 Ward Seal charge, and lay 1 Dark debuff stack (6 s). Once per fight at or below 40 % health, gain 2 Ward Seal charges, a 10 % body shield, and cleanse 1 curse."
+    },
+    "Warm-Tuned Glacier Seven-String": {
+      "name": "Warm-Tuned Glacier Seven-String",
+      "summary": "Song casts (2 s cooldown) lay 3 Ice debuff stacks (8 s), heal 2.5 % health, and restore 2 % spirit energy. Plum Falls on Snow hits (3 s cooldown) re-seed 5 Ice debuff stacks (8 s) and trigger a 0.55 c Soul overtone. Plum Falls Between Notes hits (2 s cooldown) lay 2 Ice debuff stacks (8 s) and add 1 Petal counter."
+    },
+    "Corona-Rim Orchard Shard": {
+      "name": "Corona-Rim Orchard Shard",
+      "summary": "Umbral Pivot Veil hits (3 s cooldown) inflict 1 Exposed stack (3.5 s), cut 0.8 s off your longest active cooldown, and grant +8 % critical chance for 3.5 s. Taking a hit while Starlight Pivot Aegis is active (4 s cooldown) inflicts 1 Exposed stack (3 s), grants +6 % evade for 2.5 s, and adds 4 % body shield. Critical hits (2.5 s cooldown) restore 2.5 % spirit energy and flash a 0.4 c Light strike."
+    },
+    "Sparks Struck in Cold Ash": {
+      "name": "Sparks Struck in Cold Ash",
+      "summary": "Sword hits (1.5 s cooldown) lay 2 Fire debuff stacks (6 s), add 1 Heat counter, and deal a 0.35 c Fire ember strike. Fire casts (2.5 s cooldown) add 1 Afterimage counter and grant +8 % critical chance for 3 s."
+    },
+    "Shadow-Ledger Hairline Wax-Seal": {
+      "name": "Shadow-Ledger Hairline Wax-Seal",
+      "summary": "Curse casts (2.5 s cooldown) lay 2 Earth debuff stacks (8 s, priming Assay the Ore) and 1 Metal debuff stack (8 s), plus a 4 % body shield. When the foe casts an art (3 s cooldown), apply 1 Metal debuff stack (8 s), cut 0.4 s off your longest active cooldown, and deal a 0.3 c Force seal-snap."
+    },
+    "Unshaved Weight": {
+      "name": "Unshaved Weight",
+      "summary": "Landing a Seal or Earth art hit (cooldown 2.5 s) stamps Exposed (4 s) and 2 Earth debuffs (6 s) on the foe, and grants +12 % more Force and Earth damage for 3.5 s."
+    },
+    "Iron-Verdict Assay": {
+      "name": "Iron-Verdict Assay",
+      "summary": "2-piece set: +14 % more Seal, Earth, and Force damage and +12 damage dampening taken. Non-trigger hits (cooldown 2.5 s) add a 0.55 c Force strike, 3 % body shield, and 1 Earth buff (6 s)."
+    },
+    "Plumb-Line Alignment": {
+      "name": "Plumb-Line Alignment",
+      "summary": "2-piece set: Formation or Seal casts (cooldown 3 s) grant 1 Metal buff (6 s), 3.5 % body shield, and -0.6 s on your longest cooldown. Metal hits (cooldown 3 s) add 1 Metal debuff and a 0.40 c Force strike."
+    },
+    "Pole Against the Tide": {
+      "name": "Pole Against the Tide",
+      "summary": "2-piece set: Water casts (cooldown 2.5 s) grant 1 Water and 1 Wind buff (5 s) and 2.5 % Qi; Water hits against Water-debuffed foes surge a 0.45 c Cold hit. Evading grants 3.5 % body shield, -0.4 s cooldowns, and 1 Water debuff."
+    },
+    "Curtain of Conductive Rain": {
+      "name": "Curtain of Conductive Rain",
+      "summary": "2-piece set: casting Rain-Veil Sword Cut grants 3.5 % body shield, +12 % art speed, and +15 % more Sword damage (3.5 s). Sword hits on Water- or Metal-debuffed foes (cooldown 2.5 s) arc 0.48 c Lightning and restore 2 % Qi."
+    },
+    "Fan the Sulphur Vent": {
+      "name": "Fan the Sulphur Vent",
+      "summary": "2-piece set: Fan casts (cooldown 2.5 s) apply 2 Fire debuffs (6 s) and +12 % art speed (3 s). Fire hits against foes with >=3 Fire debuffs (cooldown 2.5 s) flare a 0.50 c Fire blast and restore 2.5 % Qi."
+    },
+    "Breeze Through the Jade Reeds": {
+      "name": "Breeze Through the Jade Reeds",
+      "summary": "2-piece set: Song casts (cooldown 2.5 s) grant 1 Wind buff (5 s), +6 % evade (3 s), +1 Resonance, Charmed (2.5 s), and a 0.38 c Soul hit. Evading (cooldown 2.5 s) restores 3 % Qi and 3 % body shield."
+    },
+    "Unbroken String-Pick": {
+      "name": "Unbroken String-Pick",
+      "summary": "Firing a Song or Bell art (cooldown 2 s) plucks a 0.42 c Soul chord, adds 2 Resonance on the foe, and restores 2.5 % Qi."
+    },
+    "Unbroken Silk Cadence": {
+      "name": "Unbroken Silk Cadence",
+      "summary": "2-piece set: Song or Bell casts (cooldown 1.5 s) build an unbroken Cadence up to 7 (+12 % art speed, 3.5 % body shield, +4 % more Song/Soul damage per count). If Remnant Score resets to 0 at Cadence >= 2, restores movement to 2 and 3 % Qi."
+    },
+    "Cinnabar Furnace Flash": {
+      "name": "Cinnabar Furnace Flash",
+      "summary": "Draws and burns a belt pill at 65 % health or below or from 7 s (8 s cooldown). Burning a pill unleashes a 0.55 c Fire flash, lays 3 Fire debuff stacks (6 s), and grants +1 Fire debuff stack, +25 % Fire debuff duration, and +15 L5 Fire damage for 5 s. Casting a Fire art (3.5 s cooldown) adds 2 Fire debuff stacks (5 s) and +10 L5 Fire damage for 4 s."
+    },
+    "Green-Dew Herb Satchel": {
+      "name": "Green-Dew Herb Satchel",
+      "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill grants 4 Wood healing stacks (7 s), heals 8 % max health, and grants +18 % healing and +20 % Wood buff strength for 5 s. Excess healing (1.5 s cooldown) converts 50 % of the overflow into body shield."
+    },
+    "Venom-Taster's Jade Draught": {
+      "name": "Venom-Taster's Jade Draught",
+      "summary": "Draws and burns a belt pill at 65 % health or below or from 7 s (8 s cooldown). Burning a pill splashes a 0.45 c Chaos toxin burst, lays 4 Poison stacks (7 s), and grants +1 Poison stack and +25 % Poison duration for 5 s. Casting a Wood or Poison art (3.5 s cooldown) adds 2 Poison stacks (6 s) and +15 % Poison duration for 4 s."
+    },
+    "Nine-Turn Brass Cycling": {
+      "name": "Nine-Turn Brass Cycling",
+      "summary": "Draws and burns a belt pill at 65 % health or below or from 7 s (8 s cooldown). Burning a pill restores 16 % max spiritual power, trims 1.8 s off all art cooldowns, and grants +12 % art speed for 4 s. Casting any art (4 s cooldown) restores 4 % max spiritual power and trims 0.6 s off your longest-cooling art."
+    },
+    "Ash-Sealed Quench Poultice": {
+      "name": "Ash-Sealed Quench Poultice",
+      "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill cleanses 4 Fire debuff stacks and 1 curse, raises an 11 % max-health body shield, and grants +18 damage dampening for 4 s. Taking a hit (3 s cooldown) cleanses 1 Fire debuff stack, raises a 3.5 % body shield, and grants 1 Water buff stack (5 s)."
+    },
+    "Clear-Spirit Dew Calm": {
+      "name": "Clear-Spirit Dew Calm",
+      "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill raises a 10 % max-health body shield that absorbs up to 30 % of Soul damage, grants +22 Soul resistance and +12 % Divine Sense ratio for 5 s, and restores 10 % max spiritual power. Taking a hit (3.5 s cooldown) grants +10 Soul resistance, +8 % Divine Sense ratio (3 s), and 3.5 % max spiritual power."
+    },
+    "Iron-Marrow Bone Mend": {
+      "name": "Iron-Marrow Bone Mend",
+      "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill raises a 13 % max-health body shield, grants +24 Block Rating and +20 damage dampening for 5 s, and adds 2 Earth buff stacks (6 s). Taking a hit (3 s cooldown) raises a 3.5 % body shield, grants +10 Block Rating (2.5 s), and adds 1 Earth buff stack (5 s)."
+    },
+    "Smoke-Woven Belt Rush": {
+      "name": "Smoke-Woven Belt Rush",
+      "summary": "Draws and burns a belt pill at 70 % health or below or from 6 s (7.5 s cooldown). Burning a pill reinforces your stance ward by 10 % max health, raises an 8 % body shield, and grants +20 % art speed and +15 % ward efficiency for 5 s. Casting a Wood, Fire, Smoke, or Pill art (3.5 s cooldown) adds 3 % stance ward, 3 % body shield, and +8 % art speed for 3 s."
+    },
+    "Petrified Heartwood": {
+      "name": "Petrified Heartwood",
+      "summary": "Foe elemental debuffs count at 50 % as your own buffs of that element; Wood buffs also count as Fire buffs; Wood arts count as Fire arts and Dark arts carry the Soul tag. Closes: your debuff stack durations are 15 % shorter."
+    },
+    "One Sword Only": {
+      "name": "One Sword Only",
+      "summary": "With exactly 1 sword equipped, sword arts deal +25 % more damage and gain +15 resistance penetration without stripping stances or non-sword arts. Closes: disables without exactly 1 sword (no multi-sword scaling) and -100 block rating (no shields)."
+    },
+    "Keeper of the Shard": {
+      "name": "Keeper of the Shard",
+      "summary": "+12 % more damage per incomplete named artifact set worn (up to 3 sets, max +36 % more damage). Closes: full-set artifact bonuses cannot activate."
+    },
+    "Mithridatic Vessel": {
+      "name": "Mithridatic Vessel",
+      "summary": "Inflicting Poison draws 1 self-Poison stack for 8 s (cooldown 1 s); each own Poison stack grants +3.5 % more damage (cap 10, max +35 %); while Poisoned, 50 % of block applies to ticks and Chaos damage taken is dampened by 15 %; each Alchemy level (cap 10) grants +2.5 % Poison potency and +1.5 % healing. Closes: -25 Chaos/Poison resistance and no resistance overcap."
+    },
+    "Endless Road, Steady Pace": {
+      "name": "Endless Road, Steady Pace",
+      "summary": "With at most 4 active arts, non-quick active arts deal +25 % more damage and hits taken return 15 % Force damage (cooldown 1 s). Closes: disables completely with more than 4 active arts."
+    },
+    "Unbroken Measure": {
+      "name": "Unbroken Measure",
+      "summary": "Protects musical sequence counters (Remnant Score and Nine Shao movements) from cross-Song art resets; Song arts deal +12 % more damage. Closes: non-Song active arts deal 20 % less damage."
+    },
+    "Steeped to Saturation": {
+      "name": "Steeped to Saturation",
+      "summary": "Water arts cost +100 % more spiritual power and gain +3 % more damage per 10 % bonus max spiritual power (up to +45 % more at +150 %). Spiritual power overflow (cooldown 2 s) grants a 4 % body shield and +12 % more Water damage for 4 s. Closes: -25 % health regeneration."
+    },
+    "Spiritual Aid of the Hundred Birds": {
+      "name": "Spiritual Aid of the Hundred Birds",
+      "summary": "50 % of your companion power bonus also scales your Ice, Fan, and Wood arts as more damage. Closes: maximum health -15 %."
+    },
+    "Blood-Debt Petrification": {
+      "name": "Blood-Debt Petrification",
+      "summary": "35 % of direct hit damage taken is staggered smoothly over 4 s, +4 % life leech, and healing overflow (once per pulse, up to 10 times a fight) forms a 5 % body shield Blood Ward. Closes: -20 % direct healing received."
+    },
+    "Untaught Root Surge": {
+      "name": "Untaught Root Surge",
+      "summary": "While carrying an untaught variant root, your physical weapon hits deal +30 % extra damage of that variant element. Closes: -10 % elemental art speed."
+    },
+    "Gravity of the Mountain": {
+      "name": "Gravity of the Mountain",
+      "summary": "Art hits gain +1 % more damage for every 1 % your art speed sits below baseline (capped at +40 % more at -40 % speed). Closes: art speed -15 %."
+    },
+    "Unstruck Bronze, Unending Ring": {
+      "name": "Unstruck Bronze, Unending Ring",
+      "summary": "Triggered strikes, bell chimes, echoes, and damage reflects can critically strike; each triggered hit (cooldown 1.5 s) or hit endured (cooldown 2 s) adds 1 Chime step (cap 5) for +5 % ward strength per step (max +25 %). Closes: -20 % more damage on active art casts."
+    },
+    "Ridge-Seed Remnant": {
+      "name": "Ridge-Seed Remnant",
+      "summary": "1-piece shard: every 5 s gain 1 Wood buff (8 s) and heal 1.2 % health. At 2+ Wood buffs, gain +8 % healing and +3 damage dampening taken."
+    },
+    "Mirror-Shard Stillness": {
+      "name": "Mirror-Shard Stillness",
+      "summary": "1-piece shard: start with +5 % health added to ward. When ward absorbs damage (4 s cooldown), apply 1 Ice debuff (8 s) and restore 2.5 % spirit energy."
+    },
+    "Swallow's Lone Feather": {
+      "name": "Swallow's Lone Feather",
+      "summary": "1-piece shard: casting an art (4 s cooldown) grants 1 Wood buff (8 s) and restores 2 % spirit energy. At 1+ Wood buff, gain +5 evasion and +6 % art speed."
+    },
+    "Eaves-Drop Cadence": {
+      "name": "Eaves-Drop Cadence",
+      "summary": "1-piece shard: art hits (4 s cooldown) grant 1 Water buff (8 s) and apply 1 Thunder debuff (6 s). At 2+ Water buffs, gain +5 evasion and +6 % damage."
+    },
+    "Half-Balance of the Pivot": {
+      "name": "Half-Balance of the Pivot",
+      "summary": "1-piece shard: start with a 5 % health body shield. Art hits (4 s cooldown) apply 1 Earth debuff (8 s). Against 2+ Earth debuffs, gain +8 block and +6 % damage."
+    },
+    "Banked Half-Furnace": {
+      "name": "Banked Half-Furnace",
+      "summary": "1-piece shard: every 5 s gain 1 Fire buff and 1 Water buff (8 s). Holding both grants +6 % damage and +8 % healing."
+    },
+    "Lone Traveller in the Mist": {
+      "name": "Lone Traveller in the Mist",
+      "summary": "1-piece shard: gain +4 damage dampening taken and +4 evasion. Taking damage (4 s cooldown) heals 1.5 % health and restores 2 % spirit energy."
+    },
+    "Parted Hook's Bite": {
+      "name": "Parted Hook's Bite",
+      "summary": "1-piece shard: gain +5 critical chance and +6 penetration. Critical hits (4 s cooldown) add a 0.35 c physical tear and restore 2.5 % spirit energy."
+    },
+    "Frost-Bitten Plum Branch": {
+      "name": "Frost-Bitten Plum Branch",
+      "summary": "1-piece shard: critical hits (4 s cooldown) apply 2 Ice debuffs (8 s). Against 2+ Ice debuffs, gain +14 % critical multiplier and +6 % damage."
+    },
+    "First-Sown Furrow": {
+      "name": "First-Sown Furrow",
+      "summary": "1-piece shard: gain +8 % healing and +0.08 % health regen per second. Every 5 s heal 1.4 % health and add 1.5 % health to ward."
+    },
+    "Pill-Fire Temper": {
+      "name": "Pill-Fire Temper",
+      "summary": "Per Refining level (cap 8): +1.5 % damage and +1.5 block. At Refining 3+, art hits (4 s cooldown) add 0.12 c Fire flare and 1 % body shield per 2 levels (cap 4 steps)."
+    },
+    "Pestle and Mortar Draught": {
+      "name": "Pestle and Mortar Draught",
+      "summary": "Per Alchemy level (cap 8): +1.5 % healing and +1.5 % ward. At Alchemy 3+, every 5 s heal 0.6 % health and grow ward by 0.6 % health per 2 levels (cap 4 steps)."
+    },
+    "Dew on the Transplanted Root": {
+      "name": "Dew on the Transplanted Root",
+      "summary": "Per Spirit Farming level (cap 8): +0.03 % health regen/s and +1.5 % damage. At level 3+, every 5 s gain 1 Wood buff (8 s) and heal 0.6 % health per 2 levels (cap 4 steps)."
+    },
+    "Wet-Cinnabar Stroke": {
+      "name": "Wet-Cinnabar Stroke",
+      "summary": "Per Talisman level (cap 8): +1.5 % art speed and +1.25 % damage. At level 3+, casting an art (4 s cooldown) sends a 0.11 c elemental stroke and restores 0.5 % spirit energy per 2 levels (cap 4 steps)."
+    },
+    "True-North Anchor Line": {
+      "name": "True-North Anchor Line",
+      "summary": "Per Formation level (cap 8): +1.5 block and +0.5 damage dampening taken; at fight start, gain 1.5 % body shield and +1 % ward per level (cap 8)."
+    },
+    "Tailwind Stride": {
+      "name": "Tailwind Stride",
+      "summary": "Per 10 % travel speed bonus (cap 60 %): +2 evasion and +2 % art speed. At 20 %+, evading a hit (3 s cooldown) grants 1 Wind buff (6 s) and restores 2.5 % spirit energy."
     }
   }
 }
