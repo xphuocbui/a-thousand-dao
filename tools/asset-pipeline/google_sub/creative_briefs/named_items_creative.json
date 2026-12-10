@@ -1996,5 +1996,395 @@
     "pose_and_angle": "Deep crimson silk robe draped asymmetrically in heavy cascading sleeve folds.",
     "lighting": "Rich arterial ruby sheen shifting into shadowy dried-wine silk recesses.",
     "subject": "Heavy ceremonial silk robe dyed layer upon layer from pale rose at the high collar into rich darkening arterial crimson across its sweeping floor-length sleeves, edged with obsidian silk piping and exhaling slow thirsty wisps of crimson shadow mist."
+  },
+  "s2a-a1-pear-blossom-frost-veil": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Gossamer winter mantle draped in layered fluid folds, filling most of dark canvas",
+    "lighting": "Crisp pale frost-cyan top-left light sparkling along rime-stitched silk",
+    "subject": "Translucent pale-ivory spirit silk veil-robe embroidered with delicate silver pear-blossom sprays along its sweeping sleeves, fastened by a faceted ice-quartz clasp and wreathed in swirling frost-cyan snow vapor."
+  },
+  "s2a-a2-simmer-lid-wood-ward": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Structured alchemist vestment hung upright squarely, filling four-fifths of canvas",
+    "lighting": "Warm jade-green rim glow skimming embroidered herbal brocade",
+    "subject": "Layered moss-green and deep-cedar apothecary ward-robe trimmed with gilded bronze cauldron-lid shoulder medallions and woven vine piping, radiating steady curling tendrils of luminous jade-green wood qi."
+  },
+  "s2a-a3-counter-thorns-ward": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Spiked round buckler presented squarely face-on, commanding dark canvas",
+    "lighting": "Sharp upper-left gleam catching burnished crimson-bronze barbs",
+    "subject": "Heavy circular war shield of dark hammered crimson-bronze ringed with outward-curving forged iron briar thorns around a raised lotus boss, pulsing with warm blood-bronze vitality light along its jagged rim."
+  },
+  "s2a-a4-cornerstone-anchor-ward": {
+    "pose_type": "foreshortened_dramatic",
+    "pose_and_angle": "Broad stone-plated cuirass angled boldly forward in strong three-quarter view",
+    "lighting": "Warm golden-ochre side light grazing carved basalt lamellar plates",
+    "subject": "Stalwart mountain-warden breastplate forged from interlocking ochre-veined dark basalt and riveted bronze lamellar plates, locked at the sternum by a square carved cornerstone clasp amid swirling earth-gold dust."
+  },
+  "s2a-a5-dipper-metal-parry-ward": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Polished steel cuirass canted gently rightward in crisp three-quarter study",
+    "lighting": "Cold mirror-silver highlight flashing across fluted steel chest plates",
+    "subject": "Refined sect-master lamellar armour of gleaming pale silvered steel inlaid with seven small star-point gold rivets tracing the Dipper constellation across the chest, rimmed in keen white metallic sword-light."
+  },
+  "s2a-a6-spirit-parasol-canopy-ward": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Ornate spirit parasol tilted gracefully leftward with open domed canopy",
+    "lighting": "Cool sapphire top light glowing through translucent painted oiled silk",
+    "subject": "Wide-canopied ceremonial oiled-silk spirit parasol stretched over lacquered bamboo ribs in deep sea-indigo with gilded wave tassels hanging from the scalloped rim, wrapped in streaming sapphire water-tide mist."
+  },
+  "s2a-a7-glacier-lock-reserve": {
+    "pose_type": "top_down_lay",
+    "pose_and_angle": "Carved glacial jade lock-pendant viewed slightly from above with draped silk cord",
+    "lighting": "Icy cyan highlight refracting inside translucent white-blue ice jade",
+    "subject": "Heavy traditional longevity-lock waist pendant carved from crystalline glacier-blue jade bound in chased silver filigree claws, hung on a braided frost-white silk tassel amid shimmering wisps of frozen cyan vapor."
+  },
+  "s2a-a8-hundred-bell-eaves-reserve": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Tiered bronze wind-chime bell suspended upright from carved crossbar",
+    "lighting": "Soft lavender rim light glinting off antique gilded bronze bells",
+    "subject": "Ornate temple eaves bell of chased gilt-bronze crowned with an upturned tiled-eave finial from which four tiny secondary chime-bells hang on fine chains, humming with concentric rings of ethereal lavender soul light."
+  },
+  "s2a-a9-silence-cadence-robe": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Wide-sleeved slate-violet Daoist robe draped gracefully across canvas",
+    "lighting": "Muted lunar top-left sheen skimming matte dark-indigo silk",
+    "subject": "Hushed midnight-slate Daoist vestment woven from sound-deadening matte silk lined in pale dove-grey, cinched by a dark smoky-jade ring clasp and trailed by quiet undulating ribbons of pale lavender soul mist."
+  },
+  "s2a-a10-furnace-ash-veil-armour": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Heavy iron-scale furnace cuirass presented squarely forward, filling most of canvas",
+    "lighting": "Incandescent vermilion underglow peeking between soot-blackened steel scales",
+    "subject": "Articulated scale-mail cuirass of forged soot-dark iron plates dusted with pale kiln-ash along the shoulders, its slotted chest vents glowing hot with banked vermilion furnace embers and curling orange heat wisps."
+  },
+  "s2a-a11-blood-debt-shroud": {
+    "pose_type": "foreshortened_dramatic",
+    "pose_and_angle": "Sweeping crimson-lined mantle billowing forward in dramatic three-quarter perspective",
+    "lighting": "Deep oxblood rim light catching dark tattered brocade hems",
+    "subject": "Heavy ceremonial battle shroud of charcoal-black woven hemp lined in rich arterial crimson silk, fastened across the collarbone with dual hammered iron tally-clasps and wreathed in coiled dark blood-red qi."
+  },
+  "s2a-a12-sun-stele-sanctuary-shield": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Towering arched bronze-and-gold shield angled subtly rightward",
+    "lighting": "Radiant warm sunlight catching gilded radial solar embossing",
+    "subject": "Monumental arched sanctuary buckler of burnished antique gold and dark obsidian-bronze embossed with a bold geometric sunburst disc at its centre, surrounded by steady luminous streams of pale lavender-gold radiance."
+  },
+  "s2a-a13-grave-omen-veil-robe": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Long funereal veil-robe suspended vertically upright, dominating dark canvas",
+    "lighting": "Ghostly pale-violet sidelight grazing translucent black gauze layers",
+    "subject": "Layered funerary keeper robe of charcoal silk veiled beneath drifting sheer black-violet mourning gauze, bordered with tarnished silver willow-leaf beads and wrapped in curling pale lavender soul vapors."
+  },
+  "s2a-a14-storm-screen-armour": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Blue-black thunder-scale breastplate tilted subtly leftward in three-quarter view",
+    "lighting": "Crackling electric-violet specular glints flashing along lacquered scales",
+    "subject": "Storm-warden lamellar armour crafted from glossy storm-blue lacquered steel plates laced with copper grounding wire and silver cloud-scroll pauldrons, alive with arcing filaments of bright electric-violet lightning."
+  },
+  "s2a-a15-white-sail-wind-veil": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Billowing white-silk wind coat swept open in dynamic diagonal folds",
+    "lighting": "Crisp pale-mint breeze light catching crisp pleated ivory hems",
+    "subject": "Light river-runner mantle tailored from wind-stiffened ivory sail-silk trimmed in pale celadon-green cordage and polished bone toggles, buoyed upward by swift curving streaks of luminous pale-mint wind."
+  },
+  "s2c-d1-napping-abbot-tavern-fan": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Wide pleated tea-house fan fanned open squarely in front view",
+    "lighting": "Warm amber top-left gleam grazing tea-stained paper and bamboo ribs",
+    "subject": "Generous folding tavern fan with honey-varnished aged bamboo ribs and warm tea-tinted silk leaves painted with a lone windswept mountain pine and drifting cloud mist, trailing delicate swirls of pale-mint breeze."
+  },
+  "s2c-d1-soaring-crimson-vault-sword": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Slender sovereign flying sword angled boldly from lower left to upper right",
+    "lighting": "Blinding incandescent vermilion-gold rim light along gleaming crimson steel",
+    "subject": "Monumental sovereign flying jian sword with a mirror-polished ruby-tinted steel blade, sculpted gilded phoenix-wing crossguard set with a glowing fire-agate heart, and radiant vortex of blazing vermilion flames."
+  },
+  "s2c-d1-falling-petal-sunset-blade": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Graceful slender jian blade tilted diagonally upper-left to lower-right",
+    "lighting": "Warm sunset-coral highlights catching rose-gold filigree hilt",
+    "subject": "Refined slender flying sword forged from dusk-blued steel with a delicate rose-gold petal-shaped crossguard, trailing crimson silk tassel, and swirling glowing embers shaped like falling sunset blossom petals."
+  },
+  "s2c-d1-dipper-law-starlight-sword": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Pure sovereign starlight jian poised straight upright point-up",
+    "lighting": "Dazzling cold starlight-white specular sheen along crystalline steel",
+    "subject": "Apex sovereign straight jian sword forged from pale meteorite-silver crystal steel inlaid with seven luminous star-sapphire dots down the fuller, crowned with an octagonal white-jade and gold guard blazing in pure silver-white starlight."
+  },
+  "s2c-d1-black-lacquer-skiff-lantern": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Hexagonal river-skiff lantern hung at a slight rightward sway",
+    "lighting": "Eerie cool lavender flame glowing behind translucent oiled-horn panes",
+    "subject": "Sleek hexagonal canal-boat lantern framed in glossy black-lacquered ironwood with hammered brass corner rivets and an iron boat-hook ring, housing a steady ghostly lavender-white spirit wick flame inside."
+  },
+  "s2c-d1-hollow-rib-cipher-needles": {
+    "pose_type": "top_down_lay",
+    "pose_and_angle": "Three slender fluted needles fanned cleanly in radial spread from above",
+    "lighting": "Sharp cool silver-blue reflections gliding along grooved metal shafts",
+    "subject": "Trio of razor-slender hollow-grooved blued-steel spirit needles topped with pierced silver raindrop finials and bound by fine dark-blue silk filaments, trailed by curling wisps of deep sapphire water mist."
+  },
+  "s2c-d1-hao-nguyet-silver-mirror": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Round silver moon-mirror presented squarely face-on, filling most of canvas",
+    "lighting": "Luminous full-moon silver reflection shining across polished mirror face",
+    "subject": "Exquisite circular hand-mirror cast in bright burnished silver with a delicate chased crescent-moon and cloud-wave bezel, inlaid pearl accents along the rim, and a shimmering aura of flowing deep sapphire tide-mist."
+  },
+  "s2c-d1-vermilion-luan-shao-fan": {
+    "pose_type": "foreshortened_dramatic",
+    "pose_and_angle": "Ornate crimson brocade fan swept forward at a lively three-quarter angle",
+    "lighting": "Rich fiery amber-vermilion glow skimming gold-threaded plumage embroidery",
+    "subject": "Masterwork court folding fan with dark sandalwood guards inlaid in mother-of-pearl and vivid vermilion brocade leaves embroidered with curling golden luan tail-feathers, trailing radiant sparks of fiery qi."
+  },
+  "s2c-d2-celadon-steam-bowl": {
+    "pose_type": "horizontal_profile",
+    "pose_and_angle": "Wide crackle-glazed tea bowl resting in steady three-quarter profile",
+    "lighting": "Cool pale-cyan rim light catching delicate frost-rim crackle glaze",
+    "subject": "Humble round celadon porcelain bowl with fine dark hairline crackle-glaze mended along one small chip with plain pewter, breathing a faint curling wisp of chilled frost-white steam from its quiet rim."
+  },
+  "s2c-d2-bitter-pine-flute-pendant": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Slender carved flute-charm angled diagonally across dark canvas",
+    "lighting": "Gentle green-jade top light grazing polished bamboo-node carving",
+    "subject": "Modest thumb-length waist pendant carved like a miniature vertical pine-wood flute tipped with pale emerald jade rings at both ends, hung from a simple forest-green silk cord with a faint wisp of wood qi."
+  },
+  "s2c-d2-tide-jasper-pearl-spear": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Long storm-spear angled dramatically from lower left to upper right",
+    "lighting": "Crackling electric-violet highlights flashing off sea-green jasper blade collar",
+    "subject": "Masterwork trident-collared spear with a keen wave-forged steel leaf blade emerging from a carved tide-jasper dragon socket clutching a glowing violet storm-pearl, crackling with bright electric-violet arcs."
+  },
+  "s2c-d2-lingzhi-butterfly-gourd": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Double-bulb lacquered gourd leaned slightly leftward, filling four-fifths of canvas",
+    "lighting": "Soft emerald-gold light gleaming on carved butterfly relief",
+    "subject": "Refined forest-green lacquered medicine gourd inlaid with delicate amber-and-gold lingzhi mushroom and folded butterfly motifs around its belly, corked with turned jade and misted in gentle glowing wood qi."
+  },
+  "s2c-d2-spirit-peach-censer": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Imperial three-legged elixir censer presented squarely upright",
+    "lighting": "Luminous jade-and-gold celestial glow pouring through pierced blossom lid",
+    "subject": "Monumental three-legged alchemy censer of gilded bronze and translucent emerald cloisonné shaped like a ripening spirit peach, crowned with a pierced peach-blossom dome radiating swirling streams of vibrant jade life-mist."
+  },
+  "s2c-d2-brook-clear-abacus": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Sleek brass-framed abacus tilted gently rightward in crisp three-quarter view",
+    "lighting": "Clean silver-gold specular gleam sliding across polished metallic beads",
+    "subject": "Refined merchant-cultivator abacus framed in dark polished rosewood bound with chased silver corners, strung with gleaming pale-gold metal and clear rock-crystal beads radiating crisp silver-white metallic lustre."
+  },
+  "s2c-d2-orchid-sanctuary-bell": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Slender silver sanctuary bell suspended cleanly upright",
+    "lighting": "Bright moonlit silver gleam accented by vivid emerald-jade patina",
+    "subject": "Masterwork waist-high silver temple bell chased in delicate relief with blooming wild orchid stems and slender leaves, fitted with an emerald-jade suspension ring and wreathed in swirling vibrant jade-green mist."
+  },
+  "s2c-d2-duckweed-lotus-blade": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Sleek lotus-hilted jian sword angled cleanly corner-to-corner",
+    "lighting": "Cool sapphire-blue reflection gliding down wavy watered steel",
+    "subject": "Refined water-element jian sword with a pattern-welded blue-grey steel blade, a cupped bronze lotus-petal crossguard inlaid with turquoise cabochons, and steady curling ribbons of deep sapphire water vapor."
+  },
+  "s2c-d2-crimson-oasis-bell": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Flared desert bronze bell tilted slightly leftward with billowing red silk sash",
+    "lighting": "Warm fiery ember glow illuminating hammered desert-bronze curves",
+    "subject": "Refined cast-bronze caravan bell with warm sun-burnished patina and beaded brass bands, tied around its dragon-loop handle with a fluttering crimson silk scarf and surrounded by a steady vermilion flame glow."
+  },
+  "s2c-d2-wreck-oil-ferry-lantern": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Weathered ship-wreck iron lantern resting upright on dark ground",
+    "lighting": "Dim ghostly pale-lavender glow flickering inside salt-stained glass",
+    "subject": "Humble salt-pitted wrought-iron ferry lantern patched with tarnished copper rivets and hung with three charred wooden notch-tallies on hemp twine, holding a faint localized wisp of pale lavender spirit fire."
+  },
+  "s2c-d2-glacier-snow-zither": {
+    "pose_type": "horizontal_profile",
+    "pose_and_angle": "Seven-string guqin zither angled gently diagonally across dark canvas",
+    "lighting": "Crisp frost-cyan specular sheen sliding over pale ice-lacquered wood",
+    "subject": "Masterwork seven-string guqin zither finished in lustrous frost-white and glacier-blue lacquer with inlaid silver snow-crystal position studs, jade tuning pegs, and surging coils of translucent pale-cyan frost mist."
+  },
+  "s2c-d2-eclipse-bronze-shard": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Crescent-notched black bronze shard poised upright squarely",
+    "lighting": "Sharp magenta-and-gold corona rim glow tracing jagged metallic fracture",
+    "subject": "Refined crescent fragment of an ancient blackened-bronze solar disc edged with a thin bright gold eclipse rim, suspended on twisted bronze wire and haloed by steady swirling threads of luminous magenta chaos force."
+  },
+  "s2c-d2-dusk-marker-blade": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Weathered straight iron marker-blade leaning gently rightward",
+    "lighting": "Subtle warm forge-ember glint along honed lower cutting edge",
+    "subject": "Modest frontier straight jian blade of mottled rust-brown and soot-blackened forge iron wrapped at the hilt in rough undyed hemp cord, showing only a faint warm vermilion spark along its sharpened tip."
+  },
+  "s2c-d2-shadow-ledger-brush": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Fine lacquer brush angled cleanly from lower left to upper right",
+    "lighting": "Subtle warm ochre-gold highlight glinting along gilt ferrule and bristle tip",
+    "subject": "Modest dark-ebony calligraphy brush bound with a thin tarnished-gold collar and fine pointed bristles glistening with faint golden-ochre ink sheen, emitting only a tiny localized wisp of earthy amber dust."
+  },
+  "s2c-d10-iron-verdict-seal": {
+    "pose_type": "foreshortened_dramatic",
+    "pose_and_angle": "Massive square iron-and-gold seal angled boldly in monumental three-quarter view",
+    "lighting": "Brilliant silver-white metallic highlights flashing off sharp beveled iron edges",
+    "subject": "Monumental sovereign assay seal cast in heavy meteorite-black iron inlaid with crisp gold geometric border lines, crowned with a sculpted iron crouching beast-handle and blazing with radiant silver-white metal aura."
+  },
+  "s2c-d10-iron-verdict-touchstone": {
+    "pose_type": "top_down_lay",
+    "pose_and_angle": "Heavy trapezoidal black touchstone tablet viewed from crisp high angle",
+    "lighting": "Rich golden-ochre specular streaks gleaming across velvet-black stone",
+    "subject": "Apex sovereign assay touchstone cut from dense mirror-smooth obsidian-black basalt framed in chased antique-gold corner mounts, bearing luminous gleaming gold test-streaks across its face amid radiant ochre earth light."
+  },
+  "s2c-d10-star-plumb-line": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Faceted silver plumb-bob seal hanging straight down on taut gilt chain",
+    "lighting": "Keen silver-white edge light sparkling on sharp geometric bronze facets",
+    "subject": "Masterwork octagonal surveyor seal tapered like a heavy pointed plumb-bob cast in silvered bronze with inlaid golden Dipper star-dots, suspended on a fine linked chain amid surging streaks of silver metal qi."
+  },
+  "s2c-d10-star-plumb-jade": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Elongated ochre-jade plumb pendant tilted gently leftward",
+    "lighting": "Warm amber top light glowing through translucent honey-ochre nephrite",
+    "subject": "Masterwork slender waist pendant carved from honey-ochre earth jade shaped like a faceted compass needle and plumb-weight bound in chased gold collars, hanging from a braided brown-gold silk cord amid ochre dust wisps."
+  },
+  "s2c-d11-ferry-current-pole": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Iron-shod river pole angled cleanly from lower left to upper right",
+    "lighting": "Cool sapphire specular sheen glinting off wet dark timber and iron prong",
+    "subject": "Refined river-runner ferry pole carved from dense glossy dark ironwood banded with neat silvered-bronze rings, fitted with a forked water-cutting iron tip and trailed by steady flowing ribbons of deep blue water mist."
+  },
+  "s2c-d11-ferry-current-cloak": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Waterproof indigo river raincoat draped loosely with flared hood",
+    "lighting": "Crisp cool top-left sheen gliding over rain-beaded oiled silk",
+    "subject": "Refined deep-slate and indigo oiled-silk ferryman storm cloak with layered rain-shedding shoulder cape, neat silver clasp toggles, and clean water droplets sliding down into a steady glow of sapphire river mist."
+  },
+  "s2c-d11-rain-screen-blade": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Slender mist-bright jian sword poised angled slightly rightward",
+    "lighting": "Sharp white-silver reflection cutting through delicate swirling mist",
+    "subject": "Masterwork slim straight jian sword forged from bright rain-polished steel with a fluted silver eave-tile crossguard, blue-grey silk hilt wrap, and vibrant streaming arcs of sharp silver-white sword light and spray."
+  },
+  "s2c-d11-rain-screen-pendant": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Teardrop storm-jade pendant centered squarely upright",
+    "lighting": "Electric-violet inner shimmer flashing beneath smooth wet celadon jade",
+    "subject": "Masterwork raindrop-shaped waist pendant carved from smoky-blue storm jade encased in a pierced silver cloud-scroll cage, trailing a braided indigo silk tassel crackling with vivid arcs of electric-violet thunder light."
+  },
+  "s2c-d12-sulphur-plume-fan": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Broad feathered war-fan fanned open and tilted subtly leftward",
+    "lighting": "Bright vermilion-gold rim glow illuminating layered fiery feathers",
+    "subject": "Masterwork gilded folding feather-fan constructed from overlapping crimson, amber, and sulphur-gold spirit plumes bound to chased bronze ribs with a ruby pivot stud, blazing with surging vermilion embers."
+  },
+  "s2c-d12-sulphur-plume-mantle": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Structured crimson-gold feather war-coat suspended upright",
+    "lighting": "Warm fiery upper-left light glinting along gilded shoulder feathers",
+    "subject": "Masterwork martial overcoat tailored from dark charcoal-crimson brocade trimmed at the high collar and scalloped hem with layered iridescent sulphur-amber and vermilion feathers, wreathed in roaring fire sparks."
+  },
+  "s2c-d12-jade-reed-chime": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Fluted coastal jade-and-bronze chime bell tilted gently rightward",
+    "lighting": "Soft silvery lavender highlight catching smooth sea-jade bell skirt",
+    "subject": "Refined hollow coastal hand-bell combining a polished pale-celadon jade skirt with a chased silver reed-pipe handle loop, radiating steady concentric ripples of ethereal pale-lavender soul light."
+  },
+  "s2c-d12-jade-reed-robe": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Airy celadon silk robe draped with sweeping flute-ribbed sleeves",
+    "lighting": "Cool pale-mint top-left light skimming flowing translucent hems",
+    "subject": "Refined pale celadon-and-ivory silk scholar robe piped in neat silver braid with small jade reed-flute toggles at the lapel, lifted gently by a steady luminous current of pale-mint coastal wind."
+  },
+  "s2c-d12-hidden-string-pick": {
+    "pose_type": "foreshortened_dramatic",
+    "pose_and_angle": "Sculpted silver plectrum-ring presented in bold close-up three-quarter tilt",
+    "lighting": "Crisp lavender-white gleam flashing along tapered ivory pick tip",
+    "subject": "Masterwork musician thumb-ring forged from chased white silver set with a slender curved pearl-jade zither plectrum blade and coiled fine silk-wire filigree, humming with vivid streams of ethereal lavender soul light."
+  },
+  "s2c-d12-hidden-string-bell": {
+    "pose_type": "top_down_lay",
+    "pose_and_angle": "Tiny muffled silver eaves-bell pendant laid slightly angled from above",
+    "lighting": "Soft pale-violet highlight kissing smooth silver bell dome",
+    "subject": "Masterwork miniature silver waist-bell muffled internally with coiled dark silk thread, suspended beneath a carved lavender-jade cloud plaque and fine tassel, breathing vivid rippling arcs of pale-lavender soul light."
+  },
+  "s2c-d14-cinnabar-furnace-gourd": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Stout red-lacquered alchemy gourd standing squarely upright",
+    "lighting": "Intense vermilion furnace glow spilling around chased gold waist rings",
+    "subject": "Masterwork thick-walled calabash alchemy gourd coated in lustrous glossy cinnabar-red lacquer, belted with heavy chased bronze furnace vents and a gold lotus stopper, wreathed in surging streams of blazing vermilion flames."
+  },
+  "s2c-d14-green-dew-herb-satchel": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Embroidered brocade herb pouch centered squarely with cinched drawstring",
+    "lighting": "Fresh emerald-green rim glow illuminating glistening dewdrop embroidery",
+    "subject": "Masterwork waist herb-satchel sewn from rich forest-green silk brocade edged in gold leaf-thread embroidery, cinched with braided jade beads and holding peeking glowing emerald herb sprigs amid surging wood qi."
+  },
+  "s2c-d14-venom-tasters-jade-vial": {
+    "pose_type": "gentle_tilt_left",
+    "pose_and_angle": "Faceted emerald-jade medicine phial tilted slightly leftward",
+    "lighting": "Luminous jade-green backlight glowing through translucent carved stone",
+    "subject": "Masterwork slender hexagonal apothecary vial carved from rich translucent moss-emerald jade with chased gold shoulder bands and a sculpted silver serpent-stopper, swirling with vibrant jade-green herbal mist."
+  },
+  "s2c-d14-nine-turn-brass-pill-box": {
+    "pose_type": "top_down_lay",
+    "pose_and_angle": "Round tiered brass pill-box viewed at a clean three-quarter high angle",
+    "lighting": "Warm golden specular highlights tracing concentric engraved brass rings",
+    "subject": "Masterwork circular lidded elixir box cast in mirror-burnished antique brass with nine fine concentric stepped rings on its fitted dome lid, inlaid with tiny jade studs and glowing warmly with golden spirit qi."
+  },
+  "s2c-d14-ash-sealed-cooling-poultice": {
+    "pose_type": "horizontal_profile",
+    "pose_and_angle": "Squat porcelain salve jar resting solidly in balanced three-quarter profile",
+    "lighting": "Cool sapphire-cyan gleam contrasting against dark charcoal-ash glaze",
+    "subject": "Masterwork wide-mouthed apothecary salve jar glazed in matte kiln-ash charcoal stoneware capped with a cool pale-celadon porcelain lid bound in silver wire, venting crisp curling streams of soothing sapphire water mist."
+  },
+  "s2c-d14-clear-spirit-dew-phial": {
+    "pose_type": "upright_vertical",
+    "pose_and_angle": "Slender teardrop crystal-jade phial poised straight upright",
+    "lighting": "Serene luminous lavender-and-azure inner radiance shining through clear walls",
+    "subject": "Masterwork tall teardrop dew-phial blown from crystalline pale-azure glass cradled in fine silver lotus filigree petals with a faceted white-jade stopper, trailing ethereal wisps of lavender-blue spirit mist."
+  },
+  "s2c-d14-iron-marrow-bone-balm": {
+    "pose_type": "front_emblematic",
+    "pose_and_angle": "Heavy iron-bound stoneware balm pot presented squarely face-on",
+    "lighting": "Warm crimson-amber rim glow catching riveted dark iron straps",
+    "subject": "Masterwork stout apothecary balm crock of dark ochre-brown stoneware clasped in riveted hammered iron straps and sealed with a thick crimson wax-and-bronze lid, radiating vigorous warm crimson-bronze vitality qi."
+  },
+  "s2c-d14-smoke-woven-apothecary-belt": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Coiled embroidered sash belt draped in a crisp figure-curve across canvas",
+    "lighting": "Warm golden rim light gleaming on brass herb-clasp plaques",
+    "subject": "Masterwork apothecary waist belt woven from smoky charcoal-and-sage silk brocade fitted with gleaming chased gold buckle plaques and tiny hanging brass medicine loops, wreathed in warm luminous golden smoke wisps."
+  },
+  "s3-d8-pill-fire-tempered-ring": {
+    "pose_type": "foreshortened_dramatic",
+    "pose_and_angle": "Sculpted gold-and-crimson storage ring tilted boldly in close-up perspective",
+    "lighting": "Blazing vermilion-gold inner light radiating from faceted fire-pearl bezel",
+    "subject": "Masterwork alchemist signet storage ring wrought from heat-blued bronze and chased red gold, set with a glowing translucent vermilion fire-core cabochon flanked by flame-scroll shoulders wreathed in vibrant fire sparks."
+  },
+  "s3-d8-apothecarys-mortar-charm": {
+    "pose_type": "gentle_tilt_right",
+    "pose_and_angle": "Miniature carved jade mortar-and-pestle charm tilted slightly rightward",
+    "lighting": "Bright emerald-jade top-left highlight skimming smooth stone bowl",
+    "subject": "Masterwork talismanic waist charm carved from rich spinach-green jade in the shape of a miniature apothecary mortar cradling a tiny gold-tipped jade pestle, suspended on a green silk knot amid vibrant emerald wood qi."
+  },
+  "s3-d8-spirit-dew-trowel": {
+    "pose_type": "diagonal_slash",
+    "pose_and_angle": "Small concave herb-digging garden trowel angled diagonally showing its deep curved metal scoop hollow",
+    "lighting": "Crisp cool highlight gleaming inside the concave silver scoop and dewdrops",
+    "subject": "Masterwork herbalist garden hand-trowel (root-digging scoop tool, not a knife or dagger) with a wide deeply concave spoon-shaped silver digging scoop with upturned curved side walls and a blunt rounded digging tip, joined by a bent brass neck tang to a turned emerald-jade and dark rosewood grip, trailing glowing emerald dew mist."
+  },
+  "s3-d8-cinnabar-brush-rest": {
+    "pose_type": "horizontal_profile",
+    "pose_and_angle": "Five-peaked carved cinnabar mountain brush-rest resting level horizontally",
+    "lighting": "Warm incandescent vermilion glow backlighting sculpted crimson peaks",
+    "subject": "Masterwork five-peaked miniature mountain brush-rest carved from luminous deep-red cinnabar stone mounted on a carved dark rosewood plinth inlaid with gold cloud trim, radiating vibrant vermilion talisman sparks."
+  },
+  "s3-d8-surveyors-array-compass": {
+    "pose_type": "top_down_lay",
+    "pose_and_angle": "Circular geomancer array compass viewed cleanly from crisp tilted overhead angle",
+    "lighting": "Warm ochre-gold highlights gleaming across concentric brass dials and needle",
+    "subject": "Masterwork geomancer feng-shui compass crafted from dark lacquered ironwood inset with concentric polished brass geometric rings, star-notches, and a balanced gleaming bronze pointer needle glowing in golden-ochre earth qi."
+  },
+  "s3-d8-current-riders-mile-boots": {
+    "pose_type": "paired_or_draped",
+    "pose_and_angle": "Matched pair of sleek leather-and-silk boots angled dynamically three-quarter right",
+    "lighting": "Bright pale-mint breeze light catching winged silver ankle guards",
+    "subject": "Masterwork pair of supple slate-blue and ivory leather traveller boots fitted with chased silver wind-scroll shin guards, jade-buckled straps, and swift swirling ribbons of luminous pale-mint wind curling around the soles."
   }
 }

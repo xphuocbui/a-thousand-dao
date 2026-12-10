@@ -9,7 +9,8 @@ from BEAST_XIANXIA_STYLE + BEAST_USAGE + entry["subject"], and supports three co
   install [--partial]                       convert masters to assets/portraits/cast/<key>.webp (1024x1536, q=90)
                                             and update assets/portraits/portraits.json["cast"]
 
-Default quality is "low" (memory: image-quality-low); API key comes only from OPENAI_API_KEY.
+Default quality is "low" (memory: image-quality-low); API key is resolved in memory from
+OPENAI_API_KEY (process env -> Windows HKCU -> HKLM) and never logged or printed.
 """
 import argparse
 import base64
@@ -136,7 +137,31 @@ def cmd_prompts(_args):
     return 0
 
 
-def paint_one(entry, quality, force):
+def _resolve_api_key():
+    """Resolve OPENAI_API_KEY in memory (process env -> Windows HKCU -> HKLM)."""
+    env_val = os.environ.get("OPENAI_API_KEY", "").strip()
+    if env_val:
+        return env_val
+    try:
+        import winreg  # type: ignore
+
+        for hive, subkey in (
+            (winreg.HKEY_CURRENT_USER, r"Environment"),
+            (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+        ):
+            try:
+                with winreg.OpenKey(hive, subkey) as key_handle:
+                    val, _ = winreg.QueryValueEx(key_handle, "OPENAI_API_KEY")
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()
+            except OSError:
+                pass
+    except ImportError:
+        pass
+    return ""
+
+
+def paint_one(entry, quality, force, api_key):
     """Call OpenAI /v1/images/generations for one beast and save PNG + meta JSON."""
     key = entry["key"]
     dst = os.path.join(OUT_DIR, key + ".png")
@@ -154,7 +179,7 @@ def paint_one(entry, quality, force):
         "https://api.openai.com/v1/images/generations",
         data=payload,
         headers={
-            "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
+            "Authorization": "Bearer " + api_key,
             "Content-Type": "application/json",
         },
     )
@@ -229,13 +254,14 @@ def cmd_paint(args):
             print(f"  - {b['key']:12s} [{b['realm']:9s}] {len(b['subject'].split()):3d}w  {status}  ({b['name_hv']} / {b['species']})")
         return 0
 
-    if not os.environ.get("OPENAI_API_KEY"):
-        raise SystemExit("OPENAI_API_KEY is not set in the environment")
+    api_key = _resolve_api_key()
+    if not api_key:
+        raise SystemExit("OPENAI_API_KEY is not set in the environment or Windows registry")
 
     os.makedirs(OUT_DIR, exist_ok=True)
     failures = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as ex:
-        for key, res in ex.map(lambda b: paint_one(b, args.quality, args.force), todo):
+        for key, res in ex.map(lambda b: paint_one(b, args.quality, args.force, api_key), todo):
             print(f"beast {key} {res}", flush=True)
             if res not in ("ok", "skip"):
                 failures.append((key, res))

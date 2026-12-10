@@ -7976,6 +7976,411 @@
    ]
   },
   {
+   "kind": "dd_keystone",
+   "id": "iron_covenant",
+   "hue": "earth",
+   "subject": "Iron Covenant (Thiết Ước Bất Bạo): a heavy dark iron-bound stone monolith anvil wrapped tight in thick forged iron chains, a steady warm ochre-gold diamond core glowing from its center while sparks of deflected force shatter harmlessly off its unyielding face",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/iron_covenant_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a heavy dark iron-bound stone monolith anvil wrapped tight in thick forged iron chains, a steady warm ochre-gold diamond core glowing from its center while sparks of deflected force shatter harmlessly off its unyielding face. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous ochre brown light (#B47A40) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the ochre brown clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/iron_covenant_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a heavy dark iron-bound stone monolith anvil wrapped tight in thick forged iron chains, a steady warm ochre-gold diamond core glowing from its center while sparks of deflected force shatter harmlessly off its unyielding face. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous ochre brown light (#B47A40) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the ochre brown clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Iron Covenant (Thiết Ước Bất Bạo)",
+    "closes": "your critical strike chance is 0 % (cannot crit)"
+   },
+   "node_count": 1,
+   "nodes": [
+    9017
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "ledger_of_coin_and_debt",
+   "hue": "metal",
+   "subject": "Ledger of Coin and Debt (Thương Đạo Khế Ước): an ornate antique silver merchant balance scale centred in mid-air, one pan heavy with ancient round metal coins with square center holes and the opposite pan weighed down by coiled glowing silver chains, taut threads of bright silver qi linking the two pans",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/ledger_of_coin_and_debt_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "an ornate antique silver merchant balance scale centred in mid-air, one pan heavy with ancient round metal coins with square center holes and the opposite pan weighed down by coiled glowing silver chains, taut threads of bright silver qi linking the two pans. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/ledger_of_coin_and_debt_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "an ornate antique silver merchant balance scale centred in mid-air, one pan heavy with ancient round metal coins with square center holes and the opposite pan weighed down by coiled glowing silver chains, taut threads of bright silver qi linking the two pans. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Ledger of Coin and Debt (Thương Đạo Khế Ước)",
+    "closes": "-10 % direct art damage; every 4 s with >= 3 uncollected Debt, interest recoil deals a 0.25 c Soul self-hit"
+   },
+   "node_count": 1,
+   "nodes": [
+    9018
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "never_drawn_blood",
+   "hue": "wood",
+   "subject": "Never Drawn Blood (Bất Xuất Huyết Nhận): an ornate Chinese jian sword kept completely inside its carved dark wood scabbard wrapped tightly in luminous qing-green jade silk cords, encircled by a calm glowing green qi dome deflecting incoming sharp sparks outward",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/never_drawn_blood_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "an ornate Chinese jian sword kept completely inside its carved dark wood scabbard wrapped tightly in luminous qing-green jade silk cords, encircled by a calm glowing green qi dome deflecting incoming sharp sparks outward. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous qing blue-green light (#22B07A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the qing blue-green clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/never_drawn_blood_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "an ornate Chinese jian sword kept completely inside its carved dark wood scabbard wrapped tightly in luminous qing-green jade silk cords, encircled by a calm glowing green qi dome deflecting incoming sharp sparks outward. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous qing blue-green light (#22B07A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the qing blue-green clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Never Drawn Blood (Bất Xuất Huyết Nhận)",
+    "closes": "during the first 6 s of each fight, direct damage is reduced by 40 % and you cannot critically strike"
+   },
+   "node_count": 1,
+   "nodes": [
+    9019
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "petrified_heartwood",
+   "hue": "fire",
+   "subject": "Petrified Heartwood (Hóa Thạch Tâm Mộc): the fractured ancient core of a fossilized stone-hard tree trunk seen head-on, its dark petrified bark splitting along glowing concentric wood-grain rings filled with molten flame-orange living heartwood fire",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/petrified_heartwood_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "the fractured ancient core of a fossilized stone-hard tree trunk seen head-on, its dark petrified bark splitting along glowing concentric wood-grain rings filled with molten flame-orange living heartwood fire. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous flame orange light (#FF7A1A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the flame orange clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/petrified_heartwood_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "the fractured ancient core of a fossilized stone-hard tree trunk seen head-on, its dark petrified bark splitting along glowing concentric wood-grain rings filled with molten flame-orange living heartwood fire. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous flame orange light (#FF7A1A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the flame orange clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Petrified Heartwood (Hóa Thạch Tâm Mộc)",
+    "closes": "your debuff stack durations are 15 % shorter"
+   },
+   "node_count": 1,
+   "nodes": [
+    9020
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "one_sword_only",
+   "hue": "metal",
+   "subject": "One Sword Only (Độc Kiếm Vô Nhị): a single solitary upright Chinese jian sword standing perfectly vertical dead-center, forged of gleaming moonlit silver steel blazing with one crisp vertical sword-qi aura while faint shattered silhouettes of lesser blades dissolve into mist behind it",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/one_sword_only_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a single solitary upright Chinese jian sword standing perfectly vertical dead-center, forged of gleaming moonlit silver steel blazing with one crisp vertical sword-qi aura while faint shattered silhouettes of lesser blades dissolve into mist behind it. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/one_sword_only_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a single solitary upright Chinese jian sword standing perfectly vertical dead-center, forged of gleaming moonlit silver steel blazing with one crisp vertical sword-qi aura while faint shattered silhouettes of lesser blades dissolve into mist behind it. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "One Sword Only (Độc Kiếm Vô Nhị)",
+    "closes": "bonuses disable if you do not equip exactly 1 sword (no multi-sword scaling), and your block rating is reduced by 100 (no shields)"
+   },
+   "node_count": 1,
+   "nodes": [
+    9021
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "keeper_of_the_shard",
+   "hue": "earth",
+   "subject": "Keeper of the Shard (Thủ Tàn Bảo): a pair of dark armoured cultivator hands reverently cradling a single jagged broken shard of an ancient cracked bronze relic vessel, intense radiant golden-ochre spiritual light pouring out from its fractured glowing edge",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/keeper_of_the_shard_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a pair of dark armoured cultivator hands reverently cradling a single jagged broken shard of an ancient cracked bronze relic vessel, intense radiant golden-ochre spiritual light pouring out from its fractured glowing edge. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous ochre brown light (#B47A40) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the ochre brown clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/keeper_of_the_shard_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a pair of dark armoured cultivator hands reverently cradling a single jagged broken shard of an ancient cracked bronze relic vessel, intense radiant golden-ochre spiritual light pouring out from its fractured glowing edge. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous ochre brown light (#B47A40) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the ochre brown clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Keeper of the Shard (Thủ Tàn Bảo)",
+    "closes": "full-set artifact bonuses cannot activate"
+   },
+   "node_count": 1,
+   "nodes": [
+    9022
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "unbroken_measure",
+   "hue": "wood",
+   "subject": "Unbroken Measure (Bất Đoạn Tiết Luật): a slender dark carved bamboo xianxia flute crossed gently over glowing curved guqin zither strings, an unbroken flowing ribbon of luminous qing-green sonic qi ripples spiralling smoothly around them in serene cadence",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/unbroken_measure_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a slender dark carved bamboo xianxia flute crossed gently over glowing curved guqin zither strings, an unbroken flowing ribbon of luminous qing-green sonic qi ripples spiralling smoothly around them in serene cadence. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous qing blue-green light (#22B07A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the qing blue-green clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/unbroken_measure_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a slender dark carved bamboo xianxia flute crossed gently over glowing curved guqin zither strings, an unbroken flowing ribbon of luminous qing-green sonic qi ripples spiralling smoothly around them in serene cadence. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous qing blue-green light (#22B07A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the qing blue-green clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Unbroken Measure (Bất Đoạn Tiết Luật)",
+    "closes": "your non-Song active arts deal 20 % less damage"
+   },
+   "node_count": 1,
+   "nodes": [
+    9023
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "mithridatic_vessel",
+   "hue": "wood",
+   "subject": "Mithridatic Vessel (Bách Độc Bất Xâm): an ornate dark jade ritual chalice brimming with swirling luminous qing-green venom mist and curling toxic wisps, while a pristine radiant jade lotus blooms intact and glowing from the very center of the cup",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/mithridatic_vessel_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "an ornate dark jade ritual chalice brimming with swirling luminous qing-green venom mist and curling toxic wisps, while a pristine radiant jade lotus blooms intact and glowing from the very center of the cup. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous qing blue-green light (#22B07A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the qing blue-green clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/mithridatic_vessel_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "an ornate dark jade ritual chalice brimming with swirling luminous qing-green venom mist and curling toxic wisps, while a pristine radiant jade lotus blooms intact and glowing from the very center of the cup. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous qing blue-green light (#22B07A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the qing blue-green clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Mithridatic Vessel (Bách Độc Bất Xâm)",
+    "closes": "Poison/Chaos resistance is reduced by 25 and cannot exceed cap"
+   },
+   "node_count": 1,
+   "nodes": [
+    9024
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "endless_road_steady_pace",
+   "hue": "metal",
+   "subject": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn): a lone cloaked cultivator silhouette striding steadily forward down a single narrow straight silver-lit stone mountain road winding through dark mist toward a distant gleaming silver mountain peak",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/endless_road_steady_pace_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a lone cloaked cultivator silhouette striding steadily forward down a single narrow straight silver-lit stone mountain road winding through dark mist toward a distant gleaming silver mountain peak. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/endless_road_steady_pace_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a lone cloaked cultivator silhouette striding steadily forward down a single narrow straight silver-lit stone mountain road winding through dark mist toward a distant gleaming silver mountain peak. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn)",
+    "closes": "disables completely if you have more than 4 active arts"
+   },
+   "node_count": 1,
+   "nodes": [
+    9025
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "steeped_to_saturation",
+   "hue": "water",
+   "subject": "Steeped to Saturation (Thấm Thủy Thành Triều): an ancient carved dark stone spirit basin overflowing completely with luminous sapphire-blue liquid qi, gleaming streams pouring over every lip and swelling upward into surging concentric tidal waves",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/steeped_to_saturation_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "an ancient carved dark stone spirit basin overflowing completely with luminous sapphire-blue liquid qi, gleaming streams pouring over every lip and swelling upward into surging concentric tidal waves. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous sapphire blue light (#2A50E0) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the sapphire blue clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/steeped_to_saturation_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "an ancient carved dark stone spirit basin overflowing completely with luminous sapphire-blue liquid qi, gleaming streams pouring over every lip and swelling upward into surging concentric tidal waves. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous sapphire blue light (#2A50E0) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the sapphire blue clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Steeped to Saturation (Thấm Thủy Thành Triều)",
+    "closes": "-25 % health regeneration (`hregen_inc` -25)"
+   },
+   "node_count": 1,
+   "nodes": [
+    9026
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "spiritual_aid_of_the_hundred_birds",
+   "hue": "water",
+   "subject": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm): a majestic luminous sapphire-blue spirit crane with wide outspread wings at the center, encircled by a swirling flock of glowing blue spirit birds soaring in harmony around a shared radiant heart of water qi",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/spiritual_aid_of_the_hundred_birds_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a majestic luminous sapphire-blue spirit crane with wide outspread wings at the center, encircled by a swirling flock of glowing blue spirit birds soaring in harmony around a shared radiant heart of water qi. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous sapphire blue light (#2A50E0) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the sapphire blue clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/spiritual_aid_of_the_hundred_birds_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a majestic luminous sapphire-blue spirit crane with wide outspread wings at the center, encircled by a swirling flock of glowing blue spirit birds soaring in harmony around a shared radiant heart of water qi. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous sapphire blue light (#2A50E0) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the sapphire blue clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm)",
+    "closes": "maximum health -15 % (`khi_huyet_pct` -15)"
+   },
+   "node_count": 1,
+   "nodes": [
+    9027
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "blood_debt_petrification",
+   "hue": "metal",
+   "subject": "Blood-Debt Petrification (Huyết Trái Hóa Thạch): a resolute warrior's armoured chest and raised forearm transforming into thick angular crystalline silver-white stone plates, glowing pale metallic fault-lines sealing shut into an unbreakable petrified carapace",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/blood_debt_petrification_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a resolute warrior's armoured chest and raised forearm transforming into thick angular crystalline silver-white stone plates, glowing pale metallic fault-lines sealing shut into an unbreakable petrified carapace. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/blood_debt_petrification_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a resolute warrior's armoured chest and raised forearm transforming into thick angular crystalline silver-white stone plates, glowing pale metallic fault-lines sealing shut into an unbreakable petrified carapace. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Blood-Debt Petrification (Huyết Trái Hóa Thạch)",
+    "closes": "-20 % direct healing received (`heal_taken` -20)"
+   },
+   "node_count": 1,
+   "nodes": [
+    9028
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "untaught_root_surge",
+   "hue": "fire",
+   "subject": "Untaught Root Surge (Tàng Căn Bộc Phát): a jagged wild spirit-root crystal splitting open from beneath shattered dark earth, fierce gnarled luminous roots and piercing spears of blazing flame-orange primal qi erupting explosively upward",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/untaught_root_surge_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a jagged wild spirit-root crystal splitting open from beneath shattered dark earth, fierce gnarled luminous roots and piercing spears of blazing flame-orange primal qi erupting explosively upward. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous flame orange light (#FF7A1A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the flame orange clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/untaught_root_surge_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a jagged wild spirit-root crystal splitting open from beneath shattered dark earth, fierce gnarled luminous roots and piercing spears of blazing flame-orange primal qi erupting explosively upward. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous flame orange light (#FF7A1A) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the flame orange clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Untaught Root Surge (Tàng Căn Bộc Phát)",
+    "closes": "-10 % elemental art speed"
+   },
+   "node_count": 1,
+   "nodes": [
+    9029
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "gravity_of_the_mountain",
+   "hue": "earth",
+   "subject": "Gravity of the Mountain (Trọng Sơn Tích Thế): a colossal dark monolithic mountain peak suspended heavy above cracked bedrock, concentric golden-ochre rings of crushing downward gravity pulling orbiting boulders and swirling stone dust inward toward its massive base",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/gravity_of_the_mountain_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "a colossal dark monolithic mountain peak suspended heavy above cracked bedrock, concentric golden-ochre rings of crushing downward gravity pulling orbiting boulders and swirling stone dust inward toward its massive base. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous ochre brown light (#B47A40) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the ochre brown clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/gravity_of_the_mountain_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "a colossal dark monolithic mountain peak suspended heavy above cracked bedrock, concentric golden-ochre rings of crushing downward gravity pulling orbiting boulders and swirling stone dust inward toward its massive base. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Lit strongly by luminous ochre brown light (#B47A40) with bright rim highlights and a glowing focal core against deep dark tinted shadow inside the circle, strong chiaroscuro depth (never murky or blown out); the ochre brown clearly dominates. All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like rather than a busy scene; rich painterly texture and soft bloom. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Gravity of the Mountain (Trọng Sơn Tích Thế)",
+    "closes": "art speed -15 % (`art_speed_pct` -15)"
+   },
+   "node_count": 1,
+   "nodes": [
+    9030
+   ]
+  },
+  {
+   "kind": "dd_keystone",
+   "id": "unstruck_bronze_unending_ring",
+   "hue": "metal",
+   "subject": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm): an ancient ornate Chinese hanging bronze ceremonial chime-bell suspended motionless in dark air with nothing striking it, radiating endless crisp concentric rings of luminous silver-white sonic resonance outward",
+   "pick": "tools/asset-pipeline/icons/ai/openai/dd_keystone/unstruck_bronze_unending_ring_b30.png",
+   "quality": "low",
+   "low": true,
+   "prompt": "an ancient ornate Chinese hanging bronze ceremonial chime-bell suspended motionless in dark air with nothing striking it, radiating endless crisp concentric rings of luminous silver-white sonic resonance outward. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark.",
+   "model": "gpt-image-2",
+   "candidates": [
+    {
+     "file": "tools/asset-pipeline/icons/ai/openai/dd_keystone/unstruck_bronze_unending_ring_b30.png",
+     "tag": "b3",
+     "quality": "low",
+     "prompt": "an ancient ornate Chinese hanging bronze ceremonial chime-bell suspended motionless in dark air with nothing striking it, radiating endless crisp concentric rings of luminous silver-white sonic resonance outward. Circular medallion keystone icon for a passive skill tree node, dramatic semi-realistic painted concept art, Chinese xianxia cultivation theme. The subject is centred and composed to fit cleanly inside a circle, filling about four fifths of it, with a bold iconic silhouette immediately readable at 48 pixels. Forged in gleaming luminous silver-white metallic light (#FFFFFF) and pale moonlit steel highlights against a deep dark charcoal-slate atmospheric interior ground (#151A22), high chiaroscuro contrast so the bright silver-white subject pops dramatically (never a white background). All surfaces are completely blank and uninscribed. The area outside the circle is pure flat near-black (#08090C). Dramatic, iconic, emblem-like; crisp rim glow, painterly texture. No text, no letters, no numbers, no digits, no Chinese characters, no runes, no symbols, no border, no frame, no ring drawn around it, no UI, no watermark."
+    }
+   ],
+   "serves": {
+    "keystone": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm)",
+    "closes": "-20 % more damage on active art casts"
+   },
+   "node_count": 1,
+   "nodes": [
+    9031
+   ]
+  },
+  {
    "kind": "dd_start",
    "id": "hon_don",
    "hue": "chaos",

@@ -362,6 +362,21 @@ KEYSTONE = {
     "returning_wave": ("water", "Returning Wave (Hồi Lãng): a wave crashing into a rock and curling back on itself"),
     "strangling_vines": ("wood", "Strangling Vines (Đằng Triền): vines tightening around a tree trunk, squeezing it"),
     "wood_begets_fire": ("wood", "Wood Begets Fire (Mộc Sinh Hỏa): a log catching fire, flames rising from the wood"),
+    "iron_covenant": ("earth", "Iron Covenant (Thiết Ước Bất Bạo): a heavy dark iron-bound stone monolith anvil wrapped tight in thick forged iron chains, a steady warm ochre-gold diamond core glowing from its center while sparks of deflected force shatter harmlessly off its unyielding face"),
+    "ledger_of_coin_and_debt": ("metal", "Ledger of Coin and Debt (Thương Đạo Khế Ước): an ornate antique silver merchant balance scale centred in mid-air, one pan heavy with ancient round metal coins with square center holes and the opposite pan weighed down by coiled glowing silver chains, taut threads of bright silver qi linking the two pans"),
+    "never_drawn_blood": ("wood", "Never Drawn Blood (Bất Xuất Huyết Nhận): an ornate Chinese jian sword kept completely inside its carved dark wood scabbard wrapped tightly in luminous qing-green jade silk cords, encircled by a calm glowing green qi dome deflecting incoming sharp sparks outward"),
+    "petrified_heartwood": ("fire", "Petrified Heartwood (Hóa Thạch Tâm Mộc): the fractured ancient core of a fossilized stone-hard tree trunk seen head-on, its dark petrified bark splitting along glowing concentric wood-grain rings filled with molten flame-orange living heartwood fire"),
+    "one_sword_only": ("metal", "One Sword Only (Độc Kiếm Vô Nhị): a single solitary upright Chinese jian sword standing perfectly vertical dead-center, forged of gleaming moonlit silver steel blazing with one crisp vertical sword-qi aura while faint shattered silhouettes of lesser blades dissolve into mist behind it"),
+    "keeper_of_the_shard": ("earth", "Keeper of the Shard (Thủ Tàn Bảo): a pair of dark armoured cultivator hands reverently cradling a single jagged broken shard of an ancient cracked bronze relic vessel, intense radiant golden-ochre spiritual light pouring out from its fractured glowing edge"),
+    "unbroken_measure": ("wood", "Unbroken Measure (Bất Đoạn Tiết Luật): a slender dark carved bamboo xianxia flute crossed gently over glowing curved guqin zither strings, an unbroken flowing ribbon of luminous qing-green sonic qi ripples spiralling smoothly around them in serene cadence"),
+    "mithridatic_vessel": ("wood", "Mithridatic Vessel (Bách Độc Bất Xâm): an ornate dark jade ritual chalice brimming with swirling luminous qing-green venom mist and curling toxic wisps, while a pristine radiant jade lotus blooms intact and glowing from the very center of the cup"),
+    "endless_road_steady_pace": ("metal", "Endless Road, Steady Pace (Nhất Đạo Hành Viễn): a lone cloaked cultivator silhouette striding steadily forward down a single narrow straight silver-lit stone mountain road winding through dark mist toward a distant gleaming silver mountain peak"),
+    "steeped_to_saturation": ("water", "Steeped to Saturation (Thấm Thủy Thành Triều): an ancient carved dark stone spirit basin overflowing completely with luminous sapphire-blue liquid qi, gleaming streams pouring over every lip and swelling upward into surging concentric tidal waves"),
+    "spiritual_aid_of_the_hundred_birds": ("water", "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm): a majestic luminous sapphire-blue spirit crane with wide outspread wings at the center, encircled by a swirling flock of glowing blue spirit birds soaring in harmony around a shared radiant heart of water qi"),
+    "blood_debt_petrification": ("metal", "Blood-Debt Petrification (Huyết Trái Hóa Thạch): a resolute warrior's armoured chest and raised forearm transforming into thick angular crystalline silver-white stone plates, glowing pale metallic fault-lines sealing shut into an unbreakable petrified carapace"),
+    "untaught_root_surge": ("fire", "Untaught Root Surge (Tàng Căn Bộc Phát): a jagged wild spirit-root crystal splitting open from beneath shattered dark earth, fierce gnarled luminous roots and piercing spears of blazing flame-orange primal qi erupting explosively upward"),
+    "gravity_of_the_mountain": ("earth", "Gravity of the Mountain (Trọng Sơn Tích Thế): a colossal dark monolithic mountain peak suspended heavy above cracked bedrock, concentric golden-ochre rings of crushing downward gravity pulling orbiting boulders and swirling stone dust inward toward its massive base"),
+    "unstruck_bronze_unending_ring": ("metal", "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm): an ancient ornate Chinese hanging bronze ceremonial chime-bell suspended motionless in dark air with nothing striking it, radiating endless crisp concentric rings of luminous silver-white sonic resonance outward"),
 }
 
 # ---------------------------------------------------------------- starts (key = root key in dao_do_map.json "starts")
@@ -584,10 +599,16 @@ NOTE = {
 TABLE["dd_note"] = NOTE
 
 
+STATC_KEY_ALIAS = {
+    "attack_pct__bow_physical": "attack_pct__kim",
+}
+
+
 def statc_key(stat, scope):
     """The v2 stat icon id: 'attack_pct' or 'attack_pct__hoa_debuff'; '>' in a conversion scope becomes '_to_'."""
     stat = STAT_ALIAS.get(stat, stat)
-    return stat if not scope else stat + "__" + "_".join(scope).replace(">", "_to_")
+    key = stat if not scope else stat + "__" + "_".join(scope).replace(">", "_to_")
+    return STATC_KEY_ALIAS.get(key, key)
 
 # Stat icons v2 replace the bronze dd_stat set in the node lookup (2026-11-20); dd_stat stays as the record of the first set.
 STATC_UNUSED = ["stack_effect_pct", "stack_duration_pct", "convert_pct"]
