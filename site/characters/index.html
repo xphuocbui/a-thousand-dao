@@ -2390,22 +2390,16 @@
     </div>
     <select id="filterSect" class="filter-select" aria-label="Filter by sect"></select>
     <select id="filterTier" class="filter-select" aria-label="Filter by tier"></select>
-    <select id="filterContentLevel" class="filter-select" aria-label="Filter by content level"></select>
-    <select id="filterBuildLevel" class="filter-select" aria-label="Filter by build authoring depth"></select>
-    <select id="filterMimic" class="filter-select" aria-label="Filter by v3.1 build mimic tier"></select>
-    <select id="filterStature" class="filter-select" aria-label="Filter by build stature and pre-flight warnings"></select>
-    <select id="filterPanelGrade" class="filter-select" aria-label="Filter by 5-advisor panel grade"></select>
+    <select id="filterMimic" class="filter-select" aria-label="Filter by build tier"></select>
     <select id="filterElement" class="filter-select" aria-label="Filter by root element"></select>
     <select id="filterArchetype" class="filter-select" aria-label="Filter by archetype"></select>
     <select id="filterTrait" class="filter-select" aria-label="Filter by trait"></select>
     <select id="sortSelect" class="filter-select" aria-label="Sort by"></select>
     <select id="pageSizeSelect" class="filter-select" aria-label="Page size"></select>
     <div class="filter-pills char-flag-pills" id="flagFilterPills" role="group" aria-label="Special filters">
-      <button type="button" class="filter-pill filter-pill-panel" id="togglePanelReviewed" aria-pressed="false"></button>
       <button type="button" class="filter-pill filter-pill-heroine" id="toggleHeroine" aria-pressed="false"></button>
       <button type="button" class="filter-pill filter-pill-romance" id="toggleRomanceable" aria-pressed="false"></button>
       <button type="button" class="filter-pill filter-pill-portraits" id="toggleMultiPortrait" aria-pressed="false"></button>
-      <button type="button" class="filter-pill filter-pill-depth" id="toggleDepthOverview" aria-pressed="false"></button>
     </div>
     <button id="btnReset" class="btn" type="button">Reset</button>
   </div>
@@ -2413,7 +2407,6 @@
 
 <div class="workspace">
   <main class="main-col">
-    <section id="depthOverviewStrip" class="depth-overview-strip" aria-label="Content and Build depth matrix 0 to 10" hidden></section>
     <div class="toolbar-meta">
       <span id="matchSummary">—</span>
       <div class="pager">
@@ -2518,6 +2511,15 @@
   ];
 
   const MIMIC_ORDER = ["apex", "high", "solid", "partial", "trap", "unauthored"];
+
+  const MIMIC_SHORT_LABELS = {
+    apex: { en: "Apex", vi: "Đỉnh Phong" },
+    high: { en: "High", vi: "Cao" },
+    solid: { en: "Solid", vi: "Ổn Định" },
+    partial: { en: "Partial", vi: "Sơ Bộ" },
+    trap: { en: "Trap", vi: "Cạm Bẫy" },
+    unauthored: { en: "Unauthored", vi: "Chưa Có" }
+  };
 
   const STATURE_ORDER = ["OVERTUNED", "HOT", "HONEST", "UNDERSTATURED", "UNDERPOWERED"];
 
@@ -2725,6 +2727,16 @@
     const m = mimicMeta(mr);
     if (!m) return mr || "";
     return S.lang() === "vi" ? (m.name_vi || m.name_en) : (m.name_en || m.name_vi);
+  }
+
+  function mimicShortLabel(mr) {
+    const pair = MIMIC_SHORT_LABELS[mr];
+    if (pair) return S.lang() === "vi" ? pair.vi : pair.en;
+    return mimicLabel(mr);
+  }
+
+  function mimicPrefix(mr) {
+    return mr === "apex" ? "✦ " : (mr === "trap" ? "⚠ " : "");
   }
 
   function mimicDesc(mr) {
@@ -3491,69 +3503,64 @@
     ].map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
     tierSel.value = state.tier;
 
-    const byCl = (DATA.counts && DATA.counts.by_content_level) || {};
     const clSel = document.getElementById("filterContentLevel");
-    const clRanges = [
-      ["8-10", t("CL 8–10 · Major & Flagship", "ND 8–10 · Quan Trọng & Hạt Nhân")],
-      ["5-7", t("CL 5–7 · Voiced & Storied", "ND 5–7 · Có Thoại & Cốt Truyện")],
-      ["1-4", t("CL 1–4 · Roster & Profiled", "ND 1–4 · Sơ Khai & Có Nét")]
-    ];
-    const clExactOpts = [];
-    for (let lv = 10; lv >= 1; lv--) {
-      const cnt = Number(byCl[String(lv)] || 0);
-      clExactOpts.push(`<option value="${lv}">${esc(`CL ${lv} · ${levelTitle("content", lv)} (${fmtNum(cnt)})`)}</option>`);
+    if (clSel) {
+      const byCl = (DATA.counts && DATA.counts.by_content_level) || {};
+      const clRanges = [
+        ["8-10", t("CL 8–10 · Major & Flagship", "ND 8–10 · Quan Trọng & Hạt Nhân")],
+        ["5-7", t("CL 5–7 · Voiced & Storied", "ND 5–7 · Có Thoại & Cốt Truyện")],
+        ["1-4", t("CL 1–4 · Roster & Profiled", "ND 1–4 · Sơ Khai & Có Nét")]
+      ];
+      const clExactOpts = [];
+      for (let lv = 10; lv >= 1; lv--) {
+        const cnt = Number(byCl[String(lv)] || 0);
+        clExactOpts.push(`<option value="${lv}">${esc(`CL ${lv} · ${levelTitle("content", lv)} (${fmtNum(cnt)})`)}</option>`);
+      }
+      clSel.innerHTML =
+        `<option value="">${esc(t("All Content Lv", "Tất cả Mức Nội Dung"))}</option>` +
+        `<optgroup label="${esc(t("Content Ranges", "Nhóm Mức Nội Dung"))}">` +
+        clRanges.map(([v, lbl]) => `<option value="${v}">${esc(`${lbl} (${fmtNum(countForLevelSpec(byCl, v))})`)}</option>`).join("") +
+        `</optgroup>` +
+        `<optgroup label="${esc(t("Exact Content Level (1–10)", "Mức Nội Dung Cụ Thể (1–10)"))}">` +
+        clExactOpts.join("") +
+        `</optgroup>`;
+      clSel.value = state.contentLevel;
     }
-    clSel.innerHTML =
-      `<option value="">${esc(t("All Content Lv", "Tất cả Mức Nội Dung"))}</option>` +
-      `<optgroup label="${esc(t("Content Ranges", "Nhóm Mức Nội Dung"))}">` +
-      clRanges.map(([v, lbl]) => `<option value="${v}">${esc(`${lbl} (${fmtNum(countForLevelSpec(byCl, v))})`)}</option>`).join("") +
-      `</optgroup>` +
-      `<optgroup label="${esc(t("Exact Content Level (1–10)", "Mức Nội Dung Cụ Thể (1–10)"))}">` +
-      clExactOpts.join("") +
-      `</optgroup>`;
-    clSel.value = state.contentLevel;
 
-    const byBl = (DATA.counts && DATA.counts.by_build_level) || {};
     const blSel = document.getElementById("filterBuildLevel");
-    const blRanges = [
-      ["8-10", t("Depth 8–10 · Flagship & Masterwork", "Độ Sâu 8–10 · Thủ Lĩnh & Chí Tôn")],
-      ["4-7", t("Depth 4–7 · Crafted & Custom", "Độ Sâu 4–7 · Biên Soạn & Chuyên Sâu")],
-      ["1-3", t("Depth 1–3 · Skeleton & Multi-Piece", "Độ Sâu 1–3 · Sơ Khai & Cơ Bản")],
-      ["0", t("Depth 0 · Historical / Unauthored", "Độ Sâu 0 · Cố Nhân / Chưa Biên Soạn")]
-    ];
-    const blExactOpts = [];
-    for (let lv = 10; lv >= 0; lv--) {
-      const cnt = Number(byBl[String(lv)] || 0);
-      blExactOpts.push(`<option value="${lv}">${esc(`BL ${lv} · ${levelTitle("build", lv)} (${fmtNum(cnt)})`)}</option>`);
+    if (blSel) {
+      const byBl = (DATA.counts && DATA.counts.by_build_level) || {};
+      const blRanges = [
+        ["8-10", t("Depth 8–10 · Flagship & Masterwork", "Độ Sâu 8–10 · Thủ Lĩnh & Chí Tôn")],
+        ["4-7", t("Depth 4–7 · Crafted & Custom", "Độ Sâu 4–7 · Biên Soạn & Chuyên Sâu")],
+        ["1-3", t("Depth 1–3 · Skeleton & Multi-Piece", "Độ Sâu 1–3 · Sơ Khai & Cơ Bản")],
+        ["0", t("Depth 0 · Historical / Unauthored", "Độ Sâu 0 · Cố Nhân / Chưa Biên Soạn")]
+      ];
+      const blExactOpts = [];
+      for (let lv = 10; lv >= 0; lv--) {
+        const cnt = Number(byBl[String(lv)] || 0);
+        blExactOpts.push(`<option value="${lv}">${esc(`BL ${lv} · ${levelTitle("build", lv)} (${fmtNum(cnt)})`)}</option>`);
+      }
+      blSel.innerHTML =
+        `<option value="">${esc(t("All Build Depth (Authoring)", "Tất cả Độ Sâu Biên Soạn"))}</option>` +
+        `<optgroup label="${esc(t("Authoring Depth (Not Quality)", "Nhóm Độ Sâu Biên Soạn (Không phải Chất Lượng)"))}">` +
+        blRanges.map(([v, lbl]) => `<option value="${v}">${esc(`${lbl} (${fmtNum(countForLevelSpec(byBl, v))})`)}</option>`).join("") +
+        `</optgroup>` +
+        `<optgroup label="${esc(t("Exact Build Depth (0–10)", "Độ Sâu Biên Soạn Cụ Thể (0–10)"))}">` +
+        blExactOpts.join("") +
+        `</optgroup>`;
+      blSel.value = state.buildLevel;
     }
-    blSel.innerHTML =
-      `<option value="">${esc(t("All Build Depth (Authoring)", "Tất cả Độ Sâu Biên Soạn"))}</option>` +
-      `<optgroup label="${esc(t("Authoring Depth (Not Quality)", "Nhóm Độ Sâu Biên Soạn (Không phải Chất Lượng)"))}">` +
-      blRanges.map(([v, lbl]) => `<option value="${v}">${esc(`${lbl} (${fmtNum(countForLevelSpec(byBl, v))})`)}</option>`).join("") +
-      `</optgroup>` +
-      `<optgroup label="${esc(t("Exact Build Depth (0–10)", "Độ Sâu Biên Soạn Cụ Thể (0–10)"))}">` +
-      blExactOpts.join("") +
-      `</optgroup>`;
-    blSel.value = state.buildLevel;
 
     const byMr = (DATA.counts && DATA.counts.by_mimic_rating) || {};
     const mimicSel = document.getElementById("filterMimic");
     if (mimicSel) {
-      const mimicShortLabels = {
-        apex: { en: "✦ Apex (v3.1)", vi: "✦ Đỉnh Phong (v3.1)" },
-        high: { en: "High (v3.1)", vi: "Rất Đáng Học (v3.1)" },
-        solid: { en: "Solid (v3.1)", vi: "Ổn Định (v3.1)" },
-        partial: { en: "Partial (v3.1)", vi: "Khung Sơ Bộ (v3.1)" },
-        trap: { en: "⚠ Trap / P0 Lint", vi: "⚠ Cạm Bẫy / Lỗi P0" },
-        unauthored: { en: "Unauthored", vi: "Chưa Biên Soạn" }
-      };
+      const mimicDropdownOrder = ["apex", "high", "solid", "partial", "trap"];
       mimicSel.innerHTML =
-        `<option value="">${esc(t("All v3.1 Mimic Tiers", "Tất cả Hạng Đáng Học v3.1"))}</option>` +
-        MIMIC_ORDER.map(rk => {
+        `<option value="">${esc(t("All Build Tiers", "Tất cả Hạng Lối Tu"))}</option>` +
+        mimicDropdownOrder.map(rk => {
           const cnt = Number(byMr[rk] || 0);
-          const lblObj = mimicShortLabels[rk];
-          const lbl = lblObj ? t(lblObj.en, lblObj.vi) : mimicLabel(rk);
-          return `<option value="${rk}">${esc(`${lbl} (${fmtNum(cnt)})`)}</option>`;
+          return `<option value="${rk}">${esc(`${mimicPrefix(rk)}${mimicShortLabel(rk)} (${fmtNum(cnt)})`)}</option>`;
         }).join("");
       mimicSel.value = state.mimic;
     }
@@ -3647,22 +3654,21 @@
     traitSel.value = state.trait;
 
     const sortSel = document.getElementById("sortSelect");
-    sortSel.innerHTML = [
-      ["rank", t("Sort: Rank / Power", "Sắp xếp: Thứ hạng / Chiến lực")],
-      ["v3_craft", t("Sort: v3.1 Craft Score", "Sắp xếp: Điểm Craft v3.1")],
-      ["v3_synergy", t("Sort: v3.1 Synergy", "Sắp xếp: Điểm Phối Hợp v3.1")],
-      ["content_level", t("Sort: Content Level", "Sắp xếp: Mức Nội Dung")],
-      ["build_level", t("Sort: Build Depth (Authoring)", "Sắp xếp: Độ Sâu Biên Soạn")],
-      ["panel_score", t("Sort: Panel v2 Composite", "Sắp xếp: Điểm Hội Đồng v2")],
-      ["panel_lore", t("Sort: Panel Lore / Fantasy", "Sắp xếp: Điểm Bối Cảnh (Lore)")],
-      ["panel_mech", t("Sort: Panel Mech3 Craft", "Sắp xếp: Điểm Cơ Chế (Mech3)")],
-      ["panel_spread", t("Sort: Panel Spread (Split)", "Sắp xếp: Độ Lệch Hội Đồng")],
-      ["name", t("Sort: Name", "Sắp xếp: Tên")],
-      ["age", t("Sort: Age", "Sắp xếp: Tuổi")],
-      ["ties", t("Sort: Ties", "Sắp xếp: Quan hệ")],
-      ["events", t("Sort: Events", "Sắp xếp: Sự kiện")]
-    ].map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
-    sortSel.value = state.sort;
+    if (sortSel) {
+      sortSel.innerHTML = [
+        ["rank", t("Sort: Rank", "Sắp xếp: Thứ hạng")],
+        ["stage", t("Sort: Realm & Stage", "Sắp xếp: Cảnh giới")],
+        ["v3_craft", t("Sort: Build Craft", "Sắp xếp: Chất lượng lối tu")],
+        ["power", t("Sort: Power", "Sắp xếp: Chiến lực")],
+        ["elo", t("Sort: Elo", "Sắp xếp: Elo")],
+        ["name", t("Sort: Name", "Sắp xếp: Tên")],
+        ["age", t("Sort: Age", "Sắp xếp: Tuổi")],
+        ["ties", t("Sort: Ties", "Sắp xếp: Quan hệ")],
+        ["events", t("Sort: Events", "Sắp xếp: Sự kiện")],
+        ["traits", t("Sort: Traits", "Sắp xếp: Đặc tính")]
+      ].map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
+      sortSel.value = state.sort;
+    }
 
     const psSel = document.getElementById("pageSizeSelect");
     psSel.innerHTML = [
@@ -3844,55 +3850,68 @@
       applyFilters();
     });
 
-    document.getElementById("filterSect").addEventListener("change", e => { state.sect = e.target.value; state.page = 1; applyFilters(); });
-    document.getElementById("filterTier").addEventListener("change", e => { state.tier = e.target.value; state.page = 1; applyFilters(); });
-    document.getElementById("filterContentLevel").addEventListener("change", e => {
+    const filterSectEl = document.getElementById("filterSect");
+    if (filterSectEl) filterSectEl.addEventListener("change", e => { state.sect = e.target.value; state.page = 1; applyFilters(); });
+    const filterTierEl = document.getElementById("filterTier");
+    if (filterTierEl) filterTierEl.addEventListener("change", e => { state.tier = e.target.value; state.page = 1; applyFilters(); });
+    const filterClEl = document.getElementById("filterContentLevel");
+    if (filterClEl) filterClEl.addEventListener("change", e => {
       state.contentLevel = e.target.value;
       state.page = 1;
       applyFilters();
       renderDepthOverview();
     });
-    document.getElementById("filterBuildLevel").addEventListener("change", e => {
+    const filterBlEl = document.getElementById("filterBuildLevel");
+    if (filterBlEl) filterBlEl.addEventListener("change", e => {
       state.buildLevel = e.target.value;
       state.page = 1;
       applyFilters();
       renderDepthOverview();
     });
-    document.getElementById("filterMimic").addEventListener("change", e => {
+    const filterMimicEl = document.getElementById("filterMimic");
+    if (filterMimicEl) filterMimicEl.addEventListener("change", e => {
       state.mimic = e.target.value;
       state.page = 1;
       applyFilters();
       renderDepthOverview();
     });
-    document.getElementById("filterStature").addEventListener("change", e => {
+    const filterStatureEl = document.getElementById("filterStature");
+    if (filterStatureEl) filterStatureEl.addEventListener("change", e => {
       state.stature = e.target.value;
       state.page = 1;
       applyFilters();
       renderDepthOverview();
     });
-    document.getElementById("filterPanelGrade").addEventListener("change", e => {
+    const filterPanelEl = document.getElementById("filterPanelGrade");
+    if (filterPanelEl) filterPanelEl.addEventListener("change", e => {
       state.panelGrade = e.target.value;
       state.page = 1;
       updateFlagToggleButtons();
       applyFilters();
       renderDepthOverview();
     });
-    document.getElementById("filterElement").addEventListener("change", e => { state.element = e.target.value; state.page = 1; applyFilters(); });
-    document.getElementById("filterArchetype").addEventListener("change", e => { state.archetype = e.target.value; state.page = 1; applyFilters(); });
-    document.getElementById("filterTrait").addEventListener("change", e => { state.trait = e.target.value; state.page = 1; applyFilters(); renderDossier(); });
-    document.getElementById("sortSelect").addEventListener("change", e => {
+    const filterElementEl = document.getElementById("filterElement");
+    if (filterElementEl) filterElementEl.addEventListener("change", e => { state.element = e.target.value; state.page = 1; applyFilters(); });
+    const filterArchEl = document.getElementById("filterArchetype");
+    if (filterArchEl) filterArchEl.addEventListener("change", e => { state.archetype = e.target.value; state.page = 1; applyFilters(); });
+    const filterTraitEl = document.getElementById("filterTrait");
+    if (filterTraitEl) filterTraitEl.addEventListener("change", e => { state.trait = e.target.value; state.page = 1; applyFilters(); renderDossier(); });
+    const sortSelectEl = document.getElementById("sortSelect");
+    if (sortSelectEl) sortSelectEl.addEventListener("change", e => {
       state.sort = e.target.value;
       state.tableSortCol = e.target.value;
       state.sortDir = "asc";
       state.page = 1;
       applyFilters();
     });
-    document.getElementById("pageSizeSelect").addEventListener("change", e => {
+    const pageSizeEl = document.getElementById("pageSizeSelect");
+    if (pageSizeEl) pageSizeEl.addEventListener("change", e => {
       state.pageSize = parseInt(e.target.value, 10) || 48;
       state.page = 1;
       renderContent();
     });
-    document.getElementById("togglePanelReviewed").addEventListener("click", () => {
+    const togglePanelEl = document.getElementById("togglePanelReviewed");
+    if (togglePanelEl) togglePanelEl.addEventListener("click", () => {
       state.panelGrade = state.panelGrade ? "" : "reviewed";
       const pSel = document.getElementById("filterPanelGrade");
       if (pSel) pSel.value = state.panelGrade;
@@ -3901,30 +3920,35 @@
       renderDepthOverview();
       applyFilters();
     });
-    document.getElementById("toggleHeroine").addEventListener("click", () => {
+    const toggleHeroineEl = document.getElementById("toggleHeroine");
+    if (toggleHeroineEl) toggleHeroineEl.addEventListener("click", () => {
       state.heroineOnly = !state.heroineOnly;
       state.page = 1;
       updateFlagToggleButtons();
       applyFilters();
     });
-    document.getElementById("toggleRomanceable").addEventListener("click", () => {
+    const toggleRomEl = document.getElementById("toggleRomanceable");
+    if (toggleRomEl) toggleRomEl.addEventListener("click", () => {
       state.romanceableOnly = !state.romanceableOnly;
       state.page = 1;
       updateFlagToggleButtons();
       applyFilters();
     });
-    document.getElementById("toggleMultiPortrait").addEventListener("click", () => {
+    const toggleMpEl = document.getElementById("toggleMultiPortrait");
+    if (toggleMpEl) toggleMpEl.addEventListener("click", () => {
       state.multiPortraitOnly = !state.multiPortraitOnly;
       state.page = 1;
       updateFlagToggleButtons();
       applyFilters();
     });
-    document.getElementById("toggleDepthOverview").addEventListener("click", () => {
+    const toggleDepthEl = document.getElementById("toggleDepthOverview");
+    if (toggleDepthEl) toggleDepthEl.addEventListener("click", () => {
       state.depthOverviewOpen = !state.depthOverviewOpen;
       updateFlagToggleButtons();
       renderDepthOverview();
     });
-    document.getElementById("depthOverviewStrip").addEventListener("click", (e) => {
+    const depthStripEl = document.getElementById("depthOverviewStrip");
+    if (depthStripEl) depthStripEl.addEventListener("click", (e) => {
       const clBtn = e.target.closest("[data-cl-chip]");
       if (clBtn) {
         const val = clBtn.dataset.clChip;
@@ -4008,23 +4032,19 @@
         renderDepthOverview();
       }
     });
-    document.getElementById("btnReset").addEventListener("click", () => {
+    const btnResetEl = document.getElementById("btnReset");
+    if (btnResetEl) btnResetEl.addEventListener("click", () => {
       state.search = ""; state.sect = ""; state.tier = ""; state.contentLevel = ""; state.buildLevel = ""; state.mimic = ""; state.stature = ""; state.panelGrade = "";
       state.element = ""; state.archetype = ""; state.trait = "";
       state.heroineOnly = false; state.romanceableOnly = false; state.multiPortraitOnly = false;
       state.sort = "rank"; state.tableSortCol = "rank"; state.sortDir = "asc"; state.page = 1;
       sInput.value = ""; sClear.classList.remove("visible");
-      document.getElementById("filterSect").value = "";
-      document.getElementById("filterTier").value = "";
-      document.getElementById("filterContentLevel").value = "";
-      document.getElementById("filterBuildLevel").value = "";
-      document.getElementById("filterMimic").value = "";
-      document.getElementById("filterStature").value = "";
-      document.getElementById("filterPanelGrade").value = "";
-      document.getElementById("filterElement").value = "";
-      document.getElementById("filterArchetype").value = "";
-      document.getElementById("filterTrait").value = "";
-      document.getElementById("sortSelect").value = "rank";
+      for (const id of ["filterSect", "filterTier", "filterContentLevel", "filterBuildLevel", "filterMimic", "filterStature", "filterPanelGrade", "filterElement", "filterArchetype", "filterTrait"]) {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      }
+      const sSel = document.getElementById("sortSelect");
+      if (sSel) sSel.value = "rank";
       updateFlagToggleButtons();
       renderDepthOverview();
       applyFilters();
@@ -4124,7 +4144,7 @@
           const pSel = document.getElementById("filterPanelGrade");
           if (pSel) pSel.value = state.panelGrade;
           const sSel = document.getElementById("sortSelect");
-          if (sSel) sSel.value = state.sort;
+          if (sSel && Array.from(sSel.options || []).some(o => o.value === state.sort)) sSel.value = state.sort;
           closeRoundtableModal();
           updateFlagToggleButtons();
           renderDepthOverview();
@@ -4452,26 +4472,10 @@
       ? `<span class="portrait-count-pill" title="${esc(portraits.length + " " + t("portraits", "chân dung"))}">▣ ${portraits.length}</span>`
       : "";
     const cardFlags = [];
-    const depthTip = `${t("Content Lv", "Nội Dung Cấp")} ${c.content_level}: ${levelTitle("content", c.content_level)} · ${t("Build Depth (Authoring, not quality)", "Độ Sâu Biên Soạn (không phải chất lượng)")} BL ${c.build_level}: ${levelTitle("build", c.build_level)}`;
-    cardFlags.push(`<span class="badge lv-badge lv-band-${levelBand(c.content_level)}" title="${esc(depthTip)}">CL ${c.content_level}</span>`);
-    cardFlags.push(`<span class="badge lv-badge lv-band-${levelBand(c.build_level)}" title="${esc(depthTip)}">BL ${c.build_level}</span>`);
     const syn = getBuildSyn(c);
     if (hasBuildCraft(c, syn)) {
       const cTip = buildCraftTooltip(c, syn);
-      const mrPrefix = syn.mr === "apex" ? "✦ " : (syn.mr === "trap" ? "⚠ " : "");
-      cardFlags.push(`<span class="badge badge-craft-pill badge-mimic-${esc(syn.mr)}" title="${esc(cTip)}">${mrPrefix}${esc(t("Craft", "Craft"))} ${fmtCraftScore(syn.craft)} · ${esc(t("Syn", "PH"))} ${fmtCraftScore(syn.syn)}</span>`);
-      if (syn.stature === "OVERTUNED" || syn.stature === "UNDERSTATURED" || syn.stature === "HOT") {
-        cardFlags.push(`<span class="badge badge-stature-${esc(syn.stature)}" title="${esc(statureDesc(syn.stature))}">${esc(statureShortLabel(syn.stature))}</span>`);
-      }
-    }
-    if (c.panel_review) {
-      const pr = c.panel_review;
-      const comp = getPanelComposite(pr);
-      const polar = isPolarSplit(pr);
-      const loreLbl = t("Lore", "Cốt");
-      const mechLbl = t("Mech", "Cơ");
-      cardFlags.push(`<span class="badge lv-badge badge-panel-${esc(pr.grade)}" title="${esc(panelTooltip(pr))}">★ ${esc(pr.grade)} · ${comp.toFixed(1)}</span>`);
-      cardFlags.push(`<span class="badge badge-panel-split${polar ? " is-polar" : ""}" title="${esc(panelTooltip(pr))}">${esc(loreLbl)} ${fmtAdvScore(pr.lore_score)} · ${esc(mechLbl)} ${fmtAdvScore(pr.mech_mean)}</span>`);
+      cardFlags.push(`<span class="badge badge-craft-pill badge-mimic-${esc(syn.mr)}" title="${esc(cTip)}">${mimicPrefix(syn.mr)}${esc(mimicShortLabel(syn.mr))} ${fmtCraftScore(syn.craft)}</span>`);
     }
     if (c.heroine) {
       cardFlags.push(`<span class="badge badge-heroine">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>`);
@@ -4519,10 +4523,7 @@
       { id: "sect", label: t("Sect / Owner", "Tông Môn / Chủ") },
       { id: "stage", label: t("Realm & Stage", "Cảnh Giới") },
       { id: "tier", label: t("Tier", "Hạng") },
-      { id: "content_level", label: t("Content", "Nội Dung"), num: true },
-      { id: "build_level", label: t("Depth (BL)", "Độ Sâu"), num: true },
-      { id: "v3_craft", label: t("v3.1 Craft", "Craft v3.1"), num: true },
-      { id: "panel_score", label: t("Panel", "Hội Đồng"), num: true },
+      { id: "v3_craft", label: t("Build", "Lối Tu"), num: true },
       { id: "traits", label: t("Traits", "Đặc Tính") },
       { id: "power", label: t("Power", "Chiến Lực"), num: true },
       { id: "elo", label: "Elo", num: true },
@@ -4540,22 +4541,12 @@
         : (c.sect.fallen ? `${c.sect.name} (${t("Fallen", "Đã diệt")})` : c.sect.name);
       const traitPills = renderCompactTraitPills(c, 3);
       const syn = getBuildSyn(c);
-      const synFlagHtml = syn && syn.mr === "trap"
-        ? `<span class="badge badge-mimic-trap" style="font-size:9.5px;padding:0.5px 5px" title="${esc(buildCraftTooltip(c, syn))}">⚠ ${esc(t("Trap", "Lệch"))}</span>`
-        : (syn && syn.mr === "apex"
-            ? `<span class="badge badge-mimic-apex" style="font-size:9.5px;padding:0.5px 5px" title="${esc(buildCraftTooltip(c, syn))}">✦ ${esc(t("Apex", "Đỉnh"))}</span>`
-            : "");
-      const statureFlagHtml = hasBuildCraft(c, syn) && (syn.stature === "OVERTUNED" || syn.stature === "UNDERSTATURED")
-        ? `<span class="badge badge-stature-${esc(syn.stature)}" style="font-size:9.5px;padding:0.5px 5px" title="${esc(statureDesc(syn.stature))}">${esc(statureShortLabel(syn.stature))}</span>`
-        : "";
       const nameFlags = [
         c.heroine ? `<span class="badge badge-heroine" style="font-size:9.5px;padding:0.5px 5px">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>` : "",
-        synFlagHtml,
-        statureFlagHtml,
         getCharPortraits(c).length > 1 ? `<span class="badge badge-portraits" style="font-size:9.5px;padding:0.5px 5px">▣ ${getCharPortraits(c).length}</span>` : ""
       ].filter(Boolean).join(" ");
       const craftCellHtml = hasBuildCraft(c, syn)
-        ? `<span class="badge lv-badge badge-mimic-${esc(syn.mr)}" title="${esc(buildCraftTooltip(c, syn))}">${fmtCraftScore(syn.craft)}</span><div class="tbl-craft-sub">${esc(t("Syn", "PH"))} ${fmtCraftScore(syn.syn)} · ${esc(statureShortLabel(syn.stature))}</div>`
+        ? `<span class="badge badge-craft-pill badge-mimic-${esc(syn.mr)}" title="${esc(buildCraftTooltip(c, syn))}">${mimicPrefix(syn.mr)}${esc(mimicShortLabel(syn.mr))} ${fmtCraftScore(syn.craft)}</span>`
         : "—";
       return `<tr data-id="${esc(c.id)}"${sel}>
         <td class="num">${c.rating ? "#" + c.rating.global_rank : "—"}</td>
@@ -4564,10 +4555,7 @@
         <td>${esc(sectOrOwner)}</td>
         <td><span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span></td>
         <td>${c.tier ? `<span class="badge tier-${esc(c.tier)}">${c.tier === "beast" ? esc(t("Beast", "Thú")) : esc(c.tier)}</span>` : "—"}</td>
-        <td class="num"><span class="badge lv-badge lv-band-${levelBand(c.content_level)}" title="${esc(`${t("Content Lv", "Nội Dung Cấp")} ${c.content_level}: ${levelTitle("content", c.content_level)}`)}">Lv ${c.content_level}</span></td>
-        <td class="num"><span class="badge lv-badge lv-band-${levelBand(c.build_level)}" title="${esc(`${t("Build Depth (Authoring)", "Độ Sâu Biên Soạn")} BL ${c.build_level}: ${levelTitle("build", c.build_level)}`)}">BL ${c.build_level}</span></td>
         <td class="num">${craftCellHtml}</td>
-        <td class="num">${c.panel_review ? `<span class="badge lv-badge badge-panel-${esc(c.panel_review.grade)}" title="${esc(panelTooltip(c.panel_review))}">★ ${esc(c.panel_review.grade)} ${getPanelComposite(c.panel_review).toFixed(1)} (#${c.panel_review.rank})</span><div class="tbl-panel-sub${isPolarSplit(c.panel_review) ? " is-polar" : ""}">L ${fmtAdvScore(c.panel_review.lore_score)} · M ${fmtAdvScore(c.panel_review.mech_mean)}</div>` : "—"}</td>
         <td>${traitPills ? `<div class="tbl-traits-cell">${traitPills}</div>` : "—"}</td>
         <td class="num">${c.rating ? esc(fmtNum(c.rating.power)) : "—"}</td>
         <td class="num">${c.rating ? c.rating.elo.toFixed(1) : "—"}</td>
@@ -4803,17 +4791,12 @@
     const tierBadge = c.tier && c.tier !== "beast"
       ? `<span class="badge tier-${esc(c.tier)}">${esc(t("Tier " + c.tier, "Hạng " + c.tier))}</span>`
       : "";
-    const clBadge = `<button type="button" class="badge lv-badge lv-badge-btn lv-band-${levelBand(c.content_level)}" data-jump-audit="content" title="${esc(`${t("Content Lv", "Nội Dung Cấp")} ${c.content_level}/10 — ${levelTitle("content", c.content_level)}`)}">${esc(t("Content", "Nội Dung"))} Lv ${c.content_level}/10</button>`;
-    const blBadge = `<button type="button" class="badge lv-badge lv-badge-btn lv-band-${levelBand(c.build_level)}" data-jump-audit="build" title="${esc(`${t("Build Depth (Authoring — NOT Quality)", "Độ Sâu Biên Soạn — KHÔNG phải Chất Lượng")} BL ${c.build_level}/10 — ${levelTitle("build", c.build_level)}`)}">${esc(t("Depth", "Độ Sâu"))} BL ${c.build_level}/10</button>`;
     const synHdr = getBuildSyn(c);
     const v3CraftBadge = hasBuildCraft(c, synHdr)
-      ? `<button type="button" class="badge lv-badge lv-badge-btn badge-mimic-${esc(synHdr.mr)}" data-jump-audit="build" title="${esc(buildCraftTooltip(c, synHdr))}">${synHdr.mr === "apex" ? "✦ " : (synHdr.mr === "trap" ? "⚠ " : "")}v3.1 ${esc(t("Craft", "Craft"))} ${fmtCraftScore(synHdr.craft)} · ${esc(mimicLabel(synHdr.mr))}</button>`
-      : "";
-    const v3StatureBadge = hasBuildCraft(c, synHdr)
-      ? `<span class="badge badge-stature-${esc(synHdr.stature)}" title="${esc(statureDesc(synHdr.stature))}">${esc(statureLabel(synHdr.stature))}</span>`
+      ? `<button type="button" class="badge lv-badge lv-badge-btn badge-mimic-${esc(synHdr.mr)}" data-jump-audit="build" title="${esc(buildCraftTooltip(c, synHdr))}">${mimicPrefix(synHdr.mr)}${esc(mimicShortLabel(synHdr.mr))} · ${fmtCraftScore(synHdr.craft)}</button>`
       : "";
     const panelBadge = c.panel_review
-      ? `<button type="button" class="badge lv-badge lv-badge-btn badge-panel-${esc(c.panel_review.grade)}" data-jump-audit="panel" title="${esc(panelTooltip(c.panel_review))}">★ ${esc(t("Panel v2", "Hội Đồng v2"))} ${esc(c.panel_review.grade)} · ${getPanelComposite(c.panel_review).toFixed(1)} (#${c.panel_review.rank})</button>`
+      ? `<button type="button" class="badge lv-badge lv-badge-btn badge-panel-${esc(c.panel_review.grade)}" data-jump-audit="panel" title="${esc(panelTooltip(c.panel_review))}">★ ${esc(c.panel_review.grade)} · ${getPanelComposite(c.panel_review).toFixed(1)}</button>`
       : "";
     const heroineBadge = c.heroine
       ? `<span class="badge badge-heroine">✦ ${esc(t("Heroine", "Hồng Nhan"))}</span>`
@@ -4965,10 +4948,7 @@
             <span class="badge realm-${c.realm.index}">${esc(realmLabel(c.realm))}</span>
             ${statusBadge}
             ${tierBadge}
-            ${clBadge}
-            ${blBadge}
             ${v3CraftBadge}
-            ${v3StatureBadge}
             ${panelBadge}
             ${heroineBadge}
             ${romBadge}
