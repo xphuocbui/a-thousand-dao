@@ -467,7 +467,7 @@ When `ratings == null or not ratings.enabled()` (`--ratings off`): falls back ve
   - Spawn `1` starter Spirit Insect Colony (`tier = clamp(min(1, r), 0, 1)`) iff `u_i < npc_insect_tamer_spawn_chance` AND `spawned_colonies < npc_generated_colonies_max`.
 - **Option A Standalone `is_beast` Compilation (`FighterCompiler.character_build_file`, Zero New `BuildFileCompiler.KEYS`):**
   Given a living Spirit Beast record (`c.is_beast == true`) at clamped realm `r = clamp(c.realm_index, 0, 4)`, stage `c.stage`, family `fam` from `creatures_linh_thu.json` v2 (with canonical `tags`), and `base = combat_library.json:typical[r]`:
-  - `m_beast = sqrt(max(0.01, beast.power_mult))` *(at `beast.power_mult = 1.1`: `m_beast = sqrt(1.1) ≈ 1.0488088`)*
+  - `m_beast = sqrt(max(0.01, beast.power_mult_by_realm[r]))` *(2026-12-10 ruling: per-realm `beast.power_mult_by_realm = [0.7, 3.0, 60.0, 1000.0, 155000.0]`, keeping standalone wild/named beasts inside human `p25..p85` peer bands across all 5 realms `LK/TC/KD/NA/HT` with `0.0` drift on human builds; scalar `beast.power_mult = 1.1` retained as backward-compatible fallback)*
   - `layers = base.layers.duplicate()` *(creature natural offense layers; no empty human gear `L3 = 0`)*
   - `stage_mult = Ladder.stage_mult(gd, c.stage) × m_beast` *(offense & block scaled once by `sqrt(1.1)`)*
   - `n_body = base.n_body × m_beast` *(survivability scaled once by `sqrt(1.1)` → net solo power scales `m_beast × m_beast = beast.power_mult = 1.10×`, NOT `1.21×`!)*
@@ -489,7 +489,7 @@ When `ratings == null or not ratings.enabled()` (`--ratings off`): falls back ve
 | `npc_companions_enabled` | bool | `false` (default until Phase C census) | data file (`world_generation.json:npc_builds`, new) | Feature gate for procedural worldgen NPC beasts & colonies |
 | `npc_beast_tamer_spawn_chance`, `npc_insect_tamer_spawn_chance` | float | `0.25`, `0.10` (`0.05–0.50`) | data file (`world_generation.json:npc_builds`, new) | Spawn rates among eligible `ngu_thu` / `beast_tamer` procedural NPCs |
 | `npc_generated_beasts_max`, `npc_generated_colonies_max` | int | `80`, `40` (`0–200`) | data file (`world_generation.json:npc_builds`, new) | Hard WorldDB worldgen cap protecting `WorldTicker` & `#44` budgets |
-| `beast.power_mult` | float | `1.1` | upstream (`combat_rules.json:37`, `#21`) | Target solo beast power multiplier, split cleanly via `m_beast = sqrt(1.1)` across `stage_mult` and `n_body` |
+| `beast.power_mult_by_realm` / `beast.power_mult` | list[float] / float | `[0.7, 3.0, 60.0, 1000.0, 155000.0]` (fallback `1.1`) | upstream (`combat_rules.json:38`, `#21`) | 2026-12-10 per-realm solo beast power multiplier (`LK/TC/KD/NA/HT`), split cleanly via `m_beast = sqrt(...)` across `stage_mult` and `n_body` so standalone wild/named beasts stay inside human `p25..p85` peer bands across all 5 realms with `0.0` drift on human builds; scalar `beast.power_mult = 1.1` retained as backward-compatible fallback |
 | `base` (`typical[r]`) | dict | `r ∈ 0..4` | upstream (`combat_library.json:typical`) | Uniform realm creature baseline (`n_body = 1.0883`, `n_qi = 1.053`, `ward.ws_base = 30.8..66.7`, `arts[0..1].c_art = 1.773 / 2.655`) |
 
 **Output Range:** Total worldgen NPC beasts `∈ [21, 21 + 80] = [21, 101]`; total worldgen NPC colonies `∈ [0, 40]`; `m_beast = 1.0488088` (`m_beast^2 = 1.1000`); `arts.size() == 2`.

@@ -3675,11 +3675,11 @@ formulas:
       - npc_generated_beasts_max
       - npc_generated_colonies_max
       - beast_power_mult
-    output_range: "worldgen beasts in [21, 101]; worldgen colonies in [0, 40]; net beast solo power = 1.10x"
-    expression: "beast.realm_index = clamp(r - (1 if u_r < 0.4 and r > 0 else 0), 0, r) if u_b < npc_beast_tamer_spawn_chance and spawned_beasts < npc_generated_beasts_max; colony.tier = clamp(min(1, r), 0, 1) if u_i < npc_insect_tamer_spawn_chance and spawned_colonies < npc_generated_colonies_max; m_beast = sqrt(max(0.01, beast.power_mult)); stage_mult = Ladder.stage_mult(gd, c.stage) * m_beast; n_body = base.n_body * m_beast (net 1.10x solo power)"
-    notes: "NPC Builds F8, Rules 9c & 11b (Author Ruling A1 Option A). Closes #19 OQ #1 (flag-gated bounded procedural beasts/colonies + 21 authored beasts with conserved BeastKeeper.npc_season upkeep) and wires standalone is_beast creature compilation in FighterCompiler (m_beast = sqrt(beast.power_mult) on stage_mult & n_body -> 1.10x net solo power, 2 creature-native strike arts beast_quick/beast_heavy + inline family innate hook, canonical tags, zero new BuildFileCompiler.KEYS)."
+    output_range: "worldgen beasts in [21, 101]; worldgen colonies in [0, 40]; per-realm beast power_mult_by_realm = [0.7, 3.0, 60.0, 1000.0, 155000.0] (fallback 1.10x)"
+    expression: "beast.realm_index = clamp(r - (1 if u_r < 0.4 and r > 0 else 0), 0, r) if u_b < npc_beast_tamer_spawn_chance and spawned_beasts < npc_generated_beasts_max; colony.tier = clamp(min(1, r), 0, 1) if u_i < npc_insect_tamer_spawn_chance and spawned_colonies < npc_generated_colonies_max; m_beast = sqrt(max(0.01, beast.power_mult_by_realm[r])); stage_mult = Ladder.stage_mult(gd, c.stage) * m_beast; n_body = base.n_body * m_beast (scalar power_mult: 1.1 fallback)"
+    notes: "NPC Builds F8, Rules 9c & 11b (Author Ruling A1 Option A + 2026-12-10 per-realm beast scaling). Closes #19 OQ #1 (flag-gated bounded procedural beasts/colonies + 21 authored beasts with conserved BeastKeeper.npc_season upkeep) and wires standalone is_beast creature compilation in FighterCompiler (m_beast = sqrt(beast.power_mult_by_realm[r]) with [0.7, 3.0, 60.0, 1000.0, 155000.0] keeping standalone wild/named beasts inside human p25..p85 peer bands across LK/TC/KD/NA/HT with 0.0 drift on human builds; scalar power_mult: 1.1 retained as backward-compatible fallback, 2 creature-native strike arts beast_quick/beast_heavy + inline family innate hook, canonical tags, zero new BuildFileCompiler.KEYS)."
     added: 2026-11-29
-    revised: "2026-11-29"
+    revised: "2026-12-10"
   - name: co_duyen_pulse_and_weights
     status: active
     source: design/gdd/progression-edges.md
@@ -5748,9 +5748,9 @@ constants:
       - design/gdd/combat.md
     value: 1.1
     unit: multiplier
-    notes: "Replaces beast.power_mult."
+    notes: "Replaces beast.power_mult scalar fallback (1.1); 2026-12-10 ruling added per-realm beast.power_mult_by_realm = [0.7, 3.0, 60.0, 1000.0, 155000.0] keeping standalone wild/named beasts inside human p25..p85 peer bands across LK/TC/KD/NA/HT with 0.0 human drift (scalar 1.1 retained as backward-compatible fallback)."
     added: 2026-11-06
-    revised: ""
+    revised: "2026-12-10"
   - name: health_units
     status: active
     source: design/gdd/combat.md

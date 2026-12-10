@@ -54,13 +54,23 @@ static func _cp_cfg(gd: GameData) -> Dictionary:
 	tier_power_mult.resize(tiers_raw.size())
 	for ti in tiers_raw.size():
 		tier_power_mult[ti] = float((tiers_raw[ti] as Dictionary).get("power_mult", 1.0))
+	var beast_f: Dictionary = combat_f.get("beast", {}) if combat_f.get("beast") is Dictionary else {}
+	var beast_pm_raw: Variant = beast_f.get("power_mult_by_realm", null)
+	var beast_pm_by_realm := PackedFloat64Array()
+	if beast_pm_raw is Array:
+		var b_arr: Array = beast_pm_raw as Array
+		beast_pm_by_realm.resize(b_arr.size())
+		for bi in b_arr.size():
+			beast_pm_by_realm[bi] = float(b_arr[bi])
 	var out := {
 		"reg": gd.registry,
 		"combat_f": combat_f,
 		"art_f": art_f,
 		"power": combat_f.get("power", {}),
 		"duel": combat_f.get("duel", {}),
-		"beast": combat_f.get("beast", {}),
+		"beast": beast_f,
+		"beast_power_mult": float(beast_f.get("power_mult", 1.1)),
+		"beast_power_mult_by_realm": beast_pm_by_realm,
 		"derived": attr_f.get("derived", {}),
 		"art_equip": art_f.get("equip", {}),
 		"realms": Array(realms_f.get("realms", [])),
@@ -88,6 +98,17 @@ static func _cp_cfg(gd: GameData) -> Dictionary:
 	_last_frozen = is_frz
 	_cp_mutex.unlock()
 	return out
+
+
+## Resolves standalone Spirit Beast combat power multiplier for [param realm_index] from `combat_rules.json:beast`:
+## uses `power_mult_by_realm[clampi(realm_index, 0, arr.size() - 1)]` when `power_mult_by_realm` is a non-empty Array,
+## else falls back to scalar `power_mult` (default [param fallback]).
+static func beast_power_mult(beast_d: Dictionary, realm_index: int, fallback: float = 1.1) -> float:
+	var arr_v: Variant = beast_d.get("power_mult_by_realm", null)
+	if arr_v is Array and not (arr_v as Array).is_empty():
+		var arr: Array = arr_v as Array
+		return float(arr[clampi(realm_index, 0, arr.size() - 1)])
+	return float(beast_d.get("power_mult", fallback))
 
 
 ## Computes chiến lực. Returns {total, offense, defense, lines, used_artifacts, overflow}.
@@ -144,7 +165,7 @@ static func compute(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -
 		total.mul("Injured (khí huyết %d%%)" % int(c.vitality * 100.0), maxf(c.vitality, floor_v))
 	if c.is_beast:
 		var beast_d: Dictionary = combat_d.get("beast", {}) if combat_d.get("beast") is Dictionary else {}
-		total.mul("Yêu thú", float(beast_d.get("power_mult", 1.0)))
+		total.mul("Yêu thú", maxf(0.01, beast_power_mult(beast_d, c.realm_index, 1.1)))
 	lines.append_array(offense.lines())
 	lines.append_array(defense.lines())
 	lines.append_array(total.lines())
@@ -180,6 +201,7 @@ static func _eval_final_power(
 	ll_pct_mul: float,
 	has_cap4: bool,
 	realm: Dictionary,
+	realm_index: int,
 	stage_mult: float,
 	vitality: float,
 	is_beast: bool,
@@ -199,7 +221,13 @@ static func _eval_final_power(
 	if vitality < 1.0:
 		total *= maxf(vitality, float(ccfg.duel.injured_power_floor))
 	if is_beast:
-		total *= float(ccfg.beast.power_mult)
+		var bpm_arr: PackedFloat64Array = ccfg.beast_power_mult_by_realm
+		var bpm: float = (
+			bpm_arr[clampi(realm_index, 0, bpm_arr.size() - 1)]
+			if not bpm_arr.is_empty()
+			else float(ccfg.beast_power_mult)
+		)
+		total *= maxf(0.01, bpm)
 	return total
 
 
@@ -284,6 +312,7 @@ static func _compute_power_core(
 		ll_pct_mul,
 		has_cap4,
 		realm,
+		c.realm_index,
 		stage_mult,
 		c.vitality,
 		c.is_beast,
@@ -343,6 +372,7 @@ static func eval_profile(
 		float(prof.ll_pct_mul),
 		false,
 		realm,
+		realm_index,
 		stage_mult,
 		vitality,
 		is_beast,

@@ -35,5 +35,5 @@
     "rounds": 3,
     "injured_power_floor": 0.4
   },
-  "beast": {"name_prefixes": ["Hắc Phong", "Xích Mục", "Thiết Bối", "Băng Lân", "Kim Giác", "Độc Nhãn"], "name_bases": ["Lang", "Hổ", "Mãng", "Ưng", "Hùng", "Giao"], "power_mult": 1.1}
+  "beast": {"name_prefixes": ["Hắc Phong", "Xích Mục", "Thiết Bối", "Băng Lân", "Kim Giác", "Độc Nhãn"], "name_bases": ["Lang", "Hổ", "Mãng", "Ưng", "Hùng", "Giao"], "power_mult": 1.1, "power_mult_by_realm": [0.7, 3.0, 60.0, 1000.0, 155000.0]}
 }

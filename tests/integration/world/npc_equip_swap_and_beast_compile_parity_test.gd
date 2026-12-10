@@ -488,48 +488,47 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 	assert_eq(beasts.size(), 36, "AC-3: all 36 authored living Spirit Beasts instantiated by WorldBuilder._step_beasts")
 	assert_false(ngoc_rec.is_empty(), "AC-3: ngoc_dieu present in WorldDB")
 
-	# Verify canonical tags (NEVER beast_tags) and compile all 21 beasts cleanly with exact Python fight.py parity (<= 1e-4)
+	# Verify canonical tags (NEVER beast_tags) and compile all 36 beasts cleanly with exact Python fight.py parity (<= 1e-4)
 	var py_ref: Dictionary = {
-		"tieu_loan": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 472.344014, "arts": 2, "eff": 1},
-		"que_tuoc": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"mac_vu": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 448.024634, "arts": 2, "eff": 1},
-		"quy_thuoc": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"ngoc_dieu": {"M": 5.480424, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 506.596662, "arts": 2, "eff": 2},
-		"han_tich": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 472.344014, "arts": 2, "eff": 2},
-		"han_vu": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 472.344014, "arts": 2, "eff": 1},
-		"bat_phi": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 448.024634, "arts": 2, "eff": 1},
-		"thanh_dien": {"M": 5.480424, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 506.596662, "arts": 2, "eff": 1},
-		"tiem_anh": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"bat_phe": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 2},
-		"dap_van": {"M": 5.480424, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 506.596662, "arts": 2, "eff": 1},
-		"hong_tong": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 472.344014, "arts": 2, "eff": 1},
-		"xich_quan": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 472.344014, "arts": 2, "eff": 1},
-		"tieu_vi": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 472.344014, "arts": 2, "eff": 1},
-		"ngu_cau": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"ngan_ti": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 448.024634, "arts": 2, "eff": 2},
-		"lao_hoang": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 472.344014, "arts": 2, "eff": 2},
-		"lang_nhi": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 2},
-		"tiem_nhi": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 448.024634, "arts": 2, "eff": 2},
-		"thuong_muc": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"van_tin_tuoc": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"tuyet_truong_lang": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 2},
-		"ngoc_ham_hac": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"nhai_dien_ung": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 448.024634, "arts": 2, "eff": 1},
-		"nguyet_ly": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 472.344014, "arts": 2, "eff": 2},
-		"ngan_lan_ngu": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 2},
-		"nam_hai_au": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"thanh_man_dieu": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 448.024634, "arts": 2, "eff": 2},
-		"thuy_lan_hac": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 472.344014, "arts": 2, "eff": 1},
-		"lam_vu_tuoc": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 472.344014, "arts": 2, "eff": 1},
-		"cuu_tieu_hac": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 472.344014, "arts": 2, "eff": 1},
-		"thanh_thao_cau": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 2.696858, "wp": 448.024634, "arts": 2, "eff": 1},
-		"truy_van_ky": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.968509, "wp": 472.344014, "arts": 2, "eff": 1},
-		"sa_diem_linh_mieu": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 472.344014, "arts": 2, "eff": 1},
-		"suong_ngai_nga": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.436868, "wp": 448.024634, "arts": 2, "eff": 1},
+		"tieu_loan": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 1.732051, "wp": 472.344014, "arts": 2, "eff": 1},
+		"que_tuoc": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"mac_vu": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.570327, "wp": 448.024634, "arts": 2, "eff": 1},
+		"quy_thuoc": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"ngoc_dieu": {"M": 5.480424, "nb": 8.429936, "nq": 1.053000, "sm": 7.745967, "wp": 506.596662, "arts": 2, "eff": 2},
+		"han_tich": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 2},
+		"han_vu": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 1},
+		"bat_phi": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 0.836660, "wp": 448.024634, "arts": 2, "eff": 1},
+		"thanh_dien": {"M": 5.480424, "nb": 8.429936, "nq": 1.053000, "sm": 10.611974, "wp": 506.596662, "arts": 2, "eff": 1},
+		"tiem_anh": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"bat_phe": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 2},
+		"dap_van": {"M": 5.480424, "nb": 8.429936, "nq": 1.053000, "sm": 7.745967, "wp": 506.596662, "arts": 2, "eff": 1},
+		"hong_tong": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 1.732051, "wp": 472.344014, "arts": 2, "eff": 1},
+		"xich_quan": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 1},
+		"tieu_vi": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 1},
+		"ngu_cau": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"ngan_ti": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.570327, "wp": 448.024634, "arts": 2, "eff": 2},
+		"lao_hoang": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 1.732051, "wp": 472.344014, "arts": 2, "eff": 2},
+		"lang_nhi": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 2},
+		"tiem_nhi": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.570327, "wp": 448.024634, "arts": 2, "eff": 2},
+		"thuong_muc": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"van_tin_tuoc": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"tuyet_truong_lang": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 2},
+		"ngoc_ham_hac": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"nhai_dien_ung": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.570327, "wp": 448.024634, "arts": 2, "eff": 1},
+		"nguyet_ly": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 2},
+		"ngan_lan_ngu": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 2},
+		"nam_hai_au": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"thanh_man_dieu": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.146224, "wp": 448.024634, "arts": 2, "eff": 2},
+		"thuy_lan_hac": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 3.250886, "wp": 472.344014, "arts": 2, "eff": 1},
+		"lam_vu_tuoc": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 1},
+		"cuu_tieu_hac": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 3.250886, "wp": 472.344014, "arts": 2, "eff": 1},
+		"thanh_thao_cau": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 2.151348, "wp": 448.024634, "arts": 2, "eff": 1},
+		"truy_van_ky": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 3.250886, "wp": 472.344014, "arts": 2, "eff": 1},
+		"sa_diem_linh_mieu": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 1.732051, "wp": 472.344014, "arts": 2, "eff": 1},
+		"suong_ngai_nga": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.146224, "wp": 448.024634, "arts": 2, "eff": 1},
 	}
 	var lib: Dictionary = gd.file(FighterCompiler.LIBRARY_FILE)
 	var typical: Array = lib.get("typical", [])
-	var m_expected: float = sqrt(maxf(0.01, float(gd.combat().get("beast", {}).get("power_mult", 1.1))))
 
 	for brec in beasts:
 		var bkey: String = str(brec.get("cast_key", brec.id))
@@ -569,17 +568,20 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 		assert_eq(fp.effects.size(), int(pref.eff), "AC-3 (%s): fp.effects.size() matches Python fight.py" % bkey)
 		var r_c: int = clampi(bc.realm_index, 0, typical.size() - 1)
 		var base_r: Dictionary = typical[r_c] as Dictionary
-		assert_near(fp.stage_mult, Ladder.stage_mult(gd, bc.stage) * m_expected, 1e-4, "AC-3 (%s): stage_mult == Ladder*sqrt(1.1)" % bkey)
-		assert_near(fp.n_body, float(base_r.n_body) * m_expected, 1e-4, "AC-3 (%s): n_body == typical.n_body*sqrt(1.1)" % bkey)
+		var m_expected: float = sqrt(maxf(0.01, FighterCompiler.beast_power_mult(gd, bc.realm_index, 1.1)))
+		assert_near(fp.stage_mult, Ladder.stage_mult(gd, bc.stage) * m_expected, 1e-4, "AC-3 (%s): stage_mult == Ladder*sqrt(power_mult[r])" % bkey)
+		assert_near(fp.n_body, float(base_r.n_body) * m_expected, 1e-4, "AC-3 (%s): n_body == typical.n_body*sqrt(power_mult[r])" % bkey)
 
 	# Exact ngoc_dieu verification
 	assert_eq(Array(ngoc_rec.get("tags", [])), ["sable", "companion"], "AC-3 ngoc_dieu: canonical tags == [sable, companion]")
 	var c_ngoc := Character.from_dict(ngoc_rec)
 	var rep_ngoc: Array = []
 	var bf_ngoc: Dictionary = FighterCompiler.character_build_file(c_ngoc, gd, db, null, rep_ngoc)
-	assert_near(float(bf_ngoc.stage_mult), 1.0488, 1e-4, "AC-3 ngoc_dieu: stage_mult == 1.0488 +/- 1e-4")
-	assert_near(float(bf_ngoc.n_body), 1.1414, 1e-4, "AC-3 ngoc_dieu: n_body == 1.1414 +/- 1e-4")
-	assert_near(float(bf_ngoc.stage_mult) * (float(bf_ngoc.n_body) / 1.0883), 1.1000, 1e-4, "AC-3 ngoc_dieu: net scaling == 1.1000x (NOT 1.21x)")
+	var pm_kd: float = FighterCompiler.beast_power_mult(gd, c_ngoc.realm_index, 1.1)
+	var m_kd: float = sqrt(maxf(0.01, pm_kd))
+	assert_near(float(bf_ngoc.stage_mult), m_kd, 1e-4, "AC-3 ngoc_dieu: stage_mult == sqrt(power_mult_by_realm[2]) +/- 1e-4")
+	assert_near(float(bf_ngoc.n_body), 1.0883 * m_kd, 1e-4, "AC-3 ngoc_dieu: n_body == 1.0883*sqrt(power_mult_by_realm[2]) +/- 1e-4")
+	assert_near(float(bf_ngoc.stage_mult) * (float(bf_ngoc.n_body) / 1.0883), pm_kd, 1e-3, "AC-3 ngoc_dieu: net scaling == pm_kd (NOT pm_kd^2)")
 	assert_near(float(bf_ngoc.n_qi), 1.053, 1e-6, "AC-3 ngoc_dieu: n_qi == 1.053")
 	assert_near(float(bf_ngoc.ward.ws_base), 47.9, 1e-6, "AC-3 ngoc_dieu: ward.ws_base == 47.9")
 	assert_eq(bf_ngoc.purity, {"water": 40.0, "ice": 52.0}, "AC-3 ngoc_dieu: purity == {water: 40.0, ice: 52.0}")
@@ -621,9 +623,10 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 	ngoc_rec["injured_seasons"] = 0
 	db.put("people", ngoc_rec)
 
-	# Edge case: negative/zero beast.power_mult floored at 0.01 -> m_beast == 0.1, and realm clamps to 0..4
+	# Edge case: negative/zero beast.power_mult floored at 0.01 -> m_beast == 0.1 (scalar fallback when power_mult_by_realm absent), and realm clamps to 0..4
 	var gd_neg := _cloned_gd(func(files: Dictionary) -> void:
 		var cr: Dictionary = (files["combat_rules"] as Dictionary).duplicate(true)
+		cr["beast"].erase("power_mult_by_realm")
 		cr["beast"]["power_mult"] = -5.0
 		files["combat_rules"] = cr
 	)

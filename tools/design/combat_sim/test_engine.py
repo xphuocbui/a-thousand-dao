@@ -2666,7 +2666,15 @@ def _option_a_beast_build_file_py(beast_rec, assets_dir, injured_seasons=0, powe
         dtype = str(fdef.get("default_dtype", "phys"))
     art_kind = "phys" if dtype == "phys" else "elem"
 
-    pm = float(cr["beast"]["power_mult"]) if power_mult_override is None else float(power_mult_override)
+    if power_mult_override is None:
+        beast_cfg = cr.get("beast", {})
+        pm_arr = beast_cfg.get("power_mult_by_realm")
+        if isinstance(pm_arr, list) and len(pm_arr) > 0:
+            pm = float(pm_arr[max(0, min(r, len(pm_arr) - 1))])
+        else:
+            pm = float(beast_cfg.get("power_mult", 1.1))
+    else:
+        pm = float(power_mult_override)
     m_beast = math.sqrt(max(0.01, pm))
     stage_mult = base_stage_m * m_beast
     n_body = float(base["n_body"]) * m_beast
@@ -2745,13 +2753,19 @@ def t_m2_nb_004_standalone_beast_compile_parity():
               "arts=%d M=%.4f ward=%.2f eff=%d" % (len(eb.arts), eb.M, eb.ward_pts, len(eb.effects)))
 
     # Exact ngoc_dieu assertions (healthy & injured) + headless native fight smoke
+    with open(os.path.join(assets_dir, "combat_rules.json"), encoding="utf-8") as fh:
+        cr_live = json.load(fh)
+    bcfg_live = cr_live.get("beast", {})
+    pm_arr_live = bcfg_live.get("power_mult_by_realm")
+    pm_kd = float(pm_arr_live[2]) if isinstance(pm_arr_live, list) and len(pm_arr_live) > 2 else float(bcfg_live.get("power_mult", 1.1))
+    m_kd = math.sqrt(max(0.01, pm_kd))
     ngoc = [b for b in beasts if b.get("key") == "ngoc_dieu"][0]
     d_ngoc = _option_a_beast_build_file_py(ngoc, assets_dir, injured_seasons=0)
     eb_ngoc = F.to_build(d_ngoc, 2, [], "ngoc_dieu")
     check("m2-nb-004 AC-3 ngoc_dieu: exact Option A F8 numbers",
-          abs(d_ngoc["stage_mult"] - 1.0488) <= 1e-4
-          and abs(d_ngoc["n_body"] - 1.1414) <= 1e-4
-          and abs(d_ngoc["stage_mult"] * (d_ngoc["n_body"] / 1.0883) - 1.1000) <= 1e-4
+          abs(d_ngoc["stage_mult"] - m_kd) <= 1e-4
+          and abs(d_ngoc["n_body"] - 1.0883 * m_kd) <= 1e-4
+          and abs(d_ngoc["stage_mult"] * (d_ngoc["n_body"] / 1.0883) - pm_kd) <= 1e-3
           and abs(d_ngoc["n_qi"] - 1.053) <= 1e-6
           and abs(d_ngoc["ward"]["ws_base"] - 47.9) <= 1e-6
           and d_ngoc["purity"] == {"water": 40.0, "ice": 52.0}
@@ -2760,9 +2774,9 @@ def t_m2_nb_004_standalone_beast_compile_parity():
           and eb_ngoc.arts[1].name == "beast_heavy" and abs(eb_ngoc.arts[1].c - 2.655) <= 1e-6
           and eb_ngoc.arts[0].element == "ice" and eb_ngoc.arts[0].dtype == "elem"
           and len(eb_ngoc.effects) == 2,
-          "sm=%.5f nb=%.5f nq=%.4f ws=%.2f pur=%s eff=%d" % (
+          "sm=%.5f nb=%.5f nq=%.4f ws=%.2f pur=%s eff=%d pm_kd=%.4f" % (
               d_ngoc["stage_mult"], d_ngoc["n_body"], d_ngoc["n_qi"],
-              d_ngoc["ward"]["ws_base"], d_ngoc["purity"], len(eb_ngoc.effects)))
+              d_ngoc["ward"]["ws_base"], d_ngoc["purity"], len(eb_ngoc.effects), pm_kd))
 
     d_inj = _option_a_beast_build_file_py(ngoc, assets_dir, injured_seasons=2)
     check("m2-nb-004 AC-3 ngoc_dieu injured: scales Effects A & B by 0.70",

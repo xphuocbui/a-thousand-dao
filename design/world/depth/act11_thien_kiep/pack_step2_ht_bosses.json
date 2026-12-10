@@ -1003,8 +1003,8 @@
       ],
       "weight": 1.0,
       "main_kind": "soul",
-      "boss_pool_mult": 1.15,
-      "off_estimate": 668.4,
+      "boss_pool_mult": 1.13,
+      "off_estimate": 651.1,
       "ehp_estimate": 6655.6,
       "off_shares": {
         "body": 0.18,
@@ -1034,7 +1034,7 @@
           "thunder": 85.0,
           "dark": 80.0
         },
-        "divine_sense": 2.3,
+        "divine_sense": 2.27,
         "stage_mult": 1.0,
         "tags": [
           "ghost"
@@ -1146,9 +1146,9 @@
       ],
       "weight": 1.0,
       "main_kind": "soul",
-      "boss_pool_mult": 1.1,
+      "boss_pool_mult": 1.05,
       "off_estimate": 499.2,
-      "ehp_estimate": 6354.9,
+      "ehp_estimate": 5560.0,
       "off_shares": {
         "body": 0.18,
         "qi": 0.34,
@@ -1161,14 +1161,14 @@
       },
       "build": {
         "layers": [
-          12,
-          5,
+          0,
+          0,
           0,
           0,
           0
         ],
-        "n_body": 0.05,
-        "n_qi": 0.1,
+        "n_body": 0.043,
+        "n_qi": 0.088,
         "ward": {
           "ws_base": 75.0,
           "block": 1.45
@@ -1177,7 +1177,7 @@
           "thunder": 85.0,
           "metal": 70.0
         },
-        "divine_sense": 2.52,
+        "divine_sense": 2.32,
         "stage_mult": 1.0,
         "tags": [
           "demonic"

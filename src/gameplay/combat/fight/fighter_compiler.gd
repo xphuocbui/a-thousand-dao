@@ -804,6 +804,21 @@ static func _character_tags_and_life(c: Character, sheet: StatSheet) -> Dictiona
 	return {"tags": tags, "life": life}
 
 
+## Resolves standalone Spirit Beast power multiplier for [param realm_index] from `combat_rules.json:beast`:
+## uses `power_mult_by_realm[clampi(realm_index, 0, arr.size() - 1)]` when `power_mult_by_realm` is a non-empty Array,
+## else falls back to scalar `power_mult` (default [param fallback]).
+static func beast_power_mult(gd: GameData, realm_index: int, fallback: float = 1.1) -> float:
+	var beast_cfg: Variant = gd.combat().get("beast", {})
+	if not (beast_cfg is Dictionary):
+		return fallback
+	var bdict: Dictionary = beast_cfg as Dictionary
+	var arr_v: Variant = bdict.get("power_mult_by_realm", null)
+	if arr_v is Array and not (arr_v as Array).is_empty():
+		var arr: Array = arr_v as Array
+		return float(arr[clampi(realm_index, 0, arr.size() - 1)])
+	return float(bdict.get("power_mult", fallback))
+
+
 ## Author Ruling A1 Option A standalone Spirit Beast build file (`c.is_beast == true`; npc-builds.md Rule 11b,
 static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dictionary, r: int) -> Dictionary:
 	var rec: Dictionary = db.get_record("people", c.id) if (db != null and c.id != "") else {}
@@ -841,7 +856,7 @@ static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dic
 	else:
 		dtype = "phys"
 	var art_kind: String = "phys" if dtype == "phys" else "elem"
-	var power_mult: float = float(gd.combat().get("beast", {}).get("power_mult", 1.1))
+	var power_mult: float = beast_power_mult(gd, c.realm_index, 1.1)
 	var m_beast: float = sqrt(maxf(0.01, power_mult))
 	var layers: Array = Array(base.layers).duplicate()
 	var stage_mult: float = Ladder.stage_mult(gd, c.stage) * m_beast
