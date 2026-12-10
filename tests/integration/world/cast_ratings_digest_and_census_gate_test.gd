@@ -274,9 +274,9 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	assert_true(bool(shipped.world_gen().npc_builds.get("npc_companions_enabled", false)),
 		"#19 companion census passed: npc_companions_enabled == true")
 
-	assert_eq(int(pre.get("count", 0)), 1854, "shipped cast_ratings.json has 1,854 entries")
+	assert_eq(int(pre.get("count", 0)), 1869, "shipped cast_ratings.json has 1,869 entries")
 	assert_eq(int(pre.get("cast_count", 0)), 1833, "1,833 living authored cast")
-	assert_eq(int(pre.get("beast_count", 0)), 21, "21 living authored beasts")
+	assert_eq(int(pre.get("beast_count", 0)), 36, "36 living authored beasts")
 	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped),
 		"shipped cast_ratings.json asset_digest matches selective cast_asset_digest(shipped)")
 	assert_eq(int(pre.get("world_data_version", -1)), int(hist.get("world_data_version", 0)),
@@ -393,7 +393,7 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 					bad_col_tier += 1
 
 	assert_true(living_cult >= 5000, "living cultivators == %d (>= 5,000)" % living_cult)
-	assert_eq(authored_beasts, 21, "strictly 21 living authored beasts")
+	assert_eq(authored_beasts, 36, "strictly 36 living authored beasts")
 	assert_true(proc_beasts > 0 and proc_beasts <= 80, "procedural beasts %d in [1..80]" % proc_beasts)
 	assert_true(proc_colonies > 0 and proc_colonies <= 40, "procedural colonies %d in [1..40]" % proc_colonies)
 	assert_eq(bad_tags, 0, "0 beasts use legacy beast_tags (all canonical tags)")
@@ -446,7 +446,7 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var pl_sh := StatSheet.build(pl, shipped, db, tree)
 
 	var wg_out: Dictionary = rs.worldgen(101, pl, pl_sh, pl.location_id)
-	assert_eq(int(wg_out.precomputed_cast), 1854, "RatingService.worldgen() applied 1,854 / 1,854 precomputed cast + beasts")
+	assert_eq(int(wg_out.precomputed_cast), 1869, "RatingService.worldgen() applied 1,869 / 1,869 precomputed cast + beasts")
 	var cast_unrated := 0
 	for p in db.all("people"):
 		if bool(p.get("alive", false)) and not bool(p.get("is_player", false)) and str(p.get("cast_key", "")) != "":

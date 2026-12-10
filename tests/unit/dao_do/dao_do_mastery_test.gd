@@ -94,8 +94,8 @@ func test_all_863_clusters_classify_to_19_valid_groups_and_43_keystones_empty() 
 	var non_ks: Array[int] = DaoDoMastery.non_keystone_clusters(t)
 	var ks: Array[int] = DaoDoMastery.keystone_clusters(t)
 	assert_eq(non_ks.size(), 863, "exactly 863 non-keystone clusters on v5 map")
-	assert_eq(ks.size(), 43, "exactly 43 keystone clusters on v5 map")
-	assert_eq(non_ks.size() + ks.size(), 906, "total 906 clusters on v5 map")
+	assert_eq(ks.size(), 58, "exactly 58 keystone clusters on map")
+	assert_eq(non_ks.size() + ks.size(), 921, "total 921 clusters on map")
 
 	var group_counts: Dictionary = {}
 	var orphans: Array = []
@@ -716,8 +716,8 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	assert_true(RatingService.cast_asset_files(shipped).has(DaoDoMastery.DATA_FILE), "cast_asset_files includes dao_do_masteries while npc_use == true")
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
 	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "cast_ratings.json asset_digest matches shipped data under npc_use: true")
-	assert_eq(int(pre.get("count", 0)), 1853, "cast_ratings.json count == 1,853")
-	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1853, "cast_ratings.json has 1,853/1,853 entries")
+	assert_eq(int(pre.get("count", 0)), 1869, "cast_ratings.json count == 1,869")
+	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1869, "cast_ratings.json has 1,869/1,869 entries")
 
 	# Verify toggling npc_use -> false in a cloned GameData excludes dao_do_masteries and changes cast_asset_digest.
 	var files_off: Dictionary = shipped.registry.files().duplicate()

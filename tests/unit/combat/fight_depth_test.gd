@@ -468,7 +468,7 @@ func test_burning_a_pill_smokes_its_element_once_a_fight() -> void:
 	var g: FightProbeAdapter = _probe(M._dummy({"effects": [burn], "pill": {"element": "water", "grade": 1, "fail": 1.0}}), M._dummy())
 	g.fire_event(SA, "fight_start", {})
 	assert_near(g.count_debuffs(SB, "ice"), 4.0, 1e-9, "a failed Water pill still smokes, as Ice")
-	var h: FightProbeAdapter = _probe(M._dummy({"effects": [burn]}), M._dummy())
+	var h: FightProbeAdapter = _probe(M._dummy({"effects": [burn], "pill": {"count": 0}}), M._dummy())
 	h.fire_event(SA, "fight_start", {})
 	assert_bool(h.get_debuffs(SB).is_empty()).is_true()
 

@@ -368,10 +368,10 @@ func test_ac3_named_templates_uniqueness_boundary_and_synthetic_rejection() -> v
 		elif sample_noncraft_id == "":
 			sample_noncraft_id = tid
 
-	assert_eq(craftable_count, 131, "exactly 131 craftable repeatable named templates")
+	assert_eq(craftable_count, 164, "exactly 164 craftable repeatable named templates")
 	assert_eq(int(by_grade[1]), 29, "29 grade-1 repeatable craftable templates")
-	assert_eq(int(by_grade[2]), 62, "62 grade-2 repeatable craftable templates")
-	assert_eq(int(by_grade[3]), 40, "40 grade-3 repeatable craftable templates")
+	assert_eq(int(by_grade[2]), 66, "66 grade-2 repeatable craftable templates")
+	assert_eq(int(by_grade[3]), 69, "69 grade-3 repeatable craftable templates")
 
 	# Edge case: synthetic blueprints targeting unique, grade-4, or non-craft templates are rejected
 	assert_true(sample_unique_id != "", "found unique: true template in items_named.json")

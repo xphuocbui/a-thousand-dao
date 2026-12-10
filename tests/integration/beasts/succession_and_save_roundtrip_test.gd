@@ -633,7 +633,7 @@ func test_ac3_codex_book_beasts_3_groups_and_travel_teleport_blink_relocation() 
 	var store := CodexStore.new("")
 	var s: GameSession = _make_session(7020, "continue", store)
 	var cat: Dictionary = s.codex._authored_catalogue(Codex.BOOK_BEASTS)
-	assert_eq(cat.size(), 37, "Codex.BOOK_BEASTS catalogue loads all 37 entries (21 authored + 8 families + 8 insects)")
+	assert_eq(cat.size(), 52, "Codex.BOOK_BEASTS catalogue loads all 52 entries (36 authored + 8 families + 8 insects)")
 
 	var authored_count: int = 0
 	var family_count: int = 0
@@ -646,7 +646,7 @@ func test_ac3_codex_book_beasts_3_groups_and_travel_teleport_blink_relocation() 
 			insect_count += 1
 		else:
 			authored_count += 1
-	assert_eq(authored_count, 21, "21 authored beasts in BOOK_BEASTS")
+	assert_eq(authored_count, 36, "36 authored beasts in BOOK_BEASTS")
 	assert_eq(family_count, 8, "8 Spirit Beast Families in BOOK_BEASTS")
 	assert_eq(insect_count, 8, "8 Spirit Insect species in BOOK_BEASTS")
 
@@ -729,7 +729,7 @@ func test_ac4_save_version_3_deep_equal_roundtrip_and_legacy_v3_defaults() -> vo
 	for p in s.db.all("people"):
 		if bool(p.get("is_beast", false)) and str(p.get("cast_key", "")) != "":
 			authored_ids.append(str(p.id))
-	assert_eq(authored_ids.size(), 21, "live session holds all 21 authored beasts")
+	assert_eq(authored_ids.size(), 36, "live session holds all 36 authored beasts")
 
 	# Add extended player beasts with all v2 fields & same-turn flags set BEFORE Step 13b.
 	var b_ext1: String = _add_beast(s, s.player.id, "Linh Hạc Mộc", 1, 2, 92, true, 4.25, {

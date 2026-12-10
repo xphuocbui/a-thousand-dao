@@ -528,7 +528,7 @@ func test_ac2_full_continent_authored_cast_craft_backfill_and_16_beast_owners() 
 				var orec: Dictionary = db.get_record("people", oid)
 				if not orec.is_empty() and bool(orec.get("alive", false)) and orec.has("cast_key"):
 					beast_owners[oid] = orec
-	assert_eq(beast_owners.size(), 16, "exactly 16 living authored beast owners present in world_history.json")
+	assert_eq(beast_owners.size(), 31, "exactly 31 living authored beast owners present in world_history.json")
 	for oid in beast_owners:
 		var orec: Dictionary = beast_owners[oid] as Dictionary
 		var r: int = int(orec.get("realm_index", 0))

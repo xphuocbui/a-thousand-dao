@@ -24,7 +24,7 @@ func test_every_effect_on_the_map_is_in_the_library() -> void:
 	for n in TestFixtures.tree().nodes.values():
 		if str(n.get("effect", "")) != "":
 			names[str(n.effect).split(" (")[0]] = true
-	assert_eq(names.size(), 55, "43 keystones and 12 crown notables name 55 Effects")
+	assert_eq(names.size(), 70, "58 keystones and 12 crown notables name 70 Effects")
 	for name in names:
 		assert_true(_lib().has(name), "%s has an engine form" % name)
 		assert_eq(str(_lib()[name].get("source", "")), "Đạo Đồ", "%s is marked a Đạo Đồ Effect" % name)

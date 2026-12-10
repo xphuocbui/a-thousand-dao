@@ -242,11 +242,12 @@ func test_set_artifact_tracks_worn_counts_bonus_activation_and_effect_rule() -> 
 	assert_eq(int(c1.set.worn), 1)
 	assert_eq(int(c1.set.total), 3)
 	assert_eq(Array(c1.set.pieces).size(), 3)
-	assert_false(bool(c1.set.bonuses[0].active), "2pc inactive at 1/3")
-	assert_false(bool(c1.set.bonuses[1].active), "3pc inactive at 1/3")
-	assert_true(str(c1.set.bonuses[1].effect_name).contains("The Keeper's Stillness"))
-	assert_true(str(c1.set.bonuses[1].effect_rule).contains("quarter of your health"),
-		"full-set effect_rule resolved from combat_effects.json: %s" % str(c1.set.bonuses[1]))
+	assert_true(bool(c1.set.bonuses[0].active), "1pc active at 1/3")
+	assert_false(bool(c1.set.bonuses[1].active), "2pc inactive at 1/3")
+	assert_false(bool(c1.set.bonuses[2].active), "3pc inactive at 1/3")
+	assert_true(str(c1.set.bonuses[2].effect_name).contains("The Keeper's Stillness"))
+	assert_true(str(c1.set.bonuses[2].effect_rule).contains("quarter of your health"),
+		"full-set effect_rule resolved from combat_effects.json: %s" % str(c1.set.bonuses[2]))
 	# World-depth signature without authored arts/wards on ho_lo base falls back to common art
 	assert_eq(Array(c1.granted).size(), 1, "bt-jade-vessel gets ho_lo common art")
 	assert_eq(str(c1.granted[0].id), "gourd-spout")
@@ -255,14 +256,16 @@ func test_set_artifact_tracks_worn_counts_bonus_activation_and_effect_rule() -> 
 	# 2/3 worn
 	var c2: Dictionary = ItemCard.build(gd, vessel, {"equipped_named_ids": ["bt-jade-vessel", "bt-pavilion-frost-seal"]})
 	assert_eq(int(c2.set.worn), 2)
-	assert_true(bool(c2.set.bonuses[0].active), "2pc active at 2/3")
-	assert_false(bool(c2.set.bonuses[1].active), "3pc inactive at 2/3")
+	assert_true(bool(c2.set.bonuses[0].active), "1pc active at 2/3")
+	assert_true(bool(c2.set.bonuses[1].active), "2pc active at 2/3")
+	assert_false(bool(c2.set.bonuses[2].active), "3pc inactive at 2/3")
 
 	# 3/3 worn
 	var c3: Dictionary = ItemCard.build(gd, vessel, {"equipped_named_ids": ["bt-jade-vessel", "bt-pavilion-frost-seal", "bt-clear-heart-mirror"]})
 	assert_eq(int(c3.set.worn), 3)
-	assert_true(bool(c3.set.bonuses[0].active), "2pc active at 3/3")
-	assert_true(bool(c3.set.bonuses[1].active), "3pc active at 3/3")
+	assert_true(bool(c3.set.bonuses[0].active), "1pc active at 3/3")
+	assert_true(bool(c3.set.bonuses[1].active), "2pc active at 3/3")
+	assert_true(bool(c3.set.bonuses[2].active), "3pc active at 3/3")
 	assert_true(Array(c3.set.pieces).all(func(p): return bool(p.worn)), "all 3 pieces marked worn")
 
 

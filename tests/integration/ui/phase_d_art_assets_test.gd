@@ -29,7 +29,7 @@ func _find_texture_rect(root: Node) -> TextureRect:
 func test_all_21_authored_spirit_beasts_portraits_and_lookup() -> void:
 	var gd := game_data()
 	var beasts: Array = Array(gd.file("world_history").get("beasts", []))
-	assert_int(beasts.size()).is_equal(21)
+	assert_int(beasts.size()).is_equal(36)
 
 	var pj_raw: String = FileAccess.get_file_as_string("res://assets/portraits/portraits.json")
 	var pj: Variant = JSON.parse_string(pj_raw)
@@ -40,15 +40,19 @@ func test_all_21_authored_spirit_beasts_portraits_and_lookup() -> void:
 		cast_set[str(k)] = true
 
 	var icon_cache: Dictionary = {}
+	var painted_count: int = 0
 	for raw_b in beasts:
 		assert_bool(raw_b is Dictionary).is_true()
 		var b: Dictionary = raw_b as Dictionary
 		var key: String = str(b.get("key", ""))
 		assert_str(key).is_not_empty()
 
-		# (a) Listed in portraits.json["cast"]
-		assert_bool(cast_set.has(key)).is_true()
+		if not cast_set.has(key):
+			# Unpainted Sprint 2A D3 beasts cleanly fall back to PlaceholderArt ("") until painted.
+			assert_str(GameQuery.beast_portrait_path({"cast_key": key}, icon_cache)).is_equal("")
+			continue
 
+		painted_count += 1
 		# (b) ResourceLoader.exists & loads as valid 1024x1536 Texture2D
 		var expected_path: String = "res://assets/portraits/cast/%s.webp" % key
 		assert_bool(ResourceLoader.exists(expected_path)).is_true()
@@ -67,6 +71,8 @@ func test_all_21_authored_spirit_beasts_portraits_and_lookup() -> void:
 		assert_str(GameQuery.beast_portrait_path({"cast_key": key}, icon_cache)).is_equal(expected_path)
 		assert_str(GameQuery.beast_portrait_path({"key": key}, icon_cache)).is_equal(expected_path)
 		assert_str(GameQuery.beast_portrait_path({"cast_key": "", "key": key}, icon_cache)).is_equal(expected_path)
+
+	assert_int(painted_count).is_equal(21)
 
 	# (e) PlaceholderArt invariant: unpainted/wild beast returns ""
 	assert_str(GameQuery.beast_portrait_path({"id": "wild_1"}, icon_cache)).is_equal("")

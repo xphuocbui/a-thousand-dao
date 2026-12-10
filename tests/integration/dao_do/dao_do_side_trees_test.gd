@@ -123,10 +123,10 @@ func test_ac1_data_contract_and_frozen_v5_map_untouched() -> void:
 				assert_true(labels.has(st) or attr_ids.has(st) or st in ["can_cot", "ngo_tinh", "dao_tam", "than_hon", "khi_van", "mi_luc"],
 					"stat '%s' in %s.%s is a canonical stat key" % [st, tid, str(nd.get("id", ""))])
 
-	# Frozen v5 Đạo Đồ map stays completely intact: 8,051 nodes / 7,289 Dao marks
+	# Frozen v5 Đạo Đồ map + Sprint 2B & Sprint 3 keystones: 8,066 nodes / 7,304 Dao marks
 	var tree: DaoDoTree = TestFixtures.tree()
-	assert_eq(tree.nodes.size(), 8051, "frozen v5 dao_do_map.json has 8,051 total nodes")
-	assert_eq(tree.size(), 7289, "frozen v5 dao_do_map.json has 7,289 Dao marks")
+	assert_eq(tree.nodes.size(), 8066, "dao_do_map.json has 8,066 total nodes")
+	assert_eq(tree.size(), 7304, "dao_do_map.json has 7,304 Dao marks")
 
 
 func test_ac1_shared_pool_adjacency_rank_caps_modal_guard_statsheet_and_save_roundtrip() -> void:

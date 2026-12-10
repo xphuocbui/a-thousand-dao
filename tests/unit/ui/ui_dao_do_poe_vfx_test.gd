@@ -166,7 +166,7 @@ func test_deterministic_node_and_cluster_halo_resolution_covers_all_categories()
 			small_road_checked += 1
 
 	assert_eq(start_hits, 11, "all 11/11 Starts covered")
-	assert_eq(keystone_hits, 43, "all 43/43 Keystones covered")
+	assert_eq(keystone_hits, 58, "all 58/58 Keystones covered")
 	assert_eq(border_hits.size(), 5, "all 5/5 Border Hybrids covered")
 	assert_eq(fam_hits.size(), 19, "all 19/19 Notable Stat Families covered")
 	assert_true(fallback_hits >= 1, "notables without mods fall back cleanly to by_area_fallback")

@@ -115,7 +115,7 @@ func test_help_clear_state_and_list_commands() -> void:
 	assert_true(r_ev_list.ok and str(r_ev_list.output).contains("[story]"), "event list searches stories and templates")
 
 	var r_vfx_list: Dictionary = console.execute("vfx list")
-	assert_true(r_vfx_list.ok and str(r_vfx_list.output).contains("of 634"), "vfx list covers all 634 arts")
+	assert_true(r_vfx_list.ok and str(r_vfx_list.output).contains("of 664"), "vfx list covers all 664 arts")
 
 	var r_tp_list: Dictionary = console.execute("tp list")
 	assert_true(r_tp_list.ok and str(r_tp_list.output).contains("Places"), "tp list returns places")

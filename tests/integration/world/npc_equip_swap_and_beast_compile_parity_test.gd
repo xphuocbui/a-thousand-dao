@@ -485,7 +485,7 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 			beasts.append(rec)
 			if str(rec.get("cast_key", "")) == "ngoc_dieu":
 				ngoc_rec = rec
-	assert_eq(beasts.size(), 21, "AC-3: all 21 authored living Spirit Beasts instantiated by WorldBuilder._step_beasts")
+	assert_eq(beasts.size(), 36, "AC-3: all 36 authored living Spirit Beasts instantiated by WorldBuilder._step_beasts")
 	assert_false(ngoc_rec.is_empty(), "AC-3: ngoc_dieu present in WorldDB")
 
 	# Verify canonical tags (NEVER beast_tags) and compile all 21 beasts cleanly with exact Python fight.py parity (<= 1e-4)
@@ -511,6 +511,21 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 		"lang_nhi": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 2},
 		"tiem_nhi": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.363452, "wp": 448.024634, "arts": 2, "eff": 2},
 		"thuong_muc": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 1},
+		"van_tin_tuoc": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 1},
+		"tuyet_truong_lang": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 2},
+		"ngoc_ham_hac": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 1},
+		"nhai_dien_ung": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.363452, "wp": 448.024634, "arts": 2, "eff": 1},
+		"nguyet_ly": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.206130, "wp": 472.344014, "arts": 2, "eff": 2},
+		"ngan_lan_ngu": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 2},
+		"nam_hai_au": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 1},
+		"thanh_man_dieu": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.206130, "wp": 448.024634, "arts": 2, "eff": 2},
+		"thuy_lan_hac": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.363452, "wp": 472.344014, "arts": 2, "eff": 1},
+		"lam_vu_tuoc": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.206130, "wp": 472.344014, "arts": 2, "eff": 1},
+		"cuu_tieu_hac": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.363452, "wp": 472.344014, "arts": 2, "eff": 1},
+		"thanh_thao_cau": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.520773, "wp": 448.024634, "arts": 2, "eff": 1},
+		"truy_van_ky": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.363452, "wp": 472.344014, "arts": 2, "eff": 1},
+		"sa_diem_linh_mieu": {"M": 4.190324, "nb": 1.141419, "nq": 1.053000, "sm": 1.048809, "wp": 472.344014, "arts": 2, "eff": 1},
+		"suong_ngai_nga": {"M": 3.273253, "nb": 1.141419, "nq": 1.053000, "sm": 1.206130, "wp": 448.024634, "arts": 2, "eff": 1},
 	}
 	var lib: Dictionary = gd.file(FighterCompiler.LIBRARY_FILE)
 	var typical: Array = lib.get("typical", [])

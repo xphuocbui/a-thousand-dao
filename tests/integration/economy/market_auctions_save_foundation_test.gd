@@ -363,9 +363,9 @@ func test_ac2_option_a_grade_mult_round_half_up_item_sets_and_v_appraised_monoto
 	assert_false(_MarketAppraisal.is_non_fungible(gd, items.storage(2)), "rarity 2 storage bag stays Tier-1")
 	assert_false(_MarketAppraisal.is_non_fungible(gd, items.pill("tu_khi_dan", 0, 1)), "repeatable pill stays Tier-1")
 
-	# 8) Monotonicity across ALL 25 bases x T0-T1 & cross-tier (p_loc = 1.0, sf = 1.0)
+	# 8) Monotonicity across ALL 32 bases x T0-T1 & cross-tier (p_loc = 1.0, sf = 1.0)
 	var bases: Array = gd.artifacts_file().get("bases", [])
-	assert_eq(bases.size(), 25, "25 artifact bases")
+	assert_eq(bases.size(), 32, "32 artifact bases")
 	for raw_b in bases:
 		var b: Dictionary = raw_b as Dictionary
 		var bid: String = str(b.id)

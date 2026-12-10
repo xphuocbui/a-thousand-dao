@@ -113,7 +113,7 @@ func test_meta_achievements_40_badges_and_6_categories_resolve_in_vi_and_en() ->
 func test_combat_effects_2188_keys_traits_151_tooltip_and_swap_speed() -> void:
 	var gd := game_data()
 	var ce: Dictionary = gd.file("combat_effects").get("effects", {})
-	assert_eq(ce.size(), 5933, "all 5933 canonical combat_effects.json keys intact (474 base + 5,459 Way/scripted effects across all 301 Ways)")
+	assert_eq(ce.size(), 6051, "all 6051 canonical combat_effects.json keys intact (base + Way/scripted + Sprint 1-3 effects)")
 
 	var effect_icons: Dictionary = gd.file("ui_hud").get("fight_screen", {}).get("effect_icons", {})
 	var icon_count: int = 0

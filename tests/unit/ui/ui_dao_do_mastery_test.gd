@@ -108,9 +108,9 @@ func test_all_863_cluster_sigils_meet_clearance_and_determinism() -> void:
 	assert_eq(c1.mastery_sigil_count(), 863, "all 863 non-keystone clusters receive a Mastery sigil")
 	assert_eq(c2.mastery_sigil_count(), 863, "second canvas builds identical sigil count")
 
-	# Verify 0 sigils on the 43 keystone clusters
+	# Verify 0 sigils on the 58 keystone clusters
 	var ks_cids: Array[int] = DaoDoMastery.keystone_clusters(_tree)
-	assert_eq(ks_cids.size(), 43, "43 keystone clusters on frozen v5 map")
+	assert_eq(ks_cids.size(), 58, "58 keystone clusters on map")
 	for kcid in ks_cids:
 		assert_eq(c1.mastery_sigil_world_pos(kcid), Vector2.INF, "keystone cluster %d has no Mastery sigil" % kcid)
 

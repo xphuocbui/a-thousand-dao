@@ -242,12 +242,13 @@ func test_ac1_plus_one_cap_dampened_hooks_anti_exploit_and_holder_split() -> voi
 	_add_colony(dt_owner, "t0_3", "xich_diem", 0, 10, 1)
 	_add_colony(dt_owner, "t0_4", "bich_doc", 0, 10, 1)
 	var s_dt: StatSheet = StatSheet.build(dt_owner, gd, db, null)
-	# Pre-A4 U[4]=251.19 reference check (exact GDD numbers: 0.0797 total c_comp_eff with +100% cp, 0.16% H_max/3s)
+	# Pre-A4 U[4]=251.19 reference check with Sprint 1 0.1 multi-beast DR ([1.0, 0.75, 0.55, 0.45]):
+	# 4 QR beasts (2.75 * 0.01760 = 0.0484) + 4 T0 N=1 colonies (0.0093) = 0.0577 total c_comp_eff with +100% cp.
 	var cc_dt_pre: Dictionary = FighterCompiler.compile_companions(dt_owner, gd, db, s_dt, {"u_table": pre_a4_u})
 	var sum_c_pre: float = 0.0
 	for comp in Array(cc_dt_pre.companions):
 		sum_c_pre += float(comp.c) * 2.0   # +100% companion_power_pct multiplicative
-	_assert_near(sum_c_pre, 0.0797, 2e-4, "Pre-A4 DT 4 QR beasts + 4 T0 N=1 colonies with +100% cp == 0.0797")
+	_assert_near(sum_c_pre, 0.0577, 2e-4, "Pre-A4 DT 4 QR beasts (with 0.1 DR) + 4 T0 N=1 colonies with +100% cp == 0.0577")
 	var sum_shield_pre: float = 0.0
 	var stack_fx_count: int = 0
 	for raw_e in Array(cc_dt_pre.effects):

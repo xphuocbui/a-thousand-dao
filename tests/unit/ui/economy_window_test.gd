@@ -144,7 +144,7 @@ func test_economy_window_markets_tab_and_deep_linking() -> void:
 func test_economy_window_live_game_query_all_36_goods_and_window_host_history() -> void:
 	var s := _session()
 	var ev: Dictionary = GameQuery.economy_view(s)
-	assert_eq(Array(ev.get("goods", [])).size(), 36, "live economy_view has all 36 raw trade goods")
+	assert_eq(Array(ev.get("goods", [])).size(), 53, "live economy_view has all 53 raw trade goods (28 herbs + 25 materials)")
 
 	var host: WindowHost = auto_free(WindowHost.new())
 	var ew := EconomyWindow.new()
@@ -158,7 +158,7 @@ func test_economy_window_live_game_query_all_36_goods_and_window_host_history() 
 	assert_eq(host.current_kind(), "economy")
 	assert_eq(ew.active_tab(), "goods")
 	assert_eq(ew.selected_good_id(), "xich_dong", "WindowHost passes subject deep-link to EconomyWindow")
-	assert_eq(ew.visible_good_ids().size(), 36, "all 36 live trade goods rendered in ledger")
+	assert_eq(ew.visible_good_ids().size(), 53, "all 53 live trade goods rendered in ledger")
 
 	# Every single one of the 36 goods has a valid backgroundless texture
 	for g_v in Array(ev.get("goods", [])):

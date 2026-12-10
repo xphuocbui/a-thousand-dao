@@ -232,7 +232,7 @@ func test_an_authored_technique_brings_its_unlocked_arts_and_scoped_passives() -
 	assert_eq(scoped[0].scope, ["curse"], "with its scope")
 	c.techniques["hunters-reach-canon"].layer = 3
 	var d3: Dictionary = FighterCompiler.character_build_file(c, gd, db, StatSheet.build(c, gd, db, null))
-	assert_eq(d3.arts, [{"lib": "pinning-arrow"}, {"lib": "nocked-arrow"}], "layer 3 adds the second")
+	assert_eq(d3.arts, [{"lib": "pinning-arrow"}, {"lib": "hunters-volley"}, {"lib": "nocked-arrow"}], "layer 3 unlocks hunters-volley and nocked-arrow")
 	assert_true(FighterCompiler.compile(c, gd, db, StatSheet.build(c, gd, db, null)) != null, "and it compiles")
 
 
@@ -256,7 +256,7 @@ func test_rolled_pieces_give_their_bases_common_art_and_ward() -> void:
 	var c := TestFixtures.character({"kim": 50}, 50, 1)
 	c.equipped = [_piece(db, "phi_kiem", 0.0), _piece(db, "giap", 30.0), _piece(db, "chuong", 10.0)]
 	var d: Dictionary = FighterCompiler.character_build_file(c, gd, db, StatSheet.build(c, gd, db, null))
-	assert_eq(d.arts, [{"lib": "flying-sword-strike"}], "the flying sword's strike")
+	assert_eq(d.arts, [{"lib": "flying-sword-strike", "is_common_rolled": true}], "the flying sword's strike")
 	assert_eq(d.wards.size(), 2, "the armour's and the bell's wards")
 	assert_eq(str(d.wards[0].name), "Black Tortoise Shell (Huyền Quy Giáp)", "the armour's ward")
 	assert_true(bool(d.wards[0].own_slot), "in the armour's own slot")

@@ -37,9 +37,9 @@ func test_the_v5_map_loads_with_the_gdd_counts_ac_kmd_99() -> void:
 	var kinds := {}
 	for n in t.nodes.values():
 		kinds[n.kind] = int(kinds.get(n.kind, 0)) + 1
-	assert_eq(t.nodes.size(), 8051, "8,051 nodes")
-	assert_eq(t.size(), 7289, "7,289 visible Dao marks")
-	assert_eq(kinds, {"start": 11, "road": 751, "small": 5487, "notable": 1759, "keystone": 43}, "kinds")
+	assert_eq(t.nodes.size(), 8066, "8,066 nodes")
+	assert_eq(t.size(), 7304, "7,304 visible Dao marks")
+	assert_eq(kinds, {"start": 11, "road": 751, "small": 5487, "notable": 1759, "keystone": 58}, "kinds")
 	for id in LAYOUT_REMOVED:
 		assert_false(t.nodes.has(id), "node %d removed by the layout" % id)
 	assert_eq(t.nodes.values().filter(func(n): return bool(n.gated)).size(), 817, "817 gated nodes")
@@ -56,7 +56,7 @@ func test_every_node_is_reachable_from_every_start_with_the_gate_open() -> void:
 	var c := _c({"moc": 50, "hoa": 50, "tho": 50, "kim": 50, "thuy": 50}, {"hon_don": 50}, 4)
 	for key in t.starts:
 		c.tree_nodes = [int(t.starts[key])]
-		assert_eq(t.distances(c, game_data()).size(), 8051, "all reachable from the %s start" % key)
+		assert_eq(t.distances(c, game_data()).size(), 8066, "all reachable from the %s start" % key)
 
 
 func test_no_capability_or_keystone_lies_on_a_road() -> void:
@@ -350,7 +350,7 @@ func test_the_chaos_land_is_shut_to_an_ordinary_root_ac_kmd_102() -> void:
 	for n in t.nodes.values():
 		if bool(n.gated):
 			assert_false(t.accessible(c, int(n.id), gd), "#%d gated" % int(n.id))
-	assert_eq(t.distances(c, gd).size(), 7234, "all 7,234 other nodes reachable from the Fire start")
+	assert_eq(t.distances(c, gd).size(), 7249, "all 7,249 other nodes reachable from the Fire start")
 	assert_eq(t.path_to(c, gd, EMBER_HEART), [], "no route to a gated node")
 	assert_false(t.frontier(c, gd).any(func(id): return bool(t.node(id).gated)), "no gated node on the frontier")
 
