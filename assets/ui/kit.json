@@ -93,6 +93,84 @@
     10,
     8
    ]
+  },
+  "divider_brass_filigree": {
+   "file": "ornaments/divider_brass_filigree.png",
+   "size": [
+    512,
+    24
+   ],
+   "margins": [
+    48,
+    4,
+    48,
+    4
+   ]
+  },
+  "header_ribbon_wood": {
+   "file": "ornaments/header_ribbon_wood.png",
+   "size": [
+    320,
+    56
+   ],
+   "margins": [
+    44,
+    12,
+    44,
+    12
+   ]
+  },
+  "corner_flourish_brass": {
+   "file": "ornaments/corner_flourish_brass.png",
+   "size": [
+    64,
+    64
+   ],
+   "margins": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "crest_socket_realm": {
+   "file": "ornaments/crest_socket_realm.png",
+   "size": [
+    160,
+    160
+   ],
+   "margins": [
+    32,
+    32,
+    32,
+    32
+   ]
+  },
+  "rarity_ribbon_mask": {
+   "file": "ornaments/rarity_ribbon_mask.png",
+   "size": [
+    128,
+    36
+   ],
+   "margins": [
+    20,
+    8,
+    20,
+    8
+   ]
+  },
+  "tooltip_pin_brass": {
+   "file": "ornaments/tooltip_pin_brass.png",
+   "size": [
+    48,
+    48
+   ],
+   "margins": [
+    0,
+    0,
+    0,
+    0
+   ]
   }
  }
 }

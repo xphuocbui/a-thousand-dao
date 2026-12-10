@@ -96,7 +96,8 @@ const SEMANTIC_BAD_PAPER_CB := Color("#8F3500")  # >= 5.2:1 on #E3D4AE parchment
 const SEMANTIC_GOOD_BG := Color("#D1E0D4")
 const SEMANTIC_GOOD_BG_CB := Color("#D2E2EF")
 
-static var _element_icon_cache: Dictionary = {}  # "elem_id|cb" -> ImageTexture (cached once, 0 per-frame alloc)
+static var _element_icon_cache: Dictionary = {}  # "elem_id|cb" -> Texture2D (cached once, 0 per-frame alloc)
+static var _kit_cache: Dictionary = {}  # KIT_DEFAULT -> parsed pieces Dictionary (for ornament helpers)
 
 
 ## Builds the theme. [param cfg] is ui_hud.json "theme"; [param kit] is assets/ui/kit.json's content (read from
@@ -173,6 +174,16 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_font(&"bold_font", &"RichTextLabel", strong)
 	t.set_font(&"italics_font", &"RichTextLabel", italics)
 	t.set_font(&"bold_italics_font", &"RichTextLabel", bold_italics)
+	t.set_constant(&"line_separation", &"RichTextLabel", 2)
+	for rspec in [[&"PaperRichText", ink], [&"WoodRichText", bone]]:
+		var rt: StringName = rspec[0]
+		_variation(t, rt, &"RichTextLabel")
+		t.set_color(&"default_color", rt, rspec[1])
+		t.set_font(&"normal_font", rt, body)
+		t.set_font(&"bold_font", rt, strong)
+		t.set_font(&"italics_font", rt, italics)
+		t.set_font(&"bold_italics_font", rt, bold_italics)
+		t.set_constant(&"line_separation", rt, 2)
 
 	var link_col: Color = c.call("cinnabar_light", "#E88A78") if surface == "wood" else c.call("cinnabar", "#84191B")
 	var link_hover: Color = bone if surface == "wood" else ink
@@ -440,6 +451,32 @@ static func load_kit(path: String, errors: PackedStringArray) -> Dictionary:
 		errors.append("kit manifest unreadable: " + path)
 		return {}
 	return parsed
+
+
+static func _default_kit_pieces(errors: PackedStringArray) -> Dictionary:
+	if _kit_cache.is_empty():
+		var kit: Dictionary = load_kit(KIT_DEFAULT, errors)
+		if not kit.is_empty():
+			_kit_cache = Dictionary(kit.get("pieces", {}))
+	return _kit_cache
+
+
+## Builds a carved dark-rosewood header ribbon nine-slice [StyleBox] from `assets/ui/kit.json` (`header_ribbon_wood`).
+static func header_ribbon_stylebox(errors: PackedStringArray = PackedStringArray()) -> StyleBox:
+	var pieces: Dictionary = _default_kit_pieces(errors)
+	return _nine(Dictionary(pieces.get("header_ribbon_wood", {})), Color("#24150E"), errors, 6.0)
+
+
+## Builds a rarity-tinted ribbon nine-slice [StyleBox] from `assets/ui/kit.json` (`rarity_ribbon_mask`).
+static func rarity_ribbon_stylebox(
+	rarity_idx: int, cb: bool = false, errors: PackedStringArray = PackedStringArray()
+) -> StyleBox:
+	var pieces: Dictionary = _default_kit_pieces(errors)
+	var col: Color = rarity_bar_color(rarity_idx, cb)
+	var sb: StyleBox = _nine(Dictionary(pieces.get("rarity_ribbon_mask", {})), col, errors, 4.0)
+	if sb is StyleBoxTexture:
+		(sb as StyleBoxTexture).modulate_color = col
+	return sb
 
 
 ## A FontVariation of [param base] at [param weight] (the variable font's wght axis), with tabular figures when
@@ -801,7 +838,7 @@ static func make_element_chip(
 		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
 		"ElementIcon"
 	)
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var word_txt: String = str(meta.label) + ((" " + extra_text) if extra_text != "" else "")
 	row_box.accessibility_name = (
@@ -814,13 +851,25 @@ static func make_element_chip(
 	return row_box
 
 
-## Cached 20×20 procedural Art Bible §7.5 element emblem: near-white #F4F1E8 core + element hue glow/rim strictly on
-## #0B0D10 near-black ground. Zero per-frame allocations; distinct geometric silhouette per element.
-static func element_icon_texture(elem_id: String, colourblind: bool = false) -> ImageTexture:
+## Cached Art Bible §7.5 element emblem: loads the crisp 64×64 painted PNG (`assets/icons/symbols/elem_<id>[_cb].png`)
+## when present on disk, falling back to a 20×20 procedural silhouette on #0B0D10 if a texture is absent.
+static func element_icon_texture(elem_id: String, colourblind: bool = false) -> Texture2D:
 	var meta: Dictionary = element_meta(elem_id, colourblind)
-	var key: String = "%s|%s" % [str(meta.id), "cb" if colourblind else "std"]
+	var base_id: String = str(meta.id)
+	var key: String = "%s|%s" % [base_id, "cb" if colourblind else "std"]
 	if _element_icon_cache.has(key):
-		return _element_icon_cache[key] as ImageTexture
+		return _element_icon_cache[key] as Texture2D
+	if base_id != "":
+		var disk_candidates: Array[String] = []
+		if colourblind:
+			disk_candidates.append("res://assets/icons/symbols/elem_%s_cb.png" % base_id)
+		disk_candidates.append("res://assets/icons/symbols/elem_%s.png" % base_id)
+		for p in disk_candidates:
+			if ResourceLoader.exists(p):
+				var loaded: Texture2D = load(p) as Texture2D
+				if loaded != null:
+					_element_icon_cache[key] = loaded
+					return loaded
 	const SZ := 20
 	var img := Image.create(SZ, SZ, false, Image.FORMAT_RGBA8)
 	img.fill(ELEMENT_CHIP_BG)

@@ -278,7 +278,7 @@ func test_ac2_tie_kinds_dark_tile_icons_and_zero_placeholders() -> void:
 		var row: Array = Array(tk[k])
 		assert_eq(row.size(), 3, "tie_kinds[%s] has [icon, vi, en]" % k)
 		var icon_p: String = str(row[0])
-		assert_true(icon_p.begins_with("res://assets/icons/ties/"), "tie_kinds[%s] uses dark-tile icon path: %s" % [k, icon_p])
+		assert_true(icon_p.begins_with("res://assets/icons/ui/tie_"), "tie_kinds[%s] uses 128px dark-tile icon path: %s" % [k, icon_p])
 		assert_true(ResourceLoader.exists(icon_p), "tie icon exists: " + icon_p)
 		var tex: Texture2D = load(icon_p) as Texture2D
 		assert_object(tex).is_not_null()
@@ -292,7 +292,7 @@ func test_ac2_tie_kinds_dark_tile_icons_and_zero_placeholders() -> void:
 	var gd: GameData = GameData.load_from()
 	var entry: Dictionary = WikiData.view(gd, "tie:feud")
 	assert_eq(str(entry.get("title", "")), "Huyết thù")
-	assert_eq(str(entry.get("icon", "")), "res://assets/icons/ties/feud.png")
+	assert_eq(str(entry.get("icon", "")), "res://assets/icons/ui/tie_feud.png")
 
 
 func test_ac2_zero_banned_emojis_and_zero_tofu_across_src_ui_and_name_han() -> void:

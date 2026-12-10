@@ -101,8 +101,8 @@ func test_effect_of_attaches_parent_art_id_and_art_icon_for_inline_art_effects()
 func test_wood_element_icon_maps_to_buff_wood_and_all_element_icons_exist() -> void:
 	var gd := _data()
 	var icons: Dictionary = gd.file("ui_windows").get("illustrated", {}).get("element_icons", {})
-	assert_eq(str(icons.get("moc", "")), "status/buff_wood.png", "Wood element maps to status/buff_wood.png, not buff_earth.png")
-	for el in ["moc", "hoa", "tho", "kim", "thuy"]:
+	assert_eq(str(icons.get("moc", "")), "symbols/elem_moc.png", "Wood element maps to symbols/elem_moc.png")
+	for el in RosewoodTheme.ELEMENT_ORDER:
 		var rel: String = str(icons.get(el, ""))
 		assert_true(rel != "", "element %s has an icon mapping" % el)
 		var full: String = "res://assets/icons/" + rel

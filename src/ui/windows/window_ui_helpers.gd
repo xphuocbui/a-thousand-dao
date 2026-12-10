@@ -550,6 +550,149 @@ static func rtl(
 	return r
 
 
+## Creates a crawl-safe [RichTextLabel] (`bbcode_enabled`, `fit_content`, no scroll, no selection, `MOUSE_FILTER_IGNORE`,
+## never sets `tooltip_text`). Wrapped paragraphs expand horizontally; single-line chips disable autowrap so intrinsic
+## width never collapses to zero in containers.
+static func rtxt(
+	parent: Control,
+	bbcode: String,
+	fs: int = 0,
+	col: Variant = null,
+	wrapped: bool = true,
+	ctl_name: String = "",
+	expand: bool = false,
+	a11y: String = ""
+) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	if ctl_name != "":
+		r.name = ctl_name
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.selection_enabled = false
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if wrapped:
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		r.autowrap_mode = TextServer.AUTOWRAP_OFF
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL if expand else Control.SIZE_SHRINK_BEGIN
+	if fs > 0:
+		r.add_theme_font_size_override(&"normal_font_size", fs)
+		r.add_theme_font_size_override(&"bold_font_size", fs)
+		r.add_theme_font_size_override(&"italics_font_size", fs)
+		r.add_theme_font_size_override(&"bold_italics_font_size", fs)
+	if col is Color:
+		r.add_theme_color_override(&"default_color", col)
+	if a11y != "":
+		r.accessibility_name = a11y
+	r.text = bbcode
+	if parent != null:
+		parent.add_child(r)
+	return r
+
+
+## Creates a crawl-safe [RichTextLabel] from a [UiSymbols] token spec (`{sym:id}`, `{sym_id}`, `{good:...}`, `{bad:...}`).
+static func sym_rtxt(
+	parent: Control,
+	spec: String,
+	fs: int = 15,
+	on_paper: bool = true,
+	wrapped: bool = true,
+	ctl_name: String = "",
+	expand: bool = false,
+	cb: bool = false,
+	a11y: String = ""
+) -> RichTextLabel:
+	var bbcode: String = UiSymbols.expand(spec, fs, on_paper, cb)
+	var col: Color = Illustrated.INK if on_paper else Illustrated.BONE
+	var r: RichTextLabel = rtxt(parent, bbcode, fs, col, wrapped, ctl_name, expand, a11y)
+	r.theme_type_variation = &"PaperRichText" if on_paper else &"WoodRichText"
+	return r
+
+
+## Creates a rounded pill badge [PanelContainer] containing an optional [UiSymbols] icon and a [Label].
+static func icon_pill(
+	parent: Control,
+	sym_id: String,
+	text: String,
+	bg: Color,
+	border: Color,
+	text_col: Color,
+	fs: int = 14,
+	icon_px: int = 16,
+	ctl_name: String = "",
+	cb: bool = false
+) -> PanelContainer:
+	var p := panel(parent, sb(bg, border, 1, 3, 6.0, 2.0), ctl_name)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := hbox(p, 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if sym_id != "":
+		var t: Texture2D = UiSymbols.tex(sym_id, cb)
+		if t != null:
+			var ic := tex_rect(row, t, Vector2(icon_px, icon_px))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := lbl(row, text, fs, text_col)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.accessibility_name = text
+	return p
+
+
+## Creates an Art Bible warning or info banner with a painted `status_warn`/`status_star` icon and [method sym_rtxt] prose.
+static func warn_banner(
+	parent: Control,
+	text: String,
+	fs: int = 14,
+	ctl_name: String = "WarnBanner",
+	is_info: bool = false,
+	cb: bool = false
+) -> PanelContainer:
+	var bg: Color = Color("#DDD1B5") if is_info else Color("#E8D2AA")
+	var accent: Color = (
+		Illustrated.GILT
+		if is_info
+		else (RosewoodTheme.SEMANTIC_BAD_PAPER_CB if cb else Illustrated.CINNABAR)
+	)
+	var text_col: Color = Illustrated.INK if is_info else accent
+	var p := panel(parent, sb(bg, accent, 1, 3, 8.0, 5.0), ctl_name, true)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := hbox(p, 6, "", true)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_tex: Texture2D = UiSymbols.tex("status_star" if is_info else "status_warn", cb)
+	if icon_tex != null:
+		var ic := tex_rect(row, icon_tex, Vector2(18, 18))
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r: RichTextLabel = sym_rtxt(row, text, fs, true, true, "", true, cb)
+	r.add_theme_color_override(&"default_color", text_col)
+	return p
+
+
+## Creates a brass cloud-knot filigree divider rule (`divider_brass_filigree_1x.png`) with safe non-zero minimum height.
+static func filigree_rule(parent: Control, h: float = 10.0, ctl_name: String = "FiligreeRule") -> Control:
+	var t: Texture2D = UiSymbols.ornament_tex("divider_brass_filigree", true)
+	if t == null:
+		return rule(parent, Color(Illustrated.BRASS_DIM, 0.6), 1.0, ctl_name)
+	var tr := TextureRect.new()
+	if ctl_name != "":
+		tr.name = ctl_name
+	tr.texture = t
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	tr.custom_minimum_size = Vector2(0.0, maxf(h, 4.0))
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if parent != null:
+		parent.add_child(tr)
+	return tr
+
+
 ## Creates a [TextureRect] configured with ignore-size expand, mipmapped linear filtering, and [param min_sz].
 static func tex_rect(
 	parent: Control,
