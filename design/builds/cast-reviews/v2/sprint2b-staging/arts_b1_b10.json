@@ -1,0 +1,2913 @@
+{
+  "schema_version": 1,
+  "pack": "Sprint 2B Pack B1-B4, B6-B7, B9-B10 (8 Active Art Suites — Data-Only JSON)",
+  "author": "arts-author-1",
+  "new_art_count": 13,
+  "notes_for_merger": [
+    "Apply item_art_patches to BOTH assets/data/items_named.json (as {id, name, rule} dicts) AND assets/data/combat_library.json['items'][item_id]['arts'] (as art_id strings).",
+    "Price on the Ribs is an IN-PLACE update to an existing combat_effects.json record (adds tags:['fan'] trigger alongside art_id:'fan-gust') — combat_effects.json key count stays unchanged from this pack.",
+    "Apply existing_art_patches to remnant-next-movement in combat_library.json['arts'] so unbroken-shao-note is appended to remnant-broken.filter.not_art_id.",
+    "Copy each icon_mapping[art_id].source_icon (plus its .import metadata updated with new path/uid if needed, or copy PNG and let Godot import) to icon_mapping[art_id].target_icon.",
+    "All 13 new arts use tier=1, stages=0, ribbon=false, hero_clip='' in vfx_recipes/sfx_recipes with 0 same-group signature/mandala collisions and 100% on-disk assets."
+  ],
+  "combat_library_arts": {
+    "rain-veil-sword-cut": {
+      "id": "rain-veil-sword-cut",
+      "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+      "kind": "elem",
+      "element": "metal",
+      "c_art": 1.6,
+      "cooldown": 3.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "thunder-in-the-rain-canon",
+      "tags": [
+        "metal",
+        "sword",
+        "rain",
+        "water",
+        "lightning"
+      ],
+      "source": "part_authored",
+      "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash.",
+      "effects": [
+        {
+          "id": "art:rain-veil-sword-cut:mist",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "rain-veil-sword-cut"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:rain-veil-sword-cut:arc",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "rain-veil-sword-cut"
+          },
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.debuff.metal",
+                  "op": ">=",
+                  "value": 2
+                },
+                {
+                  "read": "foe.debuff.thunder",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "lightning"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fire-silk-needle": {
+      "id": "fire-silk-needle",
+      "name": "Fire-Silk Reeling Needle (Hỏa Ti Trừu Châm)",
+      "kind": "elem",
+      "element": "fire",
+      "c_art": 1.35,
+      "cooldown": 3.5,
+      "cost_share": 0.03,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "bleed",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "reeling-thread-breath",
+      "tags": [
+        "fire",
+        "wood",
+        "needle",
+        "over_time"
+      ],
+      "source": "part_authored",
+      "rule": "Draws a glowing thread through the seam: a Fire-Wood needle prick laying 2 Fire debuffs (8 s) and 1 Bleed (4 s). On hit, stitches 1 Wood debuff (6 s), and against a foe carrying 2 or more Fire debuffs flicks a 0.35 c Fire spark.",
+      "effects": [
+        {
+          "id": "art:fire-silk-needle:stitch",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "fire-silk-needle"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:fire-silk-needle:spark",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "fire-silk-needle"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.fire",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.35,
+                "dtype": "fire"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "frost-sand-needle": {
+      "id": "frost-sand-needle",
+      "name": "Frost-Sand Acupoint Needle (Sương Sa Điểm Châm)",
+      "kind": "phys",
+      "element": "earth",
+      "c_art": 1.45,
+      "split": [
+        0.34,
+        0.33,
+        0.33
+      ],
+      "cooldown": 4.0,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "winter-toll-canon",
+      "tags": [
+        "earth",
+        "water",
+        "ice",
+        "wood",
+        "needle",
+        "split"
+      ],
+      "source": "part_authored",
+      "rule": "Releases three weighted acupoint needles in one breath (each rolling its own crit and laying Earth debuffs for 8 s). On landing, chills the meridian with 1 Water debuff (6 s) and grants you 1 Wood buff stack (6 s).",
+      "effects": [
+        {
+          "id": "art:frost-sand-needle:meridian",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "frost-sand-needle"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "grave-lining-curse": {
+      "id": "grave-lining-curse",
+      "name": "Grave-Lining Soul Chant (Khâm Hồn Mộ Chú)",
+      "kind": "elem",
+      "element": "",
+      "c_art": 1.25,
+      "soul_pct": 0.04,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "statuses": [
+        {
+          "id": "withering",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "autumn-grave-canon",
+      "tags": [
+        "soul",
+        "curse",
+        "song",
+        "talisman",
+        "seal"
+      ],
+      "source": "part_authored",
+      "rule": "A low grave-side dirge that strikes both body and soul (4 % soul damage) and brands the foe with Withering (4 s). Whenever it lands on a foe already carrying Withering, echoes a second 0.45 c force strike.",
+      "effects": [
+        {
+          "id": "art:grave-lining-curse:echo",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "grave-lining-curse"
+          },
+          "if": [
+            {
+              "read": "foe.status.withering",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "force"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "mind-blanking-ink-curse": {
+      "id": "mind-blanking-ink-curse",
+      "name": "Mind-Blanking Ink Curse (Mặc Huyễn Tâm Chú)",
+      "kind": "elem",
+      "element": "dark",
+      "c_art": 1.35,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "stagnation",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "thorn-and-ink-verses",
+      "tags": [
+        "dark",
+        "curse",
+        "song",
+        "wood",
+        "seal",
+        "over_time"
+      ],
+      "source": "part_authored",
+      "rule": "Blots the foe's inner mirror with dark ink: lays 2 Dark debuffs (8 s) and Stagnation (4 s). On hit, spills a 0.35 c Chaos backlash and delays the foe's longest timer by 0.35 s.",
+      "effects": [
+        {
+          "id": "art:mind-blanking-ink-curse:blot",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "mind-blanking-ink-curse"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.35,
+                "dtype": "chaos"
+              }
+            },
+            {
+              "timer": {
+                "side": "foe",
+                "which": "longest",
+                "by": 0.35
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "vermilion-brushstroke": {
+      "id": "vermilion-brushstroke",
+      "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+      "kind": "elem",
+      "element": "wood",
+      "c_art": 1.4,
+      "cooldown": 3.5,
+      "cost_share": 0.03,
+      "debuff": [
+        1,
+        8.0
+      ],
+      "group": "idle-cloud-reflection-canon",
+      "tags": [
+        "wood",
+        "water",
+        "ink",
+        "brush",
+        "talisman"
+      ],
+      "source": "part_authored",
+      "rule": "One crisp vermilion-and-ink stroke (1.4 c Wood damage, 1 Wood debuff for 8 s) built to be echoed cleanly by Cloud in the Pool. On hit, splashes 1 Water debuff (6 s) and hastens your art speed by 12 % for 3 s.",
+      "effects": [
+        {
+          "id": "art:vermilion-brushstroke:flow",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "vermilion-brushstroke"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "cavalry-lance-charge": {
+      "id": "cavalry-lance-charge",
+      "name": "Cavalry Lance Charge (Thiết Kỵ Trường Thương)",
+      "kind": "phys",
+      "element": "metal",
+      "c_art": 1.75,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "off_guard",
+          "stacks": 1,
+          "dur": 2.0
+        }
+      ],
+      "group": "army-breaker-spear",
+      "tags": [
+        "spear",
+        "physical",
+        "metal",
+        "quick",
+        "movement"
+      ],
+      "source": "part_authored",
+      "rule": "A full-gallop Metal spear charge laying 2 Metal debuffs (8 s) and Off-Guard (2 s). Each cast builds 1 Charge Momentum (up to 4, 8 s) and grants +10 % art speed for 3 s; at 2 Momentum it hits 1.35x as hard, and at 4 Momentum 1.65x.",
+      "counters": [
+        {
+          "id": "lance_momentum",
+          "cap": 4,
+          "each_for": 8.0
+        }
+      ],
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.counter.lance_momentum",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "c_mult": 1.65
+        },
+        {
+          "if": [
+            {
+              "read": "own.counter.lance_momentum",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "c_mult": 1.35
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:cavalry-lance-charge:momentum",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "cavalry-lance-charge"
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "lance_momentum",
+                "add": 1
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 10,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "boiling-wake-harpoon": {
+      "id": "boiling-wake-harpoon",
+      "name": "Boiling-Wake Harpoon (Phí Lãng Trường Thương)",
+      "kind": "phys",
+      "element": "water",
+      "c_art": 1.55,
+      "cooldown": 3.5,
+      "cost_share": 0.04,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "whale-road-harpoon",
+      "tags": [
+        "pole",
+        "harpoon",
+        "water",
+        "wood",
+        "physical",
+        "quick"
+      ],
+      "source": "part_authored",
+      "rule": "A brine-soaked harpoon thrust laying 2 Water debuffs (8 s). On landing, draws strength from the swell to grant you 1 Wood buff stack (6 s), and if the foe already carries 3 or more Water debuffs deals a 0.4 c Cold surge.",
+      "effects": [
+        {
+          "id": "art:boiling-wake-harpoon:swell",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "boiling-wake-harpoon"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:boiling-wake-harpoon:surge",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "boiling-wake-harpoon"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.water",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.4,
+                "dtype": "cold"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "hunters-volley": {
+      "id": "hunters-volley",
+      "name": "Hunter's Volley (Liệp Ưng Liên Tiễn)",
+      "kind": "phys",
+      "element": "metal",
+      "c_art": 1.5,
+      "split": [
+        0.34,
+        0.33,
+        0.33
+      ],
+      "cooldown": 4.0,
+      "cost_share": 0.04,
+      "statuses": [
+        {
+          "id": "bleed",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "hunters-reach-canon",
+      "tags": [
+        "bow",
+        "physical",
+        "metal",
+        "wood",
+        "reach",
+        "split"
+      ],
+      "source": "part_authored",
+      "rule": "Looses three rapid iron-tipped arrows in a staggered volley (each rolling crit independently and inflicting Bleed for 4 s). Casting grants +12 evade for 2 s, and landing builds 1 Coil counter to feed drawn-bow finishers.",
+      "counters": [
+        {
+          "id": "coil",
+          "cap": 6,
+          "each_for": 8.0
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:hunters-volley:step",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "hunters-volley"
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 12,
+                "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:hunters-volley:coil",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "hunters-volley"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "coil",
+                "add": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "blood-ink-edict": {
+      "id": "blood-ink-edict",
+      "name": "Blood-Ink Edict (Huyết Mặc Thư)",
+      "kind": "elem",
+      "element": "dark",
+      "c_art": 1.45,
+      "cooldown": 4.0,
+      "cost_share": 0.03,
+      "hp_cost": 0.05,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "withering",
+          "stacks": 1,
+          "dur": 4.0
+        }
+      ],
+      "group": "hollow-tide-scripture",
+      "tags": [
+        "dark",
+        "curse",
+        "blood",
+        "talisman"
+      ],
+      "source": "part_authored",
+      "rule": "Inscribes a crimson edict in your own blood (costs 5 % health): a Dark curse laying 2 Dark debuffs (8 s) and Withering (4 s). While you are below 70 % health, hits 1.35x as hard and restores 3 % health on landing.",
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.7
+            }
+          ],
+          "c_mult": 1.35
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:blood-ink-edict:siphon",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "blood-ink-edict"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.7
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.03
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ember-quench-blood-sabre": {
+      "id": "ember-quench-blood-sabre",
+      "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+      "kind": "phys",
+      "element": "fire",
+      "c_art": 1.85,
+      "cooldown": 4.0,
+      "cost_share": 0.03,
+      "hp_cost": 0.06,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "statuses": [
+        {
+          "id": "bleed",
+          "stacks": 2,
+          "dur": 4.0
+        }
+      ],
+      "group": "night-glow-blood-sabre-canon",
+      "tags": [
+        "fire",
+        "sabre",
+        "blood",
+        "metal"
+      ],
+      "source": "part_authored",
+      "rule": "Feeds the sabre's fuller with 6 % of your health: a blazing Fire-Metal slash laying 2 Fire debuffs (8 s) and 2 Bleed (4 s). Below 65 % health it cleaves 1.45x as hard, and a critical hit restores 4 % health.",
+      "empower": [
+        {
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.65
+            }
+          ],
+          "c_mult": 1.45
+        }
+      ],
+      "effects": [
+        {
+          "id": "art:ember-quench-blood-sabre:repay",
+          "on": "crit",
+          "filter": {
+            "art_id": "ember-quench-blood-sabre"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.04
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "evening-market-fan": {
+      "id": "evening-market-fan",
+      "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+      "kind": "phys",
+      "element": "earth",
+      "c_art": 1.35,
+      "cooldown": 3.5,
+      "cost_share": 0.03,
+      "debuff": [
+        2,
+        8.0
+      ],
+      "group": "sunset-cloud-canon",
+      "tags": [
+        "earth",
+        "fan",
+        "quick",
+        "artifact"
+      ],
+      "source": "part_authored",
+      "rule": "Snaps an iron-ribbed market fan across the foe's guard: a swift Earth sweep laying 2 Earth debuffs (8 s). Casting grants +12 evade for 2 s, and landing grants +15 resistance penetration for 4 s per Earth debuff on the foe (up to 5).",
+      "effects": [
+        {
+          "id": "art:evening-market-fan:sidestep",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "evening-market-fan"
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 12,
+                "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "art:evening-market-fan:ribs",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "evening-market-fan"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.earth",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "foe.debuff.earth",
+            "per": 1,
+            "cap": 5
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 15,
+                "for": 4.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "unbroken-shao-note": {
+      "id": "unbroken-shao-note",
+      "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
+      "kind": "elem",
+      "element": "fire",
+      "c_art": 1.65,
+      "soul_pct": 0.03,
+      "cooldown": 4.5,
+      "cost_share": 0.04,
+      "group": "shao-remnant-score",
+      "tags": [
+        "song",
+        "bell",
+        "shao",
+        "soul",
+        "fire",
+        "artifact"
+      ],
+      "source": "part_authored",
+      "rule": "A resonant Shao bell-and-string passage (1.65 c Fire hit plus 3 % soul damage) written into the Remnant Score so it never breaks the movement sequence. On landing, restores 3 % linh lực and hastens your art speed by 12 % for 3 s.",
+      "effects": [
+        {
+          "id": "art:unbroken-shao-note:cadence",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "unbroken-shao-note"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.03
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "combat_effects": {
+    "Price on the Ribs": {
+      "rule": "Fan of the Evening Market: when Fan Gust or any fan art lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries (approximating -5 % defence per Earth stack on a ~500-point typical ward, no cap).",
+      "source": "world-depth:lac_ha",
+      "approx": "the engine cannot apply a negative defence mod to the foe, so -5 % defence per Earth stack is modelled as resistance penetration +25 points per Earth stack on the holder for 4 s",
+      "records": [
+        {
+          "id": "eff:Price on the Ribs",
+          "on": "hit_landed",
+          "filter": {
+            "art_id": "fan-gust"
+          },
+          "if": [
+            {
+              "read": "foe.debuff.earth",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "foe.debuff.earth",
+            "per": 1
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 25,
+                "for": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Price on the Ribs:fan",
+          "on": "hit_landed",
+          "filter": {
+            "tags": [
+              "fan"
+            ]
+          },
+          "if": [
+            {
+              "read": "foe.debuff.earth",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "foe.debuff.earth",
+            "per": 1
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 25,
+                "for": 4
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "existing_art_patches": [
+    {
+      "art_id": "remnant-next-movement",
+      "effect_id": "remnant-broken",
+      "append_not_art_id": [
+        "unbroken-shao-note"
+      ],
+      "note": "Unbroken Shao Note is a Shao passage and never resets Remnant Score's remnant_movement counter."
+    }
+  ],
+  "cong_phap_patches": [
+    {
+      "cong_phap_id": "thunder-in-the-rain-canon",
+      "layer": 5,
+      "replace_art": {
+        "old_art": "the-chain-carries-it-down",
+        "new_art": "rain-veil-sword-cut"
+      },
+      "rationale": "B1: Unbricks all 10 live LINT-B07 root-locked Thính Vũ Lâu builds."
+    },
+    {
+      "cong_phap_id": "rain-on-bronze-primer",
+      "layer": 3,
+      "add_arts": [
+        "rain-veil-sword-cut"
+      ],
+      "rationale": "B1: Cures nhieu_ha_loi's LINT-B10 dead lightning/rain mods."
+    },
+    {
+      "cong_phap_id": "reeling-thread-breath",
+      "layer": 2,
+      "add_arts": [
+        "fire-silk-needle"
+      ],
+      "rationale": "B2: Cures doi_hau_cam 1-art stub & enables Fire/Wood needle canon loop."
+    },
+    {
+      "cong_phap_id": "winter-toll-canon",
+      "layer": 3,
+      "add_arts": [
+        "frost-sand-needle"
+      ],
+      "rationale": "B2: Enables Ice/Earth needle loop for bach_ngung_lo and Ice needle users."
+    },
+    {
+      "cong_phap_id": "autumn-grave-canon",
+      "layer": 3,
+      "add_arts": [
+        "grave-lining-curse"
+      ],
+      "rationale": "B3: Wakes Grave Drum 1.70c curse echo for co_ky_am, on_tich_nhai, tham_tho_bich."
+    },
+    {
+      "cong_phap_id": "shade-orchid-breath",
+      "layer": 3,
+      "add_arts": [
+        "mind-blanking-ink-curse"
+      ],
+      "rationale": "B3: Gives ngu_mong_te active Dark/Curse/Chaos art."
+    },
+    {
+      "cong_phap_id": "thorn-and-ink-verses",
+      "layer": 2,
+      "add_arts": [
+        "mind-blanking-ink-curse"
+      ],
+      "rationale": "B3: Cures ninh_hoa_van LINT-B19 & doi_huyen_nghien dead seal mod."
+    },
+    {
+      "cong_phap_id": "southern-shore-cloud-canon",
+      "layer": 3,
+      "add_arts": [
+        "mind-blanking-ink-curse"
+      ],
+      "rationale": "B3: Cures trinh_chu_sa LINT-B19 (0 status producers)."
+    },
+    {
+      "cong_phap_id": "ten-thousand-ravines-zither-canon",
+      "layer": 3,
+      "add_arts": [
+        "mind-blanking-ink-curse"
+      ],
+      "rationale": "B3: Gives khuong_lac_huyen Curse/Song/Wood over-time art."
+    },
+    {
+      "cong_phap_id": "idle-cloud-reflection-canon",
+      "layer": 3,
+      "add_arts": [
+        "vermilion-brushstroke"
+      ],
+      "rationale": "B4: Gives all 5 cloud-in-the-pool painters a real c_art=1.4 damaging ink art to echo."
+    },
+    {
+      "cong_phap_id": "living-scroll-art",
+      "layer": 3,
+      "add_arts": [
+        "vermilion-brushstroke"
+      ],
+      "rationale": "B4: Deepens Living Scroll painter kits."
+    },
+    {
+      "cong_phap_id": "army-breaker-spear",
+      "layer": 2,
+      "replace_art": {
+        "old_art": "coiling-thrust",
+        "new_art": "cavalry-lance-charge"
+      },
+      "rationale": "B6: Replaces non-Metal borrowed bow-coil art with Metal Cavalry Lance Charge, curing cuu_bat_ngu LINT-B17 & upgrading all 7 spear fighters."
+    },
+    {
+      "cong_phap_id": "river-ice-groom-breath",
+      "layer": 2,
+      "add_arts": [
+        "cavalry-lance-charge"
+      ],
+      "rationale": "B6: Gives steppe rider tan_thien_ly a cavalry lance charge & cures 1-art T0 stub."
+    },
+    {
+      "cong_phap_id": "gale-courier-scripture",
+      "layer": 3,
+      "add_arts": [
+        "cavalry-lance-charge"
+      ],
+      "rationale": "B6: Pairs kinetic spear charge with han_truy_phong's gale courier build."
+    },
+    {
+      "cong_phap_id": "whale-road-harpoon",
+      "layer": 2,
+      "add_arts": [
+        "boiling-wake-harpoon"
+      ],
+      "rationale": "B6: Cures nghieu_vong_kinh dead Water debuff mod & deepens harpoon loop."
+    },
+    {
+      "cong_phap_id": "pine-wave-true-canon",
+      "layer": 3,
+      "add_arts": [
+        "boiling-wake-harpoon"
+      ],
+      "rationale": "B6: Cures thieu_lang_ba dead Wood buff mod & pairs with thuong base."
+    },
+    {
+      "cong_phap_id": "hunters-reach-canon",
+      "layer": 2,
+      "add_arts": [
+        "hunters-volley"
+      ],
+      "rationale": "B7: Deepens sam_van_nuong's archery & Coil loop."
+    },
+    {
+      "cong_phap_id": "pine-warden-staff-and-bow-canon",
+      "layer": 3,
+      "add_arts": [
+        "hunters-volley"
+      ],
+      "rationale": "B7: Deepens hua_van_cung & diem_lac_nhan bow volley loop (+ cures diem_lac_nhan moc mod)."
+    },
+    {
+      "cong_phap_id": "wolf-winter-arrow",
+      "layer": 2,
+      "add_arts": [
+        "hunters-volley"
+      ],
+      "rationale": "B7: Adds multi-arrow volley to wolf-winter-arrow."
+    },
+    {
+      "cong_phap_id": "whale-line-harpoon",
+      "layer": 2,
+      "add_arts": [
+        "hunters-volley"
+      ],
+      "rationale": "B7: Cures ngac_hai_tieu's 3 dead [bow, physical] tree mods."
+    },
+    {
+      "cong_phap_id": "hollow-tide-scripture",
+      "layer": 3,
+      "add_arts": [
+        "blood-ink-edict"
+      ],
+      "rationale": "B9: Gives trieu_huyet_y and Hollow Tide casters a Dark/Blood/Curse HP-cost art."
+    },
+    {
+      "cong_phap_id": "night-glow-blood-sabre-canon",
+      "layer": 3,
+      "add_arts": [
+        "ember-quench-blood-sabre"
+      ],
+      "rationale": "B9: Cures dam_da_hoa LINT-B03 (Burn producer) & gives do_xich_linh/hang_da_boi HP-cost Blood Sabre spender."
+    },
+    {
+      "cong_phap_id": "black-wind-blood-sabre",
+      "layer": 3,
+      "add_arts": [
+        "ember-quench-blood-sabre"
+      ],
+      "rationale": "B9: Deepens khoai_thiet_ung's Blood Sabre kit."
+    },
+    {
+      "cong_phap_id": "red-sand-sabre-primer",
+      "layer": 2,
+      "add_arts": [
+        "ember-quench-blood-sabre"
+      ],
+      "rationale": "B9: Cures hang_minh_sa LINT-B22 (active_arts=1)."
+    },
+    {
+      "cong_phap_id": "shao-remnant-score",
+      "layer": 3,
+      "add_arts": [
+        "unbroken-shao-note"
+      ],
+      "rationale": "B10: Adds non-resetting Shao bell-and-song passage to Remnant Score."
+    }
+  ],
+  "item_art_patches": [
+    {
+      "item_id": "tvl-charcoal-sword",
+      "add_arts": [
+        "rain-veil-sword-cut"
+      ]
+    },
+    {
+      "item_id": "pm-tower-rain-chain-sword",
+      "add_arts": [
+        "rain-veil-sword-cut"
+      ]
+    },
+    {
+      "item_id": "cl-golden-reeling-needle",
+      "add_arts": [
+        "fire-silk-needle"
+      ]
+    },
+    {
+      "item_id": "tv-polygala-needle",
+      "add_arts": [
+        "fire-silk-needle"
+      ]
+    },
+    {
+      "item_id": "lh-dao-sa-nail-needles",
+      "add_arts": [
+        "frost-sand-needle"
+      ]
+    },
+    {
+      "item_id": "ltp-sweet-dew-needles",
+      "add_arts": [
+        "frost-sand-needle"
+      ]
+    },
+    {
+      "item_id": "tp-grave-drum",
+      "add_arts": [
+        "grave-lining-curse"
+      ]
+    },
+    {
+      "item_id": "lh-scribes-reed-brush",
+      "add_arts": [
+        "vermilion-brushstroke"
+      ]
+    },
+    {
+      "item_id": "nv-mothers-portrait-brush",
+      "add_arts": [
+        "vermilion-brushstroke"
+      ]
+    },
+    {
+      "item_id": "nv-cloud-washing-brush",
+      "add_arts": [
+        "vermilion-brushstroke"
+      ]
+    },
+    {
+      "item_id": "tx-pha-quan-spear",
+      "add_arts": [
+        "cavalry-lance-charge"
+      ]
+    },
+    {
+      "item_id": "hlo-whale-road-spear",
+      "add_arts": [
+        "boiling-wake-harpoon"
+      ]
+    },
+    {
+      "item_id": "ttg-wolf-winter-bow",
+      "add_arts": [
+        "hunters-volley"
+      ]
+    },
+    {
+      "item_id": "dm-ink-needle",
+      "add_arts": [
+        "blood-ink-writ",
+        "blood-ink-edict"
+      ]
+    },
+    {
+      "item_id": "dq-red-feather-sabre",
+      "add_arts": [
+        "ember-quench-blood-sabre"
+      ]
+    },
+    {
+      "item_id": "dq-night-sabre",
+      "add_arts": [
+        "ember-quench-blood-sabre"
+      ]
+    },
+    {
+      "item_id": "dm-black-wind-sabre",
+      "add_arts": [
+        "ember-quench-blood-sabre"
+      ]
+    },
+    {
+      "item_id": "lh-evening-market-fan",
+      "add_arts": [
+        "evening-market-fan"
+      ]
+    },
+    {
+      "item_id": "tx-needle-fan",
+      "add_arts": [
+        "evening-market-fan"
+      ]
+    },
+    {
+      "item_id": "cl-swallow-hall-fan",
+      "add_arts": [
+        "evening-market-fan"
+      ]
+    },
+    {
+      "item_id": "hc-sulphur-fan",
+      "add_arts": [
+        "evening-market-fan"
+      ]
+    },
+    {
+      "item_id": "hd-gracious-door-fan",
+      "add_arts": [
+        "evening-market-fan"
+      ]
+    },
+    {
+      "item_id": "pm-remnant-score-zither",
+      "add_arts": [
+        "unbroken-shao-note"
+      ]
+    },
+    {
+      "item_id": "tx-hidden-string-zither",
+      "add_arts": [
+        "unbroken-shao-note"
+      ]
+    }
+  ],
+  "icon_mapping": {
+    "rain-veil-sword-cut": {
+      "source_icon": "assets/icons/arts/art_rain_before_the_peal.png",
+      "target_icon": "assets/icons/arts/art_rain_veil_sword_cut.png",
+      "res_path": "res://assets/icons/arts/art_rain_veil_sword_cut.png"
+    },
+    "fire-silk-needle": {
+      "source_icon": "assets/icons/arts/art_needle_rain.png",
+      "target_icon": "assets/icons/arts/art_fire_silk_needle.png",
+      "res_path": "res://assets/icons/arts/art_fire_silk_needle.png"
+    },
+    "frost-sand-needle": {
+      "source_icon": "assets/icons/arts/art_pine_needle_rain.png",
+      "target_icon": "assets/icons/arts/art_frost_sand_needle.png",
+      "res_path": "res://assets/icons/arts/art_frost_sand_needle.png"
+    },
+    "grave-lining-curse": {
+      "source_icon": "assets/icons/arts/art_a_thousand_years.png",
+      "target_icon": "assets/icons/arts/art_grave_lining_curse.png",
+      "res_path": "res://assets/icons/arts/art_grave_lining_curse.png"
+    },
+    "mind-blanking-ink-curse": {
+      "source_icon": "assets/icons/arts/art_thorn_lullaby.png",
+      "target_icon": "assets/icons/arts/art_mind_blanking_ink_curse.png",
+      "res_path": "res://assets/icons/arts/art_mind_blanking_ink_curse.png"
+    },
+    "vermilion-brushstroke": {
+      "source_icon": "assets/icons/arts/art_ink_rain.png",
+      "target_icon": "assets/icons/arts/art_vermilion_brushstroke.png",
+      "res_path": "res://assets/icons/arts/art_vermilion_brushstroke.png"
+    },
+    "cavalry-lance-charge": {
+      "source_icon": "assets/icons/arts/art_spear_thrust.png",
+      "target_icon": "assets/icons/arts/art_cavalry_lance_charge.png",
+      "res_path": "res://assets/icons/arts/art_cavalry_lance_charge.png"
+    },
+    "boiling-wake-harpoon": {
+      "source_icon": "assets/icons/arts/art_drag_of_the_deep.png",
+      "target_icon": "assets/icons/arts/art_boiling_wake_harpoon.png",
+      "res_path": "res://assets/icons/arts/art_boiling_wake_harpoon.png"
+    },
+    "hunters-volley": {
+      "source_icon": "assets/icons/arts/art_nocked_arrow.png",
+      "target_icon": "assets/icons/arts/art_hunters_volley.png",
+      "res_path": "res://assets/icons/arts/art_hunters_volley.png"
+    },
+    "blood-ink-edict": {
+      "source_icon": "assets/icons/arts/art_blood_ink_writ.png",
+      "target_icon": "assets/icons/arts/art_blood_ink_edict.png",
+      "res_path": "res://assets/icons/arts/art_blood_ink_edict.png"
+    },
+    "ember-quench-blood-sabre": {
+      "source_icon": "assets/icons/arts/art_blood_quench_blade.png",
+      "target_icon": "assets/icons/arts/art_ember_quench_blood_sabre.png",
+      "res_path": "res://assets/icons/arts/art_ember_quench_blood_sabre.png"
+    },
+    "evening-market-fan": {
+      "source_icon": "assets/icons/arts/art_fan_gust.png",
+      "target_icon": "assets/icons/arts/art_evening_market_fan.png",
+      "res_path": "res://assets/icons/arts/art_evening_market_fan.png"
+    },
+    "unbroken-shao-note": {
+      "source_icon": "assets/icons/arts/art_remnant_next_movement.png",
+      "target_icon": "assets/icons/arts/art_unbroken_shao_note.png",
+      "res_path": "res://assets/icons/arts/art_unbroken_shao_note.png"
+    }
+  },
+  "vfx_sfx_mapping": {
+    "vfx_recipes_arts": {
+      "rain-veil-sword-cut": {
+        "tier": 1,
+        "group": "thunder-in-the-rain-canon",
+        "element": "metal",
+        "archetype": "crescent_wave",
+        "duration_ms": 415,
+        "accent_hue_shift": -14.0,
+        "scale": 1.08,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 8.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.08,
+            "rotation_deg": -14.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 275,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 11.0,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_rain_veil_sword_cut.png",
+        "icon_primary_hex": "#7E8CA8",
+        "icon_highlight_hex": "#C8D2E4",
+        "icon_shadow_hex": "#293142",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "high_arc",
+          "volley_pattern": "twin_parallel",
+          "projectile_count": 2,
+          "head_style": "crescent_slash",
+          "prop_id": "lightning_talisman",
+          "impact_style": "x_cleave",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 7,
+            "inner_motif": 5,
+            "outer_band_style": 4,
+            "ring_count": 2,
+            "spin_speed": 1.32,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#8EA2C8",
+            "accent_hex": "#5AD4F0",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_spirit_sword.webp"
+        }
+      },
+      "fire-silk-needle": {
+        "tier": 1,
+        "group": "reeling-thread-breath",
+        "element": "fire",
+        "archetype": "sword_rain_barrage",
+        "duration_ms": 390,
+        "accent_hue_shift": 18.0,
+        "scale": 0.96,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": -7.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 0.96,
+            "rotation_deg": 13.5,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 250,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": -10.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_fire_silk_needle.png",
+        "icon_primary_hex": "#E05C34",
+        "icon_highlight_hex": "#F5A878",
+        "icon_shadow_hex": "#421D14",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "s_curve",
+          "volley_pattern": "triple_burst",
+          "projectile_count": 3,
+          "head_style": "needle_dart",
+          "prop_id": "acupuncture_needle",
+          "impact_style": "radial_bloom",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 7,
+            "inner_motif": 2,
+            "outer_band_style": 3,
+            "ring_count": 2,
+            "spin_speed": 1.44,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#E8663C",
+            "accent_hex": "#F0C858",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
+        }
+      },
+      "frost-sand-needle": {
+        "tier": 1,
+        "group": "winter-toll-canon",
+        "element": "earth",
+        "archetype": "sword_rain_barrage",
+        "duration_ms": 418,
+        "accent_hue_shift": -12.0,
+        "scale": 1.02,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 11.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.02,
+            "rotation_deg": -17.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 278,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 8.0,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_frost_sand_needle.png",
+        "icon_primary_hex": "#9E9678",
+        "icon_highlight_hex": "#D8D2BC",
+        "icon_shadow_hex": "#333024",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "sky_rain",
+          "volley_pattern": "triple_burst",
+          "projectile_count": 3,
+          "head_style": "needle_dart",
+          "prop_id": "acupuncture_needle",
+          "impact_style": "shatter_burst",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 9,
+            "inner_motif": 4,
+            "outer_band_style": 4,
+            "ring_count": 2,
+            "spin_speed": 1.28,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#B4AB8C",
+            "accent_hex": "#7CD4F0",
+            "core_hex": "#ECF9FF"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_ice_lance.webp"
+        }
+      },
+      "grave-lining-curse": {
+        "tier": 1,
+        "group": "autumn-grave-canon",
+        "element": "soul",
+        "archetype": "soul_lantern_drain",
+        "duration_ms": 442,
+        "accent_hue_shift": -18.0,
+        "scale": 1.12,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": -9.0,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.12,
+            "rotation_deg": 12.5,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 302,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": -14.0,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_grave_lining_curse.png",
+        "icon_primary_hex": "#A494C8",
+        "icon_highlight_hex": "#DACCF2",
+        "icon_shadow_hex": "#2B243E",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "behind_encircle",
+          "volley_pattern": "staggered_echo",
+          "projectile_count": 3,
+          "head_style": "swarm_wisp",
+          "prop_id": "soft_mist_puff",
+          "impact_style": "seal_stamp",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 5,
+            "inner_motif": 2,
+            "outer_band_style": 3,
+            "ring_count": 3,
+            "spin_speed": 0.94,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#B2A0D8",
+            "accent_hex": "#5CE0B0",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_ghost_lantern_orb.webp"
+        }
+      },
+      "mind-blanking-ink-curse": {
+        "tier": 1,
+        "group": "thorn-and-ink-verses",
+        "element": "dark",
+        "archetype": "calligraphy_talisman_stamp",
+        "duration_ms": 428,
+        "accent_hue_shift": 15.0,
+        "scale": 1.09,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 10.0,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.09,
+            "rotation_deg": -15.5,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 288,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 13.0,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_mind_blanking_ink_curse.png",
+        "icon_primary_hex": "#6B5A96",
+        "icon_highlight_hex": "#B5A4DC",
+        "icon_shadow_hex": "#1E182E",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "orbital_spiral",
+          "volley_pattern": "converging_ring",
+          "projectile_count": 4,
+          "head_style": "swarm_wisp",
+          "prop_id": "ink_brush_stroke",
+          "impact_style": "ink_ring_ripple",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 7,
+            "inner_motif": 6,
+            "outer_band_style": 2,
+            "ring_count": 3,
+            "spin_speed": 0.86,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#7A68AA",
+            "accent_hex": "#E0B65A",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_void_rift_crescent.webp"
+        }
+      },
+      "vermilion-brushstroke": {
+        "tier": 1,
+        "group": "idle-cloud-reflection-canon",
+        "element": "wood",
+        "archetype": "calligraphy_talisman_stamp",
+        "duration_ms": 386,
+        "accent_hue_shift": -16.0,
+        "scale": 1.06,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": -6.0,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.06,
+            "rotation_deg": 18.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 246,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": -11.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_vermilion_brushstroke.png",
+        "icon_primary_hex": "#C84A38",
+        "icon_highlight_hex": "#F09A84",
+        "icon_shadow_hex": "#3E1A16",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "low_sweep",
+          "volley_pattern": "twin_parallel",
+          "projectile_count": 2,
+          "head_style": "whip_ribbon",
+          "prop_id": "ink_brush_stroke",
+          "impact_style": "ink_ring_ripple",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 5,
+            "inner_motif": 1,
+            "outer_band_style": 4,
+            "ring_count": 2,
+            "spin_speed": 1.12,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#D85442",
+            "accent_hex": "#46C892",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_talisman_fan.webp"
+        }
+      },
+      "cavalry-lance-charge": {
+        "tier": 1,
+        "group": "army-breaker-spear",
+        "element": "metal",
+        "archetype": "spear_pierce",
+        "duration_ms": 396,
+        "accent_hue_shift": 14.0,
+        "scale": 1.18,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 4.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.18,
+            "rotation_deg": -8.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 256,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 12.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_cavalry_lance_charge.png",
+        "icon_primary_hex": "#B8B0A0",
+        "icon_highlight_hex": "#E6DFD2",
+        "icon_shadow_hex": "#34312A",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "qi_beam",
+          "volley_pattern": "single_heavy",
+          "projectile_count": 1,
+          "head_style": "lance_bolt",
+          "prop_id": "rune_mote",
+          "impact_style": "shatter_burst",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 5,
+            "inner_motif": 4,
+            "outer_band_style": 2,
+            "ring_count": 3,
+            "spin_speed": 1.38,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#C8C0AE",
+            "accent_hex": "#E8A648",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
+        }
+      },
+      "boiling-wake-harpoon": {
+        "tier": 1,
+        "group": "whale-road-harpoon",
+        "element": "water",
+        "archetype": "spear_pierce",
+        "duration_ms": 408,
+        "accent_hue_shift": 11.0,
+        "scale": 1.11,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": -8.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.11,
+            "rotation_deg": 14.5,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 268,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": -6.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_boiling_wake_harpoon.png",
+        "icon_primary_hex": "#3278C8",
+        "icon_highlight_hex": "#8EC2F0",
+        "icon_shadow_hex": "#162840",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "s_curve",
+          "volley_pattern": "twin_parallel",
+          "projectile_count": 2,
+          "head_style": "lance_bolt",
+          "prop_id": "water_splash",
+          "impact_style": "vortex_implosion",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 6,
+            "inner_motif": 6,
+            "outer_band_style": 3,
+            "ring_count": 2,
+            "spin_speed": 1.04,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#3A88DC",
+            "accent_hex": "#7FE0AE",
+            "core_hex": "#ECF9FF"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_water_dragon.webp"
+        }
+      },
+      "hunters-volley": {
+        "tier": 1,
+        "group": "hunters-reach-canon",
+        "element": "metal",
+        "archetype": "sword_rain_barrage",
+        "duration_ms": 392,
+        "accent_hue_shift": -11.0,
+        "scale": 1.04,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 7.0,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.04,
+            "rotation_deg": -13.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 252,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 9.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_hunters_volley.png",
+        "icon_primary_hex": "#B0A288",
+        "icon_highlight_hex": "#DFD2BA",
+        "icon_shadow_hex": "#383228",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "high_arc",
+          "volley_pattern": "triple_burst",
+          "projectile_count": 3,
+          "head_style": "needle_dart",
+          "prop_id": "rune_mote",
+          "impact_style": "shatter_burst",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 6,
+            "inner_motif": 4,
+            "outer_band_style": 4,
+            "ring_count": 2,
+            "spin_speed": 1.46,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#C4B498",
+            "accent_hex": "#5AD4A2",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_needle_stream.webp"
+        }
+      },
+      "blood-ink-edict": {
+        "tier": 1,
+        "group": "hollow-tide-scripture",
+        "element": "dark",
+        "archetype": "calligraphy_talisman_stamp",
+        "duration_ms": 424,
+        "accent_hue_shift": -19.0,
+        "scale": 1.14,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": -11.0,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.14,
+            "rotation_deg": 16.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 284,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": -8.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_blood_ink_edict.png",
+        "icon_primary_hex": "#9E384E",
+        "icon_highlight_hex": "#DF8296",
+        "icon_shadow_hex": "#34121B",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "behind_encircle",
+          "volley_pattern": "single_heavy",
+          "projectile_count": 1,
+          "head_style": "swarm_wisp",
+          "prop_id": "blood_lotus",
+          "impact_style": "seal_stamp",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 5,
+            "inner_motif": 7,
+            "outer_band_style": 2,
+            "ring_count": 3,
+            "spin_speed": 0.92,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#B2405A",
+            "accent_hex": "#D8A852",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
+        }
+      },
+      "ember-quench-blood-sabre": {
+        "tier": 1,
+        "group": "night-glow-blood-sabre-canon",
+        "element": "fire",
+        "archetype": "single_slash",
+        "duration_ms": 402,
+        "accent_hue_shift": 16.0,
+        "scale": 1.16,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 12.0,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.16,
+            "rotation_deg": -19.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 262,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 7.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_ember_quench_blood_sabre.png",
+        "icon_primary_hex": "#C83E2E",
+        "icon_highlight_hex": "#F2927A",
+        "icon_shadow_hex": "#3E1412",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "low_sweep",
+          "volley_pattern": "single_heavy",
+          "projectile_count": 1,
+          "head_style": "crescent_slash",
+          "prop_id": "blood_lotus",
+          "impact_style": "x_cleave",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 7,
+            "inner_motif": 2,
+            "outer_band_style": 4,
+            "ring_count": 2,
+            "spin_speed": 1.26,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#DC4836",
+            "accent_hex": "#F2BE5A",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_blood_dragon_fang.webp"
+        }
+      },
+      "evening-market-fan": {
+        "tier": 1,
+        "group": "sunset-cloud-canon",
+        "element": "earth",
+        "archetype": "gale_vortex",
+        "duration_ms": 388,
+        "accent_hue_shift": 12.0,
+        "scale": 1.05,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": -9.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.05,
+            "rotation_deg": 15.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 248,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": -12.0,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_evening_market_fan.png",
+        "icon_primary_hex": "#C4A878",
+        "icon_highlight_hex": "#E8D4B0",
+        "icon_shadow_hex": "#3C3222",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "orbital_spiral",
+          "volley_pattern": "fan_barrage",
+          "projectile_count": 4,
+          "head_style": "whip_ribbon",
+          "prop_id": "soft_mist_puff",
+          "impact_style": "vortex_implosion",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 8,
+            "inner_motif": 5,
+            "outer_band_style": 1,
+            "ring_count": 2,
+            "spin_speed": 1.18,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#D4B684",
+            "accent_hex": "#E07A48",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_wind_crescent.webp"
+        }
+      },
+      "unbroken-shao-note": {
+        "tier": 1,
+        "group": "shao-remnant-score",
+        "element": "fire",
+        "archetype": "bell_shockwave_toll",
+        "duration_ms": 436,
+        "accent_hue_shift": -13.0,
+        "scale": 1.1,
+        "ribbon": false,
+        "domain_mask": "",
+        "hit_stop_ms": 0,
+        "shake_px": 0.0,
+        "beats": [
+          {
+            "delay_ms": 0,
+            "duration_ms": 140,
+            "kind": "cast_sigil",
+            "stroke_style": "ring_pulse",
+            "scale": 0.88,
+            "rotation_deg": 6.5,
+            "intensity": 0.88
+          },
+          {
+            "delay_ms": 65,
+            "duration_ms": 210,
+            "kind": "travel",
+            "stroke_style": "plunge",
+            "scale": 1.1,
+            "rotation_deg": -11.0,
+            "intensity": 1.06
+          },
+          {
+            "delay_ms": 296,
+            "duration_ms": 140,
+            "kind": "impact",
+            "stroke_style": "ring_pulse",
+            "scale": 0.96,
+            "rotation_deg": 14.5,
+            "intensity": 0.96
+          }
+        ],
+        "icon_path": "res://assets/icons/arts/art_unbroken_shao_note.png",
+        "icon_primary_hex": "#D8923E",
+        "icon_highlight_hex": "#F6CC88",
+        "icon_shadow_hex": "#3E2A14",
+        "cast_role": "attack",
+        "signature": {
+          "path_style": "radial_wave",
+          "volley_pattern": "staggered_echo",
+          "projectile_count": 3,
+          "head_style": "sonic_ring",
+          "prop_id": "guqin_ripple",
+          "impact_style": "radial_bloom",
+          "support_rig": "",
+          "impact_flipbook": "",
+          "heal_flipbook": "",
+          "mandala": {
+            "symmetry_n": 9,
+            "inner_motif": 3,
+            "outer_band_style": 2,
+            "ring_count": 3,
+            "spin_speed": 1.08,
+            "stages": 0,
+            "complexity": 0.78,
+            "sub_circles": 0.56,
+            "primary_hex": "#E8A24A",
+            "accent_hex": "#F05E3E",
+            "core_hex": "#FFF4D4"
+          },
+          "projectile_sprite": "res://assets/vfx/projectiles/proj_jade_bell_wave.webp"
+        }
+      }
+    },
+    "sfx_recipes_arts": {
+      "rain-veil-sword-cut": {
+        "tier": 1,
+        "group": "thunder-in-the-rain-canon",
+        "element": "metal",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/blade_draw",
+            "delay_ms": 0,
+            "pitch_scale": 0.941,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/metal_ring",
+            "delay_ms": 52,
+            "pitch_scale": 0.962,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/slash_cut",
+            "delay_ms": 148,
+            "pitch_scale": 0.918,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "fire-silk-needle": {
+        "tier": 1,
+        "group": "reeling-thread-breath",
+        "element": "fire",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/spear_thrust",
+            "delay_ms": 0,
+            "pitch_scale": 1.042,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/fire_whoosh",
+            "delay_ms": 44,
+            "pitch_scale": 0.985,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/pierce_stab",
+            "delay_ms": 136,
+            "pitch_scale": 1.018,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "frost-sand-needle": {
+        "tier": 1,
+        "group": "winter-toll-canon",
+        "element": "earth",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/spear_thrust",
+            "delay_ms": 0,
+            "pitch_scale": 0.912,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/ice_chime",
+            "delay_ms": 48,
+            "pitch_scale": 0.945,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/pierce_stab",
+            "delay_ms": 152,
+            "pitch_scale": 0.892,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "grave-lining-curse": {
+        "tier": 1,
+        "group": "autumn-grave-canon",
+        "element": "soul",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/soul_whisper",
+            "delay_ms": 0,
+            "pitch_scale": 0.956,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/phys_whoosh",
+            "delay_ms": 58,
+            "pitch_scale": 0.914,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/soul_rend",
+            "delay_ms": 166,
+            "pitch_scale": 0.928,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "mind-blanking-ink-curse": {
+        "tier": 1,
+        "group": "thorn-and-ink-verses",
+        "element": "dark",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/talisman_snap",
+            "delay_ms": 0,
+            "pitch_scale": 0.884,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/wood_rustle",
+            "delay_ms": 62,
+            "pitch_scale": 0.902,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/seal_thump",
+            "delay_ms": 158,
+            "pitch_scale": 0.868,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "vermilion-brushstroke": {
+        "tier": 1,
+        "group": "idle-cloud-reflection-canon",
+        "element": "wood",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/qi_channel",
+            "delay_ms": 0,
+            "pitch_scale": 1.035,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/wood_rustle",
+            "delay_ms": 46,
+            "pitch_scale": 1.015,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/seal_thump",
+            "delay_ms": 134,
+            "pitch_scale": 0.992,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "cavalry-lance-charge": {
+        "tier": 1,
+        "group": "army-breaker-spear",
+        "element": "metal",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/spear_thrust",
+            "delay_ms": 0,
+            "pitch_scale": 0.978,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/metal_ring",
+            "delay_ms": 40,
+            "pitch_scale": 0.934,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/pierce_stab",
+            "delay_ms": 128,
+            "pitch_scale": 0.946,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "boiling-wake-harpoon": {
+        "tier": 1,
+        "group": "whale-road-harpoon",
+        "element": "water",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/spear_thrust",
+            "delay_ms": 0,
+            "pitch_scale": 0.954,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/water_surge",
+            "delay_ms": 48,
+            "pitch_scale": 0.972,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/water_splash",
+            "delay_ms": 142,
+            "pitch_scale": 0.938,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "hunters-volley": {
+        "tier": 1,
+        "group": "hunters-reach-canon",
+        "element": "metal",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/blade_draw",
+            "delay_ms": 0,
+            "pitch_scale": 1.062,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/metal_ring",
+            "delay_ms": 38,
+            "pitch_scale": 1.024,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/pierce_stab",
+            "delay_ms": 130,
+            "pitch_scale": 1.044,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "blood-ink-edict": {
+        "tier": 1,
+        "group": "hollow-tide-scripture",
+        "element": "dark",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/talisman_snap",
+            "delay_ms": 0,
+            "pitch_scale": 0.916,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/phys_whoosh",
+            "delay_ms": 56,
+            "pitch_scale": 0.892,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/seal_thump",
+            "delay_ms": 154,
+            "pitch_scale": 0.904,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "ember-quench-blood-sabre": {
+        "tier": 1,
+        "group": "night-glow-blood-sabre-canon",
+        "element": "fire",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/blade_draw",
+            "delay_ms": 0,
+            "pitch_scale": 0.922,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/fire_whoosh",
+            "delay_ms": 42,
+            "pitch_scale": 0.948,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/slash_cut",
+            "delay_ms": 138,
+            "pitch_scale": 0.896,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "evening-market-fan": {
+        "tier": 1,
+        "group": "sunset-cloud-canon",
+        "element": "earth",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/sword_whip",
+            "delay_ms": 0,
+            "pitch_scale": 0.988,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/earth_rumble",
+            "delay_ms": 46,
+            "pitch_scale": 0.952,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/slash_cut",
+            "delay_ms": 132,
+            "pitch_scale": 0.974,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      },
+      "unbroken-shao-note": {
+        "tier": 1,
+        "group": "shao-remnant-score",
+        "element": "fire",
+        "hero_clip": "",
+        "music_duck_db": 0.0,
+        "music_duck_ms": 0,
+        "layers": [
+          {
+            "role": "cast",
+            "stem": "combat/cast/bell_charge",
+            "delay_ms": 0,
+            "pitch_scale": 0.964,
+            "gain_db": -3.0,
+            "lowpass_hz": 13500
+          },
+          {
+            "role": "elem",
+            "stem": "combat/elem/fire_whoosh",
+            "delay_ms": 54,
+            "pitch_scale": 0.992,
+            "gain_db": -2.5,
+            "lowpass_hz": 15000
+          },
+          {
+            "role": "impact",
+            "stem": "combat/impact/bell_toll",
+            "delay_ms": 160,
+            "pitch_scale": 0.948,
+            "gain_db": -1.0,
+            "lowpass_hz": 15500
+          }
+        ]
+      }
+    }
+  },
+  "l10n": {
+    "en": {
+      "combat_library": {
+        "rain-veil-sword-cut": {
+          "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+          "lore": "Eaves-Watch Pavilion disciples without a Thunder spirit root drill this slashing cut under dripping eaves until steel alone pulls stray sparks down through the curtain of rain."
+        },
+        "fire-silk-needle": {
+          "name": "Fire-Silk Reeling Needle (Hỏa Ti Trừu Châm)",
+          "lore": "Silk-reelers heating bronze needles over charcoal braziers turned a loom-mending flick into a searing acupoint thrust that threads ember and thorn straight through cloth armor."
+        },
+        "frost-sand-needle": {
+          "name": "Frost-Sand Acupoint Needle (Sương Sa Điểm Châm)",
+          "lore": "River-ferry bone-setters and winter apothecaries weigh three iron needles with cold silt so each flight needles a meridian shut while steadying the caster's own pulse."
+        },
+        "grave-lining-curse": {
+          "name": "Grave-Lining Soul Chant (Khâm Hồn Mộ Chú)",
+          "lore": "Chanted by shroud-sewers in quiet autumn courtyards, this dry funerary verse binds a withering hex to the beat of the burial drum so every third strike rings twice as deep."
+        },
+        "mind-blanking-ink-curse": {
+          "name": "Mind-Blanking Ink Curse (Mặc Huyễn Tâm Chú)",
+          "lore": "Born in the ink-mills of Southern Shore, a flicked brush-curse clouds a rival's inner mirror with lampblack, halting breath and stalling their slowest art mid-cycle."
+        },
+        "vermilion-brushstroke": {
+          "name": "Vermilion Brushstroke (Chu Sa Nhất Bút)",
+          "lore": "Painters of the Reflection Pavilion dip their wolf-hair brush in cinnabar paste so even a water-mirror double can carry a sharp, decisive finishing stroke across the scroll."
+        },
+        "cavalry-lance-charge": {
+          "name": "Cavalry Lance Charge (Thiết Kỵ Trường Thương)",
+          "lore": "Frontier outriders couch the long iron lance beneath the armpit, building unstoppable stride with each charge until the fourth pass pries open even a shielded vanguard."
+        },
+        "boiling-wake-harpoon": {
+          "name": "Boiling-Wake Harpoon (Phí Lãng Trường Thương)",
+          "lore": "Whale-road harpooners drive a salt-cured barbed shaft through churning surf, riding the recoil of the wake to steady their breathing before the cold undertow snaps shut."
+        },
+        "hunters-volley": {
+          "name": "Hunter's Volley (Liệp Ưng Liên Tiễn)",
+          "lore": "Pine-ridge wardens hold three iron-tipped arrows between their knuckles, loosing them on a side-step so every glancing hit tightens the coil for a killing draw."
+        },
+        "blood-ink-edict": {
+          "name": "Blood-Ink Edict (Huyết Mặc Thư)",
+          "lore": "Inscribed when ordinary vermilion refuses to hold a dark seal, this crimson edict trades a measured drop of the scribe's own lifeblood for a deeper, draining curse."
+        },
+        "ember-quench-blood-sabre": {
+          "name": "Ember-Quench Blood Sabre (Huyết Đao Phần Hôi)",
+          "lore": "Desert riders quench a glowing sabre edge with a nick of their own palm, turning scorching sand-wind and spilled blood into a desperate cleave that rewards the boldest edge."
+        },
+        "evening-market-fan": {
+          "name": "Evening-Market Fan (Vãn Thị Khinh Phiến)",
+          "lore": "Brokers along the twilight wharves hide weighted iron ribs beneath painted paper, snapping the fan wide to dust grit across a bully's stance and pry gaps in heavy ward-plates."
+        },
+        "unbroken-shao-note": {
+          "name": "Unbroken Shao Note (Cửu Thiều Bất Đoạn)",
+          "lore": "Copied into the margin of the Remnant Score, this clear bell-and-string bridge carries flame and spirit without snapping the fragile seven-movement cadence of the ancient piece."
+        }
+      },
+      "combat_effects": {
+        "Price on the Ribs": {
+          "name": "Price on the Ribs",
+          "summary": "Fan of the Evening Market: when Fan Gust or any fan art lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries."
+        }
+      }
+    },
+    "vi": {
+      "combat_library": {
+        "rain-veil-sword-cut": {
+          "name": "Vũ Màn Kiếm Trảm (Rain-Veil Sword Cut)",
+          "lore": "Đệ tử Thính Vũ Lâu không mang lôi linh căn thường luyện đường kiếm chém màn mưa dưới hiên ướt, mượn hàn thiết dẫn điện khí lạc rơi xuống giữa sương mù."
+        },
+        "fire-silk-needle": {
+          "name": "Hỏa Ti Trừu Châm (Fire-Silk Reeling Needle)",
+          "lore": "Thợ ươm tơ hơ kim đồng trên bếp than đã biến cú rút chỉ vá khung thành mũi châm điểm huyệt bỏng rát, xuyên thẳng gai mộc và tàn lửa qua giáp vải."
+        },
+        "frost-sand-needle": {
+          "name": "Sương Sa Điểm Châm (Frost-Sand Acupoint Needle)",
+          "lore": "Thầy xương bến sông cùng dược sư mùa đông nạm cát lạnh vào ba cây thiết châm để mỗi loạt phóng vừa khóa huyệt đối thủ vừa điều hòa khí mạch bản thân."
+        },
+        "grave-lining-curse": {
+          "name": "Khâm Hồn Mộ Chú (Grave-Lining Soul Chant)",
+          "lore": "Khúc chú khâm liệm khẽ ngân trong sân thu tĩnh mịch, buộc lời nguyền khô héo vào nhịp trống tang để mỗi hồi vang thứ ba đánh thẳng vào thần hồn sâu gấp bội."
+        },
+        "mind-blanking-ink-curse": {
+          "name": "Mặc Huyễn Tâm Chú (Mind-Blanking Ink Curse)",
+          "lore": "Khởi nguồn từ phường mực Nam Phố, một nét chú vẩy mực đen làm mờ tâm kính kẻ địch, chặn đứng hơi thở và kéo trễ chiêu thức hồi chậm nhất của đối phương."
+        },
+        "vermilion-brushstroke": {
+          "name": "Chu Sa Nhất Bút (Vermilion Brushstroke)",
+          "lore": "Họa sư ở Nhàn Vân Các chấm bút lông sói vào son chu sa để ngay cả bóng nước phản chiếu cũng hạ được một nét thực sát sắc bén xuyên qua tranh cuộn."
+        },
+        "cavalry-lance-charge": {
+          "name": "Thiết Kỵ Trường Thương (Cavalry Lance Charge)",
+          "lore": "Kỵ binh biên ải kẹp cán thương sắt dài dưới nách mà thúc ngựa xung phong, dồn thế lao tới từng đợt cho đến khi mũi thứ tư xuyên toạc cả hàng tiền quân."
+        },
+        "boiling-wake-harpoon": {
+          "name": "Phí Lãng Trường Thương (Boiling-Wake Harpoon)",
+          "lore": "Thợ săn cá kình phóng ngọn lao ngâm muối xuyên qua ngọn sóng sôi, nương theo lực dội của dòng nước để ổn định hơi thở trước khi xoáy lạnh siết chặt."
+        },
+        "hunters-volley": {
+          "name": "Liệp Ưng Liên Tiễn (Hunter's Volley)",
+          "lore": "Người gác rừng tùng kẹp ba mũi tên đầu sắt giữa kẽ tay, vừa lách bước né đòn vừa bắn liên hoàn để mỗi mũi sượt qua đều siết thêm thế dây cho phát kết liễu."
+        },
+        "blood-ink-edict": {
+          "name": "Huyết Mặc Thư (Blood-Ink Edict)",
+          "lore": "Khi son chu sa thường không giữ nổi ấn chú âm trầm, người chép phù trích một giọt máu tươi làm mực viết sắc lệnh đỏ thẫm, đổi sinh lực lấy lời nguyền bào mòn."
+        },
+        "ember-quench-blood-sabre": {
+          "name": "Huyết Đao Phần Hôi (Ember-Quench Blood Sabre)",
+          "lore": "Khách sa mạc tôi lưỡi đao nóng rực bằng vết cắt nơi lòng bàn tay, gom gió cát bỏng cháy cùng máu tươi thành một nhát bổ liều lĩnh càng lâm nguy càng sắc bén."
+        },
+        "evening-market-fan": {
+          "name": "Vãn Thị Khinh Phiến (Evening-Market Fan)",
+          "lore": "Thương khách bến chiều giấu nan sắt nặng dưới lớp giấy vẽ, khẽ phất quạt hất cát bụi làm rối thế đứng kẻ gây sự rồi lách thẳng vào khe hở của hộ thuẫn dày."
+        },
+        "unbroken-shao-note": {
+          "name": "Cửu Thiều Bất Đoạn (Unbroken Shao Note)",
+          "lore": "Đoạn nối chuông đàn chép bên lề Tàn Phổ mang theo hỏa khí và âm hồn trong trẻo, giữ mạch nhạc Cửu Thiều nối liền không làm đứt nhịp bảy chương cổ khúc."
+        }
+      },
+      "combat_effects": {
+        "Price on the Ribs": {
+          "name": "Định Giá Trên Nan Quạt (Price on the Ribs)",
+          "summary": "Vãn Thị Phiến: khi Phiến Phong hoặc chiêu thức thuộc dòng quạt đánh trúng kẻ địch đang mang tầng Thổ, đòn đánh của bạn xuyên qua 25 điểm kháng trong 4 giây với mỗi tầng Thổ trên địch."
+        }
+      }
+    },
+    "zh_CN": {
+      "combat_library": {
+        "rain-veil-sword-cut": {
+          "name": "雨幕剑斩"
+        },
+        "fire-silk-needle": {
+          "name": "火丝抽针"
+        },
+        "frost-sand-needle": {
+          "name": "霜沙点针"
+        },
+        "grave-lining-curse": {
+          "name": "殓魂墓咒"
+        },
+        "mind-blanking-ink-curse": {
+          "name": "墨幻心咒"
+        },
+        "vermilion-brushstroke": {
+          "name": "朱砂一笔"
+        },
+        "cavalry-lance-charge": {
+          "name": "铁骑长枪"
+        },
+        "boiling-wake-harpoon": {
+          "name": "沸浪长枪"
+        },
+        "hunters-volley": {
+          "name": "猎鹰连箭"
+        },
+        "blood-ink-edict": {
+          "name": "血墨书"
+        },
+        "ember-quench-blood-sabre": {
+          "name": "血刀焚灰"
+        },
+        "evening-market-fan": {
+          "name": "晚市轻扇"
+        },
+        "unbroken-shao-note": {
+          "name": "九韶不断"
+        }
+      },
+      "combat_effects": {
+        "Price on the Ribs": {
+          "name": "扇骨定价",
+          "summary": "晚市扇：当扇风或任意扇法招式命中带有土层数的敌人时，敌方每有1层土，你的攻击无视25点抗性，持续4秒。"
+        }
+      }
+    }
+  }
+}

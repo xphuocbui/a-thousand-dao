@@ -1,0 +1,896 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2c-d1-heroine-relics-w1",
+  "author": "heroine-relics-w1",
+  "items_named": [
+    {
+      "id": "s2c-d1-napping-abbot-tavern-fan",
+      "name": "Napping-Abbot Tavern Fan (Tọa Tùng Trà Phiến)",
+      "base": "quat_so",
+      "grade": 3,
+      "element": "phong",
+      "family": "wind",
+      "modifiers": [
+        { "key": "art_speed_pct", "value": 12, "scope": [] },
+        { "key": "attack_pct", "value": 14, "scope": ["seal"] },
+        { "key": "linh_luc_pct", "value": 12, "scope": [] },
+        { "key": "evade_pct", "value": 6, "scope": [] },
+        { "key": "status_duration_pct", "value": 18, "scope": [] }
+      ],
+      "effects": ["Cloud-Crane Ink Gust"],
+      "arts": [
+        {
+          "id": "wind-fanning-gust",
+          "name": "Fanning Gust (Quạt Phong Trận)",
+          "rule": "One sweep of the fan: a quick Wind hit that gives you 2 Wind buff stacks for 6 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "mac_van_thu",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-soaring-crimson-vault-sword",
+      "name": "Soaring Crimson-Vault Sword (Hồng Tiêu Phi Kiếm)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        { "key": "attack_pct", "value": 22, "scope": ["sword"] },
+        { "key": "art_speed_pct", "value": 14, "scope": ["sword"] },
+        { "key": "crit_chance_pct", "value": 10, "scope": ["sword"] },
+        { "key": "crit_damage_pct", "value": 36, "scope": ["sword"] },
+        { "key": "evade_pct", "value": 8, "scope": [] },
+        { "key": "linh_luc_on_crit_pct", "value": 1.2, "scope": [] }
+      ],
+      "effects": ["Laughing Above Three Regions"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "lang_hong_tieu",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-falling-petal-sunset-blade",
+      "name": "Falling-Petal Sunset Blade (Lạc Anh Hồng Kiếm)",
+      "base": "phi_kiem",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        { "key": "attack_pct", "value": 16, "scope": ["sword"] },
+        { "key": "art_speed_pct", "value": 12, "scope": [] },
+        { "key": "crit_chance_pct", "value": 8, "scope": [] },
+        { "key": "stack_effect_pct", "value": 18, "scope": ["hoa", "debuff"] },
+        { "key": "evade_pct", "value": 6, "scope": [] }
+      ],
+      "effects": ["Crimson-Sash Dusk Edge"],
+      "arts": [
+        {
+          "id": "blazing-heaven-cut",
+          "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+          "rule": "Draws a wind-fanned crimson arc (Fire/Sword damage) and lays 2 Fire debuff stacks for 6 s. Against a foe carrying 4 or more Fire debuff stacks, flares for 35% more damage and lays 3 Fire debuff stacks instead."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "tieu_lac_anh",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-dipper-law-starlight-sword",
+      "name": "Dipper-Law Starlight Sword (Bắc Thần Tinh Hàn Kiếm)",
+      "base": "phi_kiem",
+      "grade": 4,
+      "element": "kim",
+      "family": "sword",
+      "modifiers": [
+        { "key": "attack_pct", "value": 22, "scope": ["sword"] },
+        { "key": "crit_damage_pct", "value": 40, "scope": ["light"] },
+        { "key": "crit_chance_pct", "value": 10, "scope": [] },
+        { "key": "art_speed_pct", "value": 14, "scope": [] },
+        { "key": "pierce_pct", "value": 16, "scope": [] },
+        { "key": "ward_efficiency_pct", "value": 12, "scope": [] }
+      ],
+      "effects": ["Clear as Starlight"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "ve_tinh_han",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-black-lacquer-skiff-lantern",
+      "name": "Black-Lacquer Skiff Lantern (Ô Tất Chu Đăng)",
+      "base": "dang",
+      "grade": 2,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        { "key": "ward_efficiency_pct", "value": 12, "scope": [] },
+        { "key": "crit_damage_pct", "value": 24, "scope": [] },
+        { "key": "attack_pct", "value": 12, "scope": ["seal"] },
+        { "key": "evade_pct", "value": 6, "scope": [] },
+        { "key": "linh_luc_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Twilight Canal Omen"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "yen_thinh_dang",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-hollow-rib-cipher-needles",
+      "name": "Hollow-Rib Cipher Needles (Không Cốt Mật Tán Châm)",
+      "base": "cham",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        { "key": "evade_pct", "value": 10, "scope": [] },
+        { "key": "attack_pct", "value": 15, "scope": ["water"] },
+        { "key": "art_speed_pct", "value": 10, "scope": [] },
+        { "key": "linh_luc_pct", "value": 10, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 14, "scope": [] }
+      ],
+      "effects": ["Hushed Rain Rib-Volley"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "tham_tich_vu",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-hao-nguyet-silver-mirror",
+      "name": "Hạo Nguyệt Silver Moon-Mirror (Hạo Nguyệt Ngân Kính)",
+      "base": "kinh",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        { "key": "attack_pct", "value": 16, "scope": ["water"] },
+        { "key": "ward_efficiency_pct", "value": 14, "scope": [] },
+        { "key": "linh_luc_pct", "value": 12, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 14, "scope": [] },
+        { "key": "evade_pct", "value": 6, "scope": [] }
+      ],
+      "effects": ["Moon-Tide Single-Breath Pivot"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "ngu_tich_nguyet",
+      "unique": true
+    },
+    {
+      "id": "s2c-d1-vermilion-luan-shao-fan",
+      "name": "Vermilion Brocade-Luan Fan (Chu Cẩm Loan Phiến)",
+      "base": "phien",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        { "key": "attack_pct", "value": 16, "scope": ["fire"] },
+        { "key": "art_speed_pct", "value": 14, "scope": ["song"] },
+        { "key": "crit_chance_pct", "value": 8, "scope": ["fire"] },
+        { "key": "evade_pct", "value": 8, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 12, "scope": [] }
+      ],
+      "effects": ["Seventh-Turn Ash-Terrace Cadence"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc"],
+      "holder": "to_cam_loan",
+      "exception": "world-depth signature item: its base's common art or ward until an authored one is ruled (review R6)",
+      "unique": true
+    }
+  ],
+  "combat_library_items": {
+    "s2c-d1-napping-abbot-tavern-fan": {
+      "name": "Napping-Abbot Tavern Fan (Tọa Tùng Trà Phiến)",
+      "role": "weapon",
+      "modifiers": [
+        { "key": "art_speed_pct", "value": 12, "scope": [] },
+        { "key": "attack_pct", "value": 14, "scope": ["seal"] },
+        { "key": "linh_luc_pct", "value": 12, "scope": [] },
+        { "key": "evade_pct", "value": 6, "scope": [] },
+        { "key": "status_duration_pct", "value": 18, "scope": [] }
+      ],
+      "effects": ["Cloud-Crane Ink Gust"],
+      "arts": ["wind-fanning-gust"],
+      "art_tags": [["wind", "artifact", "quick"]],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-soaring-crimson-vault-sword": {
+      "name": "Soaring Crimson-Vault Sword (Hồng Tiêu Phi Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        { "key": "attack_pct", "value": 22, "scope": ["sword"] },
+        { "key": "art_speed_pct", "value": 14, "scope": ["sword"] },
+        { "key": "crit_chance_pct", "value": 10, "scope": ["sword"] },
+        { "key": "crit_damage_pct", "value": 36, "scope": ["sword"] },
+        { "key": "evade_pct", "value": 8, "scope": [] },
+        { "key": "linh_luc_on_crit_pct", "value": 1.2, "scope": [] }
+      ],
+      "effects": ["Laughing Above Three Regions"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-falling-petal-sunset-blade": {
+      "name": "Falling-Petal Sunset Blade (Lạc Anh Hồng Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        { "key": "attack_pct", "value": 16, "scope": ["sword"] },
+        { "key": "art_speed_pct", "value": 12, "scope": [] },
+        { "key": "crit_chance_pct", "value": 8, "scope": [] },
+        { "key": "stack_effect_pct", "value": 18, "scope": ["hoa", "debuff"] },
+        { "key": "evade_pct", "value": 6, "scope": [] }
+      ],
+      "effects": ["Crimson-Sash Dusk Edge"],
+      "arts": ["blazing-heaven-cut"],
+      "art_tags": [["fire", "wind", "sword", "heavy"]],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-dipper-law-starlight-sword": {
+      "name": "Dipper-Law Starlight Sword (Bắc Thần Tinh Hàn Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        { "key": "attack_pct", "value": 22, "scope": ["sword"] },
+        { "key": "crit_damage_pct", "value": 40, "scope": ["light"] },
+        { "key": "crit_chance_pct", "value": 10, "scope": [] },
+        { "key": "art_speed_pct", "value": 14, "scope": [] },
+        { "key": "pierce_pct", "value": 16, "scope": [] },
+        { "key": "ward_efficiency_pct", "value": 12, "scope": [] }
+      ],
+      "effects": ["Clear as Starlight"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-black-lacquer-skiff-lantern": {
+      "name": "Black-Lacquer Skiff Lantern (Ô Tất Chu Đăng)",
+      "role": "utility",
+      "modifiers": [
+        { "key": "ward_efficiency_pct", "value": 12, "scope": [] },
+        { "key": "crit_damage_pct", "value": 24, "scope": [] },
+        { "key": "attack_pct", "value": 12, "scope": ["seal"] },
+        { "key": "evade_pct", "value": 6, "scope": [] },
+        { "key": "linh_luc_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Twilight Canal Omen"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-hollow-rib-cipher-needles": {
+      "name": "Hollow-Rib Cipher Needles (Không Cốt Mật Tán Châm)",
+      "role": "weapon",
+      "modifiers": [
+        { "key": "evade_pct", "value": 10, "scope": [] },
+        { "key": "attack_pct", "value": 15, "scope": ["water"] },
+        { "key": "art_speed_pct", "value": 10, "scope": [] },
+        { "key": "linh_luc_pct", "value": 10, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 14, "scope": [] }
+      ],
+      "effects": ["Hushed Rain Rib-Volley"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-hao-nguyet-silver-mirror": {
+      "name": "Hạo Nguyệt Silver Moon-Mirror (Hạo Nguyệt Ngân Kính)",
+      "role": "utility",
+      "modifiers": [
+        { "key": "attack_pct", "value": 16, "scope": ["water"] },
+        { "key": "ward_efficiency_pct", "value": 14, "scope": [] },
+        { "key": "linh_luc_pct", "value": 12, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 14, "scope": [] },
+        { "key": "evade_pct", "value": 6, "scope": [] }
+      ],
+      "effects": ["Moon-Tide Single-Breath Pivot"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d1-vermilion-luan-shao-fan": {
+      "name": "Vermilion Brocade-Luan Fan (Chu Cẩm Loan Phiến)",
+      "role": "weapon",
+      "modifiers": [
+        { "key": "attack_pct", "value": 16, "scope": ["fire"] },
+        { "key": "art_speed_pct", "value": 14, "scope": ["song"] },
+        { "key": "crit_chance_pct", "value": 8, "scope": ["fire"] },
+        { "key": "evade_pct", "value": 8, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 12, "scope": [] }
+      ],
+      "effects": ["Seventh-Turn Ash-Terrace Cadence"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    }
+  },
+  "combat_effects": {
+    "Cloud-Crane Ink Gust": {
+      "rule": "Napping-Abbot Tavern Fan: casting a Wind art (2.5 s cooldown) restores 4.5 % spirit energy and sends a 0.65 Force crane-gust. Casting a Seal art (2.5 s cooldown) restores 5 % spirit energy, sends a 0.70 Force crane-gust, and grants 1 Wind buff stack (6 s). Casting a Talisman art (2.5 s cooldown) restores 4.5 % spirit energy, raises a 4.5 % max-health body shield, and inflicts 1 Slowed Time (3 s). Casting a Soul art (3 s cooldown) restores 3.5 % spirit energy, grants 1 Wind buff stack (5 s), and delays the foe's soonest art by 0.35 s.",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Cloud-Crane Ink Gust:wind",
+          "on": "art_fired",
+          "filter": { "tags": ["wind"] },
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "gain_qi": { "share": 0.045 } },
+            { "free_hit": { "c": 0.65, "dtype": "force" } }
+          ]
+        },
+        {
+          "id": "eff:Cloud-Crane Ink Gust:seal",
+          "on": "art_fired",
+          "filter": { "tags": ["seal"] },
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "gain_qi": { "share": 0.05 } },
+            { "free_hit": { "c": 0.7, "dtype": "force" } },
+            { "stacks": { "el": "wind", "n": 1, "for": 6, "side": "own" } }
+          ]
+        },
+        {
+          "id": "eff:Cloud-Crane Ink Gust:talisman",
+          "on": "art_fired",
+          "filter": { "tags": ["talisman"] },
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "gain_qi": { "share": 0.045 } },
+            { "shield": { "body": 0.045 } },
+            { "status": { "id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe" } }
+          ]
+        },
+        {
+          "id": "eff:Cloud-Crane Ink Gust:soul",
+          "on": "art_fired",
+          "filter": { "tags": ["soul"] },
+          "limit": { "cooldown": 3.0 },
+          "do": [
+            { "gain_qi": { "share": 0.035 } },
+            { "stacks": { "el": "wind", "n": 1, "for": 5, "side": "own" } },
+            { "timer": { "side": "foe", "which": "next", "by": 0.35 } }
+          ]
+        }
+      ]
+    },
+    "Laughing Above Three Regions": {
+      "rule": "Soaring Crimson-Vault Sword: landing a critical strike with a Sword art (1.5 s cooldown) ignites 2 Fire debuff stacks (6 s), unleashes a 0.55 Fire flare, restores 2.5 % health and 2.5 % spirit energy, and cleanses 1 debuff. Evading an attack (2.5 s cooldown) grants 1 Wind buff stack (6 s) and 1 Fire buff stack (6 s), and shortens your art cooldowns by 0.5 s.",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Laughing Above Three Regions:sword_crit",
+          "on": "crit",
+          "filter": { "tags": ["sword"] },
+          "limit": { "cooldown": 1.5 },
+          "do": [
+            { "stacks": { "el": "fire", "n": 2, "for": 6, "side": "foe" } },
+            { "free_hit": { "c": 0.55, "dtype": "fire" } },
+            { "heal": { "share": 0.025 } },
+            { "gain_qi": { "share": 0.025 } },
+            { "cleanse": { "n": 1 } }
+          ]
+        },
+        {
+          "id": "eff:Laughing Above Three Regions:evade",
+          "on": "evaded",
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "stacks": { "el": "wind", "n": 1, "for": 6, "side": "own" } },
+            { "stacks": { "el": "fire", "n": 1, "for": 6, "side": "own" } },
+            { "timer": { "side": "own", "which": "all", "by": -0.5 } }
+          ]
+        }
+      ]
+    },
+    "Crimson-Sash Dusk Edge": {
+      "rule": "Falling-Petal Sunset Blade: landing a non-triggered hit (1.8 s cooldown) sears the foe with 2 Fire debuff stacks (6 s) and a 0.45 Fire sunset-petal cut. Landing a critical strike (2.5 s cooldown) inflicts 1 Exposed (3 s) and 1 Pressed (3 s) and trims your art cooldowns by 0.4 s. When struck at or below 65 % health (4 s cooldown), raise a 5 % max-health body shield and gain +12 evade for 2.5 s.",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Crimson-Sash Dusk Edge:burn_hit",
+          "on": "hit_landed",
+          "filter": { "not_tags": ["trigger"] },
+          "limit": { "cooldown": 1.8 },
+          "do": [
+            { "stacks": { "el": "fire", "n": 2, "for": 6, "side": "foe" } },
+            { "free_hit": { "c": 0.45, "dtype": "fire" } }
+          ]
+        },
+        {
+          "id": "eff:Crimson-Sash Dusk Edge:crit_press",
+          "on": "crit",
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "status": { "id": "exposed", "stacks": 1, "dur": 3, "side": "foe" } },
+            { "status": { "id": "pressed", "stacks": 1, "dur": 3, "side": "foe" } },
+            { "timer": { "side": "own", "which": "all", "by": -0.4 } }
+          ]
+        },
+        {
+          "id": "eff:Crimson-Sash Dusk Edge:scar_guard",
+          "on": "was_hit",
+          "if": [{ "read": "own.hp_share", "op": "<=", "value": 0.65 }],
+          "limit": { "cooldown": 4.0 },
+          "do": [
+            { "shield": { "body": 0.05 } },
+            { "mod": { "evade": 12, "for": 2.5 } }
+          ]
+        }
+      ]
+    },
+    "Clear as Starlight": {
+      "rule": "Dipper-Law Starlight Sword: landing a critical strike (2 s cooldown) inflicts 1 Blinded (3 s), 1 Exposed (4 s), and 1 Earth debuff stack (8 s), and fires a 0.65 Light star-verdict beam. Casting a Light art (2.5 s cooldown) reinforces your stance ward by 4 % of maximum health, raises a 4 % max-health body shield, and grants +12 L5 damage for 3 s. While the foe is Blinded, gain +12 % critical chance and +10 L5 damage.",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Clear as Starlight:crit_verdict",
+          "on": "crit",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "status": { "id": "blinded", "stacks": 1, "dur": 3, "side": "foe" } },
+            { "status": { "id": "exposed", "stacks": 1, "dur": 4, "side": "foe" } },
+            { "stacks": { "el": "earth", "n": 1, "for": 8, "side": "foe" } },
+            { "free_hit": { "c": 0.65, "dtype": "light" } }
+          ]
+        },
+        {
+          "id": "eff:Clear as Starlight:light_cast",
+          "on": "art_fired",
+          "filter": { "tags": ["light"] },
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "ward_grow": { "share": 0.04, "of": "hp" } },
+            { "shield": { "body": 0.04 } },
+            { "mod": { "L5": 12, "for": 3.0 } }
+          ]
+        },
+        {
+          "id": "eff:Clear as Starlight:blinded_law",
+          "on": "always",
+          "if": [{ "read": "foe.status.blinded", "op": ">=", "value": 1 }],
+          "do": [
+            { "mod": { "crit": 12, "L5": 10 } }
+          ]
+        }
+      ]
+    },
+    "Twilight Canal Omen": {
+      "rule": "Black-Lacquer Skiff Lantern: when your ward absorbs a hit (2 s cooldown), fire a 0.65 Light omen flare, delay the foe's soonest art by 0.35 s, and restore 2.5 % spirit energy. When you evade an attack (2.5 s cooldown), fire a 0.55 Soul omen bolt, inflict 1 Off Guard (2.5 s), and grow your stance ward by 3 % of maximum health. Casting a Seal art (3 s cooldown) inflicts 1 Dark debuff stack (6 s) and grants a 3 % max-health body shield.",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Twilight Canal Omen:ward_turn",
+          "on": "ward_absorbed",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "free_hit": { "c": 0.65, "dtype": "light" } },
+            { "timer": { "side": "foe", "which": "next", "by": 0.35 } },
+            { "gain_qi": { "share": 0.025 } }
+          ]
+        },
+        {
+          "id": "eff:Twilight Canal Omen:evade_bolt",
+          "on": "evaded",
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "free_hit": { "c": 0.55, "dtype": "soul" } },
+            { "status": { "id": "off_guard", "stacks": 1, "dur": 2.5, "side": "foe" } },
+            { "ward_grow": { "share": 0.03, "of": "hp" } }
+          ]
+        },
+        {
+          "id": "eff:Twilight Canal Omen:seal_hex",
+          "on": "art_fired",
+          "filter": { "tags": ["seal"] },
+          "limit": { "cooldown": 3.0 },
+          "do": [
+            { "stacks": { "el": "dark", "n": 1, "for": 6, "side": "foe" } },
+            { "shield": { "body": 0.03 } }
+          ]
+        }
+      ]
+    },
+    "Hushed Rain Rib-Volley": {
+      "rule": "Hollow-Rib Cipher Needles: whenever you evade an attack (1.5 s cooldown), gain 2 Water buff stacks (8 s), launch a 0.65 Cold concealed-needle counter, inflict 1 Off Guard (2.5 s), and restore 2.5 % spirit energy. Casting a Rain art (2.5 s cooldown) fires a 0.50 Soul shadow-needle, inflicts 1 Dark debuff stack (6 s), and grants +10 evade for 2.5 s.",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Hushed Rain Rib-Volley:evade_needles",
+          "on": "evaded",
+          "limit": { "cooldown": 1.5 },
+          "do": [
+            { "stacks": { "el": "water", "n": 2, "for": 8, "side": "own" } },
+            { "free_hit": { "c": 0.65, "dtype": "cold" } },
+            { "status": { "id": "off_guard", "stacks": 1, "dur": 2.5, "side": "foe" } },
+            { "gain_qi": { "share": 0.025 } }
+          ]
+        },
+        {
+          "id": "eff:Hushed Rain Rib-Volley:rain_cast",
+          "on": "art_fired",
+          "filter": { "tags": ["rain"] },
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "free_hit": { "c": 0.5, "dtype": "soul" } },
+            { "stacks": { "el": "dark", "n": 1, "for": 6, "side": "foe" } },
+            { "mod": { "evade": 10, "for": 2.5 } }
+          ]
+        }
+      ]
+    },
+    "Moon-Tide Single-Breath Pivot": {
+      "rule": "Hạo Nguyệt Silver Moon-Mirror: when your ward absorbs a hit (2 s cooldown), reflect a 0.75 Light moonlight counter-beam, inflict 2 Ice debuff stacks (6 s), and restore 2.5 % spirit energy. When you evade an attack (2 s cooldown), fire a 0.70 Cold moonlight beam, gain 2 Water buff stacks (8 s), and restore 2.5 % spirit energy. When your decoy is struck (2 s cooldown), fire a 0.85 Light counter-lance and inflict 1 Blinded (2.5 s).",
+      "source": "sprint2c-d1-heroines",
+      "records": [
+        {
+          "id": "eff:Moon-Tide Single-Breath Pivot:ward_reflect",
+          "on": "ward_absorbed",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "free_hit": { "c": 0.75, "dtype": "light" } },
+            { "stacks": { "el": "ice", "n": 2, "for": 6, "side": "foe" } },
+            { "gain_qi": { "share": 0.025 } }
+          ]
+        },
+        {
+          "id": "eff:Moon-Tide Single-Breath Pivot:evade_beam",
+          "on": "evaded",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "free_hit": { "c": 0.7, "dtype": "cold" } },
+            { "stacks": { "el": "water", "n": 2, "for": 8, "side": "own" } },
+            { "gain_qi": { "share": 0.025 } }
+          ]
+        },
+        {
+          "id": "eff:Moon-Tide Single-Breath Pivot:decoy_lance",
+          "on": "decoy_struck",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "free_hit": { "c": 0.85, "dtype": "light" } },
+            { "status": { "id": "blinded", "stacks": 1, "dur": 2.5, "side": "foe" } }
+          ]
+        }
+      ]
+    },
+    "Seventh-Turn Ash-Terrace Cadence": {
+      "rule": "Vermilion Brocade-Luan Fan: casting a Song art (2 s cooldown) sweeps a 0.55 Fire plume, inflicts 1 Fire debuff stack (6 s), grants +10 evade for 2.5 s, and banks 1 Shao Fan beat (max 4). Casting a Fan art (2 s cooldown) restores 2.5 % spirit energy, shortens your art cooldowns by 0.4 s, and grants 1 Wood buff stack (6 s). At 3 Shao Fan beats (3.5 s cooldown), spend 3 beats to dance a 0.85 Fire crescendo, inflict 2 Slowed Time (3 s), and restore 4 % health.",
+      "source": "sprint2c-d1-heroines",
+      "counters": [{ "id": "shao_fan_beats", "cap": 4 }],
+      "records": [
+        {
+          "id": "eff:Seventh-Turn Ash-Terrace Cadence:song_plume",
+          "on": "art_fired",
+          "filter": { "tags": ["song"] },
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "free_hit": { "c": 0.55, "dtype": "fire" } },
+            { "stacks": { "el": "fire", "n": 1, "for": 6, "side": "foe" } },
+            { "mod": { "evade": 10, "for": 2.5 } },
+            { "counter": { "id": "shao_fan_beats", "add": 1 } }
+          ]
+        },
+        {
+          "id": "eff:Seventh-Turn Ash-Terrace Cadence:fan_snap",
+          "on": "art_fired",
+          "filter": { "tags": ["fan"] },
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "gain_qi": { "share": 0.025 } },
+            { "timer": { "side": "own", "which": "all", "by": -0.4 } },
+            { "stacks": { "el": "wood", "n": 1, "for": 6, "side": "own" } }
+          ]
+        },
+        {
+          "id": "eff:Seventh-Turn Ash-Terrace Cadence:crescendo",
+          "on": "pulse",
+          "if": [{ "read": "own.counter.shao_fan_beats", "op": ">=", "value": 3 }],
+          "limit": { "cooldown": 3.5 },
+          "do": [
+            { "counter": { "id": "shao_fan_beats", "add": -3 } },
+            { "free_hit": { "c": 0.85, "dtype": "fire" } },
+            { "status": { "id": "slowed_time", "stacks": 2, "dur": 3, "side": "foe" } },
+            { "heal": { "share": 0.04 } }
+          ]
+        }
+      ]
+    }
+  },
+  "l10n": {
+    "en": {
+      "items_named": {
+        "s2c-d1-napping-abbot-tavern-fan": {
+          "name": "Napping-Abbot Tavern Fan (Tọa Tùng Trà Phiến)",
+          "lore": "A well-worn Vân Khởi Quán folding fan brushed with glittering mica-ink cranes across the front—and an irreverent sketch of Abbot Tống Tọa Vân dozing beneath a crooked pine hidden on the back. Every brisk snap off Mạc Vân Thư's wrist spins loose paper cranes into wind-borne wards that pay back her spirit energy."
+        },
+        "s2c-d1-soaring-crimson-vault-sword": {
+          "name": "Soaring Crimson-Vault Sword (Hồng Tiêu Phi Kiếm)",
+          "lore": "A slender, red-scabbarded flying sword carrying no sect stamp and smelling faintly of roadside plum wine. Lăng Hồng Tiêu draws it light as a mountain gale, letting each laughing crimson arc kindle stubborn embers that never go out while her steel keeps moving."
+        },
+        "s2c-d1-falling-petal-sunset-blade": {
+          "name": "Falling-Petal Sunset Blade (Lạc Anh Hồng Kiếm)",
+          "lore": "A crimson-tasseled patrol blade forged for Lạc Hà Tông's mountain-seat vanguard after the move inland from Cô Vụ Đảo. Tiêu Lạc Anh drives it in cascading sunset arcs that catch metal chips alight, while its balanced guard covers the old scar along her left shoulder."
+        },
+        "s2c-d1-dipper-law-starlight-sword": {
+          "name": "Dipper-Law Starlight Sword (Bắc Thần Tinh Hàn Kiếm)",
+          "lore": "An obsidian-and-silver decree blade engraved with the seven measures of Bắc Thần Điện's Compact. Vệ Tinh Hàn drafts no hasty verdict with it: each clear starlight stroke exposes a rival's blind flank and steadies her night-watch barrier against retaliation."
+        },
+        "s2c-d1-black-lacquer-skiff-lantern": {
+          "name": "Black-Lacquer Skiff Lantern (Ô Tất Chu Đăng)",
+          "lore": "A hooded river-boat lantern lacquered midnight black and fitted with thin amber glass panes that soften twilight mist over canal markets. Hung at Yến Thính Đăng's prow, its sheltered wick flashes clean omen-light whenever an enemy blow glances off her ward."
+        },
+        "s2c-d1-hollow-rib-cipher-needles": {
+          "name": "Hollow-Rib Cipher Needles (Không Cốt Mật Tán Châm)",
+          "lore": "Slender water-quenched silver needles nested inside the hollowed spotted-bamboo ribs of Thẩm Tịch Vũ's oiled umbrella alongside rolled cipher slips for Thu Trì Thành. Every sidestep beneath her open canopy looses a hushed volley from the eaves before the attacker can recover."
+        },
+        "s2c-d1-hao-nguyet-silver-mirror": {
+          "name": "Hạo Nguyệt Silver Moon-Mirror (Hạo Nguyệt Ngân Kính)",
+          "lore": "A palm-sized silver moon-mirror worn on a pearl-silk wrist ribbon by Hàm Nguyệt Trang's astronomer-mistress. Ngu Tịch Nguyệt reads incoming arcs on its pale rim and pivots nocturnal tide-light back in a single breath, turning every warded blow or shattered decoy into a cold counter-beam."
+        },
+        "s2c-d1-vermilion-luan-shao-fan": {
+          "name": "Vermilion Brocade-Luan Fan (Chu Cẩm Loan Phiến)",
+          "lore": "A crimson silk-and-phoenix-plume court fan repaired with thin brass rivets salvaged from the old Wutong Court's cracked ritual bells. In Tô Cẩm Loan's hand, every Shao note scatters burning feathers while each fan-snap keeps her midnight seventh-movement dance spinning cleanly on beat."
+        }
+      },
+      "combat_effects": {
+        "Cloud-Crane Ink Gust": {
+          "name": "Cloud-Crane Ink Gust",
+          "summary": "Wind casts (2.5 s cooldown) restore 4.5 % spirit energy and send a 0.65 Force crane-gust. Seal casts (2.5 s cooldown) restore 5 % spirit energy, send a 0.70 Force crane-gust, and grant 1 Wind buff stack (6 s). Talisman casts (2.5 s cooldown) restore 4.5 % spirit energy, raise a 4.5 % max-health body shield, and inflict 1 Slowed Time (3 s). Soul casts (3 s cooldown) restore 3.5 % spirit energy, grant 1 Wind buff stack (5 s), and delay the foe's soonest art by 0.35 s."
+        },
+        "Laughing Above Three Regions": {
+          "name": "Laughing Above Three Regions",
+          "summary": "Sword critical strikes (1.5 s cooldown) inflict 2 Fire debuff stacks (6 s), unleash a 0.55 Fire flare, restore 2.5 % health and 2.5 % spirit energy, and cleanse 1 debuff. Evading an attack (2.5 s cooldown) grants 1 Wind and 1 Fire buff stack (6 s) and shortens your art cooldowns by 0.5 s."
+        },
+        "Crimson-Sash Dusk Edge": {
+          "name": "Crimson-Sash Dusk Edge",
+          "summary": "Non-triggered hits (1.8 s cooldown) inflict 2 Fire debuff stacks (6 s) and deal a 0.45 Fire cut. Critical strikes (2.5 s cooldown) inflict 1 Exposed (3 s) and 1 Pressed (3 s) and trim your art cooldowns by 0.4 s. Being struck at or below 65 % health (4 s cooldown) grants a 5 % max-health body shield and +12 evade for 2.5 s."
+        },
+        "Clear as Starlight": {
+          "name": "Clear as Starlight",
+          "summary": "Critical strikes (2 s cooldown) inflict 1 Blinded (3 s), 1 Exposed (4 s), and 1 Earth debuff stack (8 s), and fire a 0.65 Light beam. Light casts (2.5 s cooldown) grow your stance ward by 4 % max health, raise a 4 % body shield, and grant +12 L5 damage for 3 s. Against Blinded foes, gain +12 % critical chance and +10 L5 damage."
+        },
+        "Twilight Canal Omen": {
+          "name": "Twilight Canal Omen",
+          "summary": "Ward absorptions (2 s cooldown) fire a 0.65 Light flare, delay the foe's soonest art by 0.35 s, and restore 2.5 % spirit energy. Evades (2.5 s cooldown) fire a 0.55 Soul bolt, inflict 1 Off Guard (2.5 s), and grow your stance ward by 3 % max health. Seal casts (3 s cooldown) inflict 1 Dark debuff stack (6 s) and grant a 3 % body shield."
+        },
+        "Hushed Rain Rib-Volley": {
+          "name": "Hushed Rain Rib-Volley",
+          "summary": "Evades (1.5 s cooldown) grant 2 Water buff stacks (8 s), fire a 0.65 Cold needle counter, inflict 1 Off Guard (2.5 s), and restore 2.5 % spirit energy. Rain casts (2.5 s cooldown) fire a 0.50 Soul shadow-needle, inflict 1 Dark debuff stack (6 s), and grant +10 evade for 2.5 s."
+        },
+        "Moon-Tide Single-Breath Pivot": {
+          "name": "Moon-Tide Single-Breath Pivot",
+          "summary": "Ward absorptions (2 s cooldown) reflect a 0.75 Light beam, inflict 2 Ice debuff stacks (6 s), and restore 2.5 % spirit energy. Evades (2 s cooldown) fire a 0.70 Cold beam, grant 2 Water buff stacks (8 s), and restore 2.5 % spirit energy. Decoy hits (2 s cooldown) fire a 0.85 Light lance and inflict 1 Blinded (2.5 s)."
+        },
+        "Seventh-Turn Ash-Terrace Cadence": {
+          "name": "Seventh-Turn Ash-Terrace Cadence",
+          "summary": "Song casts (2 s cooldown) fire a 0.55 Fire plume, inflict 1 Fire debuff stack (6 s), grant +10 evade (2.5 s), and bank 1 Shao Fan beat (max 4). Fan casts (2 s cooldown) restore 2.5 % spirit energy, trim art cooldowns by 0.4 s, and grant 1 Wood buff stack (6 s). At 3 beats (3.5 s cooldown), spend 3 beats for a 0.85 Fire crescendo, 2 Slowed Time (3 s), and 4 % health restored."
+        }
+      }
+    },
+    "vi": {
+      "items_named": {
+        "s2c-d1-napping-abbot-tavern-fan": {
+          "name": "Tọa Tùng Trà Phiến",
+          "lore": "Chiếc quạt gấp sơn trà quen tay của Vân Khởi Quán, mặt trước vẽ hạc mực vân mẫu lấp lánh, mặt sau lại giấu nét họa nghịch ngợm cảnh Quán chủ Tống Tọa Vân ngủ gật dưới tán tùng nghiêng. Mỗi nhịp phất nhẹ cổ tay Mạc Vân Thư đều hóa hạc giấy thành gió hộ thân và hồi lại linh lực."
+        },
+        "s2c-d1-soaring-crimson-vault-sword": {
+          "name": "Hồng Tiêu Phi Kiếm",
+          "lore": "Thanh phi kiếm mảnh trong vỏ son không mang dấu ấn tông môn nào, thoang thoảng hương rượu mai quán bên đường. Lăng Hồng Tiêu vung kiếm nhẹ như gió núi, để từng đường kiếm đỏ rực nhen lên tàn hỏa cháy mãi không tắt suốt cơn cuồng phong."
+        },
+        "s2c-d1-falling-petal-sunset-blade": {
+          "name": "Lạc Anh Hồng Kiếm",
+          "lore": "Thanh tuần kiếm tua đỏ được rèn cho đội tiên phong sơn môn Lạc Hà Tông sau ngày dời từ Cô Vụ Đảo lên núi. Tiêu Lạc Anh đánh ra từng đợt kiếm ánh chiều tà nhen lửa trên lưỡi thép, trong khi hộ thủ cân bằng che chắn vết thương cũ nơi vai trái."
+        },
+        "s2c-d1-dipper-law-starlight-sword": {
+          "name": "Bắc Thần Tinh Hàn Kiếm",
+          "lore": "Thanh phán kiếm đen bạc khắc bảy thước luật Minh Ước của Bắc Thần Điện. Vệ Tinh Hàn chẳng bao giờ vội vã kết án: mỗi nét kiếm tinh quang đều phơi bày sơ hở của đối thủ và củng cố hộ thuẫn canh đêm trước đòn phản kích."
+        },
+        "s2c-d1-black-lacquer-skiff-lantern": {
+          "name": "Ô Tất Chu Đăng",
+          "lore": "Ngọn đèn thuyền sơn mài đen tuyền lắp kính hổ phách mỏng làm dịu sương hoàng hôn trên bến chợ kênh đào. Treo trước mũi thuyền của Yến Thính Đăng, bấc đèn kín gió lóe ánh điềm lành mỗi khi đòn địch trượt qua hộ tráo."
+        },
+        "s2c-d1-hollow-rib-cipher-needles": {
+          "name": "Không Cốt Mật Tán Châm",
+          "lore": "Những mũi ngân châm tôi nước ẩn dọc nan trúc rỗng trong chiếc ô dầu của Thẩm Tịch Vũ cùng mật thư gửi về Thu Trì Thành. Mỗi bước né người dưới tán ô mở rộng đều phóng ra loạt châm lạnh lặng lẽ trước khi kẻ địch kịp thu chiêu."
+        },
+        "s2c-d1-hao-nguyet-silver-mirror": {
+          "name": "Hạo Nguyệt Ngân Kính",
+          "lore": "Chiếc gương trăng bằng bạc vừa lòng bàn tay buộc dải lụa ngọc trai nơi cổ tay chủ nhân Nguyệt Các Hàm Nguyệt Trang. Ngu Tịch Nguyệt đọc đường đòn trên vành gương nhạt rồi xoay triều nguyệt quang phản lại trong một hơi thở, biến mỗi đòn bị cản hay bóng giả vỡ tan thành tia lạnh đáp trả."
+        },
+        "s2c-d1-vermilion-luan-shao-fan": {
+          "name": "Chu Cẩm Loan Phiến",
+          "lore": "Chiếc quạt lụa đỏ lông phượng được gia cố bằng đinh đồng mảnh lấy từ những quả chuông tế nứt của Ngô Đồng Cổ Đình. Trong tay Tô Cẩm Loan, mỗi âm Thiều đều rắc vũ diễm còn từng nhịp phất quạt giữ trọn tiết tấu điệu múa khúc thứ bảy giữa đêm khuya."
+        }
+      },
+      "combat_effects": {
+        "Cloud-Crane Ink Gust": {
+          "name": "Vân Hạc Mặc Phong",
+          "summary": "Thi triển chiêu Phong (hồi chiêu 2.5 giây) hồi 4.5 % linh lực và tung luồng gió hạc hệ số 0.65 sát thương Lực. Thi triển chiêu Ấn (hồi chiêu 2.5 giây) hồi 5 % linh lực, tung luồng gió hạc hệ số 0.70 sát thương Lực và nhận 1 cộng dồn tăng ích Phong (6 giây). Thi triển chiêu Phù (hồi chiêu 2.5 giây) hồi 4.5 % linh lực, tạo hộ thân bằng 4.5 % khí huyết tối đa và gây 1 Trì Hoãn (3 giây). Thi triển chiêu Hồn (hồi chiêu 3 giây) hồi 3.5 % linh lực, nhận 1 cộng dồn tăng ích Phong (5 giây) và làm chậm chiêu kế tiếp của địch 0.35 giây."
+        },
+        "Laughing Above Three Regions": {
+          "name": "Tiếu Ngạo Tam Vực",
+          "summary": "Đánh chí mạng bằng chiêu Kiếm (hồi chiêu 1.5 giây) gây 2 cộng dồn suy yếu Hỏa (6 giây), tung tia lửa hệ số 0.55 sát thương Hỏa, hồi 2.5 % khí huyết cùng 2.5 % linh lực và hóa giải 1 trạng thái bất lợi. Né đòn (hồi chiêu 2.5 giây) nhận 1 cộng dồn tăng ích Phong và 1 cộng dồn tăng ích Hỏa (6 giây), đồng thời rút ngắn 0.5 giây hồi chiêu toàn bộ thuật pháp."
+        },
+        "Crimson-Sash Dusk Edge": {
+          "name": "Xích Đới Lạc Anh Nhận",
+          "summary": "Đánh trúng bằng chiêu trực tiếp (hồi chiêu 1.8 giây) thiêu đối thủ 2 cộng dồn suy yếu Hỏa (6 giây) và chém bồi tia Hỏa hệ số 0.45. Đánh chí mạng (hồi chiêu 2.5 giây) gây 1 Lộ Hở (3 giây), 1 Áp Bức (3 giây) và rút ngắn 0.4 giây hồi chiêu toàn bộ thuật pháp. Khi trúng đòn ở mức từ 65 % khí huyết trở xuống (hồi chiêu 4 giây), nhận hộ thân 5 % khí huyết tối đa và +12 né tránh trong 2.5 giây."
+        },
+        "Clear as Starlight": {
+          "name": "Tinh Quang Minh Luật",
+          "summary": "Đánh chí mạng (hồi chiêu 2 giây) gây 1 Mù Lòa (3 giây), 1 Lộ Hở (4 giây), 1 cộng dồn suy yếu Thổ (8 giây) và bắn tia phán quyết Quang hệ số 0.65. Thi triển chiêu Quang (hồi chiêu 2.5 giây) tăng hộ thuẫn tư thế thêm 4 % khí huyết tối đa, tạo hộ thân 4 % và tăng +12 sát thương L5 trong 3 giây. Trước kẻ địch bị Mù Lòa, nhận +12 % tỷ lệ chí mạng và +10 sát thương L5."
+        },
+        "Twilight Canal Omen": {
+          "name": "Hoàng Hôn Vận Hà Điềm",
+          "summary": "Khi hộ thuẫn hấp thu đòn đánh (hồi chiêu 2 giây), bắn tia điềm Quang hệ số 0.65, làm chậm chiêu kế tiếp của địch 0.35 giây và hồi 2.5 % linh lực. Khi né đòn (hồi chiêu 2.5 giây), phóng tia Hồn hệ số 0.55, gây 1 Thất Thế (2.5 giây) và tăng hộ thuẫn tư thế thêm 3 % khí huyết tối đa. Thi triển chiêu Ấn (hồi chiêu 3 giây) gây 1 cộng dồn suy yếu Ám (6 giây) và tạo hộ thân 3 % khí huyết tối đa."
+        },
+        "Hushed Rain Rib-Volley": {
+          "name": "Tịch Vũ Nan Tán Châm",
+          "summary": "Mỗi khi né đòn (hồi chiêu 1.5 giây), nhận 2 cộng dồn tăng ích Thủy (8 giây), phóng loạt châm lạnh phản kích hệ số 0.65 sát thương Hàn, gây 1 Thất Thế (2.5 giây) và hồi 2.5 % linh lực. Thi triển chiêu Mưa (hồi chiêu 2.5 giây) bắn một mũi ảnh châm hệ số 0.50 sát thương Hồn, gây 1 cộng dồn suy yếu Ám (6 giây) và tăng +10 né tránh trong 2.5 giây."
+        },
+        "Moon-Tide Single-Breath Pivot": {
+          "name": "Nguyệt Triều Nhất Tức Chuyển",
+          "summary": "Khi hộ thuẫn hấp thu đòn đánh (hồi chiêu 2 giây), phản lại tia nguyệt quang hệ số 0.75 sát thương Quang, gây 2 cộng dồn suy yếu Băng (6 giây) và hồi 2.5 % linh lực. Khi né đòn (hồi chiêu 2 giây), bắn tia Hàn hệ số 0.70, nhận 2 cộng dồn tăng ích Thủy (8 giây) và hồi 2.5 % linh lực. Khi bóng giả trúng đòn (hồi chiêu 2 giây), phóng mũi thương Quang hệ số 0.85 và gây 1 Mù Lòa (2.5 giây)."
+        },
+        "Seventh-Turn Ash-Terrace Cadence": {
+          "name": "Hôi Đài Thất Chuyển Khúc",
+          "summary": "Thi triển chiêu Âm Luật (hồi chiêu 2 giây) vung luồng lông lửa hệ số 0.55 sát thương Hỏa, gây 1 cộng dồn suy yếu Hỏa (6 giây), tăng +10 né tránh (2.5 giây) và tích 1 nhịp Thiều Phiến (tối đa 4). Thi triển chiêu Quạt (hồi chiêu 2 giây) hồi 2.5 % linh lực, rút ngắn 0.4 giây hồi chiêu thuật pháp và nhận 1 cộng dồn tăng ích Mộc (6 giây). Đủ 3 nhịp (hồi chiêu 3.5 giây), tiêu hao 3 nhịp để tung khúc cao trào Hỏa hệ số 0.85, gây 2 Trì Hoãn (3 giây) và hồi 4 % khí huyết."
+        }
+      }
+    },
+    "zh_CN": {
+      "items_named": {
+        "s2c-d1-napping-abbot-tavern-fan": {
+          "name": "坐松茶扇",
+          "lore": "云起观常备的折扇，扇面以云母墨绘着翻飞白鹤，背面却偷偷画了宋坐云观主在歪松下打盹的趣像。莫云舒手腕轻抖间，纸鹤化风成障并回补灵力。"
+        },
+        "s2c-d1-soaring-crimson-vault-sword": {
+          "name": "红霄飞剑",
+          "lore": "一柄不落任何宗门印记的朱鞘细剑，剑穗间常染路边梅酒微香。凌红霄出剑如山风掠过，每一道带笑的赤弧都能点燃经久不灭的剑火。"
+        },
+        "s2c-d1-falling-petal-sunset-blade": {
+          "name": "落英红剑",
+          "lore": "落霞宗迁离孤鹜岛入山后为山门先锋铸造的赤穗巡剑。萧落英挥出层叠晚霞剑势，令金铁锋芒燃起落英烈焰，护手恰到好处地守住她左肩旧伤。"
+        },
+        "s2c-d1-dipper-law-starlight-sword": {
+          "name": "北辰星寒剑",
+          "lore": "刻有北辰殿七星盟约尺度的玄银判剑。卫星寒从不仓促裁决，每一道清澈星光剑线皆能揭破敌方破绽，并稳固她守夜时的星辉护障。"
+        },
+        "s2c-d1-black-lacquer-skiff-lantern": {
+          "name": "乌漆舟灯",
+          "lore": "漆作墨黑、嵌以薄琥珀璃片的乌篷船灯，柔化了运河墟市上的暮雾。悬于燕听灯船头，每当敌招被护障卸开，灯芯便闪出清冽吉兆之光。"
+        },
+        "s2c-d1-hollow-rib-cipher-needles": {
+          "name": "空骨密伞针",
+          "lore": "藏于沈寂雨斑竹油纸伞空心伞骨中的淬水银针，与寄往秋池城的密笺并列其间。伞下每一次侧身闪避，伞檐便无声射出一排寒针回敬来敌。"
+        },
+        "s2c-d1-hao-nguyet-silver-mirror": {
+          "name": "皓月银镜",
+          "lore": "涵月庄月阁主人系于珍珠丝腕带上的掌心银月镜。虞惜月借镜缘映出敌招弧线，一息之间反折潮汐月光，将挡下的攻势与击碎的月影化作清冷反击。"
+        },
+        "s2c-d1-vermilion-luan-shao-fan": {
+          "name": "朱锦鸾扇",
+          "lore": "以旧梧桐庭裂损礼钟熔铸细铜钉修补而成的绯丝凤羽扇。苏锦鸾执扇起舞，每奏韶音皆飞洒焰羽，轻振扇骨令午夜灰台上的第七转舞步丝毫不乱节拍。"
+        }
+      },
+      "combat_effects": {
+        "Cloud-Crane Ink Gust": {
+          "name": "云鹤墨风",
+          "summary": "施展风系术法（2.5秒冷却）恢复4.5%灵力并发出0.65系数力道鹤风。施展印类术法（2.5秒冷却）恢复5%灵力，发出0.70系数力道鹤风并获得1层风系增益（6秒）。施展符箓术法（2.5秒冷却）恢复4.5%灵力，获得4.5%最大气血护体盾并施加1层迟滞（3秒）。施展魂类术法（3秒冷却）恢复3.5%灵力，获得1层风系增益（5秒）并使敌方最快术法延迟0.35秒。"
+        },
+        "Laughing Above Three Regions": {
+          "name": "笑傲三域",
+          "summary": "剑类术法暴击时（1.5秒冷却）施加2层火系减益（6秒），迸发0.55系数火系剑焰，恢复2.5%气血与2.5%灵力并净化1个减益。闪避攻击时（2.5秒冷却）获得风、火增益各1层（6秒），并使自身所有术法冷却缩短0.5秒。"
+        },
+        "Crimson-Sash Dusk Edge": {
+          "name": "赤带落英锋",
+          "summary": "非触发命中敌人时（1.8秒冷却）施加2层火系减益（6秒）并追加0.45系数火系落英斩。暴击时（2.5秒冷却）施加1层破绽（3秒）与1层压制（3秒），并缩短所有术法冷却0.4秒。气血不高于65%受击时（4秒冷却），获得5%最大气血护体盾与2.5秒+12闪避。"
+        },
+        "Clear as Starlight": {
+          "name": "星光明律",
+          "summary": "暴击时（2秒冷却）施加1层目盲（3秒）、1层破绽（4秒）与1层土系减益（8秒），并射出0.65系数光系星判光束。施展光系术法时（2.5秒冷却）使架势护障增加4%最大气血，获得4%护体盾及3秒+12点L5增伤。面对目盲敌人时，获得+12%暴击率与+10点L5增伤。"
+        },
+        "Twilight Canal Omen": {
+          "name": "暮河吉兆",
+          "summary": "护障吸收攻击时（2秒冷却），射出0.65系数光系兆焰，使敌方最快术法延迟0.35秒并恢复2.5%灵力。闪避攻击时（2.5秒冷却），发出0.55系数魂系兆矢，施加1层失势（2.5秒）并使架势护障增加3%最大气血。施展印类术法时（3秒冷却）施加1层暗系减益（6秒）并获得3%最大气血护体盾。"
+        },
+        "Hushed Rain Rib-Volley": {
+          "name": "寂雨伞骨针",
+          "summary": "闪避攻击时（1.5秒冷却），获得2层水系增益（8秒），射出0.65系数寒霜暗针反击，施加1层失势（2.5秒）并恢复2.5%灵力。施展雨类术法时（2.5秒冷却），发出0.50系数魂系影针，施加1层暗系减益（6秒）并获得2.5秒+10闪避。"
+        },
+        "Moon-Tide Single-Breath Pivot": {
+          "name": "月潮一息转",
+          "summary": "护障吸收伤害时（2秒冷却），折射0.75系数光系月华反击，施加2层冰系减益（6秒）并恢复2.5%灵力。闪避攻击时（2秒冷却），发出0.70系数寒霜月芒，获得2层水系增益（8秒）并恢复2.5%灵力。替身受击时（2秒冷却），射出0.85系数光系反击枪并施加1层目盲（2.5秒）。"
+        },
+        "Seventh-Turn Ash-Terrace Cadence": {
+          "name": "灰台七转韶韵",
+          "summary": "施展音律术法时（2秒冷却），拂出0.55系数火系凤羽，施加1层火系减益（6秒），获得2.5秒+10闪避并积蓄1拍韶扇节拍（上限4）。施展扇类术法时（2秒冷却），恢复2.5%灵力，缩短自身术法冷却0.4秒并获得1层木系增益（6秒）。积满3拍时（3.5秒冷却），消耗3拍奏响0.85系数火系高潮，施加2层迟滞（3秒）并恢复4%气血。"
+        }
+      }
+    }
+  },
+  "cast_attachments": [
+    {
+      "cast_id": "mac_van_thu",
+      "item_id": "s2c-d1-napping-abbot-tavern-fan",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Mạc Vân Thư): replaces generic phien(g3,phong) with her Napping-Abbot Tavern Fan (quat_so, g3, phong) restoring spirit energy through Boundless Sea on Seal/Talisman/Soul casts and evades."
+    },
+    {
+      "cast_id": "lang_hong_tieu",
+      "item_id": "s2c-d1-soaring-crimson-vault-sword",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Lăng Hồng Tiêu): replaces generic phi_kiem(g4,hoa) while preserving ho_lo and Sprint 2A s2a-a10-furnace-ash-veil-armour; ignites Fire debuffs on Sword crits to keep Fire Feeds Fire permanent and reaches 2/2 named artifacts."
+    },
+    {
+      "cast_id": "tieu_lac_anh",
+      "item_id": "s2c-d1-falling-petal-sunset-blade",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Tiêu Lạc Anh): replaces generic phi_kiem(g3,hoa); supplies live Fire debuff stacks on non-triggered hits, curing her live P0 LINT-B03 (Fire Feeds Fire) and P1 LINT-B10 (dead stack_effect_pct['hoa','debuff']) while honoring her Cô Vụ scar-guard discipline."
+    },
+    {
+      "cast_id": "ve_tinh_han",
+      "item_id": "s2c-d1-dipper-law-starlight-sword",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Vệ Tinh Hàn): replaces generic phi_kiem(g4,quang) while preserving Sprint 2A s2a-a12-sun-stele-sanctuary-shield and s2a-a8-hundred-bell-eaves-reserve; bridges Sword/Light crits into Blinded + Exposed + Earth debuffs and reaches 3/3 named artifacts."
+    },
+    {
+      "cast_id": "yen_thinh_dang",
+      "item_id": "s2c-d1-black-lacquer-skiff-lantern",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Yến Thính Đăng): replaces generic dang(g2,quang) while preserving kinh and Sprint 2A s2a-a13-grave-omen-veil-robe; turns ward absorptions and evades into Light/Soul omen counters and foe art delays, reaching 2/2 named artifacts."
+    },
+    {
+      "cast_id": "tham_tich_vu",
+      "item_id": "s2c-d1-hollow-rib-cipher-needles",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Thẩm Tịch Vũ): replaces generic cham(g3,am) while preserving chuong and Sprint 2A s2a-a6-spirit-parasol-canopy-ward; rewards evades with Water stacks for Rising Tide plus Cold/Soul cipher-needle counters, reaching 2/2 named artifacts."
+    },
+    {
+      "cast_id": "ngu_tich_nguyet",
+      "item_id": "s2c-d1-hao-nguyet-silver-mirror",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Ngu Tịch Nguyệt): replaces generic kinh(g3,quang) while preserving Sprint 2A s2a-a7-glacier-lock-reserve and dao_bao; turns ward absorptions, evades, and decoy strikes into Light/Cold moonlight beams feeding both Glacier-Lock and Rising Tide, reaching 2/2 named artifacts."
+    },
+    {
+      "cast_id": "to_cam_loan",
+      "item_id": "s2c-d1-vermilion-luan-shao-fan",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D1 Heroine Signature Relic (Tô Cẩm Loan): replaces generic phien(g3,hoa) while preserving Sprint 2A s2a-a10-furnace-ash-veil-armour and s2a-a8-hundred-bell-eaves-reserve; weaves Song and Fan casts into Shao Fan beats for her Seventh-Turn Ash-Terrace crescendo, reaching 3/3 named artifacts."
+    }
+  ]
+}

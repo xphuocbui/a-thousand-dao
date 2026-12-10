@@ -1,0 +1,920 @@
+{
+  "schema_version": 1,
+  "sprint": "2B",
+  "pack_id": "c3_c6_c8_d9",
+  "author": "keystone-bases-author",
+  "summary": "Sprint 2B Pack C3, C6, C8 (3 Data-Only Dao Do Keystones) + D9 (7 Humble Artisan, Clerk & Con-Artist Weapon Bases), complete with Dao Do nodes/edges/icons, combat_effects, EN/VI/ZH_CN L10N, cast keystone migrations, named-item base migrations, and cast base migrations.",
+  "keystones": {
+    "dao_do_nodes": [
+      {
+        "id": 9017,
+        "x": 29.583,
+        "y": -8.588,
+        "kind": "keystone",
+        "name": "Iron Covenant (Thiết Ước Bất Bạo)",
+        "area": "exact",
+        "cluster": 9886,
+        "mods": [
+          {
+            "stat": "block_rating",
+            "value": 50,
+            "w": 20
+          },
+          {
+            "stat": "defense_pct",
+            "value": 30.0,
+            "w": 30
+          }
+        ],
+        "effect": "Iron Covenant (Thiết Ước Bất Bạo)",
+        "closes": "your critical strike chance is 0 % (cannot crit)"
+      },
+      {
+        "id": 9018,
+        "x": 9.191,
+        "y": -51.895,
+        "kind": "keystone",
+        "name": "Ledger of Coin and Debt (Thương Đạo Khế Ước)",
+        "area": "exact",
+        "cluster": 9887,
+        "mods": [
+          {
+            "stat": "linh_luc_pct",
+            "value": 25.0,
+            "w": 25
+          },
+          {
+            "stat": "linh_luc_regen_pct",
+            "value": 1.09,
+            "w": 25
+          }
+        ],
+        "effect": "Ledger of Coin and Debt (Thương Đạo Khế Ước)",
+        "closes": "-10 % direct art damage; every 4 s with >= 3 uncollected Debt, interest recoil deals a 0.25 c Soul self-hit"
+      },
+      {
+        "id": 9019,
+        "x": -52.884,
+        "y": -7.775,
+        "kind": "keystone",
+        "name": "Never Drawn Blood (Bất Xuất Huyết Nhận)",
+        "area": "exact",
+        "cluster": 9888,
+        "mods": [
+          {
+            "stat": "ward_efficiency_pct",
+            "value": 20.0,
+            "w": 20
+          },
+          {
+            "stat": "defense_pct",
+            "value": 30.0,
+            "w": 30
+          }
+        ],
+        "effect": "Never Drawn Blood (Bất Xuất Huyết Nhận)",
+        "closes": "during the first 6 s of each fight, direct damage is reduced by 40 % and you cannot critically strike"
+      }
+    ],
+    "dao_do_edges": [
+      [1518, 9017],
+      [1746, 9018],
+      [6136, 9019]
+    ],
+    "dao_do_icons_n_patch": {
+      "9017": ["keystone_immovable_mountain_keystone", "keystone", "#E8D08A"],
+      "9018": ["keystone_autumn_harvest_keystone", "keystone", "#E8D08A"],
+      "9019": ["keystone_still_water_keystone", "keystone", "#E8D08A"]
+    },
+    "combat_effects": {
+      "Iron Covenant": {
+        "rule": "Your Force, Earth, and Seal hits deal +22 % more damage, you gain +20 block rating, and at fight start a 6 s No-Crit Pact dims the foe with 3 Blinded stacks (cutting foe crit chance and accuracy). Closes: your critical strike chance is 0 % (cannot crit).",
+        "source": "Đạo Đồ",
+        "records": [
+          {
+            "id": "eff:Iron Covenant seal",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "dmg_more": 0.22,
+                  "tags": ["seal"]
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Iron Covenant earth",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "dmg_more": 0.22,
+                  "element": "earth",
+                  "not_tags": ["seal"]
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Iron Covenant force",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "dmg_more": 0.22,
+                  "dtype": "force",
+                  "not_tags": ["seal"]
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Iron Covenant block",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "block": 20
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Iron Covenant pact",
+            "on": "fight_start",
+            "do": [
+              {
+                "status": {
+                  "id": "blinded",
+                  "stacks": 3,
+                  "dur": 6,
+                  "side": "foe"
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Iron Covenant closes",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "crit": -999
+                }
+              }
+            ],
+            "fixed": true
+          }
+        ]
+      },
+      "Ledger of Coin and Debt": {
+        "rule": "When the foe casts an art (cooldown 2 s) or you cleanse an effect (cooldown 2 s), write 1 Debt on your ledger (up to 8, 10 s). On your art hits with at least 3 Debt (cooldown 3 s), collect 3 Debt to burn 4 % of the foe's max linh lực (half siphoned to you) and call a 0.55 c Force Hired-Guard strike. Closes: -10 % non-trigger damage, and every 4 s while Debt >= 3 remains uncollected, interest recoil deals a 0.25 c Soul self-hit.",
+        "source": "Đạo Đồ",
+        "counters": [
+          {
+            "id": "ledger_debt",
+            "cap": 8,
+            "each_for": 10.0
+          }
+        ],
+        "records": [
+          {
+            "id": "eff:Ledger of Coin and Debt write_foe",
+            "on": "foe_art_fired",
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "ledger_debt",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Ledger of Coin and Debt write_cleanse",
+            "on": "cleansed",
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "counter": {
+                  "id": "ledger_debt",
+                  "add": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Ledger of Coin and Debt collect",
+            "on": "hit_landed",
+            "filter": {
+              "kind": "art"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "if": [
+              {
+                "read": "own.counter.ledger_debt",
+                "op": ">=",
+                "value": 3
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "ledger_debt",
+                  "add": -3
+                }
+              },
+              {
+                "burn_qi": {
+                  "of": "qi_max",
+                  "share": 0.04,
+                  "to_self": 0.5
+                }
+              },
+              {
+                "free_hit": {
+                  "c": 0.55,
+                  "dtype": "force"
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Ledger of Coin and Debt interest_recoil",
+            "on": "pulse",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "if": [
+              {
+                "read": "own.counter.ledger_debt",
+                "op": ">=",
+                "value": 3
+              }
+            ],
+            "do": [
+              {
+                "self_hit": {
+                  "c": 0.25,
+                  "dtype": "soul"
+                }
+              }
+            ],
+            "fixed": true
+          },
+          {
+            "id": "eff:Ledger of Coin and Debt closes",
+            "on": "always",
+            "do": [
+              {
+                "mod": {
+                  "dmg_more": -0.1,
+                  "not_tags": ["trigger"]
+                }
+              }
+            ],
+            "fixed": true
+          }
+        ]
+      },
+      "Never Drawn Blood": {
+        "rule": "During the opening 6 s of combat, your restraint grants +35 % ward strength and +15 % damage dampening taken, and each hit you endure (cooldown 1 s) grows your stance ward by 3 % of max health, adds 2.5 % max health to body shield, and returns 28 % of the hit as Force damage. After 6 s, hits taken still return 18 % damage as Force (cooldown 1.5 s). Closes: during the first 6 s, your direct damage is reduced by 40 % and you cannot critically strike.",
+        "source": "Đạo Đồ",
+        "records": [
+          {
+            "id": "eff:Never Drawn Blood opening_closes",
+            "on": "always",
+            "if": [
+              {
+                "read": "time",
+                "op": "<=",
+                "value": 6.0
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "dmg_more": -0.4,
+                  "not_tags": ["trigger"]
+                }
+              },
+              {
+                "mod": {
+                  "crit": -999
+                }
+              }
+            ],
+            "fixed": true
+          },
+          {
+            "id": "eff:Never Drawn Blood opening_poise",
+            "on": "always",
+            "if": [
+              {
+                "read": "time",
+                "op": "<=",
+                "value": 6.0
+              }
+            ],
+            "do": [
+              {
+                "mod": {
+                  "ward_pct": 35,
+                  "dampen_taken": 15
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Never Drawn Blood opening_reflect",
+            "on": "was_hit",
+            "if": [
+              {
+                "read": "time",
+                "op": "<=",
+                "value": 6.0
+              },
+              {
+                "read": "event.amount",
+                "op": ">",
+                "value": 0
+              }
+            ],
+            "limit": {
+              "cooldown": 1.0
+            },
+            "do": [
+              {
+                "ward_grow": {
+                  "of": "hp",
+                  "share": 0.03
+                }
+              },
+              {
+                "shield": {
+                  "body": 0.025
+                }
+              },
+              {
+                "return_damage": {
+                  "share": 0.28,
+                  "dtype": "force"
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:Never Drawn Blood late_reflect",
+            "on": "was_hit",
+            "if": [
+              {
+                "read": "time",
+                "op": ">",
+                "value": 6.0
+              },
+              {
+                "read": "event.amount",
+                "op": ">",
+                "value": 0
+              }
+            ],
+            "limit": {
+              "cooldown": 1.5
+            },
+            "do": [
+              {
+                "return_damage": {
+                  "share": 0.18,
+                  "dtype": "force"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "cast_keystone_migrations": [
+      {
+        "cast_id": "la_trung_tin",
+        "op": "replace_target",
+        "old_node_id": 9000,
+        "new_node_id": 9017,
+        "rationale": "Cures P0 LINT-B02 (Keen Edge + Layered Earth contradiction); upgrades Nascent Soul Earth/Seal treasury elder to Iron Covenant."
+      },
+      {
+        "cast_id": "nguy_thiet_luat",
+        "op": "replace_target",
+        "old_node_id": 9000,
+        "new_node_id": 9017,
+        "rationale": "Cures P0 LINT-B02 (Keen Edge nullifying 107 block); Iron Covenant matches Iron Discipline warden."
+      },
+      {
+        "cast_id": "duong_minh_chinh",
+        "op": "replace_target",
+        "old_node_id": 9000,
+        "new_node_id": 9017,
+        "rationale": "Cures P0 LINT-B02 (Keen Edge nullifying 32 block + Sanctuary Shield); Iron Covenant buffs Seal/Earth Heavenly Pivot bar."
+      },
+      {
+        "cast_id": "luc_tien_phong",
+        "op": "replace_target",
+        "old_node_id": 9000,
+        "new_node_id": 9017,
+        "rationale": "Cures P0 LINT-B02 (Keen Edge nullifying 38 block); Iron Covenant matches Heavenly Pivot + Mountain-Bone body."
+      },
+      {
+        "cast_id": "tham_trung_binh",
+        "op": "replace_target",
+        "old_node_id": 3726,
+        "new_node_id": 9017,
+        "rationale": "Cures P0 LINT-B02 (Open Sky -30% artifact power with 3 full gear pieces); Iron Covenant matches Earth/Seal Heavenly Pivot + Nine Seal Ledger."
+      },
+      {
+        "cast_id": "chu_tinh_khu",
+        "op": "replace_target",
+        "old_node_id": 3726,
+        "new_node_id": 9017,
+        "rationale": "Cures P0 LINT-B02 (Open Sky -30% artifact power with 3 full gear pieces); Iron Covenant matches Heavenly Pivot + Nine Seal Ledger."
+      },
+      {
+        "cast_id": "van_tu_khe",
+        "op": "replace_target",
+        "old_node_id": 9000,
+        "new_node_id": 9017,
+        "rationale": "Iconic Khế Ước treaty clerk: replaces Keen Edge with Iron Covenant for Seal/Earth pact scaling."
+      },
+      {
+        "cast_id": "tan_dinh_hanh",
+        "op": "replace_target",
+        "old_node_id": 9000,
+        "new_node_id": 9017,
+        "rationale": "Song Kiều ore-scale auditor: replaces Keen Edge with Iron Covenant for Metal/Earth Seal precision and block."
+      },
+      {
+        "cast_id": "tu_binh_quyen",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9018,
+        "rationale": "Flagship Golden Valley Ledger merchant: adopts Ledger of Coin and Debt for Debt collection and Qi-burn payoffs."
+      },
+      {
+        "cast_id": "kim_van_ly",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9018,
+        "rationale": "Buried Vault Coin merchant: adopts Ledger of Coin and Debt for Debt accrual and Hired-Guard strikes."
+      },
+      {
+        "cast_id": "kieu_man_lau",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9018,
+        "rationale": "Night-Market Abacus merchant: adopts Ledger of Coin and Debt (56/216 pts, clean Core Formation budget)."
+      },
+      {
+        "cast_id": "tang_bach_thong",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9018,
+        "rationale": "Market-Scale counter-keeper: adopts Ledger of Coin and Debt (56/120 pts, Foundation budget)."
+      },
+      {
+        "cast_id": "tong_thu_tin",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9018,
+        "rationale": "Ruin-Ledger collector: adopts Ledger of Coin and Debt (64/216 pts, Core Formation budget)."
+      },
+      {
+        "cast_id": "ngu_lam_son",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9019,
+        "rationale": "Flagship Empty-Mountain pacifist who never strikes first: adopts Never Drawn Blood (+4 tree pts, 101/357 Nascent Soul budget)."
+      },
+      {
+        "cast_id": "uc_diep_thanh",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9019,
+        "rationale": "Stubborn rain-forest staff guide: adopts Never Drawn Blood (+2 tree pts, 78/216 Core Formation budget)."
+      },
+      {
+        "cast_id": "chau_phi_van",
+        "op": "append_target",
+        "old_node_id": null,
+        "new_node_id": 9019,
+        "rationale": "Pacifist talisman scribe: adopts Never Drawn Blood (+2 tree pts, 69/216 Core Formation budget)."
+      }
+    ],
+    "l10n": {
+      "en": {
+        "dao_do_map": {
+          "9017": {
+            "name": "Iron Covenant (Thiết Ước Bất Bạo)"
+          },
+          "9018": {
+            "name": "Ledger of Coin and Debt (Thương Đạo Khế Ước)"
+          },
+          "9019": {
+            "name": "Never Drawn Blood (Bất Xuất Huyết Nhận)"
+          }
+        },
+        "combat_effects": {
+          "Iron Covenant": {
+            "name": "Iron Covenant",
+            "summary": "Force, Earth, and Seal hits deal +22 % more damage; +20 block rating; fight start lays 3 Blinded stacks for 6 s (No-Crit Pact). Closes: critical strike chance is 0 %."
+          },
+          "Ledger of Coin and Debt": {
+            "name": "Ledger of Coin and Debt",
+            "summary": "Foe art casts and your cleanses write 1 Debt (up to 8, 10 s); art hits at >= 3 Debt collect 3 Debt to burn 4 % foe max spiritual power and trigger a 0.55 c Force strike. Closes: -10 % direct damage, and uncollected Debt >= 3 deals a 0.25 c Soul self-hit every 4 s."
+          },
+          "Never Drawn Blood": {
+            "name": "Never Drawn Blood",
+            "summary": "First 6 s: +35 % ward strength, +15 % damage dampening taken, and hits taken grow stance ward by 3 % max health, body shield by 2.5 %, and return 28 % Force damage (18 % after 6 s). Closes: first 6 s direct damage -40 % and cannot critically strike."
+          }
+        }
+      },
+      "vi": {
+        "dao_do_map": {
+          "9017": {
+            "name": "Thiết Ước Bất Bạo"
+          },
+          "9018": {
+            "name": "Thương Đạo Khế Ước"
+          },
+          "9019": {
+            "name": "Bất Xuất Huyết Nhận"
+          }
+        },
+        "combat_effects": {
+          "Iron Covenant": {
+            "name": "Thiết Ước Bất Bạo",
+            "summary": "Đòn Kình Lực, hệ Thổ và Ấn Pháp tăng +22% sát thương cuối; +20 điểm đỡ đòn; đầu trận đặt 3 tầng Loá Mắt trong 6 giây lên địch (Ước Định Bất Bạo). Đóng cửa: tỷ lệ chí mạng cố định 0%."
+          },
+          "Ledger of Coin and Debt": {
+            "name": "Thương Đạo Khế Ước",
+            "summary": "Địch ra chiêu hoặc bản thân giải trừ trạng thái sẽ ghi 1 tầng Khế Nợ (tối đa 8 tầng, 10 giây); chiêu trúng đích khi có từ 3 tầng sẽ thu hồi 3 tầng để đốt 4% linh lực tối đa của địch và gọi một đòn Kình Lực 0,55 hệ số. Đóng cửa: giảm 10% sát thương chiêu trực tiếp, và cứ mỗi 4 giây còn từ 3 tầng Khế Nợ chưa thu sẽ chịu phản phệ 0,25 hệ số sát thương thần hồn."
+          },
+          "Never Drawn Blood": {
+            "name": "Bất Xuất Huyết Nhận",
+            "summary": "Trong 6 giây đầu trận: +35% cường độ hộ thuẫn, +15% giảm thương nhận vào; mỗi khi chịu đòn sẽ bồi hộ thuẫn thế bằng 3% khí huyết tối đa, cộng 2,5% hộ thể và phản lại 28% sát thương Kình Lực (sau 6 giây còn phản 18%). Đóng cửa: 6 giây đầu giảm 40% sát thương trực tiếp và không thể chí mạng."
+          }
+        }
+      },
+      "zh_CN": {
+        "dao_do_map": {
+          "9017": {
+            "name": "铁约不暴"
+          },
+          "9018": {
+            "name": "商道契约"
+          },
+          "9019": {
+            "name": "不出血刃"
+          }
+        },
+        "combat_effects": {
+          "Iron Covenant": {
+            "name": "铁约不暴",
+            "summary": "劲力、土系与印法伤害总增+22%，格挡值+20，开战对敌施加3层目盲持续6秒（不暴之约）。代价：暴击率归零（无法暴击）。"
+          },
+          "Ledger of Coin and Debt": {
+            "name": "商道契约",
+            "summary": "敌方施法或己方净化时记1层契债（上限8层，持续10秒）；契债达3层时术法命中可追收3层，灼烧敌方4%最大灵力并唤出0.55倍率劲力打击。代价：直接伤害-10%，若契债达3层未收，每4秒受0.25倍率神魂利息反噬。"
+          },
+          "Never Drawn Blood": {
+            "name": "不出血刃",
+            "summary": "开战前6秒护盾强度+35%、减伤+15%，受击时架势护盾增长3%最大气血、肉身护盾+2.5%并反伤28%劲力（6秒后反伤18%）。代价：前6秒直接伤害-40%且无法暴击。"
+          }
+        }
+      }
+    }
+  },
+  "d9_artisan_bases": {
+    "items_artifacts_bases": [
+      {
+        "id": "ban_tinh",
+        "name": "Bàn Tính",
+        "roles": ["weapon"],
+        "damage_type": "Physical",
+        "attack": 22.0,
+        "defense": 4.0,
+        "base_value": 16,
+        "weight": 6
+      },
+      {
+        "id": "but_long",
+        "name": "Bút Lông",
+        "roles": ["weapon"],
+        "damage_type": "Force",
+        "attack": 24.0,
+        "defense": 2.0,
+        "base_value": 16,
+        "weight": 6
+      },
+      {
+        "id": "quat_so",
+        "name": "Quạt Sổ",
+        "roles": ["weapon"],
+        "damage_type": "Physical",
+        "attack": 26.0,
+        "defense": 6.0,
+        "base_value": 18,
+        "weight": 6
+      },
+      {
+        "id": "chuong_rong",
+        "name": "Chuông Rong",
+        "roles": ["weapon"],
+        "damage_type": "Force",
+        "attack": 24.0,
+        "defense": 8.0,
+        "base_value": 17,
+        "weight": 6
+      },
+      {
+        "id": "bua_ren",
+        "name": "Búa Rèn",
+        "roles": ["weapon"],
+        "damage_type": "Physical",
+        "attack": 38.0,
+        "defense": 4.0,
+        "base_value": 20,
+        "weight": 7
+      },
+      {
+        "id": "keo_cat",
+        "name": "Kéo Cắt",
+        "roles": ["weapon"],
+        "damage_type": "Physical",
+        "attack": 28.0,
+        "defense": 2.0,
+        "base_value": 18,
+        "weight": 5
+      },
+      {
+        "id": "sao_do",
+        "name": "Sào Đò",
+        "roles": ["weapon"],
+        "damage_type": "Physical",
+        "attack": 28.0,
+        "defense": 10.0,
+        "base_value": 18,
+        "weight": 6
+      }
+    ],
+    "combat_library_bases": {
+      "ban_tinh": {
+        "roles": ["weapon"],
+        "common_art": "coin-shot",
+        "common_ward": null
+      },
+      "but_long": {
+        "roles": ["weapon"],
+        "common_art": "streak-on-the-stone",
+        "common_ward": null
+      },
+      "quat_so": {
+        "roles": ["weapon"],
+        "common_art": "fan-gust",
+        "common_ward": null
+      },
+      "chuong_rong": {
+        "roles": ["weapon"],
+        "common_art": "delaying-gong",
+        "common_ward": null
+      },
+      "bua_ren": {
+        "roles": ["weapon"],
+        "common_art": "mountain-cleave",
+        "common_ward": null
+      },
+      "keo_cat": {
+        "roles": ["weapon"],
+        "common_art": "exposing-thread",
+        "common_ward": null
+      },
+      "sao_do": {
+        "roles": ["weapon"],
+        "common_art": "wolf-ring",
+        "common_ward": null
+      }
+    },
+    "icon_source_mapping": {
+      "ban_tinh": {
+        "source": "assets/icons/items/artifact_tien_tieu.png",
+        "target": "assets/icons/items/artifact_ban_tinh.png"
+      },
+      "but_long": {
+        "source": "assets/icons/items/artifact_cham.png",
+        "target": "assets/icons/items/artifact_but_long.png"
+      },
+      "quat_so": {
+        "source": "assets/icons/items/artifact_phien.png",
+        "target": "assets/icons/items/artifact_quat_so.png"
+      },
+      "chuong_rong": {
+        "source": "assets/icons/items/artifact_chuong.png",
+        "target": "assets/icons/items/artifact_chuong_rong.png"
+      },
+      "bua_ren": {
+        "source": "assets/icons/items/artifact_phu.png",
+        "target": "assets/icons/items/artifact_bua_ren.png"
+      },
+      "keo_cat": {
+        "source": "assets/icons/items/artifact_lac_thiet.png",
+        "target": "assets/icons/items/artifact_keo_cat.png"
+      },
+      "sao_do": {
+        "source": "assets/icons/items/artifact_con.png",
+        "target": "assets/icons/items/artifact_sao_do.png"
+      }
+    },
+    "l10n": {
+      "en": {
+        "items_artifacts": {
+          "ban_tinh": { "name": "Abacus" },
+          "but_long": { "name": "Scribe's Brush" },
+          "quat_so": { "name": "Ledger Fan" },
+          "chuong_rong": { "name": "Pedlar's Bell" },
+          "bua_ren": { "name": "Smith's Hammer" },
+          "keo_cat": { "name": "Vault Shears" },
+          "sao_do": { "name": "Ferry Pole" }
+        }
+      },
+      "vi": {
+        "items_artifacts": {
+          "ban_tinh": { "name": "Bàn Tính" },
+          "but_long": { "name": "Bút Lông" },
+          "quat_so": { "name": "Quạt Sổ" },
+          "chuong_rong": { "name": "Chuông Rong" },
+          "bua_ren": { "name": "Búa Rèn" },
+          "keo_cat": { "name": "Kéo Cắt" },
+          "sao_do": { "name": "Sào Đò" }
+        }
+      },
+      "zh_CN": {
+        "items_artifacts": {
+          "ban_tinh": { "name": "算盘" },
+          "but_long": { "name": "毛笔" },
+          "quat_so": { "name": "账扇" },
+          "chuong_rong": { "name": "货郎铃" },
+          "bua_ren": { "name": "铁匠锤" },
+          "keo_cat": { "name": "金库剪" },
+          "sao_do": { "name": "撑船篙" }
+        }
+      }
+    },
+    "named_item_base_migrations": [
+      {
+        "item_id": "tv-punt-pole",
+        "old_base": "mao",
+        "new_base": "sao_do",
+        "owner": "huong_van_chu",
+        "rationale": "Evening Punt-Pole is a ferry pole, not a boat anchor; wolf-ring pole sweep cleanly fits huong_van_chu without breaking tv-evening-ferry set."
+      },
+      {
+        "item_id": "tvl-night-market-abacus",
+        "old_base": "tien_tieu",
+        "new_base": "ban_tinh",
+        "owner": "kieu_man_lau",
+        "rationale": "Abacus of the Night Market uses native Abacus base (identical coin-shot common_art, zero combat delta)."
+      },
+      {
+        "item_id": "tvl-storm-forge-hammer",
+        "old_base": "phu",
+        "new_base": "bua_ren",
+        "owner": "thach_lien_hoan",
+        "rationale": "Storm-Forge Hammer uses native Smith's Hammer base (identical mountain-cleave common_art, zero combat delta)."
+      },
+      {
+        "item_id": "ts-quench-hammer",
+        "old_base": "an",
+        "new_base": "bua_ren",
+        "owner": "tong_thoi_kim",
+        "rationale": "Quenching Hammer uses native Smith's Hammer base (Physical mountain-cleave preserves Flick Off the Red Scale)."
+      },
+      {
+        "item_id": "tvl-snuffing-shears",
+        "old_base": "cham",
+        "new_base": "keo_cat",
+        "owner": "ninh_tich_dang",
+        "rationale": "Wick Shears of the Vaults uses native Vault Shears base (exposing-thread lays Exposed curse, directly feeding tvl-soul-vault-pair's The Wick Is Cut)."
+      },
+      {
+        "item_id": "np-dawn-cloud-brush",
+        "old_base": "cham",
+        "new_base": "but_long",
+        "owner": "chau_phi_van",
+        "rationale": "Dawn Cloud Brush uses native Scribe's Brush base (no needle dependency; streak-on-the-stone adds seal tag)."
+      },
+      {
+        "item_id": "nv-cloud-washing-brush",
+        "old_base": "cham",
+        "new_base": "but_long",
+        "owner": "diep_to_quyen",
+        "rationale": "Cloud-Washing Brush uses native Scribe's Brush base."
+      },
+      {
+        "item_id": "nv-mothers-portrait-brush",
+        "old_base": "cham",
+        "new_base": "but_long",
+        "owner": "tan_dao_anh",
+        "rationale": "Mother's Portrait Brush uses native Scribe's Brush base."
+      },
+      {
+        "item_id": "st-lantern-maker-brush",
+        "old_base": "cham",
+        "new_base": "but_long",
+        "owner": "van_han_dang",
+        "rationale": "Lantern-Maker's Brush uses native Scribe's Brush base."
+      },
+      {
+        "item_id": "lh-evening-glow-brush",
+        "old_base": "cham",
+        "new_base": "but_long",
+        "owner": null,
+        "rationale": "Evening-Glow Brush uses native Scribe's Brush base (streak-on-the-stone's seal tag directly feeds Glow After Dark)."
+      },
+      {
+        "item_id": "lh-scribes-reed-brush",
+        "old_base": "cham",
+        "new_base": "but_long",
+        "owner": "ta_quy_yen",
+        "rationale": "Scribe's Reed Brush uses native Scribe's Brush base."
+      }
+    ],
+    "cast_base_migrations": [
+      { "cast_id": "quan_than_ngon", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Water-Earth ledger clerk keeping the Quản copy of Golden Valley Ledger Canon." },
+      { "cast_id": "quan_thap_nhat", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Explicitly carries coins and an abacus." },
+      { "cast_id": "tang_bach_thong", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Market-Scale counter-keeper." },
+      { "cast_id": "tang_phan_ly", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Market-Scale counter-keeper." },
+      { "cast_id": "phuong_toan_ngoc", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Clerk who counts, then collects." },
+      { "cast_id": "an_toan_chau", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Vault clerk." },
+      { "cast_id": "cu_boi_ngan", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Keeper of the till." },
+      { "cast_id": "on_song_ngoc", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Toll collector." },
+      { "cast_id": "on_tieu_kieu", "op": "replace_base", "gear_index": 0, "old_base": "tien_tieu", "new_base": "ban_tinh", "rationale": "Toll clerk." },
+      { "cast_id": "tong_mac_tinh", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "but_long", "rationale": "Star-chart painter and formation scribe replacing jarring battle-axe with Scribe's Brush." },
+      { "cast_id": "pham_lanh_van", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "but_long", "rationale": "Bio explicitly names a brush and a frost talisman; replaces jarring battle-axe." },
+      { "cast_id": "trinh_hong_tien", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "but_long", "rationale": "Talisman painter; streak-on-the-stone preserves seal tag." },
+      { "cast_id": "o_lao_nghien", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "but_long", "rationale": "Inkstone scribe; preserves seal tag." },
+      { "cast_id": "phu_vu_sinh", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "but_long", "rationale": "Ink-grinding scribe; preserves seal tag." },
+      { "cast_id": "han_thuy_mac", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "but_long", "rationale": "Archive ink scribe on Painted Dipper Canon; preserves seal tag." },
+      { "cast_id": "khuong_tram_mac", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "but_long", "rationale": "Idle-Cloud ink painter; preserves seal tag." },
+      { "cast_id": "gia_chi_lo", "op": "append_gear", "gear_item": { "base": "but_long", "grade": 1, "element": "moc" }, "rationale": "Bio says 'A mirror, a brush and fast feet'; adds Scribe's Brush to open 3rd gear slot without overwriting mirror or Sprint 2A wind veil." },
+      { "cast_id": "van_tu_khe", "op": "replace_base", "gear_index": 2, "old_base": "phien", "new_base": "quat_so", "rationale": "Treaty clerk of Khai Dương Hall replacing generic fan with Ledger Fan (identical fan-gust art)." },
+      { "cast_id": "phong_bach_ke", "op": "replace_base", "gear_index": 0, "old_base": "phien", "new_base": "quat_so", "rationale": "Tower clerk who has never drawn a blade; replaces generic fan with Ledger Fan." },
+      { "cast_id": "hoang_phu_duyen", "op": "replace_base", "gear_index": 0, "old_base": "phien", "new_base": "quat_so", "rationale": "Broker and go-between replacing generic fan with Ledger Fan." },
+      { "cast_id": "bien_van_tinh", "op": "replace_base", "gear_index": 0, "old_base": "phien", "new_base": "quat_so", "rationale": "Slippery con-artist / evader replacing generic fan with Ledger Fan." },
+      { "cast_id": "doan_moc_thinh", "op": "replace_base", "gear_index": 0, "old_base": "phien", "new_base": "quat_so", "rationale": "Weighing-Stone clerk replacing generic fan with Ledger Fan." },
+      { "cast_id": "mat_thu_ninh", "op": "replace_base", "gear_index": 1, "old_base": "phu", "new_base": "chuong_rong", "rationale": "Mourner carrying Son's Lamp: replaces jarring battle-axe with Pedlar's Bell." },
+      { "cast_id": "hau_tieu_luc", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "chuong_rong", "rationale": "Boy who never swung an axe at a man: replaces battle-axe with Pedlar's Bell." },
+      { "cast_id": "lo_kinh_thach", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "chuong_rong", "rationale": "Pedlar-primer buyer replacing battle-axe with Pedlar's Bell." },
+      { "cast_id": "hoang_phu_chu", "op": "replace_base", "gear_index": 0, "old_base": "phien", "new_base": "chuong_rong", "rationale": "River-road runner replacing generic fan with Pedlar's Bell." },
+      { "cast_id": "doi_liet_cuong", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "bua_ren", "rationale": "Replaces generic battle-axe with Smith's Hammer (identical mountain-cleave art)." },
+      { "cast_id": "vuu_chuoc_kim", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "bua_ren", "rationale": "Forge-hand on Anvil Thunder Canon explicitly fighting with a hammer; replaces battle-axe." },
+      { "cast_id": "chung_hong_lo", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "bua_ren", "rationale": "Bio says 'The pour, then the hammer'; replaces battle-axe." },
+      { "cast_id": "chung_tan_huong", "op": "replace_base", "gear_index": 1, "old_base": "phu", "new_base": "bua_ren", "rationale": "Bio says 'a bell and a hammer'; replaces battle-axe." },
+      { "cast_id": "lo_tam_chuy", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "bua_ren", "rationale": "Bio says 'A miner's hammer'; replaces battle-axe." },
+      { "cast_id": "cat_thoi_phong", "op": "replace_base", "gear_index": 0, "old_base": "phi_kiem", "new_base": "bua_ren", "rationale": "Thối Tinh smith with forge-scarred hide (no sword mods); replaces flying sword with Smith's Hammer." },
+      { "cast_id": "cat_doan_nhac", "op": "replace_base", "gear_index": 1, "old_base": "phi_kiem", "new_base": "bua_ren", "rationale": "Bio says 'The hammer without the fire' (no sword mods); replaces flying sword with Smith's Hammer." },
+      { "cast_id": "co_tieu_thiet", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "bua_ren", "rationale": "Bellows-and-hearth apprentice replacing battle-axe with Smith's Hammer." },
+      { "cast_id": "ngu_hoa_lien", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "bua_ren", "rationale": "Bellows-and-hearth forge hand replacing battle-axe with Smith's Hammer." },
+      { "cast_id": "kim_ngoc_khe", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "keo_cat", "rationale": "Razor-timed artifact appraiser reading flaws in rival gear (no seal mods); Vault Shears applies Exposed." },
+      { "cast_id": "vuong_kim_tri", "op": "replace_base", "gear_index": 0, "old_base": "an", "new_base": "keo_cat", "rationale": "Artifact appraiser on Heaven-Treasure Refining Canon (no seal mods); Vault Shears applies Exposed." },
+      { "cast_id": "cat_kim_sa", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "keo_cat", "rationale": "Ore sorter replacing battle-axe with Vault Shears." },
+      { "cast_id": "lai_hoanh_chi", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "keo_cat", "rationale": "Verdant-Cycle herbalist replacing battle-axe with Vault Shears." },
+      { "cast_id": "khuat_liep_nguyen", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "keo_cat", "rationale": "Verdant-Cycle keeper replacing battle-axe with Vault Shears." },
+      { "cast_id": "ha_pho_lan", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "sao_do", "rationale": "River-dock herbalist and ferry steward replacing battle-axe with Ferry Pole." },
+      { "cast_id": "giang_vong_pham", "op": "replace_base", "gear_index": 0, "old_base": "phien", "new_base": "sao_do", "rationale": "Bio says 'A sailor's fight'; replaces generic fan with Ferry Pole." },
+      { "cast_id": "binh_thiet_phu", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "sao_do", "rationale": "Raft-and-root boatman replacing battle-axe with Ferry Pole." },
+      { "cast_id": "quan_liem_chu", "op": "replace_base", "gear_index": 0, "old_base": "phu", "new_base": "sao_do", "rationale": "River-road shipwright replacing battle-axe with Ferry Pole." },
+      { "cast_id": "han_tieu_bac", "op": "replace_base", "gear_index": 0, "old_base": "cham", "new_base": "sao_do", "rationale": "Bio says 'A boatman at heart' (no needle mods); replaces generic needle with Ferry Pole." }
+    ]
+  },
+  "qa_merger_notes": {
+    "exact_count_updates": [
+      "assets/data/dao_do_map.json: nodes 8051 -> 8054, edges 8918 -> 8921, visible Dao marks 7289 -> 7292, keystones 43 -> 46",
+      "assets/icons/dao_do/game/icons.json: add keys '9017', '9018', '9019' under icons['n'] (reuse existing atlas keystone sprites so export_dao_do.py and Godot DaoDoCanvas resolve 100% of sprites)",
+      "assets/data/combat_effects.json: +3 Dao Do keystone effects ('Iron Covenant', 'Ledger of Coin and Debt', 'Never Drawn Blood') -> 55 -> 58 Dao Do effects",
+      "assets/data/items_artifacts.json & combat_library.json['bases']: bases 25 -> 32 (7 new D9 weapon bases; all reuse existing element-agnostic common_art IDs so art count & vfx/sfx recipes stay unchanged)",
+      "assets/icons/items/artifact_<base>.png (+ .import): copy from icon_source_mapping for all 7 D9 bases so ui_item_icons_test.gd passes 100%",
+      "tools/design/world/lint_compiled_builds.py: add D9 bases to WEAPON_BASE_FAMILY_TAG ('ban_tinh': 'coin', 'but_long': 'brush', 'quat_so': 'fan', 'chuong_rong': 'bell', 'bua_ren': 'hammer', 'keo_cat': 'cut', 'sao_do': 'staff')",
+      "Exact-count tests to update: tests/unit/dao_do/dao_do_tree_test.gd (8051->8054, 7289->7292, keystone 43->46), tests/integration/dao_do/dao_do_side_trees_test.gd (8051->8054, 7289->7292), tests/unit/dao_do/dao_do_effects_test.gd (55->58), tests/unit/dao_do/dao_do_mastery_test.gd / ui_dao_do_mastery_test.gd / ui_dao_do_poe_vfx_test.gd (if asserting 43 keystones), tests/integration/economy/market_auctions_save_foundation_test.gd (25->32 bases), tools/site/verify_site.py (25->32 bases), tools/l10n/lint_glossary.py (counts + SHA256 if locked)"
+    ],
+    "conflict_guardrails": [
+      "C3 Iron Covenant strictly uses crit: -999 (NEVER crit_cap_to: 0, which fight_engine.hpp:1429 silently ignores).",
+      "On gia_chi_lo: check if @arts-author-2 (B13) appends a gear item; if so, ensure gia_chi_lo stays <= 3 gear items (currently 2: kinh + s2a-a15).",
+      "All 11 named_item_base_migrations ONLY change 'base' in items_named.json (never touching 'arts' or 'effects'), so they merge cleanly with @arts-author-1/@arts-author-2 item_art_patches."
+    ]
+  }
+}

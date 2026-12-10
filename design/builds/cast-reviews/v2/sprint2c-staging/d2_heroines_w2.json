@@ -1,0 +1,1476 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2c_d2_heroines_w2",
+  "author": "heroine-relics-w2",
+  "notes": "Sprint 2C Pack D2 (Heroine Signature Relic Wave 2 — remaining 14 Heroines completing 22/22 Heroines in bespoke signature gear). 100% Data-Only JSON, live C++ combat_effects verbs (not_run omitted), zero new wards, zero stripped Sprint 2A items, zero dead scoped mods, full EN/VI/ZH_CN L10N.",
+  "items_named": [
+    {
+      "id": "s2c-d2-celadon-steam-bowl",
+      "name": "Cracked Celadon Steam-Bowl (Liệt Thanh Từ Oản)",
+      "base": "huong_lo",
+      "grade": 1,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {"key": "attack_pct", "value": 6, "scope": ["cold"]},
+        {"key": "resist_pct", "value": 55, "scope": ["fire"]},
+        {"key": "stack_duration_pct", "value": 12, "scope": ["bang", "debuff"]}
+      ],
+      "effects": ["Celadon Steam-Seal"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "bach_ngung_lo",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-bitter-pine-flute-pendant",
+      "name": "Emerald-Tipped Pine-Flute Pendant (Thúy Chỉ Tùng Tiêu Bội)",
+      "base": "ngoc_boi",
+      "grade": 1,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {"key": "healing_pct", "value": 8, "scope": []},
+        {"key": "stack_duration_pct", "value": 12, "scope": ["moc", "buff"]},
+        {"key": "linh_luc_regen_inc_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Quiet Pause Between Notes"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "do_thanh_tieu",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-tide-jasper-pearl-spear",
+      "name": "Tide-Jasper Storm-Pearl Spear (Triều Dao Lôi Châu Thương)",
+      "base": "thuong",
+      "grade": 3,
+      "element": "loi",
+      "family": "thunder",
+      "modifiers": [
+        {"key": "attack_pct", "value": 14, "scope": ["water"]},
+        {"key": "evade_pct", "value": 7, "scope": []},
+        {"key": "art_speed_pct", "value": 8, "scope": ["water"]},
+        {"key": "stack_duration_pct", "value": 18, "scope": ["thuy", "buff"]},
+        {"key": "resist_pct", "value": 90, "scope": ["lightning"]}
+      ],
+      "effects": ["Typhoon Pearl-Spear Crest"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "ha_trieu_dao",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-lingzhi-butterfly-gourd",
+      "name": "Lingzhi-Dew Butterfly Gourd (Chi Lộ Thải Điệp Hồ)",
+      "base": "ho_lo",
+      "grade": 2,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {"key": "healing_pct", "value": 10, "scope": []},
+        {"key": "dan_doc_resist_pct", "value": 15, "scope": []},
+        {"key": "stack_duration_pct", "value": 15, "scope": ["moc", "debuff"]},
+        {"key": "khi_huyet_pct", "value": 8, "scope": []}
+      ],
+      "effects": ["Spirit-Butterfly Bitter Tonic"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "hua_thai_diep",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-spirit-peach-censer",
+      "name": "Spirit-Peach Cloister Elixir Censer (Thanh Đào Linh Lô)",
+      "base": "huong_lo",
+      "grade": 4,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {"key": "healing_pct", "value": 14, "scope": []},
+        {"key": "stack_effect_pct", "value": 16, "scope": ["moc", "buff"]},
+        {"key": "stack_duration_pct", "value": 22, "scope": ["moc", "buff"]},
+        {"key": "linh_luc_regen_inc_pct", "value": 15, "scope": []},
+        {"key": "khi_huyet_pct", "value": 12, "scope": []}
+      ],
+      "effects": ["Three-Hundred-Year Peach Sap"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "hua_thanh_dao",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-brook-clear-abacus",
+      "name": "Brook-Clear Golden Abacus (Khê Thanh Kim Bàn)",
+      "base": "ban_tinh",
+      "grade": 2,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {"key": "attack_pct", "value": 10, "scope": ["metal"]},
+        {"key": "crit_chance_pct", "value": 6, "scope": ["metal"]},
+        {"key": "stack_duration_pct", "value": 15, "scope": ["kim", "debuff"]},
+        {"key": "khi_van", "value": 4, "scope": []}
+      ],
+      "effects": ["Sold to the Highest Bid"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "kim_ngoc_khe",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-orchid-sanctuary-bell",
+      "name": "Jade-Orchid Sanctuary Silver Bell (Thúy Uyển Ngân Linh)",
+      "base": "chuong",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {"key": "companion_power_pct", "value": 14, "scope": []},
+        {"key": "companion_speed_pct", "value": 10, "scope": []},
+        {"key": "evade_pct", "value": 7, "scope": []},
+        {"key": "attack_pct", "value": 10, "scope": ["wood"]},
+        {"key": "stack_duration_pct", "value": 15, "scope": ["moc", "buff"]}
+      ],
+      "effects": ["Uncollared Mist-Leopard Bell"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "lam_thuy_uyen",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-duckweed-lotus-blade",
+      "name": "Duckweed-Ripple Lotus Blade (Bình Lan Liên Kiếm)",
+      "base": "phi_kiem",
+      "grade": 2,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {"key": "attack_pct", "value": 10, "scope": ["water"]},
+        {"key": "evade_pct", "value": 6, "scope": []},
+        {"key": "body_shield_pct", "value": 12, "scope": []},
+        {"key": "linh_luc_regen_inc_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Hidden Third-Ripple Current"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "lieu_binh_lan",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-crimson-oasis-bell",
+      "name": "Crimson-Scarf Oasis Bronze Bell (Hồng Sa Lục Châu Linh)",
+      "base": "chuong",
+      "grade": 2,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {"key": "companion_power_pct", "value": 12, "scope": []},
+        {"key": "companion_speed_pct", "value": 10, "scope": []},
+        {"key": "block_rating", "value": 12, "scope": []},
+        {"key": "attack_pct", "value": 8, "scope": ["physical"]}
+      ],
+      "effects": ["Oasis Pack & Mirage Bell"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "ly_hong_sa",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-wreck-oil-ferry-lantern",
+      "name": "Wreck-Oil Night-Ferry Lantern (Trầm Bình Dạ Độ Đăng)",
+      "base": "dang",
+      "grade": 1,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {"key": "ward_efficiency_pct", "value": 8, "scope": []},
+        {"key": "x_soul", "value": 6, "scope": []},
+        {"key": "evade_pct", "value": 5, "scope": []}
+      ],
+      "effects": ["Wreck-Oil & Three Charred Tallies"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "ninh_da_dang",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-glacier-snow-zither",
+      "name": "Cold-Lacquer Seven-String Snow Zither (Hàn Tất Tuyết Cầm)",
+      "base": "cam",
+      "grade": 3,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        {"key": "attack_pct", "value": 12, "scope": ["cold"]},
+        {"key": "art_speed_pct", "value": 10, "scope": ["song"]},
+        {"key": "stack_duration_pct", "value": 18, "scope": ["bang", "debuff"]},
+        {"key": "x_soul", "value": 10, "scope": []},
+        {"key": "linh_luc_regen_inc_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Warm-Tuned Glacier Seven-String"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "tan_tuyet_cam",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-eclipse-bronze-shard",
+      "name": "Blackened Bronze Eclipse Shard (Hắc Đồng Nhật Vựng Phiến)",
+      "base": "ngoc_boi",
+      "grade": 2,
+      "element": "kim",
+      "family": "force-chaos",
+      "modifiers": [
+        {"key": "crit_chance_pct", "value": 7, "scope": ["light"]},
+        {"key": "crit_damage_pct", "value": 18, "scope": ["light"]},
+        {"key": "evade_pct", "value": 6, "scope": []},
+        {"key": "ward_efficiency_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Corona-Rim Orchard Shard"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "tham_chieu_anh",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-dusk-marker-blade",
+      "name": "Smelting-Terrace Rusted Marker-Blade (Thiết Bi Xích Hà Kiếm)",
+      "base": "phi_kiem",
+      "grade": 1,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {"key": "attack_pct", "value": 7, "scope": ["fire"]},
+        {"key": "crit_chance_pct", "value": 5, "scope": ["sword"]},
+        {"key": "art_speed_pct", "value": 5, "scope": ["quick"]}
+      ],
+      "effects": ["Sparks Struck in Cold Ash"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "trieu_xich_ha",
+      "unique": true
+    },
+    {
+      "id": "s2c-d2-shadow-ledger-brush",
+      "name": "Golden-Ink Shadow-Ledger Brush (Kim Mặc Ám Sổ Bút)",
+      "base": "but_long",
+      "grade": 1,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {"key": "attack_pct", "value": 6, "scope": ["metal"]},
+        {"key": "stack_duration_pct", "value": 12, "scope": ["tho", "debuff"]},
+        {"key": "body_shield_pct", "value": 8, "scope": []}
+      ],
+      "effects": ["Shadow-Ledger Hairline Wax-Seal"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": ["npc", "event", "quest"],
+      "holder": "vuong_kim_tri",
+      "unique": true
+    }
+  ],
+  "combat_library_items": {
+    "s2c-d2-celadon-steam-bowl": {
+      "name": "Cracked Celadon Steam-Bowl (Liệt Thanh Từ Oản)",
+      "role": "utility",
+      "modifiers": [
+        {"key": "attack_pct", "value": 6, "scope": ["cold"]},
+        {"key": "resist_pct", "value": 55, "scope": ["fire"]},
+        {"key": "stack_duration_pct", "value": 12, "scope": ["bang", "debuff"]}
+      ],
+      "effects": ["Celadon Steam-Seal"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-bitter-pine-flute-pendant": {
+      "name": "Emerald-Tipped Pine-Flute Pendant (Thúy Chỉ Tùng Tiêu Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {"key": "healing_pct", "value": 8, "scope": []},
+        {"key": "stack_duration_pct", "value": 12, "scope": ["moc", "buff"]},
+        {"key": "linh_luc_regen_inc_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Quiet Pause Between Notes"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-tide-jasper-pearl-spear": {
+      "name": "Tide-Jasper Storm-Pearl Spear (Triều Dao Lôi Châu Thương)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "attack_pct", "value": 14, "scope": ["water"]},
+        {"key": "evade_pct", "value": 7, "scope": []},
+        {"key": "art_speed_pct", "value": 8, "scope": ["water"]},
+        {"key": "stack_duration_pct", "value": 18, "scope": ["thuy", "buff"]},
+        {"key": "resist_pct", "value": 90, "scope": ["lightning"]}
+      ],
+      "effects": ["Typhoon Pearl-Spear Crest"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-lingzhi-butterfly-gourd": {
+      "name": "Lingzhi-Dew Butterfly Gourd (Chi Lộ Thải Điệp Hồ)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "healing_pct", "value": 10, "scope": []},
+        {"key": "dan_doc_resist_pct", "value": 15, "scope": []},
+        {"key": "stack_duration_pct", "value": 15, "scope": ["moc", "debuff"]},
+        {"key": "khi_huyet_pct", "value": 8, "scope": []}
+      ],
+      "effects": ["Spirit-Butterfly Bitter Tonic"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-spirit-peach-censer": {
+      "name": "Spirit-Peach Cloister Elixir Censer (Thanh Đào Linh Lô)",
+      "role": "utility",
+      "modifiers": [
+        {"key": "healing_pct", "value": 14, "scope": []},
+        {"key": "stack_effect_pct", "value": 16, "scope": ["moc", "buff"]},
+        {"key": "stack_duration_pct", "value": 22, "scope": ["moc", "buff"]},
+        {"key": "linh_luc_regen_inc_pct", "value": 15, "scope": []},
+        {"key": "khi_huyet_pct", "value": 12, "scope": []}
+      ],
+      "effects": ["Three-Hundred-Year Peach Sap"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-brook-clear-abacus": {
+      "name": "Brook-Clear Golden Abacus (Khê Thanh Kim Bàn)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "attack_pct", "value": 10, "scope": ["metal"]},
+        {"key": "crit_chance_pct", "value": 6, "scope": ["metal"]},
+        {"key": "stack_duration_pct", "value": 15, "scope": ["kim", "debuff"]},
+        {"key": "khi_van", "value": 4, "scope": []}
+      ],
+      "effects": ["Sold to the Highest Bid"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-orchid-sanctuary-bell": {
+      "name": "Jade-Orchid Sanctuary Silver Bell (Thúy Uyển Ngân Linh)",
+      "role": "ward_gear",
+      "modifiers": [
+        {"key": "companion_power_pct", "value": 14, "scope": []},
+        {"key": "companion_speed_pct", "value": 10, "scope": []},
+        {"key": "evade_pct", "value": 7, "scope": []},
+        {"key": "attack_pct", "value": 10, "scope": ["wood"]},
+        {"key": "stack_duration_pct", "value": 15, "scope": ["moc", "buff"]}
+      ],
+      "effects": ["Uncollared Mist-Leopard Bell"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-duckweed-lotus-blade": {
+      "name": "Duckweed-Ripple Lotus Blade (Bình Lan Liên Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "attack_pct", "value": 10, "scope": ["water"]},
+        {"key": "evade_pct", "value": 6, "scope": []},
+        {"key": "body_shield_pct", "value": 12, "scope": []},
+        {"key": "linh_luc_regen_inc_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Hidden Third-Ripple Current"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-crimson-oasis-bell": {
+      "name": "Crimson-Scarf Oasis Bronze Bell (Hồng Sa Lục Châu Linh)",
+      "role": "ward_gear",
+      "modifiers": [
+        {"key": "companion_power_pct", "value": 12, "scope": []},
+        {"key": "companion_speed_pct", "value": 10, "scope": []},
+        {"key": "block_rating", "value": 12, "scope": []},
+        {"key": "attack_pct", "value": 8, "scope": ["physical"]}
+      ],
+      "effects": ["Oasis Pack & Mirage Bell"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-wreck-oil-ferry-lantern": {
+      "name": "Wreck-Oil Night-Ferry Lantern (Trầm Bình Dạ Độ Đăng)",
+      "role": "utility",
+      "modifiers": [
+        {"key": "ward_efficiency_pct", "value": 8, "scope": []},
+        {"key": "x_soul", "value": 6, "scope": []},
+        {"key": "evade_pct", "value": 5, "scope": []}
+      ],
+      "effects": ["Wreck-Oil & Three Charred Tallies"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-glacier-snow-zither": {
+      "name": "Cold-Lacquer Seven-String Snow Zither (Hàn Tất Tuyết Cầm)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "attack_pct", "value": 12, "scope": ["cold"]},
+        {"key": "art_speed_pct", "value": 10, "scope": ["song"]},
+        {"key": "stack_duration_pct", "value": 18, "scope": ["bang", "debuff"]},
+        {"key": "x_soul", "value": 10, "scope": []},
+        {"key": "linh_luc_regen_inc_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Warm-Tuned Glacier Seven-String"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-eclipse-bronze-shard": {
+      "name": "Blackened Bronze Eclipse Shard (Hắc Đồng Nhật Vựng Phiến)",
+      "role": "necklace",
+      "modifiers": [
+        {"key": "crit_chance_pct", "value": 7, "scope": ["light"]},
+        {"key": "crit_damage_pct", "value": 18, "scope": ["light"]},
+        {"key": "evade_pct", "value": 6, "scope": []},
+        {"key": "ward_efficiency_pct", "value": 10, "scope": []}
+      ],
+      "effects": ["Corona-Rim Orchard Shard"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-dusk-marker-blade": {
+      "name": "Smelting-Terrace Rusted Marker-Blade (Thiết Bi Xích Hà Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "attack_pct", "value": 7, "scope": ["fire"]},
+        {"key": "crit_chance_pct", "value": 5, "scope": ["sword"]},
+        {"key": "art_speed_pct", "value": 5, "scope": ["quick"]}
+      ],
+      "effects": ["Sparks Struck in Cold Ash"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d2-shadow-ledger-brush": {
+      "name": "Golden-Ink Shadow-Ledger Brush (Kim Mặc Ám Sổ Bút)",
+      "role": "weapon",
+      "modifiers": [
+        {"key": "attack_pct", "value": 6, "scope": ["metal"]},
+        {"key": "stack_duration_pct", "value": 12, "scope": ["tho", "debuff"]},
+        {"key": "body_shield_pct", "value": 8, "scope": []}
+      ],
+      "effects": ["Shadow-Ledger Hairline Wax-Seal"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    }
+  },
+  "combat_effects": {
+    "Celadon Steam-Seal": {
+      "rule": "Cracked Celadon Steam-Bowl (s2c-d2-celadon-steam-bowl): Needle or Seal hits (2.5 s cooldown) add 1 Frost counter, lay 2 Ice debuff stacks (8 s) on the foe, and raise a 2.5 % body shield. Taking a hit (3.5 s cooldown) condenses the heat into a 3 % body shield and 2 Ice debuff stacks (6 s) on the attacker; if the foe already holds at least 6 Ice debuff stacks, they also suffer 1 Heavy Breath stack (2.5 s).",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Celadon Steam-Seal needle",
+          "on": "hit_landed",
+          "filter": {"tags": ["needle"]},
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"counter": {"id": "frost", "add": 1}},
+            {"stacks": {"el": "ice", "n": 2, "for": 8.0, "side": "foe"}},
+            {"shield": {"body": 0.025}}
+          ]
+        },
+        {
+          "id": "eff:Celadon Steam-Seal seal",
+          "on": "hit_landed",
+          "filter": {"tags": ["seal"]},
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"counter": {"id": "frost", "add": 1}},
+            {"stacks": {"el": "ice", "n": 2, "for": 8.0, "side": "foe"}},
+            {"shield": {"body": 0.025}}
+          ]
+        },
+        {
+          "id": "eff:Celadon Steam-Seal condense",
+          "on": "was_hit",
+          "limit": {"cooldown": 3.5},
+          "do": [
+            {"shield": {"body": 0.03}},
+            {"stacks": {"el": "ice", "n": 2, "for": 6.0, "side": "foe"}}
+          ]
+        },
+        {
+          "id": "eff:Celadon Steam-Seal heavy",
+          "on": "was_hit",
+          "limit": {"cooldown": 3.5},
+          "if": [{"read": "foe.debuff.ice", "op": ">=", "value": 6}],
+          "do": [
+            {"status": {"id": "heavy_breath", "stacks": 1, "dur": 2.5, "side": "foe"}}
+          ]
+        }
+      ]
+    },
+    "Quiet Pause Between Notes": {
+      "rule": "Emerald-Tipped Pine-Flute Pendant (s2c-d2-bitter-pine-flute-pendant): When a Wood art lands while your Fifth-Month Tune Soul-cut charge is armed, spend it for a 0.65 c Soul note, 2 Wood buff stacks (8 s), 1 Seed counter, and 2.5 % health restored. Casting a Song art (4 s cooldown) lays 2 Wood debuff stacks (6 s), grants 2 Wood buff stacks (8 s), and heals 2 % health; burning a combat pill (once per pulse) heals 3 % health and adds 1 Seed counter plus 2 Wood buff stacks (8 s).",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Quiet Pause Between Notes cash",
+          "on": "hit_landed",
+          "filter": {"element": "wood", "kind": "art"},
+          "if": [{"read": "own.counter.tune_soul_cut", "op": ">=", "value": 1}],
+          "do": [
+            {"free_hit": {"c": 0.65, "dtype": "soul"}},
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "own"}},
+            {"counter": {"id": "seed", "add": 1}},
+            {"heal": {"share": 0.025}},
+            {"counter": {"id": "tune_soul_cut", "set": 0}}
+          ]
+        },
+        {
+          "id": "eff:Quiet Pause Between Notes song",
+          "on": "art_fired",
+          "filter": {"tags": ["song"]},
+          "limit": {"cooldown": 4.0},
+          "do": [
+            {"stacks": {"el": "wood", "n": 2, "for": 6.0, "side": "foe"}},
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "own"}},
+            {"heal": {"share": 0.02}}
+          ]
+        },
+        {
+          "id": "eff:Quiet Pause Between Notes pill",
+          "on": "pill_burned",
+          "limit": {"per_pulse": 1},
+          "do": [
+            {"heal": {"share": 0.03}},
+            {"counter": {"id": "seed", "add": 1}},
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "own"}}
+          ]
+        }
+      ]
+    },
+    "Typhoon Pearl-Spear Crest": {
+      "rule": "Tide-Jasper Storm-Pearl Spear (s2c-d2-tide-jasper-pearl-spear): Water art hits (2 s cooldown) grant 1 Water buff stack (8 s) and build 1 Storm Crest; every 3rd Storm Crest discharges a 0.75 c Lightning bolt, lays 2 Thunder debuff stacks (6 s), and adds 1 Ninth Bend counter. Evading (3 s cooldown) grants 2 Water buff stacks (6 s) and restores 2 % maximum spirit energy. Once per fight at or below 40 % health, her Eighth-Bend vow raises a 12 % body shield and cleanses 1 debuff.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Typhoon Pearl-Spear Crest build",
+          "on": "hit_landed",
+          "filter": {"element": "water", "kind": "art"},
+          "limit": {"cooldown": 2.0},
+          "do": [
+            {"stacks": {"el": "water", "n": 1, "for": 8.0, "side": "own"}},
+            {"counter": {"id": "storm_crest", "add": 1}}
+          ]
+        },
+        {
+          "id": "eff:Typhoon Pearl-Spear Crest discharge",
+          "on": "hit_landed",
+          "filter": {"element": "water", "kind": "art"},
+          "if": [{"read": "own.counter.storm_crest", "op": ">=", "value": 3}],
+          "do": [
+            {"free_hit": {"c": 0.75, "dtype": "lightning"}},
+            {"stacks": {"el": "thunder", "n": 2, "for": 6.0, "side": "foe"}},
+            {"counter": {"id": "nine_bend", "add": 1}},
+            {"counter": {"id": "storm_crest", "set": 0}}
+          ]
+        },
+        {
+          "id": "eff:Typhoon Pearl-Spear Crest squall",
+          "on": "evaded",
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"stacks": {"el": "water", "n": 2, "for": 6.0, "side": "own"}},
+            {"gain_qi": {"share": 0.02}}
+          ]
+        },
+        {
+          "id": "eff:Typhoon Pearl-Spear Crest eighth_bend",
+          "on": "was_hit",
+          "limit": {"once_per_fight": true},
+          "if": [{"read": "own.hp_share", "op": "<=", "value": 0.40}],
+          "do": [
+            {"shield": {"body": 0.12}},
+            {"cleanse": {"n": 1}}
+          ]
+        }
+      ]
+    },
+    "Spirit-Butterfly Bitter Tonic": {
+      "rule": "Lingzhi-Dew Butterfly Gourd (s2c-d2-lingzhi-butterfly-gourd): When Weeding Hand lands (3 s cooldown), slip bitter tonic into the foe—applying 2 Wood debuff stacks (8 s) and 1 Slowed Time stack (3 s), adding 1 Seed counter, and calling a misty-valley spirit butterfly (0.32 c elemental companion every 1.5 s for 6 s). Restoring health (2.5 s cooldown) grants 1 Wood buff stack (8 s) and lays 1 Wood debuff stack (6 s) on the foe; burning a combat pill (once per pulse) cleanses 1 debuff and raises a 5 % body shield.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Spirit-Butterfly Bitter Tonic weed",
+          "on": "hit_landed",
+          "filter": {"art_id": "weeding-hand"},
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "foe"}},
+            {"status": {"id": "slowed_time", "stacks": 1, "dur": 3.0, "side": "foe"}},
+            {"counter": {"id": "seed", "add": 1}},
+            {"summon": {"c": 0.32, "dtype": "elem", "cd": 1.5, "for": 6.0}}
+          ]
+        },
+        {
+          "id": "eff:Spirit-Butterfly Bitter Tonic pollen",
+          "on": "heal_restored",
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"stacks": {"el": "wood", "n": 1, "for": 8.0, "side": "own"}},
+            {"stacks": {"el": "wood", "n": 1, "for": 6.0, "side": "foe"}}
+          ]
+        },
+        {
+          "id": "eff:Spirit-Butterfly Bitter Tonic pill",
+          "on": "pill_burned",
+          "limit": {"per_pulse": 1},
+          "do": [
+            {"cleanse": {"n": 1}},
+            {"shield": {"body": 0.05}}
+          ]
+        }
+      ]
+    },
+    "Three-Hundred-Year Peach Sap": {
+      "rule": "Spirit-Peach Cloister Elixir Censer (s2c-d2-spirit-peach-censer): Overhealing (2 s cooldown) feeds excess spring sap back into your veins—granting 2 Wood buff stacks (10 s), restoring 1.5 % maximum spirit energy, and adding 2.5 % body shield. Water casts (2.5 s cooldown) grant 2 Wood buff stacks (8 s) and lay 2 Wood debuff stacks (8 s) on the foe. On any pulse where Lingzhi Spores ripened (3 s cooldown), gain 1 Wood buff stack (10 s), restore 1.5 % spirit energy, and shave 0.5 s off your longest active cooldown.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Three-Hundred-Year Peach Sap overheal",
+          "on": "heal_overflow",
+          "limit": {"cooldown": 2.0},
+          "do": [
+            {"stacks": {"el": "wood", "n": 2, "for": 10.0, "side": "own"}},
+            {"gain_qi": {"share": 0.015}},
+            {"shield": {"body": 0.025}}
+          ]
+        },
+        {
+          "id": "eff:Three-Hundred-Year Peach Sap water_wood",
+          "on": "art_fired",
+          "filter": {"element": "water"},
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "own"}},
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "foe"}}
+          ]
+        },
+        {
+          "id": "eff:Three-Hundred-Year Peach Sap spore",
+          "on": "pulse",
+          "limit": {"cooldown": 3.0},
+          "if": [{"read": "own.counter.spore_ripened", "op": ">=", "value": 1}],
+          "do": [
+            {"stacks": {"el": "wood", "n": 1, "for": 10.0, "side": "own"}},
+            {"gain_qi": {"share": 0.015}},
+            {"timer": {"side": "own", "which": "longest", "by": -0.5}}
+          ]
+        }
+      ]
+    },
+    "Sold to the Highest Bid": {
+      "rule": "Brook-Clear Golden Abacus (s2c-d2-brook-clear-abacus): Metal art hits (1.5 s cooldown) click 1 Abacus Bead and lay 1 extra Metal debuff stack (8 s) on the foe. When Hammer Price fires with at least 3 Abacus Beads, spend 3 Beads to re-seed 3 Metal debuff stacks (8 s) on the foe, raise a 6 % body shield, and gain +15 % critical chance and +100 penetration for 4 s. Critical hits (2.5 s cooldown) expose the foe for 2.5 s and restore 2 % maximum spirit energy.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Sold to the Highest Bid click",
+          "on": "hit_landed",
+          "filter": {"element": "metal", "kind": "art"},
+          "limit": {"cooldown": 1.5},
+          "do": [
+            {"counter": {"id": "abacus_bead", "add": 1}},
+            {"stacks": {"el": "metal", "n": 1, "for": 8.0, "side": "foe"}}
+          ]
+        },
+        {
+          "id": "eff:Sold to the Highest Bid gavel",
+          "on": "art_fired",
+          "filter": {"art_id": "hammer-price"},
+          "if": [{"read": "own.counter.abacus_bead", "op": ">=", "value": 3}],
+          "do": [
+            {"counter": {"id": "abacus_bead", "add": -3}},
+            {"stacks": {"el": "metal", "n": 3, "for": 8.0, "side": "foe"}},
+            {"shield": {"body": 0.06}},
+            {"mod": {"crit": 15, "pen": 100, "for": 4.0}}
+          ]
+        },
+        {
+          "id": "eff:Sold to the Highest Bid appraise",
+          "on": "crit",
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"status": {"id": "exposed", "stacks": 1, "dur": 2.5, "side": "foe"}},
+            {"gain_qi": {"share": 0.02}}
+          ]
+        }
+      ]
+    },
+    "Uncollared Mist-Leopard Bell": {
+      "rule": "Jade-Orchid Sanctuary Silver Bell (s2c-d2-orchid-sanctuary-bell): At fight start, ring the loosened sanctuary bell to call an uncollared Mist-Leopard (0.42 c physical companion every 1.6 s for 12 s). Evading an attack (2 s cooldown) grants 1 Wood buff stack (8 s), +15 % companion speed for 3 s, and triggers a 0.45 c physical flank strike. Casting a Companion art (6 s cooldown) refreshes the Mist-Leopard (0.45 c every 1.5 s for 8 s) and grants 2 Wood buff stacks (8 s).",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Uncollared Mist-Leopard Bell open",
+          "on": "fight_start",
+          "do": [
+            {"summon": {"c": 0.42, "dtype": "phys", "cd": 1.6, "for": 12.0}}
+          ]
+        },
+        {
+          "id": "eff:Uncollared Mist-Leopard Bell evade",
+          "on": "evaded",
+          "limit": {"cooldown": 2.0},
+          "do": [
+            {"stacks": {"el": "wood", "n": 1, "for": 8.0, "side": "own"}},
+            {"mod": {"companion_speed": 15, "for": 3.0}},
+            {"free_hit": {"c": 0.45, "dtype": "phys"}}
+          ]
+        },
+        {
+          "id": "eff:Uncollared Mist-Leopard Bell rally",
+          "on": "art_fired",
+          "filter": {"tags": ["companion"]},
+          "limit": {"cooldown": 6.0},
+          "do": [
+            {"summon": {"c": 0.45, "dtype": "phys", "cd": 1.5, "for": 8.0}},
+            {"stacks": {"el": "wood", "n": 2, "for": 8.0, "side": "own"}}
+          ]
+        }
+      ]
+    },
+    "Hidden Third-Ripple Current": {
+      "rule": "Duckweed-Ripple Lotus Blade (s2c-d2-duckweed-lotus-blade): Every Water art cast (once per pulse) builds 1 Ripple; every 3rd Ripple unleashes her hidden third-ripple sword arc—dealing a 0.85 c Cold strike, laying 2 Water debuff stacks (6 s), and granting 2 Water buff stacks (8 s). Taking a hit while holding a body shield (2.5 s cooldown) restores 2.5 % maximum spirit energy and answers with a 0.45 c Cold counter-current.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Hidden Third-Ripple Current count",
+          "on": "art_fired",
+          "filter": {"element": "water"},
+          "limit": {"per_pulse": 1},
+          "do": [
+            {"counter": {"id": "third_ripple", "add": 1}}
+          ]
+        },
+        {
+          "id": "eff:Hidden Third-Ripple Current strike",
+          "on": "art_fired",
+          "filter": {"element": "water"},
+          "if": [{"read": "own.counter.third_ripple", "op": ">=", "value": 3}],
+          "do": [
+            {"free_hit": {"c": 0.85, "dtype": "cold"}},
+            {"stacks": {"el": "water", "n": 2, "for": 6.0, "side": "foe"}},
+            {"stacks": {"el": "water", "n": 2, "for": 8.0, "side": "own"}},
+            {"counter": {"id": "third_ripple", "set": 0}}
+          ]
+        },
+        {
+          "id": "eff:Hidden Third-Ripple Current mirror",
+          "on": "was_hit",
+          "limit": {"cooldown": 2.5},
+          "if": [{"read": "own.body_shield_share", "op": ">", "value": 0}],
+          "do": [
+            {"gain_qi": {"share": 0.025}},
+            {"free_hit": {"c": 0.45, "dtype": "cold"}}
+          ]
+        }
+      ]
+    },
+    "Oasis Pack & Mirage Bell": {
+      "rule": "Crimson-Scarf Oasis Bronze Bell (s2c-d2-crimson-oasis-bell): Casting Hold the Sand (4 s cooldown) calls a Scorch-Sand Desert Lynx (0.38 c Fire companion every 1.5 s for 7 s), grants +15 % companion speed for 4 s, and lays 2 Fire debuff stacks (6 s). Companion hits (2 s cooldown) lay 1 Fire and 1 Earth debuff stack (6 s) and arm Answering Cut's guard counter. Blocking a hit (3 s cooldown) heals 2.5 % health and restores 2 % maximum spirit energy.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Oasis Pack & Mirage Bell call",
+          "on": "art_fired",
+          "filter": {"art_id": "hold-the-sand"},
+          "limit": {"cooldown": 4.0},
+          "do": [
+            {"summon": {"c": 0.38, "dtype": "fire", "cd": 1.5, "for": 7.0}},
+            {"mod": {"companion_speed": 15, "for": 4.0}},
+            {"stacks": {"el": "fire", "n": 2, "for": 6.0, "side": "foe"}}
+          ]
+        },
+        {
+          "id": "eff:Oasis Pack & Mirage Bell flank",
+          "on": "hit_landed",
+          "filter": {"kind": "companion"},
+          "limit": {"cooldown": 2.0},
+          "do": [
+            {"stacks": {"el": "fire", "n": 1, "for": 6.0, "side": "foe"}},
+            {"stacks": {"el": "earth", "n": 1, "for": 6.0, "side": "foe"}},
+            {"counter": {"id": "answering_guard", "set": 1}}
+          ]
+        },
+        {
+          "id": "eff:Oasis Pack & Mirage Bell cistern",
+          "on": "blocked",
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"heal": {"share": 0.025}},
+            {"gain_qi": {"share": 0.02}}
+          ]
+        }
+      ]
+    },
+    "Wreck-Oil & Three Charred Tallies": {
+      "rule": "Wreck-Oil Night-Ferry Lantern (s2c-d2-wreck-oil-ferry-lantern): When Line of Lamps hits (3 s cooldown), its sunken-jar oil flares with a 0.45 c Soul echo (building Tolls for Tolling Bell Requiem), adds 1 Ward Seal charge, and lays 1 Dark debuff stack (6 s) on the foe. Once per fight at or below 40 % health, burn a hidden ferryman tally to gain 2 Ward Seal charges, raise a 10 % body shield, and cleanse 1 curse.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Wreck-Oil & Three Charred Tallies flare",
+          "on": "hit_landed",
+          "filter": {"art_id": "line-of-lamps"},
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"free_hit": {"c": 0.45, "dtype": "soul"}},
+            {"counter": {"id": "seal", "add": 1}},
+            {"stacks": {"el": "dark", "n": 1, "for": 6.0, "side": "foe"}}
+          ]
+        },
+        {
+          "id": "eff:Wreck-Oil & Three Charred Tallies tally",
+          "on": "was_hit",
+          "limit": {"once_per_fight": true},
+          "if": [{"read": "own.hp_share", "op": "<=", "value": 0.40}],
+          "do": [
+            {"counter": {"id": "seal", "add": 2}},
+            {"shield": {"body": 0.10}},
+            {"cleanse": {"curses": 1}}
+          ]
+        }
+      ]
+    },
+    "Warm-Tuned Glacier Seven-String": {
+      "rule": "Cold-Lacquer Seven-String Snow Zither (s2c-d2-glacier-snow-zither): Song casts (2 s cooldown) lay 3 Ice debuff stacks (8 s) on the foe, restore 2.5 % health, and recover 2 % maximum spirit energy. When Plum Falls on Snow lands (3 s cooldown), immediately re-seed 5 Ice debuff stacks (8 s) so Frost Seal stays anchored and pluck a 0.55 c Soul overtone. When Plum Falls Between Notes lands (2 s cooldown), lay 2 Ice debuff stacks (8 s) and add 1 Petal counter toward Rime Lotus.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Warm-Tuned Glacier Seven-String song",
+          "on": "art_fired",
+          "filter": {"tags": ["song"]},
+          "limit": {"cooldown": 2.0},
+          "do": [
+            {"stacks": {"el": "ice", "n": 3, "for": 8.0, "side": "foe"}},
+            {"heal": {"share": 0.025}},
+            {"gain_qi": {"share": 0.02}}
+          ]
+        },
+        {
+          "id": "eff:Warm-Tuned Glacier Seven-String snow_plum",
+          "on": "hit_landed",
+          "filter": {"art_id": "plum-falls-on-snow"},
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"stacks": {"el": "ice", "n": 5, "for": 8.0, "side": "foe"}},
+            {"free_hit": {"c": 0.55, "dtype": "soul"}}
+          ]
+        },
+        {
+          "id": "eff:Warm-Tuned Glacier Seven-String between_notes",
+          "on": "hit_landed",
+          "filter": {"art_id": "plum-falls-between-notes"},
+          "limit": {"cooldown": 2.0},
+          "do": [
+            {"stacks": {"el": "ice", "n": 2, "for": 8.0, "side": "foe"}},
+            {"counter": {"id": "petal", "add": 1}}
+          ]
+        }
+      ]
+    },
+    "Corona-Rim Orchard Shard": {
+      "rule": "Blackened Bronze Eclipse Shard (s2c-d2-eclipse-bronze-shard): When Umbral Pivot Veil lands (3 s cooldown), inflict 1 Exposed stack (3.5 s, unlocking Heaven's Eye), trim 0.8 s off your longest active cooldown, and gain +8 % critical chance for 3.5 s. Taking a hit while Starlight Pivot Aegis is active (4 s cooldown) inflicts 1 Exposed stack (3 s), grants +6 % evade for 2.5 s, and raises a 4 % body shield. Critical hits (2.5 s cooldown) restore 2.5 % spirit energy and flash a 0.4 c Light corona gleam.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Corona-Rim Orchard Shard umbral",
+          "on": "hit_landed",
+          "filter": {"art_id": "umbral-pivot-veil"},
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"status": {"id": "exposed", "stacks": 1, "dur": 3.5, "side": "foe"}},
+            {"timer": {"side": "own", "which": "longest", "by": -0.8}},
+            {"mod": {"crit": 8, "for": 3.5}}
+          ]
+        },
+        {
+          "id": "eff:Corona-Rim Orchard Shard aegis",
+          "on": "was_hit",
+          "limit": {"cooldown": 4.0},
+          "if": [{"read": "own.counter.star_aegis", "op": ">=", "value": 1}],
+          "do": [
+            {"status": {"id": "exposed", "stacks": 1, "dur": 3.0, "side": "foe"}},
+            {"mod": {"evade": 6, "for": 2.5}},
+            {"shield": {"body": 0.04}}
+          ]
+        },
+        {
+          "id": "eff:Corona-Rim Orchard Shard gleam",
+          "on": "crit",
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"gain_qi": {"share": 0.025}},
+            {"free_hit": {"c": 0.40, "dtype": "light"}}
+          ]
+        }
+      ]
+    },
+    "Sparks Struck in Cold Ash": {
+      "rule": "Smelting-Terrace Rusted Marker-Blade (s2c-d2-dusk-marker-blade): Sword hits (1.5 s cooldown) strike blazing embers—laying 2 Fire debuff stacks (6 s), building 1 Heat counter, and dealing a 0.35 c Fire follow-up. Fire art casts (2.5 s cooldown) leave a sunset silhouette—adding 1 Afterimage counter toward Phantom Sword and granting +8 % critical chance for 3 s.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Sparks Struck in Cold Ash sword",
+          "on": "hit_landed",
+          "filter": {"tags": ["sword"]},
+          "limit": {"cooldown": 1.5},
+          "do": [
+            {"stacks": {"el": "fire", "n": 2, "for": 6.0, "side": "foe"}},
+            {"counter": {"id": "heat", "add": 1}},
+            {"free_hit": {"c": 0.35, "dtype": "fire"}}
+          ]
+        },
+        {
+          "id": "eff:Sparks Struck in Cold Ash fire",
+          "on": "art_fired",
+          "filter": {"element": "fire"},
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"counter": {"id": "afterimage", "add": 1}},
+            {"mod": {"crit": 8, "for": 3.0}}
+          ]
+        }
+      ]
+    },
+    "Shadow-Ledger Hairline Wax-Seal": {
+      "rule": "Golden-Ink Shadow-Ledger Brush (s2c-d2-shadow-ledger-brush): Curse casts (2.5 s cooldown) stamp a microscopic wax-seal—laying 2 Earth debuff stacks (8 s, priming Assay the Ore) and 1 Metal debuff stack (8 s) on the foe while raising a 4 % body shield. Whenever the foe casts an art (3 s cooldown), inspect the flaw to lay 1 Metal debuff stack (8 s), trim 0.4 s off your longest active cooldown, and snap a 0.3 c Force seal-mark.",
+      "source": "sprint2c:d2_heroines_w2",
+      "records": [
+        {
+          "id": "eff:Shadow-Ledger Hairline Wax-Seal stamp",
+          "on": "art_fired",
+          "filter": {"tags": ["curse"]},
+          "limit": {"cooldown": 2.5},
+          "do": [
+            {"stacks": {"el": "earth", "n": 2, "for": 8.0, "side": "foe"}},
+            {"stacks": {"el": "metal", "n": 1, "for": 8.0, "side": "foe"}},
+            {"shield": {"body": 0.04}}
+          ]
+        },
+        {
+          "id": "eff:Shadow-Ledger Hairline Wax-Seal audit",
+          "on": "foe_art_fired",
+          "limit": {"cooldown": 3.0},
+          "do": [
+            {"stacks": {"el": "metal", "n": 1, "for": 8.0, "side": "foe"}},
+            {"timer": {"side": "own", "which": "longest", "by": -0.4}},
+            {"free_hit": {"c": 0.30, "dtype": "force"}}
+          ]
+        }
+      ]
+    }
+  },
+  "l10n": {
+    "en": {
+      "items_named": {
+        "s2c-d2-celadon-steam-bowl": {
+          "name": "Cracked Celadon Steam-Bowl (Liệt Thanh Từ Oản)",
+          "lore": "A hairline-cracked celadon tea-bowl Bạch Ngưng Lộ carries to the south-ridge vent of Hàn Giao Chử three nights a month, freezing living steam plate by plate to prove that frost can shelter warmth rather than flee it."
+        },
+        "s2c-d2-bitter-pine-flute-pendant": {
+          "name": "Emerald-Tipped Pine-Flute Pendant (Thúy Chỉ Tùng Tiêu Bội)",
+          "lore": "Carved from pale pine-cone jade and stained faint emerald along its tassel by midnight bitter-pine smoke, this keepsake lets Đỗ Thanh Tiêu turn the quiet rests between flute phrases into steady furnace warmth."
+        },
+        "s2c-d2-tide-jasper-pearl-spear": {
+          "name": "Tide-Jasper Storm-Pearl Spear (Triều Dao Lôi Châu Thương)",
+          "lore": "Fitted with a storm-charged sea pearl beneath its iron-wood socket, Hạ Triều Dao's spear cracks thunder off cresting spray across all nine river bends—and carries an eighth-bend oar splinter lashed beneath the grip so no drifting raft is ever abandoned."
+        },
+        "s2c-d2-lingzhi-butterfly-gourd": {
+          "name": "Lingzhi-Dew Butterfly Gourd (Chi Lộ Thải Điệp Hồ)",
+          "lore": "A polished purple-brown medicine gourd hung beside Hứa Thải Điệp's herb apron; its stopper hides a twin-chamber vial of harmless bitter tonic for bullying enforcers and sweet mist-pollen that summons toxin-sensing spirit butterflies."
+        },
+        "s2c-d2-spirit-peach-censer": {
+          "name": "Spirit-Peach Cloister Elixir Censer (Thanh Đào Linh Lô)",
+          "lore": "Cast from evergreen bronze and seasoned with three centuries of pine resin and peach-blossom dew, Hứa Thanh Đào's cloister censer distills every spare drop of vitality back into the withered northern spirit-vein she swore to heal."
+        },
+        "s2c-d2-brook-clear-abacus": {
+          "name": "Brook-Clear Golden Abacus (Khê Thanh Kim Bàn)",
+          "lore": "A palm-sized brass-and-jade abacus slung from Kim Ngọc Khê's sash; every bright clack of its beads weighs forged spirit-jade in a heartbeat and tallies the quiet side-bids she uses to buy back village heirlooms."
+        },
+        "s2c-d2-orchid-sanctuary-bell": {
+          "name": "Jade-Orchid Sanctuary Silver Bell (Thúy Uyển Ngân Linh)",
+          "lore": "Looped beside Lâm Thúy Uyển's jade-orchid hairpin, this tiny silver bell carries no obedience-seal at all—only the mountain cadence that wild mist-leopards and emerald cranes answer by choice."
+        },
+        "s2c-d2-duckweed-lotus-blade": {
+          "name": "Duckweed-Ripple Lotus Blade (Bình Lan Liên Kiếm)",
+          "lore": "A narrow water-tempered straight blade tucked cleanly inside Liễu Bình Lan's pale-green sash; two strokes calm the strait like falling rain on lotus leaves, while the secret third ripple turns a pirate's own wake lethal."
+        },
+        "s2c-d2-crimson-oasis-bell": {
+          "name": "Crimson-Scarf Oasis Bronze Bell (Hồng Sa Lục Châu Linh)",
+          "lore": "Polished bright by Cô Yên Mạc grit and tied to Lý Hồng Sa's hip with a strip of crimson desert gauze, this bronze bell rallies her desert lynx through blinding heat-mirages and rings clear over every hidden sweet-water cistern."
+        },
+        "s2c-d2-wreck-oil-ferry-lantern": {
+          "name": "Wreck-Oil Night-Ferry Lantern (Trầm Bình Dạ Độ Đăng)",
+          "lore": "Burning oil skimmed from sunken wreck-jars below Thủy Khẩu, Ninh Dạ Đăng's tarnished bronze lantern conceals three half-burned ferryman tallies in its hollow base—reminders of every fugitive family she guided safely past winter pickets."
+        },
+        "s2c-d2-glacier-snow-zither": {
+          "name": "Cold-Lacquer Seven-String Snow Zither (Hàn Tất Tuyết Cầm)",
+          "lore": "Cold glacier lacquer shields seven frost-tempered strings on the outside, while a loosened lower soundboard talisman lets Tần Tuyết Cầm play warm southern folk ballads by midnight beside a hidden flask of spiced ginger wine."
+        },
+        "s2c-d2-eclipse-bronze-shard": {
+          "name": "Blackened Bronze Eclipse Shard (Hắc Đồng Nhật Vựng Phiến)",
+          "lore": "Scorched black during the solar halo of 1196 when Thẩm Chiếu Ảnh drank a stray thread of northern Umbral spirit energy to shield a burning ridge orchard, this sleeve-hidden bronze shard turns glare and shadow into one clean eclipse edge."
+        },
+        "s2c-d2-dusk-marker-blade": {
+          "name": "Smelting-Terrace Rusted Marker-Blade (Thiết Bi Xích Hà Kiếm)",
+          "lore": "Ground into a lean practice sword from one of Nhan Tề Phi's rusted iron war markers dumped beneath Lạc Hà's bridge, this pitted blade showers dusk sparks through falling maple leaves whenever Triệu Xích Hà drills the Seventh Stance."
+        },
+        "s2c-d2-shadow-ledger-brush": {
+          "name": "Golden-Ink Shadow-Ledger Brush (Kim Mặc Ám Sổ Bút)",
+          "lore": "A needle-fine golden-ink talisman brush Vương Kim Tri keeps tucked beside her vault sleeve; with one invisible stroke beneath a crooked broker's wax seal, every counterfeit lot marks itself before the gavel falls."
+        }
+      },
+      "combat_effects": {
+        "Celadon Steam-Seal": {
+          "name": "Celadon Steam-Seal",
+          "summary": "Needle or Seal hits (2.5 s cooldown) add 1 Frost counter, apply 2 Ice debuff stacks (8 s), and grant 2.5 % body shield. Taking a hit (3.5 s cooldown) raises a 3 % body shield and lays 2 Ice debuff stacks (6 s) on the attacker, plus 1 Heavy Breath stack (2.5 s) if the foe holds at least 6 Ice debuff stacks."
+        },
+        "Quiet Pause Between Notes": {
+          "name": "Quiet Pause Between Notes",
+          "summary": "Wood art hits while your Fifth-Month Tune Soul charge is armed spend it for a 0.65 c Soul echo, 2 Wood buff stacks (8 s), 1 Seed counter, and 2.5 % health restored. Song casts (4 s cooldown) lay 2 Wood debuff stacks (6 s), grant 2 Wood buff stacks (8 s), and heal 2 % health; burning a combat pill (once per pulse) heals 3 % health and grants 1 Seed counter plus 2 Wood buff stacks (8 s)."
+        },
+        "Typhoon Pearl-Spear Crest": {
+          "name": "Typhoon Pearl-Spear Crest",
+          "summary": "Water art hits (2 s cooldown) grant 1 Water buff stack (8 s) and 1 Storm Crest; at 3 Storm Crests, spend them to unleash a 0.75 c Lightning bolt, lay 2 Thunder debuff stacks (6 s), and add 1 Ninth Bend counter. Evading (3 s cooldown) grants 2 Water buff stacks (6 s) and 2 % spirit energy. Once per fight at or below 40 % health, gain a 12 % body shield and cleanse 1 debuff."
+        },
+        "Spirit-Butterfly Bitter Tonic": {
+          "name": "Spirit-Butterfly Bitter Tonic",
+          "summary": "Weeding Hand hits (3 s cooldown) apply 2 Wood debuff stacks (8 s) and 1 Slowed Time stack (3 s), add 1 Seed counter, and summon a spirit butterfly (0.32 c elemental strike every 1.5 s for 6 s). Healing restored (2.5 s cooldown) grants 1 Wood buff stack (8 s) and lays 1 Wood debuff stack (6 s); burning a combat pill (once per pulse) cleanses 1 debuff and grants 5 % body shield."
+        },
+        "Three-Hundred-Year Peach Sap": {
+          "name": "Three-Hundred-Year Peach Sap",
+          "summary": "Overhealing (2 s cooldown) grants 2 Wood buff stacks (10 s), restores 1.5 % maximum spirit energy, and adds 2.5 % body shield. Water casts (2.5 s cooldown) grant 2 Wood buff stacks (8 s) and lay 2 Wood debuff stacks (8 s) on the foe. On pulses where Lingzhi Spores ripens (3 s cooldown), gain 1 Wood buff stack (10 s), 1.5 % spirit energy, and -0.5 s on your longest active cooldown."
+        },
+        "Sold to the Highest Bid": {
+          "name": "Sold to the Highest Bid",
+          "summary": "Metal art hits (1.5 s cooldown) click 1 Abacus Bead and lay 1 Metal debuff stack (8 s). Firing Hammer Price with 3+ Abacus Beads spends 3 Beads to re-seed 3 Metal debuff stacks (8 s), raise a 6 % body shield, and grant +15 % critical chance and +100 penetration for 4 s. Critical hits (2.5 s cooldown) apply 1 Exposed stack (2.5 s) and restore 2 % spirit energy."
+        },
+        "Uncollared Mist-Leopard Bell": {
+          "name": "Uncollared Mist-Leopard Bell",
+          "summary": "At fight start, summon an uncollared Mist-Leopard (0.42 c physical companion every 1.6 s for 12 s). Evading (2 s cooldown) grants 1 Wood buff stack (8 s), +15 % companion speed for 3 s, and a 0.45 c physical flank strike. Companion casts (6 s cooldown) call a 0.45 c Mist-Leopard for 8 s (1.5 s interval) and grant 2 Wood buff stacks (8 s)."
+        },
+        "Hidden Third-Ripple Current": {
+          "name": "Hidden Third-Ripple Current",
+          "summary": "Water art casts (once per pulse) build 1 Ripple; every 3rd Ripple unleashes a 0.85 c Cold sword arc, lays 2 Water debuff stacks (6 s), and grants 2 Water buff stacks (8 s). Taking a hit while holding a body shield (2.5 s cooldown) restores 2.5 % spirit energy and returns a 0.45 c Cold counter-current."
+        },
+        "Oasis Pack & Mirage Bell": {
+          "name": "Oasis Pack & Mirage Bell",
+          "summary": "Casting Hold the Sand (4 s cooldown) summons a Scorch-Sand Lynx (0.38 c Fire companion every 1.5 s for 7 s), grants +15 % companion speed for 4 s, and applies 2 Fire debuff stacks (6 s). Companion hits (2 s cooldown) lay 1 Fire and 1 Earth debuff stack (6 s) and arm Answering Cut's guard counter. Blocking (3 s cooldown) heals 2.5 % health and restores 2 % spirit energy."
+        },
+        "Wreck-Oil & Three Charred Tallies": {
+          "name": "Wreck-Oil & Three Charred Tallies",
+          "summary": "Line of Lamps hits (3 s cooldown) flare with a 0.45 c Soul echo (feeding Tolling Bell Requiem), add 1 Ward Seal charge, and lay 1 Dark debuff stack (6 s). Once per fight at or below 40 % health, gain 2 Ward Seal charges, a 10 % body shield, and cleanse 1 curse."
+        },
+        "Warm-Tuned Glacier Seven-String": {
+          "name": "Warm-Tuned Glacier Seven-String",
+          "summary": "Song casts (2 s cooldown) lay 3 Ice debuff stacks (8 s), heal 2.5 % health, and restore 2 % spirit energy. Plum Falls on Snow hits (3 s cooldown) re-seed 5 Ice debuff stacks (8 s) and trigger a 0.55 c Soul overtone. Plum Falls Between Notes hits (2 s cooldown) lay 2 Ice debuff stacks (8 s) and add 1 Petal counter."
+        },
+        "Corona-Rim Orchard Shard": {
+          "name": "Corona-Rim Orchard Shard",
+          "summary": "Umbral Pivot Veil hits (3 s cooldown) inflict 1 Exposed stack (3.5 s), cut 0.8 s off your longest active cooldown, and grant +8 % critical chance for 3.5 s. Taking a hit while Starlight Pivot Aegis is active (4 s cooldown) inflicts 1 Exposed stack (3 s), grants +6 % evade for 2.5 s, and adds 4 % body shield. Critical hits (2.5 s cooldown) restore 2.5 % spirit energy and flash a 0.4 c Light strike."
+        },
+        "Sparks Struck in Cold Ash": {
+          "name": "Sparks Struck in Cold Ash",
+          "summary": "Sword hits (1.5 s cooldown) lay 2 Fire debuff stacks (6 s), add 1 Heat counter, and deal a 0.35 c Fire ember strike. Fire casts (2.5 s cooldown) add 1 Afterimage counter and grant +8 % critical chance for 3 s."
+        },
+        "Shadow-Ledger Hairline Wax-Seal": {
+          "name": "Shadow-Ledger Hairline Wax-Seal",
+          "summary": "Curse casts (2.5 s cooldown) lay 2 Earth debuff stacks (8 s, priming Assay the Ore) and 1 Metal debuff stack (8 s), plus a 4 % body shield. When the foe casts an art (3 s cooldown), apply 1 Metal debuff stack (8 s), cut 0.4 s off your longest active cooldown, and deal a 0.3 c Force seal-snap."
+        }
+      }
+    },
+    "vi": {
+      "items_named": {
+        "s2c-d2-celadon-steam-bowl": {
+          "name": "Liệt Thanh Từ Oản",
+          "lore": "Chiếc chén trà sứ thanh rạn chân chim mà Bạch Ngưng Lộ mang lên khe hơi ấm phía nam Hàn Giao Chử ba đêm mỗi tháng, đóng băng từng lớp hơi nước sống để chứng minh sương giá có thể bọc giữ hơi ấm chứ không chỉ trốn chạy nó."
+        },
+        "s2c-d2-bitter-pine-flute-pendant": {
+          "name": "Thúy Chỉ Tùng Tiêu Bội",
+          "lore": "Chạm từ ngọc quả thông xanh nhạt, tua rủ nhuốm sắc biếc mờ bởi khói lá thông đắng lúc nửa đêm, chiếc ngọc bội giúp Đỗ Thanh Tiêu biến những khoảng lặng giữa tiếng tiêu thành hơi ấm dịu dàng giữ lửa lò đan."
+        },
+        "s2c-d2-tide-jasper-pearl-spear": {
+          "name": "Triều Dao Lôi Châu Thương",
+          "lore": "Khảm hạt hải châu tụ lôi ngay dưới cổ thương gỗ thiết, ngọn thương của Hạ Triều Dao rạch sấm giữa đầu sóng khắp chín khúc sông—dưới tay cầm vẫn buộc mảnh mái chèo khúc sông thứ tám để không bao giờ bỏ mặc chiếc bè trôi nào trong bão."
+        },
+        "s2c-d2-lingzhi-butterfly-gourd": {
+          "name": "Chi Lộ Thải Điệp Hồ",
+          "lore": "Bình hồ lô thuốc màu nâu tím đánh bóng treo bên tạp dề thảo dược của Hứa Thải Điệp; dưới nút bình giấu hai ngăn chứa thuốc đắng trị kẻ cậy thế và phấn sương ngọt gọi đàn linh điệp dò độc."
+        },
+        "s2c-d2-spirit-peach-censer": {
+          "name": "Thanh Đào Linh Lô",
+          "lore": "Đúc từ đồng xanh tẩm nhựa thông và sương hoa đào suốt ba trăm năm, chiếc đan lô ở Thanh Đào Am của Hứa Thanh Đào chắt lọc từng giọt sinh cơ dư thừa để nuôi hồi linh mạch phương bắc nàng từng lập thệ cứu chữa."
+        },
+        "s2c-d2-brook-clear-abacus": {
+          "name": "Khê Thanh Kim Bàn",
+          "lore": "Chiếc bàn tính đồng ngọc vừa lòng bàn tay đeo bên đai lưng của Kim Ngọc Khê; mỗi tiếng hạt gẩy trong trẻo vừa nhận ra linh ngọc giả trong chớp mắt vừa ghi sổ những phiên đấu giá thầm lặng chuộc lại gia bảo cho dân làng."
+        },
+        "s2c-d2-orchid-sanctuary-bell": {
+          "name": "Thúy Uyển Ngân Linh",
+          "lore": "Đeo cạnh trâm ngọc lan của Lâm Thúy Uyển, chiếc chuông bạc nhỏ không khắc bất kỳ ấn chế ngự nào—chỉ vang lên nhịp núi non mà báo sương và hạc biếc tự nguyện đáp lời."
+        },
+        "s2c-d2-duckweed-lotus-blade": {
+          "name": "Bình Lan Liên Kiếm",
+          "lore": "Thanh đoản kiếm thủy luyện mảnh mai giấu kín trong dải lụa xanh nhạt của Liễu Bình Lan; hai nhịp đầu êm như mưa rơi lá sen, còn làn sóng thứ ba giấu kín lại mượn chính dư ba của kẻ xâm phạm để đoạt mệnh."
+        },
+        "s2c-d2-crimson-oasis-bell": {
+          "name": "Hồng Sa Lục Châu Linh",
+          "lore": "Đánh bóng bởi cát gió Cô Yên Mạc và buộc bên hông Lý Hồng Sa bằng dải lụa đỏ thắm, chiếc chuông đồng gọi linh miêu sa mạc lao xuyên ảo ảnh nắng gắt và dẫn lối về những giếng nước ngọt ẩn dưới cồn cát."
+        },
+        "s2c-d2-wreck-oil-ferry-lantern": {
+          "name": "Trầm Bình Dạ Độ Đăng",
+          "lore": "Đốt thứ dầu vớt từ hũ tàu đắm dưới đáy Thủy Khẩu, chiếc đèn đồng cũ của Ninh Dạ Đăng giấu dưới đế ba thẻ đò cháy dở—kỷ vật của những gia đình nàng từng lặng lẽ đưa qua bến sông mùa đông."
+        },
+        "s2c-d2-glacier-snow-zither": {
+          "name": "Hàn Tất Tuyết Cầm",
+          "lore": "Lớp sơn băng lạnh bọc ngoài bảy dây đàn rèn tuyết, còn lá bùa nới lỏng dưới đáy hộp đàn cho phép Tần Tuyết Cầm gảy những khúc dân ca phương nam ấm áp lúc nửa đêm bên bầu rượu gừng giấu kín."
+        },
+        "s2c-d2-eclipse-bronze-shard": {
+          "name": "Hắc Đồng Nhật Vựng Phiến",
+          "lore": "Mảnh đồng cháy sạm từ trận nhật vựng năm 1196 khi Thẩm Chiếu Ảnh hút lấy một tia u khí phương bắc để che chắn vườn cây đang cháy dưới triền núi; giấu trong tay áo, mảnh đồng hòa ánh chói và bóng tối thành một lưỡi nhật thực sắc lạnh."
+        },
+        "s2c-d2-dusk-marker-blade": {
+          "name": "Thiết Bi Xích Hà Kiếm",
+          "lore": "Mài thành thanh kiếm luyện mảnh từ một tấm bia sắt gỉ của Nhan Tề Phi bị bỏ dưới chân cầu Lạc Hà, lưỡi sắt rỗ vẩy đầy hoa lửa hoàng hôn qua từng chiếc lá phong rơi mỗi lần Triệu Xích Hà tập thức Thất Hà Kiếm."
+        },
+        "s2c-d2-shadow-ledger-brush": {
+          "name": "Kim Mặc Ám Sổ Bút",
+          "lore": "Cây bút vẽ phù mực vàng mảnh như sợi tóc Vương Kim Tri luôn giấu bên cổ tay áo kho báu; chỉ một nét ấn ẩn dưới dấu sáp của kẻ buôn gian, mọi món khoáng giả đều tự lộ vết trước khi búa đấu giá gõ xuống."
+        }
+      },
+      "combat_effects": {
+        "Celadon Steam-Seal": {
+          "name": "Thanh Từ Ngưng Sương",
+          "summary": "Đòn Châm hoặc Ấn đánh trúng (hồi chiêu 2,5 giây) cộng 1 điểm Hàn Sương, đặt 2 cộng dồn bất lợi Băng trong 8 giây lên địch và tạo 2,5% hộ thuẫn thể xác. Khi bị đánh trúng (hồi chiêu 3,5 giây), ngưng hơi nóng thành 3% hộ thuẫn thể xác và đặt 2 cộng dồn bất lợi Băng trong 6 giây lên kẻ công kích; nếu địch đã có từ 6 cộng dồn Băng trở lên, kèm thêm 1 cộng dồn Khí Trệ trong 2,5 giây."
+        },
+        "Quiet Pause Between Notes": {
+          "name": "Khoảng Lặng Tiếng Tiêu",
+          "summary": "Khi chiêu hệ Mộc đánh trúng lúc âm kiếm Thần Hồn của Khúc Tháng Năm đang nạp, giải phóng dư âm Thần Hồn 0,65 hệ số, nhận 2 cộng dồn tăng ích Mộc trong 8 giây, thêm 1 Hạt Giống và hồi 2,5% khí huyết tối đa. Thi triển chiêu Âm Luật (hồi chiêu 4 giây) đặt 2 bất lợi Mộc trong 6 giây, nhận 2 tăng ích Mộc trong 8 giây và hồi 2% khí huyết; đốt đan dược chiến đấu (mỗi nhịp một lần) hồi 3% khí huyết, thêm 1 Hạt Giống và 2 tăng ích Mộc trong 8 giây."
+        },
+        "Typhoon Pearl-Spear Crest": {
+          "name": "Triều Lôi Phá Lãng",
+          "summary": "Chiêu hệ Thủy đánh trúng (hồi chiêu 2 giây) nhận 1 cộng dồn tăng ích Thủy trong 8 giây và tích 1 Đỉnh Bão; đủ 3 Đỉnh Bão sẽ tiêu hao để giáng tia Lôi 0,75 hệ số, đặt 2 bất lợi Lôi trong 6 giây và cộng 1 điểm Cửu Khúc. Khi né đòn (hồi chiêu 3 giây), nhận 2 tăng ích Thủy trong 6 giây và hồi 2% linh lực tối đa. Một lần mỗi trận khi khí huyết còn từ 40% trở xuống, dựng 12% hộ thuẫn thể xác và thanh tẩy 1 bất lợi."
+        },
+        "Spirit-Butterfly Bitter Tonic": {
+          "name": "Linh Điệp Khổ Dược",
+          "summary": "Khi Nhổ Cỏ Độc đánh trúng (hồi chiêu 3 giây), đặt 2 cộng dồn bất lợi Mộc trong 8 giây và 1 Chậm Nhịp trong 3 giây lên địch, cộng 1 Hạt Giống và triệu hồi linh điệp (đòn ngũ hành 0,32 hệ số mỗi 1,5 giây trong 6 giây). Khi hồi khí huyết (hồi chiêu 2,5 giây), nhận 1 tăng ích Mộc trong 8 giây và đặt 1 bất lợi Mộc trong 6 giây; đốt đan dược chiến đấu (mỗi nhịp một lần) thanh tẩy 1 bất lợi và dựng 5% hộ thuẫn thể xác."
+        },
+        "Three-Hundred-Year Peach Sap": {
+          "name": "Nhựa Đào Ba Trăm Năm",
+          "summary": "Hồi khí huyết tràn (hồi chiêu 2 giây) ban 2 cộng dồn tăng ích Mộc trong 10 giây, hồi 1,5% linh lực tối đa và tạo 2,5% hộ thuẫn thể xác. Thi triển chiêu hệ Thủy (hồi chiêu 2,5 giây) nhận 2 tăng ích Mộc trong 8 giây và đặt 2 bất lợi Mộc trong 8 giây lên địch. Vào nhịp bào tử Linh Chi chín rộ (hồi chiêu 3 giây), nhận 1 tăng ích Mộc trong 10 giây, hồi 1,5% linh lực và giảm 0,5 giây hồi chiêu dài nhất của bản thân."
+        },
+        "Sold to the Highest Bid": {
+          "name": "Chốt Giá Hạt Vàng",
+          "summary": "Chiêu hệ Kim đánh trúng (hồi chiêu 1,5 giây) gẩy 1 Hạt Bàn Tính và đặt thêm 1 bất lợi Kim trong 8 giây lên địch. Khi gõ Búa Định Giá với từ 3 Hạt Bàn Tính trở lên, tiêu hao 3 Hạt để gieo lại 3 bất lợi Kim trong 8 giây, dựng 6% hộ thuẫn thể xác và nhận +15% tỷ lệ chí mạng cùng +100 xuyên kháng trong 4 giây. Đòn chí mạng (hồi chiêu 2,5 giây) gây 1 Phơi Bày trong 2,5 giây và hồi 2% linh lực tối đa."
+        },
+        "Uncollared Mist-Leopard Bell": {
+          "name": "Ngân Linh Giải Ấn",
+          "summary": "Đầu trận triệu hồi một con Báo Sương không vòng cổ (linh thú vật lý 0,42 hệ số mỗi 1,6 giây trong 12 giây). Khi né đòn (hồi chiêu 2 giây), nhận 1 tăng ích Mộc trong 8 giây, +15% tốc độ linh thú trong 3 giây và giáng một đòn tập kích vật lý 0,45 hệ số. Khi thi triển chiêu Linh Thú (hồi chiêu 6 giây), gọi tiếp Báo Sương 0,45 hệ số trong 8 giây (nhịp 1,5 giây) và nhận 2 tăng ích Mộc trong 8 giây."
+        },
+        "Hidden Third-Ripple Current": {
+          "name": "Ám Lưu Tam Ba",
+          "summary": "Mỗi lần thi triển chiêu hệ Thủy (mỗi nhịp một lần) tích 1 Làn Sóng; cứ đủ 3 Làn Sóng sẽ phát động kiếm quang Băng 0,85 hệ số, đặt 2 bất lợi Thủy trong 6 giây lên địch và nhận 2 tăng ích Thủy trong 8 giây. Khi bị đánh trúng lúc đang có hộ thuẫn thể xác (hồi chiêu 2,5 giây), hồi 2,5% linh lực tối đa và phản kích bằng luồng nước ngược hệ Băng 0,45 hệ số."
+        },
+        "Oasis Pack & Mirage Bell": {
+          "name": "Chuông Đàn Ốc Đảo",
+          "summary": "Thi triển Trấn Sa (hồi chiêu 4 giây) triệu hồi Linh Miêu Cát Lửa (linh thú hệ Hỏa 0,38 hệ số mỗi 1,5 giây trong 7 giây), tăng +15% tốc độ linh thú trong 4 giây và đặt 2 bất lợi Hỏa trong 6 giây. Đòn đánh của linh thú (hồi chiêu 2 giây) đặt 1 bất lợi Hỏa cùng 1 bất lợi Thổ trong 6 giây và nạp sẵn thế phản đòn cho Đao Đáp Trả. Khi đỡ đòn (hồi chiêu 3 giây), hồi 2,5% khí huyết và 2% linh lực tối đa."
+        },
+        "Wreck-Oil & Three Charred Tallies": {
+          "name": "Dầu Trầm Ba Thẻ Đò",
+          "summary": "Khi Hàng Đèn Bến Đêm đánh trúng (hồi chiêu 3 giây), ánh dầu bùng lên một dư âm Thần Hồn 0,45 hệ số (tích Tiếng Chuông cho Khúc Chuông Đưa Tiễn), thêm 1 Ấn Đèn Hộ và đặt 1 bất lợi Ám trong 6 giây lên địch. Một lần mỗi trận khi khí huyết còn từ 40% trở xuống, đốt thẻ đò nhận 2 Ấn Đèn Hộ, dựng 10% hộ thuẫn thể xác và giải 1 lời nguyền."
+        },
+        "Warm-Tuned Glacier Seven-String": {
+          "name": "Thất Huyền Ấm Dưới Băng",
+          "summary": "Thi triển chiêu Âm Luật (hồi chiêu 2 giây) đặt 3 bất lợi Băng trong 8 giây lên địch, hồi 2,5% khí huyết và 2% linh lực tối đa. Khi Mai Rơi Trên Tuyết đánh trúng (hồi chiêu 3 giây), gieo lại ngay 5 bất lợi Băng trong 8 giây để giữ vững Băng Phong và rung một dư âm Thần Hồn 0,55 hệ số. Khi Mai Rơi Giữa Nhịp Đàn đánh trúng (hồi chiêu 2 giây), đặt 2 bất lợi Băng trong 8 giây và cộng 1 Cánh Hoa cho Liên Hoa Băng."
+        },
+        "Corona-Rim Orchard Shard": {
+          "name": "Mảnh Đồng Nhật Thực",
+          "summary": "Khi U Xu Ảnh Màn đánh trúng (hồi chiêu 3 giây), gây 1 Phơi Bày trong 3,5 giây (kích hoạt Thiên Nhãn), giảm 0,8 giây hồi chiêu dài nhất và tăng +8% tỷ lệ chí mạng trong 3,5 giây. Khi bị đánh trúng lúc Tinh Quang Xu Thuẫn đang bật (hồi chiêu 4 giây), gây 1 Phơi Bày trong 3 giây, tăng +6% né tránh trong 2,5 giây và tạo 4% hộ thuẫn thể xác. Đòn chí mạng (hồi chiêu 2,5 giây) hồi 2,5% linh lực tối đa và lóe một tia Quang 0,4 hệ số."
+        },
+        "Sparks Struck in Cold Ash": {
+          "name": "Tàn Tro Bật Lửa",
+          "summary": "Đòn Kiếm đánh trúng (hồi chiêu 1,5 giây) đặt 2 bất lợi Hỏa trong 6 giây lên địch, cộng 1 Hỏa Nhiệt và giáng thêm tia lửa Hỏa 0,35 hệ số. Thi triển chiêu hệ Hỏa (hồi chiêu 2,5 giây) để lại 1 Dư Ảnh cho Ảo Ảnh Kiếm và tăng +8% tỷ lệ chí mạng trong 3 giây."
+        },
+        "Shadow-Ledger Hairline Wax-Seal": {
+          "name": "Tế Văn Ám Sổ Ấn",
+          "summary": "Thi triển chiêu Nguyền (hồi chiêu 2,5 giây) đóng dấu sáp đặt 2 bất lợi Thổ trong 8 giây (kích hoạt Thẩm Khoáng) cùng 1 bất lợi Kim trong 8 giây lên địch và dựng 4% hộ thuẫn thể xác. Khi địch thi triển chiêu thức (hồi chiêu 3 giây), đặt 1 bất lợi Kim trong 8 giây, giảm 0,4 giây hồi chiêu dài nhất và giáng một đòn ấn Lực 0,3 hệ số."
+        }
+      }
+    },
+    "zh_CN": {
+      "items_named": {
+        "s2c-d2-celadon-steam-bowl": {
+          "name": "裂青瓷碗",
+          "lore": "白凝露每月三夜携至寒蛟渚南岭热隙的冰裂青瓷茶碗，她借它层层凝冻活蒸气，暗中求证寒霜亦可封护暖意，而非一味避温。"
+        },
+        "s2c-d2-bitter-pine-flute-pendant": {
+          "name": "翠指松箫佩",
+          "lore": "以青松果玉雕成、穗梢染有午夜苦松烟微翠的佩饰，助杜清箫将箫声间的静歇化作温和炉火，稳住沸腾药汁。"
+        },
+        "s2c-d2-tide-jasper-pearl-spear": {
+          "name": "潮瑶雷珠枪",
+          "lore": "枪缨下嵌有一枚聚雷海珠，夏潮瑶持之破浪九曲、笑斩飓风；枪柄缠有一截第八曲旧桨木片，铭记她绝不遗弃漂筏的誓言。"
+        },
+        "s2c-d2-lingzhi-butterfly-gourd": {
+          "name": "芝露采蝶葫",
+          "lore": "悬于许采蝶药裙侧畔的紫褐灵药葫芦，塞底暗分两格：一格盛着专换给傲慢执事的清苦药汁，一格贮着能唤来寻毒灵蝶的雾谷花露。"
+        },
+        "s2c-d2-spirit-peach-censer": {
+          "name": "青桃灵炉",
+          "lore": "以常青古铜铸就、经三百年松脂与桃花露温养的丹炉，许青桃借它将每一丝盈余生机反哺给北境那条她立誓救活的枯伤灵脉。"
+        },
+        "s2c-d2-brook-clear-abacus": {
+          "name": "溪清金盘",
+          "lore": "悬在金玉溪腰间的掌心铜玉算盘，珠落清响，一念可辨赝玉真伪，也暗暗记下她为乡民暗中拍回祖传旧物的每一笔账。"
+        },
+        "s2c-d2-orchid-sanctuary-bell": {
+          "name": "翠婉银铃",
+          "lore": "系于林翠婉翠兰玉簪旁的细小银铃，其上未刻丝毫御兽禁制，只余令雾豹与翠鹤甘心相随的山岚清音。"
+        },
+        "s2c-d2-duckweed-lotus-blade": {
+          "name": "萍澜莲剑",
+          "lore": "藏于柳萍澜浅绿腰带中的细长水淬直剑，前两势静如雨落荷面，唯独暗藏的第三重逆澜借敌之势骤然致命。"
+        },
+        "s2c-d2-crimson-oasis-bell": {
+          "name": "红纱绿洲铃",
+          "lore": "经孤烟漠风沙磨得锃亮、以红纱系于李红纱腰间的青铜驭兽铃，一摇可唤沙猞猁穿热浪突袭，亦为迷途商队指引暗藏的甘泉井口。"
+        },
+        "s2c-d2-wreck-oil-ferry-lantern": {
+          "name": "沉瓶夜渡灯",
+          "lore": "灯油撇自水口沉船旧坛，宁夜灯这盏斑驳青铜灯的空心底座中藏着三枚烧焦半截的渡工筹牌，铭记着寒冬封江时被她护送过河的逃难人家。"
+        },
+        "s2c-d2-glacier-snow-zither": {
+          "name": "寒漆雪琴",
+          "lore": "外覆冰川寒漆、内绷七根霜弦，秦雪琴常于风雪封关之夜悄松底板镇寒符，伴着暗藏的姜酒轻弹母亲留下的暖调南乡歌谣。"
+        },
+        "s2c-d2-eclipse-bronze-shard": {
+          "name": "黑铜日晕片",
+          "lore": "一一九六年日晕时沈照影暗引北方幽气护住山下火园而焦黑的青铜残片，藏于袖中，令炽光与幽影交融为一刃日蚀锋芒。"
+        },
+        "s2c-d2-dusk-marker-blade": {
+          "name": "铁碑赤霞剑",
+          "lore": "以落霞桥下弃置的颜齐飞锈蚀战碑铁坯磨就的练剑，每逢赵赤霞在旧炼台斩落红枫习练第七式时，斑驳剑锋便迸出赤霞火星。"
+        },
+        "s2c-d2-shadow-ledger-brush": {
+          "name": "金墨暗簿笔",
+          "lore": "王金知常藏于库房袖侧的毫末金墨符笔，只需在奸商蜡封下轻点一笔暗纹，所有掺假灵矿便会在落槌前自露破绽。"
+        }
+      },
+      "combat_effects": {
+        "Celadon Steam-Seal": {
+          "name": "青瓷凝霜",
+          "summary": "针类或印类招式命中时（2.5秒冷却），增加1点寒霜计数、施加2层持续8秒的冰系减益并获得2.5%肉身护盾。受击时（3.5秒冷却），凝热成霜获得3%肉身护盾并对攻击者施加2层持续6秒的冰系减益；若目标已有至少6层冰系减益，额外施加1层持续2.5秒的气滞。"
+        },
+        "Quiet Pause Between Notes": {
+          "name": "曲间静歇",
+          "summary": "当五月曲的魂音蓄势就绪时，木系招式命中会消耗该蓄势，追加一道0.65倍率魂系余音，获得2层持续8秒的木系增益、1点种子计数并回复2.5%最大气血。施展乐律招式时（4秒冷却），施加2层持续6秒的木系减益、获得2层持续8秒的木系增益并回复2%气血；燃用战丹时（每脉一次），回复3%气血并获得1点种子计数与2层持续8秒的木系增益。"
+        },
+        "Typhoon Pearl-Spear Crest": {
+          "name": "飓珠雷峰",
+          "summary": "水系招式命中时（2秒冷却），获得1层持续8秒的水系增益并积攒1层风暴峰；满3层时消耗并释放0.75倍率雷系电弧，施加2层持续6秒的雷系减益并增加1点九曲计数。闪避时（3秒冷却），获得2层持续6秒的水系增益并回复2%最大灵力。每场战斗一次，气血降至40%及以下时，获得12%肉身护盾并净化1层减益。"
+        },
+        "Spirit-Butterfly Bitter Tonic": {
+          "name": "灵蝶苦药",
+          "summary": "除芜手命中时（3秒冷却），对敌人施加2层持续8秒的木系减益与1层持续3秒的迟滞，增加1点种子计数并召唤一只灵蝶同伴（持续6秒，每1.5秒发动0.32倍率五行攻击）。回复气血时（2.5秒冷却），获得1层持续8秒的木系增益并施加1层持续6秒的木系减益；燃用战丹时（每脉一次），净化1层减益并获得5%肉身护盾。"
+        },
+        "Three-Hundred-Year Peach Sap": {
+          "name": "三百年桃汁",
+          "summary": "过量治疗时（2秒冷却），获得2层持续10秒的木系增益、回复1.5%最大灵力并获得2.5%肉身护盾。施展水系招式时（2.5秒冷却），获得2层持续8秒的木系增益并施加2层持续8秒的木系减益。灵芝孢子成熟的脉动中（3秒冷却），获得1层持续10秒的木系增益、回复1.5%灵力并使自身最长冷却缩短0.5秒。"
+        },
+        "Sold to the Highest Bid": {
+          "name": "落槌定珍",
+          "summary": "金系招式命中时（1.5秒冷却），拨动1枚算珠并施加1层持续8秒的金系减益。施展落槌定音且拥有至少3枚算珠时，消耗3枚算珠为目标补种3层持续8秒的金系减益、获得6%肉身护盾，并在4秒内获得+15%暴击率与+100穿透。暴击时（2.5秒冷却），施加1层持续2.5秒的破绽并回复2%最大灵力。"
+        },
+        "Uncollared Mist-Leopard Bell": {
+          "name": "解印雾豹铃",
+          "summary": "开战时召唤一只无禁制雾豹同伴（持续12秒，每1.6秒发动0.42倍率物理攻击）。闪避时（2秒冷却），获得1层持续8秒的木系增益、3秒内+15%同伴攻速并追加一道0.45倍率物理侧击。施展同伴招式时（6秒冷却），续唤雾豹（持续8秒，每1.5秒发动0.45倍率物理攻击）并获得2层持续8秒的木系增益。"
+        },
+        "Hidden Third-Ripple Current": {
+          "name": "暗流三澜",
+          "summary": "每次施展水系招式（每脉一次）积攒1层涟漪；每满3层释放一道0.85倍率寒冰剑弧，施加2层持续6秒的水系减益并获得2层持续8秒的水系增益。持有肉身护盾时受击（2.5秒冷却），回复2.5%最大灵力并反击一道0.45倍率寒冰逆流。"
+        },
+        "Oasis Pack & Mirage Bell": {
+          "name": "绿洲群兽铃",
+          "summary": "施展镇沙时（4秒冷却），召唤灼沙猞猁同伴（持续7秒，每1.5秒发动0.38倍率火系攻击），4秒内获得+15%同伴攻速并施加2层持续6秒的火系减益。同伴命中时（2秒冷却），施加1层火系与1层土系减益（各6秒）并装填应手斩的反击架势。格挡时（3秒冷却），回复2.5%气血与2%最大灵力。"
+        },
+        "Wreck-Oil & Three Charred Tallies": {
+          "name": "沉油三渡筹",
+          "summary": "夜灯成列命中时（3秒冷却），灯焰迸发一道0.45倍率魂系余波（为挽钟曲积攒钟声），增加1层灯印并施加1层持续6秒的暗系减益。每场战斗一次，气血降至40%及以下时，燃筹获得2层灯印、10%肉身护盾并净化1个诅咒。"
+        },
+        "Warm-Tuned Glacier Seven-String": {
+          "name": "寒漆暖弦",
+          "summary": "施展乐律招式时（2秒冷却），施加3层持续8秒的冰系减益、回复2.5%气血与2%最大灵力。梅落雪上命中时（3秒冷却），立即补种5层持续8秒的冰系减益以稳住冰封，并拨出一道0.55倍率魂系泛音。梅落音间命中时（2秒冷却），施加2层持续8秒的冰系减益并增加1点花瓣计数。"
+        },
+        "Corona-Rim Orchard Shard": {
+          "name": "日晕残铜",
+          "summary": "幽枢影幕命中时（3秒冷却），施加1层持续3.5秒的破绽（激活天眼），使自身最长冷却缩短0.8秒并在3.5秒内获得+8%暴击率。星光枢盾生效期间受击时（4秒冷却），施加1层持续3秒的破绽、2.5秒内获得+6%闪避与4%肉身护盾。暴击时（2.5秒冷却），回复2.5%最大灵力并闪击一道0.4倍率光系辉芒。"
+        },
+        "Sparks Struck in Cold Ash": {
+          "name": "冷灰迸火",
+          "summary": "剑类命中时（1.5秒冷却），施加2层持续6秒的火系减益、增加1点炽热计数并追加一道0.35倍率火系余烬。施展火系招式时（2.5秒冷却），增加1点残影计数并在3秒内获得+8%暴击率。"
+        },
+        "Shadow-Ledger Hairline Wax-Seal": {
+          "name": "暗簿细蜡印",
+          "summary": "施展诅咒招式时（2.5秒冷却），施加2层持续8秒的土系减益（触发鉴矿增效）与1层持续8秒的金系减益，并获得4%肉身护盾。敌人施展招式时（3秒冷却），施加1层持续8秒的金系减益、使自身最长冷却缩短0.4秒并发动一道0.3倍率力系印击。"
+        }
+      }
+    }
+  },
+  "cast_attachments": [
+    {
+      "cast_id": "bach_ngung_lo",
+      "item_id": "s2c-d2-celadon-steam-bowl",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-1 bang cham with her secret south-ridge Cracked Celadon Steam-Bowl while preserving her Sprint 2A Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "do_thanh_tieu",
+      "item_id": "s2c-d2-bitter-pine-flute-pendant",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Replaces generic grade-1 thuy ngoc_boi with her signature Emerald-Tipped Pine-Flute Pendant while keeping her gourd so her active damaging art bar stays complete."
+    },
+    {
+      "cast_id": "ha_trieu_dao",
+      "item_id": "s2c-d2-tide-jasper-pearl-spear",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-3 loi loi_truong with her iconic lightning-edged Tide-Jasper Storm-Pearl Spear, waking up both her loi variant root and Rising Tide Water buffs."
+    },
+    {
+      "cast_id": "hua_thai_diep",
+      "item_id": "s2c-d2-lingzhi-butterfly-gourd",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-2 moc ho_lo with her bespoke Lingzhi-Dew Butterfly Gourd celebrating her spirit butterflies and sick-house bitter-tonic wit."
+    },
+    {
+      "cast_id": "hua_thanh_dao",
+      "item_id": "s2c-d2-spirit-peach-censer",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces bare generic grade-4 moc huong_lo on a Nascent Soul Grand Alchemist Heroine with her Spirit-Peach Cloister Elixir Censer, feeding her Wood-buff renewal and Water Begets Wood keystone."
+    },
+    {
+      "cast_id": "kim_ngoc_khe",
+      "item_id": "s2c-d2-brook-clear-abacus",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-2 kim keo_cat with her iconic Brook-Clear Golden Abacus (ban_tinh artisan base), diverging her auctioneer silhouette cleanly from Vương Kim Tri."
+    },
+    {
+      "cast_id": "lam_thuy_uyen",
+      "item_id": "s2c-d2-orchid-sanctuary-bell",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-3 moc chuong with her Jade-Orchid Sanctuary Silver Bell, giving the Spirit Beast Sovereign an active uncollared Mist-Leopard companion while preserving her Sprint 2A Simmer-Lid Wood Ward."
+    },
+    {
+      "cast_id": "lieu_binh_lan",
+      "item_id": "s2c-d2-duckweed-lotus-blade",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-2 thuy phi_kiem with her sash-concealed Duckweed-Ripple Lotus Blade, realizing her secret third-ripple counter-current sword stance."
+    },
+    {
+      "cast_id": "ly_hong_sa",
+      "item_id": "s2c-d2-crimson-oasis-bell",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-2 hoa chuong with her Crimson-Scarf Oasis Bronze Bell, calling her desert lynx and bridging companion flanks into Answering Cut while preserving Sprint 2A White-Sail Wind-Veil."
+    },
+    {
+      "cast_id": "ninh_da_dang",
+      "item_id": "s2c-d2-wreck-oil-ferry-lantern",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-1 am dang with her Tarnished Wreck-Oil Night-Ferry Lantern, feeding Soul hits into Tolling Bell Requiem and honoring her three charred ferryman tallies while preserving Sprint 2A Hundred-Bell Eaves."
+    },
+    {
+      "cast_id": "tan_tuyet_cam",
+      "item_id": "s2c-d2-glacier-snow-zither",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-3 bang cam with her Cold-Lacquer Seven-String Snow Zither, feeding Ice stacks from Song arts and re-seeding Frost Seal after Plum Falls on Snow while preserving Sprint 2A Pear-Blossom Frost Veil."
+    },
+    {
+      "cast_id": "tham_chieu_anh",
+      "item_id": "s2c-d2-eclipse-bronze-shard",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Replaces generic grade-1 kim ngoc_boi with her secret Blackened Bronze Eclipse Shard, providing reliable Exposed application to finally unlock her Heaven's Eye keystone while preserving Sprint 2A Sun-Stele Sanctuary Shield."
+    },
+    {
+      "cast_id": "trieu_xich_ha",
+      "item_id": "s2c-d2-dusk-marker-blade",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-1 hoa phi_kiem with Nhan Tề Phi's Smelting-Terrace Rusted Marker-Blade, fusing her Fire Heat engine and Phantom Sword Afterimages."
+    },
+    {
+      "cast_id": "vuong_kim_tri",
+      "item_id": "s2c-d2-shadow-ledger-brush",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Replaces generic grade-1 tho keo_cat with her Golden-Ink Shadow-Ledger Brush (but_long artisan base), expressing her microscopic wax-seal appraisal talent and cleanly distinguishing her from Kim Ngọc Khê."
+    }
+  ]
+}

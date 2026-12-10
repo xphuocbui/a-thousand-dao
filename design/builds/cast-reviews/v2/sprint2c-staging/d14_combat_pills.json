@@ -1,0 +1,1812 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2c-d14-combat-pills",
+  "author": "pills-belt-author",
+  "notes": "Sprint 2C Pack D14: 8 bespoke Pill-Belt Relics, Gourds & Poultice Charms (s2c-d14-*) paying off Sprint 1's 2-pill Combat Pill Belt via live V_BURN_PILL auto-preload + EV_PILL_BURNED riders plus secondary active-fight triggers. 100% Data-Only JSON, zero not_run, zero dead scoped mods, zero Heroines touched, zero signature items replaced.",
+  "items_named": [
+    {
+      "id": "s2c-d14-cinnabar-furnace-gourd",
+      "name": "Cinnabar Furnace Gourd (Chu Sa Luyện Lô Hồ)",
+      "base": "ho_lo",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cinnabar Furnace Flash"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-green-dew-herb-satchel",
+      "name": "Green-Dew Herb Satchel (Thanh Lộ Dược Nang)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Green-Dew Herb Satchel"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-venom-tasters-jade-vial",
+      "name": "Venom-Taster's Jade Vial (Thường Độc Ngọc Bình)",
+      "base": "huong_lo",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "dan_doc_resist_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Venom-Taster's Jade Draught"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-nine-turn-brass-pill-box",
+      "name": "Nine-Turn Brass Pill-Box (Cửu Chuyển Đồng Đan Hạp)",
+      "base": "huong_lo",
+      "grade": 3,
+      "element": "kim",
+      "family": "general",
+      "modifiers": [
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Nine-Turn Brass Cycling"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-ash-sealed-cooling-poultice",
+      "name": "Ash-Sealed Cooling Poultice (Tàn Hôi Thanh Lương Tán)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 110,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Ash-Sealed Quench Poultice"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-clear-spirit-dew-phial",
+      "name": "Clear-Spirit Dew Phial (Thanh Thần Lộ Bình)",
+      "base": "huong_lo",
+      "grade": 3,
+      "element": "thuy",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "than_thuc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Clear-Spirit Dew Calm"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-iron-marrow-bone-balm",
+      "name": "Iron-Marrow Bone-Setting Balm (Thiết Tủy Tiếp Cốt Cao)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "tho",
+      "family": "body",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Iron-Marrow Bone Mend"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2c-d14-smoke-woven-apothecary-belt",
+      "name": "Smoke-Woven Apothecary Belt (Yên Chức Dược Đới)",
+      "base": "nhan",
+      "grade": 3,
+      "element": "moc",
+      "family": "general",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Smoke-Woven Belt Rush"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    }
+  ],
+  "combat_library_items": {
+    "s2c-d14-cinnabar-furnace-gourd": {
+      "name": "Cinnabar Furnace Gourd (Chu Sa Luyện Lô Hồ)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Cinnabar Furnace Flash"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-green-dew-herb-satchel": {
+      "name": "Green-Dew Herb Satchel (Thanh Lộ Dược Nang)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "health_regen_inc_pct",
+          "value": 20,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Green-Dew Herb Satchel"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-venom-tasters-jade-vial": {
+      "name": "Venom-Taster's Jade Vial (Thường Độc Ngọc Bình)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "dan_doc_resist_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Venom-Taster's Jade Draught"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-nine-turn-brass-pill-box": {
+      "name": "Nine-Turn Brass Pill-Box (Cửu Chuyển Đồng Đan Hạp)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "linh_luc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Nine-Turn Brass Cycling"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-ash-sealed-cooling-poultice": {
+      "name": "Ash-Sealed Cooling Poultice (Tàn Hôi Thanh Lương Tán)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 110,
+          "scope": []
+        },
+        {
+          "key": "status_resist_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Ash-Sealed Quench Poultice"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-clear-spirit-dew-phial": {
+      "name": "Clear-Spirit Dew Phial (Thanh Thần Lộ Bình)",
+      "role": "utility",
+      "modifiers": [
+        {
+          "key": "than_thuc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Clear-Spirit Dew Calm"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-iron-marrow-bone-balm": {
+      "name": "Iron-Marrow Bone-Setting Balm (Thiết Tủy Tiếp Cốt Cao)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 14,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Iron-Marrow Bone Mend"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d14-smoke-woven-apothecary-belt": {
+      "name": "Smoke-Woven Apothecary Belt (Yên Chức Dược Đới)",
+      "role": "ring",
+      "modifiers": [
+        {
+          "key": "art_speed_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Smoke-Woven Belt Rush"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    }
+  },
+  "combat_effects": {
+    "Cinnabar Furnace Flash": {
+      "rule": "Cinnabar Furnace Gourd: when your health drops to 65 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, unleashes a 0.55 c Fire flash, lays 3 Fire debuff stacks (6 s) on the foe, and amps your Fire debuffs (+1 stack granted, +25 % duration) and Fire damage (+15 L5) for 5 s. Casting a Fire art (cooldown 3.5 s) also lays 2 Fire debuff stacks (5 s) and grants +10 L5 Fire damage for 4 s.",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Cinnabar Furnace Flash:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.65
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Cinnabar Furnace Flash:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.55,
+                "dtype": "fire"
+              }
+            },
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 3,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "stack_grant": 1,
+                "stack_dur": 25,
+                "element": "fire",
+                "kind": "debuff",
+                "for": 5.0
+              }
+            },
+            {
+              "mod": {
+                "L5": 15,
+                "dtype": "fire",
+                "for": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Cinnabar Furnace Flash:fire_art",
+          "on": "art_fired",
+          "filter": {
+            "element": "fire"
+          },
+          "limit": {
+            "cooldown": 3.5
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 2,
+                "for": 5.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "L5": 10,
+                "dtype": "fire",
+                "for": 4.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Green-Dew Herb Satchel": {
+      "rule": "Green-Dew Herb Satchel: when your health drops to 70 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, grants 4 Wood healing-over-time stacks (7 s), heals 8 % of maximum health, boosts healing by 18 % for 5 s, and strengthens Wood buffs by 20 % for 5 s. Excess healing (cooldown 1.5 s, once per pulse) converts 50 % of the overflow into body shield.",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Green-Dew Herb Satchel:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.7
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Green-Dew Herb Satchel:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 4,
+                "for": 7.0,
+                "side": "own"
+              }
+            },
+            {
+              "heal": {
+                "share": 0.08
+              }
+            },
+            {
+              "mod": {
+                "healing": 18,
+                "for": 5.0
+              }
+            },
+            {
+              "mod": {
+                "stack_more": 0.2,
+                "element": "wood",
+                "kind": "buff",
+                "for": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Green-Dew Herb Satchel:overheal",
+          "on": "heal_overflow",
+          "limit": {
+            "per_pulse": 1,
+            "cooldown": 1.5
+          },
+          "do": [
+            {
+              "heal": {
+                "of": "amount",
+                "share": 0.5,
+                "body_shield": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Venom-Taster's Jade Draught": {
+      "rule": "Venom-Taster's Jade Vial: when your health drops to 65 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, splashes a 0.45 c Chaos venom burst, lays 4 Poison (Wood debuff) stacks (7 s) on the foe, and amps your Poison stacks (+1 stack granted, +25 % duration) for 5 s. Casting a Wood or Poison art (cooldown 3.5 s) lays 2 Poison stacks (6 s) and extends Poison duration by 15 % for 4 s.",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Venom-Taster's Jade Draught:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.65
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Venom-Taster's Jade Draught:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "chaos"
+              }
+            },
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 4,
+                "for": 7.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "stack_grant": 1,
+                "stack_dur": 25,
+                "element": "wood",
+                "kind": "debuff",
+                "for": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Venom-Taster's Jade Draught:venom_art",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "wood",
+              "poison"
+            ]
+          },
+          "limit": {
+            "cooldown": 3.5
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 2,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "stack_dur": 15,
+                "element": "wood",
+                "kind": "debuff",
+                "for": 4.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Nine-Turn Brass Cycling": {
+      "rule": "Nine-Turn Brass Pill-Box: when your health drops to 65 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, restores 16 % of maximum spiritual power, trims 1.8 s off all your art cooldowns, and grants +12 % art speed for 4 s. Casting any art (cooldown 4 s) restores 4 % of maximum spiritual power and trims 0.6 s off your longest-cooling art.",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Nine-Turn Brass Cycling:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.65
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nine-Turn Brass Cycling:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.16
+              }
+            },
+            {
+              "timer": {
+                "side": "own",
+                "which": "all",
+                "by": -1.8
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nine-Turn Brass Cycling:art",
+          "on": "art_fired",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.04
+              }
+            },
+            {
+              "timer": {
+                "side": "own",
+                "which": "longest",
+                "by": -0.6
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ash-Sealed Quench Poultice": {
+      "rule": "Ash-Sealed Cooling Poultice: when your health drops to 70 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, cleanses 4 Fire debuff stacks and 1 curse, raises an 11 % max-health body shield, and grants +18 damage dampening for 4 s. Whenever you are hit (cooldown 3 s), cleanses 1 Fire debuff stack, raises a 3.5 % max-health body shield, and gains 1 Water buff stack (5 s).",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Ash-Sealed Quench Poultice:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.7
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ash-Sealed Quench Poultice:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "cleanse": {
+                "el": "fire",
+                "n": 4
+              }
+            },
+            {
+              "cleanse": {
+                "curses": 1
+              }
+            },
+            {
+              "shield": {
+                "body": 0.11
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 18,
+                "for": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ash-Sealed Quench Poultice:hit",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "cleanse": {
+                "el": "fire",
+                "n": 1
+              }
+            },
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 5.0,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Clear-Spirit Dew Calm": {
+      "rule": "Clear-Spirit Dew Phial: when your health drops to 70 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, raises a 10 % max-health body shield that absorbs up to 30 % of incoming Soul damage, grants +22 Soul resistance and +12 % Divine Sense ratio for 5 s, and restores 10 % of maximum spiritual power. Whenever you are hit (cooldown 3.5 s), grants +10 Soul resistance and +8 % Divine Sense ratio for 3 s and restores 3.5 % of maximum spiritual power.",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Clear-Spirit Dew Calm:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.7
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Clear-Spirit Dew Calm:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "shield": {
+                "body": 0.1
+              }
+            },
+            {
+              "mod": {
+                "body_stops_soul": 0.3,
+                "soul_res": 22,
+                "x_soul": 12,
+                "for": 5.0
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Clear-Spirit Dew Calm:hit",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 3.5
+          },
+          "do": [
+            {
+              "mod": {
+                "soul_res": 10,
+                "x_soul": 8,
+                "for": 3.0
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.035
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Iron-Marrow Bone Mend": {
+      "rule": "Iron-Marrow Bone-Setting Balm: when your health drops to 70 % or below or from 7 s into a fight (cooldown 8 s), burns a carried combat pill into smoke. Whenever a pill burns, raises a 13 % max-health body shield, grants +24 Block Rating and +20 damage dampening for 5 s, and gains 2 Earth buff stacks (6 s). Whenever you are hit (cooldown 3 s), raises a 3.5 % max-health body shield, grants +10 Block Rating for 2.5 s, and gains 1 Earth buff stack (5 s).",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Iron-Marrow Bone Mend:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.7
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 8.0
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Iron-Marrow Bone Mend:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "shield": {
+                "body": 0.13
+              }
+            },
+            {
+              "mod": {
+                "block": 24,
+                "dampen_taken": 20,
+                "for": 5.0
+              }
+            },
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 2,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Iron-Marrow Bone Mend:hit",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "mod": {
+                "block": 10,
+                "for": 2.5
+              }
+            },
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 1,
+                "for": 5.0,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Smoke-Woven Belt Rush": {
+      "rule": "Smoke-Woven Apothecary Belt: when your health drops to 70 % or below or from 6 s into a fight (cooldown 7.5 s), burns a carried combat pill into smoke. Whenever a pill burns, reinforces your stance ward by 10 % of maximum health, raises an 8 % max-health body shield, and grants +20 % art speed and +15 % ward efficiency for 5 s. Casting a Wood, Fire, Smoke, or Pill art (cooldown 3.5 s) reinforces your stance ward by 3 % of maximum health, raises a 3 % body shield, and grants +8 % art speed for 3 s.",
+      "source": "sprint2c-d14-combat-pills",
+      "records": [
+        {
+          "id": "eff:Smoke-Woven Belt Rush:draw",
+          "on": "pulse",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.hp_share",
+                  "op": "<=",
+                  "value": 0.7
+                },
+                {
+                  "read": "time",
+                  "op": ">=",
+                  "value": 6
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 7.5
+          },
+          "do": [
+            {
+              "burn_pill": {
+                "stacks_per_grade": 4,
+                "for": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Smoke-Woven Belt Rush:pill",
+          "on": "pill_burned",
+          "do": [
+            {
+              "ward_grow": {
+                "share": 0.1,
+                "of": "hp"
+              }
+            },
+            {
+              "shield": {
+                "body": 0.08
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 20,
+                "ward_pct": 15,
+                "for": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Smoke-Woven Belt Rush:smoke_art",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "wood",
+              "fire",
+              "smoke",
+              "pill"
+            ]
+          },
+          "limit": {
+            "cooldown": 3.5
+          },
+          "do": [
+            {
+              "ward_grow": {
+                "share": 0.03,
+                "of": "hp"
+              }
+            },
+            {
+              "shield": {
+                "body": 0.03
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 8,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "l10n": {
+    "en": {
+      "items_named": {
+        "s2c-d14-cinnabar-furnace-gourd": {
+          "name": "Cinnabar Furnace Gourd (Chu Sa Luyện Lô Hồ)",
+          "lore": "Fired inside a vermilion pill kiln until its rind glazed red as cooling slag, this heavy gourd turns every burning belt pill into a jet of furnace flame that feeds ongoing burns."
+        },
+        "s2c-d14-green-dew-herb-satchel": {
+          "name": "Green-Dew Herb Satchel (Thanh Lộ Dược Nang)",
+          "lore": "Stitched from dew-washed hemp and lined with crushed mint stems, this apothecary pouch keeps medicinal steam circling the body and folds spare healing into a resilient ward of skin."
+        },
+        "s2c-d14-venom-tasters-jade-vial": {
+          "name": "Venom-Taster's Jade Vial (Thường Độc Ngọc Bình)",
+          "lore": "Turned from cloudy green jade stained black around its narrow lip, this stopper vial vents bitter pill smoke into a stinging mist that deepens every toxin already in the blood."
+        },
+        "s2c-d14-nine-turn-brass-pill-box": {
+          "name": "Nine-Turn Brass Pill-Box (Cửu Chuyển Đồng Đan Hạp)",
+          "lore": "A palm-sized nine-chambered brass drum whose sprung lids click open in strict sequence, cycling fresh spiritual power straight back into waiting techniques."
+        },
+        "s2c-d14-ash-sealed-cooling-poultice": {
+          "name": "Ash-Sealed Cooling Poultice (Tàn Hôi Thanh Lương Tán)",
+          "lore": "Packed with kiln ash, snow-root pith, and damp river clay beneath a wax seal, this poultice charm quenches stray embers on contact and cools scorched meridians."
+        },
+        "s2c-d14-clear-spirit-dew-phial": {
+          "name": "Clear-Spirit Dew Phial (Thanh Thần Lộ Bình)",
+          "lore": "Filled with distilled lotus dew that stays cool even beside a roaring furnace, a single drop steadies the mind, fortifies Divine Sense, and lets body shields turn aside soul strikes."
+        },
+        "s2c-d14-iron-marrow-bone-balm": {
+          "name": "Iron-Marrow Bone-Setting Balm (Thiết Tủy Tiếp Cốt Cao)",
+          "lore": "A dark resinous salve boiled from iron-bark gum and crushed river-stone marrow; once warmed by pill smoke, it hardens over bruised limbs like hammered plate."
+        },
+        "s2c-d14-smoke-woven-apothecary-belt": {
+          "name": "Smoke-Woven Apothecary Belt (Yên Chức Dược Đới)",
+          "lore": "Braided from oil-cured cord around a brass cinch ring with twin pill loops, this apothecary clasp coils rising pill smoke into a swift defensive veil that accelerates every follow-up cast."
+        }
+      },
+      "combat_effects": {
+        "Cinnabar Furnace Flash": {
+          "name": "Cinnabar Furnace Flash",
+          "summary": "Draws and burns a belt pill at 65 % health or below or from 7 s (8 s cooldown). Burning a pill unleashes a 0.55 c Fire flash, lays 3 Fire debuff stacks (6 s), and grants +1 Fire debuff stack, +25 % Fire debuff duration, and +15 L5 Fire damage for 5 s. Casting a Fire art (3.5 s cooldown) adds 2 Fire debuff stacks (5 s) and +10 L5 Fire damage for 4 s."
+        },
+        "Green-Dew Herb Satchel": {
+          "name": "Green-Dew Herb Satchel",
+          "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill grants 4 Wood healing stacks (7 s), heals 8 % max health, and grants +18 % healing and +20 % Wood buff strength for 5 s. Excess healing (1.5 s cooldown) converts 50 % of the overflow into body shield."
+        },
+        "Venom-Taster's Jade Draught": {
+          "name": "Venom-Taster's Jade Draught",
+          "summary": "Draws and burns a belt pill at 65 % health or below or from 7 s (8 s cooldown). Burning a pill splashes a 0.45 c Chaos toxin burst, lays 4 Poison stacks (7 s), and grants +1 Poison stack and +25 % Poison duration for 5 s. Casting a Wood or Poison art (3.5 s cooldown) adds 2 Poison stacks (6 s) and +15 % Poison duration for 4 s."
+        },
+        "Nine-Turn Brass Cycling": {
+          "name": "Nine-Turn Brass Cycling",
+          "summary": "Draws and burns a belt pill at 65 % health or below or from 7 s (8 s cooldown). Burning a pill restores 16 % max spiritual power, trims 1.8 s off all art cooldowns, and grants +12 % art speed for 4 s. Casting any art (4 s cooldown) restores 4 % max spiritual power and trims 0.6 s off your longest-cooling art."
+        },
+        "Ash-Sealed Quench Poultice": {
+          "name": "Ash-Sealed Quench Poultice",
+          "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill cleanses 4 Fire debuff stacks and 1 curse, raises an 11 % max-health body shield, and grants +18 damage dampening for 4 s. Taking a hit (3 s cooldown) cleanses 1 Fire debuff stack, raises a 3.5 % body shield, and grants 1 Water buff stack (5 s)."
+        },
+        "Clear-Spirit Dew Calm": {
+          "name": "Clear-Spirit Dew Calm",
+          "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill raises a 10 % max-health body shield that absorbs up to 30 % of Soul damage, grants +22 Soul resistance and +12 % Divine Sense ratio for 5 s, and restores 10 % max spiritual power. Taking a hit (3.5 s cooldown) grants +10 Soul resistance, +8 % Divine Sense ratio (3 s), and 3.5 % max spiritual power."
+        },
+        "Iron-Marrow Bone Mend": {
+          "name": "Iron-Marrow Bone Mend",
+          "summary": "Draws and burns a belt pill at 70 % health or below or from 7 s (8 s cooldown). Burning a pill raises a 13 % max-health body shield, grants +24 Block Rating and +20 damage dampening for 5 s, and adds 2 Earth buff stacks (6 s). Taking a hit (3 s cooldown) raises a 3.5 % body shield, grants +10 Block Rating (2.5 s), and adds 1 Earth buff stack (5 s)."
+        },
+        "Smoke-Woven Belt Rush": {
+          "name": "Smoke-Woven Belt Rush",
+          "summary": "Draws and burns a belt pill at 70 % health or below or from 6 s (7.5 s cooldown). Burning a pill reinforces your stance ward by 10 % max health, raises an 8 % body shield, and grants +20 % art speed and +15 % ward efficiency for 5 s. Casting a Wood, Fire, Smoke, or Pill art (3.5 s cooldown) adds 3 % stance ward, 3 % body shield, and +8 % art speed for 3 s."
+        }
+      }
+    },
+    "vi": {
+      "items_named": {
+        "s2c-d14-cinnabar-furnace-gourd": {
+          "name": "Chu Sa Luyện Lô Hồ",
+          "lore": "Nung trong lò đan chu sa cho tới khi vỏ hồ lô kết men đỏ rực như xỉ nóng, chiếc hồ lô nặng tay này biến mỗi viên đan đốt lên thành luồng lửa lò khuếch đại thiêu đốt."
+        },
+        "s2c-d14-green-dew-herb-satchel": {
+          "name": "Thanh Lộ Dược Nang",
+          "lore": "Khâu từ vải gai ngâm sương và lót thân bạc hà nghiền nát, chiếc túi dược giữ hơi thuốc quẩn quanh thân thể rồi gom phần hồi phục dư thừa hóa thành lớp hộ thân bền bỉ."
+        },
+        "s2c-d14-venom-tasters-jade-vial": {
+          "name": "Thường Độc Ngọc Bình",
+          "lore": "Tiện từ khối ngọc xanh đục nhuộm đen nơi miệng nhỏ, chiếc bình nút kín phả khói đan đắng ngắt thành làn sương độc khiến độc tính trong huyết mạch càng thêm sâu."
+        },
+        "s2c-d14-nine-turn-brass-pill-box": {
+          "name": "Cửu Chuyển Đồng Đan Hạp",
+          "lore": "Hộp đồng chín ngăn lớn bằng lòng bàn tay với nắp lò xo bật mở theo đúng nhịp, luân chuyển linh lực mới mẻ trở thẳng vào các chiêu thức đang chờ hồi."
+        },
+        "s2c-d14-ash-sealed-cooling-poultice": {
+          "name": "Tàn Hôi Thanh Lương Tán",
+          "lore": "Nhồi tro lò, lõi rễ tuyết thảo cùng bùn sông mát dưới lớp sáp niêm, gói thuốc đắp này dập tắt tàn lửa ngay khi chạm vào và hạ hỏa cho kinh mạch bỏng rát."
+        },
+        "s2c-d14-clear-spirit-dew-phial": {
+          "name": "Thanh Thần Lộ Bình",
+          "lore": "Đựng sương sen chưng cất luôn mát lạnh ngay cả cạnh lò đan rực lửa; chỉ một giọt đủ định tâm, củng cố thần thức và khiến hộ thân chặn bớt công kích thần hồn."
+        },
+        "s2c-d14-iron-marrow-bone-balm": {
+          "name": "Thiết Tủy Tiếp Cốt Cao",
+          "lore": "Thứ cao nhựa sẫm nấu từ nhựa thiết mộc và tủy đá sông nghiền mịn; hễ gặp hơi ấm khói đan liền đông cứng trên tứ chi bầm dập như lớp giáp rèn."
+        },
+        "s2c-d14-smoke-woven-apothecary-belt": {
+          "name": "Yên Chức Dược Đới",
+          "lore": "Bện từ dây gai tẩm dầu quanh vòng khâu đồng gắn hai vòng giữ đan, đai dược sư quấn làn khói đan đang bốc lên thành lớp hộ chướng linh hoạt và thúc nhanh mọi chiêu tiếp theo."
+        }
+      },
+      "combat_effects": {
+        "Cinnabar Furnace Flash": {
+          "name": "Chu Sa Bùng Lò",
+          "summary": "Khi khí huyết còn từ 65 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan phóng luồng lửa hệ số 0.55, chồng 3 tầng Hỏa suy yếu (6 giây), đồng thời tăng thêm 1 tầng và 25 % thời gian Hỏa suy yếu cùng +15 L5 sát thương Hỏa trong 5 giây. Thi triển thuật pháp Hỏa (hồi 3.5 giây) chồng 2 tầng Hỏa suy yếu (5 giây) và tăng +10 L5 sát thương Hỏa trong 4 giây."
+        },
+        "Green-Dew Herb Satchel": {
+          "name": "Thanh Lộ Dưỡng Khí",
+          "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan nhận 4 tầng Mộc hồi phục (7 giây), hồi 8 % khí huyết tối đa, tăng 18 % hiệu quả hồi phục và 20 % uy lực Mộc tăng cường trong 5 giây. Lượng hồi phục tràn (hồi 1.5 giây) chuyển 50 % thành hộ thân."
+        },
+        "Venom-Taster's Jade Draught": {
+          "name": "Thường Độc Tiễn Tán",
+          "summary": "Khi khí huyết còn từ 65 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan bắn luồng độc Hỗn Độn hệ số 0.45, chồng 4 tầng Độc (Mộc suy yếu, 7 giây), đồng thời tăng thêm 1 tầng và 25 % thời gian Độc trong 5 giây. Thi triển thuật pháp Mộc hoặc Độc (hồi 3.5 giây) chồng 2 tầng Độc (6 giây) và kéo dài 15 % thời gian Độc trong 4 giây."
+        },
+        "Nine-Turn Brass Cycling": {
+          "name": "Cửu Chuyển Hồi Khí",
+          "summary": "Khi khí huyết còn từ 65 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan hồi 16 % linh lực tối đa, giảm 1.8 giây hồi chiêu toàn bộ thuật pháp và tăng 12 % tốc độ thi triển trong 4 giây. Thi triển thuật pháp bất kỳ (hồi 4 giây) hồi 4 % linh lực tối đa và rút ngắn 0.6 giây hồi chiêu lâu nhất."
+        },
+        "Ash-Sealed Quench Poultice": {
+          "name": "Tàn Hôi Giải Viêm",
+          "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan giải trừ 4 tầng Hỏa suy yếu cùng 1 nguyền rủa, tạo hộ thân bằng 11 % khí huyết tối đa và nhận +18 giảm sát thương trong 4 giây. Khi chịu đòn (hồi 3 giây), giải trừ 1 tầng Hỏa suy yếu, tạo 3.5 % hộ thân và nhận 1 tầng Thủy tăng cường (5 giây)."
+        },
+        "Clear-Spirit Dew Calm": {
+          "name": "Thanh Thần Tịnh Lộ",
+          "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan tạo hộ thân 10 % khí huyết tối đa hấp thu tối đa 30 % sát thương Thần Hồn, nhận +22 kháng Thần Hồn và +12 % tỷ lệ Thần Thức trong 5 giây cùng hồi 10 % linh lực tối đa. Khi chịu đòn (hồi 3.5 giây), nhận +10 kháng Thần Hồn, +8 % tỷ lệ Thần Thức (3 giây) và hồi 3.5 % linh lực tối đa."
+        },
+        "Iron-Marrow Bone Mend": {
+          "name": "Thiết Tủy Cố Cốt",
+          "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 7 (hồi 8 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan tạo hộ thân bằng 13 % khí huyết tối đa, nhận +24 chỉ số Chặn Đòn, +20 giảm sát thương trong 5 giây và 2 tầng Thổ tăng cường (6 giây). Khi chịu đòn (hồi 3 giây), tạo 3.5 % hộ thân, nhận +10 Chặn Đòn (2.5 giây) và 1 tầng Thổ tăng cường (5 giây)."
+        },
+        "Smoke-Woven Belt Rush": {
+          "name": "Yên Chức Tốc Chướng",
+          "summary": "Khi khí huyết còn từ 70 % trở xuống hoặc từ giây thứ 6 (hồi 7.5 giây), đốt một viên đan chiến đấu. Mỗi lần đốt đan bồi thêm hộ thuẫn tư thế 10 % khí huyết tối đa, tạo 8 % hộ thân, đồng thời tăng 20 % tốc độ thi triển và 15 % hiệu quả hộ chướng trong 5 giây. Thi triển thuật pháp Mộc, Hỏa, Yên hoặc Đan (hồi 3.5 giây) cộng 3 % hộ thuẫn tư thế, 3 % hộ thân và tăng 8 % tốc độ thi triển trong 3 giây."
+        }
+      }
+    },
+    "zh_CN": {
+      "items_named": {
+        "s2c-d14-cinnabar-furnace-gourd": {
+          "name": "朱砂炼炉葫芦",
+          "lore": "置于朱砂丹窑中反复煅烧，直至壶身结出炉渣般炽红的釉色。每当腰间战丹化烟，壶口便喷出烈焰助长敌身灼烧。"
+        },
+        "s2c-d14-green-dew-herb-satchel": {
+          "name": "青露药囊",
+          "lore": "以露水漂洗的细麻缝制，内衬捣碎的薄荷嫩茎，能将药气久留周身，并把溢出的疗愈之力折成一层韧实的护体盾。"
+        },
+        "s2c-d14-venom-tasters-jade-vial": {
+          "name": "尝毒玉瓶",
+          "lore": "以浊青老玉车制，细口一圈早已浸成墨色。药烟从瓶口泄出时化作辛辣毒雾，令敌手血脉中既有的毒素层层加深。"
+        },
+        "s2c-d14-nine-turn-brass-pill-box": {
+          "name": "九转铜丹匣",
+          "lore": "巴掌大小的九格黄铜圆匣，机簧盒盖依序轻响弹开，将丹烟化作的新鲜灵力径直导回冷却中的术法。"
+        },
+        "s2c-d14-ash-sealed-cooling-poultice": {
+          "name": "残灰清凉散",
+          "lore": "蜡封之下填满冷窑灰、雪根髓与润湿河泥，遇火即泄凉气，既能扑灭飞溅余烬，又能为灼痛经脉凝起护体凉障。"
+        },
+        "s2c-d14-clear-spirit-dew-phial": {
+          "name": "清神露瓶",
+          "lore": "盛满蒸馏荷露，纵置于炽热丹炉旁依旧冰凉。一滴入口便能稳住心神、提振神识，并令护体盾得以分担魂伤。"
+        },
+        "s2c-d14-iron-marrow-bone-balm": {
+          "name": "铁髓接骨膏",
+          "lore": "以铁皮树胶与碾碎的河石髓熬成深褐药膏；借丹烟一温，便在淤伤筋骨外凝结如锻打铁板。"
+        },
+        "s2c-d14-smoke-woven-apothecary-belt": {
+          "name": "烟织药带",
+          "lore": "以油浸麻绳绕着带双丹扣的黄铜环编成，药师动念间便将升腾的丹烟卷作护障，并令后续术法施展骤然提速。"
+        }
+      },
+      "combat_effects": {
+        "Cinnabar Furnace Flash": {
+          "name": "朱砂爆炉",
+          "summary": "气血降至65%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，喷出0.55系数火系触发伤并施加3层火系减益（6秒），5秒内火系减益额外+1层、持续+25%且火伤获得+15 L5。施放火系术法时（冷却3.5秒）再添2层火系减益（5秒）并获4秒+10 L5火伤。"
+        },
+        "Green-Dew Herb Satchel": {
+          "name": "青露养元",
+          "summary": "气血降至70%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，获得4层木系持续治疗（7秒）、回复8%最大气血，并在5秒内提升18%治疗量与20%木系增益效力。治疗溢出时（冷却1.5秒）将50%溢出量转化为护体盾。"
+        },
+        "Venom-Taster's Jade Draught": {
+          "name": "尝毒溅散",
+          "summary": "气血降至65%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，溅射0.45系数混沌毒伤并施加4层毒（木系减益，7秒），5秒内毒层额外+1层且持续+25%。施放木系或毒系术法时（冷却3.5秒）再添2层毒（6秒）并获4秒+15%毒持续时间。"
+        },
+        "Nine-Turn Brass Cycling": {
+          "name": "九转回气",
+          "summary": "气血降至65%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，回复16%最大灵力、使自身所有术法冷却缩短1.8秒，并获得4秒+12%施法速度。施放任意术法时（冷却4秒）回复4%最大灵力并使最长冷却术法缩短0.6秒。"
+        },
+        "Ash-Sealed Quench Poultice": {
+          "name": "残灰解炎",
+          "summary": "气血降至70%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，净化4层火系减益与1个诅咒，升起11%最大气血的护体盾并获得4秒+18受击减伤。受击时（冷却3秒）净化1层火系减益，获得3.5%护体盾与1层水系增益（5秒）。"
+        },
+        "Clear-Spirit Dew Calm": {
+          "name": "清神净露",
+          "summary": "气血降至70%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，升起10%最大气血且可分担至多30%魂伤的护体盾，获得5秒+22魂抗与+12%神识比值，并回复10%最大灵力。受击时（冷却3.5秒）获得3秒+10魂抗与+8%神识比值，并回复3.5%最大灵力。"
+        },
+        "Iron-Marrow Bone Mend": {
+          "name": "铁髓固骨",
+          "summary": "气血降至70%以下或开战7秒后（冷却8秒）自动燃起一枚战丹。每燃丹一次，升起13%最大气血护体盾，获得5秒+24格挡值与+20受击减伤，并叠加2层土系增益（6秒）。受击时（冷却3秒）获得3.5%护体盾、2.5秒+10格挡值与1层土系增益（5秒）。"
+        },
+        "Smoke-Woven Belt Rush": {
+          "name": "烟织速障",
+          "summary": "气血降至70%以下或开战6秒后（冷却7.5秒）自动燃起一枚战丹。每燃丹一次，补充10%最大气血架势护盾与8%护体盾，并在5秒内获得+20%施法速度与+15%护障效率。施放木、火、烟或丹系术法时（冷却3.5秒）补充3%架势护盾、3%护体盾并获3秒+8%施法速度。"
+        }
+      }
+    }
+  },
+  "cast_attachments": [
+    {
+      "cast_id": "ke_chu_sa",
+      "item_id": "s2c-d14-cinnabar-furnace-gourd",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 flagship Cinnabar Furnace alchemist (five-virtue-phoenix-canon + ashen-phoenix-canon + censer-smoke-manual); replaces generic huong_lo(g3,hoa) to pay off his native pill-smoke casts."
+    },
+    {
+      "cast_id": "dieu_tan_dan",
+      "item_id": "s2c-d14-cinnabar-furnace-gourd",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Thai Chi Fire alchemist (red-sun-scripture + scorch-fist-primer); replaces generic ho_lo(g3,hoa) while preserving signature tc-cinder-censer."
+    },
+    {
+      "cast_id": "vien_chuoc",
+      "item_id": "s2c-d14-cinnabar-furnace-gourd",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Fire alchemist (red-sun-scripture); replaces generic ho_lo(g3,moc)."
+    },
+    {
+      "cast_id": "me_thanh_dai",
+      "item_id": "s2c-d14-cinnabar-furnace-gourd",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 trapped Fire alchemist (red-sun-scripture); replaces generic huong_lo(g2,hoa)."
+    },
+    {
+      "cast_id": "la_tu_vi",
+      "item_id": "s2c-d14-cinnabar-furnace-gourd",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 flagship Hoa Cai furnace alchemist (canopy-furnace-canon + nine-cycle-mercury-art + sulphur-lung-breath, truc_co sl=2); appends to open extra slot while preserving both signature hc-* relics."
+    },
+    {
+      "cast_id": "dau_tien_xuan",
+      "item_id": "s2c-d14-green-dew-herb-satchel",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Wood/HoT alchemist (verdant-cycle-scripture); replaces generic ho_lo(g2,moc) with pill-burned HoT + overheal shield."
+    },
+    {
+      "cast_id": "can_tri_vi",
+      "item_id": "s2c-d14-green-dew-herb-satchel",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Le Tuyen healer-alchemist (hundred-herb-mending-scripture + sweet-spring-wine-rite); replaces generic ngoc_boi(g2,moc)."
+    },
+    {
+      "cast_id": "ha_thanh_to",
+      "item_id": "s2c-d14-green-dew-herb-satchel",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Le Tuyen healer-alchemist (hundred-herb-mending-scripture + sweet-spring-wine-rite, truc_co sl=2); appends to open necklace slot."
+    },
+    {
+      "cast_id": "duong_hao_vu",
+      "item_id": "s2c-d14-green-dew-herb-satchel",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Coc Vu spirit-farmer & alchemist (good-rain-canon + rite-of-the-grain-rain, ket_dan sl=3); appends to open necklace slot while preserving all 3 signature cv-* relics."
+    },
+    {
+      "cast_id": "sam_man_dang",
+      "item_id": "s2c-d14-green-dew-herb-satchel",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Thuy Vi herb grower (emerald-haze-canon + crane-bond-rite); replaces generic ngoc_boi(g1,moc)."
+    },
+    {
+      "cast_id": "o_thiem_tu",
+      "item_id": "s2c-d14-venom-tasters-jade-vial",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 flagship broken Toad-Venom alchemist (black-toad-venom-manual + censer-smoke-manual); replaces generic huong_lo(g3,thuy) to pay off his native pill-smoke & poison kit."
+    },
+    {
+      "cast_id": "te_tu_to",
+      "item_id": "s2c-d14-venom-tasters-jade-vial",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Thuy Vi rot/poison alchemist (emerald-haze-canon + rotting-canopy-canon); replaces generic huong_lo(g2,moc)."
+    },
+    {
+      "cast_id": "duong_kho_chi",
+      "item_id": "s2c-d14-venom-tasters-jade-vial",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 unaffiliated poison apothecary (verdant-cycle-scripture + rotting-canopy-canon + withered-branch-method); replaces generic huong_lo(g2,moc)."
+    },
+    {
+      "cast_id": "tong_hong_tu",
+      "item_id": "s2c-d14-venom-tasters-jade-vial",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Hong Dau venom alchemist (canon-of-longing + thorn-and-ink-verses + rotting-canopy-canon); replaces generic ho_lo(g3,moc)."
+    },
+    {
+      "cast_id": "phung_xich_kim",
+      "item_id": "s2c-d14-nine-turn-brass-pill-box",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 flagship Chan Kim refiner-alchemist (true-gold-canon + hundred-refinings-art + censer-smoke-manual); replaces generic huong_lo(g2,hoa) to fuel pill-smoke Qi & cooldown cycling."
+    },
+    {
+      "cast_id": "thieu_ngan_hong",
+      "item_id": "s2c-d14-nine-turn-brass-pill-box",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Hoa Cai nine-cycle alchemist (canopy-furnace-canon + nine-cycle-mercury-art); replaces generic ho_lo(g3,kim)."
+    },
+    {
+      "cast_id": "tao_mo_tu",
+      "item_id": "s2c-d14-nine-turn-brass-pill-box",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Yen Quang alchemist (verdant-cycle-scripture + evening-haze-furnace, truc_co sl=2); appends to open utility slot while preserving both signature yq-* relics."
+    },
+    {
+      "cast_id": "diem_tu_to",
+      "item_id": "s2c-d14-nine-turn-brass-pill-box",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Yen Quang master alchemist (verdant-cycle-scripture + gathered-haze-canon + evening-haze-furnace, ket_dan sl=3); appends to open extra slot while preserving all 3 signature yq-* relics."
+    },
+    {
+      "cast_id": "chu_xich_thiet",
+      "item_id": "s2c-d14-ash-sealed-cooling-poultice",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "D14 Hong Lo quench alchemist-smith (red-sun-scripture + water-over-fire-canon + hundred-refinings-art); replaces generic nhan(g3,hoa) while preserving Sprint 2A s2a-a10-furnace-ash-veil-armour."
+    },
+    {
+      "cast_id": "tan_tuyet_than",
+      "item_id": "s2c-d14-ash-sealed-cooling-poultice",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Hong Lo snow-quench alchemist (red-sun-scripture + water-over-fire-canon, ket_dan sl=3); appends to open necklace slot while preserving all 3 signature hlo-* relics."
+    },
+    {
+      "cast_id": "dong_hong_lo",
+      "item_id": "s2c-d14-ash-sealed-cooling-poultice",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Hong Lo Alchemist's Heart quench master (red-sun-scripture + water-over-fire-canon, ket_dan sl=3); appends to open necklace slot while preserving all 3 signature relics and doubling first pill burn."
+    },
+    {
+      "cast_id": "khang_thien_chuy",
+      "item_id": "s2c-d14-ash-sealed-cooling-poultice",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Thien Bao master furnace-smith (luyen_khi=9, ket_dan sl=3); appends to open necklace slot while preserving all 3 signature tb-* relics."
+    },
+    {
+      "cast_id": "dinh_hoa_lan",
+      "item_id": "s2c-d14-ash-sealed-cooling-poultice",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Thoi Tinh star-quench smith (star-quench-canon); replaces generic lac_thiet(g2,hoa)."
+    },
+    {
+      "cast_id": "vu_thanh_tuyen",
+      "item_id": "s2c-d14-clear-spirit-dew-phial",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Le Tuyen still-moon healer-alchemist (still-moon-tide-scripture + hundred-herb-mending-scripture + sweet-spring-wine-rite, ket_dan sl=3); appends to open utility slot."
+    },
+    {
+      "cast_id": "an_thanh_linh",
+      "item_id": "s2c-d14-clear-spirit-dew-phial",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Vu Linh bell-and-bronze caster (canopy-bell-canon + listening-bell-seal + molten-bronze-litany, ket_dan sl=3); appends to open extra slot while preserving all 3 signature vl-* relics."
+    },
+    {
+      "cast_id": "tong_toa_van",
+      "item_id": "s2c-d14-clear-spirit-dew-phial",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Van Khoi soul/cloud elder (sitting-cloud-canon + hundred-echo-palm-scripture, nguyen_anh sl=3); appends to open extra slot while preserving all 3 signature vk-* relics."
+    },
+    {
+      "cast_id": "quan_anh_ho",
+      "item_id": "s2c-d14-clear-spirit-dew-phial",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Thuy Vi still-moon spirit cultivator (still-moon-tide-scripture); replaces generic kinh(g2,thuy)."
+    },
+    {
+      "cast_id": "biet_tri_phan",
+      "item_id": "s2c-d14-clear-spirit-dew-phial",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 unaffiliated still-moon apothecary (still-moon-tide-scripture + undertow-litany, dan_dao=3, truc_co sl=2); appends to open utility slot."
+    },
+    {
+      "cast_id": "quyen_thanh_lam",
+      "item_id": "s2c-d14-iron-marrow-bone-balm",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "D14 Thuy Vi Mountain-Bone body cultivator (emerald-haze-canon + mountain-bone-body-art); replaces generic ho_lo(g3,moc) while preserving both signature tv-* relics."
+    },
+    {
+      "cast_id": "nhac_chinh_hanh",
+      "item_id": "s2c-d14-iron-marrow-bone-balm",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 Thuy Vi Earth-root body cultivator (emerald-haze-canon + rock-splitting-root, ket_dan sl=3); appends to open necklace slot."
+    },
+    {
+      "cast_id": "dinh_pha_son",
+      "item_id": "s2c-d14-iron-marrow-bone-balm",
+      "action": "append",
+      "replace_index": null,
+      "reason": "D14 unaffiliated Mountain-Bone body cultivator (bich-ngoc-chisel-canon + mountain-bone-body-art, truc_co sl=2); appends to open necklace slot."
+    },
+    {
+      "cast_id": "trang_hoi_y",
+      "item_id": "s2c-d14-iron-marrow-bone-balm",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Phan Vu body cultivator (burning-feather-body-canon); replaces generic ngoc_boi(g2,hoa)."
+    },
+    {
+      "cast_id": "bo_hanh_lam",
+      "item_id": "s2c-d14-smoke-woven-apothecary-belt",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 flagship Tung Dao alchemist (pine-wave-true-canon); replaces generic huong_lo(g3,moc) with Pill-Smoke ward + haste belt."
+    },
+    {
+      "cast_id": "khuyet_van_ha",
+      "item_id": "s2c-d14-smoke-woven-apothecary-belt",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 flagship Purple-Smoke Furnace alchemist (purple-smoke-furnace-canon); replaces generic huong_lo(g3,hoa)."
+    },
+    {
+      "cast_id": "du_tuc_doan",
+      "item_id": "s2c-d14-smoke-woven-apothecary-belt",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Thuy Vi Green-Furnace pill-smoke-ward alchemist (emerald-haze-canon + green-furnace-canon); replaces generic ho_lo(g2,moc) to pay off native pill-smoke-ward."
+    },
+    {
+      "cast_id": "lich_huong_tram",
+      "item_id": "s2c-d14-smoke-woven-apothecary-belt",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "D14 Tung Dao alchemist (pine-wave-true-canon); replaces generic huong_lo(g3,moc)."
+    },
+    {
+      "cast_id": "ly_tang_ky",
+      "item_id": "s2c-d14-smoke-woven-apothecary-belt",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "D14 Yen Quang furnace alchemist (verdant-cycle-scripture + evening-haze-furnace); replaces generic nhan(g2,tho)."
+    }
+  ]
+}

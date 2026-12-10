@@ -1,0 +1,840 @@
+{
+  "schema_version": 1,
+  "sprint": "3-W2",
+  "pack_id": "keystones_s3_b",
+  "author": "keystones-s3-b",
+  "summary": "Sprint 3 Wave 2 Keystones Part B: 6 PoE/StS Upside+Closes Dao Do Keystones (C11 incl. C12, C13, C14, C16, C17, C21 — node IDs 9026..9031, clusters 9895..9900) powered by Sprint 3 Wave 1 C++17 hooks, complete with Dao Do nodes, edges, halos, icons, live combat_effects, 28 verified cast_keystone_migrations (curing 3 live P0 traps + 1 P1), and EN/VI/ZH_CN L10N.",
+  "dao_do_nodes": [
+    {
+      "id": 9026,
+      "x": -20.249,
+      "y": -63.744,
+      "kind": "keystone",
+      "name": "Steeped to Saturation (Thấm Thủy Thành Triều)",
+      "area": "exact",
+      "cluster": 9895,
+      "mods": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 30.0,
+          "w": 30
+        },
+        {
+          "stat": "linh_luc_regen_pct",
+          "value": 0.85,
+          "w": 20
+        }
+      ],
+      "effect": "Steeped to Saturation (Thấm Thủy Thành Triều)",
+      "closes": "-25 % health regeneration (`hregen_inc` -25)"
+    },
+    {
+      "id": 9027,
+      "x": -69.204,
+      "y": -30.89,
+      "kind": "keystone",
+      "name": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm)",
+      "area": "exact",
+      "cluster": 9896,
+      "mods": [
+        {
+          "stat": "companion_power_pct",
+          "value": 75.0,
+          "w": 30
+        },
+        {
+          "stat": "companion_health_pct",
+          "value": 75.0,
+          "w": 20
+        }
+      ],
+      "effect": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm)",
+      "closes": "maximum health -15 % (`khi_huyet_pct` -15)"
+    },
+    {
+      "id": 9028,
+      "x": 14.758,
+      "y": -75.904,
+      "kind": "keystone",
+      "name": "Blood-Debt Petrification (Huyết Trái Hóa Thạch)",
+      "area": "exact",
+      "cluster": 9897,
+      "mods": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 50.0,
+          "w": 30
+        },
+        {
+          "stat": "defense_pct",
+          "value": 20.0,
+          "w": 20
+        }
+      ],
+      "effect": "Blood-Debt Petrification (Huyết Trái Hóa Thạch)",
+      "closes": "-20 % direct healing received (`heal_taken` -20)"
+    },
+    {
+      "id": 9029,
+      "x": 20.731,
+      "y": 74.372,
+      "kind": "keystone",
+      "name": "Untaught Root Surge (Tàng Căn Bộc Phát)",
+      "area": "exact",
+      "cluster": 9898,
+      "mods": [
+        {
+          "stat": "attack_pct",
+          "value": 30.0,
+          "w": 30
+        },
+        {
+          "stat": "pierce_pct",
+          "value": 20.0,
+          "w": 20
+        }
+      ],
+      "effect": "Untaught Root Surge (Tàng Căn Bộc Phát)",
+      "closes": "-10 % elemental art speed"
+    },
+    {
+      "id": 9030,
+      "x": 75.151,
+      "y": 15.827,
+      "kind": "keystone",
+      "name": "Gravity of the Mountain (Trọng Sơn Tích Thế)",
+      "area": "exact",
+      "cluster": 9899,
+      "mods": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 50.0,
+          "w": 30
+        },
+        {
+          "stat": "defense_pct",
+          "value": 20.0,
+          "w": 20
+        }
+      ],
+      "effect": "Gravity of the Mountain (Trọng Sơn Tích Thế)",
+      "closes": "art speed -15 % (`art_speed_pct` -15)"
+    },
+    {
+      "id": 9031,
+      "x": 33.386,
+      "y": -45.585,
+      "kind": "keystone",
+      "name": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm)",
+      "area": "exact",
+      "cluster": 9900,
+      "mods": [
+        {
+          "stat": "crit_chance_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "crit_damage_pct",
+          "value": 83.3,
+          "w": 25
+        }
+      ],
+      "effect": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm)",
+      "closes": "-20 % more damage on active art casts"
+    }
+  ],
+  "dao_do_edges": [
+    [4944, 9026],
+    [5139, 9027],
+    [4693, 9028],
+    [2073, 9029],
+    [3768, 9030],
+    [3927, 9031]
+  ],
+  "dao_do_halos": {
+    "9026": "res://assets/vfx/dao_do/daodo_halo_49_k_boundless_sea.webp",
+    "9027": "res://assets/vfx/dao_do/daodo_halo_20_m_companion.webp",
+    "9028": "res://assets/vfx/dao_do/daodo_halo_crimson_blood.webp",
+    "9029": "res://assets/vfx/dao_do/daodo_halo_59_k_primordial_chaos.webp",
+    "9030": "res://assets/vfx/dao_do/daodo_halo_46_k_earthen_armour.webp",
+    "9031": "res://assets/vfx/dao_do/daodo_halo_43_k_hundred_refinements.webp"
+  },
+  "dao_do_icons_n_patch": {
+    "9026": ["keystone_rising_tide_keystone", "keystone", "#E8D08A"],
+    "9027": ["keystone_water_begets_wood_keystone", "keystone", "#E8D08A"],
+    "9028": ["keystone_burning_lifespan_keystone", "keystone", "#E8D08A"],
+    "9029": ["keystone_open_sky_keystone", "keystone", "#E8D08A"],
+    "9030": ["keystone_mountains_weight_keystone", "keystone", "#E8D08A"],
+    "9031": ["keystone_called_blow_keystone", "keystone", "#E8D08A"]
+  },
+  "combat_effects": {
+    "Steeped to Saturation": {
+      "rule": "Water arts cost +100 % more linh lực and gain +3 % more damage per 10 % bonus max linh lực (up to +45 % more at +150 %). When linh lực overflows (cooldown 2 s), bank a 4 % body shield and +12 % more Water damage for 4 s. Closes: -25 % health regeneration.",
+      "source": "Đạo Đồ",
+      "records": [
+        {
+          "id": "eff:Steeped to Saturation cost",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "cost_red": -1.0,
+                "element": "water"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Steeped to Saturation archmage",
+          "on": "always",
+          "scale": {
+            "read": "own.qi_max_bonus_pct",
+            "per": 0.01,
+            "floor": false
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.003,
+                "element": "water"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Steeped to Saturation flood",
+          "on": "overflow",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.04
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "element": "water",
+                "for": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Steeped to Saturation closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "hregen_inc": -25
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Spiritual Aid of the Hundred Birds": {
+      "rule": "50 % of your companion power bonus also scales your Ice, Fan, and Wood arts as more damage. Closes: maximum health -15 %.",
+      "source": "Đạo Đồ",
+      "lines": [
+        {
+          "key": "khi_huyet_pct",
+          "value": -15
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Spiritual Aid of the Hundred Birds fan",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_to_player_pct": 0.5,
+                "tags": ["fan"]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Spiritual Aid of the Hundred Birds ice",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_to_player_pct": 0.5,
+                "element": "ice",
+                "not_tags": ["fan"]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Spiritual Aid of the Hundred Birds wood",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_to_player_pct": 0.5,
+                "element": "wood",
+                "not_tags": ["fan"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Blood-Debt Petrification": {
+      "rule": "35 % of direct hit damage you take is staggered smoothly over 4 s instead of landing at once, you gain +4 % life leech, and healing overflow (once per pulse, up to 10 times a fight) forms a 5 % body shield Blood Ward. Closes: -20 % direct healing received.",
+      "source": "Đạo Đồ",
+      "records": [
+        {
+          "id": "eff:Blood-Debt Petrification stagger",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "damage_stagger_pct": 0.35
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Blood-Debt Petrification leech",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "leech_hp": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Blood-Debt Petrification ward",
+          "on": "heal_overflow",
+          "limit": {
+            "per_pulse": 1,
+            "per_fight": 10
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.05
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Blood-Debt Petrification closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "heal_taken": -20
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Untaught Root Surge": {
+      "rule": "While you carry an untaught variant root, your physical weapon hits deal +30 % extra damage of that variant element. Closes: -10 % elemental art speed.",
+      "source": "Đạo Đồ",
+      "records": [
+        {
+          "id": "eff:Untaught Root Surge surge",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.untaught_variant",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "untaught_variant_extra": 0.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Untaught Root Surge closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "art_speed": -10,
+                "dtype": "elem"
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Gravity of the Mountain": {
+      "rule": "Your art hits gain +1 % more damage for every 1 % your art speed sits below baseline (capped at +40 % more at -40 % speed). Closes: art speed -15 %.",
+      "source": "Đạo Đồ",
+      "lines": [
+        {
+          "key": "art_speed_pct",
+          "value": -15
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Gravity of the Mountain weight",
+          "on": "always",
+          "scale": {
+            "read": "own.art_speed_deficit",
+            "per": 0.01,
+            "floor": false
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.01,
+                "kind": "art"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Unstruck Bronze, Unending Ring": {
+      "rule": "Your triggered strikes, bell chimes, echoes, and damage reflects can critically strike. Each triggered hit (cooldown 1.5 s) or hit endured (cooldown 2 s) adds 1 Chime step (cap 5), granting +5 % ward strength per step (max +25 %). Closes: -20 % more damage on active art casts.",
+      "source": "Đạo Đồ",
+      "counters": [
+        {
+          "id": "chime_ward_steps",
+          "cap": 5
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Unstruck Bronze, Unending Ring trigger_crit",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "trigger_can_crit": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unstruck Bronze, Unending Ring chime_trig",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "trigger"
+          },
+          "limit": {
+            "cooldown": 1.5
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "chime_ward_steps",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unstruck Bronze, Unending Ring chime_hit",
+          "on": "was_hit",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "chime_ward_steps",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unstruck Bronze, Unending Ring chime_ward",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.chime_ward_steps",
+            "per": 1
+          },
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unstruck Bronze, Unending Ring closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": -0.2,
+                "kind": "art"
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    }
+  },
+  "cast_keystone_migrations": [
+    {
+      "cast_id": "giang_cuu_khuc",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9026,
+      "rationale": "Nine-Bends Water caster (a-thousand-washings + drag-of-the-deep) adopts Steeped to Saturation for Water Archmage max-Qi scaling (+6 pts, 64/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "doan_thuong_hai",
+      "op": "replace_target",
+      "old_node_id": 5508,
+      "new_node_id": 9026,
+      "rationale": "Cures P0 LINT-B02 (Still Water -50% healing taken); unlocks Water Archmage max-Qi scaling & overflow shield for Nascent Soul Still-Moon Tide master (74/357 pts)."
+    },
+    {
+      "cast_id": "nhiem_thanh_lam",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9026,
+      "rationale": "Indigo-Steep Water saturation master adopts Steeped to Saturation (+11 pts, 52/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "dang_bich_luu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9026,
+      "rationale": "Swelling-Tide / Flood Water caster adopts Steeped to Saturation (+11 pts, 57/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "bao_te_hai",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9026,
+      "rationale": "Tidal-Surge Immersion Water archmage adopts Steeped to Saturation (+10 pts, 60/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "lam_tuyet_dieu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9027,
+      "rationale": "Flagship Frost-Bird tamer (owns ngoc_dieu & han_tich) shares companion power onto Winter-Toll Ice arts (+17 pts, 51/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "giai_van_tieu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9027,
+      "rationale": "Roosting-Branch bird tamer (owns van_tin_tuoc, Fan + Wood flock) adopts Spiritual Aid of the Hundred Birds (+17 pts, 51/120 Foundation budget)."
+    },
+    {
+      "cast_id": "ninh_bach_ho",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9027,
+      "rationale": "Snow-Wolf beast tamer (owns tuyet_truong_lang, Winter-Toll Ice arts) adopts Spiritual Aid of the Hundred Birds (+20 pts, 20/120 Foundation budget)."
+    },
+    {
+      "cast_id": "ta_thanh_loan",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9027,
+      "rationale": "Three-bird flock tamer (owns tieu_loan, que_tuoc, mac_vu) scales Wood flock arts via Spiritual Aid (+17 pts, 64/120 Foundation budget)."
+    },
+    {
+      "cast_id": "ta_thanh_thuoc",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9027,
+      "rationale": "Spirit-bird flock tamer (owns quy_thuoc) adopts Spiritual Aid of the Hundred Birds (+17 pts, 61/120 Foundation budget)."
+    },
+    {
+      "cast_id": "trieu_huyet_y",
+      "op": "replace_target",
+      "old_node_id": 8997,
+      "new_node_id": 9028,
+      "rationale": "Cures P0 LINT-B02 (Hidden Moon stripping body shield & colliding with HP-cost blood arts); upgrades Blood-Debt sabre user to Blood-Debt Petrification (82/216 Core Formation pts)."
+    },
+    {
+      "cast_id": "hang_da_boi",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9028,
+      "rationale": "Night-Glow Blood-Sabre & Blood-Debt Shroud cultivator adopts Blood-Debt Petrification (+2 pts, 89/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "dam_da_hoa",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9028,
+      "rationale": "Blood-Sabre & Debt-Ledger cultivator adopts Blood-Debt Petrification for 35% stagger + capped Blood Ward (+38 pts, 51/120 Foundation budget)."
+    },
+    {
+      "cast_id": "do_liet_co",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9028,
+      "rationale": "Debt-Ledger Blade & Red-Debt Rite cultivator adopts Blood-Debt Petrification (+2 pts, 70/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "ha_trieu_dao",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9029,
+      "rationale": "Heroine with untaught Thunder variant root (64) and physical spear hits adopts Untaught Root Surge (+37 pts, 57/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "lang_hong_tieu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9029,
+      "rationale": "Nascent Soul Heroine with untaught Wind variant root and physical sword strikes adopts Untaught Root Surge (+16 pts, 43/357 Nascent Soul budget)."
+    },
+    {
+      "cast_id": "khoai_thiet_ung",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9029,
+      "rationale": "Sabre cultivator carrying untaught Thunder root and physical sabre arts adopts Untaught Root Surge (+30 pts, 68/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "trinh_quang_chieu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9029,
+      "rationale": "Physical strike cultivator carrying untaught Light variant root adopts Untaught Root Surge (+13 pts, 26/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "nhac_chinh_hanh",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9030,
+      "rationale": "Heavy Earth-Root body cultivator adopts Gravity of the Mountain to convert deliberate slowness into MORE art damage (+13 pts, 71/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "khau_bach_thu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9030,
+      "rationale": "Mountain-Heart Canon & Strata-Hammer heavy Earth master adopts Gravity of the Mountain (+4 pts, 61/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "canh_truong_thien",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9030,
+      "rationale": "Nascent Soul Earth Sunset-Cloud heavy hitter adopts Gravity of the Mountain (+6 pts, 70/357 Nascent Soul budget)."
+    },
+    {
+      "cast_id": "lan_vien_pham",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9030,
+      "rationale": "Ferry-Anchor heavy strike Earth master adopts Gravity of the Mountain (+16 pts, 68/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "bo_tan_chieu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9030,
+      "rationale": "Sunset-Cloud heavy Earth cultivator adopts Gravity of the Mountain (+9 pts, 50/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "an_thanh_linh",
+      "op": "replace_target",
+      "old_node_id": 9015,
+      "new_node_id": 9031,
+      "rationale": "Cures P0 LINT-B03 AND P1 LINT-B10 (dead Strangling Vines Wood-debuff keystone); upgrades Canopy-Bell / Listening-Bell master to Unstruck Bronze, Unending Ring (82/216 Core Formation pts)."
+    },
+    {
+      "cast_id": "yen_boi_ngoc",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9031,
+      "rationale": "Flagship Singing-Luan & Unstruck-Bell master adopts Unstruck Bronze, Unending Ring for critting bell chimes (+9 pts, 50/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "nguy_tram_am",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9031,
+      "rationale": "Singing-Luan & Unstruck-Bell canon cultivator adopts Unstruck Bronze, Unending Ring (+12 pts, 41/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "ham_tan_chung",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9031,
+      "rationale": "Copper-Mountain Bell master adopts Unstruck Bronze, Unending Ring (+4 pts, 60/216 Core Formation budget)."
+    },
+    {
+      "cast_id": "lieu_thinh_kim",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9031,
+      "rationale": "Bronze-Sounding Canon bell cultivator adopts Unstruck Bronze, Unending Ring (+12 pts, 40/216 Core Formation budget)."
+    }
+  ],
+  "l10n": {
+    "en": {
+      "dao_do_map": {
+        "9026": {
+          "name": "Steeped to Saturation (Thấm Thủy Thành Triều)"
+        },
+        "9027": {
+          "name": "Spiritual Aid of the Hundred Birds (Bách Điểu Đồng Tâm)"
+        },
+        "9028": {
+          "name": "Blood-Debt Petrification (Huyết Trái Hóa Thạch)"
+        },
+        "9029": {
+          "name": "Untaught Root Surge (Tàng Căn Bộc Phát)"
+        },
+        "9030": {
+          "name": "Gravity of the Mountain (Trọng Sơn Tích Thế)"
+        },
+        "9031": {
+          "name": "Unstruck Bronze, Unending Ring (Vô Kích Dư Âm)"
+        }
+      },
+      "combat_effects": {
+        "Steeped to Saturation": {
+          "name": "Steeped to Saturation",
+          "summary": "Water arts cost +100 % more spiritual power and gain +3 % more damage per 10 % bonus max spiritual power (up to +45 % more at +150 %). Spiritual power overflow (cooldown 2 s) grants a 4 % body shield and +12 % more Water damage for 4 s. Closes: -25 % health regeneration."
+        },
+        "Spiritual Aid of the Hundred Birds": {
+          "name": "Spiritual Aid of the Hundred Birds",
+          "summary": "50 % of your companion power bonus also scales your Ice, Fan, and Wood arts as more damage. Closes: maximum health -15 %."
+        },
+        "Blood-Debt Petrification": {
+          "name": "Blood-Debt Petrification",
+          "summary": "35 % of direct hit damage taken is staggered smoothly over 4 s, +4 % life leech, and healing overflow (once per pulse, up to 10 times a fight) forms a 5 % body shield Blood Ward. Closes: -20 % direct healing received."
+        },
+        "Untaught Root Surge": {
+          "name": "Untaught Root Surge",
+          "summary": "While carrying an untaught variant root, your physical weapon hits deal +30 % extra damage of that variant element. Closes: -10 % elemental art speed."
+        },
+        "Gravity of the Mountain": {
+          "name": "Gravity of the Mountain",
+          "summary": "Art hits gain +1 % more damage for every 1 % your art speed sits below baseline (capped at +40 % more at -40 % speed). Closes: art speed -15 %."
+        },
+        "Unstruck Bronze, Unending Ring": {
+          "name": "Unstruck Bronze, Unending Ring",
+          "summary": "Triggered strikes, bell chimes, echoes, and damage reflects can critically strike; each triggered hit (cooldown 1.5 s) or hit endured (cooldown 2 s) adds 1 Chime step (cap 5) for +5 % ward strength per step (max +25 %). Closes: -20 % more damage on active art casts."
+        }
+      }
+    },
+    "vi": {
+      "dao_do_map": {
+        "9026": {
+          "name": "Thấm Thủy Thành Triều"
+        },
+        "9027": {
+          "name": "Bách Điểu Đồng Tâm"
+        },
+        "9028": {
+          "name": "Huyết Trái Hóa Thạch"
+        },
+        "9029": {
+          "name": "Tàng Căn Bộc Phát"
+        },
+        "9030": {
+          "name": "Trọng Sơn Tích Thế"
+        },
+        "9031": {
+          "name": "Vô Kích Dư Âm"
+        }
+      },
+      "combat_effects": {
+        "Steeped to Saturation": {
+          "name": "Thấm Thủy Thành Triều",
+          "summary": "Chiêu hệ Thủy hao thêm +100% linh lực để nhận +3% sát thương cuối cho mỗi 10% linh lực tối đa cộng thêm (tối đa +45% ở +150%); khi tràn linh lực (hồi 2 giây) kết 4% hộ thể và tăng +12% sát thương cuối hệ Thủy trong 4 giây. Đóng cửa: giảm 25% hồi phục khí huyết."
+        },
+        "Spiritual Aid of the Hundred Birds": {
+          "name": "Bách Điểu Đồng Tâm",
+          "summary": "50% thưởng sức mạnh linh thú đồng hành được chia sẻ thành sát thương cuối cho chiêu hệ Băng, Quạt và hệ Mộc của bản thân. Đóng cửa: giảm 15% khí huyết tối đa."
+        },
+        "Blood-Debt Petrification": {
+          "name": "Huyết Trái Hóa Thạch",
+          "summary": "35% sát thương trực tiếp chịu vào được trì hoãn rải đều trong 4 giây thay vì giáng tức thì; nhận +4% hút huyết, và lượng trị liệu tràn (1 lần mỗi nhịp, tối đa 10 lần mỗi trận) kết thành Huyết Thuẫn bằng 5% hộ thể. Đóng cửa: giảm 20% trị liệu trực tiếp nhận vào."
+        },
+        "Untaught Root Surge": {
+          "name": "Tàng Căn Bộc Phát",
+          "summary": "Khi sở hữu dị linh căn chưa học chiêu cùng hệ, các đòn binh khí vật lý gây thêm +30% sát thương phụ mang thuộc tính dị linh căn đó. Đóng cửa: giảm 10% tốc độ chiêu ngũ hành và dị hệ."
+        },
+        "Gravity of the Mountain": {
+          "name": "Trọng Sơn Tích Thế",
+          "summary": "Mỗi 1% tốc độ chiêu thấp hơn mức chuẩn giúp đòn chiêu tăng +1% sát thương cuối (tối đa +40% sát thương cuối ở -40% tốc độ). Đóng cửa: giảm 15% tốc độ chiêu."
+        },
+        "Unstruck Bronze, Unending Ring": {
+          "name": "Vô Kích Dư Âm",
+          "summary": "Các đòn kích phát, dư âm chuông và phản thương có thể chí mạng; mỗi đòn kích phát trúng đích (hồi 1,5 giây) hoặc khi chịu đòn (hồi 2 giây) tích 1 tầng Dư Âm (tối đa 5 tầng), mỗi tầng tăng +5% cường độ hộ thuẫn (tối đa +25%). Đóng cửa: giảm 20% sát thương cuối của chiêu chủ động."
+        }
+      }
+    },
+    "zh_CN": {
+      "dao_do_map": {
+        "9026": {
+          "name": "浸水成潮"
+        },
+        "9027": {
+          "name": "百鸟同心"
+        },
+        "9028": {
+          "name": "血债化石"
+        },
+        "9029": {
+          "name": "藏根爆发"
+        },
+        "9030": {
+          "name": "重山积势"
+        },
+        "9031": {
+          "name": "无击余音"
+        }
+      },
+      "combat_effects": {
+        "Steeped to Saturation": {
+          "name": "浸水成潮",
+          "summary": "水系术法灵力消耗+100%，每有+10%最大灵力加成使水系术法总伤+3%（+150%时上限+45%）；灵力溢出时（冷却2秒）获得4%肉身护盾与4秒水系总伤+12%。代价：气血回复-25%。"
+        },
+        "Spiritual Aid of the Hundred Birds": {
+          "name": "百鸟同心",
+          "summary": "灵兽威力加成的50%同步作用于自身冰系、扇法与木系术法，转化为总伤害提升。代价：最大气血-15%。"
+        },
+        "Blood-Debt Petrification": {
+          "name": "血债化石",
+          "summary": "承受直接打击伤害的35%转为4秒内平滑结算的滞伤；获得+4%吸血，治疗溢出时（每跳限1次，每场上限10次）凝聚5%肉身护盾血幕。代价：受到的直接治疗-20%。"
+        },
+        "Untaught Root Surge": {
+          "name": "藏根爆发",
+          "summary": "身怀未修习对应术法的变异灵根时，物理兵器命中附加30%该变异属性的额外伤害。代价：元素术法施法速度-10%。"
+        },
+        "Gravity of the Mountain": {
+          "name": "重山积势",
+          "summary": "术法速度每低于基准1%，术法命中总伤+1%（-40%速度时上限+40%总伤）。代价：术法速度-15%。"
+        },
+        "Unstruck Bronze, Unending Ring": {
+          "name": "无击余音",
+          "summary": "触发打击、钟鸣余韵与反伤均可暴击；触发命中（冷却1.5秒）或受击（冷却2秒）叠加1层余音（上限5层），每层提供+5%护盾强度（上限+25%）。代价：主动术法总伤-20%。"
+        }
+      }
+    }
+  }
+}

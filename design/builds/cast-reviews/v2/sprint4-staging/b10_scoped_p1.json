@@ -1,0 +1,3131 @@
+{
+  "schema_version": 1,
+  "sprint": "sprint4",
+  "lane": "lane3_b10_scoped_p1",
+  "author": "b10-scoped-fixer",
+  "target_file": "assets/data/world_history.json",
+  "patch_semantics": "cast_builds[cid].update(patch) — each entry contains only modified top-level keys (main/aux/gear/tree) with full replacement values, exact and idempotent",
+  "owned_cast_ids": [
+    "au_hanh_van",
+    "au_thien_tuoc",
+    "au_tieu_linh",
+    "bac_thu_quan",
+    "bach_khac_thi",
+    "bang_yen_toa",
+    "banh_chu_thiet",
+    "bao_anh_nhi",
+    "bi_thiet_nha",
+    "bien_am_pham",
+    "bien_tram_thach",
+    "bien_van_tinh",
+    "bo_ngoc_cham",
+    "bo_thanh_lang",
+    "boc_thu_chung",
+    "bui_thach_kieu",
+    "can_ho_duong",
+    "canh_bo_anh",
+    "cao_thua_phong",
+    "cat_linh_hanh",
+    "cat_luu_quang",
+    "cat_tri_co",
+    "chau_kim_tuyen",
+    "chau_tieu_dam",
+    "chu_ngoc_trich",
+    "chuc_minh_lo",
+    "chung_hai_duong",
+    "chung_minh_hien",
+    "chuong_vu_cam",
+    "co_lang_suong",
+    "co_thiet_liet",
+    "co_tich_dang",
+    "cu_dong_moc",
+    "cu_thuy_bach",
+    "cung_hoang_tinh",
+    "cung_tram_van",
+    "dang_quan_binh",
+    "dao_kinh_trap",
+    "dat_da_lan",
+    "diep_an_thu",
+    "dieu_tieu_phong",
+    "dinh_an_thanh",
+    "dinh_pha_son",
+    "dinh_van_do",
+    "do_liet_co",
+    "do_thanh_tieu",
+    "do_vo_cuu",
+    "doan_hi_hoa",
+    "doan_kim_sa",
+    "doan_moc_thinh",
+    "dong_ho_dao",
+    "dong_kien_luy",
+    "dong_to_huong",
+    "du_diem_ca",
+    "du_tinh_luu",
+    "du_tuc_doan",
+    "duong_lac_dong",
+    "gian_thiet_son",
+    "giang_hai_nhi",
+    "giang_hanh_hoa",
+    "ha_hau_dien_van",
+    "ha_lac_vu",
+    "ha_mach_tue",
+    "hach_anh_ha",
+    "ham_thanh_dang",
+    "hang_da_boi",
+    "hang_that_ket",
+    "hang_to_nhung",
+    "hau_tieu_co",
+    "ho_bach_ly",
+    "ho_dien_liet",
+    "ho_thanh_mach",
+    "hoac_thu_lan",
+    "hoan_co_bach",
+    "hoang_phieu_bong",
+    "hoang_phu_tich",
+    "hoang_tieu_diep",
+    "hua_tang_thu",
+    "huong_da_dang",
+    "huong_van_chu",
+    "khau_thien_tu",
+    "khau_thinh_trieu",
+    "khong_duong_quy",
+    "khong_vu_kieu",
+    "khuong_lac_huyen",
+    "khuong_thanh_ngoa",
+    "kieu_ngan_chau",
+    "kieu_tieu_vu",
+    "kim_dac_loc",
+    "ky_khinh_ma",
+    "la_nhat_hang",
+    "lac_kim_bang",
+    "lam_da_hac",
+    "lam_te_vu",
+    "lam_vu_mi",
+    "lang_dap_tuyet",
+    "lang_ngan_lo",
+    "lich_minh_chau",
+    "lien_phi_ma",
+    "lieu_da_thai",
+    "lo_canh_son",
+    "lo_da_huong",
+    "lo_kien",
+    "lo_tiem_tiem",
+    "lo_xuong_van",
+    "lu_ha_tinh",
+    "lu_sa_sam",
+    "luc_nhi_thinh",
+    "luong_bach_tan",
+    "luong_suong_tung",
+    "luu_thach_khe",
+    "luyen_to_y",
+    "ly_han_bich",
+    "ly_hong_sa",
+    "ma_thiet_cau",
+    "mac_tieu_dien",
+    "man_tinh_ba",
+    "mat_thu_ninh",
+    "mau_tri_vien",
+    "me_hoa_thu",
+    "me_thanh_dai",
+    "mong_bach_lac",
+    "mong_thach_sinh",
+    "muc_han_nhan",
+    "muc_tan_vu",
+    "muc_trap_sinh",
+    "ngai_hoang_thach",
+    "nghe_hong_dau",
+    "nghiem_linh_chi",
+    "nghiem_to_to",
+    "nghieu_thu_nhan",
+    "ngo_bat_tan",
+    "nguu_pha_son",
+    "nguy_thach_hoa",
+    "nguy_thiet_luat",
+    "nhac_chinh_hanh",
+    "nhac_cuu_huong",
+    "nhac_hoa_bi",
+    "nhac_thuan_nhuong",
+    "nham_tung_anh",
+    "nhiem_thua_nghiep",
+    "nhieu_ha_loi",
+    "ninh_bac_hang",
+    "ninh_da_dang",
+    "on_thuc_ha",
+    "on_tich_nhai",
+    "ong_hai_linh",
+    "ong_vu_hoa",
+    "pham_tich_lien",
+    "phan_boi_son",
+    "phan_vat_hoa",
+    "phi_thanh_giang",
+    "phi_thoa_y",
+    "pho_ngao_suong",
+    "phong_bach_ke",
+    "phuc_nguu_nhi",
+    "phung_toi_hoa",
+    "phung_xich_kim",
+    "quach_tiep_van",
+    "quach_tu_tinh",
+    "quan_minh_tuyen",
+    "quan_phuc_thu",
+    "quan_song_dau",
+    "quan_tich_am",
+    "quyen_thanh_lam",
+    "quyen_tieu_mach",
+    "sai_mo_kiem",
+    "sam_van_nuong",
+    "su_hoa_tieu",
+    "su_niem_huynh",
+    "su_pha_bang",
+    "su_te_tan",
+    "tan_lien_am",
+    "tang_ke_ti",
+    "tang_tuc_lac",
+    "tao_mac_toan",
+    "tao_phong_phong",
+    "tat_hanh_vu",
+    "thach_vu_lien",
+    "thai_canh_lau",
+    "tham_du_van",
+    "than_thu_nhat",
+    "than_vong_giang",
+    "thang_tieu_chuc",
+    "thich_minh_thu",
+    "thieu_mo_vu",
+    "thieu_thanh_dai",
+    "thieu_vu_hang",
+    "thoi_an_phong",
+    "thuong_bich_ngan",
+    "thuong_hai_dong",
+    "tiet_bo_van",
+    "tiet_thu_bach",
+    "to_mo_van",
+    "to_van_chieu",
+    "ton_tuyet_bich",
+    "tong_loi_nhi",
+    "trac_kinh_phong",
+    "tram_tich_duong",
+    "tran_sau_vu",
+    "tri_ket_thang",
+    "tri_truyen_thanh",
+    "trieu_ngu_lang",
+    "trinh_cam_duong",
+    "trinh_to_hoa",
+    "tu_tri_tiet",
+    "tuong_lau_thanh",
+    "tuong_ngoc_can",
+    "uc_diep_thanh",
+    "uc_ky_sinh",
+    "ung_thinh_thien",
+    "uy_dan_duong",
+    "uy_thanh_diem",
+    "uy_thuong_dien",
+    "van_diem_trich",
+    "van_kien_boi",
+    "ve_soc_linh",
+    "ve_van_co",
+    "vien_thanh_lo",
+    "vu_nhat_tuyen",
+    "vuu_cam_thu",
+    "yen_lac_hong",
+    "yen_trich_thuy"
+  ],
+  "summary": {
+    "owned_count": 223,
+    "patched_count": 223,
+    "overlap_with_lane1_p0_complex": 0,
+    "overlap_with_lane2_b22_stubs": 0,
+    "lane3_lint_b10_p1_before": 223,
+    "lane3_lint_b10_p1_after": 0,
+    "lane3_p0_before": 0,
+    "lane3_p0_after": 0,
+    "lane3_p1_before": 223,
+    "lane3_p1_after": 0,
+    "new_p0_regressions": 0,
+    "new_p1_regressions": 0,
+    "global_p0_standalone_before_after": [
+      235,
+      235
+    ],
+    "global_p1_standalone_before_after": [
+      273,
+      50
+    ],
+    "combined_3_lane_global_p0_after": 0,
+    "combined_3_lane_global_p1_after": 0,
+    "combined_3_lane_live_rules_after": {
+      "LINT-B09:BADGE": 65,
+      "LINT-B15:BADGE": 1235,
+      "LINT-B16:BADGE": 79
+    },
+    "lane3_avg_craft_before": 6.277,
+    "lane3_avg_craft_after": 7.125,
+    "lane3_tiers_before": {
+      "trap": 18,
+      "solid": 75,
+      "high": 33,
+      "partial": 73,
+      "apex": 24
+    },
+    "lane3_tiers_after": {
+      "trap": 18,
+      "high": 57,
+      "partial": 52,
+      "apex": 44,
+      "solid": 52
+    },
+    "fix_operation_counts": {
+      "generic_gear_reattune": 78,
+      "tech_layer_unlock": 59,
+      "aux_synergy_add": 30,
+      "non_unique_bridge_gear": 27,
+      "dao_do_notable_swap": 57
+    },
+    "tree_notable_swaps_count": 57,
+    "invariants": {
+      "player_buildable_count": "223/223",
+      "signature_or_heroine_items_stripped": 0,
+      "equip_slot_errors": 0,
+      "new_root_or_tech_kind_or_layer_errors": 0,
+      "duplicate_tree_targets": 0,
+      "tree_budget_overflows": 0,
+      "grade_s_14_of_14_apex": true,
+      "w27_28_verdant_clone_violations": 0
+    },
+    "top_craft_improvements": [
+      {
+        "cast_id": "ngo_bat_tan",
+        "craft_before": 6.38,
+        "craft_after": 8.81,
+        "delta": 2.43,
+        "tier": "solid->apex"
+      },
+      {
+        "cast_id": "cat_tri_co",
+        "craft_before": 6.01,
+        "craft_after": 8.22,
+        "delta": 2.21,
+        "tier": "solid->high"
+      },
+      {
+        "cast_id": "muc_tan_vu",
+        "craft_before": 6.91,
+        "craft_after": 9.12,
+        "delta": 2.21,
+        "tier": "solid->apex"
+      },
+      {
+        "cast_id": "bien_van_tinh",
+        "craft_before": 6.12,
+        "craft_after": 8.29,
+        "delta": 2.17,
+        "tier": "solid->high"
+      },
+      {
+        "cast_id": "tao_phong_phong",
+        "craft_before": 6.87,
+        "craft_after": 8.61,
+        "delta": 1.74,
+        "tier": "solid->high"
+      },
+      {
+        "cast_id": "bao_anh_nhi",
+        "craft_before": 5.84,
+        "craft_after": 7.5,
+        "delta": 1.66,
+        "tier": "solid->high"
+      },
+      {
+        "cast_id": "doan_kim_sa",
+        "craft_before": 5.08,
+        "craft_after": 6.71,
+        "delta": 1.63,
+        "tier": "trap->trap"
+      },
+      {
+        "cast_id": "thich_minh_thu",
+        "craft_before": 6.97,
+        "craft_after": 8.57,
+        "delta": 1.6,
+        "tier": "solid->apex"
+      },
+      {
+        "cast_id": "phung_xich_kim",
+        "craft_before": 6.29,
+        "craft_after": 7.87,
+        "delta": 1.58,
+        "tier": "solid->high"
+      },
+      {
+        "cast_id": "tat_hanh_vu",
+        "craft_before": 7.43,
+        "craft_after": 8.97,
+        "delta": 1.54,
+        "tier": "high->apex"
+      }
+    ]
+  },
+  "sentinel_notes_for_qa_merger": {
+    "resolved_zero_on_cast_addition": "LINT-B10 (combined with Lane 1 & Lane 2, LINT-B10 P0 and P1 both reach 0 across all 1,833 living cast builds; add LINT-B10 to resolved_zero_on_cast in test_v3_build_scoring.py while keeping synthetic LINT-B10 tests strict)",
+    "cured_p1_sentinel": "cat_luu_quang (test_v3_build_scoring.py:154 — cleared LINT-B10 P1 via fire-in-the-thread L2 replacing generic iron-hide-manual; Craft 8.60->9.58, stays apex)",
+    "rescued_grade_d_to_apex": "mat_thu_ninh (test_v3_build_scoring.py:194 & rescued_grade_d — clearing 3 dead talisman notables 4851/4836 -> same-area el:thuy 4826/4943 lifted Craft 7.78->8.96, syn 5.20->7.40, high->apex; add mat_thu_ninh to rescued_grade_d and update line 194)",
+    "expected_20_tier_upgrade": "sam_van_nuong (test_v3_build_scoring.py:372 — clearing dead tho notable 3327 -> same-area 3349 Foothills lifted Craft 6.48->7.44, solid->high)",
+    "preserved_grade_s_apex": "All 14/14 Grade S builds stay apex: cu_thuy_bach (8.88->9.70), quach_tiep_van (8.53->9.35 via 0-art metal-giantfall-ring + 1469->1471), lang_dap_tuyet (8.60->9.28), hoan_co_bach (9.32->9.70), huong_van_chu (9.30->9.98)."
+  },
+  "cast_build_patches": {
+    "au_hanh_van": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "au_thien_tuoc": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "au_tieu_linh": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "bac_thu_quan": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "bach_khac_thi": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "bang_yen_toa": {
+      "gear": [
+        {
+          "named": "va-mist-lock-lantern"
+        },
+        {
+          "named": "va-milestone-flag"
+        },
+        {
+          "named": "s2a-a2-simmer-lid-wood-ward"
+        },
+        {
+          "base": "keo_cat",
+          "grade": 2,
+          "element": "moc"
+        }
+      ]
+    },
+    "banh_chu_thiet": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "bao_anh_nhi": {
+      "aux": [
+        {
+          "tech": "living-scroll-art",
+          "layer": 2
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "bi_thiet_nha": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "bien_am_pham": {
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 5
+        },
+        {
+          "tech": "whale-road-harpoon",
+          "layer": 3
+        }
+      ]
+    },
+    "bien_tram_thach": {
+      "gear": [
+        {
+          "base": "bua_ren",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "bien_van_tinh": {
+      "gear": [
+        {
+          "base": "quat_so",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "bo_ngoc_cham": {
+      "gear": [
+        {
+          "base": "cham",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "kim"
+        }
+      ]
+    },
+    "bo_thanh_lang": {
+      "gear": [
+        {
+          "base": "sao_do",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "boc_thu_chung": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          725,
+          4270,
+          4280,
+          4108,
+          1471
+        ]
+      }
+    },
+    "bui_thach_kieu": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "can_ho_duong": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "canh_bo_anh": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "cao_thua_phong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "cat_linh_hanh": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "cat_luu_quang": {
+      "aux": [
+        {
+          "tech": "fallen-star-forging-rite",
+          "layer": 8
+        },
+        {
+          "tech": "fire-in-the-thread",
+          "layer": 2
+        }
+      ]
+    },
+    "cat_tri_co": {
+      "aux": [
+        {
+          "tech": "spring-levy-drum",
+          "layer": 5
+        },
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 1
+        }
+      ]
+    },
+    "chau_kim_tuyen": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "chau_tieu_dam": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "chu_ngoc_trich": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "chuc_minh_lo": {
+      "aux": [
+        {
+          "tech": "haze-walk",
+          "layer": 3
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "chung_hai_duong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "chung_minh_hien": {
+      "aux": [
+        {
+          "tech": "sulphur-lung-breath",
+          "layer": 4
+        },
+        {
+          "tech": "appraisers-eye",
+          "layer": 1
+        }
+      ]
+    },
+    "chuong_vu_cam": {
+      "gear": [
+        {
+          "base": "cam",
+          "grade": 1,
+          "element": "loi"
+        },
+        {
+          "base": "cham",
+          "grade": 1,
+          "element": "phong"
+        }
+      ]
+    },
+    "co_lang_suong": {
+      "gear": [
+        {
+          "named": "bt-frost-lotus-banner"
+        },
+        {
+          "named": "bt-glacier-bastion-plate"
+        },
+        {
+          "named": "bt-last-order-seal"
+        },
+        {
+          "named": "s2c-d14-iron-marrow-bone-balm"
+        }
+      ]
+    },
+    "co_thiet_liet": {
+      "gear": [
+        {
+          "base": "thuan",
+          "grade": 2,
+          "element": "thuy"
+        },
+        {
+          "base": "giap",
+          "grade": 1,
+          "element": "moc"
+        },
+        {
+          "base": "sao_do",
+          "grade": 2,
+          "element": "tho"
+        }
+      ]
+    },
+    "co_tich_dang": {
+      "gear": [
+        {
+          "named": "metal-copper-sling-coin"
+        }
+      ]
+    },
+    "cu_dong_moc": {
+      "aux": [
+        {
+          "tech": "the-monks-rest",
+          "layer": 7
+        },
+        {
+          "tech": "borrowed-wick-sutra",
+          "layer": 4
+        }
+      ]
+    },
+    "cu_thuy_bach": {
+      "gear": [
+        {
+          "named": "tv-founders-seed-gourd"
+        },
+        {
+          "named": "tv-cliff-bark-shield"
+        },
+        {
+          "named": "tv-root-splitting-axe"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "cung_hoang_tinh": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "cung_tram_van": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "dang_quan_binh": {
+      "gear": [
+        {
+          "named": "tx-touchstone"
+        },
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "named": "s2a-a5-dipper-metal-parry-ward"
+        }
+      ]
+    },
+    "dao_kinh_trap": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "dat_da_lan": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "diep_an_thu": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "moc"
+        }
+      ]
+    },
+    "dieu_tieu_phong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "dinh_an_thanh": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "dinh_pha_son": {
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3745,
+          3765,
+          707,
+          713
+        ]
+      }
+    },
+    "dinh_van_do": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6088,
+          6166,
+          6131,
+          6252,
+          6254,
+          6669
+        ]
+      }
+    },
+    "do_liet_co": {
+      "aux": [
+        {
+          "tech": "wolf-winter-arrow",
+          "layer": 2
+        },
+        {
+          "tech": "red-debt-rite",
+          "layer": 6
+        }
+      ]
+    },
+    "do_thanh_tieu": {
+      "aux": [
+        {
+          "tech": "falling-plum-flute-canon",
+          "layer": 4
+        }
+      ]
+    },
+    "do_vo_cuu": {
+      "aux": [
+        {
+          "tech": "tearing-force-rites",
+          "layer": 5
+        },
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "doan_hi_hoa": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "doan_kim_sa": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "giap",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "doan_moc_thinh": {
+      "tree": {
+        "start": "phong",
+        "targets": [
+          797,
+          808,
+          6140,
+          6088
+        ]
+      }
+    },
+    "dong_ho_dao": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "dong_kien_luy": {
+      "gear": [
+        {
+          "named": "nt-lake-drum"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "sao_do",
+          "grade": 3,
+          "element": "tho"
+        }
+      ]
+    },
+    "dong_to_huong": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "du_diem_ca": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2494,
+          2504,
+          2417,
+          6629
+        ]
+      }
+    },
+    "du_tinh_luu": {
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 6
+        },
+        {
+          "tech": "tide-reading-gaze",
+          "layer": 2
+        }
+      ]
+    },
+    "du_tuc_doan": {
+      "gear": [
+        {
+          "base": "cham",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "named": "s2c-d14-smoke-woven-apothecary-belt"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "moc"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "duong_lac_dong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "gian_thiet_son": {
+      "gear": [
+        {
+          "base": "bua_ren",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "giang_hai_nhi": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "giang_hanh_hoa": {
+      "aux": [
+        {
+          "tech": "lightning-rod-sword",
+          "layer": 3
+        }
+      ]
+    },
+    "ha_hau_dien_van": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "ha_lac_vu": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "chuong",
+          "grade": 1,
+          "element": "kim"
+        }
+      ]
+    },
+    "ha_mach_tue": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "hach_anh_ha": {
+      "aux": [
+        {
+          "tech": "evening-song-of-the-boats",
+          "layer": 7
+        },
+        {
+          "tech": "second-spring-needle-art",
+          "layer": 3
+        }
+      ]
+    },
+    "ham_thanh_dang": {
+      "aux": [
+        {
+          "tech": "haze-walk",
+          "layer": 5
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "hang_da_boi": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 1
+        },
+        {
+          "tech": "tearing-force-rites",
+          "layer": 6
+        }
+      ]
+    },
+    "hang_that_ket": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "hang_to_nhung": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "hau_tieu_co": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "ho_bach_ly": {
+      "gear": [
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "tho"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "ho_dien_liet": {
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3724,
+          3391,
+          3366,
+          3449
+        ]
+      }
+    },
+    "ho_thanh_mach": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "hoac_thu_lan": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "hoan_co_bach": {
+      "gear": [
+        {
+          "named": "tv-lone-cypress-banner"
+        },
+        {
+          "named": "tv-ridge-jade-buckler"
+        },
+        {
+          "named": "tv-metal-wind-coat"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "hoang_phieu_bong": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "hoang_phu_tich": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "hoang_tieu_diep": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 1,
+          "element": "kim"
+        }
+      ]
+    },
+    "hua_tang_thu": {
+      "main": {
+        "tech": "autumn-grave-canon",
+        "layer": 3
+      }
+    },
+    "huong_da_dang": {
+      "gear": [
+        {
+          "named": "tv-quay-lamp"
+        },
+        {
+          "named": "tv-dong-lam-spear"
+        },
+        {
+          "named": "tv-winter-quay-coat"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "huong_van_chu": {
+      "aux": [
+        {
+          "tech": "haze-walk",
+          "layer": 4
+        },
+        {
+          "tech": "second-spring-needle-art",
+          "layer": 3
+        }
+      ]
+    },
+    "khau_thien_tu": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6278,
+          6403,
+          3996,
+          3998,
+          4641
+        ]
+      }
+    },
+    "khau_thinh_trieu": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "khong_duong_quy": {
+      "gear": [
+        {
+          "named": "tv-hundred-herb-gourd"
+        },
+        {
+          "base": "cham",
+          "grade": 2,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "khong_vu_kieu": {
+      "main": {
+        "tech": "canon-of-longing",
+        "layer": 4
+      }
+    },
+    "khuong_lac_huyen": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          4219,
+          4223,
+          4216,
+          6163,
+          5782,
+          6045
+        ]
+      }
+    },
+    "khuong_thanh_ngoa": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "kieu_ngan_chau": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "kieu_tieu_vu": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ]
+    },
+    "kim_dac_loc": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "ky_khinh_ma": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6537,
+          6600,
+          6131,
+          6557,
+          6088
+        ]
+      }
+    },
+    "la_nhat_hang": {
+      "gear": [
+        {
+          "base": "sao_do",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "lac_kim_bang": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "lam_da_hac": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          788,
+          792,
+          6278,
+          6131,
+          3879,
+          3996
+        ]
+      }
+    },
+    "lam_te_vu": {
+      "gear": [
+        {
+          "base": "sao_do",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "lam_vu_mi": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "lang_dap_tuyet": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          4270,
+          4246,
+          4250,
+          4550,
+          4551,
+          4418,
+          6537
+        ]
+      }
+    },
+    "lang_ngan_lo": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "lich_minh_chau": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "lien_phi_ma": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "lieu_da_thai": {
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5493,
+          5055,
+          6678,
+          6375
+        ]
+      }
+    },
+    "lo_canh_son": {
+      "gear": [
+        {
+          "base": "bua_ren",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "lo_da_huong": {
+      "gear": [
+        {
+          "named": "wood-packmate-collar"
+        },
+        {
+          "base": "phu",
+          "grade": 2,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "tho"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "lo_kien": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "lo_tiem_tiem": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "kim"
+        }
+      ]
+    },
+    "lo_xuong_van": {
+      "aux": [
+        {
+          "tech": "evening-song-of-the-boats",
+          "layer": 9
+        },
+        {
+          "tech": "second-spring-needle-art",
+          "layer": 3
+        }
+      ]
+    },
+    "lu_ha_tinh": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "lu_sa_sam": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "luc_nhi_thinh": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ]
+    },
+    "luong_bach_tan": {
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 6
+        },
+        {
+          "tech": "undertow-litany",
+          "layer": 5
+        }
+      ]
+    },
+    "luong_suong_tung": {
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "named": "s2c-d14-venom-tasters-jade-vial"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ]
+    },
+    "luu_thach_khe": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "luyen_to_y": {
+      "aux": [
+        {
+          "tech": "haze-walk",
+          "layer": 4
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "ly_han_bich": {
+      "tree": {
+        "start": "am",
+        "targets": [
+          7238,
+          7247,
+          7205,
+          7206,
+          7366,
+          7183
+        ]
+      }
+    },
+    "ly_hong_sa": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2610,
+          2617,
+          696,
+          2439
+        ]
+      }
+    },
+    "ma_thiet_cau": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "mac_tieu_dien": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "man_tinh_ba": {
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 5
+        }
+      ]
+    },
+    "mat_thu_ninh": {
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4826,
+          4943,
+          4806
+        ]
+      }
+    },
+    "mau_tri_vien": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          4177,
+          4099,
+          4103,
+          5189,
+          4727
+        ]
+      }
+    },
+    "me_hoa_thu": {
+      "gear": [
+        {
+          "named": "metal-copper-sling-coin"
+        }
+      ]
+    },
+    "me_thanh_dai": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6163,
+          5606,
+          6227,
+          2380
+        ]
+      }
+    },
+    "mong_bach_lac": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "mong_thach_sinh": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "muc_han_nhan": {
+      "gear": [
+        {
+          "named": "nt-first-file-banner"
+        },
+        {
+          "named": "nt-breath-cloth"
+        },
+        {
+          "named": "nt-rear-guard-shield"
+        },
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "tho"
+        }
+      ]
+    },
+    "muc_tan_vu": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 6
+        },
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 1
+        }
+      ]
+    },
+    "muc_trap_sinh": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "kim"
+        }
+      ]
+    },
+    "ngai_hoang_thach": {
+      "aux": [
+        {
+          "tech": "sulphur-lung-breath",
+          "layer": 4
+        },
+        {
+          "tech": "appraisers-eye",
+          "layer": 1
+        }
+      ]
+    },
+    "nghe_hong_dau": {
+      "gear": [
+        {
+          "named": "hd-phi-hong"
+        },
+        {
+          "named": "hd-red-bean-robe"
+        },
+        {
+          "named": "hd-second-cup-pot"
+        },
+        {
+          "named": "general-pilgrim-sword"
+        }
+      ]
+    },
+    "nghiem_linh_chi": {
+      "gear": [
+        {
+          "named": "tc-purple-lingzhi-gourd"
+        },
+        {
+          "named": "tc-grain-rain-fan"
+        },
+        {
+          "named": "tc-terrace-bell"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        },
+        {
+          "named": "s2c-d14-ash-sealed-cooling-poultice"
+        }
+      ]
+    },
+    "nghiem_to_to": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "nghieu_thu_nhan": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "ngo_bat_tan": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 6
+        },
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 1
+        }
+      ]
+    },
+    "nguu_pha_son": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "nguy_thach_hoa": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "nguy_thiet_luat": {
+      "gear": [
+        {
+          "named": "body-flesh-seal"
+        },
+        {
+          "named": "body-iron-gate-armour"
+        },
+        {
+          "named": "metal-armoury-banner"
+        },
+        {
+          "named": "general-pilgrim-sword"
+        }
+      ]
+    },
+    "nhac_chinh_hanh": {
+      "gear": [
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "moc"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "named": "s2c-d14-iron-marrow-bone-balm"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          6299,
+          6103,
+          3357,
+          3724,
+          3051,
+          9030
+        ]
+      }
+    },
+    "nhac_cuu_huong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "nhac_hoa_bi": {
+      "aux": [
+        {
+          "tech": "thorn-and-ink-verses",
+          "layer": 4
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "nhac_thuan_nhuong": {
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4805,
+          5374,
+          5338,
+          5015,
+          5055,
+          5053,
+          9003
+        ]
+      }
+    },
+    "nham_tung_anh": {
+      "aux": [
+        {
+          "tech": "haze-walk",
+          "layer": 1
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "nhiem_thua_nghiep": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "nhieu_ha_loi": {
+      "aux": [
+        {
+          "tech": "molten-bronze-litany",
+          "layer": 1
+        }
+      ]
+    },
+    "ninh_bac_hang": {
+      "gear": [
+        {
+          "base": "sao_do",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "ninh_da_dang": {
+      "tree": {
+        "start": "am",
+        "targets": [
+          859,
+          7238,
+          7394
+        ]
+      }
+    },
+    "on_thuc_ha": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          788,
+          6263,
+          6252
+        ]
+      }
+    },
+    "on_tich_nhai": {
+      "tree": {
+        "start": "am",
+        "targets": [
+          7238,
+          7205,
+          7206,
+          7549
+        ]
+      }
+    },
+    "ong_hai_linh": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          4299,
+          4303,
+          4307,
+          1477,
+          6653
+        ]
+      }
+    },
+    "ong_vu_hoa": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "tho"
+        }
+      ]
+    },
+    "pham_tich_lien": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "phan_boi_son": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "phan_vat_hoa": {
+      "gear": [
+        {
+          "named": "general-heaven-purchasing-coin"
+        },
+        {
+          "named": "tb-land-riches-seal"
+        },
+        {
+          "named": "tb-grown-red-pearl"
+        },
+        {
+          "named": "s2a-a8-hundred-bell-eaves-reserve"
+        }
+      ]
+    },
+    "phi_thanh_giang": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "phi_thoa_y": {
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6088,
+          6166,
+          6131,
+          6125,
+          5591,
+          5597,
+          6252,
+          6254,
+          9025
+        ]
+      }
+    },
+    "pho_ngao_suong": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          4270,
+          4246,
+          4250,
+          3987,
+          3990,
+          6537
+        ]
+      }
+    },
+    "phong_bach_ke": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          4334,
+          5189
+        ]
+      }
+    },
+    "phuc_nguu_nhi": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "phung_toi_hoa": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "phung_xich_kim": {
+      "gear": [
+        {
+          "named": "s2c-d14-nine-turn-brass-pill-box"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "named": "metal-copper-sling-coin"
+        }
+      ]
+    },
+    "quach_tiep_van": {
+      "gear": [
+        {
+          "named": "lh-cloud-bridge-flags"
+        },
+        {
+          "named": "lh-gorge-anchor-seal"
+        },
+        {
+          "named": "lh-van-gian-miner-lamp"
+        },
+        {
+          "named": "metal-giantfall-ring"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          707,
+          3432,
+          3449,
+          3101,
+          3105,
+          2990,
+          3019,
+          3839,
+          1471
+        ]
+      }
+    },
+    "quach_tu_tinh": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "giap",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "quan_minh_tuyen": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "quan_phuc_thu": {
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3344,
+          3324,
+          3330,
+          3449,
+          4148
+        ]
+      }
+    },
+    "quan_song_dau": {
+      "main": {
+        "tech": "canon-of-longing",
+        "layer": 4
+      }
+    },
+    "quan_tich_am": {
+      "aux": [
+        {
+          "tech": "the-monks-rest",
+          "layer": 7
+        },
+        {
+          "tech": "borrowed-wick-sutra",
+          "layer": 1
+        }
+      ]
+    },
+    "quyen_thanh_lam": {
+      "gear": [
+        {
+          "named": "tv-well-field-seal"
+        },
+        {
+          "named": "tv-lime-kiln-jacket"
+        },
+        {
+          "named": "s2c-d14-iron-marrow-bone-balm"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "quyen_tieu_mach": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "sai_mo_kiem": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          4246,
+          4250,
+          3987,
+          3990,
+          9000
+        ]
+      }
+    },
+    "sam_van_nuong": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          4207,
+          4214,
+          4344,
+          3349
+        ]
+      }
+    },
+    "su_hoa_tieu": {
+      "aux": [
+        {
+          "tech": "molten-bronze-litany",
+          "layer": 1
+        }
+      ]
+    },
+    "su_niem_huynh": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2933,
+          6684
+        ]
+      }
+    },
+    "su_pha_bang": {
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 5
+        }
+      ]
+    },
+    "su_te_tan": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "tan_lien_am": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "tang_ke_ti": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2568,
+          2579,
+          3094,
+          6629,
+          3105,
+          9020
+        ]
+      }
+    },
+    "tang_tuc_lac": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2606,
+          2579,
+          1459
+        ]
+      }
+    },
+    "tao_mac_toan": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "tho"
+        }
+      ]
+    },
+    "tao_phong_phong": {
+      "aux": [
+        {
+          "tech": "rock-splitting-root",
+          "layer": 2
+        }
+      ]
+    },
+    "tat_hanh_vu": {
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "named": "s3-d8-surveyors-array-compass"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "thach_vu_lien": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "hoa"
+        }
+      ]
+    },
+    "thai_canh_lau": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "tham_du_van": {
+      "aux": [
+        {
+          "tech": "the-monks-rest",
+          "layer": 2
+        },
+        {
+          "tech": "tide-reading-gaze",
+          "layer": 1
+        }
+      ]
+    },
+    "than_thu_nhat": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "than_vong_giang": {
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 5
+        }
+      ]
+    },
+    "thang_tieu_chuc": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "thich_minh_thu": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "thieu_mo_vu": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "thieu_thanh_dai": {
+      "gear": [
+        {
+          "named": "tv-green-moss-mirror"
+        },
+        {
+          "named": "tv-poria-gourd"
+        },
+        {
+          "named": "tv-weeping-willow-robe"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "thieu_vu_hang": {
+      "gear": [
+        {
+          "base": "sao_do",
+          "grade": 1,
+          "element": "tho"
+        }
+      ]
+    },
+    "thoi_an_phong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "thuong_bich_ngan": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "thuong_hai_dong": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "tiet_bo_van": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "tiet_thu_bach": {
+      "gear": [
+        {
+          "base": "an",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "to_mo_van": {
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4826,
+          4820,
+          4943
+        ]
+      }
+    },
+    "to_van_chieu": {
+      "gear": [
+        {
+          "named": "lh-tu-dien"
+        },
+        {
+          "named": "lh-sunset-cloud-seal"
+        },
+        {
+          "named": "lh-sunset-cloud-robe"
+        },
+        {
+          "named": "thunder-forked-light-sword"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "ton_tuyet_bich": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "nhan",
+          "grade": 2,
+          "element": "kim"
+        }
+      ]
+    },
+    "tong_loi_nhi": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "trac_kinh_phong": {
+      "gear": [
+        {
+          "base": "thuan",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "tram_tich_duong": {
+      "aux": [
+        {
+          "tech": "ruin-ledger-scripture",
+          "layer": 9
+        },
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 1
+        }
+      ]
+    },
+    "tran_sau_vu": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "tri_ket_thang": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "tri_truyen_thanh": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "trieu_ngu_lang": {
+      "aux": [
+        {
+          "tech": "haze-walk",
+          "layer": 7
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "trinh_cam_duong": {
+      "aux": [
+        {
+          "tech": "molten-bronze-litany",
+          "layer": 1
+        }
+      ]
+    },
+    "trinh_to_hoa": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "tu_tri_tiet": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "tuong_lau_thanh": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          725,
+          4270,
+          4280,
+          4299,
+          4307,
+          1471
+        ]
+      }
+    },
+    "tuong_ngoc_can": {
+      "gear": [
+        {
+          "named": "ck-house-weight"
+        },
+        {
+          "named": "ck-counterweight-coin"
+        },
+        {
+          "named": "metal-copper-sling-coin"
+        }
+      ]
+    },
+    "uc_diep_thanh": {
+      "gear": [
+        {
+          "named": "xl-bamboo-staff"
+        },
+        {
+          "named": "xl-salt-carrier-jacket"
+        },
+        {
+          "named": "xl-pass-pendant"
+        },
+        {
+          "named": "thunder-spark-needle"
+        }
+      ],
+      "tree": {
+        "start": "loi",
+        "targets": [
+          7932,
+          7959,
+          7929,
+          7835,
+          6537,
+          6600,
+          6131,
+          9019
+        ]
+      }
+    },
+    "uc_ky_sinh": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 4
+      }
+    },
+    "ung_thinh_thien": {
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5456,
+          5340,
+          5189,
+          4943,
+          4940,
+          4947
+        ]
+      }
+    },
+    "uy_dan_duong": {
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3389,
+          3724,
+          2325,
+          3379,
+          3569,
+          2791,
+          2978
+        ]
+      }
+    },
+    "uy_thanh_diem": {
+      "gear": [
+        {
+          "named": "tv-green-furnace"
+        },
+        {
+          "named": "tv-pulse-needle"
+        },
+        {
+          "named": "tv-charcoal-clamp-robe"
+        },
+        {
+          "named": "s2c-d14-green-dew-herb-satchel"
+        }
+      ]
+    },
+    "uy_thuong_dien": {
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5015,
+          7687,
+          5055,
+          6679,
+          6673,
+          9013
+        ]
+      }
+    },
+    "van_diem_trich": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "van_kien_boi": {
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ]
+    },
+    "ve_soc_linh": {
+      "aux": [
+        {
+          "tech": "hanging-bells-array",
+          "layer": 1
+        },
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 1
+        }
+      ]
+    },
+    "ve_van_co": {
+      "gear": [
+        {
+          "named": "mf-loom-of-letters-seal"
+        },
+        {
+          "named": "mf-carried-array-flag"
+        },
+        {
+          "named": "mf-paid-shield"
+        },
+        {
+          "named": "s2a-a4-cornerstone-anchor-ward"
+        }
+      ]
+    },
+    "vien_thanh_lo": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        }
+      ]
+    },
+    "vu_nhat_tuyen": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "vuu_cam_thu": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2504,
+          2579,
+          6629
+        ]
+      }
+    },
+    "yen_lac_hong": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "yen_trich_thuy": {
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "loi"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ]
+    }
+  },
+  "patch_rationales": {
+    "au_hanh_van": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "au_thien_tuoc": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "au_tieu_linh": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "bac_thu_quan": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "bach_khac_thi": "re-attune generic weapon an element -> loi for rain-chain-sword-scripture",
+    "bang_yen_toa": "equip generic keo_cat (moc, curse) for mist-lock-array-canon",
+    "banh_chu_thiet": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "bao_anh_nhi": "raise aux living-scroll-art to L2 (unlocks ink-rain wood/poison); add aux withered-branch-method L1 (wood debuff + curse)",
+    "bi_thiet_nha": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "bien_am_pham": "add aux whale-road-harpoon L3 (water debuff) for ls-unlit-sail",
+    "bien_tram_thach": "swap generic thuan -> bua_ren (hoa) for rain-on-bronze-primer",
+    "bien_van_tinh": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "bo_ngoc_cham": "re-attune generic weapon cham element -> loi for rain-chain-sword-scripture",
+    "bo_thanh_lang": "swap generic co -> sao_do (tho) for wild-geese-formation-canon",
+    "boc_thu_chung": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture; tree notable 1469 -> 1471 (Ore Bed (Khoáng Sàng), border:tho:kim)",
+    "bui_thach_kieu": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "can_ho_duong": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "canh_bo_anh": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "cao_thua_phong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "cat_linh_hanh": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "cat_luu_quang": "swap generic aux iron-hide-manual -> fire-in-the-thread L2 (fire buff) for tht-star-brand",
+    "cat_tri_co": "add aux long-sky-one-colour L1 (earth) for wild-geese-formation-canon",
+    "chau_kim_tuyen": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "chau_tieu_dam": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "chu_ngoc_trich": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "chuc_minh_lo": "add aux withered-branch-method L1 (wood/curse) for mist-lock-array-canon",
+    "chung_hai_duong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "chung_minh_hien": "add aux appraisers-eye L1 (metal debuff) for cinnabar-washing-primer",
+    "chuong_vu_cam": "re-attune generic weapon cam element -> loi for rain-chain-sword-scripture",
+    "co_lang_suong": "equip non-unique s2c-d14-iron-marrow-bone-balm (earth buff) for bt-last-order-seal",
+    "co_thiet_liet": "equip generic sao_do (tho) for wild-geese-formation-canon",
+    "co_tich_dang": "swap generic ho_lo -> non-unique metal-copper-sling-coin (metal debuff)",
+    "cu_dong_moc": "add aux borrowed-wick-sutra L4 (soul/song) for vh-stringless-zither + the-monks-rest",
+    "cu_thuy_bach": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "cung_hoang_tinh": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "cung_tram_van": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse); re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "dang_quan_binh": "swap generic dao_bao -> non-unique s2a-a5-dipper-metal-parry-ward (metal buff) for tx-touchstone",
+    "dao_kinh_trap": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "dat_da_lan": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "diep_an_thu": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse); re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "dieu_tieu_phong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "dinh_an_thanh": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "dinh_pha_son": "tree notable 705 -> 3745 (Gravity (Trọng Lực), el:tho); tree notable 715 -> 3765 (Gravity (Trọng Lực), el:tho)",
+    "dinh_van_do": "tree notable 6085 -> 6088 (Bending Willow (Khúc Liễu), el:moc); tree notable 6133 -> 6166 (Pine Strength (Tùng Lực), el:moc)",
+    "do_liet_co": "swap redundant debt-ledger-blade -> wolf-winter-arrow L2 (bleed) for red-debt-rite",
+    "do_thanh_tieu": "raise aux falling-plum-flute-canon to L4 (unlocks plum-falls-between-notes sword)",
+    "do_vo_cuu": "add aux hundred-blades-canon L6 (sword + curse) for ls-white-wind-hook",
+    "doan_hi_hoa": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse)",
+    "doan_kim_sa": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse); re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "doan_moc_thinh": "tree notable 6145 -> 6140 (Grove Shade (Trúc Ấm), el:moc); tree notable 6085 -> 6088 (Bending Willow (Khúc Liễu), el:moc)",
+    "dong_ho_dao": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "dong_kien_luy": "equip generic sao_do (tho) for wild-geese-formation-canon",
+    "dong_to_huong": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "du_diem_ca": "tree notable 1463 -> 6629 (Smoke Rim (Yên Duyên), border:hoa:tho)",
+    "du_tinh_luu": "add aux tide-reading-gaze L2 (water/curse) for td-nine-bend-ring",
+    "du_tuc_doan": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "duong_lac_dong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "gian_thiet_son": "swap generic giap -> bua_ren (hoa) for rain-on-bronze-primer",
+    "giang_hai_nhi": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "giang_hanh_hoa": "add aux lightning-rod-sword L3 for rain-chain-sword-scripture",
+    "ha_hau_dien_van": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "ha_lac_vu": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "ha_mach_tue": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "hach_anh_ha": "add aux second-spring-needle-art L3 (wood buff) for Lac Ha wood-buff item",
+    "ham_thanh_dang": "add aux withered-branch-method L1 (wood/curse) for mist-lock-array-canon",
+    "hang_da_boi": "swap redundant debt-ledger-blade -> appraisers-eye L1 (metal debuff) for dq-night-sabre",
+    "hang_that_ket": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "hang_to_nhung": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "hau_tieu_co": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "ho_bach_ly": "equip generic phi_kiem (loi) for rain-chain-sword-scripture",
+    "ho_dien_liet": "tree notable 3360 -> 3391 (Kiln Fire (Diêu Hỏa), el:tho)",
+    "ho_thanh_mach": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "hoac_thu_lan": "re-attune generic weapon an element -> hoa for rain-on-bronze-primer",
+    "hoan_co_bach": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "hoang_phieu_bong": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "hoang_phu_tich": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse)",
+    "hoang_tieu_diep": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "hua_tang_thu": "raise main autumn-grave-canon to L3 (unlocks grave-lining-curse)",
+    "huong_da_dang": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "huong_van_chu": "add aux second-spring-needle-art L3 (wood buff) for emerald-haze-canon",
+    "khau_thien_tu": "tree notable 4550 -> 4641 (Halberd Shot at the Gate (Viên Môn Xạ Kích), el:kim)",
+    "khau_thinh_trieu": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "khong_duong_quy": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "khong_vu_kieu": "raise main canon-of-longing to L4 (unlocks the-second-cup curse)",
+    "khuong_lac_huyen": "tree notable 5780 -> 6163 (Bamboo Spear (Trúc Thương), el:moc)",
+    "khuong_thanh_ngoa": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "kieu_ngan_chau": "re-attune generic weapon an element -> loi for rain-chain-sword-scripture",
+    "kieu_tieu_vu": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "kim_dac_loc": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "ky_khinh_ma": "tree notable 6085 -> 6537 (Spirit Lantern (Linh Đăng), el:moc); tree notable 6133 -> 6600 (Wolf King (Lang Vương), el:moc); tree notable 6145 -> 6557 (Spirit Lantern (Linh Đăng), el:moc)",
+    "la_nhat_hang": "swap generic thuan -> sao_do (tho) for wild-geese-formation-canon",
+    "lac_kim_bang": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "lam_da_hac": "tree notable 782 -> 788 (Forest Floor (Lâm Địa), el:moc); tree notable 790 -> 792 (Rising Sap (Thăng Dịch), el:moc); tree notable 6133 -> 6131 (Bamboo Staff (Trúc Trượng), el:moc)",
+    "lam_te_vu": "swap generic thuan -> sao_do (tho) for wild-geese-formation-canon",
+    "lam_vu_mi": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "lang_dap_tuyet": "tree notable 5606 -> 6537 (Spirit Lantern (Linh Đăng), el:moc)",
+    "lang_ngan_lo": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "lich_minh_chau": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "lien_phi_ma": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "lieu_da_thai": "tree notable 6679 -> 6678 (Marsh Reed (Trạch Vi), border:thuy:moc)",
+    "lo_canh_son": "swap generic giap -> bua_ren (hoa) for rain-on-bronze-primer",
+    "lo_da_huong": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "lo_kien": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "lo_tiem_tiem": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "lo_xuong_van": "add aux second-spring-needle-art L3 (wood buff) for Lac Ha wood-buff item",
+    "lu_ha_tinh": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "lu_sa_sam": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "luc_nhi_thinh": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "luong_bach_tan": "raise aux undertow-litany to L5 (unlocks drag-of-the-deep curse)",
+    "luong_suong_tung": "swap generic dang -> non-unique s2c-d14-venom-tasters-jade-vial (wood debuff) for pine-rain-canon",
+    "luu_thach_khe": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "luyen_to_y": "add aux withered-branch-method L1 (wood/curse) for mist-lock-array-canon",
+    "ly_han_bich": "tree notable 852 -> 7238 (Dust of Wings (Sí Phấn), var:am)",
+    "ly_hong_sa": "tree notable 693 -> 2610 (Incense Flame (Hương Hỏa), el:hoa); tree notable 695 -> 2617 (Kindling Scroll (Dẫn Hỏa Quyển), el:hoa); tree notable 700 -> 2439 (Smouldering Embers (Ám Tẫn), el:hoa)",
+    "ma_thiet_cau": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "mac_tieu_dien": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "man_tinh_ba": "raise aux undertow-litany to L5 (unlocks drag-of-the-deep curse)",
+    "mat_thu_ninh": "tree notable 4851 -> 4826 (Abyssal Spring (Uyên Tuyền), el:thuy); tree notable 4836 -> 4943 (Still Pond (Tĩnh Đường), el:thuy)",
+    "mau_tri_vien": "tree notable 5308 -> 5189 (Paper Army (Chỉ Binh Trận), el:thuy)",
+    "me_hoa_thu": "swap generic ho_lo -> non-unique metal-copper-sling-coin (metal debuff)",
+    "me_thanh_dai": "tree notable 5780 -> 6163 (Bamboo Spear (Trúc Thương), el:moc)",
+    "mong_bach_lac": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "mong_thach_sinh": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "muc_han_nhan": "equip generic an (tho) for wild-geese-formation-canon",
+    "muc_tan_vu": "add aux long-sky-one-colour L1 (earth) for wild-geese-formation-canon",
+    "muc_trap_sinh": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "ngai_hoang_thach": "add aux appraisers-eye L1 (metal debuff) for cinnabar-washing-primer",
+    "nghe_hong_dau": "equip non-unique general-pilgrim-sword (sword) for hd-phi-hong",
+    "nghiem_linh_chi": "equip non-unique herbalist satchel & poultice (wood+water buff) for Thai Chi relics",
+    "nghiem_to_to": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "nghieu_thu_nhan": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "ngo_bat_tan": "add aux long-sky-one-colour L1 (earth) for wild-geese-formation-canon",
+    "nguu_pha_son": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "nguy_thach_hoa": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "nguy_thiet_luat": "equip non-unique general-pilgrim-sword (artifact) for metal-armoury-banner",
+    "nhac_chinh_hanh": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon; tree notable 715 -> 3357 (Heavy as a Mountain (Trọng Như Sơn), el:tho)",
+    "nhac_cuu_huong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "nhac_hoa_bi": "add aux withered-branch-method L1 (wood debuff) for st-hundred-wards-flag",
+    "nhac_thuan_nhuong": "tree notable 5003 -> 5015 (Riding the Tide (Thừa Triều), el:thuy)",
+    "nham_tung_anh": "add aux withered-branch-method L1 (wood/curse) for mist-lock-array-canon",
+    "nhiem_thua_nghiep": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse)",
+    "nhieu_ha_loi": "add aux molten-bronze-litany L1 (fire) for rain-on-bronze-primer",
+    "ninh_bac_hang": "swap generic giap -> sao_do (tho) for wild-geese-formation-canon",
+    "ninh_da_dang": "tree notable 852 -> 7238 (Dust of Wings (Sí Phấn), var:am); tree notable 860 -> 7394 (Waning Moon Slash (Tàn Nguyệt Trảm), var:am)",
+    "on_thuc_ha": "tree notable 782 -> 788 (Forest Floor (Lâm Địa), el:moc)",
+    "on_tich_nhai": "tree notable 852 -> 7238 (Dust of Wings (Sí Phấn), var:am)",
+    "ong_hai_linh": "tree notable 1475 -> 1477 (Cold Steel (Hàn Thiết), border:kim:thuy)",
+    "ong_vu_hoa": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse); re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "pham_tich_lien": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "phan_boi_son": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "phan_vat_hoa": "equip non-unique s2a-a8-hundred-bell-eaves-reserve (metal buff) for tb-grown-red-pearl",
+    "phi_thanh_giang": "re-attune generic weapon an element -> loi for rain-chain-sword-scripture",
+    "phi_thoa_y": "tree notable 6085 -> 6088 (Bending Willow (Khúc Liễu), el:moc); tree notable 6133 -> 6166 (Pine Strength (Tùng Lực), el:moc)",
+    "pho_ngao_suong": "tree notable 5606 -> 6537 (Spirit Lantern (Linh Đăng), el:moc)",
+    "phong_bach_ke": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse); tree notable 5308 -> 5189 (Paper Army (Chỉ Binh Trận), el:thuy)",
+    "phuc_nguu_nhi": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "phung_toi_hoa": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "phung_xich_kim": "equip non-unique metal-copper-sling-coin (metal debuff) for true-gold-canon",
+    "quach_tiep_van": "equip 0-art non-unique ring metal-giantfall-ring (stack_grant kim debuff) for lh-gorge-anchor-seal; tree notable 1469 -> 1471 (Ore Bed (Khoáng Sàng), border:tho:kim)",
+    "quach_tu_tinh": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "quan_minh_tuyen": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "quan_phuc_thu": "tree notable 3357 -> 3344 (Crag Fang (Nham Nha), el:tho); tree notable 3327 -> 3330 (Mountain Crashes Down (Thái Sơn Áp Đỉnh), el:tho)",
+    "quan_song_dau": "raise main canon-of-longing to L4 (unlocks the-second-cup curse)",
+    "quan_tich_am": "add aux borrowed-wick-sutra L1 (soul/song) for the-monks-rest",
+    "quyen_thanh_lam": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "quyen_tieu_mach": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "sai_mo_kiem": "tree notable 3985 -> 3987 (Myriad Cuts (Vạn Trảm), el:kim)",
+    "sam_van_nuong": "tree notable 3327 -> 3349 (Foothills (Sơn Cước), el:tho)",
+    "su_hoa_tieu": "add aux molten-bronze-litany L1 (fire) for rain-on-bronze-primer",
+    "su_niem_huynh": "tree notable 1457 -> 6684 (Torch Flame (Cự Hỏa), border:moc:hoa)",
+    "su_pha_bang": "raise aux undertow-litany to L5 (unlocks drag-of-the-deep curse)",
+    "su_te_tan": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "tan_lien_am": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "tang_ke_ti": "tree notable 1463 -> 6629 (Smoke Rim (Yên Duyên), border:hoa:tho)",
+    "tang_tuc_lac": "tree notable 2601 -> 2606 (Wood Feeds Fire (Mộc Sinh Hỏa), el:hoa)",
+    "tao_mac_toan": "re-attune generic weapon an element -> loi for rain-chain-sword-scripture",
+    "tao_phong_phong": "raise aux rock-splitting-root to L2 (unlocks root-in-the-crack physical)",
+    "tat_hanh_vu": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "thach_vu_lien": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse); re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "thai_canh_lau": "re-attune generic weapon an element -> loi for rain-chain-sword-scripture",
+    "tham_du_van": "add aux tide-reading-gaze L1 (soul) for the-monks-rest",
+    "than_thu_nhat": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "than_vong_giang": "raise aux undertow-litany to L5 (unlocks drag-of-the-deep curse)",
+    "thang_tieu_chuc": "swap generic dang -> an (hoa) for rain-on-bronze-primer",
+    "thich_minh_thu": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse)",
+    "thieu_mo_vu": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "thieu_thanh_dai": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "thieu_vu_hang": "swap generic thuan -> sao_do (tho) for wild-geese-formation-canon",
+    "thoi_an_phong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "thuong_bich_ngan": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "thuong_hai_dong": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "tiet_bo_van": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "tiet_thu_bach": "re-attune generic weapon an element -> hoa for rain-on-bronze-primer",
+    "to_mo_van": "tree notable 4851 -> 4826 (Abyssal Spring (Uyên Tuyền), el:thuy); tree notable 4830 -> 4820 (Pale Ink (Đạm Mặc), el:thuy); tree notable 4848 -> 4943 (Still Pond (Tĩnh Đường), el:thuy)",
+    "to_van_chieu": "equip non-unique thunder-forked-light-sword + s2c-d14-green-dew-herb-satchel for lh-tu-dien + robe",
+    "ton_tuyet_bich": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "tong_loi_nhi": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "trac_kinh_phong": "equip generic phi_kiem (loi) for rain-chain-sword-scripture",
+    "tram_tich_duong": "add aux long-sky-one-colour L1 (earth buff) for lh-vo-dinh-tally + lh-fathers-copper",
+    "tran_sau_vu": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "tri_ket_thang": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "tri_truyen_thanh": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "trieu_ngu_lang": "add aux withered-branch-method L1 (wood/curse) for mist-lock-array-canon",
+    "trinh_cam_duong": "add aux molten-bronze-litany L1 (fire) for rain-on-bronze-primer",
+    "trinh_to_hoa": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "tu_tri_tiet": "raise aux hundred-blades-canon to L6 (unlocks sundering-wedge seal/curse)",
+    "tuong_lau_thanh": "tree notable 1469 -> 1471 (Ore Bed (Khoáng Sàng), border:tho:kim)",
+    "tuong_ngoc_can": "equip non-unique metal-copper-sling-coin (metal debuff) for true-gold-canon",
+    "uc_diep_thanh": "equip non-unique thunder-spark-needle (lightning) for xl-pass-pendant + loi tree notables; tree notable 6085 -> 6537 (Spirit Lantern (Linh Đăng), el:moc); tree notable 6133 -> 6600 (Wolf King (Lang Vương), el:moc)",
+    "uc_ky_sinh": "raise main weighing-stone-primer to L4 (unlocks whetstone-pass metal)",
+    "ung_thinh_thien": "tree notable 5308 -> 5189 (Paper Army (Chỉ Binh Trận), el:thuy)",
+    "uy_dan_duong": "tree notable 2306 -> 2791 (Forge Tongs (Đoán Kiềm), el:hoa)",
+    "uy_thanh_diem": "equip non-unique s2c-d14-green-dew-herb-satchel (wood buff) for emerald-haze-canon",
+    "uy_thuong_dien": "tree notable 5003 -> 5015 (Riding the Tide (Thừa Triều), el:thuy); tree notable 5012 -> 7687 (Icicle Crown (Băng Quan), el:thuy)",
+    "van_diem_trich": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "van_kien_boi": "raise aux mountain-bone-body-art to L5 (unlocks bone-turning-palm force)",
+    "ve_soc_linh": "add aux loom-of-letters-array L1 (earth debuff + formation) for hanging-bells-array",
+    "ve_van_co": "equip non-unique s2a-a4-cornerstone-anchor-ward (earth buff) for mf-carried-array",
+    "vien_thanh_lo": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture",
+    "vu_nhat_tuyen": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "vuu_cam_thu": "tree notable 1463 -> 6629 (Smoke Rim (Yên Duyên), border:hoa:tho)",
+    "yen_lac_hong": "re-attune generic weapon phi_kiem element -> hoa for rain-on-bronze-primer",
+    "yen_trich_thuy": "re-attune generic weapon phi_kiem element -> loi for rain-chain-sword-scripture"
+  }
+}

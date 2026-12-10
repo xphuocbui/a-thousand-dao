@@ -1,0 +1,1338 @@
+{
+  "schema_version": 1,
+  "pack": "sprint3-wave2-d5-d8-e5",
+  "author": "relics-and-stances-s3",
+  "notes": "Sprint 3 Wave 2 Pack E5 (Legal Multi-Stance Coexistence Data + Linter Update) + D5 (10 Fractured-Regalia 1pc Shards) + D8 (6 Opt-in Crafting/Alchemy/Travel-to-Combat Bridge Relics). Zero assets/data/ edits in this staging file — single writer @qa-merger-s3 applies all sections.",
+  "e5_stance_groups": {
+    "groups": {
+      "posture": "Martial combat footwork, weapon postures, and rooting forms (flurry, swallow, uncounted-walk, walk-slowly, lighter-than-a-horse, mountain, mountain-root, rooted, hollow-husk). Same-group stances replace each other.",
+      "guard": "Composed defensive guards, wards, mirrors, and vigilant stances (wash-the-feet, still-water-mirror, jade-vessel, iron-hide, crucible-guard, noon-guard, pillar-in-current, hot-rock, bark-closes, clouds-watching, on-the-branch, pine, kiln-banked). Same-group guards replace each other.",
+      "breath": "Internal breathwork and stillness Qi-cycling stances (deep-lake, deep-winter, sitting-in-the-snow). Coexists with posture, guard, aura, and formation.",
+      "aura": "Rhythmic song, furnace, and elemental surge resonance auras (march, brazier, overload). Coexists with posture, guard, breath, and formation.",
+      "formation": "Grounded fields, array seals, and weather domains (morning-cloud, dawn-flight, lotus-seal, hold-the-sand, haze-field, good-rain, grain-rain, mist-lock-field, one-colour, wutong-perch, pine-rain, reed-bed, seven-steps-field, night-rain-field, stars-bow, armillary-ring, sunset-cloud, walking-ward-field, red-rock-field, warp-and-weft). Same-group fields replace each other.",
+      "transformation": "The Way elemental/body transformations in combat_effects.json (Become the Element, Elemental Form, Five Phases Body, Five Turning, Ten Thousand Changes). Switching phases replaces the prior phase cleanly while coexisting with martial stances."
+    },
+    "design_invariants": [
+      "Every shared state ID across multiple arts (rooted, pine, haze-field, iron-hide, lotus-seal, mountain-root, stars-bow, armillary-ring) carries identical stance_group / coexists_with annotations everywhere it appears so C++ add_state_dedup (first-definition-wins) is 100% order-invariant.",
+      "Legacy hand-baked composite states (jade-vessel-sealed, hold-the-sand-iron, rooted-bark, rooted-haze, pine-haze, rooted-pine, rooted-pine-haze, mountain-root-haze, good-rain-rooted) are intentionally left ungrouped so entering a composite state cleanly replaces its constituent states without double-applying mods.",
+      "Counter-based stances with states=[] (wrap-the-grain, the-long-ride, ink-sediment, sit-against-the-door, store-the-culm, eighth-month-snow, the-pot-is-finished) do not occupy a C++ StateDef slot and naturally coexist with any StateDef stance."
+    ],
+    "combat_library_state_annotations": {
+      "bank-the-kiln-stance": {
+        "kiln-banked": { "stance_group": "guard" }
+      },
+      "bark-closes": {
+        "bark-closes": { "stance_group": "guard", "coexists_with": ["rooted"] },
+        "rooted": { "stance_group": "posture", "coexists_with": ["pine", "haze-field", "pine-haze", "good-rain", "bark-closes"] }
+      },
+      "brazier-form": {
+        "brazier": { "stance_group": "aura" }
+      },
+      "catch-the-morning-cloud": {
+        "morning-cloud": { "stance_group": "formation" }
+      },
+      "clouds-rise": {
+        "clouds-watching": { "stance_group": "guard" }
+      },
+      "crucible-guard": {
+        "crucible-guard": { "stance_group": "guard" }
+      },
+      "dawn-flight": {
+        "dawn-flight": { "stance_group": "formation" }
+      },
+      "deep-lake-stance": {
+        "deep-lake": { "stance_group": "breath" }
+      },
+      "deep-winter-form": {
+        "deep-winter": { "stance_group": "breath", "coexists_with": ["sitting-in-the-snow", "lotus-seal", "jade-vessel"] }
+      },
+      "empty-green-wets-the-robe": {
+        "haze-field": { "stance_group": "formation", "coexists_with": ["rooted", "pine", "mountain-root"] },
+        "rooted": { "stance_group": "posture", "coexists_with": ["pine", "haze-field", "pine-haze", "good-rain", "bark-closes"] },
+        "pine": { "stance_group": "guard", "coexists_with": ["rooted", "haze-field", "rooted-haze"] },
+        "mountain-root": { "stance_group": "posture" }
+      },
+      "flurry-stance": {
+        "flurry": { "stance_group": "posture" }
+      },
+      "follows-the-wind-into-the-night": {
+        "good-rain": { "stance_group": "formation", "coexists_with": ["rooted"] },
+        "rooted": { "stance_group": "posture", "coexists_with": ["pine", "haze-field", "pine-haze", "good-rain", "bark-closes"] }
+      },
+      "grain-rain": {
+        "grain-rain": { "stance_group": "formation" }
+      },
+      "heart-in-the-jade-vessel": {
+        "jade-vessel": { "stance_group": "guard", "coexists_with": ["lotus-seal", "deep-winter"] },
+        "lotus-seal": { "stance_group": "formation", "coexists_with": ["jade-vessel", "deep-winter"] }
+      },
+      "hold-the-sand": {
+        "hold-the-sand": { "stance_group": "formation", "coexists_with": ["iron-hide"] },
+        "iron-hide": { "stance_group": "guard", "coexists_with": ["hold-the-sand"] }
+      },
+      "hollow-husk-stance": {
+        "hollow-husk": { "stance_group": "posture" }
+      },
+      "hot-rock": {
+        "hot-rock": { "stance_group": "guard" }
+      },
+      "iron-hide-stance": {
+        "iron-hide": { "stance_group": "guard", "coexists_with": ["hold-the-sand"] }
+      },
+      "lighter-than-a-horse": {
+        "lighter-than-a-horse": { "stance_group": "posture" }
+      },
+      "lock-the-road": {
+        "mist-lock-field": { "stance_group": "formation" }
+      },
+      "lotus-seal-ground": {
+        "lotus-seal": { "stance_group": "formation", "coexists_with": ["jade-vessel", "deep-winter"] }
+      },
+      "marching-dirge": {
+        "march": { "stance_group": "aura" }
+      },
+      "mountain-root-stance": {
+        "mountain-root": { "stance_group": "posture" }
+      },
+      "mountain-stance": {
+        "mountain": { "stance_group": "posture" }
+      },
+      "noon-guard": {
+        "noon-guard": { "stance_group": "guard" }
+      },
+      "not-counting-the-steps": {
+        "uncounted-walk": { "stance_group": "posture" }
+      },
+      "one-colour": {
+        "one-colour": { "stance_group": "formation" }
+      },
+      "overload-form": {
+        "overload": { "stance_group": "aura" }
+      },
+      "perch-on-the-wutong": {
+        "wutong-perch": { "stance_group": "formation" }
+      },
+      "pillar-in-the-current": {
+        "pillar-in-current": { "stance_group": "guard" }
+      },
+      "pine-against-the-wind": {
+        "pine": { "stance_group": "guard", "coexists_with": ["rooted", "haze-field", "rooted-haze"] }
+      },
+      "rain-through-the-needles": {
+        "pine-rain": { "stance_group": "formation" }
+      },
+      "reed-bed": {
+        "reed-bed": { "stance_group": "formation" }
+      },
+      "ring-of-the-hour": {
+        "armillary-ring": { "stance_group": "formation" },
+        "stars-bow": { "stance_group": "formation" }
+      },
+      "root-in-the-crack": {
+        "haze-field": { "stance_group": "formation", "coexists_with": ["rooted", "pine", "mountain-root"] },
+        "rooted": { "stance_group": "posture", "coexists_with": ["pine", "haze-field", "pine-haze", "good-rain", "bark-closes"] }
+      },
+      "rooted-form": {
+        "rooted": { "stance_group": "posture", "coexists_with": ["pine", "haze-field", "pine-haze", "good-rain", "bark-closes"] }
+      },
+      "seven-steps": {
+        "seven-steps-field": { "stance_group": "formation" }
+      },
+      "sitting-in-the-snow": {
+        "sitting-in-the-snow": { "stance_group": "breath", "coexists_with": ["deep-winter"] }
+      },
+      "still-on-the-branch": {
+        "on-the-branch": { "stance_group": "guard" }
+      },
+      "swallow-stance": {
+        "swallow": { "stance_group": "posture" }
+      },
+      "the-lake-shows-the-moon": {
+        "still-water-mirror": { "stance_group": "guard" }
+      },
+      "the-night-is-long": {
+        "night-rain-field": { "stance_group": "formation" }
+      },
+      "the-stars-bow": {
+        "stars-bow": { "stance_group": "formation" },
+        "armillary-ring": { "stance_group": "formation" }
+      },
+      "the-sunset-clouds-fly-with-the-lone-duck": {
+        "sunset-cloud": { "stance_group": "formation" }
+      },
+      "walk-slowly": {
+        "walk-slowly": { "stance_group": "posture" }
+      },
+      "walking-ward": {
+        "walking-ward-field": { "stance_group": "formation" },
+        "stars-bow": { "stance_group": "formation" },
+        "armillary-ring": { "stance_group": "formation" }
+      },
+      "wall-of-red-rock": {
+        "red-rock-field": { "stance_group": "formation" }
+      },
+      "warp-and-weft": {
+        "warp-and-weft": { "stance_group": "formation" }
+      },
+      "wash-the-feet": {
+        "wash-the-feet": { "stance_group": "guard" }
+      }
+    },
+    "combat_library_effect_patches": [
+      {
+        "art_id": "brazier-form",
+        "effect_id": "brazier-toggle",
+        "reason": "Narrow filter from tags:[stance] to art_id:brazier-form so coexisting postures (flurry-stance, mountain-root-stance) do not toggle brazier off.",
+        "patch": {
+          "filter": { "art_id": "brazier-form" }
+        }
+      },
+      {
+        "art_id": "mountain-root-stance",
+        "effect_id": "root-toggle",
+        "reason": "Narrow filter from tags:[stance] to art_id:mountain-root-stance so coexisting auras (marching-dirge, brazier-form) do not toggle mountain-root off.",
+        "patch": {
+          "filter": { "art_id": "mountain-root-stance" }
+        }
+      },
+      {
+        "art_id": "wash-the-feet",
+        "effect_id": "wash-the-feet-convert",
+        "reason": "Exit only wash-the-feet via toggle:true instead of set:null so coexisting deep-lake stays active.",
+        "patch": {
+          "replace_state_action": { "set": "wash-the-feet", "toggle": true }
+        }
+      },
+      {
+        "art_id": "not-counting-the-steps",
+        "effect_id": "walk-clear",
+        "reason": "Exit only uncounted-walk via toggle:true instead of set:null so coexisting deep-lake stays active.",
+        "patch": {
+          "replace_state_action": { "set": "uncounted-walk", "toggle": true }
+        }
+      },
+      {
+        "art_id": "overload-form",
+        "effect_id": "overload-burnout",
+        "reason": "Exit only overload via toggle:true instead of set:null so coexisting mountain stays active.",
+        "patch": {
+          "replace_state_action": { "set": "overload", "toggle": true }
+        }
+      },
+      {
+        "art_id": "catch-the-morning-cloud",
+        "effect_id": "morning-cloud-stance",
+        "reason": "Check own.state.morning-cloud < 1 instead of own.state.any == 0 so morning-cloud can enter alongside coexisting marching-dirge.",
+        "patch": {
+          "if": [{ "read": "own.state.morning-cloud", "op": "<", "value": 1 }]
+        }
+      },
+      {
+        "art_id": "catch-the-morning-cloud",
+        "effect_id": "morning-cloud-end",
+        "reason": "Exit only morning-cloud via toggle:true instead of set:null so coexisting marching-dirge stays active.",
+        "patch": {
+          "replace_state_action": { "set": "morning-cloud", "toggle": true }
+        }
+      },
+      {
+        "art_id": "dawn-flight",
+        "effect_id": "dawn-flight-stance",
+        "reason": "Check own.state.dawn-flight < 1 instead of own.state.any == 0 so dawn-flight can enter alongside coexisting auras.",
+        "patch": {
+          "if": [{ "read": "own.state.dawn-flight", "op": "<", "value": 1 }]
+        }
+      },
+      {
+        "art_id": "dawn-flight",
+        "effect_id": "dawn-flight-end",
+        "reason": "Exit only dawn-flight via toggle:true instead of set:null so coexisting auras stay active.",
+        "patch": {
+          "replace_state_action": { "set": "dawn-flight", "toggle": true }
+        }
+      }
+    ],
+    "combat_effects_state_annotations": {
+      "Become the Element": {
+        "hoa_become_elem": { "stance_group": "transformation" }
+      },
+      "Elemental Form": {
+        "hoa_elemental_form": { "stance_group": "transformation" }
+      },
+      "Five Phases Body": {
+        "nh_body_wood": { "stance_group": "transformation" },
+        "nh_body_fire": { "stance_group": "transformation" },
+        "nh_body_earth": { "stance_group": "transformation" },
+        "nh_body_metal": { "stance_group": "transformation" },
+        "nh_body_water": { "stance_group": "transformation" }
+      },
+      "Five Turning": {
+        "nh_wood": { "stance_group": "transformation" },
+        "nh_fire": { "stance_group": "transformation" },
+        "nh_earth": { "stance_group": "transformation" },
+        "nh_metal": { "stance_group": "transformation" },
+        "nh_water": { "stance_group": "transformation" }
+      },
+      "Ten Thousand Changes": {
+        "hoa_elem": { "stance_group": "transformation" },
+        "hoa_giant": { "stance_group": "transformation" },
+        "hoa_small": { "stance_group": "transformation" }
+      }
+    },
+    "lint_compiled_builds_patch": {
+      "target_file": "tools/design/world/lint_compiled_builds.py",
+      "description": "Mirror C++ StateDef::can_coexist_with (effect_runner.hpp:923-946) and max_slots=2 in LINT-B12. Counter-based stances (states=[]) do not occupy a C++ StateDef slot and never collide. Two state-bearing stance arts coexist iff _states_can_coexist(primary_1, primary_2) is True, and total state-bearing stance arts <= 2. Same-group clashes (e.g., mountain-root-stance + mountain-stance in 'posture', catch-the-morning-cloud + dawn-flight in 'formation', flurry-stance + mountain-stance in 'posture', mountain-root-stance + swallow-stance in 'posture') remain flagged!",
+      "expected_b12_delta": {
+        "before_total": 46,
+        "after_total": 14,
+        "cleared_legal_coexisting_builds": 32,
+        "remaining_same_group_clashes": 12,
+        "remaining_rooted_thorn_rain_suppressions": 2,
+        "cleared_heroines": ["trieu_xich_ha", "lieu_binh_lan", "ngu_tich_nguyet"]
+      },
+      "helper_function_python": "def _states_can_coexist(s1: dict[str, Any], s2: dict[str, Any]) -> bool:\n    g1 = str(s1.get(\"stance_group\") or \"\").strip()\n    g2 = str(s2.get(\"stance_group\") or \"\").strip()\n    if g1 and g2 and g1 == g2:\n        return False\n    cw1_raw = s1.get(\"coexists_with\")\n    cw2_raw = s2.get(\"coexists_with\")\n    if cw1_raw in (\"*\", True) or cw2_raw in (\"*\", True):\n        return True\n    id1 = str(s1.get(\"id\") or \"\")\n    id2 = str(s2.get(\"id\") or \"\")\n    cw1 = {str(x) for x in cw1_raw} if isinstance(cw1_raw, list) else ({str(cw1_raw)} if isinstance(cw1_raw, str) and cw1_raw else set())\n    cw2 = {str(x) for x in cw2_raw} if isinstance(cw2_raw, list) else ({str(cw2_raw)} if isinstance(cw2_raw, str) and cw2_raw else set())\n    if (id2 and id2 in cw1) or (id1 and id1 in cw2):\n        return True\n    if g1 and g2 and g1 != g2:\n        return True\n    return False",
+      "b12_block_replacement_python": "    state_stance_entries: list[tuple[str, dict[str, Any]]] = []\n    for a in active_arts:\n        aid = str(a.get(\"id\") or \"\")\n        if \"stance\" not in [str(t).lower() for t in (a.get(\"tags\") or [])]:\n            continue\n        if aid in COEXISTING_STANCE_IDS:\n            continue\n        st_list = [s for s in (a.get(\"states\") or []) if isinstance(s, dict) and s.get(\"id\")]\n        if not st_list:\n            continue  # Counter-based stance (no StateDef slot occupied; coexists freely)\n        state_stance_entries.append((aid, st_list[0]))\n    b12_reasons: list[tuple[str, str, list[str]]] = []\n    colliding_stances: list[str] = []\n    if len(state_stance_entries) >= 2:\n        for idx_i in range(len(state_stance_entries)):\n            aid_i, st_i = state_stance_entries[idx_i]\n            for idx_j in range(idx_i + 1, len(state_stance_entries)):\n                aid_j, st_j = state_stance_entries[idx_j]\n                if not _states_can_coexist(st_i, st_j):\n                    if aid_i not in colliding_stances:\n                        colliding_stances.append(aid_i)\n                    if aid_j not in colliding_stances:\n                        colliding_stances.append(aid_j)\n        if not colliding_stances and len(state_stance_entries) > 2:\n            colliding_stances = [aid for aid, _ in state_stance_entries]\n    if colliding_stances:\n        b12_reasons.append((\n            f\"Multi-Stance Friction: {len(colliding_stances)} non-coexisting stances ({', '.join(colliding_stances)}) overwrite each other.\",\n            f\"Xung đột thế đứng: {len(colliding_stances)} chiêu thế đứng ({', '.join(colliding_stances)}) ghi đè lẫn nhau.\",\n            [f\"art:{x}\" for x in colliding_stances],\n        ))"
+    }
+  },
+  "d5_fractured_shards": {
+    "set_bonus_patches": [
+      {
+        "set_id": "tv-haze-regalia",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Ridge-Seed Remnant (Di Mầm Thúy Lĩnh)"
+        },
+        "target_holders": ["cu_thuy_bach", "ngu_lam_son"]
+      },
+      {
+        "set_id": "bt-regalia",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Mirror-Shard Stillness (Băng Kính Di Tĩnh)"
+        },
+        "target_holders": ["tiet_han_mai", "so_ngoc_ho"]
+      },
+      {
+        "set_id": "cl-set-old-hall",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Swallow's Lone Feather (Cố Yến Cô Vũ)"
+        },
+        "target_holders": ["ta_tri_xuan", "ta_cuu_duong"]
+      },
+      {
+        "set_id": "tvl-night-rain-regalia",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Eaves-Drop Cadence (Hiên Vũ Tàn Thanh)"
+        },
+        "target_holders": ["quan_vu_thanh", "manh_da_vu"]
+      },
+      {
+        "set_id": "tx-pivot-regalia",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Half-Balance of the Pivot (Thiên Xu Bán Hành)"
+        },
+        "target_holders": ["phuong_truc_ngon", "doan_ngoc_hanh"]
+      },
+      {
+        "set_id": "hlo-ky-te",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Banked Half-Furnace (Bán Lô Ký Tế)"
+        },
+        "target_holders": ["tan_tuyet_than", "dong_hong_lo"]
+      },
+      {
+        "set_id": "xl-calm-wind-and-waves",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Lone Traveller in the Mist (Độc Hành Yên Vũ)"
+        },
+        "target_holders": ["uc_diep_thanh", "phi_thoa_y"]
+      },
+      {
+        "set_id": "ls-hac-phong-hooks",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Parted Hook's Bite (Cô Câu Độc Hàm)"
+        },
+        "target_holders": ["do_liet_co", "do_vo_cuu"]
+      },
+      {
+        "set_id": "bt-plum-pair",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "Frost-Bitten Plum Branch (Hàn Mai Cô Chi)"
+        },
+        "target_holders": ["pho_am_huong"]
+      },
+      {
+        "set_id": "tv-field-and-garden",
+        "insert_at": 0,
+        "bonus": {
+          "pieces": 1,
+          "effect": "First-Sown Furrow (Xuân Canh Di Luống)"
+        },
+        "target_holders": ["khong_duong_quy", "quyen_thanh_lam"]
+      }
+    ],
+    "combat_effects": {
+      "Ridge-Seed Remnant": {
+        "rule": "Emerald Haze Regalia, fractured shard (1 piece): every 5 s, gain 1 Wood buff stack for 8 s and mend 1.2 % max health. While holding 2 or more Wood buff stacks, gain +8 % healing and +3 damage dampening taken.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Ridge-Seed Remnant pulse",
+            "on": "pulse",
+            "limit": { "cooldown": 5 },
+            "do": [
+              { "stacks": { "el": "wood", "n": 1, "for": 8, "side": "own" } },
+              { "heal": { "share": 0.012 } }
+            ]
+          },
+          {
+            "id": "eff:Ridge-Seed Remnant poise",
+            "on": "always",
+            "if": [{ "read": "own.buff.wood", "op": ">=", "value": 2 }],
+            "do": [{ "mod": { "healing": 8, "dampen_taken": 3 } }]
+          }
+        ]
+      },
+      "Mirror-Shard Stillness": {
+        "rule": "Ice Heart Regalia, fractured shard (1 piece): start the fight with +5 % max health added to ward. Whenever your ward absorbs damage (cooldown 4 s), lay 1 Ice debuff stack on the foe for 8 s and restore 2.5 % spirit energy.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Mirror-Shard Stillness open",
+            "on": "fight_start",
+            "do": [{ "ward_grow": { "share": 0.05, "of": "hp" } }]
+          },
+          {
+            "id": "eff:Mirror-Shard Stillness answer",
+            "on": "ward_absorbed",
+            "limit": { "cooldown": 4 },
+            "if": [{ "read": "event.amount", "op": ">", "value": 0 }],
+            "do": [
+              { "stacks": { "el": "ice", "n": 1, "for": 8, "side": "foe" } },
+              { "gain_qi": { "share": 0.025 } }
+            ]
+          }
+        ]
+      },
+      "Swallow's Lone Feather": {
+        "rule": "The Old Hall, fractured shard (1 piece): casting an art (cooldown 4 s) grants 1 Wood buff stack for 8 s and restores 2 % spirit energy. While holding at least 1 Wood buff stack, gain +5 evasion and +6 % art speed.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Swallow's Lone Feather cast",
+            "on": "art_fired",
+            "limit": { "cooldown": 4 },
+            "do": [
+              { "stacks": { "el": "wood", "n": 1, "for": 8, "side": "own" } },
+              { "gain_qi": { "share": 0.02 } }
+            ]
+          },
+          {
+            "id": "eff:Swallow's Lone Feather glide",
+            "on": "always",
+            "if": [{ "read": "own.buff.wood", "op": ">=", "value": 1 }],
+            "do": [{ "mod": { "evade": 5, "art_speed": 6 } }]
+          }
+        ]
+      },
+      "Eaves-Drop Cadence": {
+        "rule": "Night Rain Regalia, fractured shard (1 piece): landing an art hit (cooldown 4 s) grants 1 Water buff stack for 8 s and lays 1 Thunder debuff stack on the foe for 6 s. While holding 2 or more Water buff stacks, gain +5 evasion and +6 % increased damage.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Eaves-Drop Cadence hit",
+            "on": "hit_landed",
+            "filter": { "kind": "art" },
+            "limit": { "cooldown": 4 },
+            "do": [
+              { "stacks": { "el": "water", "n": 1, "for": 8, "side": "own" } },
+              { "stacks": { "el": "thunder", "n": 1, "for": 6, "side": "foe" } }
+            ]
+          },
+          {
+            "id": "eff:Eaves-Drop Cadence flow",
+            "on": "always",
+            "if": [{ "read": "own.buff.water", "op": ">=", "value": 2 }],
+            "do": [{ "mod": { "evade": 5, "L2": 6 } }]
+          }
+        ]
+      },
+      "Half-Balance of the Pivot": {
+        "rule": "Regalia of the Pivot, fractured shard (1 piece): start the fight with a 5 % max health body shield. Landing an art hit (cooldown 4 s) lays 1 Earth debuff stack on the foe for 8 s. Against a foe with 2 or more Earth debuff stacks, gain +8 block and +6 % increased damage.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Half-Balance of the Pivot open",
+            "on": "fight_start",
+            "do": [{ "shield": { "body": 0.05 } }]
+          },
+          {
+            "id": "eff:Half-Balance of the Pivot weigh",
+            "on": "hit_landed",
+            "filter": { "kind": "art" },
+            "limit": { "cooldown": 4 },
+            "do": [{ "stacks": { "el": "earth", "n": 1, "for": 8, "side": "foe" } }]
+          },
+          {
+            "id": "eff:Half-Balance of the Pivot hold",
+            "on": "always",
+            "if": [{ "read": "foe.debuff.earth", "op": ">=", "value": 2 }],
+            "do": [{ "mod": { "block": 8, "L2": 6 } }]
+          }
+        ]
+      },
+      "Banked Half-Furnace": {
+        "rule": "Water Over Fire, fractured shard (1 piece): every 5 s, gain 1 Fire buff stack and 1 Water buff stack for 8 s. While holding both Fire and Water buff stacks, gain +6 % increased damage and +8 % healing.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Banked Half-Furnace pulse",
+            "on": "pulse",
+            "limit": { "cooldown": 5 },
+            "do": [
+              { "stacks": { "el": "fire", "n": 1, "for": 8, "side": "own" } },
+              { "stacks": { "el": "water", "n": 1, "for": 8, "side": "own" } }
+            ]
+          },
+          {
+            "id": "eff:Banked Half-Furnace simmer",
+            "on": "always",
+            "if": [
+              { "read": "own.buff.fire", "op": ">=", "value": 1 },
+              { "read": "own.buff.water", "op": ">=", "value": 1 }
+            ],
+            "do": [{ "mod": { "L2": 6, "healing": 8 } }]
+          }
+        ]
+      },
+      "Lone Traveller in the Mist": {
+        "rule": "Calming the Wind and Waves, fractured shard (1 piece): gain +4 damage dampening taken and +4 evasion. Taking damage (cooldown 4 s) mends 1.5 % max health and restores 2 % spirit energy.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Lone Traveller in the Mist gait",
+            "on": "always",
+            "do": [{ "mod": { "dampen_taken": 4, "evade": 4 } }]
+          },
+          {
+            "id": "eff:Lone Traveller in the Mist steadiness",
+            "on": "was_hit",
+            "limit": { "cooldown": 4 },
+            "if": [{ "read": "event.amount", "op": ">", "value": 0 }],
+            "do": [
+              { "heal": { "share": 0.015 } },
+              { "gain_qi": { "share": 0.02 } }
+            ]
+          }
+        ]
+      },
+      "Parted Hook's Bite": {
+        "rule": "Hắc Phong Twin Hooks, fractured shard (1 piece): gain +5 critical chance and +6 penetration. Landing a critical hit (cooldown 4 s) follows with a 0.35 c physical tear and restores 2.5 % spirit energy.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Parted Hook's Bite edge",
+            "on": "always",
+            "do": [{ "mod": { "crit": 5, "pen": 6 } }]
+          },
+          {
+            "id": "eff:Parted Hook's Bite tear",
+            "on": "crit",
+            "limit": { "cooldown": 4 },
+            "do": [
+              { "free_hit": { "c": 0.35, "dtype": "phys" } },
+              { "gain_qi": { "share": 0.025 } }
+            ]
+          }
+        ]
+      },
+      "Frost-Bitten Plum Branch": {
+        "rule": "Red and White Plums, fractured shard (1 piece): landing a critical hit (cooldown 4 s) lays 2 Ice debuff stacks on the foe for 8 s. Against a foe with 2 or more Ice debuff stacks, gain +14 % critical multiplier and +6 % increased damage.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:Frost-Bitten Plum Branch chill",
+            "on": "crit",
+            "limit": { "cooldown": 4 },
+            "do": [{ "stacks": { "el": "ice", "n": 2, "for": 8, "side": "foe" } }]
+          },
+          {
+            "id": "eff:Frost-Bitten Plum Branch bloom",
+            "on": "always",
+            "if": [{ "read": "foe.debuff.ice", "op": ">=", "value": 2 }],
+            "do": [{ "mod": { "crit_mult": 0.14, "L2": 6 } }]
+          }
+        ]
+      },
+      "First-Sown Furrow": {
+        "rule": "Field and Garden, fractured shard (1 piece): gain +8 % healing and +0.08 % max health regeneration per second. Every 5 s, mend 1.4 % max health and add 1.5 % max health to ward.",
+        "source": "sprint3-d5",
+        "records": [
+          {
+            "id": "eff:First-Sown Furrow soil",
+            "on": "always",
+            "do": [{ "mod": { "healing": 8, "hregen": 0.08 } }]
+          },
+          {
+            "id": "eff:First-Sown Furrow rain",
+            "on": "pulse",
+            "limit": { "cooldown": 5 },
+            "do": [
+              { "heal": { "share": 0.014 } },
+              { "ward_grow": { "share": 0.015, "of": "hp" } }
+            ]
+          }
+        ]
+      }
+    },
+    "l10n": {
+      "en": {
+        "combat_effects": {
+          "Ridge-Seed Remnant": {
+            "name": "Ridge-Seed Remnant",
+            "summary": "1-piece shard: every 5 s gain 1 Wood buff (8 s) and heal 1.2 % health. At 2+ Wood buffs, gain +8 % healing and +3 damage dampening taken."
+          },
+          "Mirror-Shard Stillness": {
+            "name": "Mirror-Shard Stillness",
+            "summary": "1-piece shard: start with +5 % health added to ward. When ward absorbs damage (4 s cooldown), apply 1 Ice debuff (8 s) and restore 2.5 % spirit energy."
+          },
+          "Swallow's Lone Feather": {
+            "name": "Swallow's Lone Feather",
+            "summary": "1-piece shard: casting an art (4 s cooldown) grants 1 Wood buff (8 s) and restores 2 % spirit energy. At 1+ Wood buff, gain +5 evasion and +6 % art speed."
+          },
+          "Eaves-Drop Cadence": {
+            "name": "Eaves-Drop Cadence",
+            "summary": "1-piece shard: art hits (4 s cooldown) grant 1 Water buff (8 s) and apply 1 Thunder debuff (6 s). At 2+ Water buffs, gain +5 evasion and +6 % damage."
+          },
+          "Half-Balance of the Pivot": {
+            "name": "Half-Balance of the Pivot",
+            "summary": "1-piece shard: start with a 5 % health body shield. Art hits (4 s cooldown) apply 1 Earth debuff (8 s). Against 2+ Earth debuffs, gain +8 block and +6 % damage."
+          },
+          "Banked Half-Furnace": {
+            "name": "Banked Half-Furnace",
+            "summary": "1-piece shard: every 5 s gain 1 Fire buff and 1 Water buff (8 s). Holding both grants +6 % damage and +8 % healing."
+          },
+          "Lone Traveller in the Mist": {
+            "name": "Lone Traveller in the Mist",
+            "summary": "1-piece shard: gain +4 damage dampening taken and +4 evasion. Taking damage (4 s cooldown) heals 1.5 % health and restores 2 % spirit energy."
+          },
+          "Parted Hook's Bite": {
+            "name": "Parted Hook's Bite",
+            "summary": "1-piece shard: gain +5 critical chance and +6 penetration. Critical hits (4 s cooldown) add a 0.35 c physical tear and restore 2.5 % spirit energy."
+          },
+          "Frost-Bitten Plum Branch": {
+            "name": "Frost-Bitten Plum Branch",
+            "summary": "1-piece shard: critical hits (4 s cooldown) apply 2 Ice debuffs (8 s). Against 2+ Ice debuffs, gain +14 % critical multiplier and +6 % damage."
+          },
+          "First-Sown Furrow": {
+            "name": "First-Sown Furrow",
+            "summary": "1-piece shard: gain +8 % healing and +0.08 % health regen per second. Every 5 s heal 1.4 % health and add 1.5 % health to ward."
+          }
+        }
+      },
+      "vi": {
+        "combat_effects": {
+          "Ridge-Seed Remnant": {
+            "name": "Di Mầm Thúy Lĩnh",
+            "summary": "Mảnh 1 món: mỗi 5 giây nhận 1 tăng ích Mộc (8 giây) và hồi 1,2% khí huyết. Khi có từ 2 tăng ích Mộc trở lên, nhận +8% hồi phục và +3 giảm sát thương nhận vào."
+          },
+          "Mirror-Shard Stillness": {
+            "name": "Băng Kính Di Tĩnh",
+            "summary": "Mảnh 1 món: mở đầu trận bồi thêm 5% khí huyết vào hộ tráo. Khi hộ tráo hấp thụ sát thương (hồi 4 giây), đặt 1 giảm ích Băng (8 giây) lên địch và hồi 2,5% linh lực."
+          },
+          "Swallow's Lone Feather": {
+            "name": "Cố Yến Cô Vũ",
+            "summary": "Mảnh 1 món: thi triển chiêu thức (hồi 4 giây) nhận 1 tăng ích Mộc (8 giây) và hồi 2% linh lực. Khi có ít nhất 1 tăng ích Mộc, nhận +5 né tránh và +6% tốc độ chiêu thức."
+          },
+          "Eaves-Drop Cadence": {
+            "name": "Hiên Vũ Tàn Thanh",
+            "summary": "Mảnh 1 món: chiêu thức trúng địch (hồi 4 giây) nhận 1 tăng ích Thủy (8 giây) và đặt 1 giảm ích Lôi (6 giây). Khi có từ 2 tăng ích Thủy, nhận +5 né tránh và +6% sát thương."
+          },
+          "Half-Balance of the Pivot": {
+            "name": "Thiên Xu Bán Hành",
+            "summary": "Mảnh 1 món: mở đầu trận tạo 5% hộ thuẫn thể xác. Chiêu thức trúng địch (hồi 4 giây) đặt 1 giảm ích Thổ (8 giây). Trước địch có từ 2 giảm ích Thổ, nhận +8 đỡ đòn và +6% sát thương."
+          },
+          "Banked Half-Furnace": {
+            "name": "Bán Lô Ký Tế",
+            "summary": "Mảnh 1 món: mỗi 5 giây nhận 1 tăng ích Hỏa và 1 tăng ích Thủy (8 giây). Khi giữ cả hai cùng lúc, nhận +6% sát thương và +8% hồi phục."
+          },
+          "Lone Traveller in the Mist": {
+            "name": "Độc Hành Yên Vũ",
+            "summary": "Mảnh 1 món: nhận +4 giảm sát thương nhận vào và +4 né tránh. Khi chịu sát thương (hồi 4 giây), hồi 1,5% khí huyết và 2% linh lực."
+          },
+          "Parted Hook's Bite": {
+            "name": "Cô Câu Độc Hàm",
+            "summary": "Mảnh 1 món: nhận +5 tỉ lệ bạo kích và +6 xuyên giáp. Đòn bạo kích (hồi 4 giây) bồi thêm 0,35 c sát thương vật lý và hồi 2,5% linh lực."
+          },
+          "Frost-Bitten Plum Branch": {
+            "name": "Hàn Mai Cô Chi",
+            "summary": "Mảnh 1 món: đòn bạo kích (hồi 4 giây) đặt 2 giảm ích Băng (8 giây) lên địch. Trước địch có từ 2 giảm ích Băng, nhận +14% hệ số bạo kích và +6% sát thương."
+          },
+          "First-Sown Furrow": {
+            "name": "Xuân Canh Di Luống",
+            "summary": "Mảnh 1 món: nhận +8% hồi phục và +0,08% khí huyết hồi mỗi giây. Mỗi 5 giây hồi 1,4% khí huyết và bồi 1,5% khí huyết vào hộ tráo."
+          }
+        }
+      },
+      "zh_CN": {
+        "combat_effects": {
+          "Ridge-Seed Remnant": {
+            "name": "翠岭遗萌",
+            "summary": "1件残韵：每5秒获得1层8秒木行增益并回复1.2%最大气血；持有至少2层木行增益时，治疗效果+8%、受击减伤+3。"
+          },
+          "Mirror-Shard Stillness": {
+            "name": "冰镜遗静",
+            "summary": "1件残韵：开战时护罩增加5%最大气血；护罩承伤时（冷却4秒）对敌施加1层8秒冰霜减益并回复2.5%灵力。"
+          },
+          "Swallow's Lone Feather": {
+            "name": "故燕孤羽",
+            "summary": "1件残韵：施放招式时（冷却4秒）获得1层8秒木行增益并回复2%灵力；持有木行增益时闪避+5、招式速度+6%。"
+          },
+          "Eaves-Drop Cadence": {
+            "name": "檐雨残声",
+            "summary": "1件残韵：招式命中时（冷却4秒）获得1层8秒水行增益并对敌施加1层6秒雷霆减益；持有至少2层水行增益时闪避+5、伤害+6%。"
+          },
+          "Half-Balance of the Pivot": {
+            "name": "天枢半衡",
+            "summary": "1件残韵：开战获得5%最大气血肉身护盾；招式命中时（冷却4秒）对敌施加1层8秒土行减益；敌方有至少2层土行减益时格挡+8、伤害+6%。"
+          },
+          "Banked Half-Furnace": {
+            "name": "半炉既济",
+            "summary": "1件残韵：每5秒获得1层8秒火行增益与1层8秒水行增益；同时持有火水增益时伤害+6%、治疗效果+8%。"
+          },
+          "Lone Traveller in the Mist": {
+            "name": "独行烟雨",
+            "summary": "1件残韵：受击减伤+4、闪避+4；受到伤害时（冷却4秒）回复1.5%最大气血并回复2%灵力。"
+          },
+          "Parted Hook's Bite": {
+            "name": "孤钩独衔",
+            "summary": "1件残韵：暴击率+5、穿透+6；暴击时（冷却4秒）追加0.35c物理撕裂伤并回复2.5%灵力。"
+          },
+          "Frost-Bitten Plum Branch": {
+            "name": "寒梅孤枝",
+            "summary": "1件残韵：暴击时（冷却4秒）对敌施加2层8秒冰霜减益；敌方有至少2层冰霜减益时暴击倍率+14%、伤害+6%。"
+          },
+          "First-Sown Furrow": {
+            "name": "春耕遗垄",
+            "summary": "1件残韵：治疗效果+8%、每秒气血回复+0.08%；每5秒回复1.4%最大气血并为护罩增加1.5%最大气血。"
+          }
+        }
+      }
+    }
+  },
+  "d8_bridge_relics": {
+    "guardrail_summary": "All 6 bridge relics are unique:true opt-in gear pieces reading own.life.skill.<id> with strict scale.cap bounds (capped at Lv 8 craft skill or 60% travel speed). Bonuses are moderate flavor riders (~+10-12% passive + capped 4-5s proc) so crafting/travel skills reward specialists who choose the relic slot without ever becoming a mandatory combat tax.",
+    "items_named": [
+      {
+        "id": "s3-d8-pill-fire-tempered-ring",
+        "name": "Pill-Fire Tempered Ring (Đan Hỏa Thối Luyện Giới)",
+        "base": "nhan",
+        "grade": 3,
+        "element": "hoa",
+        "family": "fire",
+        "modifiers": [
+          { "key": "refining_success", "value": 8, "scope": [] },
+          { "key": "defense_pct", "value": 10, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 8, "scope": [] },
+          { "key": "resist_pct", "value": 60, "scope": ["fire"] },
+          { "key": "crit_chance_pct", "value": 5, "scope": [] }
+        ],
+        "effects": ["Pill-Fire Temper"],
+        "arts": [],
+        "wards": [],
+        "reserve_arts": [],
+        "sources": ["npc"],
+        "holder": "tong_thoi_kim",
+        "unique": true
+      },
+      {
+        "id": "s3-d8-apothecarys-mortar-charm",
+        "name": "Apothecary's Mortar Charm (Dược Cữu Hộ Phù)",
+        "base": "ngoc_boi",
+        "grade": 3,
+        "element": "moc",
+        "family": "wood",
+        "modifiers": [
+          { "key": "alchemy_success", "value": 8, "scope": [] },
+          { "key": "healing_pct", "value": 10, "scope": [] },
+          { "key": "ward_efficiency_pct", "value": 10, "scope": [] },
+          { "key": "linh_luc_pct", "value": 8, "scope": [] },
+          { "key": "status_resist_pct", "value": 8, "scope": [] }
+        ],
+        "effects": ["Pestle and Mortar Draught"],
+        "arts": [],
+        "wards": [],
+        "reserve_arts": [],
+        "sources": ["npc"],
+        "holder": "ke_chu_sa",
+        "unique": true
+      },
+      {
+        "id": "s3-d8-spirit-dew-trowel",
+        "name": "Spirit-Dew Trowel (Linh Lộ Dược Xẻng)",
+        "base": "ngoc_boi",
+        "grade": 3,
+        "element": "moc",
+        "family": "wood",
+        "modifiers": [
+          { "key": "herb_growth_pct", "value": 12, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+          { "key": "health_regen_inc_pct", "value": 24, "scope": [] },
+          { "key": "healing_pct", "value": 8, "scope": [] },
+          { "key": "linh_luc_regen_inc_pct", "value": 10, "scope": [] }
+        ],
+        "effects": ["Dew on the Transplanted Root"],
+        "arts": [],
+        "wards": [],
+        "reserve_arts": [],
+        "sources": ["npc"],
+        "holder": "dien_phong_nien",
+        "unique": true
+      },
+      {
+        "id": "s3-d8-cinnabar-brush-rest",
+        "name": "Cinnabar Brush-Rest (Chu Sa Bút Sơn)",
+        "base": "ngoc_boi",
+        "grade": 3,
+        "element": "hoa",
+        "family": "talisman",
+        "modifiers": [
+          { "key": "art_speed_pct", "value": 8, "scope": [] },
+          { "key": "linh_luc_pct", "value": 10, "scope": [] },
+          { "key": "linh_luc_regen_inc_pct", "value": 12, "scope": [] },
+          { "key": "crit_chance_pct", "value": 5, "scope": [] }
+        ],
+        "effects": ["Wet-Cinnabar Stroke"],
+        "arts": [],
+        "wards": [],
+        "reserve_arts": [],
+        "sources": ["npc"],
+        "holder": "trinh_chu_sa",
+        "unique": true
+      },
+      {
+        "id": "s3-d8-surveyors-array-compass",
+        "name": "Surveyor's Array Compass (Kham Dư La Bàn)",
+        "base": "kinh",
+        "grade": 3,
+        "element": "tho",
+        "family": "earth",
+        "modifiers": [
+          { "key": "defense_pct", "value": 10, "scope": [] },
+          { "key": "ward_efficiency_pct", "value": 12, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 8, "scope": [] },
+          { "key": "than_thuc_pct", "value": 4, "scope": [] }
+        ],
+        "effects": ["True-North Anchor Line"],
+        "arts": [],
+        "wards": [],
+        "reserve_arts": [],
+        "sources": ["npc"],
+        "holder": "tat_hanh_vu",
+        "unique": true
+      },
+      {
+        "id": "s3-d8-current-riders-mile-boots",
+        "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
+        "base": "dao_bao",
+        "grade": 3,
+        "element": "phong",
+        "family": "wind",
+        "modifiers": [
+          { "key": "travel_speed_pct", "value": 24, "scope": [] },
+          { "key": "evade_pct", "value": 6, "scope": [] },
+          { "key": "art_speed_pct", "value": 8, "scope": [] },
+          { "key": "linh_luc_pct", "value": 8, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 8, "scope": [] }
+        ],
+        "effects": ["Tailwind Stride"],
+        "arts": [],
+        "wards": [],
+        "reserve_arts": [],
+        "sources": ["npc"],
+        "holder": "so_cuu_tieu",
+        "unique": true
+      }
+    ],
+    "combat_library_items": {
+      "s3-d8-pill-fire-tempered-ring": {
+        "name": "Pill-Fire Tempered Ring (Đan Hỏa Thối Luyện Giới)",
+        "role": "ring",
+        "modifiers": [
+          { "key": "refining_success", "value": 8, "scope": [] },
+          { "key": "defense_pct", "value": 10, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 8, "scope": [] },
+          { "key": "resist_pct", "value": 60, "scope": ["fire"] },
+          { "key": "crit_chance_pct", "value": 5, "scope": [] }
+        ],
+        "effects": ["Pill-Fire Temper"],
+        "arts": [],
+        "art_tags": [],
+        "wards": [],
+        "reserve_arts": []
+      },
+      "s3-d8-apothecarys-mortar-charm": {
+        "name": "Apothecary's Mortar Charm (Dược Cữu Hộ Phù)",
+        "role": "necklace",
+        "modifiers": [
+          { "key": "alchemy_success", "value": 8, "scope": [] },
+          { "key": "healing_pct", "value": 10, "scope": [] },
+          { "key": "ward_efficiency_pct", "value": 10, "scope": [] },
+          { "key": "linh_luc_pct", "value": 8, "scope": [] },
+          { "key": "status_resist_pct", "value": 8, "scope": [] }
+        ],
+        "effects": ["Pestle and Mortar Draught"],
+        "arts": [],
+        "art_tags": [],
+        "wards": [],
+        "reserve_arts": []
+      },
+      "s3-d8-spirit-dew-trowel": {
+        "name": "Spirit-Dew Trowel (Linh Lộ Dược Xẻng)",
+        "role": "necklace",
+        "modifiers": [
+          { "key": "herb_growth_pct", "value": 12, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+          { "key": "health_regen_inc_pct", "value": 24, "scope": [] },
+          { "key": "healing_pct", "value": 8, "scope": [] },
+          { "key": "linh_luc_regen_inc_pct", "value": 10, "scope": [] }
+        ],
+        "effects": ["Dew on the Transplanted Root"],
+        "arts": [],
+        "art_tags": [],
+        "wards": [],
+        "reserve_arts": []
+      },
+      "s3-d8-cinnabar-brush-rest": {
+        "name": "Cinnabar Brush-Rest (Chu Sa Bút Sơn)",
+        "role": "necklace",
+        "modifiers": [
+          { "key": "art_speed_pct", "value": 8, "scope": [] },
+          { "key": "linh_luc_pct", "value": 10, "scope": [] },
+          { "key": "linh_luc_regen_inc_pct", "value": 12, "scope": [] },
+          { "key": "crit_chance_pct", "value": 5, "scope": [] }
+        ],
+        "effects": ["Wet-Cinnabar Stroke"],
+        "arts": [],
+        "art_tags": [],
+        "wards": [],
+        "reserve_arts": []
+      },
+      "s3-d8-surveyors-array-compass": {
+        "name": "Surveyor's Array Compass (Kham Dư La Bàn)",
+        "role": "utility",
+        "modifiers": [
+          { "key": "defense_pct", "value": 10, "scope": [] },
+          { "key": "ward_efficiency_pct", "value": 12, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 8, "scope": [] },
+          { "key": "than_thuc_pct", "value": 4, "scope": [] }
+        ],
+        "effects": ["True-North Anchor Line"],
+        "arts": [],
+        "art_tags": [],
+        "wards": [],
+        "reserve_arts": []
+      },
+      "s3-d8-current-riders-mile-boots": {
+        "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
+        "role": "body_gear",
+        "modifiers": [
+          { "key": "travel_speed_pct", "value": 24, "scope": [] },
+          { "key": "evade_pct", "value": 6, "scope": [] },
+          { "key": "art_speed_pct", "value": 8, "scope": [] },
+          { "key": "linh_luc_pct", "value": 8, "scope": [] },
+          { "key": "khi_huyet_pct", "value": 8, "scope": [] }
+        ],
+        "effects": ["Tailwind Stride"],
+        "arts": [],
+        "art_tags": [],
+        "wards": [],
+        "reserve_arts": []
+      }
+    },
+    "combat_effects": {
+      "Pill-Fire Temper": {
+        "rule": "Pill-Fire Tempered Ring: gain +1.5 % increased damage and +1.5 block per Refining level (capped at level 8: +12 % damage, +12 block). At Refining 3 or higher, landing an art hit (cooldown 4 s) adds a 0.12 c Fire ember flare and 1 % max health body shield per 2 Refining levels (capped at 4 steps: 0.48 c Fire flare, 4 % body shield).",
+        "source": "Item",
+        "records": [
+          {
+            "id": "eff:Pill-Fire Temper scale",
+            "on": "always",
+            "scale": { "read": "own.life.skill.luyen_khi", "per": 1, "floor": true, "cap": 8 },
+            "do": [{ "mod": { "L2": 1.5, "block": 1.5 } }]
+          },
+          {
+            "id": "eff:Pill-Fire Temper quench",
+            "on": "hit_landed",
+            "filter": { "kind": "art" },
+            "limit": { "cooldown": 4 },
+            "if": [{ "read": "own.life.skill.luyen_khi", "op": ">=", "value": 3 }],
+            "scale": { "read": "own.life.skill.luyen_khi", "per": 2, "floor": true, "cap": 4 },
+            "do": [
+              { "free_hit": { "c": 0.12, "dtype": "fire" } },
+              { "shield": { "body": 0.01 } }
+            ]
+          }
+        ]
+      },
+      "Pestle and Mortar Draught": {
+        "rule": "Apothecary's Mortar Charm: gain +1.5 % healing and +1.5 % ward power per Alchemy level (capped at level 8: +12 % healing, +12 % ward). At Alchemy 3 or higher, every 5 s mend 0.6 % max health and add 0.6 % max health to ward per 2 Alchemy levels (capped at 4 steps: 2.4 % health and 2.4 % ward).",
+        "source": "Item",
+        "records": [
+          {
+            "id": "eff:Pestle and Mortar Draught scale",
+            "on": "always",
+            "scale": { "read": "own.life.skill.dan_dao", "per": 1, "floor": true, "cap": 8 },
+            "do": [{ "mod": { "healing": 1.5, "ward_pct": 1.5 } }]
+          },
+          {
+            "id": "eff:Pestle and Mortar Draught pulse",
+            "on": "pulse",
+            "limit": { "cooldown": 5 },
+            "if": [{ "read": "own.life.skill.dan_dao", "op": ">=", "value": 3 }],
+            "scale": { "read": "own.life.skill.dan_dao", "per": 2, "floor": true, "cap": 4 },
+            "do": [
+              { "heal": { "share": 0.006 } },
+              { "ward_grow": { "share": 0.006, "of": "hp" } }
+            ]
+          }
+        ]
+      },
+      "Dew on the Transplanted Root": {
+        "rule": "Spirit-Dew Trowel: gain +0.03 % max health regen per second and +1.5 % increased damage per Spirit Farming level (capped at level 8: +0.24 % regen/s, +12 % damage). At Spirit Farming 3 or higher, every 5 s gain 1 Wood buff stack for 8 s and mend 0.6 % max health per 2 levels (capped at 4 steps: 2.4 % health).",
+        "source": "Item",
+        "records": [
+          {
+            "id": "eff:Dew on the Transplanted Root scale",
+            "on": "always",
+            "scale": { "read": "own.life.skill.linh_thuc", "per": 1, "floor": true, "cap": 8 },
+            "do": [{ "mod": { "hregen": 0.03, "L2": 1.5 } }]
+          },
+          {
+            "id": "eff:Dew on the Transplanted Root sap",
+            "on": "pulse",
+            "limit": { "cooldown": 5 },
+            "if": [{ "read": "own.life.skill.linh_thuc", "op": ">=", "value": 3 }],
+            "do": [{ "stacks": { "el": "wood", "n": 1, "for": 8, "side": "own" } }]
+          },
+          {
+            "id": "eff:Dew on the Transplanted Root mend",
+            "on": "pulse",
+            "limit": { "cooldown": 5 },
+            "if": [{ "read": "own.life.skill.linh_thuc", "op": ">=", "value": 3 }],
+            "scale": { "read": "own.life.skill.linh_thuc", "per": 2, "floor": true, "cap": 4 },
+            "do": [{ "heal": { "share": 0.006 } }]
+          }
+        ]
+      },
+      "Wet-Cinnabar Stroke": {
+        "rule": "Cinnabar Brush-Rest: gain +1.5 % art speed and +1.25 % increased damage per Talisman level (capped at level 8: +12 % art speed, +10 % damage). At Talisman 3 or higher, casting an art (cooldown 4 s) sends a 0.11 c elemental talisman stroke and restores 0.5 % spirit energy per 2 Talisman levels (capped at 4 steps: 0.44 c stroke, 2 % spirit energy).",
+        "source": "Item",
+        "records": [
+          {
+            "id": "eff:Wet-Cinnabar Stroke scale",
+            "on": "always",
+            "scale": { "read": "own.life.skill.phu_luc", "per": 1, "floor": true, "cap": 8 },
+            "do": [{ "mod": { "art_speed": 1.5, "L2": 1.25 } }]
+          },
+          {
+            "id": "eff:Wet-Cinnabar Stroke flick",
+            "on": "art_fired",
+            "limit": { "cooldown": 4 },
+            "if": [{ "read": "own.life.skill.phu_luc", "op": ">=", "value": 3 }],
+            "scale": { "read": "own.life.skill.phu_luc", "per": 2, "floor": true, "cap": 4 },
+            "do": [
+              { "free_hit": { "c": 0.11, "dtype": "elem" } },
+              { "gain_qi": { "share": 0.005 } }
+            ]
+          }
+        ]
+      },
+      "True-North Anchor Line": {
+        "rule": "Surveyor's Array Compass: gain +1.5 block and +0.5 damage dampening taken per Formation level (capped at level 8: +12 block, +4 dampen). At fight start, raise a 1.5 % max health body shield and +1 % max health ward per Formation level (capped at level 8: 12 % body shield, 8 % ward).",
+        "source": "Item",
+        "records": [
+          {
+            "id": "eff:True-North Anchor Line scale",
+            "on": "always",
+            "scale": { "read": "own.life.skill.tran_phap", "per": 1, "floor": true, "cap": 8 },
+            "do": [{ "mod": { "block": 1.5, "dampen_taken": 0.5 } }]
+          },
+          {
+            "id": "eff:True-North Anchor Line open",
+            "on": "fight_start",
+            "if": [{ "read": "own.life.skill.tran_phap", "op": ">=", "value": 1 }],
+            "scale": { "read": "own.life.skill.tran_phap", "per": 1, "floor": true, "cap": 8 },
+            "do": [
+              { "shield": { "body": 0.015 } },
+              { "ward_grow": { "share": 0.01, "of": "hp" } }
+            ]
+          }
+        ]
+      },
+      "Tailwind Stride": {
+        "rule": "Current-Rider's Mile-Boots: gain +2 evasion and +2 % art speed per 10 % travel speed bonus (capped at 60 %: +12 evasion, +12 % art speed). At 20 % or higher travel speed bonus, evading a hit (cooldown 3 s) grants 1 Wind buff stack for 6 s and restores 2.5 % spirit energy.",
+        "source": "Item",
+        "records": [
+          {
+            "id": "eff:Tailwind Stride scale",
+            "on": "always",
+            "scale": { "read": "own.life.skill.travel_speed_pct", "per": 10, "floor": true, "cap": 6 },
+            "do": [{ "mod": { "evade": 2.0, "art_speed": 2.0 } }]
+          },
+          {
+            "id": "eff:Tailwind Stride slip",
+            "on": "evaded",
+            "limit": { "cooldown": 3 },
+            "if": [{ "read": "own.life.skill.travel_speed_pct", "op": ">=", "value": 20 }],
+            "do": [
+              { "stacks": { "el": "wind", "n": 1, "for": 6, "side": "own" } },
+              { "gain_qi": { "share": 0.025 } }
+            ]
+          }
+        ]
+      }
+    },
+    "cast_attachments": [
+      {
+        "cast_id": "tong_thoi_kim",
+        "op": "replace_slot",
+        "slot_index": 2,
+        "expected_old": { "base": "nhan", "grade": 2, "element": "kim" },
+        "new_item": { "named": "s3-d8-pill-fire-tempered-ring" },
+        "notes": "Replaces generic G2 ring on Trấn Sa master smith Tống Thối Kim (luyen_khi:8); preserves signature ts-quench-hammer."
+      },
+      {
+        "cast_id": "ke_chu_sa",
+        "op": "replace_slot",
+        "slot_index": 2,
+        "expected_old": { "base": "nhan", "grade": 3, "element": "hoa" },
+        "new_item": { "named": "s3-d8-apothecarys-mortar-charm" },
+        "notes": "Replaces generic G3 ring on Phượng Minh master alchemist Kế Chu Sa (dan_dao:8); preserves s2c-d14-cinnabar-furnace-gourd."
+      },
+      {
+        "cast_id": "dien_phong_nien",
+        "op": "replace_slot",
+        "slot_index": 2,
+        "expected_old": { "base": "ngoc_boi", "grade": 2, "element": "moc" },
+        "new_item": { "named": "s3-d8-spirit-dew-trowel" },
+        "notes": "Replaces generic G2 pendant on Phượng Minh spirit-farmer Điền Phong Niên (linh_thuc:7)."
+      },
+      {
+        "cast_id": "trinh_chu_sa",
+        "op": "replace_slot",
+        "slot_index": 0,
+        "expected_old": { "base": "nhan", "grade": 3, "element": "moc" },
+        "new_item": { "named": "s3-d8-cinnabar-brush-rest" },
+        "notes": "Replaces generic G3 ring on talisman master Trịnh Chu Sa (phu_luc:7); preserves mf-scorched-cloud-seal and s2a-a6-spirit-parasol-canopy-ward."
+      },
+      {
+        "cast_id": "tat_hanh_vu",
+        "op": "replace_slot",
+        "slot_index": 2,
+        "expected_old": { "base": "dao_bao", "grade": 2, "element": "moc" },
+        "new_item": { "named": "s3-d8-surveyors-array-compass" },
+        "notes": "Replaces generic G2 robe on Thúy Vi array surveyor Tất Hành Vụ (tran_phap:8); preserves weapon slots ky and an."
+      },
+      {
+        "cast_id": "so_cuu_tieu",
+        "op": "replace_slot",
+        "slot_index": 1,
+        "expected_old": { "base": "dao_bao", "grade": 3, "element": "phong" },
+        "new_item": { "named": "s3-d8-current-riders-mile-boots" },
+        "notes": "Replaces generic G3 robe on Cửu Cao wind diplomat Sở Cửu Tiêu (phong:74); preserves s2a-a8-hundred-bell-eaves-reserve."
+      }
+    ],
+    "l10n": {
+      "en": {
+        "items_named": {
+          "s3-d8-pill-fire-tempered-ring": {
+            "name": "Pill-Fire Tempered Ring (Đan Hỏa Thối Luyện Giới)",
+            "lore": "A soot-darkened brass finger-band quenched seven times in Tống Thối Kim's charcoal trough at Trấn Sa. Its grooved rim remembers every hammer-blow of the forge, turning a smith's steady refining hand into a flare of ember and iron guard."
+          },
+          "s3-d8-apothecarys-mortar-charm": {
+            "name": "Apothecary's Mortar Charm (Dược Cữu Hộ Phù)",
+            "lore": "Carved from a thumb-sized chip of Kế Chu Sa's green-veined herbal pestle and strung on waxed hemp. Even in a sudden duel, the faint scent of ground herbs keeps an alchemist's ward plump and steadies the pulse."
+          },
+          "s3-d8-spirit-dew-trowel": {
+            "name": "Spirit-Dew Trowel (Linh Lộ Dược Xẻng)",
+            "lore": "A miniature jade transplanting spade worn at Điền Phong Niên's belt, still green along its edge from ten seasons of lifting young spirit-roots before dawn. Its dew-slick sheen feeds a steady green mend in battle."
+          },
+          "s3-d8-cinnabar-brush-rest": {
+            "name": "Cinnabar Brush-Rest (Chu Sa Bút Sơn)",
+            "lore": "A three-peaked red inkstone ridge stained bright along its saddle from Trịnh Chu Sa's hurried talisman drafts. When worn as a pendant, the residual cinnabar quickens every stroke and snaps loose sparks off each seal."
+          },
+          "s3-d8-surveyors-array-compass": {
+            "name": "Surveyor's Array Compass (Kham Dư La Bàn)",
+            "lore": "Tất Hành Vụ's palm-wide bronze compass disc, etched with twenty-four ridge bearings for laying boundary stakes in mountain fog. At the first step of a fight, its weighted needle snaps a clean protective line around its bearer."
+          },
+          "s3-d8-current-riders-mile-boots": {
+            "name": "Current-Rider's Mile-Boots (Thừa Lưu Thiên Lý Ngoa)",
+            "lore": "Supple crane-hide riding boots stitched with pale wind-thread for Sở Cửu Tiêu's long diplomatic circuits across Cửu Cao. Every mile spent reading crosswinds turns into lighter footwork and sharper recovery when a blow misses."
+          }
+        },
+        "combat_effects": {
+          "Pill-Fire Temper": {
+            "name": "Pill-Fire Temper",
+            "summary": "Per Refining level (cap 8): +1.5 % damage and +1.5 block. At Refining 3+, art hits (4 s cooldown) add 0.12 c Fire flare and 1 % body shield per 2 levels (cap 4 steps)."
+          },
+          "Pestle and Mortar Draught": {
+            "name": "Pestle and Mortar Draught",
+            "summary": "Per Alchemy level (cap 8): +1.5 % healing and +1.5 % ward. At Alchemy 3+, every 5 s heal 0.6 % health and grow ward by 0.6 % health per 2 levels (cap 4 steps)."
+          },
+          "Dew on the Transplanted Root": {
+            "name": "Dew on the Transplanted Root",
+            "summary": "Per Spirit Farming level (cap 8): +0.03 % health regen/s and +1.5 % damage. At level 3+, every 5 s gain 1 Wood buff (8 s) and heal 0.6 % health per 2 levels (cap 4 steps)."
+          },
+          "Wet-Cinnabar Stroke": {
+            "name": "Wet-Cinnabar Stroke",
+            "summary": "Per Talisman level (cap 8): +1.5 % art speed and +1.25 % damage. At level 3+, casting an art (4 s cooldown) sends a 0.11 c elemental stroke and restores 0.5 % spirit energy per 2 levels (cap 4 steps)."
+          },
+          "True-North Anchor Line": {
+            "name": "True-North Anchor Line",
+            "summary": "Per Formation level (cap 8): +1.5 block and +0.5 damage dampening taken; at fight start, gain 1.5 % body shield and +1 % ward per level (cap 8)."
+          },
+          "Tailwind Stride": {
+            "name": "Tailwind Stride",
+            "summary": "Per 10 % travel speed bonus (cap 60 %): +2 evasion and +2 % art speed. At 20 %+, evading a hit (3 s cooldown) grants 1 Wind buff (6 s) and restores 2.5 % spirit energy."
+          }
+        }
+      },
+      "vi": {
+        "items_named": {
+          "s3-d8-pill-fire-tempered-ring": {
+            "name": "Đan Hỏa Thối Luyện Giới",
+            "lore": "Chiếc nhẫn đồng thau ám khói được Tống Thối Kim tôi bảy lượt trong máng than Trấn Sa. Mép nhẫn khía rãnh giữ lại nhịp búa rèn khí, chuyển tay nghề luyện khí vững vàng thành tia lửa hộ thân khi giao đấu."
+          },
+          "s3-d8-apothecarys-mortar-charm": {
+            "name": "Dược Cữu Hộ Phù",
+            "lore": "Mảnh ngọc lục gân mài từ chày giã dược cũ của Kế Chu Sa, xỏ dây gai tẩm sáp đeo trước ngực. Giữa trận đột kích, hương thuốc thoang thoảng vẫn giữ hộ tráo đầy đặn và điều hòa mạch khí."
+          },
+          "s3-d8-spirit-dew-trowel": {
+            "name": "Linh Lộ Dược Xẻng",
+            "lore": "Chiếc xẻng ngọc nhỏ đeo bên hông Điền Phong Niên, lưỡi còn vương sắc xanh qua mười mùa bứng linh căn lúc tảng sáng. Lớp sương nhuận trên lưỡi ngọc giúp khí huyết hồi phục đều đặn trong chiến đấu."
+          },
+          "s3-d8-cinnabar-brush-rest": {
+            "name": "Chu Sa Bút Sơn",
+            "lore": "Ngọn bút sơn ba đỉnh nhuốm đỏ tươi trên sống đá qua bao đêm Trịnh Chu Sa thảo phù vội vã. Đeo bên mình làm bội sức, chu sa còn đọng giúp nét ấn nhanh hơn và bắn tia linh hỏa theo mỗi lần xuất chiêu."
+          },
+          "s3-d8-surveyors-array-compass": {
+            "name": "Kham Dư La Bàn",
+            "lore": "Đĩa la bàn đồng rộng bằng lòng bàn tay của Tất Hành Vụ, khắc hai mươi bốn phương vị đóng cọc trận trong sương núi. Ngay nhịp khai chiến, kim nặng định bắc lập tức dựng tuyến phòng hộ vững chắc."
+          },
+          "s3-d8-current-riders-mile-boots": {
+            "name": "Thừa Lưu Thiên Lý Ngoa",
+            "lore": "Đôi hài da hạc khâu chỉ phong nhạt theo Sở Cửu Tiêu đi sứ khắp dải Cửu Cao. Từng dặm đường nương theo luồng gió hóa thành bộ pháp nhẹ bẫng và nhịp hồi linh lực gọn ghẽ mỗi khi tránh đòn."
+          }
+        },
+        "combat_effects": {
+          "Pill-Fire Temper": {
+            "name": "Đan Hỏa Thối Nhận",
+            "summary": "Mỗi cấp Luyện Khí (tối đa 8): +1,5% sát thương và +1,5 đỡ đòn. Từ cấp 3, chiêu thức trúng địch (hồi 4 giây) bồi 0,12 c sát thương Hỏa và 1% hộ thuẫn thể xác mỗi 2 cấp (tối đa 4 bậc)."
+          },
+          "Pestle and Mortar Draught": {
+            "name": "Nghiên Dược Tế Sinh",
+            "summary": "Mỗi cấp Đan Đạo (tối đa 8): +1,5% hồi phục và +1,5% hộ tráo. Từ cấp 3, mỗi 5 giây hồi 0,6% khí huyết và bồi 0,6% hộ tráo mỗi 2 cấp (tối đa 4 bậc)."
+          },
+          "Dew on the Transplanted Root": {
+            "name": "Linh Lộ Dưỡng Căn",
+            "summary": "Mỗi cấp Linh Thực (tối đa 8): +0,03% hồi khí huyết/giây và +1,5% sát thương. Từ cấp 3, mỗi 5 giây nhận 1 tăng ích Mộc (8 giây) và hồi 0,6% khí huyết mỗi 2 cấp (tối đa 4 bậc)."
+          },
+          "Wet-Cinnabar Stroke": {
+            "name": "Nhuận Chu Hạ Bút",
+            "summary": "Mỗi cấp Phù Lục (tối đa 8): +1,5% tốc độ chiêu thức và +1,25% sát thương. Từ cấp 3, thi triển chiêu thức (hồi 4 giây) bắn 0,11 c sát thương ngũ hành và hồi 0,5% linh lực mỗi 2 cấp (tối đa 4 bậc)."
+          },
+          "True-North Anchor Line": {
+            "name": "Định Bắc Bố Trận",
+            "summary": "Mỗi cấp Trận Pháp (tối đa 8): +1,5 đỡ đòn và +0,5 giảm sát thương nhận vào; khai chiến tạo 1,5% hộ thuẫn thể xác và bồi 1% hộ tráo mỗi cấp (tối đa 8)."
+          },
+          "Tailwind Stride": {
+            "name": "Thuận Phong Đạp Bộ",
+            "summary": "Mỗi 10% tốc độ hành trình (tối đa 60%): +2 né tránh và +2% tốc độ chiêu thức. Từ 20%, né đòn (hồi 3 giây) nhận 1 tăng ích Phong (6 giây) và hồi 2,5% linh lực."
+          }
+        }
+      },
+      "zh_CN": {
+        "items_named": {
+          "s3-d8-pill-fire-tempered-ring": {
+            "name": "丹火淬炼戒",
+            "lore": "宋淬金在镇沙炭槽中七次淬火的熏黑黄铜指环，环缘刻槽记着千百记锻锤火候，交锋时能将炼器定力化作余烬迸射与护身铁壁。"
+          },
+          "s3-d8-apothecarys-mortar-charm": {
+            "name": "药臼护符",
+            "lore": "以计朱砂旧绿纹药杵崩下的一块玉屑雕成，蜡麻绳系于胸前。纵使仓促遇敌，淡淡药香仍可稳住心脉、令护罩充盈不衰。"
+          },
+          "s3-d8-spirit-dew-trowel": {
+            "name": "灵露药铲",
+            "lore": "田丰年佩在腰间的袖珍玉铲，十载破晓移栽灵根已在铲刃染出一抹常青。斗法时铲面灵露生生不息，润养气血不断。"
+          },
+          "s3-d8-cinnabar-brush-rest": {
+            "name": "朱砂笔山",
+            "lore": "郑朱砂无数长夜赶绘符箓时浸满鲜红朱砂的三峰小石山，系作玉佩随身携带，残余砂气让出招更快、落笔自有灵芒激射。"
+          },
+          "s3-d8-surveyors-array-compass": {
+            "name": "堪舆罗盘",
+            "lore": "毕行务掌宽的青铜罗盘，盘面细刻二十四山向，原用于山雾中勘定阵桩。刚一接战，坠重磁针便顺势定出护身阵线。"
+          },
+          "s3-d8-current-riders-mile-boots": {
+            "name": "乘流千里靴",
+            "lore": "以淡色风丝缝制的柔韧鹤皮行靴，伴楚九霄奔走九皋远使诸邦。千里辨风积下的轻捷步律，在闪避来袭时化作疾风与灵力回涌。"
+          }
+        },
+        "combat_effects": {
+          "Pill-Fire Temper": {
+            "name": "丹火淬刃",
+            "summary": "每级炼器（上限8级）：伤害+1.5%、格挡+1.5。炼器3级及以上时，招式命中（冷却4秒）每2级追加0.12c火焰余烬与1%肉身护盾（上限4档）。"
+          },
+          "Pestle and Mortar Draught": {
+            "name": "研药济生",
+            "summary": "每级丹道（上限8级）：治疗效果+1.5%、护罩效能+1.5%。丹道3级及以上时，每5秒每2级回复0.6%气血并增加0.6%护罩（上限4档）。"
+          },
+          "Dew on the Transplanted Root": {
+            "name": "灵露养根",
+            "summary": "每级灵植（上限8级）：每秒气血回复+0.03%、伤害+1.5%。灵植3级及以上时，每5秒获得1层8秒木行增益并每2级回复0.6%气血（上限4档）。"
+          },
+          "Wet-Cinnabar Stroke": {
+            "name": "润朱下笔",
+            "summary": "每级符箓（上限8级）：招式速度+1.5%、伤害+1.25%。符箓3级及以上时，施放招式（冷却4秒）每2级触发0.11c五行灵芒并回复0.5%灵力（上限4档）。"
+          },
+          "True-North Anchor Line": {
+            "name": "定北布阵",
+            "summary": "每级阵法（上限8级）：格挡+1.5、受击减伤+0.5；开战时每级获得1.5%肉身护盾与1%护罩（上限8级）。"
+          },
+          "Tailwind Stride": {
+            "name": "顺风踏步",
+            "summary": "每10%行旅速度加成（上限60%）：闪避+2、招式速度+2%。行旅速度加成达到20%及以上时，闪避命中（冷却3秒）获得1层6秒风行增益并回复2.5%灵力。"
+          }
+        }
+      }
+    }
+  },
+  "qa_merger_notes": {
+    "items_named_delta": 6,
+    "combat_library_items_delta": 6,
+    "combat_effects_delta": 16,
+    "items_sets_delta": 0,
+    "wards_delta": 0,
+    "arts_delta": 0,
+    "act9_provenance_lore_delta": 6,
+    "lint_b12_expected_delta": "46 -> 14 (-32 legal coexisting multi-stance builds cleared; 12 same-group clashes + 2 rooted-form/thorn-rain suppressions preserved)",
+    "item_sets_test_safety": "All 10 D5 pieces:1 bonuses use live C++ combat_effects (no static StatSheet modifiers), keeping tests/unit/items/item_sets_test.gd 100% green without modification."
+  }
+}

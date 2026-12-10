@@ -1,0 +1,42 @@
+seed  101 tan_tu   Single root: Metal [Kim] 60          Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max      61 | Đan Đạo 3 | ev 165 mercy 3 bt 6 crafts  30 trips 1 home res g1 0/2
+seed  101 gia_toc  Single root: Metal [Kim] 60          Trúc    114 · Kết Đ     — · Nguyê     — · Hóa T     — | died 200 Trúc Cơ Đại viên mãn   | LT now      0 max     512 | Đan Đạo 4 | ev 269 mercy 5 bt 5 crafts  54 trips 21 home res g1 2/2
+seed  101 tong_mon Single root: Metal [Kim] 60          Trúc     42 · Kết Đ   123 · Nguyê     — · Hóa T     — | died 508 Kết Đan Đại viên mãn   | LT now      0 max   30340 | Đan Đạo 8 | ev 631 mercy 28 bt 14 crafts  94 trips 5 home res g3 3/4
+seed  202 tan_tu   Single root: Metal [Kim] 42          Trúc     45 · Kết Đ     — · Nguyê     — · Hóa T     — | died 200 Trúc Cơ Đại viên mãn   | LT now      0 max     600 | Đan Đạo 6 | ev 247 mercy 7 bt 6 crafts  87 trips 4 home res g3 3/4
+seed  202 gia_toc  Single root: Metal [Kim] 42          Trúc     76 · Kết Đ   135 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max    8423 | Đan Đạo 8 | ev 656 mercy 17 bt 9 crafts  85 trips 20 home res g3 3/4
+seed  202 tong_mon Single root: Metal [Kim] 42          Trúc     44 · Kết Đ   112 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max   13546 | Đan Đạo 8 | ev 716 mercy 28 bt 7 crafts  97 trips 18 home res g3 3/4
+seed  303 tan_tu   Single root: Metal [Kim] 48          Trúc     40 · Kết Đ   115 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max    7438 | Đan Đạo 8 | ev 604 mercy 7 bt 8 crafts  99 trips 10 home res g2 3/3
+seed  303 gia_toc  Single root: Metal [Kim] 48          Trúc     42 · Kết Đ     — · Nguyê     — · Hóa T     — | died 200 Trúc Cơ Đại viên mãn   | LT now      0 max     694 | Đan Đạo 6 | ev 227 mercy 1 bt 3 crafts  89 trips 3 home res g3 3/4
+seed  303 tong_mon Single root: Metal [Kim] 48          Trúc     87 · Kết Đ   162 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max   11262 | Đan Đạo 7 | ev 654 mercy 14 bt 9 crafts  91 trips 4 home res g3 3/4
+seed  404 tan_tu   Dual root: Wood [Mộc] 38, Earth [Thổ Trúc     75 · Kết Đ   152 · Nguyê     — · Hóa T     — | died 192 Kết Đan Đại viên mãn   | LT now      0 max   13167 | Đan Đạo 7 | ev 285 mercy 1 bt 9 crafts  85 trips 6 home res g1 2/2
+seed  404 gia_toc  Dual root: Wood [Mộc] 38, Earth [Thổ Trúc    100 · Kết Đ   146 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max   13188 | Đan Đạo 9 | ev 625 mercy 16 bt 17 crafts  96 trips 3 home res g3 3/4
+seed  404 tong_mon Dual root: Wood [Mộc] 38, Earth [Thổ Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max     172 | Đan Đạo 4 | ev 121 mercy 4 bt 8 crafts  36 trips 1 home res g1 1/2
+seed  505 tan_tu   Single root: Wood [Mộc] 34           Trúc     54 · Kết Đ   117 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max   19883 | Đan Đạo 7 | ev 672 mercy 48 bt 9 crafts  75 trips 20 home res g2 3/3
+seed  505 gia_toc  Single root: Wood [Mộc] 34           Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max     101 | Đan Đạo 3 | ev 126 mercy 6 bt 5 crafts  32 trips 0 home res g1 0/2
+seed  505 tong_mon Single root: Wood [Mộc] 34           Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Hậu kỳ       | LT now      0 max      31 | Đan Đạo 1 | ev  89 mercy 0 bt 0 crafts  11 trips 0 home sect g1 0/2
+seed  606 tan_tu   Single root: Wood [Mộc] 42           Trúc     46 · Kết Đ   121 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max    9354 | Đan Đạo 8 | ev 665 mercy 9 bt 11 crafts  84 trips 10 home res g2 3/3
+seed  606 gia_toc  Single root: Wood [Mộc] 42           Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max     115 | Đan Đạo 3 | ev 156 mercy 1 bt 7 crafts  27 trips 6 home res g1 0/2
+seed  606 tong_mon Single root: Wood [Mộc] 42           Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Hậu kỳ       | LT now      0 max      24 | Đan Đạo 2 | ev  93 mercy 0 bt 0 crafts  13 trips 0 home sect g1 0/2
+seed  707 tan_tu   Dual root: Fire [Hỏa] 10, Earth [Thổ Trúc     49 · Kết Đ   112 · Nguyê     — · Hóa T     — | died 600 Kết Đan Đại viên mãn   | LT now      0 max    8706 | Đan Đạo 9 | ev 752 mercy 15 bt 18 crafts 107 trips 1 home res g1 2/2
+seed  707 gia_toc  Dual root: Fire [Hỏa] 10, Earth [Thổ Trúc    134 · Kết Đ   190 · Nguyê     — · Hóa T     — | died 600 Kết Đan Đại viên mãn   | LT now      0 max   10678 | Đan Đạo 9 | ev 651 mercy 21 bt 15 crafts  96 trips 2 home res g3 3/4
+seed  707 tong_mon Dual root: Fire [Hỏa] 10, Earth [Thổ Trúc     51 · Kết Đ   117 · Nguyê     — · Hóa T     — | died 350 Kết Đan Đại viên mãn   | LT now      0 max    9369 | Đan Đạo 8 | ev 435 mercy 4 bt 10 crafts  98 trips 4 home res g3 3/4
+seed  808 tan_tu   Single root: Water [Thủy] 31         Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max      79 | Đan Đạo 3 | ev 143 mercy 1 bt 7 crafts  28 trips 0 home res g1 0/2
+seed  808 gia_toc  Single root: Water [Thủy] 31         Trúc     42 · Kết Đ   190 · Nguyê     — · Hóa T     — | died 397 Kết Đan Đại viên mãn   | LT now      0 max    5801 | Đan Đạo 7 | ev 538 mercy 24 bt 5 crafts  96 trips 11 home res g1 2/2
+seed  808 tong_mon Single root: Water [Thủy] 31         Trúc    118 · Kết Đ   192 · Nguyê     — · Hóa T     — | died 513 Kết Đan Đại viên mãn   | LT now      0 max    8881 | Đan Đạo 7 | ev 680 mercy 12 bt 13 crafts  76 trips 13 home res g2 3/3
+seed  909 tan_tu   Single root: Metal [Kim] 78          Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max     107 | Đan Đạo 3 | ev 164 mercy 8 bt 7 crafts  31 trips 3 home res g1 0/2
+seed  909 gia_toc  Single root: Metal [Kim] 78          Trúc     69 · Kết Đ     — · Nguyê     — · Hóa T     — | died 200 Trúc Cơ Đại viên mãn   | LT now      0 max     874 | Đan Đạo 7 | ev 253 mercy 3 bt 8 crafts  87 trips 9 home res g3 3/4
+seed  909 tong_mon Single root: Metal [Kim] 78          Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Đại viên mãn | LT now      0 max      34 | Đan Đạo 2 | ev 102 mercy 0 bt 0 crafts  18 trips 0 home sect g1 0/2
+seed 1010 tan_tu   Dual root: Wood [Mộc] 52, Earth [Thổ Trúc     91 · Kết Đ     — · Nguyê     — · Hóa T     — | died 200 Trúc Cơ Đại viên mãn   | LT now      0 max     488 | Đan Đạo 6 | ev 261 mercy 2 bt 10 crafts  90 trips 3 home res g2 2/3
+seed 1010 gia_toc  Dual root: Wood [Mộc] 52, Earth [Thổ Trúc     52 · Kết Đ   116 · Nguyê     — · Hóa T     — | died 500 Kết Đan Đại viên mãn   | LT now      0 max    9753 | Đan Đạo 9 | ev 591 mercy 1 bt 17 crafts 109 trips 8 home res g1 2/2
+seed 1010 tong_mon Dual root: Wood [Mộc] 52, Earth [Thổ Trúc      — · Kết Đ     — · Nguyê     — · Hóa T     — | died 120 Luyện Khí Trung kỳ     | LT now      0 max      23 | Đan Đạo 1 | ev  88 mercy 0 bt 0 crafts   9 trips 0 home sect g1 0/2
+
+Summary (median ages; n = lives; edge on; tribulation on; policy competent; world 300):
+  per gate (crossed / arrived at a full bar): Luyện Khí→Trúc Cơ 20/26 = 77% · Trúc Cơ→Kết Đan 15/20 = 75% · Kết Đan→Nguyên Anh 0/15 = 0% · Nguyên Anh→Hóa Thần 0/0 = 0%
+  attempts at Luyện Khí: 96 in 26 lives, mean odds 26.84%, max 42.39%
+  attempts at Trúc Cơ: 46 in 20 lives, mean odds 21.68%, max 33.89%
+  attempts at Kết Đan: 101 in 15 lives, mean odds 4.38%, max 7.53%
+  per step: Trúc Cơ 20/30 = 67% · Kết Đan 15/20 = 75% · Nguyên Anh 0/15 = 0% · Hóa Thần 0/0 = 0%
+  tan_tu   n 10 | Trúc Cơ  7/10 at 49 | Kết Đan  5/10 at 117 | Nguyên Anh  0/10 at — | Hóa Thần  0/10 at — | death 200 | max LT 7438
+  gia_toc  n 10 | Trúc Cơ  8/10 at 76 | Kết Đan  5/10 at 146 | Nguyên Anh  0/10 at — | Hóa Thần  0/10 at — | death 397 | max LT 5801
+  tong_mon n 10 | Trúc Cơ  5/10 at 51 | Kết Đan  5/10 at 123 | Nguyên Anh  0/10 at — | Hóa Thần  0/10 at — | death 350 | max LT 8881
+  all      n 30 | Trúc Cơ 20/30 at 55 | Kết Đan 15/30 at 123 | Nguyên Anh  0/30 at — | Hóa Thần  0/30 at — | death 200 | max LT 5801
+(30 lives in 1412.5 s across 6 parallel worker(s))

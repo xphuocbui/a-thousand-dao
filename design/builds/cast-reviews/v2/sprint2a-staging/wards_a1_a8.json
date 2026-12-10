@@ -1,0 +1,1255 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2a-wards-a1-a8",
+  "author": "ward-author-1",
+  "notes": "8 Data-Only Wards & Reserve Arts (A1-A8) using 100% existing live C++ verbs/triggers/reads (ZERO new C++ hooks). Guardrails enforced: A2 overheal conversion hard-capped at 3% HP/2s, max 6x/fight (18% HP total); A7 foe clock-freeze hard-capped at 1x/fight; A5 preserves Dipper Metal streaks and only_tag:sword bars; all cast_attachments upgrade generic base gear or fill empty slots without stripping any signature named item.",
+  "items_named": [
+    {
+      "id": "s2a-a1-pear-blossom-frost-veil",
+      "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 12, "scope": [] },
+        { "key": "resist_pct", "value": 140, "scope": [] },
+        { "key": "evade_pct", "value": 5, "scope": [] },
+        { "key": "ward_efficiency_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Pear-Blossom Frost Veil"],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a1-pear-blossom-ward",
+          "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+          "rule": "Drain ward: absorbs incoming blows across all damage types while seeding Chill onto attackers and replenishing your frost veil."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": ["event", "craft", "npc"]
+    },
+    {
+      "id": "s2a-a2-simmer-lid-wood-ward",
+      "name": "Simmer-Lid Wood & Alchemy Ward (Ôn Lô Mộc Tráo)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "moc",
+      "family": "wood",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 12, "scope": [] },
+        { "key": "defense_pct", "value": 8, "scope": [] },
+        { "key": "health_regen_inc_pct", "value": 18, "scope": [] },
+        { "key": "cast_ward_duration_pct", "value": 15, "scope": [] }
+      ],
+      "effects": ["Simmer-Lid Ward"],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a2-simmer-lid-cast-ward",
+          "name": "Simmer-Lid Canopy (Ôn Lô Mộc Tráo)",
+          "rule": "Cast ward: raises a simmering herb-steam barrier every 4 s; Wood casts, burned pills, and capped overhealing (up to 6 times per fight) reinforce your body shield and grant Wood buff stacks."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": ["event", "craft", "npc"]
+    },
+    {
+      "id": "s2a-a3-counter-thorns-ward",
+      "name": "Reactive Counter-Thorns & Overheal-Reflect Ward (Phản Châm Hộ Chướng)",
+      "base": "thuan",
+      "grade": 3,
+      "element": "",
+      "family": "body",
+      "modifiers": [
+        { "key": "block_rating", "value": 22, "scope": [] },
+        { "key": "defense_pct", "value": 10, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+        { "key": "body_shield_pct", "value": 14, "scope": [] }
+      ],
+      "effects": ["Counter-Thorns Reflection"],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a3-counter-thorns-shell",
+          "name": "Counter-Thorns Barrier (Phản Châm Chướng)",
+          "rule": "Per-hit ward: blunts each incoming blow for a small spirit-energy outlay while returning thorny damage on hits, counter-striking on blocks, and venting banked overheal wrath."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": ["event", "craft", "quest"]
+    },
+    {
+      "id": "s2a-a4-cornerstone-anchor-ward",
+      "name": "Cornerstone Anchor & Earth Formation Ward (Trấn Cơ Khai Trận)",
+      "base": "giap",
+      "grade": 3,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        { "key": "defense_pct", "value": 12, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 14, "scope": [] },
+        { "key": "block_rating", "value": 16, "scope": [] },
+        { "key": "body_shield_pct", "value": 16, "scope": [] }
+      ],
+      "effects": ["Cornerstone Anchor"],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a4-cornerstone-reserved-ward",
+          "name": "Cornerstone Formation Ward (Trấn Cơ Trận Chướng)",
+          "rule": "Reserved ward: active from the opening instant of combat, anchoring slow formations with a reserved barrier and block."
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a4-cornerstone-anchor-reserve",
+          "name": "Cornerstone Anchor Reserve (Trấn Cơ Trữ Thế)",
+          "rule": "While reserved, your body shields are 12 % stronger and your defense is 8 % higher, steadying slow formations from t = 0.",
+          "reserve": 0.06
+        }
+      ],
+      "sources": ["event", "craft", "npc"]
+    },
+    {
+      "id": "s2a-a5-dipper-metal-parry-ward",
+      "name": "Dipper-Metal & Sword-Parry Ward (Đẩu Bính Kim Chướng)",
+      "base": "giap",
+      "grade": 3,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        { "key": "defense_pct", "value": 10, "scope": [] },
+        { "key": "block_rating", "value": 20, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+        { "key": "resist_pct", "value": 120, "scope": [] }
+      ],
+      "effects": ["Dipper-Handle Parry"],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a5-dipper-parry-ward",
+          "name": "Dipper-Handle Parry Shell (Đẩu Bính Kim Chướng)",
+          "rule": "Cast ward: defends Metal and Sword cultivators without adding non-sword active arts or resetting Dipper streaks; sword casts and blocks feed Metal stacks and counter-cuts."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": ["event", "craft", "npc"]
+    },
+    {
+      "id": "s2a-a6-spirit-parasol-canopy-ward",
+      "name": "Spirit-Parasol Canopy & Water-Tide Ward (Linh Tán Hoa Cái)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 11, "scope": [] },
+        { "key": "evade_pct", "value": 7, "scope": [] },
+        { "key": "resist_pct", "value": 130, "scope": [] },
+        { "key": "ward_efficiency_pct", "value": 12, "scope": [] }
+      ],
+      "effects": ["Spirit-Parasol Canopy"],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a6-spirit-parasol-canopy",
+          "name": "Spirit-Parasol Canopy (Linh Tán Hoa Cái)",
+          "rule": "Cast ward: weaves a breakable rain-canopy shield every 4 s; when the canopy shatters, it releases a Cold counter-pulse, grants Water stacks, and banks a Mirror-Mist reflection charge."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": ["event", "craft", "quest"]
+    },
+    {
+      "id": "s2a-a7-glacier-lock-reserve",
+      "name": "Glacier-Lock & Frozen-Tide Reserve Art (Băng Phong Tích Khí)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "bang",
+      "family": "ice",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+        { "key": "linh_luc_pct", "value": 10, "scope": [] },
+        { "key": "resist_pct", "value": 120, "scope": [] },
+        { "key": "status_resist_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Glacier-Lock Reserve"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a7-glacier-lock-aura",
+          "name": "Glacier-Lock Reserve (Băng Phong Tích Khí)",
+          "rule": "While reserved, your body shields are 14 % stronger and you resist 120 points more Cold and 80 points more Physical damage; once per fight when struck at or below 45 % health, freezes the foe's clock and raises a glacial barrier.",
+          "reserve": 0.12
+        }
+      ],
+      "sources": ["event", "craft", "npc"]
+    },
+    {
+      "id": "s2a-a8-hundred-bell-eaves-reserve",
+      "name": "Hundred-Bell Eaves & Soul-Cadence Reserve Art (Bách Chung Thiềm Hưởng)",
+      "base": "chuong",
+      "grade": 3,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        { "key": "than_thuc_pct", "value": 8, "scope": [] },
+        { "key": "soul_res_pct", "value": 14, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 8, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Hundred-Bell Cadence"],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a8-hundred-bell-cadence",
+          "name": "Hundred-Bell Cadence (Bách Chung Thiềm Hưởng)",
+          "rule": "While reserved, your soul resistance increases by 12 %, your divine sense grows by 6 %, and your status resistance rises by 10 %; eaves bells toll automatically at cast and health milestones without interrupting musical cadences.",
+          "reserve": 0.12
+        }
+      ],
+      "sources": ["event", "craft", "npc"]
+    }
+  ],
+  "combat_library_items": {
+    "s2a-a1-pear-blossom-frost-veil": {
+      "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+      "role": "body_gear",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 12, "scope": [] },
+        { "key": "resist_pct", "value": 140, "scope": [] },
+        { "key": "evade_pct", "value": 5, "scope": [] },
+        { "key": "ward_efficiency_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Pear-Blossom Frost Veil"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a1-pear-blossom-ward",
+          "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+          "fields": {
+            "id": "s2a-a1-pear-blossom-ward",
+            "payload": { "all": 420.0 },
+            "model": "drain",
+            "drain_base": 0.36
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a2-simmer-lid-wood-ward": {
+      "name": "Simmer-Lid Wood & Alchemy Ward (Ôn Lô Mộc Tráo)",
+      "role": "body_gear",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 12, "scope": [] },
+        { "key": "defense_pct", "value": 8, "scope": [] },
+        { "key": "health_regen_inc_pct", "value": 18, "scope": [] },
+        { "key": "cast_ward_duration_pct", "value": 15, "scope": [] }
+      ],
+      "effects": ["Simmer-Lid Ward"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a2-simmer-lid-cast-ward",
+          "name": "Simmer-Lid Canopy (Ôn Lô Mộc Tráo)",
+          "fields": {
+            "id": "s2a-a2-simmer-lid-cast-ward",
+            "payload": {},
+            "shield": 0.14,
+            "model": "cast",
+            "cost": 0.036,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a3-counter-thorns-ward": {
+      "name": "Reactive Counter-Thorns & Overheal-Reflect Ward (Phản Châm Hộ Chướng)",
+      "role": "ward_gear",
+      "modifiers": [
+        { "key": "block_rating", "value": 22, "scope": [] },
+        { "key": "defense_pct", "value": 10, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+        { "key": "body_shield_pct", "value": 14, "scope": [] }
+      ],
+      "effects": ["Counter-Thorns Reflection"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a3-counter-thorns-shell",
+          "name": "Counter-Thorns Barrier (Phản Châm Chướng)",
+          "fields": {
+            "id": "s2a-a3-counter-thorns-shell",
+            "payload": { "all": 115.0 },
+            "model": "per_hit",
+            "cost": 0.0085
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a4-cornerstone-anchor-ward": {
+      "name": "Cornerstone Anchor & Earth Formation Ward (Trấn Cơ Khai Trận)",
+      "role": "body_gear",
+      "modifiers": [
+        { "key": "defense_pct", "value": 12, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 14, "scope": [] },
+        { "key": "block_rating", "value": 16, "scope": [] },
+        { "key": "body_shield_pct", "value": 16, "scope": [] }
+      ],
+      "effects": ["Cornerstone Anchor"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a4-cornerstone-reserved-ward",
+          "name": "Cornerstone Formation Ward (Trấn Cơ Trận Chướng)",
+          "fields": {
+            "id": "s2a-a4-cornerstone-reserved-ward",
+            "payload": {},
+            "shield": 0.26,
+            "block": 24.0,
+            "model": "reserved",
+            "reserve": 0.09
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a4-cornerstone-anchor-reserve",
+          "name": "Cornerstone Anchor Reserve (Trấn Cơ Trữ Thế)",
+          "reserve": 0.06,
+          "rule": "While reserved, your body shields are 12 % stronger and your defense is 8 % higher, steadying slow formations from t = 0.",
+          "grants": [
+            { "key": "body_shield_pct", "value": 12, "scope": [] },
+            { "key": "defense_pct", "value": 8, "scope": [] }
+          ]
+        }
+      ]
+    },
+    "s2a-a5-dipper-metal-parry-ward": {
+      "name": "Dipper-Metal & Sword-Parry Ward (Đẩu Bính Kim Chướng)",
+      "role": "body_gear",
+      "modifiers": [
+        { "key": "defense_pct", "value": 10, "scope": [] },
+        { "key": "block_rating", "value": 20, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+        { "key": "resist_pct", "value": 120, "scope": [] }
+      ],
+      "effects": ["Dipper-Handle Parry"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a5-dipper-parry-ward",
+          "name": "Dipper-Handle Parry Shell (Đẩu Bính Kim Chướng)",
+          "fields": {
+            "id": "s2a-a5-dipper-parry-ward",
+            "payload": { "phys": 145.0 },
+            "model": "cast",
+            "cost": 0.048,
+            "cooldown": 4.5,
+            "up": 2.5
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a6-spirit-parasol-canopy-ward": {
+      "name": "Spirit-Parasol Canopy & Water-Tide Ward (Linh Tán Hoa Cái)",
+      "role": "body_gear",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 11, "scope": [] },
+        { "key": "evade_pct", "value": 7, "scope": [] },
+        { "key": "resist_pct", "value": 130, "scope": [] },
+        { "key": "ward_efficiency_pct", "value": 12, "scope": [] }
+      ],
+      "effects": ["Spirit-Parasol Canopy"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a6-spirit-parasol-canopy",
+          "name": "Spirit-Parasol Canopy (Linh Tán Hoa Cái)",
+          "fields": {
+            "id": "s2a-a6-spirit-parasol-canopy",
+            "payload": {},
+            "shield": 0.13,
+            "model": "cast",
+            "cost": 0.032,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a7-glacier-lock-reserve": {
+      "name": "Glacier-Lock & Frozen-Tide Reserve Art (Băng Phong Tích Khí)",
+      "role": "necklace",
+      "modifiers": [
+        { "key": "khi_huyet_pct", "value": 10, "scope": [] },
+        { "key": "linh_luc_pct", "value": 10, "scope": [] },
+        { "key": "resist_pct", "value": 120, "scope": [] },
+        { "key": "status_resist_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Glacier-Lock Reserve"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a7-glacier-lock-aura",
+          "name": "Glacier-Lock Reserve (Băng Phong Tích Khí)",
+          "reserve": 0.12,
+          "rule": "While reserved, your body shields are 14 % stronger and you resist 120 points more Cold and 80 points more Physical damage; once per fight when struck at or below 45 % health, freezes the foe's clock and raises a glacial barrier.",
+          "grants": [
+            { "key": "body_shield_pct", "value": 14, "scope": [] },
+            { "key": "resist_pct", "value": 120, "scope": ["cold"] },
+            { "key": "resist_pct", "value": 80, "scope": ["physical"] }
+          ]
+        }
+      ]
+    },
+    "s2a-a8-hundred-bell-eaves-reserve": {
+      "name": "Hundred-Bell Eaves & Soul-Cadence Reserve Art (Bách Chung Thiềm Hưởng)",
+      "role": "ward_gear",
+      "modifiers": [
+        { "key": "than_thuc_pct", "value": 8, "scope": [] },
+        { "key": "soul_res_pct", "value": 14, "scope": [] },
+        { "key": "khi_huyet_pct", "value": 8, "scope": [] },
+        { "key": "linh_luc_regen_inc_pct", "value": 10, "scope": [] }
+      ],
+      "effects": ["Hundred-Bell Cadence"],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": [
+        {
+          "id": "s2a-a8-hundred-bell-cadence",
+          "name": "Hundred-Bell Cadence (Bách Chung Thiềm Hưởng)",
+          "reserve": 0.12,
+          "rule": "While reserved, your soul resistance increases by 12 %, your divine sense grows by 6 %, and your status resistance rises by 10 %; eaves bells toll automatically at cast and health milestones without interrupting musical cadences.",
+          "grants": [
+            { "key": "soul_res_pct", "value": 12, "scope": [] },
+            { "key": "than_thuc_pct", "value": 6, "scope": [] },
+            { "key": "status_resist_pct", "value": 10, "scope": [] }
+          ]
+        }
+      ]
+    }
+  },
+  "combat_effects": {
+    "Pear-Blossom Frost Veil": {
+      "rule": "When your ward absorbs a hit (1.5 s cooldown), inflict 2 Ice debuff stacks for 8 s on the attacker and grow your stance ward by 2.5 % of maximum health. When struck while the foe holds at least 4 Ice debuff stacks (2.5 s cooldown), gain 1 Ice buff stack for 6 s and 3 % of maximum health as body shield.",
+      "records": [
+        {
+          "id": "eff:Pear-Blossom Frost Veil absorb",
+          "on": "ward_absorbed",
+          "limit": { "cooldown": 1.5 },
+          "do": [
+            { "stacks": { "el": "ice", "n": 2, "for": 8, "side": "foe" } },
+            { "ward_grow": { "of": "hp", "share": 0.025 } }
+          ]
+        },
+        {
+          "id": "eff:Pear-Blossom Frost Veil chilled_hit",
+          "on": "was_hit",
+          "if": [
+            { "read": "foe.debuff.ice", "op": ">=", "value": 4 }
+          ],
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "stacks": { "el": "ice", "n": 1, "for": 6, "side": "own" } },
+            { "shield": { "body": 0.03 } }
+          ]
+        }
+      ]
+    },
+    "Simmer-Lid Ward": {
+      "rule": "When you cast a Wood art (2.5 s cooldown), gain 1 Wood buff stack for 8 s and 2.5 % of maximum health as body shield. When you burn a combat pill (once per pulse), gain 2 Wood buff stacks for 8 s, cleanse 1 debuff, and gain 4 % body shield. When healing overflows (2 s cooldown, capped at 6 triggers per fight), convert a measured share into 3 % body shield and 1 Wood buff stack for 6 s.",
+      "counters": [
+        { "id": "simmer_overheal_caps", "cap": 6 }
+      ],
+      "records": [
+        {
+          "id": "eff:Simmer-Lid Ward wood_cast",
+          "on": "art_fired",
+          "filter": { "element": "wood" },
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "stacks": { "el": "wood", "n": 1, "for": 8, "side": "own" } },
+            { "shield": { "body": 0.025 } }
+          ]
+        },
+        {
+          "id": "eff:Simmer-Lid Ward pill",
+          "on": "pill_burned",
+          "limit": { "per_pulse": 1 },
+          "do": [
+            { "stacks": { "el": "wood", "n": 2, "for": 8, "side": "own" } },
+            { "cleanse": { "n": 1 } },
+            { "shield": { "body": 0.04 } }
+          ]
+        },
+        {
+          "id": "eff:Simmer-Lid Ward overheal_capped",
+          "on": "heal_overflow",
+          "if": [
+            { "read": "event.share", "op": ">", "value": 0 },
+            { "read": "own.counter.simmer_overheal_caps", "op": "<", "value": 6 }
+          ],
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "shield": { "body": 0.03 } },
+            { "stacks": { "el": "wood", "n": 1, "for": 6, "side": "own" } },
+            { "counter": { "id": "simmer_overheal_caps", "add": 1 } }
+          ]
+        }
+      ]
+    },
+    "Counter-Thorns Reflection": {
+      "rule": "When struck for damage (1.5 s cooldown), return 22 % of the hit as Physical damage. When you block an attack (1.5 s cooldown), answer with a 0.55 Force counter-hit and gain 3 % body shield. Overhealing banks up to 6 Overheal Wrath charges (2 s cooldown); taking a hit at 2 or more charges spends 2 charges to unleash a 0.75 Force counter-pulse.",
+      "counters": [
+        { "id": "thorns_overheal_wrath", "cap": 6 }
+      ],
+      "records": [
+        {
+          "id": "eff:Counter-Thorns Reflection thorns",
+          "on": "was_hit",
+          "if": [
+            { "read": "event.amount", "op": ">", "value": 0 }
+          ],
+          "limit": { "cooldown": 1.5 },
+          "do": [
+            { "return_damage": { "share": 0.22, "dtype": "phys" } }
+          ]
+        },
+        {
+          "id": "eff:Counter-Thorns Reflection block",
+          "on": "blocked",
+          "limit": { "cooldown": 1.5 },
+          "do": [
+            { "free_hit": { "c": 0.55, "dtype": "force" } },
+            { "shield": { "body": 0.03 } }
+          ]
+        },
+        {
+          "id": "eff:Counter-Thorns Reflection bank_overheal",
+          "on": "heal_overflow",
+          "if": [
+            { "read": "event.share", "op": ">", "value": 0 }
+          ],
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "counter": { "id": "thorns_overheal_wrath", "add": 1 } }
+          ]
+        },
+        {
+          "id": "eff:Counter-Thorns Reflection vent_wrath",
+          "on": "was_hit",
+          "if": [
+            { "read": "own.counter.thorns_overheal_wrath", "op": ">=", "value": 2 }
+          ],
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "free_hit": { "c": 0.75, "dtype": "force" } },
+            { "counter": { "id": "thorns_overheal_wrath", "add": -2 } }
+          ]
+        }
+      ]
+    },
+    "Cornerstone Anchor": {
+      "rule": "At fight start (t = 0), raise a body shield equal to 14 % of maximum health, gain 3 Earth buff stacks for 10 s, and plant your Cornerstone Anchor. For the opening 8 s of combat while anchored, gain +10 incoming damage dampening each pulse.",
+      "counters": [
+        { "id": "cornerstone_anchored", "cap": 1 }
+      ],
+      "records": [
+        {
+          "id": "eff:Cornerstone Anchor start",
+          "on": "fight_start",
+          "do": [
+            { "shield": { "body": 0.14 } },
+            { "stacks": { "el": "earth", "n": 3, "for": 10, "side": "own" } },
+            { "counter": { "id": "cornerstone_anchored", "set": 1 } }
+          ]
+        },
+        {
+          "id": "eff:Cornerstone Anchor opening_brace",
+          "on": "pulse",
+          "if": [
+            { "read": "time", "op": "<=", "value": 8.0 },
+            { "read": "own.counter.cornerstone_anchored", "op": ">=", "value": 1 }
+          ],
+          "limit": { "per_pulse": 1 },
+          "do": [
+            { "mod": { "dampen_taken": 10, "for": 1.5 } }
+          ]
+        }
+      ]
+    },
+    "Dipper-Handle Parry": {
+      "rule": "When you fire a Sword art (2 s cooldown), gain 3.5 % body shield and 1 Metal buff stack for 8 s. When you block an attack (2 s cooldown), gain 1 Metal buff stack for 8 s and answer with a 0.50 Physical parry cut. When your ward absorbs a blow (2.5 s cooldown), gain +12 block rating for 3 s.",
+      "records": [
+        {
+          "id": "eff:Dipper-Handle Parry sword_cast",
+          "on": "art_fired",
+          "filter": { "tags": ["sword"] },
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "shield": { "body": 0.035 } },
+            { "stacks": { "el": "metal", "n": 1, "for": 8, "side": "own" } }
+          ]
+        },
+        {
+          "id": "eff:Dipper-Handle Parry block",
+          "on": "blocked",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "stacks": { "el": "metal", "n": 1, "for": 8, "side": "own" } },
+            { "free_hit": { "c": 0.5, "dtype": "phys" } }
+          ]
+        },
+        {
+          "id": "eff:Dipper-Handle Parry brace",
+          "on": "ward_absorbed",
+          "limit": { "cooldown": 2.5 },
+          "do": [
+            { "mod": { "block": 12, "for": 3.0 } }
+          ]
+        }
+      ]
+    },
+    "Spirit-Parasol Canopy": {
+      "rule": "When your shield or canopy ward breaks (2 s cooldown), gain 3 Water buff stacks for 10 s, unleash a 0.65 Cold mist counter-pulse, and bank 1 Mirror-Mist charge (max 3). When struck while holding a Mirror-Mist charge (1 s cooldown), spend 1 charge to reflect 30 % of the hit as Cold damage. When your ward absorbs a hit (2 s cooldown), gain 1 Water buff stack for 8 s and grow your stance ward by 2 % of maximum health.",
+      "counters": [
+        { "id": "canopy_mist_charges", "cap": 3 }
+      ],
+      "records": [
+        {
+          "id": "eff:Spirit-Parasol Canopy break",
+          "on": "shield_broken",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "stacks": { "el": "water", "n": 3, "for": 10, "side": "own" } },
+            { "free_hit": { "c": 0.65, "dtype": "cold" } },
+            { "counter": { "id": "canopy_mist_charges", "add": 1 } }
+          ]
+        },
+        {
+          "id": "eff:Spirit-Parasol Canopy reflect",
+          "on": "was_hit",
+          "if": [
+            { "read": "own.counter.canopy_mist_charges", "op": ">=", "value": 1 },
+            { "read": "event.amount", "op": ">", "value": 0 }
+          ],
+          "limit": { "cooldown": 1.0 },
+          "do": [
+            { "return_damage": { "share": 0.3, "dtype": "cold" } },
+            { "counter": { "id": "canopy_mist_charges", "add": -1 } }
+          ]
+        },
+        {
+          "id": "eff:Spirit-Parasol Canopy absorb",
+          "on": "ward_absorbed",
+          "limit": { "cooldown": 2.0 },
+          "do": [
+            { "stacks": { "el": "water", "n": 1, "for": 8, "side": "own" } },
+            { "ward_grow": { "of": "hp", "share": 0.02 } }
+          ]
+        }
+      ]
+    },
+    "Glacier-Lock Reserve": {
+      "rule": "Once per fight, when struck at or below 45 % health, stop the foe's combat clock for 1.6 s, raise a 14 % maximum-health body shield, and inflict 4 Ice debuff stacks for 8 s. While the foe carries at least 5 Ice debuff stacks (4 s cooldown), gain 3 % body shield and 1 Water buff stack for 6 s.",
+      "records": [
+        {
+          "id": "eff:Glacier-Lock Reserve threshold",
+          "on": "was_hit",
+          "if": [
+            { "read": "own.hp_share", "op": "<=", "value": 0.45 }
+          ],
+          "limit": { "per_fight": 1 },
+          "do": [
+            { "stop_clock": { "side": "foe", "seconds": 1.6 } },
+            { "shield": { "body": 0.14 } },
+            { "stacks": { "el": "ice", "n": 4, "for": 8, "side": "foe" } }
+          ]
+        },
+        {
+          "id": "eff:Glacier-Lock Reserve chilled_tide",
+          "on": "pulse",
+          "if": [
+            { "read": "foe.debuff.ice", "op": ">=", "value": 5 }
+          ],
+          "limit": { "cooldown": 4.0 },
+          "do": [
+            { "shield": { "body": 0.03 } },
+            { "stacks": { "el": "water", "n": 1, "for": 6, "side": "own" } }
+          ]
+        }
+      ]
+    },
+    "Hundred-Bell Cadence": {
+      "rule": "Each art cast (once per pulse) banks 1 Eaves Toll (max 6); at 3 tolls (3 s cooldown), spend 3 tolls to strike with a 0.55 Soul bell chime and gain 4 % body shield. Once per fight when struck at or below 50 % health, ring a full eaves chorus: deal a 0.70 Soul chime, gain 8 % body shield, 2 Metal buff stacks for 8 s, and +15 incoming damage dampening for 4 s.",
+      "counters": [
+        { "id": "eaves_bell_tolls", "cap": 6 }
+      ],
+      "records": [
+        {
+          "id": "eff:Hundred-Bell Cadence count",
+          "on": "art_fired",
+          "limit": { "per_pulse": 1 },
+          "do": [
+            { "counter": { "id": "eaves_bell_tolls", "add": 1 } }
+          ]
+        },
+        {
+          "id": "eff:Hundred-Bell Cadence toll",
+          "on": "pulse",
+          "if": [
+            { "read": "own.counter.eaves_bell_tolls", "op": ">=", "value": 3 }
+          ],
+          "limit": { "cooldown": 3.0 },
+          "do": [
+            { "free_hit": { "c": 0.55, "dtype": "soul" } },
+            { "shield": { "body": 0.04 } },
+            { "counter": { "id": "eaves_bell_tolls", "add": -3 } }
+          ]
+        },
+        {
+          "id": "eff:Hundred-Bell Cadence half_hp",
+          "on": "was_hit",
+          "if": [
+            { "read": "own.hp_share", "op": "<=", "value": 0.5 }
+          ],
+          "limit": { "per_fight": 1 },
+          "do": [
+            { "free_hit": { "c": 0.7, "dtype": "soul" } },
+            { "shield": { "body": 0.08 } },
+            { "stacks": { "el": "metal", "n": 2, "for": 8, "side": "own" } },
+            { "mod": { "dampen_taken": 15, "for": 4.0 } }
+          ]
+        }
+      ]
+    }
+  },
+  "l10n": {
+    "en": {
+      "items_named": {
+        "s2a-a1-pear-blossom-frost-veil": {
+          "name": "Pear-Blossom Frost Veil (Lê Hoa Sương Màn)",
+          "lore": "Woven from cold-bleached lake silk dusted with winter pear petals, this robe draws incoming blows into a whispering veil of rime that chills every hand that strikes it."
+        },
+        "s2a-a2-simmer-lid-wood-ward": {
+          "name": "Simmer-Lid Wood & Alchemy Ward (Ôn Lô Mộc Tráo)",
+          "lore": "Stitched with cured camphor slats and fragrant herb twine by apothecary elders, its hem vents a steady lid of warm steam whenever remedies are drawn or pills are kindled."
+        },
+        "s2a-a3-counter-thorns-ward": {
+          "name": "Reactive Counter-Thorns & Overheal-Reflect Ward (Phản Châm Hộ Chướng)",
+          "lore": "A rimmed buckler inlaid with reverse-beveled iron brambles that shudder against every blow, throwing back impact and venting surplus vitality into jarring counter-pulses."
+        },
+        "s2a-a4-cornerstone-anchor-ward": {
+          "name": "Cornerstone Anchor & Earth Formation Ward (Trấn Cơ Khai Trận)",
+          "lore": "Forged from boundary-stele iron plates linked by surveyor chain, this heavy coat anchors a cultivator's stance from the opening heartbeat so slow formations can finish taking root."
+        },
+        "s2a-a5-dipper-metal-parry-ward": {
+          "name": "Dipper-Metal & Sword-Parry Ward (Đẩu Bính Kim Chướng)",
+          "lore": "Seven overlapping lamellae hammered along the arc of the Dipper Handle turn incoming cuts aside in strict cadence, protecting sword purists without breaking their blade rhythm."
+        },
+        "s2a-a6-spirit-parasol-canopy-ward": {
+          "name": "Spirit-Parasol Canopy & Water-Tide Ward (Linh Tán Hoa Cái)",
+          "lore": "Lined with oiled rain-silk and slender bamboo ribs, its folded canopy welcomes heavy strikes to shatter on purpose—scattering cold mist and turning the next blow back upon the attacker."
+        },
+        "s2a-a7-glacier-lock-reserve": {
+          "name": "Glacier-Lock & Frozen-Tide Reserve Art (Băng Phong Tích Khí)",
+          "lore": "A pale frost-jade pendant cooled in mountain meltwater that keeps a sliver of spirit energy banked until danger bites deep, locking the foe's tempo in a single decisive snap of winter."
+        },
+        "s2a-a8-hundred-bell-eaves-reserve": {
+          "name": "Hundred-Bell Eaves & Soul-Cadence Reserve Art (Bách Chung Thiềm Hưởng)",
+          "lore": "A cluster of temple-eave chime bells tuned to answer the cultivator's own breathing, tolling clear soul strikes at rhythmic intervals without disturbing a single note of their score."
+        }
+      },
+      "combat_effects": {
+        "Pear-Blossom Frost Veil": {
+          "name": "Pear-Blossom Frost Veil",
+          "summary": "When your ward absorbs a hit (1.5 s cooldown), inflict 2 Ice debuff stacks for 8 s and grow your stance ward by 2.5 % of maximum health. When struck while the foe has at least 4 Ice debuff stacks (2.5 s cooldown), gain 1 Ice buff stack for 6 s and 3 % body shield."
+        },
+        "Simmer-Lid Ward": {
+          "name": "Simmer-Lid Ward",
+          "summary": "Wood casts (2.5 s cooldown) grant 1 Wood buff stack (8 s) and 2.5 % body shield; burning pills (once per pulse) grants 2 Wood buff stacks (8 s), cleanses 1 debuff, and grants 4 % body shield. Overhealing (2 s cooldown, capped at 6 triggers per fight) converts into 3 % body shield and 1 Wood buff stack (6 s)."
+        },
+        "Counter-Thorns Reflection": {
+          "name": "Counter-Thorns Reflection",
+          "summary": "When struck (1.5 s cooldown), return 22 % of the hit as Physical damage. Blocking (1.5 s cooldown) answers with a 0.55 Force counter-hit and 3 % body shield. Overhealing banks Wrath (max 6); taking a hit at 2 or more charges spends 2 for a 0.75 Force counter-pulse."
+        },
+        "Cornerstone Anchor": {
+          "name": "Cornerstone Anchor",
+          "summary": "At fight start, gain 14 % body shield and 3 Earth buff stacks for 10 s. During the opening 8 s of combat while anchored, gain +10 incoming damage dampening each pulse."
+        },
+        "Dipper-Handle Parry": {
+          "name": "Dipper-Handle Parry",
+          "summary": "Sword casts (2 s cooldown) grant 3.5 % body shield and 1 Metal buff stack (8 s). Blocking (2 s cooldown) grants 1 Metal buff stack (8 s) and deals a 0.50 Physical parry cut. Ward absorption (2.5 s cooldown) grants +12 block rating for 3 s."
+        },
+        "Spirit-Parasol Canopy": {
+          "name": "Spirit-Parasol Canopy",
+          "summary": "When your shield or ward breaks (2 s cooldown), gain 3 Water buff stacks (10 s), unleash a 0.65 Cold counter-pulse, and bank 1 Mirror-Mist charge (max 3) that reflects 30 % of the next hit as Cold damage. Ward absorption (2 s cooldown) grants 1 Water buff stack (8 s) and grows your stance ward by 2 % of maximum health."
+        },
+        "Glacier-Lock Reserve": {
+          "name": "Glacier-Lock Reserve",
+          "summary": "Once per fight when struck at or below 45 % health, stop the foe's combat clock for 1.6 s, gain 14 % body shield, and inflict 4 Ice debuff stacks (8 s). While the foe has at least 5 Ice debuff stacks (4 s cooldown), gain 3 % body shield and 1 Water buff stack (6 s)."
+        },
+        "Hundred-Bell Cadence": {
+          "name": "Hundred-Bell Cadence",
+          "summary": "Every 3 arts cast (3 s cooldown), eaves bells toll for a 0.55 Soul hit and 4 % body shield. Once per fight when struck at or below 50 % health, ring a 0.70 Soul chorus, gain 8 % body shield, 2 Metal buff stacks (8 s), and +15 incoming damage dampening for 4 s."
+        }
+      }
+    },
+    "vi": {
+      "items_named": {
+        "s2a-a1-pear-blossom-frost-veil": {
+          "name": "Lê Hoa Sương Màn",
+          "lore": "Dệt từ lụa hồ tẩy lạnh ướp cánh hoa lê mùa đông, chiếc đạo bào hút lực công kích vào màn sương mỏng lạnh buốt, khiến bàn tay kẻ ra đòn lập tức nhiễm hàn ý."
+        },
+        "s2a-a2-simmer-lid-wood-ward": {
+          "name": "Ôn Lô Mộc Tráo",
+          "lore": "Khâu từ nan gỗ long não ủ kỹ và chỉ thảo mộc của bậc lão y sư, tà áo tỏa làn hơi ấm tựa nắp lò đang riu lửa mỗi khi thi triển mộc pháp hay đốt đan dược."
+        },
+        "s2a-a3-counter-thorns-ward": {
+          "name": "Phản Châm Hộ Chướng",
+          "lore": "Mặt thuẫn viền thép khảm hàng gai ngược rung lên sau từng cú va chạm, dội ngược sát thương về kẻ tấn công và trút phần hồi phục dư thừa thành sóng chấn phản kích."
+        },
+        "s2a-a4-cornerstone-anchor-ward": {
+          "name": "Trấn Cơ Khai Trận",
+          "lore": "Rèn từ mảnh sắt bia ranh nối bằng xích trắc địa, bộ giáp nặng giữ vững thế đứng ngay từ khoảnh khắc khai chiến để các trận pháp khởi động chậm kịp bám rễ."
+        },
+        "s2a-a5-dipper-metal-parry-ward": {
+          "name": "Đẩu Bính Kim Chướng",
+          "lore": "Bảy lớp vảy thép rèn theo vòng cung cán sao Bắc Đẩu gạt lệch mũi đao theo đúng tiết tấu, che chở cho kiếm tu thuần túy mà không làm đứt chuỗi kiếm ý."
+        },
+        "s2a-a6-spirit-parasol-canopy-ward": {
+          "name": "Linh Tán Hoa Cái",
+          "lore": "Lót bằng lụa dầu chắn mưa và nan trúc mảnh, tán hộ tráo này cố tình đón đòn nặng để vỡ tan, tung làn sương lạnh phản công và bật ngược đòn kế tiếp về phía địch."
+        },
+        "s2a-a7-glacier-lock-reserve": {
+          "name": "Băng Phong Tích Khí",
+          "lore": "Miếng ngọc bội băng thanh ngâm trong nước tuyết đầu nguồn, giữ sẵn một phần linh lực dự trữ cho đến lúc nguy cấp để đông cứng nhịp ra chiêu của đối thủ trong tích tắc."
+        },
+        "s2a-a8-hundred-bell-eaves-reserve": {
+          "name": "Bách Chung Thiềm Hưởng",
+          "lore": "Chùm chuông gió mái chùa được lên dây hòa theo hơi thở người đeo, tự động ngân vang đòn thần hồn theo nhịp thi triển và ngưỡng khí huyết mà không phá vỡ khúc nhạc."
+        }
+      },
+      "combat_effects": {
+        "Pear-Blossom Frost Veil": {
+          "name": "Lê Hoa Sương Màn",
+          "summary": "Khi hộ tráo hấp thụ đòn đánh (hồi chiêu 1,5 giây), đặt 2 cộng dồn giảm ích Băng trong 8 giây lên địch và tăng hộ thuẫn thế đứng thêm 2,5% khí huyết tối đa. Khi bị đánh trúng lúc địch có từ 4 cộng dồn giảm ích Băng trở lên (hồi chiêu 2,5 giây), nhận 1 cộng dồn tăng ích Băng trong 6 giây và 3% hộ thuẫn thể xác."
+        },
+        "Simmer-Lid Ward": {
+          "name": "Ôn Lô Mộc Tráo",
+          "summary": "Khi thi triển chiêu hệ Mộc (hồi chiêu 2,5 giây), nhận 1 cộng dồn tăng ích Mộc trong 8 giây và 2,5% hộ thuẫn thể xác; khi dùng đan dược chiến đấu (mỗi nhịp một lần), nhận 2 cộng dồn tăng ích Mộc trong 8 giây, thanh tẩy 1 bất lợi và nhận 4% hộ thuẫn thể xác. Hồi máu tràn (hồi chiêu 2 giây, tối đa 6 lần mỗi trận) chuyển hóa thành 3% hộ thuẫn thể xác và 1 cộng dồn tăng ích Mộc trong 6 giây."
+        },
+        "Counter-Thorns Reflection": {
+          "name": "Phản Châm Hộ Chướng",
+          "summary": "Khi bị đánh trúng (hồi chiêu 1,5 giây), phản lại 22% sát thương dưới dạng sát thương Vật lý. Khi đỡ đòn thành công (hồi chiêu 1,5 giây), tung đòn phản công Lực hệ số 0,55 và nhận 3% hộ thuẫn thể xác. Hồi máu tràn tích tối đa 6 điểm Phản Nộ (hồi chiêu 2 giây); khi chịu đòn lúc có từ 2 điểm trở lên, tiêu 2 điểm để phát sóng phản công Lực hệ số 0,75."
+        },
+        "Cornerstone Anchor": {
+          "name": "Trấn Cơ Khai Trận",
+          "summary": "Ngay khi khai chiến, nhận 14% hộ thuẫn thể xác và 3 cộng dồn tăng ích Thổ trong 10 giây. Trong 8 giây đầu trận khi còn giữ thế Trấn Cơ, mỗi nhịp nhận thêm +10 điểm giảm sát thương nhận vào."
+        },
+        "Dipper-Handle Parry": {
+          "name": "Đẩu Bính Kim Chướng",
+          "summary": "Khi thi triển chiêu Kiếm (hồi chiêu 2 giây), nhận 3,5% hộ thuẫn thể xác và 1 cộng dồn tăng ích Kim trong 8 giây. Khi đỡ đòn (hồi chiêu 2 giây), nhận 1 cộng dồn tăng ích Kim trong 8 giây và chém phản đòn Vật lý hệ số 0,50. Khi hộ tráo hấp thụ đòn đánh (hồi chiêu 2,5 giây), tăng +12 chỉ số đỡ đòn trong 3 giây."
+        },
+        "Spirit-Parasol Canopy": {
+          "name": "Linh Tán Hoa Cái",
+          "summary": "Khi hộ thuẫn hoặc hộ tráo bị phá vỡ (hồi chiêu 2 giây), nhận 3 cộng dồn tăng ích Thủy trong 10 giây, tung sóng phản công Hàn hệ số 0,65 và tích 1 điểm Kính Vụ (tối đa 3) giúp phản 30% sát thương đòn đánh tiếp theo thành sát thương Hàn. Khi hộ tráo hấp thụ đòn (hồi chiêu 2 giây), nhận 1 cộng dồn tăng ích Thủy trong 8 giây và tăng hộ thuẫn thế đứng thêm 2% khí huyết tối đa."
+        },
+        "Glacier-Lock Reserve": {
+          "name": "Băng Phong Tích Khí",
+          "summary": "Mỗi trận một lần khi bị đánh lúc khí huyết từ 45% trở xuống, đóng băng nhịp thời gian của địch trong 1,6 giây, dựng 14% hộ thuẫn thể xác và đặt 4 cộng dồn giảm ích Băng trong 8 giây. Khi địch mang từ 5 cộng dồn giảm ích Băng trở lên (hồi chiêu 4 giây), nhận 3% hộ thuẫn thể xác và 1 cộng dồn tăng ích Thủy trong 6 giây."
+        },
+        "Hundred-Bell Cadence": {
+          "name": "Bách Chung Thiềm Hưởng",
+          "summary": "Mỗi 3 chiêu đã thi triển (hồi chiêu 3 giây), chuông mái hiên tự rung gây đòn Thần Hồn hệ số 0,55 và tạo 4% hộ thuẫn thể xác. Mỗi trận một lần khi bị đánh lúc khí huyết từ 50% trở xuống, rung hồi chuông Thần Hồn hệ số 0,70, nhận 8% hộ thuẫn thể xác, 2 cộng dồn tăng ích Kim trong 8 giây và +15 điểm giảm sát thương nhận vào trong 4 giây."
+        }
+      }
+    },
+    "zh_CN": {
+      "items_named": {
+        "s2a-a1-pear-blossom-frost-veil": {
+          "name": "梨花霜幔",
+          "lore": "以寒湖漂洗的素绫缀入冬梨花瓣织就，受击时可将劲力引入轻霜护幔，令来袭者的拳锋反受寒意侵蚀。"
+        },
+        "s2a-a2-simmer-lid-wood-ward": {
+          "name": "温炉木罩",
+          "lore": "由丹道长老以陈年樟木薄片与药草线缝制，每逢施展木法或燃丹之时，衣摆便会升起如文火炉盖般的温润药雾。"
+        },
+        "s2a-a3-counter-thorns-ward": {
+          "name": "反针护障",
+          "lore": "镶有倒锋铁棘的圆盾，每承受一击便震荡回刺，更能将溢出的疗愈生机蓄积为反震劲气倾泻而出。"
+        },
+        "s2a-a4-cornerstone-anchor-ward": {
+          "name": "镇基开阵",
+          "lore": "以界碑精铁片与勘界铁链缀成的重甲，开战刹那即稳住阵脚，让起势缓慢的阵道修士安然撑过开局。"
+        },
+        "s2a-a5-dipper-metal-parry-ward": {
+          "name": "斗柄金障",
+          "lore": "七重顺应斗柄弧度锻造的金鳞护甲，按剑意节拍偏折来锋，既能护体反击又绝不打断金系连段与纯剑道节奏。"
+        },
+        "s2a-a6-spirit-parasol-canopy-ward": {
+          "name": "灵伞华盖",
+          "lore": "以桐油雨绫与细竹骨衬里的伞盖道袍，专迎重击借破成势，护障崩碎时激散寒雾并凝出镜澜反照来招。"
+        },
+        "s2a-a7-glacier-lock-reserve": {
+          "name": "冰封积气",
+          "lore": "浸于雪山融水中的寒玉佩，平日预留一缕灵力静默蓄势，危急关头骤然冰锁敌手招式节拍并凝起厚重冰壁。"
+        },
+        "s2a-a8-hundred-bell-eaves-reserve": {
+          "name": "百钟檐响",
+          "lore": "一组顺应修士吐纳调律的古刹檐铃，逢招式计数与气血节点便自行清鸣发出神魂钟击，丝毫不乱原有乐谱韵律。"
+        }
+      },
+      "combat_effects": {
+        "Pear-Blossom Frost Veil": {
+          "name": "梨花霜幔",
+          "summary": "护障吸收伤害时（1.5秒冷却），对敌人施加2层持续8秒的冰系减益，并使架势护障增加2.5%最大气血。敌人带有至少4层冰系减益时受击（2.5秒冷却），获得1层持续6秒的冰系增益与3%肉身护盾。"
+        },
+        "Simmer-Lid Ward": {
+          "name": "温炉木罩",
+          "summary": "施展木系招式时（2.5秒冷却），获得1层持续8秒的木系增益与2.5%肉身护盾；燃用战丹时（每脉一次），获得2层持续8秒的木系增益、净化1层减益并获得4%肉身护盾。过量治疗时（2秒冷却，每场战斗最多触发6次），转化为3%肉身护盾与1层持续6秒的木系增益。"
+        },
+        "Counter-Thorns Reflection": {
+          "name": "反针护障",
+          "summary": "受到伤害时（1.5秒冷却），反弹22%伤害为物理伤害。格挡攻击时（1.5秒冷却），以0.55系数力道反击并获得3%肉身护盾。过量治疗可积攒最多6层反怒（2秒冷却），持有至少2层时受击消耗2层释放0.75系数力道反震。"
+        },
+        "Cornerstone Anchor": {
+          "name": "镇基开阵",
+          "summary": "开战瞬间获得14%最大气血的肉身护盾与3层持续10秒的土系增益，并立下镇基之势。开战前8秒内每脉额外获得+10点受击减伤。"
+        },
+        "Dipper-Handle Parry": {
+          "name": "斗柄金障",
+          "summary": "施展剑招时（2秒冷却），获得3.5%肉身护盾与1层持续8秒的金系增益。格挡攻击时（2秒冷却），获得1层持续8秒的金系增益并施展0.50系数物理格反斩。护障吸收伤害时（2.5秒冷却），获得+12格挡值持续3秒。"
+        },
+        "Spirit-Parasol Canopy": {
+          "name": "灵伞华盖",
+          "summary": "护盾或护障破碎时（2秒冷却），获得3层持续10秒的水系增益，释放0.65系数寒霜反击，并积蓄1层镜雾（上限3层），受击时消耗1层将30%伤害以寒霜返还。护障吸收伤害时（2秒冷却），获得1层持续8秒的水系增益并使架势护障增加2%最大气血。"
+        },
+        "Glacier-Lock Reserve": {
+          "name": "冰封积气",
+          "summary": "每场战斗限一次，气血不高于45%时受击，冻结敌方战斗时序1.6秒，获得14%肉身护盾并施加4层持续8秒的冰系减益。敌人带有至少5层冰系减益时（4秒冷却），获得3%肉身护盾与1层持续6秒的水系增益。"
+        },
+        "Hundred-Bell Cadence": {
+          "name": "百钟檐响",
+          "summary": "每施展3次招式（3秒冷却），檐铃自鸣造成0.55系数神魂打击并获得4%肉身护盾。每场战斗限一次，气血不高于50%时受击，齐鸣0.70系数神魂钟波，获得8%肉身护盾、2层持续8秒的金系增益与持续4秒的+15点受击减伤。"
+        }
+      }
+    }
+  },
+  "cast_attachments": [
+    {
+      "cast_id": "nguy_thanh_han",
+      "item_id": "s2a-a1-pear-blossom-frost-veil",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation Ice/Water build with 0 wards; upgrades generic grade-2 thuy giap into Pear-Blossom Frost Veil drain ward."
+    },
+    {
+      "cast_id": "nham_do_han",
+      "item_id": "s2a-a1-pear-blossom-frost-veil",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Foundation Establishment Ice/Water build with 0 wards; upgrades generic grade-1 thuy dao_bao into Pear-Blossom Frost Veil drain ward."
+    },
+    {
+      "cast_id": "tan_tuyet_cam",
+      "item_id": "s2a-a1-pear-blossom-frost-veil",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Flagship Ice Heroine (Frost Seal) with 0 named gear (LINT-B16) and 0 wards; upgrades generic grade-3 bang dao_bao into Pear-Blossom Frost Veil."
+    },
+    {
+      "cast_id": "on_sa_ngoc",
+      "item_id": "s2a-a1-pear-blossom-frost-veil",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Core Formation Ice/Water array cultivator with 0 wards; upgrades generic grade-2 thuy giap into Pear-Blossom Frost Veil."
+    },
+    {
+      "cast_id": "su_pha_bang",
+      "item_id": "s2a-a1-pear-blossom-frost-veil",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Foundation Establishment Ice/Water body cultivator with 0 wards; upgrades generic grade-2 thuy giap into Pear-Blossom Frost Veil."
+    },
+    {
+      "cast_id": "bang_yen_toa",
+      "item_id": "s2a-a2-simmer-lid-wood-ward",
+      "action": "append",
+      "reason": "LIVE LINT-B14 (wasted ward budget with 0 wards); keeps both signature named utility relics and fills empty body_gear slot with Simmer-Lid Wood & Alchemy Ward."
+    },
+    {
+      "cast_id": "lam_thuy_uyen",
+      "item_id": "s2a-a2-simmer-lid-wood-ward",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation Ageless Pine Wood/Wind build with 0 wards and LINT-B16; upgrades generic grade-3 phong dao_bao into Simmer-Lid Wood & Alchemy Ward."
+    },
+    {
+      "cast_id": "luc_ke_dien",
+      "item_id": "s2a-a2-simmer-lid-wood-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Foundation Establishment Wood/Water spirit-farmer with 0 wards; upgrades generic grade-1 thuy giap into Simmer-Lid Wood & Alchemy Ward."
+    },
+    {
+      "cast_id": "lu_tan_ha",
+      "item_id": "s2a-a2-simmer-lid-wood-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Core Formation Wood/Water sword build with 0 wards and LINT-B16; upgrades generic grade-3 thuy dao_bao into Simmer-Lid Wood & Alchemy Ward."
+    },
+    {
+      "cast_id": "mai_lo_tuyet",
+      "item_id": "s2a-a2-simmer-lid-wood-ward",
+      "action": "append",
+      "reason": "Trapped Foundation Establishment Wood/Water spirit-farmer with 0 wards and empty body_gear slot; appends Simmer-Lid Wood & Alchemy Ward."
+    },
+    {
+      "cast_id": "hach_anh_ha",
+      "item_id": "s2a-a3-counter-thorns-ward",
+      "action": "append",
+      "reason": "LIVE LINT-B14 (wasted ward budget with 0 wards) trapped Core Formation build; preserves all 3 signature Lac Ha named items and adds Counter-Thorns Ward in free extra ward_gear slot."
+    },
+    {
+      "cast_id": "phuong_truc_ngon",
+      "item_id": "s2a-a3-counter-thorns-ward",
+      "action": "append",
+      "reason": "LIVE LINT-B14 (wasted ward budget with 0 wards) Nascent Soul build; preserves all 3 signature Thien Xu named items and adds Counter-Thorns Ward in free extra ward_gear slot."
+    },
+    {
+      "cast_id": "kim_tich_phuc",
+      "item_id": "s2a-a3-counter-thorns-ward",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Trapped Foundation Establishment body tank with 0 wards and LINT-B16; upgrades generic grade-2 kim thuan into Reactive Counter-Thorns Ward."
+    },
+    {
+      "cast_id": "doan_moc_thinh",
+      "item_id": "s2a-a3-counter-thorns-ward",
+      "action": "append",
+      "reason": "Partial Foundation Establishment Earth/Metal counter build with 0 wards and 2 gear pieces; adds Reactive Counter-Thorns Ward in free ward_gear slot."
+    },
+    {
+      "cast_id": "doi_hau_cam",
+      "item_id": "s2a-a3-counter-thorns-ward",
+      "action": "append",
+      "reason": "Trapped Foundation Establishment Earth/Fire build with 0 wards and 2 gear pieces; adds Reactive Counter-Thorns Ward in free ward_gear slot."
+    },
+    {
+      "cast_id": "la_trung_tin",
+      "item_id": "s2a-a4-cornerstone-anchor-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Flagship trapped Nascent Soul Elder (Layered Earth) with 0 named gear (LINT-B16), 0 wards, and 0 reserves; upgrades generic grade-4 tho giap into Cornerstone Anchor Reserve & Earth Formation Ward."
+    },
+    {
+      "cast_id": "chu_binh_quan",
+      "item_id": "s2a-a4-cornerstone-anchor-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Foundation Establishment Earth formation build with 0 wards and 0 reserves; upgrades generic grade-2 tho giap into Cornerstone Anchor Ward."
+    },
+    {
+      "cast_id": "nong_bach_thach",
+      "item_id": "s2a-a4-cornerstone-anchor-ward",
+      "action": "replace_generic",
+      "replace_index": 0,
+      "reason": "Foundation Establishment Earth body cultivator with 0 wards and 0 reserves; upgrades generic grade-2 tho giap into Cornerstone Anchor Ward."
+    },
+    {
+      "cast_id": "huong_thiet_lan",
+      "item_id": "s2a-a4-cornerstone-anchor-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Foundation Establishment Metal/Earth sword build with 0 wards and 0 reserves; upgrades generic grade-2 tho thuan into Cornerstone Anchor Ward."
+    },
+    {
+      "cast_id": "on_the_hoanh",
+      "item_id": "s2a-a4-cornerstone-anchor-ward",
+      "action": "append",
+      "reason": "Trapped Foundation Establishment Water/Wood/Earth formation build with 0 wards, 0 reserves, and empty body_gear slot; appends Cornerstone Anchor Ward."
+    },
+    {
+      "cast_id": "cuu_bat_ngu",
+      "item_id": "s2a-a5-dipper-metal-parry-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Foundation Establishment Metal sword build with 0 wards; upgrades generic grade-2 kim giap into Dipper-Metal & Sword-Parry Ward without breaking Metal/sword streaks."
+    },
+    {
+      "cast_id": "phuong_doan_vu",
+      "item_id": "s2a-a5-dipper-metal-parry-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Core Formation Metal sword build with 0 wards; upgrades generic grade-3 kim giap into Dipper-Metal & Sword-Parry Ward."
+    },
+    {
+      "cast_id": "tuong_lau_thanh",
+      "item_id": "s2a-a5-dipper-metal-parry-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Core Formation Metal/Earth sword build with 0 wards; upgrades generic grade-3 tho giap into Dipper-Metal & Sword-Parry Ward."
+    },
+    {
+      "cast_id": "luc_tien_phong",
+      "item_id": "s2a-a5-dipper-metal-parry-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Core Formation Keen Edge Metal sword build with 0 wards; upgrades generic grade-3 kim giap into Dipper-Metal & Sword-Parry Ward without breaking Metal/sword streaks."
+    },
+    {
+      "cast_id": "mac_tam_phong",
+      "item_id": "s2a-a5-dipper-metal-parry-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Core Formation Keen Edge Metal sword build with 0 named gear (LINT-B16) and 0 wards; upgrades generic grade-3 tho giap into Dipper-Metal & Sword-Parry Ward."
+    },
+    {
+      "cast_id": "tham_tich_vu",
+      "item_id": "s2a-a6-spirit-parasol-canopy-ward",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Flagship Rain-Screen Heroine (Rising Tide, trapped, LINT-B16) with 0 named gear and 0 wards; upgrades generic grade-3 thuy dao_bao into Spirit-Parasol Canopy Ward."
+    },
+    {
+      "cast_id": "muc_tiem_uyen",
+      "item_id": "s2a-a6-spirit-parasol-canopy-ward",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation Water/Wood build; preserves signature hn-moon-fish-lantern and upgrades generic grade-3 thuy dao_bao into Spirit-Parasol Canopy Ward."
+    },
+    {
+      "cast_id": "kha_toan_chau",
+      "item_id": "s2a-a6-spirit-parasol-canopy-ward",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Foundation Establishment Water/Earth build with 0 wards; upgrades generic grade-2 tho giap into Spirit-Parasol Canopy Ward."
+    },
+    {
+      "cast_id": "trinh_chu_sa",
+      "item_id": "s2a-a6-spirit-parasol-canopy-ward",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation Wood/Water build; preserves signature mf-scorched-cloud-seal and upgrades generic grade-3 moc dao_bao into Spirit-Parasol Canopy Ward."
+    },
+    {
+      "cast_id": "phuong_lo_hoa",
+      "item_id": "s2a-a6-spirit-parasol-canopy-ward",
+      "action": "append",
+      "reason": "Trapped Foundation Establishment Water/Wood build with 0 wards and empty body_gear slot; appends Spirit-Parasol Canopy Ward."
+    },
+    {
+      "cast_id": "ninh_tich_dang",
+      "item_id": "s2a-a6-spirit-parasol-canopy-ward",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation build; preserves signature tvl-snuffing-shears and upgrades generic grade-2 kim dao_bao into Spirit-Parasol Canopy Ward."
+    },
+    {
+      "cast_id": "du_tinh_luu",
+      "item_id": "s2a-a7-glacier-lock-reserve",
+      "action": "append",
+      "reason": "SOLE LIVE LINT-B14 reserve_arts (+10% reserve_eff_pct with 0 reserves) Nascent Soul Water build; preserves all 3 signature named items and fills empty necklace slot with Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "pho_am_huong",
+      "item_id": "s2a-a7-glacier-lock-reserve",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Flagship Core Formation Ice sword build (LINT-B16); preserves both signature bt-white-plum and bt-plum-father-cape and upgrades generic grade-3 kim ngoc_boi into Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "do_suong_nhi",
+      "item_id": "s2a-a7-glacier-lock-reserve",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Trapped Foundation Establishment Ice/Water array build with 0 reserves; upgrades generic grade-2 thuy ngoc_boi into Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "ngu_tich_nguyet",
+      "item_id": "s2a-a7-glacier-lock-reserve",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Core Formation Rising Tide Heroine with 0 named gear (LINT-B16) and 0 reserves; upgrades generic grade-3 thuy ngoc_boi into Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "cat_chau_nuong",
+      "item_id": "s2a-a7-glacier-lock-reserve",
+      "action": "append",
+      "reason": "Trapped Foundation Establishment Water/Wood build with 0 reserves and empty necklace slot; appends Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "bach_ngung_lo",
+      "item_id": "s2a-a7-glacier-lock-reserve",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Flagship Qi Refining Ice Heroine with 0 named gear (LINT-B16) and 0 reserves; upgrades generic grade-1 thuy ngoc_boi into Glacier-Lock Reserve."
+    },
+    {
+      "cast_id": "to_cam_loan",
+      "item_id": "s2a-a8-hundred-bell-eaves-reserve",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Flagship trapped Musical Heroine (LINT-B16) with 0 named gear and 0 reserves; upgrades generic grade-3 moc ngoc_boi into Hundred-Bell Eaves Reserve Art."
+    },
+    {
+      "cast_id": "lo_van_khanh",
+      "item_id": "s2a-a8-hundred-bell-eaves-reserve",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation musical zither build with 0 named gear and 0 reserves; upgrades generic grade-2 hoa ngoc_boi into Hundred-Bell Eaves Reserve Art."
+    },
+    {
+      "cast_id": "ve_tinh_han",
+      "item_id": "s2a-a8-hundred-bell-eaves-reserve",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Flagship trapped Nascent Soul Heroine (LINT-B16) with 0 named gear and 0 reserves; upgrades generic grade-4 kim ngoc_boi into Hundred-Bell Eaves Reserve Art."
+    },
+    {
+      "cast_id": "so_cuu_tieu",
+      "item_id": "s2a-a8-hundred-bell-eaves-reserve",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "Trapped Core Formation musical zither build with 0 named gear and 0 reserves; upgrades generic grade-3 moc ngoc_boi into Hundred-Bell Eaves Reserve Art."
+    },
+    {
+      "cast_id": "ninh_da_dang",
+      "item_id": "s2a-a8-hundred-bell-eaves-reserve",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "Flagship Qi Refining Dark/Soul Heroine (LINT-B16) with 0 named gear and 0 reserves; upgrades generic grade-1 thuy ngoc_boi into Hundred-Bell Eaves Reserve Art."
+    },
+    {
+      "cast_id": "on_tich_nhai",
+      "item_id": "s2a-a8-hundred-bell-eaves-reserve",
+      "action": "append",
+      "reason": "Trapped Foundation Establishment Metal/Earth/Dark bell-lamp build with 0 reserves and 2 gear pieces; adds Hundred-Bell Eaves Reserve Art in free ward_gear slot."
+    }
+  ]
+}

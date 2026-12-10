@@ -1,0 +1,862 @@
+{
+  "lane": "sprint4_lane1_p0_complex_and_b12",
+  "author": "p0-complex-fixer",
+  "target_file": "assets/data/world_history.json",
+  "patch_semantics": "Each entry in cast_build_patches contains complete replacement values for the modified top-level keys of world_history['cast_builds'][cast_id] (including full 'tree' with preserved 'start' and full 'root' with preserved 'elements'), so cast_builds[cid].update(patch) is exact and idempotent.",
+  "owned_cast_ids": [
+    "bo_toa_tuyet",
+    "cao_thiet_nhai",
+    "chau_phi_van",
+    "chu_binh_quan",
+    "chu_tinh_khu",
+    "chu_xich_thiet",
+    "chuc_hieu_nghi",
+    "cu_luyen_thach",
+    "cu_tieu_hanh",
+    "dai_ho_than",
+    "diem_hai_tao",
+    "do_tinh_ha",
+    "duong_kho_chi",
+    "duong_minh_chinh",
+    "duong_noan_ha",
+    "duong_thu_tuyen",
+    "gian_thu_dich",
+    "ha_pho_lan",
+    "hac_thu_nhai",
+    "hang_co_nhan",
+    "hinh_thu_tinh",
+    "kha_trieu_phi",
+    "khau_bac_hanh",
+    "khuong_tieu_kim",
+    "la_minh_nhan",
+    "lieu_kien_thach",
+    "long_thu_chuan",
+    "luc_tien_phong",
+    "luong_bo_khuyet",
+    "luong_diem_chi",
+    "luong_thu_hang",
+    "mac_khien_phong",
+    "mac_quy_khu",
+    "mac_tam_phong",
+    "ngai_dap_sa",
+    "ngo_hoang_thao",
+    "ngu_hoa_sa",
+    "ngu_tran_bac",
+    "nguu_trong_dinh",
+    "o_do_nam",
+    "on_song_ngoc",
+    "on_trong_luong",
+    "phan_khac_luan",
+    "quy_thu_luy",
+    "sach_bat_ngon",
+    "sai_thiet_dien",
+    "ta_khac_thach",
+    "tan_thu_quan",
+    "te_tu_to",
+    "thoi_duong_giac",
+    "tien_phan_vi",
+    "tiet_han_bia",
+    "to_duong_chi",
+    "ton_lac_ho",
+    "tu_nhat_minh",
+    "tuong_bach_luyen",
+    "tuong_tri_chuan"
+  ],
+  "cast_build_patches": {
+    "bo_toa_tuyet": {
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 6
+        },
+        {
+          "tech": "old-reflection-art",
+          "layer": 4
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          748,
+          744,
+          4907,
+          4909,
+          4912,
+          9026,
+          4947
+        ]
+      }
+    },
+    "cao_thiet_nhai": {
+      "aux": [
+        {
+          "tech": "iron-hide-manual",
+          "layer": 5
+        }
+      ]
+    },
+    "chau_phi_van": {
+      "aux": [
+        {
+          "tech": "thorn-and-ink-verses",
+          "layer": 7
+        },
+        {
+          "tech": "second-spring-needle-art",
+          "layer": 7
+        }
+      ]
+    },
+    "chu_binh_quan": {
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 5
+        }
+      ]
+    },
+    "chu_tinh_khu": {
+      "gear": [
+        {
+          "named": "general-mirror-of-second-seat"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "named": "s2c-d10-star-plumb-jade"
+        }
+      ]
+    },
+    "chu_xich_thiet": {
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          695,
+          696,
+          700,
+          693,
+          2978,
+          1427
+        ]
+      }
+    },
+    "chuc_hieu_nghi": {
+      "root": {
+        "elements": {
+          "hoa": 58,
+          "moc": 44
+        },
+        "variants": {
+          "quang": 40
+        }
+      }
+    },
+    "cu_luyen_thach": {
+      "aux": [
+        {
+          "tech": "iron-hide-manual",
+          "layer": 4
+        }
+      ]
+    },
+    "cu_tieu_hanh": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 2,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "dai_ho_than": {
+      "aux": [
+        {
+          "tech": "lone-branch-sword",
+          "layer": 6
+        }
+      ]
+    },
+    "diem_hai_tao": {
+      "aux": [
+        {
+          "tech": "spring-flood-raft-art",
+          "layer": 6
+        },
+        {
+          "tech": "second-spring-needle-art",
+          "layer": 6
+        }
+      ]
+    },
+    "do_tinh_ha": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          4787,
+          4407,
+          4625,
+          4660,
+          4678
+        ]
+      }
+    },
+    "duong_kho_chi": {
+      "aux": [
+        {
+          "tech": "green-furnace-canon",
+          "layer": 7
+        },
+        {
+          "tech": "withered-branch-method",
+          "layer": 9
+        }
+      ]
+    },
+    "duong_minh_chinh": {
+      "aux": [
+        {
+          "tech": "lone-branch-sword",
+          "layer": 9
+        },
+        {
+          "tech": "boundary-stele-array-canon",
+          "layer": 10
+        }
+      ]
+    },
+    "duong_noan_ha": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 4,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "duong_thu_tuyen": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 4
+        }
+      ]
+    },
+    "gian_thu_dich": {
+      "aux": [
+        {
+          "tech": "slow-hour-scripture",
+          "layer": 10
+        },
+        {
+          "tech": "three-nights-on-the-road",
+          "layer": 6
+        }
+      ],
+      "tree": {
+        "start": "phong",
+        "targets": [
+          797,
+          808,
+          6441,
+          6151,
+          6433
+        ]
+      }
+    },
+    "ha_pho_lan": {
+      "aux": [
+        {
+          "tech": "living-scroll-art",
+          "layer": 6
+        }
+      ]
+    },
+    "hac_thu_nhai": {
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "hang_co_nhan": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 3
+        }
+      ]
+    },
+    "hinh_thu_tinh": {
+      "aux": [
+        {
+          "tech": "lone-branch-sword",
+          "layer": 6
+        }
+      ]
+    },
+    "kha_trieu_phi": {
+      "aux": [
+        {
+          "tech": "rainfast-ink-art",
+          "layer": 6
+        },
+        {
+          "tech": "thorn-and-ink-verses",
+          "layer": 6
+        }
+      ]
+    },
+    "khau_bac_hanh": {
+      "aux": [
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 2
+        },
+        {
+          "tech": "star-lake-mirror",
+          "layer": 2
+        }
+      ]
+    },
+    "khuong_tieu_kim": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 2,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "la_minh_nhan": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 3,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "lieu_kien_thach": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 2
+        }
+      ]
+    },
+    "long_thu_chuan": {
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 8
+      }
+    },
+    "luc_tien_phong": {
+      "aux": [
+        {
+          "tech": "army-breaker-spear",
+          "layer": 9
+        },
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "luong_bo_khuyet": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 2
+        }
+      ]
+    },
+    "luong_diem_chi": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 3,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "luong_thu_hang": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 5
+        }
+      ]
+    },
+    "mac_khien_phong": {
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "mac_quy_khu": {
+      "tree": {
+        "start": "hon_don",
+        "targets": [
+          680,
+          687,
+          681,
+          8191,
+          8202,
+          8197,
+          8208,
+          8296,
+          8872,
+          8873,
+          8874,
+          8902,
+          9013,
+          9016,
+          6619,
+          9010,
+          6407,
+          6403,
+          8235,
+          8488,
+          5655,
+          5649,
+          5614,
+          5625,
+          6304,
+          6278,
+          6271,
+          9000,
+          8674,
+          8653,
+          8573
+        ]
+      }
+    },
+    "mac_tam_phong": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          727,
+          730,
+          734,
+          725,
+          4678
+        ]
+      }
+    },
+    "ngai_dap_sa": {
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 2
+        }
+      ]
+    },
+    "ngo_hoang_thao": {
+      "aux": [
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 2
+        },
+        {
+          "tech": "star-lake-mirror",
+          "layer": 2
+        }
+      ]
+    },
+    "ngu_hoa_sa": {
+      "aux": [
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 2
+        },
+        {
+          "tech": "star-lake-mirror",
+          "layer": 2
+        }
+      ]
+    },
+    "ngu_tran_bac": {
+      "aux": [
+        {
+          "tech": "army-breaker-spear",
+          "layer": 12
+        },
+        {
+          "tech": "warm-nurtured-treasure-sutra",
+          "layer": 8
+        }
+      ]
+    },
+    "nguu_trong_dinh": {
+      "aux": [
+        {
+          "tech": "iron-hide-manual",
+          "layer": 6
+        }
+      ]
+    },
+    "o_do_nam": {
+      "aux": [
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 2
+        },
+        {
+          "tech": "star-lake-mirror",
+          "layer": 2
+        }
+      ]
+    },
+    "on_song_ngoc": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 4,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "on_trong_luong": {
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 6
+        }
+      ]
+    },
+    "phan_khac_luan": {
+      "aux": [
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 2
+        },
+        {
+          "tech": "star-lake-mirror",
+          "layer": 2
+        }
+      ]
+    },
+    "quy_thu_luy": {
+      "aux": [
+        {
+          "tech": "loom-of-letters-array",
+          "layer": 6
+        }
+      ]
+    },
+    "sach_bat_ngon": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 1
+        }
+      ]
+    },
+    "sai_thiet_dien": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 4
+        }
+      ]
+    },
+    "ta_khac_thach": {
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 9
+      }
+    },
+    "tan_thu_quan": {
+      "aux": [
+        {
+          "tech": "iron-hide-manual",
+          "layer": 4
+        }
+      ]
+    },
+    "te_tu_to": {
+      "aux": [
+        {
+          "tech": "withered-branch-method",
+          "layer": 3
+        },
+        {
+          "tech": "second-spring-needle-art",
+          "layer": 3
+        }
+      ]
+    },
+    "thoi_duong_giac": {
+      "aux": [
+        {
+          "tech": "three-nights-on-the-road",
+          "layer": 6
+        }
+      ]
+    },
+    "tien_phan_vi": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 3
+        }
+      ]
+    },
+    "tiet_han_bia": {
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 5
+      },
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 3
+        }
+      ]
+    },
+    "to_duong_chi": {
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          9021,
+          4678,
+          9012
+        ]
+      }
+    },
+    "ton_lac_ho": {
+      "aux": [
+        {
+          "tech": "long-sky-one-colour",
+          "layer": 2,
+          "adapted_copy": true
+        }
+      ]
+    },
+    "tu_nhat_minh": {
+      "tree": {
+        "start": "quang",
+        "targets": [
+          819,
+          824,
+          827,
+          8994,
+          8995,
+          9007,
+          9005,
+          6702,
+          6838,
+          6845
+        ]
+      }
+    },
+    "tuong_bach_luyen": {
+      "aux": [
+        {
+          "tech": "hundred-refinings-art",
+          "layer": 9
+        },
+        {
+          "tech": "appraisers-eye",
+          "layer": 8
+        }
+      ]
+    },
+    "tuong_tri_chuan": {
+      "aux": [
+        {
+          "tech": "appraisers-eye",
+          "layer": 5
+        }
+      ]
+    }
+  },
+  "patch_rationales": {
+    "bo_toa_tuyet": "LINT-B02: Swap Still Water (5508, -50% heal) -> Steeped to Saturation (9026) and add Water aux old-reflection-art L4 (sky-of-a-moment-ago heal) so +20% healing_pct on lg-snow-cape/lg-old-sitter-gourd is live without triggering B19.",
+    "cao_thiet_nhai": "LINT-B17 (+B10 P1 if present): Metal-primary Thien Xu the_tu w/ dipper-handle-canon; swap mountain-bone-body-art -> pure Metal iron-hide-manual L5.",
+    "chau_phi_van": "LINT-B12 + LINT-B10 P1: Swap painted-beams-dawn-flight (formation stance clash) -> second-spring-needle-art L7 (no stance, provides ['moc','buff'] waking np-southern-cloud-seal).",
+    "chu_binh_quan": "LINT-B17: Earth-primary (tho:70) Thien Xu tran_su; align main -> heavenly-pivot-true-canon L9 and aux -> unbroken-flesh-canon L5 (no stance clash).",
+    "chu_tinh_khu": "LINT-B19: Replace non-unique earth-stone-debt-necklace (+12% healing_pct w/ 0 heals & 0 HP-cost arts) with non-unique Thien Xu ngoc_boi s2c-d10-star-plumb-jade (matches star-lake-mirror Metal debuff).",
+    "chu_xich_thiet": "LINT-B03: Swap Fire Feeds Fire (8998, clashes w/ water-over-fire-canon) -> Alchemist's Heart (2978, Hong Lo dan_su alchemy keystone).",
+    "chuc_hieu_nghi": "LINT-B07: Raise Light variant purity quang 36 -> 40 so signature pm-dawn-call-pipe's dawn-call (requires light >= 40) unlocks cleanly with 0 warnings.",
+    "cu_luyen_thach": "LINT-B17 (+B10 P1 if present): Metal-primary Thien Xu the_tu w/ dipper-handle-canon; swap mountain-bone-body-art -> pure Metal iron-hide-manual L4.",
+    "cu_tieu_hanh": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L2 (adapted_copy) so name-the-flaw supplies ['kim','debuff'].",
+    "dai_ho_than": "LINT-B17: Metal-primary Thien Xu kiem_tu; swap mountain-bone-body-art -> pure Metal lone-branch-sword L6.",
+    "diem_hai_tao": "LINT-B10 P0 (6 dead mods -> 0): Swap haze-walk -> spring-flood-raft-art L6 (damaging Water arts waking tv-cove-wind-fan + all Water notables) + add second-spring-needle-art L6 (Wood buff waking emerald-haze-canon).",
+    "do_tinh_ha": "LINT-B02: Swap Keen Edge (9000, nullifies block=45) -> Unyielding Breath (4787), preserving Called Blow (4678) and all spear/block gear.",
+    "duong_kho_chi": "LINT-B12: Swap rotting-canopy-canon (thorn-rain suppressed by rooted-form) -> green-furnace-canon L7 (Wood poison alchemist canon, 0 suppression).",
+    "duong_minh_chinh": "LINT-B12: Swap afterimage-sword-canon (flurry-stance clashes w/ mountain-stance) -> lone-branch-sword L9 (Metal sword arts, 0 stance conflict).",
+    "duong_noan_ha": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L4 (adapted_copy) so name-the-flaw supplies ['kim','debuff'].",
+    "duong_thu_tuyen": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L4 (Earth attack + formation, clears dead tho & force mods).",
+    "gian_thu_dich": "LINT-B19 + LINT-B10 P1: Add neutral heal aux three-nights-on-the-road L6 (wakes slow-hour-scripture +12% healing_pct) and swap dead Wood notable 6145 -> Wind Wave (6441, attack_pct['phong'] + crit).",
+    "ha_pho_lan": "LINT-B12: Swap painted-beams-dawn-flight -> Nam Pho living-scroll-art L6 (0 stance conflict; preserves apex/OVERTUNED/COMBAT).",
+    "hac_thu_nhai": "LINT-B17: Metal-primary Thien Xu kiem_tu; swap mountain-bone-body-art -> pure Metal hundred-blades-canon L6 (unlocks sundering-wedge curse tag).",
+    "hang_co_nhan": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L3 (Earth attack + formation, clears dead tho & force mods).",
+    "hinh_thu_tinh": "LINT-B12: Swap mountain-bone-body-art (mountain-root-stance clash) -> lone-branch-sword L6.",
+    "kha_trieu_phi": "LINT-B12: Swap painted-beams-dawn-flight -> Nam Pho rainfast-ink-art L6 (0 stance conflict, Craft 7.49 -> 8.01).",
+    "khau_bac_hanh": "LINT-B10 P0 + LINT-B22 P0: Cung Tinh star-pacing-primer 1-art stub; add loom-of-letters-array L2 (Earth debuff + formation) + star-lake-mirror L2 (Metal attack + curse).",
+    "khuong_tieu_kim": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L2 (adapted_copy) so name-the-flaw supplies ['kim','debuff'].",
+    "la_minh_nhan": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L3 (adapted_copy) so name-the-flaw supplies ['kim','debuff'].",
+    "lieu_kien_thach": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L2 (Earth attack + formation, clears dead tho & force mods).",
+    "long_thu_chuan": "LINT-B17: Earth-start Thien Xu tran_su w/ boundary-stele-array-canon; align main -> heavenly-pivot-true-canon L8.",
+    "luc_tien_phong": "LINT-B12: Swap mountain-bone-body-art (mountain-root-stance clash) -> unbroken-flesh-canon L6.",
+    "luong_bo_khuyet": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L2 (Earth attack + formation, clears dead tho & force mods).",
+    "luong_diem_chi": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L3 (adapted_copy) so name-the-flaw supplies ['kim','debuff'].",
+    "luong_thu_hang": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L5 (Earth attack + formation, clears dead tho & force mods).",
+    "mac_khien_phong": "LINT-B12: Swap mountain-bone-body-art -> unbroken-flesh-canon L6 (body arts, 0 stance conflict).",
+    "mac_quy_khu": "LINT-B03: Remove dormant Ageless Pine (9002, 0 Wood arts/buffs); retains 5 active Hoa Than keystones.",
+    "mac_tam_phong": "LINT-B02: Swap Keen Edge (9000, nullifies block=30 from parry ward) -> Called Blow (4678, Tam Kiem crit duelist keystone).",
+    "ngai_dap_sa": "LINT-B12 + LINT-B10 P1: Swap mountain-bone-body-art -> unbroken-flesh-canon L2 (clears stance clash & dead force mod).",
+    "ngo_hoang_thao": "LINT-B10 P0 + LINT-B22 P0: Cung Tinh star-pacing-primer 1-art stub; add loom-of-letters-array L2 (Earth debuff + formation) + star-lake-mirror L2 (Metal attack + curse).",
+    "ngu_hoa_sa": "LINT-B10 P0 + LINT-B22 P0: Cung Tinh star-pacing-primer 1-art stub; add loom-of-letters-array L2 (Earth debuff + formation) + star-lake-mirror L2 (Metal attack + curse).",
+    "ngu_tran_bac": "LINT-B12 + LINT-B10 P1: Swap mountain-bone-body-art -> warm-nurtured-treasure-sutra L8 (clears stance clash & wakes tx-seventh-star-drum art_speed_pct['artifact']).",
+    "nguu_trong_dinh": "LINT-B17 (+B10 P1 if present): Metal-primary Thien Xu the_tu w/ dipper-handle-canon; swap mountain-bone-body-art -> pure Metal iron-hide-manual L6.",
+    "o_do_nam": "LINT-B10 P0 + LINT-B22 P0: Cung Tinh star-pacing-primer 1-art stub; add loom-of-letters-array L2 (Earth debuff + formation) + star-lake-mirror L2 (Metal attack + curse).",
+    "on_song_ngoc": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L4 (adapted_copy) so name-the-flaw supplies ['kim','debuff'].",
+    "on_trong_luong": "LINT-B12: Swap mountain-bone-body-art -> unbroken-flesh-canon L6 (body arts, 0 stance conflict, Craft 9.03 -> 9.70 apex).",
+    "phan_khac_luan": "LINT-B10 P0 + LINT-B22 P0: Cung Tinh star-pacing-primer 1-art stub; add loom-of-letters-array L2 (Earth debuff + formation) + star-lake-mirror L2 (Metal attack + curse).",
+    "quy_thu_luy": "LINT-B12: Swap mountain-bone-body-art -> loom-of-letters-array L6 (Earth/Metal formation array, coexists cleanly w/ mountain-stance, Craft 7.00 -> 7.49).",
+    "sach_bat_ngon": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L1 (Earth attack + formation, clears dead tho & force mods).",
+    "sai_thiet_dien": "LINT-B17 + LINT-B10 P1: Metal-primary Thien Xu kiem_tu; swap mountain-bone-body-art -> pure Metal appraisers-eye L4.",
+    "ta_khac_thach": "LINT-B17: Earth-start Thien Xu array master (3151/3214 Array notables + boundary-stele-array-canon); align main -> heavenly-pivot-true-canon L9.",
+    "tan_thu_quan": "LINT-B17 (+B10 P1 if present): Metal-primary Thien Xu the_tu w/ dipper-handle-canon; swap mountain-bone-body-art -> pure Metal iron-hide-manual L4.",
+    "te_tu_to": "LINT-B12 + LINT-B10 P1: Swap rotting-canopy-canon -> withered-branch-method L3 + add second-spring-needle-art L3 (clears thorn-rain suppression & wakes emerald-haze-canon ['moc','buff']).",
+    "thoi_duong_giac": "LINT-B12: Swap mountain-bone-body-art (clashes w/ swallow-stance) -> three-nights-on-the-road L6 (wandering courier heal aux, 0 stance clash, Craft 7.56 -> 7.86).",
+    "tien_phan_vi": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L3 so name-the-flaw supplies ['kim','debuff'].",
+    "tiet_han_bia": "LINT-B17 + LINT-B10 P1: Earth-start (tho:52) Thien Xu the_tu; align main -> heavenly-pivot-true-canon L5 and aux -> unbroken-flesh-canon L3 (clears B17 + mountain-bone-body-art force dead mod).",
+    "to_duong_chi": "LINT-B02: Remove Keen Edge (9000, nullifies block=10 from metal-ironwall-plate); retains One Sword Only (9021), Called Blow (4678), and Hundred Refinements (9012).",
+    "ton_lac_ho": "LINT-B10 P0: Nhan Tran wild-geese-formation-canon build; equip sect aux long-sky-one-colour L2 (adapted_copy) (Earth attack + formation, clears dead tho & force mods).",
+    "tu_nhat_minh": "LINT-B02 (x3) + LINT-B03: Replace Open Sky (3726), Keen Edge (9000), Utmost Yin (9006), and Ageless Pine (9002) with Sun That Never Sets (8995) and Light/Crit notables (6702 Zenith, 6838 Corona Flare, 6845 Corona); retains Heaven's Eye (8994), Nirvana (9007), Utmost Yang (9005).",
+    "tuong_bach_luyen": "LINT-B10 P0 (5 dead mods -> 0): Add 2nd aux appraisers-eye L8 (Metal debuff name-the-flaw wakes ck-hundred-fold-crucible, ck-hallmark-seal, ck-assayer-tools set, and true-gold-canon passives).",
+    "tuong_tri_chuan": "LINT-B10 P0: Chan Kim true-gold-canon build; add sect aux appraisers-eye L5 so name-the-flaw supplies ['kim','debuff']."
+  },
+  "sentinel_notes_for_qa_merger": {
+    "resolved_zero_on_cast_rules": [
+      "LINT-B02",
+      "LINT-B03",
+      "LINT-B07",
+      "LINT-B12",
+      "LINT-B17",
+      "LINT-B19"
+    ],
+    "test_v3_build_scoring_exemplars_cured": {
+      "tu_nhat_minh": "Former LINT-B02/B03 P0 trap (4 P0s) -> 0 warnings, craft 4.80 -> 8.42 (apex, HOT, COMBAT); also update stress-test expected_20 & verify_site.py sentinel!",
+      "mac_quy_khu": "Former LINT-B03 P0 exemplar -> 0 warnings, craft 4.80 -> 6.87 (solid).",
+      "chuc_hieu_nghi": "Former LINT-B07 P0 exemplar -> 0 warnings, craft 4.80 -> 9.33 (apex).",
+      "tuong_bach_luyen": "Former LINT-B10 P0 exemplar -> 0 warnings, craft 4.80 -> 7.82 (partial pre-resim).",
+      "ta_khac_thach": "Former LINT-B17 P0 exemplar -> 0 warnings, craft 4.80 -> 7.25 (high).",
+      "ha_pho_lan": "Stress-test sentinel preserved: LINT-B12 P1 -> 0, stays apex (8.86 -> 9.06), OVERTUNED, COMBAT."
+    },
+    "grade_d_rescued_to_apex_add_to_rescued_grade_d": [
+      "chu_xich_thiet",
+      "diem_hai_tao",
+      "tu_nhat_minh"
+    ],
+    "on_thu_dang_untouched": "on_thu_dang is NOT in Lane 1 (0 P0/P1 warnings) and is untouched."
+  },
+  "summary": {
+    "owned_builds_count": 57,
+    "patched_builds_count": 57,
+    "owned_p0_before": 51,
+    "owned_p0_after": 0,
+    "owned_p0_by_rule_before": {
+      "LINT-B02": 7,
+      "LINT-B03": 3,
+      "LINT-B07": 1,
+      "LINT-B10": 22,
+      "LINT-B17": 11,
+      "LINT-B19": 2,
+      "LINT-B22": 5
+    },
+    "owned_p0_by_rule_after": {},
+    "owned_p1_before": 23,
+    "owned_p1_after": 0,
+    "owned_p1_by_rule_before": {
+      "LINT-B10": 9,
+      "LINT-B12": 14
+    },
+    "owned_p1_by_rule_after": {},
+    "global_p0_before": 235,
+    "global_p0_after": 184,
+    "global_p1_before": 273,
+    "global_p1_after": 250,
+    "new_p0_introduced": 0,
+    "new_p1_introduced": 0,
+    "signature_items_stripped": 0,
+    "player_buildable_count": "57/57",
+    "tree_cost_audit": {
+      "bo_toa_tuyet": {
+        "realm": "ket_dan",
+        "stage": 2,
+        "before_cost": 57,
+        "after_cost": 49,
+        "delta": -8
+      },
+      "chu_xich_thiet": {
+        "realm": "ket_dan",
+        "stage": 1,
+        "before_cost": 15,
+        "after_cost": 28,
+        "delta": 13
+      },
+      "do_tinh_ha": {
+        "realm": "nguyen_anh",
+        "stage": 2,
+        "before_cost": 70,
+        "after_cost": 68,
+        "delta": -2
+      },
+      "gian_thu_dich": {
+        "realm": "ket_dan",
+        "stage": 2,
+        "before_cost": 29,
+        "after_cost": 30,
+        "delta": 1
+      },
+      "mac_quy_khu": {
+        "realm": "hoa_than",
+        "stage": 2,
+        "before_cost": 266,
+        "after_cost": 261,
+        "delta": -5
+      },
+      "mac_tam_phong": {
+        "realm": "ket_dan",
+        "stage": 0,
+        "before_cost": 18,
+        "after_cost": 30,
+        "delta": 12
+      },
+      "to_duong_chi": {
+        "realm": "nguyen_anh",
+        "stage": 2,
+        "before_cost": 48,
+        "after_cost": 48,
+        "delta": 0
+      },
+      "tu_nhat_minh": {
+        "realm": "nguyen_anh",
+        "stage": 3,
+        "before_cost": 111,
+        "after_cost": 74,
+        "delta": -37
+      }
+    }
+  }
+}

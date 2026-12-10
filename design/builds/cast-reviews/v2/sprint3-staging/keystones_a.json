@@ -1,0 +1,870 @@
+{
+  "schema_version": 1,
+  "sprint": "3",
+  "pack_id": "keystones_a",
+  "author": "keystones-s3-a",
+  "summary": "Sprint 3 Wave 2 Keystones Part A: C2, C4, C5, C7, C9, C10 (6 PoE/StS Upside + Closes Dao Do Keystones, node IDs 9020..9025, clusters 9889..9894), complete with Dao Do nodes/edges/halos/icons, live C++ combat_effects (0 not_run), 25 verified cast_keystone_migrations (dropping LINT-B01 4 -> 0 and protecting all 5 musical LINT-B17 builds), lint_b17_patch_note, and EN/VI/ZH_CN L10N.",
+  "dao_do_nodes": [
+    {
+      "id": 9020,
+      "x": -43.27,
+      "y": 63.938,
+      "kind": "keystone",
+      "name": "Petrified Heartwood (Hóa Thạch Tâm Mộc)",
+      "area": "exact",
+      "cluster": 9889,
+      "mods": [
+        {
+          "stat": "stack_effect_pct",
+          "value": 15.0,
+          "w": 25
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 15.0,
+          "w": 25
+        }
+      ],
+      "effect": "Petrified Heartwood (Hóa Thạch Tâm Mộc)",
+      "closes": "your debuff stack durations are 15 % shorter"
+    },
+    {
+      "id": 9021,
+      "x": 60.134,
+      "y": -47.99,
+      "kind": "keystone",
+      "name": "One Sword Only (Độc Kiếm Vô Nhị)",
+      "area": "exact",
+      "cluster": 9890,
+      "mods": [
+        {
+          "stat": "attack_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "resist_pen_pct",
+          "value": 10.0,
+          "w": 25
+        }
+      ],
+      "effect": "One Sword Only (Độc Kiếm Vô Nhị)",
+      "closes": "bonuses disable if you do not equip exactly 1 sword (no multi-sword scaling), and your block rating is reduced by 100 (no shields)"
+    },
+    {
+      "id": 9022,
+      "x": 68.153,
+      "y": 23.959,
+      "kind": "keystone",
+      "name": "Keeper of the Shard (Thủ Tàn Bảo)",
+      "area": "exact",
+      "cluster": 9891,
+      "mods": [
+        {
+          "stat": "artifact_power_pct",
+          "value": 20.0,
+          "w": 25
+        },
+        {
+          "stat": "defense_pct",
+          "value": 20.0,
+          "w": 25
+        }
+      ],
+      "effect": "Keeper of the Shard (Thủ Tàn Bảo)",
+      "closes": "full-set artifact bonuses cannot activate"
+    },
+    {
+      "id": 9023,
+      "x": -56.835,
+      "y": 12.497,
+      "kind": "keystone",
+      "name": "Unbroken Cadence (Bất Đoạn Tiết Luật)",
+      "area": "exact",
+      "cluster": 9892,
+      "mods": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 20.0,
+          "w": 25
+        },
+        {
+          "stat": "ward_efficiency_pct",
+          "value": 15.0,
+          "w": 25
+        }
+      ],
+      "effect": "Unbroken Cadence (Bất Đoạn Tiết Luật)",
+      "closes": "your non-Song active arts deal 20 % less damage"
+    },
+    {
+      "id": 9024,
+      "x": -58.413,
+      "y": 49.811,
+      "kind": "keystone",
+      "name": "Mithridatic Vessel (Bách Độc Bất Xâm)",
+      "area": "exact",
+      "cluster": 9893,
+      "mods": [
+        {
+          "stat": "khi_huyet_pct",
+          "value": 20.0,
+          "w": 25
+        },
+        {
+          "stat": "healing_pct",
+          "value": 15.0,
+          "w": 25
+        }
+      ],
+      "effect": "Mithridatic Vessel (Bách Độc Bất Xâm)",
+      "closes": "Poison/Chaos resistance is reduced by 25 and cannot exceed cap"
+    },
+    {
+      "id": 9025,
+      "x": 34.524,
+      "y": -26.936,
+      "kind": "keystone",
+      "name": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn)",
+      "area": "exact",
+      "cluster": 9894,
+      "mods": [
+        {
+          "stat": "defense_pct",
+          "value": 25.0,
+          "w": 25
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 20.0,
+          "w": 25
+        }
+      ],
+      "effect": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn)",
+      "closes": "disables completely if you have more than 4 active arts"
+    }
+  ],
+  "dao_do_edges": [
+    [518, 9020],
+    [3993, 9021],
+    [3467, 9022],
+    [5708, 9023],
+    [6575, 9024],
+    [1706, 9025]
+  ],
+  "dao_do_halos": {
+    "9020": "res://assets/vfx/dao_do/daodo_halo_32_b_moc_hoa.webp",
+    "9021": "res://assets/vfx/dao_do/daodo_halo_42_k_called_blade.webp",
+    "9022": "res://assets/vfx/dao_do/daodo_halo_48_k_open_sky.webp",
+    "9023": "res://assets/vfx/dao_do/daodo_halo_56_k_sun_and_rain.webp",
+    "9024": "res://assets/vfx/dao_do/daodo_halo_55_k_ten_thousand_poisons.webp",
+    "9025": "res://assets/vfx/dao_do/daodo_halo_44_k_unyielding_breath.webp"
+  },
+  "dao_do_icons_n_patch": {
+    "9020": ["keystone_wood_begets_fire_keystone", "keystone", "#E8D08A"],
+    "9021": ["keystone_called_blow_keystone", "keystone", "#E8D08A"],
+    "9022": ["keystone_open_sky_keystone", "keystone", "#E8D08A"],
+    "9023": ["keystone_sun_and_rain_keystone", "keystone", "#E8D08A"],
+    "9024": ["keystone_ten_thousand_poisons_keystone", "keystone", "#E8D08A"],
+    "9025": ["keystone_unyielding_breath_keystone", "keystone", "#E8D08A"]
+  },
+  "combat_effects": {
+    "Petrified Heartwood": {
+      "rule": "Elemental debuffs on the foe count at 50 % as your own buff stacks of that element; Wood buff stacks also count as Fire buff stacks; by the Five-Element Generating Cycle, your Wood arts also count as Fire arts and your Dark arts also carry the Soul tag. Closes: your debuff stack durations are 15 % shorter.",
+      "source": "Đạo Đồ",
+      "stack_alias": {
+        "wood": ["fire"]
+      },
+      "art_tag_grant": [
+        {
+          "if_tag": "moc",
+          "add_tags": ["fire", "hoa"],
+          "also_element": "fire"
+        },
+        {
+          "if_tag": "am",
+          "add_tags": ["soul", "hon"]
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Petrified Heartwood inherit",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "foe_debuff_as_own_buff": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Petrified Heartwood closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "stack_dur": -15,
+                "kind": "debuff"
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "One Sword Only": {
+      "rule": "While you equip exactly 1 sword artifact, your sword arts deal +25 % more damage and gain +15 resistance penetration without stripping stances or non-sword arts. Closes: multi-sword scaling is disabled (bonuses require exactly 1 sword) and your block rating is reduced by 100 (no shields).",
+      "source": "Đạo Đồ",
+      "count": {
+        "of": "sword_count",
+        "exact": 1
+      },
+      "records": [
+        {
+          "id": "eff:One Sword Only",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.sword_count",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.25,
+                "pen": 15,
+                "tags": ["sword"]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:One Sword Only closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "block": -100
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Keeper of the Shard": {
+      "rule": "You deal +12 % more damage for each incomplete named artifact set you wear (up to 3 incomplete sets, max +36 % more damage). Closes: full-set artifact bonuses cannot activate.",
+      "source": "Đạo Đồ",
+      "disable_full_set": true,
+      "records": [
+        {
+          "id": "eff:Keeper of the Shard",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.incomplete_sets",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "own.incomplete_sets",
+            "per": 1,
+            "cap": 3,
+            "floor": true
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.12
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Keeper of the Shard closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "disable_full_set": 1
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Unbroken Cadence": {
+      "rule": "Your musical sequence counters (Remnant Score and Nine Shao movements) are protected from cross-Song art resets, and your Song arts deal +12 % more damage. Closes: your non-Song active arts deal 20 % less damage.",
+      "source": "Đạo Đồ",
+      "records": [
+        {
+          "id": "eff:Unbroken Cadence protect",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "protect_counter": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken Cadence harmony",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "tags": ["song"]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken Cadence closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": -0.2,
+                "kind": "art",
+                "not_tags": ["song"]
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Mithridatic Vessel": {
+      "rule": "When you inflict Poison (Wood debuff, cooldown 1 s), draw 1 Poison stack into your own body for 8 s. Each own Poison stack grants +3.5 % more damage (up to 10 stacks, max +35 % more); while carrying own Poison, 50 % of your block applies against damage-over-time ticks and Chaos/Poison damage taken is dampened by 15 %. Each Alchemy skill level (up to 10) grants +2.5 % Poison potency and +1.5 % healing. Closes: Poison/Chaos resistance is reduced by 25 and cannot overcap.",
+      "source": "Đạo Đồ",
+      "records": [
+        {
+          "id": "eff:Mithridatic Vessel taste",
+          "on": "status_applied",
+          "filter": {
+            "element": "wood"
+          },
+          "limit": {
+            "cooldown": 1.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1,
+                "for": 8.0,
+                "side": "own",
+                "kind": "debuff"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Mithridatic Vessel venom",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.debuff.wood",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "own.debuff.wood",
+            "per": 1,
+            "cap": 10,
+            "floor": true
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.035
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Mithridatic Vessel alchemy",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.skill.dan_dao",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "own.life.skill.dan_dao",
+            "per": 1,
+            "cap": 10,
+            "floor": true
+          },
+          "do": [
+            {
+              "mod": {
+                "stack_more": 0.025,
+                "element": "wood",
+                "kind": "debuff"
+              }
+            },
+            {
+              "mod": {
+                "healing": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Mithridatic Vessel tolerance",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.debuff.wood",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "tick_block": 50
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 15,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Mithridatic Vessel cap_res",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.overcap_res.chaos",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.overcap_res.chaos",
+            "per": 1,
+            "floor": false
+          },
+          "do": [
+            {
+              "mod": {
+                "resist": -1,
+                "dtype": "chaos"
+              }
+            }
+          ],
+          "fixed": true
+        },
+        {
+          "id": "eff:Mithridatic Vessel closes",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "resist": -25,
+                "dtype": "chaos"
+              }
+            }
+          ],
+          "fixed": true
+        }
+      ]
+    },
+    "Endless Road, Steady Pace": {
+      "rule": "While you carry at most 4 active arts, your non-quick active arts deal +25 % more damage and hits you endure return 15 % damage as Force (cooldown 1 s). Closes: disables completely if you carry more than 4 active arts.",
+      "source": "Đạo Đồ",
+      "records": [
+        {
+          "id": "eff:Endless Road, Steady Pace heavy",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.active_art_count",
+              "op": "<=",
+              "value": 4
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.25,
+                "kind": "art",
+                "not_tags": ["quick"]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Endless Road, Steady Pace return",
+          "on": "was_hit",
+          "if": [
+            {
+              "read": "own.active_art_count",
+              "op": "<=",
+              "value": 4
+            },
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "limit": {
+            "cooldown": 1.0
+          },
+          "do": [
+            {
+              "return_damage": {
+                "share": 0.15,
+                "dtype": "force"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cast_keystone_migrations": [
+    {
+      "cast_id": "vu_ngo_dong",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9020,
+      "rationale": "Wood+Fire Core Formation build (54/197 pts): Petrified Heartwood bridges Wood/Fire Generating-Cycle art tags and inherits 50% of foe debuffs as own buffs."
+    },
+    {
+      "cast_id": "khuyet_van_ha",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9020,
+      "rationale": "Wood+Fire Core Formation build (61/197 pts): adopts Petrified Heartwood for Wood->Fire tag & stack-alias synergy."
+    },
+    {
+      "cast_id": "su_hoanh_duc",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9020,
+      "rationale": "Wood+Fire Nascent Soul build (59/278 pts): adopts Petrified Heartwood to unify Wood and Fire debuff/buff scaling."
+    },
+    {
+      "cast_id": "tang_ke_ti",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9020,
+      "rationale": "Wood+Fire Core Formation build (77/161 pts): adopts Petrified Heartwood on the Wood-Fire border."
+    },
+    {
+      "cast_id": "to_duong_chi",
+      "op": "replace_target",
+      "old_node_id": 4677,
+      "new_node_id": 9021,
+      "rationale": "Cures P0 LINT-B01 (replaces Ten Thousand Swords Return 4677 which stripped 8 unlocked arts): 1 equipped sword (metal-hundred-edge-flying-sword), 49/331 Nascent Soul pts."
+    },
+    {
+      "cast_id": "co_da_lan",
+      "op": "replace_target",
+      "old_node_id": 4677,
+      "new_node_id": 9021,
+      "rationale": "Cures P0 LINT-B01 (replaces Ten Thousand Swords Return 4677 which stripped 5 unlocked arts): 1 equipped sword (tvl-night-far-gone), 44/331 Nascent Soul pts."
+    },
+    {
+      "cast_id": "thang_vo_ta",
+      "op": "replace_target",
+      "old_node_id": 4677,
+      "new_node_id": 9021,
+      "rationale": "Cures P0 LINT-B01 (replaces Ten Thousand Swords Return 4677 which stripped 3 unlocked arts): 1 equipped sword (blade-thousand-cut-sword), 71/179 Core Formation pts."
+    },
+    {
+      "cast_id": "tu_khong_hac_nien",
+      "op": "replace_target",
+      "old_node_id": 4677,
+      "new_node_id": 9021,
+      "rationale": "Cures P0 LINT-B01 (replaces Ten Thousand Swords Return 4677 which stripped 2 unlocked arts): 1 equipped sword (hs-lone-crane), 44/304 Nascent Soul pts. Drops LINT-B01 4 -> 0."
+    },
+    {
+      "cast_id": "to_van_chieu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9022,
+      "rationale": "Wears 2 incomplete named sets (lh-armoury-twins + lh-sunset-regalia) and 0 full sets: gains +24% MORE damage from Keeper of the Shard at 65/278 Nascent Soul pts."
+    },
+    {
+      "cast_id": "doan_ngoc_hanh",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9022,
+      "rationale": "Wears 1 incomplete named set (tx-pivot-regalia) and 0 full sets: gains +12% MORE damage from Keeper of the Shard at 77/278 Nascent Soul pts."
+    },
+    {
+      "cast_id": "quyen_thanh_lam",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9022,
+      "rationale": "Wears 1 incomplete named set (tv-field-and-garden) and 0 full sets: gains +12% MORE damage from Keeper of the Shard at 96/197 Core Formation pts."
+    },
+    {
+      "cast_id": "ninh_tich_dang",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9022,
+      "rationale": "Wears 1 incomplete named set (tvl-soul-vault-pair) and 0 full sets: gains +12% MORE damage from Keeper of the Shard at 62/161 Core Formation pts."
+    },
+    {
+      "cast_id": "lien_thieu_nghi",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9023,
+      "rationale": "Musical LINT-B17 build (remnant-next-movement + 3 other [song] arts): Unbroken Cadence protects remnant_movement from cross-Song resets at 50/179 Core Formation pts."
+    },
+    {
+      "cast_id": "lo_van_khanh",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9023,
+      "rationale": "Musical LINT-B17 build (remnant-next-movement + 3 other [song] arts): Unbroken Cadence protects remnant_movement from cross-Song resets at 35/161 Core Formation pts."
+    },
+    {
+      "cast_id": "to_cam_loan",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9023,
+      "rationale": "Musical LINT-B17 build (remnant-next-movement + 3 other [song] arts): Unbroken Cadence protects remnant_movement from cross-Song resets at 72/179 Core Formation pts."
+    },
+    {
+      "cast_id": "bac_dich_thanh",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9023,
+      "rationale": "Musical LINT-B17 Foundation build (remnant-next-movement + 3 other [song] arts): adopts Unbroken Cadence at 17/95 Foundation pts."
+    },
+    {
+      "cast_id": "nhan_quy_vu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9023,
+      "rationale": "Musical LINT-B17 Foundation build (remnant-next-movement + 3 other [song] arts): adopts Unbroken Cadence at 17/108 Foundation pts."
+    },
+    {
+      "cast_id": "o_thiem_tu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9024,
+      "rationale": "Black-Toad Venom alchemist (dan_dao=8, toad-venom-mist + venom-tasters-jade-vial): flagship Mithridatic Vessel user at 59/179 Core Formation pts."
+    },
+    {
+      "cast_id": "nghe_xuan_chi",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9024,
+      "rationale": "6-Poison Wood alchemist (dan_dao=7): adopts Mithridatic Vessel for own-Poison dmg_more and Alchemy potency scaling at 67/161 Core Formation pts."
+    },
+    {
+      "cast_id": "duong_kho_chi",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9024,
+      "rationale": "6-Poison Wood alchemist with move-the-sickness (dan_dao=6): Mithridatic Vessel feeds own Poison stacks and scales off dan_dao at 59/108 Foundation pts."
+    },
+    {
+      "cast_id": "tao_mo_tu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9024,
+      "rationale": "Evening-Glow Wood alchemist (dan_dao=8, harvest-bloom Poison): adopts Mithridatic Vessel at 59/108 Foundation pts."
+    },
+    {
+      "cast_id": "cat_doan_nhac",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9025,
+      "rationale": "Thin-deck Metal smith (3 active arts <= 4, ninth-blow heavy + iron-hide-stance): adopts Endless Road, Steady Pace at 50/108 Foundation pts."
+    },
+    {
+      "cast_id": "vien_co_yen",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9025,
+      "rationale": "Thin-deck Earth/Metal caravan guard (3 active arts <= 4, 0 quick arts): adopts Endless Road, Steady Pace at 51/108 Foundation pts."
+    },
+    {
+      "cast_id": "phi_thoa_y",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9025,
+      "rationale": "Flagship Calm-Wind thin-deck staff cultivator (4 active arts <= 4, 8s/9s heavy CDs): adopts Endless Road, Steady Pace at 102/197 Core Formation pts."
+    },
+    {
+      "cast_id": "duong_hao_vu",
+      "op": "append_target",
+      "old_node_id": null,
+      "new_node_id": 9025,
+      "rationale": "Thin-deck Grain-Rain Wood cultivator (3 high-CD active arts 7s/8s/10s <= 4): adopts Endless Road, Steady Pace at 93/179 Core Formation pts."
+    }
+  ],
+  "lint_b17_patch_note": {
+    "target_file": "tools/design/world/lint_compiled_builds.py",
+    "location": "LINT-B17 remnant-next-movement block (~line 1690)",
+    "change": "Skip firing LINT-B17 for `remnant-next-movement` when any active combat effect record in the compiled build grants `protect_counter > 0` (e.g. Unbroken Cadence 9023), matching C++ EffectRunner::MK_PROTECT_COUNTER. Clears all 5 musical LINT-B17 P0 traps (lien_thieu_nghi, lo_van_khanh, to_cam_loan, bac_dich_thanh, nhan_quy_vu)."
+  },
+  "l10n": {
+    "en": {
+      "dao_do_map": {
+        "9020": {
+          "name": "Petrified Heartwood (Hóa Thạch Tâm Mộc)"
+        },
+        "9021": {
+          "name": "One Sword Only (Độc Kiếm Vô Nhị)"
+        },
+        "9022": {
+          "name": "Keeper of the Shard (Thủ Tàn Bảo)"
+        },
+        "9023": {
+          "name": "Unbroken Cadence (Bất Đoạn Tiết Luật)"
+        },
+        "9024": {
+          "name": "Mithridatic Vessel (Bách Độc Bất Xâm)"
+        },
+        "9025": {
+          "name": "Endless Road, Steady Pace (Nhất Đạo Hành Viễn)"
+        }
+      },
+      "combat_effects": {
+        "Petrified Heartwood": {
+          "name": "Petrified Heartwood",
+          "summary": "Foe elemental debuffs count at 50 % as your own buffs of that element; Wood buffs also count as Fire buffs; Wood arts count as Fire arts and Dark arts carry the Soul tag. Closes: your debuff stack durations are 15 % shorter."
+        },
+        "One Sword Only": {
+          "name": "One Sword Only",
+          "summary": "With exactly 1 sword equipped, sword arts deal +25 % more damage and gain +15 resistance penetration without stripping stances or non-sword arts. Closes: disables without exactly 1 sword (no multi-sword scaling) and -100 block rating (no shields)."
+        },
+        "Keeper of the Shard": {
+          "name": "Keeper of the Shard",
+          "summary": "+12 % more damage per incomplete named artifact set worn (up to 3 sets, max +36 % more damage). Closes: full-set artifact bonuses cannot activate."
+        },
+        "Unbroken Cadence": {
+          "name": "Unbroken Cadence",
+          "summary": "Protects musical sequence counters (Remnant Score and Nine Shao movements) from cross-Song art resets; Song arts deal +12 % more damage. Closes: non-Song active arts deal 20 % less damage."
+        },
+        "Mithridatic Vessel": {
+          "name": "Mithridatic Vessel",
+          "summary": "Inflicting Poison draws 1 self-Poison stack for 8 s (cooldown 1 s); each own Poison stack grants +3.5 % more damage (cap 10, max +35 %); while Poisoned, 50 % of block applies to ticks and Chaos damage taken is dampened by 15 %; each Alchemy level (cap 10) grants +2.5 % Poison potency and +1.5 % healing. Closes: -25 Chaos/Poison resistance and no resistance overcap."
+        },
+        "Endless Road, Steady Pace": {
+          "name": "Endless Road, Steady Pace",
+          "summary": "With at most 4 active arts, non-quick active arts deal +25 % more damage and hits taken return 15 % Force damage (cooldown 1 s). Closes: disables completely with more than 4 active arts."
+        }
+      }
+    },
+    "vi": {
+      "dao_do_map": {
+        "9020": {
+          "name": "Hóa Thạch Tâm Mộc"
+        },
+        "9021": {
+          "name": "Độc Kiếm Vô Nhị"
+        },
+        "9022": {
+          "name": "Thủ Tàn Bảo"
+        },
+        "9023": {
+          "name": "Bất Đoạn Tiết Luật"
+        },
+        "9024": {
+          "name": "Bách Độc Bất Xâm"
+        },
+        "9025": {
+          "name": "Nhất Đạo Hành Viễn"
+        }
+      },
+      "combat_effects": {
+        "Petrified Heartwood": {
+          "name": "Hóa Thạch Tâm Mộc",
+          "summary": "Tầng bất lợi ngũ hành trên địch được tính 50% như tầng tăng ích cùng hệ của bản thân; tăng ích hệ Mộc kiêm tính hệ Hỏa; theo vòng tương sinh, chiêu Mộc kiêm tính chiêu Hỏa và chiêu Ám mang thêm ấn ký Thần Hồn. Đóng cửa: thời lượng tầng bất lợi bản thân gây ra giảm 15%."
+        },
+        "One Sword Only": {
+          "name": "Độc Kiếm Vô Nhị",
+          "summary": "Khi trang bị đúng 1 thanh kiếm, kiếm chiêu tăng +25% sát thương cuối và +15 xuyên kháng mà không lược bỏ thế đứng hay chiêu ngoài kiếm. Đóng cửa: vô hiệu khi không cầm đúng 1 kiếm (không cộng dồn đa kiếm) và giảm 100 điểm đỡ đòn (không dùng khiên)."
+        },
+        "Keeper of the Shard": {
+          "name": "Thủ Tàn Bảo",
+          "summary": "Mỗi bộ pháp bảo danh phẩm mặc dở dang (chưa đủ bộ) tăng +12% sát thương cuối (tối đa 3 bộ, tối đa +36%). Đóng cửa: không thể kích hoạt hiệu ứng đủ bộ pháp bảo."
+        },
+        "Unbroken Cadence": {
+          "name": "Bất Đoạn Tiết Luật",
+          "summary": "Bảo hộ chuỗi nhịp âm luật (Tàn Phổ và Cửu Thiều) khỏi bị xóa khi xen chiêu âm luật khác; chiêu âm luật tăng +12% sát thương cuối. Đóng cửa: chiêu chủ động ngoài âm luật giảm 20% sát thương cuối."
+        },
+        "Mithridatic Vessel": {
+          "name": "Bách Độc Bất Xâm",
+          "summary": "Gây Độc (bất lợi hệ Mộc, hồi 1 giây) sẽ tự dẫn 1 tầng Độc vào thân trong 8 giây; mỗi tầng Độc mang trên người tăng +3,5% sát thương cuối (tối đa 10 tầng, +35%); khi đang trúng Độc, 50% điểm đỡ đòn áp dụng cho sát thương theo nhịp và giảm 15% sát thương Hỗn Độn nhận vào; mỗi cấp Đan Đạo (tối đa 10) tăng +2,5% uy lực Độc và +1,5% hồi phục. Đóng cửa: giảm 25 kháng Hỗn Độn và không thể vượt trần kháng."
+        },
+        "Endless Road, Steady Pace": {
+          "name": "Nhất Đạo Hành Viễn",
+          "summary": "Khi mang tối đa 4 chiêu chủ động, chiêu chủ động không phải chiêu nhanh tăng +25% sát thương cuối và mỗi khi chịu đòn phản lại 15% sát thương Kình Lực (hồi 1 giây). Đóng cửa: hoàn toàn vô hiệu nếu mang quá 4 chiêu chủ động."
+        }
+      }
+    },
+    "zh_CN": {
+      "dao_do_map": {
+        "9020": {
+          "name": "化石心木"
+        },
+        "9021": {
+          "name": "独剑无二"
+        },
+        "9022": {
+          "name": "守残宝"
+        },
+        "9023": {
+          "name": "不断节律"
+        },
+        "9024": {
+          "name": "百毒不侵"
+        },
+        "9025": {
+          "name": "一道行远"
+        }
+      },
+      "combat_effects": {
+        "Petrified Heartwood": {
+          "name": "化石心木",
+          "summary": "敌方五行减益层数的50%视作己方同系增益；木系增益兼算火系增益；循五行相生，木系术法兼计火系，暗系术法附加神魂标签。代价：己方施加的减益层数持续时间-15%。"
+        },
+        "One Sword Only": {
+          "name": "独剑无二",
+          "summary": "仅装备1柄剑器时，剑法伤害总增+25%、抗性穿透+15，且不剔除架势与非剑术法。代价：未恰好装备1剑时失效（无多剑加成），且格挡值-100（禁用盾牌）。"
+        },
+        "Keeper of the Shard": {
+          "name": "守残宝",
+          "summary": "每穿戴1套未凑齐的名器套装，伤害总增+12%（上限3套，最高+36%总增）。代价：无法激活满套套装效果。"
+        },
+        "Unbroken Cadence": {
+          "name": "不断节律",
+          "summary": "保护音律乐章计数（残谱与九韶）不被其他音律术法打断重置；音律术法伤害总增+12%。代价：非音律主动术法伤害总增-20%。"
+        },
+        "Mithridatic Vessel": {
+          "name": "百毒不侵",
+          "summary": "施加剧毒（木系减益，冷却1秒）时引1层剧毒入己身持续8秒；自身每层剧毒提供+3.5%伤害总增（上限10层，最高+35%）；带毒时50%格挡值对持续跳伤生效且所受混沌伤害减免15%；每级丹道（上限10）提供+2.5%剧毒效力与+1.5%治疗。代价：混沌抗性-25且无法超限堆叠抗性。"
+        },
+        "Endless Road, Steady Pace": {
+          "name": "一道行远",
+          "summary": "携带至多4个主动术法时，非迅捷主动术法伤害总增+25%，受击时反弹15%劲力伤害（冷却1秒）。代价：携带超过4个主动术法时完全失效。"
+        }
+      }
+    }
+  }
+}

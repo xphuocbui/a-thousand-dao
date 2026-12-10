@@ -1,0 +1,2025 @@
+{
+  "schema_version": 1,
+  "sprint": "sprint4",
+  "lane": "lane2_b22_stubs",
+  "author": "b22-stub-fixer",
+  "target_file": "assets/data/world_history.json",
+  "apply_semantics": "For each cast_id in cast_build_patches, update world_history[\"cast_builds\"][cast_id] with the top-level key-value pairs in cast_build_patches[cast_id] (surgical field replacement; preserves all untouched fields and all named items).",
+  "summary": {
+    "owned_cast_count": 184,
+    "patched_cast_count": 184,
+    "lane1_overlap_count": 0,
+    "lane3_overlap_count": 0,
+    "realm_breakdown": {
+      "luyen_khi": 176,
+      "truc_co": 8
+    },
+    "tier_breakdown": {
+      "B": 4,
+      "C": 180
+    },
+    "fix_mode_counts": {
+      "add_tier0_aux": 103,
+      "raise_main_layer": 53,
+      "special_handcrafted": 28
+    },
+    "aux_canons_used": {
+      "lingzhi-pickers-song": 25,
+      "rain-on-bamboo-breath": 17,
+      "furrow-iron-breath": 16,
+      "scorch-fist-primer": 11,
+      "hearth-ash-breath": 10,
+      "pine-wind-fingering": 9,
+      "woven-cage-breath": 8,
+      "clear-frost-breath": 7,
+      "mulberry-ink-primer": 7,
+      "debt-ledger-blade": 6,
+      "withered-branch-method": 2,
+      "unbroken-flesh-canon": 2,
+      "returning-wake-verse": 2,
+      "wutong-dawn-breath": 1,
+      "ice-fish-boat-breath": 1,
+      "cloud-mother-seal": 1,
+      "snow-hearth-primer": 1,
+      "cold-plum-sword-primer": 1,
+      "market-scale-breath": 1,
+      "roosting-branch-canon": 1,
+      "evening-dust-primer": 1,
+      "golden-valley-ledger-canon": 1
+    },
+    "owned_lint_before": {
+      "p0": 184,
+      "p1": 27,
+      "by_rule": {
+        "LINT-B10:P1": 27,
+        "LINT-B22:P0": 184
+      }
+    },
+    "owned_lint_after": {
+      "p0": 0,
+      "p1": 0,
+      "by_rule": {}
+    },
+    "global_living_lint_before": {
+      "p0": 235,
+      "p1": 273,
+      "by_rule": {
+        "LINT-B02:P0": 7,
+        "LINT-B03:P0": 3,
+        "LINT-B07:P0": 1,
+        "LINT-B10:P0": 22,
+        "LINT-B10:P1": 259,
+        "LINT-B12:P1": 14,
+        "LINT-B17:P0": 11,
+        "LINT-B19:P0": 2,
+        "LINT-B22:P0": 189
+      }
+    },
+    "global_living_lint_after": {
+      "p0": 51,
+      "p1": 246,
+      "by_rule": {
+        "LINT-B02:P0": 7,
+        "LINT-B03:P0": 3,
+        "LINT-B07:P0": 1,
+        "LINT-B10:P0": 22,
+        "LINT-B10:P1": 232,
+        "LINT-B12:P1": 14,
+        "LINT-B17:P0": 11,
+        "LINT-B19:P0": 2,
+        "LINT-B22:P0": 5
+      }
+    },
+    "new_p0_regressions": 0,
+    "new_p1_regressions": 0,
+    "named_items_stripped": 0,
+    "owned_avg_craft_before": 3.029,
+    "owned_avg_craft_after": 5.373,
+    "owned_avg_craft_delta": 2.344,
+    "owned_mimic_tier_before": {
+      "trap": 184
+    },
+    "owned_mimic_tier_after_pre_elo_refresh": {
+      "high": 7,
+      "partial": 82,
+      "solid": 43,
+      "trap": 52
+    },
+    "top_craft_rescues": [
+      {
+        "cast_id": "mai_lo_tuyet",
+        "realm": "truc_co",
+        "tier": "B",
+        "craft_before": 3.5,
+        "craft_after": 8.03,
+        "craft_delta": 4.53,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "roosting-branch-canon",
+              "layer": 2
+            },
+            {
+              "tech": "lingzhi-pickers-song",
+              "layer": 2
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "te_niem_quy",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 7.47,
+        "craft_delta": 3.97,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "lingzhi-pickers-song",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "dong_duoc_huong",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 7.31,
+        "craft_delta": 3.81,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "lingzhi-pickers-song",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "tang_bach_thong",
+        "realm": "truc_co",
+        "tier": "B",
+        "craft_before": 3.5,
+        "craft_after": 7.28,
+        "craft_delta": 3.78,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "golden-valley-ledger-canon",
+              "layer": 2
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "dieu_nhu_lan",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 7.2,
+        "craft_delta": 3.7,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "lingzhi-pickers-song",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "thai_van_xa",
+        "realm": "truc_co",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 7.18,
+        "craft_delta": 3.68,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "withered-branch-method",
+              "layer": 1
+            },
+            {
+              "tech": "rain-on-bamboo-breath",
+              "layer": 2
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "khich_tieu_chung",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 2.14,
+        "craft_after": 5.76,
+        "craft_delta": 3.62,
+        "mimic_before": "trap",
+        "mimic_after": "partial",
+        "patch": {
+          "main": {
+            "tech": "hollow-bell-canon",
+            "layer": 3
+          },
+          "aux": [
+            {
+              "tech": "cloud-mother-seal",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "boc_than",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 7.04,
+        "craft_delta": 3.54,
+        "mimic_before": "trap",
+        "mimic_after": "high",
+        "patch": {
+          "aux": [
+            {
+              "tech": "lingzhi-pickers-song",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "dang_tieu_hoa",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 2.63,
+        "craft_after": 6.13,
+        "craft_delta": 3.5,
+        "mimic_before": "trap",
+        "mimic_after": "partial",
+        "patch": {
+          "main": {
+            "tech": "rain-on-bronze-primer",
+            "layer": 2
+          },
+          "aux": [
+            {
+              "tech": "wutong-dawn-breath",
+              "layer": 2
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "sam_van_huong",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 6.86,
+        "craft_delta": 3.36,
+        "mimic_before": "trap",
+        "mimic_after": "solid",
+        "patch": {
+          "aux": [
+            {
+              "tech": "lingzhi-pickers-song",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "lo_tieu_dien",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 2.32,
+        "craft_after": 5.66,
+        "craft_delta": 3.34,
+        "mimic_before": "trap",
+        "mimic_after": "trap",
+        "patch": {
+          "main": {
+            "tech": "seed-and-soil-primer",
+            "layer": 3
+          },
+          "aux": [
+            {
+              "tech": "unbroken-flesh-canon",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "doan_tieu_cam",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 6.8,
+        "craft_delta": 3.3,
+        "mimic_before": "trap",
+        "mimic_after": "solid",
+        "patch": {
+          "main": {
+            "tech": "verdant-cycle-scripture",
+            "layer": 2
+          }
+        }
+      },
+      {
+        "cast_id": "ta_quy_hac",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 6.79,
+        "craft_delta": 3.29,
+        "mimic_before": "trap",
+        "mimic_after": "solid",
+        "patch": {
+          "aux": [
+            {
+              "tech": "rain-on-bamboo-breath",
+              "layer": 1
+            }
+          ]
+        }
+      },
+      {
+        "cast_id": "ton_ngan_hoa",
+        "realm": "luyen_khi",
+        "tier": "C",
+        "craft_before": 3.5,
+        "craft_after": 6.76,
+        "craft_delta": 3.26,
+        "mimic_before": "trap",
+        "mimic_after": "solid",
+        "patch": {
+          "main": {
+            "tech": "seed-and-soil-primer",
+            "layer": 3
+          }
+        }
+      },
+      {
+        "cast_id": "ta_tri_xuan",
+        "realm": "truc_co",
+        "tier": "B",
+        "craft_before": 3.5,
+        "craft_after": 6.72,
+        "craft_delta": 3.22,
+        "mimic_before": "trap",
+        "mimic_after": "solid",
+        "patch": {
+          "aux": [
+            {
+              "tech": "rain-on-bamboo-breath",
+              "layer": 2
+            }
+          ]
+        }
+      }
+    ],
+    "test_sentinel_notes": [
+      "o_tieu_sao (luyen_khi s0 linh_thuc_su, hundred-call-breath L1->L2) is referenced in tests/unit/tools/test_v3_build_scoring.py line 143 as a Sprint-3 live LINT-B22 exemplar; @qa-merger-s4 should update test_v3_build_scoring.py after merging (keeping synthetic LINT-B22 unit tests 100% strict)."
+    ]
+  },
+  "cast_build_patches": {
+    "au_da_loc": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "banh_tao_nhi": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "banh_tri_hap": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "bao_lac_hai": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "be_diem_suong": {
+      "main": {
+        "tech": "red-sun-scripture",
+        "layer": 2
+      }
+    },
+    "bi_thuan": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "bi_tieu_tho": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "bi_tu_nuong": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "binh_thiet_phu": {
+      "main": {
+        "tech": "raft-and-root-primer",
+        "layer": 2
+      }
+    },
+    "bo_kim_quy": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "bo_tra_nhi": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "boc_than": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "cam_thuy_ngam": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "cam_vong_nhi": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "cat_lien_chau": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      }
+    },
+    "cat_xich_van": {
+      "main": {
+        "tech": "burning-feather-body-canon",
+        "layer": 2
+      }
+    },
+    "chiem_dong_nhi": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "chu_an_thach": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "chu_moc_qua": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "co_thien_mon": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "co_tieu_thiet": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "cu_bang_ngu": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "cuc_xa_tien": {
+      "main": {
+        "tech": "satchel-hall-healing-canon",
+        "layer": 4
+      }
+    },
+    "cung_hong_to": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "dai_diep_thu": {
+      "main": {
+        "tech": "mulberry-ink-primer",
+        "layer": 3
+      }
+    },
+    "dang_tieu_hoa": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "wutong-dawn-breath",
+          "layer": 2
+        }
+      ]
+    },
+    "dao_han_mac": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "dau_quang_lang": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "dau_tam_thuy": {
+      "aux": [
+        {
+          "tech": "ice-fish-boat-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "dau_tieu_hoa": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "dien_xuong_uong": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "diep_lac_phuong": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "dieu_duong_hac": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "dieu_nhu_lan": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "dinh_tieu_tung": {
+      "main": {
+        "tech": "cliff-hearth-breath",
+        "layer": 2
+      }
+    },
+    "do_ne_huong": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "doan_mai_cot": {
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 1
+        }
+      ]
+    },
+    "doan_thai_dau": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "doan_thi_ngan": {
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 2
+      }
+    },
+    "doan_tieu_cam": {
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 2
+      }
+    },
+    "dong_duoc_huong": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "dong_vu_thach": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "du_ho_van": {
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 1
+        }
+      ]
+    },
+    "duong_bat_oan": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "duong_thang_nhi": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "duong_tieu_kiem": {
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 1
+        }
+      ]
+    },
+    "ha_khac_thuy": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ha_tri_han": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "ha_vi_lang": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 2
+        }
+      ]
+    },
+    "hach_tung": {
+      "main": {
+        "tech": "asking-blade-canon",
+        "layer": 2
+      }
+    },
+    "han_tieu_chuc": {
+      "main": {
+        "tech": "mulberry-ink-primer",
+        "layer": 3
+      }
+    },
+    "hau_thach_nhan": {
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 1
+        }
+      ]
+    },
+    "ho_bach_yen": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "ho_mac_nhi": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "ho_tu_nuong": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "ho_yen_do": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "hoan_truc_lung": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "hoang_lan_chi": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "hong_lap_nhi": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "hua_niem_tung": {
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 2
+      }
+    },
+    "hua_tra_nuong": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "huong_nghien_thach": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      }
+    },
+    "kha_lam_dong": {
+      "main": {
+        "tech": "listening-pine-primer",
+        "layer": 2
+      }
+    },
+    "kha_o_lan": {
+      "main": {
+        "tech": "nine-temper-scripture",
+        "layer": 2
+      }
+    },
+    "kha_than_sinh": {
+      "main": {
+        "tech": "nine-temper-scripture",
+        "layer": 2
+      }
+    },
+    "kha_tieu_dau": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "khau_dai_ung": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "khau_nhi_dam": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "khich_tieu_chung": {
+      "main": {
+        "tech": "hollow-bell-canon",
+        "layer": 3
+      },
+      "aux": [
+        {
+          "tech": "cloud-mother-seal",
+          "layer": 1
+        }
+      ]
+    },
+    "khuc_lao_dieu": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "khuc_que_diep": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "khuc_tieu_thach": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "khuong_mach_mon": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "khuyet_lac_vu": {
+      "aux": [
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        }
+      ]
+    },
+    "kieu_liet_ca": {
+      "main": {
+        "tech": "night-glow-blood-sabre-canon",
+        "layer": 2
+      }
+    },
+    "kim_tieu_sa": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "hoa"
+        }
+      ]
+    },
+    "la_khoi_minh": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "la_tieu_hanh": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "la_to_lan": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "lai_tieu_than": {
+      "main": {
+        "tech": "snow-hearth-primer",
+        "layer": 2
+      }
+    },
+    "lam_thanh_moc": {
+      "main": {
+        "tech": "listening-pine-primer",
+        "layer": 2
+      }
+    },
+    "liem_an_loc": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "lien_thanh_de": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "lien_vu_tinh": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "snow-hearth-primer",
+          "layer": 2
+        }
+      ]
+    },
+    "lieu_tay_sa": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "lieu_tieu_do": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "lo_tieu_dien": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      },
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 1
+        }
+      ]
+    },
+    "long_chuoc_sinh": {
+      "main": {
+        "tech": "burning-feather-body-canon",
+        "layer": 2
+      }
+    },
+    "lu_hoi_lo": {
+      "aux": [
+        {
+          "tech": "cold-plum-sword-primer",
+          "layer": 2
+        }
+      ]
+    },
+    "lu_ngan_xuyen": {
+      "main": {
+        "tech": "rain-on-bronze-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "lu_thuy_dien": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "luc_minh_sanh": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "luu_hoa_nha": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "luu_tu_nuong": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ma_han_chu": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ma_thao_nhi": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "ma_tinh_but": {
+      "main": {
+        "tech": "painted-dipper-canon",
+        "layer": 3
+      }
+    },
+    "mac_don_moc": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "mac_lam_y": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "mac_than_nuong": {
+      "aux": [
+        {
+          "tech": "market-scale-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "mac_tieu_trien": {
+      "main": {
+        "tech": "mulberry-ink-primer",
+        "layer": 3
+      }
+    },
+    "mach_tieu_dieu": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "mai_lo_tuyet": {
+      "aux": [
+        {
+          "tech": "roosting-branch-canon",
+          "layer": 2
+        },
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 2
+        }
+      ]
+    },
+    "man_hac_chau": {
+      "main": {
+        "tech": "star-quench-canon",
+        "layer": 2
+      }
+    },
+    "man_xich_cau": {
+      "main": {
+        "tech": "night-glow-blood-sabre-canon",
+        "layer": 2
+      }
+    },
+    "me_thanh_mach": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ngao_tuyet_nhi": {
+      "main": {
+        "tech": "river-ice-groom-breath",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 1
+        }
+      ]
+    },
+    "nghe_tieu_thao": {
+      "main": {
+        "tech": "evening-dust-primer",
+        "layer": 2
+      }
+    },
+    "nghiem_bac_sinh": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "nghiem_tuc_doan": {
+      "main": {
+        "tech": "shang-mountain-lingzhi-canon",
+        "layer": 2
+      }
+    },
+    "nghiem_tuyet_ngan": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ngo_le_thach": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ngu_hoa_lien": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "nguu_dai_huu": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "nguu_thai_diep": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "nguy_bach_thach": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "nguy_ha_lo": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "nguyen_man_diep": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "nham_thanh_luu": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "nhan_thu_mac": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "o_tieu_dan": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "o_tieu_sao": {
+      "main": {
+        "tech": "hundred-call-breath",
+        "layer": 2
+      }
+    },
+    "on_bich_lien": {
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 1
+        }
+      ]
+    },
+    "on_tieu_kieu": {
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 1
+        }
+      ]
+    },
+    "pham_thanh_lo": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "phan_thinh_dao": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "phan_tieu_ho": {
+      "main": {
+        "tech": "raft-and-root-primer",
+        "layer": 2
+      }
+    },
+    "phi_dong_canh": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "phi_tam_mai": {
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 1
+        }
+      ]
+    },
+    "phi_tieu_lam": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "pho_ket_thang": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "phong_kinh_sa": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 2
+        },
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 2
+        }
+      ]
+    },
+    "phu_hoa_sinh": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "phu_vu_sinh": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "phung_co_am": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "phung_que_chi": {
+      "aux": [
+        {
+          "tech": "scorch-fist-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "phuong_diep_chu": {
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "quach_tieu_dao": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "quan_loc_nhi": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "quan_tay_lan": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "quan_tay_ngoc": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "quan_thap_thu": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "quy_to_nga": {
+      "aux": [
+        {
+          "tech": "evening-dust-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "sa_bat_ngu": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "sai_tieu_dong": {
+      "main": {
+        "tech": "listening-pine-primer",
+        "layer": 2
+      }
+    },
+    "sam_chuc_nuong": {
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "sam_thanh_tung": {
+      "main": {
+        "tech": "pine-warden-staff-and-bow-canon",
+        "layer": 2
+      }
+    },
+    "sam_van_huong": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "su_man_thanh": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ta_quy_hac": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ta_quy_hoc": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ta_quy_nhan": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "ta_tri_thu": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 2
+        }
+      ]
+    },
+    "ta_tri_xuan": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 2
+        }
+      ]
+    },
+    "tan_tieu_uyen": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "tang_bach_thong": {
+      "aux": [
+        {
+          "tech": "golden-valley-ledger-canon",
+          "layer": 2
+        }
+      ]
+    },
+    "tang_mo_sinh": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "tang_phan_ly": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "te_niem_quy": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "thac_bat_lu": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "thai_huyen_nhung": {
+      "aux": [
+        {
+          "tech": "mulberry-ink-primer",
+          "layer": 1
+        }
+      ]
+    },
+    "thai_truong_thanh": {
+      "aux": [
+        {
+          "tech": "lingzhi-pickers-song",
+          "layer": 1
+        }
+      ]
+    },
+    "thai_van_xa": {
+      "aux": [
+        {
+          "tech": "withered-branch-method",
+          "layer": 1
+        },
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 2
+        }
+      ]
+    },
+    "thanh_da_cuc": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "tho_ma_tu": {
+      "main": {
+        "tech": "mulberry-ink-primer",
+        "layer": 3
+      }
+    },
+    "thuong_dich_am": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "tieu_hoac_huong": {
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 2
+      }
+    },
+    "to_mieu_nhi": {
+      "main": {
+        "tech": "raft-and-root-primer",
+        "layer": 2
+      }
+    },
+    "ton_du_tan": {
+      "aux": [
+        {
+          "tech": "pine-wind-fingering",
+          "layer": 1
+        }
+      ]
+    },
+    "ton_ngan_hoa": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "tran_tuoc_nhi": {
+      "main": {
+        "tech": "wutong-dawn-breath",
+        "layer": 2
+      }
+    },
+    "tri_kim_anh": {
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 2
+      }
+    },
+    "truong_ham_chuoc": {
+      "main": {
+        "tech": "dew-gathering-breath",
+        "layer": 2
+      }
+    },
+    "truong_luyen_phong": {
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 1
+        }
+      ]
+    },
+    "tuong_tieu_quyen": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "tuyen_thach_nha": {
+      "main": {
+        "tech": "nine-temper-scripture",
+        "layer": 2
+      }
+    },
+    "ung_ky_son": {
+      "main": {
+        "tech": "listening-pine-primer",
+        "layer": 2
+      }
+    },
+    "uong_le_tra": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "uong_tieu_nguu": {
+      "main": {
+        "tech": "seed-and-soil-primer",
+        "layer": 3
+      }
+    },
+    "van_bich_thu": {
+      "aux": [
+        {
+          "tech": "rain-on-bamboo-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "van_tieu_tang": {
+      "main": {
+        "tech": "mulberry-ink-primer",
+        "layer": 3
+      }
+    },
+    "vu_duong_quy": {
+      "aux": [
+        {
+          "tech": "hearth-ash-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "vu_tinh_giai": {
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      },
+      "aux": [
+        {
+          "tech": "furrow-iron-breath",
+          "layer": 1
+        }
+      ]
+    },
+    "yen_luu_huy": {
+      "aux": [
+        {
+          "tech": "woven-cage-breath",
+          "layer": 1
+        }
+      ]
+    }
+  },
+  "patch_rationales": {
+    "au_da_loc": "luyen_khi s0 kiem_tu (tracker-sword-primer L1): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "banh_tao_nhi": "luyen_khi s0 the_tu (hearth-simmer-breath L1): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "banh_tri_hap": "luyen_khi s2 tan_tu (red-bean-primer L5): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "bao_lac_hai": "luyen_khi s2 the_tu (hearth-ash-breath L3): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "be_diem_suong": "luyen_khi s1 dan_su: raised main red-sun-scripture L1->L2 to unlock 2nd art `flint-volley` (within realm/stage layer cap).",
+    "bi_thuan": "luyen_khi s2 the_tu (hearth-ash-breath L6): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "bi_tieu_tho": "luyen_khi s0 tan_tu (market-scale-breath L2): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "bi_tu_nuong": "luyen_khi s2 dan_su (hearth-simmer-breath L4): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "binh_thiet_phu": "luyen_khi s0 the_tu: raised main raft-and-root-primer L1->L2 to unlock 2nd art `log-on-the-current` (within realm/stage layer cap).",
+    "bo_kim_quy": "luyen_khi s0 tran_su (star-pacing-primer L1): added tho hearth-ash-breath L1 (ash-sweep-palm applies earth debuff), clearing LINT-B22 & LINT-B10 P1.",
+    "bo_tra_nhi": "luyen_khi s0 tran_su (weighing-stone-primer L1): raised main L1->L2 (sinking-weight) + added kim/tho furrow-iron-breath L1 (turn-the-furrow metal), clearing LINT-B22 & LINT-B10 P1.",
+    "boc_than": "luyen_khi s2 the_tu (charcoal-pit-breath L5): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "cam_thuy_ngam": "luyen_khi s1 phap_tu (grave-sweeping-chant L3): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "cam_vong_nhi": "luyen_khi s0 phap_tu (grave-sweeping-chant L2): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "cat_lien_chau": "luyen_khi s0 kiem_tu: raised main rain-on-bronze-primer L1->L2 to unlock 2nd art `bell-struck-palm` (within realm/stage layer cap).",
+    "cat_xich_van": "luyen_khi s1 the_tu: raised main burning-feather-body-canon L1->L2 to unlock 2nd art `stand-in-the-ash` (within realm/stage layer cap).",
+    "chiem_dong_nhi": "luyen_khi s0 phap_tu (ice-fish-boat-breath L1): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "chu_an_thach": "luyen_khi s0 phap_tu (grave-sweeping-chant L2): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "chu_moc_qua": "luyen_khi s0 tan_tu: raised main seed-and-soil-primer L1->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "co_thien_mon": "luyen_khi s1 tan_tu: raised main seed-and-soil-primer L2->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "co_tieu_thiet": "luyen_khi s1 phap_tu (bellows-and-hearth-breath L3): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "cu_bang_ngu": "luyen_khi s1 the_tu (ice-fish-boat-breath L5): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "cuc_xa_tien": "luyen_khi s1 dan_su: raised main satchel-hall-healing-canon L3->L4 to unlock 2nd art `second-spring` (within realm/stage layer cap).",
+    "cung_hong_to": "luyen_khi s1 phap_tu (red-bean-primer L3): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "dai_diep_thu": "luyen_khi s0 tran_su: raised main mulberry-ink-primer L1->L3 to unlock 2nd art `blotting-paper` (within realm/stage layer cap).",
+    "dang_tieu_hoa": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, moc/kim root): raised main L1->L2 + added moc/hoa wutong-dawn-breath L2 (dawn-call-palm fire), clearing LINT-B22 & LINT-B10 P1.",
+    "dao_han_mac": "luyen_khi s1 tan_tu (warm-hearth-breath L2): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "dau_quang_lang": "luyen_khi s1 linh_thuc_su (marsh-reed-breath L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "dau_tam_thuy": "luyen_khi s2 the_tu (rain-cistern-breath L6): added root-compatible Tier-0 aux `ice-fish-boat-breath` L1 to unlock 2nd active damaging art.",
+    "dau_tieu_hoa": "luyen_khi s0 phap_tu (clay-mould-primer L1): added root-compatible Tier-0 aux `woven-cage-breath` L1 to unlock 2nd active damaging art.",
+    "dien_xuong_uong": "luyen_khi s1 phap_tu (grave-sweeping-chant L3): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "diep_lac_phuong": "luyen_khi s0 kiem_tu (red-bean-primer L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "dieu_duong_hac": "luyen_khi s1 linh_thuc_su (water-clock-breath L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "dieu_nhu_lan": "luyen_khi s2 linh_thuc_su (returning-swallow-breath L3): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "dinh_tieu_tung": "luyen_khi s0 the_tu: raised main cliff-hearth-breath L1->L2 to unlock 2nd art `whetstone-pass` (within realm/stage layer cap).",
+    "do_ne_huong": "luyen_khi s0 phap_tu (clay-mould-primer L1): added root-compatible Tier-0 aux `woven-cage-breath` L1 to unlock 2nd active damaging art.",
+    "doan_mai_cot": "luyen_khi s0 kiem_tu (cold-plum-sword-primer L2): added root-compatible Tier-0 aux `debt-ledger-blade` L1 to unlock 2nd active damaging art.",
+    "doan_thai_dau": "luyen_khi s1 linh_thuc_su (red-bean-primer L4): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "doan_thi_ngan": "luyen_khi s0 phap_tu: raised main dipper-handle-canon L1->L2 to unlock 2nd art `sheathed-edge` (within realm/stage layer cap).",
+    "doan_tieu_cam": "luyen_khi s1 phap_tu: raised main verdant-cycle-scripture L1->L2 to unlock 2nd art `rooted-form` (within realm/stage layer cap).",
+    "dong_duoc_huong": "luyen_khi s2 linh_thuc_su (marsh-reed-breath L5): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "dong_vu_thach": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, kim/tho root): raised main L1->L2 (bell-struck-palm) + aligned generic phi_kiem element kim->hoa to match bronze-forging fire passive, clearing LINT-B22 & LINT-B10 P1.",
+    "du_ho_van": "luyen_khi s1 the_tu (cold-plum-sword-primer L4): added root-compatible Tier-0 aux `debt-ledger-blade` L1 to unlock 2nd active damaging art.",
+    "duong_bat_oan": "luyen_khi s2 the_tu (broth-kettle-breath L4): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "duong_thang_nhi": "luyen_khi s0 dan_su (broth-kettle-breath L2): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "duong_tieu_kiem": "luyen_khi s0 kiem_tu (tracker-sword-primer L2): added root-compatible Tier-0 aux `debt-ledger-blade` L1 to unlock 2nd active damaging art.",
+    "ha_khac_thuy": "luyen_khi s1 phap_tu (water-clock-breath L2): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "ha_tri_han": "luyen_khi s1 linh_thuc_su (marsh-reed-breath L3): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "ha_vi_lang": "truc_co linh_thuc_su (marsh-reed-breath L5 stance-only): added moc/thuy rain-on-bamboo-breath L2 for damaging wood strike + ward.",
+    "hach_tung": "luyen_khi s2 kiem_tu: raised main asking-blade-canon L1->L2 to unlock 2nd art `the-blade-answers` (within realm/stage layer cap).",
+    "han_tieu_chuc": "luyen_khi s0 tran_su: raised main mulberry-ink-primer L2->L3 to unlock 2nd art `blotting-paper` (within realm/stage layer cap).",
+    "hau_thach_nhan": "luyen_khi s1 the_tu (cold-plum-sword-primer L3): added root-compatible Tier-0 aux `debt-ledger-blade` L1 to unlock 2nd active damaging art.",
+    "ho_bach_yen": "luyen_khi s1 phap_tu (ink-grinding-breath L3): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "ho_mac_nhi": "luyen_khi s1 phap_tu (ink-grinding-breath L3): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "ho_tu_nuong": "luyen_khi s1 phap_tu (bellows-and-hearth-breath L4): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "ho_yen_do": "luyen_khi s0 dan_su (red-bean-primer L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "hoan_truc_lung": "luyen_khi s2 the_tu (woven-cage-breath L5): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "hoang_lan_chi": "luyen_khi s2 linh_thuc_su (evening-ferry-breath L5): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "hong_lap_nhi": "luyen_khi s1 phap_tu (ice-fish-boat-breath L4): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "hua_niem_tung": "luyen_khi s1 phap_tu: raised main verdant-cycle-scripture L1->L2 to unlock 2nd art `rooted-form` (within realm/stage layer cap).",
+    "hua_tra_nuong": "luyen_khi s2 the_tu (bellows-and-hearth-breath L3): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "huong_nghien_thach": "luyen_khi s0 tran_su: raised main weighing-stone-primer L1->L2 to unlock 2nd art `sinking-weight` (within realm/stage layer cap).",
+    "kha_lam_dong": "luyen_khi s0 phap_tu: raised main listening-pine-primer L1->L2 to unlock 2nd art `pine-needle-rain` (within realm/stage layer cap).",
+    "kha_o_lan": "luyen_khi s0 the_tu: raised main nine-temper-scripture L1->L2 to unlock 2nd art `blood-quench-blade` (within realm/stage layer cap).",
+    "kha_than_sinh": "luyen_khi s0 kiem_tu: raised main nine-temper-scripture L1->L2 to unlock 2nd art `blood-quench-blade` (within realm/stage layer cap).",
+    "kha_tieu_dau": "luyen_khi s1 dan_su (red-bean-primer L3): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "khau_dai_ung": "luyen_khi s2 the_tu (yoke-and-axle-breath L5): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "khau_nhi_dam": "luyen_khi s1 the_tu (yoke-and-axle-breath L3): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "khich_tieu_chung": "luyen_khi s0 phap_tu (hollow-bell-canon L2): raised main to L3 (unlocks costly lamp-oil-lance) + added neutral cloud-mother-seal L1 (frozen-hour-seal curse/seal win-con), clearing LINT-B22 & both LINT-B10 P1 dead mods.",
+    "khuc_lao_dieu": "luyen_khi s2 phap_tu (evening-ferry-breath L5): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "khuc_que_diep": "luyen_khi s0 dan_su: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "khuc_tieu_thach": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, kim/tho root): raised main L1->L2 (bell-struck-palm) + aligned generic phi_kiem element kim->hoa to match bronze-forging fire passive, clearing LINT-B22 & LINT-B10 P1.",
+    "khuong_mach_mon": "luyen_khi s0 linh_thuc_su: raised main seed-and-soil-primer L1->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "khuyet_lac_vu": "luyen_khi s2 tran_su (mist-lock-array-canon L2, 0-offense + dead curse passive): added moc withered-branch-method L1 (blight-canker wood/curse win-con), clearing LINT-B22 & LINT-B10 P1.",
+    "kieu_liet_ca": "luyen_khi s2 kiem_tu: raised main night-glow-blood-sabre-canon L1->L2 to unlock 2nd art `pay-in-blood` (within realm/stage layer cap).",
+    "kim_tieu_sa": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, kim/tho root): raised main L1->L2 (bell-struck-palm) + aligned generic phi_kiem element kim->hoa to match bronze-forging fire passive, clearing LINT-B22 & LINT-B10 P1.",
+    "la_khoi_minh": "luyen_khi s0 dan_su (cinnabar-washing-primer L1): added kim/tho woven-cage-breath L1 (wire-snare-needle applies metal debuff), clearing LINT-B22 & LINT-B10 P1.",
+    "la_tieu_hanh": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, kim/tho/hoa root): raised main L1->L2 + added hoa scorch-fist-primer L1 (scorch-fist fire), clearing LINT-B22 & LINT-B10 P1.",
+    "la_to_lan": "luyen_khi s1 phap_tu (ice-fish-boat-breath L2): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "lai_tieu_than": "luyen_khi s0 dan_su: raised main snow-hearth-primer L1->L2 to unlock 2nd art `bank-the-coal` (within realm/stage layer cap).",
+    "lam_thanh_moc": "luyen_khi s0 phap_tu: raised main listening-pine-primer L1->L2 to unlock 2nd art `pine-needle-rain` (within realm/stage layer cap).",
+    "liem_an_loc": "luyen_khi s1 phap_tu (ink-grinding-breath L2): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "lien_thanh_de": "luyen_khi s0 tran_su (weighing-stone-primer L1): raised main L1->L2 (sinking-weight) + added kim/tho furrow-iron-breath L1 (turn-the-furrow metal), clearing LINT-B22 & LINT-B10 P1.",
+    "lien_vu_tinh": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, thuy/kim root): raised main L1->L2 + added hoa/thuy snow-hearth-primer L2 (bank-the-coal fire), clearing LINT-B22 & LINT-B10 P1.",
+    "lieu_tay_sa": "luyen_khi s1 phap_tu (brook-wash-breath L4): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "lieu_tieu_do": "luyen_khi s0 linh_thuc_su: raised main seed-and-soil-primer L1->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "lo_tieu_dien": "luyen_khi s0 the_tu: raised seed-and-soil-primer L1->L3 (furrow-palm) and replaced mountain-bone-body-art L1 (0 arts at L1 + dead force mod) with unbroken-flesh-canon L1 (marrow-tithe-strike), clearing LINT-B22 & LINT-B10 P1.",
+    "long_chuoc_sinh": "luyen_khi s2 the_tu: raised main burning-feather-body-canon L1->L2 to unlock 2nd art `stand-in-the-ash` (within realm/stage layer cap).",
+    "lu_hoi_lo": "truc_co kiem_tu (tracker-sword-primer L6): added kim cold-plum-sword-primer L2 for complementary quick metal sword art.",
+    "lu_ngan_xuyen": "luyen_khi s0 kiem_tu (rain-on-bronze-primer L1, kim/tho/hoa root): raised main L1->L2 + added hoa scorch-fist-primer L1 (scorch-fist fire), clearing LINT-B22 & LINT-B10 P1.",
+    "lu_thuy_dien": "luyen_khi s1 linh_thuc_su (marsh-reed-breath L4): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "luc_minh_sanh": "luyen_khi s0 phap_tu: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "luu_hoa_nha": "luyen_khi s0 dan_su: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "luu_tu_nuong": "luyen_khi s2 the_tu (hearth-ash-breath L6): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "ma_han_chu": "luyen_khi s1 phap_tu (ice-fish-boat-breath L3): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "ma_thao_nhi": "luyen_khi s0 linh_thuc_su (warm-hearth-breath L1): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "ma_tinh_but": "luyen_khi s2 phap_tu: raised main painted-dipper-canon L2->L3 to unlock 2nd art `handle-points` (within realm/stage layer cap).",
+    "mac_don_moc": "luyen_khi s2 the_tu (bark-and-timber-breath L3): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "mac_lam_y": "luyen_khi s2 linh_thuc_su (vat-stirring-breath L4): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "mac_than_nuong": "luyen_khi s0 tan_tu (hearth-ash-breath L2): added root-compatible Tier-0 aux `market-scale-breath` L1 to unlock 2nd active damaging art.",
+    "mac_tieu_trien": "luyen_khi s1 tran_su: raised main mulberry-ink-primer L2->L3 to unlock 2nd art `blotting-paper` (within realm/stage layer cap).",
+    "mach_tieu_dieu": "luyen_khi s0 phap_tu (ice-fish-boat-breath L2): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "mai_lo_tuyet": "Tier-B truc_co linh_thuc_su (\"mother of the flock\"): added Wood/Bird roosting-branch-canon L2 + herbalist lingzhi-pickers-song L2 to pair with marsh-reed-breath, Beast Den, Willow Dance, and Simmer-Lid Wood Ward (Craft 3.50->8.03, trap->high).",
+    "man_hac_chau": "luyen_khi s2 kiem_tu: raised main star-quench-canon L1->L2 to unlock 2nd art `ninth-blow` (within realm/stage layer cap).",
+    "man_xich_cau": "luyen_khi s1 kiem_tu: raised main night-glow-blood-sabre-canon L1->L2 to unlock 2nd art `pay-in-blood` (within realm/stage layer cap).",
+    "me_thanh_mach": "luyen_khi s1 dan_su (cinnabar-washing-primer L3): added kim/tho woven-cage-breath L1 (wire-snare-needle applies metal debuff), clearing LINT-B22 & LINT-B10 P1.",
+    "ngao_tuyet_nhi": "luyen_khi s0 the_tu: raised river-ice-groom-breath L1->L2 (cavalry-lance-charge) and replaced mountain-bone-body-art L1 (0 arts at L1 + dead force mod) with unbroken-flesh-canon L1, clearing LINT-B22 & LINT-B10 P1.",
+    "nghe_tieu_thao": "luyen_khi s0 phap_tu: raised main evening-dust-primer L1->L2 to unlock 2nd art `millstone-palm` (within realm/stage layer cap).",
+    "nghiem_bac_sinh": "luyen_khi s1 dan_su (touchstone-primer L3): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "nghiem_tuc_doan": "luyen_khi s0 dan_su: raised main shang-mountain-lingzhi-canon L1->L2 to unlock 2nd art `lingzhi-spores` (within realm/stage layer cap).",
+    "nghiem_tuyet_ngan": "luyen_khi s0 dan_su (touchstone-primer L1): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "ngo_le_thach": "luyen_khi s2 the_tu (furrow-iron-breath L3): added root-compatible Tier-0 aux `woven-cage-breath` L1 to unlock 2nd active damaging art.",
+    "ngu_hoa_lien": "luyen_khi s0 the_tu (bellows-and-hearth-breath L1): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "nguu_dai_huu": "luyen_khi s2 the_tu (hearth-ash-breath L6): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "nguu_thai_diep": "luyen_khi s2 the_tu (mulberry-row-breath L4): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "nguy_bach_thach": "luyen_khi s0 kiem_tu: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "nguy_ha_lo": "luyen_khi s1 linh_thuc_su (marsh-reed-breath L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "nguyen_man_diep": "luyen_khi s0 linh_thuc_su: raised main seed-and-soil-primer L1->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "nham_thanh_luu": "luyen_khi s1 phap_tu (ink-grinding-breath L2): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "nhan_thu_mac": "luyen_khi s2 phap_tu (grave-sweeping-chant L5): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "o_tieu_dan": "luyen_khi s0 linh_thuc_su (water-clock-breath L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "o_tieu_sao": "luyen_khi s0 linh_thuc_su: raised main hundred-call-breath L1->L2 to unlock 2nd art `still-on-the-branch` (within realm/stage layer cap).",
+    "on_bich_lien": "luyen_khi s0 phap_tu (touchstone-primer L1): added root-compatible Tier-0 aux `returning-wake-verse` L1 to unlock 2nd active damaging art.",
+    "on_tieu_kieu": "luyen_khi s0 dan_su (touchstone-primer L1): added root-compatible Tier-0 aux `returning-wake-verse` L1 to unlock 2nd active damaging art.",
+    "pham_thanh_lo": "luyen_khi s0 linh_thuc_su (marsh-reed-breath L1): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "phan_thinh_dao": "luyen_khi s0 kiem_tu: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "phan_tieu_ho": "luyen_khi s0 the_tu: raised main raft-and-root-primer L1->L2 to unlock 2nd art `log-on-the-current` (within realm/stage layer cap).",
+    "phi_dong_canh": "luyen_khi s2 the_tu (furrow-iron-breath L4): added root-compatible Tier-0 aux `woven-cage-breath` L1 to unlock 2nd active damaging art.",
+    "phi_tam_mai": "luyen_khi s0 kiem_tu (cold-plum-sword-primer L3): added root-compatible Tier-0 aux `debt-ledger-blade` L1 to unlock 2nd active damaging art.",
+    "phi_tieu_lam": "luyen_khi s1 dan_su (cinnabar-washing-primer L4): added kim/tho woven-cage-breath L1 (wire-snare-needle applies metal debuff), clearing LINT-B22 & LINT-B10 P1.",
+    "pho_ket_thang": "luyen_khi s2 tan_tu (vat-stirring-breath L5): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "phong_kinh_sa": "Tier-B truc_co tran_su (star-pacing-primer L5): added earth-debuff hearth-ash-breath L2 + metal furrow-iron-breath L2 (both root-usable via tho:40), clearing LINT-B22 AND both LINT-B10 P1 dead mods (tho debuff + kim attack_pct).",
+    "phu_hoa_sinh": "luyen_khi s2 the_tu (yoke-and-axle-breath L5): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "phu_vu_sinh": "luyen_khi s1 phap_tu (ink-grinding-breath L3): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "phung_co_am": "luyen_khi s2 phap_tu (grave-sweeping-chant L5): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "phung_que_chi": "luyen_khi s2 the_tu (hearth-simmer-breath L3): added root-compatible Tier-0 aux `scorch-fist-primer` L1 to unlock 2nd active damaging art.",
+    "phuong_diep_chu": "luyen_khi s1 phap_tu (ice-fish-boat-breath L2): added root-compatible Tier-0 aux `clear-frost-breath` L1 to unlock 2nd active damaging art.",
+    "quach_tieu_dao": "luyen_khi s0 phap_tu: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "quan_loc_nhi": "luyen_khi s0 linh_thuc_su (ink-grinding-breath L1): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "quan_tay_lan": "luyen_khi s0 dan_su (brook-wash-breath L2): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "quan_tay_ngoc": "luyen_khi s1 dan_su (brook-wash-breath L3): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "quan_thap_thu": "luyen_khi s2 dan_su (touchstone-primer L6): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "quy_to_nga": "luyen_khi s0 tan_tu (warm-hearth-breath L1): added root-compatible Tier-0 aux `evening-dust-primer` L1 to unlock 2nd active damaging art.",
+    "sa_bat_ngu": "luyen_khi s2 the_tu (stone-stove-breath L6): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "sai_tieu_dong": "luyen_khi s0 phap_tu: raised main listening-pine-primer L1->L2 to unlock 2nd art `pine-needle-rain` (within realm/stage layer cap).",
+    "sam_chuc_nuong": "luyen_khi s1 the_tu (bark-and-timber-breath L2): added root-compatible Tier-0 aux `furrow-iron-breath` L1 to unlock 2nd active damaging art.",
+    "sam_thanh_tung": "luyen_khi s1 the_tu: raised main pine-warden-staff-and-bow-canon L1->L2 to unlock 2nd art `wolf-ring` (within realm/stage layer cap).",
+    "sam_van_huong": "luyen_khi s2 dan_su (red-bean-primer L5): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "su_man_thanh": "luyen_khi s2 phap_tu (marsh-reed-breath L3): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "ta_quy_hac": "luyen_khi s2 phap_tu (returning-swallow-breath L5): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "ta_quy_hoc": "luyen_khi s0 phap_tu (returning-swallow-breath L2): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "ta_quy_nhan": "luyen_khi s0 phap_tu (returning-swallow-breath L2): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "ta_tri_thu": "truc_co phap_tu (returning-swallow-breath L5): added moc/thuy rain-on-bamboo-breath L2 for complementary wood strike + ward.",
+    "ta_tri_xuan": "Tier-B truc_co phap_tu (returning-swallow-breath L6): added moc/thuy rain-on-bamboo-breath L2 (shoot-after-rain + bend-not-break) pairing with Young Branch & Whirling Leaves wood notables and Returning Ink Pendant.",
+    "tan_tieu_uyen": "luyen_khi s1 phap_tu (evening-ferry-breath L2): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "tang_bach_thong": "Tier-B truc_co tan_tu (\"counter-keeper\", ban_tinh abacus + 9018 Ledger of Coin and Debt): added golden-valley-ledger-canon L2 (balance-the-books, abacus-coin-barrage, call-the-debt), Craft 3.50->7.28 (trap->high).",
+    "tang_mo_sinh": "luyen_khi s0 phap_tu (grave-sweeping-chant L2): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "tang_phan_ly": "luyen_khi s1 tan_tu (market-scale-breath L3): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "te_niem_quy": "luyen_khi s2 dan_su (red-bean-primer L6): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "thac_bat_lu": "luyen_khi s0 tran_su (weighing-stone-primer L1): raised main L1->L2 (sinking-weight) + added kim/tho furrow-iron-breath L1 (turn-the-furrow metal), clearing LINT-B22 & LINT-B10 P1.",
+    "thai_huyen_nhung": "luyen_khi s0 phap_tu (ink-grinding-breath L2): added root-compatible Tier-0 aux `mulberry-ink-primer` L1 to unlock 2nd active damaging art.",
+    "thai_truong_thanh": "luyen_khi s1 kiem_tu (tracker-sword-primer L4): added root-compatible Tier-0 aux `lingzhi-pickers-song` L1 to unlock 2nd active damaging art.",
+    "thai_van_xa": "truc_co tran_su (mist-lock-array-canon L4, 0-offense + dead curse passive): added moc withered-branch-method L1 (blight-canker wood/curse win-con) + rain-on-bamboo-breath L2, clearing LINT-B22 & LINT-B10 P1.",
+    "thanh_da_cuc": "luyen_khi s0 phap_tu: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "tho_ma_tu": "luyen_khi s0 tran_su: raised main mulberry-ink-primer L2->L3 to unlock 2nd art `blotting-paper` (within realm/stage layer cap).",
+    "thuong_dich_am": "luyen_khi s0 phap_tu (grave-sweeping-chant L2): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "tieu_hoac_huong": "luyen_khi s0 dan_su: raised main verdant-cycle-scripture L1->L2 to unlock 2nd art `rooted-form` (within realm/stage layer cap).",
+    "to_mieu_nhi": "luyen_khi s0 linh_thuc_su: raised main raft-and-root-primer L1->L2 to unlock 2nd art `log-on-the-current` (within realm/stage layer cap).",
+    "ton_du_tan": "luyen_khi s2 phap_tu (grave-sweeping-chant L5): added root-compatible Tier-0 aux `pine-wind-fingering` L1 to unlock 2nd active damaging art.",
+    "ton_ngan_hoa": "luyen_khi s1 linh_thuc_su: raised main seed-and-soil-primer L2->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "tran_tuoc_nhi": "luyen_khi s0 linh_thuc_su: raised main wutong-dawn-breath L1->L2 to unlock 2nd art `dawn-call-palm` (within realm/stage layer cap).",
+    "tri_kim_anh": "luyen_khi s0 linh_thuc_su: raised main verdant-cycle-scripture L1->L2 to unlock 2nd art `rooted-form` (within realm/stage layer cap).",
+    "truong_ham_chuoc": "luyen_khi s0 dan_su: raised main dew-gathering-breath L1->L2 to unlock 2nd art `leaf-drip` (within realm/stage layer cap).",
+    "truong_luyen_phong": "luyen_khi s2 the_tu (cold-plum-sword-primer L5): added root-compatible Tier-0 aux `debt-ledger-blade` L1 to unlock 2nd active damaging art.",
+    "tuong_tieu_quyen": "luyen_khi s0 phap_tu (touchstone-primer L1): added root-compatible Tier-0 aux `hearth-ash-breath` L1 to unlock 2nd active damaging art.",
+    "tuyen_thach_nha": "luyen_khi s0 tran_su: raised main nine-temper-scripture L1->L2 to unlock 2nd art `blood-quench-blade` (within realm/stage layer cap).",
+    "ung_ky_son": "luyen_khi s0 phap_tu: raised main listening-pine-primer L1->L2 to unlock 2nd art `pine-needle-rain` (within realm/stage layer cap).",
+    "uong_le_tra": "luyen_khi s0 phap_tu (red-bean-primer L2): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "uong_tieu_nguu": "luyen_khi s0 linh_thuc_su: raised main seed-and-soil-primer L1->L3 to unlock 2nd art `furrow-palm` (within realm/stage layer cap).",
+    "van_bich_thu": "luyen_khi s2 phap_tu (returning-swallow-breath L3): added root-compatible Tier-0 aux `rain-on-bamboo-breath` L1 to unlock 2nd active damaging art.",
+    "van_tieu_tang": "luyen_khi s0 tran_su: raised main mulberry-ink-primer L2->L3 to unlock 2nd art `blotting-paper` (within realm/stage layer cap).",
+    "vu_duong_quy": "luyen_khi s2 tran_su (star-pacing-primer L5): added tho hearth-ash-breath L1 (ash-sweep-palm applies earth debuff), clearing LINT-B22 & LINT-B10 P1.",
+    "vu_tinh_giai": "luyen_khi s0 tan_tu (weighing-stone-primer L1): raised main L1->L2 (sinking-weight) + added kim/tho furrow-iron-breath L1 (turn-the-furrow metal), clearing LINT-B22 & LINT-B10 P1.",
+    "yen_luu_huy": "luyen_khi s0 phap_tu (touchstone-primer L3): added root-compatible Tier-0 aux `woven-cage-breath` L1 to unlock 2nd active damaging art."
+  }
+}

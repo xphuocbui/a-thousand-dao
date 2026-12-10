@@ -1,0 +1,3241 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2c-d10-d12-sect-sets",
+  "author": "sect-sets-author",
+  "notes": "Sprint 2C Pack D10-D12: 7 distinct 2-piece Artifact Sets (14 named items, 9 live C++ combat_effects, 31 non-Heroine cast attachments) covering sole generic Nguyên Anh Elder la_trung_tin, Thiên Xu / Lạc Hà / Thính Vũ / Phượng Minh / Minh Loan de-cloning sets, and bach_vong_ngon's Hidden-String Zither non-resetting cadence set.",
+  "items_sets": [
+    {
+      "id": "s2c-set-iron-verdict",
+      "name": "Iron-Verdict Regalia (Thiết Phán Nghi)",
+      "pieces": [
+        "s2c-d10-iron-verdict-seal",
+        "s2c-d10-iron-verdict-touchstone"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "defense_pct",
+              "value": 8,
+              "scope": []
+            },
+            {
+              "key": "attack_pct",
+              "value": 10,
+              "scope": [
+                "seal"
+              ]
+            }
+          ],
+          "effect": "Iron-Verdict Assay (Thiết Phán Định Cân)"
+        }
+      ],
+      "story": "Forged from Ngọc Hành Hall's standard counterweight bronze and La Trọng Tín's own black assay touchstone. Neither piece allows a shaved measure or a lucky strike: every seal falls with the exact weight written in the ledger."
+    },
+    {
+      "id": "s2c-set-thien-xu-star-plumb",
+      "name": "Thiên Xu Star-Plumb Regalia (Thiên Xu Tinh Chùy Nghi)",
+      "pieces": [
+        "s2c-d10-star-plumb-line",
+        "s2c-d10-star-plumb-jade"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "defense_pct",
+              "value": 6,
+              "scope": []
+            },
+            {
+              "key": "attack_pct",
+              "value": 8,
+              "scope": [
+                "kim"
+              ]
+            }
+          ],
+          "effect": "Plumb-Line Alignment (Tinh Chùy Chuẩn Trục)"
+        }
+      ],
+      "story": "Issued to Thiên Xu Tông's ridge wardens and treaty keepers who align boundary arrays under the Northern Dipper. Sighted along the bronze plumb-bob, every seal and formation locks onto a true meridian axis."
+    },
+    {
+      "id": "s2c-set-lac-ha-ferry-current",
+      "name": "Lạc Hà Ferry-Current Rig (Lạc Hà Độ Lưu Trang)",
+      "pieces": [
+        "s2c-d11-ferry-current-pole",
+        "s2c-d11-ferry-current-cloak"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "evade_pct",
+              "value": 5,
+              "scope": []
+            },
+            {
+              "key": "attack_pct",
+              "value": 8,
+              "scope": [
+                "thuy"
+              ]
+            }
+          ],
+          "effect": "Pole Against the Tide (Nghịch Triều Chống Sào)"
+        }
+      ],
+      "story": "Ironwood river-pole and tung-oiled dusk raincoat worn by Lạc Hà Tông's channel wardens and ferrymen. Built to lean into crosswinds and slip past shoal eddies without losing a single stroke of headway."
+    },
+    {
+      "id": "s2c-set-thinh-vu-rain-screen",
+      "name": "Thính Vũ Rain-Screen Panoply (Thính Vũ Vũ Màn Trang)",
+      "pieces": [
+        "s2c-d11-rain-screen-blade",
+        "s2c-d11-rain-screen-pendant"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "attack_pct",
+              "value": 8,
+              "scope": [
+                "sword"
+              ]
+            },
+            {
+              "key": "art_speed_pct",
+              "value": 6,
+              "scope": []
+            }
+          ],
+          "effect": "Curtain of Conductive Rain (Dẫn Lôi Vũ Màn)"
+        }
+      ],
+      "story": "Tempered under the dripping eaves of Thính Vũ Lâu for swordsmen who carry rain-steel without a natural Thunder root. Wet steel draws static out of the mist and turns every rain-veil cut into a crackling arc."
+    },
+    {
+      "id": "s2c-set-phuong-minh-sulphur-plume",
+      "name": "Phượng Minh Sulphur-Plume Regalia (Phượng Minh Lưu Vũ Nghi)",
+      "pieces": [
+        "s2c-d12-sulphur-plume-fan",
+        "s2c-d12-sulphur-plume-mantle"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "attack_pct",
+              "value": 8,
+              "scope": [
+                "hoa"
+              ]
+            },
+            {
+              "key": "stack_effect_pct",
+              "value": 12,
+              "scope": [
+                "hoa",
+                "debuff"
+              ]
+            }
+          ],
+          "effect": "Fan the Sulphur Vent (Phiến Cổ Lưu Yên)"
+        }
+      ],
+      "story": "Feather-ribbed folding fan and brimstone-dyed coat cured over Phượng Minh's fumarole vents. One sweep of the ribs feeds smouldering ash into a roaring vent-flare that refuses to die down."
+    },
+    {
+      "id": "s2c-set-minh-loan-jade-reed",
+      "name": "Minh Loan Jade-Reed Ensemble (Minh Loan Ngọc Sanh Bộ)",
+      "pieces": [
+        "s2c-d12-jade-reed-chime",
+        "s2c-d12-jade-reed-robe"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "art_speed_pct",
+              "value": 6,
+              "scope": [
+                "song"
+              ]
+            },
+            {
+              "key": "evade_pct",
+              "value": 5,
+              "scope": []
+            }
+          ],
+          "effect": "Breeze Through the Jade Reeds (Ngọc Sanh Độ Phong)"
+        }
+      ],
+      "story": "Coastal chime-bell and wind-tuned silk robe from Minh Loan Các's Bell Wharf. Each sung measure rides the sea breeze, disarming hostile intent with a lilting charm while the wearer drifts out of reach."
+    },
+    {
+      "id": "s2c-set-hidden-string-zither",
+      "name": "Hidden-String Zither Set (Tàng Huyền Cổ Cầm Bộ)",
+      "pieces": [
+        "s2c-d12-hidden-string-pick",
+        "s2c-d12-hidden-string-bell"
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "modifiers": [
+            {
+              "key": "attack_pct",
+              "value": 10,
+              "scope": [
+                "song"
+              ]
+            },
+            {
+              "key": "than_thuc_pct",
+              "value": 6,
+              "scope": []
+            }
+          ],
+          "effect": "Unbroken Silk Cadence (Tàng Huyền Bất Đoạn)"
+        }
+      ],
+      "story": "A sleeve-hidden silk plectrum ring and a felt-damped bronze eaves-bell tuned by Bách Vong Ngôn to accompany his forbidden zither. Even when stray airs interrupt a Shao movement, the under-strings hold the bar unbroken."
+    }
+  ],
+  "items_named": [
+    {
+      "id": "s2c-d10-iron-verdict-seal",
+      "name": "Iron-Verdict Assay Seal (Thiết Phán Thí Ấn)",
+      "base": "an",
+      "grade": 4,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "tho"
+          ]
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "pierce_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unshaved Weight"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "la_trung_tin",
+      "unique": true
+    },
+    {
+      "id": "s2c-d10-iron-verdict-touchstone",
+      "name": "Assay Elder's Black Touchstone (Thí Kim Hắc Thạch Bội)",
+      "base": "ngoc_boi",
+      "grade": 4,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 15,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc"
+      ],
+      "holder": "la_trung_tin",
+      "unique": true
+    },
+    {
+      "id": "s2c-d10-star-plumb-line",
+      "name": "Dipper Star-Plumb Seal (Bắc Đẩu Tinh Chùy Ấn)",
+      "base": "an",
+      "grade": 3,
+      "element": "kim",
+      "family": "metal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "sun-stele-verdict",
+          "name": "Radiant Sun-Stele Verdict (Nhật Bi Minh Ấn)",
+          "rule": "Casts a gilded sunlight decree off a boundary stele (Light/Metal/Seal damage), leaving the foe Exposed for 4 s and raising 1 Earth buff stack (6 s) on hit."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d10-star-plumb-jade",
+      "name": "Plumb-Axis Meridian Pendant (Chuẩn Trục Kinh Lạc Bội)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "tho",
+      "family": "earth",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "quick-flaw-strike",
+          "name": "Quick Flaw-Strike (Tật Sát Phá Trán)",
+          "rule": "A rapid probing thrust (2.0 s cooldown, Metal/Physical damage) meant to catch short opening windows. Against a foe suffering Sundered, Slowed Time, or Bound, deals 40% more damage and pierces +120 resistance."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-ferry-current-pole",
+      "name": "Ferry-Current Ironwood Pole (Độ Lưu Thiết Mộc Sào)",
+      "base": "sao_do",
+      "grade": 2,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "artifact"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "escape_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "ferry-anchor-strike",
+          "name": "Ferry-Anchor Strike (Đò Vãn Trầm Sào)",
+          "rule": "Drives an iron-shod ferry pole downward (Water/Physical damage), gaining 1 Water buff stack (6 s) and knocking the foe Off Guard for 3 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-ferry-current-cloak",
+      "name": "Tide-Slip Oiled Raincoat (Triều Hoạt Du Y)",
+      "base": "dao_bao",
+      "grade": 2,
+      "element": "thuy",
+      "family": "water",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "quick"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "white-sail-sweep",
+          "name": "White-Sail Sweep (Bạch Phàm Lược Lãng)",
+          "rule": "Sweeps a river-wind wake (Water/Wind damage), banking 2 Water buff stacks (6 s) and granting +10 evade rating for 3 s."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-rain-screen-blade",
+      "name": "Rain-Screen Eaves Blade (Vũ Màn Thiềm Kiếm)",
+      "base": "phi_kiem",
+      "grade": 3,
+      "element": "kim",
+      "family": "sword",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "sword"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "rain-veil-sword-cut",
+          "name": "Rain-Veil Sword Cut (Vũ Màn Kiếm Trảm)",
+          "rule": "A crisp Metal-Rain sword cut with no Thunder-root requirement (2 Metal debuffs for 8 s). Strikes through wet mist to leave 1 Water debuff (6 s); when the foe already carries a Metal or Thunder debuff, arcs a 0.45 c Lightning lash."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d11-rain-screen-pendant",
+      "name": "Eaves-Drop Resonance Jade (Thiềm Tích Hưởng Ngọc)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "kim",
+      "family": "thunder",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "meltwater-ice-sword",
+          "name": "Meltwater Ice-Sword (Băng Huyệt Dung Kiếm)",
+          "rule": "Carves a meltwater blade stroke (Ice/Water/Sword damage) laying 2 Ice debuff stacks (6 s). When the foe holds 4 or more Ice debuff stacks, adds a bonus 0.45 c Water strike."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-sulphur-plume-fan",
+      "name": "Sulphur-Plume Folding Fan (Lưu Hoàng Vũ Phiến)",
+      "base": "phien",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "hoa"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 18,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "hoa"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "ash-feather-gale",
+          "name": "Ash-Feather Gale (Tro Vũ Cuồng Phong)",
+          "rule": "Counts as an Ashen Phoenix Canon art. A Fire gale that lays 3 Burn stacks for 6 s. Every Burn tick you deal blows a Cinder into the fan (twice a pulse at most). With 4 Cinders, and either 40 % of your health gone or another Ashen Phoenix art fired in the last 3 s, the fan unleashes the Ash-Feather Gale: four times as hard, spending the Cinders."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-sulphur-plume-mantle",
+      "name": "Brimstone-Hem Feather Coat (Lưu Duyên Vũ Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 20,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "blazing-heaven-cut",
+          "name": "Blazing Heaven Cut (Phần Thiên Kiếm Trảm)",
+          "rule": "Draws a wind-fanned crimson arc (Fire/Sword damage) and lays 2 Fire debuff stacks for 6 s. Against a foe carrying 4 or more Fire debuff stacks, flares for 35% more damage and lays 3 Fire debuff stacks instead."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-jade-reed-chime",
+      "name": "Jade-Reed Coastal Bell (Ngọc Sanh Hải Linh)",
+      "base": "chuong_rong",
+      "grade": 2,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        {
+          "id": "aloud-verse-chime",
+          "name": "Aloud-Verse Chime (Tụng Thanh Linh)",
+          "rule": "A quick chanted bell syllable (1.8 s cooldown) that strikes the foe's spirit directly (1.8% soul damage) and lays 1 Slackened Soul stack for 4 s, keeping Read Aloud cadences alive even under meridian penalties."
+        }
+      ],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-jade-reed-robe",
+      "name": "Breeze-Tuned Reed Silk Robe (Phong Luật Sanh Y)",
+      "base": "dao_bao",
+      "grade": 2,
+      "element": "kim",
+      "family": "wind",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "craft",
+        "event"
+      ]
+    },
+    {
+      "id": "s2c-d12-hidden-string-pick",
+      "name": "Sleeved Silk-String Plectrum Ring (Tụ Trung Tàng Huyền Giới)",
+      "base": "nhan",
+      "grade": 3,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unbroken String-Pick"
+      ],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "quest"
+      ]
+    },
+    {
+      "id": "s2c-d12-hidden-string-bell",
+      "name": "Muted Eaves-Bell Pendant (Ám Hưởng Thiềm Linh Bội)",
+      "base": "ngoc_boi",
+      "grade": 3,
+      "element": "kim",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "wards": [],
+      "reserve_arts": [],
+      "sources": [
+        "npc",
+        "quest"
+      ]
+    }
+  ],
+  "combat_library_items": {
+    "s2c-d10-iron-verdict-seal": {
+      "name": "Iron-Verdict Assay Seal (Thiết Phán Thí Ấn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "tho"
+          ]
+        },
+        {
+          "key": "block_rating",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "pierce_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unshaved Weight"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-iron-verdict-touchstone": {
+      "name": "Assay Elder's Black Touchstone (Thí Kim Hắc Thạch Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 16,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 15,
+          "scope": [
+            "tho",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-star-plumb-line": {
+      "name": "Dipper Star-Plumb Seal (Bắc Đẩu Tinh Chùy Ấn)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "seal"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "sun-stele-verdict"
+      ],
+      "art_tags": [
+        [
+          "light",
+          "quang",
+          "metal",
+          "seal",
+          "formation"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d10-star-plumb-jade": {
+      "name": "Plumb-Axis Meridian Pendant (Chuẩn Trục Kinh Lạc Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "quick-flaw-strike"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "quick",
+          "pierce"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-ferry-current-pole": {
+      "name": "Ferry-Current Ironwood Pole (Độ Lưu Thiết Mộc Sào)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "thuy"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "artifact"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "escape_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "ferry-anchor-strike"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wood",
+          "pole",
+          "artifact",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-ferry-current-cloak": {
+      "name": "Tide-Slip Oiled Raincoat (Triều Hoạt Du Y)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "quick"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "white-sail-sweep"
+      ],
+      "art_tags": [
+        [
+          "water",
+          "wind",
+          "movement",
+          "quick"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-rain-screen-blade": {
+      "name": "Rain-Screen Eaves Blade (Vũ Màn Thiềm Kiếm)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "kim"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": [
+            "sword"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "rain-veil-sword-cut"
+      ],
+      "art_tags": [
+        [
+          "metal",
+          "sword",
+          "rain",
+          "water",
+          "lightning"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d11-rain-screen-pendant": {
+      "name": "Eaves-Drop Resonance Jade (Thiềm Tích Hưởng Ngọc)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 18,
+          "scope": [
+            "kim",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "meltwater-ice-sword"
+      ],
+      "art_tags": [
+        [
+          "ice",
+          "cold",
+          "water",
+          "sword"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-sulphur-plume-fan": {
+      "name": "Sulphur-Plume Folding Fan (Lưu Hoàng Vũ Phiến)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "hoa"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 18,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 6,
+          "scope": [
+            "hoa"
+          ]
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "ash-feather-gale"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "artifact",
+          "fan"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-sulphur-plume-mantle": {
+      "name": "Brimstone-Hem Feather Coat (Lưu Duyên Vũ Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 20,
+          "scope": [
+            "hoa",
+            "debuff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "blazing-heaven-cut"
+      ],
+      "art_tags": [
+        [
+          "fire",
+          "wind",
+          "sword",
+          "heavy"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-jade-reed-chime": {
+      "name": "Jade-Reed Coastal Bell (Ngọc Sanh Hải Linh)",
+      "role": "weapon",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [
+        "aloud-verse-chime"
+      ],
+      "art_tags": [
+        [
+          "soul",
+          "bell",
+          "song",
+          "quick"
+        ]
+      ],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-jade-reed-robe": {
+      "name": "Breeze-Tuned Reed Silk Robe (Phong Luật Sanh Y)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-hidden-string-pick": {
+      "name": "Sleeved Silk-String Plectrum Ring (Tụ Trung Tàng Huyền Giới)",
+      "role": "ring",
+      "modifiers": [
+        {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "song"
+          ]
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 12,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Unbroken String-Pick"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    },
+    "s2c-d12-hidden-string-bell": {
+      "name": "Muted Eaves-Bell Pendant (Ám Hưởng Thiềm Linh Bội)",
+      "role": "necklace",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "soul_res_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [],
+      "arts": [],
+      "art_tags": [],
+      "wards": [],
+      "reserve_arts": []
+    }
+  },
+  "combat_effects": {
+    "Unshaved Weight": {
+      "rule": "Iron-Verdict Assay Seal: whenever you land a Seal or Earth art hit (cooldown 2.5 s), stamp the foe with Exposed for 4 s and 2 Earth debuff stacks for 6 s, and gain +12 % more Force and Earth damage for 3.5 s.",
+      "source": "sprint2c-sect-sets",
+      "records": [
+        {
+          "id": "eff:Unshaved Weight:seal",
+          "on": "hit_landed",
+          "filter": {
+            "tags": [
+              "seal"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "stacks": 1,
+                "dur": 4.0,
+                "side": "foe"
+              }
+            },
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 2,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "dtype": "force",
+                "for": 3.5
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "element": "earth",
+                "for": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unshaved Weight:earth",
+          "on": "hit_landed",
+          "filter": {
+            "element": "earth",
+            "not_tags": [
+              "seal",
+              "trigger"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "stacks": 1,
+                "dur": 4.0,
+                "side": "foe"
+              }
+            },
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 2,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "dtype": "force",
+                "for": 3.5
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.12,
+                "element": "earth",
+                "for": 3.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Iron-Verdict Assay": {
+      "rule": "Iron-Verdict Regalia, full set (2 pieces): your Seal, Earth, and Force hits deal +14 % more damage and you gain +12 damage dampening taken. Whenever a non-trigger hit lands (cooldown 2.5 s), it weighs the blow with a 0.55 c Force verdict strike, adds 3 % max health as body shield, and grants 1 Earth buff stack for 6 s.",
+      "source": "sprint2c-sect-sets",
+      "records": [
+        {
+          "id": "eff:Iron-Verdict Assay:seal_more",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.14,
+                "tags": [
+                  "seal"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Iron-Verdict Assay:earth_more",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.14,
+                "element": "earth",
+                "not_tags": [
+                  "seal"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Iron-Verdict Assay:force_more",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.14,
+                "dtype": "force",
+                "not_tags": [
+                  "seal"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Iron-Verdict Assay:dampen",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Iron-Verdict Assay:weigh",
+          "on": "hit_landed",
+          "filter": {
+            "not_tags": [
+              "trigger"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.55,
+                "dtype": "force"
+              }
+            },
+            {
+              "shield": {
+                "body": 0.03
+              }
+            },
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Plumb-Line Alignment": {
+      "rule": "Thiên Xu Star-Plumb Regalia, full set (2 pieces): whenever you fire a Formation or Seal art (cooldown 3 s), gain 1 Metal buff stack for 6 s, 3.5 % max health as body shield, and shorten your longest art cooldown by 0.6 s. Whenever a Metal hit lands (cooldown 3 s), lay 1 Metal debuff stack for 6 s and drop a 0.40 c Force plumb strike.",
+      "source": "sprint2c-sect-sets",
+      "records": [
+        {
+          "id": "eff:Plumb-Line Alignment:formation",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "formation"
+            ]
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            },
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "timer": {
+                "side": "own",
+                "which": "longest",
+                "by": -0.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Plumb-Line Alignment:seal",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "seal"
+            ],
+            "not_tags": [
+              "formation"
+            ]
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "n": 1,
+                "for": 6.0,
+                "side": "own"
+              }
+            },
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "timer": {
+                "side": "own",
+                "which": "longest",
+                "by": -0.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Plumb-Line Alignment:metal_drop",
+          "on": "hit_landed",
+          "filter": {
+            "element": "metal",
+            "not_tags": [
+              "trigger"
+            ]
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "free_hit": {
+                "c": 0.4,
+                "dtype": "force"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Pole Against the Tide": {
+      "rule": "Lạc Hà Ferry-Current Rig, full set (2 pieces): whenever you fire a Water or Wind art (cooldown 2.5 s), gain 1 Water buff and 1 Wind buff for 5 s and restore 2.5 % linh lực; if the foe already carries a Water debuff, surge a 0.45 c Cold tide hit. Whenever you evade a blow (cooldown 2 s), gain 3.5 % max health as body shield, shorten all art cooldowns by 0.4 s, and apply 1 Water debuff for 6 s.",
+      "source": "sprint2c-sect-sets",
+      "records": [
+        {
+          "id": "eff:Pole Against the Tide:cast",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "water"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 5.0,
+                "side": "own"
+              }
+            },
+            {
+              "stacks": {
+                "el": "wind",
+                "n": 1,
+                "for": 5.0,
+                "side": "own"
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.025
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Pole Against the Tide:surge",
+          "on": "hit_landed",
+          "filter": {
+            "tags": [
+              "water"
+            ],
+            "not_tags": [
+              "trigger"
+            ]
+          },
+          "if": [
+            {
+              "read": "foe.debuff.water",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "cold"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Pole Against the Tide:evade",
+          "on": "evaded",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "timer": {
+                "side": "own",
+                "which": "all",
+                "by": -0.4
+              }
+            },
+            {
+              "stacks": {
+                "el": "water",
+                "n": 1,
+                "for": 6.0,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Curtain of Conductive Rain": {
+      "rule": "Thính Vũ Rain-Screen Panoply, full set (2 pieces): whenever you cast Rain-Veil Sword Cut, gain 3.5 % max health as body shield, +12 % art speed, and +15 % more Sword damage for 3.5 s. Whenever a Sword hit lands on a foe carrying a Water or Metal debuff (cooldown 2.5 s), discharge a 0.48 c Lightning arc and restore 2 % linh lực.",
+      "source": "sprint2c-sect-sets",
+      "records": [
+        {
+          "id": "eff:Curtain of Conductive Rain:veil_cast",
+          "on": "art_fired",
+          "filter": {
+            "art_id": "rain-veil-sword-cut"
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.5
+              }
+            },
+            {
+              "mod": {
+                "dmg_more": 0.15,
+                "tags": [
+                  "sword"
+                ],
+                "for": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Curtain of Conductive Rain:arc",
+          "on": "hit_landed",
+          "filter": {
+            "tags": [
+              "sword"
+            ],
+            "not_tags": [
+              "trigger"
+            ]
+          },
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.debuff.water",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.debuff.metal",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.48,
+                "dtype": "lightning"
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.02
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Fan the Sulphur Vent": {
+      "rule": "Phượng Minh Sulphur-Plume Regalia, full set (2 pieces): whenever you fire a Fan art (cooldown 2.5 s), fan 2 Fire debuff stacks onto the foe for 6 s and gain +12 % art speed for 3 s. Whenever a Fire hit lands on a foe carrying at least 3 Fire debuff stacks (cooldown 2.5 s), flare a 0.50 c Fire vent blast and restore 2.5 % linh lực.",
+      "source": "sprint2c-sect-sets",
+      "records": [
+        {
+          "id": "eff:Fan the Sulphur Vent:fan_cast",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "fan"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 2,
+                "for": 6.0,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Fan the Sulphur Vent:flare",
+          "on": "hit_landed",
+          "filter": {
+            "element": "fire",
+            "not_tags": [
+              "trigger"
+            ]
+          },
+          "if": [
+            {
+              "read": "foe.debuff.fire",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.5,
+                "dtype": "fire"
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.025
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Breeze Through the Jade Reeds": {
+      "rule": "Minh Loan Jade-Reed Ensemble, full set (2 pieces): whenever you fire a Song art (cooldown 2.5 s), gain 1 Wind buff stack for 5 s and +6 % evade for 3 s, add 1 Resonance on the foe, inflict Charmed for 2.5 s, and send a 0.38 c Soul breeze strike. Whenever you evade a blow (cooldown 2.5 s), restore 3 % linh lực and gain 3 % max health as body shield.",
+      "source": "sprint2c-sect-sets",
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40,
+          "growing": true
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Breeze Through the Jade Reeds:song",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "song"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wind",
+                "n": 1,
+                "for": 5.0,
+                "side": "own"
+              }
+            },
+            {
+              "mod": {
+                "evade": 6,
+                "for": 3.0
+              }
+            },
+            {
+              "counter": {
+                "id": "resonance",
+                "side": "foe",
+                "add": 1
+              }
+            },
+            {
+              "status": {
+                "id": "charmed",
+                "stacks": 1,
+                "dur": 2.5,
+                "side": "foe"
+              }
+            },
+            {
+              "free_hit": {
+                "c": 0.38,
+                "dtype": "soul"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Breeze Through the Jade Reeds:evade",
+          "on": "evaded",
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.03
+              }
+            },
+            {
+              "shield": {
+                "body": 0.03
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Unbroken String-Pick": {
+      "rule": "Sleeved Silk-String Plectrum Ring: whenever you fire a Song or Bell art (cooldown 2 s), pluck a hidden 0.42 c Soul chord, lay 2 Resonance on the foe, and restore 2.5 % linh lực.",
+      "source": "sprint2c-sect-sets",
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40,
+          "growing": true
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Unbroken String-Pick:song",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "song"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.42,
+                "dtype": "soul"
+              }
+            },
+            {
+              "counter": {
+                "id": "resonance",
+                "side": "foe",
+                "add": 2
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.025
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken String-Pick:bell",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "bell"
+            ],
+            "not_tags": [
+              "song"
+            ]
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.42,
+                "dtype": "soul"
+              }
+            },
+            {
+              "counter": {
+                "id": "resonance",
+                "side": "foe",
+                "add": 2
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.025
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Unbroken Silk Cadence": {
+      "rule": "Hidden-String Zither Set, full set (2 pieces): firing Song or Bell arts (cooldown 1.5 s) advances an unbroken Cadence counter up to 7 that cross-art casts never reset, granting +12 % art speed for 3.5 s and 3.5 % max health as body shield; each Cadence count grants +4 % more Song and Soul damage (up to +28 %). If Remnant Score movement is ever reset to 0 while Cadence >= 2, the hidden under-strings catch the bar, restoring movement to 2 and recovering 3 % linh lực.",
+      "source": "sprint2c-sect-sets",
+      "counters": [
+        {
+          "id": "cadence_measure",
+          "cap": 7
+        },
+        {
+          "id": "remnant_movement"
+        },
+        {
+          "id": "resonance",
+          "cap": 40,
+          "growing": true
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Unbroken Silk Cadence:song",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "song"
+            ]
+          },
+          "limit": {
+            "cooldown": 1.5
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "cadence_measure",
+                "add": 1
+              }
+            },
+            {
+              "mod": {
+                "art_speed": 12,
+                "for": 3.5
+              }
+            },
+            {
+              "shield": {
+                "body": 0.035
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken Silk Cadence:bell",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "bell"
+            ],
+            "not_tags": [
+              "song"
+            ]
+          },
+          "limit": {
+            "cooldown": 1.5
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "cadence_measure",
+                "add": 1
+              }
+            },
+            {
+              "counter": {
+                "id": "resonance",
+                "side": "foe",
+                "add": 1
+              }
+            },
+            {
+              "shield": {
+                "body": 0.035
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken Silk Cadence:catch_reset",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "song"
+            ]
+          },
+          "if": [
+            {
+              "read": "own.counter.cadence_measure",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "read": "own.counter.remnant_movement",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "remnant_movement",
+                "set": 2
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.03
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken Silk Cadence:song_scale",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.cadence_measure",
+            "per": 1,
+            "cap": 7
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.04,
+                "tags": [
+                  "song"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unbroken Silk Cadence:soul_scale",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.cadence_measure",
+            "per": 1,
+            "cap": 7
+          },
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.04,
+                "dtype": "soul",
+                "not_tags": [
+                  "song"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "l10n": {
+    "en": {
+      "items_sets": {
+        "s2c-set-iron-verdict": {
+          "name": "Iron-Verdict Regalia",
+          "story": "Forged from Ngọc Hành Hall's standard counterweight bronze and La Trọng Tín's own black assay touchstone. Neither piece allows a shaved measure or a lucky strike: every seal falls with the exact weight written in the ledger."
+        },
+        "s2c-set-thien-xu-star-plumb": {
+          "name": "Thiên Xu Star-Plumb Regalia",
+          "story": "Issued to Thiên Xu Tông's ridge wardens and treaty keepers who align boundary arrays under the Northern Dipper. Sighted along the bronze plumb-bob, every seal and formation locks onto a true meridian axis."
+        },
+        "s2c-set-lac-ha-ferry-current": {
+          "name": "Lạc Hà Ferry-Current Rig",
+          "story": "Ironwood river-pole and tung-oiled dusk raincoat worn by Lạc Hà Tông's channel wardens and ferrymen. Built to lean into crosswinds and slip past shoal eddies without losing a single stroke of headway."
+        },
+        "s2c-set-thinh-vu-rain-screen": {
+          "name": "Thính Vũ Rain-Screen Panoply",
+          "story": "Tempered under the dripping eaves of Thính Vũ Lâu for swordsmen who carry rain-steel without a natural Thunder root. Wet steel draws static out of the mist and turns every rain-veil cut into a crackling arc."
+        },
+        "s2c-set-phuong-minh-sulphur-plume": {
+          "name": "Phượng Minh Sulphur-Plume Regalia",
+          "story": "Feather-ribbed folding fan and brimstone-dyed coat cured over Phượng Minh's fumarole vents. One sweep of the ribs feeds smouldering ash into a roaring vent-flare that refuses to die down."
+        },
+        "s2c-set-minh-loan-jade-reed": {
+          "name": "Minh Loan Jade-Reed Ensemble",
+          "story": "Coastal chime-bell and wind-tuned silk robe from Minh Loan Các's Bell Wharf. Each sung measure rides the sea breeze, disarming hostile intent with a lilting charm while the wearer drifts out of reach."
+        },
+        "s2c-set-hidden-string-zither": {
+          "name": "Hidden-String Zither Set",
+          "story": "A sleeve-hidden silk plectrum ring and a felt-damped bronze eaves-bell tuned by Bách Vong Ngôn to accompany his forbidden zither. Even when stray airs interrupt a Shao movement, the under-strings hold the bar unbroken."
+        }
+      },
+      "items_named": {
+        "s2c-d10-iron-verdict-seal": {
+          "name": "Iron-Verdict Assay Seal (Thiết Phán Thí Ấn)",
+          "lore": "Cast from Ngọc Hành Hall's master counterweight bronze, this heavy square seal carries La Trọng Tín's assay stamp so every blow lands with honest, unshaved force."
+        },
+        "s2c-d10-iron-verdict-touchstone": {
+          "name": "Assay Elder's Black Touchstone (Thí Kim Hắc Thạch Bội)",
+          "lore": "A palm-worn Lydian stone streaked with silver test-marks that La Trọng Tín taps whenever merchants quote a price, steadying his stance like bedrock under the scales."
+        },
+        "s2c-d10-star-plumb-line": {
+          "name": "Dipper Star-Plumb Seal (Bắc Đẩu Tinh Chùy Ấn)",
+          "lore": "Suspended from a braided steel cord, this plumb-weighted bronze seal lets Thiên Xu wardens drop a bright boundary verdict straight down the Northern Dipper axis."
+        },
+        "s2c-d10-star-plumb-jade": {
+          "name": "Plumb-Axis Meridian Pendant (Chuẩn Trục Kinh Lạc Bội)",
+          "lore": "Etched with seven fine sighting notches in pale ridge jade, this pendant keeps a formation-keeper's breathing steady and stretches every Metal seal across a long vigil."
+        },
+        "s2c-d11-ferry-current-pole": {
+          "name": "Ferry-Current Ironwood Pole (Độ Lưu Thiết Mộc Sào)",
+          "lore": "Seasoned in Lạc Hà's silt shoals and shod with a ringed river-iron ferrule, this long pole plants firmly against swift eddies before snapping back with the current."
+        },
+        "s2c-d11-ferry-current-cloak": {
+          "name": "Tide-Slip Oiled Raincoat (Triều Hoạt Du Y)",
+          "lore": "Double-glazed in cold-pressed tung oil by ferry-wharf tailors, this light Dusk-River coat sheds spray and glances blades aside as the wearer sweeps clear on the wind."
+        },
+        "s2c-d11-rain-screen-blade": {
+          "name": "Rain-Screen Eaves Blade (Vũ Màn Thiềm Kiếm)",
+          "lore": "Quenched in rainwater caught off Thính Vũ Lâu's bronze eaves, this slender blade channels mist-borne static so even cultivators without a Thunder root can cleave through storm-veil."
+        },
+        "s2c-d11-rain-screen-pendant": {
+          "name": "Eaves-Drop Resonance Jade (Thiềm Tích Hưởng Ngọc)",
+          "lore": "Carved hollow like a miniature eaves-trough, this pale jade pendant hums in cadence with falling rain and holds Metal sword-marks sharp between thunderclaps."
+        },
+        "s2c-d12-sulphur-plume-fan": {
+          "name": "Sulphur-Plume Folding Fan (Lưu Hoàng Vũ Phiến)",
+          "lore": "Ribbed with scorched crimson bamboo and dusted with Phượng Minh vent-sulphur, each flick of this wide fan whips loose embers into an ash-feather gale."
+        },
+        "s2c-d12-sulphur-plume-mantle": {
+          "name": "Brimstone-Hem Feather Coat (Lưu Duyên Vũ Bào)",
+          "lore": "Woven from heat-cured mineral silk dyed in fumarole ochre, this mantle wards off furnace recoil while keeping every burn kindled on the foe from cooling."
+        },
+        "s2c-d12-jade-reed-chime": {
+          "name": "Jade-Reed Coastal Bell (Ngọc Sanh Hải Linh)",
+          "lore": "A hand-cast wharf chime fitted with a slender jade reed inside its clapper, ringing crisp quick notes across Minh Loan's sea-mist before an attacker can close."
+        },
+        "s2c-d12-jade-reed-robe": {
+          "name": "Breeze-Tuned Reed Silk Robe (Phong Luật Sanh Y)",
+          "lore": "Hemmed with hollow silver reed-beads that whisper in the salt wind, this flowing Minh Loan robe lightens every step and turns hostile soul-tones away."
+        },
+        "s2c-d12-hidden-string-pick": {
+          "name": "Sleeved Silk-String Plectrum Ring (Tụ Trung Tàng Huyền Giới)",
+          "lore": "Worn high inside a wide sleeve where censors never look, this carved bone-and-silver thumb ring plucks silent harmonics that bridge every broken musical measure."
+        },
+        "s2c-d12-hidden-string-bell": {
+          "name": "Muted Eaves-Bell Pendant (Ám Hưởng Thiềm Linh Bội)",
+          "lore": "Damped with a strip of dark felt so only the player hears its undertone, this bronze pendant steadies the pulse of hidden-string music against every interruption."
+        }
+      },
+      "combat_effects": {
+        "Unshaved Weight": {
+          "name": "Unshaved Weight",
+          "summary": "Landing a Seal or Earth art hit (cooldown 2.5 s) stamps Exposed (4 s) and 2 Earth debuffs (6 s) on the foe, and grants +12 % more Force and Earth damage for 3.5 s."
+        },
+        "Iron-Verdict Assay": {
+          "name": "Iron-Verdict Assay",
+          "summary": "2-piece set: +14 % more Seal, Earth, and Force damage and +12 damage dampening taken. Non-trigger hits (cooldown 2.5 s) add a 0.55 c Force strike, 3 % body shield, and 1 Earth buff (6 s)."
+        },
+        "Plumb-Line Alignment": {
+          "name": "Plumb-Line Alignment",
+          "summary": "2-piece set: Formation or Seal casts (cooldown 3 s) grant 1 Metal buff (6 s), 3.5 % body shield, and -0.6 s on your longest cooldown. Metal hits (cooldown 3 s) add 1 Metal debuff and a 0.40 c Force strike."
+        },
+        "Pole Against the Tide": {
+          "name": "Pole Against the Tide",
+          "summary": "2-piece set: Water casts (cooldown 2.5 s) grant 1 Water and 1 Wind buff (5 s) and 2.5 % Qi; Water hits against Water-debuffed foes surge a 0.45 c Cold hit. Evading grants 3.5 % body shield, -0.4 s cooldowns, and 1 Water debuff."
+        },
+        "Curtain of Conductive Rain": {
+          "name": "Curtain of Conductive Rain",
+          "summary": "2-piece set: casting Rain-Veil Sword Cut grants 3.5 % body shield, +12 % art speed, and +15 % more Sword damage (3.5 s). Sword hits on Water- or Metal-debuffed foes (cooldown 2.5 s) arc 0.48 c Lightning and restore 2 % Qi."
+        },
+        "Fan the Sulphur Vent": {
+          "name": "Fan the Sulphur Vent",
+          "summary": "2-piece set: Fan casts (cooldown 2.5 s) apply 2 Fire debuffs (6 s) and +12 % art speed (3 s). Fire hits against foes with >=3 Fire debuffs (cooldown 2.5 s) flare a 0.50 c Fire blast and restore 2.5 % Qi."
+        },
+        "Breeze Through the Jade Reeds": {
+          "name": "Breeze Through the Jade Reeds",
+          "summary": "2-piece set: Song casts (cooldown 2.5 s) grant 1 Wind buff (5 s), +6 % evade (3 s), +1 Resonance, Charmed (2.5 s), and a 0.38 c Soul hit. Evading (cooldown 2.5 s) restores 3 % Qi and 3 % body shield."
+        },
+        "Unbroken String-Pick": {
+          "name": "Unbroken String-Pick",
+          "summary": "Firing a Song or Bell art (cooldown 2 s) plucks a 0.42 c Soul chord, adds 2 Resonance on the foe, and restores 2.5 % Qi."
+        },
+        "Unbroken Silk Cadence": {
+          "name": "Unbroken Silk Cadence",
+          "summary": "2-piece set: Song or Bell casts (cooldown 1.5 s) build an unbroken Cadence up to 7 (+12 % art speed, 3.5 % body shield, +4 % more Song/Soul damage per count). If Remnant Score resets to 0 at Cadence >= 2, restores movement to 2 and 3 % Qi."
+        }
+      }
+    },
+    "vi": {
+      "items_sets": {
+        "s2c-set-iron-verdict": {
+          "name": "Thiết Phán Nghi",
+          "story": "Đúc từ quả cân chuẩn của Ngọc Hành Điện cùng hòn đá thử vàng đen của La Trọng Tín. Cả hai đều không dung thứ cân non hay đòn ăn may: mỗi đạo ấn giáng xuống đều chuẩn đúng phân lượng ghi trong sổ."
+        },
+        "s2c-set-thien-xu-star-plumb": {
+          "name": "Thiên Xu Tinh Chùy Nghi",
+          "story": "Ban cho tuần sơn và chấp khế của Thiên Xu Tông để căn chỉnh trận giới dưới sao Bắc Đẩu. Nhắm theo dây rọi đồng, mọi đạo ấn và trận pháp đều khóa chặt vào đúng trục kinh mạch."
+        },
+        "s2c-set-lac-ha-ferry-current": {
+          "name": "Lạc Hà Độ Lưu Trang",
+          "story": "Sào thiết mộc và áo mưa phết dầu trẩu của người giữ luồng lạch Lạc Hà Tông. Chế tác để nương gió ngang, lách xoáy cạn mà không hề mất đà tiến thân."
+        },
+        "s2c-set-thinh-vu-rain-screen": {
+          "name": "Thính Vũ Vũ Màn Trang",
+          "story": "Tôi luyện dưới mái hiên rỏ nước của Thính Vũ Lâu cho kiếm tu mang kiếm mưa mà không có lôi căn thiên phú. Thép ướt hút tĩnh điện từ màn sương, biến mỗi nhát kiếm mưa thành tia sét bén."
+        },
+        "s2c-set-phuong-minh-sulphur-plume": {
+          "name": "Phượng Minh Lưu Vũ Nghi",
+          "story": "Quạt xếp nan lông và áo bào nhuộm lưu hoàng hun qua miệng khói Phượng Minh. Chỉ một cái phẩy quạt đã thổi tàn tro âm ỉ bùng thành luồng hỏa diệm khó dập."
+        },
+        "s2c-set-minh-loan-jade-reed": {
+          "name": "Minh Loan Ngọc Sanh Bộ",
+          "story": "Chuông bến biển và đạo bào lụa điều phong từ Bến Chuông của Minh Loan Các. Mỗi nhịp ca nương gió biển thổi tới, làm dịu sát ý bằng mê âm trong khi chủ nhân nhẹ gót thoái lui."
+        },
+        "s2c-set-hidden-string-zither": {
+          "name": "Tàng Huyền Cổ Cầm Bộ",
+          "story": "Nhẫn gảy giấu trong tay áo và chuông hiên bọc nỉ do Bách Vong Ngôn tự định âm để hòa cùng cây cổ cầm cấm kỵ. Dù ngoại âm chen ngang khúc Thiều, dây ngầm vẫn giữ nhịp không đứt."
+        }
+      },
+      "items_named": {
+        "s2c-d10-iron-verdict-seal": {
+          "name": "Thiết Phán Thí Ấn",
+          "lore": "Đúc từ đồng quả cân chuẩn của Ngọc Hành Điện, chiếc ấn vuông nặng khắc dấu kiểm định của La Trọng Tín khiến từng đòn đánh giáng xuống đúng thực lực, chẳng mảy may non cân."
+        },
+        "s2c-d10-iron-verdict-touchstone": {
+          "name": "Thí Kim Hắc Thạch Bội",
+          "lore": "Phiến đá đen nhẵn bóng hằn vết thử bạc mà La Trọng Tín thường gõ nhẹ vào lòng bàn tay mỗi khi thương nhân báo giá, giữ thế đứng vững như đá gốc dưới bàn cân."
+        },
+        "s2c-d10-star-plumb-line": {
+          "name": "Bắc Đẩu Tinh Chùy Ấn",
+          "lore": "Treo trên sợi xích thép bện, chiếc ấn đồng gắn quả rọi này giúp tuần sơn Thiên Xu giáng xuống đạo phán quyết ranh giới thẳng tắp theo trục Bắc Đẩu."
+        },
+        "s2c-d10-star-plumb-jade": {
+          "name": "Chuẩn Trục Kinh Lạc Bội",
+          "lore": "Khắc bảy vạch ngắm mảnh trên ngọc núi nhạt màu, miếng bội giữ nhịp thở người giữ trận luôn đều đặn và kéo dài dấu ấn hệ Kim suốt phiên canh dài."
+        },
+        "s2c-d11-ferry-current-pole": {
+          "name": "Độ Lưu Thiết Mộc Sào",
+          "lore": "Ngâm bùn bãi bồi Lạc Hà nhiều năm rồi bọc mũi sắt có vòng khóa, cây sào dài cắm vững giữa dòng xiết trước khi bật ngược theo con nước."
+        },
+        "s2c-d11-ferry-current-cloak": {
+          "name": "Triều Hoạt Du Y",
+          "lore": "Phết hai lớp dầu trẩu ép lạnh bởi thợ may bến đò, chiếc áo nhẹ của sông chiều gạt sạch nước bắn và làm trượt lưỡi đao khi chủ nhân lướt theo ngọn gió."
+        },
+        "s2c-d11-rain-screen-blade": {
+          "name": "Vũ Màn Thiềm Kiếm",
+          "lore": "Tôi trong nước mưa hứng từ mái đồng Thính Vũ Lâu, thanh kiếm mảnh dẫn tĩnh điện trong màn sương để cả tu sĩ không có lôi căn vẫn chém rách màn mưa."
+        },
+        "s2c-d11-rain-screen-pendant": {
+          "name": "Thiềm Tích Hưởng Ngọc",
+          "lore": "Chạm rỗng như máng nước mái hiên thu nhỏ, miếng ngọc nhạt ngân vang theo nhịp mưa rơi và giữ sắc dấu kiếm hệ Kim giữa hai hồi sấm."
+        },
+        "s2c-d12-sulphur-plume-fan": {
+          "name": "Lưu Hoàng Vũ Phiến",
+          "lore": "Làm từ nan trúc đỏ hong lửa rắc bụi lưu hoàng miệng núi Phượng Minh, mỗi cái phẩy quạt rộng lại cuộn tàn than thành cơn gió tro rực cháy."
+        },
+        "s2c-d12-sulphur-plume-mantle": {
+          "name": "Lưu Duyên Vũ Bào",
+          "lore": "Dệt từ lụa khoáng chịu nhiệt nhuộm màu thổ hoàng miệng khói, chiếc áo bào đỡ sức bật hỏa lò đồng thời giữ ngọn lửa thiêu trên địch không hề nguội tắt."
+        },
+        "s2c-d12-jade-reed-chime": {
+          "name": "Ngọc Sanh Hải Linh",
+          "lore": "Chiếc chuông bến đúc tay gắn lưỡi lam ngọc mảnh bên trong quả lắc, ngân lên nhịp âm thanh thúy lanh lảnh xuyên sương biển Minh Loan trước khi địch kịp áp sát."
+        },
+        "s2c-d12-jade-reed-robe": {
+          "name": "Phong Luật Sanh Y",
+          "lore": "Viền gấu áo bằng hạt sáo bạc rỗng thì thầm trong gió mặn, bộ đạo bào thướt tha của Minh Loan giúp bước chân thêm nhẹ và đẩy lùi tà âm công tâm."
+        },
+        "s2c-d12-hidden-string-pick": {
+          "name": "Tụ Trung Tàng Huyền Giới",
+          "lore": "Đeo sâu trong ống tay áo rộng ngoài tầm mắt giám sát, chiếc nhẫn ngón cái chạm xương bọc bạc khẽ gảy họa âm nối liền mọi nhịp nhạc bị gián đoạn."
+        },
+        "s2c-d12-hidden-string-bell": {
+          "name": "Ám Hưởng Thiềm Linh Bội",
+          "lore": "Lót dải nỉ sẫm để chỉ riêng người gảy nghe thấy dư âm trầm, chiếc chuông đồng nhỏ giữ vững tiết tấu Tàng Huyền trước mọi đòn ngắt nhịp."
+        }
+      },
+      "combat_effects": {
+        "Unshaved Weight": {
+          "name": "Thực Cân Bất Khuy",
+          "summary": "Khi chiêu Ấn hoặc Thổ đánh trúng (hồi 2,5 giây), khắc Phơi Bày (4 giây) và 2 cộng dồn bất lợi Thổ (6 giây) lên địch, đồng thời tăng +12% sát thương Nội Lực và Thổ trong 3,5 giây."
+        },
+        "Iron-Verdict Assay": {
+          "name": "Thiết Phán Định Cân",
+          "summary": "Bộ 2 món: tăng +14% sát thương chiêu Ấn, Thổ và Nội Lực cùng +12 giảm sát thương nhận vào. Đòn đánh không kích hoạt phụ (hồi 2,5 giây) bồi thêm 0,55 c sát thương Nội Lực, tạo 3% hộ thuẫn thể xác và 1 tăng ích Thổ (6 giây)."
+        },
+        "Plumb-Line Alignment": {
+          "name": "Tinh Chùy Chuẩn Trục",
+          "summary": "Bộ 2 món: thi triển chiêu Trận hoặc Ấn (hồi 3 giây) nhận 1 tăng ích Kim (6 giây), 3,5% hộ thuẫn thể xác và giảm 0,6 giây hồi chiêu lâu nhất. Đòn Kim đánh trúng (hồi 3 giây) gắn 1 bất lợi Kim và bồi 0,40 c đòn Nội Lực."
+        },
+        "Pole Against the Tide": {
+          "name": "Nghịch Triều Chống Sào",
+          "summary": "Bộ 2 món: thi triển chiêu Thủy (hồi 2,5 giây) nhận 1 tăng ích Thủy, 1 tăng ích Phong (5 giây) và hồi 2,5% linh lực; đòn Thủy trúng địch có bất lợi Thủy bồi thêm 0,45 c sát thương Băng. Né đòn tạo 3,5% hộ thuẫn thể xác, giảm 0,4 giây hồi mọi chiêu và gắn 1 bất lợi Thủy."
+        },
+        "Curtain of Conductive Rain": {
+          "name": "Dẫn Lôi Vũ Màn",
+          "summary": "Bộ 2 món: thi triển Vũ Màn Kiếm Trảm nhận 3,5% hộ thuẫn thể xác, +12% tốc độ xuất chiêu và +15% sát thương Kiếm trong 3,5 giây. Đòn Kiếm trúng địch mang bất lợi Thủy hoặc Kim (hồi 2,5 giây) phóng tia Lôi 0,48 c và hồi 2% linh lực."
+        },
+        "Fan the Sulphur Vent": {
+          "name": "Phiến Cổ Lưu Yên",
+          "summary": "Bộ 2 món: thi triển chiêu Phiến (hồi 2,5 giây) gắn 2 bất lợi Hỏa (6 giây) và tăng +12% tốc độ xuất chiêu (3 giây). Đòn Hỏa trúng địch mang từ 3 bất lợi Hỏa trở lên (hồi 2,5 giây) kích nổ 0,50 c sát thương Hỏa và hồi 2,5% linh lực."
+        },
+        "Breeze Through the Jade Reeds": {
+          "name": "Ngọc Sanh Độ Phong",
+          "summary": "Bộ 2 món: thi triển chiêu Âm Luật (hồi 2,5 giây) nhận 1 tăng ích Phong (5 giây), +6% né tránh (3 giây), thêm 1 Cộng Hưởng, Mê Hoặc (2,5 giây) và đòn Thần Hồn 0,38 c. Né đòn (hồi 2,5 giây) hồi 3% linh lực và 3% hộ thuẫn thể xác."
+        },
+        "Unbroken String-Pick": {
+          "name": "Liên Huyền Ám Gảy",
+          "summary": "Khi thi triển chiêu Âm Luật hoặc Chuông (hồi 2 giây), gảy họa âm 0,42 c sát thương Thần Hồn, cộng 2 Cộng Hưởng lên địch và hồi 2,5% linh lực."
+        },
+        "Unbroken Silk Cadence": {
+          "name": "Tàng Huyền Bất Đoạn",
+          "summary": "Bộ 2 món: thi triển chiêu Âm Luật hoặc Chuông (hồi 1,5 giây) tích Tiết Tấu không đứt tối đa 7 tầng (+12% tốc độ xuất chiêu, 3,5% hộ thuẫn thể xác, +4% sát thương Âm Luật/Thần Hồn mỗi tầng). Nếu Tàn Phổ bị về 0 khi Tiết Tấu >= 2, lập tức giữ lại khúc 2 và hồi 3% linh lực."
+        }
+      }
+    },
+    "zh_CN": {
+      "items_sets": {
+        "s2c-set-iron-verdict": {
+          "name": "铁判仪",
+          "story": "以玉衡殿标准秤砣青铜与罗重信自用的试金黑石铸成。二者皆不容缺斤少两，亦不倚仗侥幸暴击：每一印落下，皆是账册上分毫不差的实重。"
+        },
+        "s2c-set-thien-xu-star-plumb": {
+          "name": "天枢星锤仪",
+          "story": "颁予天枢宗在北斗下校准界阵的巡山与执契修士。借青铜悬锤定准，每一道印诀与阵法皆紧扣经脉正轴。"
+        },
+        "s2c-set-lac-ha-ferry-current": {
+          "name": "落霞渡流装",
+          "story": "落霞宗水道巡守与摆渡人所携铁木篙与桐油雨衣。专为迎横风、避浅涡而制，进退之间毫不失势。"
+        },
+        "s2c-set-thinh-vu-rain-screen": {
+          "name": "听雨雨幕装",
+          "story": "于听雨楼滴水铜檐下淬火而成，专为无天生雷灵根的剑修所备。湿锋引雾中静电，使每一记雨幕剑斩皆化作劈啪雷弧。"
+        },
+        "s2c-set-phuong-minh-sulphur-plume": {
+          "name": "凤鸣硫羽仪",
+          "story": "在凤鸣硫烟地孔上熏制而成的羽骨折扇与硫缘道袍。扇骨一挥，便能将暗燃余烬扇作久久不熄的烈焰。"
+        },
+        "s2c-set-minh-loan-jade-reed": {
+          "name": "鸣鸾玉笙套",
+          "story": "出自鸣鸾阁钟埠的海风铃铛与调风丝袍。每一声乐律乘海风拂过，以柔婉魅音化去敌意，同时令佩者轻步远遁。"
+        },
+        "s2c-set-hidden-string-zither": {
+          "name": "藏弦古琴套",
+          "story": "百忘言为禁琴亲自定音的袖底丝拨戒与覆毡檐铃。纵使杂音打断韶乐乐章，暗弦亦能稳稳接续节拍不断。"
+        }
+      },
+      "items_named": {
+        "s2c-d10-iron-verdict-seal": {
+          "name": "铁判试印",
+          "lore": "以玉衡殿母秤青铜铸成的方印，铭刻罗重信试金印记，令每一击皆以分毫不差的实重落下。"
+        },
+        "s2c-d10-iron-verdict-touchstone": {
+          "name": "试金黑石佩",
+          "lore": "一枚被摩挲温润、布满银色试痕的黑石，罗重信每闻商贾报价便轻叩掌心，稳如秤下磐石。"
+        },
+        "s2c-d10-star-plumb-line": {
+          "name": "北斗星锤印",
+          "lore": "悬于编织钢索之端的青铜坠印，令天枢巡守循北斗正轴直落煌煌界碑裁决。"
+        },
+        "s2c-d10-star-plumb-jade": {
+          "name": "准轴经络佩",
+          "lore": "淡色山玉上刻有七道细密准星刻度，助守阵修士气息平稳，令金行印痕久留不散。"
+        },
+        "s2c-d11-ferry-current-pole": {
+          "name": "渡流铁木篙",
+          "lore": "经落霞浅滩淤泥久浸并包以铁环篙头，长篙稳插急流之中，借水势猛然回弹。"
+        },
+        "s2c-d11-ferry-current-cloak": {
+          "name": "潮滑油衣",
+          "lore": "渡口裁缝以冷榨桐油两度刷制的轻便暮江雨衣，既挡江沫，又借风势滑开敌刃。"
+        },
+        "s2c-d11-rain-screen-blade": {
+          "name": "雨幕檐剑",
+          "lore": "取听雨楼铜檐雨水淬锋的细长飞剑，可引湿雾静电，令无雷灵根者亦能破幕引雷。"
+        },
+        "s2c-d11-rain-screen-pendant": {
+          "name": "檐滴响玉",
+          "lore": "雕作袖珍铜檐水漕状的素玉佩，随雨滴节拍轻鸣，在雷声间隙稳住金行剑痕。"
+        },
+        "s2c-d12-sulphur-plume-fan": {
+          "name": "硫磺羽扇",
+          "lore": "以炙红竹骨缀凤鸣地孔硫粉制成，折扇一展便将散落火星卷成炽烈灰羽狂风。"
+        },
+        "s2c-d12-sulphur-plume-mantle": {
+          "name": "硫缘羽袍",
+          "lore": "以耐热矿丝织就、染作烟孔赭黄的长袍，既护丹炉反噬，又令敌身灼烧久燃不息。"
+        },
+        "s2c-d12-jade-reed-chime": {
+          "name": "玉笙海铃",
+          "lore": "钟埠手铸铜铃内嵌细薄玉簧，清越急音穿透鸣鸾海雾，先敌一步扰乱心神。"
+        },
+        "s2c-d12-jade-reed-robe": {
+          "name": "风律笙衣",
+          "lore": "衣摆缀满空心银笙珠，随咸风低语，令鸣鸾修士身法轻盈并隔绝邪音侵魂。"
+        },
+        "s2c-d12-hidden-string-pick": {
+          "name": "袖中藏弦戒",
+          "lore": "深藏宽袖之内、避过耳目的骨银拨指环，轻拢慢捻间以无声泛音接续断裂乐拍。"
+        },
+        "s2c-d12-hidden-string-bell": {
+          "name": "暗响檐铃佩",
+          "lore": "衬以深色绒毡、唯奏乐者可闻底韵的小铜铃，稳住藏弦脉动而不惧外力打断。"
+        }
+      },
+      "combat_effects": {
+        "Unshaved Weight": {
+          "name": "实斤不亏",
+          "summary": "印诀或土行功法命中时（冷却2.5秒），对敌施加4秒破绽与2层持续6秒的土行减益，并使自身内劲与土行伤害提高12%，持续3.5秒。"
+        },
+        "Iron-Verdict Assay": {
+          "name": "铁判定斤",
+          "summary": "2件套：印诀、土行与内劲伤害提高14%，受击减伤+12。非触发类命中（冷却2.5秒）追加0.55c内劲判定击，获得3%最大气血肉身护盾与1层6秒土行增益。"
+        },
+        "Plumb-Line Alignment": {
+          "name": "星锤准轴",
+          "summary": "2件套：施放阵法或印诀（冷却3秒）获得1层6秒金行增益、3.5%肉身护盾并使最长冷却缩短0.6秒。金行命中（冷却3秒）施加1层金行减益并追加0.40c内劲垂击。"
+        },
+        "Pole Against the Tide": {
+          "name": "逆潮撑篙",
+          "summary": "2件套：施放水行功法（冷却2.5秒）获得1层水行与1层风行增益（5秒）并回复2.5%灵力；水行命中带水行减益的敌人时追加0.45c寒潮击。闪避时获得3.5%肉身护盾、全冷却缩短0.4秒并施加1层水行减益。"
+        },
+        "Curtain of Conductive Rain": {
+          "name": "引雷雨幕",
+          "summary": "2件套：施放雨幕剑斩时获得3.5%肉身护盾、+12%出招速度与+15%剑招伤害（3.5秒）。剑招命中带水行或金行减益的敌人（冷却2.5秒）释放0.48c雷弧并回复2%灵力。"
+        },
+        "Fan the Sulphur Vent": {
+          "name": "扇鼓硫烟",
+          "summary": "2件套：施放扇法（冷却2.5秒）施加2层6秒火行减益并获得+12%出招速度（3秒）。火行命中带至少3层火行减益的敌人（冷却2.5秒）引爆0.50c火焰冲击并回复2.5%灵力。"
+        },
+        "Breeze Through the Jade Reeds": {
+          "name": "玉笙度风",
+          "summary": "2件套：施放音律功法（冷却2.5秒）获得1层5秒风行增益、+6%闪避（3秒）、1层共鸣、2.5秒魅惑与0.38c神魂清风击。闪避（冷却2.5秒）回复3%灵力并获得3%肉身护盾。"
+        },
+        "Unbroken String-Pick": {
+          "name": "连弦暗拨",
+          "summary": "施放音律或钟铃功法（冷却2秒）拨出0.42c神魂暗弦，对敌叠加2层共鸣并回复2.5%灵力。"
+        },
+        "Unbroken Silk Cadence": {
+          "name": "藏弦不断",
+          "summary": "2件套：施放音律或钟铃功法（冷却1.5秒）累积永不因跨招清零的节拍至多7层（+12%出招速度、3.5%肉身护盾，每层使音律与神魂伤害提高4%）。若残谱乐章在节拍>=2时归零，立即续至第2乐章并回复3%灵力。"
+        }
+      }
+    }
+  },
+  "cast_attachments": [
+    {
+      "cast_id": "la_trung_tin",
+      "set_id": "s2c-set-iron-verdict",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-iron-verdict-seal"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d10-iron-verdict-touchstone"
+        }
+      ],
+      "reason": "Sole generic-geared Nguyên Anh Elder; replaces generic G4 kim an & ngoc_boi with Iron-Verdict Regalia pairing with C3 Iron Covenant (keeps s2a-a4-cornerstone-anchor-ward at index 1)."
+    },
+    {
+      "cast_id": "mac_phong_an",
+      "set_id": "s2c-set-thien-xu-star-plumb",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-star-plumb-line"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d10-star-plumb-jade"
+        }
+      ],
+      "reason": "Breaks Thiên Xu nine-seal-ledger LINT-B15 clone cluster; replaces generic an + ngoc_boi (keeps dao_bao)."
+    },
+    {
+      "cast_id": "van_tu_khe",
+      "set_id": "s2c-set-thien-xu-star-plumb",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-star-plumb-jade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d10-star-plumb-line"
+        }
+      ],
+      "reason": "Rescues trapped Thiên Xu treaty clerk & breaks nine-seal-ledger LINT-B15 clone cluster while keeping Sprint 2B D9 quat_so at index 2."
+    },
+    {
+      "cast_id": "tan_dinh_hanh",
+      "set_id": "s2c-set-thien-xu-star-plumb",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-star-plumb-line"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d10-star-plumb-jade"
+        }
+      ],
+      "reason": "Breaks Thiên Xu hundred-blades-canon LINT-B15 clone cluster & lifts LINT-B16 named=0; replaces generic an + ngoc_boi."
+    },
+    {
+      "cast_id": "han_hai_binh",
+      "set_id": "s2c-set-thien-xu-star-plumb",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-star-plumb-jade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d10-star-plumb-line"
+        }
+      ],
+      "reason": "Breaks Thiên Xu hundred-blades-canon LINT-B15 clone cluster; replaces generic thuan + an (keeps giap)."
+    },
+    {
+      "cast_id": "nghiem_thach_tru",
+      "set_id": "s2c-set-thien-xu-star-plumb",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-star-plumb-jade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d10-star-plumb-line"
+        }
+      ],
+      "reason": "Breaks Thiên Xu boundary-stele-array-canon LINT-B15 clone cluster; replaces generic ky + an (keeps giap)."
+    },
+    {
+      "cast_id": "trinh_quang_chieu",
+      "set_id": "s2c-set-thien-xu-star-plumb",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d10-star-plumb-line"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d10-star-plumb-jade"
+        }
+      ],
+      "reason": "Breaks Thiên Xu boundary-stele-array-canon LINT-B15 clone cluster; replaces generic kinh + ngoc_boi while keeping Sprint 2A s2a-a12-sun-stele-sanctuary-shield at index 1."
+    },
+    {
+      "cast_id": "giang_vong_pham",
+      "set_id": "s2c-set-lac-ha-ferry-current",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-ferry-current-pole"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-ferry-current-cloak"
+        }
+      ],
+      "reason": "Upgrades generic sao_do + dao_bao ferryman kit to full Lạc Hà Ferry-Current Rig and breaks LINT-B15 clone cluster."
+    },
+    {
+      "cast_id": "lan_vien_pham",
+      "set_id": "s2c-set-lac-ha-ferry-current",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-ferry-current-pole"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-ferry-current-cloak"
+        }
+      ],
+      "reason": "Coastal Cô Vụ Đảo warden; replaces generic kinh + dao_bao with Ferry-Current Rig (keeps thuan) and breaks LINT-B15."
+    },
+    {
+      "cast_id": "sai_thanh_phong",
+      "set_id": "s2c-set-lac-ha-ferry-current",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-ferry-current-pole"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-ferry-current-cloak"
+        }
+      ],
+      "reason": "Lạc Hà boat-song clone; replaces generic huong_lo + dao_bao with Ferry-Current Rig and breaks LINT-B15."
+    },
+    {
+      "cast_id": "ta_mac_tru",
+      "set_id": "s2c-set-lac-ha-ferry-current",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-ferry-current-pole"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-ferry-current-cloak"
+        }
+      ],
+      "reason": "Trapped Lạc Hà mountain-heart + ruin-ledger clone; replaces generic tien_tieu + dao_bao and breaks LINT-B15."
+    },
+    {
+      "cast_id": "luan_hai_yen",
+      "set_id": "s2c-set-lac-ha-ferry-current",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-ferry-current-pole"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-ferry-current-cloak"
+        }
+      ],
+      "reason": "Water-root Lạc Hà Trúc Cơ clone; replaces generic kinh + dao_bao and breaks 15-member mountain-heart-canon LINT-B15."
+    },
+    {
+      "cast_id": "ham_tu_sa",
+      "set_id": "s2c-set-lac-ha-ferry-current",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-ferry-current-pole"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-ferry-current-cloak"
+        }
+      ],
+      "reason": "Water-root Lạc Hà Trúc Cơ clone; replaces generic dang + dao_bao and breaks mountain-heart-canon LINT-B15."
+    },
+    {
+      "cast_id": "lu_tan_ha",
+      "set_id": "s2c-set-thinh-vu-rain-screen",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-rain-screen-blade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d11-rain-screen-pendant"
+        }
+      ],
+      "reason": "Trapped Thính Vũ Grand Elder (LINT-B15 + LINT-B16); keeps s2a-a2-simmer-lid-wood-ward at index 1 and pairs with rain-veil-sword-cut."
+    },
+    {
+      "cast_id": "hua_thanh_diem",
+      "set_id": "s2c-set-thinh-vu-rain-screen",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-rain-screen-blade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-rain-screen-pendant"
+        }
+      ],
+      "reason": "Trapped Thính Vũ Envoy; replaces generic phi_kiem + ngoc_boi while keeping Sprint 2A s2a-a14-storm-screen-armour at index 2."
+    },
+    {
+      "cast_id": "phuong_doan_vu",
+      "set_id": "s2c-set-thinh-vu-rain-screen",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-rain-screen-blade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d11-rain-screen-pendant"
+        }
+      ],
+      "reason": "Thính Vũ Kết Đan sword clone; replaces generic phi_kiem + nhan while keeping Sprint 2A s2a-a5-dipper-metal-parry-ward at index 1."
+    },
+    {
+      "cast_id": "phan_tich_lich",
+      "set_id": "s2c-set-thinh-vu-rain-screen",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-rain-screen-blade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-rain-screen-pendant"
+        }
+      ],
+      "reason": "Trapped Thính Vũ lightning-rod-sword build; replaces generic phi_kiem + ngoc_boi and breaks LINT-B15."
+    },
+    {
+      "cast_id": "tu_van_ha",
+      "set_id": "s2c-set-thinh-vu-rain-screen",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-rain-screen-blade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-rain-screen-pendant"
+        }
+      ],
+      "reason": "Trapped Thính Vũ rain-chain-sword-scripture clone; adds rain-veil-sword-cut via 2pc panoply, breaking LINT-B15."
+    },
+    {
+      "cast_id": "la_to_y",
+      "set_id": "s2c-set-thinh-vu-rain-screen",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d11-rain-screen-blade"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d11-rain-screen-pendant"
+        }
+      ],
+      "reason": "Trapped Thính Vũ rain-chain-sword-scripture clone; adds rain-veil-sword-cut via 2pc panoply, breaking LINT-B15."
+    },
+    {
+      "cast_id": "vuu_cam_thu",
+      "set_id": "s2c-set-phuong-minh-sulphur-plume",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-sulphur-plume-fan"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d12-sulphur-plume-mantle"
+        }
+      ],
+      "reason": "Master of Hall of Trust; replaces generic phien + dao_bao (keeps tien_tieu) and breaks five-virtue + morning-sun LINT-B15."
+    },
+    {
+      "cast_id": "phan_vong_hai",
+      "set_id": "s2c-set-phuong-minh-sulphur-plume",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-sulphur-plume-fan"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-sulphur-plume-mantle"
+        }
+      ],
+      "reason": "Palace fleet admiral; replaces generic phien + giap (keeps mao) and breaks five-virtue + morning-sun LINT-B15."
+    },
+    {
+      "cast_id": "thu_ngan_hanh",
+      "set_id": "s2c-set-phuong-minh-sulphur-plume",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-sulphur-plume-fan"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-sulphur-plume-mantle"
+        }
+      ],
+      "reason": "Phượng Minh red-sun-scripture fan clone; replaces generic phien + dao_bao and breaks LINT-B15."
+    },
+    {
+      "cast_id": "can_hai_tri",
+      "set_id": "s2c-set-phuong-minh-sulphur-plume",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-sulphur-plume-fan"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-sulphur-plume-mantle"
+        }
+      ],
+      "reason": "Phượng Minh red-sun-scripture fan clone; replaces generic phien + giap and breaks LINT-B15."
+    },
+    {
+      "cast_id": "su_niem_huynh",
+      "set_id": "s2c-set-phuong-minh-sulphur-plume",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-sulphur-plume-fan"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-sulphur-plume-mantle"
+        }
+      ],
+      "reason": "Phượng Minh red-sun + morning-sun fan clone; replaces generic phien + thuan and breaks LINT-B15."
+    },
+    {
+      "cast_id": "dang_phi_diem",
+      "set_id": "s2c-set-phuong-minh-sulphur-plume",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-sulphur-plume-fan"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-sulphur-plume-mantle"
+        }
+      ],
+      "reason": "Phượng Minh red-sun + morning-sun fan clone; replaces generic phien + nhan and breaks LINT-B15."
+    },
+    {
+      "cast_id": "uy_chu_dong",
+      "set_id": "s2c-set-minh-loan-jade-reed",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-jade-reed-chime"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-jade-reed-robe"
+        }
+      ],
+      "reason": "Minh Loan singing-luan-bell-canon clone; replaces generic an + giap with Jade-Reed Ensemble and breaks LINT-B15."
+    },
+    {
+      "cast_id": "khang_vien_dac",
+      "set_id": "s2c-set-minh-loan-jade-reed",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-jade-reed-chime"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-jade-reed-robe"
+        }
+      ],
+      "reason": "Minh Loan singing-luan-bell-canon clone; replaces generic chuong + dao_bao with Jade-Reed Ensemble and breaks LINT-B15."
+    },
+    {
+      "cast_id": "chiem_thinh_ba",
+      "set_id": "s2c-set-minh-loan-jade-reed",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-jade-reed-chime"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-jade-reed-robe"
+        }
+      ],
+      "reason": "Minh Loan Bell Wharf clerk; replaces generic chuong + dao_bao and breaks singing-luan + hanging-bells LINT-B15."
+    },
+    {
+      "cast_id": "lam_chieu_loan",
+      "set_id": "s2c-set-minh-loan-jade-reed",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 0,
+          "item_id": "s2c-d12-jade-reed-robe"
+        },
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-jade-reed-chime"
+        }
+      ],
+      "reason": "Minh Loan acoustic-mirror craftswoman; replaces generic kinh + chuong and breaks singing-luan + hanging-bells LINT-B15."
+    },
+    {
+      "cast_id": "bach_vong_ngon",
+      "set_id": "s2c-set-hidden-string-zither",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 2,
+          "item_id": "s2c-d12-hidden-string-bell"
+        },
+        {
+          "action": "append",
+          "item_id": "s2c-d12-hidden-string-pick"
+        }
+      ],
+      "reason": "Bách Vong Ngôn's bespoke 2pc [song, bell] cadence pair; keeps tx-hidden-string-zither (index 0) and s2a-a9-silence-cadence-robe (index 1), replaces generic ngoc_boi (index 2) and slots ring into open ring slot."
+    },
+    {
+      "cast_id": "lo_van_khanh",
+      "set_id": "s2c-set-hidden-string-zither",
+      "operations": [
+        {
+          "action": "replace_generic",
+          "replace_index": 1,
+          "item_id": "s2c-d12-hidden-string-bell"
+        },
+        {
+          "action": "append",
+          "item_id": "s2c-d12-hidden-string-pick"
+        }
+      ],
+      "reason": "Steward of Thiều Âm Thị with Remnant Score; keeps generic cam (index 0) and s2a-a8-hundred-bell-eaves-reserve (index 2), equips 2pc non-resetting cadence pair curing Remnant Score musical resets in combat."
+    }
+  ]
+}

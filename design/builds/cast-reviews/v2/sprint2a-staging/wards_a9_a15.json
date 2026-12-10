@@ -1,0 +1,1578 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2a-wards-a9-a15",
+  "author": "ward-author-2",
+  "items_named": [
+    {
+      "id": "s2a-a9-silence-cadence-robe",
+      "name": "Silence-Cadence Robe (Tịch Âm Đạo Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "soul_res_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Silence-Cadence Guard"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a9-silence-ward",
+          "name": "Rest-as-Charge Silence Ward (Tịch Âm Hộ Chướng)",
+          "rule": "A continuous soul-damped drain ward (285 Force resistance, 0.31 drain) that stays raised through voluntary Held Rest."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a10-furnace-ash-veil-armour",
+      "name": "Furnace Ash-Veil Mail (Tôi Hỏa Khí Môn Giáp)",
+      "base": "giap",
+      "grade": 3,
+      "element": "hoa",
+      "family": "fire",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Quench-Steam Vent"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a10-furnace-ash-veil",
+          "name": "Furnace Ash-Veil (Tôi Hỏa Khí Môn)",
+          "rule": "Raises a cast ash-and-steam shield (14 % of maximum health, 4 s cooldown, 3 s duration) that vents furnace recoil into fresh shielding."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a11-blood-debt-shroud",
+      "name": "Blood-Debt Shroud Mantle (Huyết Trái Hộ Màn)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "",
+      "family": "body",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "leech_health_pct",
+          "value": 25,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "healing_taken_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Blood-Debt Last Breath"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a11-blood-ward",
+          "name": "Blood-Debt Ward (Huyết Trái Chướng)",
+          "rule": "Raises a cast crimson shield (13 % of maximum health, 4 s cooldown, 3 s duration) fed by blood-debt overflow."
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a11-last-breath-reserve",
+          "name": "Last-Breath Reserve (Tàn Tức Cự Tử)",
+          "rule": "While reserved, your body shields are 10 % stronger and healing taken is 10 % higher, keeping your once-per-fight 1-health death refusal ready.",
+          "reserve": 0.1
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a12-sun-stele-sanctuary-shield",
+      "name": "Sun-Stele Sanctuary Shield (Nhật Ấn Quang Thuẫn)",
+      "base": "thuan",
+      "grade": 3,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 100,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Radiant Oath Verdict"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a12-sun-stele-ward",
+          "name": "Radiant Sun-Stele Ward (Nhật Ấn Quang Chướng)",
+          "rule": "Raises a cast sanctuary shield (14.5 % of maximum health, 4 s cooldown, 3 s duration) inscribed with radiant covenant seals."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a13-grave-omen-veil-robe",
+      "name": "Grave-Veil Omen Robe (U Minh Tế Màn Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "",
+      "family": "soul-song-seal",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "curse_effect_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Grave-Omen Detonation"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a13-grave-omen-veil",
+          "name": "Grave-Veil Omen Ward (U Minh Tế Màn)",
+          "rule": "Raises a cast grave-veil shield (13.5 % of maximum health, 4 s cooldown, 3 s duration) that hexes attackers and detonates dark omens when shattered."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a14-storm-screen-armour",
+      "name": "Storm-Screen Lightning Mail (Lôi Màn Điện Chướng Giáp)",
+      "base": "giap",
+      "grade": 3,
+      "element": "loi",
+      "family": "thunder",
+      "modifiers": [
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 12,
+          "scope": [
+            "loi",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [
+        "Lightning-Arc Discharge"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a14-storm-screen-ward",
+          "name": "Storm-Screen Thunder Ward (Lôi Màn Điện Chướng)",
+          "rule": "A per-hit storm screen (125 all-damage resistance, 0.0098 linh lực per hit) that arcs thunder stacks back at attackers."
+        }
+      ],
+      "reserve_arts": [],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    },
+    {
+      "id": "s2a-a15-white-sail-wind-veil",
+      "name": "White-Sail Wind-Veil Robe (Bạch Phàm Phong Sa Bào)",
+      "base": "dao_bao",
+      "grade": 3,
+      "element": "phong",
+      "family": "wind",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": [
+            "escape"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": [
+            "phong"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "White-Sail Slipstream"
+      ],
+      "arts": [],
+      "wards": [
+        {
+          "id": "s2a-a15-white-sail-ward",
+          "name": "White-Sail Veil Ward (Bạch Phàm Phong Màn)",
+          "rule": "Raises a light cast wind-veil shield (12 % of maximum health, 4 s cooldown, 3 s duration) that restores itself on evades."
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a15-wind-escape-tempo",
+          "name": "Wind Escape-Tempo Reserve (Phong Tốc Trữ Khí)",
+          "rule": "While reserved, you gain +6 % evade and +6 % escape evade, keeping wind-borne disengagement and tempo ready.",
+          "reserve": 0.08
+        }
+      ],
+      "sources": [
+        "event",
+        "craft",
+        "quest",
+        "npc"
+      ]
+    }
+  ],
+  "combat_library_items": {
+    "s2a-a9-silence-cadence-robe": {
+      "name": "Silence-Cadence Robe (Tịch Âm Đạo Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "soul_res_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "than_thuc_pct",
+          "value": 6,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Silence-Cadence Guard"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a9-silence-ward",
+          "name": "Rest-as-Charge Silence Ward (Tịch Âm Hộ Chướng)",
+          "fields": {
+            "id": "s2a-a9-silence-ward",
+            "payload": {
+              "force": 285.0
+            },
+            "model": "drain",
+            "drain_base": 0.31
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a10-furnace-ash-veil-armour": {
+      "name": "Furnace Ash-Veil Mail (Tôi Hỏa Khí Môn Giáp)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "fire"
+          ]
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 15,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Quench-Steam Vent"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a10-furnace-ash-veil",
+          "name": "Furnace Ash-Veil (Tôi Hỏa Khí Môn)",
+          "fields": {
+            "id": "s2a-a10-furnace-ash-veil",
+            "payload": {},
+            "shield": 0.14,
+            "model": "cast",
+            "cost": 0.036,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a11-blood-debt-shroud": {
+      "name": "Blood-Debt Shroud Mantle (Huyết Trái Hộ Màn)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "khi_huyet_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "leech_health_pct",
+          "value": 25,
+          "scope": []
+        },
+        {
+          "key": "body_shield_pct",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "healing_taken_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Blood-Debt Last Breath"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a11-blood-ward",
+          "name": "Blood-Debt Ward (Huyết Trái Chướng)",
+          "fields": {
+            "id": "s2a-a11-blood-ward",
+            "payload": {},
+            "shield": 0.13,
+            "model": "cast",
+            "cost": 0.034,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a11-last-breath-reserve",
+          "name": "Last-Breath Reserve (Tàn Tức Cự Tử)",
+          "reserve": 0.1,
+          "rule": "While reserved, your body shields are 10 % stronger and healing taken is 10 % higher, keeping your once-per-fight 1-health death refusal ready.",
+          "grants": [
+            {
+              "key": "body_shield_pct",
+              "value": 10,
+              "scope": []
+            },
+            {
+              "key": "healing_taken_pct",
+              "value": 10,
+              "scope": []
+            }
+          ]
+        }
+      ]
+    },
+    "s2a-a12-sun-stele-sanctuary-shield": {
+      "name": "Sun-Stele Sanctuary Shield (Nhật Ấn Quang Thuẫn)",
+      "role": "ward_gear",
+      "modifiers": [
+        {
+          "key": "defense_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "block_rating",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 100,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Radiant Oath Verdict"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a12-sun-stele-ward",
+          "name": "Radiant Sun-Stele Ward (Nhật Ấn Quang Chướng)",
+          "fields": {
+            "id": "s2a-a12-sun-stele-ward",
+            "payload": {},
+            "shield": 0.145,
+            "model": "cast",
+            "cost": 0.038,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a13-grave-omen-veil-robe": {
+      "name": "Grave-Veil Omen Robe (U Minh Tế Màn Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "curse_effect_pct",
+          "value": 15,
+          "scope": []
+        },
+        {
+          "key": "status_duration_pct",
+          "value": 12,
+          "scope": []
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "Grave-Omen Detonation"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a13-grave-omen-veil",
+          "name": "Grave-Veil Omen Ward (U Minh Tế Màn)",
+          "fields": {
+            "id": "s2a-a13-grave-omen-veil",
+            "payload": {},
+            "shield": 0.135,
+            "model": "cast",
+            "cost": 0.036,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a14-storm-screen-armour": {
+      "name": "Storm-Screen Lightning Mail (Lôi Màn Điện Chướng Giáp)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "resist_pct",
+          "value": 120,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 5,
+          "scope": [
+            "lightning"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 12,
+          "scope": [
+            "loi",
+            "debuff"
+          ]
+        }
+      ],
+      "effects": [
+        "Lightning-Arc Discharge"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a14-storm-screen-ward",
+          "name": "Storm-Screen Thunder Ward (Lôi Màn Điện Chướng)",
+          "fields": {
+            "id": "s2a-a14-storm-screen-ward",
+            "payload": {
+              "all": 125.0
+            },
+            "model": "per_hit",
+            "cost": 0.0098
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": []
+    },
+    "s2a-a15-white-sail-wind-veil": {
+      "name": "White-Sail Wind-Veil Robe (Bạch Phàm Phong Sa Bào)",
+      "role": "body_gear",
+      "modifiers": [
+        {
+          "key": "evade_pct",
+          "value": 7,
+          "scope": []
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": [
+            "escape"
+          ]
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 6,
+          "scope": [
+            "phong"
+          ]
+        },
+        {
+          "key": "khi_huyet_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "effects": [
+        "White-Sail Slipstream"
+      ],
+      "arts": [],
+      "art_tags": [],
+      "wards": [
+        {
+          "id": "s2a-a15-white-sail-ward",
+          "name": "White-Sail Veil Ward (Bạch Phàm Phong Màn)",
+          "fields": {
+            "id": "s2a-a15-white-sail-ward",
+            "payload": {},
+            "shield": 0.12,
+            "model": "cast",
+            "cost": 0.032,
+            "cooldown": 4.0,
+            "up": 3.0
+          },
+          "not_run": []
+        }
+      ],
+      "reserve_arts": [
+        {
+          "id": "s2a-a15-wind-escape-tempo",
+          "name": "Wind Escape-Tempo Reserve (Phong Tốc Trữ Khí)",
+          "reserve": 0.08,
+          "rule": "While reserved, you gain +6 % evade and +6 % escape evade, keeping wind-borne disengagement and tempo ready.",
+          "grants": [
+            {
+              "key": "evade_pct",
+              "value": 6,
+              "scope": []
+            },
+            {
+              "key": "evade_pct",
+              "value": 6,
+              "scope": [
+                "escape"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "combat_effects": {
+    "Silence-Cadence Guard": {
+      "rule": "Silence-Cadence Robe: while you hold The Held Rest (held_rest >= 1), your Silence Ward stays raised and grants +25 damage dampening. Whenever your ward absorbs a hit (cooldown 2 s), it lays 1 Resonance on the foe and banks +1 Chorus voice; if you are in Held Rest, it adds 1 extra Resonance and reinforces your stance ward by 3 % of maximum health.",
+      "source": "sprint2a-wards",
+      "counters": [
+        {
+          "id": "held_rest"
+        },
+        {
+          "id": "resonance",
+          "cap": 40,
+          "growing": true
+        },
+        {
+          "id": "chorus"
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Silence-Cadence Guard:rest",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.held_rest",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Silence-Cadence Guard:absorb",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "side": "foe",
+                "add": 1
+              }
+            },
+            {
+              "counter": {
+                "id": "chorus",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Silence-Cadence Guard:silent_echo",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "if": [
+            {
+              "read": "own.counter.held_rest",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "side": "foe",
+                "add": 1
+              }
+            },
+            {
+              "ward_grow": {
+                "share": 0.03,
+                "of": "hp"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Quench-Steam Vent": {
+      "rule": "Furnace Ash-Veil Mail: whenever you take a Burn tick (cooldown 1.5 s), quench-steam vents into a 3.5 % max-health body shield and reinforces your stance ward by 2.5 % of maximum health. Whenever your ward absorbs a hit (cooldown 2.5 s), it scorches the attacker with 2 Fire debuff stacks (6 s) and grants +15 damage dampening for 2 s.",
+      "source": "sprint2a-wards",
+      "records": [
+        {
+          "id": "eff:Quench-Steam Vent:burn_tick",
+          "on": "tick_taken",
+          "filter": {
+            "element": "fire"
+          },
+          "limit": {
+            "cooldown": 1.5
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.035
+              }
+            },
+            {
+              "ward_grow": {
+                "share": 0.025,
+                "of": "hp"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Quench-Steam Vent:absorb",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 2,
+                "for": 6,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 15,
+                "for": 2.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Blood-Debt Last Breath": {
+      "rule": "Blood-Debt Shroud Mantle: excess healing and leech (up to once per pulse) converts 60 % of the overflow into body shield. Once per fight, when a fatal blow would put you Down, you refuse death at 1 health and raise an emergency 16 % max-health body shield.",
+      "source": "sprint2a-wards",
+      "records": [
+        {
+          "id": "eff:Blood-Debt Last Breath:overleech",
+          "on": "heal_overflow",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "heal": {
+                "of": "amount",
+                "share": 0.6,
+                "body_shield": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Blood-Debt Last Breath:refuse",
+          "on": "down",
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "refuse_down": {}
+            },
+            {
+              "shield": {
+                "body": 0.16
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Radiant Oath Verdict": {
+      "rule": "Sun-Stele Sanctuary Shield: whenever your ward absorbs a hit (cooldown 2.5 s), a solar covenant brands the attacker with Exposed for 4 s and grants +12 damage dampening for 2 s. Landing a Light or Seal art hit (cooldown 4 s) also brands the foe with Exposed for 3 s and reinforces your stance ward by 3 % of maximum health.",
+      "source": "sprint2a-wards",
+      "records": [
+        {
+          "id": "eff:Radiant Oath Verdict:absorb",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 12,
+                "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Radiant Oath Verdict:seal_hit",
+          "on": "hit_landed",
+          "filter": {
+            "tags": [
+              "light",
+              "seal"
+            ]
+          },
+          "limit": {
+            "cooldown": 4.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "stacks": 1,
+                "dur": 3,
+                "side": "foe"
+              }
+            },
+            {
+              "ward_grow": {
+                "share": 0.03,
+                "of": "hp"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Grave-Omen Detonation": {
+      "rule": "Grave-Veil Omen Robe: whenever your ward absorbs a hit (cooldown 2.5 s), it hexes the attacker with Slackened Soul for 4 s and grants +8 evade for 2 s. When your ward shield breaks (cooldown 4 s), the dark veil detonates its omen, inflicting Withering (5 s) and Heavy Breath (4 s) alongside a 0.85 c Soul backlash.",
+      "source": "sprint2a-wards",
+      "records": [
+        {
+          "id": "eff:Grave-Omen Detonation:hex",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.5
+          },
+          "do": [
+            {
+              "status": {
+                "id": "slackened_soul",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "mod": {
+                "evade": 8,
+                "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Grave-Omen Detonation:break",
+          "on": "shield_broken",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "withering",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
+              }
+            },
+            {
+              "status": {
+                "id": "heavy_breath",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "free_hit": {
+                "c": 0.85,
+                "dtype": "soul"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Lightning-Arc Discharge": {
+      "rule": "Storm-Screen Lightning Mail: whenever your storm screen absorbs a hit (cooldown 2 s), it arcs a 0.45 c Lightning trigger hit back at the attacker, lays 2 Thunder debuff stacks (6 s) on the foe, and charges you with 1 Thunder buff stack (6 s).",
+      "source": "sprint2a-wards",
+      "records": [
+        {
+          "id": "eff:Lightning-Arc Discharge:arc",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "lightning"
+              }
+            },
+            {
+              "stacks": {
+                "el": "thunder",
+                "n": 2,
+                "for": 6,
+                "side": "foe"
+              }
+            },
+            {
+              "stacks": {
+                "el": "thunder",
+                "n": 1,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "White-Sail Slipstream": {
+      "rule": "White-Sail Wind-Veil Robe: whenever you evade an attack (cooldown 1.5 s), you recover 4 % of maximum health as stance ward and 3 % as body shield, gain 1 Wind buff stack (5 s), and shorten your art cooldowns by 0.4 s.",
+      "source": "sprint2a-wards",
+      "records": [
+        {
+          "id": "eff:White-Sail Slipstream:evade",
+          "on": "evaded",
+          "limit": {
+            "cooldown": 1.5
+          },
+          "do": [
+            {
+              "ward_grow": {
+                "share": 0.04,
+                "of": "hp"
+              }
+            },
+            {
+              "shield": {
+                "body": 0.03
+              }
+            },
+            {
+              "stacks": {
+                "el": "wind",
+                "n": 1,
+                "for": 5,
+                "side": "own"
+              }
+            },
+            {
+              "timer": {
+                "side": "own",
+                "which": "all",
+                "by": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "l10n": {
+    "en": {
+      "items_named": {
+        "s2a-a9-silence-cadence-robe": {
+          "name": "Silence-Cadence Robe (Tịch Âm Đạo Bào)",
+          "lore": "Woven from unbleached hemp steeped in pine-ash and temple resin, its loose sleeves hush every rustle of cloth. Zither players who keep voluntary silence prize it because its barrier never falters when their fingers leave the strings."
+        },
+        "s2a-a10-furnace-ash-veil-armour": {
+          "name": "Furnace Ash-Veil Mail (Tôi Hỏa Khí Môn Giáp)",
+          "lore": "Hammered from kiln-quenched slag plates with narrow brass steam vents along the collarbone. When a smith's own flames bite back, the plates hiss white vapor that hardens into a brief crust of cinder and mist."
+        },
+        "s2a-a11-blood-debt-shroud": {
+          "name": "Blood-Debt Shroud Mantle (Huyết Trái Hộ Màn)",
+          "lore": "Stitched along the hem with cinnabar thread dipped in salt and ironwort, this dark mantle drinks excess vitality before it spills. Border duelists say its last knot refuses to part until the wearer draws one final breath."
+        },
+        "s2a-a12-sun-stele-sanctuary-shield": {
+          "name": "Sun-Stele Sanctuary Shield (Nhật Ấn Quang Thuẫn)",
+          "lore": "A pale limestone buckler inlaid with hairline gilt oath-clauses copied from mountain boundary steles. Any strike that rebounds off its face catches noon glare, laying bare the attacker's guard to lawful eyes."
+        },
+        "s2a-a13-grave-omen-veil-robe": {
+          "name": "Grave-Veil Omen Robe (U Minh Tế Màn Bào)",
+          "lore": "Tailored from charcoal funerary gauze weighted with tiny lead tally-beads at the cuffs. So long as the veil holds it chills the striker's spirit; shatter it, and every bound omen snaps loose at once."
+        },
+        "s2a-a14-storm-screen-armour": {
+          "name": "Storm-Screen Lightning Mail (Lôi Màn Điện Chướng Giáp)",
+          "lore": "Linked with bronze rain-chain scales salvaged from mountain eaves, the mail hums whenever storm clouds gather. Blows caught on its mesh ground out in crackling sparks without sparing a fragile frame from its own meridian flaws."
+        },
+        "s2a-a15-white-sail-wind-veil": {
+          "name": "White-Sail Wind-Veil Robe (Bạch Phàm Phong Sa Bào)",
+          "lore": "Cut from river-bleached sailcloth salvaged off fast canal skiffs and lined with reed-silk gussets. Every sidestep spills air across the hem, billowing back into a fresh slipstream barrier before the pursuer can turn."
+        }
+      },
+      "combat_effects": {
+        "Silence-Cadence Guard": {
+          "name": "Silence-Cadence Guard",
+          "summary": "While holding The Held Rest, your ward stays raised and grants +25 damage dampening. Absorbing a hit (2 s cooldown) lays 1 Resonance on the foe and banks +1 Chorus voice, plus 1 extra Resonance and 3 % max-health stance ward during Held Rest."
+        },
+        "Quench-Steam Vent": {
+          "name": "Quench-Steam Vent",
+          "summary": "Taking a Burn tick (1.5 s cooldown) vents steam into a 3.5 % max-health body shield and 2.5 % stance ward. Absorbing a hit on your ward (2.5 s cooldown) inflicts 2 Fire debuff stacks (6 s) and grants +15 damage dampening for 2 s."
+        },
+        "Blood-Debt Last Breath": {
+          "name": "Blood-Debt Last Breath",
+          "summary": "Excess healing and leech (up to once per pulse) converts 60 % of the overflow into body shield. Once per fight, a fatal blow leaves you standing at 1 health with an emergency 16 % max-health body shield."
+        },
+        "Radiant Oath Verdict": {
+          "name": "Radiant Oath Verdict",
+          "summary": "Absorbing a hit on your ward (2.5 s cooldown) inflicts Exposed (4 s) on the attacker and grants +12 damage dampening for 2 s. Landing a Light or Seal art hit (4 s cooldown) also inflicts Exposed (3 s) and adds 3 % max-health stance ward."
+        },
+        "Grave-Omen Detonation": {
+          "name": "Grave-Omen Detonation",
+          "summary": "Absorbing a hit on your ward (2.5 s cooldown) inflicts Slackened Soul (4 s) and grants +8 evade for 2 s. When your ward shield breaks (4 s cooldown), it detonates for Withering (5 s), Heavy Breath (4 s), and a 0.85 c Soul backlash."
+        },
+        "Lightning-Arc Discharge": {
+          "name": "Lightning-Arc Discharge",
+          "summary": "Absorbing a hit on your storm screen (2 s cooldown) arcs a 0.45 c Lightning hit back at the attacker, applying 2 Thunder debuff stacks (6 s) to the foe and granting 1 Thunder buff stack (6 s) to you."
+        },
+        "White-Sail Slipstream": {
+          "name": "White-Sail Slipstream",
+          "summary": "Evading an attack (1.5 s cooldown) recovers 4 % max health as stance ward and 3 % as body shield, grants 1 Wind buff stack (5 s), and shortens your art cooldowns by 0.4 s."
+        }
+      }
+    },
+    "vi": {
+      "items_named": {
+        "s2a-a9-silence-cadence-robe": {
+          "name": "Tịch Âm Đạo Bào",
+          "lore": "Dệt từ sợi gai mộc ngâm tro thông và nhựa chùa cổ, tay áo rộng của chiếc bào này nuốt trọn tiếng vải khẽ chạm gió. Giới cầm sư giữ khoảng lặng chủ động chuộng mặc nó vì hộ chướng vẫn giữ nguyên khi ngón tay rời khỏi dây đàn."
+        },
+        "s2a-a10-furnace-ash-veil-armour": {
+          "name": "Tôi Hỏa Khí Môn Giáp",
+          "lore": "Rèn từ mảnh xỉ lò tôi lạnh ghép khe thoát hơi đồng hẹp dọc xương quai xanh. Hễ ngọn lửa tự luyện phản phệ vào thân, khe giáp lập tức xì hơi trắng kết thành lớp vỏ tro sương cản đòn."
+        },
+        "s2a-a11-blood-debt-shroud": {
+          "name": "Huyết Trái Hộ Màn",
+          "lore": "Viền gấu bằng chỉ chu sa tẩm muối mặn và cỏ sắt, tấm choàng thẫm màu này hút giữ phần sinh lực trào dư trước khi tan mất. Võ tu biên ải đồn rằng nút thắt cuối cùng trên cổ áo chỉ chịu đứt sau khi chủ nhân giữ lại được một hơi tàn."
+        },
+        "s2a-a12-sun-stele-sanctuary-shield": {
+          "name": "Nhật Ấn Quang Thuẫn",
+          "lore": "Tấm thuẫn đá vôi sáng màu khảm những dòng thệ ước mạ vàng mảnh như sợi tóc chép từ bia giới trên núi. Mọi đòn đánh bật khỏi mặt thuẫn đều hắt ánh nắng chính ngọ, phơi bày sơ hở của kẻ công kích trước ánh nhìn xét xử."
+        },
+        "s2a-a13-grave-omen-veil-robe": {
+          "name": "U Minh Tế Màn Bào",
+          "lore": "May từ lớp sa tang màu than đá dằn những hạt chì khắc thẻ nhỏ nơi cổ tay. Khi màn hộ còn nguyên, nó khiến thần hồn kẻ đánh tới chùng xuống; hễ tấm màn vỡ tan, toàn bộ điềm chú giấu bên trong liền bùng nổ cùng lúc."
+        },
+        "s2a-a14-storm-screen-armour": {
+          "name": "Lôi Màn Điện Chướng Giáp",
+          "lore": "Kết bằng vảy đồng xích dẫn mưa tháo từ mái hiên núi cao, bộ giáp khẽ ngân mỗi khi mây dông kéo tới. Đòn đánh chạm lưới giáp sẽ phóng ngược tia điện chấn lùi kẻ địch mà không hề che lấp điểm yếu vốn có của kinh mạch mong manh."
+        },
+        "s2a-a15-white-sail-wind-veil": {
+          "name": "Bạch Phàm Phong Sa Bào",
+          "lore": "Cắt từ vải buồm giặt nước sông của thuyền nhanh chạy kênh đào, lót thêm nếp lụa sậy mềm nơi sườn áo. Mỗi bước né nghiêng đều lùa gió căng vạt áo, cuộn lại thành lớp màng gió hộ thân trước khi đối thủ kịp xoay người."
+        }
+      },
+      "combat_effects": {
+        "Silence-Cadence Guard": {
+          "name": "Tịch Âm Hộ Tiết",
+          "summary": "Khi đang giữ khoảng lặng Hưu Thanh, hộ chướng vẫn duy trì và giảm 25 điểm sát thương nhận vào. Mỗi khi hộ chướng hấp thu đòn đánh (hồi 2 giây), cộng 1 tầng Cộng Hưởng lên địch và tích 1 thanh Hợp Xướng; nếu đang trong khoảng lặng, cộng thêm 1 Cộng Hưởng và bồi thêm hộ thuẫn tư thế bằng 3 % khí huyết tối đa."
+        },
+        "Quench-Steam Vent": {
+          "name": "Tôi Hỏa Xả Hơi",
+          "summary": "Mỗi khi chịu sát thương thiêu đốt (hồi 1.5 giây), hơi tôi lò chuyển thành 3.5 % khí huyết tối đa hộ thân và 2.5 % hộ thuẫn tư thế. Khi hộ chướng hấp thu đòn đánh (hồi 2.5 giây), thiêu kẻ địch 2 tầng Hỏa suy yếu (6 giây) và giảm 15 điểm sát thương nhận vào trong 2 giây."
+        },
+        "Blood-Debt Last Breath": {
+          "name": "Huyết Trái Tàn Tức",
+          "summary": "Lượng hồi phục và hút máu tràn vượt mức tối đa (tối đa 1 lần mỗi nhịp) chuyển hóa 60 % thành hộ thân. Một lần mỗi trận, khi chịu đòn chí mạng sắp gục ngã, bạn giữ lại 1 khí huyết và dựng ngay lớp hộ thân khẩn cấp bằng 16 % khí huyết tối đa."
+        },
+        "Radiant Oath Verdict": {
+          "name": "Nhật Thệ Phán Ấn",
+          "summary": "Khi hộ chướng hấp thu đòn đánh (hồi 2.5 giây), ấn sáng khắc dấu Phơi Bày (4 giây) lên kẻ địch và giảm 12 điểm sát thương nhận vào trong 2 giây. Đánh trúng bằng chiêu Quang hoặc Ấn (hồi 4 giây) cũng gây Phơi Bày (3 giây) và bồi thêm 3 % khí huyết tối đa hộ thuẫn tư thế."
+        },
+        "Grave-Omen Detonation": {
+          "name": "U Minh Tế Chú",
+          "summary": "Khi hộ chướng hấp thu đòn đánh (hồi 2.5 giây), yểm Hồn Trễ (4 giây) lên kẻ địch và tăng 8 né tránh trong 2 giây. Khi lớp khiên hộ chướng bị phá vỡ (hồi 4 giây), điềm chú bùng nổ gây Khô Héo (5 giây), Hơi Nặng (4 giây) cùng đòn phản chấn Hồn 0.85 hệ số."
+        },
+        "Lightning-Arc Discharge": {
+          "name": "Lôi Màn Phóng Điện",
+          "summary": "Khi lôi màn hấp thu đòn đánh (hồi 2 giây), phóng ngược tia sét hệ số 0.45 vào kẻ công kích, chồng 2 tầng Lôi suy yếu (6 giây) lên địch và tích 1 tầng Lôi tăng cường (6 giây) cho bản thân."
+        },
+        "White-Sail Slipstream": {
+          "name": "Bạch Phàm Thuận Gió",
+          "summary": "Mỗi khi né tránh đòn đánh (hồi 1.5 giây), hồi lại 4 % khí huyết tối đa hộ thuẫn tư thế cùng 3 % hộ thân, nhận 1 tầng Phong tăng cường (5 giây) và rút ngắn 0.4 giây hồi chiêu toàn bộ thuật pháp."
+        }
+      }
+    },
+    "zh_CN": {
+      "items_named": {
+        "s2a-a9-silence-cadence-robe": {
+          "name": "寂音道袍",
+          "lore": "以松灰与古刹松脂浸染的粗麻织就，宽袖垂落时不生半点衣袂摩擦之声。修习止息休声的琴修极重此袍，只因指离琴弦时护障依旧沉静不散。"
+        },
+        "s2a-a10-furnace-ash-veil-armour": {
+          "name": "淬火气门甲",
+          "lore": "由冷淬炉渣片叠锻而成，锁骨处留有细窄黄铜泄气缝。每当丹火或炉炎反噬己身，甲隙便喷出白雾，凝作一层挡灾的灰汽薄甲。"
+        },
+        "s2a-a11-blood-debt-shroud": {
+          "name": "血债护幔",
+          "lore": "衣摆以盐水与铁苋浸过的朱砂线密缝，能将外溢的生机尽数吞纳成盾。边关斗修常言，领口最后一道死结不到拼出残息绝不肯散。"
+        },
+        "s2a-a12-sun-stele-sanctuary-shield": {
+          "name": "日印光盾",
+          "lore": "苍白石灰岩小盾上嵌满描自山界古碑的细金誓文。凡砸在盾面上的攻势皆会折出正午烈光，将敌手破绽照得一览无余。"
+        },
+        "s2a-a13-grave-omen-veil-robe": {
+          "name": "幽冥祭幔袍",
+          "lore": "以炭黑丧纱裁制，袖口坠着细小的刻签铅珠。护幔未破时寒气侵袭来敌神魂；一旦护盾碎裂，积蓄的阴兆便会齐齐炸开。"
+        },
+        "s2a-a14-storm-screen-armour": {
+          "name": "雷幔电障甲",
+          "lore": "拆取山巅檐下雨链铜片缀连成网，乌云压顶时便嗡鸣不止。来袭力道落上甲网即化作电弧反劈，却绝不替脆骨修士遮掩经脉本身的脆弱。"
+        },
+        "s2a-a15-white-sail-wind-veil": {
+          "name": "白帆风纱袍",
+          "lore": "取运河快舟洗白的旧帆布裁成，胁下衬以轻软芦丝。每逢侧身避锋，气流顺着下摆鼓荡回卷，趁追兵未及转身便重织成一层风幕。"
+        }
+      },
+      "combat_effects": {
+        "Silence-Cadence Guard": {
+          "name": "寂音护节",
+          "summary": "处于止息休声期间，护障照常运转并获得+25受击减伤。护障吸收攻击时（冷却2秒），对敌人施加1层共鸣并积蓄1声合唱；若正处休声期间，额外叠加1层共鸣并补充3%最大气血的架势护盾。"
+        },
+        "Quench-Steam Vent": {
+          "name": "淬火泄汽",
+          "summary": "受到灼烧跳伤时（冷却1.5秒），炉汽泄出转化为3.5%最大气血的护体盾与2.5%架势护盾。护障吸收攻击时（冷却2.5秒），对敌人施加2层火系减益（6秒）并获得2秒+15受击减伤。"
+        },
+        "Blood-Debt Last Breath": {
+          "name": "血债残息",
+          "summary": "溢出的治疗与吸血（每脉冲最多一次）将60%转化为护体盾。每场战斗一次，受到致命一击时拒死留存1点气血，并立刻升起16%最大气血的应急护体盾。"
+        },
+        "Radiant Oath Verdict": {
+          "name": "日誓判印",
+          "summary": "护障吸收攻击时（冷却2.5秒），对敌施加4秒破绽并获得2秒+12受击减伤。以光系或印诀术法命中敌人时（冷却4秒），同样施加3秒破绽并补充3%最大气血的架势护盾。"
+        },
+        "Grave-Omen Detonation": {
+          "name": "幽冥祭咒",
+          "summary": "护障吸收攻击时（冷却2.5秒），对敌施加4秒滞魂并获得2秒+8闪避。护盾破碎时（冷却4秒），阴兆引爆，施加5秒枯萎与4秒沉息，并反震一次0.85系数的魂伤。"
+        },
+        "Lightning-Arc Discharge": {
+          "name": "雷幔放电",
+          "summary": "雷幔吸收攻击时（冷却2秒），向攻击者回击一道0.45系数的雷电触发伤，对敌施加2层雷系减益（6秒）并为自身充能1层雷系增益（6秒）。"
+        },
+        "White-Sail Slipstream": {
+          "name": "白帆顺风",
+          "summary": "闪避攻击时（冷却1.5秒），恢复4%最大气血的架势护盾与3%护体盾，获得1层风系增益（5秒），并使自身所有术法冷却缩短0.4秒。"
+        }
+      }
+    }
+  },
+  "cast_attachments": [
+    {
+      "cast_id": "cu_dong_moc",
+      "item_id": "s2a-a9-silence-cadence-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A9 flagship Held-Rest zither maker (the-monks-rest + ten-thousand-ravines-zither-canon); replaces generic giap(g3,kim) while preserving signature vh-stringless-zither."
+    },
+    {
+      "cast_id": "quan_tich_am",
+      "item_id": "s2a-a9-silence-cadence-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A9 Held-Rest zither caster (the-monks-rest + ten-thousand-ravines-zither-canon) with 0 wards; replaces generic dao_bao(g2,kim)."
+    },
+    {
+      "cast_id": "bao_thu_xuong",
+      "item_id": "s2a-a9-silence-cadence-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A9 Autumn Grave zither mourner (0 wards, Chorus synergy); replaces generic dao_bao(g3,thuy) while preserving signature tp-nine-graves-zither."
+    },
+    {
+      "cast_id": "bach_vong_ngon",
+      "item_id": "s2a-a9-silence-cadence-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A9 trapped 0-ward zither cultivator; replaces generic dao_bao(g2,moc) while preserving signature tx-hidden-string-zither."
+    },
+    {
+      "cast_id": "on_song_ngoc",
+      "item_id": "s2a-a9-silence-cadence-robe",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A9 trapped 0-ward flute musician (sl=2/4); appends to open armour slot."
+    },
+    {
+      "cast_id": "chu_xich_thiet",
+      "item_id": "s2a-a10-furnace-ash-veil-armour",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A10 flagship trapped furnace smith (red-sun-scripture + water-over-fire-canon + hundred-refinings-art, 0 wards); replaces generic giap(g3,kim)."
+    },
+    {
+      "cast_id": "doi_liet_cuong",
+      "item_id": "s2a-a10-furnace-ash-veil-armour",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A10 flagship self-Burn body smith (burning-feather-body-canon + scorch-fist-primer, 0 wards); replaces generic giap(g2,tho)."
+    },
+    {
+      "cast_id": "lang_hong_tieu",
+      "item_id": "s2a-a10-furnace-ash-veil-armour",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A10 trapped Fire Heroine (0 wards); replaces generic dao_bao(g4,phong)."
+    },
+    {
+      "cast_id": "hang_minh_sa",
+      "item_id": "s2a-a10-furnace-ash-veil-armour",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A10 trapped red-sand fire sabre build (0 wards); replaces generic giap(g2,kim)."
+    },
+    {
+      "cast_id": "to_cam_loan",
+      "item_id": "s2a-a10-furnace-ash-veil-armour",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A10 trapped Phoenix Fire Heroine (0 wards); replaces generic dao_bao(g3,hoa)."
+    },
+    {
+      "cast_id": "dam_da_hoa",
+      "item_id": "s2a-a11-blood-debt-shroud",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A11 flagship trapped Blood-Sabre fighter (night-glow-blood-sabre-canon + debt-ledger-blade, 0 wards, sl=2/4); appends to open armour slot."
+    },
+    {
+      "cast_id": "trieu_huyet_y",
+      "item_id": "s2a-a11-blood-debt-shroud",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A11 flagship trapped Blood/Debt cultivator (0 wards); replaces generic nhan(g3,thuy) while preserving signature dm-ink-needle and dm-blood-red-robe."
+    },
+    {
+      "cast_id": "do_vo_cuu",
+      "item_id": "s2a-a11-blood-debt-shroud",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A11 0-ward low-life Blood/Hook fighter; replaces generic giap(g2,kim) while preserving signature ls-white-wind-hook."
+    },
+    {
+      "cast_id": "khoai_thiet_ung",
+      "item_id": "s2a-a11-blood-debt-shroud",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A11 0-ward demonic Blood sabre fighter; replaces generic giap(g3,kim) while preserving signature dm-black-wind-sabre."
+    },
+    {
+      "cast_id": "hang_da_boi",
+      "item_id": "s2a-a11-blood-debt-shroud",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A11 flagship Blood-Spring / Blood-Sabre cultivator (0 wards, sl=3/5); appends to open extra slot without touching any of her 3 signature dq-* named relics."
+    },
+    {
+      "cast_id": "trinh_quang_chieu",
+      "item_id": "s2a-a12-sun-stele-sanctuary-shield",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A12 flagship trapped Light/Stele cultivator with P0:LINT-B03 dormant Heaven's Eye (0 wards); replaces generic giap(g3,kim) and supplies Exposed."
+    },
+    {
+      "cast_id": "ve_tinh_han",
+      "item_id": "s2a-a12-sun-stele-sanctuary-shield",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A12 flagship trapped Radiant Law Heroine with Heaven's Eye (0 wards); replaces generic dao_bao(g4,kim)."
+    },
+    {
+      "cast_id": "tham_chieu_anh",
+      "item_id": "s2a-a12-sun-stele-sanctuary-shield",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A12 trapped Light/Mirror Heroine with P0:LINT-B03 dormant Heaven's Eye (0 wards); replaces generic dao_bao(g1,tho) and wakes Heaven's Eye."
+    },
+    {
+      "cast_id": "van_tu_khe",
+      "item_id": "s2a-a12-sun-stele-sanctuary-shield",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A12 trapped Oath-Covenant seal specialist (nine-seal-ledger, 0 wards); replaces generic dao_bao(g3,kim)."
+    },
+    {
+      "cast_id": "tan_dinh_hanh",
+      "item_id": "s2a-a12-sun-stele-sanctuary-shield",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A12 0-ward Seal/Law cultivator; replaces generic giap(g3,tho)."
+    },
+    {
+      "cast_id": "duong_minh_chinh",
+      "item_id": "s2a-a12-sun-stele-sanctuary-shield",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A12 trapped Radiant Stele elder with P0:LINT-B03 dormant Heaven's Eye; replaces generic kinh(g4,kim) while preserving both named relics and wakes Heaven's Eye."
+    },
+    {
+      "cast_id": "on_tich_nhai",
+      "item_id": "s2a-a13-grave-omen-veil-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A13 flagship trapped Autumn Grave mourner (0 wards); replaces generic giap(g2,tho)."
+    },
+    {
+      "cast_id": "doi_huyen_nghien",
+      "item_id": "s2a-a13-grave-omen-veil-robe",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A13 flagship trapped Curse/Ink caster with Cursed Vine (0 wards, sl=2/4); appends to open armour slot."
+    },
+    {
+      "cast_id": "yen_thinh_dang",
+      "item_id": "s2a-a13-grave-omen-veil-robe",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A13 trapped Lantern-Omen Heroine (0 wards, sl=2/4); appends to open armour slot."
+    },
+    {
+      "cast_id": "ngu_mong_te",
+      "item_id": "s2a-a13-grave-omen-veil-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A13 0-ward Shade Orchid curse caster; replaces generic dao_bao(g2,thuy)."
+    },
+    {
+      "cast_id": "tham_tho_bich",
+      "item_id": "s2a-a13-grave-omen-veil-robe",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A13 0-ward Autumn Grave mourner; replaces generic dao_bao(g2,kim)."
+    },
+    {
+      "cast_id": "chu_tri_am",
+      "item_id": "s2a-a14-storm-screen-armour",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A14 flagship trapped Thinh Vu Thunder cultivator (0 wards); replaces generic giap(g3,kim) while preserving signature pm-tower-rain-chain-sword."
+    },
+    {
+      "cast_id": "hua_thanh_diem",
+      "item_id": "s2a-a14-storm-screen-armour",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A14 flagship trapped Thunder-in-the-Rain cultivator (0 wards); replaces generic dao_bao(g2,thuy)."
+    },
+    {
+      "cast_id": "thach_lien_hoan",
+      "item_id": "s2a-a14-storm-screen-armour",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A14 0-ward Storm-Forge Thunder smith; replaces generic giap(g3,kim) while preserving signature tvl-storm-forge-hammer."
+    },
+    {
+      "cast_id": "nhieu_ha_loi",
+      "item_id": "s2a-a14-storm-screen-armour",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A14 trapped 0-ward Thunder disciple (sl=1/3); appends to open armour slot while preserving signature tvl-charcoal-sword."
+    },
+    {
+      "cast_id": "ha_trieu_dao",
+      "item_id": "s2a-a14-storm-screen-armour",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A14 0-ward Storm/Wave Heroine; replaces generic dao_bao(g3,thuy)."
+    },
+    {
+      "cast_id": "gia_chi_lo",
+      "item_id": "s2a-a15-white-sail-wind-veil",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A15 flagship trapped Wind/Escape traveler (straw-sandal-step-primer, 0 wards, sl=1/3); appends to open armour slot."
+    },
+    {
+      "cast_id": "tong_phi_thu",
+      "item_id": "s2a-a15-white-sail-wind-veil",
+      "action": "replace_generic",
+      "replace_index": 1,
+      "reason": "A15 trapped Wind Rider courier (gale-courier-scripture, 0 wards); replaces generic dao_bao(g2,tho)."
+    },
+    {
+      "cast_id": "thuong_bach_pham",
+      "item_id": "s2a-a15-white-sail-wind-veil",
+      "action": "replace_generic",
+      "replace_index": 2,
+      "reason": "A15 flagship White-Sail boatmistress (0 wards); replaces generic dao_bao(g3,thuy) while preserving signature ld-last-white-sail."
+    },
+    {
+      "cast_id": "hach_anh_ha",
+      "item_id": "s2a-a15-white-sail-wind-veil",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A15 trapped Lac Ha cultivator with P1:LINT-B14 (0 wards, 0 reserves, sl=3/5); appends to open extra slot without touching any of his 3 signature lh-* named relics."
+    },
+    {
+      "cast_id": "ly_hong_sa",
+      "item_id": "s2a-a15-white-sail-wind-veil",
+      "action": "append",
+      "replace_index": null,
+      "reason": "A15 0-ward Sand/Wind Heroine (sl=2/4); appends to open armour slot."
+    }
+  ]
+}

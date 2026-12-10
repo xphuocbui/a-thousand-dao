@@ -1,0 +1,2570 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2a_d3_beasts_d4_relics",
+  "author": "beasts-and-relics-author",
+  "summary": {
+    "d3_beasts_count": 15,
+    "d3_live_lint_b08_resolved": 11,
+    "d3_wishlist_extra_beasts": 4,
+    "d4_blank_relics_count": 27,
+    "d4_notable_7790_fixed": true,
+    "expected_live_lint_b08_after": 0,
+    "expected_live_lint_b13_after": 0
+  },
+  "qa_merger_notes": {
+    "portrait_policy": "New beasts do NOT have bespoke assets/portraits/cast/<key>.webp files yet. export_characters.py resolves missing cast portraits cleanly to {has_file: false, path: ''} (passes export_characters.py L2804-2805 and keeps with_portrait >= 1993) and export_codex.py verify_icon() returns '' when absent. In-game UI falls back to each beast's canonical family portrait (creatures_linh_thu.json beast_families[portrait_family].portrait_path -> res://assets/portraits/beasts/family_<family>.webp). Do NOT create fake portrait stand-ins.",
+    "exact_count_updates_for_qa_merger": [
+      "tests/unit/beasts/companion_data_lint_test.gd: update authored_beasts.size() from 21 -> 36 and add the 15 new beast keys to expected_beast_families (exact map provided in d3_beasts_family_map).",
+      "tools/site/export_characters.py: update expected_counts total 2015 -> 2030, beasts 21 -> 36, rated 1854 -> 1869 (after export_cast_ratings.gd).",
+      "tools/site/export_codex.py: update expected beasts count 21 -> 36.",
+      "tools/l10n/lint_glossary.py: refresh BASELINE_COMBAT_EFFECTS_COUNT & sha256 once all Sprint 2A effects (A1-A15 + D4 + E4) are merged.",
+      "Run assign_content_levels.py --check and assign_build_levels.py --write --check after merging beasts."
+    ],
+    "world_history_l10n_note": "Existing 21 beasts are not stored in assets/data/l10n/{en,vi,zh_CN}/world_history.json (0 beast.* keys currently exist; run_l10n_ci.py checks person.* only). Complete EN/VI/ZH_CN beast translations are still included under l10n.{en,vi,zh_CN}.world_history_beasts for optional merge or future beast L10N."
+  },
+  "d3_beasts_family_map": {
+    "van_tin_tuoc": "spirit_bird",
+    "tuyet_truong_lang": "wolf_hound",
+    "ngoc_ham_hac": "crane_raptor",
+    "nhai_dien_ung": "crane_raptor",
+    "nguyet_ly": "seal_aquatic",
+    "ngan_lan_ngu": "seal_aquatic",
+    "nam_hai_au": "spirit_bird",
+    "thanh_man_dieu": "sable_marten",
+    "thuy_lan_hac": "crane_raptor",
+    "lam_vu_tuoc": "spirit_bird",
+    "cuu_tieu_hac": "crane_raptor",
+    "thanh_thao_cau": "spirit_steed",
+    "truy_van_ky": "spirit_steed",
+    "sa_diem_linh_mieu": "lynx_tiger",
+    "suong_ngai_nga": "spirit_bird"
+  },
+  "d3_beasts": [
+    {
+      "portrait_family": "spirit_bird",
+      "family_portrait_path": "res://assets/portraits/beasts/family_spirit_bird.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "van_tin_tuoc",
+        "name_hv": "Vân Tín Tước",
+        "name_han": "雲信雀",
+        "gloss": "Cloud-Post Sparrow-Flock",
+        "is_beast": true,
+        "species": "cloud-post spirit swallow flock (vân tín yến đàn)",
+        "sex": "M",
+        "born": 1158,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 3,
+        "root": {
+          "elements": {
+            "moc": 42,
+            "hoa": 24
+          },
+          "variants": {}
+        },
+        "owner_id": "giai_van_tieu",
+        "loyalty": 90,
+        "home": 330,
+        "location_id": 330,
+        "tags": [
+          "bird",
+          "companion"
+        ],
+        "appearance": "A tight chevron of slate-backed post swallows led by a white-throated cock with a lacquered wax-seal band on its left leg.",
+        "combat": {
+          "strikes": "moc",
+          "power_share": 0.5,
+          "note": "Giải Vân Tiêu's bonded Post-Bird Flock; activates his Roosting Branch Canon companion passives and Beast Pen nodes."
+        },
+        "bond": {
+          "keeper": "giai_van_tieu",
+          "since": 1160,
+          "event": null,
+          "rule": "Bonded by shared grain and waxed message-tubes; the whole flock turns on the click of his tongue."
+        },
+        "backstory": "Hatched in the upper eaves of Bách Vũ Các's letter-loft in 1158, the white-throated lead swallow learned every relay roost between the jungle ridge and the river ports before its second moult, and its brood now flies only at Giải Vân Tiêu's whistle.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "wolf_hound",
+      "family_portrait_path": "res://assets/portraits/beasts/family_wolf_hound.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "tuyet_truong_lang",
+        "name_hv": "Tuyết Trường Lang",
+        "name_han": "雪長狼",
+        "gloss": "Long-Snow Wolf",
+        "is_beast": true,
+        "species": "northern white frost-wolf (tuyết lang)",
+        "sex": "M",
+        "born": 1162,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 3,
+        "root": {
+          "elements": {
+            "thuy": 40,
+            "moc": 20
+          },
+          "variants": {
+            "bang": 36
+          }
+        },
+        "owner_id": "ninh_bach_ho",
+        "loyalty": 88,
+        "home": 239,
+        "location_id": 239,
+        "tags": [
+          "wolf",
+          "mount",
+          "companion"
+        ],
+        "appearance": "A long-backed white timber wolf with hoarfrost crusted along its ruff and broad snow-padded paws that leave no sound on ice.",
+        "combat": {
+          "strikes": "bang",
+          "power_share": 0.5,
+          "note": "Ninh Bạch Hồ's Beast Hall frost-wolf mount; strikes with Ice to trigger wolf_hound's frost hook alongside Winter Toll Canon."
+        },
+        "bond": {
+          "keeper": "ninh_bach_ho",
+          "since": 1165,
+          "event": null,
+          "rule": "Bonded in the snow-pens of Băng Tâm; it kneels low so its rider's clicking knee never has to vault."
+        },
+        "backstory": "Pulled half-frozen from a drift outside the Beast Hall in 1165, the lean white wolf shed its winter coat across Ninh Bạch Hồ's sleeves every spring since and refuses any saddle cinched by another hand.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "crane_raptor",
+      "family_portrait_path": "res://assets/portraits/beasts/family_crane_raptor.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "ngoc_ham_hac",
+        "name_hv": "Ngọc Hàm Hạc",
+        "name_han": "玉函鶴",
+        "gloss": "Jade-Dispatch Crane",
+        "is_beast": true,
+        "species": "dispatch marsh crane (tín hạc)",
+        "sex": "F",
+        "born": 1154,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 3,
+        "root": {
+          "elements": {
+            "tho": 28,
+            "moc": 24
+          },
+          "variants": {
+            "phong": 40
+          }
+        },
+        "owner_id": "tong_phi_thu",
+        "loyalty": 90,
+        "home": 14,
+        "location_id": 14,
+        "tags": [
+          "crane",
+          "bird",
+          "mount",
+          "companion"
+        ],
+        "appearance": "A broad-winged grey-and-white marsh crane with a brass dispatch ring on its ankle and wine-stained down under its chin.",
+        "combat": {
+          "strikes": "phong",
+          "power_share": 0.5,
+          "note": "Tống Phi Thư's dispatch crane; activates A Crane for the Rider (crane-bond-rite) via the `crane` tag and pairs Wind strikes with Gale Courier Scripture."
+        },
+        "bond": {
+          "keeper": "tong_phi_thu",
+          "since": 1157,
+          "event": null,
+          "rule": "Bonded on the northern post road; she lands only where she smells his travel flask."
+        },
+        "backstory": "Assigned to Tống Phi Thư on his first winter relay out of Cửu Cao in 1157, the sturdy crane outflew two snow-squalls across the northern pass and still waits beside every inn gate where he stops to drink.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "crane_raptor",
+      "family_portrait_path": "res://assets/portraits/beasts/family_crane_raptor.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "nhai_dien_ung",
+        "name_hv": "Nhai Điện Ưng",
+        "name_han": "崖電鷹",
+        "gloss": "Cliff-Lightning Hawk",
+        "is_beast": true,
+        "species": "cliff-stooping wind hawk (nhai ưng)",
+        "sex": "F",
+        "born": 1174,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 2,
+        "root": {
+          "elements": {
+            "kim": 26,
+            "tho": 24
+          },
+          "variants": {
+            "phong": 36
+          }
+        },
+        "owner_id": "khong_tuong_vu",
+        "loyalty": 84,
+        "home": 234,
+        "location_id": 234,
+        "tags": [
+          "eagle",
+          "bird",
+          "companion"
+        ],
+        "appearance": "A slate-feathered cliff hawk with notched primary plumes and fierce yellow eyes that track updrafts along the roc's ledge.",
+        "combat": {
+          "strikes": "phong",
+          "power_share": 0.5,
+          "note": "Khổng Tường Vũ's bonded cliff hawk; rides the updrafts beside her Gale Courier Scripture while she waits for the great roc."
+        },
+        "bond": {
+          "keeper": "khong_tuong_vu",
+          "since": 1177,
+          "event": null,
+          "rule": "Bonded by cliff-edge hawking; she stoops whenever her keeper squints toward the upper shelf."
+        },
+        "backstory": "Snared on the wind-scoured goat-trails beneath the roc's cliff in 1177, the hawk learned to gauge the giant bird's wing-gusts for Khổng Tường Vũ and strikes down any scavenger that nears their camp.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "seal_aquatic",
+      "family_portrait_path": "res://assets/portraits/beasts/family_seal_aquatic.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "nguyet_ly",
+        "name_hv": "Nguyệt Lý",
+        "name_han": "月鯉",
+        "gloss": "Moon-Pool Spirit Carp",
+        "is_beast": true,
+        "species": "silver-scaled moon-pool spirit carp (nguyệt trì linh lý)",
+        "sex": "F",
+        "born": 1072,
+        "alive": true,
+        "realm": "truc_co",
+        "stage": 1,
+        "root": {
+          "elements": {
+            "thuy": 52,
+            "moc": 26
+          },
+          "variants": {}
+        },
+        "owner_id": "muc_tiem_uyen",
+        "loyalty": 92,
+        "home": 260,
+        "location_id": 260,
+        "tags": [
+          "aquatic",
+          "companion"
+        ],
+        "appearance": "An arm-long silver carp with pale crescent markings along its gill-plates and trailing veil-fins that ripple like moonlight in water.",
+        "combat": {
+          "strikes": "thuy",
+          "power_share": 0.5,
+          "note": "Mục Tiềm Uyên's oldest moon-pool spirit carp; activates his beast-bonded companion stats and feeds Water buff / Ice debuff pressure into Moon-Holding Scripture."
+        },
+        "bond": {
+          "keeper": "muc_tiem_uyen",
+          "since": 1078,
+          "event": null,
+          "rule": "Bonded by a century of false-moon lantern light; she rises through mist whenever he lifts his wet sleeve."
+        },
+        "backstory": "The sole survivor of a cold winter blight in Hàm Nguyệt's moon pool in 1078, she was hand-fed dew-moss by Mục Tiềm Uyên for six seasons and now leads the entire school whenever he lights the false moon.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "seal_aquatic",
+      "family_portrait_path": "res://assets/portraits/beasts/family_seal_aquatic.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "ngan_lan_ngu",
+        "name_hv": "Ngân Lân Ngư",
+        "name_han": "銀鱗魚",
+        "gloss": "Silver-Scale Fry",
+        "is_beast": true,
+        "species": "moon-pool pearl carp (châu lân linh ngư)",
+        "sex": "F",
+        "born": 1176,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 3,
+        "root": {
+          "elements": {
+            "thuy": 42,
+            "moc": 24
+          },
+          "variants": {}
+        },
+        "owner_id": "dao_nguyet_lan",
+        "loyalty": 90,
+        "home": 260,
+        "location_id": 260,
+        "tags": [
+          "aquatic",
+          "companion"
+        ],
+        "appearance": "A bright pearl-scaled young spirit fish that leaps in tight silver arcs whenever someone hums beside the basin.",
+        "combat": {
+          "strikes": "thuy",
+          "power_share": 0.5,
+          "note": "Đào Nguyệt Lân's hand-bred spirit carp; pairs Water strikes and aquatic hooks with her Moon-Holding Scripture."
+        },
+        "bond": {
+          "keeper": "dao_nguyet_lan",
+          "since": 1177,
+          "event": null,
+          "rule": "Bonded by humming at the stone lip of the breeding trough; it follows her damp hem in a floating ribbon of pool-water."
+        },
+        "backstory": "Hatched from the first spawn Đào Nguyệt Lân tended alone under Mục Tiềm Uyên's watch in 1177, its shed silver scales are the ones forever drying on her cuffs.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "spirit_bird",
+      "family_portrait_path": "res://assets/portraits/beasts/family_spirit_bird.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "nam_hai_au",
+        "name_hv": "Nam Hải Âu",
+        "name_han": "南海鷗",
+        "gloss": "Southern-Sea Petrel",
+        "is_beast": true,
+        "species": "salt-wing sea petrel (hải âu linh điểu)",
+        "sex": "M",
+        "born": 1145,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 3,
+        "root": {
+          "elements": {
+            "thuy": 44,
+            "moc": 22
+          },
+          "variants": {}
+        },
+        "owner_id": "trau_vong_bang",
+        "loyalty": 88,
+        "home": 199,
+        "location_id": 199,
+        "tags": [
+          "bird",
+          "companion"
+        ],
+        "appearance": "A salt-bleached dark-winged sea petrel with a notched beak and long ocean-gliding pinions that reek of kelp and spray.",
+        "combat": {
+          "strikes": "thuy",
+          "power_share": 0.5,
+          "note": "Trâu Vọng Bằng's island seabird companion; delivers Water strikes alongside Vermilion Tide Breath."
+        },
+        "bond": {
+          "keeper": "trau_vong_bang",
+          "since": 1148,
+          "event": null,
+          "rule": "Bonded on the salt rocks of Đồ Nam Đảo; it perches on his shoulder and watches the southern horizon with him."
+        },
+        "backstory": "Blown onto Đồ Nam Đảo in a summer typhoon in 1148 with one wing-feather snapped, the petrel stayed after Trâu Vọng Bằng splinted it with driftwood and now keeps his long watch for the returning Bằng.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "sable_marten",
+      "family_portrait_path": "res://assets/portraits/beasts/family_sable_marten.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "thanh_man_dieu",
+        "name_hv": "Thanh Mạn Điêu",
+        "name_han": "青蔓貂",
+        "gloss": "Green-Vine Marten",
+        "is_beast": true,
+        "species": "silver-whiskered vine marten (ngân tu thanh điêu)",
+        "sex": "F",
+        "born": 1192,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 1,
+        "root": {
+          "elements": {
+            "moc": 42,
+            "tho": 28
+          },
+          "variants": {}
+        },
+        "owner_id": "sam_man_dang",
+        "loyalty": 92,
+        "home": 1110,
+        "location_id": 1110,
+        "tags": [
+          "marten",
+          "companion"
+        ],
+        "appearance": "A slender moss-brown spirit marten with silver whiskers and a brush tail that coils effortlessly around rafters and vine-trellises.",
+        "combat": {
+          "strikes": "moc",
+          "power_share": 0.5,
+          "note": "Sầm Mạn Đằng's Marten Yard companion; triggers sable_marten's Wood hook alongside Emerald Haze Canon."
+        },
+        "bond": {
+          "keeper": "sam_man_dang",
+          "since": 1193,
+          "event": null,
+          "rule": "Bonded in the Marten Yard rafters; two of its shed silver whiskers are threaded into her vine-ring hairpin."
+        },
+        "backstory": "Found curled inside a hollow herb-basket in Thúy Vi Tông's Marten Yard in 1193, the silver-whiskered marten chose Sầm Mạn Đằng's sleeve over every elder's cage and sleeps draped across her collar in the rafters.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "crane_raptor",
+      "family_portrait_path": "res://assets/portraits/beasts/family_crane_raptor.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "thuy_lan_hac",
+        "name_hv": "Thúy Lan Hạc",
+        "name_han": "翠蘭鶴",
+        "gloss": "Jade-Orchid Crane",
+        "is_beast": true,
+        "species": "emerald mountain spirit crane (thúy sơn linh hạc)",
+        "sex": "F",
+        "born": 1132,
+        "alive": true,
+        "realm": "truc_co",
+        "stage": 2,
+        "root": {
+          "elements": {
+            "moc": 46
+          },
+          "variants": {
+            "phong": 48
+          }
+        },
+        "owner_id": "lam_thuy_uyen",
+        "loyalty": 94,
+        "home": 1110,
+        "location_id": 1110,
+        "tags": [
+          "crane",
+          "bird",
+          "mount",
+          "companion"
+        ],
+        "appearance": "A tall mountain crane with pale jade-tinted shoulder coverts and silver-edged flight feathers that scatter orchid mist when she banks.",
+        "combat": {
+          "strikes": "phong",
+          "power_share": 0.5,
+          "note": "Lâm Thúy Uyển's mountain spirit crane; activates A Crane for the Rider (crane-bond-rite) via the `crane` tag and pairs Wind strikes with Emerald Haze Canon and Haze Walk."
+        },
+        "bond": {
+          "keeper": "lam_thuy_uyen",
+          "since": 1135,
+          "event": null,
+          "rule": "Bonded by the tiny silver beast-bell in her keeper's hair; one soft chime brings the crane diving out of the mountain mist."
+        },
+        "backstory": "Reared in Thúy Vi Tông's inner beast sanctuary in 1135 after a storm toppled its cedar nest, the emerald crane learned to hunt alongside Lâm Thúy Uyển's mist-leopards and answers no other cultivator's bell.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "spirit_bird",
+      "family_portrait_path": "res://assets/portraits/beasts/family_spirit_bird.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "lam_vu_tuoc",
+        "name_hv": "Lâm Vũ Tước",
+        "name_han": "林羽雀",
+        "gloss": "Canopy-Plume Jay",
+        "is_beast": true,
+        "species": "russet-crowned canopy spirit jay (thúy vũ linh tước)",
+        "sex": "F",
+        "born": 1138,
+        "alive": true,
+        "realm": "truc_co",
+        "stage": 1,
+        "root": {
+          "elements": {
+            "moc": 48,
+            "hoa": 34
+          },
+          "variants": {}
+        },
+        "owner_id": "tong_thuy_vu",
+        "loyalty": 92,
+        "home": 330,
+        "location_id": 330,
+        "tags": [
+          "bird",
+          "companion"
+        ],
+        "appearance": "A swift russet-and-blue canopy jay whose tail-streamers match the overlapping feathers of Tống Thúy Vũ's elder mantle.",
+        "combat": {
+          "strikes": "moc",
+          "power_share": 0.5,
+          "note": "Tống Thúy Vũ's canopy scout bird; activates her Roosting Branch Canon companion passives and marks high-roost targets for her spirit bow."
+        },
+        "bond": {
+          "keeper": "tong_thuy_vu",
+          "since": 1141,
+          "event": null,
+          "rule": "Bonded on the jungle ridge air-routes; it spots movement through the canopy a mile ahead of her bowstring."
+        },
+        "backstory": "A fierce canopy jay that defended a moulting-loft fledgling from a jungle viper in 1141, taking a wing-nick that Tống Thúy Vũ bound herself; ever since, it has patrolled the ridge line perched above her left gauntlet.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "crane_raptor",
+      "family_portrait_path": "res://assets/portraits/beasts/family_crane_raptor.webp",
+      "lint_b08_resolved": true,
+      "world_history_record": {
+        "key": "cuu_tieu_hac",
+        "name_hv": "Cửu Tiêu Hạc",
+        "name_han": "九霄鶴",
+        "gloss": "Nine-Skies Marsh Crane",
+        "is_beast": true,
+        "species": "silver-plumed nine-marsh crane (cửu cao ngân hạc)",
+        "sex": "F",
+        "born": 1128,
+        "alive": true,
+        "realm": "truc_co",
+        "stage": 2,
+        "root": {
+          "elements": {
+            "moc": 38
+          },
+          "variants": {
+            "phong": 52
+          }
+        },
+        "owner_id": "so_cuu_tieu",
+        "loyalty": 94,
+        "home": 14,
+        "location_id": 14,
+        "tags": [
+          "crane",
+          "bird",
+          "mount",
+          "companion"
+        ],
+        "appearance": "A slender dove-grey and silver-white marsh crane whose shed wing-plume adorns Sở Cửu Tiêu's silver hair-crest.",
+        "combat": {
+          "strikes": "phong",
+          "power_share": 0.5,
+          "note": "Sở Cửu Tiêu's envoy crane; activates A Crane for the Rider (crane-bond-rite) via the `crane` tag and rides her Falling Plum Flute wind currents."
+        },
+        "bond": {
+          "keeper": "so_cuu_tieu",
+          "since": 1131,
+          "event": null,
+          "rule": "Bonded to the cadence of her pale-jade vertical flute; each phrase turns its wing-beat without a spoken word."
+        },
+        "backstory": "Chosen from the nine-marsh breeding flocks in 1131 when it answered the lowest note of Sở Cửu Tiêu's jade flute across half a league of reed fog, it has carried every high dispatch between the central peaks and the northern plateau.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "spirit_steed",
+      "family_portrait_path": "res://assets/portraits/beasts/family_spirit_steed.webp",
+      "lint_b08_resolved": false,
+      "wishlist_d3": true,
+      "world_history_record": {
+        "key": "thanh_thao_cau",
+        "name_hv": "Thanh Thảo Câu",
+        "name_han": "青草駒",
+        "gloss": "Green-Grass Colt",
+        "is_beast": true,
+        "species": "steppe ledger-post spirit mare (mục vân linh mã)",
+        "sex": "F",
+        "born": 1160,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 3,
+        "root": {
+          "elements": {
+            "tho": 38,
+            "thuy": 24
+          },
+          "variants": {}
+        },
+        "owner_id": "khau_thanh_thao",
+        "loyalty": 88,
+        "home": 19,
+        "location_id": 19,
+        "tags": [
+          "horse",
+          "mount",
+          "companion"
+        ],
+        "appearance": "A compact bay steppe mare with steady iron-dark hooves, braided mane-cords, and saddlebags worn smooth by tribute ledgers.",
+        "combat": {
+          "strikes": "tho",
+          "power_share": 0.5,
+          "note": "Khấu Thanh Thảo's Mục Vân Trang mount; counts as the horse companion for The Long Ride (cloud-herd-body-canon) and triggers spirit_steed's Earth hook."
+        },
+        "bond": {
+          "keeper": "khau_thanh_thao",
+          "since": 1163,
+          "event": null,
+          "rule": "Bonded during the autumn herd tallies; she stands stock-still while her steward tallies brands from the saddle."
+        },
+        "backstory": "Foaled in the lower grass-pens of Mục Vân Trang in 1160, she was passed over by flashier outriders for her unhurried trot and became Khấu Thanh Thảo's lifelong tally-mount across every grazing border.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "spirit_steed",
+      "family_portrait_path": "res://assets/portraits/beasts/family_spirit_steed.webp",
+      "lint_b08_resolved": false,
+      "wishlist_d3": true,
+      "world_history_record": {
+        "key": "truy_van_ky",
+        "name_hv": "Truy Vân Ký",
+        "name_han": "追雲驥",
+        "gloss": "Cloud-Chasing Thoroughbred",
+        "is_beast": true,
+        "species": "cloud-white steppe spirit steed (truy vân thiên lý mã)",
+        "sex": "M",
+        "born": 1136,
+        "alive": true,
+        "realm": "truc_co",
+        "stage": 2,
+        "root": {
+          "elements": {
+            "tho": 44,
+            "moc": 26
+          },
+          "variants": {
+            "phong": 50
+          }
+        },
+        "owner_id": "luc_truy_van",
+        "loyalty": 95,
+        "home": 19,
+        "location_id": 19,
+        "tags": [
+          "horse",
+          "mount",
+          "companion"
+        ],
+        "appearance": "A tall cloud-white steppe stallion with wind-swept silver fetlocks and a pale jade-horse brand gleaming along its shoulder.",
+        "combat": {
+          "strikes": "phong",
+          "power_share": 0.5,
+          "note": "Lục Truy Vân's bonded thoroughbred; activates The Long Ride (cloud-herd-body-canon) via the `horse` tag and pairs Wind charges with Gale Courier Scripture."
+        },
+        "bond": {
+          "keeper": "luc_truy_van",
+          "since": 1139,
+          "event": null,
+          "rule": "Bonded bareback on a three-day steppe gale run; he breaks stride for no rein but her knee and laugh."
+        },
+        "backstory": "Outran the entire remount string of Mục Vân Trang as a three-year-old colt in 1139 until Lục Truy Vân raced him beside the western ridge wind; since that afternoon, he has led every long remount run across the plain.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "lynx_tiger",
+      "family_portrait_path": "res://assets/portraits/beasts/family_lynx_tiger.webp",
+      "lint_b08_resolved": false,
+      "wishlist_d3": true,
+      "world_history_record": {
+        "key": "sa_diem_linh_mieu",
+        "name_hv": "Sa Diễm Linh Miêu",
+        "name_han": "沙焰靈貓",
+        "gloss": "Dune-Ember Lynx",
+        "is_beast": true,
+        "species": "ochre-eared desert spirit lynx (cô yên sa linh miêu)",
+        "sex": "F",
+        "born": 1175,
+        "alive": true,
+        "realm": "truc_co",
+        "stage": 0,
+        "root": {
+          "elements": {
+            "hoa": 46,
+            "tho": 38
+          },
+          "variants": {}
+        },
+        "owner_id": "ly_hong_sa",
+        "loyalty": 93,
+        "home": 1418,
+        "location_id": 1418,
+        "tags": [
+          "lynx",
+          "companion"
+        ],
+        "appearance": "A lithe ochre-coated desert lynx with black-tufted ears, heat-bright amber eyes, and a copper-beaded collar echoing Lý Hồng Sa's braids.",
+        "combat": {
+          "strikes": "hoa",
+          "power_share": 0.5,
+          "note": "Lý Hồng Sa's bonded desert lynx; flanks through her Sand-Holding Sabre dunes with Fire strikes and lynx_tiger predatory hooks."
+        },
+        "bond": {
+          "keeper": "ly_hong_sa",
+          "since": 1177,
+          "event": null,
+          "rule": "Bonded beside a dry caravan well in Cô Yên Mạc; she circles every oasis camp at dusk at the chime of her keeper's bronze hip-bell."
+        },
+        "backstory": "Rescued from a collapsed well-shaft on the salt road in 1177, the ochre desert lynx grew up trotting beside camel trains with Lý Hồng Sa and sheds the milk-teeth she wears braided into her hair clasp.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    },
+    {
+      "portrait_family": "spirit_bird",
+      "family_portrait_path": "res://assets/portraits/beasts/family_spirit_bird.webp",
+      "lint_b08_resolved": false,
+      "wishlist_d3": true,
+      "world_history_record": {
+        "key": "suong_ngai_nga",
+        "name_hv": "Sương Ngải Nga",
+        "name_han": "霜艾蛾",
+        "gloss": "Frost-Mugwort Moth-Swarm",
+        "is_beast": true,
+        "species": "pale terraced frost-moth flock (bạch sương linh nga đàn)",
+        "sex": "F",
+        "born": 1194,
+        "alive": true,
+        "realm": "luyen_khi",
+        "stage": 1,
+        "root": {
+          "elements": {
+            "moc": 38,
+            "thuy": 36
+          },
+          "variants": {
+            "bang": 30
+          }
+        },
+        "owner_id": "diep_suong_ngai",
+        "loyalty": 92,
+        "home": 12,
+        "location_id": 12,
+        "tags": [
+          "bird",
+          "companion"
+        ],
+        "appearance": "A luminous pale-jade spirit frost-moth attended by a fluttering veil of silvery valley moths that dust chilled pollen over damp herb terraces.",
+        "combat": {
+          "strikes": "bang",
+          "power_share": 0.5,
+          "note": "Diệp Sương Ngải's pale Frost-Moth Swarm; maps cleanly to spirit_bird with Ice strikes (Water buff / Ice debuff via element_stack_map) to chill foes while her herbs sustain her."
+        },
+        "bond": {
+          "keeper": "diep_suong_ngai",
+          "since": 1195,
+          "event": null,
+          "rule": "Bonded in the mist terraces of Thải Chi Cốc; the moths gather around her pale ice-jade hairpin whenever root-rot stirs in the beds."
+        },
+        "backstory": "Emerged from a winter mugwort cocoon tucked beneath a damp terrace stone in 1195, the pale frost-moth and its drifting swarm followed Diệp Sương Ngải back to the drying shed and chill every basket of fresh roots she gathers.",
+        "content_level": 3,
+        "build_level": 3
+      }
+    }
+  ],
+  "owner_updates": {
+    "giai_van_tieu": ["van_tin_tuoc"],
+    "ninh_bach_ho": ["tuyet_truong_lang"],
+    "tong_phi_thu": ["ngoc_ham_hac"],
+    "khong_tuong_vu": ["nhai_dien_ung"],
+    "muc_tiem_uyen": ["nguyet_ly"],
+    "dao_nguyet_lan": ["ngan_lan_ngu"],
+    "trau_vong_bang": ["nam_hai_au"],
+    "sam_man_dang": ["thanh_man_dieu"],
+    "lam_thuy_uyen": ["thuy_lan_hac"],
+    "tong_thuy_vu": ["lam_vu_tuoc"],
+    "so_cuu_tieu": ["cuu_tieu_hac"],
+    "khau_thanh_thao": ["thanh_thao_cau"],
+    "luc_truy_van": ["truy_van_ky"],
+    "ly_hong_sa": ["sa_diem_linh_mieu"],
+    "diep_suong_ngai": ["suong_ngai_nga"]
+  },
+  "d4_blank_relics": [
+    {
+      "item_id": "bvc-ninety-nine-feather-fan",
+      "owner_id": "ta_thanh_thuoc",
+      "effect_name": "Ninety-Nine Plumes",
+      "items_named_patch": {
+        "effects": ["Ninety-Nine Plumes"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Ninety-Nine Plumes"]
+      },
+      "combat_effect_record": {
+        "rule": "Fan of Ninety-Nine Feathers (bvc-ninety-nine-feather-fan): Every 2.5 s when a hit lands, the unfinished fan fans 1 Fire debuff stack onto the foe for 5 s and grants you 1 Wood buff stack for 5 s.",
+        "source": "world-depth:bach_vu",
+        "records": [
+          {
+            "id": "eff:Ninety-Nine Plumes",
+            "on": "hit_landed",
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "bth-crossing-lamp",
+      "owner_id": "ong_te_do",
+      "effect_name": "Lantern at the Stern",
+      "items_named_patch": {
+        "effects": ["Lantern at the Stern"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Lantern at the Stern"]
+      },
+      "combat_effect_record": {
+        "rule": "Stern Lamp of the Crossing (bth-crossing-lamp): Every 4 s while above 60 % linh lực, the ferry lantern grants 1 Water buff stack for 5 s and restores 2 % of your maximum linh lực.",
+        "source": "world-depth:binh_thuy",
+        "records": [
+          {
+            "id": "eff:Lantern at the Stern",
+            "on": "pulse",
+            "if": [
+              {
+                "read": "own.qi_share",
+                "op": ">=",
+                "value": 0.6
+              }
+            ],
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "water",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              },
+              {
+                "gain_qi": {
+                  "share": 0.02
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "cv-season-seal",
+      "owner_id": "thoi_tri_tiet",
+      "effect_name": "Stamped on the Solar Term",
+      "items_named_patch": {
+        "effects": ["Stamped on the Solar Term"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Stamped on the Solar Term"]
+      },
+      "combat_effect_record": {
+        "rule": "Seal of the Twenty-Four Seasons (cv-season-seal): Whenever you fire a Wood art, you gain 1 Wood buff stack for 5 s and +8 % art speed for 3 s (at most once every 3 s).",
+        "source": "world-depth:coc_vu",
+        "records": [
+          {
+            "id": "eff:Stamped on the Solar Term",
+            "on": "art_fired",
+            "filter": {
+              "element": "wood"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              },
+              {
+                "mod": {
+                  "art_speed": 8,
+                  "for": 3.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "cc-winter-terrace-cloak",
+      "owner_id": "cu_van_ly",
+      "effect_name": "Highland Felt and Crane Down",
+      "items_named_patch": {
+        "effects": ["Highland Felt and Crane Down"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Highland Felt and Crane Down"]
+      },
+      "combat_effect_record": {
+        "rule": "Winter Terrace Cloak (cc-winter-terrace-cloak): Each attack you evade wraps you in a 4 % max-health body shield and grants 1 Wind buff stack for 4 s (at most once every 2.5 s).",
+        "source": "world-depth:cuu_cao",
+        "records": [
+          {
+            "id": "eff:Highland Felt and Crane Down",
+            "on": "evaded",
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "shield": {
+                  "body": 0.04
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wind",
+                  "n": 1,
+                  "for": 4,
+                  "side": "own"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "hs-between-the-notes-flute",
+      "owner_id": "gian_thu_dich",
+      "effect_name": "Cut in the Rests",
+      "items_named_patch": {
+        "effects": ["Cut in the Rests"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Cut in the Rests"]
+      },
+      "combat_effect_record": {
+        "rule": "Flute Between the Notes (hs-between-the-notes-flute): Each attack you evade answers with a 0.45 c Force flute-wind cut and inflicts 1 Off Guard stack for 2 s (at most once every 2 s).",
+        "source": "world-depth:hermits-sages",
+        "records": [
+          {
+            "id": "eff:Cut in the Rests",
+            "on": "evaded",
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.45,
+                  "dtype": "force"
+                }
+              },
+              {
+                "status": {
+                  "id": "off_guard",
+                  "stacks": 1,
+                  "dur": 2.0,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "hlm-lead-raft-banner",
+      "owner_id": "dang_bich_luu",
+      "effect_name": "Signal of the Spring Flood",
+      "items_named_patch": {
+        "effects": ["Signal of the Spring Flood"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Signal of the Spring Flood"]
+      },
+      "combat_effect_record": {
+        "rule": "Banner of the Lead Raft (hlm-lead-raft-banner): Each Water art you fire restores 2.5 % of your maximum linh lực and grants +10 % more damage (L2) for 3 s (at most once every 3 s).",
+        "source": "world-depth:ho_lam",
+        "records": [
+          {
+            "id": "eff:Signal of the Spring Flood",
+            "on": "art_fired",
+            "filter": {
+              "element": "water"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "gain_qi": {
+                  "share": 0.025
+                }
+              },
+              {
+                "mod": {
+                  "L2": 10,
+                  "for": 3.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "ht-dipper-talisman-seal",
+      "owner_id": "lac_to_binh",
+      "effect_name": "Certified in Boxwood",
+      "items_named_patch": {
+        "effects": ["Certified in Boxwood"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Certified in Boxwood"]
+      },
+      "combat_effect_record": {
+        "rule": "Dipper Talisman Seal (ht-dipper-talisman-seal): Each talisman art you fire refunds 20 % of its linh lực cost and grants +10 % art speed for 3 s (at most once every 3 s).",
+        "source": "world-depth:hoa_tinh",
+        "records": [
+          {
+            "id": "eff:Certified in Boxwood",
+            "on": "art_fired",
+            "filter": {
+              "tags": ["talisman"]
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "refund": {
+                  "share": 0.2
+                }
+              },
+              {
+                "mod": {
+                  "art_speed": 10,
+                  "for": 3.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "hlo-whale-road-spear",
+      "owner_id": "nghieu_vong_kinh",
+      "effect_name": "Salt-Cured Harpoon Line",
+      "items_named_patch": {
+        "effects": ["Salt-Cured Harpoon Line"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Salt-Cured Harpoon Line"]
+      },
+      "combat_effect_record": {
+        "rule": "Whale Road Spear (hlo-whale-road-spear): When a Water hit lands, the oiled whale-line inflicts 1 Ice debuff stack for 5 s and 1 Slowed Time stack for 2.5 s (at most once every 3 s).",
+        "source": "world-depth:hong_lo",
+        "records": [
+          {
+            "id": "eff:Salt-Cured Harpoon Line",
+            "on": "hit_landed",
+            "filter": {
+              "element": "water"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "ice",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              },
+              {
+                "status": {
+                  "id": "slowed_time",
+                  "stacks": 1,
+                  "dur": 2.5,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "lh-scribes-reed-brush",
+      "owner_id": "ta_quy_yen",
+      "effect_name": "Reed-Tip Ink Flick",
+      "items_named_patch": {
+        "effects": ["Reed-Tip Ink Flick"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Reed-Tip Ink Flick"]
+      },
+      "combat_effect_record": {
+        "rule": "Scribe's Reed Brush (lh-scribes-reed-brush): Each art you fire flicks a 0.35 c Chaos ink-drop and lays 1 Wood debuff stack for 5 s (at most once every 2.5 s).",
+        "source": "world-depth:lac_ha",
+        "records": [
+          {
+            "id": "eff:Reed-Tip Ink Flick",
+            "on": "art_fired",
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.35,
+                  "dtype": "chaos"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "lh-red-maple-gourd",
+      "owner_id": "chu_hong_diep",
+      "effect_name": "Autumn Sap Seal",
+      "items_named_patch": {
+        "effects": ["Autumn Sap Seal"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Autumn Sap Seal"]
+      },
+      "combat_effect_record": {
+        "rule": "Red Maple Gourd (lh-red-maple-gourd): Each time a heal restores health, you gain 1 Wood buff stack for 5 s and cleanse 1 debuff stack (at most once every 3 s).",
+        "source": "world-depth:lac_ha",
+        "records": [
+          {
+            "id": "eff:Autumn Sap Seal",
+            "on": "heal_restored",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              },
+              {
+                "cleanse": {
+                  "n": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "lh-last-ferry-anchor",
+      "owner_id": "bo_tan_chieu",
+      "effect_name": "Grapnel in the Silt",
+      "items_named_patch": {
+        "effects": ["Grapnel in the Silt"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Grapnel in the Silt"]
+      },
+      "combat_effect_record": {
+        "rule": "Anchor of the Last Ferry (lh-last-ferry-anchor): Each Earth hit you land drags the foe with 1 Earth debuff stack for 6 s and 1 Weighed stack for 3 s (at most once every 3 s).",
+        "source": "world-depth:lac_ha",
+        "records": [
+          {
+            "id": "eff:Grapnel in the Silt",
+            "on": "hit_landed",
+            "filter": {
+              "element": "earth"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "earth",
+                  "n": 1,
+                  "for": 6,
+                  "side": "foe"
+                }
+              },
+              {
+                "status": {
+                  "id": "weighed",
+                  "stacks": 1,
+                  "dur": 3.0,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "ls-snare-wire-coins",
+      "owner_id": "sam_van_nuong",
+      "effect_name": "Snapped Snare-Wire",
+      "items_named_patch": {
+        "effects": ["Snapped Snare-Wire"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Snapped Snare-Wire"]
+      },
+      "combat_effect_record": {
+        "rule": "Snare-Wire Coins (ls-snare-wire-coins): Each Physical hit you land inflicts 1 Snared stack for 2.5 s and 1 Metal debuff stack for 5 s (at most once every 3 s).",
+        "source": "world-depth:lam_son",
+        "records": [
+          {
+            "id": "eff:Snapped Snare-Wire",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "snared",
+                  "stacks": 1,
+                  "dur": 2.5,
+                  "side": "foe"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "ml-winter-crack",
+      "owner_id": "nguy_tram_am",
+      "effect_name": "Hairline Bronze Toll",
+      "items_named_patch": {
+        "effects": ["Hairline Bronze Toll"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Hairline Bronze Toll"]
+      },
+      "combat_effect_record": {
+        "rule": "The Winter Crack (ml-winter-crack): Whenever you block a hit, the cracked bronze rings back for a 0.45 c Physical shock and 1 Metal debuff stack for 5 s (at most once every 2 s).",
+        "source": "world-depth:minh_loan",
+        "records": [
+          {
+            "id": "eff:Hairline Bronze Toll",
+            "on": "blocked",
+            "limit": {
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.45,
+                  "dtype": "phys"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "nt-lake-drum",
+      "owner_id": "dong_kien_luy",
+      "effect_name": "Three Rolls on the Shore",
+      "items_named_patch": {
+        "effects": ["Three Rolls on the Shore"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Three Rolls on the Shore"]
+      },
+      "combat_effect_record": {
+        "rule": "Drum of Lạc Nhạn Hồ (nt-lake-drum): Every 4 s on the pulse, the levy drum grants +10 % more damage (L2) and +10 block rating for 3 s.",
+        "source": "world-depth:nhan_tran",
+        "records": [
+          {
+            "id": "eff:Three Rolls on the Shore",
+            "on": "pulse",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "mod": {
+                  "L2": 10,
+                  "block": 10,
+                  "for": 3.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "nv-pool-house-mirror",
+      "owner_id": "me_phu_van",
+      "effect_name": "Checked in the Glass",
+      "items_named_patch": {
+        "effects": ["Checked in the Glass"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Checked in the Glass"]
+      },
+      "combat_effect_record": {
+        "rule": "Pool House Mirror (nv-pool-house-mirror): Whenever you fire an art, the bronze mirror grants 1 Water buff stack for 5 s and restores 2 % of your maximum linh lực (at most once every 3 s).",
+        "source": "world-depth:nhan_van",
+        "records": [
+          {
+            "id": "eff:Checked in the Glass",
+            "on": "art_fired",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "water",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              },
+              {
+                "gain_qi": {
+                  "share": 0.02
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "pm-tower-rain-chain-sword",
+      "owner_id": "chu_tri_am",
+      "effect_name": "Rain-Chain Grounding",
+      "items_named_patch": {
+        "effects": ["Rain-Chain Grounding"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Rain-Chain Grounding"]
+      },
+      "combat_effect_record": {
+        "rule": "Tower Sword of the Rain-Chain (pm-tower-rain-chain-sword): Each Metal hit you land crackles down the chain for a 0.35 c Lightning arc and 1 Thunder debuff stack for 4 s (at most once every 2.5 s).",
+        "source": "world-depth:phuong_minh",
+        "records": [
+          {
+            "id": "eff:Rain-Chain Grounding",
+            "on": "hit_landed",
+            "filter": {
+              "element": "metal"
+            },
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.35,
+                  "dtype": "lightning"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "thunder",
+                  "n": 1,
+                  "for": 4,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "tx-miasma-root-charm",
+      "owner_id": "quy_thu_luy",
+      "effect_name": "Gray Barrow Dust",
+      "items_named_patch": {
+        "effects": ["Gray Barrow Dust"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Gray Barrow Dust"]
+      },
+      "combat_effect_record": {
+        "rule": "Miasma-Root Charm (tx-miasma-root-charm): When struck, the parching root-dust inflicts 1 Wood debuff stack for 5 s and 1 Heavy Breath stack for 3 s on the attacker, and shields you for 3 % max health (at most once every 3 s).",
+        "source": "world-depth:thien_xu",
+        "records": [
+          {
+            "id": "eff:Gray Barrow Dust",
+            "on": "was_hit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              },
+              {
+                "status": {
+                  "id": "heavy_breath",
+                  "stacks": 1,
+                  "dur": 3.0,
+                  "side": "foe"
+                }
+              },
+              {
+                "shield": {
+                  "body": 0.03
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "tx-hidden-string-zither",
+      "owner_id": "bach_vong_ngon",
+      "effect_name": "Three Silk Strings Beneath",
+      "items_named_patch": {
+        "effects": ["Three Silk Strings Beneath"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Three Silk Strings Beneath"]
+      },
+      "combat_effect_record": {
+        "rule": "Zither of the Hidden Strings (tx-hidden-string-zither): Each Metal hit you land plucks a hidden silk chord for a 0.35 c Soul strike and +10 % crit chance for 3 s (at most once every 2.5 s).",
+        "source": "world-depth:thien_xu",
+        "records": [
+          {
+            "id": "eff:Three Silk Strings Beneath",
+            "on": "hit_landed",
+            "filter": {
+              "element": "metal"
+            },
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.35,
+                  "dtype": "soul"
+                }
+              },
+              {
+                "mod": {
+                  "crit": 10,
+                  "for": 3.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "tvl-night-market-abacus",
+      "owner_id": "kieu_man_lau",
+      "effect_name": "Tapping the Raw Stone",
+      "items_named_patch": {
+        "effects": ["Tapping the Raw Stone"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Tapping the Raw Stone"]
+      },
+      "combat_effect_record": {
+        "rule": "Abacus of the Night Market (tvl-night-market-abacus): Each critical hit you land strips 1 buff stack from the foe and restores 3 % of your maximum linh lực (at most once every 2.5 s).",
+        "source": "world-depth:thinh_vu",
+        "records": [
+          {
+            "id": "eff:Tapping the Raw Stone",
+            "on": "crit",
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "strip": {
+                  "n": 1
+                }
+              },
+              {
+                "gain_qi": {
+                  "share": 0.03
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "tvl-storm-forge-hammer",
+      "owner_id": "thach_lien_hoan",
+      "effect_name": "Anvil Before the Squall",
+      "items_named_patch": {
+        "effects": ["Anvil Before the Squall"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Anvil Before the Squall"]
+      },
+      "combat_effect_record": {
+        "rule": "Storm-Forge Hammer (tvl-storm-forge-hammer): Each critical hit you land slams the anvil for 1 Sundered stack for 3 s and grants 1 Thunder buff stack for 5 s (at most once every 3 s).",
+        "source": "world-depth:thinh_vu",
+        "records": [
+          {
+            "id": "eff:Anvil Before the Squall",
+            "on": "crit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "sundered",
+                  "stacks": 1,
+                  "dur": 3.0,
+                  "side": "foe"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "thunder",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "tht-coal-black-apron",
+      "owner_id": "cat_doan_nhac",
+      "effect_name": "Tally-Stitched Felt",
+      "items_named_patch": {
+        "effects": ["Tally-Stitched Felt"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Tally-Stitched Felt"]
+      },
+      "combat_effect_record": {
+        "rule": "Coal-Black Apron (tht-coal-black-apron): When struck, the heavy forge apron absorbs the shock with a 4 % max-health body shield and 1 Metal buff stack for 5 s (at most once every 3 s).",
+        "source": "world-depth:thoi_tinh",
+        "records": [
+          {
+            "id": "eff:Tally-Stitched Felt",
+            "on": "was_hit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "shield": {
+                  "body": 0.04
+                }
+              },
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "tp-nine-graves-zither",
+      "owner_id": "bao_thu_xuong",
+      "effect_name": "Frost Around the Nine Mounds",
+      "items_named_patch": {
+        "effects": ["Frost Around the Nine Mounds"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Frost Around the Nine Mounds"]
+      },
+      "combat_effect_record": {
+        "rule": "Zither of the Nine Graves (tp-nine-graves-zither): Each Soul hit you land chills the foe with 1 Ice debuff stack for 5 s and 1 Slackened Soul stack for 3 s (at most once every 3 s).",
+        "source": "world-depth:thu_phan",
+        "records": [
+          {
+            "id": "eff:Frost Around the Nine Mounds",
+            "on": "soul_hit",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "ice",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              },
+              {
+                "status": {
+                  "id": "slackened_soul",
+                  "stacks": 1,
+                  "dur": 3.0,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "ta-goose-bone-beads",
+      "owner_id": "phi_nhan_tam",
+      "effect_name": "Old Abbey Cadence",
+      "items_named_patch": {
+        "effects": ["Old Abbey Cadence"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Old Abbey Cadence"]
+      },
+      "combat_effect_record": {
+        "rule": "Roosting Geese Beads (ta-goose-bone-beads): Each Palm art you fire restores 2 % of your maximum linh lực and heals 1.5 % of your maximum health (at most once every 2.5 s).",
+        "source": "world-depth:trac_anh",
+        "records": [
+          {
+            "id": "eff:Old Abbey Cadence",
+            "on": "art_fired",
+            "filter": {
+              "tags": ["palm"]
+            },
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "gain_qi": {
+                  "share": 0.02
+                }
+              },
+              {
+                "heal": {
+                  "share": 0.015
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "ts-quench-hammer",
+      "owner_id": "tong_thoi_kim",
+      "effect_name": "Flick Off the Red Scale",
+      "items_named_patch": {
+        "effects": ["Flick Off the Red Scale"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Flick Off the Red Scale"]
+      },
+      "combat_effect_record": {
+        "rule": "Quenching Hammer (ts-quench-hammer): Each Physical hit you land grants 1 Metal buff stack for 5 s and inflicts 1 Eroded stack for 3 s (at most once every 2.5 s).",
+        "source": "world-depth:tran_sa",
+        "records": [
+          {
+            "id": "eff:Flick Off the Red Scale",
+            "on": "hit_landed",
+            "filter": {
+              "dtype": "phys"
+            },
+            "limit": {
+              "cooldown": 2.5
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              },
+              {
+                "status": {
+                  "id": "eroded",
+                  "stacks": 1,
+                  "dur": 3.0,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "vk-cloud-mother-mirror",
+      "owner_id": "lanh_xuan_gian",
+      "effect_name": "Mica Held to the Light",
+      "items_named_patch": {
+        "effects": ["Mica Held to the Light"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Mica Held to the Light"]
+      },
+      "combat_effect_record": {
+        "rule": "Cloud Mother Mirror (vk-cloud-mother-mirror): Whenever a ward absorbs damage, the mica pane refills 6 % of your body shield and grants +10 % ward efficiency for 4 s (at most once every 3 s).",
+        "source": "world-depth:van_khoi",
+        "records": [
+          {
+            "id": "eff:Mica Held to the Light",
+            "on": "ward_absorbed",
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "shield": {
+                  "refill": 0.06
+                }
+              },
+              {
+                "mod": {
+                  "ward_pct": 10,
+                  "for": 4.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "vl-last-blue-lamp",
+      "owner_id": "chung_tan_huong",
+      "effect_name": "Unlit Wick Beside the Kettle",
+      "items_named_patch": {
+        "effects": ["Unlit Wick Beside the Kettle"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Unlit Wick Beside the Kettle"]
+      },
+      "combat_effect_record": {
+        "rule": "The Last Blue Lamp (vl-last-blue-lamp): Each Fire art you fire lays 1 Fire debuff stack on the foe for 5 s and grants 1 Fire buff stack for 5 s (at most once every 3 s).",
+        "source": "world-depth:vu_linh",
+        "records": [
+          {
+            "id": "eff:Unlit Wick Beside the Kettle",
+            "on": "art_fired",
+            "filter": {
+              "element": "fire"
+            },
+            "limit": {
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "n": 1,
+                  "for": 5,
+                  "side": "foe"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "fire",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "item_id": "yq-last-light-gourd",
+      "owner_id": "van_duong_quy",
+      "effect_name": "Sharp-Scented Dusk Sprig",
+      "items_named_patch": {
+        "effects": ["Sharp-Scented Dusk Sprig"]
+      },
+      "combat_library_item_patch": {
+        "effects": ["Sharp-Scented Dusk Sprig"]
+      },
+      "combat_effect_record": {
+        "rule": "Gourd of the Last Light (yq-last-light-gourd): Every 4 s on the pulse, the sunset gourd heals 2 % of your maximum health and grants 1 Wood buff stack for 5 s.",
+        "source": "world-depth:yen_quang",
+        "records": [
+          {
+            "id": "eff:Sharp-Scented Dusk Sprig",
+            "on": "pulse",
+            "limit": {
+              "cooldown": 4.0
+            },
+            "do": [
+              {
+                "heal": {
+                  "share": 0.02
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1,
+                  "for": 5,
+                  "side": "own"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "d4_notable_7790": {
+    "node_id": 7790,
+    "area": "var:loi",
+    "cluster": 9786,
+    "cap": 23,
+    "name": "Burning Life to Break Through (Thiêu Thọ Phá Cảnh)",
+    "rationale": "Matches neighboring var:loi cluster 9786 notables (7788 Heaven's Test: breakthrough_chance 0.2/w; 846 Thunder Root: attack_pct[loi] 2.0/w) at total w=4 (same cap-notable budget as cap 10 / cap 19), eliminating the empty-notable LINT-B13 hit on manh_luu_ly with 100% live synergy.",
+    "mods": [
+      {
+        "stat": "breakthrough_chance",
+        "value": 0.4,
+        "w": 2
+      },
+      {
+        "stat": "attack_pct",
+        "value": 4.0,
+        "w": 2,
+        "scope": ["loi"]
+      }
+    ]
+  },
+  "l10n": {
+    "en": {
+      "combat_effects": {
+        "Ninety-Nine Plumes": {
+          "name": "Ninety-Nine Plumes",
+          "summary": "Fan of Ninety-Nine Feathers: Every 2.5 s when a hit lands, the unfinished fan fans 1 Fire debuff stack onto the foe for 5 s and grants you 1 Wood buff stack for 5 s."
+        },
+        "Lantern at the Stern": {
+          "name": "Lantern at the Stern",
+          "summary": "Stern Lamp of the Crossing: Every 4 s while above 60 % linh lực, the ferry lantern grants 1 Water buff stack for 5 s and restores 2 % of your maximum linh lực."
+        },
+        "Stamped on the Solar Term": {
+          "name": "Stamped on the Solar Term",
+          "summary": "Seal of the Twenty-Four Seasons: Whenever you fire a Wood art, you gain 1 Wood buff stack for 5 s and +8 % art speed for 3 s (at most once every 3 s)."
+        },
+        "Highland Felt and Crane Down": {
+          "name": "Highland Felt and Crane Down",
+          "summary": "Winter Terrace Cloak: Each attack you evade wraps you in a 4 % max-health body shield and grants 1 Wind buff stack for 4 s (at most once every 2.5 s)."
+        },
+        "Cut in the Rests": {
+          "name": "Cut in the Rests",
+          "summary": "Flute Between the Notes: Each attack you evade answers with a 0.45 c Force flute-wind cut and inflicts 1 Off Guard stack for 2 s (at most once every 2 s)."
+        },
+        "Signal of the Spring Flood": {
+          "name": "Signal of the Spring Flood",
+          "summary": "Banner of the Lead Raft: Each Water art you fire restores 2.5 % of your maximum linh lực and grants +10 % more damage (L2) for 3 s (at most once every 3 s)."
+        },
+        "Certified in Boxwood": {
+          "name": "Certified in Boxwood",
+          "summary": "Dipper Talisman Seal: Each talisman art you fire refunds 20 % of its linh lực cost and grants +10 % art speed for 3 s (at most once every 3 s)."
+        },
+        "Salt-Cured Harpoon Line": {
+          "name": "Salt-Cured Harpoon Line",
+          "summary": "Whale Road Spear: When a Water hit lands, the oiled whale-line inflicts 1 Ice debuff stack for 5 s and 1 Slowed Time stack for 2.5 s (at most once every 3 s)."
+        },
+        "Reed-Tip Ink Flick": {
+          "name": "Reed-Tip Ink Flick",
+          "summary": "Scribe's Reed Brush: Each art you fire flicks a 0.35 c Chaos ink-drop and lays 1 Wood debuff stack for 5 s (at most once every 2.5 s)."
+        },
+        "Autumn Sap Seal": {
+          "name": "Autumn Sap Seal",
+          "summary": "Red Maple Gourd: Each time a heal restores health, you gain 1 Wood buff stack for 5 s and cleanse 1 debuff stack (at most once every 3 s)."
+        },
+        "Grapnel in the Silt": {
+          "name": "Grapnel in the Silt",
+          "summary": "Anchor of the Last Ferry: Each Earth hit you land drags the foe with 1 Earth debuff stack for 6 s and 1 Weighed stack for 3 s (at most once every 3 s)."
+        },
+        "Snapped Snare-Wire": {
+          "name": "Snapped Snare-Wire",
+          "summary": "Snare-Wire Coins: Each Physical hit you land inflicts 1 Snared stack for 2.5 s and 1 Metal debuff stack for 5 s (at most once every 3 s)."
+        },
+        "Hairline Bronze Toll": {
+          "name": "Hairline Bronze Toll",
+          "summary": "The Winter Crack: Whenever you block a hit, the cracked bronze rings back for a 0.45 c Physical shock and 1 Metal debuff stack for 5 s (at most once every 2 s)."
+        },
+        "Three Rolls on the Shore": {
+          "name": "Three Rolls on the Shore",
+          "summary": "Drum of Lạc Nhạn Hồ: Every 4 s on the pulse, the levy drum grants +10 % more damage (L2) and +10 block rating for 3 s."
+        },
+        "Checked in the Glass": {
+          "name": "Checked in the Glass",
+          "summary": "Pool House Mirror: Whenever you fire an art, the bronze mirror grants 1 Water buff stack for 5 s and restores 2 % of your maximum linh lực (at most once every 3 s)."
+        },
+        "Rain-Chain Grounding": {
+          "name": "Rain-Chain Grounding",
+          "summary": "Tower Sword of the Rain-Chain: Each Metal hit you land crackles down the chain for a 0.35 c Lightning arc and 1 Thunder debuff stack for 4 s (at most once every 2.5 s)."
+        },
+        "Gray Barrow Dust": {
+          "name": "Gray Barrow Dust",
+          "summary": "Miasma-Root Charm: When struck, the parching root-dust inflicts 1 Wood debuff stack for 5 s and 1 Heavy Breath stack for 3 s on the attacker, and shields you for 3 % max health (at most once every 3 s)."
+        },
+        "Three Silk Strings Beneath": {
+          "name": "Three Silk Strings Beneath",
+          "summary": "Zither of the Hidden Strings: Each Metal hit you land plucks a hidden silk chord for a 0.35 c Soul strike and +10 % crit chance for 3 s (at most once every 2.5 s)."
+        },
+        "Tapping the Raw Stone": {
+          "name": "Tapping the Raw Stone",
+          "summary": "Abacus of the Night Market: Each critical hit you land strips 1 buff stack from the foe and restores 3 % of your maximum linh lực (at most once every 2.5 s)."
+        },
+        "Anvil Before the Squall": {
+          "name": "Anvil Before the Squall",
+          "summary": "Storm-Forge Hammer: Each critical hit you land slams the anvil for 1 Sundered stack for 3 s and grants 1 Thunder buff stack for 5 s (at most once every 3 s)."
+        },
+        "Tally-Stitched Felt": {
+          "name": "Tally-Stitched Felt",
+          "summary": "Coal-Black Apron: When struck, the heavy forge apron absorbs the shock with a 4 % max-health body shield and 1 Metal buff stack for 5 s (at most once every 3 s)."
+        },
+        "Frost Around the Nine Mounds": {
+          "name": "Frost Around the Nine Mounds",
+          "summary": "Zither of the Nine Graves: Each Soul hit you land chills the foe with 1 Ice debuff stack for 5 s and 1 Slackened Soul stack for 3 s (at most once every 3 s)."
+        },
+        "Old Abbey Cadence": {
+          "name": "Old Abbey Cadence",
+          "summary": "Roosting Geese Beads: Each Palm art you fire restores 2 % of your maximum linh lực and heals 1.5 % of your maximum health (at most once every 2.5 s)."
+        },
+        "Flick Off the Red Scale": {
+          "name": "Flick Off the Red Scale",
+          "summary": "Quenching Hammer: Each Physical hit you land grants 1 Metal buff stack for 5 s and inflicts 1 Eroded stack for 3 s (at most once every 2.5 s)."
+        },
+        "Mica Held to the Light": {
+          "name": "Mica Held to the Light",
+          "summary": "Cloud Mother Mirror: Whenever a ward absorbs damage, the mica pane refills 6 % of your body shield and grants +10 % ward efficiency for 4 s (at most once every 3 s)."
+        },
+        "Unlit Wick Beside the Kettle": {
+          "name": "Unlit Wick Beside the Kettle",
+          "summary": "The Last Blue Lamp: Each Fire art you fire lays 1 Fire debuff stack on the foe for 5 s and grants 1 Fire buff stack for 5 s (at most once every 3 s)."
+        },
+        "Sharp-Scented Dusk Sprig": {
+          "name": "Sharp-Scented Dusk Sprig",
+          "summary": "Gourd of the Last Light: Every 4 s on the pulse, the sunset gourd heals 2 % of your maximum health and grants 1 Wood buff stack for 5 s."
+        }
+      },
+      "dao_do_map": {
+        "7790": {
+          "name": "Burning Life to Break Through (Thiêu Thọ Phá Cảnh)"
+        }
+      },
+      "world_history_beasts": {
+        "beast.van_tin_tuoc": {
+          "name": "Vân Tín Tước",
+          "name_han": "雲信雀",
+          "gloss": "Cloud-Post Sparrow-Flock",
+          "species": "Cloud-post spirit swallow flock"
+        },
+        "beast.tuyet_truong_lang": {
+          "name": "Tuyết Trường Lang",
+          "name_han": "雪長狼",
+          "gloss": "Long-Snow Wolf",
+          "species": "Northern white frost-wolf"
+        },
+        "beast.ngoc_ham_hac": {
+          "name": "Ngọc Hàm Hạc",
+          "name_han": "玉函鶴",
+          "gloss": "Jade-Dispatch Crane",
+          "species": "Dispatch marsh crane"
+        },
+        "beast.nhai_dien_ung": {
+          "name": "Nhai Điện Ưng",
+          "name_han": "崖電鷹",
+          "gloss": "Cliff-Lightning Hawk",
+          "species": "Cliff-stooping wind hawk"
+        },
+        "beast.nguyet_ly": {
+          "name": "Nguyệt Lý",
+          "name_han": "月鯉",
+          "gloss": "Moon-Pool Spirit Carp",
+          "species": "Silver-scaled moon-pool spirit carp"
+        },
+        "beast.ngan_lan_ngu": {
+          "name": "Ngân Lân Ngư",
+          "name_han": "銀鱗魚",
+          "gloss": "Silver-Scale Fry",
+          "species": "Moon-pool pearl carp"
+        },
+        "beast.nam_hai_au": {
+          "name": "Nam Hải Âu",
+          "name_han": "南海鷗",
+          "gloss": "Southern-Sea Petrel",
+          "species": "Salt-wing sea petrel"
+        },
+        "beast.thanh_man_dieu": {
+          "name": "Thanh Mạn Điêu",
+          "name_han": "青蔓貂",
+          "gloss": "Green-Vine Marten",
+          "species": "Silver-whiskered vine marten"
+        },
+        "beast.thuy_lan_hac": {
+          "name": "Thúy Lan Hạc",
+          "name_han": "翠蘭鶴",
+          "gloss": "Jade-Orchid Crane",
+          "species": "Emerald mountain spirit crane"
+        },
+        "beast.lam_vu_tuoc": {
+          "name": "Lâm Vũ Tước",
+          "name_han": "林羽雀",
+          "gloss": "Canopy-Plume Jay",
+          "species": "Russet-crowned canopy spirit jay"
+        },
+        "beast.cuu_tieu_hac": {
+          "name": "Cửu Tiêu Hạc",
+          "name_han": "九霄鶴",
+          "gloss": "Nine-Skies Marsh Crane",
+          "species": "Silver-plumed nine-marsh crane"
+        },
+        "beast.thanh_thao_cau": {
+          "name": "Thanh Thảo Câu",
+          "name_han": "青草駒",
+          "gloss": "Green-Grass Colt",
+          "species": "Steppe ledger-post spirit mare"
+        },
+        "beast.truy_van_ky": {
+          "name": "Truy Vân Ký",
+          "name_han": "追雲驥",
+          "gloss": "Cloud-Chasing Thoroughbred",
+          "species": "Cloud-white steppe spirit steed"
+        },
+        "beast.sa_diem_linh_mieu": {
+          "name": "Sa Diễm Linh Miêu",
+          "name_han": "沙焰靈貓",
+          "gloss": "Dune-Ember Lynx",
+          "species": "Ochre-eared desert spirit lynx"
+        },
+        "beast.suong_ngai_nga": {
+          "name": "Sương Ngải Nga",
+          "name_han": "霜艾蛾",
+          "gloss": "Frost-Mugwort Moth-Swarm",
+          "species": "Pale terraced frost-moth flock"
+        }
+      }
+    },
+    "vi": {
+      "combat_effects": {
+        "Ninety-Nine Plumes": {
+          "name": "Cửu Thập Cửu Vũ",
+          "summary": "Cửu Thập Cửu Vũ Phiến: Mỗi 2,5 giây khi đánh trúng, chiếc quạt dở dang thổi 1 cộng dồn bất lợi Hỏa lên địch trong 5 giây và ban cho bản thân 1 cộng dồn tăng ích Mộc trong 5 giây."
+        },
+        "Lantern at the Stern": {
+          "name": "Đèn Lái Qua Đò",
+          "summary": "Độ Đầu Đăng: Mỗi 4 giây khi linh lực trên 60%, ngọn đèn lái ban 1 cộng dồn tăng ích Thủy trong 5 giây và hồi 2% linh lực tối đa."
+        },
+        "Stamped on the Solar Term": {
+          "name": "Ấn Định Tiết Khí",
+          "summary": "Tiết Khí Ấn: Mỗi khi thi triển chiêu hệ Mộc, nhận 1 cộng dồn tăng ích Mộc trong 5 giây và +8% tốc độ chiêu thức trong 3 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Highland Felt and Crane Down": {
+          "name": "Nỉ Cao Nguyên Lót Lông Hạc",
+          "summary": "Đông Đài Sưởng: Mỗi lần né tránh đòn đánh, nhận hộ thuẫn thân thể bằng 4% khí huyết tối đa và 1 cộng dồn tăng ích Phong trong 4 giây (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Cut in the Rests": {
+          "name": "Trảm Giữa Quãng Ngưng",
+          "summary": "Âm Gian Địch: Mỗi lần né tránh đòn đánh, phản kích một đường gió sáo Chấn 0,45c và gây 1 cộng dồn Sơ Hở trong 2 giây (tối đa mỗi 2 giây một lần)."
+        },
+        "Signal of the Spring Flood": {
+          "name": "Hiệu Cờ Lũ Xuân",
+          "summary": "Đầu Phiệt Kỳ: Mỗi khi thi triển chiêu hệ Thủy, hồi 2,5% linh lực tối đa và tăng +10% sát thương (L2) trong 3 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Certified in Boxwood": {
+          "name": "Ấn Hoàng Dương Chứng Bút",
+          "summary": "Bắc Đẩu Phù Ấn: Mỗi khi thi triển chiêu Phù Lục, hoàn lại 20% linh lực tiêu hao và tăng +10% tốc độ chiêu thức trong 3 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Salt-Cured Harpoon Line": {
+          "name": "Dây Lao Ướp Muối Biển",
+          "summary": "Kình Lộ Mâu: Khi đòn đánh hệ Thủy trúng đích, sợi dây lao tẩm dầu gây 1 cộng dồn bất lợi Băng trong 5 giây và 1 cộng dồn Trì Hoãn Thời Gian trong 2,5 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Reed-Tip Ink Flick": {
+          "name": "Ngòi Lô Điểm Mặc",
+          "summary": "Lô Bút: Mỗi khi thi triển chiêu thức, vẩy ra một giọt mực Hỗn Độn 0,35c và gắn 1 cộng dồn bất lợi Mộc trong 5 giây (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Autumn Sap Seal": {
+          "name": "Nhựa Phong Hàn Nứt",
+          "summary": "Hồng Phong Hồ Lô: Mỗi lần trị liệu hồi khí huyết, nhận 1 cộng dồn tăng ích Mộc trong 5 giây và thanh tẩy 1 cộng dồn bất lợi (tối đa mỗi 3 giây một lần)."
+        },
+        "Grapnel in the Silt": {
+          "name": "Mỏ Neo Ghìm Đáy Bùn",
+          "summary": "Mạt Độ Mao: Mỗi khi đòn đánh hệ Thổ trúng đích, mỏ neo ghìm địch với 1 cộng dồn bất lợi Thổ trong 6 giây và 1 cộng dồn Nặng Nề trong 3 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Snapped Snare-Wire": {
+          "name": "Đứt Dây Thòng Lọng",
+          "summary": "Liệp Sách Tiền: Mỗi khi đòn đánh Vật Lý trúng đích, gây 1 cộng dồn Mắc Bẫy trong 2,5 giây và 1 cộng dồn bất lợi Kim trong 5 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Hairline Bronze Toll": {
+          "name": "Rạn Đông Ngân Tiếng",
+          "summary": "Đông Liệt Chung: Mỗi khi đỡ đòn thành công, tiếng chuông rạn dội ngược một xung chấn Vật Lý 0,45c và gây 1 cộng dồn bất lợi Kim trong 5 giây (tối đa mỗi 2 giây một lần)."
+        },
+        "Three Rolls on the Shore": {
+          "name": "Ba Hồi Trống Bãi Hồ",
+          "summary": "Lạc Nhạn Cổ: Mỗi 4 giây theo nhịp xung, tiếng trống hương binh ban +10% sát thương (L2) và +10 điểm đỡ đòn trong 3 giây."
+        },
+        "Checked in the Glass": {
+          "name": "Soi Kính Định Bút",
+          "summary": "Ảnh Đường Kính: Mỗi khi thi triển chiêu thức, tấm gương đồng ban 1 cộng dồn tăng ích Thủy trong 5 giây và hồi 2% linh lực tối đa (tối đa mỗi 3 giây một lần)."
+        },
+        "Rain-Chain Grounding": {
+          "name": "Vũ Liên Dẫn Kiếm",
+          "summary": "Vũ Liên Lâu Kiếm: Mỗi khi đòn đánh hệ Kim trúng đích, tia sét truyền dọc xích mưa gây 0,35c sát thương Lôi và 1 cộng dồn bất lợi Lôi trong 4 giây (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Gray Barrow Dust": {
+          "name": "Bụi Chướng Mộ Cổ",
+          "summary": "Chướng Căn Bội: Khi bị trúng đòn, bụi chướng làm khô cổ kẻ tấn công với 1 cộng dồn bất lợi Mộc trong 5 giây và 1 cộng dồn Khó Thở trong 3 giây, đồng thời tạo hộ thuẫn 3% khí huyết tối đa (tối đa mỗi 3 giây một lần)."
+        },
+        "Three Silk Strings Beneath": {
+          "name": "Ba Dây Tơ Ẩn Đáy",
+          "summary": "Tàng Huyền Cầm: Mỗi khi đòn đánh hệ Kim trúng đích, ba dây tơ ẩn vang lên gây 0,35c sát thương Thần Hồn và +10% tỉ lệ bạo kích trong 3 giây (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Tapping the Raw Stone": {
+          "name": "Gõ Bàn Tính Thử Đá",
+          "summary": "Dạ Thị Toán Bàn: Mỗi khi đánh bạo kích, tước 1 cộng dồn tăng ích của địch và hồi 3% linh lực tối đa (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Anvil Before the Squall": {
+          "name": "Đe Nóng Trước Cơn Giông",
+          "summary": "Lôi Lô Chùy: Mỗi khi đánh bạo kích, giáng búa gây 1 cộng dồn Phá Giáp trong 3 giây và nhận 1 cộng dồn tăng ích Lôi trong 5 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Tally-Stitched Felt": {
+          "name": "Tạp Dề Nỉ Giắt Thẻ Than",
+          "summary": "Hắc Thán Vi: Khi bị trúng đòn, tấm tạp dề lò rèn hấp thụ chấn lực với hộ thuẫn thân thể 4% khí huyết tối đa và 1 cộng dồn tăng ích Kim trong 5 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Frost Around the Nine Mounds": {
+          "name": "Sương Lạnh Quanh Cửu Phần",
+          "summary": "Cửu Phần Cầm: Mỗi khi đòn Thần Hồn trúng đích, khí lạnh quấn chân địch gây 1 cộng dồn bất lợi Băng trong 5 giây và 1 cộng dồn Hồn Tán trong 3 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Old Abbey Cadence": {
+          "name": "Nhịp Tràng Hạt Cổ Quán",
+          "summary": "Tê Nhạn Châu: Mỗi khi thi triển chiêu Chưởng, hồi 2% linh lực tối đa và trị liệu 1,5% khí huyết tối đa (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Flick Off the Red Scale": {
+          "name": "Gạt Vảy Thép Đỏ",
+          "summary": "Thối Kim Chùy: Mỗi khi đòn đánh Vật Lý trúng đích, nhận 1 cộng dồn tăng ích Kim trong 5 giây và gây 1 cộng dồn Ăn Mòn trong 3 giây (tối đa mỗi 2,5 giây một lần)."
+        },
+        "Mica Held to the Light": {
+          "name": "Vân Mẫu Soi Sáng",
+          "summary": "Vân Mẫu Kính: Mỗi khi hộ thuẫn hấp thụ sát thương, mặt kính vân mẫu bổ sung 6% hộ thuẫn thân thể và tăng +10% hiệu suất hộ thuẫn trong 4 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Unlit Wick Beside the Kettle": {
+          "name": "Tim Đèn Chưa Thắp Bên Ấm Trà",
+          "summary": "Thanh Đăng: Mỗi khi thi triển chiêu hệ Hỏa, gây 1 cộng dồn bất lợi Hỏa lên địch trong 5 giây và nhận 1 cộng dồn tăng ích Hỏa trong 5 giây (tối đa mỗi 3 giây một lần)."
+        },
+        "Sharp-Scented Dusk Sprig": {
+          "name": "Nhánh Thảo Thơm Chiều Tà",
+          "summary": "Tàn Quang Hồ Lô: Mỗi 4 giây theo nhịp xung, hồ lô hoàng hôn trị liệu 2% khí huyết tối đa và ban 1 cộng dồn tăng ích Mộc trong 5 giây."
+        }
+      },
+      "dao_do_map": {
+        "7790": {
+          "name": "Burning Life to Break Through (Thiêu Thọ Phá Cảnh)"
+        }
+      },
+      "world_history_beasts": {
+        "beast.van_tin_tuoc": {
+          "name": "Vân Tín Tước",
+          "name_han": "雲信雀",
+          "gloss": "Đàn Chim Đưa Thư Mây",
+          "species": "Đàn yến linh đưa thư"
+        },
+        "beast.tuyet_truong_lang": {
+          "name": "Tuyết Trường Lang",
+          "name_han": "雪長狼",
+          "gloss": "Sói Tuyết Trường Lộ",
+          "species": "Bạch tuyết linh lang phương bắc"
+        },
+        "beast.ngoc_ham_hac": {
+          "name": "Ngọc Hàm Hạc",
+          "name_han": "玉函鶴",
+          "gloss": "Hạc Chuyển Thư Ngọc",
+          "species": "Tín hạc đầm lầy"
+        },
+        "beast.nhai_dien_ung": {
+          "name": "Nhai Điện Ưng",
+          "name_han": "崖電鷹",
+          "gloss": "Ưng Gió Vách Đá",
+          "species": "Nhai ưng săn gió"
+        },
+        "beast.nguyet_ly": {
+          "name": "Nguyệt Lý",
+          "name_han": "月鯉",
+          "gloss": "Cá Chép Linh Trì Trăng",
+          "species": "Linh lý vảy bạc Nguyệt Trì"
+        },
+        "beast.ngan_lan_ngu": {
+          "name": "Ngân Lân Ngư",
+          "name_han": "銀鱗魚",
+          "gloss": "Cá Con Vảy Bạc",
+          "species": "Châu lân linh ngư Nguyệt Trì"
+        },
+        "beast.nam_hai_au": {
+          "name": "Nam Hải Âu",
+          "name_han": "南海鷗",
+          "gloss": "Hải Âu Biển Nam",
+          "species": "Hải âu linh điểu cánh muối"
+        },
+        "beast.thanh_man_dieu": {
+          "name": "Thanh Mạn Điêu",
+          "name_han": "青蔓貂",
+          "gloss": "Chồn Dây Leo Xanh",
+          "species": "Thanh điêu râu bạc"
+        },
+        "beast.thuy_lan_hac": {
+          "name": "Thúy Lan Hạc",
+          "name_han": "翠蘭鶴",
+          "gloss": "Hạc Lan Ngọc Biếc",
+          "species": "Thúy sơn linh hạc"
+        },
+        "beast.lam_vu_tuoc": {
+          "name": "Lâm Vũ Tước",
+          "name_han": "林羽雀",
+          "gloss": "Chim Giẻ Cùi Tán Rừng",
+          "species": "Thúy vũ linh tước đỉnh rừng"
+        },
+        "beast.cuu_tieu_hac": {
+          "name": "Cửu Tiêu Hạc",
+          "name_han": "九霄鶴",
+          "gloss": "Hạc Đầm Cửu Tiêu",
+          "species": "Cửu Cao ngân hạc"
+        },
+        "beast.thanh_thao_cau": {
+          "name": "Thanh Thảo Câu",
+          "name_han": "青草駒",
+          "gloss": "Ngựa Cỏ Xanh",
+          "species": "Linh mã kiểm mục thảo nguyên"
+        },
+        "beast.truy_van_ky": {
+          "name": "Truy Vân Ký",
+          "name_han": "追雲驥",
+          "gloss": "Tuấn Mã Đuổi Mây",
+          "species": "Truy Vân thiên lý mã"
+        },
+        "beast.sa_diem_linh_mieu": {
+          "name": "Sa Diễm Linh Miêu",
+          "name_han": "沙焰靈貓",
+          "gloss": "Linh Miêu Lửa Cát",
+          "species": "Sa linh miêu Cô Yên Mạc"
+        },
+        "beast.suong_ngai_nga": {
+          "name": "Sương Ngải Nga",
+          "name_han": "霜艾蛾",
+          "gloss": "Đàn Ngài Sương Ngải",
+          "species": "Đàn bạch sương linh nga"
+        }
+      }
+    },
+    "zh_CN": {
+      "combat_effects": {
+        "Ninety-Nine Plumes": {
+          "name": "九十九羽",
+          "summary": "九十九羽扇：每2.5秒命中时，未竟羽扇向敌人施加1层火系减益（持续5秒），并使自身获得1层木系增益（持续5秒）。"
+        },
+        "Lantern at the Stern": {
+          "name": "渡尾孤灯",
+          "summary": "渡头灯：灵力高于60%时每4秒获得1层水系增益（持续5秒），并恢复2%最大灵力。"
+        },
+        "Stamped on the Solar Term": {
+          "name": "节气定印",
+          "summary": "节气印：施展木系法诀时，获得1层木系增益（持续5秒）并使施法速度提高8%，持续3秒（每3秒最多触发一次）。"
+        },
+        "Highland Felt and Crane Down": {
+          "name": "高原毡鹤氅",
+          "summary": "冬台氅：每次闪避攻击时，获得相当于4%最大气血的护盾与1层风系增益（持续4秒，每2.5秒最多触发一次）。"
+        },
+        "Cut in the Rests": {
+          "name": "休止截风",
+          "summary": "音间笛：每次闪避攻击时，反手斩出一道0.45倍震力笛风，并施加1层失守（持续2秒，每2秒最多触发一次）。"
+        },
+        "Signal of the Spring Flood": {
+          "name": "春汛头筏旗",
+          "summary": "头筏旗：施展水系法诀时，恢复2.5%最大灵力并使伤害提高10%（L2），持续3秒（每3秒最多触发一次）。"
+        },
+        "Certified in Boxwood": {
+          "name": "黄杨验符印",
+          "summary": "北斗符印：施展符箓法诀时，返还20%灵力消耗并使施法速度提高10%，持续3秒（每3秒最多触发一次）。"
+        },
+        "Salt-Cured Harpoon Line": {
+          "name": "盐渍鲸骨绳",
+          "summary": "鲸路矛：水系命中时，浸油鲸骨绳施加1层冰系减益（持续5秒）与1层时滞（持续2.5秒，每3秒最多触发一次）。"
+        },
+        "Reed-Tip Ink Flick": {
+          "name": "芦笔点墨",
+          "summary": "芦笔：施展法诀时，甩出一道0.35倍混沌墨点并施加1层木系减益（持续5秒，每2.5秒最多触发一次）。"
+        },
+        "Autumn Sap Seal": {
+          "name": "秋枫封胶",
+          "summary": "红枫葫芦：每次治疗恢复气血时，获得1层木系增益（持续5秒）并净化1层减益（每3秒最多触发一次）。"
+        },
+        "Grapnel in the Silt": {
+          "name": "末渡沉锚",
+          "summary": "末渡锚：土系命中时，铁锚拖拽敌人施加1层土系减益（持续6秒）与1层沉重（持续3秒，每3秒最多触发一次）。"
+        },
+        "Snapped Snare-Wire": {
+          "name": "断索猎钱",
+          "summary": "猎索钱：物理命中时，施加1层陷网（持续2.5秒）与1层金系减益（持续5秒，每3秒最多触发一次）。"
+        },
+        "Hairline Bronze Toll": {
+          "name": "冬裂余音",
+          "summary": "冬裂钟：成功格挡时，裂钟震荡回击0.45倍物理伤害并施加1层金系减益（持续5秒，每2秒最多触发一次）。"
+        },
+        "Three Rolls on the Shore": {
+          "name": "落雁湖三通鼓",
+          "summary": "落雁鼓：每4秒在脉动时鼓声振奋，使伤害提高10%（L2）且格挡值提高10点，持续3秒。"
+        },
+        "Checked in the Glass": {
+          "name": "影堂照墨",
+          "summary": "影堂镜：施展法诀时，铜镜映照赐予1层水系增益（持续5秒）并恢复2%最大灵力（每3秒最多触发一次）。"
+        },
+        "Rain-Chain Grounding": {
+          "name": "雨链引锋",
+          "summary": "雨链楼剑：金系命中时，沿雨链迸发0.35倍雷电电弧并施加1层雷系减益（持续4秒，每2.5秒最多触发一次）。"
+        },
+        "Gray Barrow Dust": {
+          "name": "冢边瘴尘",
+          "summary": "瘴根佩：受击时，枯根瘴尘向攻击者施加1层木系减益（持续5秒）与1层喘滞（持续3秒），并为自身提供3%最大气血护盾（每3秒最多触发一次）。"
+        },
+        "Three Silk Strings Beneath": {
+          "name": "藏底三丝弦",
+          "summary": "藏弦琴：金系命中时，暗弦轻拨造成0.35倍神魂打击并使暴击率提高10%，持续3秒（每2.5秒最多触发一次）。"
+        },
+        "Tapping the Raw Stone": {
+          "name": "夜市敲石算",
+          "summary": "夜市算盘：暴击命中时，剥夺敌人1层增益并恢复3%最大灵力（每2.5秒最多触发一次）。"
+        },
+        "Anvil Before the Squall": {
+          "name": "雷前热砧",
+          "summary": "雷炉锤：暴击命中时，重锤落砧施加1层破甲（持续3秒）并使自身获得1层雷系增益（持续5秒，每3秒最多触发一次）。"
+        },
+        "Tally-Stitched Felt": {
+          "name": "炭筹黑毡围",
+          "summary": "黑炭围：受击时，厚重炉围化解震力，提供4%最大气血护盾与1层金系增益（持续5秒，每3秒最多触发一次）。"
+        },
+        "Frost Around the Nine Mounds": {
+          "name": "九坟寒雾弦",
+          "summary": "九坟琴：神魂命中时，寒雾缠足施加1层冰系减益（持续5秒）与1层魂懈（持续3秒，每3秒最多触发一次）。"
+        },
+        "Old Abbey Cadence": {
+          "name": "旧观诵珠韵",
+          "summary": "栖雁珠：施展掌法时，恢复2%最大灵力并治疗1.5%最大气血（每2.5秒最多触发一次）。"
+        },
+        "Flick Off the Red Scale": {
+          "name": "淬钢剥鳞",
+          "summary": "淬金锤：物理命中时，获得1层金系增益（持续5秒）并施加1层侵蚀（持续3秒，每2.5秒最多触发一次）。"
+        },
+        "Mica Held to the Light": {
+          "name": "云母映光",
+          "summary": "云母镜：护盾吸收伤害时，云母镜面补充6%护盾并使护盾效能提高10%，持续4秒（每3秒最多触发一次）。"
+        },
+        "Unlit Wick Beside the Kettle": {
+          "name": "茶旁未燃青灯",
+          "summary": "青灯：施展火系法诀时，对敌人施加1层火系减益（持续5秒）并使自身获得1层火系增益（持续5秒，每3秒最多触发一次）。"
+        },
+        "Sharp-Scented Dusk Sprig": {
+          "name": "晚田辛草露",
+          "summary": "残光葫芦：每4秒在脉动时，晚田葫芦治疗2%最大气血并赋予1层木系增益（持续5秒）。"
+        }
+      },
+      "dao_do_map": {
+        "7790": {
+          "name": "烧寿破境"
+        }
+      },
+      "world_history_beasts": {
+        "beast.van_tin_tuoc": {
+          "name": "云信雀",
+          "name_han": "雲信雀",
+          "gloss": "云信传书燕群",
+          "species": "云信灵燕群"
+        },
+        "beast.tuyet_truong_lang": {
+          "name": "雪长狼",
+          "name_han": "雪長狼",
+          "gloss": "长雪白狼",
+          "species": "北境白雪灵狼"
+        },
+        "beast.ngoc_ham_hac": {
+          "name": "玉函鹤",
+          "name_han": "玉函鶴",
+          "gloss": "玉函驿鹤",
+          "species": "传信泽鹤"
+        },
+        "beast.nhai_dien_ung": {
+          "name": "崖电鹰",
+          "name_han": "崖電鷹",
+          "gloss": "崖风电鹰",
+          "species": "绝壁风鹰"
+        },
+        "beast.nguyet_ly": {
+          "name": "月鲤",
+          "name_han": "月鯉",
+          "gloss": "月池银鲤",
+          "species": "月池银鳞灵鲤"
+        },
+        "beast.ngan_lan_ngu": {
+          "name": "银鳞鱼",
+          "name_han": "銀鱗魚",
+          "gloss": "银鳞小鲤",
+          "species": "月池珠鳞灵鱼"
+        },
+        "beast.nam_hai_au": {
+          "name": "南海鸥",
+          "name_han": "南海鷗",
+          "gloss": "南海盐鸥",
+          "species": "南海灵鸥"
+        },
+        "beast.thanh_man_dieu": {
+          "name": "青蔓貂",
+          "name_han": "青蔓貂",
+          "gloss": "青蔓银须貂",
+          "species": "银须青蔓貂"
+        },
+        "beast.thuy_lan_hac": {
+          "name": "翠兰鹤",
+          "name_han": "翠蘭鶴",
+          "gloss": "翠兰山鹤",
+          "species": "翠山灵鹤"
+        },
+        "beast.lam_vu_tuoc": {
+          "name": "林羽雀",
+          "name_han": "林羽雀",
+          "gloss": "林冠羽雀",
+          "species": "翠羽林冠灵雀"
+        },
+        "beast.cuu_tieu_hac": {
+          "name": "九霄鹤",
+          "name_han": "九霄鶴",
+          "gloss": "九霄银鹤",
+          "species": "九皋银羽泽鹤"
+        },
+        "beast.thanh_thao_cau": {
+          "name": "青草驹",
+          "name_han": "青草駒",
+          "gloss": "青草牧马",
+          "species": "牧云账房灵马"
+        },
+        "beast.truy_van_ky": {
+          "name": "追云骥",
+          "name_han": "追雲驥",
+          "gloss": "追云白骥",
+          "species": "追云千里灵马"
+        },
+        "beast.sa_diem_linh_mieu": {
+          "name": "沙焰灵猫",
+          "name_han": "沙焰靈貓",
+          "gloss": "沙焰荒漠猞猁",
+          "species": "孤烟沙灵猫"
+        },
+        "beast.suong_ngai_nga": {
+          "name": "霜艾蛾",
+          "name_han": "霜艾蛾",
+          "gloss": "白霜灵蛾群",
+          "species": "梯田白霜灵蛾群"
+        }
+      }
+    }
+  }
+}

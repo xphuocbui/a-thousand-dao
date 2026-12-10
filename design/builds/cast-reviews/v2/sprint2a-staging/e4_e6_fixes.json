@@ -1,0 +1,1197 @@
+{
+  "schema_version": 1,
+  "pack": "sprint2a_e4_e6",
+  "author": "gap-fixer-e4-e6",
+  "summary": "Sprint 2A Pack E4 (bind-the-flame Wall/Fuse auto-branch eliminating the final 2 live P0 ENGINE_SYSTEM_GAPs) + Pack E6 (all 45 live LINT-B23 false-clean scoped mods, all 10 live P1 LINT-B03 dormant Ageless Pine Wood kits, all 9 live LINT-B25 hits including quan_than_ngon adapted_copy + 8 lone-line-sitting-canon locked-payoff builds, and 7 unscoped dead healing_pct builds).",
+  "disjoint_ownership_notes": {
+    "no_overlap_with_d3_beasts": "Skips all 11 LINT-B08 missing-beast builds (owned by @beasts-and-relics-author D3).",
+    "no_overlap_with_d4_relics": "Verified 0 overlap between the 5 E6 item modifier patches and the 28 LINT-B13 effectless named relics (owned by @beasts-and-relics-author D4).",
+    "no_overlap_with_wards_a1_a15": "Cast build patches touch ONLY tree.targets (and main/note on quan_than_ngon); zero gear[] edits so @ward-author-1 and @ward-author-2 cast_attachments merge with zero conflict."
+  },
+  "e4_bind_the_flame": {
+    "target_cast_ids": [
+      "on_thu_dang",
+      "yen_thinh_dang"
+    ],
+    "zero_cpp_verified": true,
+    "verified_existing_verbs_and_reads": [
+      "on: fight_start",
+      "on: art_fired",
+      "on: was_hit",
+      "read: own.counter.has_lamp_flares",
+      "read: own.counter.seal_wall",
+      "read: own.counter.seal_fuse",
+      "read: own.counter.seal",
+      "read: own.counter.seal_blows",
+      "do: counter.set",
+      "do: counter.add",
+      "do: self_hit"
+    ],
+    "combat_effects_patch": {
+      "target_file": "assets/data/combat_effects.json",
+      "effect_key": "The Lamp Flares",
+      "add_counters": [
+        {
+          "id": "has_lamp_flares",
+          "cap": 1
+        }
+      ],
+      "prepend_records": [
+        {
+          "id": "eff:The Lamp Flares init",
+          "on": "fight_start",
+          "do": [
+            {
+              "counter": {
+                "id": "has_lamp_flares",
+                "set": 1
+              }
+            }
+          ]
+        }
+      ],
+      "full_record": {
+        "rule": "The Lamp Flares (Đăng Bùng, lamp-ward-seal-canon L4 passive art): when a blow spends the last of a ward seal, the seal flares with a crack of Force light striking the foe (0.3 + 0.1 per blow the seal turned; doubled under Bind the Flame Fuse) and inflicts 1 Slowed Time for 3 s. Holding The Lamp Flares signals Bind the Flame to enter Fuse mode automatically.",
+        "source": "world-depth:vong_trieu",
+        "counters": [
+          {
+            "id": "seal_popped",
+            "cap": 1
+          },
+          {
+            "id": "seal_last_turned"
+          },
+          {
+            "id": "seal_fuse",
+            "cap": 1
+          },
+          {
+            "id": "has_lamp_flares",
+            "cap": 1
+          }
+        ],
+        "records": [
+          {
+            "id": "eff:The Lamp Flares init",
+            "on": "fight_start",
+            "do": [
+              {
+                "counter": {
+                  "id": "has_lamp_flares",
+                  "set": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:The Lamp Flares base",
+            "on": "was_hit",
+            "filter": {
+              "not_tags": [
+                "trigger"
+              ]
+            },
+            "if": [
+              {
+                "read": "own.counter.seal_popped",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_fuse",
+                "op": "==",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.3,
+                  "dtype": "force",
+                  "outside_budget": true
+                }
+              },
+              {
+                "status": {
+                  "id": "slowed_time",
+                  "stacks": 1,
+                  "dur": 3,
+                  "side": "foe"
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:The Lamp Flares scale",
+            "on": "was_hit",
+            "filter": {
+              "not_tags": [
+                "trigger"
+              ]
+            },
+            "if": [
+              {
+                "read": "own.counter.seal_popped",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_last_turned",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_fuse",
+                "op": "==",
+                "value": 0
+              }
+            ],
+            "scale": {
+              "read": "own.counter.seal_last_turned",
+              "per": 1
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.1,
+                  "dtype": "force",
+                  "outside_budget": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:The Lamp Flares fuse base",
+            "on": "was_hit",
+            "filter": {
+              "not_tags": [
+                "trigger"
+              ]
+            },
+            "if": [
+              {
+                "read": "own.counter.seal_popped",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_fuse",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.6,
+                  "dtype": "force",
+                  "outside_budget": true
+                }
+              },
+              {
+                "status": {
+                  "id": "slowed_time",
+                  "stacks": 1,
+                  "dur": 3,
+                  "side": "foe"
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:The Lamp Flares fuse scale",
+            "on": "was_hit",
+            "filter": {
+              "not_tags": [
+                "trigger"
+              ]
+            },
+            "if": [
+              {
+                "read": "own.counter.seal_popped",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_last_turned",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_fuse",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "scale": {
+              "read": "own.counter.seal_last_turned",
+              "per": 1
+            },
+            "do": [
+              {
+                "free_hit": {
+                  "c": 0.2,
+                  "dtype": "force",
+                  "outside_budget": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "eff:The Lamp Flares clear",
+            "on": "was_hit",
+            "filter": {
+              "not_tags": [
+                "trigger"
+              ]
+            },
+            "if": [
+              {
+                "read": "own.counter.seal_popped",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "seal_popped",
+                  "set": 0
+                }
+              },
+              {
+                "counter": {
+                  "id": "seal_last_turned",
+                  "set": 0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "combat_library_art_patch": {
+      "target_file": "assets/data/combat_library.json",
+      "art_id": "bind-the-flame",
+      "full_record": {
+        "c_art": 0.0,
+        "cooldown": 8.0,
+        "cost_share": 0.03,
+        "element": "",
+        "group": "last-lamp-vigil",
+        "guards": [
+          {
+            "read": "own.counter.seal_wall",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "read": "own.counter.seal_fuse",
+            "op": "==",
+            "value": 0
+          }
+        ],
+        "id": "bind-the-flame",
+        "kind": "phys",
+        "tags": [
+          "seal",
+          "ward"
+        ],
+        "name": "Bind the Flame (Phược Diễm)",
+        "rule": "Auto-selects mode in combat: Fuse mode when The Lamp Flares is held (each Seal turns 1 blow fewer and The Lamp Flares strikes twice as hard); Wall mode otherwise (for the rest of the fight your Ward Seals never burn out, and each blow they turn costs you a 0.15 Soul self-hit).",
+        "source": "part_authored",
+        "effects": [
+          {
+            "id": "bind-the-flame-wall",
+            "on": "art_fired",
+            "filter": {
+              "art_id": "bind-the-flame"
+            },
+            "if": [
+              {
+                "read": "own.counter.has_lamp_flares",
+                "op": "==",
+                "value": 0
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "seal_wall",
+                  "set": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "bind-the-flame-fuse",
+            "on": "art_fired",
+            "filter": {
+              "art_id": "bind-the-flame"
+            },
+            "if": [
+              {
+                "read": "own.counter.has_lamp_flares",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "seal_fuse",
+                  "set": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": "bind-the-flame-fuse-trim",
+            "on": "art_fired",
+            "filter": {
+              "art_id": "bind-the-flame"
+            },
+            "if": [
+              {
+                "read": "own.counter.has_lamp_flares",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal_blows",
+                "op": ">=",
+                "value": 2
+              }
+            ],
+            "do": [
+              {
+                "counter": {
+                  "id": "seal_blows",
+                  "add": -1
+                }
+              }
+            ]
+          },
+          {
+            "id": "bind-the-flame-cost",
+            "on": "was_hit",
+            "filter": {
+              "not_tags": [
+                "trigger"
+              ]
+            },
+            "if": [
+              {
+                "read": "own.counter.seal_wall",
+                "op": ">=",
+                "value": 1
+              },
+              {
+                "read": "own.counter.seal",
+                "op": ">=",
+                "value": 1
+              }
+            ],
+            "do": [
+              {
+                "self_hit": {
+                  "c": 0.15,
+                  "dtype": "soul"
+                }
+              }
+            ]
+          }
+        ],
+        "counters": [
+          {
+            "id": "seal",
+            "cap": 9
+          },
+          {
+            "id": "seal_wall",
+            "cap": 1
+          },
+          {
+            "id": "seal_fuse",
+            "cap": 1
+          },
+          {
+            "id": "has_lamp_flares",
+            "cap": 1
+          },
+          {
+            "id": "seal_blows"
+          }
+        ]
+      }
+    },
+    "lint_compiled_builds_patch": {
+      "target_file": "tools/design/world/lint_compiled_builds.py",
+      "lines_approx": "2101-2116",
+      "description": "Before emitting LINT-B24 Wall-Mode Self-Disable, check whether combat_library.json['arts']['bind-the-flame'] implements the 'bind-the-flame-fuse' auto-branch (matching 'has_lamp_flares' in The Lamp Flares). Once E4 is merged, has_fuse_branch is True and the final 2 live P0 ENGINE_SYSTEM_GAP warnings (on_thu_dang, yen_thinh_dang) drop from 2 -> 0 while preserving the regression guard if the auto-branch is ever removed.",
+      "old_snippet": "    # 2. Wall-mode bind-the-flame disabling The Lamp Flares on low-damage bar (on_thu_dang, yen_thinh_dang)\n    if \"bind-the-flame\" in active_art_ids and \"The Lamp Flares\" in held_effect_set:\n        if len(dmg_arts) <= 2:",
+      "new_snippet": "    # 2. Wall-mode bind-the-flame disabling The Lamp Flares on low-damage bar (on_thu_dang, yen_thinh_dang)\n    btf_effects = (arts_by_id.get(\"bind-the-flame\") or {}).get(\"effects\") or []\n    btf_has_fuse_auto_branch = any(isinstance(e, dict) and str(e.get(\"id\") or \"\") == \"bind-the-flame-fuse\" for e in btf_effects)\n    if \"bind-the-flame\" in active_art_ids and \"The Lamp Flares\" in held_effect_set and not btf_has_fuse_auto_branch:\n        if len(dmg_arts) <= 2:"
+    }
+  },
+  "e6_fixes": {
+    "items_cong_phap_patches": {
+      "target_file": "assets/data/items_cong_phap.json",
+      "templates": {
+        "pine-wave-true-canon": {
+          "replace_passives": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 10,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "art_speed_pct",
+                "value": 10,
+                "scope": [
+                  "moc"
+                ]
+              }
+            },
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 8,
+                "scope": [
+                  "thuy"
+                ]
+              },
+              "new": {
+                "key": "art_speed_pct",
+                "value": 8,
+                "scope": [
+                  "thuy"
+                ]
+              }
+            }
+          ],
+          "reason": "All 5 Pine Wave True Canon arts have c_art == 0.0 (wave heals/stances/free_hits). Scoped attack_pct[moc/thuy] never scaled V_FREE_HIT in C++; art_speed_pct[moc/thuy] accelerates every active art in the canon (fixes 19 LINT-B23 builds; min holder layer is 3 so both Wood and Water arts are unlocked on all 18 holders)."
+        },
+        "marsh-reed-breath": {
+          "replace_passives": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 2,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "stack_effect_pct",
+                "value": 6,
+                "scope": [
+                  "moc",
+                  "debuff"
+                ]
+              }
+            }
+          ],
+          "reason": "Reed Marsh Breath's sole art reed-bed has c_art == 0.0 and applies Wood debuff DoTs; stack_effect_pct[moc, debuff] scales its real damage (fixes 5 LINT-B23 builds)."
+        },
+        "fallen-star-forging-rite": {
+          "replace_passives": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 10,
+                "scope": [
+                  "hoa"
+                ]
+              },
+              "new": {
+                "key": "stack_duration_pct",
+                "value": 14,
+                "scope": [
+                  "hoa",
+                  "debuff"
+                ]
+              }
+            }
+          ],
+          "reason": "white-heat has c_art == 0.0 (lays Burn debuffs and adds Fire free_hits to Metal strikes); stack_duration_pct[hoa, debuff] pairs with its existing stack_effect_pct[hoa, debuff] (fixes cat_luu_quang LINT-B23)."
+        },
+        "lone-line-sitting-canon": {
+          "update_ability_unlock_layers": [
+            {
+              "ability_id": "landing-the-fish",
+              "old_unlock_layer": 6,
+              "new_unlock_layer": 2
+            },
+            {
+              "ability_id": "sitting-in-the-snow",
+              "old_unlock_layer": 2,
+              "new_unlock_layer": 3
+            }
+          ],
+          "reason": "line-through-the-ice unlocks at L1 and banks Catch solely for landing-the-fish. Moving landing-the-fish to L2 (and sitting-in-the-snow to L3) fixes all 8 LINT-B25 locked-payoff fishers (and clears 5 LINT-B19 P0 traps) without inflating low-realm layers."
+        }
+      }
+    },
+    "items_named_and_combat_library_mod_patches": {
+      "target_files": [
+        "assets/data/items_named.json",
+        "assets/data/combat_library.json"
+      ],
+      "note": "Apply every modifier replacement to BOTH items_named.json['named'][item]['modifiers'] AND combat_library.json['items'][item_id]['modifiers'] in lockstep. Verified 0 overlap with D4 LINT-B13 blank relics.",
+      "items": {
+        "td-pine-wave-seal": {
+          "replace_modifiers": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 22,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "healing_pct",
+                "value": 16,
+                "scope": []
+              }
+            }
+          ],
+          "reason": "dam_tung_lai runs pine-wave-true-canon (c_art==0 Wood wave-heals); healing_pct scales all 3 wave-heal arts cleanly."
+        },
+        "tv-emerald-haze-seal": {
+          "replace_modifiers": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 18,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "healing_pct",
+                "value": 16,
+                "scope": []
+              }
+            }
+          ],
+          "reason": "ngu_lam_son runs emerald-haze-canon (c_art==0 Wood heals/haze); healing_pct fits his slow-green-heal fantasy."
+        },
+        "nv-cloud-washing-brush": {
+          "replace_modifiers": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 16,
+                "scope": [
+                  "thuy"
+                ]
+              },
+              "new": {
+                "key": "defense_pct",
+                "value": 12,
+                "scope": []
+              }
+            }
+          ],
+          "reason": "diep_to_quyen's Water arts have c_art==0; defense_pct fits 'never hurried, very hard to wear down'."
+        },
+        "td-bridge-cutter": {
+          "replace_modifiers": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 12,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "attack_pct",
+                "value": 12,
+                "scope": []
+              }
+            }
+          ],
+          "reason": "nhiep_van_dao's damaging attacks are physical/unscoped palm and flying-blade strikes while her Wood arts have c_art==0; unscoping attack_pct lets her father's blade scale her real hits."
+        },
+        "td-ford-governor-seal": {
+          "replace_modifiers": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 18,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "art_speed_pct",
+                "value": 12,
+                "scope": [
+                  "moc"
+                ]
+              }
+            }
+          ],
+          "reason": "nhiep_co_tan's pine-wave-true-canon Wood arts have c_art==0; art_speed_pct[moc] accelerates all 3 Wood arts cleanly."
+        }
+      }
+    },
+    "items_sets_patches": {
+      "target_file": "assets/data/items_sets.json",
+      "sets": {
+        "td-cut-bridges": {
+          "pieces": 2,
+          "replace_modifiers": [
+            {
+              "old": {
+                "key": "attack_pct",
+                "value": 6,
+                "scope": [
+                  "moc"
+                ]
+              },
+              "new": {
+                "key": "attack_pct",
+                "value": 6,
+                "scope": []
+              }
+            }
+          ],
+          "reason": "Pairs with td-bridge-cutter for nhiep_van_dao so the 2pc Cut Bridges bonus scales her damaging blade/palm arts instead of c_art==0 Wood arts."
+        }
+      }
+    },
+    "cast_build_patches": {
+      "target_file": "assets/data/world_history.json",
+      "target_section": "cast_builds",
+      "patches": {
+        "quan_than_ngon": {
+          "category": "LINT-B25_ENGINE_SYSTEM_GAP",
+          "main_override": {
+            "tech": "golden-valley-ledger-canon",
+            "layer": 3,
+            "adapted_copy": true
+          },
+          "note_override": "Keeps the Quản adapted copy of the Golden Valley Ledger Canon (Water-Earth clerk adapting the Metal-Earth ledger canon via adapted_copy).",
+          "reason": "Wires Sprint 1 adapted_copy (0.6 root bypass) so quan_than_ngon runs his canonical family canon instead of stand-in mountain-heart-canon (clears the sole LINT-B25 ENGINE_SYSTEM_GAP)."
+        },
+        "cu_thuy_bach": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              6619
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002, 0 Wood-buff generators) with Sun and Rain (6619), turning his Emerald Haze sustain regen into linh luc."
+        },
+        "ha_pho_lan": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9013
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Water Begets Wood (9013) on her Wood-Water talisman healer kit (0 Earth arts, zero downside)."
+        },
+        "hua_thanh_dao": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9013
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Water Begets Wood (9013), converting Answering Wave Water buffs into Wood buffs (0 Earth arts)."
+        },
+        "lam_thuy_uyen": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              6619
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Sun and Rain (6619), pairing Emerald Haze sustain with continuous linh luc recovery."
+        },
+        "lich_huong_tram": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9013
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Water Begets Wood (9013), activating on Answering Wave Water buffs (0 Earth arts)."
+        },
+        "luong_suong_tung": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9013
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Water Begets Wood (9013) on his Wood-Water frost-pine sentinel kit (0 Earth arts)."
+        },
+        "thoi_khinh_hong": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9013
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Water Begets Wood (9013), converting Answering Wave Water buffs into Wood buffs alongside Sun and Rain (6619)."
+        },
+        "tong_hong_tu": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9015
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Strangling Vines (9015) on her heavy Wood-poison enchantress kit (6 Wood-poison arts)."
+        },
+        "tong_mac_tinh": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9013
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Water Begets Wood (9013) on his Wood-Water star-chart talisman kit (0 Earth arts)."
+        },
+        "tong_thuy_vu": {
+          "category": "LINT-B03_P1_AGELESS_PINE",
+          "tree_swaps": [
+            [
+              9002,
+              9016
+            ]
+          ],
+          "reason": "Replaces dormant Ageless Pine (9002) with Wood Begets Fire (9016) on her Wood+Fire canopy archer kit (0 Metal arts, zero downside)."
+        },
+        "bang_tran_nhac": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              715,
+              707
+            ],
+            [
+              1469,
+              1471
+            ],
+            [
+              3705,
+              3448
+            ]
+          ],
+          "reason": "hold-the-sand has c_art==0; replaces Earth attack_pct notables (715/1469/3705) with same-area Earth/border defensive notables (707 Solid Ground, 1471 Ore Bed, 3448 Mountain Hollow)."
+        },
+        "doi_liet_cuong": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              3371,
+              3389
+            ]
+          ],
+          "reason": "stand-in-the-ash has c_art==0; replaces 3371 Kiln Mouth (attack_pct[tho]) with nearby el:tho 3389 Clay Furnace (fire resist + HP)."
+        },
+        "du_nguyet_giam": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              740,
+              5498
+            ]
+          ],
+          "reason": "All Water mirror/array arts have c_art==0; replaces 740 Wellspring (attack_pct[thuy]) with el:thuy 5498 Water Ring Step (linh luc + evade)."
+        },
+        "han_thuy_mac": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5203,
+              5227
+            ],
+            [
+              5202,
+              5226
+            ]
+          ],
+          "reason": "the-rain-does-not-take-it has c_art==0 and 0 Ice debuffs; replaces 5203 Frost Bloom -> 5227 Frost Shield (cold resist + defense) and 5202 Snow Lotus -> 5226 Snowdrift (cold resist + HP) in the same el:thuy cluster."
+        },
+        "hung_phan_vu": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              1463,
+              6637
+            ],
+            [
+              3360,
+              3389
+            ]
+          ],
+          "reason": "stand-in-the-ash has c_art==0; replaces Earth attack_pct notables (1463/3360) with same-area lava-brawler notables (6637 Crater Wall, 3389 Clay Furnace)."
+        },
+        "ke_chu_sa": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              2601,
+              2568
+            ]
+          ],
+          "reason": "perch-on-the-wutong has c_art==0; replaces 2601 Dry Kindling (attack_pct[moc]) with neighbor el:hoa 2568 Hot Spring (health regen + fire resist)."
+        },
+        "ke_thinh_dao": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5012,
+              5007
+            ]
+          ],
+          "reason": "All 3 Water arts have c_art==0; replaces 5012 Moon over the Tide (attack_pct[thuy]) with neighbor el:thuy 5007 Ebb Tide (linh luc regen + HP)."
+        },
+        "mai_lo_tuyet": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5780,
+              5782
+            ]
+          ],
+          "reason": "reed-bed has c_art==0; replaces 5780 Creeping Vine (attack_pct[moc,over_time]) with neighbor el:moc 5782 Clinging Tendril (status duration + timer resist)."
+        },
+        "manh_da_vu": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5335,
+              5464
+            ],
+            [
+              9004,
+              9003
+            ]
+          ],
+          "reason": "Listening-rain Water arts have c_art==0 (damaging arts are Thunder/Metal/Wind); replaces 5335 Rain Curtain -> 5464 Twin Streams (Water art speed + qi regen) and 9004 Ebb Tide -> 9003 Rising Tide (Water stack doubler + qi)."
+        },
+        "ngu_tich_nguyet": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              750,
+              5498
+            ],
+            [
+              5390,
+              5414
+            ]
+          ],
+          "reason": "Water mirror arts have c_art==0; replaces 750 Water Root -> 5498 Water Ring Step (qi + evade) and 5390 Clear Frost -> 5414 Winter Plum (cold resist + defense)."
+        },
+        "nhac_hoa_bi": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5780,
+              5782
+            ]
+          ],
+          "reason": "laid-ward has c_art==0; replaces 5780 Creeping Vine (attack_pct[moc,over_time]) with neighbor el:moc 5782 Clinging Tendril."
+        },
+        "nhiep_co_dang": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              715,
+              707
+            ],
+            [
+              1469,
+              1471
+            ]
+          ],
+          "reason": "hold-the-sand has c_art==0; replaces 715 Earth Root -> 707 Solid Ground and 1469 Earth and Metal -> 1471 Ore Bed."
+        },
+        "nhiep_co_tan": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5780,
+              5782
+            ],
+            [
+              9015,
+              9013
+            ]
+          ],
+          "reason": "Pine Wave Wood arts have c_art==0; replaces 5780 Creeping Vine -> 5782 Clinging Tendril and 9015 Strangling Vines (attack_pct[moc]) -> 9013 Water Begets Wood (0 Earth arts)."
+        },
+        "nhiep_tan_sa": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              2601,
+              2568
+            ]
+          ],
+          "reason": "perch-on-the-wutong has c_art==0; replaces 2601 Dry Kindling (attack_pct[moc]) with neighbor el:hoa 2568 Hot Spring."
+        },
+        "tan_mac_bach": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              5954,
+              6433
+            ]
+          ],
+          "reason": "Pine Wave Wood arts have c_art==0; replaces 5954 Dragon Scales (attack_pct[moc]) with nearby el:moc 6433 Whistling Wind (crit chance + art speed)."
+        },
+        "tang_ke_ti": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              2601,
+              2568
+            ]
+          ],
+          "reason": "perch-on-the-wutong has c_art==0; replaces 2601 Dry Kindling (attack_pct[moc]) with neighbor el:hoa 2568 Hot Spring."
+        },
+        "tao_tan_kien": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              1463,
+              6637
+            ],
+            [
+              3360,
+              3389
+            ]
+          ],
+          "reason": "stand-in-the-ash has c_art==0; replaces 1463 Fire and Earth -> 6637 Crater Wall and 3360 Fired Clay -> 3389 Clay Furnace."
+        },
+        "tham_huong_nhi": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              1469,
+              1471
+            ]
+          ],
+          "reason": "alarm-line has c_art==0; replaces 1469 Earth and Metal -> neighbor border:tho:kim 1471 Ore Bed."
+        },
+        "tham_tich_vu": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              740,
+              4806
+            ],
+            [
+              5390,
+              5414
+            ]
+          ],
+          "reason": "Listening-rain Water arts have c_art==0; replaces 740 Wellspring -> 4806 Water Film (reserve eff + defense) and 5390 Clear Frost -> 5414 Winter Plum (cold resist + defense)."
+        },
+        "tong_thoi_kim": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              715,
+              707
+            ],
+            [
+              1469,
+              1471
+            ]
+          ],
+          "reason": "hold-the-sand has c_art==0; replaces 715 Earth Root -> 707 Solid Ground and 1469 Earth and Metal -> 1471 Ore Bed."
+        },
+        "trinh_hi_quang": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              2601,
+              2568
+            ]
+          ],
+          "reason": "perch-on-the-wutong has c_art==0; replaces 2601 Dry Kindling (attack_pct[moc]) with neighbor el:hoa 2568 Hot Spring."
+        },
+        "vien_co_yen": {
+          "category": "LINT-B23_TREE_FALSE_CLEAN",
+          "tree_swaps": [
+            [
+              715,
+              707
+            ],
+            [
+              1469,
+              1471
+            ],
+            [
+              3324,
+              1435
+            ],
+            [
+              3327,
+              3349
+            ]
+          ],
+          "reason": "hold-the-sand has c_art==0; replaces 4 Earth attack_pct notables (715/1469/3324/3327) with same-area Earth/border defensive notables (707 Solid Ground, 1471 Ore Bed, 1435 Sky-Bearing Pillar, 3349 Foothills)."
+        },
+        "do_suong_nhi": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5351,
+              5202
+            ],
+            [
+              5340,
+              5226
+            ]
+          ],
+          "reason": "Dead unscoped healing_pct (+16% with 0 healing arts): replaces 5351 Timely Rain -> 5202 Snow Lotus (Ice debuff dur/eff) and 5340 Moonlit Rain -> 5226 Snowdrift (cold resist + HP) in el:thuy."
+        },
+        "lu_tan_ha": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5351,
+              748
+            ],
+            [
+              5521,
+              5518
+            ]
+          ],
+          "reason": "Dead unscoped healing_pct (+14% with 0 healing arts): replaces 5351 Timely Rain -> 748 Calm Pool (linh luc + ngo tinh) and 5521 Still Lake Lotus -> 5518 Lotus Canopy (lifespan + health regen) in el:thuy."
+        },
+        "mong_thuy_huong": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5340,
+              750
+            ],
+            [
+              5338,
+              765
+            ]
+          ],
+          "reason": "Dead unscoped healing_pct (+16% with 0 healing arts): replaces 5340 Moonlit Rain -> 750 Water Root (active on frost-breath-palm) and 5338 Full Moon -> 765 Still Ice (cold resist + ngo tinh) in el:thuy."
+        },
+        "phuong_lo_hoa": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5351,
+              750
+            ],
+            [
+              5327,
+              5302
+            ]
+          ],
+          "reason": "Dead unscoped healing_pct (+16% + dead attack_pct[quick] with 0 healing arts): replaces 5351 Timely Rain -> 750 Water Root and 5327 Drizzle -> 5302 Turning Paddles (Water art speed + qi regen) in el:thuy."
+        },
+        "kim_tich_phuc": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5340,
+              750
+            ]
+          ],
+          "reason": "Dead unscoped healing_pct (+8% with 0 healing arts): replaces 5340 Moonlit Rain -> 750 Water Root (active on ferryman-step) in el:thuy."
+        },
+        "nham_do_han": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5340,
+              750
+            ]
+          ],
+          "reason": "Dead unscoped healing_pct (+8% with 0 healing arts): replaces 5340 Moonlit Rain -> 750 Water Root (active on line-through-the-ice and landing-the-fish) in el:thuy."
+        },
+        "sai_thanh_phong": {
+          "category": "E6_UNSCOPED_DEAD_HEALING",
+          "tree_swaps": [
+            [
+              5713,
+              5618
+            ]
+          ],
+          "reason": "Replaces 5713 Healing Herbs (dead pill_effect_pct + excessive healing_pct on Earth tank) with same-area el:moc 5618 Oak Heart (HP + block_rating)."
+        }
+      }
+    }
+  },
+  "l10n": {
+    "note": "Exact key immutability preserved in combat_effects.json and combat_library.json; updates existing 'The Lamp Flares' summaries across en/vi/zh_CN (removing truncated English/raw IDs and documenting Fuse-mode auto-pairing with Bind the Flame).",
+    "en": {
+      "combat_effects": {
+        "The Lamp Flares": {
+          "name": "The Lamp Flares",
+          "summary": "When a blow spends the last of a Ward Seal, the seal flares with a crack of Force light striking the foe (0.3 + 0.1 per blow turned; doubled under Bind the Flame Fuse) and inflicts 1 Slowed Time for 3 s. Automatically sets Bind the Flame to Fuse mode."
+        }
+      },
+      "combat_library": {
+        "bind-the-flame": {
+          "name": "Bind the Flame (Phược Diễm)",
+          "lore": "Inside Vọng Triều Đường, older keepers lock the flame tight against returning raiders, while storm wardens favor letting the wick flare hard when gales batter Thạch Cơ Thành's jetty."
+        }
+      }
+    },
+    "vi": {
+      "combat_effects": {
+        "The Lamp Flares": {
+          "name": "Đăng Bùng",
+          "summary": "Khi đòn đánh tiêu hao lượt cuối của Hộ Ấn, ấn bùng nổ tia kình quang đánh trúng địch (0,3 + 0,1 mỗi đòn đã đỡ; nhân đôi khi dùng Phược Diễm ở thế Ngòi) và gây 1 tầng Trì Hoãn trong 3 giây. Tự động chuyển Phược Diễm sang thế Ngòi."
+        }
+      },
+      "combat_library": {
+        "bind-the-flame": {
+          "name": "Bind the Flame (Phược Diễm)",
+          "lore": "Trong Vọng Triều Đường, phe lão thành giữ thế khóa chặt ngọn lửa phòng hải tặc quay lại, còn nhóm canh bão lại chuộng cách buông lỏng cho bấc cháy dồn khi gió lớn ập vào cầu cảng Thạch Cơ Thành."
+        }
+      }
+    },
+    "zh_CN": {
+      "combat_effects": {
+        "The Lamp Flares": {
+          "name": "灯焰暴涨",
+          "summary": "当攻击耗尽护印的最后一次承受次数时，护印迸发劲光轰击敌人（基础0.3，每化解1次攻击额外+0.1；在缚焰引信模式下翻倍），并施加1层迟滞持续3秒。持有本术时，缚焰自动进入引信模式。"
+        }
+      },
+      "combat_library": {
+        "bind-the-flame": {
+          "name": "缚焰"
+        }
+      }
+    }
+  }
+}
