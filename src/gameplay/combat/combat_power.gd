@@ -210,8 +210,8 @@ static func _compute_power_core(
 	var cfg: Dictionary = ccfg.power
 	var realms_arr: Array = ccfg.realms
 	var realm: Dictionary = realms_arr[clampi(c.realm_index, 0, realms_arr.size() - 1)]
-	var stage_mult: float = (
-		1.0 + float(ccfg.ladder.stage_power_step) * float(clampi(c.stage, 0, Ladder.GREAT_PERFECTION))
+	var stage_mult: float = pow(
+		1.0 + float(ccfg.ladder.stage_power_step), float(clampi(c.stage, 0, Ladder.GREAT_PERFECTION))
 	)
 	var base: float = float(realm.power_base) * stage_mult
 	var base_off_share: float = float(cfg.base_offense_share)
@@ -321,7 +321,7 @@ static func eval_profile(
 	var cfg: Dictionary = ccfg.power
 	var realms_arr: Array = ccfg.realms
 	var realm: Dictionary = realms_arr[clampi(realm_index, 0, realms_arr.size() - 1)]
-	var stage_mult: float = 1.0 + float(ccfg.ladder.stage_power_step) * float(clampi(stage, 0, Ladder.GREAT_PERFECTION))
+	var stage_mult: float = pow(1.0 + float(ccfg.ladder.stage_power_step), float(clampi(stage, 0, Ladder.GREAT_PERFECTION)))
 	var base: float = float(realm.power_base) * stage_mult
 	var offense: float = base * float(cfg.base_offense_share)
 	var defense: float = base * float(cfg.base_defense_share)

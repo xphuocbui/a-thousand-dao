@@ -206,7 +206,7 @@ static func _extra_limit_numeric(c: Character, cfg: Dictionary, sheet: StatSheet
 		var per_pt: float = float(cfg.per_point)
 		var step: float = float(eq.artifact_slot_sense_step) * (float(eq.sense_ref_talent) * per_pt * realm_mult)
 		if step > 0.0 and sheet.mult("than_thuc_pct") > 0.0:
-			var stage_m: float = 1.0 + float(cfg.stage_power_step) * float(clampi(c.stage, 0, Ladder.GREAT_PERFECTION))
+			var stage_m: float = pow(1.0 + float(cfg.stage_power_step), float(clampi(c.stage, 0, Ladder.GREAT_PERFECTION)))
 			var ds_base: float = sheet.effective("than_hon", c) * per_pt * realm_mult * stage_m
 			var pct: float = sheet.total_except_kind("than_thuc_pct", StatSheet.KIND_ITEM) + base_pct
 			n += int(floor(ds_base * maxf(0.0, 1.0 + pct / 100.0) / step + 1e-9))

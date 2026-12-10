@@ -2627,8 +2627,8 @@ def _option_a_beast_build_file_py(beast_rec, assets_dir, injured_seasons=0, powe
     r = max(0, min(len(lib["typical"]) - 1, r_raw))
     base = lib["typical"][r]
     stage = int(beast_rec.get("stage", 0))
-    stage_mults = realms_doc["realms"][r].get("stage_mult", realms_doc.get("stage_mult", [1.0, 1.15, 1.3, 1.45]))
-    base_stage_m = float(stage_mults[max(0, min(len(stage_mults) - 1, stage))])
+    stage_step = float((realms_doc.get("ladder") or {}).get("stage_power_step", 0.37))
+    base_stage_m = (1.0 + stage_step) ** max(0, min(3, stage))
 
     btags = list(beast_rec.get("tags", []))
     fid = str(beast_rec.get("family_id", ""))

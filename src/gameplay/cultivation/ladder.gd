@@ -63,11 +63,11 @@ static func stage_first_level(gd: GameData, realm_idx: int, stage: int) -> int:
 	return int(stage_starts(gd, realm_idx)[mini(stage, 3) - 1])
 
 
-## The stage multiplier for a stage: 1 + stage_power_step x stage.
+## The stage multiplier for a stage: (1 + stage_power_step)^stage.
 static func stage_mult(gd: GameData, stage: int) -> float:
 	if gd == null:
 		return 1.0
-	return 1.0 + float(gd.ladder().get("stage_power_step", 0.0)) * float(clampi(stage, 0, GREAT_PERFECTION))
+	return pow(1.0 + float(gd.ladder().get("stage_power_step", 0.0)), float(clampi(stage, 0, GREAT_PERFECTION)))
 
 
 ## Qi Refining layer of a level (a level is its layer, rule 2), or 0 outside Qi Refining.

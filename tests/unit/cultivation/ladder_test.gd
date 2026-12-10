@@ -65,7 +65,12 @@ func test_out_of_range_realm_stage_and_level_clamping() -> void:
 	assert_eq(Ladder.stage_first_level(gd, 0, 99), int(b0[1]), "stage > 3 clamps to Great Perfection (band hi)")
 	assert_eq(Ladder.stage_first_level(gd, 999, 2), Ladder.stage_first_level(gd, n_realms - 1, 2), "out-of-range realm_idx clamps to final realm in stage_first_level")
 
-	# stage_mult clamps stage to 0..GREAT_PERFECTION
+	# stage_mult is geometric (1 + stage_power_step)^stage and clamps stage to 0..GREAT_PERFECTION
+	var step: float = float(gd.ladder().get("stage_power_step", 0.0))
+	assert_near(Ladder.stage_mult(gd, 0), 1.0, 1e-6, "stage 0 mult is 1.0")
+	assert_near(Ladder.stage_mult(gd, 1), 1.0 + step, 1e-6, "stage 1 mult is (1+step)^1")
+	assert_near(Ladder.stage_mult(gd, 2), pow(1.0 + step, 2.0), 1e-6, "stage 2 mult is (1+step)^2")
+	assert_near(Ladder.stage_mult(gd, 3), pow(1.0 + step, 3.0), 1e-6, "stage 3 mult is (1+step)^3")
 	assert_near(Ladder.stage_mult(gd, -3), 1.0, 1e-6, "negative stage clamps to 0 (mult 1.0)")
 	assert_near(Ladder.stage_mult(gd, 99), Ladder.stage_mult(gd, Ladder.GREAT_PERFECTION), 1e-6, "stage > 3 clamps to GREAT_PERFECTION")
 	assert_near(Ladder.stage_mult(null, 2), 1.0, 1e-6, "null GameData stage_mult returns 1.0")

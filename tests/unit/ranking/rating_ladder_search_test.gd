@@ -83,14 +83,14 @@ func test_power_number_is_log_linear_between_anchors() -> void:
 
 
 func test_provisional_reads_the_ladder_at_stage_strength() -> void:
-	# Formulas G example: Trúc Cơ stage 2 is rung 3.03 -> 5400 + 727 = 6,127 (test ladder), power 1,460
+	# Formulas G example: Trúc Cơ stage 2 (stage_mult = 1.37^2 = 1.8769) is rung 7.27 -> 5400 + 1744 = 7,144 (test ladder), power 2,490
 	var lad := _test_rating_ladder()
 	var gd := game_data()
 	var prov: float = lad.provisional(1, 2, gd)
 	var sm: float = Ladder.stage_mult(gd, 2)
 	assert_near(prov, 5400.0 + 240.0 * 4.0 * log(sm * sm) / log(2.0), 1e-6, "the ladder at stage_mult squared")
-	assert_near(prov, 6127.0, 1.0, "about 6,127")
-	assert_eq(lad.power_number(prov), 1460, "power 1,460")
+	assert_near(prov, 7144.0, 1.0, "about 7,144")
+	assert_eq(lad.power_number(prov), 2490, "power 2,490")
 	assert_near(lad.provisional(1, 0, gd), 5400.0, 1e-9, "stage 0 is the anchor")
 
 

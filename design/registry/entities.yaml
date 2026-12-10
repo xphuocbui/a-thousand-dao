@@ -322,11 +322,11 @@ formulas:
     variables:
       - stage_power_step
       - s
-    output_range: [1.0, 1.45]
-    expression: "1 + stage_power_step * s, s = small breakthroughs reached in the realm"
-    notes: "Multiplies spiritual power, divine sense, vitality and the combat power realm term; resets to 1.0 on the next realm."
+    output_range: [1.0, 2.5714]
+    expression: "(1 + stage_power_step)^s, s = small breakthroughs reached in the realm"
+    notes: "Multiplies spiritual power, divine sense, vitality and the combat power realm term (1.00 / 1.37 / 1.8769 / 2.5714 at 0.37); resets to 1.0 on the next realm."
     added: 2026-11-03
-    revised: ""
+    revised: 2026-12-10
   - name: realm_step_success
     status: active
     source: design/gdd/canh-gioi.md
@@ -4369,7 +4369,7 @@ constants:
       - design/gdd/combat.md
     value: 0.37
     unit: multiplier per small breakthrough
-    notes: "2026-12-10 user ruling (was 0.15): 1.00 / 1.37 / 1.74 / 2.11 for strict Early < Mid < Late combat hierarchy while staying below 3x Divine Sense realm multiplier (2.11 < 3.0)."
+    notes: "2026-12-10 user ruling (was 0.15): geometric (1 + 0.37)^s = 1.00 / 1.37 / 1.8769 / 2.5714 for equal +37% relative steps per small breakthrough while staying below 3x Divine Sense realm multiplier (2.5714 < 3.0; derived ceiling < 0.442)."
     added: 2026-11-03
     revised: 2026-12-10
   - name: realm_climb_totals

@@ -61,9 +61,9 @@ func test_derived_values_match_the_table() -> void:
 	var c := TestFixtures.character({"hoa": 50}, 45, 2, 2)
 	c.level = Ladder.stage_first_level(gd, 2, 2)
 	var sheet := _sheet(c)
-	assert_near(CharacterRules.than_thuc(c, gd, sheet).total, 45.0 * 10.0 * 1.30, 0.01, "divine sense")
-	assert_near(CharacterRules.khi_huyet_max(c, gd, sheet).total, 45.0 * 10.0 * 15.0 * 1.30, 0.01, "vitality")
-	assert_near(CharacterRules.linh_luc(c, gd, sheet).total, 6000.0 * 1.30 * 0.5, 0.01, "no main method: 0.5")
+	assert_near(CharacterRules.than_thuc(c, gd, sheet).total, 45.0 * 10.0 * 1.8769, 0.01, "divine sense")
+	assert_near(CharacterRules.khi_huyet_max(c, gd, sheet).total, 45.0 * 10.0 * 15.0 * 1.8769, 0.01, "vitality")
+	assert_near(CharacterRules.linh_luc(c, gd, sheet).total, 6000.0 * 1.8769 * 0.5, 0.01, "no main method: 0.5")
 
 
 func test_resist_factor_clamps_both_ways() -> void:

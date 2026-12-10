@@ -116,18 +116,18 @@ func test_ac1_colony_slots_b_swarm_clamps_and_spirit_garden_immunity() -> void:
 	var colonies := ColonyKeeper.new(gd, db)
 	var tree := TestFixtures.tree()
 
-	# FE Mid (M_ts=3, stage_mult=1.15), eff(than_hon)=60 -> than_thuc=207.0; L=4, active pen, Cap #16.
+	# FE Mid (M_ts=3, stage_mult=1.37), eff(than_hon)=60 -> than_thuc=246.6; L=4, active pen, Cap #16.
 	var c := _make_owner(gd, db, 1, 1, 60)
 	c.skills["ngu_thu"] = {"level": 4, "xp": 0.0}
 	c.grant_capability(16)
 	_setup_abode_pen(db, c.id, "l_home", 2)
 	var sh := StatSheet.build(c, gd, db, tree)
 
-	assert_near(CharacterRules.than_thuc(c, gd, sh).total, 207.0, 1e-6, "FE Mid than_hon=60 -> than_thuc == 207.0")
+	assert_near(CharacterRules.than_thuc(c, gd, sh).total, 246.6, 1e-6, "FE Mid than_hon=60 -> than_thuc == 246.6")
 	assert_eq(colonies.colony_slots_total(c), 4, "AC-SB-01: colony_slots_total == 4 (1 + floor(4/3) + pen + cap16)")
 	assert_near(colonies.colony_slots_breakdown(c).total, 4.0, 1e-6, "colony_slots_breakdown total == 4")
-	assert_eq(colonies.swarm_budget(c, sh), 459, "AC-SB-01: B_swarm == 459 on FE Mid + L4 + Cap #16")
-	assert_near(colonies.swarm_budget_breakdown(c, sh).total, 459.0, 1e-6, "swarm_budget_breakdown total == 459")
+	assert_eq(colonies.swarm_budget(c, sh), 547, "AC-SB-01: B_swarm == 547 on FE Mid + L4 + Cap #16")
+	assert_near(colonies.swarm_budget_breakdown(c, sh).total, 547.0, 1e-6, "swarm_budget_breakdown total == 547")
 
 	# Spirit Garden (node 6496) must NOT cap colony_slots_total (beasts only).
 	c.tree_nodes.append(6496)

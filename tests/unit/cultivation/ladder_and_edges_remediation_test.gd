@@ -29,6 +29,8 @@ func test_ladder_edge_cases_m_le_1_and_climb_growth_one() -> void:
 	assert_near(Ladder.level_cost(gd, 4), 100.0, 1e-6, "climb_growth == 1.0 uses linear spacing (300 / 3 = 100)")
 	assert_false(is_nan(Ladder.level_cost(gd, 5)), "linear level_cost never produces NaN")
 	assert_eq(Ladder.points_total(gd, 7), 8, "points_total handles empty great/small bonus arrays safely")
+	assert_near(Ladder.stage_mult(gd, 2), 1.21, 1e-9, "geometric stage_mult at stage 2 with step=0.1 is 1.1^2 = 1.21")
+	assert_near(Ladder.stage_mult(gd, 3), 1.331, 1e-9, "geometric stage_mult at stage 3 with step=0.1 is 1.1^3 = 1.331")
 
 
 func test_progression_edges_empty_perks_and_steps() -> void:

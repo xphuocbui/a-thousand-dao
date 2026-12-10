@@ -115,8 +115,8 @@ target design, and the debug terminal runs them (`src/gameplay/cultivation/ladde
    Đạo Đồ owns the arithmetic) and raises stats (rule 6).
 6. **Stat rise.** Spiritual power (linh lực), divine sense (thần thức), vitality (khí
    huyết) and the realm term of combat power (chiến lực) equal the realm's base × a stage
-   multiplier. The multiplier is 1.0 in the early stage and rises by `stage_power_step` at
-   each small breakthrough. A great breakthrough moves the character to the next realm's
+   multiplier. The multiplier is 1.0 in the early stage and rises geometrically by
+   `×(1 + stage_power_step)` at each small breakthrough. A great breakthrough moves the character to the next realm's
    bases (about ×10 per realm) at multiplier 1.0. Innate talents (thiên phú) never change
    by climbing.
 7. **The bottleneck (bình cảnh) and its condition.** At great perfection of a realm that
@@ -449,15 +449,15 @@ odds (Formulas E) all depend on the bar staying put.
 
 The stage_multiplier formula is defined as:
 
-`stage_mult(L) = 1 + stage_power_step · s(L)` ; `s(L) = [L ≥ t] + [L ≥ h] + [L ≥ hi]`
+`stage_mult(L) = (1 + stage_power_step)^s(L)` ; `s(L) = [L ≥ t] + [L ≥ h] + [L ≥ hi]`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | s | int | 0–3 | calculated | Small breakthroughs reached in the current realm |
 | t, h, hi | int | per realm | calculated (rule 2) | First levels of the middle stage, late stage and great perfection |
-| stage_power_step | float | 0.37 | data file | Rise per small breakthrough (2026-12-10 user ruling, was 0.15) |
-| stage_mult | float | 1.00–2.11 | calculated | Multiplier on spiritual power, divine sense, vitality and the combat power realm term (`1.00 / 1.37 / 1.74 / 2.11`) |
+| stage_power_step | float | 0.37 | data file | Geometric step per small breakthrough (`(1 + 0.37)^s`, 2026-12-10 user ruling, was 0.15) |
+| stage_mult | float | 1.00–2.5714 | calculated | Multiplier on spiritual power, divine sense, vitality and the combat power realm term (`1.00 / 1.37 / 1.8769 / 2.5714` at `0.37`) |
 
 **Output Range:** 1.00 / 1.15 / 1.30 / 1.45 through a realm, back to 1.00 on the next
 realm's bases. The great breakthrough is always the bigger jump:
@@ -1141,7 +1141,7 @@ two generating pairs (+6 %): 31.25 × 1.06 = **33.125**, not 31.25 + 6.
 - `breakthrough.q_extras_ceiling_pp` 10 (percentage points; the cap on the summed q
   extras, Formulas C; **new** after 04g).
 - `guard.s_max` 0.95.
-- `stage_power_step` 0.37 (2026-12-10 user ruling, was 0.15), one global key (**change**: per realm today; Character Stats
+- `stage_power_step` 0.37 (2026-12-10 user ruling: geometric `(1 + stage_power_step)^s`, was 0.15), one global key (**change**: per realm today; Character Stats
   AC-CS-36 tests it as global).
 - Keys shared with Character Stats, one owner each (cross-review C6, C7): this GDD owns
   the values of `vitality_floor` and `tam_ma_natural_decay`; Character Stats reads them
@@ -1428,7 +1428,7 @@ other numbers in this GDD; ranges marked *guess* wait for a bot run.
 | `q_extras_ceiling_pp` (`breakthrough`) | 10 pp (**new** after 04g, F14) | 8–10 (*derived*: a fully built life with no edge gives 0.48–0.50 at 8, 0.52–0.55 at 10, 0.54–0.57 at 11 and 0.56–0.59 at 12; the 0.55 bound sets the top, and it must stay above the typical extras, 6.25 pp) | How much talent, pill quality, the tree and events can add to a pill attempt together. Destiny perks, the talisman and failure insight are outside it |
 | `failure_insight_pp`, `failure_insight_cap` (`breakthrough`) | 2 pp per failed pill attempt, cap 4 pp (**new** after 04g, F13) | pp 1–3, cap 2–6, with `pill_chance` re-tuned (*derived* at today's `pill_chance`: off gives 0.25–0.27, 1 / 2 gives 0.27–0.29, 2 / 2 gives 0.28–0.29, 2 / 6 gives 0.30–0.31, 3 / 6 gives 0.32) | How much a failure teaches. Larger values move odds from the first pill to the later ones |
 | `bottleneck_bar` | 230 / 2,360 / 14,096 / 65,821 | each ±30 % (*guess*; about the old `bar_mult` span) | Bottleneck bar size; with the 30 % loss, how long a failure costs. Moving it moves the brew windows and the odds |
-| `stage_power_step` | 0.37 (2026-12-10 user ruling, was 0.15: `1.00 / 1.37 / 1.74 / 2.11`) | 0.30–0.45; derived ceiling `< 0.667` (`2.11 < 3.0`, staying below the `3×` Divine Sense realm multiplier so great breakthroughs remain strictly monotonic); raised for strict Early < Mid < Late combat hierarchy | Stat rise per small breakthrough |
+| `stage_power_step` | 0.37 (2026-12-10 user ruling: geometric `(1 + 0.37)^s`, `1.00 / 1.37 / 1.8769 / 2.5714`) | 0.30–0.40; derived ceiling `< 0.442` (since `1.442^3 ≈ 3.0`, staying below the `3×` Divine Sense realm multiplier so great breakthroughs remain strictly monotonic); equal +37% relative step per small breakthrough | Stat rise per small breakthrough |
 | `pill_chance` | 0.04 / 0.045 / 0.02 / 0.0225 (**change** after 04g: failure insight and the NS/DT recipes; 04f had 0.06 at every gate) | each gate ±0.01 (*derived* in the entry-age model: mean success 0.27–0.33; about 0.021 per 0.01 at QR→FE and FE→CF and 0.024 at CF→NS and NS→DT; −0.02 gives 0.25–0.26 and +0.02 gives 0.34–0.35) | **The fine baseline lever** (04f): per-attempt odds. It moves the edge too, but gift pills absorb that. AC-CG-30 sets the final value |
 | `gate_factor` | 1 / 1 / 0.32 / 0.20 (**new** 2026-11-05) | CF→NS 0.30–0.33 and NS→DT 0.19–0.21 hold the edge within about 0.02 of 0.30 and 0.20 (*derived*, entry-age model) | How hard the last two gates are for the player |
 | `people.world_cultivators` (World Generation) | 5,000, and `world_cultivators_min` 5,000 (**new**, user decision 2026-11-05; 2026-11-25: floor 5,000, was 3,000; 2026-12-06: `N_cast = 4,491` under `3,882 / 844 / 220 / 50 / 4`) | at least 5,000; a smaller size is raised to it. Starting targets scale with it: at 8,000, starting Nascent Soul is 80 and Deity Transformation is 6 (while the unchanged 1/8, 1/12, 1/15, 1/20 gate odds' millennial equilibrium scales to ~43 and ~4.8 at 8,000; the old floor's 16 and 1.7 at 3,000 no longer occur) | Every realm's headcount |
@@ -1620,8 +1620,8 @@ Drafted with `qa-lead`, which recomputed every GDD number.
   - At CF 80 the combat power realm term is 14,500.
   - After the breakthrough, NS 81 is 100,000 at multiplier 1.00.
 - **AC-CG-16** [Logic] Rule 6. Innate talents are identical at QR 1, FE 40 and CF 41.
-- **AC-CG-17** [Config/Data] `stage_power_step` is 0.37 (2026-12-10 user ruling: `1.00 / 1.37 / 1.74 / 2.11`). For every adjacent pair of
-  realms and all four stats, `next base ÷ (base × 2.11) > 1.0` (strictly monotonic; min `3.0 / 2.11 ≈ 1.42`).
+- **AC-CG-17** [Config/Data] `stage_power_step` is 0.37 with geometric `stage_mult = (1 + 0.37)^s` (2026-12-10 user ruling: `1.00 / 1.37 / 1.8769 / 2.5714`). For every adjacent pair of
+  realms and all four stats, `next base ÷ (base × 2.5714) > 1.0` (strictly monotonic; min `3.0 / 2.5714 ≈ 1.167`).
 
 **Attempts**
 
