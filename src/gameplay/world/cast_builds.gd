@@ -174,7 +174,13 @@ static func make(
 		if lin_v is Dictionary and not Array((lin_v as Dictionary).get("tree_route", [])).is_empty():
 			BuildGenerator.open_tree_targets(c, gd, tree, Array((lin_v as Dictionary).get("tree_route", [])))
 	if c.tree_points > 0:
-		builds.allocate(c, rng, leftover_focus(gd, c, start_id), {}, 0.0)
+		var cast_key: String = str(p.get("key", ""))
+		var alloc_opts := {
+			"is_authored_cast": true,
+			"gear_specs": Array(b.get("gear", [])),
+			"beast_count": _cast_beast_count(gd, cast_key),
+		}
+		builds.allocate(c, rng, leftover_focus(gd, c, start_id), {}, 0.0, alloc_opts)
 	var nb_cfg: Dictionary = gd.world_gen().get("npc_builds", {})
 	var qr_equip_cap: int = mini(int(nb_cfg.get("artifacts_base", 1)), int(nb_cfg.get("artifacts_max", 3)))
 	var eq_cfg: Dictionary = gd.artifacts_file().equip
@@ -286,6 +292,32 @@ static func _make_gear_item(
 ## Technique ids a build named that the catalogue lacks, in order (ADR-0009 decision 8; tests read it).
 static var unknown_ids: Array = []
 static var _tpl_cache: Dictionary = {}
+static var _beast_count_cache: Dictionary = {}
+
+
+static func _cast_beast_count(gd: GameData, cast_key: String) -> int:
+	if gd == null or cast_key == "":
+		return 0
+	var key: int = gd.get_instance_id()
+	var wh: Dictionary = gd.file("world_history") if (gd.registry != null and gd.registry.has_file("world_history")) else {}
+	var hit: Variant = _beast_count_cache.get(key, null)
+	if (
+		hit is Dictionary
+		and is_instance_id_valid(key)
+		and is_same(instance_from_id(key), gd)
+		and is_same((hit as Dictionary).get("src", null), wh)
+	):
+		return int(((hit as Dictionary)["counts"] as Dictionary).get(cast_key, 0))
+	var counts := {}
+	for bv in Array(wh.get("beasts", [])):
+		if bv is Dictionary and bool((bv as Dictionary).get("alive", true)):
+			var oid: String = str((bv as Dictionary).get("owner_id", "")).strip_edges()
+			if oid != "":
+				counts[oid] = int(counts.get(oid, 0)) + 1
+	if _beast_count_cache.size() >= 64:
+		_beast_count_cache.clear()
+	_beast_count_cache[key] = {"src": wh, "counts": counts}
+	return int(counts.get(cast_key, 0))
 
 
 static func _templates(gd: GameData) -> Dictionary:

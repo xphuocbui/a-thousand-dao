@@ -7,10 +7,230 @@ const _SMALL_TREE_EDGE_CHECK_LIMIT: int = 64
 
 const _KIND_TO_BYTE := {"start": 0, "road": 1, "small": 2, "notable": 3, "keystone": 4}
 
+# Shared build-profile flags (must match native/fight_core/src/dao_do_allocator.h).
+const PROF_ACTIVE: int = 1 << 0
+const PROF_FORBID_KEYSTONES: int = 1 << 1
+const PROF_LIMIT_ONE_KEYSTONE: int = 1 << 2
+const PROF_MULTI_COMPANION: int = 1 << 3
+const PROF_HAS_COMPANION: int = 1 << 4
+const PROF_HAS_HEAL: int = 1 << 5
+const PROF_HAS_CURSE: int = 1 << 6
+const PROF_HAS_STATUS: int = 1 << 7
+const PROF_HAS_WARD: int = 1 << 8
+const PROF_HAS_RESERVE: int = 1 << 9
+const PROF_HAS_BUILD_ARTS: int = 1 << 10
+const PROF_KS_NO_BLOCK: int = 1 << 11
+const PROF_KS_NO_EVADE: int = 1 << 12
+const PROF_KS_HAS_HP_COST: int = 1 << 13
+const PROF_KS_HEAVY_GEAR: int = 1 << 14
+const PROF_KS_HAS_EXPOSED: int = 1 << 15
+const PROF_KS_HAS_BURN: int = 1 << 16
+const PROF_KS_HAS_WOOD_BUFF: int = 1 << 17
+const PROF_KS_HAS_WOOD_DEBUFF: int = 1 << 18
+const PROF_KS_HAS_ICE: int = 1 << 19
+const PROF_KS_ALL_SWORD: int = 1 << 20
+const PROF_KS_HAS_TALISMAN: int = 1 << 21
+const PROF_KS_HAS_SONG: int = 1 << 22
+const PROF_KS_HAS_FORMATION: int = 1 << 23
+const PROF_KS_HAS_PILL: int = 1 << 24
+const PROF_KS_HAS_SET: int = 1 << 25
+const PROF_KS_HEAVY_HEAL: int = 1 << 26
+const PROF_KS_MANY_ARTS: int = 1 << 27
+const PROF_BOOST_SYNERGY_KS: int = 1 << 28
+const PROF_CLOSED_BLOCK: int = 1 << 29
+const PROF_CLOSED_EVADE: int = 1 << 30
+const PROF_CLOSED_CRIT: int = 1 << 31
+const PROF_CLOSED_WARD: int = 1 << 32
+const PROF_CLOSED_HEAL: int = 1 << 33
+const PROF_CLOSED_ART_SPEED: int = 1 << 34
+const PROF_KS_HAS_WATER_STACK: int = 1 << 35
+const PROF_KS_HAS_WATER_BUFF: int = 1 << 36
+
+const MECH_COMPANION: int = 1 << 0
+const MECH_HEAL: int = 1 << 1
+const MECH_CURSE: int = 1 << 2
+const MECH_STATUS: int = 1 << 3
+const MECH_WARD: int = 1 << 4
+const MECH_RESERVE: int = 1 << 5
+
+const NSTAT_BLOCK: int = 1 << 0
+const NSTAT_EVADE: int = 1 << 1
+const NSTAT_CRIT: int = 1 << 2
+const NSTAT_WARD: int = 1 << 3
+const NSTAT_HEAL: int = 1 << 4
+const NSTAT_ART_SPEED: int = 1 << 5
+const NSTAT_EMPTY_NOTABLE: int = 1 << 6
+
+const KS_NEVER_GREEDY: int = 1 << 0
+
+# Canonical 32-bit combat tag bitmask (covering all 31 dao_do_map scoped tags + aliases).
+const TAG_METAL: int = 1 << 0
+const TAG_WOOD: int = 1 << 1
+const TAG_WATER: int = 1 << 2
+const TAG_FIRE: int = 1 << 3
+const TAG_EARTH: int = 1 << 4
+const TAG_ICE: int = 1 << 5
+const TAG_THUNDER: int = 1 << 6
+const TAG_WIND: int = 1 << 7
+const TAG_LIGHT: int = 1 << 8
+const TAG_DARK: int = 1 << 9
+const TAG_CHAOS: int = 1 << 10
+const TAG_PHYSICAL: int = 1 << 11
+const TAG_SWORD: int = 1 << 12
+const TAG_BOW: int = 1 << 13
+const TAG_PALM: int = 1 << 14
+const TAG_TALISMAN: int = 1 << 15
+const TAG_FORMATION: int = 1 << 16
+const TAG_PILL: int = 1 << 17
+const TAG_QUICK: int = 1 << 18
+const TAG_SLOW: int = 1 << 19
+const TAG_BUFF: int = 1 << 20
+const TAG_DEBUFF: int = 1 << 21
+const TAG_OVER_TIME: int = 1 << 22
+const TAG_BURN: int = 1 << 23
+const TAG_POISON: int = 1 << 24
+const TAG_CURSE: int = 1 << 25
+const TAG_COMPANION: int = 1 << 26
+const TAG_SONG: int = 1 << 27
+const TAG_SOUL: int = 1 << 28
+const TAG_WARD: int = 1 << 29
+const TAG_HEAL: int = 1 << 30
+
+const TAG_BITS := {
+	"kim": TAG_METAL, "metal": TAG_METAL,
+	"moc": TAG_WOOD, "wood": TAG_WOOD,
+	"thuy": TAG_WATER, "water": TAG_WATER,
+	"hoa": TAG_FIRE, "fire": TAG_FIRE,
+	"tho": TAG_EARTH, "earth": TAG_EARTH,
+	"bang": TAG_ICE, "ice": TAG_ICE, "cold": TAG_ICE, "frost": TAG_ICE,
+	"loi": TAG_THUNDER, "thunder": TAG_THUNDER, "lightning": TAG_THUNDER,
+	"phong": TAG_WIND, "wind": TAG_WIND, "force": TAG_WIND,
+	"quang": TAG_LIGHT, "light": TAG_LIGHT,
+	"am": TAG_DARK, "dark": TAG_DARK, "darkness": TAG_DARK, "shadow": TAG_DARK,
+	"hon_don": TAG_CHAOS, "chaos": TAG_CHAOS,
+	"phys": TAG_PHYSICAL, "physical": TAG_PHYSICAL,
+	"sword": TAG_SWORD, "saber": TAG_SWORD, "sabre": TAG_SWORD,
+	"bow": TAG_BOW,
+	"palm": TAG_PALM, "palm_strike": TAG_PALM,
+	"talisman": TAG_TALISMAN,
+	"formation": TAG_FORMATION, "array": TAG_FORMATION,
+	"pill": TAG_PILL,
+	"quick": TAG_QUICK,
+	"slow": TAG_SLOW,
+	"buff": TAG_BUFF,
+	"debuff": TAG_DEBUFF,
+	"over_time": TAG_OVER_TIME,
+	"burn": TAG_BURN,
+	"poison": TAG_POISON,
+	"curse": TAG_CURSE,
+	"companion": TAG_COMPANION, "summon": TAG_COMPANION, "creature": TAG_COMPANION,
+	"soul": TAG_SOUL,
+	"ward": TAG_WARD, "guard": TAG_WARD, "shield": TAG_WARD,
+	"heal": TAG_HEAL,
+	"song": TAG_SONG,
+}
+
+const ELEMENT_TAG_MASK: int = (
+	TAG_METAL | TAG_WOOD | TAG_WATER | TAG_FIRE | TAG_EARTH
+	| TAG_ICE | TAG_THUNDER | TAG_WIND | TAG_LIGHT | TAG_DARK | TAG_CHAOS
+)
+
+const _DEFENSIVE_SCOPED_STATS := {
+	"resist_pct": true,
+	"status_resist_pct": true,
+	"damage_taken_pct": true,
+	"evade_pct": true,
+	"block_rating": true,
+	"block_pct": true,
+	"ward_resist_pct": true,
+	"healing_taken_pct": true,
+	"soul_res_pct": true,
+	"timer_resist_pct": true,
+}
+
+const _WARD_BONUS_STATS := {
+	"ward_bill_pct": true,
+	"cast_ward_duration": true,
+	"cast_ward_duration_pct": true,
+	"ward_strength_pct": true,
+	"ward_drain_pct": true,
+}
+
+const _OUT_OF_FIGHT_STATS := {
+	"cultivation_speed_pct": true,
+	"lifespan_pct": true,
+	"breakthrough_chance": true,
+	"dan_doc_decay": true,
+	"dan_doc_resist_pct": true,
+	"tam_ma_resist_pct": true,
+	"qi_deviation_pct": true,
+	"alchemy_success": true,
+	"refining_success": true,
+	"herb_growth_pct": true,
+	"mission_income_pct": true,
+	"co_duyen_pct": true,
+	"travel_speed_pct": true,
+	"field_plots": true,
+	"alchemy_yield": true,
+	"density_bonus": true,
+}
+
+const _KS_NEVER_GREEDY_SET := {
+	"Boundless Sea": true,
+	"Ever-Burning Furnace": true,
+	"Autumn Harvest": true,
+	"Burning Lifespan": true,
+	"Iron Covenant": true,
+	"Never Drawn Blood": true,
+	"Utmost Yang": true,
+	"Utmost Yin": true,
+	"Immovable Mountain": true,
+	"Steeped to Saturation": true,
+	"Ledger of Coin and Debt": true,
+	"Unstruck Bronze, Unending Ring": true,
+	"Bare Rack": true,
+	"Sun That Never Sets": true,
+	"Spirit Garden": true,
+	"Spiritual Aid of the Hundred Birds": true,
+	"Fire Lotus": true,
+	"Mountain's Weight": true,
+	"Earthen Armour": true,
+	"Hundred Refinements": true,
+	"Returning Wave": true,
+	"Ebb Tide": true,
+	"Overheat": true,
+	"Flowing Water": true,
+	"Sun and Rain": true,
+	"Ten Thousand Poisons": true,
+	"Called Blow": true,
+	"Unyielding Breath": true,
+	"Petrified Heartwood": true,
+	"Mithridatic Vessel": true,
+	"Untaught Root Surge": true,
+	"Gravity of the Mountain": true,
+	"Ten Thousand Swords Return": true,
+	"Glass Meridians": true,
+	"Hidden Moon": true,
+	"Keen Edge": true,
+	"Layered Earth": true,
+	"No Ward": true,
+	"Open Sky": true,
+	"Still Water": true,
+	"Blood-Debt Petrification": true,
+	"Earth Vein Tap": true,
+	"Thousand Talismans": true,
+	"Unbroken Measure": true,
+	"Keeper of the Shard": true,
+	"Alchemist's Heart": true,
+	"One Sword Only": true,
+	"Endless Road, Steady Pace": true,
+}
+
 static var _mutex: Mutex = Mutex.new()
 static var _core: RefCounted = null
 static var _graph_cache: Dictionary = {}
 static var _config_cache: Dictionary = {}
+static var _node_class_cache: Dictionary = {}
 
 
 ## Returns true when the native [code]DaoDoAllocator[/code] GDExtension class is registered in [ClassDB].
@@ -41,6 +261,7 @@ static func clear_caches() -> void:
 	_mutex.lock()
 	_graph_cache.clear()
 	_config_cache.clear()
+	_node_class_cache.clear()
 	_core = null
 	_mutex.unlock()
 
@@ -150,7 +371,8 @@ static func allocate(
 	rng: RandomNumberGenerator,
 	focus: Array,
 	stats: Dictionary = {},
-	budget_ms_override: float = NAN
+	budget_ms_override: float = NAN,
+	profile: PackedInt64Array = PackedInt64Array()
 ) -> bool:
 	if gd == null or tree == null or c == null or rng == null:
 		return false
@@ -190,7 +412,8 @@ static func allocate(
 		c.linh_can.road,
 		focus_arr,
 		rng,
-		budget_ms_override
+		budget_ms_override,
+		profile
 	)
 	if not (res_v is Dictionary):
 		return false
@@ -225,7 +448,8 @@ static func allocate_record(
 	focus: Array,
 	stats: Dictionary = {},
 	tree_override: DaoDoTree = null,
-	budget_ms_override: float = NAN
+	budget_ms_override: float = NAN,
+	profile: PackedInt64Array = PackedInt64Array()
 ) -> bool:
 	if rec.is_empty() or gd == null or rng == null:
 		return false
@@ -245,7 +469,7 @@ static func allocate_record(
 	for f in focus:
 		if f is String or f is StringName:
 			focus_arr.append(String(f))
-	return allocate_record_packed(core, ngraph, ncfg, rec, gd, rng, focus_arr, stats, budget_ms_override)
+	return allocate_record_packed(core, ngraph, ncfg, rec, gd, rng, focus_arr, stats, budget_ms_override, profile)
 
 
 ## Fast pre-packed entry point for [BuildGenerator.on_stage_up] when `core`, `ngraph`, `ncfg`, and `focus_arr`
@@ -258,7 +482,8 @@ static func allocate_record_packed(
 	rng: RandomNumberGenerator,
 	focus_arr: PackedStringArray,
 	stats: Dictionary = {},
-	budget_ms_override: float = NAN
+	budget_ms_override: float = NAN,
+	profile: PackedInt64Array = PackedInt64Array()
 ) -> bool:
 	if core == null or ngraph == null or ncfg == null or rec.is_empty() or gd == null or rng == null:
 		return false
@@ -291,7 +516,8 @@ static func allocate_record_packed(
 		lc_road,
 		focus_arr,
 		rng,
-		budget_ms_override
+		budget_ms_override,
+		profile
 	)
 	if not (res_v is Dictionary):
 		return false
@@ -359,7 +585,228 @@ static func _prune_dead_ids(cache: Dictionary) -> void:
 		cache.clear()
 
 
+## Returns cached pre-classified node metadata for [param tree], shared identically between the native C++
+## graph packer and the GDScript reference allocator in [BuildGenerator.allocate].
+static func classify_tree_cached(tree: DaoDoTree) -> Dictionary:
+	if tree == null:
+		return {}
+	var tid: int = tree.get_instance_id()
+	var n_nodes: int = tree.nodes.size()
+	var n_starts: int = tree.starts.size()
+	var base: String = tree.baseline
+	_mutex.lock()
+	var existing: Variant = _node_class_cache.get(tid, null)
+	if existing is Dictionary:
+		var ed: Dictionary = existing as Dictionary
+		if (
+			is_instance_id_valid(tid)
+			and is_same(instance_from_id(tid), tree)
+			and int(ed.get("node_count", -1)) == n_nodes
+			and int(ed.get("start_count", -1)) == n_starts
+			and str(ed.get("baseline", "")) == base
+		):
+			var hit: Dictionary = ed["data"] as Dictionary
+			_mutex.unlock()
+			return hit
+	_mutex.unlock()
+	var built: Dictionary = _classify_tree_nodes(tree)
+	_mutex.lock()
+	if _node_class_cache.size() >= _MAX_CACHE_ENTRIES:
+		_prune_dead_ids(_node_class_cache)
+	_node_class_cache[tid] = {"node_count": n_nodes, "start_count": n_starts, "baseline": base, "data": built}
+	_mutex.unlock()
+	return built
+
+
+static func _classify_tree_nodes(tree: DaoDoTree) -> Dictionary:
+	var n: int = tree.nodes.size()
+	var id_to_idx: Dictionary = {}
+	var node_mech_req := PackedByteArray()
+	node_mech_req.resize(n)
+	var node_stat_flags := PackedByteArray()
+	node_stat_flags.resize(n)
+	var smod_offsets := PackedInt32Array()
+	smod_offsets.resize(n + 1)
+	var smod_req_masks := PackedInt32Array()
+	var smod_is_atk := PackedByteArray()
+	var ks_flags := PackedByteArray()
+	ks_flags.resize(n)
+	var ks_forbid_prof := PackedInt64Array()
+	ks_forbid_prof.resize(n)
+	var ks_req_prof := PackedInt64Array()
+	ks_req_prof.resize(n)
+	var ks_forbid_el := PackedInt32Array()
+	ks_forbid_el.resize(n)
+	var ks_req_el := PackedInt32Array()
+	ks_req_el.resize(n)
+	var ks_req_tag := PackedInt32Array()
+	ks_req_tag.resize(n)
+
+	var idx: int = 0
+	for raw_id_v in tree.nodes:
+		var nid: int = int(raw_id_v)
+		id_to_idx[nid] = idx
+		var nd: Dictionary = tree.nodes[raw_id_v]
+		var kind_s: String = str(nd.get("kind", ""))
+		var mech: int = 0
+		var sflags: int = 0
+		smod_offsets[idx] = smod_req_masks.size()
+		var mods_v: Variant = nd.get("mods", null)
+		var mod_cnt: int = 0
+		if mods_v is Array:
+			for m_v in mods_v as Array:
+				if not (m_v is Dictionary):
+					continue
+				var m: Dictionary = m_v as Dictionary
+				var st: String = str(m.get("stat", ""))
+				if st == "":
+					continue
+				mod_cnt += 1
+				var mval: float = float(m.get("value", 0.0))
+				var sc_v: Variant = m.get("scope", null)
+				var sc: Array = sc_v as Array if sc_v is Array else []
+				# Closed-stat flags (LINT-B02 notable/small guard).
+				if mval > 0.0:
+					if st == "block_rating" or st == "block_pct":
+						sflags |= NSTAT_BLOCK
+					elif st == "evade_pct":
+						sflags |= NSTAT_EVADE
+					elif st == "crit_chance_pct" or st == "crit_damage_pct":
+						sflags |= NSTAT_CRIT
+					elif _WARD_BONUS_STATS.has(st) or st == "ward_efficiency_pct" or st == "ward_resist_pct":
+						sflags |= NSTAT_WARD
+					elif st == "healing_pct" or st == "healing_taken_pct":
+						sflags |= NSTAT_HEAL
+					elif st == "art_speed_pct":
+						sflags |= NSTAT_ART_SPEED
+				# Mechanic requirements matching LINT-B08, LINT-B14, LINT-B19.
+				if st.begins_with("companion_"):
+					mech |= MECH_COMPANION
+				elif st == "healing_pct":
+					mech |= MECH_HEAL
+				elif st == "curse_effect_pct":
+					mech |= MECH_CURSE
+				elif st == "status_duration_pct":
+					mech |= MECH_STATUS
+				elif _WARD_BONUS_STATS.has(st):
+					mech |= MECH_WARD
+				elif st == "reserve_eff_pct":
+					mech |= MECH_RESERVE
+				for raw_t in sc:
+					var tl: String = str(raw_t).strip_edges().to_lower()
+					if tl == "companion" or tl == "summon" or tl == "creature":
+						mech |= MECH_COMPANION
+					elif tl == "curse":
+						mech |= MECH_CURSE
+				# Offensive scoped mods matching LINT-B10 & LINT-B23.
+				if not sc.is_empty() and not _DEFENSIVE_SCOPED_STATS.has(st) and not _OUT_OF_FIGHT_STATS.has(st):
+					var req_mask: int = 0
+					if st == "convert_pct":
+						for raw_t in sc:
+							var parts: PackedStringArray = str(raw_t).strip_edges().to_lower().split(">")
+							if parts.size() >= 1:
+								req_mask |= int(TAG_BITS.get(parts[0], 0))
+					elif st == "stack_effect_pct" or st == "stack_duration_pct":
+						var has_deb: bool = false
+						var has_hoa: bool = false
+						var has_moc: bool = false
+						for raw_t in sc:
+							var tl: String = str(raw_t).strip_edges().to_lower()
+							if tl == "debuff":
+								has_deb = true
+							elif tl == "hoa" or tl == "fire":
+								has_hoa = true
+							elif tl == "moc" or tl == "wood":
+								has_moc = true
+							req_mask |= int(TAG_BITS.get(tl, 0))
+						if has_deb and has_hoa:
+							req_mask = TAG_BURN
+						elif has_deb and has_moc:
+							req_mask = TAG_POISON
+					else:
+						for raw_t in sc:
+							var tl: String = str(raw_t).strip_edges().to_lower()
+							req_mask |= int(TAG_BITS.get(tl, 0))
+					if req_mask != 0:
+						smod_req_masks.append(req_mask)
+						smod_is_atk.append(1 if (st == "attack_pct" and mval > 0.0) else 0)
+		if kind_s == "notable" and mod_cnt == 0 and str(nd.get("effect", "")) == "":
+			var ncap: int = int(nd.get("cap", 0)) if nd.has("cap") else 0
+			if ncap == 0 or ncap == 5 or ncap == 22:
+				sflags |= NSTAT_EMPTY_NOTABLE
+		node_mech_req[idx] = mech
+		node_stat_flags[idx] = sflags
+
+		# Strict synergistic Keystone rules (LINT-B01/B02/B03 verified; all others in _KS_NEVER_GREEDY_SET).
+		if kind_s == "keystone":
+			var ef_short: String = str(nd.get("effect", nd.get("name", ""))).split(" (")[0].strip_edges()
+			var kf: int = 0
+			var kfp: int = 0
+			var krp: int = 0
+			var kfe: int = 0
+			var kre: int = 0
+			var krt: int = 0
+			if _KS_NEVER_GREEDY_SET.has(ef_short):
+				kf |= KS_NEVER_GREEDY
+			match ef_short:
+				"Nirvana":
+					kfp |= PROF_HAS_HEAL | PROF_CLOSED_HEAL
+				"Heaven's Eye":
+					krp |= PROF_KS_HAS_EXPOSED
+					kfp |= PROF_HAS_WARD | PROF_CLOSED_CRIT
+				"Fire Feeds Fire":
+					krp |= PROF_KS_HAS_BURN
+					kre |= TAG_FIRE
+					kfe |= TAG_WATER
+				"Frost Seal":
+					krp |= PROF_KS_HAS_ICE
+					kfe |= TAG_FIRE
+				"Ageless Pine":
+					krp |= PROF_KS_HAS_WOOD_BUFF
+				"Strangling Vines":
+					krp |= PROF_KS_HAS_WOOD_DEBUFF
+				"Water Begets Wood":
+					kre |= TAG_WATER | TAG_WOOD
+					krp |= PROF_KS_HAS_WATER_BUFF
+					kfe |= TAG_EARTH
+				"Wood Begets Fire":
+					kre |= TAG_WOOD | TAG_FIRE
+					krp |= PROF_KS_HAS_WOOD_BUFF
+					kfe |= TAG_METAL
+				"Metal Begets Water":
+					kre |= TAG_METAL | TAG_WATER
+					kfe |= TAG_WOOD
+				"Rising Tide":
+					kre |= TAG_WATER
+					krp |= PROF_KS_HAS_WATER_STACK
+				_:
+					kf |= KS_NEVER_GREEDY
+			ks_flags[idx] = kf
+			ks_forbid_prof[idx] = kfp
+			ks_req_prof[idx] = krp
+			ks_forbid_el[idx] = kfe
+			ks_req_el[idx] = kre
+			ks_req_tag[idx] = krt
+		idx += 1
+	smod_offsets[n] = smod_req_masks.size()
+	return {
+		"id_to_idx": id_to_idx,
+		"node_mech_req": node_mech_req,
+		"node_stat_flags": node_stat_flags,
+		"smod_offsets": smod_offsets,
+		"smod_req_masks": smod_req_masks,
+		"smod_is_atk": smod_is_atk,
+		"ks_flags": ks_flags,
+		"ks_forbid_prof": ks_forbid_prof,
+		"ks_req_prof": ks_req_prof,
+		"ks_forbid_el": ks_forbid_el,
+		"ks_req_el": ks_req_el,
+		"ks_req_tag": ks_req_tag,
+	}
+
+
 static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
+	var cls: Dictionary = classify_tree_cached(tree)
 	var n: int = tree.nodes.size()
 	var node_ids := PackedInt32Array()
 	node_ids.resize(n)
@@ -441,6 +888,17 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 		"grant_offsets": grant_offsets,
 		"grant_keys": grant_keys,
 		"grant_weights": grant_weights,
+		"node_mech_req": cls["node_mech_req"],
+		"node_stat_flags": cls["node_stat_flags"],
+		"smod_offsets": cls["smod_offsets"],
+		"smod_req_masks": cls["smod_req_masks"],
+		"smod_is_atk": cls["smod_is_atk"],
+		"ks_flags": cls["ks_flags"],
+		"ks_forbid_prof": cls["ks_forbid_prof"],
+		"ks_req_prof": cls["ks_req_prof"],
+		"ks_forbid_el": cls["ks_forbid_el"],
+		"ks_req_el": cls["ks_req_el"],
+		"ks_req_tag": cls["ks_req_tag"],
 	}
 
 

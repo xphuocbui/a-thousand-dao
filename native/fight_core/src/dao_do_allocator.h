@@ -6,6 +6,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
@@ -36,6 +37,42 @@ static constexpr uint8_t FLAG_HAS_GRANTS = 1u << 1;
 static constexpr uint8_t FLAG_HAS_EFFECT = 1u << 2;
 static constexpr uint8_t FLAG_HAS_EXTRA_FOCUS = 1u << 3;
 
+static constexpr uint64_t PROF_ACTIVE = uint64_t(1) << 0;
+static constexpr uint64_t PROF_FORBID_KEYSTONES = uint64_t(1) << 1;
+static constexpr uint64_t PROF_LIMIT_ONE_KEYSTONE = uint64_t(1) << 2;
+static constexpr uint64_t PROF_MULTI_COMPANION = uint64_t(1) << 3;
+static constexpr uint64_t PROF_HAS_COMPANION = uint64_t(1) << 4;
+static constexpr uint64_t PROF_HAS_HEAL = uint64_t(1) << 5;
+static constexpr uint64_t PROF_HAS_CURSE = uint64_t(1) << 6;
+static constexpr uint64_t PROF_HAS_STATUS = uint64_t(1) << 7;
+static constexpr uint64_t PROF_HAS_WARD = uint64_t(1) << 8;
+static constexpr uint64_t PROF_HAS_RESERVE = uint64_t(1) << 9;
+static constexpr uint64_t PROF_HAS_BUILD_ARTS = uint64_t(1) << 10;
+static constexpr uint64_t PROF_BOOST_SYNERGY_KS = uint64_t(1) << 28;
+static constexpr uint64_t PROF_CLOSED_BLOCK = uint64_t(1) << 29;
+static constexpr uint64_t PROF_CLOSED_EVADE = uint64_t(1) << 30;
+static constexpr uint64_t PROF_CLOSED_CRIT = uint64_t(1) << 31;
+static constexpr uint64_t PROF_CLOSED_WARD = uint64_t(1) << 32;
+static constexpr uint64_t PROF_CLOSED_HEAL = uint64_t(1) << 33;
+static constexpr uint64_t PROF_CLOSED_ART_SPEED = uint64_t(1) << 34;
+
+static constexpr uint8_t MECH_COMPANION = 1u << 0;
+static constexpr uint8_t MECH_HEAL = 1u << 1;
+static constexpr uint8_t MECH_CURSE = 1u << 2;
+static constexpr uint8_t MECH_STATUS = 1u << 3;
+static constexpr uint8_t MECH_WARD = 1u << 4;
+static constexpr uint8_t MECH_RESERVE = 1u << 5;
+
+static constexpr uint8_t NSTAT_BLOCK = 1u << 0;
+static constexpr uint8_t NSTAT_EVADE = 1u << 1;
+static constexpr uint8_t NSTAT_CRIT = 1u << 2;
+static constexpr uint8_t NSTAT_WARD = 1u << 3;
+static constexpr uint8_t NSTAT_HEAL = 1u << 4;
+static constexpr uint8_t NSTAT_ART_SPEED = 1u << 5;
+static constexpr uint8_t NSTAT_EMPTY_NOTABLE = 1u << 6;
+
+static constexpr uint8_t KS_NEVER_GREEDY = 1u << 0;
+
 struct AreaDef {
 	uint8_t kind = AREA_EXACT;
 	int16_t id0 = -1; // Graph token id, or -1.
@@ -49,13 +86,23 @@ struct GrantEntry {
 
 struct NodeMeta {
 	uint64_t focus_bits = 0; // Bitmask for graph token ids 0..63.
+	uint64_t ks_forbid_prof = 0;
+	uint64_t ks_req_prof = 0;
 	uint32_t grant_offset = 0;
+	uint32_t smod_offset = 0;
 	int32_t cap_id = 0;
 	int32_t effect_idx = -1; // Index into NativeDaoDoGraph::effect_names, or -1.
+	uint32_t ks_forbid_el = 0;
+	uint32_t ks_req_el = 0;
+	uint32_t ks_req_tag = 0;
 	uint16_t grant_count = 0;
+	uint16_t smod_count = 0;
 	uint16_t area_idx = 0;
 	uint16_t kind_idx = KIND_SMALL; // 0..4 standard, >=5 index into custom_kind_names[kind_idx - 5].
 	uint8_t flags = 0;
+	uint8_t mech_req = 0;
+	uint8_t stat_flags = 0;
+	uint8_t ks_flags = 0;
 };
 
 struct VariantDef {
@@ -133,6 +180,10 @@ public:
 	std::vector<uint32_t> extra_focus_offset;
 	std::vector<int32_t> extra_focus_tokens;
 
+	// Pre-classified offensive scoped mods per node (for build-aware notable/small scoring).
+	std::vector<uint32_t> smod_req_masks;
+	std::vector<uint8_t> smod_is_atk;
+
 	godot::String error;
 
 	inline int32_t to_dense(int32_t raw_id) const {
@@ -209,7 +260,7 @@ public:
 			const godot::PackedInt32Array &initial_caps, const godot::Dictionary &lc_elements,
 			const godot::Dictionary &lc_variants, const godot::Dictionary &lc_road,
 			const godot::PackedStringArray &focus, const godot::Ref<godot::RandomNumberGenerator> &rng,
-			double budget_ms_override);
+			double budget_ms_override, const godot::PackedInt64Array &profile = godot::PackedInt64Array());
 
 protected:
 	static void _bind_methods();

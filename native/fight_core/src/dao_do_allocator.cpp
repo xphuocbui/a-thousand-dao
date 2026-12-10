@@ -6,6 +6,7 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 #include <algorithm>
@@ -194,8 +195,8 @@ void DaoDoAllocator::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pack_config", "cfg_desc"), &DaoDoAllocator::pack_config);
 	ClassDB::bind_method(D_METHOD("allocate", "graph", "cfg", "initial_open", "tree_points", "realm_index",
 								 "initial_caps", "lc_elements", "lc_variants", "lc_road", "focus", "rng",
-								 "budget_ms_override"),
-			&DaoDoAllocator::allocate);
+								 "budget_ms_override", "profile"),
+			&DaoDoAllocator::allocate, DEFVAL(PackedInt64Array()));
 }
 
 Ref<NativeDaoDoGraph> DaoDoAllocator::pack_graph(const Dictionary &graph_desc) {
@@ -452,6 +453,118 @@ Ref<NativeDaoDoGraph> DaoDoAllocator::pack_graph(const Dictionary &graph_desc) {
 		g->extra_focus_offset[static_cast<size_t>(n)] = static_cast<uint32_t>(g->extra_focus_tokens.size());
 	}
 
+	// Optional pre-classified build-profile node metadata (for build-aware notable/small/keystone guardrails).
+	Variant mech_v = dict_get(graph_desc, "node_mech_req");
+	if (mech_v.get_type() == Variant::PACKED_BYTE_ARRAY) {
+		PackedByteArray mech_arr = mech_v;
+		if (static_cast<int32_t>(mech_arr.size()) == n) {
+			const uint8_t *mp = mech_arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].mech_req = mp[i];
+			}
+		}
+	}
+
+	Variant sfl_v = dict_get(graph_desc, "node_stat_flags");
+	if (sfl_v.get_type() == Variant::PACKED_BYTE_ARRAY) {
+		PackedByteArray sfl_arr = sfl_v;
+		if (static_cast<int32_t>(sfl_arr.size()) == n) {
+			const uint8_t *sp = sfl_arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].stat_flags = sp[i];
+			}
+		}
+	}
+
+	Variant smo_v = dict_get(graph_desc, "smod_offsets");
+	Variant smm_v = dict_get(graph_desc, "smod_req_masks");
+	Variant sma_v = dict_get(graph_desc, "smod_is_atk");
+	if (smo_v.get_type() == Variant::PACKED_INT32_ARRAY && smm_v.get_type() == Variant::PACKED_INT32_ARRAY
+			&& sma_v.get_type() == Variant::PACKED_BYTE_ARRAY) {
+		PackedInt32Array sm_off = smo_v;
+		PackedInt32Array sm_mask = smm_v;
+		PackedByteArray sm_atk = sma_v;
+		const int32_t m_cnt = std::min<int32_t>(static_cast<int32_t>(sm_mask.size()), static_cast<int32_t>(sm_atk.size()));
+		if (static_cast<int32_t>(sm_off.size()) == n + 1 && m_cnt > 0) {
+			g->smod_req_masks.resize(static_cast<size_t>(m_cnt));
+			g->smod_is_atk.resize(static_cast<size_t>(m_cnt));
+			const int32_t *mp = sm_mask.ptr();
+			const uint8_t *ap = sm_atk.ptr();
+			for (int32_t k = 0; k < m_cnt; k++) {
+				g->smod_req_masks[static_cast<size_t>(k)] = static_cast<uint32_t>(mp[k]);
+				g->smod_is_atk[static_cast<size_t>(k)] = ap[k];
+			}
+			const int32_t *op = sm_off.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				int32_t b = std::max<int32_t>(0, std::min<int32_t>(op[i], m_cnt));
+				int32_t e = std::max<int32_t>(b, std::min<int32_t>(op[i + 1], m_cnt));
+				g->meta[static_cast<size_t>(i)].smod_offset = static_cast<uint32_t>(b);
+				g->meta[static_cast<size_t>(i)].smod_count = static_cast<uint16_t>(e - b);
+			}
+		}
+	}
+
+	Variant ksf_v = dict_get(graph_desc, "ks_flags");
+	if (ksf_v.get_type() == Variant::PACKED_BYTE_ARRAY) {
+		PackedByteArray ksf = ksf_v;
+		if (static_cast<int32_t>(ksf.size()) == n) {
+			const uint8_t *kp = ksf.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].ks_flags = kp[i];
+			}
+		}
+	}
+	Variant ksfp_v = dict_get(graph_desc, "ks_forbid_prof");
+	if (ksfp_v.get_type() == Variant::PACKED_INT64_ARRAY) {
+		PackedInt64Array arr = ksfp_v;
+		if (static_cast<int32_t>(arr.size()) == n) {
+			const int64_t *p = arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].ks_forbid_prof = static_cast<uint64_t>(p[i]);
+			}
+		}
+	}
+	Variant ksrp_v = dict_get(graph_desc, "ks_req_prof");
+	if (ksrp_v.get_type() == Variant::PACKED_INT64_ARRAY) {
+		PackedInt64Array arr = ksrp_v;
+		if (static_cast<int32_t>(arr.size()) == n) {
+			const int64_t *p = arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].ks_req_prof = static_cast<uint64_t>(p[i]);
+			}
+		}
+	}
+	Variant ksfe_v = dict_get(graph_desc, "ks_forbid_el");
+	if (ksfe_v.get_type() == Variant::PACKED_INT32_ARRAY) {
+		PackedInt32Array arr = ksfe_v;
+		if (static_cast<int32_t>(arr.size()) == n) {
+			const int32_t *p = arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].ks_forbid_el = static_cast<uint32_t>(p[i]);
+			}
+		}
+	}
+	Variant ksre_v = dict_get(graph_desc, "ks_req_el");
+	if (ksre_v.get_type() == Variant::PACKED_INT32_ARRAY) {
+		PackedInt32Array arr = ksre_v;
+		if (static_cast<int32_t>(arr.size()) == n) {
+			const int32_t *p = arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].ks_req_el = static_cast<uint32_t>(p[i]);
+			}
+		}
+	}
+	Variant ksrt_v = dict_get(graph_desc, "ks_req_tag");
+	if (ksrt_v.get_type() == Variant::PACKED_INT32_ARRAY) {
+		PackedInt32Array arr = ksrt_v;
+		if (static_cast<int32_t>(arr.size()) == n) {
+			const int32_t *p = arr.ptr();
+			for (int32_t i = 0; i < n; i++) {
+				g->meta[static_cast<size_t>(i)].ks_req_tag = static_cast<uint32_t>(p[i]);
+			}
+		}
+	}
+
 	return g;
 }
 
@@ -683,7 +796,7 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 		const PackedInt32Array &initial_open, int32_t tree_points, int32_t realm_index,
 		const PackedInt32Array &initial_caps, const Dictionary &lc_elements, const Dictionary &lc_variants,
 		const Dictionary &lc_road, const PackedStringArray &focus, const Ref<RandomNumberGenerator> &rng,
-		double budget_ms_override) {
+		double budget_ms_override, const PackedInt64Array &profile) {
 	if (graph_ref.is_null() || cfg_ref.is_null() || rng.is_null()) {
 		return Dictionary();
 	}
@@ -1083,6 +1196,118 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 	const int32_t rmin = cfg.cap_realm_min;
 	const bool has_focus_hi = !sc.focus_hi.empty();
 
+	const uint64_t prof_flags = (profile.size() >= 1) ? static_cast<uint64_t>(profile[0]) : 0u;
+	const uint32_t active_tags = (profile.size() >= 2) ? static_cast<uint32_t>(profile[1]) : 0u;
+	const uint32_t dmg_tags = (profile.size() >= 3) ? static_cast<uint32_t>(profile[2]) : 0u;
+	const uint32_t art_els = (profile.size() >= 4) ? static_cast<uint32_t>(profile[3]) : 0u;
+	const int64_t n_art_entries = (profile.size() >= 5)
+			? std::max<int64_t>(0, std::min<int64_t>(profile[4], profile.size() - 5))
+			: 0;
+	const int64_t *art_entries_ptr = (n_art_entries > 0) ? (profile.ptr() + 5) : nullptr;
+	const bool prof_active = (prof_flags & dao_do::PROF_ACTIVE) != 0;
+	const bool forbid_ks = prof_active && ((prof_flags & dao_do::PROF_FORBID_KEYSTONES) != 0);
+	const bool limit_one_ks = prof_active && ((prof_flags & dao_do::PROF_LIMIT_ONE_KEYSTONE) != 0);
+	const bool boost_synergy_ks = prof_active && ((prof_flags & dao_do::PROF_BOOST_SYNERGY_KS) != 0);
+	const bool multi_comp = (prof_flags & dao_do::PROF_MULTI_COMPANION) != 0;
+	const bool has_build_arts = prof_active && ((prof_flags & dao_do::PROF_HAS_BUILD_ARTS) != 0);
+	uint8_t owned_mech = 0u;
+	uint8_t closed_nstat = 0u;
+	if (prof_active) {
+		if ((prof_flags & dao_do::PROF_HAS_COMPANION) != 0) owned_mech |= dao_do::MECH_COMPANION;
+		if ((prof_flags & dao_do::PROF_HAS_HEAL) != 0) owned_mech |= dao_do::MECH_HEAL;
+		if ((prof_flags & dao_do::PROF_HAS_CURSE) != 0) owned_mech |= dao_do::MECH_CURSE;
+		if ((prof_flags & dao_do::PROF_HAS_STATUS) != 0) owned_mech |= dao_do::MECH_STATUS;
+		if ((prof_flags & dao_do::PROF_HAS_WARD) != 0) owned_mech |= dao_do::MECH_WARD;
+		if ((prof_flags & dao_do::PROF_HAS_RESERVE) != 0) owned_mech |= dao_do::MECH_RESERVE;
+		if ((prof_flags & dao_do::PROF_CLOSED_BLOCK) != 0) closed_nstat |= dao_do::NSTAT_BLOCK;
+		if ((prof_flags & dao_do::PROF_CLOSED_EVADE) != 0) closed_nstat |= dao_do::NSTAT_EVADE;
+		if ((prof_flags & dao_do::PROF_CLOSED_CRIT) != 0) closed_nstat |= dao_do::NSTAT_CRIT;
+		if ((prof_flags & dao_do::PROF_CLOSED_WARD) != 0) closed_nstat |= dao_do::NSTAT_WARD;
+		if ((prof_flags & dao_do::PROF_CLOSED_HEAL) != 0) closed_nstat |= dao_do::NSTAT_HEAL;
+		if ((prof_flags & dao_do::PROF_CLOSED_ART_SPEED) != 0) closed_nstat |= dao_do::NSTAT_ART_SPEED;
+	}
+	auto smod_matches = [&](uint32_t req, bool is_atk) -> bool {
+		if (req == 0u) {
+			return true;
+		}
+		if ((req & (req - 1u)) == 0u || n_art_entries == 0) {
+			const uint32_t tgt = is_atk ? dmg_tags : active_tags;
+			return (tgt & req) == req;
+		}
+		for (int64_t i = 0; i < n_art_entries; i++) {
+			const uint64_t v = static_cast<uint64_t>(art_entries_ptr[i]);
+			if (is_atk && ((v >> 32) & uint64_t(1)) == 0u) {
+				continue;
+			}
+			if ((static_cast<uint32_t>(v & uint64_t(0xFFFFFFFFu)) & req) == req) {
+				return true;
+			}
+		}
+		return false;
+	};
+	int32_t opened_keystones = 0;
+
+	auto is_node_blocked = [&](const dao_do::NodeMeta &m, bool check_realm) -> bool {
+		if (m.cap_id > 0) {
+			if (check_realm && realm_index < rmin) {
+				return true;
+			}
+			if (m.cap_id == 17 && multi_comp) {
+				return true;
+			}
+			if (is_cap_incompatible(m.cap_id)) {
+				return true;
+			}
+		}
+		if ((m.flags & dao_do::FLAG_HAS_EFFECT) != 0 && is_effect_forbidden(m.effect_idx)) {
+			return true;
+		}
+		if (prof_active) {
+			if (m.kind_idx == dao_do::KIND_KEYSTONE) {
+				if (forbid_ks) {
+					return true;
+				}
+				if (limit_one_ks && opened_keystones >= 1) {
+					return true;
+				}
+				if (has_build_arts) {
+					if ((m.ks_flags & dao_do::KS_NEVER_GREEDY) != 0) {
+						return true;
+					}
+					if ((prof_flags & m.ks_forbid_prof) != 0) {
+						return true;
+					}
+					if ((prof_flags & m.ks_req_prof) != m.ks_req_prof) {
+						return true;
+					}
+					if ((art_els & m.ks_forbid_el) != 0) {
+						return true;
+					}
+					if ((dmg_tags & m.ks_req_el) != m.ks_req_el) {
+						return true;
+					}
+					if ((active_tags & m.ks_req_tag) != m.ks_req_tag) {
+						return true;
+					}
+				}
+			} else if (m.kind_idx == dao_do::KIND_NOTABLE) {
+				if ((m.stat_flags & closed_nstat) != 0u) {
+					return true;
+				}
+				if (has_build_arts) {
+					if ((m.stat_flags & dao_do::NSTAT_EMPTY_NOTABLE) != 0u) {
+						return true;
+					}
+					if (m.mech_req != 0u && (m.mech_req & static_cast<uint8_t>(~owned_mech)) != 0u
+							&& m.cap_id != 16 && m.cap_id != 17) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	};
+
 	uint32_t push_seq = 0;
 	int32_t pushes = 0;
 	int32_t pops = 0;
@@ -1114,6 +1339,69 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 			s *= focus_w;
 		}
 		s *= compute_area_scale(m.area_idx);
+		if (prof_active) {
+			const bool missing_mech = (m.mech_req != 0u) && ((m.mech_req & static_cast<uint8_t>(~owned_mech)) != 0u);
+			if (m.kind_idx == dao_do::KIND_KEYSTONE) {
+				if (boost_synergy_ks && opened_keystones == 0) {
+					const double ks_boost = cfg.kind_scores[dao_do::KIND_NOTABLE] * focus_w * 1.25;
+					if (s < ks_boost) {
+						s = ks_boost;
+					}
+				}
+			} else if (m.kind_idx == dao_do::KIND_NOTABLE) {
+				if (missing_mech) {
+					if (m.cap_id == 16 || m.cap_id == 17) {
+						s = s * 0.02 - 2.0;
+					} else {
+						s = s * 0.02 - 20.0;
+					}
+				} else if (has_build_arts && m.smod_count > 0) {
+					int32_t matched_sm = 0;
+					int32_t dead_sm = 0;
+					const uint32_t sb = m.smod_offset;
+					const uint32_t se = sb + m.smod_count;
+					for (uint32_t k = sb; k < se; k++) {
+						if (smod_matches(graph.smod_req_masks[k], graph.smod_is_atk[k] != 0u)) {
+							matched_sm++;
+						} else {
+							dead_sm++;
+						}
+					}
+					if (dead_sm > 0 && matched_sm == 0) {
+						s = s * 0.02 - 20.0;
+					} else if (dead_sm > 0 && matched_sm > 0) {
+						s = s * 0.10 - 12.0;
+					} else if (matched_sm > 0) {
+						s *= 1.5;
+					}
+				}
+			} else if (m.kind_idx == dao_do::KIND_SMALL) {
+				if ((m.stat_flags & closed_nstat) != 0u) {
+					s = s * 0.01 - 25.0;
+				} else if (missing_mech) {
+					s = s * 0.01 - 20.0;
+				} else if (has_build_arts && m.smod_count > 0) {
+					int32_t matched_sm = 0;
+					int32_t dead_sm = 0;
+					const uint32_t sb = m.smod_offset;
+					const uint32_t se = sb + m.smod_count;
+					for (uint32_t k = sb; k < se; k++) {
+						if (smod_matches(graph.smod_req_masks[k], graph.smod_is_atk[k] != 0u)) {
+							matched_sm++;
+						} else {
+							dead_sm++;
+						}
+					}
+					if (dead_sm > 0 && matched_sm == 0) {
+						s = s * 0.10 - 6.0;
+					} else if (dead_sm > 0 && matched_sm > 0) {
+						s = s * 0.25 - 2.0;
+					} else if (matched_sm > 0 && dead_sm == 0) {
+						s *= 1.25;
+					}
+				}
+			}
+		}
 		// Draw unconditionally once per pushed node even when jitter == 0.0 to preserve RNG stream parity.
 		s += static_cast<double>(pcg.randf()) * jitter;
 
@@ -1137,15 +1425,7 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 			}
 			seen_ptr[nb] = seen_stamp;
 			const dao_do::NodeMeta &m = graph.meta[static_cast<size_t>(nb)];
-			if (m.cap_id > 0) {
-				if (realm_index < rmin) {
-					continue;
-				}
-				if (is_cap_incompatible(m.cap_id)) {
-					continue;
-				}
-			}
-			if ((m.flags & dao_do::FLAG_HAS_EFFECT) != 0 && is_effect_forbidden(m.effect_idx)) {
+			if (is_node_blocked(m, true)) {
 				continue;
 			}
 			if ((m.flags & dao_do::FLAG_GATED) != 0 && !gate_open) {
@@ -1163,6 +1443,9 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 		int32_t di = graph.to_dense(io_ptr[i]);
 		if (di >= 0) {
 			sc.seen_gen[static_cast<size_t>(di)] = seen_stamp;
+			if (graph.meta[static_cast<size_t>(di)].kind_idx == dao_do::KIND_KEYSTONE) {
+				opened_keystones++;
+			}
 		}
 	}
 	for (int64_t i = 0; i < io_n; i++) {
@@ -1190,16 +1473,16 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 
 		const int32_t best = heap_pop(sc.heap).dense_id;
 		const dao_do::NodeMeta &bm = graph.meta[static_cast<size_t>(best)];
-		if (bm.cap_id > 0 && is_cap_incompatible(bm.cap_id)) {
-			continue;
-		}
-		if ((bm.flags & dao_do::FLAG_HAS_EFFECT) != 0 && is_effect_forbidden(bm.effect_idx)) {
+		if (is_node_blocked(bm, false)) {
 			continue;
 		}
 
 		pops++;
 		points_left--;
 		sc.opened.push_back(graph.dense_to_raw[static_cast<size_t>(best)]);
+		if (bm.kind_idx == dao_do::KIND_KEYSTONE) {
+			opened_keystones++;
+		}
 
 		const bool had_grants = (bm.flags & dao_do::FLAG_HAS_GRANTS) != 0;
 		if (had_grants) {
@@ -1237,10 +1520,7 @@ Dictionary DaoDoAllocator::allocate(const Ref<NativeDaoDoGraph> &graph_ref, cons
 		if (flipped_gate) {
 			for (int32_t pid : sc.parked) {
 				const dao_do::NodeMeta &pm = graph.meta[static_cast<size_t>(pid)];
-				if (pm.cap_id > 0 && is_cap_incompatible(pm.cap_id)) {
-					continue;
-				}
-				if ((pm.flags & dao_do::FLAG_HAS_EFFECT) != 0 && is_effect_forbidden(pm.effect_idx)) {
+				if (is_node_blocked(pm, false)) {
 					continue;
 				}
 				score_and_push(pid);

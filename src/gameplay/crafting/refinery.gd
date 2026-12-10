@@ -2044,9 +2044,7 @@ func tier_raise(
 	var item: Dictionary = _db.get_record("items", item_id)
 	var msg: String
 	if succeeded:
-		item["tier"] = target_tier
-		item["bound"] = true
-		_items.recompute_artifact_stats(item)
+		_items.apply_tier_raise(item, target_tier)
 		msg = (
 			"Success (%.0f%% vs roll %.0f): %s raised to %s."
 			% [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]
@@ -2391,9 +2389,7 @@ func commission_tier_raise(
 	var item: Dictionary = _db.get_record("items", item_id)
 	var msg: String
 	if succeeded:
-		item["tier"] = target_tier
-		item["bound"] = true
-		_items.recompute_artifact_stats(item)
+		_items.apply_tier_raise(item, target_tier)
 		msg = (
 			"Commission succeeded (%.0f%% vs roll %.0f): %s raised to %s."
 			% [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]

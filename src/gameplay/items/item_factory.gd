@@ -429,6 +429,38 @@ func recompute_artifact_stats(item: Dictionary) -> bool:
 	return true
 
 
+## Returns true if [param item] is a combat-statted artifact eligible for Rule 7 Tier Raising (Thăng Giai):
+## [code]kind == "artifact"[/code] with a valid [code]base[/code] having [code]attack > 0 or defense > 0[/code]
+## (strictly excluding 0/0 jewellery such as [code]nhan[/code] / [code]ngoc_boi[/code]).
+func is_tier_raise_eligible(item: Dictionary) -> bool:
+	if item.is_empty() or str(item.get("kind", "")) != "artifact":
+		return false
+	var raw_base: Variant = item.get("base", null)
+	var base_id: String = str(raw_base) if raw_base != null else ""
+	var base: Dictionary = _gd.artifact_base(base_id) if base_id != "" else {}
+	if base.is_empty():
+		return false
+	return float(base.get("attack", 0.0)) > 0.0 or float(base.get("defense", 0.0)) > 0.0
+
+
+## Applies player-legal Rule 7 Tier Raising (Thăng Giai) to [param item]: elevates [code]tier[/code] to
+## [param target_tier] (clamped to [code][0, min(max_tier, 4)][/code]), sets permanent [code]bound = true[/code],
+## recomputes [code]attack[/code]/[code]defense[/code]/[code]value[/code] via [method recompute_artifact_stats],
+## and preserves every modifier, effect, art, ward, reserve art, set membership, [code]unique[/code],
+## [code]named[/code], [code]origin_market[/code], [code]maker_id[/code], and [code]natal_seasons[/code].
+func apply_tier_raise(item: Dictionary, target_tier: int) -> bool:
+	if not is_tier_raise_eligible(item):
+		return false
+	var tiers_arr: Array = Array(_gd.artifacts_file().get("tiers", []))
+	var max_t: int = mini(maxi(0, tiers_arr.size() - 1), 4)
+	var clamped: int = clampi(target_tier, 0, max_t)
+	if clamped <= int(item.get("tier", 0)):
+		return false
+	item["tier"] = clamped
+	item["bound"] = true
+	return recompute_artifact_stats(item)
+
+
 ## A named artifact from its template (Item Database rule 20): the base's numbers at the template's fixed grade and
 ## [param realm_tier], with the authored modifiers, Effects and arts and no rolled affixes. Returns {} when the
 ## template is unknown or, for a unique template, while [method named_available] says no.

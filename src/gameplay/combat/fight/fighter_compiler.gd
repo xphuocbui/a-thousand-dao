@@ -87,7 +87,13 @@ static func compile(
 	if not bool(prep_chk.get("ok", true)):
 		errors.append(str(prep_chk.get("message", "Invalid Fight Preparation overrides.")))
 		return null
-	return from_build_file(character_build_file(c, gd, db, sheet, report, fight_prep), gd, report, errors)
+	var bf: Dictionary = character_build_file(c, gd, db, sheet, report, fight_prep)
+	if not c.is_player and bf.has("max_companions") and bf.has("companions"):
+		var mc: int = maxi(0, int(bf["max_companions"]))
+		var comps: Array = bf["companions"] as Array
+		if comps.size() > mc:
+			bf["companions"] = comps.slice(0, mc)
+	return from_build_file(bf, gd, report, errors)
 
 
 ## The profile for build file [param d] (the second half of [method compile]): a rating worker process rebuilds a fighter
@@ -497,8 +503,10 @@ static func character_build_file(
 	if bonus_slots != 0:
 		d["bonus_slots"] = bonus_slots
 	var slots: int = maxi(1, int(lib.constants.slots_by_realm[r]) + bonus_slots)
+	var max_companions: int = -1
 	if c.has_capability(17):
-		d["max_companions"] = int(gd.capability(17).get("params", {}).get("max_combat_companions", 1))
+		max_companions = int(gd.capability(17).get("params", {}).get("max_combat_companions", 1))
+		d["max_companions"] = max_companions
 	for key in CongPhap.slotted(c):
 		var e: Dictionary = c.techniques.get(str(key), {}) if str(key) != "" else {}
 		if e.is_empty() or not CongPhap.usable(c, e.def, e):  # rule 8 + 0.6 adapted_copy bypass
@@ -615,6 +623,10 @@ static func character_build_file(
 	var for_ranking: bool = (
 		bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false))
 	)
+	if for_ranking and max_companions >= 0 and d.has("companions"):
+		var comps_rank: Array = d["companions"] as Array
+		if comps_rank.size() > max_companions:
+			d["companions"] = comps_rank.slice(0, max_companions)
 	if not for_ranking:
 		_compile_talismans_and_prep(c, gd, db, sheet, d, slots, inline_effects, fight_prep)
 	_apply_typical_kit_fallback(d, had_own_arts, base.arts, slots, report)

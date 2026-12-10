@@ -440,7 +440,7 @@ class TestV31BuildScoring(unittest.TestCase):
             ("cu_thuy_bach", "apex", "HOT", "COMBAT"),
             ("cung_mac_suong", "apex", "HOT", "COMBAT"),
             ("ham_tan_chung", "apex", "HOT", "COMBAT"),
-            ("yen_boi_ngoc", "apex", "HOT", "COMBAT"),
+            ("yen_boi_ngoc", "apex", "HONEST", "COMBAT"),          # Build-aware Y0 Dao Do allocator shifted stature HOT -> HONEST (still apex, craft=9.65)
             ("chuc_du_am", "high", "HONEST", "COMBAT"),
             ("bao_nham_tinh", "apex", "OVERTUNED", "COMBAT"),
             ("thang_vo_ta", "high", "HONEST", "COMBAT"),          # Rescued from LINT-B01 trap by Sprint 3 C4 One Sword Only (9021)
@@ -451,7 +451,7 @@ class TestV31BuildScoring(unittest.TestCase):
             ("van_nhan_huong", "partial", "UNDERSTATURED", "COMBAT"),  # Rescued from P0 trap by B5->B14 Aloud-Verse Chime
             ("giai_van_tieu", "solid", "HONEST", "COMBAT"),       # Rescued by D3 bonded Post-Bird Flock
             ("sam_van_nuong", "high", "HONEST", "COMBAT"),        # Rescued by 0.1 cung bow + Sprint 4 Lane 3 dead notable swap (solid -> high)
-            ("co_ky_am", "high", "HONEST", "COMBAT"),             # Rescued by 0.3 dual-bar + B3 Grave-Lining Curse
+            ("co_ky_am", "partial", "UNDERSTATURED", "COMBAT"),   # TC peer median rose under build-aware Y0 Dao Do allocator
             ("khang_thien_chuy", "apex", "HONEST", "ARTISAN"),    # Lifted to apex by Sprint 2C D14 Ash-Sealed Cooling Poultice
             ("doi_liet_cuong", "apex", "HONEST", "COMBAT"),       # Rescued by 0.3 + E6 dead-mod cleanup
         ]
@@ -486,6 +486,8 @@ class TestV31BuildScoring(unittest.TestCase):
             "ke_chu_sa", "bo_hanh_lam",  # Sprint 2C D14 bespoke combat pill relics
             "chu_xich_thiet", "diem_hai_tao", "tu_nhat_minh",  # Sprint 4 Lane 1 P0 trap rescues
             "bien_van_tinh", "mat_thu_ninh", "phung_xich_kim", "vuu_cam_thu",  # Sprint 4 Lane 3 dead-mod rescues
+            "quan_tich_am",  # Build-aware Y0 Dao Do allocator lifted Elo +985.3 -> apex (craft=8.69)
+            "doi_huyen_nghien",  # Phase 2 Upgrade #4 cleaner Y0 Dao Do allocation lifted Elo 8580.2 -> 9845.5 (+1265.3) -> apex (craft=8.13, syn=8.05, P0=0, P1=0)
         }
         grade_d_in_apex = [
             b["id"]
