@@ -1594,7 +1594,7 @@
     const realmIdx = build.realm;
     const stageIdx = build.stage;
     const realmObj = RULES.realms[realmIdx];
-    const stageMult = 1.0 + RULES.stage_power_step * stageIdx;
+    const stageMult = Math.pow(1.0 + RULES.stage_power_step, stageIdx);
     const typicalBuild = ENG.typical[realmIdx];
     const scopeEl = CM.scope_element || {};
     const scopeDt = CM.scope_dtype || {};
@@ -3016,7 +3016,7 @@
       const bRealm = clamp(cb.realm != null ? cb.realm : realmIdx, 0, 4);
       const bStage = clamp(cb.stage || 0, 0, 3);
       const uRatio = ENG.U[bRealm] / Math.max(1e-9, U);
-      const stRatio = (1.0 + RULES.stage_power_step * bStage) / stageMult;
+      const stRatio = Math.pow(1.0 + RULES.stage_power_step, bStage) / stageMult;
       const baseShare = 0.35 * (activeCapabilities.has(17) ? 2.0 : 1.0);
       const natalPct = cb.isNatal ? 15.0 + (activeCapabilities.has(17) ? 20.0 : 0.0) : 0.0;
       const loyMult = 0.85 + 0.15 * clamp(((cb.loyalty != null ? cb.loyalty : 80) - 30) / 70, 0, 1);
