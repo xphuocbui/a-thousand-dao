@@ -564,9 +564,18 @@ static func format_mod_line(m: Dictionary, loc: Loc = null) -> String:
 		label = loc.resolve_optional_data("character_stat_labels", stat, "name")
 	if label.is_empty():
 		label = stat.trim_suffix("_pct").replace("_", " ").capitalize()
-	if loc != null and not loc.active_locale().begins_with("en"):
-		return "%s%s %s" % [num_s, suffix, label]
-	return "%s%s %s (%s)" % [num_s, suffix, label, stat]
+	return "%s%s %s" % [num_s, suffix, label]
+
+
+func _site_tag_label(tg_low: String, raw_tg: String) -> String:
+	match tg_low:
+		"vein":
+			return _t("ui.trib.site_tag.vein")
+		"tribulation":
+			return _t("ui.trib.site_tag.tribulation")
+		"own_abode":
+			return _t("ui.trib.site_tag.own_abode")
+	return _humanize_id(raw_tg).capitalize()
 
 
 func _build() -> void:
@@ -1472,7 +1481,8 @@ func _build_setup_inset(setup: Dictionary, parent: Control, realm_idx: int = 3) 
 		var tg_bg: Color = Color("#341714") if tg_low == "tribulation" else Illustrated.PAPER_TILE
 		var tg_bd: Color = Illustrated.BRASS if tg_low == "tribulation" else Illustrated.BRASS_DIM
 		var tg_fg: Color = Color("#F5E6C4") if tg_low == "tribulation" else Illustrated.INK
-		_UI.icon_pill(tags_flow, tg_sym, _humanize_id(tg).capitalize(), tg_bg, tg_bd, tg_fg, 13, 14, "GroundTagPill_" + tg_low)
+		var tg_disp: String = _site_tag_label(tg_low, tg)
+		_UI.icon_pill(tags_flow, tg_sym, tg_disp, tg_bg, tg_bd, tg_fg, 13, 14, "GroundTagPill_" + tg_low)
 	var tags_meta := _UI.lbl(box, ", ".join(tag_strs), 0, null, false, &"", "GroundTagsMeta")
 	tags_meta.visible = false
 	tags_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE

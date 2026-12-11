@@ -65,24 +65,49 @@ func apply_settings(settings: PlayerSettings) -> void:
 
 
 ## Updates the active dynamic soundtrack context (`in_menu`, `special_event`, `in_tribulation`,
-## `in_calamity`, `at_war`, `sect_key`).
+## `in_calamity`, `at_war`, `in_fight`, `sect_key`).
 func update_music_context(ctx: Dictionary) -> Dictionary:
 	return music.evaluate_context(ctx)
 
 
+## Triggers the Realm Breakthrough soundtrack stinger (`dawn_of_a_new_realm`) via [MusicDirector].
+func trigger_breakthrough_stinger(duration_sec: float = 24.0) -> bool:
+	return music.trigger_special_stinger("dawn_of_a_new_realm", duration_sec)
+
+
 ## Plays a UI feedback cue (`button_click`, `window_open`, `window_close`, `refusal`, `save_ok`, ...).
-func play_ui(cue: String) -> bool:
-	return cues.play_ui(cue)
+func play_ui(cue: String, pitch_mult: float = 1.0, volume_offset_db: float = 0.0) -> bool:
+	return cues.play_ui(cue, pitch_mult, volume_offset_db)
 
 
 ## Plays a gameplay SFX cue (`turn_settle`, `breakthrough_success`, `achievement_unlock`, ...).
-func play_sfx(cue: String) -> bool:
-	return cues.play_sfx(cue)
+func play_sfx(cue: String, pitch_mult: float = 1.0, volume_offset_db: float = 0.0) -> bool:
+	return cues.play_sfx(cue, pitch_mult, volume_offset_db)
 
 
 ## Crossfades ambient bed to [param pool] (e.g. `"map_default"`).
 func set_ambience(pool: String) -> bool:
 	return cues.set_ambience(pool)
+
+
+## Smoothly attenuates or restores the active ambience bed by [param duck_db] (e.g. `-6.0 dB` during fights).
+func set_ambience_duck_db(duck_db: float, fade_sec: float = 0.35) -> void:
+	cues.set_ambience_duck_db(duck_db, fade_sec)
+
+
+## Returns the current ambience ducking offset in decibels (`<= 0.0`).
+func current_ambience_duck_db() -> float:
+	return cues.current_ambience_duck_db()
+
+
+## Binds UI controls under [param root] for automatic `button_click`, `tab_switch`, and `slider_tick` cues.
+func bind_ui_tree(root: Node) -> void:
+	cues.bind_ui_tree(root)
+
+
+## Disconnects the global UI control audio binder cleanly.
+func unbind_ui_tree() -> void:
+	cues.unbind_ui_tree()
 
 
 ## Routes an `ADR-0006` action completion + pure-dict payload to matching SFX cues.
@@ -203,8 +228,13 @@ func _on_setting_changed(key: String, _val: Variant) -> void:
 		apply_settings(_settings)
 
 
+func _exit_tree() -> void:
+	unbind_ui_tree()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
+		unbind_ui_tree()
 		if _settings != null and _settings.changed.is_connected(_on_setting_changed):
 			_settings.changed.disconnect(_on_setting_changed)
 		_settings = null

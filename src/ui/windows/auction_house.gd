@@ -71,6 +71,25 @@ func _init() -> void:
 	_a11y_host.add_child(_announce)
 
 
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+## True when Reduced Motion is active via settings or OS accessibility preference.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion)
+
+
+## Fires the gold-brass + cinnabar seal celebration burst when the player wins an auction lot.
+func play_auction_win_vfx() -> Control:
+	return NonCombatVfxFx.play_auction_win_burst(self, is_reduced_motion())
+
+
 ## Window kind identifier for FullScreenHost routing (`"auction"`).
 func kind() -> String:
 	return "auction"
@@ -201,10 +220,13 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 		_settled_lot_number = _find_lot_number(lot_id)
 		_phase = "lot_settled"
 		var lname: String = str(_settled_lot_meta.get("name", lot_id))
+		var player_won_lot: bool = false
 		if str(st.get("status", "")) == "sold":
 			var wid: String = str(st.get("winner_id", ""))
+			var pid: String = str(view.get("player_id", ""))
+			player_won_lot = wid != "" and wid == pid
 			var wname: String = (
-				_t("ui.fight.you") if wid == str(view.get("player_id", "")) else _resolve_bidder_name(wid)
+				_t("ui.fight.you") if player_won_lot else _resolve_bidder_name(wid)
 			)
 			_banner_text = _t(
 				"ui.auction.hammer_lot_d_s_sold_to_s_for_s",
@@ -220,6 +242,8 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 		_banner_is_alert = true
 		_announce_assertive(_banner_text)
 		_rebuild()
+		if player_won_lot:
+			play_auction_win_vfx()
 		title_changed.emit()
 		return
 	var npc_resp: Variant = result.get("npc_response", null)
@@ -247,6 +271,7 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 
 ## Advances from Lot Settled (A3s) to the next pending lot or Auction Concluded (A3f).
 func advance_after_lot_settled() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_pending_settlement = {}
 	_settled_lot_meta = {}
 	_banner_text = ""
@@ -287,6 +312,7 @@ func complete_leave(ok: bool) -> void:
 
 ## Clears cross-session auction phase, lot settlement, banner, leave-confirm, and bid state on Load / New Game.
 func reset_session() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_auction_id = ""
 	_phase = "bidding"
 	_banner_text = ""
@@ -312,6 +338,7 @@ func reset_session() -> void:
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var next_id: String = str(v.get("id", ""))
 	if next_id != _auction_id:
+		NonCombatVfxFx.cleanup_vfx_in(self)
 		_auction_id = next_id
 		_leave_confirm_open = false
 		_leaving_pending = false

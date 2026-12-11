@@ -19,6 +19,13 @@ signal tab_selected(tab_id: String)
 signal setting_changed(key: String, value: Variant)
 
 const TABS := ["buy", "sell", "pavilion", "auctions"]
+const SORT_MODES := [
+	["default", "ui.sort.default"],
+	["bargain", "ui.sort.bargain"],
+	["price_asc", "ui.sort.price_asc"],
+	["price_desc", "ui.sort.price_desc"],
+	["tier", "ui.sort.tier"],
+]
 
 ## Verbatim category order (ui_windows.json:35 + market.md:694): Trận đồ 3rd; standalone beast_egg / insect_brood
 ## between Phù lục and Linh thảo; 3 folded sub-kinds (artifact_blueprint -> artifact, storage -> treasure,
@@ -75,6 +82,7 @@ var bulk_sell_quote_fn: Callable = Callable()
 
 var _tab: String = "buy"
 var _category: String = "all"
+var _sort_mode: String = "default"
 var _selected_id: String = ""
 var _selected_bucket: String = ""  # "buy", "sell", "collector", "showcase", "pawn", "consign"
 var _qty: int = 1
@@ -85,6 +93,7 @@ var _stone_fmt: String = "plain"
 var _search := LineEdit.new()
 var _count := Label.new()
 var _cat_option := OptionButton.new()
+var _sort_option := OptionButton.new()
 var _announce := Label.new()
 var _rows: Dictionary = {}  # row key -> Button
 var _tab_buttons: Dictionary = {}  # tab_id -> Button
@@ -111,8 +120,13 @@ func _init() -> void:
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_UI.ctl(_count, {"fs": 16, "fc": Illustrated.INK, "sfv": Control.SIZE_SHRINK_CENTER})
 	_cat_option.name = "CategoryOption"
-	_UI.ctl(_cat_option, {"min": Vector2(132, 32), "fs": 16})
+	_UI.ctl(_cat_option, {"min": Vector2(108, 32), "fs": 15})
+	_cat_option.clip_text = true
 	_cat_option.item_selected.connect(_on_cat_option_selected)
+	_sort_option.name = "MarketSortOption"
+	_UI.ctl(_sort_option, {"min": Vector2(108, 32), "fs": 15})
+	_UI.style_sort_option(_sort_option, false, 14)
+	_sort_option.item_selected.connect(_on_sort_option_selected)
 	_announce.name = "MarketLiveRegion"
 	_announce.visible = true
 	_announce.modulate.a = 0.0
@@ -146,6 +160,14 @@ func refresh_chrome_locale() -> void:
 				if str(pair[0]) == ck:
 					_cat_option.set_item_text(i, _t_dyn(str(pair[1])))
 					break
+	_UI.ctl(
+		_sort_option,
+		{
+			"a11y": _t("ui.sort.tooltip_title"),
+			"tip": {"title": _t("ui.sort.tooltip_title"), "summary": _t("ui.sort.tooltip_summary")},
+		}
+	)
+	_populate_sort_option()
 
 
 ## Refreshes localized chrome and rebuilds the market view in place on locale change.
@@ -167,6 +189,7 @@ func reset_session() -> void:
 	_first_use_hints_remaining = 3
 	_tab = "buy"
 	_category = "all"
+	_sort_mode = "default"
 	_selected_id = ""
 	_selected_bucket = ""
 	_qty = 1
@@ -275,6 +298,26 @@ func set_tab(tab_id: String) -> void:
 func set_category(cat_id: String) -> void:
 	_category = cat_id if cat_id != "" else "all"
 	_rebuild()
+
+
+## Returns the active market sort mode (`"default"`, `"bargain"`, `"price_asc"`, `"price_desc"`, `"tier"`).
+func sort_mode() -> String:
+	return _sort_mode
+
+
+## Sets the active market sort mode and rebuilds cleanly.
+func set_sort_mode(mode: String) -> void:
+	var normalized: String = "default"
+	for spec in SORT_MODES:
+		if str(spec[0]) == mode:
+			normalized = mode
+			break
+	if _sort_mode == normalized:
+		return
+	_sort_mode = normalized
+	_populate_sort_option()
+	if not view.is_empty():
+		_rebuild()
 
 
 ## Toggles the inline Place Claim Box inset.
@@ -485,7 +528,7 @@ func cancel_inline() -> bool:
 
 
 func _detach_keepers() -> void:
-	for c: Control in [_search, _count, _cat_option]:
+	for c: Control in [_search, _count, _cat_option, _sort_option]:
 		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
 
@@ -919,17 +962,30 @@ func _build_search_and_filter(v: Dictionary) -> void:
 	if _category != "all" and not present.has(_category):
 		_category = "all"
 	if compact:
-		# Single-row inline [Search...] [Category v] <= 34 px
+		# Single-row inline [Search...] [Category v] [Sort v] <= 34 px (keeps sticky chrome <= 110 px at 720p)
 		var srow := _UI.hbox(header, 6, "CompactSearchRow")
 		srow.custom_minimum_size = Vector2(0, 32)
+		_search.custom_minimum_size = Vector2(96, 32)
 		srow.add_child(_search)
 		srow.add_child(_count)
 		_populate_cat_option(present)
+		_cat_option.custom_minimum_size = Vector2(104, 32)
 		srow.add_child(_cat_option)
+		_populate_sort_option()
+		_UI.style_sort_option(_sort_option, true, 13)
+		_sort_option.custom_minimum_size = Vector2(104, 32)
+		srow.add_child(_sort_option)
 	else:
 		var srow := _UI.hbox(header, 8, "SearchRow")
+		_search.custom_minimum_size = Vector2(120, 32)
 		srow.add_child(_search)
 		srow.add_child(_count)
+		var sort_lbl := _UI.lbl(srow, _t("ui.sort.label"), 16, Illustrated.INK, false, &"", "SortLabel")
+		sort_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_populate_sort_option()
+		_UI.style_sort_option(_sort_option, false, 14)
+		_sort_option.custom_minimum_size = Vector2(128, 32)
+		srow.add_child(_sort_option)
 		var chips := _UI.hflow(header, 6, 4, "CategoryChips")
 		var all_b := _UI.btn(
 			chips, _t("ui.inv.all"), set_category.bind("all"), "CatChip_all", &"", Vector2(44, 32), null, false, 16
@@ -975,6 +1031,64 @@ func _on_cat_option_selected(index: int) -> void:
 	var keys: Array = Array(_cat_option.get_meta(&"cat_keys", ["all"]))
 	if index >= 0 and index < keys.size():
 		set_category(str(keys[index]))
+
+
+func _populate_sort_option() -> void:
+	if not is_instance_valid(_sort_option):
+		return
+	_sort_option.clear()
+	var sel_idx: int = 0
+	for i in SORT_MODES.size():
+		var spec: Array = SORT_MODES[i]
+		_sort_option.add_item(_t(str(spec[1])), i)
+		if str(spec[0]) == _sort_mode:
+			sel_idx = i
+	_sort_option.select(sel_idx)
+
+
+func _on_sort_option_selected(index: int) -> void:
+	if index >= 0 and index < SORT_MODES.size():
+		set_sort_mode(str(SORT_MODES[index][0]))
+
+
+func _sort_market_group(group: Array, is_buy_channel: bool) -> void:
+	if _sort_mode == "default" or group.size() <= 1:
+		return
+	var mode: String = _sort_mode
+	group.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: int = int(a.get("price", 0))
+			var pb: int = int(b.get("price", 0))
+			match mode:
+				"bargain":
+					var da: int = _item_price_delta_pct(a, pa)
+					var db: int = _item_price_delta_pct(b, pb)
+					if da != db:
+						# Buy: lowest delta (biggest discount, e.g. -20%) first; Sell: highest delta (+20% premium) first.
+						return (da < db) if is_buy_channel else (da > db)
+				"price_asc":
+					if pa != pb:
+						return pa < pb
+				"price_desc":
+					if pa != pb:
+						return pa > pb
+				"tier":
+					var ta: int = int(a.get("tier", 0))
+					var tb: int = int(b.get("tier", 0))
+					if ta != tb:
+						return ta > tb
+					var ra: int = int(a.get("rarity", 0))
+					var rb: int = int(b.get("rarity", 0))
+					if ra != rb:
+						return ra > rb
+			if pa != pb:
+				return pa < pb
+			var na: String = str(a.get("name", ""))
+			var nb: String = str(b.get("name", ""))
+			if na != nb:
+				return na < nb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+	)
 
 
 func _on_search_changed(text: String) -> void:
@@ -1149,9 +1263,10 @@ func _build_buy_tab(
 		var ck: String = str(pair[0])
 		if not by_cat.has(ck):
 			continue
-		var group: Array = by_cat[ck]
+		var group: Array = (by_cat[ck] as Array).duplicate()
 		if group.is_empty():
 			continue
+		_sort_market_group(group, true)
 		any_shown = true
 		var sec: VBoxContainer = section_in(
 			body_col, "buy_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()], true, _category_icon_id(ck)
@@ -1359,9 +1474,10 @@ func _build_sell_tab(
 		var ck: String = str(pair[0])
 		if not regular.has(ck):
 			continue
-		var group: Array = regular[ck]
+		var group: Array = (regular[ck] as Array).duplicate()
 		if group.is_empty():
 			continue
+		_sort_market_group(group, false)
 		any_shown = true
 		var sec: VBoxContainer = section_in(
 			body_col, "sell_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()], true, _category_icon_id(ck)
@@ -2641,7 +2757,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for c: Control in [_search, _count, _cat_option]:
+		for c: Control in [_search, _count, _cat_option, _sort_option]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()
 

@@ -1522,6 +1522,15 @@ func _draw_place_nameplate(pl: Dictionary, chosen: Rect2, font: Font, alpha: flo
 	var is_active_target: bool = pid != "" and (pid == _player_place or pid == _destination_id)
 	var text_pos: Vector2 = chosen.position + Vector2(float(pl.pad_x) * 0.5, font.get_ascent(fs) + 1.5)
 	if not is_built and not hovered and not is_active_target:
+		draw_string(
+			font,
+			text_pos + Vector2(0.0, 1.5),
+			str(pl.name),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			fs,
+			Color(0.03, 0.018, 0.008, 0.88 * alpha)
+		)
 		draw_string_outline(
 			font,
 			text_pos,
@@ -1529,8 +1538,8 @@ func _draw_place_nameplate(pl: Dictionary, chosen: Rect2, font: Font, alpha: flo
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			fs,
-			4,
-			Color(0.10, 0.06, 0.03, 0.92 * alpha)
+			5,
+			Color(0.06, 0.035, 0.018, 0.96 * alpha)
 		)
 		draw_string(
 			font,
@@ -1539,7 +1548,7 @@ func _draw_place_nameplate(pl: Dictionary, chosen: Rect2, font: Font, alpha: flo
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			fs,
-			Color(0.98, 0.94, 0.82, alpha)
+			Color(1.0, 0.97, 0.88, alpha)
 		)
 		return
 	var is_major: bool = kind in ["minor_seat", "city", "sect_hall", "town", "market"]
@@ -1552,7 +1561,7 @@ func _draw_place_nameplate(pl: Dictionary, chosen: Rect2, font: Font, alpha: flo
 			else (
 				Color(0.13, 0.08, 0.05, 0.88 * alpha)
 				if kind == "great_seat"
-				else (Color(0.12, 0.07, 0.04, 0.80 * alpha) if is_major else Color(0.10, 0.06, 0.04, 0.68 * alpha))
+				else (Color(0.12, 0.07, 0.04, 0.86 * alpha) if is_major else Color(0.10, 0.06, 0.04, 0.82 * alpha))
 			)
 		)
 	)
@@ -1561,9 +1570,9 @@ func _draw_place_nameplate(pl: Dictionary, chosen: Rect2, font: Font, alpha: flo
 	elif kind == "great_seat":
 		draw_rect(chosen, Color(0.79, 0.64, 0.35, 0.92 * alpha), false, 2.0)
 	elif is_major:
-		draw_rect(chosen, Color(0.55, 0.43, 0.24, 0.74 * alpha), false, 1.6)
+		draw_rect(chosen, Color(0.55, 0.43, 0.24, 0.78 * alpha), false, 1.6)
 	else:
-		draw_rect(chosen, Color(0.42, 0.32, 0.20, 0.52 * alpha), false, 1.0)
+		draw_rect(chosen, Color(0.48, 0.37, 0.23, 0.72 * alpha), false, 1.0)
 	draw_string(
 		font,
 		text_pos,
@@ -2156,26 +2165,104 @@ static func _clamp_span_bounds(
 	return Vector2(lo, hi)
 
 
+## Computes the world-space (map-local px) footprint rect of a Great Sect citadel icon at scale [param sc] and near
+## blend weight [param w_now]. Used by [_ensure_realm_world_layout] (pan-invariant) and [method great_seat_screen_rects].
+func _great_seat_world_rect(p: Dictionary, sc: float, w_now: float) -> Rect2:
+	var pt_v: Variant = p.get("tile")
+	if not (pt_v is Vector2i):
+		return Rect2()
+	var far_seat_px: float = float(_zcfg.get("far_seat_px", 40.0))
+	var full_side: float = _place_symbol_side(p)
+	var draw_side: float = lerpf(far_seat_px, full_side, w_now) if full_side > 0.0 else far_seat_px
+	var seat_w: Vector2 = (Vector2(pt_v as Vector2i) + Vector2(0.5, 0.5)) * sc
+	return Rect2(
+		seat_w - Vector2(draw_side * 0.50, draw_side * 0.90),
+		Vector2(draw_side, draw_side * 1.08)
+	)
+
+
+## Returns screen-local footprint rectangles for all Great Sect citadels at the current zoom and camera origin.
+func great_seat_screen_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _grid_size == Vector2i.ZERO:
+		return out
+	var sc: float = tile_scale()
+	var w_now: float = near_weight()
+	var orig: Vector2 = _origin()
+	for p in _places_sorted:
+		if str(p.get("kind", "")) != "great_seat":
+			continue
+		var wr: Rect2 = _great_seat_world_rect(p, sc, w_now)
+		if wr.size.x > 0.0 and wr.size.y > 0.0:
+			out.append(Rect2(wr.position + orig, wr.size))
+	return out
+
+
 ## Builds and caches Great Sect realm name placements in map-local (world-px) coordinates clamped solely to each
 ## realm's landmass interior and the continent rectangle (never the moving viewport `_safe_rect()`).
 func _ensure_realm_world_layout(use_font: Font) -> Array:
 	if _grid_size == Vector2i.ZERO:
 		return []
 	var sc: float = tile_scale()
-	_ensure_bubble_world_layout(sc, near_weight())
+	var w_now: float = near_weight()
+	_ensure_bubble_world_layout(sc, w_now)
 	var fid: int = use_font.get_instance_id() if use_font != null else 0
 	var loc_str: String = _loc().active_locale() if loc != null else TranslationServer.get_locale()
-	var medallion_rects: Array = []
-	var med_world_sig: String = ""
+	var obstacle_rects: Array = []
+	var obs_world_sig: String = ""
 	for b in _layer.get_children():
 		var mb: MapBubble = b as MapBubble
 		if mb != null and (mb.kind == "player" or mb.kind == "abode"):
 			var mpos_w: Vector2 = (Vector2(mb.tile) + Vector2(0.5, 0.5)) * sc + mb.cluster_offset - mb.size * 0.5
 			var mr := Rect2(mpos_w, mb.size).grow(4.0)
-			medallion_rects.append(mr)
-			med_world_sig += (
-				"|%d,%d,%d,%d"
+			obstacle_rects.append(mr)
+			obs_world_sig += (
+				"|m:%d,%d,%d,%d"
 				% [int(round(mr.position.x)), int(round(mr.position.y)), int(round(mr.size.x)), int(round(mr.size.y))]
+			)
+	# Reserve Great Sect citadel icon footprints in world-px so far-zoom realm titles (e.g. THIÊN XU TÔNG) never
+	# collide with their seat citadels, while staying 100% pan-invariant (0 rebuilds / 0 px drift on pan).
+	var far_seat_px: float = float(_zcfg.get("far_seat_px", 40.0))
+	for p in _places_sorted:
+		if str(p.get("kind", "")) != "great_seat":
+			continue
+		var sr: Rect2 = _great_seat_world_rect(p, sc, w_now)
+		if sr.size.x <= 0.0 or sr.size.y <= 0.0:
+			continue
+		var sr_pad: Rect2 = sr.grow(3.0)
+		obstacle_rects.append(sr_pad)
+		obs_world_sig += (
+			"|s:%d,%d,%d,%d"
+			% [int(round(sr_pad.position.x)), int(round(sr_pad.position.y)), int(round(sr_pad.size.x)), int(round(sr_pad.size.y))]
+		)
+	# Also reserve active far-zoom Great Project emblem footprints in world-px (strictly independent of screen origin).
+	if emblem_fade_weight() > 0.05 and not _gp_emblem_nodes.is_empty():
+		var gp_ids: Array = _gp_emblem_nodes.keys()
+		gp_ids.sort()
+		for pid in gp_ids:
+			var ctl: Control = _gp_emblem_nodes[pid] as Control
+			if ctl == null:
+				continue
+			var gp: Dictionary = _gp_by_place.get(pid, {})
+			var p: Dictionary = _place_by_id.get(pid, {})
+			var t: Vector2i = _gp_manifest_tile(gp, p.tile if p.get("tile") is Vector2i else Vector2i(-1, -1))
+			if t.x < 0:
+				continue
+			var at_w: Vector2 = (Vector2(t) + Vector2(0.5, 0.5)) * sc
+			var csz: Vector2 = ctl.size if (ctl.size.x > 1.0 and ctl.size.y > 1.0) else ctl.custom_minimum_size
+			if csz.x <= 1.0 or csz.y <= 1.0:
+				csz = Vector2(36.0, 36.0)
+			var is_seat_gp: bool = str(p.get("kind", "")) == "great_seat"
+			var gpos_w: Vector2 = (
+				Vector2(at_w.x + far_seat_px * 0.42 + 2.0, at_w.y - csz.y * 0.78)
+				if is_seat_gp
+				else Vector2(at_w.x - csz.x * 0.5, at_w.y - csz.y * 0.82)
+			)
+			var gr := Rect2(gpos_w, csz).grow(3.0)
+			obstacle_rects.append(gr)
+			obs_world_sig += (
+				"|g:%d,%d,%d,%d"
+				% [int(round(gr.position.x)), int(round(gr.position.y)), int(round(gr.size.x)), int(round(gr.size.y))]
 			)
 	var cache_key: String = (
 		"%d|%d|%s|%d|%d|%s"
@@ -2185,7 +2272,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			loc_str,
 			_locale_ver,
 			_regions_data_ver,
-			med_world_sig,
+			obs_world_sig,
 		]
 	)
 	if cache_key == _realm_layout_cache_key:
@@ -2264,7 +2351,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			pass
 		elif has_two and fs_2p >= maxf(min_fs, fs_1s * 1.15):
 			chosen_lines = two_raw
-			fs = minf(fs_2p, 20.0)
+			fs = minf(fs_2p, 24.0)
 		elif fs_1s >= min_fs:
 			pass
 		elif has_two and fs_2s >= min_fs:
@@ -2272,7 +2359,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			fs = fs_2s
 		elif has_two and fs_2p >= min_fs:
 			chosen_lines = two_raw
-			fs = minf(fs_2p, 20.0)
+			fs = minf(fs_2p, 24.0)
 		elif fs_1p >= min_fs:
 			chosen_lines = single_plain
 			fs = minf(fs_1p, 20.0)
@@ -2306,7 +2393,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			)
 			var cand0 := Rect2(Vector2(cx0 - bw * 0.5, cy0 - bh * 0.5), Vector2(bw, bh)).grow(3.0)
 			var hits_taken0: bool = _rect_list_intersects(taken, cand0)
-			if not hits_taken0 and not _rect_list_intersects(medallion_rects, cand0):
+			if not hits_taken0 and not _rect_list_intersects(obstacle_rects, cand0):
 				placed_box = cand0
 				placed_center = Vector2(cx0, cy0)
 				placed_ok = true
@@ -2316,31 +2403,34 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			var sx: float = maxf(16.0, bw * 0.16)
 			var probe_offsets: Array = (
 				[Vector2(0, -bh * 0.75), Vector2(0, bh * 0.75), Vector2(0, -bh * 1.35), Vector2(0, bh * 1.35)]
-				if medallion_rects.is_empty()
+				if obstacle_rects.is_empty()
 				else [
 					Vector2(0, -sy),
-					Vector2(0, -sy * 1.55),
-					Vector2(0, -sy * 2.15),
-					Vector2(0, -sy * 2.8),
-					Vector2(sx, -sy),
-					Vector2(sx, -sy * 1.55),
-					Vector2(sx * 2, -sy),
-					Vector2(sx * 2, -sy * 1.55),
 					Vector2(0, sy),
+					Vector2(0, -sy * 1.55),
 					Vector2(0, sy * 1.55),
+					Vector2(0, -sy * 2.15),
 					Vector2(0, sy * 2.15),
+					Vector2(0, -sy * 2.8),
 					Vector2(0, sy * 2.8),
+					Vector2(0, -sy * 3.5),
+					Vector2(0, sy * 3.5),
+					Vector2(sx, -sy),
 					Vector2(sx, sy),
+					Vector2(sx, -sy * 1.55),
+					Vector2(sx, sy * 1.55),
+					Vector2(sx * 2, -sy),
 					Vector2(sx * 2, sy),
-					Vector2(sx, 0),
-					Vector2(sx * 2, 0),
-					Vector2(sx * 3, 0),
+					Vector2(sx * 2, -sy * 1.55),
 					Vector2(-sx, -sy),
 					Vector2(-sx, sy),
-					Vector2(-sx, 0)
+					Vector2(sx, 0),
+					Vector2(-sx, 0),
+					Vector2(sx * 2, 0),
+					Vector2(sx * 3, 0),
 				]
 			)
-			for pass_idx in 1 if medallion_rects.is_empty() else 2:
+			for pass_idx in 1 if obstacle_rects.is_empty() else 2:
 				for dv in probe_offsets:
 					var cx: float = (
 						clampf(
@@ -2356,16 +2446,16 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 						if dv.y == 0.0
 						else (
 							clampf(cy0 + dv.y, min_cy, max_cy)
-							if (pass_idx == 0 and not medallion_rects.is_empty() and max_cy >= min_cy)
+							if (pass_idx == 0 and not obstacle_rects.is_empty() and max_cy >= min_cy)
 							else clampf(cy0 + dv.y, cont_rect.position.y + bh * 0.5, cont_rect.end.y - bh * 0.5)
 						)
 					)
-					if not medallion_rects.is_empty() and not _point_in_realm(Vector2(cx, cy), Vector2.ZERO, sc, realm_key):
+					if not obstacle_rects.is_empty() and not _point_in_realm(Vector2(cx, cy), Vector2.ZERO, sc, realm_key):
 						continue
 					var cand_box := Rect2(Vector2(cx - bw * 0.5, cy - bh * 0.5), Vector2(bw, bh)).grow(3.0)
 					if _rect_list_intersects(taken, cand_box):
 						continue
-					var med_ov: float = _overlap_area(medallion_rects, cand_box)
+					var med_ov: float = _overlap_area(obstacle_rects, cand_box)
 					if med_ov <= 0.0:
 						placed_box = cand_box
 						placed_center = Vector2(cx, cy)
@@ -2383,7 +2473,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 				if placed_ok:
 					break
 			if not placed_ok and not hits_taken0 and float(best_fb.ov) > 0.0:
-				var ov0: float = _overlap_area(medallion_rects, cand0)
+				var ov0: float = _overlap_area(obstacle_rects, cand0)
 				if ov0 < float(best_fb.ov):
 					best_fb = {
 						"ov": ov0, "box": cand0, "center": Vector2(cx0, cy0), "fs": float(fs_i), "lines": chosen_lines
@@ -2393,7 +2483,7 @@ func _ensure_realm_world_layout(use_font: Font) -> Array:
 			if cur_fs * 0.88 < min_fs:
 				if has_two and chosen_lines != two_raw:
 					chosen_lines = two_raw
-					cur_fs = maxf(minf(fs_2p, 16.0), min_fs)
+					cur_fs = maxf(minf(fs_2p, 20.0), min_fs)
 					continue
 				break
 			cur_fs *= 0.88
@@ -2459,17 +2549,24 @@ func realm_name_layout(font: Font = null) -> Array:
 
 ## Returns the fill colour, outline halo colour, and outline thickness for Great Sect realm names; in Development mode
 ## uses a strengthened dark espresso outline halo around warm bone lettering so pale cream northern tiles stay crisp.
-func _realm_name_style(alpha: float, fs_i: int) -> Dictionary:
+## For pale snow/tundra territories (`bang_tam`), deepens ink and boosts bright ivory halo thickness for high contrast.
+func _realm_name_style(alpha: float, fs_i: int, realm_key: String = "") -> Dictionary:
 	if _province_mode == MODE_DEV:
 		return {
 			"fill": Color(0.98, 0.94, 0.84, 0.98 * alpha),
 			"halo": Color(0.09, 0.05, 0.02, 0.94 * alpha),
 			"outline_px": clampi(int(round(float(fs_i) * 0.36)), 5, 8),
 		}
+	if realm_key == "bang_tam":
+		return {
+			"fill": Color(0.11, 0.06, 0.03, 0.97 * alpha),
+			"halo": Color(0.99, 0.96, 0.88, 0.96 * alpha),
+			"outline_px": clampi(int(round(float(fs_i) * 0.36)), 5, 7),
+		}
 	return {
-		"fill": Color(0.20, 0.13, 0.08, 0.86 * alpha),
-		"halo": Color(0.92, 0.87, 0.73, 0.84 * alpha),
-		"outline_px": clampi(int(round(float(fs_i) * 0.30)), 3, 6),
+		"fill": Color(0.15, 0.09, 0.05, 0.93 * alpha),
+		"halo": Color(0.96, 0.92, 0.80, 0.92 * alpha),
+		"outline_px": clampi(int(round(float(fs_i) * 0.30)), 4, 6),
 	}
 
 
@@ -2493,7 +2590,7 @@ func _draw_names(alpha: float) -> void:
 		var bh: float = float(fs_i) * 1.12 + line_step * float(lines.size() - 1)
 		var block_top: float = centre.y - bh * 0.5
 		var asc: float = float(plan.ascent)
-		var st: Dictionary = _realm_name_style(alpha, fs_i)
+		var st: Dictionary = _realm_name_style(alpha, fs_i, str(plan.get("key", "")))
 		var outline_px: int = int(st.outline_px)
 		var halo_col: Color = st.halo
 		var col: Color = st.fill
@@ -2510,7 +2607,7 @@ func _draw_names(alpha: float) -> void:
 	var sub_st: Dictionary = _realm_name_style(alpha * sub_fade, 16)
 	var sub_halo: Color = sub_st.halo
 	var sub_ink: Color = sub_st.fill
-	var sub_outline: int = 5 if _province_mode == MODE_DEV else 4
+	var sub_outline: int = 6 if _province_mode == MODE_DEV else 5
 	var rn: Array = _zcfg.get("region_name_px", [13, 20])
 	var fs: int = int(clampf(sc * 4.5, float(rn[0]), float(rn[1])))
 	var sub_key: String = "%s|%d|%d" % [_realm_layout_cache_key, _regions_data_ver, fs]
@@ -2629,9 +2726,9 @@ func _draw_province_names(_place_taken: Dictionary = {}) -> void:
 	if a <= 0.01 or not _borders_on:
 		return
 	var near_clear_px: float = float(_zcfg.get("province_name_clear_px", 12.0))
-	var wm_alpha: float = a * (0.84 if sc >= near_clear_px else 0.94)
-	var ink := Color(0.15, 0.09, 0.05, wm_alpha)
-	var halo := Color(0.95, 0.90, 0.78, 0.90 * wm_alpha)
+	var wm_alpha: float = a * (0.94 if sc >= near_clear_px else 0.97)
+	var ink := Color(0.11, 0.06, 0.03, wm_alpha)
+	var halo := Color(0.98, 0.94, 0.84, 0.96 * wm_alpha)
 	var built: Array = _ensure_province_name_world_layout(_region_font)
 	var orig: Vector2 = _origin()
 	var view := Rect2(Vector2(-120.0, -40.0), size + Vector2(240.0, 80.0))
@@ -2641,7 +2738,7 @@ func _draw_province_names(_place_taken: Dictionary = {}) -> void:
 			continue
 		var item_fs: int = int(item.fs)
 		var at := c - Vector2(float(item.tw) * 0.5, -float(item_fs) * 0.35)
-		draw_string_outline(_region_font, at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fs, 5, halo)
+		draw_string_outline(_region_font, at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fs, 6, halo)
 		draw_string(_region_font, at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, item_fs, ink)
 
 

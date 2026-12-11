@@ -64,6 +64,7 @@ var _overlay_doc_cache: Dictionary = {}  # locale_code -> { domain -> full_doc_d
 var _warned_missing: Dictionary = {}  # sentinel -> true
 var _token_re: RegEx = null
 var _pseudo_re: RegEx = null
+var _extract_tpl_re_cache: Dictionary = {}  # template_str -> {re: RegEx, names: Array[String]}
 var _gd: GameData = null
 static var _fallback_realm_ids: PackedStringArray = PackedStringArray()
 
@@ -503,12 +504,19 @@ func _render_tpl(raw: String, subs: Dictionary, is_pseudo: bool) -> String:
 ## Resolution order:
 ## 1. Runtime W10 [code](text_key, text_params)[/code] (top-level or inside [code]data[/code]) via
 ##    Tier-1 [code].po[/code] or Tier-2 [code]world_generation[/code] overlay;
-## 2. Authored [code]world_history.json[/code] event by [code]event.data.id[/code] (resolving
+## 2. Scripted World Events ([code]data.scripted_event_id[/code]) via Tier-2
+##    [code]world_scripted_events[/code] overlay;
+## 3. Cast Life Events ([code]data.cast_life[/code]) via Tier-2 [code]cast_life_events[/code]
+##    overlay (handling [code]arrival.*[/code], [code]courtship.*[/code], and tokenized
+##    [code]scenario.*[/code] templates cleanly across all locales);
+## 4. Authored [code]world_history.json[/code] event by [code]event.data.id[/code] (resolving
 ##    [code]world_history[/code] overlay, [code]data.text_en[/code], or [code]event.text[/code]);
-## 3. Legacy pre-#34 event fallback returning [code]event_rec.text[/code] verbatim.
+## 5. Legacy pre-#34 event fallback returning [code]event_rec.text[/code] verbatim.
 func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) -> String:
 	var data_v: Variant = event_rec.get("data", {})
 	var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	var is_pseudo: bool = _active_locale == PSEUDO_LOCALE
+	var backing: String = _backing_locale()
 	var text_key: String = str(event_rec.get("text_key", data_d.get("text_key", ""))).strip_edges()
 	if not text_key.is_empty():
 		var raw_params_v: Variant = event_rec.get("text_params", data_d.get("text_params", {}))
@@ -517,12 +525,23 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 		)
 		var tpl: String = _try_ui_template(text_key, "")
 		if tpl.is_empty():
-			var backing: String = _backing_locale()
 			tpl = _lookup_world_gen_text(backing, text_key)
 			if tpl.is_empty() and backing != _default_fallback:
 				tpl = _lookup_world_gen_text(_default_fallback, text_key)
 		if not tpl.is_empty():
-			return _render_tpl(tpl, params, _active_locale == PSEUDO_LOCALE)
+			return _render_tpl(tpl, params, is_pseudo)
+	# 2. Scripted World Events overlay (world_scripted_events)
+	var swe_ev_id: String = str(data_d.get("scripted_event_id", "")).strip_edges()
+	if not swe_ev_id.is_empty():
+		var swe_rendered: String = _render_swe_chronicle(event_rec, data_d, swe_ev_id, backing, is_pseudo)
+		if not swe_rendered.is_empty():
+			return swe_rendered
+	# 3. Cast Life Events overlay (cast_life_events)
+	if bool(data_d.get("cast_life", false)):
+		var cl_rendered: String = _render_cast_life_chronicle(event_rec, data_d, backing, is_pseudo, resolver)
+		if not cl_rendered.is_empty():
+			return cl_rendered
+	# 4. Authored world_history.json event
 	var authored_id: String = str(data_d.get("id", "")).strip_edges()
 	if not authored_id.is_empty():
 		var base_hist: Dictionary = data_d.duplicate()
@@ -536,6 +555,173 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 		if not resolved_hist.begins_with("[MISSING:"):
 			return resolved_hist
 	return str(event_rec.get("text", ""))
+
+
+func _render_swe_chronicle(
+	event_rec: Dictionary, data_d: Dictionary, swe_ev_id: String, backing: String, is_pseudo: bool
+) -> String:
+	var candidates: PackedStringArray = PackedStringArray()
+	var data_id: String = str(data_d.get("id", "")).strip_edges()
+	if not data_id.is_empty():
+		candidates.append(data_id)
+	var branch_id: String = str(data_d.get("branch_id", "")).strip_edges()
+	if not branch_id.is_empty():
+		var synth: String = "SWE-%s-%s" % [swe_ev_id, branch_id]
+		if not candidates.has(synth):
+			candidates.append(synth)
+	for cid in candidates:
+		var txt: String = _lookup_overlay_field(backing, "world_scripted_events", cid, "text")
+		if txt.is_empty() and backing != _default_fallback:
+			txt = _lookup_overlay_field(_default_fallback, "world_scripted_events", cid, "text")
+		if not txt.is_empty():
+			return pseudo_transform(txt) if is_pseudo else txt
+	return _chronicle_inline_fallback(event_rec, data_d, backing, is_pseudo)
+
+
+func _render_cast_life_chronicle(
+	event_rec: Dictionary, data_d: Dictionary, backing: String, is_pseudo: bool, resolver: Callable
+) -> String:
+	var cl_key: String = ""
+	if bool(data_d.get("arrival", false)):
+		var ck: String = str(data_d.get("cast_key", "")).strip_edges()
+		if not ck.is_empty():
+			cl_key = "arrival." + ck
+	elif bool(data_d.get("courtship", false)):
+		var cid: String = str(data_d.get("courtship_id", "")).strip_edges()
+		var stg: int = int(data_d.get("stage", 0))
+		var bid: String = str(data_d.get("branch_id", "")).strip_edges()
+		if not cid.is_empty() and stg > 0 and not bid.is_empty():
+			cl_key = "courtship.%s.s%d.%s" % [cid, stg, bid]
+	else:
+		var sc_id: String = str(data_d.get("scenario_id", "")).strip_edges()
+		var oc_id: String = str(data_d.get("outcome_id", "")).strip_edges()
+		if not sc_id.is_empty() and not oc_id.is_empty():
+			cl_key = "scenario.%s.%s" % [sc_id, oc_id]
+	if cl_key.is_empty():
+		return _chronicle_inline_fallback(event_rec, data_d, backing, is_pseudo)
+	var tpl: String = _lookup_overlay_field(backing, "cast_life_events", cl_key, "text")
+	if tpl.is_empty() and backing != _default_fallback:
+		tpl = _lookup_overlay_field(_default_fallback, "cast_life_events", cl_key, "text")
+	if tpl.is_empty():
+		return _chronicle_inline_fallback(event_rec, data_d, backing, is_pseudo)
+	if not tpl.contains("{"):
+		return pseudo_transform(tpl) if is_pseudo else tpl
+	var subs: Dictionary = _collect_cast_life_subs(event_rec, data_d, cl_key, resolver)
+	var rendered: String = _render_tpl(tpl, subs, is_pseudo)
+	if not _has_unresolved_cast_tokens(rendered):
+		return rendered
+	return _chronicle_inline_fallback(event_rec, data_d, backing, is_pseudo)
+
+
+func _collect_cast_life_subs(
+	event_rec: Dictionary, data_d: Dictionary, cl_key: String, resolver: Callable
+) -> Dictionary:
+	var subs: Dictionary = {}
+	for raw_src in [event_rec.get("text_params", {}), data_d.get("text_params", {}), data_d.get("tokens", {})]:
+		if raw_src is Dictionary:
+			for k in (raw_src as Dictionary).keys():
+				var clean_k: String = str(k).trim_prefix("{").trim_suffix("}")
+				var v_str: String = str((raw_src as Dictionary)[k]).strip_edges()
+				if not clean_k.is_empty() and not v_str.is_empty():
+					subs[clean_k] = v_str
+	if resolver.is_valid():
+		var res_v: Variant = resolver.call(subs)
+		if res_v is Dictionary:
+			for k in (res_v as Dictionary).keys():
+				var clean_k: String = str(k).trim_prefix("{").trim_suffix("}")
+				var v_str: String = str((res_v as Dictionary)[k]).strip_edges()
+				if not clean_k.is_empty() and not v_str.is_empty():
+					subs[clean_k] = v_str
+	for pair in [["en", str(data_d.get("text_en", ""))], ["vi", str(data_d.get("text_vi", event_rec.get("text", "")))]]:
+		var src_loc: String = str(pair[0])
+		var sample_txt: String = str(pair[1]).strip_edges()
+		if sample_txt.is_empty():
+			continue
+		var ref_tpl: String = _lookup_overlay_field(src_loc, "cast_life_events", cl_key, "text")
+		if ref_tpl.is_empty() or not ref_tpl.contains("{"):
+			continue
+		var extracted: Dictionary = _extract_tokens_from_template(ref_tpl, sample_txt)
+		for ek in extracted.keys():
+			if not subs.has(ek):
+				subs[ek] = extracted[ek]
+		if not extracted.is_empty():
+			break
+	return subs
+
+
+func _extract_tokens_from_template(tpl: String, rendered: String) -> Dictionary:
+	var cached: Variant = _extract_tpl_re_cache.get(tpl)
+	var full_re: RegEx = null
+	var names: Array[String] = []
+	if cached is Dictionary:
+		var cd: Dictionary = cached as Dictionary
+		full_re = cd.get("re") as RegEx
+		names = cd.get("names", []) as Array[String]
+	else:
+		var matches: Array[RegExMatch] = _token_re.search_all(tpl)
+		if matches.is_empty():
+			_extract_tpl_re_cache[tpl] = {"re": null, "names": names}
+			return {}
+		var pat_parts := PackedStringArray(["^"])
+		var cursor: int = 0
+		for m in matches:
+			var st: int = m.get_start()
+			if st > cursor:
+				pat_parts.append(_regex_escape(tpl.substr(cursor, st - cursor)))
+			pat_parts.append("(.+?)")
+			names.append(m.get_string(1))
+			cursor = m.get_end()
+		if cursor < tpl.length():
+			pat_parts.append(_regex_escape(tpl.substr(cursor)))
+		pat_parts.append("$")
+		var compiled := RegEx.new()
+		if compiled.compile("".join(pat_parts)) == OK:
+			full_re = compiled
+		_extract_tpl_re_cache[tpl] = {"re": full_re, "names": names}
+	if full_re == null:
+		return {}
+	var fm: RegExMatch = full_re.search(rendered)
+	if fm == null:
+		return {}
+	var out: Dictionary = {}
+	for i in names.size():
+		var val: String = fm.get_string(i + 1).strip_edges()
+		if not val.is_empty() and not out.has(names[i]):
+			out[names[i]] = val
+	return out
+
+
+static func _regex_escape(s: String) -> String:
+	const SPECIAL := "\\.^$|?*+()[]{}"
+	var parts := PackedStringArray()
+	for i in s.length():
+		var ch: String = s.substr(i, 1)
+		if SPECIAL.contains(ch):
+			parts.append("\\" + ch)
+		else:
+			parts.append(ch)
+	return "".join(parts)
+
+
+static func _has_unresolved_cast_tokens(text: String) -> bool:
+	for tok in ["{a}", "{b}", "{c}", "{place}", "{sect_a}", "{sect_b}"]:
+		if text.contains(tok):
+			return true
+	return false
+
+
+func _chronicle_inline_fallback(
+	event_rec: Dictionary, data_d: Dictionary, backing: String, is_pseudo: bool
+) -> String:
+	var field_pref: String = "text_" + backing
+	var raw: String = str(data_d.get(field_pref, "")).strip_edges()
+	if raw.is_empty() and backing != _default_fallback:
+		raw = str(data_d.get("text_" + _default_fallback, "")).strip_edges()
+	if raw.is_empty():
+		raw = str(event_rec.get("text", "")).strip_edges()
+	if raw.is_empty():
+		return ""
+	return pseudo_transform(raw) if is_pseudo else raw
 
 
 func _lookup_world_gen_text(locale_code: String, text_key: String) -> String:

@@ -10,6 +10,8 @@ extends GameWindow
 const ELEMENTS := [["kim", "Kim 金"], ["moc", "Mộc 木"], ["thuy", "Thủy 水"], ["hoa", "Hỏa 火"], ["tho", "Thổ 土"]]
 const JUMP_TAB_ICONS := {
 	"home": "win_abode",
+	"field": "building:spirit_fields",
+	"alchemy": "sym_alchemy",
 	"works": "building:spirit_fields",
 	"clamps": "sym_formation",
 	"build": "sym_alchemy",
@@ -63,6 +65,7 @@ signal monument_retry_requested
 var layout_h: float = 0.0
 ## Reduced motion flag (also checks OS accessibility setting via [method is_reduced_motion]).
 var reduced_motion: bool = false
+var colourblind: bool = false
 ## Optional injectable OS reduced-motion probe returning tri-state int (-1, 0, 1).
 var os_reduce_animation_probe: Callable = Callable()
 ## Optional pure-peek callback `(plot_index: int, herb_or_item_id: String) -> Dictionary` wired by MapScreen
@@ -78,6 +81,9 @@ var _monument_pledge_amount: int = 0
 var _manual_sow_result: Dictionary = {}  # latest evaluate_manual_sow() result for interactive pre-sow check
 var _manual_sow_plot: int = 0
 var _manual_sow_target: String = ""
+var _field_sow_selected: String = ""
+var _alchemy_filter: String = "all"  # "all" | "ready" | "breakthrough" | "cultivation" | "recovery"
+var _alchemy_second_recipe: String = ""
 var _jump_buttons: Dictionary = {}  # section key -> Button in A1b SectionJumpBar
 var _trigger_btns: Dictionary = {}  # return_key -> Control
 var _hero_panel: PanelContainer = null
@@ -297,6 +303,18 @@ var _g: VBoxContainer = null  # the wood ground of this build
 var _into: Control = null  # the inset the builders write into
 
 
+## Returns the first interactive focus control, skipping non-interactive headings (e.g. Plant Plan).
+func first_focus() -> Control:
+	var base_f: Control = super.first_focus()
+	if base_f != null and base_f.focus_mode != Control.FOCUS_NONE:
+		return base_f
+	for k in _heading_order:
+		var h: Control = _headings.get(k) as Control
+		if h != null and h.focus_mode != Control.FOCUS_NONE:
+			return h
+	return null
+
+
 func _sec(key: String, title: String) -> void:
 	_into = section_in(_col if _col != null else _g, key, title)
 	if _into.get_parent() is Control:
@@ -439,7 +457,11 @@ func _build() -> void:
 	if get_child_count() > 1 and get_child(1) is HSeparator:
 		(get_child(1) as HSeparator).visible = has_header_banner
 	var has_gp_section: bool = v.has("great_project")
-	_build_hero(v, ab, has_gp_section)
+	var fp: Dictionary = Dictionary(v.get("field_plots", {}))
+	var alch: Dictionary = Dictionary(v.get("alchemy", {}))
+	var has_fp: bool = not fp.is_empty()
+	var has_alch: bool = not alch.is_empty()
+	_build_hero(v, ab, has_gp_section, has_fp, has_alch)
 	var works: Array = Array(v.get("works", []))
 	var pp: Dictionary = Dictionary(v.get("plant_plan", {}))
 	var has_pp: bool = (
@@ -449,6 +471,8 @@ func _build() -> void:
 	var build_in_right: bool = has_gp_section or (works.size() <= 1 and not has_pp)
 	var two: Array = _columns(build_in_right and not has_gp_section)
 	_col = two[0]
+	if has_fp:
+		_build_spirit_field(v, fp)
 	if has_pp:
 		_build_plant_plan(v, pp)
 	# Home
@@ -553,6 +577,9 @@ func _build() -> void:
 		_ln(_t("ui.abode.every_home_work_is_built"))
 	for c in cat:
 		_catalogue_row(c)
+	if has_alch:
+		_col = two[1]
+		_build_alchemy_cauldron(v, alch)
 	_col = two[0]
 	if not Array(v.get("rent", [])).is_empty():
 		_build_rent(v)
@@ -561,8 +588,8 @@ func _build() -> void:
 
 
 # The banner: the home place's own painting (the place catalogue) with its name, then the grade, slots, upkeep and
-# density as icon tiles (the illustrated windows, user 2026-11-24), plus the A1b Section Jump bar when Monument is active.
-func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
+# density as icon tiles (the illustrated windows, user 2026-11-24), plus the A1b Section Jump bar when Monument/Field/Alchemy is active.
+func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false, has_fp: bool = false, has_alch: bool = false) -> void:
 	var compact_h: bool = is_compact_height()
 	var hp: Dictionary = v.get("home_place", {})
 	var hero_h: float = HERO_HEIGHT_COMPACT if compact_h else HERO_HEIGHT_FULL
@@ -747,17 +774,20 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 				var ic: TextureRect = tp.find_child("TileIcon", true, false) as TextureRect
 				if ic != null:
 					ic.custom_minimum_size = Vector2(26, 26)
-	# A1b Section Jump Bar (wrapping HFlowContainer, >= 32 px height, includes Monument tab)
-	if has_gp_section:
+	# A1b Section Jump Bar (wrapping HFlowContainer, >= 32 px height, includes Field, Alchemy, and Monument tabs)
+	if has_gp_section or has_fp or has_alch:
 		var jbar := _UI.hflow(_g, 6, 4, "SectionJumpBar")
 		var works_count: int = Array(v.get("works", [])).size()
-		var jumps: Array = [
-			["home", _t("ui.outliner.home")],
-			["clamps", _clamps_display_label()],
-			["build", _t("ui.abode.build_a_work")],
-			["works", _t("ui.abode.works", {"p0": works_count})],
-			["monument", _t("ui.abode.monument.tab_label")]
-		]
+		var jumps: Array = [["home", _t("ui.outliner.home")]]
+		if has_fp:
+			jumps.append(["field", _t("ui.abode.spirit_field_tab")])
+		if has_alch:
+			jumps.append(["alchemy", _t("ui.abode.alchemy_cauldron_tab")])
+		jumps.append(["clamps", _clamps_display_label()])
+		jumps.append(["build", _t("ui.abode.build_a_work")])
+		jumps.append(["works", _t("ui.abode.works", {"p0": works_count})])
+		if has_gp_section:
+			jumps.append(["monument", _t("ui.abode.monument.tab_label")])
 		for ji in jumps.size():
 			var pair: Array = jumps[ji]
 			var jk: String = str(pair[0])
@@ -842,9 +872,11 @@ func _detect_abode_ritual_transitions(v: Dictionary) -> void:
 				break
 		if formation_upgraded:
 			play_formation_upgrade_vfx()
-		if explicit_brew or (cur_brews >= 0 and _tracked_alchemy_brews >= 0 and cur_brews > _tracked_alchemy_brews):
+		var count_brew: bool = cur_brews >= 0 and _tracked_alchemy_brews >= 0 and cur_brews > _tracked_alchemy_brews
+		var legacy_explicit: bool = cur_brews < 0 and explicit_brew
+		if count_brew or legacy_explicit:
 			play_alchemy_brew_vfx(brew_crit)
-	elif explicit_brew:
+	elif cur_brews < 0 and explicit_brew:
 		play_alchemy_brew_vfx(brew_crit)
 
 	_tracked_home_id = home_id
@@ -1371,6 +1403,9 @@ func _build_no_home(v: Dictionary) -> void:
 	_sec("open", _t("ui.abode.open_a_cave_abode"))
 	_ln(_t("ui.abode.a_cave_abode_is_opened_on_a_wilderness_tile"))
 	_build_claim(v)
+	var alch: Dictionary = Dictionary(v.get("alchemy", {}))
+	if not alch.is_empty():
+		_build_alchemy_cauldron(v, alch)
 
 
 func _build_rent(v: Dictionary) -> void:
@@ -1561,6 +1596,405 @@ func _open_elements(work_id: String) -> void:
 	_rebuild()
 
 
+## Renders the Spirit Field (Linh Điền) plot manager: per-plot herb age/fit/Harvest,
+## [Harvest All Ripe], and manual Seed Sow / Bag Transplant controls (MP-02, ADR-0006).
+func _build_spirit_field(_v: Dictionary, fp: Dictionary) -> void:
+	var n_plots: int = int(fp.get("plot_count", 0))
+	var occ: int = int(fp.get("occupied_count", 0))
+	var free_n: int = int(fp.get("free_plots", 0))
+	var ripe_n: int = int(fp.get("ripe_count", 0))
+	var gmult: float = float(fp.get("growth_mult", 1.0))
+	var can_work: bool = bool(fp.get("can_work_here", false))
+	_sec("field", _t("ui.abode.spirit_field_plots_title"))
+	var hdr_row := _UI.hflow(_into, 8, 4, "SpiritFieldHeaderRow")
+	_UI.lbl(
+		hdr_row,
+		_t("ui.abode.spirit_field_stats", {"p0": occ, "p1": n_plots, "p2": "%.2f" % gmult, "p3": ripe_n}),
+		13,
+		Illustrated.GILT,
+		false,
+		&"RowLabel"
+	)
+	var harv_all_why: String = ""
+	if locked:
+		harv_all_why = _t("ui.window.locked_event_waits")
+	elif not can_work:
+		harv_all_why = _t("ui.abode.you_are_away_travel_home_to_change_it")
+	elif ripe_n <= 0:
+		harv_all_why = _t("ui.abode.no_ripe_herbs_to_harvest")
+	var harv_all_btn := _UI.btn(
+		hdr_row,
+		_t("ui.abode.harvest_all_ripe", {"p0": ripe_n}),
+		func(): action_requested.emit("harvest", [-1]),
+		"HarvestAllRipeBtn",
+		&"CommitButton" if harv_all_why == "" else &"",
+		Vector2(0, 30),
+		{
+			"title": _t("ui.abode.harvest_all_ripe", {"p0": ripe_n}),
+			"summary": harv_all_why if harv_all_why != "" else _t("ui.abode.harvest_all_ripe_tip")
+		},
+		harv_all_why != ""
+	)
+	if harv_all_why != "":
+		_style_disabled_button(harv_all_btn)
+
+	var plots: Array = Array(fp.get("plots", []))
+	if plots.is_empty():
+		_ln(_t("ui.abode.no_active_plots_available"))
+	else:
+		for raw_p in plots:
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			var pidx: int = int(p.get("index", 0))
+			var occupied: bool = bool(p.get("occupied", false))
+			var frozen: bool = bool(p.get("frozen", false))
+			var card := _UI.panel(
+				_into,
+				Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.78), 1, 6.0, 2),
+				"FieldPlotCard_%d" % pidx
+			)
+			var prow := _UI.hbox(card, 8, "FieldPlotRow_%d" % pidx, true)
+			_add_sym_icon(prow, "building:spirit_fields", 16)
+			if not occupied:
+				_UI.wlbl(
+					prow,
+					_t("ui.abode.plot_empty_label", {"p0": pidx + 1}),
+					13,
+					Color(Illustrated.INK, 0.72),
+					&"",
+					"",
+					true
+				)
+				continue
+			var hname: String = _humanize_herb_id(str(p.get("name", p.get("template", "?"))))
+			var age_y: float = float(p.get("age", 0.0))
+			var mat_y: float = float(p.get("mature_years", 1.0))
+			var ripe: bool = bool(p.get("ripe", false))
+			var gpy: float = float(p.get("growth_per_year", 0.0))
+			var fit_lbl: String = str(p.get("fit_label", ""))
+			var info_txt: String = _t(
+				"ui.abode.plot_herb_line",
+				{
+					"p0": pidx + 1,
+					"p1": hname,
+					"p2": "%.1f" % age_y,
+					"p3": "%.0f" % mat_y,
+					"p4": "%.2f" % gpy,
+				}
+			)
+			if fit_lbl != "":
+				info_txt += " · " + fit_lbl
+			_UI.wlbl(prow, info_txt, 13, Illustrated.INK, &"", "", true)
+			if frozen:
+				_UI.icon_pill(prow, "status_warn", _t("ui.abode.plot_frozen"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, 11, 12)
+			elif ripe:
+				_UI.icon_pill(prow, "sym_check_ok", _t("ui.abode.plot_ripe"), Color("#1E5E3A"), Illustrated.BRASS, Color("#F6EAD0"), 11, 12)
+			var h_why: String = ""
+			if locked:
+				h_why = _t("ui.window.locked_event_waits")
+			elif not can_work:
+				h_why = _t("ui.abode.you_are_away_travel_home_to_change_it")
+			var h_key: String = "harvest:%d" % pidx
+			if str(_armed.get("key", "")) == h_key:
+				_confirm_rows(_into)
+			elif ripe and h_why == "":
+				var hb := _UI.btn(
+					prow,
+					_t("ui.abode.harvest_btn"),
+					func(): action_requested.emit("harvest", [pidx]),
+					"HarvestPlotBtn_%d" % pidx,
+					&"CommitButton",
+					Vector2(76, 28),
+					{"title": _t("ui.abode.harvest_btn"), "summary": _t("ui.abode.harvest_ripe_plot_tip", {"p0": hname})}
+				)
+				hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			else:
+				var hb2: Button = _act(
+					_t("ui.abode.harvest_btn"),
+					prow,
+					h_why,
+					{
+						"action": "harvest",
+						"args": [pidx],
+						"key": h_key,
+						"text": _t("ui.abode.harvest_young_confirm", {"p0": hname, "p1": "%.1f" % age_y, "p2": "%.0f" % mat_y}),
+					}
+				)
+				hb2.name = "HarvestPlotBtn_%d" % pidx
+
+	# Manual Sow / Transplant bar
+	var sow_entries: Array = []
+	for raw_s in Array(fp.get("seed_catalog", [])):
+		if raw_s is Dictionary:
+			var sd: Dictionary = raw_s as Dictionary
+			sow_entries.append(
+				{
+					"arg": str(sd.get("id", "")),
+					"label": "%s · %s LT (%s)" % [
+						_humanize_herb_id(str(sd.get("name", sd.get("id", "?")))),
+						HudReadouts.stones_text(float(sd.get("seed_price", 0))),
+						str(sd.get("fit_label", "")) if bool(sd.get("plantable", false)) else _t("ui.abode.unsuitable_short"),
+					],
+					"can": bool(sd.get("can_plant", false)),
+					"reason": str(sd.get("reason", "")),
+					"is_transplant": false,
+				}
+			)
+	for raw_b in Array(fp.get("bag_herbs", [])):
+		if raw_b is Dictionary:
+			var bd: Dictionary = raw_b as Dictionary
+			sow_entries.append(
+				{
+					"arg": str(bd.get("item_id", "")),
+					"label": "[%s] %s (%.1fy)" % [
+						_t("ui.abode.transplant_tag"),
+						_humanize_herb_id(str(bd.get("name", bd.get("template", "?")))),
+						float(bd.get("age", 0.0)),
+					],
+					"can": bool(bd.get("can_transplant", false)),
+					"reason": "" if bool(bd.get("can_transplant", false)) else "cannot_transplant",
+					"is_transplant": true,
+				}
+			)
+	if not sow_entries.is_empty():
+		var sow_box := _UI.hflow(_into, 8, 4, "ManualSowActionRow")
+		var sel_idx: int = 0
+		var opt := OptionButton.new()
+		opt.name = "FieldSowSelect"
+		opt.custom_minimum_size = Vector2(240, 30)
+		for i in sow_entries.size():
+			var se: Dictionary = sow_entries[i] as Dictionary
+			opt.add_item(str(se.label), i)
+			if str(se.arg) == _field_sow_selected:
+				sel_idx = i
+		if _field_sow_selected == "":
+			for i in sow_entries.size():
+				if bool((sow_entries[i] as Dictionary).get("can", false)):
+					sel_idx = i
+					break
+		opt.select(sel_idx)
+		var cur_se: Dictionary = sow_entries[sel_idx] as Dictionary
+		_field_sow_selected = str(cur_se.arg)
+		opt.item_selected.connect(
+			func(idx: int):
+				if idx >= 0 and idx < sow_entries.size():
+					var picked: Dictionary = sow_entries[idx] as Dictionary
+					_field_sow_selected = str(picked.arg)
+					if manual_sow_evaluator.is_valid():
+						_manual_sow_target = _field_sow_selected
+						_manual_sow_result = Dictionary(manual_sow_evaluator.call(_manual_sow_plot, _field_sow_selected))
+					_rebuild()
+		)
+		TooltipLayer.set_tip(
+			opt,
+			{"title": _t("ui.abode.sow_or_transplant_herb"), "summary": _t("ui.abode.sow_or_transplant_tip")}
+		)
+		sow_box.add_child(opt)
+		var plant_why: String = ""
+		if locked:
+			plant_why = _t("ui.window.locked_event_waits")
+		elif not can_work:
+			plant_why = _t("ui.abode.you_are_away_travel_home_to_change_it")
+		elif free_n <= 0:
+			plant_why = _t("ui.abode.no_free_plot_available")
+		elif not bool(cur_se.can):
+			plant_why = _t("ui.abode.cannot_plant_selected_herb")
+		var plant_lbl: String = _t("ui.abode.transplant_btn") if bool(cur_se.is_transplant) else _t("ui.abode.plant_seed_btn")
+		var plant_btn := _UI.btn(
+			sow_box,
+			plant_lbl,
+			func(): action_requested.emit("plant", [_field_sow_selected]),
+			"FieldPlantBtn",
+			&"CommitButton" if plant_why == "" else &"",
+			Vector2(104, 30),
+			{"title": plant_lbl, "summary": plant_why if plant_why != "" else str(cur_se.label)},
+			plant_why != ""
+		)
+		if plant_why != "":
+			_style_disabled_button(plant_btn)
+
+
+## Renders the Alchemy Cauldron (Luyện Đan) recipe browser & dual-furnace controls (MP-02, ADR-0006).
+func _build_alchemy_cauldron(_v: Dictionary, alch: Dictionary) -> void:
+	var skill_lv: int = int(alch.get("skill_level", 0))
+	var ready_n: int = int(alch.get("ready_count", 0))
+	var total_n: int = int(alch.get("total_count", 0))
+	var dual_ok: bool = bool(alch.get("dual_furnace_unlocked", false))
+	var recipes: Array = Array(alch.get("recipes", []))
+	_sec("alchemy", _t("ui.abode.alchemy_cauldron_title"))
+	var stat_row := _UI.hflow(_into, 8, 4, "AlchemyHeaderRow")
+	_UI.lbl(
+		stat_row,
+		_t("ui.abode.alchemy_header_stats", {"p0": skill_lv, "p1": ready_n, "p2": total_n}),
+		13,
+		Illustrated.GILT,
+		false,
+		&"RowLabel"
+	)
+	var filter_row := _UI.hflow(_into, 5, 3, "AlchemyFilterRow")
+	for fspec in [
+		["all", _t("ui.abode.alchemy_filter_all", {"p0": total_n})],
+		["ready", _t("ui.abode.alchemy_filter_ready", {"p0": ready_n})],
+		["breakthrough", _t("ui.abode.alchemy_filter_breakthrough")],
+		["cultivation", _t("ui.abode.alchemy_filter_cultivation")],
+		["recovery", _t("ui.abode.alchemy_filter_recovery")],
+	]:
+		var fk: String = str(fspec[0])
+		var flbl: String = str(fspec[1])
+		var fb := _UI.btn(
+			filter_row,
+			flbl,
+			func():
+				_alchemy_filter = fk
+				_rebuild(),
+			"AlchemyFilter_" + fk,
+			&"CommitButton" if _alchemy_filter == fk else &"",
+			Vector2(0, 26),
+			null,
+			false,
+			12
+		)
+		fb.toggle_mode = true
+		fb.set_pressed_no_signal(_alchemy_filter == fk)
+
+	if dual_ok:
+		var dual_row := _UI.hbox(_into, 6, "AlchemyDualFurnaceRow", true)
+		_UI.lbl(dual_row, _t("ui.abode.dual_furnace_second_pill"), 12, Illustrated.GILT, false, &"RowLabel")
+		var dopt := OptionButton.new()
+		dopt.name = "DualFurnaceSelect"
+		dopt.add_item(_t("ui.fight.none"), 0)
+		var dual_ids: Array[String] = [""]
+		var d_sel: int = 0
+		for raw_r in recipes:
+			if raw_r is Dictionary and bool((raw_r as Dictionary).get("can_craft", false)):
+				var rd: Dictionary = raw_r as Dictionary
+				var rid: String = str(rd.get("id", ""))
+				dual_ids.append(rid)
+				dopt.add_item(str(rd.get("name", rid)), dual_ids.size() - 1)
+				if rid == _alchemy_second_recipe:
+					d_sel = dual_ids.size() - 1
+		dopt.select(d_sel)
+		_alchemy_second_recipe = dual_ids[d_sel]
+		dopt.item_selected.connect(
+			func(idx: int):
+				if idx >= 0 and idx < dual_ids.size():
+					_alchemy_second_recipe = dual_ids[idx]
+					_rebuild()
+		)
+		TooltipLayer.set_tip(
+			dopt,
+			{"title": _t("ui.abode.dual_furnace_second_pill"), "summary": _t("ui.abode.dual_furnace_tip")}
+		)
+		dual_row.add_child(dopt)
+
+	var filtered: Array = []
+	for raw_r in recipes:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		if _alchemy_filter == "ready" and not bool(r.get("can_craft", false)):
+			continue
+		elif _alchemy_filter == "breakthrough" and not bool(r.get("is_breakthrough", false)):
+			continue
+		elif _alchemy_filter == "cultivation" and str(r.get("category", "")) != "cultivation":
+			continue
+		elif _alchemy_filter == "recovery" and not (str(r.get("category", "")) in ["recovery", "utility"]):
+			continue
+		filtered.append(r)
+
+	if filtered.is_empty():
+		_ln(_t("ui.abode.no_matching_recipes"))
+		return
+
+	var list_box := _UI.vbox(_into, 5, "AlchemyRecipeList")
+	for r in filtered:
+		var rid: String = str(r.get("id", ""))
+		var rname: String = str(r.get("name", rid))
+		var can_c: bool = bool(r.get("can_craft", false))
+		var is_bt: bool = bool(r.get("is_breakthrough", false))
+		var succ_pct: float = float(r.get("success_pct", 0.0))
+		var fuel_lt: int = int(r.get("fuel", 0))
+		var min_lv: int = int(r.get("min_level", 1))
+		var yld: int = int(r.get("yield", 1))
+		var card := _UI.panel(
+			list_box,
+			Illustrated.recess(
+				Illustrated.PAPER_TILE,
+				Illustrated.BRASS if can_c else Color(Illustrated.SEPIA, 0.72),
+				1,
+				6.0,
+				2
+			),
+			"AlchemyRecipeCard_" + rid
+		)
+		var cbox := _UI.vbox(card, 3)
+		var top := _UI.hbox(cbox, 6, "", true)
+		_add_sym_icon(top, "sym_alchemy", 16)
+		_UI.wlbl(top, rname, 14, Illustrated.INK if can_c else Color(Illustrated.INK, 0.74), &"RowLabel", "", true)
+		if is_bt:
+			_UI.icon_pill(top, "status_star", _t("ui.abode.breakthrough_tag"), Color("#3E1A16"), Illustrated.BRASS, Color("#F7E0A3"), 11, 12)
+		var meta_txt: String = _t(
+			"ui.abode.alchemy_recipe_meta",
+			{
+				"p0": min_lv,
+				"p1": "%.0f" % succ_pct,
+				"p2": yld,
+				"p3": HudReadouts.stones_text(float(fuel_lt)),
+			}
+		)
+		var meta_lbl := _UI.lbl(cbox, meta_txt, 12, Illustrated.GILT)
+		var bd_d: Dictionary = Dictionary(r.get("success_breakdown", {}))
+		if not bd_d.is_empty():
+			TooltipLayer.set_tip(
+				meta_lbl,
+				structured_breakdown_tip(
+					rname,
+					bd_d,
+					str(r.get("desc", "")),
+					_loc()
+				)
+			)
+		var ings: Array = Array(r.get("ingredients_summary", []))
+		if not ings.is_empty():
+			_UI.wlbl(
+				cbox,
+				_t("ui.abode.ingredients_line", {"p0": ", ".join(PackedStringArray(ings))}),
+				12,
+				Color(Illustrated.INK, 0.85)
+			)
+		var why: String = ""
+		if locked:
+			why = _t("ui.window.locked_event_waits")
+		elif not can_c:
+			why = str(r.get("reason", _t("ui.abode.cannot_brew_now")))
+		var brew_key: String = "craft:" + rid
+		if str(_armed.get("key", "")) == brew_key:
+			_confirm_rows(cbox)
+		else:
+			var act_row := _UI.hbox(cbox, 8)
+			var extra_arg: String = _alchemy_second_recipe if (dual_ok and _alchemy_second_recipe != "") else ""
+			var confirm_txt: String = _t(
+				"ui.abode.brew_confirm_text",
+				{"p0": rname, "p1": "%.0f" % succ_pct, "p2": HudReadouts.stones_text(float(fuel_lt))}
+			)
+			var b_btn: Button = _act(
+				_t("ui.abode.brew_btn"),
+				act_row,
+				why,
+				{
+					"action": "craft",
+					"args": [rid, extra_arg],
+					"key": brew_key,
+					"text": confirm_txt,
+					"confirm_label": _t("ui.abode.brew_btn"),
+				}
+			)
+			b_btn.name = "BrewBtn_" + rid
+			if why == "":
+				b_btn.theme_type_variation = &"CommitButton"
+
+
 ## Renders the Realms (#8) Spirit Field Plant Plan & Manual-Sow Downgrade Warning panel
 ## (guidance-layer.md Rule 4, Formula F2, AC-GL-25). Strictly fed by deep-copied `GameQuery.plant_plan(s)` payloads.
 func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
@@ -1569,6 +2003,9 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		str(pp.get("recipe_name", rec_id if rec_id != "" else _t("ui.abode.breakthrough_pill")))
 	)
 	_sec("plant_plan", _t("ui.abode.spirit_field_plant_plan", {"p0": rec_name}))
+	var pp_heading: Control = _headings.get("plant_plan") as Control
+	if pp_heading != null:
+		pp_heading.focus_mode = Control.FOCUS_NONE
 	var b_rem: int = int(pp.get("b_remaining", 0))
 	var p_none: float = float(pp.get("p_none", 1.0))
 	var y_first: float = float(pp.get("years_first", INF))

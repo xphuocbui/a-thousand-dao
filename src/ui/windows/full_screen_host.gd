@@ -32,6 +32,10 @@ signal action_requested(kind: String, action: String, args: Array)
 signal open_requested(kind: String, subject: String, section: String)
 ## The screen's window asked to update a presentation setting (e.g. spirit_stone_format).
 signal setting_changed(key: String, value: Variant)
+## Emitted when a full screen becomes active via [method open] or [method open_view].
+signal opened(kind: String, subject: String)
+## Emitted when the full-screen host transitions from visible to hidden via [method close_screen] or [method reset_session].
+signal closed(kind: String)
 
 ## Returns the view of the screen's window: func(kind, subject) -> Dictionary.
 var reader: Callable = func(_k: String, _s: String) -> Dictionary: return {}
@@ -41,6 +45,8 @@ var is_locked: Callable = func() -> bool: return false
 var is_busy: Callable = func() -> bool: return false
 ## Explicit container injected by [MapScreen] to host the opaque full-bleed backdrop behind Z1 (avoids anchor heuristics).
 var backdrop_parent: Control = null
+## Reduced-motion flag propagated from PlayerSettings (bypasses entrance fade when true).
+var reduced_motion: bool = false
 
 var _screens: Dictionary = {}
 var _current: GameWindow = null
@@ -61,6 +67,9 @@ var _context_box := HBoxContainer.new()
 var _context_icon := TextureRect.new()
 var _context_lbl := Label.new()
 var _context_active: bool = false
+var _context_explicit: bool = false
+var _cached_season_text: String = ""
+var _cached_season_idx: int = 0
 var _box := VBoxContainer.new()
 var _column := PanelContainer.new()
 var _backdrop: ColorRect = null
@@ -212,6 +221,8 @@ func _init() -> void:
 	_context_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	_context_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_context_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_context_lbl.clip_text = false
+	_context_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_context_box.add_child(_context_lbl)
 	res_row.add_child(_context_box)
 	right_slot.add_child(_res_pill)
@@ -275,6 +286,8 @@ func refresh_locale() -> void:
 		_current.refresh_locale()
 		_restore_scroll.call_deferred(_current, y)
 		sync_title()
+		if not _context_explicit:
+			_apply_default_header_context(_current.kind(), _current.view)
 
 
 func _restore_scroll(w: GameWindow, y: int) -> void:
@@ -287,10 +300,24 @@ func _refresh_chrome_locale() -> void:
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
 
 
+## Shows or hides the top-left `← Back to map` button (hidden during post-death SuccessionScreen; MP-33).
+func set_back_visible(on: bool) -> void:
+	_back.visible = on
+	_back.disabled = not on
+
+
+## True when the top-left `← Back to map` button is currently visible.
+func is_back_visible() -> bool:
+	return _back.visible
+
+
 ## Backwards-compatibility hook; Z1 top bar already displays global Spirit Stones and Season Date
 ## directly above this host, so duplicate global values stay hidden (use [method set_header_context]
-## for screen-specific contextual metrics).
-func set_header_resources(_stones_text: String, _season_text: String = "", _season_idx: int = 0) -> void:
+## for screen-specific contextual metrics). Caches the season label as a fallback badge when a screen
+## supplies no screen-specific context metric.
+func set_header_resources(_stones_text: String, season_text: String = "", season_idx: int = 0) -> void:
+	_cached_season_text = season_text.strip_edges()
+	_cached_season_idx = season_idx
 	_stones_lbl.text = ""
 	_stones_box.visible = false
 	_season_lbl.text = ""
@@ -299,13 +326,21 @@ func set_header_resources(_stones_text: String, _season_text: String = "", _seas
 	_season_icon.visible = false
 	_res_sep.visible = false
 	if not _context_active:
-		_res_pill.visible = false
-		_res_pill.accessibility_name = ""
+		if _current != null and visible and not _context_explicit:
+			_apply_default_header_context(_current.kind(), _current.view)
+		if not _context_active:
+			_res_pill.visible = false
+			_res_pill.accessibility_name = ""
 
 
 ## Displays a screen-contextual metric pill on the right side of the sub-header (e.g. workshop
 ## furnace or seal status), or hides the right pill cleanly when [param text] is empty.
 func set_header_context(text: String, icon_id: String = "") -> void:
+	_context_explicit = text.strip_edges() != ""
+	_apply_header_context_pill(text, icon_id)
+
+
+func _apply_header_context_pill(text: String, icon_id: String = "") -> void:
 	var clean: String = text.strip_edges()
 	_stones_box.visible = false
 	_res_sep.visible = false
@@ -318,6 +353,42 @@ func set_header_context(text: String, icon_id: String = "") -> void:
 	_context_box.visible = _context_active
 	_res_pill.visible = _context_active
 	_res_pill.accessibility_name = clean
+
+
+## Derives a concise, zero-overflow right-slot context badge from [param kind] and [param v] (MP-33 / UV-09).
+func _apply_default_header_context(kind: String, v: Dictionary) -> void:
+	var txt: String = ""
+	var ic: String = UiSymbols.window_icon_id(kind)
+	match kind:
+		"abode":
+			var slots_n: int = int(v.get("slots", 0))
+			if slots_n > 0:
+				var used_n: int = int(v.get("used", 0))
+				var dens_d: Dictionary = v.get("density", {}) if v.get("density") is Dictionary else {}
+				var dens_tot: float = float(dens_d.get("total", 1.0))
+				txt = _t("ui.fullhost.ctx_abode", {"p0": used_n, "p1": slots_n, "p2": "%.2f" % dens_tot})
+			elif str(v.get("place_name", "")) != "":
+				txt = str(v.get("place_name", ""))
+		"dao_do":
+			if v.has("points"):
+				txt = _t("ui.fullhost.ctx_dao_do", {"p0": int(v.get("points", 0))})
+		"tribulation":
+			var prev_d: Dictionary = v.get("preview", {}) if v.get("preview") is Dictionary else {}
+			var wc: int = int(prev_d.get("wave_count", v.get("wave_count", Array(v.get("waves", [])).size())))
+			if wc > 0:
+				txt = _t("ui.fullhost.ctx_tribulation", {"p0": wc})
+		_:
+			var place_s: String = str(v.get("place_name", "")).strip_edges()
+			if place_s != "":
+				txt = place_s
+			else:
+				var realm_s: String = str(v.get("realm_label", "")).strip_edges()
+				if realm_s != "":
+					txt = realm_s
+	if txt == "" and _cached_season_text != "":
+		txt = _cached_season_text
+		ic = SEASON_SYM_IDS[clampi(_cached_season_idx, 0, SEASON_SYM_IDS.size() - 1)]
+	_apply_header_context_pill(txt, ic)
 
 
 func _sync_header_crest(w: GameWindow) -> void:
@@ -352,16 +423,25 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_UI.stop_entrance_fade(self)
 	if _backdrop != null and is_instance_valid(_backdrop):
 		_backdrop.visible = false
 		_backdrop.queue_free()
 	_backdrop = null
 
 
+func _is_reduced_motion() -> bool:
+	var child_v: Variant = _current.get("reduced_motion") if _current != null else false
+	var child_rm: bool = child_v is bool and (child_v as bool)
+	return _UI.is_reduced_motion(reduced_motion or child_rm)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if visible:
 			_apply_full_bleed()
+		if not visible or (is_inside_tree() and not is_visible_in_tree()):
+			_UI.stop_entrance_fade(self)
 		_sync_backdrop()
 
 
@@ -438,22 +518,32 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 	var v: Dictionary = reader.call(kind, subject)
 	if v.is_empty():
 		return false
+	var was_visible: bool = visible
+	set_back_visible(true)
 	_apply_full_bleed()
 	_show(kind, v, section)
 	_subject = subject
 	visible = true
 	_sync_backdrop()
+	if not was_visible:
+		_UI.play_entrance_fade(self, _is_reduced_motion())
+	else:
+		_UI.stop_entrance_fade(self)
 	var f: Control = _current.first_focus()
 	_current.focus_later(f if f != null else _back)
+	opened.emit(kind, subject)
 	return true
 
 
 ## Shows screen [param kind] from a view given directly (the fixture shots: nothing is read).
 func open_view(kind: String, v: Dictionary) -> void:
+	_UI.stop_entrance_fade(self)
+	set_back_visible(true)
 	_apply_full_bleed()
 	_show(kind, v, "")
 	visible = true
 	_sync_backdrop()
+	opened.emit(kind, "")
 
 
 ## Re-reads the shown screen (after a job).
@@ -504,11 +594,20 @@ func _on_leave_decided(go: bool) -> void:
 
 ## Hides the full-screen host immediately without firing back-navigation prompts.
 func close_screen() -> void:
+	_UI.stop_entrance_fade(self)
+	set_back_visible(true)
+	if not visible:
+		return
+	var prev_kind: String = _current.kind() if _current != null else ""
 	visible = false
+	closed.emit(prev_kind)
 
 
 ## Clears active full-screen state and resets every registered full screen on Load / New Game.
 func reset_session() -> void:
+	var was_open: bool = visible
+	var prev_kind: String = _current.kind() if _current != null else ""
+	_UI.stop_entrance_fade(self)
 	visible = false
 	_sync_backdrop()
 	_current = null
@@ -517,6 +616,10 @@ func reset_session() -> void:
 	_screen_icon_frame.visible = false
 	_title.text = ""
 	accessibility_name = ""
+	_context_explicit = false
+	_cached_season_text = ""
+	_cached_season_idx = 0
+	set_back_visible(true)
 	set_header_context("")
 	set_header_resources("", "", 0)
 	for k in _screens:
@@ -524,6 +627,8 @@ func reset_session() -> void:
 		if w != null:
 			w.visible = false
 			w.reset_session()
+	if was_open:
+		closed.emit(prev_kind)
 
 
 func _on_host_resized() -> void:
@@ -580,7 +685,8 @@ func _apply_column_width(w: GameWindow) -> void:
 func _show(kind: String, v: Dictionary, section: String) -> void:
 	var switching_kind: bool = _current == null or _current.kind() != kind
 	if switching_kind:
-		set_header_context("")
+		_context_explicit = false
+		_apply_header_context_pill("")
 	for k in _screens:
 		(_screens[k] as Control).visible = k == kind
 	_current = _screens[kind]
@@ -591,3 +697,5 @@ func _show(kind: String, v: Dictionary, section: String) -> void:
 	_sync_header_crest(_current)
 	_title.text = _current.window_title(v)
 	accessibility_name = _title.text
+	if not _context_explicit:
+		_apply_default_header_context(kind, v)

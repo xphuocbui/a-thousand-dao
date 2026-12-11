@@ -18,15 +18,24 @@ static var _loaded_trib_ref: Array = []
 static var _tile_biome_art: Dictionary = {}
 
 
-## Returns the life-phase portrait stage (0 = youth/base, 1 = prime/Core, 2 = transcendent/elder)
-## for portrait fields [param f] (from [method GameQuery.portrait_of]).
+## Returns the 3-stage cultivator portrait aging stage for portrait fields [param f] (from [method GameQuery.portrait_of]):
+## 0 = Young (age < 24, not old), 1 = Prime (age >= 24 and < 92% of lifespan, not old),
+## 2 = Old (>= 92% of lifespan, aged_old == true, or look == "elder").
 static func phase_for(f: Dictionary) -> int:
-	var realm: int = int(f.get("realm", 0))
-	var age: int = int(f.get("age", 16))
-	var look: String = str(f.get("look", "youth"))
-	if realm >= 3 or (realm >= 2 and look == "elder") or age >= 85:
+	var ao_v: Variant = f.get("aged_old", false)
+	if ao_v is bool and (ao_v as bool):
 		return 2
-	if realm >= 2 or age >= 32 or (look != "youth" and realm >= 1):
+	if f.has("lifespan_frac") and float(f.get("lifespan_frac", 0.0)) >= 0.92:
+		return 2
+	var look: String = str(f.get("look", ""))
+	if look == "elder":
+		return 2
+	if f.has("age"):
+		var age_v: float = float(f.get("age", 16.0))
+		if age_v < 24.0:
+			return 0
+		return 1
+	if look == "prime":
 		return 1
 	return 0
 
@@ -59,11 +68,20 @@ static func key_for(f: Dictionary) -> String:
 	var cast: String = str(f.get("cast", ""))
 	if cast != "":   # a named character never wears a generic face: no painting yet means the placeholder (ui-code.md)
 		var cast_arr: Array = Array(_index.get("cast", []))
-		var ph: int = phase_for(f)
-		if ph >= 2 and cast_arr.has(cast + "__p2"):
-			return "cast/" + cast + "__p2"
-		if ph >= 1 and cast_arr.has(cast + "__p1"):
-			return "cast/" + cast + "__p1"
+		var base_stage: int = clampi(int(f.get("base_stage", 0)), 0, 2)
+		var stage: int = maxi(base_stage, phase_for(f))
+		if stage <= base_stage:
+			return ("cast/" + cast) if cast_arr.has(cast) else ""
+		if stage >= 2:
+			if cast_arr.has(cast + "__p2"):
+				return "cast/" + cast + "__p2"
+			if base_stage == 0 and cast_arr.has(cast + "__p1"):
+				return "cast/" + cast + "__p1"
+			return ("cast/" + cast) if cast_arr.has(cast) else ""
+		if stage == 1:
+			if cast_arr.has(cast + "__p1"):
+				return "cast/" + cast + "__p1"
+			return ("cast/" + cast) if cast_arr.has(cast) else ""
 		return ("cast/" + cast) if cast_arr.has(cast) else ""
 	var types: Array = Array(_index.get("type", []))
 	var sex: String = str(f.get("sex", "m"))

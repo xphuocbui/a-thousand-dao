@@ -20,6 +20,7 @@ var _llm: LlmService = null
 var _a11y_live_region: Label = null
 var _last_announced_locale: String = ""
 var _last_locale_switch_ms: float = 0.0
+var _in_locale_refresh: bool = false
 
 
 ## Returns the active dependency-injected [Loc] runtime owned by this screen.
@@ -70,7 +71,7 @@ func debug_open_fight(dto: Dictionary, situation: String) -> void:
 		_win.close_panel()
 	if _full != null and _full.visible:
 		_close_full()
-	_fight.open_fight(dto, situation)
+	_open_fight_screen(dto, situation)
 	_update_hint_banner_visibility()
 
 
@@ -234,6 +235,8 @@ const _MapContextMenu := preload("res://src/ui/windows/map_context_menu.gd")
 var gd: GameData
 var session: GameSession
 var turn: TurnController
+## Opens the Rosewood Title/Landing screen on interactive launch (bypassed in headless/test/shot runs or when false).
+var open_title_on_boot: bool = true
 var _cfg: Dictionary = {}
 var _job := BackgroundCall.new()
 var _job_kind: String = ""
@@ -320,6 +323,11 @@ var _z2_box: GridContainer = null
 var _z2_dividers: Array[Control] = []
 var _z2_outliner_btn: Button = null
 var _z2_outliner_badge: Control = null
+var _news_unread_badge: Control = null
+var _news_unread_label: Label = null
+var _news_seen_ids: Dictionary = {}
+var _news_seen_world_key: String = ""
+var _news_unread_count: int = 0
 var _outliner_plate: PanelContainer = null
 var _rail_compact: bool = false
 var _win_action: String = ""  # the window action whose job runs
@@ -329,6 +337,11 @@ var _menu := GameMenu.new()  # design/ux/game-menu.md
 var _debug_console := _DebugConsole.new()  # Paradox/CK3-style Backtick (`) Developer Debug Console (z_index = 100)
 var _audio := AudioManager.new()  # System #38 Audio (src/ui/audio/, ADR-0006)
 var _music_player := MusicPlayerWidget.new()  # HUD music player beside Z2 (System #38 Audio)
+var _active_fight_winner: String = ""
+var _fight_result_sfx_played: bool = false
+var _last_music_sect_key: String = ""
+var _last_music_sect_at_war: bool = false
+var _last_music_in_calamity: bool = false
 var _full := FullScreenHost.new()  # full screens (hud.md Layout Zones): the abode, Đạo Đồ, tribulation, succession
 var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()  # design/gdd/thien-kiep.md (AC-TK-80..83)
@@ -357,6 +370,13 @@ var _multi_paused: bool = false
 var _multi_stop_latched: bool = false
 var _multi_stop_reason: String = ""
 var _multi_digest_lines: Array = []
+var _multi_auto_countdown: float = -1.0
+var _sealing_auto_countdown: float = -1.0
+var _pending_prep_choice_index: int = -1
+var _pending_confirmed_prep_choice: int = -1
+var _pending_post_fight_choice: Dictionary = {}
+var _pending_post_fight_quest: Dictionary = {}
+const CLOSED_DOOR_YEAR_CHOICES := [1, 3, 5, 10]
 var _abode_screen: AbodeScreen = null
 var _snoozed_alert_ids: Dictionary = {}  # alert_id -> true (cleared on season advance / new life)
 var _muted_alert_kinds: Dictionary = {}  # kind -> true (synced with GameMenu Notification Settings)
@@ -404,6 +424,7 @@ var _pending_bt_args: Array = []  # breakthrough args forwarded into Tribulation
 var _return_to_tribulation: bool = false  # Watch Fight returns focus to TribulationScreen on close
 var _tree_queue: Array = []  # the plan's marks still to open (one tree_allocate job each)
 var _tree_lines: Array = []
+var _tree_step_kinds: Array[String] = []  # opened Đạo Đồ node kinds accumulated across a tree_apply batch (MP-37)
 var _tree_mastery_queue: Dictionary = {}  # staged masteries to commit after _tree_queue completes
 var _menu_dim := ColorRect.new()
 var _settings: PlayerSettings = null  # user://settings.cfg (none in test runs)
@@ -468,11 +489,6 @@ var _hud_tip_cache_rebuilds: int = 0
 func _ready() -> void:
 	if _args.is_empty():
 		_args = OS.get_cmdline_user_args()
-	# Fullscreen when played (user 2026-11-24: "let's just do fullscreen always"). Not in the project file: there it
-	# overrode the screenshot and demo runs' --windowed --resolution and put them fullscreen on the user's screen.
-	var shot_or_demo: bool = _is_test_run()
-	if not shot_or_demo and not OS.get_cmdline_args().has("--windowed"):
-		get_window().mode = Window.MODE_FULLSCREEN
 	_ui_scale_pct = int(_arg_value("--ui-scale", "100"))
 	_apply_scale()
 	var win: Window = get_window()
@@ -547,15 +563,93 @@ func _ready() -> void:
 			rankings["enabled"] = false
 	# ADR-0012 §5: apply all pre-session overrides strictly before gd.freeze() and session handoff.
 	gd.freeze()
-	var seed_v: int = int(_arg_value("--seed", str(_greybox().get("seed", 7))))
 	_codex_store = CodexStore.new(_codex_path())
 	_achievement_store = AchievementStore.new(_achievements_path())
 	_drain_profile_notices()
+	if _should_open_title_on_boot():
+		var title_grid := ContinentGrid.from_continent(gd)
+		if title_grid.errors.is_empty():
+			_continent_grid = title_grid
+			_update_map_safe_margins()
+			_map.setup(title_grid, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
+		_loading.visible = false
+		_z1.visible = false
+		_set_zones_shown(false)
+		_open_title_screen()
+		_audio.set_ambience("map_default")
+		_sync_music_context()
+		return
+	var seed_v: int = int(_arg_value("--seed", str(_greybox().get("seed", 7))))
 	_job_kind = "new_game"
 	_world_start_msec = Time.get_ticks_msec()
 	_job.start(_new_game.bind(seed_v, _loc().active_locale()))
 	if _args.has("--demo"):
 		_run_demo.call_deferred()
+
+
+## True when normal interactive boot should display the Rosewood Title/Landing screen instead of auto-booting.
+## Strictly false for headless, `--shot-and-quit`, `--shots`, `--demo`, `--windowed-run`, `--no-title`, `--seed`,
+## bench runs, injected sessions, or explicit `open_title_on_boot == false`.
+func _should_open_title_on_boot() -> bool:
+	if not open_title_on_boot or session != null:
+		return false
+	if DisplayServer.get_name() == "headless" or OS.has_feature("headless"):
+		return false
+	if _is_test_run() or _arg_value("--shots", "") != "":
+		return false
+	var all_args: PackedStringArray = OS.get_cmdline_args()
+	all_args.append_array(_args)
+	if (
+		all_args.has("--no-title")
+		or _arg_value("--seed", "") != ""
+		or int(_arg_value("--pan-bench", "0")) > 0
+		or all_args.has("--bench")
+	):
+		return false
+	return true
+
+
+## Opens the Rosewood Title/Landing overlay using current profile saves.
+func _open_title_screen() -> void:
+	_close_context_menu()
+	_tips.close_all()
+	var rows: Array = _save_rows()
+	_menu.saves = rows
+	var latest: Dictionary = {}
+	for raw_r in rows:
+		if raw_r is Dictionary and bool((raw_r as Dictionary).get("ok", true)):
+			latest = raw_r as Dictionary
+			break
+	_menu.seed_text = ""
+	_menu.footer_text = ""
+	_menu.read_only_ended = false
+	_menu.open_title_screen(not latest.is_empty(), latest)
+	_update_hint_banner_visibility()
+
+
+func _on_title_continue_latest(slot: String) -> void:
+	if slot == "":
+		return
+	_on_load_requested(slot)
+
+
+func _on_title_codex() -> void:
+	if _job_busy():
+		return
+	_menu.close_menu()
+	_open_window("codex", "", "", null)
+
+
+func _reopen_title_if_sessionless() -> void:
+	if (
+		is_inside_tree()
+		and session == null
+		and not _job_busy()
+		and (_menu == null or not _menu.visible)
+		and (_win == null or not _win.visible)
+		and (_full == null or not _full.visible)
+	):
+		_open_title_screen()
 
 
 ## Fail-fast startup guard (ADR-0012 §3.4 / AC-DC-13): checks `data.registry.errors` before theme
@@ -834,6 +928,7 @@ func _process(delta: float) -> void:
 	_process_dim()
 	_fill_place_routes()
 	tick_gp_banner(delta)
+	_tick_multi_auto_stepper(delta)
 	if not _job.is_done():
 		return
 	var out: Variant = _job.finish()
@@ -868,6 +963,8 @@ func _process(delta: float) -> void:
 			_on_commit_perk_done(out)
 		"way_pick_glimpse":
 			_on_way_pick_glimpse_done(out)
+		"way_reroll_glimpse":
+			_on_way_reroll_glimpse_done(out)
 		"event_preview":
 			_on_event_preview_done(out)
 		"multi_run":
@@ -1105,6 +1202,7 @@ func _build_layout() -> void:
 	_alert_row.visible = false
 	_alert_row.alert_activated.connect(_on_alert_activated)
 	_alert_row.alert_snoozed.connect(_on_alert_snoozed)
+	_alert_row.warning_alerts_appeared.connect(_on_alert_row_warning_appeared)
 	add_child(_alert_row)
 
 	var note := _W.lbl(
@@ -1498,7 +1596,9 @@ func _build_layout() -> void:
 		Vector2(88, 36),
 		func():
 			if session != null and not _busy():
+				_sealing_auto_countdown = -1.0
 				session.multi_latch_stop()
+				_multi_stop_latched = true
 				_refresh_turn_button(),
 		_t("ui.map.latch_stop_so_sealing_pauses_at_the_next_sea")
 	)
@@ -1604,6 +1704,15 @@ func _build_layout() -> void:
 		_economy_win
 	]:
 		_win.register(w_reg)
+	var news_w: GameWindow = _win.window("news")
+	if news_w != null:
+		if news_w.has_signal("cards_rebuilt"):
+			news_w.connect("cards_rebuilt", func(): _attach_news_gp_links.call_deferred())
+		else:
+			if news_w.has_signal("filter_selected"):
+				news_w.connect("filter_selected", func(_fid: String): _attach_news_gp_links.call_deferred())
+			if news_w.has_signal("page_changed"):
+				news_w.connect("page_changed", func(_pg: int): _attach_news_gp_links.call_deferred())
 	if _province.has_signal("open_abode_monument_requested"):
 		_province.connect("open_abode_monument_requested", _jump_to_abode_monument)
 	if _province.has_signal("great_project_camera_jump"):
@@ -1616,7 +1725,7 @@ func _build_layout() -> void:
 	_beasts_win.connect("toast_requested", _toast_or_note)
 	_win.reader = _read_window
 	_win.is_locked = _has_blocking_event
-	_win.is_busy = _busy
+	_win.is_busy = _job_busy
 	_win.action_requested.connect(_on_window_action)
 	_win.setting_changed.connect(_on_window_setting_changed)
 	_win.unknown_requested.connect(_on_unknown_window)
@@ -1637,8 +1746,25 @@ func _build_layout() -> void:
 	_places.visibility_changed.connect(func(): _position_alert_row.call_deferred())
 	_places.place_selected.connect(_on_places_selected)
 	_places.travel_requested.connect(func(id: String): _open_comparison(TurnController.FOCUS_TRAVEL, id))
+	_places.teleport_requested.connect(
+		func(id: String):
+			_places.close_panel()
+			_on_window_action("places", "teleport", [id])
+	)
+	_places.blink_requested.connect(
+		func(id: String):
+			_places.close_panel()
+			_on_window_action("places", "blink", [id])
+	)
 	_places.details_requested.connect(func(id: String): _open_place_details(id, _places_button))
-	_places.action_requested.connect(func(kind: String): _on_bubble_pressed(kind, _here_id()))
+	_places.action_requested.connect(
+		func(kind: String):
+			if kind == "search":
+				_places.close_panel()
+				_on_window_action("places", "search", [])
+				return
+			_on_bubble_pressed(kind, _here_id())
+	)
 	_places.great_project_requested.connect(_on_great_project_emblem_clicked)
 	_places.closed.connect(func(): _refresh())
 
@@ -1671,6 +1797,8 @@ func _build_layout() -> void:
 	_perk_picker.perk_confirmed.connect(_on_perk_confirmed)
 	_perk_picker.menu_requested.connect(_open_modal_menu.bind(_perk_picker))
 	_way_glimpse_modal.way_chosen.connect(_on_way_glimpse_chosen)
+	if _way_glimpse_modal.has_signal("reroll_requested"):
+		_way_glimpse_modal.connect("reroll_requested", _on_way_glimpse_reroll_requested)
 	_way_glimpse_modal.menu_requested.connect(_open_modal_menu.bind(_way_glimpse_modal))
 	_comparison.confirmed.connect(_on_comparison_confirmed)
 	_comparison.cancelled.connect(_on_comparison_closed)
@@ -1759,6 +1887,20 @@ func _build_layout() -> void:
 	_full.visibility_changed.connect(_sync_music_context)
 	_full.visibility_changed.connect(_position_alert_row)
 	_full.visibility_changed.connect(_update_hint_banner_visibility)
+	if _full.has_signal("opened"):
+		_full.connect(
+			"opened",
+			func(_kind: String, _subject: String):
+				_audio.play_ui("window_open")
+				_sync_music_context()
+		)
+	if _full.has_signal("closed"):
+		_full.connect(
+			"closed",
+			func(_kind: String):
+				_audio.play_ui("window_close")
+				_sync_music_context()
+		)
 	add_child(_fight)
 	_fight.visibility_changed.connect(_sync_toast_deferral)
 	_fight.visibility_changed.connect(_sync_music_context)
@@ -1768,8 +1910,42 @@ func _build_layout() -> void:
 	add_child(_audio)
 	_fight.set_audio_manager(_audio)
 	_fight.fight_prep_changed.connect(_on_fight_prep_changed)
+	_fight.fight_prep_confirmed.connect(_on_fight_prep_confirmed)
 	_fight.closed.connect(
 		func():
+			if _pending_prep_choice_index < 0 and _pending_confirmed_prep_choice < 0 and not _fight_result_sfx_played:
+				_fight_result_sfx_played = true
+				if _audio != null and _active_fight_winner != "":
+					if _active_fight_winner == "A":
+						_audio.play_sfx("combat_win")
+					elif _active_fight_winner == "B":
+						_audio.play_sfx("combat_loss")
+				_active_fight_winner = ""
+			elif _pending_prep_choice_index >= 0 or _pending_confirmed_prep_choice >= 0:
+				_active_fight_winner = ""
+			if _pending_prep_choice_index >= 0 or _pending_confirmed_prep_choice >= 0:
+				_pending_prep_choice_index = -1
+				_pending_confirmed_prep_choice = -1
+				if session != null and (session.has_pending_event() or session.has_pending_mercy()):
+					_show_event()
+				_refresh()
+				return
+			if not _pending_post_fight_choice.is_empty():
+				var pending_ch: Dictionary = _pending_post_fight_choice.duplicate(true)
+				_pending_post_fight_choice.clear()
+				_finish_choice_after_fight(pending_ch)
+				return
+			if not _pending_post_fight_quest.is_empty():
+				var pending_q: Dictionary = _pending_post_fight_quest.duplicate(true)
+				_pending_post_fight_quest.clear()
+				_refresh()
+				if _needs_succession():
+					_open_full("succession")
+					return
+				_centre_summary(
+					_t("ui.map.outcome"), _append_season_achievement_echo(Array(pending_q.get("lines", [])))
+				)
+				return
 			if _return_to_tribulation:
 				_return_to_tribulation = false
 				if _full.visible and _tribulation_screen.visible:
@@ -1802,6 +1978,8 @@ func _build_layout() -> void:
 	_menu.load_requested.connect(_on_load_requested)
 	_menu.delete_requested.connect(_on_delete_requested)
 	_menu.new_game_requested.connect(_on_new_game_requested)
+	_menu.continue_latest_requested.connect(_on_title_continue_latest)
+	_menu.codex_requested.connect(_on_title_codex)
 	_menu.quit_requested.connect(_on_quit_requested)
 	_menu.wiki_requested.connect(_on_menu_wiki)
 	_menu.alert_kind_mute_changed.connect(_on_alert_kind_mute_changed)
@@ -1864,7 +2042,7 @@ func _process_dim() -> void:
 		or pp_open
 		or wg_open
 		or z7_open
-		or _job_kind in ["choose", "mercy", "commit_perk", "way_pick_glimpse"]
+		or _job_kind in ["choose", "mercy", "commit_perk", "way_pick_glimpse", "way_reroll_glimpse"]
 	)
 	if _dim.visible != was_dim:
 		_position_alert_row()
@@ -2295,6 +2473,8 @@ func _refresh_map(location_id: String) -> void:
 	_map.set_great_projects(_gp_map_overlay_cache)
 	if _gp_prev_by_place.is_empty():
 		_snapshot_gp_overlay_state(_gp_map_overlay_cache)
+	if _news_seen_world_key == "":
+		_refresh_news_unread_badge()
 	_map.set_season(_season_shot if _season_shot >= 0 else int(GameQuery.clock(session).season))
 	_sync_map_world_markers(places, tile)
 	_maybe_trigger_map_ripples(location_id, tile)
@@ -2843,12 +3023,15 @@ func _toggle_places(opener: Control) -> void:
 			if not here_actions.has("refining"):
 				here_actions.append("refining")
 		var fee: Dictionary = session.teleport_fee(str(p.id))
+		var blink_st: Dictionary = GameQuery.blink_status(session, str(p.id))
+		var p_stats: Dictionary = p.get("stats", {}) as Dictionary if p.get("stats") is Dictionary else {}
 		var row_d := {
 			"id": str(p.id),
 			"name": str(p.name),
 			"region": str(p.region_name),
 			"kind": str(p.get("kind", "")),
 			"danger": int(p.get("danger", 0)),
+			"development": int(p.get("development", p_stats.get("development", 0))),
 			"match": float(p.land_match),
 			"holder": str(p.holder_name),
 			"people": met_here if is_here else -1,
@@ -2856,7 +3039,8 @@ func _toggle_places(opener: Control) -> void:
 			"here": is_here,
 			"seasons": 0.0 if is_here else -1.0,
 			"seasons_known": is_here,
-			"fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1
+			"fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1,
+			"can_blink": bool(blink_st.get("can_blink", false)),
 		}
 		if gp_by_pid.has(str(p.id)):
 			row_d["great_project"] = gp_by_pid[str(p.id)]
@@ -2923,6 +3107,23 @@ func _on_panel_action_requested(action: String, args: Array) -> void:
 			var sid: String = str(args[0]) if not args.is_empty() else ""
 			if sid != "":
 				_open_window("sect", sid, "", _panel)
+		"teleport":
+			var tp_id: String = str(args[0]) if not args.is_empty() else ""
+			if tp_id != "":
+				_panel.close_panel()
+				_on_window_action("map", "teleport", [tp_id])
+		"blink":
+			var bl_id: String = str(args[0]) if not args.is_empty() else ""
+			if bl_id != "":
+				_panel.close_panel()
+				_on_window_action("map", "blink", [bl_id])
+		"search":
+			_panel.close_panel()
+			_on_window_action("map", "search", [])
+		"open_abode":
+			if args.size() >= 2:
+				_panel.close_panel()
+				_on_window_action("map", "open_abode", [int(args[0]), int(args[1])])
 
 
 func _on_panel_link_activated(kind: String, target_id: String) -> void:
@@ -2987,7 +3188,49 @@ func _on_map_context_requested(screen_pos: Vector2, info: Dictionary) -> void:
 	var density: float = float(tile_d.get("density", 0.0))
 
 	var items: Array = []
+	var here_id_ctx: String = _here_id()
+	var blocked_ctx: bool = _has_blocking_event() or _is_ended_playthrough()
 	if place_id != "" and place_name != "":
+		if place_id != here_id_ctx:
+			var r_seas: float = GameQuery.route_seasons(session, place_id)
+			var tr_tag: String = (
+				_t("ui.map.context.tag_travel_seasons", {"p0": "%.1f" % r_seas})
+				if r_seas >= 0.0
+				else _t("ui.map.travel_here")
+			)
+			items.append(
+				{
+					"id": "travel",
+					"label": _t("ui.map.context.travel_to", {"p0": place_name}),
+					"tag": tr_tag,
+					"disabled": blocked_ctx,
+					"payload": {"place_id": place_id, "place_name": place_name},
+				}
+			)
+			var tp_fee_d: Dictionary = session.teleport_fee(place_id)
+			if not tp_fee_d.is_empty() and int(tp_fee_d.get("fee", -1)) >= 0:
+				var fee_n: int = int(tp_fee_d.get("fee", 0))
+				var p_stones: int = int(GameQuery.player(session).get("linh_thach", 0))
+				items.append(
+					{
+						"id": "teleport",
+						"label": _t("ui.map.context.teleport_to", {"p0": place_name}),
+						"tag": _t("ui.text_panel.teleport_fee_pill", {"p0": HudReadouts.stones_text(float(fee_n))}),
+						"disabled": blocked_ctx or p_stones < fee_n,
+						"payload": {"place_id": place_id},
+					}
+				)
+			var bl_ctx: Dictionary = GameQuery.blink_status(session, place_id)
+			if bool(bl_ctx.get("can_blink", false)):
+				items.append(
+					{
+						"id": "blink",
+						"label": _t("ui.map.context.blink_to", {"p0": place_name}),
+						"tag": _t("ui.text_panel.blink_ready_pill"),
+						"disabled": blocked_ctx,
+						"payload": {"place_id": place_id},
+					}
+				)
 		items.append(
 			{
 				"id": "place",
@@ -3036,6 +3279,19 @@ func _on_map_context_requested(screen_pos: Vector2, info: Dictionary) -> void:
 			"payload": {"tile": [tile.x, tile.y], "province_id": prov_id},
 		}
 	)
+	if place_id == "":
+		var oa_prev: Dictionary = GameQuery.open_abode_preview(session, tile.x, tile.y)
+		if bool(oa_prev.get("ok", false)):
+			var oa_cost: int = int(oa_prev.get("cost", 0))
+			items.append(
+				{
+					"id": "open_abode",
+					"label": _t("ui.map.context.open_abode_here"),
+					"tag": "%s LT" % HudReadouts.stones_text(float(oa_cost)),
+					"disabled": blocked_ctx or not bool(oa_prev.get("affordable", false)),
+					"payload": {"tile": [tile.x, tile.y]},
+				}
+			)
 
 	var header_title: String = (
 		place_name if (place_id != "" and place_name != "") else (prov_name if prov_name != "" else biome_lbl)
@@ -3068,6 +3324,31 @@ func _on_map_context_option(action: String, payload: Dictionary) -> void:
 	if _busy() or session == null:
 		return
 	match action:
+		"travel":
+			var tr_pid: String = str(payload.get("place_id", ""))
+			var tr_nm: String = str(payload.get("place_name", tr_pid))
+			if tr_pid != "" and turn != null:
+				turn.choose_travel(tr_pid, tr_nm)
+				_refresh()
+				_toast_stack.push_toast(
+					{
+						"text": _t("ui.turn.travel_to", {"place": tr_nm}),
+						"kind": "action",
+						"icon": "sym_travel",
+					}
+				)
+		"teleport":
+			var tp_pid: String = str(payload.get("place_id", ""))
+			if tp_pid != "":
+				_on_window_action("map", "teleport", [tp_pid])
+		"blink":
+			var bl_pid: String = str(payload.get("place_id", ""))
+			if bl_pid != "":
+				_on_window_action("map", "blink", [bl_pid])
+		"open_abode":
+			var oa_arr: Array = Array(payload.get("tile", []))
+			if oa_arr.size() >= 2:
+				_on_window_action("map", "open_abode", [int(oa_arr[0]), int(oa_arr[1])])
 		"place":
 			var pid: String = str(payload.get("place_id", ""))
 			if pid != "":
@@ -3190,6 +3471,20 @@ func _open_tile_details(tile: Vector2i, opener: Control = null) -> void:
 			if kpid != "" and kpnm != "":
 				links.append({"label": kpnm, "kind": "place", "id": kpid})
 
+	var tile_secondary: Array = []
+	if not is_water:
+		var oa_tile: Dictionary = GameQuery.open_abode_preview(session, tile.x, tile.y)
+		if bool(oa_tile.get("ok", false)):
+			tile_secondary.append(
+				{
+					"label": _t(
+						"ui.map.open_abode_tile_btn",
+						{"p0": HudReadouts.stones_text(float(oa_tile.get("cost", 0)))}
+					),
+					"action": "open_abode",
+					"args": [tile.x, tile.y],
+				}
+			)
 	var payload: Dictionary = {
 		"name": "%s (%d, %d)" % [biome_lbl, tile.x, tile.y],
 		"kind": "water_tile" if is_water else "wilderness_tile",
@@ -3215,6 +3510,7 @@ func _open_tile_details(tile: Vector2i, opener: Control = null) -> void:
 		"player_elements": PackedStringArray(tile_d.get("player_elements", PackedStringArray())),
 		"colourblind": _map.is_colourblind(),
 		"links": links,
+		"secondary_actions": tile_secondary,
 	}
 
 	_sync_compact_windows(false)
@@ -3334,6 +3630,9 @@ func _open_place_details(place_id: String, opener: Control = null) -> void:
 		var fee_d: Dictionary = session.teleport_fee(place_id)
 		if not fee_d.is_empty() and int(fee_d.get("fee", -1)) >= 0:
 			payload["teleport_fee"] = int(fee_d.get("fee", -1))
+		var bl_p: Dictionary = GameQuery.blink_status(session, place_id)
+		if bool(bl_p.get("can_blink", false)):
+			payload["blink_ready"] = true
 
 	var ended: bool = _is_ended_playthrough()
 	var blocked: bool = _has_blocking_event()
@@ -3391,10 +3690,31 @@ func _open_place_details(place_id: String, opener: Control = null) -> void:
 				"action": "market",
 				"args": [place_id],
 			})
+		if GameQuery.has_clues_in_current_region(session):
+			secondary.append({
+				"label": _t("ui.places.search_wilds_btn"),
+				"action": "search",
+				"args": [],
+			})
 		payload["secondary_actions"] = secondary
 	else:
 		payload["primary_action"] = "travel"
 		payload["primary_label"] = _t("ui.map.travel_here")
+		var remote_sec: Array = []
+		if int(payload.get("teleport_fee", -1)) >= 0:
+			remote_sec.append({
+				"label": _t("ui.places.teleport_fee_btn", {"p0": HudReadouts.stones_text(float(payload["teleport_fee"]))}),
+				"action": "teleport",
+				"args": [place_id],
+			})
+		if bool(payload.get("blink_ready", false)):
+			remote_sec.append({
+				"label": _t("ui.places.blink_btn"),
+				"action": "blink",
+				"args": [place_id],
+			})
+		if not remote_sec.is_empty():
+			payload["secondary_actions"] = remote_sec
 
 	_sync_compact_windows(false)
 	if _panel != null and _panel.has_method("set_colourblind"):
@@ -3552,8 +3872,12 @@ func _kind_name(kind: String, count: int) -> String:
 	return _t(k) if k != "" else kind
 
 
+func _job_busy() -> bool:
+	return _job.is_running() or (turn != null and turn.resolving)
+
+
 func _busy() -> bool:
-	return session == null or _job.is_running() or (turn != null and turn.resolving)
+	return session == null or _job_busy()
 
 
 func _on_place_clicked(place_id: String) -> void:
@@ -3714,7 +4038,7 @@ func _open_practice_fight(person_id: String) -> void:
 	_tips.close_all()
 	_fight_person = person_id
 	_win.close_panel()
-	_fight.open_fight(f, _t("ui.map.practice_fight_a_preview_nothing_changes"))
+	_open_fight_screen(f, _t("ui.map.practice_fight_a_preview_nothing_changes"))
 	_update_hint_banner_visibility()
 
 
@@ -3742,6 +4066,8 @@ func _on_interact_done(result: Dictionary) -> void:
 		_win.refresh()
 	_win.show_reply(lines)
 	_refresh()
+	if _audio != null and bool(result.get("ok", false)):
+		_audio.on_action_result("interact", result)
 	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
@@ -3756,7 +4082,7 @@ func _on_interact_done(result: Dictionary) -> void:
 		_tips.close_all()
 		_fight_person = _talk_target
 		_win.close_panel()
-		_fight.open_fight(result.fight_view, _t("ui.map.spar_non_lethal_foreseen_fight"))
+		_open_fight_screen(result.fight_view, _t("ui.map.spar_non_lethal_foreseen_fight"))
 
 
 func _on_talk_done(result: Dictionary) -> void:
@@ -3938,6 +4264,7 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		),
 		turn.check_focus_reason
 	)
+	_attach_closed_door_duration_picker()
 	_update_hint_banner_visibility()
 	_refresh_turn_button()
 
@@ -3991,7 +4318,8 @@ func _try_end_turn() -> void:
 		_set_turn_note(_t("ui.map.decide_whether_to_spare_or_kill_your_defeate"))
 		return
 	var g: Dictionary = turn.gate()
-	if g.ok and Time.get_ticks_msec() - _last_turn_msec < int(float(_cfg.get("end_turn_cooldown", 0.5)) * 1000.0):
+	var cd_sec: float = minf(0.25, float(_cfg.get("end_turn_cooldown", 0.25)))
+	if g.ok and Time.get_ticks_msec() - _last_turn_msec < int(cd_sec * 1000.0):
 		g = {"ok": false, "reason": _t("ui.map.too_soon_after_the_last_turn")}
 	if not g.ok:
 		if session.has_pending_event():
@@ -4012,6 +4340,8 @@ func _try_end_turn() -> void:
 
 func _on_turn_done(result: Dictionary) -> void:
 	turn.resolving = false
+	_pending_prep_choice_index = -1
+	_pending_confirmed_prep_choice = -1
 	_last_turn_msec = Time.get_ticks_msec()
 	_advance_guidance_season_counters()
 	turn.after_turn(result, _here_id())
@@ -4022,7 +4352,9 @@ func _on_turn_done(result: Dictionary) -> void:
 		_set_province_mode(_active_map_mode)
 	if _win.visible:
 		_win.refresh()
+	_refresh_news_unread_badge()
 	_audio.on_action_result("end_season", result)
+	_maybe_trigger_breakthrough_stinger("end_season", result)
 	_sync_music_context()
 	consume_newly_earned_achievements(result)
 	if _needs_succession():
@@ -4035,7 +4367,28 @@ func _on_turn_done(result: Dictionary) -> void:
 			lines.append(gp_line)
 	if turn.fallback_note != "":
 		lines.append_array(["", turn.fallback_note])
-	_centre_summary(_t("ui.map.the_season_ends"), _append_season_achievement_echo(lines))
+	var quiet_mode: String = str(_settings.value("quiet_season_mode")) if _settings != null else "toast"
+	var has_blk: bool = (
+		session.has_pending_event()
+		or session.has_pending_mercy()
+		or str(session.pending_blocker().get("kind", "none")) != "none"
+	)
+	var is_quiet: bool = TurnController.is_quiet_season_result(
+		result, has_blk, not _season_gp_events.is_empty(), turn.fallback_note, _season_earned_achievements.size()
+	)
+	if quiet_mode == "toast" and is_quiet:
+		var headline: String = ""
+		for raw_l in lines:
+			var s_ln: String = str(raw_l).strip_edges()
+			if s_ln != "":
+				headline = s_ln
+				break
+		if headline == "":
+			headline = _t("ui.map.the_season_ends")
+		_toast_stack.push_toast({"text": headline, "kind": "season", "icon": "sym_time"})
+		_end_turn.grab_focus()
+	else:
+		_centre_summary(_t("ui.map.the_season_ends"), _append_season_achievement_echo(lines))
 	if bool(result.get("ok", false)) and not _is_ended_playthrough():
 		_maybe_periodic_autosave()
 
@@ -4180,10 +4533,59 @@ func _on_fight_prep_changed(action: String, params: Variant) -> void:
 func _on_option_chosen(index: int) -> void:
 	if _job.is_running():
 		return
+	var ci: Dictionary = GameQuery.inspect_event_combat_choice(session, index)
+	if bool(ci.get("is_combat", false)) and not bool(ci.get("skip_prep", false)) and _fight != null:
+		_centre.clear_external_bars()
+		_centre.hide_window()
+		_pending_prep_choice_index = index
+		var odds_d: Dictionary = (
+			_current_event_odds[index]
+			if (index >= 0 and index < _current_event_odds.size() and _current_event_odds[index] is Dictionary)
+			else {}
+		)
+		var prep_ctx: Dictionary = GameQuery.fight_prep_context(
+			session, index, str(ci.get("situation", "foreseen")), odds_d
+		)
+		_tips.close_all()
+		_fight.open_fight_prep(prep_ctx)
+		_screen_open_id += 1
+		_refresh_onboarding_hint()
+		return
+	_dispatch_event_choice(index)
+
+
+func _on_fight_prep_confirmed() -> void:
+	if _pending_prep_choice_index < 0:
+		return
+	var idx: int = _pending_prep_choice_index
+	_pending_prep_choice_index = -1
+	if _fight != null:
+		_fight.close_fight_prep()
+		_fight.visible = false
+	if _job.is_running():
+		_pending_confirmed_prep_choice = idx
+		return
+	_pending_confirmed_prep_choice = -1
+	_dispatch_event_choice(idx)
+
+
+func _dispatch_event_choice(index: int) -> void:
+	if _job.is_running():
+		return
 	_centre.clear_external_bars()
 	_centre.hide_window()
 	_job_kind = "choose"
 	_job.start(session.run.bind(session.choose.bind(index)))
+
+
+func _live_fight_subtitle(fv: Dictionary) -> String:
+	var sit: String = str(fv.get("situation", "foreseen")).strip_edges().to_lower()
+	match sit:
+		"ambush":
+			return _t("ui.fight.live_ambush")
+		"blind":
+			return _t("ui.fight.live_blind")
+	return _t("ui.fight.live_foreseen")
 
 
 func _on_choice_done(result: Dictionary) -> void:
@@ -4191,8 +4593,25 @@ func _on_choice_done(result: Dictionary) -> void:
 	_rebuild_places()
 	_refresh()
 	_audio.on_action_result("choose", result)
+	_maybe_trigger_breakthrough_stinger("choose", result)
 	_sync_music_context()
 	consume_newly_earned_achievements(result)
+	if (
+		result.has("fight_view")
+		and result.fight_view is Dictionary
+		and bool((result.fight_view as Dictionary).get("ok", false))
+		and _fight != null
+	):
+		_pending_post_fight_choice = result.duplicate(true)
+		_tips.close_all()
+		_win.close_panel()
+		_open_fight_screen(result.fight_view as Dictionary, _live_fight_subtitle(result.fight_view as Dictionary), true)
+		_update_hint_banner_visibility()
+		return
+	_finish_choice_after_fight(result)
+
+
+func _finish_choice_after_fight(result: Dictionary) -> void:
 	if _needs_succession():
 		_open_full("succession")
 		return
@@ -4281,7 +4700,7 @@ func _setup_windows() -> void:
 	)
 	_settings.set_options("locale", enabled_opts)
 	_settings.change_validator = func(k: String, _v: Variant) -> Dictionary:
-		return {"ok": false, "reason": _t("err.busy.season_resolving")} if (k == "locale" and _busy()) else {"ok": true}
+		return {"ok": false, "reason": _t("err.busy.season_resolving")} if (k == "locale" and _job_busy()) else {"ok": true}
 	_settings.change_rejected.connect(_on_setting_change_rejected)
 	_settings.changed.connect(_on_player_setting_changed)
 	var boot_locale: String = (
@@ -4314,6 +4733,7 @@ func _setup_windows() -> void:
 	)
 	if not _audio.music_track_started.is_connected(_on_music_track_started):
 		_audio.music_track_started.connect(_on_music_track_started)
+	_audio.bind_ui_tree(self)
 	_music_player.configure(_audio, _settings, loc)
 	for lc in [_full, _win, _hint_banner, _alert_row, _toast_stack, _music_player]:
 		lc.refresh_locale()
@@ -4364,6 +4784,7 @@ func _setup_windows() -> void:
 		}
 		_win_buttons["economy"] = econ_btn
 		_z2_box.add_child(econ_btn)
+	_attach_news_unread_badge()
 	# Group the 13 Z2 rail buttons into 3 brass-separated clusters (Self / World / Chronicles) on desktop.
 	var z2_clusters: Array = [
 		["character", "inventory", "dao_do", "abode"],
@@ -4402,7 +4823,10 @@ func _setup_windows() -> void:
 	_z2_outliner_btn.name = "CompactOutlinerToggleBtn"
 	_z2_outliner_btn.toggle_mode = true
 	_z2_outliner_btn.visible = false
-	var out_ic: Texture2D = UiSymbols.tex("sym_scroll")
+	var out_pin_path: String = "res://assets/ui/ornaments/tooltip_pin_brass.png"
+	var out_ic: Texture2D = (
+		load(out_pin_path) as Texture2D if ResourceLoader.exists(out_pin_path) else UiSymbols.tex("status_star")
+	)
 	if out_ic != null:
 		_z2_outliner_btn.icon = out_ic
 		_z2_outliner_btn.expand_icon = false
@@ -4475,7 +4899,8 @@ func _window_for_key(key: Key) -> String:
 
 ## Opens window [param kind] (scrolled to [param section]) in the host; [param opener] gets focus back on close.
 func _open_window(kind: String, subject: String = "", section: String = "", opener: Control = null) -> void:
-	if _busy() or (_full.visible and opener is ResourceBox):
+	var sessionless_ok: bool = session == null and kind in ["codex", "wiki"]
+	if (_job_busy() if sessionless_ok else _busy()) or (_full.visible and opener is ResourceBox):
 		return
 	_close_context_menu()
 	for qk in [
@@ -4558,8 +4983,16 @@ func _toggle_window(kind: String, opener: Control) -> void:
 
 
 func _read_window(kind: String, subject: String) -> Dictionary:
-	if _busy():
+	if _job_busy():
 		return {}
+	if _in_locale_refresh and kind != "wiki" and kind != "tribulation":
+		return {}
+	if session == null:
+		if kind == "codex" and gd != null:
+			var preview_s := GameSession.new(gd, null, null, _codex_store, _achievement_store)
+			return GameQuery.codex_view(preview_s)
+		if kind != "wiki":
+			return {}
 	return _WindowRouter.read_window(
 		kind,
 		subject,
@@ -4633,6 +5066,7 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		_tree_queue = Array(args[0]).duplicate()
 		_tree_mastery_queue = Dictionary(args[1]).duplicate() if (args.size() > 1 and args[1] is Dictionary) else {}
 		_tree_lines = []
+		_tree_step_kinds.clear()
 		_next_tree_step()
 		return
 	if action == "appraise_barter":
@@ -4682,6 +5116,11 @@ func _on_window_action_done(result: Dictionary) -> void:
 	var done_action: String = _win_action
 	if done_action == "tree_step":
 		_tree_lines.append_array(Array(result.get("lines", [])))
+		if ok_r and session != null and not _win_args.is_empty():
+			var nid_v: int = int(_win_args[0])
+			var nd_v: Dictionary = GameQuery.dao_do_node(session, nid_v)
+			if not nd_v.is_empty():
+				_tree_step_kinds.append(str(nd_v.get("kind", "")))
 		if ok_r and not _tree_queue.is_empty():
 			_next_tree_step()
 			return
@@ -4694,10 +5133,21 @@ func _on_window_action_done(result: Dictionary) -> void:
 		if not ok_r:
 			_tree_queue.clear()
 			_tree_mastery_queue.clear()
-		result = {"ok": ok_r, "lines": _tree_lines.slice(-3) if _tree_lines.size() > 3 else _tree_lines}
-		done_action = ""
+		var batch_kinds: Array[String] = _tree_step_kinds.duplicate()
+		_tree_step_kinds.clear()
+		result = {
+			"ok": ok_r,
+			"lines": _tree_lines.slice(-3) if _tree_lines.size() > 3 else _tree_lines,
+			"node_kinds": batch_kinds,
+		}
+	elif done_action == "tree_mastery_apply" and not _tree_step_kinds.is_empty():
+		var merged_kinds: Array[String] = _tree_step_kinds.duplicate()
+		_tree_step_kinds.clear()
+		if ok_r:
+			result = result.duplicate()
+			result["node_kinds"] = merged_kinds
 	_win_action = ""
-	_audio.on_action_result(done_action, result)
+	var played_action_cues: Array[String] = _audio.on_action_result(done_action, result)
 	if done_action == "pledge_great_project" and ok_r:
 		_play_gp_sfx("sfx_gp_pledge")
 	if not ok_r:
@@ -4709,6 +5159,24 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_close_full()
 		if _sealing_stop_btn.visible and not _sealing_stop_btn.disabled:
 			_sealing_stop_btn.grab_focus()
+	if done_action in ["multi_begin", "multi_step", "multi_continue"]:
+		var sj_post: Variant = result.get("sealing_job", null)
+		if (
+			ok_r
+			and sj_post is Dictionary
+			and not bool(result.get("done", false))
+			and not bool(result.get("paused", false))
+			and not _multi_stop_latched
+			and not _needs_succession()
+			and not session.has_pending_event()
+			and not session.has_pending_mercy()
+			and str(session.pending_blocker().get("kind", "none")) == "none"
+		):
+			_sealing_auto_countdown = _multi_auto_delay()
+		else:
+			_sealing_auto_countdown = -1.0
+	elif done_action in ["cancel_sealing_job", "multi_end"]:
+		_sealing_auto_countdown = -1.0
 	if _beasts_win != null and is_instance_valid(_beasts_win):
 		_beasts_win.call("set_busy", false)
 	if _mat_picker != null and is_instance_valid(_mat_picker):
@@ -4754,12 +5222,34 @@ func _on_window_action_done(result: Dictionary) -> void:
 	):
 		_auction_screen.on_step_result(done_action, result)
 		_full.sync_title()
+		if ok_r and bool(result.get("lot_settled", false)) and not played_action_cues.has("auction_won") and session != null and not _busy():
+			var st_d: Dictionary = Dictionary(result.get("settlement", {}))
+			var pid_s: String = str(GameQuery.player(session).get("id", ""))
+			if (
+				pid_s != ""
+				and str(st_d.get("status", "")).strip_edges().to_lower() == "sold"
+				and str(st_d.get("winner_id", "")) == pid_s
+			):
+				_audio.play_sfx("auction_won")
 	if done_action in ["succeed_heir", "succeed_rebirth"] and ok_r:
 		_season_earned_achievements.clear()
 	consume_newly_earned_achievements(result)
 	var lines: Array = Array(result.get("lines", [])).duplicate()
 	_win.show_reply(lines)
 	_full.show_reply(lines)
+	var closed_map_action: bool = (
+		done_action in ["teleport", "blink", "search", "open_abode"]
+		and not _win.visible
+		and not _full.visible
+	)
+	if closed_map_action and not ok_r:
+		var fail_msg: String = str(lines[0]) if not lines.is_empty() else _t("ui.map.action_refused")
+		_set_turn_note(fail_msg)
+		_toast_stack.push_toast({"text": fail_msg, "kind": "warning"})
+	elif closed_map_action and ok_r and not lines.is_empty():
+		if done_action != "search" or lines.size() == 1:
+			_toast_stack.push_toast({"text": str(lines[0]), "kind": "action"})
+			_audio.play_ui("toast_notify")
 	if not ok_r and _beasts_win != null and _win.visible and _win.current() == _beasts_win:
 		_beasts_win.call("show_refusal", str(lines[0]) if not lines.is_empty() else _t("ui.map.action_refused"))
 	var events: Array = Array(result.get("events", []))
@@ -4802,6 +5292,50 @@ func _on_window_action_done(result: Dictionary) -> void:
 	if events.any(func(e): return e is Dictionary and str(e.get("kind", "")) == "tribulation"):
 		_open_full("tribulation", "result")
 		return
+	if (
+		done_action == "quest_start_stage"
+		and ok_r
+		and result.has("fight_view")
+		and result.fight_view is Dictionary
+		and bool((result.fight_view as Dictionary).get("ok", false))
+		and _fight != null
+	):
+		_pending_post_fight_quest = result.duplicate(true)
+		_tips.close_all()
+		_win.close_panel()
+		_open_fight_screen(result.fight_view as Dictionary, _live_fight_subtitle(result.fight_view as Dictionary), true)
+		_update_hint_banner_visibility()
+		return
+	if (
+		_pending_confirmed_prep_choice >= 0
+		and done_action
+		in [
+			"set_fight_prep_talisman",
+			"set_phu_bao_safety_latch",
+			"set_fight_prep_choice",
+			"apply_advisor_prep_preset",
+			"set_combat_belt_pill"
+		]
+	):
+		var q_prep_idx: int = _pending_confirmed_prep_choice
+		_pending_confirmed_prep_choice = -1
+		if session != null and session.has_pending_event() and not _job.is_running():
+			_dispatch_event_choice(q_prep_idx)
+			return
+	if (
+		_fight != null
+		and _fight.is_fight_prep_open()
+		and _pending_prep_choice_index >= 0
+		and done_action
+		in [
+			"set_fight_prep_talisman",
+			"set_phu_bao_safety_latch",
+			"set_fight_prep_choice",
+			"apply_advisor_prep_preset",
+			"set_combat_belt_pill"
+		]
+	):
+		_request_event_preview_recompute(_pending_prep_choice_index)
 	if done_action in ["succeed_heir", "succeed_rebirth"] and ok_r:
 		_seen_player = ""
 		_clear_frontend_life_flags()
@@ -4822,12 +5356,19 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_open_full("succession")
 		return
 	if (done_action == "breakthrough" and ok_r) or ended:
+		if done_action == "breakthrough" and ok_r and not ended:
+			_audio.trigger_breakthrough_stinger()
 		_centre_summary(
 			_t("ui.map.this_life_has_ended") if ended else _t("alert.breakthrough.title"),
 			_append_season_achievement_echo(lines)
 		)
 	elif session.has_pending_event() or session.has_pending_mercy():
+		_maybe_trigger_breakthrough_stinger(done_action, result)
 		_show_event()
+	elif closed_map_action and ok_r and done_action == "search" and lines.size() > 1:
+		_centre_summary(_t("ui.places.search_wilds_btn"), lines)
+	else:
+		_maybe_trigger_breakthrough_stinger(done_action, result)
 	_sync_music_context()
 
 
@@ -4894,7 +5435,9 @@ func _on_window_shown(kind: String, subject: String) -> void:
 	else:
 		_map.set_selected_province(0)
 	if kind == "news":
+		_on_news_window_opened()
 		_attach_news_gp_links.call_deferred()
+	_sync_music_context()
 	_position_alert_row.call_deferred()
 
 
@@ -4903,8 +5446,11 @@ func _on_window_closed() -> void:
 	_invalidate_barter_appraisal(false)
 	_map.set_selected_province(0)
 	_sync_map_blocked_rects()
+	_sync_music_context()
 	_position_alert_row()
 	_update_hint_banner_visibility()
+	if session == null and not _job_busy() and not _menu.visible:
+		_open_title_screen()
 
 
 ## Builds a carved Rosewood-and-Brass framed icon button for the top bar ("wiki" scroll/book or "menu" bars).
@@ -5037,17 +5583,27 @@ func _layout_bottom_toolbar() -> void:
 		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
 		stack_top = _mode_legend.offset_top
 	if _hint_banner != null and _hint_banner.visible:
-		var max_hw: float = maxf(280.0, minf(760.0, max_x - min_x))
+		var in_overlay_footer: bool = (
+			(_full != null and _full.visible)
+			or (_fight != null and _fight.visible and _fight.is_fight_prep_open())
+		)
+		var avail_hw: float = (vw - 32.0) if in_overlay_footer else (max_x - min_x)
+		var max_hw: float = maxf(280.0, minf(760.0, avail_hw))
 		_hint_banner.custom_minimum_size.x = minf(max_hw, 640.0)
 		var h_sz: Vector2 = _hint_banner.get_combined_minimum_size()
 		var hw: float = clampf(maxf(h_sz.x, minf(max_hw, 640.0)), 280.0, max_hw)
 		var hh: float = maxf(38.0, h_sz.y)
-		var hx: float = clamp_x.call(hw)
+		var hx: float = (
+			clampf((vw - hw) * 0.5, 16.0, maxf(16.0, vw - hw - 16.0))
+			if in_overlay_footer
+			else float(clamp_x.call(hw))
+		)
 		_hint_banner.offset_left = hx
 		_hint_banner.offset_right = hx + hw
-		_hint_banner.offset_bottom = stack_top - 6.0
+		_hint_banner.offset_bottom = -10.0 if in_overlay_footer else (stack_top - 6.0)
 		_hint_banner.offset_top = _hint_banner.offset_bottom - hh
-		stack_top = _hint_banner.offset_top
+		if not in_overlay_footer:
+			stack_top = _hint_banner.offset_top
 	if _gp_banner != null and _gp_banner.visible:
 		var max_bw: float = maxf(320.0, minf(760.0, max_x - min_x))
 		var target_bw: float = clampf(minf(max_bw, 660.0), 320.0, max_bw)
@@ -5487,7 +6043,7 @@ func _on_setting_change_rejected(key: String, _val: Variant, reason: String) -> 
 func _on_player_setting_changed(key: String, val: Variant) -> void:
 	if key == "locale":
 		var target_locale: String = str(val)
-		if _busy():
+		if _job_busy():
 			_on_setting_change_rejected("locale", target_locale, _t("err.busy.season_resolving"))
 			return
 		if target_locale != _loc().active_locale():
@@ -5616,6 +6172,11 @@ func _sync_hud_chrome_locale() -> void:
 			_refresh_turn_button()
 
 
+func _refresh_locale_if_hidden(lc: Control) -> void:
+	if lc != null and is_instance_valid(lc) and not lc.visible and lc.has_method(&"refresh_locale"):
+		lc.call(&"refresh_locale")
+
+
 ## Live locale switch handler (design/gdd/localization.md Rule 8, AC-L10N-12, < 50 ms):
 ## refreshes all mounted HUD, windows, tooltips, open blocking cards, caches, and LlmService
 ## with 0 WorldDB writes, 0 session.rng draws, and 0 onboarding hint_shown increments.
@@ -5631,24 +6192,38 @@ func _on_locale_changed(new_locale: String) -> void:
 	if live_s:
 		var snap: Dictionary = StateSnapshot.take(session)
 		_refresh_boxes(snap)
-		_sync_full_header_resources(snap, GameQuery.clock(session))
-		_refresh_guidance_hud(snap)
+		if _full != null and _full.visible:
+			_sync_full_header_resources(snap, GameQuery.clock(session))
+		if not _gp_session_alerts.is_empty():
+			_refresh_guidance_hud(snap, true)
+		else:
+			_alert_row.refresh_locale()
+			_refresh_onboarding_hint(true)
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
-		_refresh_onboarding_hint(true)
 	else:
 		_alert_row.refresh_locale()
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
 	_map.refresh_locale()
-	if live_s:
-		_outliner.set_open(_outliner.is_open())
+	if live_s and _outliner.is_open() and _pins != null and not _pins.pins(_world_key()).is_empty():
 		_refresh_outliner()
 	else:
 		_outliner.refresh_locale()
 	_refresh_gp_banner_locale()
-	for lc in [_win, _places, _panel, _comparison, _full, _fight, _centre, _tips, _music_player]:
-		lc.refresh_locale()
+	if _win.visible:
+		_in_locale_refresh = true
+		_win.refresh_locale()
+		_in_locale_refresh = false
+	else:
+		_refresh_locale_if_hidden.call_deferred(_win)
+	for lc in [_places, _panel, _comparison, _full, _fight, _centre, _music_player]:
+		if lc.visible:
+			lc.refresh_locale()
+		else:
+			_refresh_locale_if_hidden.call_deferred(lc)
+	if _tips.is_open():
+		_tips.refresh_locale()
 	_position_music_player.call_deferred()
 	# CentreWindow.refresh_locale rebuilds the choice cards, which drops the guidance badges and the
 	# talisman / prep bars attached by this screen: re-apply them for an open (non-mercy) event.
@@ -5671,11 +6246,14 @@ func _on_locale_changed(new_locale: String) -> void:
 	if _mat_picker != null and _mat_picker.visible and _mat_picker.has_method("refresh_locale"):
 		_mat_picker.call("refresh_locale")
 	if _menu != null:
-		if _menu.visible and not _menu.saves.is_empty():
-			_menu.saves = localize_save_rows(_menu.saves, _loc())
-		if live_s:
-			_sync_menu_session_header()
-		_menu.refresh_locale()
+		if _menu.visible:
+			if not _menu.saves.is_empty():
+				_menu.saves = localize_save_rows(_menu.saves, _loc())
+			if live_s:
+				_sync_menu_session_header()
+			_menu.refresh_locale()
+		else:
+			_refresh_locale_if_hidden.call_deferred(_menu)
 	if new_locale != _last_announced_locale:
 		_last_announced_locale = new_locale
 		_announce_polite(
@@ -5704,6 +6282,7 @@ func _apply_settings() -> void:
 	if _arg_value("--ui-scale", "") == "":
 		_ui_scale_pct = int(float(_settings.value("ui_scale")))
 		_apply_scale()
+	_apply_display_settings()
 	var tips: Dictionary = _cfg.get("tooltips", {}).duplicate(true)
 	for tk in ["tooltip_delay", "tooltip_lock_delay", "tooltip_close_grace"]:
 		tips[tk] = float(_settings.value(tk))
@@ -5747,17 +6326,126 @@ func _on_window_setting_changed(key: String, val: Variant) -> void:
 		_settings.set_value(key, val)
 
 
-## Propagates reduced-motion and colourblind mode to MapView, Goods mode/legend, and FightScreen.
+## Resolves a persisted `window_mode` setting (`"fullscreen"`, `"borderless"`, `"windowed"`) to a
+## `DisplayServer.WindowMode` (or `-1` when window mode changes must be skipped in headless/test runs).
+static func resolve_window_mode(setting_val: String, cli_args: PackedStringArray, skip_display: bool) -> int:
+	if skip_display:
+		return -1
+	if cli_args.has("--windowed"):
+		return DisplayServer.WINDOW_MODE_WINDOWED
+	match setting_val.strip_edges().to_lower():
+		"windowed":
+			return DisplayServer.WINDOW_MODE_WINDOWED
+		"borderless":
+			return DisplayServer.WINDOW_MODE_MAXIMIZED
+		_:
+			return DisplayServer.WINDOW_MODE_FULLSCREEN
+
+
+## Applies persisted `window_mode` and `vsync` settings (strictly skipped in headless / test runs; `MP-20`).
+func _apply_display_settings() -> void:
+	if _settings == null:
+		return
+	var skip_display: bool = (
+		DisplayServer.get_name() == "headless"
+		or OS.has_feature("headless")
+		or _is_test_run()
+		or _arg_value("--shots", "") != ""
+	)
+	var all_args: PackedStringArray = OS.get_cmdline_args()
+	all_args.append_array(_args)
+	var mode_str: String = str(_settings.value("window_mode"))
+	var target_mode: int = resolve_window_mode(mode_str, all_args, skip_display)
+	if target_mode >= 0:
+		var is_borderless: bool = mode_str.strip_edges().to_lower() == "borderless" and not all_args.has("--windowed")
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, is_borderless)
+		if DisplayServer.window_get_mode() != target_mode:
+			DisplayServer.window_set_mode(target_mode)
+	if not skip_display:
+		var vsync_v: Variant = _settings.value("vsync")
+		var vsync_on: bool = vsync_v is bool and (vsync_v as bool)
+		DisplayServer.window_set_vsync_mode(
+			DisplayServer.VSYNC_ENABLED if vsync_on else DisplayServer.VSYNC_DISABLED
+		)
+
+
+## Propagates reduced-motion and colourblind mode to UiSymbols, MapView, FightScreen, TooltipLayer, and all windows (`MP-20`).
 func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
+	UiSymbols.set_colourblind(colourblind)
 	_map.set_accessibility(reduced_motion, colourblind)
+	if _tips != null and is_instance_valid(_tips):
+		_tips.colourblind = colourblind
+		if "reduced_motion" in _tips:
+			_tips.set("reduced_motion", reduced_motion)
 	if _fight != null and _fight.has_method("set_colourblind"):
 		_fight.call("set_colourblind", colourblind)
 	if _fight != null and _fight.has_method("set_reduced_motion"):
 		_fight.call("set_reduced_motion", reduced_motion)
+	if _abode_screen != null and is_instance_valid(_abode_screen):
+		if _abode_screen.has_method("set_reduced_motion"):
+			_abode_screen.call("set_reduced_motion", reduced_motion)
+		else:
+			_abode_screen.set("reduced_motion", reduced_motion)
+		if "colourblind" in _abode_screen:
+			_abode_screen.set("colourblind", colourblind)
+	if _tribulation_screen != null and is_instance_valid(_tribulation_screen):
+		if _tribulation_screen.has_method("set_reduced_motion"):
+			_tribulation_screen.call("set_reduced_motion", reduced_motion)
+		else:
+			_tribulation_screen.set("reduced_motion", reduced_motion)
+		if "colourblind" in _tribulation_screen:
+			_tribulation_screen.set("colourblind", colourblind)
+	if _refining_screen != null and is_instance_valid(_refining_screen):
+		if _refining_screen.has_method("set_accessibility"):
+			_refining_screen.call("set_accessibility", reduced_motion, colourblind)
+		else:
+			_refining_screen.set("reduced_motion", reduced_motion)
+			_refining_screen.set("colourblind", colourblind)
+	if _talisman_screen != null and is_instance_valid(_talisman_screen):
+		if _talisman_screen.has_method("set_accessibility"):
+			_talisman_screen.call("set_accessibility", reduced_motion, colourblind)
+		else:
+			_talisman_screen.set("reduced_motion", reduced_motion)
+			_talisman_screen.set("colourblind", colourblind)
+	var char_win: GameWindow = _win.window("character") if _win != null else null
+	if char_win != null and is_instance_valid(char_win):
+		if char_win.has_method("set_reduced_motion"):
+			char_win.call("set_reduced_motion", reduced_motion)
+		else:
+			char_win.set("reduced_motion", reduced_motion)
+		if "colourblind" in char_win:
+			char_win.set("colourblind", colourblind)
 	for aw in [_beasts_win, _market_win, _barter_win, _auction_screen, _mat_picker]:
 		if aw != null and is_instance_valid(aw):
 			aw.set("reduced_motion", reduced_motion)
 			aw.set("colourblind", colourblind)
+	for rm_node in [
+		_win,
+		_full,
+		_centre,
+		_menu,
+		_succession_screen,
+		_perk_picker,
+		_way_glimpse_modal,
+		_win.window("sect") if _win != null else null,
+		_win.window("relationships") if _win != null else null,
+	]:
+		if rm_node != null and is_instance_valid(rm_node):
+			rm_node.set("reduced_motion", reduced_motion)
+			if rm_node.has_method("set_colourblind"):
+				rm_node.call("set_colourblind", colourblind)
+			elif "colourblind" in rm_node:
+				rm_node.set("colourblind", colourblind)
+	if _win != null:
+		for wk in ["inventory", "provinces", "quests", "news", "economy", "codex", "rankings", "wiki"]:
+			var zw: GameWindow = _win.window(wk)
+			if zw != null and is_instance_valid(zw):
+				if "reduced_motion" in zw:
+					zw.set("reduced_motion", reduced_motion)
+				if zw.has_method("set_colourblind"):
+					zw.call("set_colourblind", colourblind)
+				elif "colourblind" in zw:
+					zw.set("colourblind", colourblind)
 	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
 		_dao_do_screen.set_accessibility(reduced_motion, colourblind)
 	if _panel != null and is_instance_valid(_panel) and _panel.has_method("set_colourblind"):
@@ -5773,6 +6461,11 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 		_hint_banner.colourblind = colourblind
 	if _active_map_mode == "goods" and session != null:
 		_set_province_mode("goods")
+	if session != null and not _busy():
+		if _win != null and _win.visible:
+			_win.refresh()
+		if _full != null and _full.visible:
+			_full.refresh()
 	_map.queue_redraw()
 
 
@@ -5803,6 +6496,8 @@ func _on_menu_visibility() -> void:
 	_update_hint_banner_visibility()
 	_audio.play_ui("window_open" if _menu.visible else "window_close")
 	_sync_music_context()
+	if not _menu.visible and session == null and not _job_busy():
+		_reopen_title_if_sessionless.call_deferred()
 
 
 func _on_menu_wiki() -> void:
@@ -5842,11 +6537,18 @@ static func delete_save_slot(saves_dir: String, slot: String) -> int:
 
 
 func _on_delete_requested(slot: String) -> void:
-	if _busy():
+	if _job_busy():
 		_menu.show_status(_t("err.busy.season_resolving"))
 		return
 	var err: int = delete_save_slot(_saves_dir(), slot)
-	_menu.saves = _save_rows()
+	var rows: Array = _save_rows()
+	_menu.saves = rows
+	var latest: Dictionary = {}
+	for raw_r in rows:
+		if raw_r is Dictionary and bool((raw_r as Dictionary).get("ok", true)):
+			latest = raw_r as Dictionary
+			break
+	_menu.set_title_latest_save(not latest.is_empty(), latest)
 	_menu.set_busy(
 		false,
 		(
@@ -5895,10 +6597,27 @@ func _clear_frontend_life_flags() -> void:
 	_multi_active = false
 	_multi_paused = false
 	_multi_stop_latched = false
+	_multi_auto_countdown = -1.0
+	_sealing_auto_countdown = -1.0
+	_pending_prep_choice_index = -1
+	_pending_confirmed_prep_choice = -1
+	_pending_post_fight_choice.clear()
+	_pending_post_fight_quest.clear()
 	_event_preview_override = {}
 	_gp_session_alerts.clear()
+	_active_fight_winner = ""
+	_fight_result_sfx_played = false
+	_last_music_sect_key = ""
+	_last_music_sect_at_war = false
+	_last_music_in_calamity = false
+	if _alert_row != null:
+		_alert_row.reset_seen_alerts()
 	_gp_prev_by_place.clear()
 	_gp_seen_event_ids.clear()
+	_news_seen_ids.clear()
+	_news_seen_world_key = ""
+	_news_unread_count = 0
+	_sync_news_unread_badge_visual()
 	_season_gp_events.clear()
 	_gp_banner_queue.clear()
 	_gp_banner_active = {}
@@ -6084,28 +6803,141 @@ func consume_newly_earned_achievements(payload: Dictionary) -> Array[Dictionary]
 	return added
 
 
+func _open_fight_screen(fight_dto: Dictionary, situation: String, auto_play: Variant = null) -> void:
+	_active_fight_winner = str(fight_dto.get("winner", "")).strip_edges().to_upper()
+	_fight_result_sfx_played = false
+	_fight.open_fight(fight_dto, situation, auto_play)
+	if _audio != null:
+		_audio.play_sfx("combat_start")
+	_sync_music_context()
+
+
+func _on_alert_row_warning_appeared(_alert_ids: Array[String]) -> void:
+	if _audio != null and _alert_row != null and _alert_row.has_alerts():
+		_audio.play_ui("alert_warn")
+
+
+func _maybe_trigger_breakthrough_stinger(done_action: String, result: Dictionary) -> void:
+	if _audio == null:
+		return
+	var ok_r: bool = bool(result.get("ok", false))
+	var events: Array = Array(result.get("events", []))
+	if events.any(func(e): return e is Dictionary and str((e as Dictionary).get("kind", "")) == "life_ended"):
+		return
+	if done_action == "breakthrough" and ok_r:
+		_audio.trigger_breakthrough_stinger()
+		return
+	for raw_e in events:
+		if not (raw_e is Dictionary):
+			continue
+		var ev: Dictionary = raw_e as Dictionary
+		if str(ev.get("kind", "")).strip_edges().to_lower() == "breakthrough":
+			var passed: bool = bool(ev.get("success", ev.get("ok", ev.get("passed", true))))
+			if passed:
+				_audio.trigger_breakthrough_stinger()
+				return
+
+
 func _sync_music_context() -> void:
 	if _audio == null:
 		return
-	var in_fight: bool = _fight != null and _fight.visible
-	var in_trib: bool = _full != null and _full.visible and _tribulation_screen != null and _tribulation_screen.visible
-	var at_war: bool = in_fight
-	var sect_key: String = ""
-	if session != null and not _busy() and not GameQuery.player(session).is_empty():
+	var in_fight: bool = _fight != null and _fight.visible and not _fight.is_fight_prep_open()
+	var fight_is_trib: bool = (
+		in_fight
+		and (
+			(_fight.has_method("is_tribulation_fight") and bool(_fight.call("is_tribulation_fight")))
+			or (_fight.has_method("_is_tribulation_fight") and bool(_fight.call("_is_tribulation_fight")))
+		)
+	)
+	var in_trib: bool = (
+		(_full != null and _full.visible and _tribulation_screen != null and _tribulation_screen.visible)
+		or fight_is_trib
+	)
+	var has_session_now: bool = session != null and not _busy() and not GameQuery.player(session).is_empty()
+	var on_title_screen: bool = (
+		session == null
+		or (
+			_menu != null
+			and _menu.visible
+			and _menu.has_method("is_title_screen")
+			and bool(_menu.call("is_title_screen"))
+		)
+	)
+	var sect_key: String = _last_music_sect_key
+	var sect_at_war: bool = _last_music_sect_at_war
+	var in_calamity: bool = _last_music_in_calamity
+	if has_session_now:
+		sect_key = ""
+		sect_at_war = false
 		var sv: Dictionary = GameQuery.sect(session)
 		if not sv.is_empty():
 			if sv.get("sect", null) is Dictionary:
-				sect_key = str((sv["sect"] as Dictionary).get("id", ""))
+				sect_key = str((sv["sect"] as Dictionary).get("key", ""))
 			if bool(sv.get("at_war", false)):
-				at_war = true
+				sect_at_war = true
+		in_calamity = GameQuery.in_calamity(session)
+		_last_music_sect_key = sect_key
+		_last_music_sect_at_war = sect_at_war
+		_last_music_in_calamity = in_calamity
+	var at_war: bool = in_fight or sect_at_war
+	_audio.set_ambience_duck_db(-6.0 if in_fight else 0.0)
+	var in_abode: bool = (
+		_full != null
+		and _full.visible
+		and _abode_screen != null
+		and (_full.current() == _abode_screen or _abode_screen.visible)
+	)
+	var in_auction: bool = (
+		_full != null
+		and _full.visible
+		and _auction_screen != null
+		and (_full.current() == _auction_screen or _auction_screen.visible)
+	)
+	var in_market: bool = (
+		_win != null
+		and _win.visible
+		and (
+			_win.current_kind() == "market"
+			or (_market_win != null and _win.current() == _market_win)
+		)
+	)
+	var amb_ctx: Dictionary = {
+		"in_tribulation": in_trib,
+		"in_abode": in_abode,
+		"in_market_auction": in_auction or in_market,
+	}
+	if has_session_now:
+		amb_ctx["season"] = _season_shot if _season_shot >= 0 else int(GameQuery.clock(session).get("season", -1))
+		var here_d: Dictionary = GameQuery.here(session)
+		if not here_d.is_empty():
+			amb_ctx["region_name"] = str(here_d.get("region_name", ""))
+			amb_ctx["place_name"] = str(here_d.get("name", ""))
+			var tile_raw: Variant = here_d.get("tile", [])
+			if tile_raw is Array and (tile_raw as Array).size() >= 2:
+				var tile_arr: Array = tile_raw as Array
+				var land_d: Dictionary = GameQuery.tile_land_details(
+					session, int(tile_arr[0]), int(tile_arr[1]), _continent_grid
+				)
+				if not land_d.is_empty():
+					if land_d.has("temp_c"):
+						amb_ctx["temp_c"] = float(land_d.get("temp_c", 15.0))
+					var art_c: Dictionary = (
+						land_d.get("art_context", {}) as Dictionary
+						if (land_d.get("art_context", null) is Dictionary)
+						else {}
+					)
+					amb_ctx["climate_band"] = str(art_c.get("climate_band", land_d.get("climate_band", "")))
+					amb_ctx["biome"] = str(art_c.get("biome", land_d.get("biome", "")))
+	_audio.set_ambience(AudioCueRouter.resolve_ambience_pool(amb_ctx))
 	_audio.update_music_context(
 		{
-			"in_menu": _menu != null and _menu.visible and not in_fight and not in_trib,
+			"in_menu": on_title_screen and not in_fight and not in_trib,
 			"special_event":
 			_full != null and _full.visible and _succession_screen != null and _succession_screen.visible,
 			"in_tribulation": in_trib,
-			"in_calamity": false,
+			"in_calamity": in_calamity and not in_fight,
 			"at_war": at_war,
+			"in_fight": in_fight,
 			"sect_key": sect_key
 		}
 	)
@@ -6146,7 +6978,7 @@ func _sync_toast_deferral() -> void:
 
 
 func _on_load_requested(slot: String) -> void:
-	if _busy():
+	if _job_busy():
 		_menu.show_status(_t("err.busy.season_resolving"))
 		return
 	_menu.set_busy(true, _t("ui.map.loading"))
@@ -6198,6 +7030,14 @@ func _swap_session(out: Dictionary, restore_frontend: bool) -> void:
 	_perk_picker.close_picker()
 	_way_glimpse_modal.close_modal()
 	_toast_stack.clear_all()
+	if _continent_grid == null and gd != null:
+		var g_now := ContinentGrid.from_continent(gd)
+		if g_now.errors.is_empty():
+			_continent_grid = g_now
+			_update_map_safe_margins()
+			_map.setup(g_now, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
+	_z1.visible = true
+	_sync_succession_chrome(false)
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -6238,7 +7078,7 @@ func _on_load_done(out: Dictionary) -> void:
 
 
 func _on_new_game_requested(spec: Dictionary) -> void:
-	if _busy():
+	if _job_busy():
 		_menu.show_status(_t("ui.map.not_while_a_job_is_running"))
 		return
 	var seed_v: int = int(spec.get("seed", int(Time.get_unix_time_from_system()) % 1000000007))
@@ -6346,6 +7186,9 @@ func _on_commit_perk_done(result: Dictionary) -> void:
 	_finish_z7_blocker(
 		_perk_picker, "close_picker", result, "ui.map.could_not_apply_destiny_perk", _t("ui.map.destiny_perk_chosen")
 	)
+	if bool(result.get("ok", false)) and _centre != null and _centre.visible:
+		var rm: bool = bool(_settings.value("reduced_motion")) if _settings != null else false
+		NonCombatVfxFx.play_destiny_perk_burst(_centre, rm)
 
 
 func _way_effect_rules_map() -> Dictionary:
@@ -6390,6 +7233,36 @@ func _on_way_glimpse_chosen(way_id: String) -> void:
 	)
 
 
+func _on_way_glimpse_reroll_requested() -> void:
+	_commit_z7_blocker(
+		_way_glimpse_modal, "ui.way.glimpse.rerolling", "way_reroll_glimpse", session.way_reroll_glimpse
+	)
+
+
+func _on_way_reroll_glimpse_done(result: Dictionary) -> void:
+	turn.resolving = false
+	if not bool(result.get("ok", false)):
+		_way_glimpse_modal.call("set_busy", false, "")
+		_way_glimpse_modal.call(
+			"show_error",
+			" ".join(Array(result.get("lines", [_t("ui.way.glimpse.commit_failed")])).map(func(x): return str(x)))
+		)
+		_process_dim()
+		return
+	var wdata: Dictionary = GameQuery.dao_ways(session)
+	var cv: Dictionary = GameQuery.character(session, "")
+	var gview: Dictionary = _WayGlimpseModal.build_view(
+		wdata,
+		_way_effect_rules_map(),
+		{"name": str(cv.get("name", "")), "realm_label": str(cv.get("realm_label", "")), "resumed": false}
+	)
+	if _way_glimpse_modal.has_method("refresh_view"):
+		_way_glimpse_modal.call("refresh_view", gview)
+	else:
+		_way_glimpse_modal.open_modal(gview, _end_turn)
+	_process_dim()
+
+
 func _on_way_pick_glimpse_done(result: Dictionary) -> void:
 	_finish_z7_blocker(
 		_way_glimpse_modal,
@@ -6398,6 +7271,14 @@ func _on_way_pick_glimpse_done(result: Dictionary) -> void:
 		"ui.way.glimpse.commit_failed",
 		_t("ui.way.glimpse.declined_title" if bool(result.get("declined", false)) else "ui.way.glimpse.chosen_title")
 	)
+	if (
+		bool(result.get("ok", false))
+		and not bool(result.get("declined", false))
+		and _centre != null
+		and _centre.visible
+	):
+		var rm: bool = bool(_settings.value("reduced_motion")) if _settings != null else false
+		NonCombatVfxFx.play_way_unlock_burst(_centre, rm)
 
 
 func _on_quit_requested(save_first: bool) -> void:
@@ -7847,6 +8728,8 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 	_prepare_full_screen(false)
 	if _full.open(kind, subject, section):
 		_screen_open_id += 1
+		var post_death_succ: bool = kind == "succession" and _needs_succession()
+		_sync_succession_chrome(post_death_succ)
 		_set_zones_shown(false)
 		_sync_full_header_resources()
 		_position_alert_row()
@@ -7867,9 +8750,26 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_prepare_full_screen(true)
 	_full.open_view(kind, v)
+	var post_death_succ: bool = (
+		kind == "succession" and str(v.get("status", KarmicRules.STATUS_SUCCESSION)) == KarmicRules.STATUS_SUCCESSION
+	)
+	_sync_succession_chrome(post_death_succ)
 	_set_zones_shown(false)
 	_position_alert_row()
 	_update_hint_banner_visibility()
+
+
+## Hides `← Back to map` and alive Z1 character vitals while post-death SuccessionScreen is open (`MP-33`).
+func _sync_succession_chrome(in_post_death_succession: bool) -> void:
+	if _z1_boxes != null and is_instance_valid(_z1_boxes):
+		_z1_boxes.visible = not in_post_death_succession
+	if _full != null and is_instance_valid(_full):
+		if _full.has_method("set_back_visible"):
+			_full.call("set_back_visible", not in_post_death_succession)
+		else:
+			var left_slot: Node = _full.find_child("TopLeftSlot", true, false)
+			if left_slot != null and left_slot.get_child_count() > 0 and left_slot.get_child(0) is Control:
+				(left_slot.get_child(0) as Control).visible = not in_post_death_succession
 
 
 ## True when this Continue playthrough is awaiting succession (ADR-0006: reads via GameQuery only;
@@ -7946,7 +8846,7 @@ func _on_tribulation_watch_fight(wave_index: int, fight_data: Dictionary) -> voi
 			side_b["portrait"] = p_dict
 	_tips.close_all()
 	_return_to_tribulation = true
-	_fight.open_fight(
+	_open_fight_screen(
 		replay,
 		_t(
 			"ui.map.heavenly_tribulation",
@@ -9180,6 +10080,8 @@ func _on_talisman_focus_selected(focus_kind: String, params: Dictionary) -> void
 
 
 func _close_full() -> void:
+	if _full.visible and _full.current() == _succession_screen and _needs_succession():
+		return
 	if (
 		_full.visible
 		and _full.current() is _RefiningWindow
@@ -9189,6 +10091,7 @@ func _close_full() -> void:
 		_open_full("abode")
 		return
 	_full.close_screen()
+	_sync_succession_chrome(false)
 	_set_zones_shown(true)
 	_position_alert_row()
 	_update_hint_banner_visibility()
@@ -9212,6 +10115,8 @@ func _on_full_open(kind: String, subject: String, section: String) -> void:
 
 
 func _world_key() -> String:
+	if session == null:
+		return ""
 	return "%d:%s" % [GameQuery.world_seed(session), str(GameQuery.player(session).get("id", ""))]
 
 
@@ -9460,7 +10365,7 @@ func _set_zones_shown(on: bool) -> void:
 		_gp_banner.visible = on and not _gp_banner_active.is_empty()
 
 
-func _refresh_guidance_hud(snap: Dictionary) -> void:
+func _refresh_guidance_hud(snap: Dictionary, is_locale_rebuild: bool = false) -> void:
 	if session == null or _busy():
 		return
 	var raw_alerts: Array = Advisor.alerts(session)
@@ -9510,7 +10415,7 @@ func _refresh_guidance_hud(snap: Dictionary) -> void:
 	if turn != null:
 		turn.reminder_alerts = reminders
 		_evaluate_check_focus_escalation(snap, raw_alerts)
-	_refresh_onboarding_hint()
+	_refresh_onboarding_hint(is_locale_rebuild)
 
 
 func _position_alert_row() -> void:
@@ -9798,11 +10703,24 @@ func _build_hint_ui_context() -> Dictionary:
 	}
 
 
+const _HINT_ALLOWED_FULL_SCREENS := ["abode", "dao_do", "refining", "talismans"]
+const _HINT_COMPACT_HEIGHT := 760.0
+
+
+func _is_compact_height() -> bool:
+	if not is_inside_tree():
+		return false
+	var vh: float = get_viewport_rect().size.y
+	return vh > 0.0 and vh <= _HINT_COMPACT_HEIGHT
+
+
 func _is_hint_banner_suppressed() -> bool:
-	if _fight != null and _fight.visible:
+	if _fight != null and _fight.visible and not _fight.is_fight_prep_open():
 		return true
 	if _full != null and _full.visible:
-		return true
+		var fk: String = _full.current().kind() if _full.current() != null else ""
+		if not _HINT_ALLOWED_FULL_SCREENS.has(fk):
+			return true
 	if _menu != null and _menu.visible:
 		return true
 	if _centre != null and _centre.visible:
@@ -9819,8 +10737,9 @@ func _is_hint_banner_suppressed() -> bool:
 		return true
 	if _dim != null and _dim.visible:
 		return true
-	if _win != null and _win.visible and _win.current_kind() == "auction":
-		return true
+	if _win != null and _win.visible:
+		if _win.current_kind() == "auction" or _is_compact_height():
+			return true
 	return false
 
 
@@ -9836,7 +10755,7 @@ func _update_hint_banner_visibility() -> void:
 
 
 func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
-	if session == null or _busy() or _settings == null or _tips.is_open():
+	if session == null or _busy() or _settings == null:
 		_hint_banner.clear_hint()
 		_layout_bottom_toolbar.call_deferred()
 		return
@@ -9844,14 +10763,18 @@ func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
 		_update_hint_banner_visibility()
 		_layout_bottom_toolbar.call_deferred()
 		return
+	var tips_open: bool = _tips != null and _tips.is_open()
 	var lives_done: int = int(GameQuery.playthrough_meta(session).get("lives_completed", 0))
 	var max_shows: int = int(_cfg.get("hint_max_shows", 3))
 	var chosen: Dictionary = {}
 	for raw_h in Advisor.active_onboarding_hints(session, _build_hint_ui_context()):
-		if (
-			raw_h is Dictionary
-			and _settings.should_show_hint(str((raw_h as Dictionary).get("id", "")), lives_done, true, max_shows)
-		):
+		if not (raw_h is Dictionary):
+			continue
+		var hid: String = str((raw_h as Dictionary).get("id", ""))
+		# Exempt hint_tooltip_pin while a tooltip is open so the pin hint teaches pinning right on hover (MP-12).
+		if tips_open and hid != "hint_tooltip_pin":
+			continue
+		if _settings.should_show_hint(hid, lives_done, true, max_shows):
 			chosen = raw_h as Dictionary
 			break
 	if chosen.is_empty():
@@ -10026,6 +10949,12 @@ func _request_event_preview_override(choice_idx: int, lay_on: bool) -> void:
 	if session == null or _busy() or not session.has_pending_event():
 		return
 	_event_preview_override = {"lay": lay_on}
+	_request_event_preview_recompute(choice_idx)
+
+
+func _request_event_preview_recompute(choice_idx: int) -> void:
+	if session == null or _busy() or not session.has_pending_event() or choice_idx < 0:
+		return
 	_event_preview_choice = choice_idx
 	_event_preview_token += 1
 	_event_preview_active_token = _event_preview_token
@@ -10042,13 +10971,17 @@ func _on_event_preview_done(out: Dictionary) -> void:
 	var st_lbl: Label = _centre.find_child("EventPreviewBusyLabel", true, false) as Label
 	if st_lbl != null:
 		st_lbl.text = ""
-	if _event_preview_active_token != _event_preview_token:
-		return
-	if _event_preview_choice >= 0 and _event_preview_choice < _current_event_odds.size():
-		_current_event_odds[_event_preview_choice] = out.duplicate(true)
-		_apply_guidance_event_card(_current_event_view, _current_event_odds)
-	if _fight != null and _fight.is_fight_prep_open():
-		_fight.set_fight_prep_odds(Dictionary(out.get("fight_odds", out)), false)
+	if _event_preview_active_token == _event_preview_token:
+		if _event_preview_choice >= 0 and _event_preview_choice < _current_event_odds.size():
+			_current_event_odds[_event_preview_choice] = out.duplicate(true)
+			_apply_guidance_event_card(_current_event_view, _current_event_odds)
+		if _fight != null and _fight.is_fight_prep_open():
+			_fight.set_fight_prep_odds(Dictionary(out.get("fight_odds", out)), false)
+	if _pending_confirmed_prep_choice >= 0:
+		var q_idx: int = _pending_confirmed_prep_choice
+		_pending_confirmed_prep_choice = -1
+		if session != null and session.has_pending_event() and not _job.is_running():
+			_dispatch_event_choice(q_idx)
 
 
 func _start_multi_focus() -> void:
@@ -10088,9 +11021,107 @@ func _refresh_multi_strip() -> void:
 	_multi_step_btn.disabled = _busy()
 
 
+func _multi_auto_delay() -> float:
+	var reduced: bool = (_settings != null and bool(_settings.value("reduced_motion"))) or InputGuards.should_reduce_animation()
+	return 0.03 if reduced else 0.18
+
+
+func _tick_multi_auto_stepper(delta: float) -> void:
+	if session == null or _busy() or _needs_succession():
+		return
+	if str(session.pending_blocker().get("kind", "none")) != "none":
+		return
+	if (
+		_menu.visible
+		or _centre.visible
+		or _fight.visible
+		or _full.visible
+		or _comparison.visible
+		or _win.visible
+		or (_perk_picker != null and _perk_picker.visible)
+		or (_way_glimpse_modal != null and _way_glimpse_modal.visible)
+		or (_mat_picker != null and _mat_picker.visible)
+		or (_z7_modal_holder != null and (_z7_modal_holder.visible or _z7_modal_holder.get_child_count() > 0))
+	):
+		return
+	if _multi_auto_countdown >= 0.0:
+		if not _multi_active or _multi_paused or _multi_stop_latched:
+			_multi_auto_countdown = -1.0
+			return
+		_multi_auto_countdown -= delta
+		if _multi_auto_countdown <= 0.0:
+			_multi_auto_countdown = -1.0
+			_step_or_continue_multi()
+	elif _sealing_auto_countdown >= 0.0:
+		var sj_now: Variant = GameQuery.sealing_job(session)
+		if not (sj_now is Dictionary) or bool((sj_now as Dictionary).get("paused", false)) or _multi_stop_latched:
+			_sealing_auto_countdown = -1.0
+			return
+		_sealing_auto_countdown -= delta
+		if _sealing_auto_countdown <= 0.0:
+			_sealing_auto_countdown = -1.0
+			_on_window_action("talismans", "multi_step", [])
+
+
+func _attach_closed_door_duration_picker() -> void:
+	if _comparison == null or turn == null:
+		return
+	var card: Node = _comparison.find_child("OptionCard_closed_door", true, false)
+	if card == null:
+		return
+	var content: Node = card.get_node_or_null("CardContent")
+	if content == null:
+		return
+	var old_row: Node = content.get_node_or_null("ClosedDoorDurationRow")
+	if old_row != null:
+		content.remove_child(old_row)
+		old_row.queue_free()
+	var dur_row := _W.hbox(content, 6, "ClosedDoorDurationRow", true)
+	var dur_lbl := _W.lbl(dur_row, _t("ui.focus.duration"), 12, Illustrated.GILT, false, &"RowLabel")
+	dur_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var btns: Array[Button] = []
+	for yr in CLOSED_DOOR_YEAR_CHOICES:
+		var y_val: int = int(yr)
+		var b := _W.btn(
+			dur_row,
+			_t("ui.focus.years_short", {"p0": y_val}),
+			Callable(),
+			"ClosedDoorYears_%d" % y_val,
+			&"CommitButton" if turn.closed_door_years == y_val else &"",
+			Vector2(44, 26),
+			{
+				"title": _t("ui.map.closed_door_retreat_yr", {"p0": y_val}),
+				"summary": _t("ui.focus.closed_door_duration_tip", {"p0": y_val, "p1": y_val * 4})
+			}
+		)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		btns.append(b)
+	for i in btns.size():
+		var y_pick: int = int(CLOSED_DOOR_YEAR_CHOICES[i])
+		btns[i].pressed.connect(
+			func():
+				turn.closed_door_years = y_pick
+				for j in btns.size():
+					btns[j].theme_type_variation = &"CommitButton" if int(CLOSED_DOOR_YEAR_CHOICES[j]) == y_pick else &""
+				var title_lbl: Label = card.find_child("OptionTitle", true, false) as Label
+				if title_lbl != null:
+					title_lbl.text = _t("ui.map.closed_door_retreat_yr", {"p0": y_pick})
+				var sel_btn: Button = card.find_child("OptionSelect_closed_door", true, false) as Button
+				if sel_btn != null and not sel_btn.disabled and not sel_btn.button_pressed:
+					sel_btn.button_pressed = true
+		)
+	_comparison.fit_height()
+
+
 func _latch_multi_stop() -> void:
 	if session == null:
 		return
+	_multi_auto_countdown = -1.0
+	_sealing_auto_countdown = -1.0
+	_pending_prep_choice_index = -1
+	_pending_confirmed_prep_choice = -1
+	_pending_post_fight_choice.clear()
+	_pending_post_fight_quest.clear()
 	session.multi_latch_stop()
 	_multi_stop_latched = true
 	_refresh_turn_button()
@@ -10099,6 +11130,7 @@ func _latch_multi_stop() -> void:
 func _step_or_continue_multi() -> void:
 	if session == null or _busy() or not _multi_active:
 		return
+	_multi_auto_countdown = -1.0
 	_tips.close_all()
 	_job_kind = "multi_run"
 	_job.start(
@@ -10115,12 +11147,14 @@ func _step_or_continue_multi() -> void:
 func _end_multi_early() -> void:
 	if session == null or _busy() or not _multi_active:
 		return
+	_multi_auto_countdown = -1.0
 	_tips.close_all()
 	_job_kind = "multi_run"
 	_job.start(session.run.bind(session.multi_end.bind({"replan_ratings": true})))
 
 
 func _on_multi_run_done(out: Dictionary) -> void:
+	_multi_auto_countdown = -1.0
 	if bool(out.get("lifespan_warn_triggered", false)):
 		_once_per_lifespan = true
 	if bool(out.get("lifespan_warn_reset", false)):
@@ -10158,6 +11192,12 @@ func _on_multi_run_done(out: Dictionary) -> void:
 		_centre_summary(
 			_t("ui.map.retreat_digest" if _multi_kind == "retreat_until_ripe" else "ui.map.seclusion_digest"), d_lines
 		)
+	elif (
+		not _multi_paused
+		and not _multi_stop_latched
+		and str(session.pending_blocker().get("kind", "none")) == "none"
+	):
+		_multi_auto_countdown = _multi_auto_delay()
 
 
 ## Display-only Side-Trees fixture for `--dao-do-side-trees` and `--dao-do-polish` visual evidence captures (m2-gd-007).
@@ -10910,13 +11950,141 @@ func _attach_summary_gp_links(events: Array) -> void:
 		eff_box.visible = true
 
 
+static func _find_news_card_body_col(card: Control) -> VBoxContainer:
+	if card == null:
+		return null
+	var named: VBoxContainer = card.find_child("CardBodyCol", true, false) as VBoxContainer
+	if named != null:
+		return named
+	if card.get_child_count() > 0:
+		var c0: Node = card.get_child(0)
+		if c0 is VBoxContainer:
+			return c0 as VBoxContainer
+		if c0 is HBoxContainer and c0.get_child_count() > 1 and c0.get_child(1) is VBoxContainer:
+			return c0.get_child(1) as VBoxContainer
+	return null
+
+
+func _attach_news_unread_badge() -> void:
+	_news_unread_badge = null
+	_news_unread_label = null
+	var news_btn: Button = _win_buttons.get("news", null) as Button
+	if news_btn == null or not is_instance_valid(news_btn):
+		return
+	var old: Node = news_btn.get_node_or_null("NewsUnreadBadge")
+	if old != null:
+		news_btn.remove_child(old)
+		old.queue_free()
+	var pill := _W.panel(
+		null, _W.sb(Color("#8E2118", 0.96), Color("#E8C87A"), 1, 7, 4.0, 0.0), "NewsUnreadBadge"
+	)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pill.offset_right = -2
+	pill.offset_top = 2
+	pill.offset_left = -24
+	pill.offset_bottom = 17
+	pill.visible = false
+	var lbl := _W.lbl(pill, "", 9, Color("#FFF7E4"), false, &"", "NewsUnreadCount")
+	_W.ctl(
+		lbl,
+		{"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
+	news_btn.add_child(pill)
+	_news_unread_badge = pill
+	_news_unread_label = lbl
+	_sync_news_unread_badge_visual()
+
+
+func _sync_news_unread_badge_visual() -> void:
+	if _news_unread_badge == null or not is_instance_valid(_news_unread_badge):
+		return
+	var show: bool = _news_unread_count > 0
+	_news_unread_badge.visible = show
+	if _news_unread_label != null and is_instance_valid(_news_unread_label):
+		_news_unread_label.text = "9+" if _news_unread_count > 9 else (str(_news_unread_count) if show else "")
+	var news_btn: Button = _win_buttons.get("news", null) as Button
+	if news_btn != null and is_instance_valid(news_btn):
+		if show:
+			TooltipLayer.set_tip(news_btn, _t("ui.news.unread_badge_tip", {"p0": _news_unread_count}))
+		else:
+			TooltipLayer.set_tip(news_btn, _t("ui.news.tin_giang_ho_bi_su"))
+
+
+## Returns the current count of unseen World News entries tracked on the HUD rail badge.
+func news_unread_count() -> int:
+	return _news_unread_count
+
+
+func _refresh_news_unread_badge() -> void:
+	if session == null or _busy():
+		_news_unread_count = 0
+		_sync_news_unread_badge_visual()
+		return
+	var wk: String = _world_key()
+	var items: Array = Array(GameQuery.event_news(session, 250).get("news", []))
+	if _news_seen_world_key != wk:
+		_news_seen_world_key = wk
+		_news_seen_ids.clear()
+		for raw in items:
+			if raw is Dictionary:
+				var eid0: String = str((raw as Dictionary).get("id", "")).strip_edges()
+				if eid0 != "":
+					_news_seen_ids[eid0] = true
+		_news_unread_count = 0
+		_sync_news_unread_badge_visual()
+		return
+	if _win.visible and _win.current_kind() == "news":
+		for raw in items:
+			if raw is Dictionary:
+				var eid_open: String = str((raw as Dictionary).get("id", "")).strip_edges()
+				if eid_open != "":
+					_news_seen_ids[eid_open] = true
+		_news_unread_count = 0
+		_sync_news_unread_badge_visual()
+		return
+	var unread_map: Dictionary = _NewsWindow.compute_unread_ids(items, _news_seen_ids)
+	_news_unread_count = unread_map.size()
+	_sync_news_unread_badge_visual()
+
+
+func _on_news_window_opened() -> void:
+	if session == null or _busy():
+		return
+	var items: Array = Array(GameQuery.event_news(session, 250).get("news", []))
+	var wk: String = _world_key()
+	var unread_map: Dictionary = {}
+	if _news_seen_world_key == wk:
+		unread_map = _NewsWindow.compute_unread_ids(items, _news_seen_ids)
+	else:
+		_news_seen_world_key = wk
+		_news_seen_ids.clear()
+	var nw: Control = _win.window("news")
+	if nw != null and is_instance_valid(nw) and nw.has_method("set_unread_ids"):
+		nw.call("set_unread_ids", unread_map)
+		if not unread_map.is_empty() and nw is GameWindow and not (nw as GameWindow).view.is_empty():
+			(nw as GameWindow).show_view((nw as GameWindow).view, "", (nw as GameWindow).locked)
+	for raw in items:
+		if raw is Dictionary:
+			var eid: String = str((raw as Dictionary).get("id", "")).strip_edges()
+			if eid != "":
+				_news_seen_ids[eid] = true
+	_news_unread_count = 0
+	_sync_news_unread_badge_visual()
+
+
 func _attach_news_gp_links() -> void:
 	if session == null or _busy() or not _win.visible or _win.current_kind() != "news":
 		return
 	var nw: Control = _win.current()
 	if nw == null or not is_instance_valid(nw):
 		return
-	for raw_n in Array(GameQuery.event_news(session, 50).get("news", [])):
+	var news_rows: Array = (
+		Array((nw as GameWindow).view.get("news", []))
+		if (nw is GameWindow and not (nw as GameWindow).view.is_empty())
+		else Array(GameQuery.event_news(session, 250).get("news", []))
+	)
+	for raw_n in news_rows:
 		if not (raw_n is Dictionary) or _gp_event_type(raw_n as Dictionary) == "":
 			continue
 		var ev: Dictionary = raw_n as Dictionary
@@ -10926,7 +12094,7 @@ func _attach_news_gp_links() -> void:
 		var card: Control = nw.find_child("News_" + eid, true, false) as Control
 		if card == null or card.get_child_count() == 0:
 			continue
-		var col: VBoxContainer = card.get_child(0) as VBoxContainer
+		var col: VBoxContainer = _find_news_card_body_col(card)
 		if col == null:
 			continue
 		var old_btn: Node = col.get_node_or_null("GpChronicleJump")

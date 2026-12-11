@@ -28,7 +28,7 @@ var lag_drain_sec: float = 0.60
 var lag_value: float = 0.0
 
 ## Width in pixels of the dark outline drawn behind the stat bar label for crisp contrast over fills.
-var text_outline_size: int = 3
+var text_outline_size: int = 4
 ## Calibrated threshold notches in [0.0, 1.0] drawn as diegetic brass/jade tick marks (Sprint 5 E12).
 var threshold_notches: PackedFloat32Array = PackedFloat32Array()
 ## Colour of calibrated threshold notches.
@@ -50,11 +50,11 @@ const TROUGH_BG := Color("#160E0A")
 const TROUGH_RIM := Color("#A28044", 0.90)
 const TROUGH_INSET := Color(0.03, 0.02, 0.01, 0.78)
 const LEAD_HIGHLIGHT := Color(1.0, 0.97, 0.90, 0.68)
-const TEXT_OUTLINE := Color("#0E0805")
-const TEXT_SHADOW := Color(0.03, 0.02, 0.01, 0.95)
-const BRIGHT_FILL_SCRIM := Color(0.08, 0.05, 0.03, 0.56)
-const BRIGHT_FILL_LUMINANCE_THRESHOLD := 0.18
-const TEXT_DEFAULT := Color("#FAF3E2")
+const TEXT_OUTLINE := Color("#080402")
+const TEXT_SHADOW := Color(0.02, 0.01, 0.005, 0.96)
+const BRIGHT_FILL_SCRIM := Color(0.06, 0.035, 0.02, 0.68)
+const BRIGHT_FILL_LUMINANCE_THRESHOLD := 0.09
+const TEXT_DEFAULT := Color("#FFF9EA")
 const NOTCH_SHADOW := Color(0.05, 0.03, 0.02, 0.88)
 const PARITY_GOLD := Color("#F4DC96")
 const PARITY_INDIGO := Color("#A89AFF")
@@ -78,6 +78,30 @@ static func contrast_ratio(a: Color, b: Color) -> float:
 	var la: float = relative_luminance(a)
 	var lb: float = relative_luminance(b)
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+## Returns the active text ink colour used when drawing this stat bar's readout.
+func effective_text_ink() -> Color:
+	var bright_fill: bool = relative_luminance(fill) > BRIGHT_FILL_LUMINANCE_THRESHOLD
+	if has_theme_color_override(&"text"):
+		return get_theme_color(&"text")
+	if not bright_fill and has_theme_color(&"text", &"FightStatBar"):
+		return get_theme_color(&"text", &"FightStatBar")
+	return TEXT_DEFAULT
+
+
+## Returns the effective composited background colour behind the stat bar text (accounting for the upper specular
+## highlight and the dark contrast scrim applied over mid/bright fills such as Health, Soul, and Ward).
+func effective_text_bg_color() -> Color:
+	var lit: Color = fill.blend(Color(1.0, 0.98, 0.92, 0.18))
+	if relative_luminance(fill) > BRIGHT_FILL_LUMINANCE_THRESHOLD:
+		return lit.blend(BRIGHT_FILL_SCRIM)
+	return lit
+
+
+## Returns the WCAG 2.1 contrast ratio between [method effective_text_ink] and [method effective_text_bg_color].
+func text_contrast_ratio() -> float:
+	return contrast_ratio(effective_text_ink(), effective_text_bg_color())
 
 
 func _init() -> void:
@@ -263,18 +287,15 @@ func _draw() -> void:
 	var ty: float = (size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
 	var bright_fill: bool = relative_luminance(fill) > BRIGHT_FILL_LUMINANCE_THRESHOLD
 	if bright_fill and w > 0.0 and r.size.y > 0.0:
-		var sx0: float = maxf(r.position.x, tx - 4.0)
-		var sx1: float = minf(r.end.x, tx + tw + 4.0)
+		var sx0: float = maxf(r.position.x, tx - 5.0)
+		var sx1: float = minf(r.end.x, tx + tw + 5.0)
 		var scrim: Rect2 = Rect2(Vector2(sx0, r.position.y), Vector2(maxf(0.0, sx1 - sx0), r.size.y)).intersection(fr)
 		if scrim.size.x > 0.0 and scrim.size.y > 0.0:
 			draw_rect(scrim, BRIGHT_FILL_SCRIM)
-	draw_string(font, Vector2(tx + 1.2, ty + 1.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEXT_SHADOW)
-	draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, text_outline_size, TEXT_OUTLINE)
-	var ink: Color = TEXT_DEFAULT
-	if has_theme_color_override(&"text"):
-		ink = get_theme_color(&"text")
-	elif not bright_fill and has_theme_color(&"text", &"FightStatBar"):
-		ink = get_theme_color(&"text", &"FightStatBar")
+	var eff_outline: int = maxi(2, text_outline_size - 1) if size.y <= 14.5 else text_outline_size
+	draw_string(font, Vector2(tx + 1.2, ty + 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEXT_SHADOW)
+	draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, eff_outline, TEXT_OUTLINE)
+	var ink: Color = effective_text_ink()
 	draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 

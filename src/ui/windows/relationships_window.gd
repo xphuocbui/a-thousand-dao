@@ -10,6 +10,10 @@ extends GameWindow
 ## ui_windows.json (tie_kinds).
 
 var cfg: Dictionary = {}
+## Reduced motion flag propagated from PlayerSettings.
+var reduced_motion: bool = false
+
+const BOND_TIE_KINDS := ["dao_lu", "companion", "ket_nghia"]
 
 const GROUPS := [["pinned", "Pinned"], ["feud", "Feuds"], ["soft", "Soft ties and debts"], ["met", "Met, no tie"]]
 const GROUP_CHIP_ICONS := {
@@ -34,6 +38,37 @@ var _count := Label.new()
 var _sort: String = "kind"
 var _groups_off: Dictionary = {}
 var _rows: Array = []  # [Control, folded search text]
+var _seen_bond_keys: Dictionary = {}
+var _has_bond_baseline: bool = false
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+## True when Reduced Motion is active via settings or OS accessibility preference.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion)
+
+
+## Fires the soft peach-gold lotus bloom when a Dao Companion (Đạo Lữ) or Sworn Bond forms.
+func play_dao_companion_bond_vfx() -> Control:
+	return NonCombatVfxFx.play_dao_companion_bond_burst(self, is_reduced_motion())
+
+
+static func _extract_bond_keys(v: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for raw_t in Array(v.get("ties", [])):
+		if not (raw_t is Dictionary):
+			continue
+		var td: Dictionary = raw_t as Dictionary
+		var pid: String = str(td.get("partner_id", td.get("id", "")))
+		for raw_k in Array(td.get("kinds", [])):
+			if raw_k is Dictionary:
+				var kk: String = str((raw_k as Dictionary).get("kind", ""))
+				if kk in BOND_TIE_KINDS:
+					out["%s:%s" % [pid, kk]] = true
+	return out
 
 
 ## Window kind identifier for WindowHost routing (`"relationships"`).
@@ -79,9 +114,12 @@ func refresh_locale() -> void:
 
 ## Resets sort mode, collapsed groups, cached rows, and search query on session reset.
 func reset_session() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_sort = "kind"
 	_groups_off.clear()
 	_rows.clear()
+	_seen_bond_keys.clear()
+	_has_bond_baseline = false
 	_detach_keepers()
 	if is_instance_valid(_search):
 		_search.text = ""
@@ -103,8 +141,21 @@ func sort_key() -> String:
 
 ## Renders the relationships ledger from [param v], detaching persistent keeper controls first.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	var valid_view: bool = not bool(v.get("gone", false)) and not bool(v.get("off", false))
+	var formed_bond: bool = false
+	if valid_view:
+		var cur_bonds: Dictionary = _extract_bond_keys(v)
+		if _has_bond_baseline:
+			for bk in cur_bonds:
+				if not _seen_bond_keys.has(bk):
+					formed_bond = true
+					break
+		_seen_bond_keys = cur_bonds
+		_has_bond_baseline = true
 	_detach_keepers()
 	super.show_view(v, section, is_locked)
+	if formed_bond:
+		play_dao_companion_bond_vfx()
 
 
 func _update_scroll_cue() -> void:
@@ -601,7 +652,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		NonCombatVfxFx.cleanup_vfx_in(self)
+	elif what == NOTIFICATION_PREDELETE:
+		NonCombatVfxFx.cleanup_vfx_in(self)
 		for c in [_search, _count]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()

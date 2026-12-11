@@ -29,6 +29,10 @@ func _t_dyn(raw: String) -> String:
 signal place_selected(place_id: String)
 ## "Travel here" on [param place_id].
 signal travel_requested(place_id: String)
+## "Teleport" via array to [param place_id] (MP-18).
+signal teleport_requested(place_id: String)
+## "Blink" via Capability #21 to visited [param place_id] (MP-18).
+signal blink_requested(place_id: String)
 ## Details (or Enter / double-click) on [param place_id].
 signal details_requested(place_id: String)
 ## A free action button at the current place: [param kind] is a map bubble kind ("market", "sect", "people").
@@ -42,6 +46,22 @@ signal closed
 const FILTER_CHIPS := [
 	["all", "All"], ["seats", "Seats"], ["towns", "Towns"], ["markets", "Markets"], ["natural", "Natural"]
 ]
+const SORT_MODES := [
+	["default", "ui.sort.default"],
+	["distance", "ui.sort.distance"],
+	["qi", "ui.sort.qi"],
+	["development", "ui.sort.development"],
+	["danger", "ui.sort.danger"],
+]
+const KIND_DEV_FALLBACK := {
+	"great_seat": 5,
+	"minor_seat": 4,
+	"city": 4,
+	"sect_hall": 3,
+	"market": 3,
+	"town": 2,
+	"village": 1,
+}
 
 const SEAT_KINDS := ["great_seat", "minor_seat", "sect_hall"]
 const TOWN_KINDS := ["city", "town", "village"]
@@ -140,6 +160,8 @@ var _actions := HFlowContainer.new()
 var _clues_box := PanelContainer.new()
 var _clues := Label.new()
 var _search := LineEdit.new()
+var _sort_lbl := Label.new()
+var _sort_option := OptionButton.new()
 var _filter_row := HFlowContainer.new()
 var _chip_buttons: Dictionary = {}  # filter_key -> Button
 var _list_well := PanelContainer.new()
@@ -148,6 +170,9 @@ var _list_box := VBoxContainer.new()
 var _route_box := PanelContainer.new()
 var _route := Label.new()
 var _travel := Button.new()
+var _teleport := Button.new()
+var _blink := Button.new()
+var _search_wilds := Button.new()
 var _details := Button.new()
 var _open_market := Button.new()
 
@@ -156,6 +181,7 @@ var _by_id: Dictionary = {}  # place_id -> row Dictionary
 var _shown: Array = []  # visible place_ids in display order (no empty region placeholders)
 var _row_nodes: Dictionary = {}  # place_id -> {card: PanelContainer, sub: Label, hovered: bool}
 var _active_filter: String = "all"
+var _sort_mode: String = "default"
 var _selected_id: String = ""
 var _opener: Control = null
 var _here_name: String = ""
@@ -163,6 +189,7 @@ var _here_actions: Array = []
 var _here_locked: bool = false
 var _clue_lines: Array = []
 var _scroll_reset_token: int = 0
+var _distance_resort_queued: bool = false
 
 
 func _init() -> void:
@@ -229,17 +256,52 @@ func _init() -> void:
 		_clues_box,
 		{"sb": Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0, 2), "vis": false}
 	)
+	var clues_col := _UI.vbox(_clues_box, 4, "CluesCardCol")
 	_clues.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_clues.theme_type_variation = &"RowLabel"
 	_clues.add_theme_color_override("font_color", Illustrated.INK)
-	_clues_box.add_child(_clues)
+	clues_col.add_child(_clues)
+	_search_wilds.name = "SearchWildsButton"
+	_search_wilds.text = _t("ui.places.search_wilds_btn")
+	_search_wilds.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_set_btn_icon(_search_wilds, "bubble_explore", 16, 5)
+	_search_wilds.pressed.connect(func(): action_requested.emit("search"))
+	TooltipLayer.set_tip(
+		_search_wilds,
+		{"title": _t("ui.places.search_wilds_btn"), "summary": _t("ui.places.search_wilds_tip")}
+	)
+	clues_col.add_child(_search_wilds)
 	_outer.add_child(_clues_box)
+	var search_row := _UI.hbox(_outer, 6, "SearchSortRow")
 	_search.name = "SearchInput"
 	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
 	_search.accessibility_name = _t("ui.places.search_places")
 	_search.clear_button_enabled = true
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.custom_minimum_size = Vector2(110, 28)
 	_search.text_changed.connect(func(_t: String): _fill(true))
-	_outer.add_child(_search)
+	search_row.add_child(_search)
+	_sort_lbl.name = "SortLabel"
+	_sort_lbl.text = _t("ui.sort.label")
+	_sort_lbl.add_theme_font_size_override(&"font_size", 13)
+	_sort_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	_sort_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search_row.add_child(_sort_lbl)
+	_sort_option.name = "PlacesSortOption"
+	_sort_option.custom_minimum_size = Vector2(112, 28)
+	_sort_option.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_sort_option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.style_sort_option(_sort_option, false, 13)
+	_UI.ctl(
+		_sort_option,
+		{
+			"a11y": _t("ui.sort.tooltip_title"),
+			"tip": {"title": _t("ui.sort.tooltip_title"), "summary": _t("ui.sort.tooltip_summary")},
+		}
+	)
+	_sort_option.item_selected.connect(_on_sort_selected)
+	_sync_sort_option()
+	search_row.add_child(_sort_option)
 	_filter_row.name = "FilterChips"
 	_filter_row.add_theme_constant_override("h_separation", 4)
 	_filter_row.add_theme_constant_override("v_separation", 4)
@@ -312,6 +374,28 @@ func _init() -> void:
 				travel_requested.emit(_selected_id)
 	)
 	buttons.add_child(_travel)
+	_teleport.name = "TeleportButton"
+	_teleport.text = _t("ui.places.teleport_btn")
+	_teleport.visible = false
+	_teleport.disabled = true
+	_set_btn_icon(_teleport, "sym_travel", 15, 4)
+	_teleport.pressed.connect(
+		func():
+			if _selected_id != "" and not _teleport.disabled:
+				teleport_requested.emit(_selected_id)
+	)
+	buttons.add_child(_teleport)
+	_blink.name = "BlinkButton"
+	_blink.text = _t("ui.places.blink_btn")
+	_blink.visible = false
+	_blink.disabled = true
+	_set_btn_icon(_blink, "sym_travel", 15, 4)
+	_blink.pressed.connect(
+		func():
+			if _selected_id != "" and not _blink.disabled:
+				blink_requested.emit(_selected_id)
+	)
+	buttons.add_child(_blink)
 	_details.name = "DetailsButton"
 	_details.text = _t("ui.places.details_enter")
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -364,10 +448,13 @@ func open_panel(
 		r["seasons"] = float(r.get("seasons", -1.0))
 		_by_id[str(r.id)] = r
 	_active_filter = "all"
+	_sort_mode = "default"
+	_distance_resort_queued = false
 	_selected_id = ""
 	_search.text = ""
 	_apply_compact()
 	_sync_filter_chips()
+	_sync_sort_option()
 	_fill(true)
 	visible = true
 	_reset_scroll_top()
@@ -393,6 +480,7 @@ func _sync_here_and_clues() -> void:
 	_clues.text = (
 		(_t("ui.places.clue_search_areas") + "\n" + "\n".join(_clue_lines)) if not _clue_lines.is_empty() else ""
 	)
+	_search_wilds.disabled = _here_locked
 	_clues_box.visible = not _clue_lines.is_empty()
 
 
@@ -402,6 +490,15 @@ func refresh_locale() -> void:
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
 	_search.accessibility_name = _t("ui.places.search_places")
+	_sort_lbl.text = _t("ui.sort.label")
+	_UI.ctl(
+		_sort_option,
+		{
+			"a11y": _t("ui.sort.tooltip_title"),
+			"tip": {"title": _t("ui.sort.tooltip_title"), "summary": _t("ui.sort.tooltip_summary")},
+		}
+	)
+	_sync_sort_option()
 	for spec in FILTER_CHIPS:
 		var key: String = str(spec[0])
 		var chip: Button = _chip_buttons.get(key) as Button
@@ -410,6 +507,9 @@ func refresh_locale() -> void:
 			chip.text = lbl
 			chip.accessibility_name = _t("ui.places.filter", {"p0": lbl})
 	_travel.text = _t("ui.map.travel_here")
+	_teleport.text = _t("ui.places.teleport_btn")
+	_blink.text = _t("ui.places.blink_btn")
+	_search_wilds.text = _t("ui.places.search_wilds_btn")
 	_details.text = _t("ui.places.details_enter")
 	_open_market.text = _t("ui.places.open_market")
 	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty():
@@ -439,6 +539,17 @@ func set_seasons(place_id: String, seasons: float) -> void:
 		_UI.ctl(card, {"tip": _row_tooltip(r), "a11y": _row_accessibility_name(r)})
 	if _selected_id == place_id:
 		_update_route_card(r)
+	if _sort_mode == "distance" and not _distance_resort_queued:
+		_distance_resort_queued = true
+		_flush_distance_resort.call_deferred()
+
+
+func _flush_distance_resort() -> void:
+	_distance_resort_queued = false
+	if visible and _sort_mode == "distance" and not _rows.is_empty():
+		var keep_y: int = _scroll.scroll_vertical
+		_fill(false)
+		_scroll.scroll_vertical = keep_y
 
 
 ## The name of the place the panel was opened at ("You are here").
@@ -480,6 +591,26 @@ func set_filter(filter_key: String) -> void:
 	_fill(true)
 
 
+## Returns the active place sort mode (`"default"`, `"distance"`, `"qi"`, `"development"`, `"danger"`).
+func sort_mode() -> String:
+	return _sort_mode
+
+
+## Sets the active place sort mode and refreshes the visible place list.
+func set_sort_mode(mode: String) -> void:
+	var normalized: String = "default"
+	for spec in SORT_MODES:
+		if str(spec[0]) == mode:
+			normalized = mode
+			break
+	if _sort_mode == normalized:
+		return
+	_sort_mode = normalized
+	_sync_sort_option()
+	if not _rows.is_empty():
+		_fill(true)
+
+
 ## Returns the visible place ids in display order.
 func visible_place_ids() -> Array:
 	return _shown.duplicate()
@@ -499,6 +630,7 @@ func gp_jump_button(place_id: String) -> Button:
 
 ## Closes the panel and returns focus to its opener.
 func close_panel() -> void:
+	_distance_resort_queued = false
 	if not visible:
 		return
 	visible = false
@@ -534,7 +666,37 @@ func _apply_compact() -> void:
 		"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0 if c else 5.0, 3)
 	)
 	_close.custom_minimum_size = Vector2(26, 26) if c else Vector2(30, 30)
+	_sort_lbl.visible = not c
+	_sort_option.custom_minimum_size = Vector2(104, 26) if c else Vector2(124, 28)
+	_UI.style_sort_option(_sort_option, c, 12 if c else 13)
 	_style_filter_chips()
+
+
+func _sync_sort_option() -> void:
+	_sort_option.clear()
+	var sel_idx: int = 0
+	for i in SORT_MODES.size():
+		var spec: Array = SORT_MODES[i]
+		_sort_option.add_item(_t(str(spec[1])), i)
+		if str(spec[0]) == _sort_mode:
+			sel_idx = i
+	_sort_option.select(sel_idx)
+
+
+func _on_sort_selected(index: int) -> void:
+	if index >= 0 and index < SORT_MODES.size():
+		set_sort_mode(str(SORT_MODES[index][0]))
+
+
+static func _place_dev_score(r: Dictionary) -> float:
+	if r.has("development"):
+		return float(r.get("development", 0.0))
+	if r.has("dev"):
+		return float(r.get("dev", 0.0))
+	var stats_v: Variant = r.get("stats", null)
+	if stats_v is Dictionary and (stats_v as Dictionary).has("development"):
+		return float((stats_v as Dictionary).get("development", 0.0))
+	return float(KIND_DEV_FALLBACK.get(str(r.get("kind", "")), 0))
 
 
 func _on_filter_chip(key: String) -> void:
@@ -590,31 +752,70 @@ func _fill(reset_scroll: bool = false) -> void:
 			has_here_region = true
 			here_region = reg
 	var sorted: Array = _rows.duplicate()
+	var mode: String = _sort_mode
 	sorted.sort_custom(
-		func(a, b):
-			var ra: String = str(a.get("region", ""))
-			var rb: String = str(b.get("region", ""))
-			if ra != rb:
-				if has_here_region:
-					var a_cur: bool = ra == here_region
-					var b_cur: bool = rb == here_region
-					if a_cur != b_cur:
-						return a_cur
-				if (ra == "") != (rb == ""):
-					return rb == ""
-				var rfa: String = str(reg_fold_cache.get(ra, ""))
-				var rfb: String = str(reg_fold_cache.get(rb, ""))
-				if rfa != rfb:
-					return rfa < rfb
-				return ra < rb
-			var ah: bool = bool(a.get("here", false))
-			var bh: bool = bool(b.get("here", false))
-			if ah != bh:
-				return ah
+		func(a: Dictionary, b: Dictionary) -> bool:
 			var na: String = str(a.get("name", ""))
 			var nb: String = str(b.get("name", ""))
 			var nfa: String = str(name_fold_cache.get(na, ""))
 			var nfb: String = str(name_fold_cache.get(nb, ""))
+			match mode:
+				"distance":
+					var ah_d: bool = bool(a.get("here", false))
+					var bh_d: bool = bool(b.get("here", false))
+					if ah_d != bh_d:
+						return ah_d
+					var sa: float = float(a.get("seasons", -1.0))
+					var sb: float = float(b.get("seasons", -1.0))
+					var a_ok: bool = sa >= 0.0
+					var b_ok: bool = sb >= 0.0
+					if a_ok != b_ok:
+						return a_ok
+					if a_ok and not is_equal_approx(sa, sb):
+						return sa < sb
+				"qi":
+					var qa: float = float(a.get("match", 0.0))
+					var qb: float = float(b.get("match", 0.0))
+					if not is_equal_approx(qa, qb):
+						return qa > qb
+				"development":
+					var dva: float = _place_dev_score(a)
+					var dvb: float = _place_dev_score(b)
+					if not is_equal_approx(dva, dvb):
+						return dva > dvb
+					var qa_d: float = float(a.get("match", 0.0))
+					var qb_d: float = float(b.get("match", 0.0))
+					if not is_equal_approx(qa_d, qb_d):
+						return qa_d > qb_d
+				"danger":
+					var dga: int = int(a.get("danger", 0))
+					var dgb: int = int(b.get("danger", 0))
+					if dga != dgb:
+						return dga < dgb
+					var qa_g: float = float(a.get("match", 0.0))
+					var qb_g: float = float(b.get("match", 0.0))
+					if not is_equal_approx(qa_g, qb_g):
+						return qa_g > qb_g
+				_:
+					var ra: String = str(a.get("region", ""))
+					var rb: String = str(b.get("region", ""))
+					if ra != rb:
+						if has_here_region:
+							var a_cur: bool = ra == here_region
+							var b_cur: bool = rb == here_region
+							if a_cur != b_cur:
+								return a_cur
+						if (ra == "") != (rb == ""):
+							return rb == ""
+						var rfa: String = str(reg_fold_cache.get(ra, ""))
+						var rfb: String = str(reg_fold_cache.get(rb, ""))
+						if rfa != rfb:
+							return rfa < rfb
+						return ra < rb
+					var ah: bool = bool(a.get("here", false))
+					var bh: bool = bool(b.get("here", false))
+					if ah != bh:
+						return ah
 			if nfa != nfb:
 				return nfa < nfb
 			if na != nb:
@@ -655,19 +856,22 @@ func _fill(reset_scroll: bool = false) -> void:
 		if reset_scroll:
 			_reset_scroll_top()
 		return
+	var group_by_region: bool = _sort_mode == "default"
 	var region_counts: Dictionary = {}
-	for r in matched:
-		var reg: String = str(r.get("region", ""))
-		region_counts[reg] = int(region_counts.get(reg, 0)) + 1
+	if group_by_region:
+		for r in matched:
+			var reg: String = str(r.get("region", ""))
+			region_counts[reg] = int(region_counts.get(reg, 0)) + 1
 	var current_region: String = "~"
 	var region_idx: int = 0
 	var here_visible_id: String = ""
 	for r in matched:
-		var reg: String = str(r.get("region", ""))
-		if reg != current_region:
-			current_region = reg
-			_list_box.add_child(_build_region_header(reg, int(region_counts.get(reg, 0)), region_idx))
-			region_idx += 1
+		if group_by_region:
+			var reg: String = str(r.get("region", ""))
+			if reg != current_region:
+				current_region = reg
+				_list_box.add_child(_build_region_header(reg, int(region_counts.get(reg, 0)), region_idx))
+				region_idx += 1
 		var pid: String = str(r.id)
 		var built: Dictionary = _build_place_row(r)
 		_list_box.add_child(built.card)
@@ -1045,7 +1249,23 @@ func _apply_selection(place_id: String, emit_signal: bool) -> void:
 	var r: Dictionary = _find(place_id)
 	var is_here: bool = bool(r.get("here", false))
 	var has_mkt: bool = bool(r.get("market", false)) or Array(r.get("actions", [])).has("market")
+	var fee_i: int = int(r.get("fee", -1))
+	var can_blink: bool = bool(r.get("can_blink", false))
 	_travel.disabled = is_here
+	_teleport.visible = (not is_here) and fee_i >= 0
+	_teleport.disabled = is_here or fee_i < 0 or _here_locked
+	if fee_i >= 0:
+		_teleport.text = _t("ui.places.teleport_fee_btn", {"p0": HudReadouts.stones_text(float(fee_i))})
+		TooltipLayer.set_tip(
+			_teleport,
+			{"title": _t("ui.places.teleport_btn"), "summary": _t("ui.text_panel.teleport_tip_summary")}
+		)
+	_blink.visible = (not is_here) and can_blink
+	_blink.disabled = is_here or not can_blink or _here_locked
+	TooltipLayer.set_tip(
+		_blink,
+		{"title": _t("ui.places.blink_btn"), "summary": _t("ui.text_panel.blink_tip_summary")}
+	)
 	_details.disabled = false
 	_open_market.disabled = not (is_here and has_mkt)
 	var mkt_tip: String = (

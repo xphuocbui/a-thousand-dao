@@ -371,7 +371,7 @@ func test_character_window_renders_all_preflight_widgets_en_and_vi() -> void:
 
 	var stripped_btn: Control = _find(w_en, "Art_body-flesh-seal-slam") as Control
 	assert_true(stripped_btn != null)
-	assert_float(stripped_btn.modulate.a).is_equal_approx(0.38, 0.01)
+	assert_float(stripped_btn.modulate.a).is_equal_approx(0.88, 0.01)
 	assert_true(_find(w_en, "ArtStrippedBadge_body-flesh-seal-slam") != null)
 	assert_true(_find(w_en, "ArtRootLockBadge_the-chain-carries-it-down") != null)
 	assert_true(_find(w_en, "ArtCoexistsBadge_deep-winter-form") != null)

@@ -152,12 +152,12 @@ func test_ac1_codex_window_11th_achievements_tab_desktop_and_compact() -> void:
 	var book_list: Node = _find(w, "BookList")
 	assert_true(book_list != null, "desktop BookList nav rail rendered")
 	var ach_btn: Button = _find(w, "Book_achievements") as Button
-	assert_true(ach_btn != null and ach_btn.text.contains("4/40"), "11th rail button shows earned/total (4/40)")
+	assert_true(ach_btn != null and ach_btn.text.contains("4/48"), "11th rail button shows earned/total (4/48)")
 
 	# Profile completion header
 	var comp: Label = _find(w, "AchievementsCompletion") as Label
-	assert_true(comp != null and comp.text.contains("4 / 40 earned") and comp.text.contains("10%"),
-		"completion header shows '4 / 40 earned · 10%'")
+	assert_true(comp != null and comp.text.contains("4 / 48 earned") and comp.text.contains("8.3%"),
+		"completion header shows '4 / 48 earned · 8.3%'")
 
 	# Eligibility warnings (death_reloaded + tribulation OFF)
 	var elig_banner: PanelContainer = _find(w, "AchievementsEligibilityBanner") as PanelContainer
@@ -221,7 +221,7 @@ func test_ac1_codex_window_11th_achievements_tab_desktop_and_compact() -> void:
 	wc.show_view(view, "achievements", false)
 	assert_true(_find(wc, "CompactBookTabs") != null, "compact layout uses CompactBookTabs")
 	var c_ach_btn: Button = _find(wc, "Book_achievements") as Button
-	assert_true(c_ach_btn != null and c_ach_btn.text.contains("4/40"), "compact tab shows earned/total")
+	assert_true(c_ach_btn != null and c_ach_btn.text.contains("4/48"), "compact tab shows earned/total")
 	_assert_no_builtin_tooltips_and_no_star_tofu(self, wc, "CodexWindow(compact achievements)")
 
 

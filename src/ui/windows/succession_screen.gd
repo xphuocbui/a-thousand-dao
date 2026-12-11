@@ -22,19 +22,73 @@ signal end_playthrough_chosen
 const DEFAULT_BASE_PERKS := 3
 const DEFAULT_TOTAL_PERKS := 8
 const UNAFFORDABLE_ALPHA := 0.55
+const CUSTOM_THIEN_PHU_IDS := ["ngo_tinh", "can_cot", "than_hon", "khi_van", "dao_tam", "mi_luc"]
+const CUSTOM_ELEMENT_IDS := ["moc", "hoa", "tho", "kim", "thuy"]
+const CUSTOM_VARIANTS := [
+	{"id": "phong", "origin": "innate", "requires": []},
+	{"id": "huyet", "origin": "innate", "requires": []},
+	{"id": "hu_khong", "origin": "innate", "requires": [], "max_elements": 2},
+	{"id": "loi", "origin": "convergence", "requires": ["hoa", "kim"]},
+	{"id": "am", "origin": "convergence", "requires": ["tho", "thuy"]},
+	{"id": "hon_don", "origin": "convergence", "requires": ["moc", "hoa", "tho", "kim", "thuy"]},
+	{"id": "quang", "origin": "transmutation", "requires": ["hoa"]},
+	{"id": "bang", "origin": "transmutation", "requires": ["thuy"]},
+]
+const CUSTOM_STAT_DEFAULT := 45
+const CUSTOM_PURITY_DEFAULT := 50
+
+## Reduced motion flag propagated from PlayerSettings (freezes Samsara spirit-array backdrop when true).
+var reduced_motion: bool = false
 
 var _selected_kind: String = ""  # "heir" | "rebirth_origin" | "rebirth_lineage_sect" | "rebirth_lineage_clan"
 var _selected_id: String = ""  # heir_id or origin_id
 var _rebirth_name: String = "Tái Sinh"
 var _rebirth_gender: String = "male"
 var _rebirth_birth_mode: String = "thien_dinh"
+var _custom_thien_phu: Dictionary = {
+	"ngo_tinh": CUSTOM_STAT_DEFAULT,
+	"can_cot": CUSTOM_STAT_DEFAULT,
+	"than_hon": CUSTOM_STAT_DEFAULT,
+	"khi_van": CUSTOM_STAT_DEFAULT,
+	"dao_tam": CUSTOM_STAT_DEFAULT,
+	"mi_luc": CUSTOM_STAT_DEFAULT,
+}
+var _custom_purities: Dictionary = {"moc": CUSTOM_PURITY_DEFAULT}
+var _custom_variants: Array[String] = []
 var _perk_extra: int = 0
 var _armed_end: bool = false
+var _samsara_layer: Control = null
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_samsara_layer = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		NonCombatVfxFx.cleanup_vfx_in(self)
+		_samsara_layer = null
+
+
+## True when Reduced Motion is active via settings or OS accessibility preference.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion)
+
+
+## Returns the active Samsara spirit-array backdrop mounted behind the epitaph scroll (null when absent).
+func samsara_backdrop() -> Control:
+	return _samsara_layer if is_instance_valid(_samsara_layer) else null
 
 
 ## Window kind identifier for FullScreenHost routing (`"succession"`).
 func kind() -> String:
 	return "succession"
+
+
+## True when this SuccessionScreen is displaying a post-death succession state (`MP-33`).
+func is_post_death_mode() -> bool:
+	return visible and (str(view.get("status", "")) == KarmicRules.STATUS_SUCCESSION or not view.is_empty())
 
 
 ## Refreshes localized succession headers, heir cards, and rebirth controls in place on [signal Loc.locale_changed].
@@ -47,7 +101,7 @@ func refresh_locale() -> void:
 
 ## Localized title for the Continue-mode Succession screen.
 func window_title(_v: Dictionary) -> String:
-	return "Succession" if _is_en() else "Luân Hồi Kế Thừa"
+	return _t("ui.succession.root_title")
 
 
 ## Preferred parchment column width (`900` compact, `1440` widescreen).
@@ -195,6 +249,92 @@ func set_rebirth_birth_mode(mode: String) -> void:
 	_rebuild()
 
 
+## Sets rebirth gender (`"male"` or `"female"`) and refreshes.
+func set_rebirth_gender(g: String) -> void:
+	_rebirth_gender = "female" if g == "female" else "male"
+	_rebuild()
+
+
+## Sets a custom `Tự Định` rebirth innate talent (`1..100`) and refreshes.
+func set_custom_stat(stat_id: String, val: int) -> void:
+	if not CUSTOM_THIEN_PHU_IDS.has(stat_id):
+		return
+	_custom_thien_phu[stat_id] = clampi(val, 1, 100)
+	if _rebirth_birth_mode == "tu_dinh":
+		_rebuild()
+
+
+## Toggles or sets a custom `Tự Định` rebirth base element purity (`10..100`, min 1 element).
+func set_custom_element(elem_id: String, enabled: bool, purity: int = -1) -> void:
+	if not CUSTOM_ELEMENT_IDS.has(elem_id):
+		return
+	if enabled:
+		var p: int = clampi(
+			purity if purity >= 10 else int(_custom_purities.get(elem_id, CUSTOM_PURITY_DEFAULT)), 10, 100
+		)
+		_custom_purities[elem_id] = p
+	else:
+		if _custom_purities.size() <= 1 and _custom_purities.has(elem_id):
+			return
+		_custom_purities.erase(elem_id)
+	_prune_invalid_custom_variants()
+	if _rebirth_birth_mode == "tu_dinh":
+		_rebuild()
+
+
+## Toggles a custom `Tự Định` rebirth variant root if eligible under selected base elements.
+func set_custom_variant(var_id: String, enabled: bool) -> void:
+	if enabled:
+		if not _custom_variant_qualifies(var_id):
+			return
+		if not _custom_variants.has(var_id):
+			_custom_variants.append(var_id)
+	else:
+		_custom_variants.erase(var_id)
+	if _rebirth_birth_mode == "tu_dinh":
+		_rebuild()
+
+
+func _custom_variant_def(var_id: String) -> Dictionary:
+	for vd in CUSTOM_VARIANTS:
+		if str(vd.get("id", "")) == var_id:
+			return vd
+	return {}
+
+
+func _custom_variant_qualifies(var_id: String) -> bool:
+	var vd: Dictionary = _custom_variant_def(var_id)
+	if vd.is_empty():
+		return false
+	if vd.has("max_elements") and _custom_purities.size() > int(vd.get("max_elements", 2)):
+		return false
+	for req_e in Array(vd.get("requires", [])):
+		if not _custom_purities.has(str(req_e)):
+			return false
+	return true
+
+
+func _prune_invalid_custom_variants() -> void:
+	var kept: Array[String] = []
+	for vid in _custom_variants:
+		if _custom_variant_qualifies(vid):
+			kept.append(vid)
+	_custom_variants = kept
+
+
+func _reset_custom_birth_state() -> void:
+	_custom_thien_phu = {
+		"ngo_tinh": CUSTOM_STAT_DEFAULT,
+		"can_cot": CUSTOM_STAT_DEFAULT,
+		"than_hon": CUSTOM_STAT_DEFAULT,
+		"khi_van": CUSTOM_STAT_DEFAULT,
+		"dao_tam": CUSTOM_STAT_DEFAULT,
+		"mi_luc": CUSTOM_STAT_DEFAULT,
+	}
+	_custom_purities = {"moc": CUSTOM_PURITY_DEFAULT}
+	_custom_variants = []
+
+
 ## Emits the selected heir or rebirth succession signal and [signal GameWindow.action_requested].
 func confirm_selection() -> bool:
 	if locked or _selected_kind == "":
@@ -227,6 +367,20 @@ func confirm_selection() -> bool:
 		"perk_extra": extra,
 		"defer_perk_pick": true,
 	}
+	if _rebirth_birth_mode == "tu_dinh":
+		_prune_invalid_custom_variants()
+		var tp_out: Dictionary = {}
+		for sid in CUSTOM_THIEN_PHU_IDS:
+			tp_out[sid] = clampi(int(_custom_thien_phu.get(sid, CUSTOM_STAT_DEFAULT)), 1, 100)
+		var pur_out: Dictionary = {}
+		for eid in CUSTOM_ELEMENT_IDS:
+			if _custom_purities.has(eid):
+				pur_out[eid] = clampi(int(_custom_purities[eid]), 10, 100)
+		if pur_out.is_empty():
+			pur_out["moc"] = CUSTOM_PURITY_DEFAULT
+		ropts["thien_phu"] = tp_out
+		ropts["purities"] = pur_out
+		ropts["variants"] = _custom_variants.duplicate()
 	rebirth_chosen.emit(ropts)
 	action_requested.emit("succeed_rebirth", [ropts])
 	return true
@@ -243,6 +397,8 @@ func cancel_inline() -> bool:
 
 ## Renders the succession screen from [param v], resetting stale selections when the payload changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_samsara_layer = null
 	# Reset stale selection when a brand-new view arrives.
 	if v != view:
 		_selected_kind = ""
@@ -252,16 +408,20 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_rebirth_birth_mode = str(v.get("birth_mode", "thien_dinh"))
 		if _rebirth_birth_mode != "tu_dinh":
 			_rebirth_birth_mode = "thien_dinh"
+		_reset_custom_birth_state()
 	super.show_view(v, section, is_locked)
 
 
 ## Resets selected heir/rebirth choices and rebirth form fields when switching sessions.
 func reset_session() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_samsara_layer = null
 	_selected_kind = ""
 	_selected_id = ""
 	_rebirth_name = "Tái Sinh"
 	_rebirth_gender = "male"
 	_rebirth_birth_mode = "thien_dinh"
+	_reset_custom_birth_state()
 	_perk_extra = 0
 	_armed_end = false
 	super.reset_session()
@@ -269,6 +429,8 @@ func reset_session() -> void:
 
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_samsara_layer = null
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
 
@@ -295,11 +457,6 @@ func _build() -> void:
 	_build_action_bar()
 
 
-func _is_en() -> bool:
-	var l: Loc = _loc()
-	return l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
-
-
 func _build_sticky_header() -> void:
 	var k_total: int = karma_total()
 	var k_earn: int = karma_earned()
@@ -308,48 +465,31 @@ func _build_sticky_header() -> void:
 	var base_c: int = base_cost()
 	var extra_c: int = perk_extra()
 	var rem: int = maxi(0, k_total - spent)
-	var en: bool = _is_en()
-	var full_txt: String = _t(
-		"ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele",
-		{"p0": k_total, "p1": k_earn, "p2": k_carry, "p3": spent, "p4": rem}
+	var total_txt: String = _t(
+		"ui.succession.karma_total_pill", {"p0": k_total, "p1": k_earn, "p2": k_carry}
 	)
-	var parts: PackedStringArray = full_txt.split("·")
-	var total_txt: String = (
-		("Karma: %d  (earned %d + carried %d)" % [k_total, k_earn, k_carry])
-		if en
-		else ("Nghiệp Duyên: %d  (kiếp này %d + tích lũy %d)" % [k_total, k_earn, k_carry])
-	)
-	var spent_txt: String = parts[1].strip_edges() if parts.size() >= 3 else str(spent)
-	var rem_txt: String = parts[2].strip_edges() if parts.size() >= 3 else str(rem)
-	if not en:
-		spent_txt = "Chi: %d Nghiệp" % spent
-		rem_txt = "Còn lại: %d" % rem
+	var spent_txt: String = _t("ui.succession.karma_spend_zero", {"p0": spent})
+	var rem_txt: String = _t("ui.succession.karma_remain", {"p0": rem})
 	if spent > 0:
 		var role_lbl: String = (
-			("heir" if _selected_kind == "heir" else "lineage")
-			if en
-			else ("hậu duệ" if _selected_kind == "heir" else "huyết mạch")
+			_t("ui.succession.role_heir") if _selected_kind == "heir" else _t("ui.succession.role_lineage")
 		)
 		if base_c > 0 and extra_c > 0:
-			spent_txt = (
-				("Spend: %d Karma (%d %s + %d %s)" % [spent, base_c, role_lbl, extra_c, "perk" if extra_c == 1 else "perks"])
-				if en
-				else ("Chi: %d Nghiệp (%d %s + %d thiên mệnh)" % [spent, base_c, role_lbl, extra_c])
+			spent_txt = _t(
+				"ui.succession.karma_spend_both_one" if extra_c == 1 else "ui.succession.karma_spend_both",
+				{"p0": spent, "p1": base_c, "p2": role_lbl, "p3": extra_c}
 			)
 		elif base_c > 0:
-			spent_txt = (
-				("Spend: %d Karma (%d %s)" % [spent, base_c, role_lbl])
-				if en
-				else ("Chi: %d Nghiệp (%d %s)" % [spent, base_c, role_lbl])
+			spent_txt = _t(
+				"ui.succession.karma_spend_role", {"p0": spent, "p1": base_c, "p2": role_lbl}
 			)
 		elif extra_c > 0:
-			spent_txt = (
-				("Spend: %d Karma (%d %s)" % [spent, extra_c, "perk" if extra_c == 1 else "perks"])
-				if en
-				else ("Chi: %d Nghiệp (%d thiên mệnh)" % [spent, extra_c])
+			spent_txt = _t(
+				"ui.succession.karma_spend_perk_one" if extra_c == 1 else "ui.succession.karma_spend_perks",
+				{"p0": spent, "p1": extra_c}
 			)
 	var karma_tip := {
-		"title": "Karma" if en else "Nghiệp Duyên",
+		"title": _t("ui.succession.karma_title"),
 		"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
 		"summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")
 	}
@@ -385,7 +525,7 @@ func _build_sticky_header() -> void:
 
 func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	var box: VBoxContainer = section_in(
-		parent, "epitaph", "Epitaph Scroll" if _is_en() else "Bia Mộ", true, "sym_karma"
+		parent, "epitaph", _t("ui.succession.epitaph_scroll"), true, "sym_karma"
 	)
 	box.get_parent().name = "EpitaphScroll"
 	var ep_text: String = str(v.get("epitaph", "")).strip_edges()
@@ -438,7 +578,6 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	_UI.filigree_rule(center, 8.0, "MemorialFiligree")
 
 	# Inline lifetime highlights strip: Age/Passing Year · Peak Realm · Karma Earned (never a dead "—")
-	var en_ep: bool = _is_en()
 	var realm_idx: int = _resolve_realm_index(v, dead_realm_s if dead_realm_s != "" else shown_ep)
 	var age_s: String = str(v.get("age_text", "")).strip_edges()
 	if age_s == "":
@@ -446,21 +585,19 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 		if yrs > 0:
 			var max_life: int = int(roundf(float(v.get("lifespan", 0))))
 			if max_life > 0:
-				age_s = ("%d / %d yr" % [yrs, max_life]) if en_ep else ("%d / %d tuổi" % [yrs, max_life])
+				age_s = _t("ui.succession.age_of_lifespan", {"p0": yrs, "p1": max_life})
 			else:
-				age_s = ("Age %d" % yrs) if en_ep else ("%d tuổi" % yrs)
+				age_s = _t("ui.succession.age_only", {"p0": yrs})
 		else:
 			var yr_val: int = int(v.get("year", v.get("death_year", 0)))
 			if yr_val <= 0:
 				yr_val = _extract_year_from_epitaph(shown_ep)
 			if yr_val > 0:
-				age_s = ("Year %d" % yr_val) if en_ep else ("Năm %d" % yr_val)
+				age_s = _t("ui.succession.year_only", {"p0": yr_val})
 			else:
-				age_s = "Life Complete" if en_ep else "Trọn kiếp"
-	var peak_realm_s: String = dead_realm_s if dead_realm_s != "" else _realm_display_name(realm_idx, en_ep)
-	var karma_earn_s: String = (
-		("+%d Karma" % karma_earned()) if en_ep else ("+%d Nghiệp duyên" % karma_earned())
-	)
+				age_s = _t("ui.succession.life_complete")
+	var peak_realm_s: String = dead_realm_s if dead_realm_s != "" else _realm_display_name(realm_idx, _loc())
+	var karma_earn_s: String = _t("ui.succession.karma_earned_pill", {"p0": karma_earned()})
 	var hi_parts: PackedStringArray = PackedStringArray([
 		UiSymbols.stat_bb("lifespan", age_s, 13, "#E8D9B5"),
 		UiSymbols.stat_bb(UiSymbols.realm_id(realm_idx), peak_realm_s, 13, "#F0D99E"),
@@ -474,14 +611,11 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	var rcrest: Control = Illustrated.realm_crest(realm_idx, 48.0, true)
 	rcrest.name = "MemorialRealmCrest"
 	prow.add_child(rcrest)
+	_samsara_layer = NonCombatVfxFx.attach_samsara_backdrop(plaque, is_reduced_motion(), true)
 
 
 func _build_heirs_section(parent: Control, heirs: Array) -> void:
-	var heirs_title: String = (
-		("Heirs — %d candidates" % heirs.size())
-		if _is_en()
-		else ("Kế Thừa — %d ứng viên" % heirs.size())
-	)
+	var heirs_title: String = _t("ui.succession.heirs_heading", {"p0": heirs.size()})
 	var box: VBoxContainer = section_in(parent, "heirs", heirs_title, true, "bubble_people")
 	box.get_parent().name = "HeirsPanel"
 	if heirs.is_empty():
@@ -696,10 +830,7 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var years: int = int(v.get("rebirth_years", 16))
 	var seasons: int = int(v.get("rebirth_seasons", 64))
-	var en: bool = _is_en()
-	var rebirth_title: String = (
-		("Rebirth — +%d years" % years) if en else ("Chuyển Thế — +%d năm" % years)
-	)
+	var rebirth_title: String = _t("ui.succession.rebirth_heading", {"p0": years})
 	var box: VBoxContainer = section_in(parent, "rebirth", rebirth_title, true, "sym_karma")
 	box.get_parent().name = "RebirthPanel"
 	var desc_txt: String = _t(
@@ -737,7 +868,8 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var bm_row := _UI.hbox(box, 6)
 	_UI.lbl(bm_row, _t("ui.succession.birth_mode"), 0, null, false, &"RowLabel")
 	for bm_pair in [
-		["thien_dinh", "Fated" if en else "Thiên Định"], ["tu_dinh", "Self-made" if en else "Tự Định"]
+		["thien_dinh", _t("ui.succession.birth_mode_fated")],
+		["tu_dinh", _t("ui.succession.birth_mode_self_made")]
 	]:
 		var bmid: String = str(bm_pair[0])
 		var bmb := _UI.btn(
@@ -764,6 +896,8 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 			}
 		)
 		bmb.pressed.connect(func(): set_rebirth_birth_mode(bmid))
+	if _rebirth_birth_mode == "tu_dinh":
+		_build_custom_birth_panel(box)
 
 	# Free origins
 	_UI.lbl(box, _t("ui.succession.ordinary_origins_free_0_karma"), 0, null, false, &"RowLabel")
@@ -834,7 +968,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var lin_afford: bool = bool(lin.get("affordable", karma_total() >= lin_cost)) and karma_total() >= lin_cost
 	_UI.lbl(
 		box,
-		("Lineage Rebirth — %d karma" % lin_cost) if en else ("Tái Sinh Huyết Mạch — %d nghiệp duyên" % lin_cost),
+		_t("ui.succession.lineage_rebirth_heading", {"p0": lin_cost}),
 		0,
 		null,
 		false,
@@ -865,12 +999,12 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var sect_col := _UI.vbox(sect_row, 3, "", true)
 	var sect_badge_sym: String = "sym_check_ok" if sect_alive else ("status_warn" if sect_id == "" else "status_lock")
 	var sect_badge_text: String = (
-		("No Sect" if en else "Chưa có tông môn")
+		_t("ui.succession.badge_no_sect")
 		if sect_id == ""
 		else (
-			("Sect Active" if en else "Tông Môn Tồn Tại")
+			_t("ui.succession.badge_sect_active")
 			if sect_alive
-			else ("Sect Fallen" if en else "Tông Môn Đã Diệt")
+			else _t("ui.succession.badge_sect_fallen")
 		)
 	)
 	var sect_badge_fg: Color = (
@@ -964,9 +1098,9 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var clan_badge := _UI.lbl(
 		cb_row,
 		(
-			("Clan Active" if en else "Gia Tộc Tồn Tại")
+			_t("ui.succession.badge_clan_active")
 			if clan_avail
-			else ("Clan Unavailable" if en else "Gia Tộc Không Khả Dụng")
+			else _t("ui.succession.badge_clan_unavailable")
 		),
 		12,
 		clan_fg,
@@ -1005,9 +1139,144 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	clan_btn.pressed.connect(func(): select_rebirth_lineage("clan"))
 
 
+func _build_custom_birth_panel(parent: Control) -> void:
+	var wrap := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 3),
+		"RebirthCustomBirthPanel",
+		true
+	)
+	var col := _UI.vbox(wrap, 5, "RebirthCustomBirthCol", true)
+	_UI.lbl(col, _t("ui.menu.custom.header"), 14, Illustrated.GILT, false, &"HeadingLabel", "RebirthCustomTitle")
+	_UI.lbl(col, _t("ui.menu.custom.thien_phu"), 12, null, false, &"RowLabel")
+	var stat_box := _UI.vbox(col, 3, "RebirthCustomStatsBox")
+	for sid in CUSTOM_THIEN_PHU_IDS:
+		var cur_v: int = clampi(int(_custom_thien_phu.get(sid, CUSTOM_STAT_DEFAULT)), 1, 100)
+		var sr := _UI.hbox(stat_box, 4, "RebirthStatRow_" + sid)
+		var stex: Texture2D = UiSymbols.tex("tp_" + sid)
+		if stex != null:
+			var sic: TextureRect = _UI.tex_rect(sr, stex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var slbl := _UI.lbl(sr, _t("ui.menu.custom.stat." + sid), 13, null, false, &"", "", true)
+		slbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for step_pair in [[-5, "−5", "M5"], [-1, "−", "M1"]]:
+			var delta_m: int = int(step_pair[0])
+			_UI.btn(
+				sr,
+				str(step_pair[1]),
+				func(): set_custom_stat(sid, cur_v + delta_m),
+				"RebirthStat_%s_%s" % [sid, str(step_pair[2])],
+				&"",
+				Vector2(30, 24),
+				null,
+				locked or cur_v <= 1,
+				12
+			)
+		var val_l := _UI.lbl(sr, str(cur_v), 13, Illustrated.INK, false, &"HeadingLabel", "RebirthStatVal_" + sid)
+		_UI.ctl(val_l, {"min": Vector2(30, 0), "halign": HORIZONTAL_ALIGNMENT_CENTER, "sfv": Control.SIZE_SHRINK_CENTER})
+		for step_pair in [[1, "+", "P1"], [5, "+5", "P5"]]:
+			var delta_p: int = int(step_pair[0])
+			_UI.btn(
+				sr,
+				str(step_pair[1]),
+				func(): set_custom_stat(sid, cur_v + delta_p),
+				"RebirthStat_%s_%s" % [sid, str(step_pair[2])],
+				&"",
+				Vector2(30, 24),
+				null,
+				locked or cur_v >= 100,
+				12
+			)
+	_UI.lbl(col, _t("ui.menu.custom.linh_can"), 12, null, false, &"RowLabel")
+	var elem_box := _UI.vbox(col, 3, "RebirthCustomElementsBox")
+	for eid in CUSTOM_ELEMENT_IDS:
+		var has_e: bool = _custom_purities.has(eid)
+		var pur: int = clampi(int(_custom_purities.get(eid, CUSTOM_PURITY_DEFAULT)), 10, 100)
+		var er := _UI.hbox(elem_box, 4, "RebirthElemRow_" + eid)
+		var is_last_elem: bool = has_e and _custom_purities.size() <= 1
+		var ebtn := _UI.btn(
+			er,
+			("%s%s" % ["✓ " if has_e else "", _t("ui.menu.custom.elem." + eid)]),
+			func(): set_custom_element(eid, not has_e),
+			"RebirthElemToggle_" + eid,
+			&"CommitButton" if has_e else &"",
+			Vector2(120, 26),
+			_t("ui.menu.custom.min_one_elem_tip") if is_last_elem else null,
+			locked or is_last_elem,
+			12
+		)
+		var etex: Texture2D = UiSymbols.tex("elem_" + eid)
+		if etex != null:
+			ebtn.icon = etex
+			ebtn.add_theme_constant_override(&"icon_max_width", 15)
+			ebtn.add_theme_constant_override(&"h_separation", 4)
+		ebtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ebtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if has_e:
+			for step_pair in [[-10, "−10", "M10"], [-1, "−", "M1"]]:
+				var dp: int = int(step_pair[0])
+				_UI.btn(
+					er,
+					str(step_pair[1]),
+					func(): set_custom_element(eid, true, pur + dp),
+					"RebirthElem_%s_%s" % [eid, str(step_pair[2])],
+					&"",
+					Vector2(32, 24),
+					null,
+					locked or pur <= 10,
+					12
+				)
+			var pl := _UI.lbl(er, str(pur), 13, Illustrated.INK, false, &"HeadingLabel", "RebirthElemVal_" + eid)
+			_UI.ctl(pl, {"min": Vector2(30, 0), "halign": HORIZONTAL_ALIGNMENT_CENTER, "sfv": Control.SIZE_SHRINK_CENTER})
+			for step_pair in [[1, "+", "P1"], [10, "+10", "P10"]]:
+				var up: int = int(step_pair[0])
+				_UI.btn(
+					er,
+					str(step_pair[1]),
+					func(): set_custom_element(eid, true, pur + up),
+					"RebirthElem_%s_%s" % [eid, str(step_pair[2])],
+					&"",
+					Vector2(32, 24),
+					null,
+					locked or pur >= 100,
+					12
+				)
+	_UI.lbl(col, _t("ui.menu.custom.variants"), 12, null, false, &"RowLabel")
+	var vflow := _UI.hflow(col, 5, 4, "RebirthCustomVariantsFlow")
+	for vd in CUSTOM_VARIANTS:
+		var vid: String = str(vd.id)
+		var qual: bool = _custom_variant_qualifies(vid)
+		var picked: bool = qual and _custom_variants.has(vid)
+		var vtip_summary: String = _t("ui.menu.custom.variant_innate_tip")
+		if vd.has("max_elements"):
+			vtip_summary = _t("ui.menu.custom.variant_req_tip", {"p0": _t("ui.menu.custom.variant_void_req")})
+		elif not Array(vd.get("requires", [])).is_empty():
+			var req_names: PackedStringArray = PackedStringArray()
+			for reid in Array(vd.get("requires", [])):
+				req_names.append(_t("ui.menu.custom.elem." + str(reid)))
+			vtip_summary = _t("ui.menu.custom.variant_req_tip", {"p0": " + ".join(req_names)})
+		var vb := _UI.btn(
+			vflow,
+			("%s%s" % ["✓ " if picked else "", _t("ui.menu.custom.var." + vid)]),
+			func(): set_custom_variant(vid, not picked),
+			"RebirthVariant_" + vid,
+			&"CommitButton" if picked else &"",
+			Vector2(0, 26),
+			{"title": _t("ui.menu.custom.var." + vid), "summary": vtip_summary},
+			locked or not qual,
+			12
+		)
+		var vtex: Texture2D = UiSymbols.tex("elem_" + vid)
+		if vtex != null:
+			vb.icon = vtex
+			vb.add_theme_constant_override(&"icon_max_width", 15)
+			vb.add_theme_constant_override(&"h_separation", 4)
+
+
 func _build_perk_extra_section(parent: Control) -> void:
 	var box: VBoxContainer = section_in(
-		parent, "perks", "Destiny Perk Options" if _is_en() else "Lựa Chọn Thiên Mệnh", true, "status_star"
+		parent, "perks", _t("ui.succession.destiny_perk_options"), true, "status_star"
 	)
 	box.get_parent().name = "PerkExtraPanel"
 	var bm: String = effective_birth_mode()
@@ -1257,11 +1526,13 @@ static func _extract_year_from_epitaph(ep: String) -> int:
 	return 0
 
 
-static func _realm_display_name(idx: int, is_en: bool) -> String:
-	const EN_REALMS := ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
-	const VI_REALMS := ["Luyện Khí", "Trúc Cơ", "Kết Đan", "Nguyên Anh", "Hóa Thần"]
-	var i: int = clampi(idx, 0, EN_REALMS.size() - 1)
-	return EN_REALMS[i] if is_en else VI_REALMS[i]
+static func _realm_display_name(idx: int, loc_override: Loc = null) -> String:
+	var i: int = clampi(idx, 0, 4)
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l != null:
+		return l.t("realm.%d" % i)
+	const FALLBACK_REALMS := ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+	return FALLBACK_REALMS[i]
 
 
 static func _resolve_realm_index(d: Dictionary, realm_text: String) -> int:

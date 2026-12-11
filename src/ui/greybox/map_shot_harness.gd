@@ -1277,7 +1277,7 @@ static func _run_batch_fixtures(ms: Variant, batch_spec: String) -> void:
 						"displaces": {},
 						"compare": [],
 						"verbs": [{"id": "learn_blueprint", "label": "Learn Blueprint", "reason": ""}],
-						"icon": "res://assets/icons/items/missing_icon_placeholder.png"
+						"icon": "res://assets/icons/items/artifact_bua_ren.png"
 					}
 				)
 				var iw_ref: GameWindow = await _open_win_fx(ms, "inventory", "", "", inv_fx)

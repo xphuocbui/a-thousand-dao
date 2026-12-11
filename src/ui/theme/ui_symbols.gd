@@ -97,6 +97,7 @@ const PLACE_KIND_MAP := {
 }
 
 static var _loaded: bool = false
+static var _global_cb: bool = false
 static var _symbols: Dictionary = {}
 static var _cb_variants: Dictionary = {}
 static var _term_icons: Dictionary = {}
@@ -172,15 +173,31 @@ static func _first_existing(candidates: Array[String]) -> String:
 	return ""
 
 
+## Sets the global red-green colourblind flag honored by all [UiSymbols] helpers when [param cb] is omitted.
+static func set_colourblind(on: bool) -> void:
+	_global_cb = on
+
+
+## True when global red-green colourblind mode is active.
+static func is_colourblind() -> bool:
+	return _global_cb
+
+
+static func _resolve_cb(cb: Variant) -> bool:
+	return (cb as bool) if cb is bool else _global_cb
+
+
 ## Resolves a static registry ID or dynamic prefixed ID (`elem:`, `realm:`, `trait:`, `building:`, `status:`,
 ## `buff:`, `debuff:`, `stance:`, `counter:`, `effect:`, `ward:`, `good:`, `item:`, `art:`, `tech:`, `insect:`,
-## `place_kind:`, `gp:`) to a verified `res://` path, or `""` if missing. Honours colourblind swap when [param cb] is true.
-static func path(id: String, cb: bool = false) -> String:
+## `place_kind:`, `gp:`) to a verified `res://` path, or `""` if missing. Honours colourblind swap when [param cb]
+## is true (or when [param cb] is `null` and [method is_colourblind] is true).
+static func path(id: String, cb: Variant = null) -> String:
 	_ensure_loaded()
+	var use_cb: bool = _resolve_cb(cb)
 	var key: String = id.strip_edges().to_lower()
 	if key == "":
 		return ""
-	if cb and _cb_variants.has(key):
+	if use_cb and _cb_variants.has(key):
 		var cbp: String = str(_cb_variants[key])
 		if ResourceLoader.exists(cbp):
 			return cbp
@@ -196,12 +213,12 @@ static func path(id: String, cb: bool = false) -> String:
 		var slug: String = raw_slug.replace("-", "_")
 		match prefix:
 			"elem":
-				return path("elem_" + slug, cb)
+				return path("elem_" + slug, use_cb)
 			"realm":
 				if slug.is_valid_int():
-					return path(realm_id(int(slug)), cb)
+					return path(realm_id(int(slug)), use_cb)
 				var by_txt: String = realm_id_from_text(raw_slug)
-				return path(by_txt if by_txt != "" else ("realm_" + slug), cb)
+				return path(by_txt if by_txt != "" else ("realm_" + slug), use_cb)
 			"trait":
 				return _first_existing(["res://assets/icons/traits/%s.png" % slug])
 			"building":
@@ -254,23 +271,23 @@ static func path(id: String, cb: bool = false) -> String:
 				return _first_existing(["res://assets/icons/insects/%s.png" % slug])
 			"place_kind":
 				var pk_id: String = str(PLACE_KIND_MAP.get(slug, "win_places"))
-				return path(pk_id, cb)
+				return path(pk_id, use_cb)
 			"gp":
 				var bpath: String = _first_existing(["res://assets/icons/buildings/%s.png" % slug])
-				return bpath if bpath != "" else path("prov_dev", cb)
+				return bpath if bpath != "" else path("prov_dev", use_cb)
 			"tie":
-				return path("tie_" + slug, cb)
+				return path("tie_" + slug, use_cb)
 			"win":
 				var wid: String = window_icon_id(slug)
-				return path(wid, cb) if wid != "" else ""
+				return path(wid, use_cb) if wid != "" else ""
 			"sym":
-				var s1: String = path("sym_" + slug, cb)
-				return s1 if s1 != "" else path(slug, cb)
+				var s1: String = path("sym_" + slug, use_cb)
+				return s1 if s1 != "" else path(slug, use_cb)
 	return ""
 
 
-## Returns the cached [Texture2D] for symbol [param id] (honouring [param cb]), or `null` when missing.
-static func tex(id: String, cb: bool = false) -> Texture2D:
+## Returns the cached [Texture2D] for symbol [param id] (honouring [param cb] or global colourblind state), or `null` when missing.
+static func tex(id: String, cb: Variant = null) -> Texture2D:
 	var p: String = path(id, cb)
 	if p == "":
 		return null
@@ -378,7 +395,7 @@ static func escape_bbcode(s: String) -> String:
 
 
 ## Builds an inline `[img]` BBCode tag for symbol [param id] at [param px]×[param px], or `""` when missing.
-static func bb(id: String, px: int = 18, cb: bool = false) -> String:
+static func bb(id: String, px: int = 18, cb: Variant = null) -> String:
 	var p: String = path(id, cb)
 	if p == "":
 		return ""
@@ -386,17 +403,19 @@ static func bb(id: String, px: int = 18, cb: bool = false) -> String:
 
 
 ## Returns WCAG-compliant positive semantic colour hex for parchment ([param on_paper]=true) or rosewood surfaces.
-static func good_hex(on_paper: bool = true, cb: bool = false) -> String:
+static func good_hex(on_paper: bool = true, cb: Variant = null) -> String:
+	var use_cb: bool = _resolve_cb(cb)
 	if on_paper:
-		return "#1B5A8C" if cb else "#14523B"
-	return "#5EC2F5" if cb else "#6BE87D"
+		return "#1B5A8C" if use_cb else "#14523B"
+	return "#5EC2F5" if use_cb else "#6BE87D"
 
 
 ## Returns WCAG-compliant negative semantic colour hex for parchment ([param on_paper]=true) or rosewood surfaces.
-static func bad_hex(on_paper: bool = true, cb: bool = false) -> String:
+static func bad_hex(on_paper: bool = true, cb: Variant = null) -> String:
+	var use_cb: bool = _resolve_cb(cb)
 	if on_paper:
-		return "#8F3500" if cb else "#84191B"
-	return "#FF9E44" if cb else "#F07278"
+		return "#8F3500" if use_cb else "#84191B"
+	return "#FF9E44" if use_cb else "#F07278"
 
 
 ## Returns Art Bible gilt/brass highlight hex (`#5E4316` gilt on parchment; `#C9A25A` brass on rosewood).
@@ -405,31 +424,32 @@ static func gilt_hex(on_paper: bool = true) -> String:
 
 
 ## Safely escapes `[` then expands `{sym:id}`, `{sym_id}`, `{good:...}`, `{bad:...}`, `{gold:...}`, and `{b:...}` tokens.
-static func expand(raw: String, font_size: int = 15, on_paper: bool = true, cb: bool = false) -> String:
+static func expand(raw: String, font_size: int = 15, on_paper: bool = true, cb: Variant = null) -> String:
 	if raw == "":
 		return ""
 	_ensure_regexes()
+	var use_cb: bool = _resolve_cb(cb)
 	var px: int = icon_px(font_size)
 	var out: String = escape_bbcode(raw)
 	# Replace {sym:id} tokens (supports dynamic prefixes like {sym:elem:hoa})
 	var m_col: RegExMatch = _re_sym_colon.search(out)
 	while m_col != null:
 		var sym_id: String = m_col.get_string(1)
-		var repl: String = bb(sym_id, px, cb)
+		var repl: String = bb(sym_id, px, use_cb)
 		out = out.substr(0, m_col.get_start()) + repl + out.substr(m_col.get_end())
 		m_col = _re_sym_colon.search(out)
 	# Replace L10N-safe {sym_id} tokens (tries sym_<id> first, then <id>)
 	var m_und: RegExMatch = _re_sym_under.search(out)
 	while m_und != null:
 		var raw_id: String = m_und.get_string(1)
-		var repl: String = bb("sym_" + raw_id, px, cb)
+		var repl: String = bb("sym_" + raw_id, px, use_cb)
 		if repl == "":
-			repl = bb(raw_id, px, cb)
+			repl = bb(raw_id, px, use_cb)
 		out = out.substr(0, m_und.get_start()) + repl + out.substr(m_und.get_end())
 		m_und = _re_sym_under.search(out)
 	# Replace semantic formatting tags (innermost-first up to 3 passes for safe nesting)
-	var g_hex: String = good_hex(on_paper, cb)
-	var b_hex: String = bad_hex(on_paper, cb)
+	var g_hex: String = good_hex(on_paper, use_cb)
+	var b_hex: String = bad_hex(on_paper, use_cb)
 	var au_hex: String = gilt_hex(on_paper)
 	for _pass in 3:
 		var m_tag: RegExMatch = _re_tag_wrap.search(out)
@@ -455,7 +475,7 @@ static func expand(raw: String, font_size: int = 15, on_paper: bool = true, cb: 
 
 ## Builds an inline `[img]` + escaped text BBCode snippet with optional [param color_hex].
 static func stat_bb(
-	id: String, text: String, font_size: int = 15, color_hex: String = "", cb: bool = false
+	id: String, text: String, font_size: int = 15, color_hex: String = "", cb: Variant = null
 ) -> String:
 	var icon: String = bb(id, icon_px(font_size), cb)
 	var escaped: String = escape_bbcode(text)
@@ -465,18 +485,19 @@ static func stat_bb(
 
 ## Paradox-style line decorator: delegates explicit `{sym:...}`/`{sym_*}` lines to [method expand], otherwise escapes
 ## BBCode, colours signed delta tokens (`+12%`, `-50`, `▲`, `▼`, `×1.25`), and prepends at most one matching stat icon.
-static func auto_decorate_line(line: String, font_size: int = 14, on_paper: bool = true, cb: bool = false) -> String:
+static func auto_decorate_line(line: String, font_size: int = 14, on_paper: bool = true, cb: Variant = null) -> String:
 	if line == "":
 		return ""
+	var use_cb: bool = _resolve_cb(cb)
 	if (
 		line.contains("{sym:") or line.contains("{sym_")
 		or line.contains("{good:") or line.contains("{bad:")
 		or line.contains("{gold:") or line.contains("{b:")
 	):
-		return expand(line, font_size, on_paper, cb)
+		return expand(line, font_size, on_paper, use_cb)
 	_ensure_regexes()
-	var g_hex: String = good_hex(on_paper, cb)
-	var b_hex: String = bad_hex(on_paper, cb)
+	var g_hex: String = good_hex(on_paper, use_cb)
+	var b_hex: String = bad_hex(on_paper, use_cb)
 	var escaped: String = escape_bbcode(line)
 	# Detect leading/prominent resource or stat keyword (at most 1 icon so breakdown lines stay crisp, never cluttered)
 	var lower_line: String = line.to_lower()
@@ -511,7 +532,7 @@ static func auto_decorate_line(line: String, font_size: int = 14, on_paper: bool
 		cursor = end_i
 	out += escaped.substr(cursor)
 	if matched_id != "":
-		var icon: String = bb(matched_id, icon_px(font_size), cb)
+		var icon: String = bb(matched_id, icon_px(font_size), use_cb)
 		if icon != "":
 			return "%s %s" % [icon, out]
 	return out
@@ -519,7 +540,7 @@ static func auto_decorate_line(line: String, font_size: int = 14, on_paper: bool
 
 ## Lightweight inline icon + [Label] chip for headers, tabs, and compact stat rows.
 static func inline_chip(
-	id: String, text: String, px: int = 18, cb: bool = false, font_size: int = 0, text_col: Variant = null
+	id: String, text: String, px: int = 18, cb: Variant = null, font_size: int = 0, text_col: Variant = null
 ) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 4)

@@ -64,6 +64,63 @@ const WARN_COLOUR := Color("#FF8A5C")
 const TOOLBAR_CONTROL_H := 34.0
 const TOOLBAR_GROUP_H := 44.0
 const TOOLBAR_GAP := 6
+const CARD_WIDTH := 320.0
+const CARD_MARGIN := 12.0
+const SEARCH_FILTER_ALL := "all"
+const SEARCH_FILTER_NOTABLE := "notable"
+const SEARCH_FILTER_KEYSTONE := "keystone"
+const SEARCH_FILTER_MASTERY := "mastery"
+const SEARCH_FILTER_CAPABILITY := "capability"
+const SEARCH_FILTERS := [
+	{"id": SEARCH_FILTER_ALL, "key": "ui.dao_do.filter.all"},
+	{"id": SEARCH_FILTER_NOTABLE, "key": "ui.dao_do.filter.notable"},
+	{"id": SEARCH_FILTER_KEYSTONE, "key": "ui.dao_do.filter.keystone"},
+	{"id": SEARCH_FILTER_MASTERY, "key": "ui.dao_do.filter.mastery"},
+	{"id": SEARCH_FILTER_CAPABILITY, "key": "ui.dao_do.filter.capability"},
+]
+const SEARCH_STAT_ALIASES := {
+	"khi_huyet_pct": "health hp vitality sinh luc mau 生命 气血",
+	"health_regen_pct": "health hp regen vitality hoi phuc mau 生命 回复",
+	"health_regen_inc_pct": "health hp regen vitality hoi phuc mau 生命 回复",
+	"leech_health_pct": "health hp leech lifesteal hut mau 吸血 生命",
+	"art_cost_health_pct": "health hp cost vitality 生命",
+	"companion_health_pct": "health hp companion vitality pet thu 生命 灵兽",
+	"linh_luc_pct": "qi mana spiritual power linh khi 灵力 真气",
+	"linh_luc_regen_pct": "qi mana regen linh khi hoi phuc 灵力 回复",
+	"linh_luc_regen_inc_pct": "qi mana regen linh khi hoi phuc 灵力 回复",
+	"linh_luc_on_hit_pct": "qi mana on hit linh khi 灵力",
+	"linh_luc_on_crit_pct": "qi mana on crit linh khi 灵力",
+	"leech_linh_luc_pct": "qi mana leech hut linh luc 灵力",
+	"density_bonus": "qi density linh khi 灵气",
+	"qi_deviation_pct": "qi deviation tau hoa nhap ma 走火入魔",
+	"attack_pct": "attack damage sat thuong tan cong cong kich 攻击 伤害",
+	"artifact_attack_pct": "attack damage artifact weapon phap bao sat thuong 攻击 法宝",
+	"defense_pct": "defense defence armor armour phong thu phong ngu 防御 护甲",
+	"artifact_defense_pct": "defense defence artifact phap bao phong thu 防御 法宝",
+	"crit_chance_pct": "crit critical bao kich chi mang 暴击",
+	"crit_damage_pct": "crit critical damage bao kich sat thuong chi mang 暴击 伤害",
+	"evade_pct": "evade dodge ne tranh 闪避",
+	"dan_doc_resist_pct": "pill toxicity dan doc khang doc 丹毒",
+	"dan_doc_decay": "pill toxicity dan doc decay 丹毒",
+	"dan_doc_no_penalty": "pill toxicity dan doc 丹毒",
+	"tam_ma_resist_pct": "heart demon tam ma khang tam ma 心魔",
+	"than_thuc_pct": "divine sense spirit sense than thuc 神识",
+	"than_thuc_cost_pct": "divine sense than thuc 神识",
+	"lifespan_pct": "lifespan longevity tho nguyen 寿元",
+	"lifespan_years": "lifespan longevity tho nguyen 寿元",
+	"breakthrough_chance": "breakthrough dot pha 突破",
+	"cultivation_speed_pct": "cultivation speed tu luyen 修炼",
+	"healing_pct": "heal healing hoi phuc tri lieu 治疗",
+	"healing_taken_pct": "heal healing hoi phuc tri lieu 治疗",
+	"ward_efficiency_pct": "ward shield ho thuat 护盾",
+	"body_shield_pct": "shield body ho the 护盾",
+	"block_rating": "block parry do don 格挡",
+	"resist_pen_pct": "penetration pen xuyen khang 穿透",
+	"pierce_pct": "pierce penetration xuyen giap 穿透",
+	"x_soul": "soul damage than hon sat thuong 神魂 伤害",
+	"soul_res_pct": "soul resist than hon khang 神魂",
+	"convert_pct": "damage conversion chuyen hoa 转化",
+}
 const ACTIVE_START_BG := Color("#342116")
 const ACTIVE_START_BORDER := Illustrated.BRASS
 const LAND_LABELS := {
@@ -94,6 +151,7 @@ var _canvas := DaoDoCanvas.new()
 var _side_tree_view := SideTreeView.new()
 var _way_graph_view := WayGraphView.new()
 var _card := PanelContainer.new()
+var _card_scroll := ScrollContainer.new()
 var _card_box := VBoxContainer.new()
 var _mastery_popover := PanelContainer.new()
 var _mastery_scroll := ScrollContainer.new()
@@ -101,6 +159,8 @@ var _mastery_box := VBoxContainer.new()
 var _mastery_badge := Button.new()
 var _mastery_mode: bool = false
 var _search := LineEdit.new()
+var _search_prev := Button.new()
+var _search_next := Button.new()
 var _count := Label.new()
 var _apply := Button.new()
 var _reset := Button.new()
@@ -111,15 +171,19 @@ var _mastery_open_cid: int = -1  # cluster id currently open in the Mastery Pick
 var _hover_mastery_cid: int = -1
 var _sel: int = -1
 var _card_id: int = -2
+var _card_anchor_at: Vector2 = Vector2.ZERO
 var _matches: Array = []
 var _match_at: int = -1
+var _search_filter: String = SEARCH_FILTER_ALL
+var _filter_btns: Dictionary = {}
 var _armed: String = ""  # "apply", "leave", "start:<key>", "switch_tab:<tab>"
 var _active_tab: String = TAB_DAO_DO
 var _side_view_data: Dictionary = {}
 var _ways_view_data: Dictionary = {}
 var _set_up: bool = false
 var _canvas_initialized: bool = false
-var _names: Dictionary = {}  # node id -> folded name + stat words, for search
+var _names: Dictionary = {}  # node id -> folded localized search haystack
+var _names_locale: String = ""  # active Loc locale used to build _names
 var _migration_notice_shown: bool = false
 
 
@@ -283,6 +347,64 @@ func card_text() -> String:
 	)
 
 
+## The hover card control (for tests and viewport-clamp verification).
+func hover_card_control() -> PanelContainer:
+	return _card
+
+
+## The hover card's current rect in canvas-holder space (for tests).
+func hover_card_rect() -> Rect2:
+	return Rect2(_card.position, _card.size)
+
+
+## Current search match node IDs (for tests).
+func search_matches() -> Array:
+	return _matches.duplicate()
+
+
+## Current match cursor index (`-1` before first jump; for tests).
+func current_match_index() -> int:
+	return _match_at
+
+
+## Active search node-class filter (`"all"`, `"notable"`, `"keystone"`, `"mastery"`, or `"capability"`).
+func search_filter() -> String:
+	return _search_filter
+
+
+## Updates the active Đạo Đồ node-class filter chip and refreshes matches immediately.
+func set_search_filter(filter_id: String) -> void:
+	var next_f: String = filter_id.strip_edges().to_lower()
+	if not (
+		next_f
+		in [
+			SEARCH_FILTER_ALL,
+			SEARCH_FILTER_NOTABLE,
+			SEARCH_FILTER_KEYSTONE,
+			SEARCH_FILTER_MASTERY,
+			SEARCH_FILTER_CAPABILITY
+		]
+	):
+		next_f = SEARCH_FILTER_ALL
+	if _search_filter == next_f:
+		_sync_filter_chip_styles()
+		return
+	_search_filter = next_f
+	_sync_filter_chip_styles()
+	if _active_tab == TAB_DAO_DO:
+		_on_search(_search.text)
+
+
+## Cycles forward to the next search match and returns its node ID (`-1` when none).
+func next_match() -> int:
+	return _step_search_match(1)
+
+
+## Cycles backward to the previous search match and returns its node ID (`-1` when none).
+func prev_match() -> int:
+	return _step_search_match(-1)
+
+
 ## Propagates reduced-motion and red-green colourblind accessibility settings to canvas, SideTreeView, & WayGraphView.
 func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
 	reduced_motion = reduced_on
@@ -362,6 +484,8 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 		_refresh_state()
 		_canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0)))
 	_build_bar()
+	if _active_tab == TAB_DAO_DO or _active_tab == TAB_THE_WAY:
+		_on_search(_search.text)
 	tab_changed.emit(_active_tab)
 	var f: Control = first_focus()
 	if f != null:
@@ -463,10 +587,18 @@ func _set_up_layout() -> void:
 		holder.add_child(tv)
 	_way_graph_view.effect_rules = way_effect_rules
 	_card.add_theme_stylebox_override("panel", _W.sb(CARD_BG, Color("#C9A25A"), 2, 3, 10.0, 10.0))
+	_card.clip_contents = true
 	_W.ctl(_card, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
+	_card_scroll.name = "CardScroll"
+	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_card_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.ctl(_card_scroll, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	_card_box.add_theme_constant_override("separation", 2)
+	_card_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.add_child(_card_box)
+	_card_scroll.add_child(_card_box)
+	_card.add_child(_card_scroll)
 	holder.add_child(_card)
 	_minimap.name = "Minimap"
 	_minimap.loc = l
@@ -497,7 +629,7 @@ func _set_up_layout() -> void:
 		_search,
 		{
 			"a11y": _t("ui.dao_do.search_the_ao_o"),
-			"min": Vector2(144 if _is_compact_vp() else 200, TOOLBAR_CONTROL_H),
+			"min": Vector2(128 if _is_compact_vp() else 188, TOOLBAR_CONTROL_H),
 			"sfv": Control.SIZE_SHRINK_CENTER,
 			"tip": _t("ui.dao_do.search_marks_by_name_stat_or_capability_ctrl")
 		}
@@ -510,6 +642,27 @@ func _set_up_layout() -> void:
 	_search.add_theme_color_override(&"caret_color", Illustrated.BONE)
 	_search.text_changed.connect(_on_search)
 	_search.text_submitted.connect(_on_search_enter)
+	_search.gui_input.connect(_on_search_gui_input)
+	_search_prev.name = "SearchPrevBtn"
+	_search_prev.text = "<"
+	_search_prev.disabled = true
+	_search_prev.set_meta(&"keep_custom_style", true)
+	_W.style_chrome_btn(_search_prev, Vector2(26, TOOLBAR_CONTROL_H))
+	_W.ctl(
+		_search_prev,
+		{"a11y": _t("ui.dao_do.search_prev_tip"), "tip": _t("ui.dao_do.search_prev_tip")}
+	)
+	_search_prev.pressed.connect(_prev_match)
+	_search_next.name = "SearchNextBtn"
+	_search_next.text = ">"
+	_search_next.disabled = true
+	_search_next.set_meta(&"keep_custom_style", true)
+	_W.style_chrome_btn(_search_next, Vector2(26, TOOLBAR_CONTROL_H))
+	_W.ctl(
+		_search_next,
+		{"a11y": _t("ui.dao_do.search_next_tip"), "tip": _t("ui.dao_do.search_next_tip")}
+	)
+	_search_next.pressed.connect(_next_match)
 	set_process(true)
 
 
@@ -526,6 +679,8 @@ func refresh_chrome_locale() -> void:
 
 ## Refreshes Đạo Đồ chrome, canvas/minimap tooltips, and active tab views on [signal Loc.locale_changed].
 func refresh_locale() -> void:
+	_names.clear()
+	_names_locale = ""
 	refresh_chrome_locale()
 	_side_tree_view.refresh_locale()
 	_way_graph_view.refresh_locale()
@@ -533,7 +688,13 @@ func refresh_locale() -> void:
 		_search.placeholder_text = _t("ui.dao_do.search_ctrl_f")
 		_search.accessibility_name = _t("ui.dao_do.search_the_ao_o")
 		TooltipLayer.set_tip(_search, _t("ui.dao_do.search_marks_by_name_stat_or_capability_ctrl"))
+		_search_prev.accessibility_name = _t("ui.dao_do.search_prev_tip")
+		TooltipLayer.set_tip(_search_prev, _t("ui.dao_do.search_prev_tip"))
+		_search_next.accessibility_name = _t("ui.dao_do.search_next_tip")
+		TooltipLayer.set_tip(_search_next, _t("ui.dao_do.search_next_tip"))
 		_build_bar()
+		if _search.text.strip_edges() != "" or _search_filter != SEARCH_FILTER_ALL:
+			_on_search(_search.text)
 		if not view.is_empty():
 			_refresh_side_trees()
 			_refresh_ways()
@@ -543,7 +704,7 @@ func refresh_locale() -> void:
 
 
 func _detach_keepers() -> void:
-	_W.detach([_search, _count, _counters, _mastery_badge, _apply, _reset])
+	_W.detach([_search, _search_prev, _search_next, _count, _counters, _mastery_badge, _apply, _reset])
 
 
 ## Clears per-session Đạo Đồ state (including one-shot migration notice flag) on Load / New Game.
@@ -557,11 +718,14 @@ func reset_session() -> void:
 	_card_id = -2
 	_matches.clear()
 	_match_at = -1
+	_search_filter = SEARCH_FILTER_ALL
+	_filter_btns.clear()
 	_armed = ""
 	_active_tab = TAB_DAO_DO
 	_side_view_data.clear()
 	_ways_view_data.clear()
 	_names.clear()
+	_names_locale = ""
 	_mastery_mode = false
 	_detach_keepers()
 	if _set_up:
@@ -575,6 +739,7 @@ func reset_session() -> void:
 		_search.text = ""
 	if is_instance_valid(_count):
 		_count.text = ""
+	_sync_search_nav()
 	super.reset_session()
 
 
@@ -1016,11 +1181,14 @@ func _build_bar() -> void:
 	add_spacer.call()
 	if is_main or is_way:
 		var g_find: HBoxContainer = group.call("search")
-		_search.custom_minimum_size = Vector2(144.0 if is_compact else 200.0, TOOLBAR_CONTROL_H)
+		_search.custom_minimum_size = Vector2(128.0 if is_compact else 188.0, TOOLBAR_CONTROL_H)
 		g_find.add_child(_search)
+		g_find.add_child(_search_prev)
+		g_find.add_child(_search_next)
 		_count.theme_type_variation = &"WoodLabel"
 		_W.ctl(_count, {"sfv": Control.SIZE_SHRINK_CENTER, "vis": _count.text != ""})
 		g_find.add_child(_count)
+		_sync_search_nav()
 	var g_plan: HBoxContainer = group.call("plan")
 	_apply.text = (
 		_t("ui.dao_do.mastery.apply_btn", {"count": mastery_cost})
@@ -1212,6 +1380,30 @@ func _build_bar() -> void:
 			],
 			strip_col
 		)
+	_filter_btns.clear()
+	if is_main:
+		var frow: Container = (
+			_W.hflow(strip_col, 4, 3, "SearchFilterRow") if use_flow else _W.hbox(strip_col, 4, "SearchFilterRow")
+		)
+		var flbl := _W.lbl(frow, _t("ui.dao_do.filter_label"), 12, HINT_COLOUR, false, &"WoodLabel", "FilterRowLabel")
+		flbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var f_tip: String = _t("ui.dao_do.filter_tip")
+		for fspec in SEARCH_FILTERS:
+			var fid: String = str(fspec["id"])
+			var fb := _W.btn(
+				frow,
+				_t(str(fspec["key"])),
+				set_search_filter.bind(fid),
+				"FilterChip_" + fid,
+				&"",
+				Vector2(0, 26),
+				f_tip
+			)
+			fb.toggle_mode = true
+			fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			fb.set_meta(&"keep_custom_style", true)
+			_filter_btns[fid] = fb
+		_sync_filter_chip_styles()
 	var starts: Array = Array(v.get("starts", []))
 	if is_main and bool(v.get("can_change_start", false)) and starts.size() > 1:
 		_W.rule(strip_col, Color(Illustrated.BRASS_DIM, 0.35), 1.0)
@@ -1751,9 +1943,7 @@ func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
 		_card_label(lk_s, HINT_COLOUR, 15)
 		spoken.append(lk_s)
 	_card.accessibility_name = ". ".join(spoken)
-	_card.reset_size()
-	_card.visible = true
-	_position_floating_panel(_card, at, Vector2(22, 18))
+	_present_card(at)
 
 
 func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
@@ -1948,6 +2138,8 @@ func _style_wood_buttons(root_ctl: Control) -> void:
 	var pad_x: float = 6.0 if is_compact_bar else 10.0
 	for b in root_ctl.find_children("*", "Button", true, false):
 		var btn := b as Button
+		if bool(btn.get_meta(&"keep_custom_style", false)):
+			continue
 		if is_header_bar and btn != _mastery_badge:
 			for st_name in [&"normal", &"hover", &"pressed"]:
 				btn.remove_theme_stylebox_override(st_name)
@@ -1968,25 +2160,84 @@ func _style_wood_buttons(root_ctl: Control) -> void:
 			)
 
 
+func _floating_area() -> Vector2:
+	if _holder != null and is_instance_valid(_holder) and _holder.size.x > 40.0 and _holder.size.y > 40.0:
+		return _holder.size
+	if _canvas.size.x > 40.0 and _canvas.size.y > 40.0:
+		return _canvas.size
+	var vr: Vector2 = get_viewport_rect().size
+	if vr.x > 40.0 and vr.y > 40.0:
+		return vr
+	return Vector2(1280.0, 640.0)
+
+
+func _present_card(at: Vector2) -> void:
+	_card_anchor_at = at
+	var area: Vector2 = _floating_area()
+	var card_w: float = clampf(CARD_WIDTH, 260.0, maxf(260.0, area.x - CARD_MARGIN * 2.0))
+	var max_h: float = maxf(140.0, area.y - CARD_MARGIN * 2.0)
+	var inner_w: float = maxf(200.0, card_w - 24.0)
+	_card.custom_minimum_size = Vector2(card_w, 0.0)
+	_card.size = Vector2(card_w, 0.0)
+	_card_scroll.custom_minimum_size = Vector2(inner_w, 0.0)
+	_card_scroll.size = Vector2(inner_w, 0.0)
+	_card_box.custom_minimum_size = Vector2(inner_w, 0.0)
+	_card_box.size = Vector2(inner_w, 0.0)
+	_card_box.reset_size()
+	var content_h: float = _card_box.get_combined_minimum_size().y
+	var card_h: float = clampf(content_h + 24.0, 48.0, max_h)
+	_card_scroll.custom_minimum_size = Vector2(inner_w, maxf(24.0, card_h - 24.0))
+	_card.custom_minimum_size = Vector2(card_w, card_h)
+	_card.size = Vector2(card_w, card_h)
+	_card.visible = true
+	_position_floating_panel(_card, at, Vector2(22, 18), Vector2(card_w, card_h))
+	_reposition_card.call_deferred(at)
+
+
+func _reposition_card(at: Vector2) -> void:
+	if not _card.visible or not is_inside_tree():
+		return
+	var area: Vector2 = _floating_area()
+	var card_w: float = clampf(CARD_WIDTH, 260.0, maxf(260.0, area.x - CARD_MARGIN * 2.0))
+	var max_h: float = maxf(140.0, area.y - CARD_MARGIN * 2.0)
+	var inner_w: float = maxf(200.0, card_w - 24.0)
+	_card_box.custom_minimum_size = Vector2(inner_w, 0.0)
+	_card_box.size = Vector2(inner_w, 0.0)
+	var content_h: float = _card_box.get_combined_minimum_size().y
+	var card_h: float = clampf(content_h + 24.0, 48.0, max_h)
+	_card_scroll.custom_minimum_size = Vector2(inner_w, maxf(24.0, card_h - 24.0))
+	_card.custom_minimum_size = Vector2(card_w, card_h)
+	_card.size = Vector2(card_w, card_h)
+	_position_floating_panel(_card, at, Vector2(22, 18), Vector2(card_w, card_h))
+
+
 func _position_floating_panel(
 	panel: Control, at: Vector2, offset: Vector2, size_override: Vector2 = Vector2.ZERO
 ) -> void:
-	var area: Vector2 = _canvas.size if (_canvas.size.x > 0.0 and _canvas.size.y > 0.0) else Vector2(1280.0, 640.0)
+	var area: Vector2 = _floating_area()
 	var cs: Vector2 = size_override if size_override != Vector2.ZERO else panel.get_combined_minimum_size()
+	cs.x = minf(cs.x, maxf(120.0, area.x - CARD_MARGIN * 2.0))
+	cs.y = minf(cs.y, maxf(48.0, area.y - CARD_MARGIN * 2.0))
 	var pos: Vector2 = at + offset
-	if pos.x + cs.x > area.x - 8.0:
+	if pos.x + cs.x > area.x - CARD_MARGIN:
 		pos.x = at.x - cs.x - absf(offset.x)
-	if pos.y + cs.y > area.y - 8.0:
-		pos.y = maxf(8.0, area.y - cs.y - 8.0)
-	pos = pos.max(Vector2(8.0, 8.0))
+	if pos.y + cs.y > area.y - CARD_MARGIN:
+		pos.y = area.y - cs.y - CARD_MARGIN
+	pos = Vector2(
+		clampf(pos.x, CARD_MARGIN, maxf(CARD_MARGIN, area.x - cs.x - CARD_MARGIN)),
+		clampf(pos.y, CARD_MARGIN, maxf(CARD_MARGIN, area.y - cs.y - CARD_MARGIN))
+	)
 	if _minimap.visible:
 		var mrect: Rect2 = _minimap.get_rect().grow(8.0)
 		if Rect2(pos, cs).intersects(mrect):
-			if mrect.position.y - cs.y - 10.0 >= 8.0:
+			if mrect.position.y - cs.y - 10.0 >= CARD_MARGIN:
 				pos.y = mrect.position.y - cs.y - 10.0
-			elif mrect.position.x - cs.x - 10.0 >= 8.0:
+			elif mrect.position.x - cs.x - 10.0 >= CARD_MARGIN:
 				pos.x = mrect.position.x - cs.x - 10.0
-	panel.position = pos.max(Vector2(8.0, 8.0))
+	panel.position = Vector2(
+		clampf(pos.x, CARD_MARGIN, maxf(CARD_MARGIN, area.x - cs.x - CARD_MARGIN)),
+		clampf(pos.y, CARD_MARGIN, maxf(CARD_MARGIN, area.y - cs.y - CARD_MARGIN))
+	)
 
 
 func _hide_card() -> void:
@@ -2148,14 +2399,15 @@ func _show_card(id: int, at: Vector2) -> void:
 						_card_label(avail_s, HINT_COLOUR, 14)
 						spoken.append(avail_s)
 		_card.accessibility_name = ". ".join(spoken)
-		_card.reset_size()
-	_card.visible = true
-	_position_floating_panel(_card, at, Vector2(22, 18))
+		_present_card(at)
+	else:
+		_card.visible = true
+		_position_floating_panel(_card, at, Vector2(22, 18), _card.size)
 
 
 func _card_label(text: String, col: Color, px: int) -> void:
-	var l := _W.wlbl(_card_box, text, px, col)
-	_W.ctl(l, {"min": Vector2(280, 0), "mf": Control.MOUSE_FILTER_IGNORE})
+	var l := _W.wlbl(_card_box, text, px, col, &"", "", true)
+	_W.ctl(l, {"mf": Control.MOUSE_FILTER_IGNORE})
 
 
 ## Formats a point count with proper singular/plural wording via [method Loc.tn].
@@ -2215,16 +2467,204 @@ func _area_words(area: String) -> String:
 
 
 func _ensure_search_names() -> void:
-	if not _names.is_empty() or tree == null:
+	if tree == null:
 		return
-	for id in tree.nodes:
-		var nd: Dictionary = tree.nodes[id]
-		var words: String = str(nd.get("name", ""))
-		for m in Array(nd.get("mods", [])):
-			words += " " + str(m.get("stat", "")).replace("_", " ")
-		if str(nd.get("effect", "")) != "":
-			words += " " + str(nd.get("effect", ""))
-		_names[int(id)] = TextNorm.fold(words)
+	var l: Loc = _loc()
+	var cur_loc: String = l.active_locale() if l != null else ""
+	if not _names.is_empty() and _names_locale == cur_loc:
+		return
+	_names.clear()
+	_names_locale = cur_loc
+	var stat_cache: Dictionary = {}
+	var area_cache: Dictionary = {}
+	var cap_cache: Dictionary = {}
+	var eff_cache: Dictionary = {}
+	var mastery_grp_cache: Dictionary = {}
+	for raw_id in tree.nodes:
+		var id: int = int(raw_id)
+		var nd: Dictionary = tree.nodes[raw_id] as Dictionary
+		var parts := PackedStringArray()
+		var raw_name: String = str(nd.get("name", ""))
+		if raw_name != "":
+			parts.append(raw_name)
+		if l != null:
+			var loc_name: String = l.resolve_optional_data("dao_do_map", str(id), "name")
+			if loc_name != "" and loc_name != raw_name:
+				parts.append(loc_name)
+		var kind_s: String = str(nd.get("kind", ""))
+		if kind_s != "":
+			parts.append(kind_s)
+		var area_s: String = str(nd.get("area", ""))
+		if area_s != "":
+			if not area_cache.has(area_s):
+				var a_txt: String = area_label(area_s, l)
+				var a_extra: String = area_s.replace(":", " ")
+				area_cache[area_s] = "%s %s" % [a_txt, a_extra]
+			parts.append(str(area_cache[area_s]))
+		for raw_m in Array(nd.get("mods", [])):
+			if not (raw_m is Dictionary):
+				continue
+			var m: Dictionary = raw_m as Dictionary
+			var stat_id: String = str(m.get("stat", ""))
+			if stat_id != "":
+				if not stat_cache.has(stat_id):
+					var sp := PackedStringArray([stat_id.replace("_", " ")])
+					if l != null:
+						if l.fmt != null:
+							var s_fmt: String = l.fmt.stat_name(stat_id)
+							if s_fmt != "" and s_fmt != stat_id:
+								sp.append(s_fmt)
+						var s_ov: String = l.resolve_optional_data("character_stat_labels", stat_id, "name")
+						if s_ov != "":
+							sp.append(s_ov)
+					var alias_s: String = str(SEARCH_STAT_ALIASES.get(stat_id, ""))
+					if alias_s != "":
+						sp.append(alias_s)
+					stat_cache[stat_id] = " ".join(sp)
+				parts.append(str(stat_cache[stat_id]))
+			for raw_sc in Array(m.get("scope", [])):
+				var sc_s: String = str(raw_sc).strip_edges()
+				if sc_s != "":
+					parts.append(sc_s.replace("_", " "))
+					if l != null and l.fmt != null:
+						var sc_el: String = l.fmt.element_display(sc_s, "rich_header")
+						if sc_el != "" and sc_el != sc_s:
+							parts.append(sc_el)
+		var grants: Variant = nd.get("grants", null)
+		if grants is Dictionary:
+			for gk in grants as Dictionary:
+				var gks: String = str(gk)
+				parts.append(gks)
+				parts.append(_element_label(gks, l))
+		var cap_id: int = int(nd.get("cap", 0))
+		if cap_id > 0:
+			if not cap_cache.has(cap_id):
+				var cp := PackedStringArray(["capability nang luc 能力"])
+				if l != null:
+					var cn: String = l.resolve_optional_data("dao_do_capabilities", str(cap_id), "name")
+					var cd: String = l.resolve_optional_data("dao_do_capabilities", str(cap_id), "desc")
+					if cn != "":
+						cp.append(cn)
+					if cd != "":
+						cp.append(cd)
+				cap_cache[cap_id] = " ".join(cp)
+			parts.append(str(cap_cache[cap_id]))
+		var eff_s: String = str(nd.get("effect", ""))
+		if eff_s != "":
+			if not eff_cache.has(eff_s):
+				var ep := PackedStringArray([eff_s])
+				if l != null:
+					for ef_field in ["name", "summary", "rule"]:
+						var ev_s: String = l.resolve_optional_data("combat_effects", eff_s, ef_field)
+						if ev_s != "":
+							ep.append(ev_s)
+				var wr: String = str(way_effect_rules.get(eff_s, ""))
+				if wr != "":
+					ep.append(wr)
+				eff_cache[eff_s] = " ".join(ep)
+			parts.append(str(eff_cache[eff_s]))
+		var closes_s: String = str(nd.get("closes", ""))
+		if closes_s != "":
+			parts.append(closes_s)
+		if kind_s == "notable" and nd.has("cluster") and nd["cluster"] != null:
+			var cid: int = int(nd["cluster"])
+			var gid: String = DaoDoMastery.cluster_group(tree, cid)
+			if gid != "":
+				if not mastery_grp_cache.has(gid):
+					var mp := PackedStringArray(["mastery tinh thong 精通", gid.replace("_", " ")])
+					if l != null:
+						var g_ov: String = l.resolve_optional_data("dao_do_masteries", "group:" + gid, "name")
+						if g_ov != "":
+							mp.append(g_ov)
+					if mastery_reader.is_valid():
+						var mdto: Variant = mastery_reader.call(cid, [], {})
+						if mdto is Dictionary and not (mdto as Dictionary).is_empty():
+							var md: Dictionary = mdto as Dictionary
+							var gnm: String = str(md.get("group_name", ""))
+							if gnm != "":
+								mp.append(gnm)
+							for raw_opt in Array(md.get("options", [])):
+								if raw_opt is Dictionary:
+									var od: Dictionary = raw_opt as Dictionary
+									var onm: String = str(od.get("name", ""))
+									var osum: String = str(od.get("summary", ""))
+									if onm != "":
+										mp.append(onm)
+									if osum != "":
+										mp.append(osum)
+									for ml in Array(od.get("mod_lines", [])):
+										mp.append(str(ml))
+					mastery_grp_cache[gid] = " ".join(mp)
+				parts.append(str(mastery_grp_cache[gid]))
+		_names[id] = TextNorm.fold(" ".join(parts))
+
+
+func _node_matches_filter(id: int) -> bool:
+	if _search_filter == SEARCH_FILTER_ALL or tree == null:
+		return true
+	var nd: Dictionary = tree.node(id)
+	if nd.is_empty():
+		return false
+	match _search_filter:
+		SEARCH_FILTER_NOTABLE:
+			return str(nd.get("kind", "")) == "notable"
+		SEARCH_FILTER_KEYSTONE:
+			return str(nd.get("kind", "")) == "keystone"
+		SEARCH_FILTER_CAPABILITY:
+			return int(nd.get("cap", 0)) > 0
+		SEARCH_FILTER_MASTERY:
+			if str(nd.get("kind", "")) != "notable" or not nd.has("cluster") or nd["cluster"] == null:
+				return false
+			return DaoDoMastery.cluster_group(tree, int(nd["cluster"])) != ""
+	return true
+
+
+func _sync_filter_chip_styles() -> void:
+	for fid in _filter_btns:
+		var fb: Button = _filter_btns[fid] as Button
+		if fb == null or not is_instance_valid(fb):
+			continue
+		var active: bool = str(fid) == _search_filter
+		fb.set_pressed_no_signal(active)
+		var norm: StyleBoxFlat = (
+			_pad_box(ACTIVE_START_BG, Illustrated.BRASS, 2, 3, 8.0, 2.0)
+			if active
+			else _pad_box(Color("#241710"), Color(Illustrated.BRASS_DIM, 0.65), 1, 3, 8.0, 2.0)
+		)
+		var hov: StyleBoxFlat = _pad_box(
+			Color("#3D2719") if active else Color("#322016"), Color("#F2CE74") if active else Illustrated.BRASS, 1, 3, 8.0, 2.0
+		)
+		var fc: Color = Color("#FFE89C") if active else HINT_COLOUR
+		_W.apply_btn_styles(fb, norm, hov, hov, null, true, {"c": fc, "h": Illustrated.BONE, "p": Color("#FFE89C"), "hp": Illustrated.BONE}, 12, hov)
+
+
+func _sync_search_nav() -> void:
+	var has_matches: bool = not _matches.is_empty()
+	if _active_tab == TAB_THE_WAY:
+		has_matches = _count.text != "" and not _count.text.begins_with("0 ")
+	if is_instance_valid(_search_prev):
+		_search_prev.disabled = not has_matches
+	if is_instance_valid(_search_next):
+		_search_next.disabled = not has_matches
+
+
+func _update_match_count_label(has_query: bool) -> void:
+	if not has_query and _search_filter == SEARCH_FILTER_ALL:
+		_count.text = ""
+		_count.visible = false
+	elif _match_at >= 0 and _match_at < _matches.size():
+		_count.text = "%d/%d" % [_match_at + 1, _matches.size()]
+		_count.visible = true
+	else:
+		_count.text = "%d %s" % [_matches.size(), _t("ui.dao_do.match") if _matches.size() == 1 else _t("ui.dao_do.matches")]
+		_count.visible = true
+	_sync_search_nav()
+
+
+static func _query_ready(q: String) -> bool:
+	if q.length() >= 2:
+		return true
+	return q.length() == 1 and q.unicode_at(0) >= 0x4E00
 
 
 func _on_search(text: String) -> void:
@@ -2235,42 +2675,69 @@ func _on_search(text: String) -> void:
 			"" if wq == "" else ("%d %s" % [wcnt, _t("ui.dao_do.match") if wcnt == 1 else _t("ui.dao_do.matches")])
 		)
 		_count.visible = _count.text != ""
+		_sync_search_nav()
 		return
 	var q: String = TextNorm.fold(text.strip_edges())
+	var has_q: bool = _query_ready(q)
 	_matches = []
-	if q.length() >= 2:
+	if has_q or _search_filter != SEARCH_FILTER_ALL:
 		_ensure_search_names()
-		for id in _names:
-			if str(_names[id]).contains(q):
-				_matches.append(int(id))
+		for raw_id in _names:
+			var id: int = int(raw_id)
+			if not _node_matches_filter(id):
+				continue
+			if not has_q or str(_names[raw_id]).contains(q):
+				_matches.append(id)
 	_matches.sort()
 	_match_at = -1
 	_canvas.set_matches(_matches)
-	_count.text = (
-		""
-		if q == ""
-		else ("%d %s" % [_matches.size(), _t("ui.dao_do.match") if _matches.size() == 1 else _t("ui.dao_do.matches")])
-	)
-	_count.visible = _count.text != ""
+	_update_match_count_label(q != "")
 
 
-func _on_search_enter(_t: String) -> void:
-	if _active_tab == TAB_THE_WAY:
-		_way_graph_view.next_match()
+func _on_search_gui_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.is_pressed() or is_ime_active():
+		return
+	var ke := event as InputEventKey
+	if ke.shift_pressed and (ke.physical_keycode == KEY_ENTER or ke.physical_keycode == KEY_KP_ENTER):
+		_prev_match()
+		_search.accept_event()
+
+
+func _on_search_enter(_t_val: String) -> void:
+	if Input.is_key_pressed(KEY_SHIFT):
+		_prev_match()
 		return
 	_next_match()
 
 
-func _next_match() -> void:
+func _step_search_match(delta: int) -> int:
+	if _active_tab == TAB_THE_WAY:
+		if delta < 0 and _way_graph_view.has_method("prev_match"):
+			return int(_way_graph_view.call("prev_match"))
+		return _way_graph_view.next_match()
 	if _matches.is_empty():
-		return
-	_match_at = (_match_at + 1) % _matches.size()
+		return -1
+	var sz: int = _matches.size()
+	if _match_at < 0:
+		_match_at = sz - 1 if delta < 0 else 0
+	else:
+		_match_at = (_match_at + delta + sz) % sz
 	var id: int = int(_matches[_match_at])
 	_canvas.centre_on(id, 24.0)
 	_sel = id
 	_canvas.select(id)
 	_card_id = -2
 	_show_card(id, _canvas.screen_pos_of(id))
+	_update_match_count_label(_search.text.strip_edges() != "")
+	return id
+
+
+func _next_match() -> void:
+	_step_search_match(1)
+
+
+func _prev_match() -> void:
+	_step_search_match(-1)
 
 
 func _canvas_keys(event: InputEvent) -> void:
@@ -2419,13 +2886,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _set_up:
 		_update_minimap_size()
-		_search.custom_minimum_size = Vector2(144.0 if _is_compact_vp() else 200.0, TOOLBAR_CONTROL_H)
+		_search.custom_minimum_size = Vector2(128.0 if _is_compact_vp() else 188.0, TOOLBAR_CONTROL_H)
 		_position_view_overlay.call_deferred()
+		if _card.visible:
+			_reposition_card.call_deferred(_card_anchor_at)
 	elif what == NOTIFICATION_VISIBILITY_CHANGED and _set_up:
 		_position_view_overlay.call_deferred()
 	elif what == NOTIFICATION_PREDELETE:
 		for c in [
 			_search,
+			_search_prev,
+			_search_next,
 			_count,
 			_counters,
 			_mastery_badge,
@@ -2436,6 +2907,7 @@ func _notification(what: int) -> void:
 			_canvas,
 			_minimap,
 			_card,
+			_card_scroll,
 			_card_box,
 			_mastery_popover,
 			_mastery_scroll,

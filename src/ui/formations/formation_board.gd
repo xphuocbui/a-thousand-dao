@@ -38,21 +38,28 @@ const PLATE_BG := Color(0.043, 0.051, 0.063, 0.90)
 const PLATE_EDGE := Color("#1E2227")
 const PLATE_TEXT := Color("#F4F1E8")
 const FEED := Color(0.47, 0.80, 1.0)
-const ADJ := Color(0.67, 0.59, 0.47)
-const BOARD := Color("#140E0B")
-const BEZEL_OPEN := Color("#9A7A42")
-const BEZEL_CLOSED := Color("#73685D")
-const COLLAR_OBSIDIAN := Color("#0B0D10")
-const FEED_PLATE_BG := Color("#17110D")
-const PIP_INK := Color("#0B0D10")
+const ADJ := Color(0.75, 0.65, 0.49)
+const BOARD := Color("#231610")
+const BOARD_INNER_FILL := Color("#2B1B13")
+const PLAIN_RAIL_BG := Color("#1E120C")
+const BEZEL_OPEN := Color("#C29B52")
+const BEZEL_CLOSED := Color("#7A6B5D")
+const COLLAR_OBSIDIAN := Color("#140C09")
+const FEED_PLATE_BG := Color("#21140E")
+const PIP_INK := Color("#120A07")
+const PIP_INK_LIGHT := Color("#FAF4E6")
 const PIP_CLOSED_BG := Color("#9A9288")
 const FOCUS_RING_OUTER := Color("#E8D9B5")
-const FOCUS_RING_INNER := Color("#140E0B")
+const FOCUS_RING_INNER := Color("#1A100B")
 const SELECT_HALO_GLOW := Color("#E3B860")
 const SELECT_HALO_RING := Color("#F4E4BC")
+const WATERMARK_BAGUA_PATH := "res://assets/ui/ornaments/watermark_bagua.png"
 const _ATTACH_HOVER_META := &"_fb_hover_handlers"
 const POL := {"+": Color(0.43, 0.75, 0.41), "-": Color(0.86, 0.37, 0.33), "?": Color(0.45, 0.67, 0.92)}
+const POL_CB := {"+": Color("#2B7BBA"), "-": Color("#D55E00"), "?": Color("#CC79A7")}
 static var _vignette_tex: GradientTexture2D = null
+static var _bagua_checked: bool = false
+static var _bagua_tex: Texture2D = null
 
 ## The view drawn ({} draws an empty board).
 var view: Dictionary = {}
@@ -70,6 +77,10 @@ var draw_icons: bool = true
 var thumb: bool = false
 ## Optional preset badge drawn at the top-left corner of the board (e.g. "Foreseen · Laid 100%" or "Ambush · Carried 70%").
 var preset_badge_text: String = ""
+## Red-green colourblind accessibility mode (Okabe-Ito polarity palette + distinct badge shapes).
+var colourblind: bool = false
+## Reduced motion accessibility flag propagated by MapScreen.
+var reduced_motion: bool = false
 
 var _buttons: Array = []
 var _font: Font = null
@@ -78,6 +89,60 @@ var _label_rects: Array[Rect2] = []  # feed label boxes from the last draw (for 
 var _hovered_node: int = 0  # 1-based board node currently mouse-hovered (0 none)
 var _external_hover_node: int = 0  # 1-based node hovered externally (e.g. an art card in YOUR ARTS; 0 none)
 var _pip_overlay := Control.new()  # top-most overlay so polarity pips, lock labels & focus rings draw above attached slots
+
+
+## Updates red-green colourblind mode and redraws polarity rings and badges.
+func set_colourblind(on: bool) -> void:
+	if colourblind == on:
+		return
+	colourblind = on
+	_redraw_both()
+
+
+## Propagates reduced-motion and colourblind accessibility settings from MapScreen.
+func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
+	reduced_motion = reduced_on
+	if colourblind != colourblind_on:
+		colourblind = colourblind_on
+		_redraw_both()
+
+
+## True when colourblind polarity styling is active (directly on this board or globally via [UiSymbols]).
+func is_colourblind() -> bool:
+	return colourblind or UiSymbols.path("sym_positive_up").ends_with("_cb.png")
+
+
+## True when this board renders an unformed Plain Row (no formation diagram laid).
+func is_plain_row() -> bool:
+	return bool(view.get("plain", false)) or Array(view.get("nodes", [])).is_empty()
+
+
+## Polarity colour respecting red-green colourblind mode (Okabe-Ito sky-blue / vermilion / rose-purple).
+func polarity_color(polarity: String) -> Color:
+	var table: Dictionary = POL_CB if is_colourblind() else POL
+	return table.get(polarity, GOLD) as Color
+
+
+## Distinct non-colour geometric badge shape per polarity (`"+" -> "diamond"`, `"-" -> "square"`, `"?" -> "circle"`).
+static func polarity_shape(polarity: String) -> String:
+	match polarity:
+		"+":
+			return "diamond"
+		"-":
+			return "square"
+		"?":
+			return "circle"
+	return "circle"
+
+
+## Returns `{color, shape, mark, colourblind}` describing how [param polarity] is drawn (for tests & accessibility).
+func polarity_badge_info(polarity: String) -> Dictionary:
+	return {
+		"color": polarity_color(polarity),
+		"shape": polarity_shape(polarity),
+		"mark": {"+": "+", "-": "−", "?": "?"}.get(polarity, ""),
+		"colourblind": is_colourblind(),
+	}
 
 
 ## The bounding rectangles of feed labels placed during the last draw.
@@ -277,6 +342,10 @@ func show_view(v: Dictionary) -> void:
 		add_child(b)
 		_buttons.append(b)
 	_raise_pip_overlay()
+	if not thumb and bool(v.get("plain", false)):
+		var compact_h: float = clampf(node_px * 2.4 + 28.0, 74.0, 108.0)
+		if custom_minimum_size.y > compact_h or custom_minimum_size.y <= 0.0:
+			custom_minimum_size.y = compact_h
 	_layout()
 	_redraw_both()
 
@@ -372,9 +441,9 @@ func _layout() -> void:
 static func _board_vignette() -> GradientTexture2D:
 	if _vignette_tex == null:
 		var g := Gradient.new()
-		g.set_color(0, Color(0.24, 0.16, 0.09, 0.38))
-		g.set_color(1, Color(0.02, 0.01, 0.01, 0.52))
-		g.add_point(0.52, Color(0.11, 0.07, 0.04, 0.10))
+		g.set_color(0, Color(0.42, 0.29, 0.16, 0.34))
+		g.set_color(1, Color(0.07, 0.04, 0.024, 0.56))
+		g.add_point(0.55, Color(0.20, 0.13, 0.08, 0.14))
 		var gt := GradientTexture2D.new()
 		gt.gradient = g
 		gt.width = 128
@@ -386,21 +455,107 @@ static func _board_vignette() -> GradientTexture2D:
 	return _vignette_tex
 
 
+static func _bagua_watermark() -> Texture2D:
+	if not _bagua_checked:
+		_bagua_checked = true
+		if ResourceLoader.exists(WATERMARK_BAGUA_PATH):
+			_bagua_tex = load(WATERMARK_BAGUA_PATH) as Texture2D
+	return _bagua_tex
+
+
+func _draw_rosewood_backdrop(board_r: Rect2, a: float, plain_mode: bool) -> void:
+	draw_rect(board_r, BOARD)
+	draw_texture_rect(_board_vignette(), board_r, false)
+	var inner_r: Rect2 = board_r.grow(-4.0)
+	if inner_r.size.x > 12.0 and inner_r.size.y > 12.0:
+		draw_rect(inner_r, Color(BOARD_INNER_FILL, 0.42 * a))
+		draw_rect(inner_r, Color(GOLD, (0.20 if plain_mode else 0.26) * a), false, 1.0)
+	var wm: Texture2D = _bagua_watermark()
+	if wm != null and board_r.size.x >= 60.0 and board_r.size.y >= 48.0:
+		var wm_side: float = minf(board_r.size.x * 0.72, board_r.size.y * 0.86)
+		var wm_r := Rect2((board_r.size - Vector2(wm_side, wm_side)) * 0.5, Vector2(wm_side, wm_side))
+		draw_texture_rect(wm, wm_r, false, Color(0.92, 0.78, 0.52, (0.08 if plain_mode else 0.12) * a))
+	var c_mid: Vector2 = board_r.size * 0.5
+	var compass_r: float = minf(board_r.size.x, board_r.size.y) * 0.40
+	if not plain_mode and compass_r >= 24.0:
+		draw_arc(c_mid, compass_r, 0.0, TAU, 56, Color(GOLD, 0.13 * a), 1.0, true)
+		draw_arc(c_mid, compass_r * 0.66, 0.0, TAU, 48, Color(GOLD, 0.09 * a), 1.0, true)
+	draw_rect(board_r.grow(-0.5), Color(GOLD, 0.58 * a), false, 1.5)
+	var tick: float = 9.0
+	for corner in [
+		[Vector2(3.0, 3.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0)],
+		[Vector2(board_r.size.x - 3.0, 3.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0)],
+		[Vector2(3.0, board_r.size.y - 3.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0)],
+		[Vector2(board_r.size.x - 3.0, board_r.size.y - 3.0), Vector2(-1.0, 0.0), Vector2(0.0, -1.0)],
+	]:
+		var cp: Vector2 = corner[0]
+		var dx: Vector2 = corner[1]
+		var dy: Vector2 = corner[2]
+		draw_line(cp, cp + dx * tick, Color(GOLD, 0.65 * a), 1.4, true)
+		draw_line(cp, cp + dy * tick, Color(GOLD, 0.65 * a), 1.4, true)
+
+
+func _draw_plain_row_seal(board_r: Rect2, has_nodes: bool, a: float) -> void:
+	if _font == null or board_r.size.x < 80.0 or board_r.size.y < 36.0:
+		return
+	var seal_txt: String = _tr("ui.formation.plain_row_seal")
+	var fs: int = 11 if has_nodes else 12
+	var ts: Vector2 = _font.get_string_size(seal_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var pill_w: float = minf(board_r.size.x - 20.0, ts.x + 18.0)
+	var pill_h: float = 18.0 if has_nodes else 22.0
+	var pill_y: float = 6.0 if has_nodes else maxf(8.0, board_r.size.y * 0.5 - pill_h * 0.5 - 8.0)
+	var pr := Rect2(Vector2((board_r.size.x - pill_w) * 0.5, pill_y), Vector2(pill_w, pill_h))
+	draw_rect(pr, Color(PLAIN_RAIL_BG, 0.84 * a))
+	draw_rect(pr, Color(GOLD, 0.52 * a), false, 1.0)
+	draw_string(
+		_font,
+		Vector2(
+			pr.position.x + (pr.size.x - minf(ts.x, pr.size.x - 10.0)) * 0.5,
+			pr.position.y + (pr.size.y + _font.get_ascent(fs) - _font.get_descent(fs)) * 0.5
+		),
+		seal_txt,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		pr.size.x - 10.0,
+		fs,
+		Color(0.91, 0.83, 0.66, 0.88 * a)
+	)
+	if not has_nodes and board_r.size.y >= 64.0:
+		var hint_txt: String = _tr("ui.formation.plain_row_hint")
+		var hfs: int = 11
+		var hts: Vector2 = _font.get_string_size(hint_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, hfs)
+		var hx: float = maxf(10.0, (board_r.size.x - minf(hts.x, board_r.size.x - 20.0)) * 0.5)
+		draw_string(
+			_font,
+			Vector2(hx, pr.end.y + 16.0),
+			hint_txt,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			board_r.size.x - 20.0,
+			hfs,
+			Color(0.82, 0.74, 0.59, 0.76 * a)
+		)
+
+
 func _draw() -> void:
 	if _font == null:
 		_font = get_theme_default_font()
+	var plain_mode: bool = is_plain_row()
 	if not thumb:
 		var board_r := Rect2(Vector2.ZERO, size)
-		draw_rect(board_r, BOARD)
-		draw_texture_rect(_board_vignette(), board_r, false)
-		draw_rect(board_r.grow(-0.5), Color(GOLD, 0.45 * dim), false, 1.0)
+		_draw_rosewood_backdrop(board_r, dim, plain_mode)
 	_label_rects.clear()
 	if view.is_empty():
+		if not thumb:
+			_draw_plain_row_seal(Rect2(Vector2.ZERO, size), false, dim)
 		return
 	if thumb:
 		_draw_thumb()
 		return
 	var a: float = dim
+	var nodes_v: Array = Array(view.get("nodes", []))
+	if plain_mode:
+		_draw_plain_row_seal(Rect2(Vector2.ZERO, size), not nodes_v.is_empty(), a)
+		if nodes_v.is_empty():
+			return
 	for f in Array(view.get("figure", [])):
 		for ln in _figure_lines(f):
 			if ln.size() >= 2:
@@ -471,7 +626,8 @@ func _draw() -> void:
 		var is_pb: bool = bool(nd.get("is_phu_bao", false))
 		var is_tal: bool = is_pb or bool(nd.get("is_talisman", false))
 		var tal_empty: bool = is_tal and (bool(nd.get("unarmed", false)) or bool(nd.get("exhausted", false)))
-		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
+		var pol_key: String = str(nd.polarity)
+		var pol: Color = BRONZE if is_tal else polarity_color(pol_key)
 		var bezel_col: Color = (
 			Color(BRONZE, (0.35 if tal_empty else 0.85) * a)
 			if is_tal
@@ -513,6 +669,18 @@ func _draw() -> void:
 				draw_circle(c, maxf(2.5, _r * 0.24), Color(PB_CREST, pb_a))
 		if open and not tal_empty:
 			draw_arc(c, _r, 0.0, TAU, 40, Color(pol, a), 2.6 if _r < 24.0 else 3.0, true)
+			if is_colourblind() and pol_key == "-":
+				for k_cb in 10:
+					draw_arc(
+						c,
+						_r + 2.2,
+						TAU * float(k_cb) / 10.0,
+						TAU * (float(k_cb) + 0.45) / 10.0,
+						4,
+						Color(pol, 0.85 * a),
+						1.4,
+						true
+					)
 		else:
 			var dash_col: Color = Color(BRONZE, 0.48 * a) if tal_empty else Color(0.6, 0.56, 0.5, a)
 			for k in 12:
@@ -540,30 +708,87 @@ func _draw() -> void:
 	_draw_feed_labels(pending_labels, node_circles, nodes, a)
 
 
+static func _draw_pip_shape(
+	ci: CanvasItem, center: Vector2, radius: float, shape: String, fill: Color, rim: Color, collar: Color
+) -> void:
+	match shape:
+		"diamond":
+			var r_out: float = radius + 2.0
+			var r_mid: float = radius + 1.0
+			var pts_out := PackedVector2Array([
+				center + Vector2(0.0, -r_out),
+				center + Vector2(r_out, 0.0),
+				center + Vector2(0.0, r_out),
+				center + Vector2(-r_out, 0.0),
+			])
+			var pts_mid := PackedVector2Array([
+				center + Vector2(0.0, -r_mid),
+				center + Vector2(r_mid, 0.0),
+				center + Vector2(0.0, r_mid),
+				center + Vector2(-r_mid, 0.0),
+			])
+			var pts_in := PackedVector2Array([
+				center + Vector2(0.0, -radius),
+				center + Vector2(radius, 0.0),
+				center + Vector2(0.0, radius),
+				center + Vector2(-radius, 0.0),
+			])
+			ci.draw_colored_polygon(pts_out, collar)
+			ci.draw_colored_polygon(pts_mid, rim)
+			ci.draw_colored_polygon(pts_in, fill)
+		"square":
+			var s_out: float = radius * 0.92 + 2.0
+			var s_mid: float = radius * 0.92 + 1.0
+			var s_in: float = radius * 0.92
+			ci.draw_rect(Rect2(center - Vector2(s_out, s_out), Vector2(s_out * 2.0, s_out * 2.0)), collar)
+			ci.draw_rect(Rect2(center - Vector2(s_mid, s_mid), Vector2(s_mid * 2.0, s_mid * 2.0)), rim)
+			ci.draw_rect(Rect2(center - Vector2(s_in, s_in), Vector2(s_in * 2.0, s_in * 2.0)), fill)
+		_:
+			ci.draw_circle(center, radius + 2.0, collar)
+			ci.draw_circle(center, radius + 1.0, rim)
+			ci.draw_circle(center, radius, fill)
+
+
 func _draw_pip_overlay() -> void:
 	if thumb or view.is_empty():
 		return
 	if _font == null:
 		_font = get_theme_default_font()
 	var a: float = dim
+	var cb_on: bool = is_colourblind()
 	var collar: float = clampf(_r * 0.15, 2.5, 4.0)
 	for nd in Array(view.get("nodes", [])):
 		var c: Vector2 = _t(nd.pos)
 		var open: bool = bool(nd.open)
 		var is_tal: bool = bool(nd.get("is_phu_bao", false)) or bool(nd.get("is_talisman", false))
-		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
+		var pol_key: String = str(nd.polarity)
+		var pol: Color = BRONZE if is_tal else polarity_color(pol_key)
 		var btn: Button = node_button(int(nd.n))
 		if btn != null and btn.has_focus():
 			_pip_overlay.draw_arc(c, _r + collar + 7.5, 0.0, TAU, 48, Color(FOCUS_RING_OUTER, a), 2.0, true)
 			_pip_overlay.draw_arc(c, _r + collar + 5.8, 0.0, TAU, 48, Color(FOCUS_RING_INNER, a), 1.5, true)
-		if str(nd.polarity) != "":
-			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
+		if pol_key != "":
+			var pip_r: float = clampf(_r * 0.36, 7.0, 9.0)
 			var pip_fs: int = 12 if _r < 23.0 else 14
 			var bp: Vector2 = c + Vector2(_r * 0.74, -_r * 0.74)
-			_pip_overlay.draw_circle(bp, pip_r + 1.0, Color(COLLAR_OBSIDIAN, 0.90 * a))
-			_pip_overlay.draw_circle(bp, pip_r, Color(pol, a) if open else Color(PIP_CLOSED_BG, a))
-			var mark: String = {"+": "+", "-": "−", "?": "?"}.get(str(nd.polarity), "")
+			var fill_col: Color = Color(pol, a) if open else Color(PIP_CLOSED_BG, a)
+			var rim_col: Color = Color(BEZEL_OPEN, 0.92 * a) if open else Color(BEZEL_CLOSED, 0.75 * a)
+			_draw_pip_shape(
+				_pip_overlay,
+				bp,
+				pip_r,
+				polarity_shape(pol_key),
+				fill_col,
+				rim_col,
+				Color(COLLAR_OBSIDIAN, 0.92 * a)
+			)
+			var mark: String = {"+": "+", "-": "−", "?": "?"}.get(pol_key, "")
 			if mark != "" and _font != null:
+				var ink_col: Color = (
+					Color(PIP_INK_LIGHT, a)
+					if (open and cb_on and (pol_key == "+" or pol_key == "-"))
+					else Color(PIP_INK, a)
+				)
 				var ms: Vector2 = _font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs)
 				_pip_overlay.draw_string(
 					_font,
@@ -572,7 +797,7 @@ func _draw_pip_overlay() -> void:
 					HORIZONTAL_ALIGNMENT_LEFT,
 					-1,
 					pip_fs,
-					Color(PIP_INK, a)
+					ink_col
 				)
 		if not open and labels and _font != null:
 			var lock_fs: int = 12 if _r < 22.0 else 14

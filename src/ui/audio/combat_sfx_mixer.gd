@@ -359,14 +359,25 @@ func play_cinema_cue(cue_name: String) -> Dictionary:
 ## Schedules a signature strike SFX for a Spirit Beast or Spirit Insect Swarm companion using
 ## `recipes.companions[resolved_key]` (falling back to `"swarm_generic"` or `"beast_generic"`).
 ## Accepts exact family/species IDs (e.g. `"wolf_hound"`, `"thiet_khai"`), prefixed combat IDs
-## (`"beast:..."`, `"colony:..."`), or sub-species identifiers. Returns a structured telemetry
-## dictionary `{played, tier, layers_scheduled, active_voices, duck_db, reason, used_hero_clip,
-## companion_id, resolved_key, stem, is_swarm}`.
-func play_companion_strike(companion_id: String, is_swarm: bool = false) -> Dictionary:
+## (`"beast:..."`, `"colony:..."`), or optional metadata [param comp_info] (`family`, `species`,
+## `name`, `tags`, `kind`, `is_swarm`). Returns a structured telemetry dictionary `{played, tier,
+## layers_scheduled, active_voices, duck_db, reason, used_hero_clip, companion_id, resolved_key,
+## stem, is_swarm}`.
+func play_companion_strike(
+	companion_id: String, is_swarm: bool = false, comp_info: Dictionary = {}
+) -> Dictionary:
 	var clean_id: String = companion_id.strip_edges()
 	var low_id: String = clean_id.to_lower()
+	var c_kind: String = str(comp_info.get("kind", "")).strip_edges().to_lower()
 	var effective_swarm: bool = (
-		is_swarm or low_id.contains("swarm") or low_id.contains("insect") or low_id.contains("colony")
+		is_swarm
+		or bool(comp_info.get("is_swarm", false))
+		or c_kind.contains("swarm")
+		or c_kind.contains("insect")
+		or c_kind.contains("colony")
+		or low_id.contains("swarm")
+		or low_id.contains("insect")
+		or low_id.contains("colony")
 	)
 	if _scrubbing:
 		var t_sc: Dictionary = _telemetry(false, 1, 0, 0.0, "scrubbing", false)
@@ -383,7 +394,7 @@ func play_companion_strike(companion_id: String, is_swarm: bool = false) -> Dict
 		t_mu["is_swarm"] = effective_swarm
 		return t_mu
 
-	var resolved_key: String = _resolve_companion_key(clean_id, effective_swarm)
+	var resolved_key: String = _resolve_companion_key(clean_id, effective_swarm, comp_info)
 	var trigger_key: String = "companion:" + (clean_id if clean_id != "" else resolved_key)
 	if _is_on_cooldown(trigger_key):
 		var t_cd: Dictionary = _telemetry(false, 1, 0, 0.0, "cooldown", false)
@@ -426,6 +437,165 @@ func play_companion_strike(companion_id: String, is_swarm: bool = false) -> Dict
 	out["resolved_key"] = resolved_key
 	out["stem"] = stem
 	out["is_swarm"] = effective_swarm
+	return out
+
+
+## Resolves the companion SFX key for [param companion_id] and optional [param comp_info]
+## without scheduling audio (pure query helper for diagnostics and unit tests).
+func resolve_companion_key(
+	companion_id: String, is_swarm: bool = false, comp_info: Dictionary = {}
+) -> String:
+	var low_id: String = companion_id.strip_edges().to_lower()
+	var c_kind: String = str(comp_info.get("kind", "")).strip_edges().to_lower()
+	var effective_swarm: bool = (
+		is_swarm
+		or bool(comp_info.get("is_swarm", false))
+		or c_kind.contains("swarm")
+		or c_kind.contains("insect")
+		or c_kind.contains("colony")
+		or low_id.contains("swarm")
+		or low_id.contains("insect")
+		or low_id.contains("colony")
+	)
+	return _resolve_companion_key(companion_id, effective_swarm, comp_info)
+
+
+## Schedules an audible combat mechanic or Sprint 5 HUD telegraph sting using existing shipped
+## combat stems (`cull`, `empower`, `dipper_7`, `cleanse`, `reflect`, `heal`, `combo_step`,
+## `death_refusal_trigger`, `escape`). Respects the `6`-voice cap, anti-spam cooldown, speed
+## compression, mute, and scrub-safety silence. Returns a structured telemetry dictionary.
+func play_mechanic_cue(kind: String) -> Dictionary:
+	var raw_key: String = kind.strip_edges().to_lower()
+	if _scrubbing:
+		var t_sc: Dictionary = _telemetry(false, 0, 0, 0.0, "scrubbing", false)
+		t_sc["kind"] = raw_key
+		t_sc["stem"] = ""
+		return t_sc
+	if _muted:
+		var t_mu: Dictionary = _telemetry(false, 0, 0, 0.0, "muted", false)
+		t_mu["kind"] = raw_key
+		t_mu["stem"] = ""
+		return t_mu
+
+	var canon_key: String = raw_key
+	var stem: String = ""
+	var base_pitch: float = 1.0
+	var gain_db: float = -3.0
+	var raw_duck_db: float = 0.0
+	var raw_duck_sec: float = 0.0
+	var tier: int = 1
+	var role: String = "resonance"
+
+	match raw_key:
+		"cull":
+			canon_key = "cull"
+			stem = "combat/resonance/thunder_roll"
+			base_pitch = 0.94
+			gain_db = -1.0
+			raw_duck_db = -3.0
+			raw_duck_sec = 0.45
+			tier = 2
+			role = "impact"
+		"empower":
+			canon_key = "empower"
+			stem = "combat/cast/qi_channel"
+			base_pitch = 1.25
+			gain_db = -4.0
+			tier = 1
+			role = "resonance"
+		"dipper_7", "dipper":
+			canon_key = "dipper_7"
+			stem = "combat/resonance/jade_chime"
+			base_pitch = 1.22
+			gain_db = -3.0
+			tier = 2
+			role = "resonance"
+		"cleanse":
+			canon_key = "cleanse"
+			stem = "combat/impact/prism_chime"
+			base_pitch = 1.30
+			gain_db = -4.0
+			tier = 1
+			role = "resonance"
+		"reflect", "return":
+			canon_key = "reflect"
+			stem = "combat/cinema/ward_raise_sword_ring"
+			base_pitch = 1.18
+			gain_db = -3.0
+			tier = 1
+			role = "impact"
+		"heal":
+			canon_key = "heal"
+			stem = "combat/elem/water_surge"
+			base_pitch = 1.16
+			gain_db = -5.0
+			tier = 1
+			role = "elem"
+		"combo_step", "combo", "step":
+			canon_key = "combo_step"
+			stem = "combat/elem/metal_shing"
+			base_pitch = 1.12
+			gain_db = -5.5
+			tier = 0
+			role = "cast"
+		"death_refusal_trigger", "death_refusal":
+			canon_key = "death_refusal_trigger"
+			stem = "combat/cinema/ward_shatter_bell"
+			base_pitch = 0.96
+			gain_db = 0.0
+			raw_duck_db = -3.5
+			raw_duck_sec = 0.65
+			tier = 2
+			role = "shatter"
+		"escape":
+			canon_key = "escape"
+			stem = "combat/elem/wind_gust"
+			base_pitch = 1.18
+			gain_db = -4.5
+			tier = 1
+			role = "elem"
+		_:
+			var t_unk: Dictionary = _telemetry(false, 0, 0, 0.0, "unknown_cue", false)
+			t_unk["kind"] = raw_key
+			t_unk["stem"] = ""
+			return t_unk
+
+	var trigger_key: String = "mech:" + canon_key
+	if _is_on_cooldown(trigger_key):
+		var t_cd: Dictionary = _telemetry(false, tier, 0, 0.0, "cooldown", false)
+		t_cd["kind"] = canon_key
+		t_cd["stem"] = stem
+		return t_cd
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var duck_db: float = 0.0
+	if raw_duck_db < 0.0 and raw_duck_sec > 0.0:
+		duck_db = clampf(raw_duck_db, AudioBusController.MIN_DUCK_DB, 0.0)
+		if _speed_mult >= 3.5:
+			duck_db = maxf(duck_db, TIER3_DUCK_DB_FAST)
+		_apply_music_duck(duck_db, maxf(0.12, raw_duck_sec / _speed_mult))
+
+	var final_pitch: float = _apply_pitch_jitter(_safe_pitch(base_pitch))
+	var final_gain: float = _safe_gain_db(gain_db)
+	var layer_entry: Dictionary = {
+		"remaining_sec": 0.0,
+		"art_id": canon_key,
+		"role": role,
+		"stem": stem,
+		"pitch_scale": final_pitch,
+		"gain_db": final_gain,
+		"lowpass_hz": 0.0,
+		"priority": _layer_priority(tier, role),
+	}
+	_fire_layer(layer_entry)
+	_update_process_state()
+	var out: Dictionary = _telemetry(true, tier, 1, duck_db, "ok", false)
+	out["kind"] = canon_key
+	out["stem"] = stem
+	out["pitch_scale"] = final_pitch
+	out["gain_db"] = final_gain
 	return out
 
 
@@ -1211,7 +1381,9 @@ static func _safe_gain_db(val: float) -> float:
 	return clampf(val, AudioBusController.MIN_DB, 6.0)
 
 
-func _resolve_companion_key(companion_id: String, is_swarm: bool) -> String:
+func _resolve_companion_key(
+	companion_id: String, is_swarm: bool, comp_info: Dictionary = {}
+) -> String:
 	var comps_raw: Variant = _recipes.get("companions", {})
 	var comps: Dictionary = comps_raw as Dictionary if comps_raw is Dictionary else {}
 	var clean: String = companion_id.strip_edges()
@@ -1229,49 +1401,128 @@ func _resolve_companion_key(companion_id: String, is_swarm: bool) -> String:
 	if stripped != "" and comps.has(stripped):
 		return stripped
 
-	# Direct substring match against configured species/family keys (excluding generics).
-	if stripped != "":
+	var species_raw: String = str(comp_info.get("species", "")).strip_edges().to_lower()
+	var family_raw: String = str(comp_info.get("family", "")).strip_edges().to_lower()
+	var name_raw: String = str(comp_info.get("name", "")).strip_edges().to_lower()
+	if species_raw != "" and comps.has(species_raw):
+		return species_raw
+
+	var tag_tokens: Array[String] = []
+	var tags_v: Variant = comp_info.get("tags", [])
+	if tags_v is Array:
+		for tg in tags_v as Array:
+			var tgs: String = str(tg).strip_edges().to_lower()
+			if tgs != "":
+				tag_tokens.append(tgs)
+				if comps.has(tgs) and tgs != "beast_generic" and tgs != "swarm_generic":
+					return tgs
+
+	# Direct substring match against configured species/family keys (excluding generics) on
+	# specific identifiers (stripped ID, species, display name) before falling back to aliases.
+	var specific_candidates: Array[String] = []
+	for cand in [stripped, species_raw, name_raw]:
+		if cand != "" and not specific_candidates.has(cand):
+			specific_candidates.append(cand)
+	for cand in specific_candidates:
 		for raw_k in comps:
 			var k: String = str(raw_k)
 			if k == "beast_generic" or k == "swarm_generic":
 				continue
-			if stripped.contains(k):
+			if cand.contains(k):
 				return k
 
-	# Curated sub-species and summon alias resolution.
-	if stripped != "":
-		var alias_pairs: Array = [
-			["eagle", "eagle_raptor"],
-			["crane", "crane_raptor"],
-			["luan", "phoenix_luan"],
-			["phoenix", "phoenix_luan"],
-			["bird", "spirit_bird"],
-			["frost_wolf", "frost_wolf"],
-			["han_tich", "frost_wolf"],
-			["wolf", "wolf_hound"],
-			["hound", "wolf_hound"],
-			["horse", "spirit_steed"],
-			["steed", "spirit_steed"],
-			["sable", "sable_marten"],
-			["marten", "sable_marten"],
-			["tiger", "jade_tiger"],
-			["lynx", "lynx_tiger"],
-			["turtle", "iron_tortoise"],
-			["tortoise", "iron_tortoise"],
-			["cattle", "cattle_turtle"],
-			["ox", "cattle_turtle"],
-			["dragon", "water_dragon_seal"],
-			["seal", "seal_aquatic"],
-			["aquatic", "seal_aquatic"],
-			["warden", "stone_warden"],
-			["golem", "stone_warden"],
-			["stormcloud", "stormcloud_spirit"],
-		]
+	# Curated sub-species and Sprint 2-3 / wild Spirit Beast alias resolution (ordered specific -> broad).
+	var alias_pairs: Array = [
+		["frost-wolf", "frost_wolf"],
+		["frost_wolf", "frost_wolf"],
+		["frost wolf", "frost_wolf"],
+		["tuyết lang", "frost_wolf"],
+		["tuyet_lang", "frost_wolf"],
+		["băng nguyên", "frost_wolf"],
+		["han_tich", "frost_wolf"],
+		["water_dragon", "water_dragon_seal"],
+		["dragon", "water_dragon_seal"],
+		["serpent", "water_dragon_seal"],
+		["linh giao", "water_dragon_seal"],
+		["carp", "water_dragon_seal"],
+		["linh ngư", "water_dragon_seal"],
+		["linh lý", "water_dragon_seal"],
+		["phoenix", "phoenix_luan"],
+		["luan", "phoenix_luan"],
+		["loan", "phoenix_luan"],
+		["eagle", "eagle_raptor"],
+		["hawk", "eagle_raptor"],
+		["roc", "eagle_raptor"],
+		["nhai ưng", "eagle_raptor"],
+		["linh bằng", "eagle_raptor"],
+		["crane", "crane_raptor"],
+		["hạc", "crane_raptor"],
+		["jade_tiger", "jade_tiger"],
+		["tiger", "jade_tiger"],
+		["linh hổ", "jade_tiger"],
+		["lynx", "lynx_tiger"],
+		["linh miêu", "lynx_tiger"],
+		["tortoise", "iron_tortoise"],
+		["turtle", "iron_tortoise"],
+		["linh quy", "iron_tortoise"],
+		["cattle", "cattle_turtle"],
+		["cow", "cattle_turtle"],
+		["ox", "cattle_turtle"],
+		["moth", "swarm_generic"],
+		["linh nga", "swarm_generic"],
+		["stormcloud", "stormcloud_spirit"],
+		["storm-maned", "stormcloud_spirit"],
+		["lôi vân", "stormcloud_spirit"],
+		["horse", "spirit_steed"],
+		["mare", "spirit_steed"],
+		["steed", "spirit_steed"],
+		["linh mã", "spirit_steed"],
+		["thiên lý mã", "spirit_steed"],
+		["sable", "sable_marten"],
+		["marten", "sable_marten"],
+		["linh điêu", "sable_marten"],
+		["thanh điêu", "sable_marten"],
+		["wolf", "wolf_hound"],
+		["hound", "wolf_hound"],
+		["linh lang", "wolf_hound"],
+		["seal", "seal_aquatic"],
+		["aquatic", "seal_aquatic"],
+		["warden", "stone_warden"],
+		["golem", "stone_warden"],
+		["swallow", "spirit_bird"],
+		["petrel", "spirit_bird"],
+		["jay", "spirit_bird"],
+		["sparrow", "spirit_bird"],
+		["drongo", "spirit_bird"],
+		["magpie", "spirit_bird"],
+		["kingfisher", "spirit_bird"],
+		["bird", "spirit_bird"],
+	]
+	for cand in specific_candidates:
 		for pair in alias_pairs:
 			var token: String = str(pair[0])
 			var target_k: String = str(pair[1])
-			if stripped.contains(token) and (comps.is_empty() or comps.has(target_k)):
+			if cand.contains(token) and (comps.is_empty() or comps.has(target_k)):
 				return target_k
+
+	# Canonical beast family fallback (guaranteed non-generic for all 8 Spirit Beast families).
+	if family_raw != "":
+		if comps.has(family_raw):
+			return family_raw
+		for pair in alias_pairs:
+			var token_f: String = str(pair[0])
+			var target_f: String = str(pair[1])
+			if family_raw.contains(token_f) and (comps.is_empty() or comps.has(target_f)):
+				return target_f
+
+	# Tag-based alias resolution for legacy recordings lacking family/species fields.
+	if not tag_tokens.is_empty():
+		var tag_hay: String = " ".join(tag_tokens)
+		for pair in alias_pairs:
+			var token_t: String = str(pair[0])
+			var target_t: String = str(pair[1])
+			if tag_hay.contains(token_t) and (comps.is_empty() or comps.has(target_t)):
+				return target_t
 
 	var fallback: String = "swarm_generic" if is_swarm else "beast_generic"
 	if not comps.is_empty() and not comps.has(fallback):

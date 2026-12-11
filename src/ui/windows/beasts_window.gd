@@ -804,18 +804,17 @@ static func _has_warn_prefix(raw: String) -> bool:
 
 
 func _clean_beasts_text(raw: String) -> String:
-	var l: Loc = _loc()
-	var is_en: bool = l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
 	var out: String = raw
-	out = out.replace("V_mit", "Vitality Shield" if is_en else "Giảm thương")
-	out = out.replace("(craft_fuel)", "(Refining Fuel)" if is_en else "(Nhiên liệu luyện chế)")
-	out = out.replace("craft_fuel", "Refining Fuel" if is_en else "Nhiên liệu luyện chế")
-	out = out.replace("V_evolve", "Evolution Value" if is_en else "Giá trị tiến hóa")
-	out = out.replace("V_core", "Advancement Value" if is_en else "Giá trị đột phá")
-	out = out.replace("N_deploy_min", "minimum deployment" if is_en else "mức xuất chiến tối thiểu")
+	var fuel_lbl: String = _t("ui.mat_pick.refining_fuel")
+	out = out.replace("V_mit", _t("ui.beasts.vitality_shield"))
+	out = out.replace("(craft_fuel)", "(%s)" % fuel_lbl)
+	out = out.replace("craft_fuel", fuel_lbl)
+	out = out.replace("V_evolve", _t("ui.mat_pick.evolution_value"))
+	out = out.replace("V_core", _t("ui.mat_pick.advancement_value"))
+	out = out.replace("N_deploy_min", _t("ui.beasts.min_deployment"))
 	out = out.replace("(resource_kind == \"beast\")", "")
-	out = out.replace("Step 13b payment order:", "Upkeep priority:" if is_en else "Thứ tự thanh toán:")
-	out = out.replace("Step 13b order:", "Upkeep priority:" if is_en else "Thứ tự thanh toán:")
+	out = out.replace("Step 13b payment order:", _t("ui.beasts.upkeep_priority"))
+	out = out.replace("Step 13b order:", _t("ui.beasts.upkeep_priority"))
 	out = out.replace(" (F4/F5)", "").replace(" (F4)", "").replace(" (F5)", "").replace(" (F3)", "")
 	return out.strip_edges()
 

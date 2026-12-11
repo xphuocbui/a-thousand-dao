@@ -44,14 +44,9 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 
 
-func _is_en() -> bool:
-	var l: Loc = _loc()
-	return l != null and l.active_locale().strip_edges().to_lower().begins_with("en")
-
-
 ## Localized title for the Quests window showing the active tab and active quest capacity.
 func window_title(v: Dictionary) -> String:
-	var root_title: String = "Quests" if _is_en() else "Ủy thác"
+	var root_title: String = _t("ui.quests.root_title")
 	var tab_name: String = _tab_title_loc(_active_tab)
 	var act_n: int = Array(v.get("active", [])).size()
 	var cap: int = int(v.get("active_cap", 3))
@@ -155,15 +150,9 @@ func _build() -> void:
 			_build_journal_tab(ground, active_list, Array(v.get("completed", [])), cap)
 	var cap_pct: int = clampi(roundi((gain_w / maxf(1.0, cap_w)) * 100.0), 0, 100)
 	var cap_state_s: String = (
-		("Permanent Cap Reached" if not can_boon else ("Permanent Cap %d%%" % cap_pct))
-		if _is_en()
-		else ("Đã đạt trần vĩnh viễn" if not can_boon else ("Trần vĩnh viễn %d%%" % cap_pct))
+		_t("ui.quests.perm_cap_reached") if not can_boon else _t("ui.quests.perm_cap_pct", {"p0": cap_pct})
 	)
-	var bar_txt: String = (
-		("Quests (J) · Max %d active · %s" % [cap, cap_state_s])
-		if _is_en()
-		else ("Ủy thác (J) · Tối đa %d đang nhận · %s" % [cap, cap_state_s])
-	)
+	var bar_txt: String = _t("ui.quests.footer_bar", {"p0": cap, "p1": cap_state_s})
 	var bar_r: RichTextLabel = _UI.rtxt(
 		bar,
 		_decorate_icon_clauses(bar_txt, ["win_quests", "sym_quest", "sym_reward"], 13),
@@ -186,12 +175,12 @@ func _build() -> void:
 		foot_actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if not pinned_is_board:
 			var dec := action_button(
-				"Decline" if _is_en() else "Từ chối", "quest_decline", [pqid], foot_actions
+				_t("ui.quests.decline_btn"), "quest_decline", [pqid], foot_actions
 			)
 			dec.name = "Decline_" + pqid
 			_set_btn_icon(dec, "sym_cross_no", 16)
 		var acc := action_button(
-			"Accept" if _is_en() else "Nhận ủy thác", "quest_accept", [pqid], foot_actions, accept_reason
+			_t("ui.quests.accept_btn"), "quest_accept", [pqid], foot_actions, accept_reason
 		)
 		acc.name = "Accept_" + pqid
 		acc.theme_type_variation = &"CommitButton"
@@ -265,7 +254,7 @@ func _build_nav(
 	can_boon: bool
 ) -> void:
 	var nav_box: VBoxContainer = Illustrated.inset(
-		parent, "Sections" if _is_en() else "Danh mục", true, "win_quests"
+		parent, _t("ui.quests.sections"), true, "win_quests"
 	)
 	nav_box.get_parent().name = "QuestNav"
 	for tid in TAB_ORDER:
@@ -273,13 +262,11 @@ func _build_nav(
 			_make_tab_button(tid, _tab_count_label(tid, active_list, offers_list, board_list, stories_list, cap), false)
 		)
 	var meter_box: VBoxContainer = Illustrated.inset(
-		parent, "Permanent Cap" if _is_en() else "Trần thưởng vĩnh viễn", true, "sym_reward"
+		parent, _t("ui.quests.perm_cap_title"), true, "sym_reward"
 	)
 	var cap_pct: int = clampi(roundi((gain_w / maxf(1.0, cap_w)) * 100.0), 0, 100)
 	var cap_readable: String = (
-		("Permanent Cap · Reached" if not can_boon else ("Permanent Cap · %d%%" % cap_pct))
-		if _is_en()
-		else ("Trần vĩnh viễn · Đã đầy" if not can_boon else ("Trần vĩnh viễn · %d%%" % cap_pct))
+		_t("ui.quests.perm_cap_dot_reached") if not can_boon else _t("ui.quests.perm_cap_dot_pct", {"p0": cap_pct})
 	)
 	var cap_spec: String = (
 		"{sym:sym_reward} {bad:%s}" % cap_readable if not can_boon else "{sym:sym_reward} %s" % cap_readable
@@ -289,7 +276,7 @@ func _build_nav(
 	TooltipLayer.set_tip(
 		meter_box.get_parent() as Control,
 		{
-			"title": "Permanent Cap" if _is_en() else "Trần thưởng vĩnh viễn",
+			"title": _t("ui.quests.perm_cap_title"),
 			"fact": "%.1f / %.0f W" % [gain_w, cap_w],
 			"summary": _t("ui.quests.thuong_vinh_vien_w", {"p0": "%.1f" % (gain_w), "p1": "%.0f" % (cap_w)}),
 		}
@@ -300,9 +287,7 @@ func _build_nav(
 
 	# Compact active stories overview in sidebar so story budget left stays visible alongside Journal (AC-QS-81).
 	if not stories_list.is_empty():
-		var stories_hdr: String = (
-			"Active Story Chains" if _is_en() else _t("ui.quests.chuoi_su_kien_ang_chay")
-		)
+		var stories_hdr: String = _t("ui.quests.chuoi_su_kien_ang_chay")
 		var sb: VBoxContainer = Illustrated.inset(parent, stories_hdr, true, "sym_chronicle")
 		sb.get_parent().name = "SidebarStories"
 		for raw_s in stories_list:
@@ -314,9 +299,7 @@ func _build_nav(
 			)
 			_UI.wlbl(item_col, str(st.get("name", "")), 13, Illustrated.INK, &"RowLabel", "", true)
 			var st_lbl: String = str(st.get("stage_label", st.get("stage", "")))
-			var st_budget_txt: String = (
-				("Budget: %d LT" if _is_en() else "Quỹ còn: %d LT") % int(st.get("budget_left", 0))
-			)
+			var st_budget_txt: String = _t("ui.quests.story_budget_left", {"p0": int(st.get("budget_left", 0))})
 			var rail_bb: String = (
 				"%s  ·  %s"
 				% [UiSymbols.escape_bbcode(st_lbl), UiSymbols.auto_decorate_line(st_budget_txt, 13, true)]
@@ -438,7 +421,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 		_icon_badge_pill(
 			"status_warn" if is_orphaned else "sym_quest",
 			(
-				("Orphaned" if _is_en() else "Khuyết chủ")
+				_t("ui.quests.orphaned_badge")
 				if is_orphaned
 				else _t("ui.quests.giai_oan", {"p0": stage_n, "p1": stage_cnt})
 			),
@@ -447,7 +430,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 			Illustrated.BONE if is_orphaned else Illustrated.INK
 		)
 	)
-	if is_orphaned and _is_en():
+	if is_orphaned:
 		var orph_meta := _UI.lbl(col, "Khuyết chủ", 0, null, false, &"", "OrphanedMeta_" + qid)
 		orph_meta.visible = false
 		orph_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -510,7 +493,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 						{
 							"p0": int(ld.get("stage", 0)),
 							"p1": _stage_kind_label(str(ld.get("kind", ""))),
-							"p2": (" tại %s" % lp) if lp != "" else ""
+							"p2": _t("ui.quests.at_place_suffix", {"p0": lp}) if lp != "" else ""
 						}
 					)
 				)
@@ -554,7 +537,7 @@ func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
 		drop_b.name = "Drop_" + qid
 		_set_btn_icon(drop_b, "sym_cross_no", 16)
 	else:
-		var ab := action_button("Abandon" if _is_en() else "Từ bỏ", "quest_abandon", [qid], actions)
+		var ab := action_button(_t("ui.quests.abandon_btn"), "quest_abandon", [qid], actions)
 		ab.name = "Abandon_" + qid
 		_set_btn_icon(ab, "sym_cross_no", 16)
 	parent.add_child(card)
@@ -576,7 +559,7 @@ func _build_offers_tab(
 	var box: VBoxContainer = section_in(
 		parent,
 		"quest_offers",
-		("Quest Offers (%d)" % offers_list.size()) if _is_en() else _t("ui.quests.loi_moi_uy_thac_ca_nhan_tong_mon", {"p0": offers_list.size()}),
+		_t("ui.quests.loi_moi_uy_thac_ca_nhan_tong_mon", {"p0": offers_list.size()}),
 		true,
 		"sym_scroll"
 	)
@@ -679,7 +662,7 @@ func _add_offer_card(
 	TooltipLayer.set_tip(
 		bd_panel,
 		{
-			"title": "Reward Breakdown" if _is_en() else "Chi tiết ngân sách ủy thác",
+			"title": _t("ui.quests.reward_breakdown"),
 			"fact": "%d LT" % b_val,
 			"summary": _t("ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"),
 			"lines": bd_lines
@@ -689,7 +672,7 @@ func _add_offer_card(
 		badges.add_child(
 			_icon_badge_pill(
 				"sym_time",
-				("%d seasons" % s_plan) if _is_en() else ("%d mùa" % s_plan),
+				_t("ui.quests.seasons_count", {"p0": s_plan}),
 				Illustrated.PAPER_TILE,
 				Illustrated.BRASS_DIM,
 				Illustrated.INK
@@ -724,13 +707,13 @@ func _add_offer_card(
 			_t("ui.quests.a_u_uy_thac_ang_lam", {"p0": active_count, "p1": cap}) if active_count >= cap else ""
 		)
 		var acc_top := action_button(
-			"Accept" if _is_en() else "Nhận ủy thác", "quest_accept", [qid], top_actions, accept_reason_top
+			_t("ui.quests.accept_btn"), "quest_accept", [qid], top_actions, accept_reason_top
 		)
 		acc_top.name = "Accept_" + qid
 		acc_top.theme_type_variation = &"CommitButton"
 		_set_btn_icon(acc_top, "sym_check_ok", 16)
 		if not is_board:
-			var dec_top := action_button("Decline" if _is_en() else "Từ chối", "quest_decline", [qid], top_actions)
+			var dec_top := action_button(_t("ui.quests.decline_btn"), "quest_decline", [qid], top_actions)
 			dec_top.name = "Decline_" + qid
 			_set_btn_icon(dec_top, "sym_cross_no", 16)
 
@@ -747,7 +730,7 @@ func _add_offer_card(
 		_UI.sym_rtxt(col, "  ·  ".join(meta_parts), 14, true, true, "", true)
 	var sf_text: String = _format_source_fact(source_fact, stake_text)
 	if sf_text != "":
-		var sf_lbl: String = ("Source: %s" % sf_text) if _is_en() else ("Nguyên do: %s" % sf_text)
+		var sf_lbl: String = _t("ui.quests.source_line", {"p0": sf_text})
 		_UI.sym_rtxt(
 			col,
 			"{sym:sym_scroll} %s" % sf_lbl,
@@ -764,7 +747,7 @@ func _add_offer_card(
 		)
 		ob_r.theme_type_variation = &"PaperRichText"
 	if adversary_name != "":
-		var adv_txt: String = ("Adversary: %s" % adversary_name) if _is_en() else ("Đối thủ liên quan: %s" % adversary_name)
+		var adv_txt: String = _t("ui.quests.adversary_line", {"p0": adversary_name})
 		var adv_r: RichTextLabel = _UI.sym_rtxt(
 			col, "{sym:status_combat} {bad:%s}" % adv_txt, 14, true, true, "Adversary_" + qid, true
 		)
@@ -773,7 +756,7 @@ func _add_offer_card(
 	# Resolved world effects (outcomes: ending, role, effect, amount; AC-QS-119, AC-QS-128)
 	if not outcomes.is_empty():
 		var ob: VBoxContainer = Illustrated.inset(
-			col, "World Outcomes" if _is_en() else "Tác động thế giới", true, "sym_reward"
+			col, _t("ui.quests.world_outcomes_title"), true, "sym_reward"
 		)
 		ob.get_parent().name = "WorldOutcomes_" + qid
 		var ogrid: GridContainer = Illustrated.grid(ob, 1 if compact else 2, 6)
@@ -822,7 +805,7 @@ func _add_offer_card(
 			var st_num: int = int(ls.get("stage", i + 2))
 			var lk: String = _stage_kind_label(str(ls.get("kind", "")))
 			var lp: String = str(ls.get("place_name", ls.get("place_id", "")))
-			l_parts.append(_t("ui.quests.buoc", {"p0": st_num, "p1": lk, "p2": (" tại %s" % lp) if lp != "" else ""}))
+			l_parts.append(_t("ui.quests.buoc", {"p0": st_num, "p1": lk, "p2": _t("ui.quests.at_place_suffix", {"p0": lp}) if lp != "" else ""}))
 		var ls_txt: String = _t("ui.quests.cac_buoc_sau_chi_hien_loai_ia_iem") + "  ·  ".join(l_parts)
 		var ls_r: RichTextLabel = _UI.sym_rtxt(
 			col, "{sym:sym_travel} %s" % ls_txt, 13, true, true, "LaterStages_" + qid, true
@@ -857,7 +840,7 @@ func _build_board_tab(
 	var box: VBoxContainer = section_in(
 		parent,
 		"quest_board",
-		("Local Quest Board (%d/3)" % board_list.size()) if _is_en() else _t("ui.quests.bang_uy_thac_ia_phuong_3", {"p0": board_list.size()}),
+		_t("ui.quests.bang_uy_thac_ia_phuong_3", {"p0": board_list.size()}),
 		true,
 		"bubble_sect"
 	)
@@ -1161,30 +1144,28 @@ func _pick_pinned_offer(items: Array) -> Dictionary:
 
 
 func _tab_title_loc(tab_id: String) -> String:
-	var en: bool = _is_en()
 	match tab_id:
 		TAB_JOURNAL:
-			return "Journal" if en else "Nhật ký"
+			return _t("ui.quests.tab.journal")
 		TAB_OFFERS:
-			return "Offers" if en else "Lời mời"
+			return _t("ui.quests.tab.offers")
 		TAB_BOARD:
-			return "Board" if en else "Bảng ủy thác"
+			return _t("ui.quests.tab.board")
 		TAB_STORIES:
-			return "Stories" if en else "Chuỗi sự kiện"
+			return _t("ui.quests.tab.stories")
 	return tab_id
 
 
 func _tab_summary_loc(tab_id: String) -> String:
-	if _is_en():
-		match tab_id:
-			TAB_JOURNAL:
-				return "Active and orphaned quests with stage progress and deadline alerts."
-			TAB_OFFERS:
-				return "Person and sect quest offers showing rewards, world outcomes, and stage 1."
-			TAB_BOARD:
-				return "Local quest board (up to 3 postings; browsing incurs zero cooldown)."
-			TAB_STORIES:
-				return "Ongoing Event Engine storylines tracked separately from quest slots."
+	match tab_id:
+		TAB_JOURNAL:
+			return _t("ui.quests.tab_summary.journal")
+		TAB_OFFERS:
+			return _t("ui.quests.tab_summary.offers")
+		TAB_BOARD:
+			return _t("ui.quests.tab_summary.board")
+		TAB_STORIES:
+			return _t("ui.quests.tab_summary.stories")
 	return _tab_summary(tab_id)
 
 

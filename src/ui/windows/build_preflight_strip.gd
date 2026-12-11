@@ -8,22 +8,49 @@ extends RefCounted
 const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 const COL_ERR_BG := Color("#3D1619")
-const COL_ERR_EDGE := Color("#D85C5E")
-const COL_ERR_TEXT := Color("#FFD9D9")
+const COL_ERR_EDGE := Color("#E06668")
+const COL_ERR_TEXT := Color("#FFE5E5")
 const COL_ERR_INK := Color("#9E1C1C")
+const COL_ERR_BG_CB := Color("#42200C")
+const COL_ERR_EDGE_CB := Color("#F08A38")
+const COL_ERR_TEXT_CB := Color("#FFEAD6")
+const COL_ERR_INK_CB := Color("#8F3500")
 
 const COL_WARN_BG := Color("#3A2710")
-const COL_WARN_EDGE := Color("#D99B38")
-const COL_WARN_TEXT := Color("#FCE3B2")
+const COL_WARN_EDGE := Color("#E0A43E")
+const COL_WARN_TEXT := Color("#FFF0CC")
 const COL_WARN_INK := Color("#8A4E00")
 
 const COL_OK_BG := Color("#173623")
-const COL_OK_EDGE := Color("#4FB577")
-const COL_OK_TEXT := Color("#CEF5DC")
+const COL_OK_EDGE := Color("#55C280")
+const COL_OK_TEXT := Color("#DCFAEA")
+const COL_OK_BG_CB := Color("#122B42")
+const COL_OK_EDGE_CB := Color("#5AB4E8")
+const COL_OK_TEXT_CB := Color("#E2F4FF")
 
 const COL_NEUTRAL_BG := Color("#2B1C12")
-const COL_NEUTRAL_EDGE := Color("#9E7F45")
-const COL_NEUTRAL_TEXT := Color("#F0E4C8")
+const COL_NEUTRAL_EDGE := Color("#B08D4C")
+const COL_NEUTRAL_TEXT := Color("#F5EBD6")
+
+
+static func _tone_colors(tone: String, cb: Variant = null) -> Dictionary:
+	var use_cb: bool = (cb as bool) if cb is bool else UiSymbols.is_colourblind()
+	match tone:
+		"error":
+			return {
+				"bg": COL_ERR_BG_CB if use_cb else COL_ERR_BG,
+				"edge": COL_ERR_EDGE_CB if use_cb else COL_ERR_EDGE,
+				"fg": COL_ERR_TEXT_CB if use_cb else COL_ERR_TEXT,
+			}
+		"warn":
+			return {"bg": COL_WARN_BG, "edge": COL_WARN_EDGE, "fg": COL_WARN_TEXT}
+		"ok":
+			return {
+				"bg": COL_OK_BG_CB if use_cb else COL_OK_BG,
+				"edge": COL_OK_EDGE_CB if use_cb else COL_OK_EDGE,
+				"fg": COL_OK_TEXT_CB if use_cb else COL_OK_TEXT,
+			}
+	return {"bg": COL_NEUTRAL_BG, "edge": COL_NEUTRAL_EDGE, "fg": COL_NEUTRAL_TEXT}
 
 
 ## Lightweight vector micro-icon Control (`"lock"`, `"warn"`, `"strike"`) avoiding emoji/tofu glyphs.
@@ -83,10 +110,15 @@ class MicroIcon extends Control:
 				)
 
 
-## Draws a crisp crimson strikethrough line over a Control (used for E7 `only_tag`-stripped art names).
-static func add_strikethrough_overlay(target: Control, col: Color = COL_ERR_INK) -> void:
+## Draws a crisp crimson (or colourblind vermilion) strikethrough line over a Control (used for E7 `only_tag`-stripped art names).
+static func add_strikethrough_overlay(target: Control, col: Variant = null) -> void:
 	if target == null:
 		return
+	var line_col: Color = (
+		col as Color
+		if col is Color
+		else (COL_ERR_INK_CB if UiSymbols.is_colourblind() else COL_ERR_INK)
+	)
 	var ov := Control.new()
 	ov.name = "StrikethroughOverlay"
 	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -94,7 +126,7 @@ static func add_strikethrough_overlay(target: Control, col: Color = COL_ERR_INK)
 	ov.draw.connect(
 		func():
 			var y: float = ov.size.y * 0.50
-			ov.draw_line(Vector2(0.0, y), Vector2(ov.size.x, y), col, 1.8, true)
+			ov.draw_line(Vector2(0.0, y), Vector2(ov.size.x, y), line_col, 2.0, true)
 	)
 	target.resized.connect(ov.queue_redraw)
 	target.add_child(ov)
@@ -169,10 +201,11 @@ static func apply_stat_tile_override(
 ) -> void:
 	if tl == null or ov.is_empty():
 		return
+	var use_cb: bool = UiSymbols.is_colourblind()
 	var is_err: bool = str(ov.get("severity", "warn")) == "error"
-	var edge: Color = Color("#B83B3B") if is_err else Color("#C98A2B")
-	var bg: Color = Color("#F5E7E5") if is_err else Color("#F5EFE0")
-	var ink: Color = COL_ERR_INK if is_err else COL_WARN_INK
+	var edge: Color = (Color("#C96B1E") if use_cb else Color("#B83B3B")) if is_err else Color("#C98A2B")
+	var bg: Color = (Color("#F7ECE0") if use_cb else Color("#F5E7E5")) if is_err else Color("#F5EFE0")
+	var ink: Color = (COL_ERR_INK_CB if use_cb else COL_ERR_INK) if is_err else COL_WARN_INK
 	tl.add_theme_stylebox_override("panel", Illustrated.recess(bg, edge, 2, 7.0, 3))
 	var before_v: Variant = ov.get("before", "")
 	var before_s: String = format_stat_val(before_v)
@@ -277,28 +310,17 @@ static func make_pill(
 	tip: Variant = null,
 	font_px: int = 11
 ) -> PanelContainer:
-	var bg: Color = COL_NEUTRAL_BG
-	var edge: Color = COL_NEUTRAL_EDGE
-	var fg: Color = COL_NEUTRAL_TEXT
-	match tone:
-		"error":
-			bg = COL_ERR_BG
-			edge = COL_ERR_EDGE
-			fg = COL_ERR_TEXT
-		"warn":
-			bg = COL_WARN_BG
-			edge = COL_WARN_EDGE
-			fg = COL_WARN_TEXT
-		"ok":
-			bg = COL_OK_BG
-			edge = COL_OK_EDGE
-			fg = COL_OK_TEXT
+	var tc: Dictionary = _tone_colors(tone)
+	var bg: Color = tc["bg"] as Color
+	var edge: Color = tc["edge"] as Color
+	var fg: Color = tc["fg"] as Color
 	var sym_id: String = _resolve_sym_id(icon_kind, tone)
-	var icon_px: int = clampi(font_px + 3, 14, 18)
-	var p: PanelContainer = _UI.icon_pill(parent, sym_id, text, bg, edge, fg, font_px, icon_px, pill_name)
+	var eff_font_px: int = maxi(font_px, 11)
+	var icon_px: int = clampi(eff_font_px + 3, 14, 18)
+	var p: PanelContainer = _UI.icon_pill(parent, sym_id, text, bg, edge, fg, eff_font_px, icon_px, pill_name)
 	if sym_id == "" and icon_kind != "" and p.get_child_count() > 0 and p.get_child(0) is HBoxContainer:
 		var hb: HBoxContainer = p.get_child(0) as HBoxContainer
-		hb.add_child(MicroIcon.new(icon_kind, edge, float(font_px)))
+		hb.add_child(MicroIcon.new(icon_kind, edge, float(eff_font_px)))
 		hb.move_child(hb.get_child(hb.get_child_count() - 1), 0)
 	if tip != null:
 		p.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -307,23 +329,27 @@ static func make_pill(
 
 
 ## Builds a wrapping row of Paradox `_UI.icon_pill()` chips for stone cost, seasons, realm/prerequisite gates,
-## and Ready (jade) / Short (cinnabar) status badges.
+## and Ready (jade / CB cobalt) / Short (cinnabar / CB vermilion) status badges.
 static func build_cost_gate_chips(parent: Control, cfg: Dictionary, font_px: int = 12) -> HFlowContainer:
 	var flow := _UI.hflow(parent, 6, 4, "PreflightCostGateRow")
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var icon_px: int = clampi(font_px + 3, 14, 18)
+	var ok_c: Dictionary = _tone_colors("ok")
+	var err_c: Dictionary = _tone_colors("error")
+	var neu_c: Dictionary = _tone_colors("neutral")
 	var cost_txt: String = str(cfg.get("cost_text", ""))
 	if cost_txt == "" and cfg.has("cost_lt"):
 		cost_txt = "%s LT" % _UI.fmt_int(int(cfg.get("cost_lt", 0)))
 	if cost_txt != "":
 		var cost_ok: bool = bool(cfg.get("cost_ok", true))
+		var c_pal: Dictionary = neu_c if cost_ok else err_c
 		_UI.icon_pill(
 			flow,
 			"lt",
 			cost_txt,
-			COL_NEUTRAL_BG if cost_ok else COL_ERR_BG,
-			COL_NEUTRAL_EDGE if cost_ok else COL_ERR_EDGE,
-			COL_NEUTRAL_TEXT if cost_ok else COL_ERR_TEXT,
+			c_pal["bg"] as Color,
+			c_pal["edge"] as Color,
+			c_pal["fg"] as Color,
 			font_px,
 			icon_px,
 			"PreflightCostChip"
@@ -337,9 +363,9 @@ static func build_cost_gate_chips(parent: Control, cfg: Dictionary, font_px: int
 			flow,
 			"sym_time",
 			time_txt,
-			COL_NEUTRAL_BG,
-			COL_NEUTRAL_EDGE,
-			COL_NEUTRAL_TEXT,
+			neu_c["bg"] as Color,
+			neu_c["edge"] as Color,
+			neu_c["fg"] as Color,
 			font_px,
 			icon_px,
 			"PreflightSeasonsChip"
@@ -347,13 +373,14 @@ static func build_cost_gate_chips(parent: Control, cfg: Dictionary, font_px: int
 	var gate_txt: String = str(cfg.get("realm_gate", cfg.get("prereq_gate", "")))
 	if gate_txt != "":
 		var gate_ok: bool = bool(cfg.get("gate_ok", true))
+		var g_pal: Dictionary = ok_c if gate_ok else err_c
 		_UI.icon_pill(
 			flow,
 			"cultivation" if gate_ok else "status_lock",
 			gate_txt,
-			COL_OK_BG if gate_ok else COL_ERR_BG,
-			COL_OK_EDGE if gate_ok else COL_ERR_EDGE,
-			COL_OK_TEXT if gate_ok else COL_ERR_TEXT,
+			g_pal["bg"] as Color,
+			g_pal["edge"] as Color,
+			g_pal["fg"] as Color,
 			font_px,
 			icon_px,
 			"PreflightGateChip"
@@ -361,13 +388,14 @@ static func build_cost_gate_chips(parent: Control, cfg: Dictionary, font_px: int
 	if cfg.has("ready"):
 		var is_ready: bool = bool(cfg.get("ready", false))
 		var st_txt: String = str(cfg.get("ready_text", "Ready" if is_ready else "Short"))
+		var r_pal: Dictionary = ok_c if is_ready else err_c
 		_UI.icon_pill(
 			flow,
 			"sym_check_ok" if is_ready else "status_warn",
 			st_txt,
-			COL_OK_BG if is_ready else COL_ERR_BG,
-			COL_OK_EDGE if is_ready else COL_ERR_EDGE,
-			COL_OK_TEXT if is_ready else COL_ERR_TEXT,
+			r_pal["bg"] as Color,
+			r_pal["edge"] as Color,
+			r_pal["fg"] as Color,
 			font_px,
 			icon_px,
 			"PreflightReadyChip"
@@ -407,9 +435,8 @@ static func build_summary_strip(
 	var err_cnt: int = int(preflight.get("error_count", 0))
 	var warn_cnt: int = int(preflight.get("warning_count", 0))
 	var is_clean: bool = bool(preflight.get("is_clean", err_cnt == 0 and warn_cnt == 0))
-	var border_col: Color = (
-		COL_ERR_EDGE if err_cnt > 0 else (COL_WARN_EDGE if warn_cnt > 0 else COL_OK_EDGE)
-	)
+	var strip_tone: String = "error" if err_cnt > 0 else ("warn" if warn_cnt > 0 else "ok")
+	var border_col: Color = _tone_colors(strip_tone)["edge"] as Color
 	var strip := _UI.panel(
 		parent,
 		Illustrated.box(Color("#23160F"), border_col, 1, 8.0 if not compact else 6.0, 4),
@@ -496,9 +523,10 @@ static func build_summary_strip(
 
 	# 2. E8 Zero-Offense Banner
 	if has_zero_offense:
+		var err_pal: Dictionary = _tone_colors("error")
 		var zban := _UI.panel(
 			root_box,
-			Illustrated.box(Color("#4B171A"), Color("#E65C5F"), 2, 7.0, 3),
+			Illustrated.box(err_pal["bg"] as Color, err_pal["edge"] as Color, 2, 7.0, 3),
 			"PreflightZeroOffenseBanner",
 			true
 		)
@@ -511,8 +539,8 @@ static func build_summary_strip(
 		else:
 			zb_row.add_child(MicroIcon.new("warn", Color("#F5C16C"), 16.0))
 		var zb_col := _UI.vbox(zb_row, 2, "", true)
-		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_banner"), 13, Color("#FFE2E2"), &"", "ZeroOffenseTitle", true)
-		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_summary"), 11, Color("#F2C4C4"), &"", "ZeroOffenseDesc", true)
+		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_banner"), 13, err_pal["fg"] as Color, &"", "ZeroOffenseTitle", true)
+		_UI.wlbl(zb_col, pf_text(loc_ref, "ui.preflight.zero_offense_summary"), 12, Color("#FFE8D6") if UiSymbols.is_colourblind() else Color("#FFE2E2"), &"", "ZeroOffenseDesc", true)
 
 	# 3. E7 Keystone Stat Overrides row
 	if not ovs.is_empty():

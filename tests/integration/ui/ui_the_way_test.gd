@@ -8,7 +8,7 @@ extends DaoTestSuite
 ##   shortest-route planning, unaffordable shortfall markings, rival-capstone & shared-minor lock reasons,
 ##   curved-stat marginal gains, `Confirm in place` `way_apply`, `D3` Node card (`LIVE_POLITE`, `>= 4.5:1`),
 ##   and `TooltipLayer` capstone breakdowns;
-## - `WayGlimpseModal`: 3-Way offer cards, `TooltipLayer` tips, `Confirm in place` Choose & Decline,
+## - `WayGlimpseModal`: 5-Way offer cards, `TooltipLayer` tips, `Confirm in place` Choose & Decline,
 ##   `EscRouter` `cancel_inline()`, keyboard flow, dual-resolution fit (`1280x720` & `1920x1080`),
 ##   and real `GameSession.way_pick_glimpse()` integration;
 ## - Performance budgets (`<= 200 ms` tab open/switch, `<= 16.7 ms` 151-node redraw, redraw-only-on-change).
@@ -229,7 +229,7 @@ func test_way_graph_view_planning_shortfalls_rivals_search_contrast_and_apply() 
 func test_way_glimpse_modal_choose_decline_esc_and_real_session_commit() -> void:
 	var s: GameSession = _make_session(103)
 	var offer: Array = DaoWay.roll_glimpse_offer(s.player, s.gd, str(s.seed_value))
-	assert_eq(offer.size(), 3, "3 distinct Ways offered")
+	assert_eq(offer.size(), 5, "5 distinct Ways offered")
 	s.pending_way_glimpse = {"realm": 1, "offer": offer, "source_event": "test_glimpse"}
 	assert_eq(str(s.pending_blocker().get("kind", "")), "way_glimpse")
 
@@ -242,7 +242,7 @@ func test_way_glimpse_modal_choose_decline_esc_and_real_session_commit() -> void
 	modal.open_modal(gview)
 	await get_tree().process_frame
 
-	assert_eq(modal.card_count(), 3, "renders 3 offered Way cards")
+	assert_eq(modal.card_count(), 5, "renders 5 offered Way cards")
 	var chosen_id: String = str(offer[0])
 	var card_tip: Dictionary = modal.card_tooltip_content(chosen_id)
 	assert_true(str(card_tip.get("title", "")) != "" and not Array(card_tip.get("lines", [])).is_empty(),

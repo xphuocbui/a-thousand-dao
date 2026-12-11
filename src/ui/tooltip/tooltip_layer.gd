@@ -225,9 +225,12 @@ func _init() -> void:
 	_live_region.modulate.a = 0.0
 	_live_region.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_live_region.focus_mode = Control.FOCUS_NONE
+	_live_region.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_live_region.custom_minimum_size = Vector2(1.0, 1.0)
-	_live_region.size = Vector2(1.0, 1.0)
-	_live_region.position = Vector2(-10000.0, -10000.0)
+	_live_region.offset_left = -10000.0
+	_live_region.offset_top = -10000.0
+	_live_region.offset_right = -9999.0
+	_live_region.offset_bottom = -9999.0
 	_live_region.accessibility_live = AccessibilityServer.LIVE_POLITE
 	add_child(_live_region)
 
@@ -599,10 +602,15 @@ func _make_body_scroll(
 
 func _is_colourblind(c: Dictionary = {}) -> bool:
 	if c.has("colourblind"):
-		return bool(c.get("colourblind", false))
+		var cv: Variant = c.get("colourblind", null)
+		if cv is bool:
+			return cv as bool
 	if colourblind:
 		return true
-	return bool(get_meta(&"colourblind", false))
+	var mv: Variant = get_meta(&"colourblind", null)
+	if mv is bool and (mv as bool):
+		return true
+	return UiSymbols.is_colourblind()
 
 
 static func _resolve_icon_value(raw: Variant, cb: bool) -> Texture2D:

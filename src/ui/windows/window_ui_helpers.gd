@@ -1,3 +1,4 @@
+class_name WindowUiHelpers
 extends RefCounted
 ## Shared widget, StyleBox, chrome, focus, Great Project, and accessibility builders for `src/ui/windows/**`.
 ## Pure presentation utilities — zero gameplay state, zero session/WorldDB access (ADR-0006),
@@ -5,6 +6,10 @@ extends RefCounted
 
 const ROSEWOOD_DARK := Color("#1A0F0A")
 const ROSEWOOD_BG := Color("#2A1A12")
+const META_ENTRANCE_TWEEN := &"_entrance_fade_tween"
+const ENTRANCE_FADE_MIN_SEC := 0.12
+const ENTRANCE_FADE_DEFAULT_SEC := 0.14
+const ENTRANCE_FADE_MAX_SEC := 0.16
 
 
 ## Creates a [StyleBoxFlat] with fill [param bg], optional [param border]/[param bw], corner radius [param rad],
@@ -268,39 +273,52 @@ static func add_scroll_fade(sc: ScrollContainer, tint: Color = Color("#E8D9B5"))
 	sc.add_child(fade, false, Node.INTERNAL_MODE_BACK)
 	sc.set_meta(&"_scroll_fade_overlay", fade)
 
-	var sync_fn := func() -> void:
-		if not is_instance_valid(sc) or not is_instance_valid(fade):
-			return
-		var sz: Vector2 = sc.size
-		if sz.x <= 2.0 or sz.y <= FADE_H + 4.0:
-			fade.visible = false
-			return
-		var vbar: VScrollBar = sc.get_v_scroll_bar()
-		if vbar == null:
-			fade.visible = false
-			return
-		var scrollable: float = vbar.max_value - vbar.page
-		var has_more: bool = vbar.visible and scrollable > 2.0 and vbar.value < scrollable - 2.0
-		if not has_more:
-			fade.visible = false
-			return
-		var vbar_w: float = vbar.size.x if vbar.visible else 0.0
-		var w: float = maxf(0.0, sz.x - vbar_w)
-		if w <= 2.0:
-			fade.visible = false
-			return
-		fade.position = Vector2(0.0, sz.y - FADE_H)
-		fade.size = Vector2(w, FADE_H)
-		fade.visible = true
-
-	sc.set_meta(&"_scroll_fade_sync", sync_fn)
-	sc.resized.connect(sync_fn)
-	sc.sort_children.connect(sync_fn)
+	var sc_id: int = sc.get_instance_id()
+	var fade_id: int = fade.get_instance_id()
+	var sync_cb: Callable = WindowUiHelpers._sync_scroll_fade_by_id.bind(sc_id, fade_id)
+	sc.set_meta(&"_scroll_fade_sync", sync_cb)
+	sc.resized.connect(sync_cb)
+	sc.sort_children.connect(sync_cb)
 	var vbar_init: VScrollBar = sc.get_v_scroll_bar()
 	if vbar_init != null:
-		vbar_init.value_changed.connect(func(_v: float): sync_fn.call())
-		vbar_init.changed.connect(sync_fn)
-	sync_fn.call_deferred()
+		vbar_init.value_changed.connect(WindowUiHelpers._on_scroll_fade_vbar_changed.bind(sc_id, fade_id))
+		vbar_init.changed.connect(sync_cb)
+	sync_cb.call_deferred()
+
+
+static func _on_scroll_fade_vbar_changed(_v: float, sc_id: int, fade_id: int) -> void:
+	_sync_scroll_fade_by_id(sc_id, fade_id)
+
+
+static func _sync_scroll_fade_by_id(sc_id: int, fade_id: int) -> void:
+	const FADE_H: float = 18.0
+	var sc_obj: Object = instance_from_id(sc_id)
+	var fade_obj: Object = instance_from_id(fade_id)
+	if not (sc_obj is ScrollContainer) or not (fade_obj is TextureRect):
+		return
+	var sc := sc_obj as ScrollContainer
+	var fade := fade_obj as TextureRect
+	var sz: Vector2 = sc.size
+	if sz.x <= 2.0 or sz.y <= FADE_H + 4.0:
+		fade.visible = false
+		return
+	var vbar: VScrollBar = sc.get_v_scroll_bar()
+	if vbar == null:
+		fade.visible = false
+		return
+	var scrollable: float = vbar.max_value - vbar.page
+	var has_more: bool = vbar.visible and scrollable > 2.0 and vbar.value < scrollable - 2.0
+	if not has_more:
+		fade.visible = false
+		return
+	var vbar_w: float = vbar.size.x if vbar.visible else 0.0
+	var w: float = maxf(0.0, sz.x - vbar_w)
+	if w <= 2.0:
+		fade.visible = false
+		return
+	fade.position = Vector2(0.0, sz.y - FADE_H)
+	fade.size = Vector2(w, FADE_H)
+	fade.visible = true
 
 
 ## Refreshes the visibility and geometry of the bottom scroll-fade overlay attached by [method add_scroll_fade].
@@ -716,7 +734,7 @@ static func sym_rtxt(
 	wrapped: bool = true,
 	ctl_name: String = "",
 	expand: bool = false,
-	cb: bool = false,
+	cb: Variant = null,
 	a11y: String = ""
 ) -> RichTextLabel:
 	var bbcode: String = UiSymbols.expand(spec, fs, on_paper, cb)
@@ -737,7 +755,7 @@ static func icon_pill(
 	fs: int = 14,
 	icon_px: int = 16,
 	ctl_name: String = "",
-	cb: bool = false
+	cb: Variant = null
 ) -> PanelContainer:
 	var p := panel(parent, sb(bg, border, 1, 3, 6.0, 2.0), ctl_name)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -764,25 +782,26 @@ static func warn_banner(
 	fs: int = 14,
 	ctl_name: String = "WarnBanner",
 	is_info: bool = false,
-	cb: bool = false
+	cb: Variant = null
 ) -> PanelContainer:
+	var use_cb: bool = (cb as bool) if cb is bool else UiSymbols.is_colourblind()
 	var bg: Color = Color("#DDD1B5") if is_info else Color("#E8D2AA")
 	var accent: Color = (
 		Illustrated.GILT
 		if is_info
-		else (RosewoodTheme.SEMANTIC_BAD_PAPER_CB if cb else Illustrated.CINNABAR)
+		else (RosewoodTheme.SEMANTIC_BAD_PAPER_CB if use_cb else Illustrated.CINNABAR)
 	)
 	var text_col: Color = Illustrated.INK if is_info else accent
 	var p := panel(parent, sb(bg, accent, 1, 3, 8.0, 5.0), ctl_name, true)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := hbox(p, 6, "", true)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var icon_tex: Texture2D = UiSymbols.tex("status_star" if is_info else "status_warn", cb)
+	var icon_tex: Texture2D = UiSymbols.tex("status_star" if is_info else "status_warn", use_cb)
 	if icon_tex != null:
 		var ic := tex_rect(row, icon_tex, Vector2(18, 18))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var r: RichTextLabel = sym_rtxt(row, text, fs, true, true, "", true, cb)
+	var r: RichTextLabel = sym_rtxt(row, text, fs, true, true, "", true, use_cb)
 	r.add_theme_color_override(&"default_color", text_col)
 	return p
 
@@ -862,9 +881,10 @@ static func status_pill(text: String, parent: Control = null) -> PanelContainer:
 
 ## Creates a framed item icon [PanelContainer] bordered in the rarity colour (or PlaceholderArt fallback).
 static func item_icon(
-	icon_path: String, rarity: int, px: int, colourblind: bool = false, parent: Control = null
+	icon_path: String, rarity: int, px: int, colourblind: Variant = null, parent: Control = null
 ) -> PanelContainer:
-	var p := panel(parent, sb(Color("#1A120C"), RosewoodTheme.rarity_bar_color(rarity, colourblind), 1, 2, 1.0))
+	var use_cb: bool = (colourblind as bool) if colourblind is bool else UiSymbols.is_colourblind()
+	var p := panel(parent, sb(Color("#1A120C"), RosewoodTheme.rarity_bar_color(rarity, use_cb), 1, 2, 1.0))
 	p.custom_minimum_size = Vector2(px + 2, px + 2)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -896,10 +916,25 @@ static func detach(nodes: Array) -> void:
 			(n as Node).get_parent().remove_child(n)
 
 
-## Grabs focus on [param c] only if it is valid, inside the tree, and visible in tree.
+## Grabs focus on [param c] only if it is valid, inside the tree, visible in tree, and permitted to take focus
+## (skips Godot 4.7 FOCUS_ACCESSIBILITY controls when no screen reader is active, and skips FOCUS_NONE).
 static func focus_now(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
-		c.grab_focus()
+	if not is_instance_valid(c) or not c.is_inside_tree() or not c.is_visible_in_tree():
+		return
+	if c.focus_mode == Control.FOCUS_NONE:
+		return
+	if c.focus_mode == Control.FOCUS_ACCESSIBILITY:
+		var tree: SceneTree = c.get_tree()
+		var a11y_on: bool = false
+		if tree != null and tree.has_method(&"is_accessibility_enabled"):
+			var tv: Variant = tree.call(&"is_accessibility_enabled")
+			a11y_on = tv is bool and (tv as bool)
+		elif DisplayServer.has_method(&"is_accessibility_enabled"):
+			var dv: Variant = DisplayServer.call(&"is_accessibility_enabled")
+			a11y_on = dv is bool and (dv as bool)
+		if not a11y_on:
+			return
+	c.grab_focus()
 
 
 ## Traps Tab / Shift+Tab keyboard focus circularly inside [param root].
@@ -941,13 +976,38 @@ static func make_live_label(
 	var l := Label.new()
 	l.name = node_name
 	l.accessibility_live = mode
+	l.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	l.custom_minimum_size = Vector2.ZERO
-	l.size = Vector2.ZERO
+	l.offset_left = 0.0
+	l.offset_top = 0.0
+	l.offset_right = 0.0
+	l.offset_bottom = 0.0
 	l.modulate.a = 0.0
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if parent != null:
 		parent.add_child(l)
 	return l
+
+
+## Styles a compact brass-rimmed Rosewood [OptionButton] for Sort selectors across Inventory, Market, and Places.
+static func style_sort_option(opt: OptionButton, compact: bool = false, font_px: int = 0) -> void:
+	if opt == null:
+		return
+	var hpad: float = 6.0 if compact else 8.0
+	var vpad: float = 2.0 if compact else 3.0
+	var norm := sb(Color("#2A1A12"), Illustrated.BRASS_DIM, 1, 3, hpad, vpad)
+	var hov := sb(Color("#3B251A"), Illustrated.BRASS, 1, 3, hpad, vpad)
+	var prs := sb(Color("#22140D"), Color("#E8C166"), 1, 3, hpad, vpad)
+	apply_btn_styles(opt, norm, hov, prs, null, true)
+	opt.add_theme_color_override(&"font_color", Illustrated.BONE)
+	opt.add_theme_color_override(&"font_hover_color", Color("#FFF3D4"))
+	opt.add_theme_color_override(&"font_focus_color", Illustrated.BONE)
+	opt.add_theme_color_override(&"font_pressed_color", Color("#E8C166"))
+	opt.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	if font_px > 0:
+		opt.add_theme_font_size_override(&"font_size", font_px)
+	opt.clip_text = true
+	opt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 ## Creates a [Timer] attached to [param parent] and connected to [param on_timeout].
@@ -976,6 +1036,89 @@ static func kill_tween(tw: Tween) -> Tween:
 	if tw != null and is_instance_valid(tw):
 		tw.kill()
 	return null
+
+
+## Returns true when running in a headless DisplayServer / feature build (crawl_ui.gd, headless GdUnit4).
+static func is_headless_runtime() -> bool:
+	return DisplayServer.get_name() == "headless" or OS.has_feature("headless")
+
+
+## Returns true when automated screenshot flags (`--shot` / `--shot=...`) are active on the command line.
+static func _is_screenshot_run() -> bool:
+	for raw_arg in OS.get_cmdline_user_args():
+		var a: String = str(raw_arg)
+		if a == "--shot" or a.begins_with("--shot="):
+			return true
+	return false
+
+
+## Kills any active entrance-fade [Tween] on [param ctrl] and restores `modulate.a = 1.0` and zero offset transform.
+static func stop_entrance_fade(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	if ctrl.has_meta(META_ENTRANCE_TWEEN):
+		var prev_v: Variant = ctrl.get_meta(META_ENTRANCE_TWEEN)
+		if prev_v is Tween and is_instance_valid(prev_v):
+			(prev_v as Tween).kill()
+		ctrl.remove_meta(META_ENTRANCE_TWEEN)
+	ctrl.modulate.a = 1.0
+	ctrl.offset_transform_position = Vector2.ZERO
+	ctrl.offset_transform_enabled = false
+
+
+## Plays a crisp `0.12–0.16 s` `modulate.a` fade-in (with optional container-safe `offset_transform_position`
+## settle that never alters layout rects). Strictly `0 ms` instant (`modulate.a = 1.0`, zero [Tween] created)
+## whenever [param reduced_motion] is true, OS reduce-animation is enabled, or running headless / screenshot /
+## outside the scene tree. Set [param force_animate] only in unit tests exercising the live tween path under
+## headless runners (never bypasses [param reduced_motion]).
+static func play_entrance_fade(
+	ctrl: Control,
+	reduced_motion: bool = false,
+	duration_sec: float = ENTRANCE_FADE_DEFAULT_SEC,
+	settle_offset: Vector2 = Vector2.ZERO,
+	force_animate: bool = false
+) -> Tween:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return null
+	stop_entrance_fade(ctrl)
+	if is_reduced_motion(reduced_motion):
+		return null
+	if not force_animate and (is_headless_runtime() or _is_screenshot_run()):
+		return null
+	if not ctrl.is_inside_tree() or duration_sec <= 0.0:
+		return null
+	var dur: float = clampf(duration_sec, ENTRANCE_FADE_MIN_SEC, ENTRANCE_FADE_MAX_SEC)
+	var use_settle: bool = settle_offset != Vector2.ZERO
+	ctrl.modulate.a = 0.0
+	if use_settle:
+		ctrl.offset_transform_enabled = true
+		ctrl.offset_transform_position = settle_offset
+	var tw: Tween = ctrl.create_tween()
+	ctrl.set_meta(META_ENTRANCE_TWEEN, tw)
+	tw.set_parallel(true)
+	tw.tween_property(ctrl, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if use_settle:
+		tw.tween_property(ctrl, "offset_transform_position", Vector2.ZERO, dur).set_trans(
+			Tween.TRANS_CUBIC
+		).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(
+		WindowUiHelpers._finish_entrance_fade_by_id.bind(ctrl.get_instance_id(), tw.get_instance_id())
+	)
+	return tw
+
+
+static func _finish_entrance_fade_by_id(ctrl_id: int, tw_id: int) -> void:
+	var obj: Object = instance_from_id(ctrl_id)
+	if not (obj is Control):
+		return
+	var ctrl := obj as Control
+	ctrl.modulate.a = 1.0
+	ctrl.offset_transform_position = Vector2.ZERO
+	ctrl.offset_transform_enabled = false
+	if ctrl.has_meta(META_ENTRANCE_TWEEN):
+		var cur: Variant = ctrl.get_meta(META_ENTRANCE_TWEEN)
+		if cur is Object and (cur as Object).get_instance_id() == tw_id:
+			ctrl.remove_meta(META_ENTRANCE_TWEEN)
 
 
 ## Renders a bulk quantity stepper cluster (−10, −1, +1, +10, Max) inside [param box].

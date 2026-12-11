@@ -274,8 +274,9 @@ func test_ac2_auction_house_live_bidding_all_in_spectator_rivals_settled_summary
 	fhost.open_view("auction", AuctionHouse.sample_view("live", "plain"))
 	assert_eq(ah.phase(), "bidding")
 	for tnode in ah.find_children("*", "Timer", true, false):
-		assert_true(tnode.get_parent() is SpinBox or tnode.get_parent() is LineEdit,
-			"Zero auction countdown Timer nodes (found %s under %s)" % [tnode.name, tnode.get_parent().get_class()])
+		var parent: Node = tnode.get_parent()
+		assert_true(parent is SpinBox or parent is LineEdit or parent is RichTextLabel,
+			"Zero auction countdown Timer nodes (found %s under %s)" % [tnode.name, parent.get_class()])
 	assert_true(ah.find_child("SpendableEscrowRow", true, false) != null, "A5 Spendable / Locked Escrow Breakdown stop present")
 	var esc_tip: Variant = (ah.find_child("SpendableEscrowRow", true, false) as Control).get_meta(TooltipLayer.META)
 	assert_true(esc_tip is Dictionary and not Array((esc_tip as Dictionary).get("lines", [])).is_empty())

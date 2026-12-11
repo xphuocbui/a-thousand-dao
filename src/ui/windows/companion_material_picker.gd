@@ -429,11 +429,7 @@ func _populate() -> void:
 	var min_r: int = int(_data.get("min_rarity", 1))
 	var rword: String = RosewoodTheme.RARITY_WORDS[clampi(min_r - 1, 0, RosewoodTheme.RARITY_WORDS.size() - 1)]
 	var req_flow := _UI.hflow(_req_box, 8, 4, "ReqBadges")
-	var min_pill_txt: String = (
-		("Min Rarity: %s+ (Tier %d+)" % [rword, min_r])
-		if _is_en()
-		else ("Độ hiếm tối thiểu: %s+ (Bậc %d+)" % [rword, min_r])
-	)
+	var min_pill_txt: String = _t("ui.mat_pick.min_rarity_pill", {"p0": rword, "p1": min_r})
 	var min_pill := _make_pill(min_pill_txt, PILL_LAPIS, "sym_rarity_star")
 	min_pill.name = "MinRarityPill"
 	req_flow.add_child(min_pill)
@@ -566,11 +562,7 @@ func _add_item_row(it: Dictionary) -> void:
 		_t("ui.mat_pick.credit_value_held_value", {"p0": cval, "p1": int(it.get("held_value", cval))})
 	]
 	if kind == "herb":
-		tip_lines.append(
-			"Herb credit scales with age up to full base value."
-			if _is_en()
-			else "Giá trị linh thảo tăng theo tuổi tới tối đa giá gốc."
-		)
+		tip_lines.append(_t("ui.mat_pick.herb_credit_age_tip"))
 	if is_cat:
 		tip_lines.append(_clean_picker_text(_t("ui.mat_pick.counts_as_beast_catalyst_resource_kind_beast")))
 	if not elig:
@@ -722,12 +714,9 @@ func _sync_totals() -> void:
 	var share: float = clampf(float(cur_v) / float(target_v), 0.0, 1.0)
 	_bar.value = share
 	var delta: int = cur_v - target_v
-	var en_bar: bool = _is_en()
 	var is_beast_bar: bool = str(_data.get("target_kind", "beast")) == "beast"
 	var bar_kind: String = (
-		("Advancement Value" if is_beast_bar else "Evolution Value")
-		if en_bar
-		else ("Giá trị đột phá" if is_beast_bar else "Giá trị tiến hóa")
+		_t("ui.mat_pick.advancement_value") if is_beast_bar else _t("ui.mat_pick.evolution_value")
 	)
 	var raw_bar_txt: String = ""
 	if delta >= 0:
@@ -952,27 +941,24 @@ static func _recolor_pill(p: PanelContainer, bg: Color) -> void:
 	p.add_theme_stylebox_override(&"panel", sb)
 
 
-func _is_en() -> bool:
-	var l: Loc = _loc()
-	return l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
-
-
 func _clean_picker_text(raw: String) -> String:
-	var en: bool = _is_en()
 	var out: String = raw
-	out = out.replace("(craft_fuel)", "(Refining Fuel)" if en else "(Nhiên liệu luyện chế)")
-	out = out.replace("craft_fuel", "Refining Fuel" if en else "Nhiên liệu luyện chế")
-	out = out.replace("linh_thach_khoang", "Spirit-Stone Ore" if en else "Linh Thạch Khoáng")
-	out = out.replace("ItemRarity ≥ ", "Tier " if en else "Bậc ")
-	out = out.replace("(ItemRarity ", "(Tier " if en else "(Bậc ")
-	out = out.replace("ItemRarity ", "Tier " if en else "Bậc ")
-	out = out.replace("V_evolve", "Evolution Value" if en else "Giá trị tiến hóa")
-	out = out.replace("V_core", "Advancement Value" if en else "Giá trị đột phá")
-	out = out.replace("V_STRUCT", "Structural Value" if en else "Giá trị kết cấu")
-	out = out.replace("V_struct", "Structural Value" if en else "Giá trị kết cấu")
-	out = out.replace("no Step 13b shock", "No market shock" if en else "Không biến động thị trường")
-	out = out.replace("Pillar 2 Live Preview", "Live Preview" if en else "Xem trước trực tiếp")
-	out = out.replace("Formula I ", "").replace("Formula I", "Market Value" if en else "Giá thị trường")
+	var fuel_lbl: String = _t("ui.mat_pick.refining_fuel")
+	var tier_pfx: String = _t("ui.mat_pick.tier_prefix")
+	var struct_lbl: String = _t("ui.mat_pick.structural_value")
+	out = out.replace("(craft_fuel)", "(%s)" % fuel_lbl)
+	out = out.replace("craft_fuel", fuel_lbl)
+	out = out.replace("linh_thach_khoang", _t("ui.mat_pick.spirit_stone_ore"))
+	out = out.replace("ItemRarity ≥ ", tier_pfx)
+	out = out.replace("(ItemRarity ", "(" + tier_pfx)
+	out = out.replace("ItemRarity ", tier_pfx)
+	out = out.replace("V_evolve", _t("ui.mat_pick.evolution_value"))
+	out = out.replace("V_core", _t("ui.mat_pick.advancement_value"))
+	out = out.replace("V_STRUCT", struct_lbl)
+	out = out.replace("V_struct", struct_lbl)
+	out = out.replace("no Step 13b shock", _t("ui.mat_pick.no_market_shock"))
+	out = out.replace("Pillar 2 Live Preview", _t("ui.mat_pick.live_preview"))
+	out = out.replace("Formula I ", "").replace("Formula I", _t("ui.mat_pick.market_value"))
 	out = out.replace("F4 · ACTIVE AT ≥ 25% ", "Active at ≥ 25% ")
 	out = out.replace("(c=2.6, ", "(").replace("c=2.6, ", "").replace("c=2.6", "")
 	out = out.replace(" (resource_kind == \"beast\")", "")

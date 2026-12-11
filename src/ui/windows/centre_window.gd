@@ -41,7 +41,7 @@ const CHOICE_ROW_H := 42.0
 const SCENE_BANNER_HEIGHT := 120.0
 const SCENE_BANNER_HEIGHT_COMPACT := 96.0
 ## The choice stack scrolls inside its own container once it is taller than this share of the viewport.
-const BUTTONS_MAX_VIEWPORT_FRACTION := 0.54
+const BUTTONS_MAX_VIEWPORT_FRACTION := 0.45
 const BUTTONS_MAX_VIEWPORT_FRACTION_WIDE := 0.60
 const _EXTERNAL_BAR_NAMES := ["EventTalismanBar", "EventPrepOverrideBar"]
 
@@ -49,6 +49,8 @@ const _EXTERNAL_BAR_NAMES := ["EventTalismanBar", "EventPrepOverrideBar"]
 var showing_event: bool = false
 ## True while the window shows the post-duel cultivator Mercy buttons.
 var showing_mercy: bool = false
+## Reduced-motion flag propagated from PlayerSettings (bypasses entrance fade when true).
+var reduced_motion: bool = false
 
 var _header_banner := PanelContainer.new()
 var _header_emblem_frame := PanelContainer.new()
@@ -254,6 +256,17 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_on_viewport_resized)
 
 
+func _exit_tree() -> void:
+	_UI.stop_entrance_fade(self)
+	NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_UI.stop_entrance_fade(self)
+		NonCombatVfxFx.cleanup_vfx_in(self)
+
+
 ## Shows the season summary [param lines] under [param title], with a primary CommitButton Continue control.
 func show_summary(title: String, lines: Array) -> void:
 	_open_serial += 1
@@ -290,13 +303,20 @@ func show_summary(title: String, lines: Array) -> void:
 ## Formats a summary line for the graphical UI, replacing CLI-only start-element hints (e.g. `'tree start <...>'`)
 ## with player-facing Rosewood guidance pointing to Đạo Đồ (D).
 static func format_summary_line(raw: String, loc_override: Loc = null) -> String:
-	if not raw.to_lower().contains("tree start"):
-		return raw
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var guidance: String = l.t("ui.centre.before_opening_your_first_dao_mark_you_may_s") if l != null else raw
+	var out: String = raw
+	if out.begins_with("  [tin đồn] ") or out.begins_with("[tin đồn] "):
+		var pfx: String = l.t("ui.summary.rumour_prefix") if l != null else "[Rumour]"
+		if out.begins_with("  [tin đồn] "):
+			out = "  %s %s" % [pfx, out.substr("  [tin đồn] ".length())]
+		else:
+			out = "%s %s" % [pfx, out.substr("[tin đồn] ".length())]
+	if not out.to_lower().contains("tree start"):
+		return out
+	var guidance: String = l.t("ui.centre.before_opening_your_first_dao_mark_you_may_s") if l != null else out
 	var re := RegEx.new()
 	re.compile("Before opening a Dao mark you may move it:\\s*'tree start\\s*<[^>]*>'\\.?")
-	var formatted: String = re.sub(raw, guidance, true)
+	var formatted: String = re.sub(out, guidance, true)
 	if formatted.to_lower().contains("tree start"):
 		var fallback := RegEx.new()
 		fallback.compile("(?i)'?tree start(?:\\s*<[^>]*>)?'?")
@@ -458,6 +478,43 @@ func show_mercy_result(
 			"summary": _t("ui.centre.oan_tuyet_sinh_co_cua_oi_thu_ghi_vao_su_ky_t")
 		}
 	)
+	var mc: Dictionary = Dictionary(mercy_info.get("mercy_consequences", {}))
+	var chips_row := _UI.hbox(pcol, 12, "MercyConsequencesRow")
+	var spare_chip := _UI.icon_pill(
+		chips_row,
+		"sym_karma",
+		_t("ui.centre.mercy_spare_chip"),
+		Color("#1E3B2B"),
+		Illustrated.BRASS_DIM,
+		Color("#CFE6D3"),
+		11,
+		13
+	)
+	spare_chip.name = "MercySpareChip"
+	spare_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t_sect_nm: String = str(mc.get("target_sect_name", ""))
+	var t_ties_n: int = int(mc.get("target_close_ties", 0))
+	var kill_chip_txt: String = (
+		_t("ui.centre.mercy_kill_chip_sect", {"p0": t_sect_nm})
+		if t_sect_nm != ""
+		else (
+			_t("ui.centre.mercy_kill_chip_kin", {"p0": t_ties_n})
+			if t_ties_n > 0
+			else _t("ui.centre.mercy_kill_chip_lone")
+		)
+	)
+	var kill_chip := _UI.icon_pill(
+		chips_row,
+		"status_warn",
+		kill_chip_txt,
+		Color("#3E1A16"),
+		Illustrated.CINNABAR,
+		Color("#F7D4B6"),
+		11,
+		13
+	)
+	kill_chip.name = "MercyKillChip"
+	kill_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var kill_ic: Texture2D = UiSymbols.tex("status_combat")
 	if kill_ic != null:
@@ -583,6 +640,8 @@ func clear_external_bars() -> void:
 
 ## Hides the window and clears any attached external bars.
 func hide_window() -> void:
+	_UI.stop_entrance_fade(self)
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_clear_external_bars()
 	visible = false
 
@@ -665,10 +724,6 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.86 if is_locked else 0.84)
 	var col := _UI.vbox(card, 4)
 	var top := _UI.hbox(col, 5)
-	var is_en: bool = _loc() != null and _loc().active_locale().strip_edges().to_lower().begins_with("en")
-	var ev_is_vi: bool = _looks_vietnamese_sentence(
-		str(_last_event.get("title", "")) + " " + str(_last_event.get("text", ""))
-	)
 	var trait_badge: String = str(ch.get("trait_badge", ""))
 	var trait_display: String = str(ch.get("trait_label", trait_badge)).strip_edges()
 	var raw_label: String = str(ch.get("label", ""))
@@ -678,7 +733,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		raw_label = str(parsed_trait.get("label", raw_label))
 	elif str(parsed_trait.get("trait", "")) != "":
 		raw_label = str(parsed_trait.get("label", raw_label))
-	var label_txt: String = _sanitize_chronicle_ids(raw_label, is_en)
+	var label_txt: String = _sanitize_chronicle_ids(raw_label, _loc())
 	var btn_text: String = "%d) %s" % [index + 1, label_txt]
 	var b := _UI.btn(top, btn_text, Callable(), "Choice_%d" % index)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -720,7 +775,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var sit_key: String = str(fight_odds.get("situation", situation))
 		if sit_key == "":
 			sit_key = "foreseen"
-		var sit_label: String = _situation_label(sit_key)
+		var sit_label: String = _situation_label(sit_key, _loc())
 		var pill_txt: String = "%d%% · %s" % [roundi(f_chance * 100.0), sit_label]
 		var enemy_name: String = str(fight_odds.get("enemy_name", ""))
 		var f_lines: Array = []
@@ -758,8 +813,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	elif not is_locked and (not check_bd.is_empty() or float(o.get("chance", -1.0)) >= 0.0):
 		var s_chance: float = float(check_bd.get("chance", o.get("chance", 0.0)))
 		var cstat: String = str(check_bd.get("stat", Dictionary(ch.get("check", {})).get("stat", "")))
-		var stat_loc: String = "vi" if ev_is_vi else (_loc().active_locale() if _loc() != null else "vi")
-		var stat_lbl: String = _stat_label(cstat, stat_loc)
+		var stat_lbl: String = _stat_label(cstat, _loc())
 		var pill_txt: String = "%d%%" % roundi(s_chance * 100.0)
 		if stat_lbl != "":
 			pill_txt += " · " + stat_lbl
@@ -791,14 +845,9 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 
 	# Always costs line (AC-EV-42) with Paradox inline symbols & WCAG polarity.
 	var always_costs: Array = Array(ch.get("always_costs", ch.get("always", [])))
-	var cost_loc: String = "vi" if ev_is_vi else (_loc().active_locale() if _loc() != null else "vi")
-	var cost_txt: String = _format_always_costs(always_costs, cost_loc)
+	var cost_txt: String = _format_always_costs(always_costs, _loc())
 	if cost_txt != "" and not is_locked:
-		var cost_line: String = (
-			("Guaranteed cost: %s" % cost_txt)
-			if (is_en and not ev_is_vi)
-			else _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt})
-		)
+		var cost_line: String = _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt})
 		_UI.rtxt(
 			col,
 			_decorate_event_line(cost_line, 13, "sym_cost"),
@@ -847,7 +896,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			hid_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hid_chip.focus_mode = Control.FOCUS_NONE
 	elif out_summary != "":
-		var clean_summary: String = _sanitize_chronicle_ids(out_summary, is_en)
+		var clean_summary: String = _sanitize_chronicle_ids(out_summary, _loc())
 		_UI.rtxt(
 			col,
 			_decorate_event_line(clean_summary, 13, ""),
@@ -863,7 +912,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		b.focus_mode = Control.FOCUS_NONE
 		var why_lock: String = lock_reason if lock_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		var formatted_why: String = (
-			_requires_text(why_lock) if is_special else _cannot_choose_line(why_lock, is_en)
+			_requires_text(why_lock) if is_special else _cannot_choose_line(why_lock)
 		)
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": formatted_why})
 		top.add_child(
@@ -883,7 +932,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
 		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why, _loc()))
-		var unavail_line: String = _cannot_choose_line(why, is_en)
+		var unavail_line: String = _cannot_choose_line(why)
 		_UI.rtxt(
 			col,
 			_prefixed_bb("status_lock", unavail_line, 13),
@@ -1026,43 +1075,47 @@ func _odds_pill(
 	return p
 
 
-static func _situation_label(sit: String) -> String:
+static func _situation_label(sit: String, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	match sit:
 		"foreseen":
-			return "Chủ động (foreseen)"
+			return l.t("ui.centre.sit.foreseen") if l != null else "Foreseen"
 		"ambush":
-			return "Phục kích (ambush)"
+			return l.t("ui.centre.sit.ambush") if l != null else "Ambush"
 		"blind":
-			return "Bất ngờ (blind)"
+			return l.t("ui.centre.sit.blind") if l != null else "Caught Off Guard"
 	return sit
 
 
-static func _stat_label(stat_id: String, locale: String = "vi") -> String:
-	var is_en: bool = locale.strip_edges().to_lower().begins_with("en")
+static func _stat_label(stat_id: String, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var key: String = ""
 	match stat_id:
 		"ngo_tinh":
-			return "Comprehension" if is_en else "Ngộ tính"
+			key = "ui.centre.stat.ngo_tinh"
 		"can_cot":
-			return "Physique" if is_en else "Căn cốt"
+			key = "ui.centre.stat.can_cot"
 		"than_hon":
-			return "Soul Strength" if is_en else "Thần hồn"
+			key = "ui.centre.stat.than_hon"
 		"than_thuc":
-			return "Divine Sense" if is_en else "Thần thức"
+			key = "ui.centre.stat.than_thuc"
 		"khi_van":
-			return "Fortune" if is_en else "Khí vận"
+			key = "ui.centre.stat.khi_van"
 		"dao_tam":
-			return "Dao Heart" if is_en else "Đạo tâm"
+			key = "ui.centre.stat.dao_tam"
 		"mi_luc":
-			return "Presence" if is_en else "Mị lực"
+			key = "ui.centre.stat.mi_luc"
 		"attack":
-			return "Attack" if is_en else "Công kích"
+			key = "ui.centre.stat.attack"
 		"defense":
-			return "Defense" if is_en else "Phòng ngự"
+			key = "ui.centre.stat.defense"
+	if key != "" and l != null:
+		return l.t(key)
 	return stat_id
 
 
-static func _format_always_costs(always_costs: Array, locale: String = "vi") -> String:
-	var is_en: bool = locale.strip_edges().to_lower().begins_with("en")
+static func _format_always_costs(always_costs: Array, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var parts: PackedStringArray = PackedStringArray()
 	for raw in always_costs:
 		if not (raw is Dictionary):
@@ -1076,25 +1129,31 @@ static func _format_always_costs(always_costs: Array, locale: String = "vi") -> 
 				continue
 			"linh_thach":
 				var amt_lt: int = int(d.get("amount", 0))
-				parts.append("%+d Spirit Stones" % amt_lt if is_en else "%+d linh thạch" % amt_lt)
+				var s_lt: String = "%+d" % amt_lt
+				parts.append(l.t("ui.centre.cost.linh_thach", {"p0": s_lt}) if l != null else "%s Spirit Stones" % s_lt)
 			"khi_huyet_loss_pct":
 				var pct: int = int(roundf(absf(float(d.get("amount", 0.0)))))
-				parts.append("-%d%% Vitality" % pct if is_en else "-%d%% khí huyết" % pct)
+				parts.append(l.t("ui.centre.cost.khi_huyet_loss_pct", {"p0": pct}) if l != null else "-%d%% Vitality" % pct)
 			"tam_ma":
 				var amt_tm: int = int(d.get("amount", 0))
-				parts.append("%+d Heart Demon" % amt_tm if is_en else "%+d tâm ma" % amt_tm)
+				var s_tm: String = "%+d" % amt_tm
+				parts.append(l.t("ui.centre.cost.tam_ma", {"p0": s_tm}) if l != null else "%s Heart Demon" % s_tm)
 			"dan_doc":
 				var amt_dd: int = int(d.get("amount", 0))
-				parts.append("%+d Pill Toxicity" % amt_dd if is_en else "%+d đan độc" % amt_dd)
+				var s_dd: String = "%+d" % amt_dd
+				parts.append(l.t("ui.centre.cost.dan_doc", {"p0": s_dd}) if l != null else "%s Pill Toxicity" % s_dd)
 			"relationship":
 				var amt_rel: int = int(d.get("amount", 0))
-				parts.append("Attitude %+d" % amt_rel if is_en else "hảo cảm %+d" % amt_rel)
+				var s_rel: String = "%+d" % amt_rel
+				parts.append(l.t("ui.centre.cost.relationship", {"p0": s_rel}) if l != null else "Attitude %s" % s_rel)
 			"tu_vi":
 				var amt_tv: float = float(d.get("amount", 0.0))
-				parts.append("%+.0f Cultivation" % amt_tv if is_en else "%+.0f tu vi" % amt_tv)
+				var s_tv: String = "%+.0f" % amt_tv
+				parts.append(l.t("ui.centre.cost.tu_vi", {"p0": s_tv}) if l != null else "%s Cultivation" % s_tv)
 			"sect_standing":
 				var amt_ss: int = int(d.get("amount", 0))
-				parts.append("Sect Standing %+d" % amt_ss if is_en else "uy vọng tông %+d" % amt_ss)
+				var s_ss: String = "%+d" % amt_ss
+				parts.append(l.t("ui.centre.cost.sect_standing", {"p0": s_ss}) if l != null else "Sect Standing %s" % s_ss)
 			_:
 				if t != "":
 					var amt: Variant = d.get("amount", "")
@@ -1103,15 +1162,22 @@ static func _format_always_costs(always_costs: Array, locale: String = "vi") -> 
 
 
 func _close() -> void:
+	_UI.stop_entrance_fade(self)
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_clear_external_bars()
 	visible = false
 	closed.emit()
 
 
 func _open(focus_target: Control) -> void:
+	var was_visible: bool = visible
 	visible = true
 	_fit_pass = 0
 	fit_height()
+	if not was_visible:
+		_UI.play_entrance_fade(self, _UI.is_reduced_motion(reduced_motion), _UI.ENTRANCE_FADE_DEFAULT_SEC, Vector2(0.0, 8.0))
+	else:
+		_UI.stop_entrance_fade(self)
 	if _preserve_scroll_serial != _open_serial:
 		_scroll.scroll_vertical = 0
 		_buttons_scroll.scroll_vertical = 0
@@ -1372,52 +1438,25 @@ static func _extract_bracket_trait(raw_label: String) -> Dictionary:
 	return {"trait": "", "label": raw_label}
 
 
-static func _is_english_sentence(raw: String) -> bool:
-	var s: String = raw.strip_edges()
-	if s == "":
-		return false
-	for pfx in ["Requires ", "Requires:", "Locked:", "Cannot ", "Need ", "Needs ", "Must ", "Missing ", "Not enough ", "Only "]:
-		if s.begins_with(pfx):
-			return true
-	var low: String = " " + s.to_lower() + " "
-	for kw in [" or higher", " realm ", " and ", " the ", " your ", " cannot ", " requires "]:
-		if low.contains(kw):
-			return true
-	return false
-
-
-static func _looks_vietnamese_sentence(raw: String) -> bool:
-	var s: String = raw.strip_edges()
-	if s == "" or _is_english_sentence(s):
-		return false
-	const VI_CHARS := "ăâđêôơưĂÂĐÊÔƠƯàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵằắẳẵặầấẩẫậềếểễệồốổỗộờớởỡợừứửữự"
-	for i in s.length():
-		if VI_CHARS.contains(s.substr(i, 1)):
-			return true
-	var low: String = s.to_lower()
-	return low.contains("tu vi") or low.contains("linh thach") or low.contains("khi huyet")
-
-
-func _cannot_choose_line(why: String, is_en: bool) -> String:
-	if is_en and (_is_english_sentence(why) or not _looks_vietnamese_sentence(why)):
-		if why.begins_with("Requires") or why.begins_with("Need"):
-			return "Locked: %s" % why
-		return "Cannot choose: %s" % why
+func _cannot_choose_line(why: String) -> String:
+	if why.begins_with("Requires") or why.begins_with("Need"):
+		return _t("ui.centre.locked_reason", {"p0": why})
 	return _t("ui.centre.khong_the_chon", {"p0": why})
 
 
-static func _sanitize_chronicle_ids(raw: String, is_en: bool) -> String:
+static func _sanitize_chronicle_ids(raw: String, loc_override: Loc = null) -> String:
 	if raw == "" or not raw.contains("-"):
 		return raw
-	var use_en: bool = is_en and not _looks_vietnamese_sentence(raw)
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var out: String = raw
 	var re_clue := RegEx.new()
 	re_clue.compile("(?i)(mở manh mối|manh mối|uncover(?:s|ed)?\\s+chronicle|chronicle\\s+clue|clue)\\s+[A-Z]-[a-z0-9_]+-\\d+")
-	var repl_clue: String = "Uncover Chronicle" if use_en else "Khai mở Bí Sử"
+	var repl_clue: String = l.t("ui.centre.uncover_chronicle") if l != null else "Uncover Chronicle"
 	out = re_clue.sub(out, repl_clue, true)
 	var re_id := RegEx.new()
 	re_id.compile("\\b[A-Z]-[a-z0-9_]+-\\d+\\b")
-	out = re_id.sub(out, "Chronicle" if use_en else "Bí Sử", true)
+	var repl_noun: String = l.t("ui.centre.chronicle_noun") if l != null else "Chronicle"
+	out = re_id.sub(out, repl_noun, true)
 	return out
 
 
@@ -1567,7 +1606,7 @@ static func _stat_symbol_id(stat_id: String) -> String:
 
 static func _strip_marker_prefix(raw: String) -> String:
 	var s: String = raw
-	for prefix in ["◆ ", "⚔ ", "[!] "]:
+	for prefix in ["◆ ", String.chr(0x2694) + " ", "[!] "]:
 		if s.begins_with(prefix):
 			s = s.substr(prefix.length()).strip_edges()
 	return s

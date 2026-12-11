@@ -85,9 +85,60 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 
-## Arms the post-inhibitor End-turn cooldown (hud.md:547, default 0.5 s).
-func arm_cooldown(seconds: float = 0.5) -> void:
+## Arms the post-inhibitor End-turn cooldown (hud.md:547, MP-11 trimmed default 0.25 s).
+func arm_cooldown(seconds: float = 0.25) -> void:
 	end_turn_cooldown_left = maxf(0.0, seconds)
+
+
+## Classifies whether a completed season turn is "quiet" (routine cultivation/travel step with no
+## event, milestone, warning, bottleneck, death, achievement, Great Project event, or fallback; MP-11).
+## Pure helper: reads only [param result] and caller flags.
+static func is_quiet_season_result(
+	result: Dictionary,
+	has_pending_blocker: bool,
+	has_gp_events: bool,
+	fallback_note: String = "",
+	earned_achievements: int = 0
+) -> bool:
+	if not bool(result.get("ok", false)):
+		return false
+	if has_pending_blocker or has_gp_events or fallback_note != "" or earned_achievements > 0:
+		return false
+	if bool(result.get("bottleneck", false)) or bool(result.get("died", false)):
+		return false
+	const NOTABLE_EVENT_KINDS := [
+		"breakthrough",
+		"realm_up",
+		"life_ended",
+		"tribulation",
+		"achievement",
+		"milestone",
+		"way_glimpse",
+		"pill_brewed",
+		"phu_bao_sealed",
+		"combat",
+	]
+	for raw_ev in Array(result.get("events", [])):
+		if raw_ev is Dictionary and str((raw_ev as Dictionary).get("kind", "")) in NOTABLE_EVENT_KINDS:
+			return false
+	const NOTABLE_META_KINDS := ["bottleneck", "warning", "failure", "milestone", "event", "notice"]
+	for raw_m in Array(result.get("line_meta", [])):
+		if raw_m is Dictionary and str((raw_m as Dictionary).get("kind", "")) in NOTABLE_META_KINDS:
+			return false
+	for raw_ln in Array(result.get("lines", [])):
+		var low: String = str(raw_ln).to_lower()
+		if (
+			low.contains("*** event")
+			or low.contains("bình cảnh")
+			or low.contains("!!!")
+			or low.contains("wounded")
+			or low.contains("breakthrough")
+			or low.contains("died")
+			or low.contains("lifespan")
+			or low.contains("warning")
+		):
+			return false
+	return true
 
 
 ## Advances the post-inhibitor End-turn cooldown by [param delta] seconds.

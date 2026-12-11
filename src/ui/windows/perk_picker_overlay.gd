@@ -151,6 +151,27 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_on_viewport_resized)
 
 
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_UI.stop_entrance_fade(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		NonCombatVfxFx.cleanup_vfx_in(self)
+		_UI.stop_entrance_fade(self)
+
+
+## Fires the golden spark & lotus celebration burst when confirming a Destiny Perk pick.
+func play_destiny_perk_vfx(perk_id: String = "") -> Control:
+	var center_norm := Vector2(0.50, 0.50)
+	var card: Control = _cards.get(perk_id) as Control
+	if card != null and is_instance_valid(card) and size.x > 48.0 and size.y > 48.0 and card.is_inside_tree():
+		var local_c: Vector2 = (card.global_position - global_position) + card.size * 0.5
+		center_norm = Vector2(clampf(local_c.x / size.x, 0.15, 0.85), clampf(local_c.y / size.y, 0.15, 0.85))
+	return NonCombatVfxFx.play_destiny_perk_burst(self, is_reduced_motion(), center_norm)
+
+
 ## Godot 4.7.1 IME-guarded text-input check (delegates to InputGuards; `ADR-0010` / Probe #4).
 static func is_text_input_active(owner_ctl: Control) -> bool:
 	return InputGuards.is_control_text_input(owner_ctl)
@@ -368,6 +389,7 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 
 ## Opens the picker with [param view_data] (deep-copied) and remembers [param opener] for focus return.
 func open_picker(view_data: Dictionary, opener: Control = null) -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_refresh_chrome_locale()
 	_view = view_data.duplicate(true)
 	_selected_id = ""
@@ -377,6 +399,7 @@ func open_picker(view_data: Dictionary, opener: Control = null) -> void:
 	_error_lbl.visible = false
 	_rebuild()
 	visible = true
+	_UI.play_entrance_fade(self, is_reduced_motion(), _UI.ENTRANCE_FADE_DEFAULT_SEC, Vector2(0.0, 8.0))
 	fit_viewport(layout_w, layout_h)
 	_refit_deferred.call_deferred()
 	if is_inside_tree():
@@ -420,6 +443,8 @@ func refresh_locale(fresh_view: Dictionary = {}) -> void:
 
 ## Closes the picker cleanly and restores focus to [member _opener] when still valid.
 func close_picker() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_UI.stop_entrance_fade(self)
 	if not visible:
 		return
 	visible = false

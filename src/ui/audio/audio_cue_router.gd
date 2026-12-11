@@ -5,11 +5,22 @@ extends Node
 ## with strictly zero runtime node spawning, zero `_process()` polling, and zero simulation coupling.
 ## Silently no-ops with zero errors when a cue has no dropped-in audio files yet.
 
+## Emitted when a gameplay SFX cue is played via [method play_sfx].
+signal sfx_cue_played(cue_id: String)
+## Emitted when a UI feedback cue is played via [method play_ui].
+signal ui_cue_played(cue_id: String)
+
 const DEFAULT_SFX_POOL_SIZE: int = 8
 const DEFAULT_UI_POOL_SIZE: int = 4
 const DEFAULT_AMBIENCE_FADE_SEC: float = 2.5
 const DEFAULT_AMBIENCE_ROTATE_SEC: float = 120.0
 const MAX_AMBIENCE_VOLUME_DB: float = 6.0
+const MIN_AMBIENCE_DUCK_DB: float = -24.0
+const UI_AUDIO_SILENT_META: StringName = &"ui_audio_silent"
+const UI_AUDIO_CUE_META: StringName = &"ui_audio_cue"
+const _UI_AUDIO_BOUND_META: StringName = &"_audio_cue_router_ui_bound"
+const DEFAULT_BUTTON_COOLDOWN_MS: int = 35
+const DEFAULT_SLIDER_COOLDOWN_MS: int = 60
 
 var _catalog: AudioCatalog = null
 var _cfg: Dictionary = {}
@@ -25,8 +36,19 @@ var _ambience_active_slot: int = 0
 var _active_ambience_pool: String = ""
 var _active_ambience_path: String = ""
 var _ambience_tween: Tween = null
+var _ambience_duck_tween: Tween = null
+var _ambience_duck_db: float = 0.0
 var _last_variant_by_cue: Dictionary = {}
+var _last_played_pitch_scale: float = 1.0
 var _pools_ready: bool = false
+
+var _bound_ui_root: Node = null
+var _bound_tree: SceneTree = null
+var _bound_ui_entries: Array[Dictionary] = []  # {id: int, sig: StringName, cb: Callable}
+var _dragging_sliders: Dictionary = {}  # instance_id -> true
+var _last_button_ms: int = -1000
+var _last_tab_ms: int = -1000
+var _last_slider_ms: int = -1000
 
 
 func _init() -> void:
@@ -36,6 +58,26 @@ func _init() -> void:
 
 func _ready() -> void:
 	_ensure_pools()
+
+
+func _exit_tree() -> void:
+	unbind_ui_tree()
+	_kill_ambience_tween()
+	_stop_ambience_rotation()
+	for p in _ambience_players:
+		if p != null and is_instance_valid(p):
+			p.stop()
+	for p in _sfx_pool:
+		if p != null and is_instance_valid(p):
+			p.stop()
+	for p in _ui_pool:
+		if p != null and is_instance_valid(p):
+			p.stop()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		unbind_ui_tree()
 
 
 ## Configures the router from [param catalog] and the full `audio_config.json` dictionary.
@@ -135,22 +177,106 @@ func rotate_ambience_now() -> bool:
 		return false
 	_enable_ambience_loop(stream)
 	_active_ambience_path = next_path
-	_crossfade_to_ambience_stream(stream, ambience_target_volume_db(_active_ambience_pool, next_path))
+	_crossfade_to_ambience_stream(stream, effective_ambience_volume_db())
 	_arm_ambience_rotation(files.size())
 	return true
 
 
+## Returns the current ambience ducking offset in decibels (`<= 0.0`, e.g. `-6.0` during fights).
+func current_ambience_duck_db() -> float:
+	return _ambience_duck_db
+
+
+## Returns the effective active ambience volume in decibels including [method current_ambience_duck_db],
+## or [constant AudioBusController.MIN_DB] when ambience is silent.
+func effective_ambience_volume_db() -> float:
+	if _active_ambience_pool == "":
+		return AudioBusController.MIN_DB
+	return clampf(
+		active_ambience_volume_db() + _ambience_duck_db, AudioBusController.MIN_DB, MAX_AMBIENCE_VOLUME_DB
+	)
+
+
+## Smoothly attenuates or restores the active ambience bed by [param duck_db] (clamped to `[-24.0, 0.0]`)
+## over [param fade_sec] seconds (e.g. `-6.0 dB` during active `FightScreen` combat).
+func set_ambience_duck_db(duck_db: float, fade_sec: float = 0.35) -> void:
+	_ensure_pools()
+	var target_duck: float = clampf(_safe_db(duck_db, 0.0), MIN_AMBIENCE_DUCK_DB, 0.0)
+	if is_equal_approx(_ambience_duck_db, target_duck):
+		return
+	_ambience_duck_db = target_duck
+	if _active_ambience_pool == "" or _ambience_players.is_empty():
+		return
+	var active_p: AudioStreamPlayer = _ambience_players[_ambience_active_slot]
+	var target_db: float = effective_ambience_volume_db()
+	if _ambience_tween != null and _ambience_tween.is_valid():
+		_ambience_tween.kill()
+		_ambience_tween = null
+		var inactive_slot: int = 1 - _ambience_active_slot
+		if inactive_slot >= 0 and inactive_slot < _ambience_players.size():
+			var inactive_p: AudioStreamPlayer = _ambience_players[inactive_slot]
+			inactive_p.stop()
+			inactive_p.volume_db = AudioBusController.MIN_DB
+	_kill_ambience_duck_tween()
+	var dur: float = maxf(0.0, fade_sec)
+	if not is_inside_tree() or dur <= 0.0:
+		active_p.volume_db = target_db
+		return
+	_ambience_duck_tween = create_tween()
+	_ambience_duck_tween.tween_property(active_p, "volume_db", target_db, dur)
+
+
+## Returns the pitch scale applied to the most recently played SFX or UI cue (for diagnostics/tests).
+func last_played_pitch_scale() -> float:
+	return _last_played_pitch_scale
+
+
+## Recursively binds [BaseButton], [TabBar]/[TabContainer], and [Slider] controls under [param root]
+## (and dynamically added descendants via `SceneTree.node_added`) to play `button_click`, `tab_switch`,
+## and throttled `slider_tick` UI cues. Deduplicated per control and opt-out via `&"ui_audio_silent"`.
+func bind_ui_tree(root: Node) -> void:
+	unbind_ui_tree()
+	if root == null or not is_instance_valid(root):
+		return
+	_bound_ui_root = root
+	_attach_ui_subtree(root)
+	if root.is_inside_tree():
+		_bound_tree = root.get_tree()
+		if _bound_tree != null and not _bound_tree.node_added.is_connected(_on_tree_node_added):
+			_bound_tree.node_added.connect(_on_tree_node_added)
+
+
+## Disconnects the global UI control binder cleanly (safe to call repeatedly; called on `_exit_tree`).
+func unbind_ui_tree() -> void:
+	if _bound_tree != null and is_instance_valid(_bound_tree):
+		if _bound_tree.node_added.is_connected(_on_tree_node_added):
+			_bound_tree.node_added.disconnect(_on_tree_node_added)
+	for entry in _bound_ui_entries:
+		var obj: Object = instance_from_id(int(entry.get("id", 0)))
+		if obj != null and is_instance_valid(obj):
+			var sig_name: StringName = entry.get("sig", &"") as StringName
+			var cb: Callable = entry.get("cb", Callable()) as Callable
+			if sig_name != &"" and cb.is_valid() and obj.is_connected(sig_name, cb):
+				obj.disconnect(sig_name, cb)
+			if obj.has_meta(_UI_AUDIO_BOUND_META):
+				obj.remove_meta(_UI_AUDIO_BOUND_META)
+	_bound_ui_entries.clear()
+	_bound_tree = null
+	_bound_ui_root = null
+	_dragging_sliders.clear()
+
+
 ## Plays a gameplay SFX cue from the pre-allocated `&"SFX"` pool. Returns `false` silently if missing.
-func play_sfx(cue_id: String) -> bool:
-	return _play_cue(true, cue_id)
+func play_sfx(cue_id: String, pitch_mult: float = 1.0, volume_offset_db: float = 0.0) -> bool:
+	return _play_cue(true, cue_id, pitch_mult, volume_offset_db)
 
 
 ## Plays a UI interaction cue from the pre-allocated `&"UI"` pool. Returns `false` silently if missing.
-func play_ui(cue_id: String) -> bool:
-	return _play_cue(false, cue_id)
+func play_ui(cue_id: String, pitch_mult: float = 1.0, volume_offset_db: float = 0.0) -> bool:
+	return _play_cue(false, cue_id, pitch_mult, volume_offset_db)
 
 
-func _play_cue(is_sfx: bool, cue_id: String) -> bool:
+func _play_cue(is_sfx: bool, cue_id: String, pitch_mult: float = 1.0, volume_offset_db: float = 0.0) -> bool:
 	if _catalog == null or cue_id == "":
 		return false
 	_ensure_pools()
@@ -158,9 +284,21 @@ func _play_cue(is_sfx: bool, cue_id: String) -> bool:
 	if files.is_empty():
 		return false
 	var meta: Dictionary = _catalog.sfx_cue_meta(cue_id) if is_sfx else _catalog.ui_cue_meta(cue_id)
-	return _play_from_pool(
-		_sfx_pool if is_sfx else _ui_pool, is_sfx, ("sfx:" if is_sfx else "ui:") + cue_id, files, meta
+	var played: bool = _play_from_pool(
+		_sfx_pool if is_sfx else _ui_pool,
+		is_sfx,
+		("sfx:" if is_sfx else "ui:") + cue_id,
+		files,
+		meta,
+		pitch_mult,
+		volume_offset_db
 	)
+	if played:
+		if is_sfx:
+			sfx_cue_played.emit(cue_id)
+		else:
+			ui_cue_played.emit(cue_id)
+	return played
 
 
 ## Crossfades the A/B `&"Ambience"` players to [param pool_id] (or fades out if empty / no files),
@@ -190,17 +328,164 @@ func set_ambience(pool_id: String) -> bool:
 	_enable_ambience_loop(stream)
 	_active_ambience_pool = target
 	_active_ambience_path = picked_path
-	_crossfade_to_ambience_stream(stream, ambience_target_volume_db(target, picked_path))
+	_crossfade_to_ambience_stream(stream, effective_ambience_volume_db())
 	_arm_ambience_rotation(files.size())
 	return true
+
+
+const _ACTION_STYLE_OVERRIDES: Dictionary = {
+	"equip": {"pitch": 1.15, "vol_db": -3.0},
+	"buy_bulk": {"pitch": 1.03, "vol_db": 0.0},
+	"sell_bulk": {"pitch": 0.97, "vol_db": 0.0},
+	"pawn_item": {"pitch": 0.95, "vol_db": -0.5},
+}
+
+const _REFINING_ACTIONS: Dictionary = {
+	"refine": true,
+	"custom_forge": true,
+	"named_forge": true,
+	"tier_raise": true,
+	"commission_tier_raise": true,
+	"temper_affixes": true,
+	"elevate_grade": true,
+	"attune_natal": true,
+}
+
+const _REFINING_FAIL_OUTCOMES: Dictionary = {
+	"cracked_billet": true,
+	"safe_fail": true,
+	"fail": true,
+	"failed": true,
+	"ruined": true,
+}
+
+const _WINTER_WORD_TOKENS: Dictionary = {
+	"snow": true,
+	"snowy": true,
+	"glacier": true,
+	"tundra": true,
+	"frost": true,
+	"frozen": true,
+	"ice": true,
+	"icy": true,
+	"alpine": true,
+	"băng": true,
+	"tuyết": true,
+	"hàn": true,
+}
+
+const _WINTER_PHRASE_PAIRS: Array = [
+	["bắc", "cực"],
+	["northern", "peaks"],
+	["frost", "peak"],
+]
+
+const _TOKEN_SEPARATORS: String = " \t\n\r_-/.,;:()[]{}'\"!?·—–|"
+
+
+static func _tokenize_lower(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var lower: String = text.to_lower()
+	var cur: String = ""
+	for i in lower.length():
+		var ch: String = lower.substr(i, 1)
+		if _TOKEN_SEPARATORS.find(ch) >= 0:
+			if cur != "":
+				out.append(cur)
+				cur = ""
+		else:
+			cur += ch
+	if cur != "":
+		out.append(cur)
+	return out
+
+
+## Pure deterministic contextual ambience pool resolver (MP-37 / SJ-11, ADR-0006).
+## Priority: `tribulation_storm` > `abode_sanctum` > `market_auction` > `winter_peaks` > `map_default`.
+## Location-driven: never keys on player membership `sect_key`, and uses exact word/token boundaries
+## so substrings like `"hàn"` inside `"Thành"` or `"ice"` inside `"Justice"` never false-trigger.
+static func resolve_ambience_pool(ctx: Dictionary) -> String:
+	if bool(ctx.get("in_tribulation", false)):
+		return "tribulation_storm"
+	if bool(ctx.get("in_abode", false)):
+		return "abode_sanctum"
+	if bool(ctx.get("in_market_auction", false)) or bool(ctx.get("in_market", false)) or bool(ctx.get("in_auction", false)):
+		return "market_auction"
+	if bool(ctx.get("is_winter_peaks", false)):
+		return "winter_peaks"
+	if int(ctx.get("season", -1)) == 3:
+		return "winter_peaks"
+	var art_ctx: Dictionary = ctx.get("art_context", {}) as Dictionary if (ctx.get("art_context", null) is Dictionary) else {}
+	var climate_band: String = str(ctx.get("climate_band", art_ctx.get("climate_band", ""))).strip_edges().to_lower()
+	if climate_band == "cold":
+		return "winter_peaks"
+	if ctx.has("temp_c") and float(ctx.get("temp_c", 99.0)) <= 2.0:
+		return "winter_peaks"
+	var biome_str: String = str(ctx.get("biome", art_ctx.get("biome", "")))
+	var hay: String = (
+		"%s %s %s"
+		% [
+			biome_str,
+			str(ctx.get("region_name", "")),
+			str(ctx.get("place_name", "")),
+		]
+	)
+	var tokens: PackedStringArray = _tokenize_lower(hay)
+	for i in tokens.size():
+		var tok: String = tokens[i]
+		if _WINTER_WORD_TOKENS.has(tok):
+			return "winter_peaks"
+		if i + 1 < tokens.size():
+			var next_tok: String = tokens[i + 1]
+			for pair in _WINTER_PHRASE_PAIRS:
+				var pa: Array = pair as Array
+				if tok == str(pa[0]) and next_tok == str(pa[1]):
+					return "winter_peaks"
+	return "map_default"
+
+
+static func _daodo_tier_rank(raw_kind: String) -> int:
+	var k: String = raw_kind.strip_edges().to_lower()
+	if k in ["keystone", "major_keystone", "start"]:
+		return 3
+	if k in ["notable", "mastery", "major", "cap", "capability"]:
+		return 2
+	return 1
+
+
+static func _resolve_daodo_cue(res: Dictionary) -> String:
+	var best: int = 1
+	if bool(res.get("is_keystone", false)):
+		best = maxi(best, 3)
+	if bool(res.get("is_notable", false)):
+		best = maxi(best, 2)
+	var single_kind: String = str(res.get("node_kind", res.get("kind", "")))
+	if single_kind != "":
+		best = maxi(best, _daodo_tier_rank(single_kind))
+	var kinds_raw: Variant = res.get("node_kinds", [])
+	if kinds_raw is Array:
+		for rk in kinds_raw as Array:
+			best = maxi(best, _daodo_tier_rank(str(rk)))
+	if best >= 3:
+		return "sfx_daodo_keystone_awaken"
+	if best == 2:
+		return "sfx_daodo_notable_unlock"
+	return "sfx_daodo_mark_allocate"
 
 
 ## Maps a pure-dict `ADR-0006` action name + result payload to canonical SFX cues and plays them.
 ## Returns the ordered list of resolved cue IDs (even when audio files are absent, for unit testing).
 func on_action_result(action: String, res: Dictionary) -> Array[String]:
 	var cues: Array[String] = resolve_action_cues(action, res)
+	var act: String = action.strip_edges().to_lower()
+	var outcome_kind: String = str(res.get("outcome_kind", "")).strip_edges().to_lower()
+	var style: Dictionary = _ACTION_STYLE_OVERRIDES.get(act, {}) as Dictionary
+	var pitch_mult: float = float(style.get("pitch", 1.0))
+	var vol_db: float = float(style.get("vol_db", 0.0))
+	if _REFINING_ACTIONS.has(act) and outcome_kind == "crit":
+		pitch_mult = 1.08
 	for cid in cues:
-		play_sfx(cid)
+		play_sfx(cid, pitch_mult if cid != "achievement_unlock" else 1.0, vol_db if cid != "achievement_unlock" else 0.0)
 	return cues
 
 
@@ -224,22 +509,72 @@ const _OK_ACTION_CUES: Dictionary = {
 	"temper_affixes": "craft_forge",
 	"elevate_grade": "craft_forge",
 	"attune_natal": "craft_forge",
+	"craft": "craft_pill",
 	"craft_pill": "craft_pill",
 	"brew": "craft_pill",
 	"brew_pill": "craft_pill",
 	"alchemy": "craft_pill",
+	"use_item": "craft_pill",
 	"craft_talisman": "craft_talisman",
 	"draw_talisman": "craft_talisman",
-	"seal_phu_bao": "craft_talisman",
-	"inscribe_talisman": "craft_talisman",
+	"seal_phu_bao": "sfx_talisman_brush_seal",
+	"inscribe_talisman": "sfx_talisman_brush_seal",
+	"multi_begin": "sfx_talisman_brush_seal",
+	"multi_step": "sfx_talisman_brush_seal",
+	"multi_continue": "sfx_talisman_brush_seal",
+	"slot_talisman": "sfx_talisman_brush_seal",
+	"learn": "craft_talisman",
+	"learn_blueprint": "craft_talisman",
+	"learn_talisman_pattern": "sfx_talisman_brush_seal",
+	"learn_sect_diagram": "craft_talisman",
+	"raise_diagram": "craft_talisman",
+	"formation_build": "craft_talisman",
 	"auction": "auction_bid",
 	"auction_bid": "auction_bid",
+	"buy_bulk": "sfx_trade_spirit_stones",
+	"sell_bulk": "sfx_trade_spirit_stones",
+	"pawn_item": "sfx_trade_spirit_stones",
+	"sell_phu_bao_collector": "sfx_trade_spirit_stones",
+	"barter_tier1": "sfx_trade_spirit_stones",
+	"consign_auction_item": "sfx_trade_spirit_stones",
+	"buy_showcase": "sfx_trade_spirit_stones",
+	"buy_sect_starter_companion": "sfx_trade_spirit_stones",
+	"commit_barter": "sfx_trade_spirit_stones",
+	"collect_claim_box": "sfx_trade_spirit_stones",
 	"tame": "beast_tame",
 	"beast_tame": "beast_tame",
 	"hatch": "beast_tame",
 	"hatch_egg": "beast_tame",
+	"hatch_beast": "beast_tame",
+	"hatch_insect": "beast_tame",
 	"advance_beast": "beast_tame",
 	"evolve_swarm": "beast_tame",
+	"equip": "craft_forge",
+	"tree_step": "sfx_daodo_mark_allocate",
+	"side_tree_apply": "sfx_daodo_mark_allocate",
+	"tree_mastery_apply": "sfx_daodo_notable_unlock",
+	"tree_choose_start": "sfx_daodo_keystone_awaken",
+	"way_apply": "sfx_way_unlock_guqin",
+	"way_unlock": "sfx_way_unlock_guqin",
+	"tree_unallocate": "sfx_respec_meridian_clear",
+	"side_tree_unallocate": "sfx_respec_meridian_clear",
+	"respec": "sfx_respec_meridian_clear",
+	"dao_do_respec": "sfx_respec_meridian_clear",
+	"promote": "sfx_sect_rank_bell",
+	"join_sect": "sfx_gp_pledge",
+	"leave_sect": "sfx_gp_setback",
+	"dao_companion": "sfx_dao_companion_guzheng",
+	"dao_lu": "sfx_dao_companion_guzheng",
+	"bond_dao_lu": "sfx_dao_companion_guzheng",
+	"form_dao_companion": "sfx_dao_companion_guzheng",
+	"quest_accept": "event_open",
+	"quest_deliver": "sfx_gp_stage_complete",
+	"raise_abode": "sfx_gp_stage_complete",
+	"claim_abode": "sfx_gp_pledge",
+	"build_work": "sfx_gp_pledge",
+	"fund_building": "sfx_gp_pledge",
+	"succeed_heir": "sfx_gp_stage_complete",
+	"succeed_rebirth": "sfx_gp_stage_complete",
 }
 const _SIMPLE_EVENT_CUES: Dictionary = {
 	"tribulation_wave": "tribulation_wave",
@@ -255,7 +590,7 @@ const _SIMPLE_EVENT_CUES: Dictionary = {
 	"pill_brewed": "craft_pill",
 	"craft_talisman": "craft_talisman",
 	"talisman_drawn": "craft_talisman",
-	"phu_bao_sealed": "craft_talisman",
+	"phu_bao_sealed": "sfx_talisman_brush_seal",
 	"auction_won": "auction_won",
 	"tame": "beast_tame",
 	"beast_tame": "beast_tame",
@@ -267,6 +602,10 @@ const _SIMPLE_EVENT_CUES: Dictionary = {
 	"end_season": "turn_settle",
 	"advance_season": "turn_settle",
 	"turn_settle": "turn_settle",
+	"dao_lu": "sfx_dao_companion_guzheng",
+	"dao_companion": "sfx_dao_companion_guzheng",
+	"interaction_bond_dao_lu": "sfx_dao_companion_guzheng",
+	"way_unlock": "sfx_way_unlock_guqin",
 }
 
 
@@ -292,6 +631,58 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 	elif act in ["combat", "fight", "spar", "practice_fight"]:
 		if not seen.has("combat_win") and not seen.has("combat_loss"):
 			_append_unique(out, seen, "combat_start")
+	elif ok and act in ["tree_step", "side_tree_apply"]:
+		_append_unique(out, seen, _resolve_daodo_cue(res))
+	elif ok and act == "tree_mastery_apply":
+		var mastery_cue: String = _resolve_daodo_cue(res)
+		_append_unique(
+			out,
+			seen,
+			"sfx_daodo_keystone_awaken" if mastery_cue == "sfx_daodo_keystone_awaken" else "sfx_daodo_notable_unlock"
+		)
+	elif ok and act in ["interact", "person_verb"]:
+		var accepted: bool = bool(res.get("accepted", true))
+		var bond_k: String = str(res.get("bond", "")).strip_edges().to_lower()
+		var verb_k: String = str(res.get("verb", res.get("verb_id", ""))).strip_edges().to_lower()
+		var trade_act: String = str(res.get("trade_action", "")).strip_edges().to_lower()
+		var has_trade_transfer: bool = (
+			res.has("price")
+			or res.has("item_id")
+			or res.has("given_ids")
+			or res.has("received_ids")
+		)
+		var is_npc_trade: bool = (
+			accepted
+			and trade_act != "browse"
+			and (
+				(verb_k == "trade" and (has_trade_transfer or trade_act in ["buy", "sell", "barter"]))
+				or ((res.has("offer") or res.has("barter_offer")) and has_trade_transfer)
+			)
+		)
+		if accepted and bond_k in ["dao_lu", "dao_companion"]:
+			_append_unique(out, seen, "sfx_dao_companion_guzheng")
+		elif is_npc_trade:
+			_append_unique(out, seen, "sfx_trade_spirit_stones")
+	elif ok and _REFINING_ACTIONS.has(act):
+		var outcome_kind: String = str(res.get("outcome_kind", "")).strip_edges().to_lower()
+		if _REFINING_FAIL_OUTCOMES.has(outcome_kind):
+			_append_unique(out, seen, "sfx_refine_crack_fail")
+		else:
+			_append_unique(out, seen, "craft_forge")
+			if outcome_kind == "crit":
+				_append_unique(out, seen, "achievement_unlock")
+	elif ok and act in ["auction", "auction_bid", "auction_pass"]:
+		var won_lot: bool = bool(res.get("player_won", false))
+		var st_raw: Variant = res.get("settlement", null)
+		if not won_lot and st_raw is Dictionary:
+			var st_d: Dictionary = st_raw as Dictionary
+			if str(st_d.get("status", "")).strip_edges().to_lower() == "sold":
+				var pid: String = str(res.get("player_id", "")).strip_edges()
+				won_lot = bool(st_d.get("player_won", false)) or (pid != "" and str(st_d.get("winner_id", "")) == pid)
+		if won_lot:
+			_append_unique(out, seen, "auction_won")
+		elif act != "auction_pass":
+			_append_unique(out, seen, "auction_bid")
 	elif ok and _OK_ACTION_CUES.has(act):
 		_append_unique(out, seen, str(_OK_ACTION_CUES[act]))
 	var newly_raw: Variant = res.get("newly_earned_achievements", [])
@@ -397,7 +788,13 @@ func _spawn_pool(
 
 
 func _play_from_pool(
-	pool: Array[AudioStreamPlayer], is_sfx: bool, cache_key: String, files: PackedStringArray, meta: Dictionary
+	pool: Array[AudioStreamPlayer],
+	is_sfx: bool,
+	cache_key: String,
+	files: PackedStringArray,
+	meta: Dictionary,
+	pitch_mult: float = 1.0,
+	volume_offset_db: float = 0.0
 ) -> bool:
 	if pool.is_empty() or files.is_empty():
 		return false
@@ -409,9 +806,18 @@ func _play_from_pool(
 	if player == null:
 		return false
 	player.stream = stream
-	player.volume_db = float(meta.get("volume_db", 0.0))
+	player.volume_db = clampf(
+		float(meta.get("volume_db", 0.0)) + _safe_db(volume_offset_db, 0.0),
+		AudioBusController.MIN_DB,
+		MAX_AMBIENCE_VOLUME_DB
+	)
 	var jitter: float = maxf(0.0, float(meta.get("pitch_jitter", 0.0)))
-	player.pitch_scale = (1.0 + _rng.randf_range(-jitter, jitter)) if jitter > 0.0 else 1.0
+	var base_pitch: float = clampf(pitch_mult, 0.25, 4.0)
+	var p_scale: float = clampf(
+		base_pitch * ((1.0 + _rng.randf_range(-jitter, jitter)) if jitter > 0.0 else 1.0), 0.25, 4.0
+	)
+	player.pitch_scale = p_scale
+	_last_played_pitch_scale = p_scale
 	if is_inside_tree():
 		player.play()
 	return true
@@ -474,6 +880,13 @@ func _kill_ambience_tween() -> void:
 	if _ambience_tween != null and _ambience_tween.is_valid():
 		_ambience_tween.kill()
 	_ambience_tween = null
+	_kill_ambience_duck_tween()
+
+
+func _kill_ambience_duck_tween() -> void:
+	if _ambience_duck_tween != null and _ambience_duck_tween.is_valid():
+		_ambience_duck_tween.kill()
+	_ambience_duck_tween = null
 
 
 static func _safe_db(raw: Variant, fallback: float = 0.0) -> float:
@@ -558,6 +971,131 @@ func _on_ambience_finished(slot: int) -> void:
 	_active_ambience_path = next_path
 	var player: AudioStreamPlayer = _ambience_players[slot]
 	player.stream = stream
-	player.volume_db = ambience_target_volume_db(_active_ambience_pool, next_path)
+	player.volume_db = effective_ambience_volume_db()
 	if is_inside_tree():
 		player.play()
+
+
+# --- Global UI Control Audio Binder (MP-13 / SJ-02) -------------------------------------------------------------------
+
+
+func _attach_ui_subtree(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	_attach_ui_node(node)
+	for child in node.get_children():
+		_attach_ui_subtree(child)
+
+
+func _on_tree_node_added(node: Node) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		unbind_ui_tree()
+		return
+	if node == _bound_ui_root or _bound_ui_root.is_ancestor_of(node):
+		_attach_ui_node(node)
+
+
+func _connect_bound_signal(node: Node, nid: int, sig_name: StringName, cb: Callable) -> void:
+	if not node.is_connected(sig_name, cb):
+		node.connect(sig_name, cb)
+		_bound_ui_entries.append({"id": nid, "sig": sig_name, "cb": cb})
+
+
+func _attach_ui_node(node: Node) -> void:
+	if node == null or not is_instance_valid(node) or node.has_meta(_UI_AUDIO_BOUND_META):
+		return
+	var nid: int = node.get_instance_id()
+	if node is BaseButton:
+		node.set_meta(_UI_AUDIO_BOUND_META, true)
+		_connect_bound_signal(node, nid, &"pressed", _on_bound_button_pressed.bind(nid))
+	elif node is TabContainer:
+		node.set_meta(_UI_AUDIO_BOUND_META, true)
+		_connect_bound_signal(node, nid, &"tab_changed", _on_bound_tab_changed.bind(nid))
+	elif node is TabBar and not (node.get_parent() is TabContainer):
+		node.set_meta(_UI_AUDIO_BOUND_META, true)
+		_connect_bound_signal(node, nid, &"tab_changed", _on_bound_tab_changed.bind(nid))
+	elif node is Slider:
+		node.set_meta(_UI_AUDIO_BOUND_META, true)
+		_connect_bound_signal(node, nid, &"drag_started", _on_bound_slider_drag_started.bind(nid))
+		_connect_bound_signal(node, nid, &"drag_ended", _on_bound_slider_drag_ended.bind(nid))
+		_connect_bound_signal(node, nid, &"value_changed", _on_bound_slider_value_changed.bind(nid))
+
+
+static func _is_ui_audio_silent(node: Node) -> bool:
+	var cur: Node = node
+	var depth: int = 0
+	while cur != null and depth < 6:
+		if cur.has_meta(UI_AUDIO_SILENT_META) and bool(cur.get_meta(UI_AUDIO_SILENT_META)):
+			return true
+		cur = cur.get_parent()
+		depth += 1
+	return false
+
+
+static func _is_slider_keyboard_input(sl: Slider) -> bool:
+	if not sl.has_focus():
+		return false
+	return (
+		Input.is_key_pressed(KEY_LEFT)
+		or Input.is_key_pressed(KEY_RIGHT)
+		or Input.is_key_pressed(KEY_UP)
+		or Input.is_key_pressed(KEY_DOWN)
+		or Input.is_key_pressed(KEY_HOME)
+		or Input.is_key_pressed(KEY_END)
+		or Input.is_key_pressed(KEY_PAGEUP)
+		or Input.is_key_pressed(KEY_PAGEDOWN)
+	)
+
+
+func _on_bound_button_pressed(node_id: int) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		return
+	var ctrl: Control = instance_from_id(node_id) as Control
+	if ctrl == null or not is_instance_valid(ctrl) or _is_ui_audio_silent(ctrl):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_button_ms < DEFAULT_BUTTON_COOLDOWN_MS:
+		return
+	_last_button_ms = now_ms
+	var cue_name: String = str(ctrl.get_meta(UI_AUDIO_CUE_META, "button_click"))
+	if cue_name != "":
+		play_ui(cue_name)
+
+
+func _on_bound_tab_changed(_tab: int, node_id: int) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		return
+	var ctrl: Control = instance_from_id(node_id) as Control
+	if ctrl == null or not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree() or _is_ui_audio_silent(ctrl):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_tab_ms < DEFAULT_BUTTON_COOLDOWN_MS:
+		return
+	_last_tab_ms = now_ms
+	play_ui("tab_switch")
+
+
+func _on_bound_slider_drag_started(node_id: int) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		return
+	_dragging_sliders[node_id] = true
+
+
+func _on_bound_slider_drag_ended(_changed: bool, node_id: int) -> void:
+	_dragging_sliders.erase(node_id)
+
+
+func _on_bound_slider_value_changed(_value: float, node_id: int) -> void:
+	if _bound_ui_root == null or not is_instance_valid(_bound_ui_root):
+		return
+	var sl: Slider = instance_from_id(node_id) as Slider
+	if sl == null or not is_instance_valid(sl) or not sl.editable or not sl.is_visible_in_tree() or _is_ui_audio_silent(sl):
+		return
+	var interactive: bool = _dragging_sliders.has(node_id) or _is_slider_keyboard_input(sl)
+	if not interactive:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_slider_ms < DEFAULT_SLIDER_COOLDOWN_MS:
+		return
+	_last_slider_ms = now_ms
+	play_ui("slider_tick")

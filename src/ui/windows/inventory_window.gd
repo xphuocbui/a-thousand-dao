@@ -15,12 +15,21 @@ extends GameWindow
 
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 const _RARITY_GEM_PATH := "res://assets/icons/symbols/sym_rarity_gem.png"
+const SORT_MODES := [
+	["default", "ui.sort.default"],
+	["rarity", "ui.sort.rarity"],
+	["tier", "ui.sort.tier"],
+	["value", "ui.sort.value"],
+	["weight", "ui.sort.weight"],
+]
 static var _rarity_gem_loaded: bool = false
 static var _rarity_gem_cache: Texture2D = null
 var cfg: Dictionary = {}
 
 var _search := LineEdit.new()
 var _count := Label.new()
+var _sort_option := OptionButton.new()
+var _sort_mode: String = "default"
 var _chips_off: Dictionary = {}  # kind -> true while its chip is off (persists across opens)
 var _expanded: String = ""  # the item id explicitly selected by the player
 var _displayed_id: String = ""  # the item id currently shown in Selected (explicit or auto-selected first visible)
@@ -58,6 +67,26 @@ func expanded() -> String:
 ## The row button of [param item_id] (null when not shown), for tests.
 func row_of(item_id: String) -> Button:
 	return _rows.get(item_id)
+
+
+## Returns the active inventory sort mode (`"default"`, `"rarity"`, `"tier"`, `"value"`, `"weight"`).
+func sort_mode() -> String:
+	return _sort_mode
+
+
+## Sets the active inventory sort mode and rebuilds cleanly.
+func set_sort_mode(mode: String) -> void:
+	var normalized: String = "default"
+	for spec in SORT_MODES:
+		if str(spec[0]) == mode:
+			normalized = mode
+			break
+	if _sort_mode == normalized:
+		return
+	_sort_mode = normalized
+	_sync_sort_option()
+	if not view.is_empty():
+		_rebuild()
 
 
 ## A treasure asked for an element ([param options] from the session's use_item answer, [param lines] its preview):
@@ -104,12 +133,30 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 
 
-## The search field and its count live across rebuilds (the typed text and focus stay): taken out of the header
-## before the base class frees the header's children.
+## The search field, match count, and sort selector live across rebuilds (the typed text and focus stay):
+## taken out of the header before the base class frees the header's children.
 func _detach_keepers() -> void:
-	for c in [_search, _count]:
+	for c in [_search, _count, _sort_option]:
 		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
+
+
+func _sync_sort_option() -> void:
+	if not is_instance_valid(_sort_option):
+		return
+	_sort_option.clear()
+	var sel_idx: int = 0
+	for i in SORT_MODES.size():
+		var spec: Array = SORT_MODES[i]
+		_sort_option.add_item(_t(str(spec[1])), i)
+		if str(spec[0]) == _sort_mode:
+			sel_idx = i
+	_sort_option.select(sel_idx)
+
+
+func _on_sort_selected(index: int) -> void:
+	if index >= 0 and index < SORT_MODES.size():
+		set_sort_mode(str(SORT_MODES[index][0]))
 
 
 ## Refreshes localized search chrome and inventory cards in place on [signal Loc.locale_changed].
@@ -117,6 +164,7 @@ func refresh_locale() -> void:
 	if is_instance_valid(_search):
 		_search.placeholder_text = _t("ui.inv.search_items_ctrl_f")
 		_search.accessibility_name = _t("ui.inv.search_items")
+	_sync_sort_option()
 	if not view.is_empty():
 		var y: int = scroll.scroll_vertical
 		var keep_q: String = _search.text if is_instance_valid(_search) else ""
@@ -160,6 +208,7 @@ func reset_session() -> void:
 	_expanded = ""
 	_displayed_id = ""
 	_user_deselected = false
+	_sort_mode = "default"
 	_chooser = ""
 	_armed = {}
 	_elements.clear()
@@ -237,14 +286,38 @@ func _build() -> void:
 			{"title": _t("ui.inv.unslotted_gear"), "summary": _t("ui.inv.equipped_pieces_beyond_your_extra_slot_limit")}
 		)
 		top_row.add_child(uw)
-	# search + count (Searchable list): highlight in place
+	# search + count + Sort selector (single compact row, zero 720p overflow)
+	var search_row := _UI.hbox(header, 6, "SearchSortRow")
 	_search.placeholder_text = _t("ui.inv.search_items_ctrl_f")
 	_search.accessibility_name = _t("ui.inv.search_items")
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.custom_minimum_size = Vector2(120, 28 if compact else 32)
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
-	header.add_child(_search)
+	search_row.add_child(_search)
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	header.add_child(_count)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search_row.add_child(_count)
+	var sort_lbl := _UI.lbl(
+		search_row, _t("ui.sort.label"), 12 if compact else 13, Illustrated.INK, false, &"", "SortLabel"
+	)
+	sort_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sort_option.name = "InventorySortOption"
+	_sort_option.custom_minimum_size = Vector2(108 if compact else 128, 28 if compact else 32)
+	_sort_option.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_sort_option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.style_sort_option(_sort_option, compact, 12 if compact else 13)
+	_UI.ctl(
+		_sort_option,
+		{
+			"a11y": _t("ui.sort.tooltip_title"),
+			"tip": {"title": _t("ui.sort.tooltip_title"), "summary": _t("ui.sort.tooltip_summary")},
+		}
+	)
+	if not _sort_option.item_selected.is_connected(_on_sort_selected):
+		_sort_option.item_selected.connect(_on_sort_selected)
+	_sync_sort_option()
+	search_row.add_child(_sort_option)
 	var items: Array = Array(v.get("items", []))
 	var chips := _UI.hflow(header, 5 if compact else 6, 4, "CategoryChips")
 	var present: Dictionary = {}
@@ -303,14 +376,7 @@ func _build() -> void:
 		var of_kind: Array = items.filter(func(x): return _display_kind(x) == k)
 		if of_kind.is_empty():
 			continue
-		of_kind.sort_custom(
-			func(a, b):
-				if bool(a.equipped) != bool(b.equipped):
-					return bool(a.equipped)
-				if int(a.rarity) != int(b.rarity):
-					return int(a.rarity) > int(b.rarity)
-				return str(a.name) < str(b.name)
-		)
+		_sort_items(of_kind)
 		if first_visible_item.is_empty():
 			first_visible_item = of_kind[0]
 		visible_sections.append({"key": k, "title": str(pair[1]), "items": of_kind})
@@ -352,30 +418,34 @@ func _build() -> void:
 			var srule: Control = sec.find_child("FiligreeRule", true, false) as Control
 			if srule != null:
 				srule.custom_minimum_size.y = 4.0
-		if k == "talisman":
-			var hdr_row: HBoxContainer = sec.find_child("SectionHeader_talisman", false, false) as HBoxContainer
+		var ws_cfg: Dictionary = _section_workshop_button(k)
+		if not ws_cfg.is_empty():
+			var hdr_row: HBoxContainer = sec.find_child("SectionHeader_" + k, false, false) as HBoxContainer
 			if hdr_row == null and sec.get_child_count() > 0:
 				var h0: Control = sec.get_child(0) as Control
 				sec.remove_child(h0)
-				hdr_row = _UI.hbox(sec, 6, "SectionHeader_talisman", true)
+				hdr_row = _UI.hbox(sec, 6, "SectionHeader_" + k, true)
 				hdr_row.add_child(h0)
 				sec.move_child(hdr_row, 0)
+			var target_kind: String = str(ws_cfg["kind"])
+			var target_sub: String = str(ws_cfg["subject"])
+			var target_sec: String = str(ws_cfg["section"])
 			var ws_btn: Button = _UI.btn(
 				hdr_row if hdr_row != null else sec,
-				_t("ui.inv.open_workshop"),
-				func(): open_requested.emit("talismans", "return:inventory", ""),
-				"OpenWorkshopBtn",
+				_t(str(ws_cfg["label_key"])),
+				func(): open_requested.emit(target_kind, target_sub, target_sec),
+				str(ws_cfg["btn_name"]),
 				&"",
 				Vector2.ZERO,
 				{
-					"title": _t("ui.abode.talisman_workshop"),
-					"summary": _t("ui.inv.open_the_talisman_workshop_to_draw_talismans")
+					"title": _t(str(ws_cfg["tip_title_key"])),
+					"summary": _t(str(ws_cfg["tip_summary_key"]))
 				},
 				false,
 				11 if compact else 12
 			)
 			ws_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			_set_btn_icon(ws_btn, "sym_talisman", 13 if compact else 14)
+			_set_btn_icon(ws_btn, str(ws_cfg["icon"]), 13 if compact else 14)
 		_into = _UI.hflow(sec, 5 if compact else 8, 5 if compact else 8, "Grid_" + k)
 		for it in of_kind:
 			_item_row(it)
@@ -387,6 +457,172 @@ func _build() -> void:
 ## Styles a category filter chip with a crisp 2 px antique-brass (#C9A25A) active border when selected.
 static func _style_chip_button(b: Button, active: bool, is_compact: bool = false) -> void:
 	_UI.style_tab_active(b, active, 7.0 if is_compact else 9.0, 3.0 if is_compact else 4.0)
+
+
+static func _section_workshop_button(section_key: String) -> Dictionary:
+	match section_key:
+		"talisman":
+			return {
+				"btn_name": "OpenWorkshopBtn",
+				"label_key": "ui.inv.open_workshop",
+				"tip_title_key": "ui.abode.talisman_workshop",
+				"tip_summary_key": "ui.inv.open_the_talisman_workshop_to_draw_talismans",
+				"icon": "sym_talisman",
+				"kind": "talismans",
+				"subject": "return:inventory",
+				"section": "",
+			}
+		"artifact_blueprint":
+			return {
+				"btn_name": "OpenRefiningBtn",
+				"label_key": "ui.inv.open_refining",
+				"tip_title_key": "ui.inv.open_refining",
+				"tip_summary_key": "ui.inv.open_refining_tip",
+				"icon": "sym_forge",
+				"kind": "refining",
+				"subject": "tab:0|return:inventory",
+				"section": "",
+			}
+		"material":
+			return {
+				"btn_name": "OpenRefiningMatBtn",
+				"label_key": "ui.inv.open_refining",
+				"tip_title_key": "ui.inv.open_refining",
+				"tip_summary_key": "ui.inv.open_refining_tip",
+				"icon": "sym_forge",
+				"kind": "refining",
+				"subject": "tab:0|return:inventory",
+				"section": "",
+			}
+		"herb":
+			return {
+				"btn_name": "OpenAbodeBtn",
+				"label_key": "ui.inv.open_abode",
+				"tip_title_key": "ui.inv.open_abode",
+				"tip_summary_key": "ui.inv.open_abode_tip",
+				"icon": "sym_alchemy",
+				"kind": "abode",
+				"subject": "",
+				"section": "alchemy",
+			}
+		"beast_egg":
+			return {
+				"btn_name": "OpenBeastsBtn",
+				"label_key": "ui.inv.open_beasts",
+				"tip_title_key": "ui.inv.open_beasts",
+				"tip_summary_key": "ui.inv.open_beasts_tip",
+				"icon": "sym_beast",
+				"kind": "beasts",
+				"subject": "",
+				"section": "",
+			}
+		"insect_brood":
+			return {
+				"btn_name": "OpenBeastsBroodBtn",
+				"label_key": "ui.inv.open_beasts",
+				"tip_title_key": "ui.inv.open_beasts",
+				"tip_summary_key": "ui.inv.open_beasts_tip",
+				"icon": "sym_insect",
+				"kind": "beasts",
+				"subject": "",
+				"section": "",
+			}
+	return {}
+
+
+static func _item_tier_score(it: Dictionary) -> int:
+	for k in ["tier", "grade", "quality", "tier_hint"]:
+		if it.has(k):
+			return int(it.get(k, 0))
+	var card_v: Variant = it.get("card", null)
+	if card_v is Dictionary:
+		var hdr: Variant = (card_v as Dictionary).get("header", null)
+		if hdr is Dictionary:
+			for hk in ["tier", "grade", "quality"]:
+				if (hdr as Dictionary).has(hk):
+					return int((hdr as Dictionary).get(hk, 0))
+	return int(it.get("rarity", 0))
+
+
+static func _item_value_score(it: Dictionary) -> float:
+	for k in ["value", "base_value", "v_appraised", "price", "reserve"]:
+		if it.has(k) and float(it.get(k, 0.0)) > 0.0:
+			return float(it.get(k, 0.0))
+	var card_v: Variant = it.get("card", null)
+	if card_v is Dictionary:
+		var cd: Dictionary = card_v as Dictionary
+		if cd.has("value") and float(cd.get("value", 0.0)) > 0.0:
+			return float(cd.get("value", 0.0))
+		var hdr: Variant = cd.get("header", null)
+		if hdr is Dictionary and (hdr as Dictionary).has("value"):
+			return float((hdr as Dictionary).get("value", 0.0))
+	return 0.0
+
+
+static func _item_weight_score(it: Dictionary) -> float:
+	if bool(it.get("consigned", false)):
+		return 0.0
+	if it.has("carried_wt"):
+		return float(it.get("carried_wt", 0.0))
+	if it.has("weight"):
+		return float(it.get("weight", 0.0))
+	if it.has("weight_unit"):
+		return float(it.get("weight_unit", 0.0)) * float(maxi(1, int(it.get("qty", 1))))
+	return float(maxi(1, int(it.get("qty", 1))))
+
+
+func _sort_items(arr: Array) -> void:
+	var mode: String = _sort_mode
+	arr.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			match mode:
+				"rarity":
+					var ra: int = int(a.get("rarity", 0))
+					var rb: int = int(b.get("rarity", 0))
+					if ra != rb:
+						return ra > rb
+					var ta: int = _item_tier_score(a)
+					var tb: int = _item_tier_score(b)
+					if ta != tb:
+						return ta > tb
+				"tier":
+					var ta: int = _item_tier_score(a)
+					var tb: int = _item_tier_score(b)
+					if ta != tb:
+						return ta > tb
+					var ra: int = int(a.get("rarity", 0))
+					var rb: int = int(b.get("rarity", 0))
+					if ra != rb:
+						return ra > rb
+				"value":
+					var va: float = _item_value_score(a)
+					var vb: float = _item_value_score(b)
+					if not is_equal_approx(va, vb):
+						return va > vb
+					var ra: int = int(a.get("rarity", 0))
+					var rb: int = int(b.get("rarity", 0))
+					if ra != rb:
+						return ra > rb
+				"weight":
+					var wa: float = _item_weight_score(a)
+					var wb: float = _item_weight_score(b)
+					if not is_equal_approx(wa, wb):
+						return wa < wb
+					var ra: int = int(a.get("rarity", 0))
+					var rb: int = int(b.get("rarity", 0))
+					if ra != rb:
+						return ra > rb
+				_:
+					if bool(a.get("equipped", false)) != bool(b.get("equipped", false)):
+						return bool(a.get("equipped", false))
+					if int(a.get("rarity", 0)) != int(b.get("rarity", 0)):
+						return int(a.get("rarity", 0)) > int(b.get("rarity", 0))
+			var na: String = str(a.get("name", ""))
+			var nb: String = str(b.get("name", ""))
+			if na != nb:
+				return na < nb
+			return str(a.get("id", "")) < str(b.get("id", ""))
+	)
 
 
 ## Attaches a crisp square painted symbol icon to [param b] via [UiSymbols] without distorting aspect ratio.
@@ -1766,7 +2002,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for c in [_search, _count]:
+		for c in [_search, _count, _sort_option]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()  # detached keepers are not freed with the tree
 

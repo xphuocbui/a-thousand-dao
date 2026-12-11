@@ -921,6 +921,7 @@ var _combat_live: bool = false
 var _side_ko: Dictionary = {"A": false, "B": false}
 var _defeat_vignettes: Dictionary = {}
 var _basic_arc_toggle: Dictionary = {"A": 1.0, "B": -1.0}
+var _basic_choreo_step: Dictionary = {"A": 0, "B": 0}
 var _active_proj_ctx: Dictionary = {}
 var _trib_boss_themes: Dictionary = {}
 var _trib_vortex_halos: Dictionary = {}
@@ -2823,22 +2824,26 @@ func play_ko_climax(loser_side: String, winner_side: String) -> void:
 	var gold_edge: Color = _COLOR_BRASS_INNER
 	var lacquer_ink: Color = Color("#160D09")
 
-	# Cinema focus zoom onto the defeated cultivator + 4x4 Heaven-Shatter KO finisher flipbook!
+	# Cinema focus zoom onto the defeated cultivator + 4x4 Heaven-Shatter KO finisher flipbook
+	# (under reduced_motion, skip the 4x4 flipbook to prevent frame-strobe and use a calm static flash/fade).
 	trigger_camera_focus(l_center, 1.07, 0.45, 0.65)
-	_spawn_flipbook_beat({
-		"path": FLIPBOOK_IMP_KO,
-		"cols": 4,
-		"rows": 4,
-		"duration_ms": 840,
-		"size_px": 410.0,
-		"max_size_px": maxf(340.0, _stage_size().y * 0.94),
-		"behind_portrait": false,
-		"keep_natural_color": not _colourblind,
-		"anchor_pos": l_center,
-		"node_name": "VfxKoFinisherFlipbook",
-		"opacity": 0.68 if reduced else 0.96,
-		"additive": true,
-	}, l_side, 3, crimson_ink, 0.0, 0.0)
+	if not reduced:
+		_spawn_flipbook_beat({
+			"path": FLIPBOOK_IMP_KO,
+			"cols": 4,
+			"rows": 4,
+			"duration_ms": 840,
+			"size_px": 410.0,
+			"max_size_px": maxf(340.0, _stage_size().y * 0.94),
+			"behind_portrait": false,
+			"keep_natural_color": not _colourblind,
+			"anchor_pos": l_center,
+			"node_name": "VfxKoFinisherFlipbook",
+			"opacity": 0.96,
+			"additive": true,
+		}, l_side, 3, crimson_ink, 0.0, 0.0)
+	else:
+		_spawn_ko_reduced_motion_flash(l_rect, crimson_ink.lerp(gold_edge, 0.35), _scale_beat_ms(520))
 
 	_spawn_ink_ring(
 		l_center,
@@ -2891,6 +2896,33 @@ func play_ko_climax(loser_side: String, winner_side: String) -> void:
 		_spawn_dao_array(w_center, 260.0 * w_scale, Vector2.ONE, triumph_gold, triumph_core, 0.0, _scale_beat_ms(1080), 1.0, 0.50 if reduced else 0.92, 1, _COLOR_BRASS, 8.0, 0.0, 0.0, 3.0)
 		_spawn_ink_ring(w_center, w_center, triumph_gold, triumph_core, 290.0 * w_scale, 2.0, 0.056, 0.06, _scale_beat_ms(680), 0.46 if reduced else 0.88)
 		_spawn_rising_portrait_props(w_side, PROP_TEX_STAR_SPARK, "ko_triumph_spark", 6 if reduced else 12, triumph_gold, triumph_core, 0.04, _scale_beat_ms(840), 18.0, 30.0, 0.96)
+
+
+func _spawn_ko_reduced_motion_flash(target_rect: Rect2, tint: Color, dur_ms: int) -> void:
+	var stage: Control = _anchor_control("vfx_stage")
+	if stage == null:
+		return
+	var clamped_ms: int = maxi(MIN_BEAT_MS, dur_ms)
+	var dur_sec: float = float(clamped_ms) / 1000.0
+	var pad_rect: Rect2 = target_rect.grow(14.0)
+	var rect := ColorRect.new()
+	rect.name = "VfxKoReducedMotionFlash"
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.position = pad_rect.position
+	rect.size = pad_rect.size
+	rect.color = Color(tint.r, tint.g, tint.b, 1.0)
+	rect.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	stage.add_child(rect)
+	var entry: Dictionary = {
+		"type": "ko_static_flash",
+		"node": rect,
+		"peak_alpha": 0.36,
+		"delay": 0.0,
+		"elapsed": 0.0,
+		"duration": dur_sec,
+	}
+	_apply_beat_visual(entry, 0.0)
+	_active_beats.append(entry)
 
 
 ## Immediately cancels and frees all active transient VFX nodes, Domain washes, ribbons,
@@ -7156,27 +7188,66 @@ func _spawn_archetype_choreography(
 		# ---- SWORD / BLADE FAMILY (Multi-Lane High/Low Pincer Volleys + Crossing Blade Arcs) ----
 		"single_slash":
 			if tier == 0:
-				# Tier 0 (basic_attack): snappy alternating high/low sparring arc + sleek directional streak + crisp impact sparks.
+				# MP-15 (LF-07): alternating sword / saber / palm weapon clash choreography on basic attacks,
+				# respecting reduced_motion (`reduced`).
 				var c_side_b: String = "A" if dir_sign > 0.0 else "B"
 				var arc_sgn: float = float(_basic_arc_toggle.get(c_side_b, 1.0))
 				_basic_arc_toggle[c_side_b] = -arc_sgn
-				var t0_travel: int = _scale_flight_ms(245)
+				var choreo_idx: int = int(_basic_choreo_step.get(c_side_b, 0)) % 3
+				_basic_choreo_step[c_side_b] = choreo_idx + 1
+				var t0_travel: int = _scale_flight_ms(235 if choreo_idx == 0 else (260 if choreo_idx == 1 else 245))
 				var t0_arrive: float = d_sec + float(t0_travel) * 0.00068
 				arrival_ms = int(round(float(t0_travel) * 0.68))
-				var t0_ctrl: Vector2 = mid_pt + Vector2(0.0, -44.0 * arc_sgn)
-				if not reduced:
-					var t0_streak_pts: PackedVector2Array = _quad_bezier(origin_pt, t0_ctrl, target_pt, 14)
-					_spawn_ink_ribbon(t0_streak_pts, tint, bright_core, 10.5 * s_eff, d_sec, t0_travel, 0.26, 0.78, 0.56, shadow_col)
-					count += 1
-				_spawn_energy_bolt(1, origin_pt, t0_ctrl, target_pt, Vector2(84.0, 84.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.80, 1, energy_boost, tier)
-				var t0_arc_ms: int = _scale_beat_ms(200)
-				_spawn_blade_arc(target_pt + Vector2(-dir_sign * 10.0, 0.0), shadow_col, tint, bright_core, 136.0 * s_eff, (0.0 if dir_sign > 0.0 else PI) + deg_to_rad(18.0 * dir_sign * arc_sgn) + rot_rad, dir_sign * arc_sgn, 0.24, t0_arrive, t0_arc_ms, 0.84, energy_boost)
-				if not reduced:
-					var t0_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, -0.25 * arc_sgn), bright_core, sc_p.call(10))
-					_spawn_mote_burst(t0_sparks, "shard", tint, bright_core, t0_arrive, _scale_beat_ms(200), 0.84, "vfx_stage", shadow_col)
-					count += 1
-				count += 2
-				min_ms = mini(min_ms, mini(t0_travel, t0_arc_ms))
+				if choreo_idx == 0:
+					# Beat 0 — Sword lunge & angled parry flick
+					var sw_ctrl: Vector2 = mid_pt + Vector2(0.0, -34.0 * arc_sgn)
+					if not reduced:
+						var sw_pts: PackedVector2Array = _quad_bezier(origin_pt, sw_ctrl, target_pt, 14)
+						_spawn_ink_ribbon(sw_pts, tint, bright_core, 9.5 * s_eff, d_sec, t0_travel, 0.24, 0.80, 0.52, shadow_col)
+						_spawn_ink_ring(mid_pt, mid_pt, tint, bright_core, 42.0 * s_eff, 1.0, 0.055, d_sec + float(t0_travel) * 0.00038, _scale_beat_ms(140), 0.62)
+						count += 2
+					_spawn_energy_bolt(1, origin_pt, sw_ctrl, target_pt, Vector2(82.0, 82.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.82, 1, energy_boost, tier)
+					var sw_arc_ms: int = _scale_beat_ms(195)
+					_spawn_blade_arc(target_pt + Vector2(-dir_sign * 10.0, 0.0), shadow_col, tint, bright_core, 134.0 * s_eff, (0.0 if dir_sign > 0.0 else PI) + deg_to_rad(18.0 * dir_sign * arc_sgn) + rot_rad, dir_sign * arc_sgn, 0.22, t0_arrive, sw_arc_ms, 0.84, energy_boost)
+					if not reduced:
+						var sw_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, -0.25 * arc_sgn), bright_core, sc_p.call(10))
+						_spawn_mote_burst(sw_sparks, "shard", tint, bright_core, t0_arrive, _scale_beat_ms(195), 0.84, "vfx_stage", shadow_col)
+						count += 1
+					count += 2
+					min_ms = mini(min_ms, mini(t0_travel, sw_arc_ms))
+				elif choreo_idx == 1:
+					# Beat 1 — Heavy Saber crescent cleave
+					var sb_ctrl: Vector2 = mid_pt + Vector2(0.0, -58.0 * arc_sgn)
+					if not reduced:
+						var sb_pts: PackedVector2Array = _quad_bezier(origin_pt, sb_ctrl, target_pt, 16)
+						_spawn_ink_ribbon(sb_pts, tint.lerp(bright_core, 0.16), bright_core, 12.5 * s_eff, d_sec, t0_travel, 0.30, 0.84, 0.60, shadow_col)
+						count += 1
+					_spawn_energy_bolt(1, origin_pt, sb_ctrl, target_pt, Vector2(92.0, 92.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.84, 1, energy_boost, tier)
+					var sb_arc_ms: int = _scale_beat_ms(220)
+					_spawn_blade_arc(target_pt + Vector2(-dir_sign * 8.0, 0.0), shadow_col, tint.lerp(bright_core, 0.12), bright_core, 152.0 * s_eff, (0.0 if dir_sign > 0.0 else PI) - deg_to_rad(24.0 * dir_sign * arc_sgn) + rot_rad, -dir_sign * arc_sgn, 0.30, t0_arrive, sb_arc_ms, 0.88, energy_boost)
+					if not reduced:
+						var sb_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, 0.30 * arc_sgn), bright_core, sc_p.call(12))
+						_spawn_mote_burst(sb_sparks, "shard", tint, bright_core, t0_arrive, _scale_beat_ms(215), 0.86, "vfx_stage", shadow_col)
+						count += 1
+					count += 2
+					min_ms = mini(min_ms, mini(t0_travel, sb_arc_ms))
+				else:
+					# Beat 2 — Twin Palm qi clash & shockwave pulse
+					var pm_ctrl_a: Vector2 = mid_pt + Vector2(0.0, -30.0)
+					var pm_ctrl_b: Vector2 = mid_pt + Vector2(0.0, 30.0)
+					if not reduced:
+						_spawn_ink_ribbon(_quad_bezier(origin_pt, pm_ctrl_a, target_pt, 12), tint, bright_core, 8.0 * s_eff, d_sec, t0_travel, 0.22, 0.72, 0.48, shadow_col)
+						_spawn_ink_ribbon(_quad_bezier(origin_pt, pm_ctrl_b, target_pt, 12), tint.lerp(bright_core, 0.20), bright_core, 8.0 * s_eff, d_sec + 0.015, t0_travel, 0.22, 0.72, 0.48, shadow_col)
+						count += 2
+					_spawn_energy_bolt(1, origin_pt, mid_pt, target_pt, Vector2(86.0, 86.0) * s_eff, shadow_col, tint, bright_core, d_sec, t0_travel, 0.82, 1, energy_boost, tier)
+					var pm_ring_ms: int = _scale_beat_ms(210)
+					_spawn_ink_ring(target_pt, target_pt, tint, bright_core, 86.0 * s_eff, 1.0, 0.068, t0_arrive, pm_ring_ms, 0.84)
+					if not reduced:
+						var pm_sparks: Array[Dictionary] = _build_directional_motes(target_pt, Vector2(dir_sign, 0.0), bright_core, sc_p.call(11))
+						_spawn_mote_burst(pm_sparks, "ember", tint, bright_core, t0_arrive, _scale_beat_ms(205), 0.82, "vfx_stage", shadow_col)
+						count += 1
+					count += 2
+					min_ms = mini(min_ms, mini(t0_travel, pm_ring_ms))
 			else:
 				# Bold full-stage high & low cubic sweeps diving steeply (55..78 deg) / hooking upward (-50..-75 deg) into portrait center!
 				var sq_stag: int = _scale_delay_ms(34 if tier >= 3 else 46)
@@ -10689,37 +10760,45 @@ static func _resolve_companion_sprite_key(comp_id: String, comp_info: Dictionary
 	for kw in [
 		"insect", "swarm", "colony", "cicada", "scorpion", "bee", "wasp", "hornet",
 		"centipede", "silkworm", "worm", "spider", "beetle", "scarab", "locust",
-		"moth", "gnat", "leech", "bich_doc", "han_tam", "loi_cham", "thiet_khai",
+		"moth", "linh nga", "gnat", "leech", "bich_doc", "han_tam", "loi_cham", "thiet_khai",
 		"huyet_sat", "xich_diem", "thon_linh", "u_anh",
 	]:
 		if hay.contains(kw):
 			return "insect"
-	for kw in ["dragon", "wyrm", "serpent", "flood_dragon", "loong", "jiao", "water_dragon"]:
+	for kw in [
+		"dragon", "wyrm", "serpent", "flood_dragon", "loong", "jiao", "water_dragon",
+		"carp", "linh ngư", "linh lý", "linh giao", "giao",
+	]:
 		if hay.contains(kw):
 			return "dragon"
-	for kw in ["phoenix", "luan", "fire_bird", "vermilion", "roc", "tieu_loan", "xich_quan", "tieu_vi", "wutong"]:
+	for kw in ["phoenix", "luan", "loan", "fire_bird", "vermilion", "roc", "tieu_loan", "xich_quan", "tieu_vi", "wutong"]:
 		if hay.contains(kw):
 			return "phoenix"
-	for kw in ["tiger", "lynx", "lion", "leopard", "white_tiger", "tiem_anh", "jade_tiger"]:
+	for kw in ["tiger", "lynx", "lion", "leopard", "white_tiger", "tiem_anh", "jade_tiger", "linh hổ", "linh miêu"]:
 		if hay.contains(kw):
 			return "tiger"
-	for kw in ["wolf", "hound", "frost_wolf", "han_tich", "bat_phe"]:
+	for kw in ["wolf", "hound", "frost_wolf", "han_tich", "bat_phe", "tuyết lang", "linh lang"]:
 		if hay.contains(kw):
 			return "wolf"
 	for kw in [
 		"tortoise", "turtle", "cattle", "cow", "steed", "horse", "mare",
 		"stone_warden", "bear", "ox", "dap_van", "hong_tong", "lao_hoang",
+		"linh quy", "linh mã", "linh kỳ",
 	]:
 		if hay.contains(kw):
 			return "tortoise"
 	for kw in [
 		"crane", "eagle", "hawk", "spirit_bird", "raptor", "wind", "stormcloud",
-		"sparrow", "drongo", "magpie", "kingfisher", "bird",
+		"sparrow", "drongo", "magpie", "kingfisher", "swallow", "petrel", "jay", "bird",
 		"han_vu", "bat_phi", "thanh_dien", "thuong_muc", "que_tuoc", "mac_vu", "quy_thuoc", "ngu_cau",
+		"linh điểu", "linh tước", "yến đàn", "hạc",
 	]:
 		if hay.contains(kw):
 			return "crane"
-	for kw in ["fox", "marten", "sable", "seal_aquatic", "seal", "ngoc_dieu", "ngan_ti", "lang_nhi", "tiem_nhi"]:
+	for kw in [
+		"fox", "marten", "sable", "seal_aquatic", "seal", "ngoc_dieu", "ngan_ti", "lang_nhi", "tiem_nhi",
+		"linh điêu", "thanh điêu",
+	]:
 		if hay.contains(kw):
 			return "fox"
 	if elem in ["ice", "bang", "cold"]:
@@ -14641,6 +14720,12 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 		var smat: ShaderMaterial = beat.get("mat") as ShaderMaterial
 		if is_instance_valid(smat):
 			smat.set_shader_parameter("progress", p)
+	elif btype == "ko_static_flash":
+		var kf_nd: Control = beat.get("node") as Control
+		if is_instance_valid(kf_nd):
+			var kf_peak: float = float(beat.get("peak_alpha", 0.36))
+			var kf_a: float = kf_peak * _fade_envelope(p, 0.14, 0.58)
+			kf_nd.modulate = Color(1.0, 1.0, 1.0, kf_a)
 	elif btype == "dao_focal_emblem":
 		var emb: Control = beat.get("node") as Control
 		if is_instance_valid(emb):

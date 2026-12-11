@@ -589,7 +589,7 @@ func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
 
 
 ## Renders opt-in (`OFF` default) `suc_dia` / `an_than` Travel utility talisman toggles, live route time/hazard
-## preview (`suc_dia` applied first, then `an_than`), Teleport Array refusal, and amber `⚠` cap-truncation warnings.
+## preview (`suc_dia` applied first, then `an_than`), Teleport Array refusal, and amber `[!]` cap-truncation warnings.
 func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled: bool) -> void:
 	var box := _UI.vbox(parent, 4, "TravelTalismansBox", true)
 	var is_tp: bool = bool(tt.get("is_teleport_array", false))
@@ -1037,7 +1037,7 @@ static func _strip_risk_glyph_prefix(raw: String) -> String:
 	var changed: bool = true
 	while changed:
 		changed = false
-		for glyph in ["◇", "◆", "▲", "△", "○", "●", "✗", "✕", "⚠", "[!]"]:
+		for glyph in ["◇", "◆", "▲", "△", "○", "●", "✗", String.chr(0x2715), String.chr(0x26A0), "[!]"]:
 			if s.begins_with(glyph):
 				s = s.substr(glyph.length()).strip_edges()
 				changed = true
@@ -1076,11 +1076,12 @@ static func _delta_fallback_symbol(text: String, tone: String) -> String:
 
 static func _strip_warn_prefix(raw: String) -> String:
 	var s: String = raw.strip_edges()
-	while s.begins_with("[!]") or s.begins_with("⚠"):
+	var warn_chr: String = String.chr(0x26A0)
+	while s.begins_with("[!]") or s.begins_with(warn_chr):
 		if s.begins_with("[!]"):
 			s = s.trim_prefix("[!]").strip_edges()
-		elif s.begins_with("⚠"):
-			s = s.trim_prefix("⚠").strip_edges()
+		elif s.begins_with(warn_chr):
+			s = s.trim_prefix(warn_chr).strip_edges()
 	return s
 
 

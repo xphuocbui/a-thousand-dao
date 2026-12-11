@@ -724,7 +724,7 @@ func test_125_scale_mid_layout_h_reduces_portrait_height_above_fold() -> void:
 	add_child(w_compact)
 	w_compact.show_view(_view(), "", false)
 	var p_compact: Control = _find(w_compact, "Portrait") as Control
-	assert_eq(p_compact.custom_minimum_size.y, 114.0, "compact 720p layout keeps 114 px portrait")
+	assert_eq(p_compact.custom_minimum_size.y, 96.0, "compact 720p layout keeps 96 px portrait")
 
 
 func test_lifespan_warning_uses_themed_badge_without_raw_emoji_and_inventory_drops_sword_emoji() -> void:

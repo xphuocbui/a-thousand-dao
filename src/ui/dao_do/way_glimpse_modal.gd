@@ -33,6 +33,8 @@ func _t_dyn(raw: String) -> String:
 signal way_chosen(way_id: String)
 ## Emitted when the player opens the Game Menu while a Way Glimpse offer is waiting.
 signal menu_requested
+## Emitted when the player requests the 1x realm glimpse reroll (`session.way_reroll_glimpse()`).
+signal reroll_requested
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const COMPACT_H := 760.0
@@ -43,6 +45,8 @@ const MAX_WIDTH := 1120.0
 
 const RESUME_BG := Color("#2C1E12")
 const RESUME_BORDER := Color("#C9A25A")
+const HEADER_PLAQUE_BG := Color("#24160F")
+const EMBLEM_SOCKET_BG := Color("#22150E")
 const CONTEXT_BG := Color("#241810")
 const CARD_BG := Color("#E2D4B3")
 const CARD_HOV_BG := Color("#EAE0C5")
@@ -50,12 +54,47 @@ const CARD_SEL_BG := Color("#F3E8CB")
 const BADGE_BG := Color("#2A1A12")
 const PILL_BG := Color("#D3C096")
 const REQ_PILL_BG := Color("#2B1C12")
+const WATERMARK_BAGUA_PATH := "res://assets/ui/ornaments/watermark_bagua.png"
 const SCROLL_TRACK_BG := Color(0.165, 0.102, 0.071, 0.22)
 const SCROLL_TRACK_BORDER := Color(0.369, 0.263, 0.086, 0.35)
 const SCROLL_THUMB_BG := Color("#9E7C40")
 const SCROLL_THUMB_HI := Color("#C9A25A")
 const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
+
+static var _bagua_tex_checked: bool = false
+static var _bagua_tex: Texture2D = null
+
+const CATEGORY_SYMBOLS := {
+	"arms": "sym_atk",
+	"weapon": "sym_atk",
+	"blade": "sym_atk",
+	"sword": "sym_atk",
+	"body": "sym_hp",
+	"vitality": "sym_hp",
+	"guard": "sym_ward",
+	"ward": "sym_ward",
+	"defense": "sym_def",
+	"soul": "sym_than_thuc",
+	"mind": "sym_than_thuc",
+	"spirit": "sym_qi",
+	"qi": "sym_qi",
+	"alchemy": "sym_alchemy",
+	"pill": "sym_pill",
+	"craft": "sym_forge",
+	"refining": "sym_forge",
+	"formation": "sym_formation",
+	"array": "sym_formation",
+	"talisman": "sym_talisman",
+	"beast": "sym_beast",
+	"companion": "sym_beast",
+	"insect": "sym_insect",
+	"time": "sym_time",
+	"fate": "sym_karma",
+	"karma": "sym_karma",
+	"destiny": "sym_karma",
+	"cultivation": "tu_vi",
+}
 
 const ELEMENT_LABELS := {
 	"kim": "Metal (Kim)",
@@ -73,6 +112,7 @@ const ELEMENT_LABELS := {
 var layout_w: float = 0.0
 var layout_h: float = 0.0
 var reduced_motion: bool = false
+var colourblind: bool = false
 var busy: bool = false
 
 var _view: Dictionary = {}
@@ -84,8 +124,10 @@ var _card_order: Array[String] = []
 var _card_data: Dictionary = {}  # way_id -> card Dictionary
 
 var _root_box := VBoxContainer.new()
+var _header_icon := TextureRect.new()
 var _title_lbl := Label.new()
 var _badge_plate := PanelContainer.new()
+var _badge_icon := TextureRect.new()
 var _badge_lbl := Label.new()
 var _context_plate := PanelContainer.new()
 var _context_lbl := Label.new()
@@ -100,6 +142,7 @@ var _confirm_lbl := Label.new()
 var _confirm_yes_btn := Button.new()
 var _confirm_cancel_btn := Button.new()
 var _menu_btn := Button.new()
+var _reroll_btn := Button.new()
 var _decline_btn := Button.new()
 var _choose_btn := Button.new()
 
@@ -117,9 +160,64 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_on_viewport_resized)
 
 
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_W.stop_entrance_fade(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		NonCombatVfxFx.cleanup_vfx_in(self)
+		_W.stop_entrance_fade(self)
+
+
+## Fires the celestial cyan-gold Dao Way unlock celebration burst over this modal.
+func play_way_unlock_vfx(way_id: String = "") -> Control:
+	var col := Color(0.44, 0.86, 0.94, 1.0)
+	var cd: Dictionary = _card_data.get(way_id, {}) as Dictionary
+	var acc_s: String = str(cd.get("accent", "")).strip_edges()
+	if acc_s != "":
+		var raw_c := Color.from_string(acc_s, col)
+		col = col.lerp(raw_c, 0.35)
+	return NonCombatVfxFx.play_way_unlock_burst(self, is_reduced_motion(), col)
+
+
 ## True when Reduced Motion is active via settings or OS tri-state query (`== 1`, never truthiness).
 func is_reduced_motion() -> bool:
 	return reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
+
+
+## Updates colourblind emblem variants live and refreshes header/card icons.
+func set_colourblind(on: bool) -> void:
+	if colourblind == on:
+		return
+	colourblind = on
+	_sync_chrome_icons()
+	if visible and not _view.is_empty():
+		var sel: String = _selected_id
+		var arm: String = _armed_action
+		_rebuild()
+		if sel != "" and _cards.has(sel):
+			_selected_id = sel
+		_armed_action = arm
+		_sync_card_styles()
+		_sync_controls()
+
+
+## Number of glimpse rerolls already spent on this pending offer.
+func rerolls_used() -> int:
+	return maxi(0, int(_view.get("rerolls_used", 0)))
+
+
+## Remaining glimpse rerolls on this pending offer (`1` before rerolling, `0` after).
+func rerolls_remaining() -> int:
+	var max_r: int = maxi(1, int(_view.get("max_rerolls", 1)))
+	return maxi(0, max_r - rerolls_used())
+
+
+## Returns the Reroll Glimpse footer button (for tests & focus wiring).
+func reroll_button() -> Button:
+	return _reroll_btn
 
 
 ## Builds a pure-peek view Dictionary from `GameQuery.dao_ways(s)` output, optional read-only
@@ -158,6 +256,8 @@ static func build_view(
 		"slot_key": slot_k,
 		"is_avatar": is_av,
 		"source_event": str(pending.get("source_event", "")),
+		"rerolls_used": maxi(0, int(pending.get("rerolls_used", 0))),
+		"max_rerolls": maxi(1, int(pending.get("max_rerolls", 1))),
 		"unspent_points": int(ways_data.get("points", player_info.get("unspent_points", 0))),
 		"node_cost": maxi(1, int(ways_data.get("node_cost", 2))),
 		"player_name": str(player_info.get("name", "")),
@@ -236,6 +336,7 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 		{
 			"realm": 1,
 			"offer": offer_ids,
+			"rerolls_used": 0,
 			"source_event": "dao_glimpse_foundation",
 			"offer_cards": cards,
 		},
@@ -253,6 +354,7 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 
 ## Opens the modal with [param view_data] (deep-copied) and remembers [param opener] for focus return.
 func open_modal(view_data: Dictionary, opener: Control = null) -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_refresh_chrome_locale()
 	_view = view_data.duplicate(true)
 	_selected_id = ""
@@ -261,8 +363,29 @@ func open_modal(view_data: Dictionary, opener: Control = null) -> void:
 	busy = false
 	_error_lbl.text = ""
 	_error_lbl.visible = false
+	_sync_chrome_icons()
 	_rebuild()
 	visible = true
+	_W.play_entrance_fade(self, is_reduced_motion(), _W.ENTRANCE_FADE_DEFAULT_SEC, Vector2(0.0, 8.0))
+	fit_viewport(layout_w, layout_h)
+	_refit_deferred.call_deferred()
+	if not _card_order.is_empty():
+		var first_card: Control = _cards.get(_card_order[0]) as Control
+		if first_card != null:
+			_focus_now.bind(first_card).call_deferred()
+
+
+## Replaces the displayed offer in place (e.g. after `session.way_reroll_glimpse()`) without closing or re-fading.
+func refresh_view(view_data: Dictionary) -> void:
+	_refresh_chrome_locale()
+	_sync_chrome_icons()
+	_view = view_data.duplicate(true)
+	_selected_id = ""
+	_armed_action = ""
+	busy = false
+	_error_lbl.text = ""
+	_error_lbl.visible = false
+	_rebuild()
 	fit_viewport(layout_w, layout_h)
 	_refit_deferred.call_deferred()
 	if not _card_order.is_empty():
@@ -273,6 +396,8 @@ func open_modal(view_data: Dictionary, opener: Control = null) -> void:
 
 ## Closes the modal cleanly and restores focus to [member _opener] when still valid.
 func close_modal() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+	_W.stop_entrance_fade(self)
 	if not visible:
 		return
 	visible = false
@@ -496,25 +621,189 @@ func refresh_locale() -> void:
 # --- Layout Construction --------------------------------------------------------------------------
 
 
+static func _bagua_watermark_tex() -> Texture2D:
+	if not _bagua_tex_checked:
+		_bagua_tex_checked = true
+		if ResourceLoader.exists(WATERMARK_BAGUA_PATH):
+			_bagua_tex = load(WATERMARK_BAGUA_PATH) as Texture2D
+	return _bagua_tex
+
+
+static func _make_icon_rect(tex: Texture2D, px: float, node_name: String = "") -> TextureRect:
+	var r := TextureRect.new()
+	if node_name != "":
+		r.name = node_name
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.custom_minimum_size = Vector2(px, px)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func _add_filigree_rule(parent: Control, h: float = 10.0, ctl_name: String = "FiligreeRule") -> Control:
+	var t: Texture2D = UiSymbols.ornament_tex("divider_brass_filigree", true)
+	if t == null:
+		var fallback := ColorRect.new()
+		fallback.name = ctl_name
+		fallback.color = Color(Illustrated.BRASS, 0.55)
+		fallback.custom_minimum_size = Vector2(0.0, 1.0)
+		fallback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(fallback)
+		return fallback
+	var tr := _make_icon_rect(t, maxf(h, 6.0), ctl_name)
+	tr.custom_minimum_size = Vector2(0.0, maxf(h, 6.0))
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(tr)
+	return tr
+
+
+static func _add_card_ornaments(card: PanelContainer) -> void:
+	var bg_tex: Texture2D = _bagua_watermark_tex()
+	var c_tex: Texture2D = UiSymbols.ornament_tex("corner_flourish_brass", true)
+	if bg_tex == null and c_tex == null:
+		return
+	var deco := Control.new()
+	deco.name = "CardOrnaments"
+	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	deco.clip_contents = true
+	if bg_tex != null:
+		var wm := TextureRect.new()
+		wm.name = "CardWatermark"
+		wm.texture = bg_tex
+		wm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		wm.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		wm.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		wm.modulate = Color(0.38, 0.27, 0.14, 0.08)
+		wm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		deco.add_child(wm)
+	if c_tex != null:
+		for spec in [
+			["CornerTL", 0.0, 0.0, 0.0, 0.0, 2.0, 2.0, 18.0, 18.0, false, false],
+			["CornerTR", 1.0, 0.0, 1.0, 0.0, -18.0, 2.0, -2.0, 18.0, true, false],
+			["CornerBL", 0.0, 1.0, 0.0, 1.0, 2.0, -18.0, 18.0, -2.0, false, true],
+			["CornerBR", 1.0, 1.0, 1.0, 1.0, -18.0, -18.0, -2.0, -2.0, true, true],
+		]:
+			var cr := TextureRect.new()
+			cr.name = str(spec[0])
+			cr.texture = c_tex
+			cr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			cr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			cr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			cr.modulate = Color(1.0, 1.0, 1.0, 0.72)
+			cr.anchor_left = float(spec[1])
+			cr.anchor_top = float(spec[2])
+			cr.anchor_right = float(spec[3])
+			cr.anchor_bottom = float(spec[4])
+			cr.offset_left = float(spec[5])
+			cr.offset_top = float(spec[6])
+			cr.offset_right = float(spec[7])
+			cr.offset_bottom = float(spec[8])
+			cr.flip_h = bool(spec[9])
+			cr.flip_v = bool(spec[10])
+			cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			deco.add_child(cr)
+	card.add_child(deco)
+
+
+static func _way_emblem_symbol(cd: Dictionary) -> String:
+	var req: Variant = cd.get("req", null)
+	if req is Dictionary:
+		for grp in ["elements", "variants"]:
+			var gv: Variant = (req as Dictionary).get(grp, null)
+			if gv is Dictionary and not (gv as Dictionary).is_empty():
+				var first_k: String = str((gv as Dictionary).keys()[0]).strip_edges().to_lower()
+				if UiSymbols.path("elem_" + first_k) != "":
+					return "elem_" + first_k
+	var wid: String = str(cd.get("id", "")).strip_edges().to_lower()
+	if wid != "" and UiSymbols.path("elem_" + wid) != "":
+		return "elem_" + wid
+	var cat: String = str(cd.get("category", "")).strip_edges().to_lower()
+	if CATEGORY_SYMBOLS.has(cat):
+		return str(CATEGORY_SYMBOLS[cat])
+	return "sym_dao_mark"
+
+
+func _sync_chrome_icons() -> void:
+	var hdr_t: Texture2D = UiSymbols.tex("win_dao_do", colourblind)
+	_header_icon.texture = hdr_t
+	_header_icon.visible = hdr_t != null
+	var badge_t: Texture2D = UiSymbols.tex("sym_dao_mark", colourblind)
+	_badge_icon.texture = badge_t
+	_badge_icon.visible = badge_t != null
+	var rr_t: Texture2D = UiSymbols.tex("sym_odds", colourblind)
+	_reroll_btn.icon = rr_t
+	if rr_t != null:
+		_reroll_btn.expand_icon = false
+		_reroll_btn.add_theme_constant_override(&"icon_max_width", 16)
+		_reroll_btn.add_theme_constant_override(&"h_separation", 6)
+	var ok_t: Texture2D = UiSymbols.tex("sym_check_ok", colourblind)
+	_choose_btn.icon = ok_t
+	if ok_t != null:
+		_choose_btn.expand_icon = false
+		_choose_btn.add_theme_constant_override(&"icon_max_width", 16)
+		_choose_btn.add_theme_constant_override(&"h_separation", 6)
+
+
+func _on_reroll_pressed() -> void:
+	if busy or rerolls_remaining() <= 0:
+		return
+	_armed_action = ""
+	_error_lbl.text = ""
+	_error_lbl.visible = false
+	reroll_requested.emit()
+
+
 func _build_shell() -> void:
 	_root_box.name = "WayGlimpseRoot"
 	_root_box.add_theme_constant_override("separation", 7)
 	add_child(_root_box)
 
-	var head_row := _W.hbox(_root_box, 10, "HeaderRow")
+	var head_plaque := _W.panel(
+		_root_box,
+		Illustrated.box(HEADER_PLAQUE_BG, Illustrated.BRASS, 2, 8.0, 4),
+		"HeaderPlaque",
+		true
+	)
+	var head_row := _W.hbox(head_plaque, 10, "HeaderRow")
+	head_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_header_icon.name = "GlimpseHeaderEmblem"
+	_header_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header_icon.custom_minimum_size = Vector2(30, 30)
+	_header_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_header_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head_row.add_child(_header_icon)
+
 	_title_lbl.name = "GlimpseTitle"
 	_title_lbl.theme_type_variation = &"TitleLabel"
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	head_row.add_child(_title_lbl)
 
 	_badge_plate.name = "GlimpseBadge"
 	_W.ctl(
 		_badge_plate, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3)}
 	)
+	var badge_row := _W.hbox(_badge_plate, 6, "GlimpseBadgeRow")
+	badge_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_badge_icon.name = "GlimpseBadgeIcon"
+	_badge_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_badge_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_badge_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_badge_icon.custom_minimum_size = Vector2(16, 16)
+	_badge_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_badge_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge_row.add_child(_badge_icon)
 	_badge_lbl.name = "GlimpseBadgeLabel"
 	_W.ctl(_badge_lbl, {"fc": Illustrated.BONE, "fs": 14})
-	_badge_plate.add_child(_badge_lbl)
+	badge_row.add_child(_badge_lbl)
 	head_row.add_child(_badge_plate)
 
 	_context_plate.name = "GlimpseContext"
@@ -536,7 +825,7 @@ func _build_shell() -> void:
 	_resume_banner.add_child(_resume_lbl)
 	_root_box.add_child(_resume_banner)
 
-	_root_box.add_child(HSeparator.new())
+	_add_filigree_rule(_root_box, 10.0, "GlimpseTopFiligree")
 	_scroll.name = "GlimpseCardScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_W.ctl(_scroll, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
@@ -551,7 +840,7 @@ func _build_shell() -> void:
 	_grid.add_theme_constant_override("v_separation", 10)
 	pad.add_child(_grid)
 
-	_root_box.add_child(HSeparator.new())
+	_add_filigree_rule(_root_box, 10.0, "GlimpseBottomFiligree")
 	_status_lbl.name = "GlimpseStatus"
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.add_theme_font_size_override("font_size", 14)
@@ -583,12 +872,12 @@ func _build_shell() -> void:
 	c_row.add_child(_confirm_cancel_btn)
 	_root_box.add_child(_confirm_bar)
 
-	var foot := _W.hbox(_root_box, 10, "GlimpseFooter")
+	var foot := _W.hbox(_root_box, 8, "GlimpseFooter")
 	_menu_btn.name = "GlimpseGameMenuBtn"
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
 	_W.ctl(
 		_menu_btn,
-		{"min": Vector2(144, 36), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.way.glimpse.menu_tip")}}
+		{"min": Vector2(132, 36), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.way.glimpse.menu_tip")}}
 	)
 	_menu_btn.pressed.connect(
 		func():
@@ -601,12 +890,17 @@ func _build_shell() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
 
+	_reroll_btn.name = "GlimpseRerollBtn"
+	_reroll_btn.custom_minimum_size = Vector2(168, 36)
+	_reroll_btn.pressed.connect(_on_reroll_pressed)
+	foot.add_child(_reroll_btn)
+
 	_decline_btn.name = "GlimpseDeclineBtn"
 	_decline_btn.text = _t("ui.way.glimpse.decline_btn")
 	_W.ctl(
 		_decline_btn,
 		{
-			"min": Vector2(230, 36),
+			"min": Vector2(204, 36),
 			"tip": {"title": _t("ui.way.glimpse.decline_btn"), "summary": _t("ui.way.glimpse.decline_tip")}
 		}
 	)
@@ -615,10 +909,11 @@ func _build_shell() -> void:
 
 	_choose_btn.name = "GlimpseChooseBtn"
 	_choose_btn.theme_type_variation = &"CommitButton"
-	_choose_btn.custom_minimum_size = Vector2(210, 36)
+	_choose_btn.custom_minimum_size = Vector2(196, 36)
 	_choose_btn.disabled = true
 	_choose_btn.pressed.connect(func(): arm_choose())
 	foot.add_child(_choose_btn)
+	_sync_chrome_icons()
 
 
 func _rebuild() -> void:
@@ -705,30 +1000,59 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 	card.set_meta(&"way_name", wname)
 	card.set_meta(&"hovered", false)
 
-	var col := _W.vbox(card, 3, "CardCol", true, true)
+	_add_card_ornaments(card)
+
+	var accent_col: Color = Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5"))
+	var emblem_sym: String = _way_emblem_symbol(cd)
+	var emblem_tex: Texture2D = UiSymbols.tex(emblem_sym, colourblind)
+
+	var col := _W.vbox(card, 4, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_W.rule(col, Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5")), 4.0).mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
+	_W.rule(col, accent_col, 4.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var top_row := _W.hbox(col, 6)
+	var top_row := _W.hbox(col, 8, "CardHeaderRow")
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ign_wlbl(top_row, wname, 18, Illustrated.INK, "CardName", true, &"HeadingLabel")
-	var sel_mark := _W.lbl(top_row, "✓", 18, Illustrated.CINNABAR, false, &"", "SelectedMark")
-	_W.ctl(sel_mark, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
-
+	if emblem_tex != null:
+		var sock := _W.panel(
+			top_row,
+			Illustrated.box(EMBLEM_SOCKET_BG, accent_col.lerp(Illustrated.BRASS, 0.45), 1, 3.0, 4),
+			"CardEmblemSocket"
+		)
+		sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sock.add_child(_make_icon_rect(emblem_tex, 26.0, "CardEmblemIcon"))
+	var name_col := _W.vbox(top_row, 1, "CardNameCol", true)
+	name_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ign_wlbl(name_col, wname, 18, Illustrated.INK, "CardName", true, &"HeadingLabel")
 	if wtitle != "":
-		_ign_wlbl(col, wtitle, 15, Color("#5A3418"), "CardHieu")
+		_ign_wlbl(name_col, wtitle, 14, Color("#5A3418"), "CardHieu", true)
+	var sel_mark := _W.lbl(top_row, "✓", 18, Illustrated.CINNABAR, false, &"", "SelectedMark")
+	_W.ctl(sel_mark, {"mf": Control.MOUSE_FILTER_IGNORE, "sfv": Control.SIZE_SHRINK_CENTER, "vis": false})
+
 	if wgloss != "":
 		_ign_wlbl(col, wgloss, 14, Color(Illustrated.INK, 0.85), "CardGloss")
 
-	var req_pill := _W.panel(col, Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 2))
+	var req_pill := _W.panel(col, Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 3), "CardReqBadge")
 	req_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ign_wlbl(req_pill, req_s, 13, Color("#E8D3A4"), "CardRequirement")
+	var req_row := _W.hbox(req_pill, 6, "CardReqRow")
+	req_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var req_sym: String = emblem_sym if emblem_sym.begins_with("elem_") else "sym_check_ok"
+	var req_tex: Texture2D = UiSymbols.tex(req_sym, colourblind)
+	if req_tex != null:
+		req_row.add_child(_make_icon_rect(req_tex, 15.0, "CardReqIcon"))
+	_ign_wlbl(req_row, req_s, 13, Color("#E8D3A4"), "CardRequirement", true)
 
 	_ign_wlbl(col, wsum, 14, Illustrated.INK, "CardSummary", true)
-	_W.rule(col, Color(Illustrated.SEPIA, 0.45), 1.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_W.lbl(col, _t("ui.way.glimpse.five_facets"), 13, Color("#5A3418")).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_filigree_rule(col, 8.0, "CardFiligreeRule")
+
+	var facet_hdr_row := _W.hbox(col, 5, "CardFacetsHeaderRow")
+	facet_hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f_tex: Texture2D = UiSymbols.tex("sym_dao_mark", colourblind)
+	if f_tex != null:
+		facet_hdr_row.add_child(_make_icon_rect(f_tex, 14.0, "CardFacetsIcon"))
+	_W.lbl(facet_hdr_row, _t("ui.way.glimpse.five_facets"), 13, Color("#5A3418")).mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
 
 	var facet_parts := PackedStringArray()
 	for raw_f in Array(cd.get("facets", [])):
@@ -743,15 +1067,24 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 		var cap_preview := PackedStringArray()
 		for raw_c in capstones.slice(0, 3):
 			cap_preview.append(str(raw_c))
+		var cap_row := _W.hbox(col, 5, "CardCapstonesRow")
+		cap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var cap_tex: Texture2D = UiSymbols.tex("sym_rarity_star", colourblind)
+		if cap_tex != null:
+			var ci := _make_icon_rect(cap_tex, 14.0, "CardCapstonesIcon")
+			ci.size_flags_vertical = Control.SIZE_SHRINK_END
+			cap_row.add_child(ci)
 		var cap_lbl := _ign_wlbl(
-			col,
+			cap_row,
 			_t(
 				"ui.way.glimpse.capstones_preview",
 				{"count": capstones.size(), "names": ", ".join(cap_preview) + ("…" if capstones.size() > 3 else "")}
 			),
 			13,
 			Color("#6B3B1A"),
-			"CardCapstones"
+			"CardCapstones",
+			true
 		)
 		_W.ctl(cap_lbl, {"sfv": Control.SIZE_EXPAND_FILL, "valign": VERTICAL_ALIGNMENT_BOTTOM})
 
@@ -768,11 +1101,19 @@ func _format_requirement_met(req: Dictionary) -> String:
 	if req.is_empty():
 		return _t("ui.way.req.open")
 	var parts: PackedStringArray = []
+	var l_fmt: Loc = _loc()
 	for grp in ["elements", "variants"]:
 		var gv: Variant = req.get(grp, null)
 		if gv is Dictionary:
 			for ek in gv as Dictionary:
-				var el_lbl: String = str(ELEMENT_LABELS.get(str(ek), str(ek).capitalize()))
+				var eks: String = str(ek)
+				var el_lbl: String = ""
+				if l_fmt != null and l_fmt.fmt != null:
+					var disp: String = l_fmt.fmt.element_display(eks, "rich_header")
+					if disp != "" and disp != eks:
+						el_lbl = disp
+				if el_lbl == "":
+					el_lbl = str(ELEMENT_LABELS.get(eks, eks.capitalize()))
 				parts.append("%s ≥ %d" % [el_lbl, int((gv as Dictionary)[ek])])
 	if req.has("min_base_elements"):
 		parts.append(_t("ui.way.req.min_elements", {"count": int(req["min_base_elements"])}))
@@ -871,6 +1212,22 @@ func _sync_controls() -> void:
 	)
 
 	_menu_btn.disabled = busy
+	var r_left: int = rerolls_remaining()
+	_reroll_btn.visible = r_left > 0
+	_reroll_btn.disabled = busy or r_left <= 0
+	_reroll_btn.text = (
+		_t("ui.way.glimpse.reroll_btn", {"left": r_left}) if r_left > 0 else _t("ui.way.glimpse.reroll_used_btn")
+	)
+	(
+		TooltipLayer
+		. set_tip(
+			_reroll_btn,
+			{
+				"title": _reroll_btn.text,
+				"summary": _t("ui.way.glimpse.reroll_tip" if r_left > 0 else "ui.way.glimpse.reroll_used_tip"),
+			}
+		)
+	)
 	_decline_btn.disabled = busy
 	_choose_btn.disabled = busy or not has_sel
 	_choose_btn.text = (

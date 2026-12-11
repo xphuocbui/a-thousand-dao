@@ -35,6 +35,12 @@ const META_ARRAY_TINT := &"array_tint"
 const NAME_STORM_SKY := "NonCombatVfxStormSky"
 const NAME_LIGHTNING_FLASH := "NonCombatVfxLightningFlash"
 const NAME_SPIRIT_ARRAY := "NonCombatVfxSpiritArray"
+const NAME_AUCTION_WIN := "NonCombatVfxAuctionWin"
+const NAME_WAY_UNLOCK := "NonCombatVfxWayUnlock"
+const NAME_SECT_RANK_UP := "NonCombatVfxSectRankUp"
+const NAME_DAO_COMPANION_BOND := "NonCombatVfxDaoCompanionBond"
+const NAME_SAMSARA_BACKDROP := "NonCombatVfxSamsaraBackdrop"
+const NAME_DESTINY_PERK := "NonCombatVfxDestinyPerk"
 
 static var _shader_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
@@ -259,6 +265,24 @@ static func _fit_square_child(overlay: Control, child: Control, center_norm: Vec
 	child.offset_bottom = 0.0
 
 
+static func _fit_square_by_id(overlay_id: int, child_id: int, center_norm: Vector2, size_ratio: float) -> void:
+	var overlay_obj: Object = instance_from_id(overlay_id)
+	var child_obj: Object = instance_from_id(child_id)
+	if overlay_obj is Control and child_obj is Control:
+		_fit_square_child(overlay_obj as Control, child_obj as Control, center_norm, size_ratio)
+
+
+static func _fit_square_pairs_by_id(overlay_id: int, pairs: Array, center_norm: Vector2) -> void:
+	var overlay_obj: Object = instance_from_id(overlay_id)
+	if not (overlay_obj is Control):
+		return
+	var overlay := overlay_obj as Control
+	for pair in pairs:
+		var child_obj: Object = instance_from_id(int(pair[0]))
+		if child_obj is Control:
+			_fit_square_child(overlay, child_obj as Control, center_norm, float(pair[1]))
+
+
 static func _seed_from_tag(tag: String, accent: Color) -> float:
 	var h: int = tag.hash()
 	return fposmod(absf(float(h % 97)) + accent.r * 13.0 + accent.g * 7.0 + accent.b * 5.0, 95.0) + 1.0
@@ -426,9 +450,12 @@ static func play_radial_celebration(
 	sparks.configure(12, accent, center_norm, reduced_motion, seed_val)
 	overlay.add_child(sparks)
 
-	var fit_all := func() -> void:
-		for pair in square_targets:
-			_fit_square_child(overlay, pair[0] as Control, center_norm, float(pair[1]))
+	var pair_ids: Array = []
+	for pair in square_targets:
+		pair_ids.append([(pair[0] as Control).get_instance_id(), float(pair[1])])
+	var fit_all: Callable = NonCombatVfxFx._fit_square_pairs_by_id.bind(
+		overlay.get_instance_id(), pair_ids, center_norm
+	)
 	fit_all.call()
 	overlay.resized.connect(fit_all)
 
@@ -636,8 +663,9 @@ static func attach_spirit_array_layer(
 		motes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		layer.add_child(motes)
 
-		var fit_ring := func() -> void:
-			_fit_square_child(layer, ring, Vector2(0.76, 0.50), 0.92)
+		var fit_ring: Callable = NonCombatVfxFx._fit_square_by_id.bind(
+			layer.get_instance_id(), ring.get_instance_id(), Vector2(0.76, 0.50), 0.92
+		)
 		fit_ring.call()
 		layer.resized.connect(fit_ring)
 
@@ -679,3 +707,178 @@ static func cleanup_vfx_in(host: Node) -> void:
 			stack.append(ch)
 	for node in roots:
 		_free_vfx_node(node)
+
+
+# --- Major Life-Peak Milestone Celebrations (MP-27a / SJ-09) -----------------------------------
+
+
+## Gold-brass radial burst + cinnabar seal stamp over the auction hammer card on player lot win.
+static func play_auction_win_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.36)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.95, 0.78, 0.30, 1.0),
+		TEX_CINNABAR_SEAL,
+		reduced_motion,
+		NAME_AUCTION_WIN,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_auction_win")
+	return burst
+
+
+## Celestial cyan-gold radial bloom + lotus flipbook + rising aura column when unlocking a Dao Way.
+static func play_way_unlock_burst(
+	host: Control,
+	reduced_motion: bool = false,
+	accent: Color = Color(0.44, 0.86, 0.94, 1.0),
+	center_norm: Vector2 = Vector2(0.50, 0.44)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		accent,
+		TEX_LOTUS_BLOOM,
+		reduced_motion,
+		NAME_WAY_UNLOCK,
+		true
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_way_unlock")
+	return burst
+
+
+## Cinnabar-and-gold ceremonial seal burst over the Sect rank ladder on successful promotion.
+static func play_sect_rank_up_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.28)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.92, 0.42, 0.24, 1.0),
+		TEX_CINNABAR_SEAL,
+		reduced_motion,
+		NAME_SECT_RANK_UP,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_sect_rank_up")
+	return burst
+
+
+## Soft peach-gold lotus bloom on Dao Companion (Đạo Lữ) or Sworn Bond formation.
+static func play_dao_companion_bond_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.36)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.96, 0.72, 0.62, 1.0),
+		TEX_LOTUS_BLOOM,
+		reduced_motion,
+		NAME_DAO_COMPANION_BOND,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_dao_companion_bond")
+	return burst
+
+
+## Subtle slow-rotating indigo-gold Samsara karma spirit-array backdrop (`opacity = 0.18`, frozen under
+## [param reduced_motion]) mounted behind the epitaph scroll on [SuccessionScreen].
+static func attach_samsara_backdrop(
+	host: Control, reduced_motion: bool = false, place_behind_siblings: bool = true
+) -> Control:
+	var parent: Control = _resolve_overlay_parent(host)
+	if parent == null:
+		return null
+	var indigo := Color(0.46, 0.44, 0.86, 1.0)
+	var gold := Color(0.92, 0.76, 0.36, 1.0)
+	var existing: Node = parent.get_node_or_null(NAME_SAMSARA_BACKDROP)
+	var layer: Control
+	var ring: ColorRect
+	var motes: _SpiritMoteField
+	if existing is Control and is_instance_valid(existing):
+		layer = existing as Control
+		ring = layer.get_node_or_null("DaoArrayRing") as ColorRect
+		motes = layer.get_node_or_null("SpiritMotes") as _SpiritMoteField
+	else:
+		layer = Control.new()
+		layer.name = NAME_SAMSARA_BACKDROP
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.clip_contents = true
+		layer.custom_minimum_size = Vector2.ZERO
+		layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.set_meta(META_VFX_TAG, true)
+		layer.set_meta(META_VFX_KIND, "milestone_samsara_backdrop")
+		parent.add_child(layer)
+
+		ring = ColorRect.new()
+		ring.name = "DaoArrayRing"
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var sh: Shader = _load_shader(SHADER_DAO_ARRAY_PATH)
+		if sh != null:
+			var mat := ShaderMaterial.new()
+			mat.shader = sh
+			mat.set_shader_parameter("progress", 0.45)
+			mat.set_shader_parameter("spin_speed", 0.14)
+			mat.set_shader_parameter("counter_spin", 0.75)
+			mat.set_shader_parameter("inner_motif", 2.0)
+			mat.set_shader_parameter("outer_band_style", 0.0)
+			mat.set_shader_parameter("complexity", 0.72)
+			mat.set_shader_parameter("sub_circles", 0.60)
+			mat.set_shader_parameter("seed", 11.7)
+			ring.material = mat
+		layer.add_child(ring)
+
+		motes = _SpiritMoteField.new()
+		motes.name = "SpiritMotes"
+		motes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(motes)
+
+		var fit_ring: Callable = NonCombatVfxFx._fit_square_by_id.bind(
+			layer.get_instance_id(), ring.get_instance_id(), Vector2(0.50, 0.50), 0.96
+		)
+		fit_ring.call()
+		layer.resized.connect(fit_ring)
+
+	if place_behind_siblings and layer.get_parent() == parent and parent.get_child_count() > 1:
+		parent.move_child(layer, 0)
+	layer.visible = true
+	layer.set_meta(META_TIER_LEVEL, 1)
+	layer.set_meta(META_ARRAY_TINT, indigo)
+	layer.set_meta(META_REDUCED_MOTION, reduced_motion)
+	if ring != null and is_instance_valid(ring) and ring.material is ShaderMaterial:
+		var rmat := ring.material as ShaderMaterial
+		rmat.set_shader_parameter("opacity", 0.18)
+		rmat.set_shader_parameter("symmetry_n", 8.0)
+		rmat.set_shader_parameter("ring_count", 3.0)
+		rmat.set_shader_parameter("primary_color", indigo)
+		rmat.set_shader_parameter("accent_color", gold)
+		rmat.set_shader_parameter("core_color", Color(0.98, 0.95, 0.82, 1.0))
+		rmat.set_shader_parameter("reduced_motion", 1.0 if reduced_motion else 0.0)
+	if motes != null and is_instance_valid(motes):
+		motes.configure(gold.lerp(indigo, 0.45), 6, reduced_motion)
+	return layer
+
+
+## Brief golden spark & lotus-ring celebration burst when confirming a Destiny Perk pick.
+static func play_destiny_perk_burst(
+	host: Control, reduced_motion: bool = false, center_norm: Vector2 = Vector2(0.50, 0.50)
+) -> Control:
+	var burst: Control = play_radial_celebration(
+		host,
+		center_norm,
+		Color(0.96, 0.80, 0.32, 1.0),
+		TEX_LOTUS_BLOOM,
+		reduced_motion,
+		NAME_DESTINY_PERK,
+		false
+	)
+	if burst != null:
+		burst.set_meta(META_VFX_KIND, "milestone_destiny_perk")
+	return burst

@@ -768,6 +768,46 @@ static func classify_ward_intent(
 			}
 
 
+## Detects noteworthy Sprint 5 HUD telegraph transitions between [param prev_state] and
+## [param cur_state] (each formatted like `col.hud_telegraph_state`), returning an ordered
+## array of [CombatSfxMixer] mechanic cue keys:
+## - `"death_refusal_trigger"` when `death_refusal.state` transitions `REFUSAL_ARMED -> REFUSAL_SPENT`.
+## - `"dipper_7"` when a 7-Star Dipper slot transitions from `< 7` stars to `7/7` (`east_ready`).
+static func detect_telegraph_transitions(prev_state: Dictionary, cur_state: Dictionary) -> Array[String]:
+	var cues: Array[String] = []
+	if prev_state.is_empty() or cur_state.is_empty():
+		return cues
+
+	var prev_ref_v: Variant = prev_state.get("death_refusal", null)
+	var cur_ref_v: Variant = cur_state.get("death_refusal", null)
+	if prev_ref_v is Dictionary and cur_ref_v is Dictionary:
+		var prev_ref_st: int = int((prev_ref_v as Dictionary).get("state", REFUSAL_NONE))
+		var cur_ref_st: int = int((cur_ref_v as Dictionary).get("state", REFUSAL_NONE))
+		if prev_ref_st == REFUSAL_ARMED and cur_ref_st == REFUSAL_SPENT:
+			cues.append("death_refusal_trigger")
+
+	var prev_dip: Dictionary = _find_dipper_slot(prev_state)
+	var cur_dip: Dictionary = _find_dipper_slot(cur_state)
+	if not prev_dip.is_empty() and not cur_dip.is_empty():
+		var prev_stars: int = int(prev_dip.get("stars", 0))
+		var prev_east: bool = bool(prev_dip.get("east_ready", false))
+		var cur_stars: int = int(cur_dip.get("stars", 0))
+		var cur_east: bool = bool(cur_dip.get("east_ready", false))
+		if not prev_east and prev_stars < 7 and cur_stars >= 7 and cur_east:
+			cues.append("dipper_7")
+
+	return cues
+
+
+static func _find_dipper_slot(tele_state: Dictionary) -> Dictionary:
+	var slots_v: Variant = tele_state.get("slots", null)
+	if slots_v is Array:
+		for raw_sl in slots_v as Array:
+			if raw_sl is Dictionary and str((raw_sl as Dictionary).get("kind", "")) == "dipper":
+				return raw_sl as Dictionary
+	return {}
+
+
 static func _has_art_id(info: Dictionary, art_id: String) -> bool:
 	for raw_a in Array(info.get("arts", [])):
 		if raw_a is Dictionary and str((raw_a as Dictionary).get("id", "")) == art_id:

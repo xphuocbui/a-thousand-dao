@@ -39,6 +39,10 @@ signal new_game_requested(spec: Dictionary)
 signal alert_kind_mute_changed(kind: String, muted: bool)
 ## Player clicked `[Reset Seen Hints]` in Settings (guidance-layer.md Rule 10, AC-GL-24).
 signal hints_reset_requested
+## Player clicked `Continue Latest Save` on the Title screen.
+signal continue_latest_requested(slot: String)
+## Player clicked `Codex` on the Title screen.
+signal codex_requested
 ## The menu closed.
 signal closed
 
@@ -63,12 +67,44 @@ const MUTABLE_ALERT_KINDS := [
 	["money", "Spirit stone reserves"],
 ]
 
-const PAGES := ["menu", "new_game", "save", "load", "settings"]
+const PAGES := ["title", "menu", "new_game", "save", "load", "settings"]
 const NEW_GAME_ORIGINS := [
-	{"id": "tan_tu", "name": "Tán tu", "desc": "Nobody. Free, poor, no sect obligations."},
-	{"id": "tong_mon", "name": "Đệ tử tông môn", "desc": "Outer disciple of a sect: stipend and missions."},
-	{"id": "gia_toc", "name": "Con cháu gia tộc", "desc": "Minor clan heir: more linh thạch and a growing herb field."},
+	{
+		"id": "tan_tu",
+		"name": "Tán tu",
+		"desc": "Nobody. Free, poor, no sect obligations.",
+		"icon": "sym_travel",
+		"perks_key": "ui.menu.origin.tan_tu.perks"
+	},
+	{
+		"id": "tong_mon",
+		"name": "Đệ tử tông môn",
+		"desc": "Outer disciple of a sect: stipend and missions.",
+		"icon": "win_sect",
+		"perks_key": "ui.menu.origin.tong_mon.perks"
+	},
+	{
+		"id": "gia_toc",
+		"name": "Con cháu gia tộc",
+		"desc": "Minor clan heir: more linh thạch and a growing herb field.",
+		"icon": "win_abode",
+		"perks_key": "ui.menu.origin.gia_toc.perks"
+	},
 ]
+const CUSTOM_THIEN_PHU_IDS := ["ngo_tinh", "can_cot", "than_hon", "khi_van", "dao_tam", "mi_luc"]
+const CUSTOM_ELEMENT_IDS := ["moc", "hoa", "tho", "kim", "thuy"]
+const CUSTOM_VARIANTS := [
+	{"id": "phong", "origin": "innate", "requires": []},
+	{"id": "huyet", "origin": "innate", "requires": []},
+	{"id": "hu_khong", "origin": "innate", "requires": [], "max_elements": 2},
+	{"id": "loi", "origin": "convergence", "requires": ["hoa", "kim"]},
+	{"id": "am", "origin": "convergence", "requires": ["tho", "thuy"]},
+	{"id": "hon_don", "origin": "convergence", "requires": ["moc", "hoa", "tho", "kim", "thuy"]},
+	{"id": "quang", "origin": "transmutation", "requires": ["hoa"]},
+	{"id": "bang", "origin": "transmutation", "requires": ["thuy"]},
+]
+const CUSTOM_STAT_DEFAULT := 45
+const CUSTOM_PURITY_DEFAULT := 50
 const SCRIM_COLOR := Color(0.04, 0.02, 0.01, 0.60)
 const HEADER_PLAQUE_BG := Color("#24150E")
 const MENU_BANNER_HEIGHT := 150.0
@@ -79,6 +115,8 @@ const SEASON_SYMS := ["season_spring", "season_summer", "season_autumn", "season
 
 const SETTING_ICONS := {
 	"ui_scale": "zoom_fit",
+	"window_mode": "zoom_fit",
+	"vsync": "sym_speed",
 	"reduced_motion": "status_shield",
 	"colourblind": "sym_dao_mark",
 	"tooltip_delay": "sym_time",
@@ -93,17 +131,20 @@ const SETTING_ICONS := {
 	"outliner_open": "win_places",
 	"spirit_stone_format": "lt",
 	"new_player_hints": "status_star",
-	"audio_mute": "sym_event",
-	"audio_master": "sym_event",
-	"audio_music": "sym_event",
-	"audio_ambience": "sym_event",
-	"audio_sfx": "sym_event",
-	"audio_ui": "sym_event",
+	"quiet_season_mode": "sym_time",
+	"audio_mute": "sym_cross_no",
+	"audio_master": "ward:golden_bell",
+	"audio_music": "art:unbroken_shao_note",
+	"audio_ambience": "elem_phong",
+	"audio_sfx": "status_combat",
+	"audio_ui": "art:aloud_verse_chime",
 	"locale": "win_wiki",
 }
 
 const SETTING_GROUPS := {
 	"ui_scale": "accessibility_tooltips",
+	"window_mode": "accessibility_tooltips",
+	"vsync": "accessibility_tooltips",
 	"reduced_motion": "accessibility_tooltips",
 	"colourblind": "accessibility_tooltips",
 	"tooltip_delay": "accessibility_tooltips",
@@ -118,6 +159,7 @@ const SETTING_GROUPS := {
 	"outliner_open": "map_interface",
 	"spirit_stone_format": "map_interface",
 	"new_player_hints": "map_interface",
+	"quiet_season_mode": "map_interface",
 	"audio_mute": "audio",
 	"audio_master": "audio",
 	"audio_music": "audio",
@@ -163,6 +205,8 @@ var saves_cfg: Dictionary = {
 
 ## Optional modal dim scrim injected by the parent screen (avoids ancestor-walking heuristic).
 var menu_dim: ColorRect = null
+## Optional reduced-motion override (falls back to [member settings] `"reduced_motion"`).
+var reduced_motion: bool = false
 
 var _page: String = "menu"
 var _header_plaque := PanelContainer.new()
@@ -191,8 +235,22 @@ var _new_mode: String = KarmicRules.MODE_ONE_LIFE
 var _new_birth_mode: String = "thien_dinh"
 var _new_tribulation: bool = true
 var _new_origin: String = "tan_tu"
+var _new_gender: String = "male"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
+var _custom_thien_phu: Dictionary = {
+	"ngo_tinh": CUSTOM_STAT_DEFAULT,
+	"can_cot": CUSTOM_STAT_DEFAULT,
+	"than_hon": CUSTOM_STAT_DEFAULT,
+	"khi_van": CUSTOM_STAT_DEFAULT,
+	"dao_tam": CUSTOM_STAT_DEFAULT,
+	"mi_luc": CUSTOM_STAT_DEFAULT,
+}
+var _custom_purities: Dictionary = {"moc": CUSTOM_PURITY_DEFAULT}
+var _custom_variants: Array[String] = []
+var _title_mode: bool = false
+var _title_has_latest_save: bool = false
+var _title_latest_summary: Dictionary = {}
 var _notif_open: bool = false
 var _reset_scroll_pending: bool = false
 var _connected_viewport: Viewport = null
@@ -266,7 +324,7 @@ func _init() -> void:
 		}
 	)
 	_UI.style_chrome_btn(_close, Vector2(30, 30), false)
-	_close.pressed.connect(close_menu)
+	_close.pressed.connect(func(): back_or_close() if _title_mode else close_menu())
 	frame.add_child(_close)
 	_UI.filigree_rule(box, 6.0, "HeaderFiligree")
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -282,7 +340,7 @@ func _init() -> void:
 	_back.name = "BackButton"
 	_back.text = _t("ui.menu.back")
 	_UI.ctl(_back, {"min": Vector2(84, 34), "sfv": Control.SIZE_SHRINK_CENTER, "vis": false})
-	_back.pressed.connect(func(): show_page("menu"))
+	_back.pressed.connect(func(): show_page("title" if _title_mode else "menu"))
 	foot.add_child(_back)
 	_UI.ctl(_footer, {"min": Vector2(200, 0), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -307,10 +365,22 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_UI.stop_entrance_fade(self)
 	if _connected_viewport != null and is_instance_valid(_connected_viewport):
 		if _connected_viewport.size_changed.is_connected(_on_viewport_resized):
 			_connected_viewport.size_changed.disconnect(_on_viewport_resized)
 	_connected_viewport = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_UI.stop_entrance_fade(self)
+
+
+func _is_reduced_motion() -> bool:
+	var cfg_v: Variant = settings.value("reduced_motion") if settings != null else false
+	var cfg_rm: bool = cfg_v is bool and (cfg_v as bool)
+	return _UI.is_reduced_motion(reduced_motion or cfg_rm)
 
 
 ## Darkens the injected modal dim scrim behind this menu to ~60% warm umber opacity so the modal reads cleanly above the map.
@@ -339,7 +409,7 @@ func fit_height(layout_h: float = 0.0) -> void:
 		for ch in _banner.get_children():
 			if ch is Control:
 				(ch as Control).custom_minimum_size.y = maxf(0.0, bh - 4.0)
-	if _page == "menu" and not _settings_only:
+	if (_page == "menu" or _page == "title") and not _settings_only:
 		if _ground != null and is_instance_valid(_ground):
 			_ground.add_theme_constant_override("separation", 4 if compact else 8)
 			if _ground.get_parent() is PanelContainer:
@@ -369,11 +439,16 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var reserve: float = 175.0 if compact else 190.0
 		var max_h: float = maxf(280.0, _layout_h - reserve)
 		var content_h: float = _body.get_combined_minimum_size().y + (6.0 if compact else 12.0)
-		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 580.0))
+		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 620.0 if _page == "title" else 580.0))
 	elif _page == "settings":
-		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 170.0
-		var max_h: float = clampf(_layout_h - reserve, 220.0, 900.0)
-		var content_h: float = _body.get_combined_minimum_size().y + (12.0 if compact else 6.0)
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 324.0
+		var max_h: float = clampf(_layout_h - reserve, 220.0, 756.0)
+		var content_h: float = _body.get_combined_minimum_size().y + (12.0 if compact else 4.0)
+		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
+	elif _page == "new_game":
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
+		var max_h: float = clampf(_layout_h - reserve, 220.0, 740.0)
+		var content_h: float = _body.get_combined_minimum_size().y + 12.0
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
 	else:
 		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
@@ -382,9 +457,55 @@ func fit_height(layout_h: float = 0.0) -> void:
 		_scroll.custom_minimum_size.y = clampf(content_h, 120.0, max_h)
 
 
+## Formatted application version tag from `project.godot` (`application/config/version`, e.g. `"v0.9.0"`).
+static func app_version_tag() -> String:
+	var raw: String = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	if raw == "":
+		return ""
+	return raw if raw.begins_with("v") else ("v" + raw)
+
+
+## True while the Rosewood Title/Landing screen mode is open.
+func is_title_screen() -> bool:
+	return visible and _title_mode
+
+
+## Updates cached latest-save metadata for Title screen `Continue Latest Save` (e.g. after deleting a save).
+func set_title_latest_save(has_latest_save: bool, latest_summary: Dictionary = {}) -> void:
+	_title_has_latest_save = has_latest_save
+	_title_latest_summary = latest_summary.duplicate(true)
+	if visible and _title_mode and _page == "title":
+		_build()
+
+
+## Opens the Rosewood Title/Landing screen overlay (`MP-10`).
+func open_title_screen(has_latest_save: bool = false, latest_summary: Dictionary = {}) -> void:
+	var was_visible: bool = visible
+	_title_mode = true
+	_title_has_latest_save = has_latest_save
+	_title_latest_summary = latest_summary.duplicate(true)
+	_opener = null
+	_status.text = ""
+	_status.visible = false
+	_armed = ""
+	_pending_save_name = ""
+	_settings_only = false
+	visible = true
+	_apply_scrim()
+	if is_inside_tree() and get_viewport_rect().size.y > 0.0:
+		_layout_h = get_viewport_rect().size.y
+	show_page("title")
+	if not was_visible:
+		_UI.play_entrance_fade(self, _is_reduced_motion(), _UI.ENTRANCE_FADE_DEFAULT_SEC, Vector2(0.0, 8.0))
+	else:
+		_UI.stop_entrance_fade(self)
+
+
 ## Opens the menu at [param page]; [param opener] gets focus back on close. [param settings_only]: the fight and
 ## tribulation variant (only the Settings page; no save, load or quit; Esc closes).
 func open_menu(page: String = "menu", opener: Control = null, settings_only: bool = false) -> void:
+	var was_visible: bool = visible
+	_title_mode = false
 	_opener = opener
 	_status.text = ""
 	_status.visible = false
@@ -396,6 +517,10 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 	if is_inside_tree() and get_viewport_rect().size.y > 0.0:
 		_layout_h = get_viewport_rect().size.y
 	show_page("settings" if settings_only else page)
+	if not was_visible:
+		_UI.play_entrance_fade(self, _is_reduced_motion(), _UI.ENTRANCE_FADE_DEFAULT_SEC, Vector2(0.0, 8.0))
+	else:
+		_UI.stop_entrance_fade(self)
 
 
 ## Shows [param page] ("menu", "save", "load", "settings").
@@ -425,6 +550,9 @@ func back_or_close() -> void:
 		_armed = ""
 		_pending_save_name = ""
 		_build()
+	elif _title_mode:
+		if _page != "title":
+			show_page("title")
 	elif _page != "menu" and not _settings_only:
 		show_page("menu")
 	else:
@@ -446,6 +574,8 @@ func refresh_locale() -> void:
 func close_menu() -> void:
 	if not visible or _busy:
 		return
+	_UI.stop_entrance_fade(self)
+	_title_mode = false
 	visible = false
 	if _opener != null and is_instance_valid(_opener) and _opener.is_inside_tree():
 		_opener.grab_focus()
@@ -495,6 +625,85 @@ func set_tribulation_enabled(on: bool) -> void:
 		_build()
 
 
+## Currently selected gender on the New Game page (`"male"` or `"female"`).
+func selected_gender() -> String:
+	return _new_gender
+
+
+## Sets the gender on the New Game page (`"male"` or `"female"`) and refreshes if open.
+func set_gender(g: String) -> void:
+	_new_gender = "female" if g == "female" else "male"
+	if visible and _page == "new_game":
+		_build()
+
+
+## Sets a custom `Tự Định` innate talent (`1..100`) and refreshes if on New Game.
+func set_custom_stat(stat_id: String, val: int) -> void:
+	if not CUSTOM_THIEN_PHU_IDS.has(stat_id):
+		return
+	_custom_thien_phu[stat_id] = clampi(val, 1, 100)
+	if visible and _page == "new_game" and _new_birth_mode == "tu_dinh":
+		_build()
+
+
+## Toggles or updates a custom `Tự Định` base element purity (`10..100`, keeping at least 1 element).
+func set_custom_element(elem_id: String, enabled: bool, purity: int = -1) -> void:
+	if not CUSTOM_ELEMENT_IDS.has(elem_id):
+		return
+	if enabled:
+		var p: int = clampi(
+			purity if purity >= 10 else int(_custom_purities.get(elem_id, CUSTOM_PURITY_DEFAULT)), 10, 100
+		)
+		_custom_purities[elem_id] = p
+	else:
+		if _custom_purities.size() <= 1 and _custom_purities.has(elem_id):
+			return
+		_custom_purities.erase(elem_id)
+	_prune_invalid_custom_variants()
+	if visible and _page == "new_game" and _new_birth_mode == "tu_dinh":
+		_build()
+
+
+## Toggles a custom `Tự Định` variant root if currently eligible under selected base elements.
+func set_custom_variant(var_id: String, enabled: bool) -> void:
+	if enabled:
+		if not _custom_variant_qualifies(var_id):
+			return
+		if not _custom_variants.has(var_id):
+			_custom_variants.append(var_id)
+	else:
+		_custom_variants.erase(var_id)
+	if visible and _page == "new_game" and _new_birth_mode == "tu_dinh":
+		_build()
+
+
+func _custom_variant_def(var_id: String) -> Dictionary:
+	for vd in CUSTOM_VARIANTS:
+		if str(vd.get("id", "")) == var_id:
+			return vd
+	return {}
+
+
+func _custom_variant_qualifies(var_id: String) -> bool:
+	var vd: Dictionary = _custom_variant_def(var_id)
+	if vd.is_empty():
+		return false
+	if vd.has("max_elements") and _custom_purities.size() > int(vd.get("max_elements", 2)):
+		return false
+	for req_e in Array(vd.get("requires", [])):
+		if not _custom_purities.has(str(req_e)):
+			return false
+	return true
+
+
+func _prune_invalid_custom_variants() -> void:
+	var kept: Array[String] = []
+	for vid in _custom_variants:
+		if _custom_variant_qualifies(vid):
+			kept.append(vid)
+	_custom_variants = kept
+
+
 ## Formats the playthrough mode and lifecycle badge for a save row (empty string when absent on legacy rows).
 static func mode_badge(s: Dictionary, loc_override: Loc = null) -> String:
 	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
@@ -521,10 +730,11 @@ func _build() -> void:
 	_UI.clear(_body)
 	_banner = null
 	_ground = null
+	var root_page: String = "title" if _title_mode else "menu"
 	# the illustrated windows (user 2026-11-24): a painted banner over the main page, each page on parchment
 	var g: VBoxContainer = Illustrated.ground(_body)
 	_ground = g
-	if _page == "menu" and not _settings_only:
+	if (_page == "menu" or _page == "title") and not _settings_only:
 		var art: Texture2D = Illustrated.tex(str(menu_cfg.get("banner", "")))
 		var bh: float = MENU_BANNER_HEIGHT_COMPACT if _layout_h <= COMPACT_HEIGHT else MENU_BANNER_HEIGHT
 		var hero: PanelContainer = Illustrated.framed(art, Vector2(0, bh), "")
@@ -533,13 +743,30 @@ func _build() -> void:
 		g.add_child(hero)
 	_box = Illustrated.inset(g, "")
 	_name_field = null
-	_footer.text = footer_text
-	_back.visible = (_page != "menu") and (not _settings_only)
+	var ver_tag: String = app_version_tag()
+	if _title_mode:
+		var title_name: String = _t("ui.menu.title.heading")
+		_footer.text = ("%s · %s" % [title_name, ver_tag]) if ver_tag != "" else title_name
+	elif ver_tag != "":
+		_footer.text = ("%s · %s" % [footer_text, ver_tag]) if footer_text != "" else ver_tag
+	else:
+		_footer.text = footer_text
+	_back.visible = (_page != root_page) and (not _settings_only)
 	_back.disabled = _busy
+	_close.visible = not _title_mode
+	_copy.visible = not _title_mode
+	var use_two_col_settings: bool = _page == "settings" and settings != null and settings.keys().size() > 10
+	_scroll.custom_minimum_size.x = (
+		900.0 if use_two_col_settings else (550.0 if (_page == "settings" or _page == "new_game") else 480.0)
+	)
 	_scroll.scroll_vertical = 0
 	_reset_scroll_pending = true
 	var hdr_sym: String = "win_character"
 	match _page:
+		"title":
+			_title.text = _t("ui.menu.title.heading")
+			hdr_sym = "win_dao_do"
+			_build_title()
 		"menu":
 			_title.text = _t("ui.map.game_menu")
 			hdr_sym = "win_character"
@@ -636,6 +863,107 @@ func _button(text: String, parent: Control, on: Callable, hint: String = "") -> 
 	return b
 
 
+func _build_title() -> void:
+	var sub := _UI.lbl(_box, _t("ui.menu.title.subtitle"), 13, Illustrated.GILT, false, &"RowLabel", "TitleSubtitle")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _title_has_latest_save:
+		var latest_slot: String = str(_title_latest_summary.get("slot", ""))
+		var latest_name: String = str(_title_latest_summary.get("name", latest_slot)).strip_edges()
+		var latest_date: String = format_save_row_date(_title_latest_summary)
+		var latest_realm: String = format_save_row_realm(_title_latest_summary)
+		var meta_parts: PackedStringArray = PackedStringArray()
+		if latest_name != "":
+			meta_parts.append(latest_name)
+		if latest_realm != "":
+			meta_parts.append(latest_realm)
+		if latest_date != "":
+			meta_parts.append(latest_date)
+		var latest_desc: String = " · ".join(meta_parts)
+		var cont_btn := _button(
+			_t("ui.menu.title.continue_latest"),
+			_box,
+			func(): continue_latest_requested.emit(latest_slot),
+			latest_date
+		)
+		cont_btn.name = "TitleContinue"
+		cont_btn.theme_type_variation = &"CommitButton"
+		_set_btn_icon(cont_btn, "sym_check_ok", 16, 6)
+		TooltipLayer.set_tip(
+			cont_btn,
+			{
+				"title": _t("ui.menu.title.continue_latest"),
+				"summary": _t("ui.menu.title.continue_latest_tip", {"p0": latest_desc})
+			}
+		)
+	var new_btn := _button(_t("ui.menu.title.new_life"), _box, show_page.bind("new_game"))
+	new_btn.name = "TitleNewLife"
+	if not _title_has_latest_save:
+		new_btn.theme_type_variation = &"CommitButton"
+	_set_btn_icon(new_btn, "sym_breakthrough", 16, 6)
+	TooltipLayer.set_tip(
+		new_btn,
+		{
+			"title": _t("ui.menu.title.new_life"),
+			"summary": _t("ui.menu.start_a_fresh_playthrough_in_one_life_nhat_s")
+		}
+	)
+	var load_btn := _button(_t("ui.menu.load_game"), _box, show_page.bind("load"))
+	load_btn.name = "TitleLoad"
+	_set_btn_icon(load_btn, "sym_scroll", 16, 6)
+	load_btn.disabled = _busy or saves.is_empty()
+	if saves.is_empty():
+		TooltipLayer.set_tip(load_btn, _t("ui.menu.title.no_saves_tip"))
+	var codex_btn := _button(_t("ui.menu.title.codex"), _box, func(): codex_requested.emit())
+	codex_btn.name = "TitleCodex"
+	_set_btn_icon(codex_btn, "win_codex", 16, 6)
+	TooltipLayer.set_tip(
+		codex_btn, {"title": _t("ui.menu.title.codex"), "summary": _t("ui.menu.title.codex_tip")}
+	)
+	# Inline Language row on Title screen (1-click locale switch)
+	var lang_row := _UI.hbox(_box, 8, "TitleLanguageRow")
+	var lang_tex: Texture2D = UiSymbols.tex("win_wiki")
+	if lang_tex != null:
+		var lang_ic: TextureRect = _UI.tex_rect(
+			lang_row, lang_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "TitleLanguageIcon"
+		)
+		lang_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lang_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lang_lbl := _UI.lbl(lang_row, _t("ui.menu.title.language"), 0, null, false, &"RowLabel", "TitleLanguageLabel", true)
+	lang_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lang_opt := OptionButton.new()
+	lang_opt.name = "TitleLanguageOption"
+	lang_opt.get_popup().max_size = Vector2i(360, 320)
+	var loc_inst: Loc = _loc()
+	var lang_opts: Array = Array(loc_inst.enabled_locales(false)) if loc_inst != null else ["en", "vi"]
+	var cur_loc: String = loc_inst.active_locale() if loc_inst != null else "en"
+	var sel_i: int = 0
+	for i in lang_opts.size():
+		var code: String = str(lang_opts[i])
+		lang_opt.add_item(_locale_native_label(code), i)
+		if code == cur_loc:
+			sel_i = i
+	if lang_opt.item_count > 0:
+		lang_opt.select(sel_i)
+	_UI.ctl(lang_opt, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.title.language")})
+	lang_opt.disabled = _busy
+	lang_opt.item_selected.connect(
+		func(i: int):
+			var chosen_code: String = str(lang_opts[i])
+			if settings != null:
+				settings.set_value("locale", chosen_code)
+			elif _loc() != null:
+				_loc().set_locale(chosen_code)
+				refresh_locale()
+	)
+	lang_row.add_child(lang_opt)
+	var set_btn := _button(_t("ui.menu.settings"), _box, show_page.bind("settings"))
+	set_btn.name = "TitleSettings"
+	_set_btn_icon(set_btn, "status_star", 16, 6)
+	var quit_btn := _button(_t("ui.menu.quit_to_desktop_2"), _box, func(): quit_requested.emit(false))
+	quit_btn.name = "TitleQuit"
+	_set_btn_icon(quit_btn, "sym_cross_no", 16, 6)
+
+
 func _build_menu() -> void:
 	if read_only_ended:
 		var note := _line(_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo"))
@@ -688,14 +1016,14 @@ func _build_new_game() -> void:
 	_UI.lbl(_box, _t("ui.menu.playthrough_mode_fixed_for_the_entire_playth"), 0, null, false, &"RowLabel")
 	var modes := [
 		{
-			"id": KarmicRules.MODE_ONE_LIFE,
-			"label": _t("ui.codex.one_life_nhat_sinh"),
-			"desc": _t("ui.menu.first_death_ends_the_playthrough_eligible_fo")
+			"id": KarmicRules.MODE_CONTINUE,
+			"label": _t("ui.menu.continue_luan_hoi_ke_thua") + " · " + _t("ui.menu.recommended_badge"),
+			"desc": _t("ui.menu.on_death_continue_in_the_same_world_as_an_he")
 		},
 		{
-			"id": KarmicRules.MODE_CONTINUE,
-			"label": _t("ui.menu.continue_luan_hoi_ke_thua"),
-			"desc": _t("ui.menu.on_death_continue_in_the_same_world_as_an_he")
+			"id": KarmicRules.MODE_ONE_LIFE,
+			"label": _t("ui.codex.one_life_nhat_sinh") + " · " + _t("ui.menu.ironman_badge"),
+			"desc": _t("ui.menu.first_death_ends_the_playthrough_eligible_fo")
 		},
 	]
 	for md in modes:
@@ -748,8 +1076,8 @@ func _build_new_game() -> void:
 		[
 			true,
 			"on",
-			_t("ui.menu.on_3_wave_hoa_than_gauntlet"),
-			_t("ui.menu.default_crossing_from_nguyen_anh_to_hoa_than")
+			_t("ui.menu.tribulation_on_2step"),
+			_t("ui.menu.tribulation_on_2step_desc")
 		],
 		[
 			false,
@@ -782,16 +1110,44 @@ func _build_new_game() -> void:
 	for o in NEW_GAME_ORIGINS:
 		var oid: String = str(o.id)
 		var osel: bool = _new_origin == oid
-		var ob := _button(
-			"%s%s — %s" % ["✓ " if osel else "", str(o.name), _t_dyn(str(o.desc))],
+		var ocard := _UI.panel(
 			_box,
+			Illustrated.box(
+				Illustrated.PAPER if osel else Illustrated.PAPER_TILE,
+				Illustrated.CINNABAR if osel else Illustrated.BRASS_DIM,
+				2 if osel else 1,
+				5.0,
+				3
+			),
+			"NewOriginCard_" + oid,
+			true
+		)
+		var orow := _UI.hbox(ocard, 8, "", true)
+		orow.add_child(_make_origin_medallion(str(o.get("icon", "sym_karma")), osel))
+		var ocol := _UI.vbox(orow, 2, "", true)
+		var ob := _UI.btn(
+			ocol,
+			"%s%s — %s" % ["✓ " if osel else "", str(o.name), _t_dyn(str(o.desc))],
 			func():
 				_new_origin = oid
-				_build()
+				_build(),
+			"NewOrigin_" + oid,
+			&"CommitButton" if osel else &"",
+			Vector2(0, 32),
+			{"title": str(o.name), "summary": _t_dyn(str(o.desc))},
+			_busy
 		)
-		ob.name = "NewOrigin_" + oid
-		ob.theme_type_variation = &"CommitButton" if osel else &""
-		TooltipLayer.set_tip(ob, {"title": str(o.name), "summary": _t_dyn(str(o.desc))})
+		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pkey: String = str(o.get("perks_key", ""))
+		if pkey != "":
+			var pr: RichTextLabel = _UI.rtxt(
+				ocol, UiSymbols.auto_decorate_line(_t(pkey), 12, true), 12, Color(Illustrated.INK, 0.85), true, "", true
+			)
+			pr.theme_type_variation = &"PaperRichText"
+	if _new_birth_mode == "tu_dinh":
+		_build_custom_birth_panel(_box)
 	var meta_row := _UI.hbox(_box, 6)
 	var nm := LineEdit.new()
 	nm.name = "NewName"
@@ -801,11 +1157,25 @@ func _build_new_game() -> void:
 	nm.editable = not _busy
 	nm.text_changed.connect(func(t: String): _new_name = t)
 	meta_row.add_child(nm)
+	for g_pair in [["male", _t("ui.succession.male")], ["female", _t("ui.succession.female")]]:
+		var gid: String = str(g_pair[0])
+		var gsel: bool = _new_gender == gid
+		var gb := _UI.btn(
+			meta_row,
+			("%s%s" % ["✓ " if gsel else "", str(g_pair[1])]),
+			func(): set_gender(gid),
+			"NewGender_" + gid,
+			&"CommitButton" if gsel else &"TextButton",
+			Vector2(66, 32),
+			{"title": _t("ui.menu.gender_label"), "summary": str(g_pair[1])},
+			_busy
+		)
+		gb.accessibility_name = _t("ui.succession.gender", {"p0": str(g_pair[1])})
 	var sd := LineEdit.new()
 	sd.name = "NewSeed"
 	sd.text = _new_seed
 	sd.placeholder_text = _t("ui.menu.world_seed_optional")
-	_UI.ctl(sd, {"min": Vector2(150, 0), "a11y": _t("ui.menu.world_seed")})
+	_UI.ctl(sd, {"min": Vector2(130, 0), "a11y": _t("ui.menu.world_seed")})
 	sd.editable = not _busy
 	sd.text_changed.connect(func(t: String): _new_seed = t)
 	meta_row.add_child(sd)
@@ -824,7 +1194,159 @@ func _build_new_game() -> void:
 			)
 		}
 	)
-	_button(_t("ui.menu.back"), act_row, show_page.bind("menu")).name = "BackNewGame"
+	_button(_t("ui.menu.back"), act_row, show_page.bind("title" if _title_mode else "menu")).name = "BackNewGame"
+
+
+func _make_origin_medallion(sym_id: String, active: bool) -> PanelContainer:
+	var bg: Color = Color("#341B12") if active else Color("#24150E")
+	var edge: Color = Color("#E6C068") if active else Illustrated.BRASS
+	var p := _UI.panel(
+		null,
+		_UI.sb(bg, edge, 2, 18, 4.0, 4.0, 2 if active else 1, Color(0.08, 0.04, 0.02, 0.35)),
+		"OriginEmblem"
+	)
+	p.custom_minimum_size = Vector2(36, 36)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t: Texture2D = UiSymbols.tex(sym_id)
+	if t == null:
+		t = UiSymbols.tex("sym_karma")
+	if t != null:
+		var ic: TextureRect = _UI.tex_rect(p, t, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _build_custom_birth_panel(parent: Control) -> void:
+	var wrap := _UI.panel(
+		parent,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 3),
+		"CustomBirthPanel",
+		true
+	)
+	var col := _UI.vbox(wrap, 6, "CustomBirthCol", true)
+	_UI.lbl(col, _t("ui.menu.custom.header"), 14, Illustrated.GILT, false, &"HeadingLabel", "CustomBirthTitle")
+	_UI.lbl(col, _t("ui.menu.custom.thien_phu"), 12, null, false, &"RowLabel")
+	var stat_grid := _UI.vbox(col, 3, "CustomStatsBox")
+	for sid in CUSTOM_THIEN_PHU_IDS:
+		var cur_v: int = clampi(int(_custom_thien_phu.get(sid, CUSTOM_STAT_DEFAULT)), 1, 100)
+		var sr := _UI.hbox(stat_grid, 4, "CustomStatRow_" + sid)
+		var stex: Texture2D = UiSymbols.tex("tp_" + sid)
+		if stex != null:
+			var sic: TextureRect = _UI.tex_rect(sr, stex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var slbl := _UI.lbl(sr, _t("ui.menu.custom.stat." + sid), 13, null, false, &"", "", true)
+		slbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for step_pair in [[-5, "−5", "M5"], [-1, "−", "M1"]]:
+			var delta_m: int = int(step_pair[0])
+			var bm := _UI.btn(
+				sr,
+				str(step_pair[1]),
+				func(): set_custom_stat(sid, cur_v + delta_m),
+				"CustomStat_%s_%s" % [sid, str(step_pair[2])],
+				&"",
+				Vector2(30, 24),
+				null,
+				_busy or cur_v <= 1,
+				12
+			)
+			bm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var val_l := _UI.lbl(sr, str(cur_v), 13, Illustrated.INK, false, &"HeadingLabel", "CustomStatVal_" + sid)
+		_UI.ctl(val_l, {"min": Vector2(30, 0), "halign": HORIZONTAL_ALIGNMENT_CENTER, "sfv": Control.SIZE_SHRINK_CENTER})
+		for step_pair in [[1, "+", "P1"], [5, "+5", "P5"]]:
+			var delta_p: int = int(step_pair[0])
+			var bp := _UI.btn(
+				sr,
+				str(step_pair[1]),
+				func(): set_custom_stat(sid, cur_v + delta_p),
+				"CustomStat_%s_%s" % [sid, str(step_pair[2])],
+				&"",
+				Vector2(30, 24),
+				null,
+				_busy or cur_v >= 100,
+				12
+			)
+			bp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.lbl(col, _t("ui.menu.custom.linh_can"), 12, null, false, &"RowLabel")
+	var elem_box := _UI.vbox(col, 3, "CustomElementsBox")
+	for eid in CUSTOM_ELEMENT_IDS:
+		var has_e: bool = _custom_purities.has(eid)
+		var pur: int = clampi(int(_custom_purities.get(eid, CUSTOM_PURITY_DEFAULT)), 10, 100)
+		var er := _UI.hbox(elem_box, 4, "CustomElemRow_" + eid)
+		var is_last_elem: bool = has_e and _custom_purities.size() <= 1
+		var ebtn := _UI.btn(
+			er,
+			("%s%s" % ["✓ " if has_e else "", _t("ui.menu.custom.elem." + eid)]),
+			func(): set_custom_element(eid, not has_e),
+			"CustomElemToggle_" + eid,
+			&"CommitButton" if has_e else &"",
+			Vector2(130, 26),
+			_t("ui.menu.custom.min_one_elem_tip") if is_last_elem else null,
+			_busy or is_last_elem,
+			12
+		)
+		_set_btn_icon(ebtn, "elem_" + eid, 15, 4)
+		ebtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ebtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if has_e:
+			for step_pair in [[-10, "−10", "M10"], [-1, "−", "M1"]]:
+				var dp: int = int(step_pair[0])
+				_UI.btn(
+					er,
+					str(step_pair[1]),
+					func(): set_custom_element(eid, true, pur + dp),
+					"CustomElem_%s_%s" % [eid, str(step_pair[2])],
+					&"",
+					Vector2(32, 24),
+					null,
+					_busy or pur <= 10,
+					12
+				)
+			var pl := _UI.lbl(er, str(pur), 13, Illustrated.INK, false, &"HeadingLabel", "CustomElemVal_" + eid)
+			_UI.ctl(pl, {"min": Vector2(30, 0), "halign": HORIZONTAL_ALIGNMENT_CENTER, "sfv": Control.SIZE_SHRINK_CENTER})
+			for step_pair in [[1, "+", "P1"], [10, "+10", "P10"]]:
+				var up: int = int(step_pair[0])
+				_UI.btn(
+					er,
+					str(step_pair[1]),
+					func(): set_custom_element(eid, true, pur + up),
+					"CustomElem_%s_%s" % [eid, str(step_pair[2])],
+					&"",
+					Vector2(32, 24),
+					null,
+					_busy or pur >= 100,
+					12
+				)
+	_UI.lbl(col, _t("ui.menu.custom.variants"), 12, null, false, &"RowLabel")
+	var vflow := _UI.hflow(col, 5, 4, "CustomVariantsFlow")
+	for vd in CUSTOM_VARIANTS:
+		var vid: String = str(vd.id)
+		var qual: bool = _custom_variant_qualifies(vid)
+		var picked: bool = qual and _custom_variants.has(vid)
+		var vtip_summary: String = _t("ui.menu.custom.variant_innate_tip")
+		if vd.has("max_elements"):
+			vtip_summary = _t("ui.menu.custom.variant_req_tip", {"p0": _t("ui.menu.custom.variant_void_req")})
+		elif not Array(vd.get("requires", [])).is_empty():
+			var req_names: PackedStringArray = PackedStringArray()
+			for reid in Array(vd.get("requires", [])):
+				req_names.append(_t("ui.menu.custom.elem." + str(reid)))
+			vtip_summary = _t("ui.menu.custom.variant_req_tip", {"p0": " + ".join(req_names)})
+		var vb := _UI.btn(
+			vflow,
+			("%s%s" % ["✓ " if picked else "", _t("ui.menu.custom.var." + vid)]),
+			func(): set_custom_variant(vid, not picked),
+			"CustomVariant_" + vid,
+			&"CommitButton" if picked else &"",
+			Vector2(0, 26),
+			{"title": _t("ui.menu.custom.var." + vid), "summary": vtip_summary},
+			_busy or not qual,
+			12
+		)
+		_set_btn_icon(vb, "elem_" + vid, 15, 4)
 
 
 func _emit_new_game() -> void:
@@ -838,9 +1360,24 @@ func _emit_new_game() -> void:
 		"tribulation_enabled": _new_tribulation,
 		"mode": "custom" if _new_birth_mode == "tu_dinh" else "roll",
 		"origin": _new_origin,
+		"gender": _new_gender,
 		"name": clean_name if clean_name != "" else "Lâm Phong",
 		"defer_perk_pick": true,
 	}
+	if _new_birth_mode == "tu_dinh":
+		_prune_invalid_custom_variants()
+		var tp_out: Dictionary = {}
+		for sid in CUSTOM_THIEN_PHU_IDS:
+			tp_out[sid] = clampi(int(_custom_thien_phu.get(sid, CUSTOM_STAT_DEFAULT)), 1, 100)
+		var pur_out: Dictionary = {}
+		for eid in CUSTOM_ELEMENT_IDS:
+			if _custom_purities.has(eid):
+				pur_out[eid] = clampi(int(_custom_purities[eid]), 10, 100)
+		if pur_out.is_empty():
+			pur_out["moc"] = CUSTOM_PURITY_DEFAULT
+		spec["thien_phu"] = tp_out
+		spec["purities"] = pur_out
+		spec["variants"] = _custom_variants.duplicate()
 	if seed_txt.is_valid_int():
 		spec["seed"] = int(seed_txt)
 	new_game_requested.emit(spec)
@@ -1202,16 +1739,17 @@ func _row_a11y_name(label_text: String, s: Dictionary) -> String:
 	return ("%s, %s" % [base, badge]) if badge != "" else base
 
 
-func _add_settings_section_header(group_id: String, add_top_gap: bool) -> void:
+func _add_settings_section_header(group_id: String, add_top_gap: bool, parent: Control = null) -> void:
 	var title_raw: String = str(SETTING_GROUP_HEADERS.get(group_id, ""))
 	if title_raw == "":
 		return
+	var target: Control = parent if parent != null else _box
 	var wrap := MarginContainer.new()
 	wrap.name = "SettingsSection_" + group_id
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_theme_constant_override(&"margin_top", 4 if add_top_gap else 0)
-	wrap.add_theme_constant_override(&"margin_bottom", 1)
-	_box.add_child(wrap)
+	wrap.add_theme_constant_override(&"margin_bottom", 0)
+	target.add_child(wrap)
 	var hdr := _UI.hbox(wrap, 6, "SettingsHeader_" + group_id, true)
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title_lbl := _UI.lbl(
@@ -1222,23 +1760,165 @@ func _add_settings_section_header(group_id: String, add_top_gap: bool) -> void:
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
+func _add_setting_row(
+	parent: Control, key: String, labels: Dictionary, words: Dictionary, two_col: bool
+) -> void:
+	var d: Dictionary = settings.def(key)
+	var v: Variant = settings.value(key)
+	if key == "ui_scale":
+		v = _effective_ui_scale_pct(int(float(v)))
+	elif key == "locale" and not settings.is_stored("locale") and loc != null:
+		v = loc.active_locale()
+	var r := _UI.hbox(parent, 6 if two_col else 8, "Setting_" + key)
+	var cat_sym: String = str(SETTING_ICONS.get(key, ""))
+	if cat_sym != "":
+		var cat_tex: Texture2D = UiSymbols.tex(cat_sym)
+		if cat_tex != null:
+			var cat_ic: TextureRect = _UI.tex_rect(
+				r, cat_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SettingIcon_" + key
+			)
+			cat_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			cat_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := _UI.wlbl(r, str(labels.get(key, key)), 13, null, &"", "", true)
+	var lbl_min_x: float = (96.0 if key == "new_player_hints" else 130.0) if two_col else (120.0 if key == "new_player_hints" else 220.0)
+	_UI.ctl(l, {"min": Vector2(lbl_min_x, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+	if v is bool:
+		var t := CheckButton.new()
+		t.add_theme_font_size_override(&"font_size", 13)
+		t.custom_minimum_size = Vector2(0, 22)
+		t.button_pressed = bool(v)
+		t.text = _t("ui.fight.on_4") if bool(v) else _t("ui.menu.off")
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.accessibility_name = "%s, %s" % [l.text, t.text]
+		t.toggled.connect(_on_toggle.bind(key, t, l.text))
+		if key == "audio_mute":
+			TooltipLayer.set_tip(
+				t, {"id": "setting_audio_mute", "title": l.text, "summary": "%s: %s" % [l.text, t.text]}
+			)
+		elif key == "letter_hotkeys":
+			TooltipLayer.set_tip(
+				t, {"id": "setting_letter_hotkeys", "title": l.text, "summary": _t("ui.menu.letter_hotkeys_tip")}
+			)
+		if key == "new_player_hints":
+			r.add_theme_constant_override(&"separation", 4 if two_col else 6)
+			TooltipLayer.set_tip(
+				t,
+				{
+					"id": "setting_new_player_hints",
+					"title": _t("ui.menu.new_player_hints_2"),
+					"summary": _t("ui.menu.shows_one_line_contextual_hints_on_first_use")
+				}
+			)
+			var reset_b := _UI.btn(
+				r,
+				_t("ui.menu.reset_seen_hints"),
+				Callable(),
+				"ResetSeenHintsBtn",
+				&"",
+				Vector2.ZERO,
+				{
+					"id": "setting_reset_seen_hints",
+					"title": _t("ui.menu.reset_seen_hints"),
+					"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all")
+				},
+				false,
+				13
+			)
+			_UI.ctl(reset_b, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.reset_seen_hints")})
+			reset_b.pressed.connect(
+				func():
+					settings.reset_seen_hints()
+					hints_reset_requested.emit()
+					show_status(_t("ui.menu.seen_onboarding_hints_reset"))
+			)
+		r.add_child(t)
+	elif d.has("options") or key == "locale":
+		var o := OptionButton.new()
+		o.name = "Option_" + key
+		o.add_theme_font_size_override(&"font_size", 13)
+		o.custom_minimum_size = Vector2(0, 22)
+		o.get_popup().max_size = Vector2i(360, 320)
+		var loc_inst: Loc = _loc()
+		var opts: Array = (
+			Array(d.options)
+			if d.has("options")
+			else (Array(loc_inst.enabled_locales(false)) if loc_inst != null else ["en", "vi"])
+		)
+		var matched_idx: int = -1
+		var best_idx: int = -1
+		var best_diff: float = INF
+		for i in opts.size():
+			var shown: String = ""
+			if key == "locale":
+				shown = _locale_native_label(str(opts[i]))
+			elif opts[i] is float or opts[i] is int:
+				# ui_game_menu_test.gd:427 asserts "125 %" on Option_ui_scale; keep non-ui_scale options tight ("%").
+				shown = str(int(opts[i])) + (" %" if key == "ui_scale" else "%")
+			else:
+				shown = str(words.get(str(opts[i]), opts[i]))
+			o.add_item(shown, i)
+			if (opts[i] is float or opts[i] is int) and (v is float or v is int):
+				var diff: float = absf(float(opts[i]) - float(v))
+				if is_equal_approx(float(opts[i]), float(v)):
+					matched_idx = i
+				elif diff < best_diff:
+					best_diff = diff
+					best_idx = i
+			elif str(opts[i]) == str(v):
+				matched_idx = i
+		if matched_idx >= 0:
+			o.select(matched_idx)
+		elif best_idx >= 0:
+			o.select(best_idx)
+		_UI.ctl(o, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": l.text})
+		o.item_selected.connect(
+			func(i: int):
+				var requested: Variant = opts[i]
+				var res: Variant = settings.set_value(key, requested)
+				var actual: Variant = settings.value(key)
+				var rejected: bool = typeof(res) == TYPE_BOOL and not bool(res) and typeof(requested) != TYPE_BOOL
+				if rejected or not _setting_matches(actual, requested):
+					_select_option_for_value(o, opts, actual)
+		)
+		r.add_child(o)
+	else:
+		var is_pct: bool = _is_percent_slider(key, d)
+		var s := HSlider.new()
+		s.min_value = float(d.get("min", 0.0))
+		s.max_value = float(d.get("max", 100.0 if is_pct else 1.0))
+		s.step = 5.0 if is_pct else 0.05
+		s.value = float(v)
+		_UI.ctl(s, {"min": Vector2(130 if two_col else 160, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+		var n := _UI.lbl(null, _format_slider_value(float(v), is_pct), 13)
+		if is_pct:
+			_UI.ctl(n, {"min": Vector2(44, 0), "halign": HORIZONTAL_ALIGNMENT_RIGHT})
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.accessibility_name = "%s, %s" % [l.text, n.text]
+		TooltipLayer.set_tip(s, {"id": "setting_" + key, "title": l.text, "summary": "%s: %s" % [l.text, n.text]})
+		s.value_changed.connect(_on_slider.bind(key, s, n, l.text, is_pct))
+		r.add_child(s)
+		r.add_child(n)
+
+
 func _build_settings() -> void:
 	if settings == null:
 		_line(_t("ui.menu.settings_are_not_available"))
 		return
 	if _ground != null and _ground.get_parent() is PanelContainer:
 		var ground_sb: StyleBoxFlat = Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
-		ground_sb.content_margin_bottom = 6.0
+		ground_sb.content_margin_bottom = 4.0
 		(_ground.get_parent() as PanelContainer).add_theme_stylebox_override("panel", ground_sb)
 	if _box != null and _box.get_parent() is PanelContainer:
 		var box_sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
-		box_sb.content_margin_top = 8.0
-		box_sb.content_margin_bottom = 8.0
+		box_sb.content_margin_top = 4.0
+		box_sb.content_margin_bottom = 4.0
 		(_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", box_sb)
 	if _box is VBoxContainer:
 		(_box as VBoxContainer).add_theme_constant_override("separation", 2)
 	var labels := {
 		"ui_scale": _t("ui.menu.ui_scale"),
+		"window_mode": _t("ui.menu.window_mode"),
+		"vsync": _t("ui.menu.vsync"),
 		"reduced_motion": _t("ui.menu.reduced_motion"),
 		"colourblind": _t("ui.menu.colourblind_mode"),
 		"tooltip_delay": _t("ui.menu.tooltip_delay"),
@@ -1253,6 +1933,7 @@ func _build_settings() -> void:
 		"outliner_open": _t("ui.menu.outliner_shown"),
 		"spirit_stone_format": _t("ui.menu.spirit_stone_display"),
 		"new_player_hints": _t("ui.menu.new_player_hints"),
+		"quiet_season_mode": _t("ui.menu.quiet_season_mode"),
 		"audio_mute": _t("ui.menu.audio_mute"),
 		"audio_master": _t("ui.menu.audio_master"),
 		"audio_music": _t("ui.menu.audio_music"),
@@ -1264,173 +1945,93 @@ func _build_settings() -> void:
 	var words := {
 		"off": _t("ui.menu.off"),
 		"red_green": _t("ui.menu.red_green"),
+		"fullscreen": _t("ui.menu.window_mode.fullscreen"),
+		"borderless": _t("ui.menu.window_mode.borderless"),
+		"windowed": _t("ui.menu.window_mode.windowed"),
 		"plain": _t("ui.menu.plain_integers"),
-		"graded": _t("ui.barter.graded_100_tiers")
+		"graded": _t("ui.barter.graded_100_tiers"),
+		"toast": _t("ui.menu.quiet_season_toast"),
+		"modal": _t("ui.menu.quiet_season_modal")
 	}
-	var has_hints_key: bool = false
-	var prev_group: String = ""
 	var setting_keys: Array = settings.keys()
-	for key in setting_keys:
-		var grp: String = str(SETTING_GROUPS.get(key, ""))
-		if grp != "" and grp != prev_group:
-			_add_settings_section_header(grp, prev_group != "")
-			prev_group = grp
-		if key == "new_player_hints":
-			has_hints_key = true
-		var d: Dictionary = settings.def(key)
-		var v: Variant = settings.value(key)
-		if key == "ui_scale":
-			v = _effective_ui_scale_pct(int(float(v)))
-		elif key == "locale" and not settings.is_stored("locale") and loc != null:
-			v = loc.active_locale()
-		var r := _UI.hbox(_box, 8, "Setting_" + key)
-		var cat_sym: String = str(SETTING_ICONS.get(key, ""))
-		if cat_sym != "":
-			var cat_tex: Texture2D = UiSymbols.tex(cat_sym)
-			if cat_tex != null:
-				var cat_ic: TextureRect = _UI.tex_rect(
-					r, cat_tex, Vector2(16, 16), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "SettingIcon_" + key
-				)
-				cat_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				cat_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := _UI.wlbl(r, str(labels.get(key, key)), 0, null, &"", "", true)
-		_UI.ctl(l, {"min": Vector2(120 if key == "new_player_hints" else 200, 0), "sfv": Control.SIZE_SHRINK_CENTER})
-		if v is bool:
-			var t := CheckButton.new()
-			t.button_pressed = bool(v)
-			t.text = _t("ui.fight.on_4") if bool(v) else _t("ui.menu.off")
-			t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			t.accessibility_name = "%s, %s" % [l.text, t.text]
-			t.toggled.connect(_on_toggle.bind(key, t, l.text))
-			if key == "audio_mute":
-				TooltipLayer.set_tip(
-					t, {"id": "setting_audio_mute", "title": l.text, "summary": "%s: %s" % [l.text, t.text]}
-				)
-			if key == "new_player_hints":
-				r.add_theme_constant_override(&"separation", 6)
-				TooltipLayer.set_tip(
-					t,
-					{
-						"id": "setting_new_player_hints",
-						"title": _t("ui.menu.new_player_hints_2"),
-						"summary": _t("ui.menu.shows_one_line_contextual_hints_on_first_use")
-					}
-				)
-				var reset_b := _UI.btn(
-					r,
-					_t("ui.menu.reset_seen_hints"),
-					Callable(),
-					"ResetSeenHintsBtn",
-					&"",
-					Vector2.ZERO,
-					{
-						"id": "setting_reset_seen_hints",
-						"title": _t("ui.menu.reset_seen_hints"),
-						"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all")
-					},
-					false,
-					13
-				)
-				_UI.ctl(reset_b, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.reset_seen_hints")})
-				reset_b.pressed.connect(
-					func():
-						settings.reset_seen_hints()
-						hints_reset_requested.emit()
-						show_status(_t("ui.menu.seen_onboarding_hints_reset"))
-				)
-			r.add_child(t)
-		elif d.has("options") or key == "locale":
-			var o := OptionButton.new()
-			o.name = "Option_" + key
-			o.get_popup().max_size = Vector2i(360, 320)
-			var loc_inst: Loc = _loc()
-			var opts: Array = (
-				Array(d.options)
-				if d.has("options")
-				else (Array(loc_inst.enabled_locales(false)) if loc_inst != null else ["en", "vi"])
-			)
-			var matched_idx: int = -1
-			var best_idx: int = -1
-			var best_diff: float = INF
-			for i in opts.size():
-				var shown: String = ""
-				if key == "locale":
-					shown = _locale_native_label(str(opts[i]))
-				elif opts[i] is float or opts[i] is int:
-					# ui_game_menu_test.gd:427 asserts "125 %" on Option_ui_scale; keep non-ui_scale options tight ("%").
-					shown = str(int(opts[i])) + (" %" if key == "ui_scale" else "%")
-				else:
-					shown = str(words.get(str(opts[i]), opts[i]))
-				o.add_item(shown, i)
-				if (opts[i] is float or opts[i] is int) and (v is float or v is int):
-					var diff: float = absf(float(opts[i]) - float(v))
-					if is_equal_approx(float(opts[i]), float(v)):
-						matched_idx = i
-					elif diff < best_diff:
-						best_diff = diff
-						best_idx = i
-				elif str(opts[i]) == str(v):
-					matched_idx = i
-			if matched_idx >= 0:
-				o.select(matched_idx)
-			elif best_idx >= 0:
-				o.select(best_idx)
-			_UI.ctl(o, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": l.text})
-			o.item_selected.connect(
-				func(i: int):
-					var requested: Variant = opts[i]
-					var res: Variant = settings.set_value(key, requested)
-					var actual: Variant = settings.value(key)
-					var rejected: bool = typeof(res) == TYPE_BOOL and not bool(res) and typeof(requested) != TYPE_BOOL
-					if rejected or not _setting_matches(actual, requested):
-						_select_option_for_value(o, opts, actual)
-			)
-			r.add_child(o)
-		else:
-			var is_pct: bool = _is_percent_slider(key, d)
-			var s := HSlider.new()
-			s.min_value = float(d.get("min", 0.0))
-			s.max_value = float(d.get("max", 100.0 if is_pct else 1.0))
-			s.step = 5.0 if is_pct else 0.05
-			s.value = float(v)
-			_UI.ctl(s, {"min": Vector2(160, 0), "sfv": Control.SIZE_SHRINK_CENTER})
-			var n := _UI.lbl(null, _format_slider_value(float(v), is_pct))
-			if is_pct:
-				_UI.ctl(n, {"min": Vector2(44, 0), "halign": HORIZONTAL_ALIGNMENT_RIGHT})
-			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			s.accessibility_name = "%s, %s" % [l.text, n.text]
-			TooltipLayer.set_tip(s, {"id": "setting_" + key, "title": l.text, "summary": "%s: %s" % [l.text, n.text]})
-			s.value_changed.connect(_on_slider.bind(key, s, n, l.text, is_pct))
-			r.add_child(s)
-			r.add_child(n)
-	if not has_hints_key and settings != null:
-		var r_hint := _UI.hbox(_box, 8, "Setting_reset_hints_row")
-		var r_lbl := _UI.lbl(r_hint, _t("ui.menu.contextual_onboarding_hints"), 0, null, false, &"", "", true)
-		r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var rb2 := _UI.btn(r_hint, _t("ui.menu.reset_seen_hints"), Callable(), "ResetSeenHintsBtn")
-		rb2.pressed.connect(
-			func():
-				settings.reset_seen_hints()
-				hints_reset_requested.emit()
-				show_status(_t("ui.menu.seen_onboarding_hints_reset"))
-		)
-		TooltipLayer.set_tip(
-			rb2,
-			{
-				"id": "setting_reset_seen_hints",
-				"title": _t("ui.menu.reset_seen_hints"),
-				"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all_2")
-			}
-		)
+	var has_hints_key: bool = setting_keys.has("new_player_hints")
+	var use_two_col: bool = setting_keys.size() > 10
+	var notif_parent: Control = _box
+	var lang_header_added: bool = false
+	if use_two_col:
+		# Balanced 2-column grouping keeps all 25 Settings rows + section headers + Notification toggle
+		# comfortably inside the 756 px 1080p scroll viewport without clipping (MP-20).
+		var cols := _UI.hbox(_box, 14, "SettingsColumns", true)
+		var left_col := _UI.vbox(cols, 2, "SettingsColLeft", true)
+		var vdiv := ColorRect.new()
+		vdiv.name = "SettingsColumnsDivider"
+		vdiv.custom_minimum_size = Vector2(1.0, 0.0)
+		vdiv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vdiv.color = Color(Illustrated.BRASS_DIM, 0.40)
+		vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cols.add_child(vdiv)
+		var right_col := _UI.vbox(cols, 2, "SettingsColRight", true)
+		var left_primary: Array = []
+		var left_lang: Array = []
+		var right_map: Array = []
+		var right_audio: Array = []
+		for key in setting_keys:
+			var grp: String = str(SETTING_GROUPS.get(key, ""))
+			match grp:
+				"map_interface":
+					right_map.append(key)
+				"audio":
+					right_audio.append(key)
+				"language_notifications":
+					left_lang.append(key)
+				_:
+					left_primary.append(key)
+		var left_has_rows: bool = false
+		if not left_primary.is_empty():
+			_add_settings_section_header("accessibility_tooltips", false, left_col)
+			for key in left_primary:
+				_add_setting_row(left_col, str(key), labels, words, true)
+			left_has_rows = true
+		if not has_hints_key:
+			_add_reset_hints_fallback_row(left_col)
+			left_has_rows = true
+		_add_settings_section_header("language_notifications", left_has_rows, left_col)
+		lang_header_added = true
+		for key in left_lang:
+			_add_setting_row(left_col, str(key), labels, words, true)
+		notif_parent = left_col
+		var right_has_rows: bool = false
+		if not right_map.is_empty():
+			_add_settings_section_header("map_interface", false, right_col)
+			for key in right_map:
+				_add_setting_row(right_col, str(key), labels, words, true)
+			right_has_rows = true
+		if not right_audio.is_empty():
+			_add_settings_section_header("audio", right_has_rows, right_col)
+			for key in right_audio:
+				_add_setting_row(right_col, str(key), labels, words, true)
+	else:
+		var prev_group: String = ""
+		for key in setting_keys:
+			var grp: String = str(SETTING_GROUPS.get(key, ""))
+			if grp != "" and grp != prev_group:
+				_add_settings_section_header(grp, prev_group != "", _box)
+				if grp == "language_notifications":
+					lang_header_added = true
+				prev_group = grp
+			_add_setting_row(_box, str(key), labels, words, false)
+		if not has_hints_key:
+			_add_reset_hints_fallback_row(_box)
+		if not setting_keys.is_empty() and not lang_header_added:
+			_add_settings_section_header("language_notifications", prev_group != "", _box)
+			lang_header_added = true
 	# Collapsible Notification Settings (mute non-blocking alert kinds; blocking alerts can never be muted).
-	if not setting_keys.is_empty() and prev_group != "language_notifications":
-		_add_settings_section_header("language_notifications", prev_group != "")
 	var muted_cnt: int = 0
 	for mk in muted_alert_kinds:
 		if bool(muted_alert_kinds.get(mk, false)):
 			muted_cnt += 1
 	var notif_btn := _UI.btn(
-		_box,
+		notif_parent,
 		(
 			"%s (%d %s) %s"
 			% [
@@ -1443,12 +2044,14 @@ func _build_settings() -> void:
 		Callable(),
 		"NotificationSettingsToggle",
 		&"",
-		Vector2(0, 32),
+		Vector2(0, 26),
 		{
 			"id": "setting_notifications_toggle",
 			"title": _t("ui.menu.notification_settings"),
 			"summary": _t("ui.menu.mute_or_unmute_non_blocking_z1a_alert_kinds")
-		}
+		},
+		false,
+		13
 	)
 	_set_btn_icon(notif_btn, "status_warn", 16, 6)
 	notif_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1459,7 +2062,7 @@ func _build_settings() -> void:
 			_build()
 	)
 	if _notif_open:
-		var notif_box := _UI.vbox(_box, 4, "NotificationSettingsPanel")
+		var notif_box := _UI.vbox(notif_parent, 4, "NotificationSettingsPanel")
 		_UI.wlbl(notif_box, _t("ui.menu.blocking_alerts_events_mercy_destiny_perks_s"), 12, Illustrated.GILT)
 		for pair in MUTABLE_ALERT_KINDS:
 			var akind: String = str(pair[0])
@@ -1489,6 +2092,27 @@ func _build_settings() -> void:
 					alert_kind_mute_changed.emit(akind, on)
 			)
 			nr.add_child(mt)
+
+
+func _add_reset_hints_fallback_row(parent: Control) -> void:
+	var r_hint := _UI.hbox(parent, 8, "Setting_reset_hints_row")
+	var r_lbl := _UI.lbl(r_hint, _t("ui.menu.contextual_onboarding_hints"), 13, null, false, &"", "", true)
+	r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var rb2 := _UI.btn(r_hint, _t("ui.menu.reset_seen_hints"), Callable(), "ResetSeenHintsBtn", &"", Vector2.ZERO, null, false, 13)
+	rb2.pressed.connect(
+		func():
+			settings.reset_seen_hints()
+			hints_reset_requested.emit()
+			show_status(_t("ui.menu.seen_onboarding_hints_reset"))
+	)
+	TooltipLayer.set_tip(
+		rb2,
+		{
+			"id": "setting_reset_seen_hints",
+			"title": _t("ui.menu.reset_seen_hints"),
+			"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all_2")
+		}
+	)
 
 
 func _effective_ui_scale_pct(stored_pct: int) -> int:

@@ -668,11 +668,11 @@ func test_p0_p1_ux_polish_regressions_pip_zorder_focus_targets_zero_shift_down_a
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	# P0-1: FormationBoard _pip_overlay & FormationCbOverlay stay strictly above attached FightSlot; dark ink #0B0D10
+	# P0-1: FormationBoard _pip_overlay & FormationCbOverlay stay strictly above attached FightSlot; dark rosewood ink #120A07
 	var board: FormationBoard = fs._cols["A"].board as FormationBoard
 	var slot_a: FightSlot = fs.art_slots("A")[0] as FightSlot
 	var cb_ov: Control = fs._cols["A"].board_cb_overlay as Control
-	assert_eq(FormationBoard.PIP_INK, Color("#0B0D10"), "polarity pip glyph uses dark obsidian #0B0D10 ink")
+	assert_eq(FormationBoard.PIP_INK, Color("#120A07"), "polarity pip glyph uses dark rosewood #120A07 ink")
 	assert_true(board._pip_overlay.get_index() > slot_a.get_index(), "PipOverlay renders strictly above attached FightSlot")
 	assert_true(cb_ov.get_index() > slot_a.get_index(), "FormationCbOverlay renders strictly above attached FightSlot")
 

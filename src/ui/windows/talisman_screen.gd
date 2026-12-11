@@ -1458,7 +1458,7 @@ func _populate_tab1_right() -> void:
 				_zone_stops.append(tbtn)
 	_t4_col.add_child(head_card)
 
-	# 2. Inline Warning Banners (NP-5 amber ⚠ on parchment)
+	# 2. Inline Warning Banners (NP-5 amber [!] on parchment)
 	_append_warning_banners(_t4_col, _preview)
 
 	# 3. Pure-Peek Live Preview & Breakdown Card

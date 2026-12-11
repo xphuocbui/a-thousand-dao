@@ -3,7 +3,16 @@ extends RefCounted
 ## extracted from MapScreen (`ADR-0006`). Pure RefCounted collaborator with zero back-pointer
 ## to MapScreen.
 
-const _ACT_0 := ["end_playthrough", "promote", "raise_abode", "claim_abode", "multi_step", "multi_continue"]
+const _ACT_0 := [
+	"end_playthrough",
+	"promote",
+	"raise_abode",
+	"claim_abode",
+	"multi_step",
+	"multi_continue",
+	"search",
+	"way_reroll_glimpse",
+]
 const _ACT_S1 := [
 	"set_diagram",
 	"raise_diagram",
@@ -32,6 +41,9 @@ const _ACT_S1 := [
 	"auction_enter",
 	"auction_pass",
 	"auction_leave",
+	"plant",
+	"teleport",
+	"blink",
 ]
 const _ACT_S1_OPT := ["join_sect", "apply_plant_plan", "commission_own_great_project"]
 const _ACT_B1 := ["set_diagram_lay", "leave_sect", "choose_mercy"]
@@ -42,10 +54,11 @@ const _ACT_D1 := [
 	"slot_talisman",
 	"set_talisman_guard",
 	"set_fight_prep_talisman",
+	"set_combat_belt_pill",
 	"toggle_utility_talisman"
 ]
 const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment"]
-const _ACT_SS_OPT := ["equip", "use_item", "build_work", "abode_sleep", "quest_deliver"]
+const _ACT_SS_OPT := ["equip", "use_item", "build_work", "abode_sleep", "quest_deliver", "craft"]
 const _ACT_SI := ["reorder_colony", "set_colony_deploy", "set_colony_breed_target", "cull_colony", "auction_bid"]
 const _ACT_SB := ["toggle_beast_active", "set_beast_active", "set_colony_stone_substitute"]
 const _ACT_SA := ["advance_beast", "evolve_swarm", "side_tree_apply", "way_apply"]
@@ -209,6 +222,8 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 			if not abv.is_empty():
 				abv["plant_plan"] = GameQuery.plant_plan(session)
 				abv["great_project"] = GameQuery.abode_great_project(session)
+				abv["field_plots"] = GameQuery.field_plots(session)
+				abv["alchemy"] = GameQuery.alchemy_view(session)
 			return abv
 		"dao_do":
 			return GameQuery.dao_do(session)
@@ -380,6 +395,14 @@ static func resolve_session_action(
 			act = c.bind(_str_arg(args, 0), _str_arg(args, 1), _str_arg(args, 2))
 		"toggle_great_project_access":
 			act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else false)
+		"harvest":
+			act = c.bind(int(args[0]) if args.size() > 0 else -1)
+		"open_abode":
+			act = c.bind(int(args[0]), int(args[1]), int(args[2]) if args.size() > 2 else -1)
+		"tree_unallocate":
+			act = c.bind(int(args[0]), bool(args[1]) if args.size() > 1 else false)
+		"side_tree_unallocate":
+			act = c.bind(_str_arg(args, 0), _str_arg(args, 1), bool(args[2]) if args.size() > 2 else false)
 		_:
 			return {"ok": false}
 	return {"ok": true, "callable": act}

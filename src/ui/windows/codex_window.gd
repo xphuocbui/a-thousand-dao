@@ -42,40 +42,34 @@ func kind() -> String:
 	return "codex"
 
 
-func _is_en() -> bool:
-	var l: Loc = _loc()
-	return l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
-
-
 func _codex_root_title() -> String:
-	return "Codex" if _is_en() else "Thiên Thư"
+	return _t("ui.codex.root_title")
 
 
 func _book_display_name(bid: String, fallback: String = "") -> String:
-	var en: bool = _is_en()
 	match bid:
 		"recipes":
-			return "Recipes" if en else "Đan & Khí Phương"
+			return _t("ui.codex.book.recipes")
 		"variants":
-			return "Variants" if en else "Biến Dị Linh Căn"
+			return _t("ui.codex.book.variants")
 		"secrets":
-			return "Secrets" if en else "Bí Cảnh & Bí Mật"
+			return _t("ui.codex.book.secrets")
 		"cast":
-			return "Cast" if en else "Nhân Vật Chí"
+			return _t("ui.codex.book.cast")
 		"history":
-			return "History" if en else "Cổ Sử"
+			return _t("ui.codex.book.history")
 		"techniques":
-			return "Techniques" if en else "Công Pháp"
+			return _t("ui.codex.book.techniques")
 		"items":
-			return "Items" if en else "Danh Bảo"
+			return _t("ui.codex.book.items")
 		"beasts":
-			return "Spirit Beasts" if en else "Linh Thú"
+			return _t("ui.codex.book.beasts")
 		"herbs":
-			return "Herbs" if en else "Linh Thảo"
+			return _t("ui.codex.book.herbs")
 		"lives":
-			return "Past Lives" if en else "Kiếp Trước"
+			return _t("ui.codex.book.lives")
 		"achievements":
-			return "Achievements" if en else "Thành Tựu"
+			return _t("ui.codex.book.achievements")
 	return fallback if fallback != "" else bid
 
 
@@ -185,8 +179,7 @@ func _build() -> void:
 		else:
 			_build_knowledge_entries(ground, book_data)
 	var footer_txt: String = _t("ui.codex.thien_thu_profile_memory_shared_across_playt")
-	if _is_en():
-		footer_txt = footer_txt.replace("Thiên Thư · ", "Codex · ")
+	footer_txt = footer_txt.replace("Thiên Thư · ", "%s · " % _codex_root_title())
 	_UI.wlbl(bar, footer_txt, 0, null, &"RowLabel", "", true)
 	_on_search(_search.text)
 
@@ -217,6 +210,32 @@ func _build_header(v: Dictionary, books: Array) -> void:
 		}
 	)
 	header.add_child(summary)
+	if str(v.get("playthrough_mode", "")) == KarmicRules.MODE_CONTINUE:
+		var acc_k: int = int(v.get("accrued_karma_this_life", 0))
+		var bank_k: int = int(v.get("karma", 0))
+		var k_new: int = int(v.get("k_new_this_life", 0))
+		var k_per: int = maxi(1, int(v.get("known_per_karma", 6)))
+		var k_row := _UI.hbox(header, 6, "CodexKarmaRow")
+		var k_pill := _UI.icon_pill(
+			k_row,
+			"sym_karma",
+			_t("ui.codex.accrued_karma_pill", {"p0": acc_k}),
+			Color("#352714"),
+			Illustrated.BRASS,
+			Color("#F7E0A3"),
+			12,
+			14
+		)
+		k_pill.name = "CodexKarmaPill"
+		TooltipLayer.set_tip(
+			k_pill,
+			{
+				"id": "codex_accrued_karma",
+				"title": _t("ui.codex.accrued_karma_title"),
+				"fact": _t("ui.codex.accrued_karma_fact", {"p0": acc_k, "p1": bank_k}),
+				"summary": _t("ui.codex.accrued_karma_summary", {"p0": k_new, "p1": k_per}),
+			}
+		)
 	var notice_parts: PackedStringArray = PackedStringArray()
 	var codex_notice: String = str(v.get("notice", "")).strip_edges()
 	if codex_notice != "":
@@ -250,7 +269,7 @@ func _build_header(v: Dictionary, books: Array) -> void:
 
 
 func _build_book_nav(parent: Control, books: Array) -> void:
-	var nav_title: String = "Eleven Scrolls" if _is_en() else "Thập Nhất Quyển"
+	var nav_title: String = _t("ui.codex.eleven_scrolls")
 	var box: VBoxContainer = Illustrated.inset(parent, nav_title, true, "win_codex")
 	var nav_panel: PanelContainer = box.get_parent() as PanelContainer
 	nav_panel.name = "BookList"
@@ -340,6 +359,23 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 			var hist_txt: String = _loc().resolve_data("world_history", eid, "text", e, "vi")
 			if not hist_txt.begins_with("[MISSING:"):
 				desc = hist_txt
+		elif (
+			bid == Codex.BOOK_BEASTS
+			and _loc() != null
+			and not eid.begins_with("family:")
+			and not eid.begins_with("insect:")
+		):
+			var beast_key: String = "beast." + eid
+			var ov_title: String = _loc().resolve_optional_data("world_history", beast_key, "title")
+			if ov_title == "":
+				ov_title = _loc().resolve_optional_data("world_history", beast_key, "name")
+			if ov_title != "":
+				title = ov_title
+			var ov_story: String = _loc().resolve_optional_data("world_history", beast_key, "backstory")
+			if ov_story == "":
+				ov_story = _loc().resolve_optional_data("world_history", beast_key, "appearance")
+			if ov_story != "":
+				desc = ov_story
 		var effect_txt: String = str(e.get("effect", book_data.get("effect", "")))
 		var card := _UI.panel(null, null, "Entry_" + eid, true)
 		card.focus_mode = Control.FOCUS_ALL
@@ -360,11 +396,7 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		var col := _UI.vbox(card, 4)
 		var top := _UI.hbox(col, 8)
 		_UI.wlbl(top, title, 0, null, &"HeadingLabel", "EntryTitle", true)
-		var badge_txt: String = (
-			("Known" if is_known else "Seen")
-			if _is_en()
-			else (_t("ui.codex.known_a_thong") if is_known else _t("ui.codex.seen_a_thay"))
-		)
+		var badge_txt: String = _t("ui.codex.badge_known") if is_known else _t("ui.codex.badge_seen")
 		var badge := _UI.lbl(
 			top,
 			badge_txt,
@@ -539,9 +571,7 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		var name_str: String = str(l.get("name", _t("ui.codex.unnamed")))
 		var mode_id: String = str(l.get("mode", "one_life"))
 		var mode_label: String = (
-			("Continue" if mode_id == "continue" else "One Life")
-			if _is_en()
-			else ("Luân Hồi" if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh"))
+			_t("ui.codex.mode_continue") if mode_id == "continue" else _t("ui.codex.mode_one_life")
 		)
 		var realm_str: String = str(l.get("realm_label", ""))
 		var realm_idx: int = _resolve_life_realm_index(l, realm_str)

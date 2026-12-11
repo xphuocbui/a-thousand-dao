@@ -14,9 +14,44 @@ extends GameWindow
 const JADE_INK := Color("#1F6B3A")
 const SECT_FOUNDED_ICON := "res://assets/icons/ui/sect_founded.png"
 
+## Reduced motion flag propagated from PlayerSettings.
+var reduced_motion: bool = false
+
 var _armed: String = ""  # "promote", "join", "leave", "desert": the confirm row shown
 var _g: VBoxContainer = null  # the wood ground of this build
 var _into: Control = null  # the inset the builders write into
+var _last_sect_id: String = ""
+var _last_rank_idx: int = -1
+
+
+func _exit_tree() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		NonCombatVfxFx.cleanup_vfx_in(self)
+
+
+## True when Reduced Motion is active via settings or OS accessibility preference.
+func is_reduced_motion() -> bool:
+	return _UI.is_reduced_motion(reduced_motion)
+
+
+## Fires the cinnabar-and-gold ceremonial seal burst when the player earns a Sect Rank-Up.
+func play_sect_rank_up_vfx() -> Control:
+	return NonCombatVfxFx.play_sect_rank_up_burst(self, is_reduced_motion())
+
+
+static func _extract_rank_index(v: Dictionary) -> int:
+	var ladder: Array = Array(v.get("ladder", []))
+	for i in ladder.size():
+		if ladder[i] is Dictionary and bool((ladder[i] as Dictionary).get("current", false)):
+			return i
+	var you_d: Dictionary = Dictionary(v.get("you", {}))
+	if you_d.has("rank_index"):
+		return int(you_d.get("rank_index", -1))
+	return -1
 
 
 ## Window kind identifier for WindowHost routing (`"sect"`).
@@ -50,7 +85,10 @@ func armed() -> String:
 
 ## Clears any armed confirmation and resets base window state when switching sessions.
 func reset_session() -> void:
+	NonCombatVfxFx.cleanup_vfx_in(self)
 	_armed = ""
+	_last_sect_id = ""
+	_last_rank_idx = -1
 	super.reset_session()
 
 
@@ -69,7 +107,28 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var old_id: String = str(Dictionary(view.get("sect", {})).get("id", "-"))
 	if new_id != old_id:
 		_armed = ""
+		NonCombatVfxFx.cleanup_vfx_in(self)
+	var is_gone: bool = bool(v.get("gone", false))
+	var mode_s: String = str(v.get("mode", "loose"))
+	var cur_ridx: int = _extract_rank_index(v) if (not is_gone and mode_s == "member") else -1
+	var promoted: bool = (
+		not is_gone
+		and mode_s == "member"
+		and new_id != ""
+		and new_id == _last_sect_id
+		and _last_rank_idx >= 0
+		and cur_ridx > _last_rank_idx
+	)
+	if not is_gone:
+		if mode_s == "member" and new_id != "":
+			_last_sect_id = new_id
+			_last_rank_idx = cur_ridx
+		else:
+			_last_sect_id = ""
+			_last_rank_idx = -1
 	super.show_view(v, section, is_locked)
+	if promoted:
+		play_sect_rank_up_vfx()
 
 
 func _sec(key: String, title: String, icon_id: String = "") -> void:

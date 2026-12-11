@@ -19,6 +19,8 @@ func _t_dyn(raw: String) -> String:
 signal alert_activated(alert: Dictionary)
 ## Right-click, Delete key, or Gamepad X on a snoozable non-blocking alert icon.
 signal alert_snoozed(alert_id: String)
+## Emitted when one or more new blocking or warning alerts appear (used to trigger `alert_warn` UI audio).
+signal warning_alerts_appeared(alert_ids: Array[String])
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DEFAULT_ICON_W: float = 38.0
@@ -139,6 +141,7 @@ var _last_fold: Dictionary = {}
 var _buttons_by_id: Dictionary = {}
 var _visible_ids: Array[String] = []
 var _last_blocking_ids: Dictionary = {}
+var _last_warning_ids: Dictionary = {}
 var _last_raw_alerts: Array = []
 var _last_compact: bool = false
 var _last_available_width: float = 640.0
@@ -168,6 +171,12 @@ func set_colourblind(cb: bool) -> void:
 	colourblind = cb
 	if not _last_raw_alerts.is_empty():
 		show_alerts(_last_raw_alerts, _last_compact, _last_available_width, _last_snoozed_ids, _last_muted_kinds)
+
+
+## Clears remembered blocking/warning alert IDs (call on new life / session switch).
+func reset_seen_alerts() -> void:
+	_last_blocking_ids.clear()
+	_last_warning_ids.clear()
 
 
 ## True when at least one alert pennant or overflow chip is currently populated (even if hidden behind a modal).
@@ -288,7 +297,22 @@ func show_alerts(
 		var n_chip: Button = _make_overflow_chip(n_chip_txt, false, ov_n)
 		_hbox.add_child(n_chip)
 
+	var new_warning_ids: Dictionary = {}
+	var appeared_warning_ids: Array[String] = []
+	for raw_f in filtered:
+		if not (raw_f is Dictionary):
+			continue
+		var fa: Dictionary = raw_f as Dictionary
+		var fa_id: String = str(fa.get("id", ""))
+		var fa_grp: String = str(fa.get("group", "opportunity"))
+		var fa_sev: String = str(fa.get("severity", "tip"))
+		if fa_id != "" and (fa_grp in ["blocking", "warning"] or fa_sev in ["urgent", "warn"]):
+			new_warning_ids[fa_id] = true
+			if not _last_warning_ids.has(fa_id):
+				appeared_warning_ids.append(fa_id)
+
 	_last_blocking_ids = new_blocking_ids
+	_last_warning_ids = new_warning_ids
 	visible = _hbox.get_child_count() > 0
 	if newest_blocking_text != "":
 		_live_assertive.text = newest_blocking_text
@@ -296,6 +320,8 @@ func show_alerts(
 		var first_n: Dictionary = shown_n[0] as Dictionary
 		_live_polite.text = str(first_n.get("text", first_n.get("action", "")))
 	reset_size()
+	if not appeared_warning_ids.is_empty():
+		warning_alerts_appeared.emit(appeared_warning_ids)
 	return _last_fold.duplicate(true)
 
 

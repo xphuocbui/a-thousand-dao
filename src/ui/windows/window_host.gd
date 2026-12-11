@@ -53,6 +53,8 @@ var history_max: int = 20
 var widths: Dictionary = {}
 ## The width share for kinds not in [member widths] (ui_windows.json panel_share).
 var default_share: float = 0.33
+## Reduced-motion flag propagated from PlayerSettings (bypasses entrance fade when true).
+var reduced_motion: bool = false
 
 var _windows: Dictionary = {}  # kind -> GameWindow
 var _history: Array = []  # [{kind, subject, section}]
@@ -245,12 +247,29 @@ func window(kind: String) -> GameWindow:
 	return _windows.get(kind)
 
 
+func _exit_tree() -> void:
+	_UI.stop_entrance_fade(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and (not visible or (is_inside_tree() and not is_visible_in_tree())):
+		_UI.stop_entrance_fade(self)
+
+
+func _is_reduced_motion() -> bool:
+	var w: GameWindow = current()
+	var child_v: Variant = w.get("reduced_motion") if w != null else false
+	var child_rm: bool = child_v is bool and (child_v as bool)
+	return _UI.is_reduced_motion(reduced_motion or child_rm)
+
+
 ## Opens window [param kind] about [param subject], scrolled to [param section]; [param opener] gets focus back on
 ## close (kept from the first open while the host stays open). Returns false when it could not be read.
 func open(kind: String, subject: String = "", section: String = "", opener: Control = null) -> bool:
 	if not _windows.has(kind):
 		unknown_requested.emit(kind, subject, section)
 		return false
+	var was_visible: bool = visible
 	if not _show(kind, subject, section):
 		return false
 	if not visible or opener != null:
@@ -276,6 +295,10 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 		_at = _history.size() - 1
 	_sync_arrows()
 	visible = true
+	if not was_visible:
+		_UI.play_entrance_fade(self, _is_reduced_motion(), _UI.ENTRANCE_FADE_DEFAULT_SEC, Vector2(-8.0, 0.0))
+	else:
+		_UI.stop_entrance_fade(self)
 	var f: Control = _windows[kind].first_focus()
 	if f != null:
 		(_windows[kind] as GameWindow).focus_later(f)
@@ -286,6 +309,7 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 func open_view(kind: String, v: Dictionary, section: String = "", opener: Control = null) -> bool:
 	if not _windows.has(kind) or v.is_empty():
 		return false
+	_UI.stop_entrance_fade(self)
 	for k in _windows:
 		(_windows[k] as Control).visible = k == kind
 	var w: GameWindow = _windows[kind]
@@ -343,6 +367,7 @@ func forward() -> void:
 
 ## Closes the host and returns focus to the opener.
 func close_panel() -> void:
+	_UI.stop_entrance_fade(self)
 	if not visible:
 		return
 	visible = false
@@ -355,6 +380,7 @@ func close_panel() -> void:
 ## Clears navigation history, opener focus target, and all cached window views on Load / New Game.
 func reset_session() -> void:
 	var was_open: bool = visible
+	_UI.stop_entrance_fade(self)
 	visible = false
 	_opener = null
 	_history.clear()

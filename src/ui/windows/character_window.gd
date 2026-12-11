@@ -137,7 +137,7 @@ const _Preflight = preload("res://src/ui/windows/build_preflight_strip.gd")
 const _PreflightAnalyzer = preload("res://src/gameplay/combat/fight/build_preflight_analyzer.gd")
 const PORTRAIT_H_FULL := 295.0
 const PORTRAIT_H_MID := 236.0
-const PORTRAIT_H_COMPACT := 114.0
+const PORTRAIT_H_COMPACT := 96.0
 
 static var _talent_tier_cache: Dictionary = {}  # trait id -> {tier_name_lower -> tier int} (injected via GameQuery/GameData)
 static var _icon_fallback_cache: Dictionary = {}  # path -> Texture2D (or null) for disk-loaded icons
@@ -950,7 +950,7 @@ func _build() -> void:
 	# left: the portrait (top-cropped so heads never clip), the name plaque, the Thiên phú tiles
 	var pw: float = 180.0 if compact else 270.0
 	var ph: float = _portrait_height()
-	var left := _UI.vbox(top, 3 if compact else (4 if mid_h else 6), "LeftColumn")
+	var left := _UI.vbox(top, 2 if compact else (4 if mid_h else 6), "LeftColumn")
 	left.custom_minimum_size = Vector2(pw, 0)
 	var portrait: Control = Illustrated.portrait_frame(
 		PortraitPicker.texture_for(v.get("portrait", {})), Vector2(pw, ph), "?"
@@ -961,12 +961,12 @@ func _build() -> void:
 	plq.name = "NamePlaque"
 	if compact:
 		var psb := Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 4.0, 2)
-		psb.content_margin_top = 2.0
-		psb.content_margin_bottom = 2.0
+		psb.content_margin_top = 1.0
+		psb.content_margin_bottom = 1.0
 		plq.add_theme_stylebox_override("panel", psb)
 		var pl: Label = plq.find_child("PlaqueLabel", true, false) as Label
 		if pl != null:
-			pl.add_theme_font_size_override("font_size", 15)
+			pl.add_theme_font_size_override("font_size", 14)
 	left.add_child(plq)
 	_build_talents(v, left)
 	# right: standing and cultivation, traits, roots and vitals side by side, công pháp below
@@ -3082,11 +3082,11 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "talents", _t("ui.char.thien_phu"), true, "tp_khi_van")
 	if box.get_parent() is PanelContainer:
 		if compact:
-			var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 4.0, 2)
-			sb.content_margin_top = 3.0
-			sb.content_margin_bottom = 3.0
+			var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 3.0, 2)
+			sb.content_margin_top = 2.0
+			sb.content_margin_bottom = 2.0
 			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
-			box.add_theme_constant_override("separation", 2)
+			box.add_theme_constant_override("separation", 1)
 		else:
 			var sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
 			sb.content_margin_top = 4.0
@@ -3095,10 +3095,13 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 			box.add_theme_constant_override("separation", 3)
 		var rule_ctl: Control = box.find_child("FiligreeRule", true, false) as Control
 		if rule_ctl != null:
-			rule_ctl.custom_minimum_size.y = 5.0 if compact else 6.0
+			rule_ctl.custom_minimum_size.y = 3.0 if compact else 6.0
 	var bds: Dictionary = v.get("breakdowns", {})
 	var icons: Dictionary = style.get("talent_icons", {})
 	var g: GridContainer = Illustrated.grid(box, 2, 2 if compact else 4)
+	if compact:
+		g.add_theme_constant_override("v_separation", 1)
+		g.add_theme_constant_override("h_separation", 2)
 	for t in Array(v.get("talents", [])):
 		var gd_text: String = str(t.get("grade_display", str(t.get("grade", ""))))
 		var note: String = gd_text
@@ -3116,28 +3119,29 @@ func _build_talents(v: Dictionary, parent: Control) -> void:
 			nl_grade.add_theme_color_override("font_color", _talent_grade_color(str(t.get("grade", "")), colourblind))
 		var outer_vb: VBoxContainer = tl.get_child(0) as VBoxContainer if tl.get_child_count() > 0 else null
 		if outer_vb != null:
-			outer_vb.add_theme_constant_override("separation", 1)
+			outer_vb.add_theme_constant_override("separation", 0 if compact else 1)
 		if compact:
 			var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 3.0, 2)
-			tsb.content_margin_top = 2.0
-			tsb.content_margin_bottom = 2.0
+			tsb.content_margin_top = 1.0
+			tsb.content_margin_bottom = 1.0
 			tl.add_theme_stylebox_override("panel", tsb)
-			tl.custom_minimum_size = Vector2(0.0, 44.0)
+			tl.custom_minimum_size = Vector2(0.0, 38.0)
 			var ic: Control = tl.find_child("TileIcon", true, false) as Control
 			if ic != null:
-				ic.custom_minimum_size = Vector2(16, 16)
+				ic.custom_minimum_size = Vector2(15, 15)
 				if ic.get_parent() is HBoxContainer:
 					(ic.get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 				elif ic.get_parent() != null and ic.get_parent().get_parent() is HBoxContainer:
 					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 			var ll: Label = tl.find_child("TileLabel", true, false) as Label
 			if ll != null:
-				_UI.ctl(ll, {"fs": 11, "overrun": TextServer.OVERRUN_NO_TRIMMING})
+				_UI.ctl(ll, {"fs": 10, "overrun": TextServer.OVERRUN_NO_TRIMMING})
 			var vl: Label = tl.find_child("TileValue", true, false) as Label
 			if vl != null:
-				vl.add_theme_font_size_override("font_size", 15)
+				vl.add_theme_font_size_override("font_size", 14)
 			if nl_grade != null:
 				nl_grade.add_theme_font_size_override("font_size", 10)
+				nl_grade.add_theme_constant_override("line_spacing", -2)
 		else:
 			var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.76), 1, 4.0, 3)
 			tsb.border_width_bottom = 2
@@ -3274,7 +3278,7 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 			vsb.content_margin_top = 1.0
 			vsb.content_margin_bottom = 1.0
 			tl.add_theme_stylebox_override("panel", vsb)
-			tl.custom_minimum_size = Vector2(0.0, 36.0)
+			tl.custom_minimum_size = Vector2(0.0, 34.0)
 			var ic: Control = tl.find_child("TileIcon", true, false) as Control
 			if ic != null:
 				ic.custom_minimum_size = Vector2(16, 16)
@@ -3313,11 +3317,53 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
 				nl.add_theme_font_size_override("font_size", 11)
+		var rec_s: int = int(st.get("recovery_seasons", 0))
+		var rec_hint: String = (
+			_t("ui.char.recovery_seasons_hint", {"p0": rec_s}) if rec_s > 0 else ""
+		)
 		if bds.has(key):
-			TooltipLayer.set_tip(tl, breakdown_tip(full_label, bds.get(key, {}), exact_text))
+			var tip_bd: Dictionary = breakdown_tip(full_label, bds.get(key, {}), exact_text)
+			if rec_hint != "":
+				var prev_sum: String = str(tip_bd.get("summary", ""))
+				tip_bd["summary"] = (prev_sum + "\n" + rec_hint) if prev_sum != "" else rec_hint
+			TooltipLayer.set_tip(tl, tip_bd)
 		else:
-			TooltipLayer.set_tip(tl, {"title": full_label, "fact": exact_text, "summary": clean_note})
+			var sum_txt: String = clean_note
+			if rec_hint != "":
+				sum_txt = (sum_txt + " · " + rec_hint) if sum_txt != "" else rec_hint
+			TooltipLayer.set_tip(tl, {"title": full_label, "fact": exact_text, "summary": sum_txt})
 		g.add_child(tl)
+	var q_pills: Array = Array(v.get("quick_heal_pills", []))
+	if not q_pills.is_empty() and not shows_other() and not locked:
+		var qrow := _UI.hflow(box, 6, 3, "VitalsQuickHealRow")
+		for raw_qp in q_pills:
+			if not (raw_qp is Dictionary):
+				continue
+			var qp: Dictionary = raw_qp as Dictionary
+			var qid: String = str(qp.get("item_id", ""))
+			var qnm: String = str(qp.get("name", ""))
+			var qqty: int = int(qp.get("qty", 1))
+			if qid == "" or qnm == "":
+				continue
+			var qb := _UI.btn(
+				qrow,
+				_t("ui.char.use_pill_short", {"p0": qnm}),
+				func(): action_requested.emit("use_item", [qid, ""]),
+				"QuickHealBtn_" + qid,
+				&"CommitButton",
+				Vector2(0, 26),
+				{
+					"title": _t("ui.char.use_pill_short", {"p0": qnm}),
+					"fact": "×%d" % qqty,
+					"summary": _t("ui.char.use_pill_quick_heal_tip"),
+				},
+				false,
+				11 if compact else 12
+			)
+			var pic: Texture2D = UiSymbols.tex("sym_alchemy", colourblind)
+			if pic != null:
+				qb.icon = pic
+				qb.add_theme_constant_override(&"icon_max_width", 14)
 
 
 ## The Combat tab's groups (weak-point review 2026-11-24: "a bare table in a dark void"): [title, keys]; a key not
@@ -5067,7 +5113,12 @@ func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> B
 			return badges_row
 		var stripped_ids: PackedStringArray = PackedStringArray(pf.get("stripped_art_ids", PackedStringArray()))
 		if stripped_ids.has(aid):
-			b.modulate = Color(1.0, 1.0, 1.0, 0.38)
+			b.modulate = Color(1.0, 1.0, 1.0, 0.88)
+			var use_cb_art: bool = colourblind or UiSymbols.is_colourblind()
+			var strip_edge: Color = Color("#C96B1E") if use_cb_art else Color("#B83B3B")
+			var strip_sb := Illustrated.recess(Color("#EDE2DC"), strip_edge, 1, 5.0, 3)
+			_UI.apply_btn_styles(b, strip_sb, strip_sb, strip_sb)
+			nm.add_theme_color_override("font_color", Color("#4A230D") if use_cb_art else Color("#4A1818"))
 			_Preflight.add_strikethrough_overlay(nm)
 			var reasons: Dictionary = Dictionary(pf.get("stripped_art_reasons", {}))
 			var sr: Dictionary = Dictionary(reasons.get(aid, {}))

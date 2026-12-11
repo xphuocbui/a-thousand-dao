@@ -658,6 +658,7 @@ static func normalize_place_land(place: Dictionary) -> Dictionary:
 		"route_seasons": float(place.get("route_seasons", -1.0)) if place.has("route_seasons") else -1.0,
 		"route_hops": int(place.get("route_hops", 0)),
 		"teleport_fee": int(place.get("teleport_fee", -1)) if place.has("teleport_fee") else -1,
+		"blink_ready": bool(place.get("blink_ready", false)),
 		"extra_stats": [],
 	}
 
@@ -784,6 +785,7 @@ static func has_any_content(norm: Dictionary) -> bool:
 		or not (norm.get("great_project", {}) as Dictionary).is_empty()
 		or float(norm.get("route_seasons", -1.0)) >= 0.0
 		or int(norm.get("teleport_fee", -1)) >= 0
+		or bool(norm.get("blink_ready", false))
 		or not (norm.get("extra_stats", []) as Array).is_empty()
 	)
 
@@ -1669,8 +1671,9 @@ static func _build_tier3_features(parent: VBoxContainer, norm: Dictionary, loc: 
 	var route_seasons: float = float(norm.get("route_seasons", -1.0))
 	var route_hops: int = int(norm.get("route_hops", 0))
 	var teleport_fee: int = int(norm.get("teleport_fee", -1))
+	var blink_ready: bool = bool(norm.get("blink_ready", false))
 
-	var has_access_pills: bool = route_seasons >= 0.0 or teleport_fee >= 0 or not gp_data.is_empty()
+	var has_access_pills: bool = route_seasons >= 0.0 or teleport_fee >= 0 or blink_ready or not gp_data.is_empty()
 	if l3_items.is_empty() and site_data.is_empty() and not has_access_pills:
 		return
 
@@ -1876,6 +1879,23 @@ static func _build_tier3_features(parent: VBoxContainer, norm: Dictionary, loc: 
 				}
 			)
 			flow.add_child(fpill)
+
+		if blink_ready:
+			var b_txt: String = _tr(loc, "ui.text_panel.blink_ready_pill", "Blink (1/yr)")
+			var bpill := _make_icon_pill("BlinkReadyPill", ICON_ROUTE, b_txt, APEX_BG, Illustrated.BRASS, Illustrated.GILT, c)
+			TooltipLayer.set_tip(
+				bpill,
+				{
+					"id": "place_blink:" + pid,
+					"title": b_txt,
+					"summary": _tr(
+						loc,
+						"ui.text_panel.blink_tip_summary",
+						"Instant yearly teleport to any visited place via Blink Mark (Capability #21)."
+					),
+				}
+			)
+			flow.add_child(bpill)
 
 		if not gp_data.is_empty():
 			var gp_key: String = str(gp_data.get("name_key", ""))

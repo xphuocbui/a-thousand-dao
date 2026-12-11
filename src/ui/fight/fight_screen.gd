@@ -27,6 +27,16 @@ func _tr(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	return l.t(key, params, ctx) if l != null else key
 
 
+func _tr_or(key: String, fallback: String, params: Dictionary = {}) -> String:
+	var out: String = _tr(key, params)
+	if out == key:
+		var fb: String = fallback
+		for k in params.keys():
+			fb = fb.replace("{%s}" % str(k), str(params[k]))
+		return fb
+	return out
+
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -129,6 +139,8 @@ const BREAKDOWN_DIVIDER := Color(0.541, 0.451, 0.333, 0.40)  # #8A7355 @ 40%
 
 ## Optional gate checked before handling fight hotkeys (returns true when a modal or locked tooltip owns input).
 var modal_open_check: Callable = Callable()
+## MP-01: when true, live fights (`fight.is_live_fight == true`) auto-start playback on open (Skip S & Pause Space intact).
+var auto_play_live_fights: bool = true
 
 var _cfg: Dictionary = {}
 var _colourblind: bool = false
@@ -188,6 +200,7 @@ var _prep_open: bool = false
 var _prep_offense_on: String = ""
 var _prep_defense_on: String = ""
 var _prep_pb_armed: bool = false
+var _prep_belt_pill: Dictionary = {}
 var _prep_odds_busy: bool = false
 var _prep_choices_state: Dictionary = {}
 var _filter_buttons: Dictionary = {}
@@ -254,6 +267,7 @@ var _scrub := HSlider.new()
 var _result := Label.new()
 var _back := Button.new()
 var _syncing: bool = false
+var _live_render_tick: bool = false
 var _strips: Array[TextureRect] = []  # the carved strips behind the header and the playback bar (the top bar's)
 var _vignette := TextureRect.new()  # a soft darkening at the board's edges (depth, as in the picked mock-up)
 var _plate: StyleBoxFlat = null  # the floating numbers' plate (fight-screen.md Accessibility)
@@ -300,9 +314,12 @@ func _init() -> void:
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_vignette)
 	_a11y_live_region = _W.make_live_label(self, "FightLiveRegion", AccessibilityServer.LIVE_POLITE)
+	_a11y_live_region.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_a11y_live_region.custom_minimum_size = Vector2(1.0, 1.0)
-	_a11y_live_region.size = Vector2(1.0, 1.0)
-	_a11y_live_region.position = Vector2(-10000.0, -10000.0)
+	_a11y_live_region.offset_left = -10000.0
+	_a11y_live_region.offset_top = -10000.0
+	_a11y_live_region.offset_right = -9999.0
+	_a11y_live_region.offset_bottom = -9999.0
 	_plate = _W.sb(Color(0.08, 0.05, 0.03, 0.78), Color.WHITE, 1, 4, 0, 0)
 
 	# 1x1 white fallback texture so PlaceBackdropRect shader always executes even without a place painting
@@ -736,6 +753,7 @@ func _init() -> void:
 			"tip": _tr("ui.fight.the_timeline_drag_to_any_moment_of_the_fight")
 		}
 	)
+	_scrub.set_meta(&"ui_audio_silent", true)
 	_scrub.step = 1.0
 	_scrub.value_changed.connect(
 		func(val: float):
@@ -803,7 +821,9 @@ func _init() -> void:
 	_prep_overlay.visible = false
 	_prep_overlay.z_as_relative = false
 	_prep_overlay.z_index = 25
-	_prep_overlay.set_anchors_preset(Control.PRESET_CENTER)
+	_prep_overlay.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_prep_overlay.grow_horizontal = Control.GROW_DIRECTION_END
+	_prep_overlay.grow_vertical = Control.GROW_DIRECTION_END
 	_prep_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_prep_overlay.add_theme_stylebox_override(&"panel", _W.sb(Color("#1C130E", 0.98), Color("#C9A25A"), 2, 6, 18, 14))
 	add_child(_prep_overlay)
@@ -849,13 +869,17 @@ func _setup_portrait_stage(
 
 func _setup_ward_barrier_anchor(side: String, ward_ring: Control) -> void:
 	ward_ring.name = "WardRingAnchor" + side
+	ward_ring.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	ward_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ward_ring.z_as_relative = false
 	ward_ring.z_index = 4
 	ward_ring.visible = false
 	var init_sz := PORTRAIT_SIZE_1080 + Vector2(WARD_FRAME_GROW_1080 * 2.0, WARD_FRAME_GROW_1080 * 2.0)
 	ward_ring.custom_minimum_size = init_sz
-	ward_ring.size = init_sz
+	ward_ring.offset_left = 0.0
+	ward_ring.offset_top = 0.0
+	ward_ring.offset_right = init_sz.x
+	ward_ring.offset_bottom = init_sz.y
 	_ward_barrier_layer.add_child(ward_ring)
 
 
@@ -897,9 +921,17 @@ func _layout_ward_barriers() -> void:
 			var br: Vector2 = inv * pr_g.end
 			target_rect = Rect2(tl, br - tl).grow(grow_px)
 		var snapped_sz := Vector2(roundf(target_rect.size.x), roundf(target_rect.size.y))
+		var snapped_pos := Vector2(roundf(target_rect.position.x), roundf(target_rect.position.y))
 		wr.custom_minimum_size = snapped_sz
-		wr.size = snapped_sz
-		wr.position = Vector2(roundf(target_rect.position.x), roundf(target_rect.position.y))
+		if wr.is_node_ready():
+			wr.size = snapped_sz
+			wr.position = snapped_pos
+		else:
+			wr.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			wr.offset_left = snapped_pos.x
+			wr.offset_top = snapped_pos.y
+			wr.offset_right = snapped_pos.x + snapped_sz.x
+			wr.offset_bottom = snapped_pos.y + snapped_sz.y
 
 
 func _build_log_drawer() -> void:
@@ -1304,8 +1336,20 @@ func _focus_play_if_ready() -> void:
 		_play.grab_focus()
 
 
-## Shows [param fight] (a [method GameQuery.practice_fight] result) from the start, paused.
-func open_fight(fight: Dictionary, situation: String) -> void:
+## Enables or disables automatic playback on live fight open (MP-01).
+func set_auto_play_live_fights(on: bool) -> void:
+	auto_play_live_fights = on
+
+
+## True while the fight replay clock is actively advancing.
+func is_playing() -> bool:
+	return _playing
+
+
+## Shows [param fight] (a [method GameQuery.practice_fight] or live fight DTO) from the start.
+## Pass [param auto_play] = true (or set `fight.auto_play` / `fight.is_live_fight`) to start playback immediately (MP-01);
+## leaving it null with neither flag preserves paused-on-open behavior for practice fights, showcases, and unit tests.
+func open_fight(fight: Dictionary, situation: String, auto_play: Variant = null) -> void:
 	_fight = fight
 	var er_v: Variant = fight.get("engine_rules", null)
 	if er_v is Dictionary and not (er_v as Dictionary).is_empty():
@@ -1340,7 +1384,14 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_sync_tribulation_boss_themes()
 	_sync_arena_weather()
 	_t = 0.0
-	_playing = false
+	var should_play: bool = false
+	if auto_play is bool:
+		should_play = bool(auto_play)
+	elif fight.has("auto_play"):
+		should_play = bool(fight.get("auto_play", false))
+	elif bool(fight.get("is_live_fight", false)):
+		should_play = auto_play_live_fights and not bool(fight.get("pause_on_open", false))
+	_playing = should_play and _pb != null and _pb.end_ms > 0
 	_log_key = ""
 	_expanded = {}
 	_flash_timestamps_ms.clear()
@@ -1416,6 +1467,8 @@ func open_fight_prep(prep_ctx: Dictionary) -> void:
 	_prep_defense_on = str(Dictionary(fp.get("defense_prep", {})).get("template", ""))
 	# Phù Bảo Safety Latch ALWAYS defaults to SAFE (false) unless explicitly armed for this encounter.
 	_prep_pb_armed = bool(fp.get("phu_bao_armed", false))
+	var raw_bp: Variant = fp.get("combat_belt_pill", {})
+	_prep_belt_pill = (raw_bp as Dictionary).duplicate(true) if raw_bp is Dictionary else {}
 	_prep_choices_state.clear()
 	var dao_prep: Dictionary = Dictionary(prep_ctx.get("dao_prep_choices", prep_ctx.get("prep_choices", {})))
 	var active_pc: Variant = dao_prep.get("active", null)
@@ -1432,11 +1485,18 @@ func open_fight_prep(prep_ctx: Dictionary) -> void:
 	_prep_open = true
 	_prep_overlay.visible = true
 	visible = true
+	_center_fight_prep_overlay()
+	_center_fight_prep_overlay.call_deferred()
 
 
 ## Returns a deep copy of the active R8 Dao Preparation Choice values in the overlay.
 func dao_prep_choices_state() -> Dictionary:
 	return _prep_choices_state.duplicate(true)
+
+
+## Returns a deep copy of the armed 1-slot Combat Belt Pill selection in FightPrepOverlay (MP-30).
+func combat_belt_pill_state() -> Dictionary:
+	return _prep_belt_pill.duplicate(true)
 
 
 ## True when the R8 Dao Preparation Choices section is currently rendered inside the overlay.
@@ -1466,6 +1526,11 @@ func is_fight_prep_open() -> bool:
 	return _prep_open
 
 
+## True while the Fight Preparation odds preview is recomputing off-thread.
+func is_fight_prep_odds_busy() -> bool:
+	return _prep_odds_busy
+
+
 ## Toggles Gamepad R3 Inspect mode (pauses playback, focuses the first interactive loadout slot, announces politely).
 func toggle_inspect_mode() -> void:
 	_inspect_mode = not _inspect_mode
@@ -1488,20 +1553,58 @@ func is_inspect_mode() -> bool:
 	return _inspect_mode
 
 
+func _center_fight_prep_overlay() -> void:
+	if not is_instance_valid(_prep_overlay):
+		return
+	var vp: Vector2 = size if (size.x > 64.0 and size.y > 64.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0))
+	if vp.x <= 64.0 or vp.y <= 64.0:
+		vp = Vector2(1280.0, 720.0)
+	var body_w: float = minf(560.0, maxf(340.0, vp.x - 80.0))
+	var sc: ScrollContainer = _prep_overlay.find_child("FightPrepScroll", true, false) as ScrollContainer
+	var sec: Control = _prep_overlay.find_child("FightPrepSections", true, false) as Control
+	if sc != null and sec != null:
+		var max_scroll_h: float = maxf(180.0, vp.y - 190.0)
+		var sec_h: float = sec.get_combined_minimum_size().y
+		sc.custom_minimum_size = Vector2(body_w, clampf(sec_h, 120.0, max_scroll_h))
+	var max_w: float = maxf(320.0, vp.x - 32.0)
+	var max_h: float = maxf(240.0, vp.y - 32.0)
+	var ms: Vector2 = _prep_overlay.get_combined_minimum_size()
+	var w: float = clampf(ms.x, 320.0, max_w)
+	var h: float = clampf(ms.y, 160.0, max_h)
+	_prep_overlay.size = Vector2(w, h)
+	_prep_overlay.position = Vector2(
+		clampf(roundf((vp.x - w) * 0.5), 16.0, maxf(16.0, vp.x - w - 16.0)),
+		clampf(roundf((vp.y - h) * 0.5), 16.0, maxf(16.0, vp.y - h - 16.0))
+	)
+
+
 func _rebuild_fight_prep_overlay() -> void:
 	_W.clear(_prep_overlay)
-	var col := _W.vbox(_prep_overlay, 10, "FightPrepBody")
-	col.custom_minimum_size = Vector2(520, 0)
-	_W.lbl(
-		col,
+	var vp: Vector2 = size if (size.x > 64.0 and size.y > 64.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1280.0, 720.0))
+	if vp.x <= 64.0 or vp.y <= 64.0:
+		vp = Vector2(1280.0, 720.0)
+	var body_w: float = minf(560.0, maxf(340.0, vp.x - 80.0))
+	var outer := _W.vbox(_prep_overlay, 8, "FightPrepBody")
+	outer.custom_minimum_size = Vector2(body_w, 0)
+	_W.wlbl(
+		outer,
 		_tr("ui.fight.fight_preparation", {"p0": str(_prep_ctx.get("situation", "Foreseen")).capitalize()}),
 		0,
 		Color("#F4E5C0"),
-		false,
 		&"WoodHeading",
-		"FightPrepTitle"
+		"FightPrepTitle",
+		true
 	)
-	_W.wlbl(col, _tr("ui.fight.all_preparation_talismans_default_off_phu_ba"), 12, Color("#D8CFC0"))
+	_W.wlbl(outer, _tr("ui.fight.all_preparation_talismans_default_off_phu_ba"), 12, Color("#D8CFC0"), &"", "", true)
+	var scroll := ScrollContainer.new()
+	scroll.name = "FightPrepScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
+	var col := _W.vbox(scroll, 8, "FightPrepSections")
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.custom_minimum_size = Vector2(body_w - 8.0, 0)
 	_build_fight_prep_odds_panel(col)
 	var held_prep: Array = Array(_prep_ctx.get("held_prep", []))
 	var has_shield: bool = bool(_prep_ctx.get("has_slotted_shield_ward", false))
@@ -1612,18 +1715,35 @@ func _rebuild_fight_prep_overlay() -> void:
 		"PhuBaoLatchSummary",
 		true
 	)
+	_build_combat_belt_pill_section(col)
 	_build_dao_prep_choices_section(col)
-	var footer := _W.hbox(col, 8)
+	var max_scroll_h: float = maxf(180.0, vp.y - 190.0)
+	var inner_h: float = col.get_combined_minimum_size().y
+	scroll.custom_minimum_size = Vector2(body_w, minf(inner_h, max_scroll_h))
+	var footer := _W.hbox(outer, 8)
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	_W.btn(
 		footer,
+		_tr("ui.common.cancel"),
+		func():
+			close_screen(),
+		"CancelFightPrepBtn"
+	)
+	var begin_btn: Button = _W.btn(
+		footer,
 		_tr("ui.fight.begin_fight"),
 		func():
+			if _prep_odds_busy:
+				return
 			close_fight_prep()
 			fight_prep_confirmed.emit(),
 		"BeginFightBtn",
 		&"CommitButton"
 	)
+	begin_btn.disabled = _prep_odds_busy
+	_prep_overlay.reset_size()
+	_center_fight_prep_overlay()
+	_center_fight_prep_overlay.call_deferred()
 
 
 func _add_prep_group(
@@ -1705,6 +1825,94 @@ func _add_prep_group(
 			)
 	if count == 0:
 		_W.lbl(row, _tr("ui.fight.none_held"), 0, Color("#D8CFC0", 0.65))
+
+
+func _build_combat_belt_pill_section(parent: Control) -> void:
+	_W.lbl(
+		parent,
+		_tr_or("ui.fight.combat_belt_pill_heading", "Combat Belt Pill (max 1 · default OFF)"),
+		11,
+		Color("#C9A25A")
+	)
+	var row := _W.hflow(parent, 8, -1, "CombatBeltPillRow")
+	var held_pills: Array = Array(_prep_ctx.get("held_belt_pills", []))
+	var active_rid: String = str(_prep_belt_pill.get("recipe_id", ""))
+	var active_iid: String = str(_prep_belt_pill.get("item_id", ""))
+	var count: int = 0
+	for raw_bp in held_pills:
+		if not (raw_bp is Dictionary):
+			continue
+		var bp: Dictionary = raw_bp as Dictionary
+		var rid: String = str(bp.get("recipe_id", ""))
+		if rid == "":
+			continue
+		count += 1
+		var iid: String = str(bp.get("item_id", ""))
+		var nm: String = str(bp.get("name", rid))
+		var qual: int = clampi(int(bp.get("quality", 0)), 0, 3)
+		var qty: int = maxi(1, int(bp.get("qty", 1)))
+		var trig: String = str(bp.get("trigger", ""))
+		var thr: float = float(bp.get("threshold", 0.0))
+		var dd: int = int(bp.get("dan_doc", 0))
+		var is_on: bool = (active_iid != "" and iid == active_iid) or (active_iid == "" and active_rid != "" and rid == active_rid)
+		var btn := Button.new()
+		btn.name = "BeltPill_" + rid
+		btn.toggle_mode = true
+		btn.button_pressed = is_on
+		var st_txt: String = _tr("ui.fight.on") if is_on else _tr("ui.fight.off")
+		btn.text = "%s (Q%d · ×%d): %s" % [nm, qual, qty, st_txt]
+		var trig_desc: String = ""
+		match trig:
+			"hp_below":
+				trig_desc = _tr_or("ui.fight.combat_belt_trigger_hp", "Triggers at HP <= {p0}%", {"p0": roundi(thr * 100.0)})
+			"qi_below":
+				trig_desc = _tr_or("ui.fight.combat_belt_trigger_qi", "Triggers at Qi <= {p0}%", {"p0": roundi(thr * 100.0)})
+			"debuffs_gte":
+				trig_desc = _tr_or("ui.fight.combat_belt_trigger_debuffs", "Triggers at >= {p0} debuffs", {"p0": int(thr)})
+		var fact_txt: String = trig_desc if dd <= 0 else ("%s · +%d Đan Độc" % [trig_desc, dd])
+		TooltipLayer.set_tip(
+			btn,
+			{
+				"title": "%s (Q%d)" % [nm, qual],
+				"fact": fact_txt,
+				"summary": _tr_or(
+					"ui.fight.combat_belt_pill_tip",
+					"Auto-triggers once when threshold is met during combat; consumed on trigger with minor post-fight Pill Toxicity."
+				),
+			}
+		)
+		btn.toggled.connect(
+			func(on: bool):
+				if on:
+					_prep_belt_pill = {"item_id": iid, "recipe_id": rid, "quality": qual}
+				else:
+					_prep_belt_pill = {}
+				fight_prep_changed.emit(
+					"set_combat_belt_pill",
+					{
+						"item_id": iid if on else "",
+						"recipe_id": rid if on else "",
+						"quality": qual,
+						"on": on,
+					}
+				)
+				_rebuild_fight_prep_overlay()
+		)
+		row.add_child(btn)
+	if count == 0:
+		row.visible = false
+		_W.wlbl(
+			parent,
+			_tr_or(
+				"ui.fight.combat_belt_none_held",
+				"None held (brew Hồi Xuân, Tụ Khí, Thanh Độc, or Tĩnh Tâm pills in Abode)"
+			),
+			12,
+			Color("#D8CFC0", 0.65),
+			&"",
+			"CombatBeltNoneHeld",
+			true
+		)
 
 
 func _emit_prep_choice(sid: String, val: Variant) -> void:
@@ -2198,10 +2406,11 @@ func _try_consume_flash_slot(now_ms: int) -> bool:
 	return true
 
 
-## Closes the fight replay screen, clears active hit breakdowns and log drawer, and emits [signal closed].
+## Closes the fight replay screen, clears active prep/hit breakdowns and log drawer, and emits [signal closed].
 func close_screen() -> void:
 	if not visible:
 		return
+	close_fight_prep()
 	close_hit_breakdown()
 	set_log_open(false)
 	_playing = false
@@ -2223,7 +2432,9 @@ func _process(delta: float) -> void:
 	_t = minf(float(_pb.end_ms), _t + delta * 1000.0 * _speed)
 	if ended():
 		_playing = false
+	_live_render_tick = was_playing and _t > prev_t
 	_render()
+	_live_render_tick = false
 	if was_playing and delta > 0.0 and delta <= 1.5 and _t > prev_t:
 		_dispatch_forward_vfx_sfx(prev_t, _t)
 	if was_playing and not was_ended and ended() and not _ko_climax_played and not _log_open:
@@ -2324,6 +2535,27 @@ func _set_speed(sp: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or (modal_open_check.is_valid() and bool(modal_open_check.call())):
 		return
+	if _prep_open:
+		var vp_p: Viewport = get_viewport()
+		if event is InputEventJoypadButton and event.pressed and not event.echo:
+			var jbtn_p: JoyButton = (event as InputEventJoypadButton).button_index
+			if jbtn_p == JOY_BUTTON_B:
+				close_screen()
+			if vp_p != null:
+				vp_p.set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and not event.echo:
+			var kev_p: InputEventKey = event as InputEventKey
+			if kev_p.physical_keycode == KEY_ESCAPE:
+				close_screen()
+				if vp_p != null:
+					vp_p.set_input_as_handled()
+				return
+			if kev_p.physical_keycode in [KEY_SPACE, KEY_S, KEY_PERIOD, KEY_COMMA, KEY_1, KEY_2, KEY_3, KEY_4, KEY_L, KEY_M]:
+				if vp_p != null:
+					vp_p.set_input_as_handled()
+				return
+		return
 	if event is InputEventJoypadButton and event.pressed and not event.echo:
 		var jbtn: JoyButton = (event as InputEventJoypadButton).button_index
 		if jbtn == JOY_BUTTON_RIGHT_STICK:
@@ -2388,6 +2620,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _toggle() -> void:
+	if _pb == null:
+		return
 	var restarted: bool = false
 	if ended():
 		_t = 0.0
@@ -2400,6 +2634,8 @@ func _toggle() -> void:
 
 
 func _skip() -> void:
+	if _pb == null:
+		return
 	_t = float(_pb.end_ms)
 	_playing = false
 	_render()
@@ -2408,6 +2644,8 @@ func _skip() -> void:
 
 
 func _seek(t_ms: float) -> void:
+	if _pb == null:
+		return
 	var prev_t: float = _t
 	_t = clampf(t_ms, 0.0, float(_pb.end_ms))
 	_playing = false
@@ -2419,6 +2657,8 @@ func _seek(t_ms: float) -> void:
 
 ## Moves to the next (or previous) event time.
 func _step(dir: int) -> void:
+	if _pb == null:
+		return
 	var prev_t: float = _t
 	_playing = false
 	var target: float = _t if dir > 0 else 0.0
@@ -3777,7 +4017,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					if hit_absorbed:
 						c_payload["absorbed_by_ward"] = true
 					_vfx_layer.play_companion_strike(side, art_id, c_payload)
-					_sfx_mixer.play_companion_strike(art_id, c_is_swarm)
+					_sfx_mixer.play_companion_strike(art_id, c_is_swarm, cinfo)
 				elif hit_kind == "phu_bao":
 					var pb_ak: String = "%s|%s|%d" % [side, art_id, tm_key]
 					if not dispatched_arts.has(pb_ak):
@@ -3852,17 +4092,25 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 						if raw_he is Dictionary:
 							var he: Dictionary = raw_he as Dictionary
 							if str(he.get("side", "")) == side and str(he.get("kind", "")) == "pulse" and absf(float(he.get("t_ms", -999.0)) - tm) < 1.0 and float(he.get("amount", 0.0)) >= 1.0:
+								var h_amt_p: float = float(he.get("amount", 0.0))
+								var h_max_p: float = maxf(1.0, float(_pb.max_hp.get(side, 1.0)))
 								_vfx_layer.play_status_pulse(side, "heal_pulse", "regen", true, side)
-								_vfx_layer.play_heal_wash(side, float(he.get("amount", 0.0)), float(_pb.max_hp.get(side, 1.0)))
+								_vfx_layer.play_heal_wash(side, h_amt_p, h_max_p)
+								if h_amt_p / h_max_p >= 0.06:
+									_sfx_mixer.play_mechanic_cue("heal")
 								break
 			"heal", "heal_restored":
 				var h_tgt: String = other if other in ["A", "B"] else side
 				var v_hl: Array = Array(r.get("values", []))
 				var h_amt: float = float(r.get("amount", float(v_hl[0]) if v_hl.size() > 0 else 0.0))
 				if h_tgt in ["A", "B"] and h_amt > 0.0:
-					_vfx_layer.play_heal_wash(h_tgt, h_amt, float(_pb.max_hp.get(h_tgt, 1.0)))
+					var h_max: float = maxf(1.0, float(_pb.max_hp.get(h_tgt, 1.0)))
+					_vfx_layer.play_heal_wash(h_tgt, h_amt, h_max)
+					if h_amt / h_max >= 0.06:
+						_sfx_mixer.play_mechanic_cue("heal")
 			"cull":
 				_vfx_layer.play_cull_execute(side, target_side)
+				_sfx_mixer.play_mechanic_cue("cull")
 				emit_state_callout(target_side, "CULL!", Color("#F26444"), true)
 			"feed":
 				var v_fd: Array = Array(r.get("values", []))
@@ -3877,8 +4125,10 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				var v_sp: Array = Array(r.get("values", []))
 				var step_n: int = int(v_sp[0]) if v_sp.size() > 0 else 1
 				_vfx_layer.play_combo_step(side, step_n)
+				_sfx_mixer.play_mechanic_cue("combo_step")
 			"escape":
 				_vfx_layer.play_escape_vanish(side)
+				_sfx_mixer.play_mechanic_cue("escape")
 				emit_state_callout(side, "ESCAPE", Color("#B4D4DC"), false)
 			"movement":
 				var v_mv: Array = Array(r.get("values", []))
@@ -3894,10 +4144,12 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 				_vfx_layer.play_status_pulse(tgt_su, "status", art_id, false, side)
 			"cleanse":
 				_vfx_layer.play_status_pulse(side, "cleanse", art_id, true, side)
+				_sfx_mixer.play_mechanic_cue("cleanse")
 				emit_state_callout(side, "CLEANSED!", Color("#7EE3A0"), false)
 			"empower":
 				_vfx_layer.play_status_pulse(side, "empower", art_id, true, side)
 				_vfx_layer.play_empower_glow(side)
+				_sfx_mixer.play_mechanic_cue("empower")
 				emit_state_callout(side, "EMPOWERED!", Color("#F7D272"), false)
 			"tick", "qi_tick", "soul":
 				var tgt_tk: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
@@ -3905,6 +4157,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 			"reflect", "return":
 				var tgt_rf: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
 				_vfx_layer.play_reflect_counter(side, tgt_rf, _element_of_art(art_id))
+				_sfx_mixer.play_mechanic_cue("reflect")
 				emit_state_callout(side, "REFLECT!", Color("#F0E6CC"), false)
 
 	_vfx_last_t = cur_t
@@ -4371,7 +4624,12 @@ func _render_hud_telegraphs(
 	# Populate compact TelegraphStrip inside UnitInfoVBox (zero overflow at 1280x720)
 	_render_telegraph_strip(side, col, modes, slots, ward_intents, short, mirror)
 
-	col.hud_telegraph_state = {
+	var prev_tele: Dictionary = (
+		col.get("hud_telegraph_state", {}) as Dictionary
+		if col.get("hud_telegraph_state") is Dictionary
+		else {}
+	)
+	var next_tele: Dictionary = {
 		"notches": {"hp": Array(hp_notches), "qi": Array(qi_notches)},
 		"death_refusal": refusal,
 		"soul_track": soul_track,
@@ -4379,6 +4637,14 @@ func _render_hud_telegraphs(
 		"slots": slots,
 		"ward_intents": ward_intents,
 	}
+	col.hud_telegraph_state = next_tele
+	if (_playing or _live_render_tick) and not _log_open and _sfx_mixer != null and _t >= _vfx_last_t and not prev_tele.is_empty():
+		for cue_k in FightHudTelegraphs.detect_telegraph_transitions(prev_tele, next_tele):
+			_sfx_mixer.play_mechanic_cue(cue_k)
+			if cue_k == "death_refusal_trigger":
+				emit_state_callout(side, "DEATH REFUSED!", Color("#F5C85B"), true)
+			elif cue_k == "dipper_7":
+				emit_state_callout(side, "7-STAR DIPPER!", Color("#F5C85B"), true)
 
 
 func _render_telegraph_strip(
@@ -5094,7 +5360,7 @@ func _set_chips(flow: Control, items: Array) -> void:
 		chip.progress_color = x.get("progress_color", PB_WINDUP_FILL)
 		chip.fit_size(px)
 		if _is_short_screen() and chip.icon == null:
-			chip.custom_minimum_size.x = minf(chip.custom_minimum_size.x, 116.0)
+			chip.custom_minimum_size.x = minf(chip.custom_minimum_size.x, 136.0)
 		var a11y_title: String = chip.short
 		if a11y_title == "" and x.tip is Dictionary:
 			a11y_title = str((x.tip as Dictionary).get("title", ""))
@@ -5142,14 +5408,18 @@ func _set_hud_status_chips(flow: Control, items: Array) -> void:
 			row.add_child(ic_rect)
 			var lbl := Label.new()
 			lbl.name = "Text"
-			lbl.add_theme_font_size_override("font_size", 11)
-			lbl.add_theme_color_override("font_color", Color("#F4EEDB"))
+			lbl.add_theme_font_size_override("font_size", 11 if _is_short_screen() else 12)
+			lbl.add_theme_color_override("font_color", Color("#FFF8E8"))
+			lbl.add_theme_color_override("font_outline_color", Color("#080402"))
+			lbl.add_theme_constant_override("outline_size", 2)
 			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(lbl)
 			pill.set_meta(&"ic", ic_rect)
 			pill.set_meta(&"lbl", lbl)
 			flow.add_child(pill)
 	var kids: Array = flow.get_children()
+	var short_cap: int = 16 if _is_short_screen() else 22
+	var chip_fs: int = 11 if _is_short_screen() else 12
 	for i in mini(max_items, kids.size()):
 		var pill: PanelContainer = kids[i] as PanelContainer
 		var x: Dictionary = items[i] as Dictionary
@@ -5159,7 +5429,8 @@ func _set_hud_status_chips(flow: Control, items: Array) -> void:
 			rim_col = CB_BUFF if _colourblind else Color("#5BD66B")
 		elif pol == "debuff":
 			rim_col = CB_DEBUFF if _colourblind else Color("#E86A58")
-		pill.add_theme_stylebox_override(&"panel", _W.sb(Color("#1A110B", 0.90), rim_col, 1, 3, 4, 1))
+		var rim_w: int = 2 if (_colourblind and pol in ["buff", "debuff"]) else 1
+		pill.add_theme_stylebox_override(&"panel", _W.sb(Color("#140B07", 0.96), rim_col, rim_w, 3, 5, 1))
 		var ic_rect: TextureRect = pill.get_meta(&"ic", null) as TextureRect
 		var tex: Texture2D = x.get("icon", null) as Texture2D
 		if ic_rect != null:
@@ -5167,9 +5438,10 @@ func _set_hud_status_chips(flow: Control, items: Array) -> void:
 			ic_rect.visible = tex != null
 		var lbl: Label = pill.get_meta(&"lbl", null) as Label
 		if lbl != null:
+			lbl.add_theme_font_size_override("font_size", chip_fs)
 			var short_txt: String = str(x.get("short", "")).strip_edges()
-			if short_txt.length() > 14:
-				short_txt = short_txt.left(13).strip_edges() + "…"
+			if short_txt.length() > short_cap:
+				short_txt = short_txt.left(short_cap - 1).strip_edges() + "…"
 			var cnt_txt: String = str(x.get("count", "")).strip_edges()
 			if tex != null and cnt_txt != "":
 				lbl.text = cnt_txt
@@ -6781,8 +7053,12 @@ func _float_color(dtype: String, is_heal: bool) -> Color:
 	var cols: Dictionary = _cfg.get("dtype_colors", {})
 	var raw_hex: String = str(cols.get(dt, _cfg.get("element_colors", {}).get(dt, "#E8DEC8")))
 	var c: Color = Color.from_string(raw_hex, Color("#E8DEC8"))
-	if c.get_luminance() < 0.25:
-		c = c.lightened(0.28)
+	var lum: float = FightStatBar.relative_luminance(c)
+	if lum < 0.36:
+		var lift: float = clampf((0.36 - lum) / maxf(0.01, 0.92 - lum), 0.32, 0.68)
+		c = c.lerp(Color("#FFF6E4"), lift)
+		if FightStatBar.relative_luminance(c) < 0.36:
+			c = c.lerp(Color("#FFF6E4"), 0.45)
 	return c
 
 
@@ -6959,7 +7235,7 @@ func compute_float_numbers() -> Array[Dictionary]:
 				"is_heal": is_h,
 				"is_heavy": is_heavy_v,
 				"scale": pop_scale,
-				"outline_size": 4 if is_heavy_v else 3,
+				"outline_size": 5 if is_heavy_v else 4,
 				"dx": scatter_dx,
 				"event_t": ev_t2,
 				"amount": amt_val,
@@ -7022,7 +7298,7 @@ func _step_state_callouts(delta: float) -> void:
 ## damage/heal numbers on [param side] ("A" or "B"), anchored cleanly above the fighter's Portrait
 ## inside `DuelScrollPanel` so numbers never float over the Top Vitals HUD Bar or clip off-stage.
 func float_number_origin_y(side: String, font_height: float = 18.0) -> float:
-	var lift_px: float = 10.0 if _is_short_screen() else 16.0
+	var lift_px: float = 16.0 if _is_short_screen() else 24.0
 	var top_ref_y: float = -1.0
 	var pstage: Control = _portrait_stage_a if side == "A" else _portrait_stage_b
 	if is_instance_valid(pstage) and pstage.is_inside_tree():
@@ -7070,7 +7346,7 @@ func _draw_float_overlay() -> void:
 		duel_left_local = (duel_rect.position.x - _float_overlay.global_position.x) + 8.0
 		duel_right_local = (duel_rect.end.x - _float_overlay.global_position.x) - 8.0
 	var placed: Dictionary = {"A": [], "B": []}
-	var ink_outline := Color(0.06, 0.04, 0.03, 0.94)
+	var ink_outline := Color(0.03, 0.02, 0.01, 0.98)
 	for it in items:
 		var side_s: String = str(it.side)
 		if not _cols.has(side_s):
@@ -7115,7 +7391,7 @@ func _draw_float_overlay() -> void:
 		placed[side_s] = side_placed
 		var pos := Vector2(tx, base_y)
 		_float_overlay.draw_string(
-			font, pos + Vector2(0.0, 2.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, Color(FLOAT_SHADOW, 0.72 * alpha)
+			font, pos + Vector2(1.0, 2.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, Color(FLOAT_SHADOW, 0.88 * alpha)
 		)
 		_float_overlay.draw_string_outline(
 			font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_item, out_sz, Color(ink_outline.r, ink_outline.g, ink_outline.b, ink_outline.a * alpha)
@@ -7214,7 +7490,7 @@ func _clamp_root_vbox() -> void:
 	_root_vbox.offset_right = -mx
 	_root_vbox.offset_top = my
 	_root_vbox.offset_bottom = -my
-	if vp.x > mx * 2.0 and vp.y > my * 2.0:
+	if _root_vbox.is_inside_tree() and _root_vbox.is_node_ready() and vp.x > mx * 2.0 and vp.y > my * 2.0:
 		_root_vbox.set_deferred(&"size", Vector2(vp.x - mx * 2.0, vp.y - my * 2.0))
 
 
@@ -7234,6 +7510,8 @@ func _on_resized() -> void:
 	_layout_log_drawer()
 	if _breakdown_open:
 		_position_hit_breakdown()
+	if _prep_open:
+		_center_fight_prep_overlay()
 	_overlay.queue_redraw()
 	_float_overlay.queue_redraw()
 
@@ -7516,7 +7794,7 @@ func _apply_unit_frame_responsive() -> void:
 			(col.unit_scrim as PanelContainer).add_theme_stylebox_override(
 				&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6 if short else 8, 1 if short else 2)
 			)
-		var sh_val: int = 11 if short else 14
+		var sh_val: int = 13 if short else 16
 		for sz in [
 			["portrait_wrap", psz],
 			["portrait", psz],
@@ -7914,7 +8192,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	)
 	soul_bar_ctl.name = "SoulIntegrityBar" + side
 	soul_bar_ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	soul_bar_ctl.custom_minimum_size = Vector2(0, 11 if short else 14)
+	soul_bar_ctl.custom_minimum_size = Vector2(0, 13 if short else 16)
 	soul_bar_ctl.add_theme_color_override(&"text", QI_TEXT)
 	soul_bar_ctl.visible = false
 	col.soul = soul_bar_ctl

@@ -68,6 +68,17 @@ static func _glossary_entry(gd: GameData, term_id: String) -> Dictionary:
 	return {}
 
 
+static func _resolve_ui_term_field(
+	l: Loc, rec_id: String, field: String, base_rec: Dictionary, fallback: String
+) -> String:
+	if l == null:
+		return fallback
+	var resolved: String = l.resolve_data("ui_terms", rec_id, field, base_rec, "en")
+	if resolved.is_empty() or resolved.begins_with("[MISSING:"):
+		return fallback
+	return resolved
+
+
 static func _localized_term_title(gd: GameData, term_id: String, raw_title: String, l: Loc) -> String:
 	var term_key: String = "term." + term_id
 	if l != null and l.has_key(term_key, "rich_header"):
@@ -85,6 +96,10 @@ static func _localized_term_title(gd: GameData, term_id: String, raw_title: Stri
 		var loc_v: String = str(g.get(eff.to_lower(), ""))
 		if not loc_v.is_empty():
 			return loc_v
+	if l != null:
+		var ov_title: String = _resolve_ui_term_field(l, term_id, "title", {}, "")
+		if not ov_title.is_empty():
+			return ov_title
 	return raw_title
 
 
@@ -191,13 +206,21 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 			if not t.is_empty():
 				var title_s: String = _localized_term_title(gd, id, str(t.get("title", id)), l)
 				var g: Dictionary = _glossary_entry(gd, id)
-				var eff: String = "en" if l.active_locale() == Loc.PSEUDO_LOCALE else l.active_locale()
+				var eff: String = (
+					("en" if l.active_locale() == Loc.PSEUDO_LOCALE else l.active_locale())
+					if l != null
+					else "en"
+				)
 				var sum_s: String = str(g.get("wiki_summary_" + eff.to_lower(), "")) if not g.is_empty() else ""
 				if sum_s.is_empty():
-					sum_s = str(t.get("summary", ""))
+					sum_s = _resolve_ui_term_field(l, id, "summary", t, str(t.get("summary", "")))
+				elif l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
+					sum_s = l.pseudo_transform(sum_s)
 				var body_raw: String = str(g.get("wiki_body_" + eff.to_lower(), "")) if not g.is_empty() else ""
 				if body_raw.is_empty():
-					body_raw = str(t.get("body", ""))
+					body_raw = _resolve_ui_term_field(l, id, "body", t, str(t.get("body", "")))
+				elif l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
+					body_raw = l.pseudo_transform(body_raw)
 				return {
 					"key": k,
 					"category": HudReadouts.t_dyn("Terms", l),
@@ -211,18 +234,27 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 		"wiki":
 			var ui_t: Dictionary = gd.file("ui_terms")
 			var w_entry: Dictionary = ui_t.get("wiki", {}).get(id, {})
+			var rec_id: String = "wiki." + id
 			if w_entry.is_empty():
 				w_entry = ui_t.get("terms", {}).get(id, {})
+				rec_id = id
 			if not w_entry.is_empty():
+				var w_title: String = _resolve_ui_term_field(l, rec_id, "title", w_entry, str(w_entry.get("title", id)))
+				var w_summary: String = _resolve_ui_term_field(
+					l, rec_id, "summary", w_entry, str(w_entry.get("summary", ""))
+				)
+				var w_body_raw: String = _resolve_ui_term_field(
+					l, rec_id, "body", w_entry, str(w_entry.get("body", ""))
+				)
 				return {
 					"key": k,
 					"category": HudReadouts.t_dyn("Guides", l),
-					"title": str(w_entry.get("title", id)),
+					"title": w_title,
 					"title_key": str(w_entry.get("title_key", "wiki.%s.title" % id)),
 					"name_vi": str(w_entry.get("name_vi", "")),
-					"summary": str(w_entry.get("summary", "")),
+					"summary": w_summary,
 					"summary_key": str(w_entry.get("summary_key", "wiki.%s.summary" % id)),
-					"body": TooltipLayer.parse_body(str(w_entry.get("body", ""))),
+					"body": TooltipLayer.parse_body(w_body_raw),
 					"facts": Array(w_entry.get("facts", [])).duplicate(),
 					"links": Array(w_entry.get("links", [])).duplicate(true),
 				}
@@ -354,14 +386,24 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 	var out: Array = []
 	var terms: Array = []
 	var td: Dictionary = gd.file("ui_terms").get("terms", {})
+	var eff_cat: String = (
+		("en" if l.active_locale() == Loc.PSEUDO_LOCALE else l.active_locale()) if l != null else "en"
+	)
 	for id in td:
 		var sid: String = str(id)
+		var trec: Dictionary = td[id] as Dictionary
+		var g_cat: Dictionary = _glossary_entry(gd, sid)
+		var t_sum: String = str(g_cat.get("wiki_summary_" + eff_cat.to_lower(), "")) if not g_cat.is_empty() else ""
+		if t_sum.is_empty():
+			t_sum = _resolve_ui_term_field(l, sid, "summary", trec, str(trec.get("summary", "")))
+		elif l != null and l.active_locale() == Loc.PSEUDO_LOCALE:
+			t_sum = l.pseudo_transform(t_sum)
 		terms.append(
 			{
 				"key": "term:" + sid,
-				"title": _localized_term_title(gd, sid, str(td[id].get("title", sid)), l),
+				"title": _localized_term_title(gd, sid, str(trec.get("title", sid)), l),
 				"name_vi": "",
-				"summary": str(td[id].get("summary", ""))
+				"summary": t_sum
 			}
 		)
 	out.append({"id": "terms", "title": HudReadouts.t_dyn("Terms", l), "entries": terms})
@@ -444,16 +486,19 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 	var guides: Array = []
 	var wd: Dictionary = gd.file("ui_terms").get("wiki", {})
 	for wid in wd:
+		var w_str: String = str(wid)
+		var wrec: Dictionary = wd[wid] as Dictionary
+		var rec_key: String = "wiki." + w_str
 		(
 			guides
 			. append(
 				{
-					"key": "wiki:" + str(wid),
-					"title": str(wd[wid].get("title", wid)),
-					"title_key": str(wd[wid].get("title_key", "wiki.%s.title" % str(wid))),
-					"name_vi": str(wd[wid].get("name_vi", "")),
-					"summary": str(wd[wid].get("summary", "")),
-					"summary_key": str(wd[wid].get("summary_key", "wiki.%s.summary" % str(wid))),
+					"key": "wiki:" + w_str,
+					"title": _resolve_ui_term_field(l, rec_key, "title", wrec, str(wrec.get("title", w_str))),
+					"title_key": str(wrec.get("title_key", "wiki.%s.title" % w_str)),
+					"name_vi": str(wrec.get("name_vi", "")),
+					"summary": _resolve_ui_term_field(l, rec_key, "summary", wrec, str(wrec.get("summary", ""))),
+					"summary_key": str(wrec.get("summary_key", "wiki.%s.summary" % w_str)),
 				}
 			)
 		)
