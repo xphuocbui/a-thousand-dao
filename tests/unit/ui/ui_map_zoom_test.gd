@@ -875,3 +875,779 @@ func test_map_view_with_tooltip_layer_opens_two_provinces_on_first_click_each() 
 
 	assert_eq(clicked, [prov_a, prov_b], "province B opens on the very first click (no swallowed click)")
 	assert_false(layer.is_open(), "province B tooltip closed cleanly after click")
+
+
+func test_pan_keeps_place_labels_rigid_and_never_dodges_hud_edges() -> void:
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	var v := _view(true)
+	v.size = Vector2(1280, 720)
+	v._load_symbols(cfg.get("place_symbols", {}))
+	var places: Array = [
+		{"id": "p_seat", "name": "Tùng Đào Cung", "tile": Vector2i(236, 124), "kind": "great_seat", "rec": {"continent_id": 2}},
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+		{"id": "p_minor", "name": "Tuần Tùng Đường", "tile": Vector2i(225, 125), "kind": "minor_seat", "rec": {"continent_id": 376}},
+		{"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(245, 131), "kind": "city", "rec": {"continent_id": 33}},
+		{"id": "p_north", "name": "Bắc Lĩnh Trấn", "tile": Vector2i(233, 101), "kind": "town", "rec": {}},
+		{"id": "p_east", "name": "Đông Hải Thành", "tile": Vector2i(274, 121), "kind": "city", "rec": {}},
+	]
+	v.set_state(places, Vector2i(230, 118), "p_here", "")
+	v.set_bubbles([
+		{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+		{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+		{"kind": "market", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Market"},
+	])
+	v.set_region_zoom(true, Vector2(236.0, 121.0))
+	v.zoom_by(11.0 / v.tile_scale(), v.size * 0.5)
+
+	var tile_by_id: Dictionary = {}
+	for p in places:
+		tile_by_id[str(p.id)] = p.tile
+
+	var base_labels: Array = v.place_label_layout()
+	var rb0: int = v.place_label_layout_rebuild_count()
+	assert_true(base_labels.size() >= 5, "expected at least 5 visible place labels at sc=11.0 (got %d)" % base_labels.size())
+	var base_offs: Dictionary = {}
+	var base_slots: Dictionary = {}
+	for item in base_labels:
+		var pid: String = str(item.id)
+		var anchor: Vector2 = v.tile_to_local(tile_by_id[pid] as Vector2i)
+		base_offs[pid] = (item.box as Rect2).position - anchor
+		base_slots[pid] = int(item.slot_idx)
+	var base_bubble_offs: Dictionary = {}
+	for b in v._layer.get_children():
+		var mb: MapBubble = b as MapBubble
+		if mb != null:
+			base_bubble_offs["%s|%s" % [mb.place_id, mb.kind]] = mb.cluster_offset
+
+	# Pan in several directions, including pushing p_north under the Z1 top bar and p_east into the right rail.
+	var saw_north_suppressed: bool = false
+	var saw_east_suppressed: bool = false
+	for pan_delta in [
+		Vector2(0.0, 10.0),    # pushes p_north up toward/under Z1 top bar
+		Vector2(0.0, 6.0),     # pushes p_north further under Z1 top bar
+		Vector2(-12.0, -16.0), # pushes p_east toward/into right rail
+		Vector2(-10.0, 0.0),   # pushes p_east further into right rail
+		Vector2(28.0, 4.0),    # pans back across the opposite side
+	]:
+		v._center += pan_delta
+		v._clamp_center()
+		v._relayout()
+		var now_labels: Array = v.place_label_layout()
+		assert_eq(v.place_label_layout_rebuild_count(), rb0,
+			"pan by %s triggers 0 place-label layout rebuilds" % str(pan_delta))
+		var visible_ids: Dictionary = {}
+		for item in now_labels:
+			var pid: String = str(item.id)
+			visible_ids[pid] = true
+			if base_offs.has(pid):
+				var anchor: Vector2 = v.tile_to_local(tile_by_id[pid] as Vector2i)
+				var off_now: Vector2 = (item.box as Rect2).position - anchor
+				var off_prev: Vector2 = base_offs[pid]
+				assert_true(absf(off_now.x - off_prev.x) <= 1.0 and absf(off_now.y - off_prev.y) <= 1.0,
+					"label %s stays rigidly locked to its anchor on pan (delta=%s, prev=%s, now=%s)" % [pid, str(pan_delta), str(off_prev), str(off_now)])
+				assert_eq(int(item.slot_idx), int(base_slots[pid]),
+					"label %s never flips slot to dodge HUD/viewport edges on pan" % pid)
+		if not visible_ids.has("p_north"):
+			saw_north_suppressed = true
+		if not visible_ids.has("p_east"):
+			saw_east_suppressed = true
+		for b in v._layer.get_children():
+			var mb: MapBubble = b as MapBubble
+			if mb != null:
+				var bk: String = "%s|%s" % [mb.place_id, mb.kind]
+				assert_true(mb.cluster_offset.is_equal_approx(base_bubble_offs[bk] as Vector2),
+					"bubble %s cluster_offset stays invariant on pan %s" % [bk, str(pan_delta)])
+	assert_true(saw_north_suppressed, "p_north was cleanly suppressed when panned into Z1 top bar")
+	assert_true(saw_east_suppressed, "p_east was cleanly suppressed when panned into right rail")
+
+
+func test_pan_keeps_realm_and_province_names_world_locked_with_zero_rebuilds() -> void:
+	var gd := game_data()
+	var cont: Dictionary = gd.file("world_continent")
+	var sect_names: Dictionary = {
+		"lac_ha": "Lạc Hà Tông",
+		"thien_xu": "Thiên Xu Tông",
+		"tung_dao": "Tùng Đào Cung",
+		"bang_tam": "Băng Tâm Các",
+		"thuy_vi": "Thúy Vi Tông",
+		"thinh_vu": "Thính Vũ Lâu",
+		"phuong_minh": "Phượng Minh Cung",
+	}
+	var regions: Array = []
+	for r in Array(cont.get("regions", [])):
+		var hk: String = str(r.get("holder", ""))
+		regions.append({
+			"name": str(r.get("name", "")),
+			"centre": r.get("centre_tile", [0, 0]),
+			"grid_id": int(r.get("id", 0)),
+			"holder_key": hk,
+			"holder_name": str(sect_names.get(hk, hk)),
+		})
+	var heading_path: String = str(gd.file("ui_hud").get("theme", {}).get("fonts", {}).get("heading", ""))
+	var heading_font: Font = load(heading_path) as Font if heading_path != "" and ResourceLoader.exists(heading_path) else null
+
+	var v := _view(true)
+	v.size = Vector2(1280, 720)
+	v.set_safe_margins(16.0, 90.0, 80.0, 64.0)
+	v.set_regions(regions, heading_font)
+	v.set_state([
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+	], Vector2i(230, 118), "p_here", "")
+	v.set_bubbles([
+		{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+		{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+	])
+
+	# 1. Far zoom (sc = 5.0, unclamped panning): realm names stay world-locked with 0 rebuilds.
+	v.zoom_fit()
+	v.zoom_by(5.0 / v.tile_scale(), v.size * 0.5)
+	var base_realms: Array = v.realm_name_layout(heading_font)
+	var rb0: int = v.name_layout_rebuild_count()
+	assert_eq(base_realms.size(), 7, "all 7 Great Sect realm names planned at sc=5.0")
+	var realm_snap: Dictionary = {}
+	for item in base_realms:
+		realm_snap[str(item.key)] = {
+			"font_size": int(item.font_size),
+			"lines": item.lines,
+			"tile": v.local_to_tile(item.centre as Vector2),
+		}
+	for delta in [Vector2(45.0, 22.0), Vector2(-70.0, 25.0), Vector2(30.0, -35.0)]:
+		var c_before: Vector2 = v._center
+		v._center += delta
+		v._clamp_center()
+		v._relayout()
+		assert_false(v._center.is_equal_approx(c_before), "far-zoom pan %s actually moved camera" % str(delta))
+		var cur_realms: Array = v.realm_name_layout(heading_font)
+		assert_eq(v.name_layout_rebuild_count(), rb0, "far-zoom pan %s triggers 0 realm layout rebuilds" % str(delta))
+		assert_eq(cur_realms.size(), 7, "all 7 realm names remain planned after pan")
+		for item in cur_realms:
+			var k: String = str(item.key)
+			var snap: Dictionary = realm_snap[k]
+			assert_eq(int(item.font_size), int(snap.font_size), "realm %s font size unchanged on pan" % k)
+			assert_eq(item.lines, snap.lines, "realm %s line wrapping unchanged on pan" % k)
+			var tile_now: Vector2 = v.local_to_tile(item.centre as Vector2)
+			assert_true(tile_now.distance_to(snap.tile as Vector2) < 0.01,
+				"realm %s world anchor stays invariant on pan (drift=%.4f tiles)" % [k, tile_now.distance_to(snap.tile as Vector2)])
+
+	# 2. Near zoom (sc = 12.0): province names stay world-locked with 0 rebuilds on pan.
+	v.set_borders(true)
+	v.set_region_zoom(true, Vector2(240.0, 140.0))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+	var base_provs: Array = v.province_name_layout(heading_font)
+	var prb0: int = v.province_name_layout_rebuild_count()
+	assert_true(base_provs.size() >= 3, "near zoom exposes visible province watermarks (got %d)" % base_provs.size())
+	var prov_tiles: Dictionary = {}
+	for item in base_provs:
+		prov_tiles[str(item.label)] = v.local_to_tile(item.centre as Vector2)
+	for delta in [Vector2(14.0, 9.0), Vector2(-12.0, 7.0), Vector2(6.0, -10.0)]:
+		v._center += delta
+		v._clamp_center()
+		v._relayout()
+		var cur_provs: Array = v.province_name_layout(heading_font)
+		assert_eq(v.province_name_layout_rebuild_count(), prb0,
+			"near-zoom pan %s triggers 0 province-name layout rebuilds" % str(delta))
+		for item in cur_provs:
+			var lbl: String = str(item.label)
+			if prov_tiles.has(lbl):
+				var tile_now: Vector2 = v.local_to_tile(item.centre as Vector2)
+				assert_true(tile_now.distance_to(prov_tiles[lbl] as Vector2) < 0.01,
+					"province %s world anchor stays invariant on pan (drift=%.4f)" % [lbl, tile_now.distance_to(prov_tiles[lbl] as Vector2)])
+
+
+func test_zoom_slot_hysteresis_prevents_label_oscillation() -> void:
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	var v := _view(true)
+	v.size = Vector2(1920, 1080)
+	v._load_symbols(cfg.get("place_symbols", {}))
+	v.set_state([
+		{"id": "p_seat", "name": "Tùng Đào Cung", "tile": Vector2i(236, 124), "kind": "great_seat", "rec": {"continent_id": 2}},
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+		{"id": "p_minor", "name": "Tuần Tùng Đường", "tile": Vector2i(225, 125), "kind": "minor_seat", "rec": {"continent_id": 376}},
+		{"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(245, 131), "kind": "city", "rec": {"continent_id": 33}},
+		{"id": "p_c1", "name": "Chung Nhũ Quật", "tile": Vector2i(232, 130), "kind": "cave", "rec": {}},
+		{"id": "p_c2", "name": "Bạch Cao Động", "tile": Vector2i(241, 120), "kind": "cave", "rec": {}},
+	], Vector2i(230, 118), "p_here", "")
+	v.set_bubbles([
+		{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+		{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+	])
+	v.set_region_zoom(true, Vector2(234.0, 124.0))
+	var transitions: Dictionary = {}  # pid -> Array[int] of distinct consecutive slot indices
+	var sc: float = 8.5
+	while sc <= 16.01:
+		v.zoom_by(sc / v.tile_scale(), v.size * 0.5)
+		var labels: Array = v.place_label_layout()
+		for item in labels:
+			var pid: String = str(item.id)
+			var si: int = int(item.slot_idx)
+			if not transitions.has(pid):
+				transitions[pid] = [si]
+			else:
+				var hist: Array = transitions[pid]
+				if int(hist[-1]) != si:
+					hist.append(si)
+		sc += 0.35
+	assert_true(transitions.size() >= 5, "tracked slot history across smooth zoom sweep for crowded cluster")
+	for pid in transitions:
+		var hist: Array = transitions[pid]
+		var seen: Dictionary = {}
+		for si in hist:
+			assert_false(seen.has(si),
+				"place %s oscillated back to slot %d during smooth zoom sweep (history=%s)" % [pid, int(si), str(hist)])
+			seen[si] = true
+
+
+func test_hover_does_not_shift_neighbor_place_or_province_labels() -> void:
+	var gd := game_data()
+	var svp: SubViewport = auto_free(SubViewport.new())
+	svp.size = Vector2i(1280, 720)
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(svp)
+
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	cfg["far_layer"] = ""
+	cfg["near_layer"] = ""
+	cfg["place_sprites"] = ""
+	cfg["near_hi"] = ""
+	cfg["terrain_shader"] = {}
+	cfg["alive"] = {}
+
+	var v := MapView.new()
+	v.size = Vector2(1280, 720)
+	v.set_accessibility(true, false)
+	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	svp.add_child(v)
+
+	var heading_path: String = str(gd.file("ui_hud").get("theme", {}).get("fonts", {}).get("heading", ""))
+	var heading_font: Font = load(heading_path) as Font if heading_path != "" and ResourceLoader.exists(heading_path) else null
+	v._region_font = heading_font
+	v.set_all_names(false)
+	v.set_borders(true)
+	v.set_state([
+		{"id": "p_seat", "name": "Tùng Đào Cung", "tile": Vector2i(236, 124), "kind": "great_seat", "rec": {"continent_id": 2}},
+		{"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(245, 131), "kind": "city", "rec": {"continent_id": 33}},
+		{"id": "p_market", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+		{"id": "p_village", "name": "Thanh Khê Thôn", "tile": Vector2i(234, 122), "kind": "village", "rec": {}},
+	], Vector2i(230, 118), "p_market", "")
+	v.set_region_zoom(true, Vector2(236.0, 124.0))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+	v.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var before_labels: Array = v.place_label_layout()
+	var before_boxes: Dictionary = {}
+	for item in before_labels:
+		before_boxes[str(item.id)] = item.box
+	assert_false(before_boxes.has("p_village"), "unhovered village has no nameplate when all_names is off")
+	assert_true(before_boxes.has("p_seat") and before_boxes.has("p_city") and before_boxes.has("p_market"),
+		"neighboring settlements have planned nameplates before hover")
+	var place_rb0: int = v.place_label_layout_rebuild_count()
+	var prov_rb0: int = v.province_name_layout_rebuild_count()
+	assert_true(prov_rb0 > 0, "province name layout rendered at near zoom")
+
+	# Hover the neighboring village directly beside p_seat and redraw.
+	v._hover_id = "p_village"
+	v.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var after_labels: Array = v.place_label_layout()
+	var after_boxes: Dictionary = {}
+	for item in after_labels:
+		after_boxes[str(item.id)] = item.box
+	assert_eq(v.place_label_layout_rebuild_count(), place_rb0,
+		"hovering a neighboring village triggers 0 place-label layout rebuilds")
+	assert_eq(v.province_name_layout_rebuild_count(), prov_rb0,
+		"hovering a neighboring village triggers 0 province-name layout rebuilds")
+	assert_true(after_boxes.has("p_village"), "hovered village receives an isolated overlay nameplate")
+	for pid in before_boxes:
+		assert_true(after_boxes.has(pid), "existing label %s stays visible on neighbor hover" % pid)
+		assert_true((after_boxes[pid] as Rect2).is_equal_approx(before_boxes[pid] as Rect2),
+			"existing label %s box is completely unchanged on neighbor hover (%s vs %s)" % [pid, str(after_boxes[pid]), str(before_boxes[pid])])
+
+	# Clearing hover also triggers zero layout rebuilds.
+	v._hover_id = ""
+	v.queue_redraw()
+	await get_tree().process_frame
+	assert_eq(v.place_label_layout_rebuild_count(), place_rb0, "clearing hover triggers 0 place-label rebuilds")
+	assert_eq(v.province_name_layout_rebuild_count(), prov_rb0, "clearing hover triggers 0 province-name rebuilds")
+
+
+func test_mine_has_no_map_silhouette_symbol_and_no_default_nameplate() -> void:
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	var v := _view(true)
+	v.size = Vector2(1920, 1080)
+	v._load_symbols(cfg.get("place_symbols", {}))
+
+	var mine := {"id": "p_mine", "name": "Huyền Thiết Quặng", "tile": Vector2i(236, 124), "kind": "mine", "rec": {}}
+	var city := {"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(250, 130), "kind": "city", "rec": {}}
+
+	assert_eq(v.symbol_side("mine"), 0.0, "mine kind has no map silhouette symbol configured")
+	assert_eq(v._place_symbol(mine), null, "mine resolves to null silhouette texture")
+
+	v.set_all_names(false)
+	v.set_state([mine, city], Vector2i(250, 130), "p_city", "")
+	v.set_region_zoom(true, Vector2(240.0, 126.0))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+
+	var ids_default: Array = v.place_label_layout().map(func(item): return str(item.id))
+	assert_false(ids_default.has("p_mine"), "mine gets no default nameplate at sc=12.0 when Names toggle is off")
+	assert_true(ids_default.has("p_city"), "city keeps its default nameplate")
+
+	# Turning Names toggle ON reveals the mine's nameplate.
+	v.set_all_names(true)
+	var ids_all: Array = v.place_label_layout().map(func(item): return str(item.id))
+	assert_true(ids_all.has("p_mine"), "mine receives nameplate when Names toggle is on")
+
+	# With Names toggle OFF, being active destination or player's current place still gives the mine a nameplate.
+	v.set_all_names(false)
+	v.set_state([mine, city], Vector2i(250, 130), "p_city", "p_mine")
+	var ids_dest: Array = v.place_label_layout().map(func(item): return str(item.id))
+	assert_true(ids_dest.has("p_mine"), "mine receives nameplate when it is the active travel destination")
+
+	v.set_state([mine, city], Vector2i(236, 124), "p_mine", "")
+	var ids_here: Array = v.place_label_layout().map(func(item): return str(item.id))
+	assert_true(ids_here.has("p_mine"), "mine receives nameplate when it is the player's current place")
+
+
+func test_travel_route_active_when_destination_differs_from_player() -> void:
+	var gd := game_data()
+	var svp: SubViewport = auto_free(SubViewport.new())
+	svp.size = Vector2i(1280, 720)
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(svp)
+
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	cfg["far_layer"] = ""
+	cfg["near_layer"] = ""
+	cfg["place_sprites"] = ""
+	cfg["near_hi"] = ""
+	cfg["terrain_shader"] = {}
+	cfg["alive"] = {}
+
+	var v := MapView.new()
+	v.size = Vector2(1280, 720)
+	v.set_accessibility(true, false)
+	v.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	svp.add_child(v)
+
+	var places: Array = [
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {}},
+		{"id": "p_dest", "name": "Đào Thanh Thành", "tile": Vector2i(260, 140), "kind": "city", "rec": {}},
+	]
+
+	v.set_state(places, Vector2i(230, 118), "p_here", "")
+	assert_false(v.has_active_travel_route(), "no travel route when destination_id is empty")
+
+	v.set_state(places, Vector2i(230, 118), "p_here", "p_here")
+	assert_false(v.has_active_travel_route(), "no travel route when destination equals player_place")
+
+	v.set_state(places, Vector2i(230, 118), "p_here", "p_dest")
+	assert_true(v.has_active_travel_route(), "travel route active when destination points to a distinct known place")
+
+	v.set_region_zoom(true, Vector2(245.0, 129.0))
+	v.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(v.draw_usec >= 0, "_draw_map() with active travel route renders cleanly in SubViewport")
+
+
+func test_double_click_glides_zoom_to_region_view_without_click_signal() -> void:
+	var v := _view(true)
+	var places: Array = [
+		{"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(270, 180), "kind": "city", "rec": {}},
+	]
+	v.set_state(places, Vector2i(270, 180), "p_city", "")
+	v.zoom_fit()
+	var fit_px: float = v.tile_scale()
+	var reg_px: float = float(v._zcfg.get("region_zoom_px", 12.0))
+	assert_true(fit_px < reg_px * 0.95, "starts at continent fit below region_zoom_px")
+
+	var click_pos: Vector2 = v.tile_to_local(Vector2i(270, 180))
+	var place_clicks: Array[String] = []
+	var prov_clicks: Array[int] = []
+	var nav_starts: Array[int] = []
+	v.place_clicked.connect(func(pid: String): place_clicks.append(pid))
+	v.province_clicked.connect(func(pid: int): prov_clicks.append(pid))
+	v.navigation_started.connect(func(): nav_starts.append(1))
+
+	var dbl_dn := InputEventMouseButton.new()
+	dbl_dn.button_index = MOUSE_BUTTON_LEFT
+	dbl_dn.pressed = true
+	dbl_dn.double_click = true
+	dbl_dn.position = click_pos
+	v._gui_input(dbl_dn)
+
+	var dbl_up := InputEventMouseButton.new()
+	dbl_up.button_index = MOUSE_BUTTON_LEFT
+	dbl_up.pressed = false
+	dbl_up.position = click_pos
+	v._gui_input(dbl_up)
+
+	assert_near(v.tile_scale(), reg_px, 0.05, "double-click at continent fit zooms directly to region_zoom_px under reduced motion")
+	assert_eq(place_clicks.size(), 0, "double-click release does not fire place_clicked")
+	assert_eq(prov_clicks.size(), 0, "double-click release does not fire province_clicked")
+	assert_eq(nav_starts.size(), 1, "double-click emits navigation_started once")
+
+	# Second double-click at region zoom zooms deeper (~1.45x) without firing click signals.
+	var dbl_dn2 := InputEventMouseButton.new()
+	dbl_dn2.button_index = MOUSE_BUTTON_LEFT
+	dbl_dn2.pressed = true
+	dbl_dn2.double_click = true
+	dbl_dn2.position = v.size * 0.5
+	v._gui_input(dbl_dn2)
+
+	var dbl_up2 := InputEventMouseButton.new()
+	dbl_up2.button_index = MOUSE_BUTTON_LEFT
+	dbl_up2.pressed = false
+	dbl_up2.position = v.size * 0.5
+	v._gui_input(dbl_up2)
+
+	assert_near(v.tile_scale(), minf(v._max_px(), reg_px * 1.45), 0.1, "double-click past region zoom steps in by 1.45x")
+	assert_eq(place_clicks.size(), 0, "second double-click release does not fire place_clicked")
+	assert_eq(prov_clicks.size(), 0, "second double-click release does not fire province_clicked")
+
+
+func test_clicking_or_hovering_place_nameplate_hits_place() -> void:
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	var v := _view(true)
+	v.size = Vector2(1920, 1080)
+	v._load_symbols(cfg.get("place_symbols", {}))
+	var places: Array = [
+		{
+			"id": "p_city",
+			"name": "Khai Dương Thành",
+			"tile": Vector2i(245, 131),
+			"kind": "city",
+			"rec": {
+				"continent_id": 33,
+				"region_name": "Thiên Tuyền Nguyên",
+				"holder_name": "Thiên Xu Tông",
+				"qi": {"density": 1.45},
+			},
+		},
+	]
+	v.set_state(places, Vector2i(245, 131), "p_city", "")
+	v.set_region_zoom(true, Vector2(245.5, 131.5))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+
+	var labels: Array = v.place_label_layout()
+	var box := Rect2()
+	for item in labels:
+		if str(item.id) == "p_city":
+			box = item.box as Rect2
+			break
+	assert_true(box.size.x > 0.0 and box.size.y > 0.0, "p_city has a planned visible nameplate at sc=12.0")
+
+	var hit_pt: Vector2 = box.get_center()
+	assert_eq(str(v._place_at(hit_pt).get("id", "")), "p_city", "_place_at hits p_city on its visible nameplate")
+	assert_eq(str(v.context_info_at(hit_pt).get("place_id", "")), "p_city", "right-click context_info_at resolves p_city on its nameplate")
+
+	# Hovering the nameplate updates hover state, pointing-hand cursor, and rich tooltip.
+	var mm := InputEventMouseMotion.new()
+	mm.position = hit_pt
+	v._gui_input(mm)
+	assert_eq(v._hover_id, "p_city", "hovering nameplate sets _hover_id to p_city")
+	assert_eq(v.mouse_default_cursor_shape, Control.CURSOR_POINTING_HAND, "hovering nameplate sets pointing-hand cursor")
+	var tip_meta: Variant = v.get_meta(TooltipLayer.META, "")
+	assert_true(tip_meta is Dictionary and str((tip_meta as Dictionary).get("title", "")) == "Khai Dương Thành",
+		"hovering nameplate assigns rich place tooltip")
+
+	# Left-clicking the nameplate emits place_clicked and does not fall through to province_clicked.
+	var place_clicks: Array[String] = []
+	var prov_clicks: Array[int] = []
+	v.place_clicked.connect(func(pid: String): place_clicks.append(pid))
+	v.province_clicked.connect(func(pid: int): prov_clicks.append(pid))
+
+	var dn := InputEventMouseButton.new()
+	dn.button_index = MOUSE_BUTTON_LEFT
+	dn.pressed = true
+	dn.position = hit_pt
+	v._gui_input(dn)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = hit_pt
+	v._gui_input(up)
+
+	assert_eq(place_clicks, ["p_city"], "left-clicking nameplate emits place_clicked for p_city")
+	assert_eq(prov_clicks.size(), 0, "left-clicking nameplate does not fall through to province_clicked")
+
+
+func test_place_hover_tooltip_includes_kind_region_holder_and_qi() -> void:
+	var v := _view(true)
+	var p := {
+		"id": "p_city",
+		"name": "Khai Dương Thành",
+		"tile": Vector2i(245, 131),
+		"kind": "city",
+		"rec": {
+			"region_name": "Thiên Tuyền Nguyên",
+			"holder_name": "Thiên Xu Tông",
+			"qi": {"density": 1.45},
+		},
+	}
+	var tip_v: Variant = v.place_hover_tooltip(p)
+	assert_true(tip_v is Dictionary, "place with metadata produces a structured TooltipLayer Dictionary")
+	var tip: Dictionary = tip_v as Dictionary
+	assert_eq(str(tip.get("title", "")), "Khai Dương Thành", "tooltip title matches place name")
+	var fact_str: String = str(tip.get("fact", ""))
+	var kind_lbl: String = v._t("ui.province.kind.city")
+	assert_true(fact_str.contains(kind_lbl), "tooltip fact includes localized city kind (%s)" % fact_str)
+	assert_true(fact_str.contains("Thiên Tuyền Nguyên"), "tooltip fact includes region name (%s)" % fact_str)
+	var joined_lines: String = "\n".join(PackedStringArray(Array(tip.get("lines", [])).map(func(x): return str(x))))
+	assert_true(joined_lines.contains("Thiên Xu Tông"), "tooltip lines include holder sect (%s)" % joined_lines)
+	assert_true(joined_lines.contains("1.45"), "tooltip lines include formatted Qi density 1.45 (%s)" % joined_lines)
+
+	# Bare place without kind or rec metadata falls back gracefully to plain place name String.
+	var bare_tip: Variant = v.place_hover_tooltip({"id": "p_bare", "name": "Vô Danh", "kind": "", "rec": {}})
+	assert_true(bare_tip is String and str(bare_tip) == "Vô Danh", "bare place falls back to plain String name")
+
+	# Province tooltip falls back to plain String when _region_info is empty, and enriches once regions are loaded.
+	var sample_prov: int = 0
+	var sample_reg: int = 0
+	for pid in v._prov_name_by_id:
+		var id_i: int = int(pid)
+		var rid: int = int(v._prov_region.get(id_i, 0))
+		if str(v._prov_name_by_id[pid]) != "" and rid > 0:
+			sample_prov = id_i
+			sample_reg = rid
+			break
+	assert_true(sample_prov > 0 and sample_reg > 0, "found a named province with a valid region id")
+	var plain_prov_tip: Variant = v.province_hover_tooltip(sample_prov)
+	assert_true(plain_prov_tip is String and str(plain_prov_tip) == str(v._prov_name_by_id[sample_prov]),
+		"province tooltip falls back to plain String when _region_info is empty")
+	v.set_regions([
+		{"name": "Thiên Tuyền Nguyên", "centre": [240, 130], "grid_id": sample_reg, "holder_key": "thien_xu", "holder_name": "Thiên Xu Tông"},
+	], null)
+	var rich_prov_v: Variant = v.province_hover_tooltip(sample_prov)
+	assert_true(rich_prov_v is Dictionary, "province tooltip becomes structured Dictionary when region info is loaded")
+	var rich_prov: Dictionary = rich_prov_v as Dictionary
+	assert_eq(str(rich_prov.get("title", "")), str(v._prov_name_by_id[sample_prov]), "province tooltip title matches province name")
+	assert_eq(str(rich_prov.get("fact", "")), "Thiên Tuyền Nguyên", "province tooltip fact shows region name")
+	var prov_lines: String = "\n".join(PackedStringArray(Array(rich_prov.get("lines", [])).map(func(x): return str(x))))
+	assert_true(prov_lines.contains("Thiên Xu Tông"), "province tooltip lines include holder sect")
+
+	# Verify TooltipLayer renders both structured dictionaries without error.
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	add_child(layer)
+	layer.chain.open_keyboard("place_test", tip)
+	layer._sync()
+	assert_true(layer.view(0) != null, "TooltipLayer renders structured place tooltip card cleanly")
+	layer.close_all()
+	layer.chain.open_keyboard("prov_test", rich_prov)
+	layer._sync()
+	assert_true(layer.view(0) != null, "TooltipLayer renders structured province tooltip card cleanly")
+	layer.close_all()
+
+
+func test_home_key_centers_camera_on_player_tile() -> void:
+	var v := _view(true)
+	var player_tile := Vector2i(230, 118)
+	v.set_state([
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": player_tile, "kind": "market", "rec": {}},
+	], player_tile, "p_here", "")
+	# Pan away from the player and zoom out to continent fit.
+	v.set_region_zoom(true, Vector2(380.0, 240.0))
+	v.zoom_fit()
+	var reg_px: float = float(v._zcfg.get("region_zoom_px", 12.0))
+	assert_true(v.tile_scale() < reg_px * 0.9, "starts below region_zoom_px before pressing Home")
+	assert_false(v._center.is_equal_approx(Vector2(player_tile) + Vector2(0.5, 0.5)), "camera starts away from player tile")
+
+	var nav_starts: Array[int] = []
+	v.navigation_started.connect(func(): nav_starts.append(1))
+
+	var home_ev := InputEventKey.new()
+	home_ev.pressed = true
+	home_ev.physical_keycode = KEY_HOME
+	v._gui_input(home_ev)
+
+	assert_eq(nav_starts.size(), 1, "Home key emits navigation_started")
+	assert_true(v._center.is_equal_approx(Vector2(player_tile) + Vector2(0.5, 0.5)),
+		"Home key snaps camera center to player tile under reduced motion")
+	assert_true(v.tile_scale() >= reg_px - 0.01,
+		"Home key zooms to at least region_zoom_px (%.2f >= %.2f)" % [v.tile_scale(), reg_px])
+
+
+func test_near_zoom_keeps_tung_dao_and_tung_ha_thi_tightly_labelled_with_area_bubbles() -> void:
+	var v := _view(true)
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	v._load_symbols(cfg.get("place_symbols", {}))
+	var places: Array = [
+		{"id": "p_seat", "name": "Tùng Đào Cung", "tile": Vector2i(236, 124), "kind": "great_seat", "rec": {"continent_id": 2}},
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+		{"id": "p_minor", "name": "Tuần Tùng Đường", "tile": Vector2i(225, 125), "kind": "minor_seat", "rec": {"continent_id": 376}},
+		{"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(245, 131), "kind": "city", "rec": {"continent_id": 33}},
+	]
+	v.set_state(places, Vector2i(230, 118), "p_here", "")
+	v.set_bubbles([
+		{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+		{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+		{"kind": "market", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Market"},
+		{"kind": "work", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Work"},
+		{"kind": "people", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "People"},
+		{"kind": "sect", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "Sect"},
+		{"kind": "work", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "Work"},
+		{"kind": "people", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "People"},
+	])
+	v.set_region_zoom(true, Vector2(233.0, 121.0))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+	var bubbles: Array = v.visible_bubbles()
+	assert_eq(bubbles.size(), 8, "all 8 player/abode/area bubbles are visible at sc=12.0")
+	var labels: Array = v.place_label_layout()
+	var by_id: Dictionary = {}
+	for item in labels:
+		by_id[str(item.id)] = item.box
+	assert_true(by_id.has("p_seat"), "Tùng Đào Cung (great_seat) stays visibly labelled at sc=12.0 with area bubbles")
+	assert_true(by_id.has("p_here"), "Tùng Hạ Thị (player home) stays visibly labelled at sc=12.0 with area bubbles")
+	for b in bubbles:
+		var mb: MapBubble = b
+		var br := Rect2(mb.position, mb.size)
+		for pid in ["p_seat", "p_here"]:
+			assert_false((by_id[pid] as Rect2).intersects(br),
+				"place %s nameplate clears visible %s medallion at %s" % [pid, mb.kind, mb.place_id])
+	for p in places:
+		var pid: String = str(p.id)
+		if by_id.has(pid):
+			var box: Rect2 = by_id[pid]
+			var anchor: Vector2 = v.tile_to_local(p.tile as Vector2i)
+			var dist: float = box.get_center().distance_to(anchor)
+			assert_true(dist <= 90.0,
+				"place %s nameplate center stays tightly attached to its place (%.1f <= 90.0 px)" % [pid, dist])
+	# Also verify built vs natural landmark typography classification and crisp 0.45 px fade ramp.
+	assert_true(MapView._is_built_settlement_kind("great_seat"), "great_seat is a built settlement")
+	assert_true(MapView._is_built_settlement_kind("market"), "market is a built settlement")
+	assert_true(MapView._is_built_settlement_kind("village"), "village is a built settlement")
+	assert_false(MapView._is_built_settlement_kind("forest"), "forest is a natural landmark")
+	assert_false(MapView._is_built_settlement_kind("peak"), "peak is a natural landmark")
+	assert_false(MapView._is_built_settlement_kind("hot_spring"), "hot_spring is a natural landmark")
+	var v2_town := {"id": "p_v2t", "name": "Lâu Thuyền Trấn", "kind": "town", "rec": {"v2_slot": 1}}
+	assert_near(v._place_fade_alpha(v2_town, 8.5), 1.0, 0.001, "v2 town revealed at 8.0 px reaches full 1.0 opacity by 8.5 px")
+
+
+func test_near_zoom_live_seed7_four_place_cluster_keeps_all_four_labelled_and_clear_of_bubbles() -> void:
+	var v := _view(true)
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	v._load_symbols(cfg.get("place_symbols", {}))
+	var places: Array = [
+		{"id": "p_seat", "name": "Tùng Đào Cung", "tile": Vector2i(236, 124), "kind": "great_seat", "rec": {"continent_id": 2}},
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+		{"id": "p_minor", "name": "Tuần Tùng Đường", "tile": Vector2i(225, 125), "kind": "minor_seat", "rec": {"continent_id": 376}},
+		{"id": "p_city", "name": "Đào Thanh Thành", "tile": Vector2i(245, 131), "kind": "city", "rec": {"continent_id": 33}},
+	]
+	v.set_state(places, Vector2i(230, 118), "p_here", "")
+	# Exact live seed-7 density: active area bubbles on ALL FOUR nearby places at sc = 12.0.
+	v.set_bubbles([
+		{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+		{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+		{"kind": "market", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Market"},
+		{"kind": "people", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "People"},
+		{"kind": "work", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Work"},
+		{"kind": "sect", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "Sect"},
+		{"kind": "people", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "People"},
+		{"kind": "work", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "Work"},
+		{"kind": "sect", "place_id": "p_minor", "tile": Vector2i(225, 125), "tooltip": "Sect"},
+		{"kind": "people", "place_id": "p_minor", "tile": Vector2i(225, 125), "tooltip": "People"},
+		{"kind": "market", "place_id": "p_city", "tile": Vector2i(245, 131), "tooltip": "Market"},
+		{"kind": "people", "place_id": "p_city", "tile": Vector2i(245, 131), "tooltip": "People"},
+		{"kind": "work", "place_id": "p_city", "tile": Vector2i(245, 131), "tooltip": "Work"},
+	])
+	v.set_region_zoom(true, Vector2(234.0, 124.0))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+	var bubbles: Array = v.visible_bubbles()
+	assert_eq(bubbles.size(), 13, "all 13 bubbles across all 4 places are visible at sc=12.0")
+	var labels: Array = v.place_label_layout()
+	var by_id: Dictionary = {}
+	var slot_by_id: Dictionary = {}
+	for item in labels:
+		by_id[str(item.id)] = item.box
+		slot_by_id[str(item.id)] = int(item.slot_idx)
+	for p in places:
+		var pid: String = str(p.id)
+		assert_true(by_id.has(pid), "%s (%s) stays visibly labelled at sc=12.0 under full 4-place bubble density" % [str(p.name), pid])
+	assert_eq(int(slot_by_id.get("p_seat", -1)), 0, "Tùng Đào Cung (great_seat) wins immediately on canonical slot 0 (below)")
+	assert_true(int(slot_by_id.get("p_here", -1)) in [0, 4, 5],
+		"Tùng Hạ Thị (player home) stays directly below its marker (slot %d in [0, 4, 5])" % int(slot_by_id.get("p_here", -1)))
+	for b in bubbles:
+		var mb: MapBubble = b
+		var br := Rect2(mb.position, mb.size)
+		for p in places:
+			var pid: String = str(p.id)
+			assert_false((by_id[pid] as Rect2).intersects(br),
+				"place %s nameplate clears visible %s medallion at %s" % [pid, mb.kind, mb.place_id])
+	for i in places.size():
+		for j in range(i + 1, places.size()):
+			var id_a: String = str(places[i].id)
+			var id_b: String = str(places[j].id)
+			assert_false((by_id[id_a] as Rect2).intersects(by_id[id_b] as Rect2),
+				"nameplates %s and %s do not overlap" % [id_a, id_b])
+	for p in places:
+		var pid: String = str(p.id)
+		var box: Rect2 = by_id[pid]
+		var anchor: Vector2 = v.tile_to_local(p.tile as Vector2i)
+		var dist: float = box.get_center().distance_to(anchor)
+		assert_true(dist <= 90.0,
+			"place %s nameplate center stays tightly attached to its place (%.1f <= 90.0 px)" % [pid, dist])
+
+
+func test_great_seat_nameplate_not_blocked_by_nearby_unlabeled_village_or_landmark() -> void:
+	var v := _view(true)
+	var gd := game_data()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	v._load_symbols(cfg.get("place_symbols", {}))
+	var places: Array = [
+		{"id": "p_seat", "name": "Tùng Đào Cung", "tile": Vector2i(236, 124), "kind": "great_seat", "rec": {"continent_id": 2}},
+		{"id": "p_here", "name": "Tùng Hạ Thị", "tile": Vector2i(230, 118), "kind": "market", "rec": {"continent_id": 46}},
+		{"id": "p_north", "name": "Bắc Đỉnh Quán", "tile": Vector2i(236, 118), "kind": "sect_hall", "rec": {}},
+		{"id": "p_west", "name": "Tây Lâm Trấn", "tile": Vector2i(231, 123), "kind": "town", "rec": {}},
+		{"id": "p_east", "name": "Đông Khê Thị", "tile": Vector2i(241, 123), "kind": "market", "rec": {}},
+		{"id": "p_vil", "name": "Đào Hoa Thôn", "tile": Vector2i(237, 126), "kind": "village", "rec": {}},
+		{"id": "p_spring", "name": "Thính Đào Nhãn", "tile": Vector2i(235, 126), "kind": "hot_spring", "rec": {}},
+	]
+	v.set_state(places, Vector2i(230, 118), "p_here", "")
+	v.set_bubbles([
+		{"kind": "player", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Player"},
+		{"kind": "abode", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Abode"},
+		{"kind": "market", "place_id": "p_here", "tile": Vector2i(230, 118), "tooltip": "Market"},
+		{"kind": "sect", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "Sect"},
+		{"kind": "people", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "People"},
+		{"kind": "work", "place_id": "p_seat", "tile": Vector2i(236, 124), "tooltip": "Work"},
+		{"kind": "sect", "place_id": "p_north", "tile": Vector2i(236, 118), "tooltip": "Sect"},
+		{"kind": "market", "place_id": "p_west", "tile": Vector2i(231, 123), "tooltip": "Market"},
+		{"kind": "market", "place_id": "p_east", "tile": Vector2i(241, 123), "tooltip": "Market"},
+	])
+	v.set_region_zoom(true, Vector2(236.0, 124.0))
+	v.zoom_by(12.0 / v.tile_scale(), v.size * 0.5)
+	var bubbles: Array = v.visible_bubbles()
+	assert_eq(bubbles.size(), 9, "all 9 bubbles are visible around Tùng Đào Cung and neighbors at sc=12.0")
+	var labels: Array = v.place_label_layout()
+	var by_id: Dictionary = {}
+	var slot_by_id: Dictionary = {}
+	for item in labels:
+		by_id[str(item.id)] = item.box
+		slot_by_id[str(item.id)] = int(item.slot_idx)
+	assert_true(by_id.has("p_seat"),
+		"Tùng Đào Cung (great_seat) stays visibly labelled despite unlabeled village & hot_spring directly below it")
+	assert_false(by_id.has("p_vil"), "nearby village stays unlabeled by default")
+	var seat_box: Rect2 = by_id["p_seat"]
+	var seat_anchor: Vector2 = v.tile_to_local(Vector2i(236, 124))
+	assert_eq(int(slot_by_id.get("p_seat", -1)), 0,
+		"Tùng Đào Cung falls back onto canonical slot 0 directly below its palace")
+	assert_true(seat_box.position.y > seat_anchor.y,
+		"Tùng Đào Cung nameplate (y=%.1f) sits directly below its palace anchor (y=%.1f)" % [seat_box.position.y, seat_anchor.y])
+	for b in bubbles:
+		var mb: MapBubble = b
+		var br := Rect2(mb.position, mb.size)
+		assert_false(seat_box.intersects(br),
+			"Tùng Đào Cung nameplate clears visible %s medallion at %s" % [mb.kind, mb.place_id])
+	for i in labels.size():
+		for j in range(i + 1, labels.size()):
+			assert_false((labels[i].box as Rect2).intersects(labels[j].box as Rect2),
+				"nameplates %s and %s do not overlap" % [str(labels[i].id), str(labels[j].id)])

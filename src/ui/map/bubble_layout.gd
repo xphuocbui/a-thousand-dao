@@ -92,8 +92,13 @@ static func compute_offsets(kinds: Array, symbol_side_px: float, zoom_weight: fl
 				best_score = score
 				best_offsets = cand
 		offsets = best_offsets
-		# Stage 2: if a rigid rotation still hits obstacles (e.g. crowded neighbors on multiple sides), search per-bubble slots.
-		if _total_overlap(offsets, diameters, obstacles) > 0.0:
+		# Stage 2: if a rigid rotation still hits obstacles or invades the bottom nameplate band, search per-bubble slots.
+		var invades_bottom: bool = false
+		for off in offsets:
+			if _in_bottom_band(off as Vector2):
+				invades_bottom = true
+				break
+		if _total_overlap(offsets, diameters, obstacles) > 0.0 or invades_bottom:
 			offsets = _greedy_avoid(angles_deg, diameters, anchor, radius, min_origin_dist, sym_clear, min_sep, obstacles)
 	var out: Array = []
 	for i in n:
@@ -153,12 +158,18 @@ static func _total_overlap(offsets: Array, diameters: Array, obstacles: Array) -
 	return total
 
 
+static func _in_bottom_band(off: Vector2) -> bool:
+	return off.y > -6.0 and absf(off.x) < 68.0
+
+
 static func _layout_penalty(offsets: Array, diameters: Array, obstacles: Array, anchor: Vector2, shift_deg: float) -> float:
 	var ov: float = _total_overlap(offsets, diameters, obstacles)
 	var bottom_pen: float = 0.0
 	for i in offsets.size():
 		var off: Vector2 = offsets[i]
-		if off.y > anchor.y + 6.0 and absf(off.x) < 52.0:
+		if _in_bottom_band(off):
+			bottom_pen += 5000.0
+		elif off.y > anchor.y + 6.0 and absf(off.x) < 52.0:
 			bottom_pen += 80.0
 	return ov * 100.0 + bottom_pen + shift_deg * 0.15
 
@@ -166,7 +177,7 @@ static func _layout_penalty(offsets: Array, diameters: Array, obstacles: Array, 
 static func _greedy_avoid(angles_deg: Array, diameters: Array, anchor: Vector2, radius: float, min_origin_dist: float, sym_clear: float, min_sep: float, obstacles: Array) -> Array:
 	var placed: Array = []
 	var delta_steps: Array = [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 75.0, -75.0, 90.0, -90.0, 105.0, -105.0, 120.0, -120.0, 135.0, -135.0, 150.0, -150.0, 165.0, -165.0, 180.0]
-	var radii: Array = [radius, radius * 1.18, radius * 1.38]
+	var radii: Array = [radius, radius * 1.18, radius * 1.38, radius * 1.56]
 	for i in angles_deg.size():
 		var base_deg: float = float(angles_deg[i])
 		var diam: float = float(diameters[i])
@@ -175,7 +186,7 @@ static func _greedy_avoid(angles_deg: Array, diameters: Array, anchor: Vector2, 
 		var found_clear: bool = false
 		for rad_mult_idx in radii.size():
 			var r: float = float(radii[rad_mult_idx])
-			var rad_pen: float = float(rad_mult_idx) * 40.0
+			var rad_pen: float = float(rad_mult_idx) * 35.0
 			for d in delta_steps:
 				var rad: float = deg_to_rad(base_deg + float(d))
 				var radial := Vector2(cos(rad), sin(rad))
@@ -192,14 +203,19 @@ static func _greedy_avoid(angles_deg: Array, diameters: Array, anchor: Vector2, 
 				if collides_peer:
 					continue
 				var ov: float = _bubble_overlap(off, diam, obstacles)
-				var bottom_pen: float = 25.0 if (off.y > anchor.y + 6.0 and absf(off.x) < 52.0) else 0.0
+				var in_base_band: bool = _in_bottom_band(off)
+				var bottom_pen: float = (
+					5000.0 if in_base_band else (25.0 if (off.y > anchor.y + 6.0 and absf(off.x) < 52.0) else 0.0)
+				)
+				if ov <= 0.0 and bottom_pen == 0.0:
+					best_off = off
+					best_score = rad_pen + absf(float(d)) * 0.12
+					found_clear = true
+					break
 				var score: float = ov * 100.0 + bottom_pen + rad_pen + absf(float(d)) * 0.12
 				if score < best_score:
 					best_score = score
 					best_off = off
-				if ov <= 0.0 and bottom_pen == 0.0 and rad_mult_idx == 0:
-					found_clear = true
-					break
 			if found_clear:
 				break
 		if best_score == INF:
@@ -224,9 +240,9 @@ static func _arc_angles_deg(n: int) -> Array:
 		4:
 			return [-165.0, -115.0, -65.0, -15.0]
 		5:
-			return [-180.0, -135.0, -90.0, -45.0, 0.0]
+			return [-175.0, -132.5, -90.0, -47.5, -5.0]
 		6:
-			return [-200.0, -156.0, -112.0, -68.0, -24.0, 20.0]
+			return [-185.0, -147.0, -109.0, -71.0, -33.0, 5.0]
 	var out: Array = []
 	if n <= 8:
 		var start_deg: float = -230.0

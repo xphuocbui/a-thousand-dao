@@ -233,10 +233,10 @@
       ],
       "mid_places_from_fit": 1.35,
       "towns_from_fit": 1.65,
-      "mines_from_px": 8.0,
+      "mines_from_px": 10.5,
       "landmarks_from_px": 8.0,
       "villages_from_px": 10.5,
-      "far_seat_px": 32.0,
+      "far_seat_px": 40.0,
       "v2_places_from_px": 14.0,
       "v2_holdings_from_px": 8.0,
       "political_near": 0.45,
@@ -364,19 +364,18 @@
       }
     },
     "place_symbols": {
-      "_doc": "Built places on the relief (user 2026-11-23, style G, tools/asset-pipeline/map/symbols/): px = the symbol's screen size, the same at every zoom (user 2026-11-24; grow is no longer read); places_dir holds bespoke per-place silhouettes keyed by continent_id. Natural landmarks have no symbol (painted into the terrain).",
+      "_doc": "Built places on the relief (user 2026-11-23, style G, tools/asset-pipeline/map/symbols/): px = the symbol's screen size, the same at every zoom (user 2026-11-24; grow is no longer read); places_dir holds bespoke per-place silhouettes keyed by continent_id. Mines and natural landmarks have no map silhouette symbol (shown as understated landmarks on near zoom / hover).",
       "dir": "res://assets/map/symbols",
       "places_dir": "res://assets/map/symbols/places",
       "grow": 1.3,
       "px": {
-        "great_seat": 64,
-        "minor_seat": 54,
-        "city": 58,
+        "great_seat": 74,
+        "minor_seat": 58,
+        "city": 64,
         "town": 46,
-        "sect_hall": 46,
-        "market": 44,
-        "village": 34,
-        "mine": 36
+        "sect_hall": 50,
+        "market": 48,
+        "village": 32
       }
     },
     "near_hi": "res://assets/map/paper_hi/manifest.json",

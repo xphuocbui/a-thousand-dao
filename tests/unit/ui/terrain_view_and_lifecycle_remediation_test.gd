@@ -108,7 +108,7 @@ func test_terrain_shader_removes_dead_uniforms_and_guards_branches_and_hdr() -> 
 	assert_true(code.contains("max(fine, vec2(1e-4))"), "fine division guarded")
 	assert_true(code.contains("max(tex_tiles, 1e-4)"), "tex_tiles division guarded")
 	assert_true(code.contains("max(grid, vec2(1e-4))"), "grid division guarded")
-	assert_true(code.contains("clamp(inside ? col : deep_col, vec3(0.0), vec3(1.0))"), "Forward+ HDR output clamped to [0, 1]")
+	assert_true(code.contains("clamp(col, vec3(0.0), vec3(1.0))"), "Forward+ HDR output clamped to [0, 1]")
 
 
 # --- AC-2: TerrainView Control Migration, Defensive Guards & Decorrelated Noise ---
