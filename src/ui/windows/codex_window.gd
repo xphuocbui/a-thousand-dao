@@ -42,13 +42,51 @@ func kind() -> String:
 	return "codex"
 
 
+func _is_en() -> bool:
+	var l: Loc = _loc()
+	return l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
+
+
+func _codex_root_title() -> String:
+	return "Codex" if _is_en() else "Thiên Thư"
+
+
+func _book_display_name(bid: String, fallback: String = "") -> String:
+	var en: bool = _is_en()
+	match bid:
+		"recipes":
+			return "Recipes" if en else "Đan & Khí Phương"
+		"variants":
+			return "Variants" if en else "Biến Dị Linh Căn"
+		"secrets":
+			return "Secrets" if en else "Bí Cảnh & Bí Mật"
+		"cast":
+			return "Cast" if en else "Nhân Vật Chí"
+		"history":
+			return "History" if en else "Cổ Sử"
+		"techniques":
+			return "Techniques" if en else "Công Pháp"
+		"items":
+			return "Items" if en else "Danh Bảo"
+		"beasts":
+			return "Spirit Beasts" if en else "Linh Thú"
+		"herbs":
+			return "Herbs" if en else "Linh Thảo"
+		"lives":
+			return "Past Lives" if en else "Kiếp Trước"
+		"achievements":
+			return "Achievements" if en else "Thành Tựu"
+	return fallback if fallback != "" else bid
+
+
 ## Localized title for the Thiên Thư Codex window showing the active book name.
 func window_title(v: Dictionary) -> String:
 	var active: String = _resolve_book(v)
+	var root_title: String = _codex_root_title()
 	for b in Array(v.get("books", [])):
 		if b is Dictionary and str(b.get("id", "")) == active:
-			return "%s: %s" % [_t("ui.codex.codex_thien_thu"), str(b.get("name", active))]
-	return _t("ui.codex.codex_thien_thu")
+			return "%s: %s" % [root_title, _book_display_name(active, str(b.get("name", active)))]
+	return root_title
 
 
 ## Returns the search bar when mounted and visible, or falls back to the base focus target.
@@ -146,7 +184,10 @@ func _build() -> void:
 			_build_lives_entries(ground, Array(book_data.get("entries", [])))
 		else:
 			_build_knowledge_entries(ground, book_data)
-	_UI.wlbl(bar, _t("ui.codex.thien_thu_profile_memory_shared_across_playt"), 0, null, &"RowLabel", "", true)
+	var footer_txt: String = _t("ui.codex.thien_thu_profile_memory_shared_across_playt")
+	if _is_en():
+		footer_txt = footer_txt.replace("Thiên Thư · ", "Codex · ")
+	_UI.wlbl(bar, footer_txt, 0, null, &"RowLabel", "", true)
 	_on_search(_search.text)
 
 
@@ -155,7 +196,7 @@ func _build_header(v: Dictionary, books: Array) -> void:
 	var summary_text: String = _t(
 		"ui.codex.codex_thien_thu_d_knowledge_entries_d_lives",
 		{"p0": int(v.get("total_entries", 0)), "p1": int(v.get("lives_count", 0))}
-	)
+	).replace("Codex (Thiên Thư)", _codex_root_title())
 	if v.has("achievements") and v["achievements"] is Dictionary:
 		var av_hdr: Dictionary = v["achievements"]
 		summary_text += (
@@ -171,7 +212,7 @@ func _build_header(v: Dictionary, books: Array) -> void:
 	TooltipLayer.set_tip(
 		summary,
 		{
-			"title": _t("ui.codex.codex_thien_thu"),
+			"title": _codex_root_title(),
 			"summary": _t("ui.codex.entries_are_written_the_moment_they_are_disc")
 		}
 	)
@@ -209,7 +250,8 @@ func _build_header(v: Dictionary, books: Array) -> void:
 
 
 func _build_book_nav(parent: Control, books: Array) -> void:
-	var box: VBoxContainer = Illustrated.inset(parent, _ui_text("ui.codex.nav.eleven_scrolls"), true, "win_codex")
+	var nav_title: String = "Eleven Scrolls" if _is_en() else "Thập Nhất Quyển"
+	var box: VBoxContainer = Illustrated.inset(parent, nav_title, true, "win_codex")
 	var nav_panel: PanelContainer = box.get_parent() as PanelContainer
 	nav_panel.name = "BookList"
 	nav_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -222,11 +264,7 @@ func _build_book_nav(parent: Control, books: Array) -> void:
 
 func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	var bid: String = str(b.get("id", ""))
-	var bname: String = str(b.get("name", bid))
-	var nk: String = str(b.get("name_key", ""))
-	var l: Loc = _loc()
-	if not nk.is_empty() and l != null and l.has_key(nk):
-		bname = l.t(nk)
+	var bname: String = _book_display_name(bid, str(b.get("name", bid)))
 	var seen_n: int = int(b.get("seen", 0))
 	var known_n: int = int(b.get("known", 0))
 	var earned_n: int = int(b.get("earned", 0))
@@ -263,7 +301,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 
 func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
-	var bname: String = str(book_data.get("name", bid))
+	var bname: String = _book_display_name(bid, str(book_data.get("name", bid)))
 	var box: VBoxContainer = section_in(parent, "book_header", bname, true, _book_icon_id(bid))
 	box.get_parent().name = "BookHeader"
 	var effect_txt: String = str(book_data.get("effect", ""))
@@ -322,9 +360,14 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		var col := _UI.vbox(card, 4)
 		var top := _UI.hbox(col, 8)
 		_UI.wlbl(top, title, 0, null, &"HeadingLabel", "EntryTitle", true)
+		var badge_txt: String = (
+			("Known" if is_known else "Seen")
+			if _is_en()
+			else (_t("ui.codex.known_a_thong") if is_known else _t("ui.codex.seen_a_thay"))
+		)
 		var badge := _UI.lbl(
 			top,
-			_t("ui.codex.known_a_thong") if is_known else _t("ui.codex.seen_a_thay"),
+			badge_txt,
 			0,
 			Illustrated.CINNABAR if is_known else Color("#5E4F3D"),
 			false,
@@ -496,7 +539,9 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		var name_str: String = str(l.get("name", _t("ui.codex.unnamed")))
 		var mode_id: String = str(l.get("mode", "one_life"))
 		var mode_label: String = (
-			_t("ui.codex.continue_luan_hoi") if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh")
+			("Continue" if mode_id == "continue" else "One Life")
+			if _is_en()
+			else ("Luân Hồi" if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh"))
 		)
 		var realm_str: String = str(l.get("realm_label", ""))
 		var realm_idx: int = _resolve_life_realm_index(l, realm_str)

@@ -49,6 +49,7 @@ const PLACE_KIND_LABELS := {
 }
 
 const AMBER_PAPER := Color("#6E4600")
+const ACTIVE_TAB_GOLD := Color("#E8C166")
 const ROSEWOOD_BG := Color("#2A1A12")
 const ROSEWOOD_HOVER := Color("#3B251A")
 const ROSEWOOD_ACTIVE := Color("#3D2516")
@@ -261,6 +262,11 @@ func set_tab(tab_id: String) -> void:
 	_selected_bucket = ""
 	_qty = 1
 	_armed = {}
+	if _tab == "buy" and not view.is_empty():
+		var first_id: String = _first_visible_buy_id(view)
+		if first_id != "":
+			_selected_id = first_id
+			_selected_bucket = "buy"
 	_rebuild()
 	tab_selected.emit(_tab)
 
@@ -370,13 +376,49 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var cb: Dictionary = Dictionary(v.get("claim_box", {}))
 	if int(cb.get("count", Array(cb.get("items", [])).size())) <= 0:
 		_claim_open = false
-	if _selected_id == "" and _tab == "buy" and v.has("default_selected_id"):
-		var def_id: String = str(v.get("default_selected_id", ""))
-		if def_id != "":
-			_selected_id = def_id
-			_selected_bucket = "buy"
+	if _tab == "buy":
+		var buy_ids: Dictionary = {}
+		for raw_b in Array(v.get("buy", [])):
+			if raw_b is Dictionary:
+				buy_ids[str((raw_b as Dictionary).get("id", ""))] = true
+		if _selected_id == "" or (_selected_bucket in ["", "buy"] and not buy_ids.has(_selected_id)):
+			var def_id: String = str(v.get("default_selected_id", ""))
+			if def_id != "" and buy_ids.has(def_id):
+				_selected_id = def_id
+				_selected_bucket = "buy"
+			else:
+				var first_id: String = _first_visible_buy_id(v)
+				if first_id != "":
+					_selected_id = first_id
+					_selected_bucket = "buy"
 	_detach_keepers()
 	super.show_view(v, "", is_locked)
+
+
+func _first_visible_buy_id(v: Dictionary) -> String:
+	var buy_items: Array = Array(v.get("buy", []))
+	if buy_items.is_empty():
+		return ""
+	var by_cat: Dictionary = {}
+	for raw_it in buy_items:
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var dk: String = display_kind(it)
+		if _category != "all" and dk != _category:
+			continue
+		if not by_cat.has(dk):
+			by_cat[dk] = str(it.get("id", ""))
+	for pair in CATEGORY_ORDER:
+		var ck: String = str(pair[0])
+		if by_cat.has(ck) and str(by_cat[ck]) != "":
+			return str(by_cat[ck])
+	for raw_it in buy_items:
+		if raw_it is Dictionary:
+			var iid: String = str((raw_it as Dictionary).get("id", ""))
+			if iid != "":
+				return iid
+	return ""
 
 
 ## Returns the initial focus control (claim box collect button, search bar, auction enter button, or default).
@@ -850,6 +892,17 @@ func _build_tab_bar(v: Dictionary) -> void:
 		_UI.ctl(b, {"toggle": true, "pressed": active, "sfh": Control.SIZE_EXPAND_FILL})
 		_set_btn_icon(b, str(spec[3]), 16)
 		_style_wood_button(b, active)
+		if active:
+			var accent := ColorRect.new()
+			accent.name = "ActiveTabAccent"
+			accent.color = ACTIVE_TAB_GOLD
+			accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			accent.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			accent.offset_left = 2.0
+			accent.offset_right = -2.0
+			accent.offset_top = -2.0
+			accent.offset_bottom = 0.0
+			b.add_child(accent)
 		b.accessibility_name = "%s%s" % [str(spec[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
 		_tab_buttons[tid] = b
 
@@ -1193,6 +1246,7 @@ func _build_buy_selected_pane(
 				_armed = {}
 				_rebuild()
 		)
+	var total_col: Color = Illustrated.CINNABAR if total_p > purse else Illustrated.INK
 	if compact:
 		_add_lt_line(
 			box,
@@ -1206,14 +1260,14 @@ func _build_buy_selected_pane(
 				}
 			),
 			16,
-			Illustrated.INK
+			total_col
 		)
 	else:
 		_add_lt_line(
 			box,
 			_t("ui.market.total_wt", {"p0": HudReadouts.format_stones(total_p, _stone_fmt), "p1": total_wt}),
 			16,
-			Illustrated.INK
+			total_col
 		)
 		_add_lt_line(
 			box,
@@ -2189,6 +2243,7 @@ func _build_item_list_row(
 	var rarity: int = int(it.get("rarity", 1))
 	var rword: String = _rarity_word(rarity)
 	var name_s: String = str(it.get("name", iid))
+	var disp_name: String = _clean_item_display_name(name_s, it, badges)
 	var qty: int = maxi(1, int(it.get("qty", 1)))
 	var delta_pct: int = _item_price_delta_pct(it, price)
 	var b := _UI.btn(
@@ -2216,7 +2271,7 @@ func _build_item_list_row(
 	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 46 if compact else 54, it))
 	var mid := _UI.vbox(hbox, 2, "", true)
 	_UI.ctl(mid, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-	var title_s: String = ("%s ×%d" % [name_s, qty]) if qty > 1 else name_s
+	var title_s: String = ("%s ×%d" % [disp_name, qty]) if qty > 1 else disp_name
 	_UI.ctl(
 		_UI.lbl(mid, title_s, 16, _rarity_colour(rarity, "paper"), false, &"", "RowName"),
 		{"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
@@ -2242,8 +2297,10 @@ func _build_item_list_row(
 			price_row, lt_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RowPriceIcon"
 		)
 		_UI.ctl(lt_ic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var purse_now: int = int(view.get("player_stones", view.get("purse", 0)))
+	var price_col: Color = Illustrated.CINNABAR if (is_buy_channel and price > purse_now) else Illustrated.INK
 	var p_lbl := _UI.lbl(
-		price_row, HudReadouts.format_stones(price, _stone_fmt), 16, Illustrated.INK, false, &"", "RowPrice"
+		price_row, HudReadouts.format_stones(price, _stone_fmt), 16, price_col, false, &"", "RowPrice"
 	)
 	_UI.ctl(
 		p_lbl,
@@ -2277,13 +2334,45 @@ func _build_item_list_row(
 	return b
 
 
+static func _clean_item_display_name(raw_name: String, it: Dictionary, badges: Array[String]) -> String:
+	var s: String = raw_name.strip_edges()
+	var is_bp: bool = str(it.get("kind", "")) == "artifact_blueprint"
+	if not is_bp:
+		for bg in badges:
+			if bg.contains("Đồ phổ"):
+				is_bp = true
+				break
+	if not is_bp or s == "":
+		return s
+	for suffix in [
+		" — Blueprint (Đồ phổ)",
+		" - Blueprint (Đồ phổ)",
+		" Blueprint (Đồ phổ)",
+		" — (Đồ phổ)",
+		" - (Đồ phổ)",
+		" (Đồ phổ)",
+		" — Đồ phổ",
+		" - Đồ phổ",
+		" Đồ phổ",
+		" — Blueprint",
+		" - Blueprint",
+		" Blueprint",
+	]:
+		if s.ends_with(suffix):
+			var trimmed: String = s.substr(0, s.length() - suffix.length()).strip_edges()
+			if trimmed != "":
+				return trimmed
+	return s
+
+
 func _add_selected_item_header(box: Control, it: Dictionary, qty: int, wt_unit: int) -> void:
 	var h := _UI.hbox(box, 6 if compact else 8)
 	h.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 44 if compact else 60, it))
 	var col := _UI.vbox(h, 1 if compact else 2, "", true)
+	var hdr_name: String = _clean_item_display_name(str(it.get("name", "")), it, [])
 	_UI.wlbl(
 		col,
-		str(it.get("name", "")),
+		hdr_name,
 		17 if compact else 18,
 		_rarity_colour(int(it.get("rarity", 1)), "paper"),
 		&"RowLabel"

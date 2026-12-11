@@ -132,7 +132,26 @@ static func run(ms: Variant, path: String) -> void:
 		await ms._frames(4)
 	var ow: PackedStringArray = ms._arg_value("--open-window", "").split(":")
 	if ow[0] != "":
-		ms._open_window(ow[0], ms._arg_value("--window-subject", ""), ow[1] if ow.size() > 1 else "", ms._end_turn)
+		var win_kind: String = ow[0]
+		var win_subj: String = ms._arg_value("--window-subject", "")
+		var win_sec: String = ow[1] if ow.size() > 1 else ""
+		if win_kind == "province" or win_kind == "provinces":
+			win_kind = "provinces"
+			if win_subj == "":
+				var provs_ow: Array = GameQuery.provinces(ms.session)
+				var picked_pid: int = 0
+				for pr_d in provs_ow:
+					if (
+						pr_d is Dictionary
+						and str((pr_d as Dictionary).get("kind", "")) == "settlement"
+						and int((pr_d as Dictionary).get("id", 0)) > 0
+					):
+						picked_pid = int((pr_d as Dictionary).get("id", 0))
+						break
+				if picked_pid <= 0 and not provs_ow.is_empty() and provs_ow[0] is Dictionary:
+					picked_pid = int((provs_ow[0] as Dictionary).get("id", 1))
+				win_subj = str(maxi(1, picked_pid))
+		ms._open_window(win_kind, win_subj, win_sec, ms._end_turn)
 		await ms._frames(3)
 		var ch: PackedStringArray = ms._arg_value("--window-chooser", "").split(":")
 		if ch[0] != "" and ms._win.current() is CharacterWindow:
@@ -288,12 +307,24 @@ static func run(ms: Variant, path: String) -> void:
 			await ms._frames(2)
 			var cv_p: DaoDoCanvas = ms._dao_do_screen.canvas()
 			var hov_p: int = int(fr_p[1]) if fr_p.size() > 1 else int(fr_p[0])
-			ms._dao_do_screen.call(
-				"_show_card",
-				hov_p,
-				Vector2(20.0, 210.0) if cv_p.size.x < 1500.0 else Vector2(cv_p.size.x * 0.58, cv_p.size.y * 0.56)
+			var card_anchor: Vector2 = (
+				Vector2(maxf(20.0, cv_p.size.x - 360.0), 110.0)
+				if cv_p.size.x < 1500.0
+				else Vector2(cv_p.size.x * 0.68, cv_p.size.y * 0.42)
 			)
-		_open_kb_tip(ms, ms._dao_do_screen.points_counter_control(), ms._dao_do_screen.points_tooltip_content())
+			ms._dao_do_screen.call("_show_card", hov_p, card_anchor)
+			await ms._frames(1)
+		var pts_ctl: Control = ms._dao_do_screen.points_counter_control()
+		_open_kb_tip(ms, pts_ctl, ms._dao_do_screen.points_tooltip_content())
+		if ms._tips != null and pts_ctl != null:
+			var tip_v: Control = ms._tips.view(0)
+			if tip_v != null:
+				var anchor_ctl: Control = pts_ctl.get_parent().get_parent() as Control
+				var pts_r: Rect2 = (anchor_ctl if anchor_ctl != null else pts_ctl).get_global_rect()
+				var vp_sz: Vector2 = ms.get_viewport_rect().size
+				var tx: float = clampf(pts_r.position.x, 16.0, maxf(16.0, vp_sz.x - tip_v.size.x - 16.0))
+				var ty: float = minf(maxf(74.0, vp_sz.y - tip_v.size.y - 16.0), pts_r.end.y + 8.0)
+				tip_v.global_position = Vector2(tx, ty)
 		ms._hint_banner.clear_hint()
 		await ms._frames(4)
 	if ms._args.has("--abode-fixture"):
@@ -789,6 +820,32 @@ static func _run_batch_fixtures(ms: Variant, batch_spec: String) -> void:
 			"talisman_touchpoints_fight":
 				_close_overlays(ms)
 				var pl_port: Dictionary = GameQuery.character(ms.session, "").get("portrait", {})
+				var pl_key: String = PortraitPicker.key_for(pl_port)
+				var foe_port: Dictionary = {}
+				for np_raw in GameQuery.people_at(ms.session, ms._here_id()):
+					if not (np_raw is Dictionary):
+						continue
+					var np_id: String = str((np_raw as Dictionary).get("id", ""))
+					if np_id == "":
+						continue
+					var cand_p: Dictionary = GameQuery.character(ms.session, np_id).get("portrait", {})
+					var cand_k: String = PortraitPicker.key_for(cand_p)
+					if cand_k != "" and cand_k != pl_key:
+						foe_port = cand_p
+						break
+				if foe_port.is_empty():
+					var fallback_cands: Array[Dictionary] = [
+						{"id": "hac_sat_dao_nhan_rival", "sex": "m", "look": "elder", "dress": "loose", "tier": "mid", "realm": 2, "age": 68},
+						{"id": "hac_sat_dao_nhan_alt", "sex": "m", "look": "prime", "dress": "sect", "tier": "high", "realm": 2, "age": 48},
+						{"id": "hac_sat_dao_nhan_fem", "sex": "f", "look": "prime", "dress": "loose", "tier": "mid", "realm": 2, "age": 42},
+					]
+					for fc in fallback_cands:
+						var fk: String = PortraitPicker.key_for(fc)
+						if fk != "" and fk != pl_key:
+							foe_port = fc
+							break
+					if foe_port.is_empty():
+						foe_port = fallback_cands[0]
 				var fx_fight := {
 					"winner": "A",
 					"ending": "knockout",
@@ -828,7 +885,7 @@ static func _run_batch_fixtures(ms: Variant, batch_spec: String) -> void:
 						"name": "Hắc Sát Đạo Nhân",
 						"realm": "Trúc Cơ",
 						"roots": "Thổ",
-						"portrait": pl_port,
+						"portrait": foe_port,
 						"max_hp": 1100.0,
 						"max_qi": 700.0,
 						"arts": [],

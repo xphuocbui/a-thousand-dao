@@ -14,12 +14,17 @@ extends GameWindow
 ## ui_windows.json (rarity_words, inventory.kind_order).
 
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
+const _RARITY_GEM_PATH := "res://assets/icons/symbols/sym_rarity_gem.png"
+static var _rarity_gem_loaded: bool = false
+static var _rarity_gem_cache: Texture2D = null
 var cfg: Dictionary = {}
 
 var _search := LineEdit.new()
 var _count := Label.new()
 var _chips_off: Dictionary = {}  # kind -> true while its chip is off (persists across opens)
-var _expanded: String = ""  # the item id whose verbs show
+var _expanded: String = ""  # the item id explicitly selected by the player
+var _displayed_id: String = ""  # the item id currently shown in Selected (explicit or auto-selected first visible)
+var _user_deselected: bool = false  # true after explicit Esc/toggle-off so auto-select stays off until re-open
 var _chooser: String = ""  # "slot" or "element" while a chooser shows under the expanded row
 var _armed: Dictionary = {}  # {verb, args, text}: the confirm row shown
 var _elements: Array = []  # the element options a treasure asked for, with preview lines
@@ -79,6 +84,7 @@ func cancel_inline() -> bool:
 	elif _expanded != "":
 		var was: String = _expanded
 		_expanded = ""
+		_user_deselected = true
 		_rebuild()
 		if _rows.has(was):
 			focus_later(_rows[was])  # back to the tile it came from
@@ -92,6 +98,7 @@ func cancel_inline() -> bool:
 ## Renders the inventory view from [param v], resetting pending confirmations.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_armed = {}
+	_user_deselected = false
 	_chooser = "" if _chooser != "element" else _chooser
 	_detach_keepers()
 	super.show_view(v, section, is_locked)
@@ -124,6 +131,8 @@ func refresh_locale() -> void:
 
 
 func _open_slots() -> void:
+	if _expanded == "" and _displayed_id != "":
+		_expanded = _displayed_id
 	_chooser = "slot"
 	_rebuild()
 
@@ -149,6 +158,8 @@ func first_focus() -> Control:
 ## Clears expanded row, element chooser, confirmation state, and filter controls on session reset.
 func reset_session() -> void:
 	_expanded = ""
+	_displayed_id = ""
+	_user_deselected = false
 	_chooser = ""
 	_armed = {}
 	_elements.clear()
@@ -282,23 +293,9 @@ func _build() -> void:
 	_into = left
 	if items.is_empty():
 		line(_t("ui.inv.you_carry_nothing_yet"), left)
-	# Selected first (compact at 720p so Equipped also fits visibly right below it), Equipped under it
-	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"), true, "sym_artifact")
-	_detail_box.name = "Selected"
-	if compact:
-		_detail_box.add_theme_constant_override("separation", 3)
-		if _detail_box.get_parent() is PanelContainer:
-			(_detail_box.get_parent() as PanelContainer).add_theme_stylebox_override(
-				"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
-			)
-	var picked: Dictionary = {}
-	for it in items:
-		if str(it.id) == _expanded:
-			picked = it
-	if picked.is_empty():
-		line(_t("ui.inv.select_an_item_to_see_it_and_what_you_can_do"), _detail_box)
-	else:
-		_build_detail(picked)
+	# Pre-group and sort visible sections in display order so Selected can auto-select the first visible item on open.
+	var visible_sections: Array = []
+	var first_visible_item: Dictionary = {}
 	for pair in _kind_order():
 		var k: String = str(pair[0])
 		if _chips_off.has(k):
@@ -314,20 +311,57 @@ func _build() -> void:
 					return int(a.rarity) > int(b.rarity)
 				return str(a.name) < str(b.name)
 		)
+		if first_visible_item.is_empty():
+			first_visible_item = of_kind[0]
+		visible_sections.append({"key": k, "title": str(pair[1]), "items": of_kind})
+	# Selected first (compact at 720p so Equipped also fits visibly right below it), Equipped under it
+	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"), true, "sym_artifact")
+	_detail_box.name = "Selected"
+	if compact:
+		_detail_box.add_theme_constant_override("separation", 3)
+		if _detail_box.get_parent() is PanelContainer:
+			(_detail_box.get_parent() as PanelContainer).add_theme_stylebox_override(
+				"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
+			)
+	var picked: Dictionary = {}
+	if _expanded != "":
+		for it in items:
+			if str(it.id) == _expanded:
+				picked = it
+				break
+	elif not _user_deselected and not first_visible_item.is_empty():
+		picked = first_visible_item
+	_displayed_id = str(picked.get("id", ""))
+	if picked.is_empty():
+		line(_t("ui.inv.select_an_item_to_see_it_and_what_you_can_do"), _detail_box)
+	else:
+		_build_detail(picked)
+	for sec_info in visible_sections:
+		var k: String = str(sec_info.key)
+		var of_kind: Array = sec_info.items as Array
 		var sec: VBoxContainer = section_in(
-			left, k, "%s (%d)" % [_t_dyn(str(pair[1])), of_kind.size()], true, _kind_icon_id(k)
+			left, k, "%s (%d)" % [_t_dyn(str(sec_info.title)), of_kind.size()], true, _kind_icon_id(k)
 		)
 		if compact:
-			sec.add_theme_constant_override("separation", 3)
+			sec.add_theme_constant_override("separation", 2)
 			if sec.get_parent() is PanelContainer:
 				var sec_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 5.0, 2)
 				sec_sb.content_margin_top = 3.0
-				sec_sb.content_margin_bottom = 4.0
+				sec_sb.content_margin_bottom = 3.0
 				(sec.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sec_sb)
+			var srule: Control = sec.find_child("FiligreeRule", true, false) as Control
+			if srule != null:
+				srule.custom_minimum_size.y = 4.0
 		if k == "talisman":
-			var ws_row := _UI.hbox(sec, 8, "TalismanInsetActions")
+			var hdr_row: HBoxContainer = sec.find_child("SectionHeader_talisman", false, false) as HBoxContainer
+			if hdr_row == null and sec.get_child_count() > 0:
+				var h0: Control = sec.get_child(0) as Control
+				sec.remove_child(h0)
+				hdr_row = _UI.hbox(sec, 6, "SectionHeader_talisman", true)
+				hdr_row.add_child(h0)
+				sec.move_child(hdr_row, 0)
 			var ws_btn: Button = _UI.btn(
-				ws_row,
+				hdr_row if hdr_row != null else sec,
 				_t("ui.inv.open_workshop"),
 				func(): open_requested.emit("talismans", "return:inventory", ""),
 				"OpenWorkshopBtn",
@@ -338,9 +372,10 @@ func _build() -> void:
 					"summary": _t("ui.inv.open_the_talisman_workshop_to_draw_talismans")
 				},
 				false,
-				12
+				11 if compact else 12
 			)
-			_set_btn_icon(ws_btn, "sym_talisman", 14)
+			ws_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_set_btn_icon(ws_btn, "sym_talisman", 13 if compact else 14)
 		_into = _UI.hflow(sec, 5 if compact else 8, 5 if compact else 8, "Grid_" + k)
 		for it in of_kind:
 			_item_row(it)
@@ -472,7 +507,8 @@ var _into: Control = null  # the kind's tile grid the tiles go into (the Selecte
 var _detail_box: VBoxContainer = null  # the Selected panel
 
 
-# The Equipped panel: each gear slot (EquipSlots base slots, then extra) with its pieces, empty places as sockets.
+# The Equipped panel: each gear slot in a compact 2-column grid (Weapon | Armour, Ring | Necklace, Extra) so all
+# sockets sit cleanly above the fold at both 1080p and 720p with zero bottom clipping.
 func _build_equipped(parent: Control) -> void:
 	var box: VBoxContainer = Illustrated.inset(parent, _t("ui.barter.equipped"), true, "win_character")
 	box.add_theme_constant_override("separation", 2 if compact else 4)
@@ -482,18 +518,23 @@ func _build_equipped(parent: Control) -> void:
 		eq_sb.content_margin_top = 3.0
 		eq_sb.content_margin_bottom = 4.0
 		(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", eq_sb)
-	var sock_px: int = 30 if compact else 42
-	var etch_px: int = 16 if compact else 24
-	var label_w: int = 62 if compact else 82
+		var erule: Control = box.find_child("FiligreeRule", true, false) as Control
+		if erule != null:
+			erule.custom_minimum_size.y = 4.0
+	var sock_px: int = 28 if compact else 38
+	var etch_px: int = 16 if compact else 22
 	var etch_col := Color(0.50, 0.39, 0.26, 0.55)
+	var grid: GridContainer = Illustrated.grid(box, 2, 5 if compact else 7)
+	grid.name = "EquippedSlotsGrid"
+	grid.add_theme_constant_override("v_separation", 4 if compact else 6)
 	for sl in Array(view.get("slots", [])):
-		var r := _UI.hbox(null, 5)
-		var l := _UI.lbl(r, _t_dyn(str(sl.slot)).capitalize(), 0, null, false, &"RowLabel")
-		_UI.ctl(l, {"min": Vector2(label_w, 0), "sfv": Control.SIZE_SHRINK_CENTER})
-		var sockets_flow := _UI.hflow(r, 4, 4)
+		var sl_key: String = str(sl.slot)
+		var cell := _UI.vbox(grid, 2, "SlotCell_" + sl_key, true)
+		var l := _UI.lbl(cell, _t_dyn(sl_key).capitalize(), 11 if compact else 12, null, false, &"RowLabel")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sockets_flow := _UI.hflow(cell, 4, 4)
 		sockets_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var held: Array = Array(sl.get("items", []))
-		var sl_key: String = str(sl.slot)
 		var empty_tex: Texture2D = UiSymbols.tex(_slot_icon_id(sl_key))
 		for i in maxi(int(sl.get("size", 0)), held.size()):
 			if i < held.size():
@@ -531,7 +572,6 @@ func _build_equipped(parent: Control) -> void:
 					etch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 					etch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				TooltipLayer.set_tip(empty, {"title": l.text, "summary": _t("ui.inv.empty_equip_a_piece_that_fits_it")})
-		box.add_child(r)
 	var gear: Dictionary = view.get("gear", {})
 	var unslotted_cnt: int = int(gear.get("unslotted", 0))
 	if unslotted_cnt > 0:
@@ -691,6 +731,21 @@ func _build_detail(it: Dictionary) -> void:
 func _rarity_colour(r: int, surface: String = "paper") -> Color:
 	var st: Dictionary = LinkStyle.style_of("item", str(r), surface)
 	return st.colour if st.colour is Color else Illustrated.BRASS
+
+
+static func _rarity_gem_tex() -> Texture2D:
+	if _rarity_gem_loaded:
+		return _rarity_gem_cache
+	_rarity_gem_loaded = true
+	var t: Texture2D = Illustrated.tex(_RARITY_GEM_PATH)
+	if t == null and FileAccess.file_exists(_RARITY_GEM_PATH):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(_RARITY_GEM_PATH))
+		if img != null and not img.is_empty():
+			t = ImageTexture.create_from_image(img)
+	if t == null:
+		t = UiSymbols.tex("sym_rarity_star")
+	_rarity_gem_cache = t
+	return _rarity_gem_cache
 
 
 func _icon_tex(path: String) -> Texture2D:
@@ -1142,20 +1197,21 @@ func _item_row(it: Dictionary) -> void:
 	var r_rank: int = int(it.get("rarity", 1))
 	# Talismans inset cards follow §8/AC-3 on desktop (116×132, 64 px icon); compact 720p tightens slightly to prevent mid-row clipping.
 	var tile_sz: Vector2 = (
-		(Vector2(110, 106) if compact else Vector2(116, 132))
+		(Vector2(110, 96) if compact else Vector2(116, 132))
 		if is_tal_card
-		else (Vector2(132, 82) if compact else Vector2(142, 120))
+		else (Vector2(132, 78) if compact else Vector2(142, 120))
 	)
 	var b := _UI.btn(null, "", Callable(), "Item_" + iid, &"", tile_sz)
 	var rc: Color = _rarity_colour(r_rank, "wood")
+	var is_shown_sel: bool = _displayed_id != "" and _displayed_id == iid
 	var edge: Color = Color("#E3B860") if is_equipped else rc
-	var w: int = 3 if is_equipped or _expanded == iid else 2
+	var w: int = 3 if is_equipped or is_shown_sel else 2
 	var card_bg: Color = Color("#1B120C") if is_tal_card else Color("#2A1C12")
 	for st in ["normal", "hover", "pressed", "focus"]:
 		var sb: StyleBoxFlat = Illustrated.box(
-			card_bg if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 4.0, 3
+			card_bg if st != "hover" else Color("#3A2718"), edge if not is_shown_sel else Color("#F4D28A"), w, 4.0, 3
 		)
-		if r_rank >= 2 and not is_equipped and _expanded != iid:
+		if r_rank >= 2 and not is_equipped and not is_shown_sel:
 			sb.border_width_top = 3
 		b.add_theme_stylebox_override(st, sb)
 	var col := _UI.vbox(b, 1 if compact else 3)
@@ -1165,7 +1221,7 @@ func _item_row(it: Dictionary) -> void:
 	col.offset_top = 3 if compact else 6
 	col.offset_bottom = -3 if compact else -4
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ipx: int = (50 if compact else 64) if is_tal_card else (38 if compact else 48)
+	var ipx: int = (44 if compact else 64) if is_tal_card else (36 if compact else 48)
 	var pic := _UI.tex_rect(
 		col, _icon_tex(str(it.get("icon", ""))), Vector2(ipx, ipx), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ItemIcon"
 	)
@@ -1333,17 +1389,17 @@ func _item_row(it: Dictionary) -> void:
 			tile_signals += 1
 			top_left_used = true
 		elif r_rank >= 2:
-			var rstar_tex: Texture2D = UiSymbols.tex("sym_rarity_star")
-			if rstar_tex != null:
+			var rgem_tex: Texture2D = _rarity_gem_tex()
+			if rgem_tex != null:
 				var rpip := _UI.tex_rect(
-					b, rstar_tex, Vector2(10, 10), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RarityCornerPip"
+					b, rgem_tex, Vector2(12, 12), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "RarityCornerPip"
 				)
 				rpip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-				rpip.offset_left = 5
-				rpip.offset_top = 5
-				rpip.offset_right = 15
-				rpip.offset_bottom = 15
-				rpip.modulate = rc
+				rpip.offset_left = 4
+				rpip.offset_top = 4
+				rpip.offset_right = 16
+				rpip.offset_bottom = 16
+				rpip.modulate = Color.WHITE.lerp(rc, 0.55)
 				rpip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				tile_signals += 1
 				top_left_used = true
@@ -1409,7 +1465,12 @@ func _row_input(event: InputEvent, b: Button) -> void:
 
 
 func _toggle_row(item_id: String) -> void:
-	_expanded = "" if _expanded == item_id else item_id
+	if _expanded == item_id:
+		_expanded = ""
+		_user_deselected = true
+	else:
+		_expanded = item_id
+		_user_deselected = false
 	_chooser = ""
 	_armed = {}
 	_rebuild()
@@ -1607,6 +1668,8 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 
 
 func _arm(verb: String, args: Array, text: String, confirm_label: String = "") -> void:
+	if _expanded == "" and _displayed_id != "":
+		_expanded = _displayed_id
 	_armed = {
 		"verb": verb,
 		"args": args,

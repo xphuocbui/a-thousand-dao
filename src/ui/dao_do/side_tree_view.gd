@@ -696,7 +696,8 @@ func _rebuild_switcher() -> void:
 		var txt_col := _W.vbox(card_row, 2, "", true)
 		txt_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		txt_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var name_lbl := _W.lbl(txt_col, tname, 14, Illustrated.BONE)
+		var card_tname: String = _short_name(tname)
+		var name_lbl := _W.lbl(txt_col, card_tname, 14, Illustrated.BONE)
 		name_lbl.clip_text = true
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1003,7 +1004,7 @@ class _SideTreeCanvas:
 				bagua,
 				Rect2(center - Vector2(bsz, bsz) * 0.5, Vector2(bsz, bsz)),
 				false,
-				Color(1.0, 0.94, 0.80, 0.14)
+				Color(1.0, 0.92, 0.72, 0.55)
 			)
 		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("#8A6D3B"), false, 2.0)
 		if td.is_empty():
@@ -1071,6 +1072,12 @@ class _SideTreeCanvas:
 			elif can_add:
 				fill_c = Color("#261D15")
 				rim_c = Color("#D9C58F")
+
+			var is_capstone: bool = bool(nd.get("is_capstone", false)) or k == "keystone"
+			if is_capstone:
+				draw_circle(sp, r + 13.0, Color("#E6C068", 0.14))
+				draw_arc(sp, r + 10.0, 0.0, TAU, 36, Color("#E6C068", 0.24), 2.8)
+				draw_arc(sp, r + 5.5, 0.0, TAU, 36, Color("#F5DF99", 0.45), 2.0)
 
 			if base_r > 0 or pl_r > 0:
 				draw_circle(sp, r + 5.0, Color(rim_c, 0.24))

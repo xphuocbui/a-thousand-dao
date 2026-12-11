@@ -367,8 +367,8 @@ func _build() -> void:
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	var v: Dictionary = view
 	var is_comp: bool = is_compact_layout()
-	add_theme_constant_override(&"separation", 4 if is_comp else 6)
-	header.add_theme_constant_override(&"separation", 4 if is_comp else 6)
+	add_theme_constant_override(&"separation", 4)
+	header.add_theme_constant_override(&"separation", 4)
 	var guard: Dictionary = Dictionary(v.get("guard", {}))
 	var pt_status: String = str(guard.get("playthrough_status", "active"))
 	var life_over: bool = bool(guard.get("life_over", false))
@@ -405,9 +405,9 @@ func _build() -> void:
 	else:
 		use_side(SIDE_WIDTH, true)
 		_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-		roster_parent = Illustrated.ground(side, 6)
+		roster_parent = Illustrated.ground(side, 5)
 		roster_parent.name = "WideRosterColumn"
-		detail_parent = Illustrated.ground(body, 6)
+		detail_parent = Illustrated.ground(body, 4)
 		detail_parent.name = "WideDetailColumn"
 	if _tab == TAB_BEASTS:
 		_build_tab_beasts(v, roster_parent, detail_parent, is_comp, look_only, focus_low, read_only_life)
@@ -761,9 +761,13 @@ func _build_b2_header(
 
 	# Step 13b Total Seasonal Feed Summary pill with Breakdown #5 on right of tab bar
 	var tot_feed: int = int(v.get("total_seasonal_feed_lt", 0))
+	var has_lt_icon: bool = UiSymbols.tex("lt") != null
+	var tot_feed_lbl: String = _t("ui.beasts.seasonal_upkeep_lt", {"p0": HudReadouts.stones_text(float(tot_feed))})
+	if has_lt_icon:
+		tot_feed_lbl = tot_feed_lbl.replace(" LT", "")
 	var feed_btn := _UI.btn(
 		tab_row,
-		_t("ui.beasts.seasonal_upkeep_lt", {"p0": HudReadouts.stones_text(float(tot_feed))}),
+		tot_feed_lbl,
 		Callable(),
 		"TotalFeedBreakdownBtn",
 		&"TextButton"
@@ -1203,12 +1207,16 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 		var bric: TextureRect = _UI.tex_rect(sub_row, b_rtex, Vector2(16, 16))
 		bric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lt_bb_roster: String = UiSymbols.bb("lt", 14, colourblind) if UiSymbols.path("lt", colourblind) != "" else ""
+	var raw_lt_sn: String = _t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))})
+	if lt_bb_roster != "":
+		raw_lt_sn = raw_lt_sn.replace(" LT", "")
 	var feed_part: String = (
 		_t("ui.beasts.upkeep_waived")
 		if hatch_this
 		else (
-			("%s " % UiSymbols.bb("lt", 14, colourblind) if UiSymbols.path("lt", colourblind) != "" else "")
-			+ UiSymbols.escape_bbcode(_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))}))
+			("%s " % lt_bb_roster if lt_bb_roster != "" else "")
+			+ UiSymbols.escape_bbcode(raw_lt_sn)
 		)
 	)
 	var sub_bb: String = (
@@ -1294,12 +1302,13 @@ func _build_beast_detail(
 
 	# Section 1: Identity & Portrait
 	var id_sec: VBoxContainer = section_in(parent, "beast_identity", _t("ui.beasts.selected_spirit_beast"), true, "win_beasts")
+	id_sec.add_theme_constant_override(&"separation", 3)
 	var top := _UI.hbox(id_sec, 10)
-	var psize := Vector2(88, 110) if is_comp else Vector2(112, 140)
+	var psize := Vector2(80, 100) if is_comp else Vector2(96, 118)
 	var portrait: Control = _make_companion_art(resolve_beast_portrait_path(b), psize, _t("ui.map.no_portrait_yet"), is_natal)
 	portrait.name = "BeastDetailPortrait"
 	top.add_child(portrait)
-	var id_col := _UI.vbox(top, 4, "", true)
+	var id_col := _UI.vbox(top, 3, "", true)
 	var name_row := _UI.hbox(id_col, 6)
 	var beast_ridx: int = clampi(int(b.get("realm_index", 0)), 0, 4)
 	name_row.add_child(Illustrated.realm_crest(beast_ridx, 20.0, true))
@@ -1363,10 +1372,29 @@ func _build_beast_detail(
 		meta_flow.add_child(RosewoodTheme.make_element_chip(elem_s, true, "", colourblind, _loc()))
 	var tags: Array = Array(b.get("tags", []))
 	if not tags.is_empty():
-		_UI.wlbl(id_col, _t("ui.beasts.tags", {"p0": ", ".join(tags.map(func(x): return str(x)))}), 14)
+		var tag_flow := _UI.hflow(id_col, 5, 3, "BeastTagChips")
+		for raw_tag in tags:
+			var t_raw: String = str(raw_tag).strip_edges()
+			if t_raw == "":
+				continue
+			var t_disp: String = t_raw.replace("_", " ").capitalize()
+			var t_chip: PanelContainer = _UI.pill(
+				t_disp,
+				Illustrated.PAPER_TILE,
+				Illustrated.BRASS_DIM,
+				Color(Illustrated.INK, 0.88),
+				12,
+				7.0,
+				2.0,
+				&"",
+				"BeastTagChip_" + t_raw
+			)
+			t_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tag_flow.add_child(t_chip)
 
 	# Section 2: Stage Cultivation & Lifespan & Loyalty
 	var prog_sec: VBoxContainer = section_in(parent, "beast_growth", _t("ui.beasts.growth_lifespan_loyalty"), true, "cult")
+	prog_sec.add_theme_constant_override(&"separation", 3)
 	var st_i: int = int(b.get("stage", 0))
 	var tv: float = float(b.get("tu_vi", 0.0))
 	var tv_req: float = maxf(1.0, float(b.get("tu_vi_req", 100.0)))
@@ -1440,7 +1468,7 @@ func _build_beast_detail(
 		}
 	)
 	if life_warn and is_natal:
-		_warn_notice(prog_sec, _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear"), Illustrated.CINNABAR, 0, "NatalLethalNotice", true)
+		_warn_notice(prog_sec, _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear"), Illustrated.CINNABAR, 13, "NatalLethalNotice", true)
 
 	# Loyalty bar + ticks (30 / 60) + floors (50 Natal / 30 Cap #16) + non-Natal 0 wild-return warning
 	_UI.wlbl(

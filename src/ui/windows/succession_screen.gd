@@ -47,7 +47,7 @@ func refresh_locale() -> void:
 
 ## Localized title for the Continue-mode Succession screen.
 func window_title(_v: Dictionary) -> String:
-	return _t("ui.succession.succession_luan_hoi_ke_thua")
+	return "Succession" if _is_en() else "Luân Hồi Kế Thừa"
 
 
 ## Preferred parchment column width (`900` compact, `1440` widescreen).
@@ -297,7 +297,7 @@ func _build() -> void:
 
 func _is_en() -> bool:
 	var l: Loc = _loc()
-	return l != null and l.active_locale().strip_edges().to_lower().begins_with("en")
+	return l == null or l.active_locale().strip_edges().to_lower().begins_with("en")
 
 
 func _build_sticky_header() -> void:
@@ -308,16 +308,23 @@ func _build_sticky_header() -> void:
 	var base_c: int = base_cost()
 	var extra_c: int = perk_extra()
 	var rem: int = maxi(0, k_total - spent)
+	var en: bool = _is_en()
 	var full_txt: String = _t(
 		"ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele",
 		{"p0": k_total, "p1": k_earn, "p2": k_carry, "p3": spent, "p4": rem}
 	)
 	var parts: PackedStringArray = full_txt.split("·")
-	var total_txt: String = parts[0].strip_edges() if parts.size() >= 3 else full_txt
+	var total_txt: String = (
+		("Karma: %d  (earned %d + carried %d)" % [k_total, k_earn, k_carry])
+		if en
+		else ("Nghiệp Duyên: %d  (kiếp này %d + tích lũy %d)" % [k_total, k_earn, k_carry])
+	)
 	var spent_txt: String = parts[1].strip_edges() if parts.size() >= 3 else str(spent)
 	var rem_txt: String = parts[2].strip_edges() if parts.size() >= 3 else str(rem)
+	if not en:
+		spent_txt = "Chi: %d Nghiệp" % spent
+		rem_txt = "Còn lại: %d" % rem
 	if spent > 0:
-		var en: bool = _is_en()
 		var role_lbl: String = (
 			("heir" if _selected_kind == "heir" else "lineage")
 			if en
@@ -342,7 +349,7 @@ func _build_sticky_header() -> void:
 				else ("Chi: %d Nghiệp (%d thiên mệnh)" % [spent, extra_c])
 			)
 	var karma_tip := {
-		"title": _t("ui.succession.karma_nghiep_duyen"),
+		"title": "Karma" if en else "Nghiệp Duyên",
 		"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
 		"summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")
 	}
@@ -378,7 +385,7 @@ func _build_sticky_header() -> void:
 
 func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	var box: VBoxContainer = section_in(
-		parent, "epitaph", _t("ui.succession.epitaph_scroll_bia_mo"), true, "sym_karma"
+		parent, "epitaph", "Epitaph Scroll" if _is_en() else "Bia Mộ", true, "sym_karma"
 	)
 	box.get_parent().name = "EpitaphScroll"
 	var ep_text: String = str(v.get("epitaph", "")).strip_edges()
@@ -470,9 +477,12 @@ func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 
 
 func _build_heirs_section(parent: Control, heirs: Array) -> void:
-	var box: VBoxContainer = section_in(
-		parent, "heirs", _t("ui.succession.heirs_ke_thua_candidates", {"p0": heirs.size()}), true, "bubble_people"
+	var heirs_title: String = (
+		("Heirs — %d candidates" % heirs.size())
+		if _is_en()
+		else ("Kế Thừa — %d ứng viên" % heirs.size())
 	)
+	var box: VBoxContainer = section_in(parent, "heirs", heirs_title, true, "bubble_people")
 	box.get_parent().name = "HeirsPanel"
 	if heirs.is_empty():
 		var none := line(_t("ui.succession.no_living_children_or_disciples_are_eligible"), box)
@@ -686,9 +696,11 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var years: int = int(v.get("rebirth_years", 16))
 	var seasons: int = int(v.get("rebirth_seasons", 64))
-	var box: VBoxContainer = section_in(
-		parent, "rebirth", _t("ui.succession.rebirth_chuyen_the_years", {"p0": years}), true, "sym_karma"
+	var en: bool = _is_en()
+	var rebirth_title: String = (
+		("Rebirth — +%d years" % years) if en else ("Chuyển Thế — +%d năm" % years)
 	)
+	var box: VBoxContainer = section_in(parent, "rebirth", rebirth_title, true, "sym_karma")
 	box.get_parent().name = "RebirthPanel"
 	var desc_txt: String = _t(
 		"ui.succession.the_same_world_advances_years_seasons_while", {"p0": years, "p1": seasons}
@@ -725,7 +737,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var bm_row := _UI.hbox(box, 6)
 	_UI.lbl(bm_row, _t("ui.succession.birth_mode"), 0, null, false, &"RowLabel")
 	for bm_pair in [
-		["thien_dinh", _t("ui.achievements.eligibility.fated")], ["tu_dinh", _t("ui.menu.self_made_tu_inh")]
+		["thien_dinh", "Fated" if en else "Thiên Định"], ["tu_dinh", "Self-made" if en else "Tự Định"]
 	]:
 		var bmid: String = str(bm_pair[0])
 		var bmb := _UI.btn(
@@ -822,7 +834,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var lin_afford: bool = bool(lin.get("affordable", karma_total() >= lin_cost)) and karma_total() >= lin_cost
 	_UI.lbl(
 		box,
-		_t("ui.succession.lineage_rebirth_huyet_mach_tong_mon_karma", {"p0": lin_cost}),
+		("Lineage Rebirth — %d karma" % lin_cost) if en else ("Tái Sinh Huyết Mạch — %d nghiệp duyên" % lin_cost),
 		0,
 		null,
 		false,
@@ -853,9 +865,13 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var sect_col := _UI.vbox(sect_row, 3, "", true)
 	var sect_badge_sym: String = "sym_check_ok" if sect_alive else ("status_warn" if sect_id == "" else "status_lock")
 	var sect_badge_text: String = (
-		_t("ui.succession.no_sect")
+		("No Sect" if en else "Chưa có tông môn")
 		if sect_id == ""
-		else (_t("ui.succession.sect_active_ton_tai") if sect_alive else _t("ui.succession.sect_fallen_a_diet"))
+		else (
+			("Sect Active" if en else "Tông Môn Tồn Tại")
+			if sect_alive
+			else ("Sect Fallen" if en else "Tông Môn Đã Diệt")
+		)
 	)
 	var sect_badge_fg: Color = (
 		Illustrated.BRASS_DIM
@@ -947,7 +963,11 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		cbic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var clan_badge := _UI.lbl(
 		cb_row,
-		_t("ui.succession.clan_active_ton_tai") if clan_avail else _t("ui.succession.clan_unavailable"),
+		(
+			("Clan Active" if en else "Gia Tộc Tồn Tại")
+			if clan_avail
+			else ("Clan Unavailable" if en else "Gia Tộc Không Khả Dụng")
+		),
 		12,
 		clan_fg,
 		false,
@@ -987,7 +1007,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 
 func _build_perk_extra_section(parent: Control) -> void:
 	var box: VBoxContainer = section_in(
-		parent, "perks", _t("ui.succession.destiny_perk_options_thien_menh"), true, "status_star"
+		parent, "perks", "Destiny Perk Options" if _is_en() else "Lựa Chọn Thiên Mệnh", true, "status_star"
 	)
 	box.get_parent().name = "PerkExtraPanel"
 	var bm: String = effective_birth_mode()

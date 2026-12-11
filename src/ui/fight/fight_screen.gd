@@ -95,10 +95,16 @@ const TRAY_PLATE_BG := Color("#221610")
 const TRAY_PLATE_BORDER := Color("#8C6B38")
 const TRAY_HEADER_GILT := Color("#C9A25A")
 const TRAY_VALUE_BONE := Color("#EFE3C8")
-const TRAY_EMPTY_MUTED := Color("#A8967B")
+const TRAY_EMPTY_MUTED := Color("#8E7B60", 0.55)
 const DEFEATED_BORDER := Color("#6B2A26")
 const DEFEATED_BADGE_BG := Color("#4A1416", 0.96)
 const DEFEATED_BADGE_RIM := Color("#C9524C")
+const DEFEATED_SEAL_BG := Color("#5C1417", 0.96)
+const DEFEATED_SEAL_RIM := Color("#D8B164")
+const ARENA_BACKDROP_TRIBULATION := "res://assets/art/ui_banners/arena_tribulation_sky.png"
+const ARENA_BACKDROP_SECT := "res://assets/art/ui_banners/arena_sect_courtyard.png"
+const ARENA_BACKDROP_PINE := "res://assets/art/ui_banners/arena_pine_ridge.png"
+const ARENA_BACKDROP_MODULATE := Color(0.58, 0.54, 0.52, 0.92)
 const VERDICT_PANEL_BG := Color("#1D110E", 0.96)
 const SEAL_JADE_PATH := "res://assets/ui/ornaments/seal_jade.png"
 const SEAL_VERMILION_PATH := "res://assets/ui/ornaments/seal_vermilion.png"
@@ -202,6 +208,8 @@ var _vitals_host_b := VBoxContainer.new()
 var _playback_strip: Control = null
 var _duel_scroll := PanelContainer.new()
 var _place_backdrop := TextureRect.new()
+var _arena_backdrop := TextureRect.new()
+var _arena_vignette := TextureRect.new()
 var _backdrop_mat: ShaderMaterial = null
 var _backdrop_white_tex: ImageTexture = null
 var _backdrop_mode: String = "wash"
@@ -386,6 +394,7 @@ func _init() -> void:
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		TooltipLayer.set_tip(l, _tr(pair[1]))
 		head.add_child(l)
+	_pulse.visible = false
 	_playback_state.theme_type_variation = &"WoodLabel"
 	_setup_hdr_badge(
 		head,
@@ -498,6 +507,35 @@ func _init() -> void:
 	_backdrop_mat.shader = DUEL_BACKDROP_SHADER
 	_place_backdrop.material = _backdrop_mat
 	_duel_scroll.add_child(_place_backdrop)
+
+	# Painted Duel Arena Backdrop (z=0, shown behind portraits & VFX when no place painting is loaded)
+	_arena_backdrop.name = "ArenaBackdropRect"
+	_arena_backdrop.visible = false
+	_arena_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_arena_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_arena_backdrop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_arena_backdrop.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_arena_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arena_backdrop.self_modulate = ARENA_BACKDROP_MODULATE
+	_arena_backdrop.z_as_relative = false
+	_arena_backdrop.z_index = 0
+	var arena_grad := Gradient.new()
+	arena_grad.set_color(0, Color(0.071, 0.043, 0.027, 0.0))
+	arena_grad.set_color(1, Color(0.071, 0.043, 0.027, 0.78))
+	arena_grad.add_point(0.52, Color(0.071, 0.043, 0.027, 0.16))
+	var avt := GradientTexture2D.new()
+	avt.gradient = arena_grad
+	avt.fill = GradientTexture2D.FILL_RADIAL
+	avt.fill_from = Vector2(0.5, 0.5)
+	avt.fill_to = Vector2(1.08, 1.08)
+	_arena_vignette.name = "ArenaBackdropVignette"
+	_arena_vignette.texture = avt
+	_arena_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_arena_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	_arena_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_arena_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arena_backdrop.add_child(_arena_vignette)
+	_duel_scroll.add_child(_arena_backdrop)
 
 	# DomainBackdropLayer (z=1)
 	_domain_layer.name = "DomainBackdropLayer"
@@ -1277,8 +1315,11 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_situation.text = situation
 	_foe_realm.visible = false
 	_foe_realm.text = ""
-	_blind_badge.visible = _is_blind_fight(situation)
+	var is_blind_now: bool = _is_blind_fight(situation)
+	_blind_badge.visible = is_blind_now
 	_blind_badge_lbl.text = _blind_badge_text()
+	# Avoid rendering a redundant bare "Blind" heading directly next to the "Blind · Prep OFF" pill.
+	_situation.visible = not (is_blind_now and situation.strip_edges().to_lower() == "blind")
 	_update_tribulation_badge()
 	_inspect_mode = false
 	_inspect_badge.visible = false
@@ -1327,20 +1368,35 @@ func _is_blind_fight(situation_override: String = "") -> bool:
 	return bool(_fight.get("blind", false)) or sit == "blind" or sit.contains("blind")
 
 
-## Updates the Heavenly Tribulation wave & live Phù Bảo charges header badge when present.
+## Updates the Heavenly Tribulation wave header badge and moves Phù Bảo charges into its tooltip.
 func _update_tribulation_badge() -> void:
 	var wave: int = int(_fight.get("tribulation_wave", _fight.get("wave", 0)))
 	var wcnt: int = int(_fight.get("tribulation_wave_count", _fight.get("wave_count", 0)))
 	if wave <= 0 and wcnt <= 0:
 		_trib_badge.visible = false
 		return
+	var w_cur: int = maxi(1, wave)
+	var w_tot: int = maxi(1, wcnt)
+	var wave_lbl: String = _tr("ui.fight.wave", {"p0": w_cur, "p1": w_tot, "p2": ""})
+	_trib_badge_lbl.text = wave_lbl
 	var pb_a: Dictionary = _side_phu_bao(_fight.get("a", {}))
-	var pb_txt: String = ""
 	if not pb_a.is_empty():
 		var cur_c: int = _live_pb_charges("A", pb_a)
 		var max_c: int = maxi(1, int(pb_a.get("max_charges", 3)))
-		pb_txt = " · PB %d/%d" % [cur_c, max_c]
-	_trib_badge_lbl.text = _tr("ui.fight.wave", {"p0": maxi(1, wave), "p1": maxi(1, wcnt), "p2": pb_txt})
+		TooltipLayer.set_tip(
+			_trib_badge,
+			{
+				"title": wave_lbl,
+				"fact": "Phù Bảo %d/%d" % [cur_c, max_c],
+				"summary": FightHudTelegraphs.tr_hud(
+					_loc(),
+					"ui.fight.tribulation_wave_tip",
+					"Heavenly Tribulation wave progress. Phù Bảo charges carry over across waves."
+				),
+			}
+		)
+	else:
+		TooltipLayer.set_tip(_trib_badge, "")
 	_trib_badge.visible = true
 
 
@@ -3941,6 +3997,14 @@ func _render() -> void:
 		_render_column(side)
 	_clock.text = "%.1f\u00a0s" % (_t / 1000.0)
 	_pulse.text = "%s\u00a0%d" % [_tr("ui.fight.pulse"), int(_state.pulses)]
+	TooltipLayer.set_tip(
+		_clock,
+		{
+			"title": _clock.text,
+			"fact": _pulse.text,
+			"summary": _tr("ui.fight.the_fight_clock_seconds_since_the_fight_bega"),
+		}
+	)
 	_syncing = true
 	_scrub.value = _t
 	_syncing = false
@@ -4138,6 +4202,10 @@ func _render_column(side: String) -> void:
 	_render_talisman_tiles(side, col, info)
 	var is_defeated: bool = _is_side_defeated(side, st)
 	col.down.text = _tr("ui.fight.down") if is_defeated else ""
+	if col.get("defeated_seal") is Label:
+		(col.defeated_seal as Label).text = (
+			FightHudTelegraphs.tr_hud(_loc(), "ui.fight.defeated_seal", "DEFEATED") if is_defeated else ""
+		)
 	if col.has("down_pill"):
 		(col.down_pill as Control).visible = is_defeated
 	if col.get("portrait") is Control:
@@ -7267,6 +7335,24 @@ static func _region_tint_for(region_id: String) -> Color:
 	return palette[h % palette.size()]
 
 
+func _choose_arena_backdrop_path(is_trib: bool) -> String:
+	if is_trib or _is_blind_fight():
+		return ARENA_BACKDROP_TRIBULATION
+	var sit: String = _situation.text.strip_edges().to_lower()
+	var ending: String = str(_fight.get("ending", "")).strip_edges().to_lower()
+	if (
+		sit.contains("practice")
+		or sit.contains("sect")
+		or sit.contains("spar")
+		or sit.contains("duel")
+		or sit.contains("tournament")
+		or sit.contains("courtyard")
+		or ending == "practice"
+	):
+		return ARENA_BACKDROP_SECT
+	return ARENA_BACKDROP_PINE
+
+
 func _update_duel_backdrop() -> void:
 	_sync_tribulation_boss_themes()
 	if _backdrop_mat == null:
@@ -7291,6 +7377,9 @@ func _update_duel_backdrop() -> void:
 		else:
 			_backdrop_mat.set_shader_parameter("trib_primary_color", Color(0.56, 0.36, 0.88, 1.0))
 			_backdrop_mat.set_shader_parameter("trib_shadow_color", Color(0.08, 0.05, 0.16, 1.0))
+		var arena_trib_tex: Texture2D = _load_texture(ARENA_BACKDROP_TRIBULATION)
+		_arena_backdrop.texture = arena_trib_tex
+		_arena_backdrop.visible = arena_trib_tex != null
 		return
 	var cid: int = int(_fight.get("place_continent_id", -1))
 	var ptex: Texture2D = PortraitPicker.place_painting(cid) if cid >= 0 else null
@@ -7301,6 +7390,8 @@ func _update_duel_backdrop() -> void:
 		_backdrop_mat.set_shader_parameter("is_tribulation", false)
 		_backdrop_mat.set_shader_parameter("use_texture", true)
 		_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
+		_arena_backdrop.texture = null
+		_arena_backdrop.visible = false
 		return
 	_backdrop_mode = "wash"
 	_place_backdrop.texture = _backdrop_white_tex
@@ -7309,6 +7400,9 @@ func _update_duel_backdrop() -> void:
 	_backdrop_mat.set_shader_parameter("use_texture", false)
 	_backdrop_mat.set_shader_parameter("region_tint", _region_tint_for(str(_fight.get("region_id", ""))))
 	_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
+	var arena_tex: Texture2D = _load_texture(_choose_arena_backdrop_path(false))
+	_arena_backdrop.texture = arena_tex
+	_arena_backdrop.visible = arena_tex != null
 
 
 func _sync_arena_weather() -> void:
@@ -7455,7 +7549,9 @@ func _apply_unit_frame_responsive() -> void:
 		if sub_lbl != null:
 			sub_lbl.add_theme_font_size_override("font_size", 11 if short else 12)
 		if col.get("down") is Label:
-			(col.down as Label).add_theme_font_size_override("font_size", 15 if short else 18)
+			(col.down as Label).add_theme_font_size_override("font_size", 12 if short else 14)
+		if col.get("defeated_seal") is Label:
+			(col.defeated_seal as Label).add_theme_font_size_override("font_size", 12 if short else 14)
 		var body_b: FightStatBar = col.get("body") as FightStatBar
 		var ward_b: FightStatBar = col.get("ward") as FightStatBar
 		var both_sh: bool = body_b != null and ward_b != null and body_b.visible and ward_b.visible
@@ -7594,15 +7690,26 @@ func _build_column(side: String, info: Dictionary) -> void:
 	portrait_wrap.focus_entered.connect(ring_overlay.queue_redraw)
 	portrait_wrap.focus_exited.connect(ring_overlay.queue_redraw)
 
-	var down_pill := _W.panel(portrait_wrap, _W.sb(Color("#84191B"), Color("#C9A25A"), 1, 3, 8, 1), "DownPill")
+	var down_pill := _W.panel(
+		portrait_wrap,
+		_W.sb(DEFEATED_SEAL_BG, DEFEATED_SEAL_RIM, 2, 4, 12, 3, 6, Color(0.03, 0.01, 0.01, 0.65)),
+		"DownPill"
+	)
 	down_pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	down_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	down_pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	down_pill.offset_bottom = -4.0
+	down_pill.offset_bottom = -6.0
 	_W.ctl(down_pill, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
 	col.down_pill = down_pill
-	col.down = _W.lbl(down_pill, "", 15 if short else 18, Color("#E8D9B5"), false, &"HeadingLabel")
+	col.down = _W.lbl(down_pill, "", 12 if short else 14, Color("#F6E7C3"), false, &"HeadingLabel")
 	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.down.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.down.visible = false
+	col.defeated_seal = _W.lbl(
+		down_pill, "", 12 if short else 14, Color("#F6E7C3"), false, &"HeadingLabel", "DefeatedSealLabel"
+	)
+	col.defeated_seal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.defeated_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_anchor.add_child(portrait_wrap)
 	for aura_node in keep_status_auras:
 		if is_instance_valid(aura_node) and aura_node.get_parent() == portrait_anchor:
@@ -8658,18 +8765,6 @@ func _draw_portrait_ring(wrap: Control, ov: Control) -> void:
 	if bool(wrap.get_meta(&"defeated_active", false)):
 		ov.draw_rect(outer_r, Color(DEFEATED_BORDER, 0.85), false, 2.5)
 		ov.draw_rect(inner_r, Color("#1E1210", 0.90), false, 1.5)
-		var font_d: Font = ov.get_theme_default_font()
-		if font_d != null:
-			var dtxt: String = "DEFEATED"
-			var dfs: int = 9 if _is_short_screen() else 10
-			var dtw: float = font_d.get_string_size(dtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, dfs).x
-			var dpw: float = dtw + 14.0
-			var dph: float = 16.0 if _is_short_screen() else 18.0
-			var dpr := Rect2(Vector2((ov.size.x - dpw) * 0.5, -dph * 0.5 - 2.0), Vector2(dpw, dph))
-			ov.draw_rect(dpr, DEFEATED_BADGE_BG)
-			ov.draw_rect(dpr, DEFEATED_BADGE_RIM, false, 1.4)
-			var dty: float = dpr.position.y + (dph + font_d.get_ascent(dfs) - font_d.get_descent(dfs)) * 0.5
-			ov.draw_string(font_d, Vector2(dpr.position.x + 7.0, dty), dtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, dfs, Color("#F4E5C0"))
 	elif bool(wrap.get_meta(&"composed_active", false)):
 		var jade: Color = FightHudTelegraphs.COL_JADE_CB if _colourblind else FightHudTelegraphs.COL_JADE
 		# Smooth outer radial jade Stillness Halo framing the portrait (draw_center = false -> 100% unobstructed face)
@@ -8984,13 +9079,14 @@ func _slot_row(
 		f.add_theme_constant_override("h_separation", csep)
 		f.add_theme_constant_override("v_separation", csep)
 		f.custom_minimum_size = Vector2(0, float(_chip_px() + FightChip.COUNT_BAND_H))
-		var empty_lbl := _W.lbl(wrap, _tr("ui.fight.none"), 13, TRAY_EMPTY_MUTED, false, &"", "EmptyTrayLabel")
+		var empty_lbl := _W.lbl(wrap, "—", 13, TRAY_EMPTY_MUTED, false, &"", "EmptyTrayLabel")
 		_W.ctl(
 			empty_lbl,
 			{
 				"mf": Control.MOUSE_FILTER_IGNORE,
 				"halign": HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT,
-				"valign": VERTICAL_ALIGNMENT_CENTER
+				"valign": VERTICAL_ALIGNMENT_CENTER,
+				"a11y": _tr("ui.fight.none")
 			}
 		)
 		f.set_meta(&"empty_lbl", empty_lbl)
@@ -9209,7 +9305,8 @@ func _apply_colourblind_styles() -> void:
 		if col.has("down_pill"):
 			var dsb: StyleBoxFlat = (col.down_pill as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
 			if dsb != null:
-				dsb.bg_color = CB_DEBUFF.darkened(0.35) if _colourblind else Color("#84191B")
+				dsb.bg_color = CB_DEBUFF.darkened(0.35) if _colourblind else DEFEATED_SEAL_BG
+				dsb.border_color = DEFEATED_SEAL_RIM
 		for k in ["board", "board_cb_overlay"]:
 			if col.get(k) != null:
 				(col[k] as Control).queue_redraw()

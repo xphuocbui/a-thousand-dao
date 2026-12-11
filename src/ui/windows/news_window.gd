@@ -27,9 +27,14 @@ func kind() -> String:
 	return "news"
 
 
+func _is_en() -> bool:
+	var l: Loc = _loc()
+	return l != null and l.active_locale().strip_edges().to_lower().begins_with("en")
+
+
 ## Localized title for the News & Chronicles window.
 func window_title(_v: Dictionary) -> String:
-	return _t("ui.news.news_chronicles_tin_giang_ho_bi_su")
+	return "News & Chronicles" if _is_en() else "Tin Giang Hồ & Bí Sử"
 
 
 ## Returns the search bar when mounted and visible, or falls back to the base focus target.
@@ -48,7 +53,9 @@ func _detach_keepers() -> void:
 ## Refreshes localized search chrome, filter tabs, and news rows in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
 	if is_instance_valid(_search):
-		_search.placeholder_text = _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
+		_search.placeholder_text = (
+			"Search news or chronicles... (Ctrl+F)" if _is_en() else _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
+		)
 		_search.accessibility_name = _t("ui.news.search_news_and_uncovered_chronicles")
 	if not view.is_empty():
 		var y: int = scroll.scroll_vertical
@@ -115,11 +122,17 @@ func _build() -> void:
 		_build_chronicles_section(ground, annals_list)
 	if _filter in [FILTER_ALL, FILTER_NEWS]:
 		_build_news_section(ground, news_list)
-	_UI.wlbl(bar, _t("ui.news.tin_giang_ho_n_chi_hien_thi_tin_nguoi_quen_s"), 0, null, &"RowLabel", "", true)
+	var foot_txt: String = (
+		"World News (N) · Acquaintance news, major world events, and uncovered chronicles"
+		if _is_en()
+		else _t("ui.news.tin_giang_ho_n_chi_hien_thi_tin_nguoi_quen_s")
+	)
+	_UI.wlbl(bar, foot_txt, 0, null, &"RowLabel", "", true)
 	_on_search(_search.text)
 
 
 func _build_header(news_n: int, annals_n: int) -> void:
+	var en: bool = _is_en()
 	var sum_row := _UI.hbox(header, 6, "NewsSummaryRow", true)
 	var sum_tex: Texture2D = UiSymbols.tex("win_news")
 	if sum_tex != null:
@@ -128,9 +141,14 @@ func _build_header(news_n: int, annals_n: int) -> void:
 		)
 		sum_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sum_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sum_txt: String = (
+		("World News: %d · Uncovered Chronicles: %d" % [news_n, annals_n])
+		if en
+		else _t("ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay", {"p0": news_n, "p1": annals_n})
+	)
 	var summary := _UI.wlbl(
 		sum_row,
-		_t("ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay", {"p0": news_n, "p1": annals_n}),
+		sum_txt,
 		0,
 		null,
 		&"RowLabel",
@@ -140,7 +158,7 @@ func _build_header(news_n: int, annals_n: int) -> void:
 	TooltipLayer.set_tip(
 		summary,
 		{
-			"title": _t("ui.news.tin_giang_ho_bi_su"),
+			"title": "News & Chronicles" if en else _t("ui.news.tin_giang_ho_bi_su"),
 			"summary": _t("ui.news.ghi_nhan_bien_co_cua_nhan_vat_a_quen_biet_su")
 		}
 	)
@@ -151,17 +169,19 @@ func _build_header(news_n: int, annals_n: int) -> void:
 		b.theme_type_variation = &"CommitButton" if active else &"TextButton"
 		match fid:
 			FILTER_ALL:
-				b.text = _t("ui.news.tat_ca", {"p0": news_n + annals_n})
+				b.text = ("All (%d)" % (news_n + annals_n)) if en else _t("ui.news.tat_ca", {"p0": news_n + annals_n})
 			FILTER_NEWS:
-				b.text = _t("ui.news.tin_giang_ho", {"p0": news_n})
+				b.text = ("World News (%d)" % news_n) if en else _t("ui.news.tin_giang_ho", {"p0": news_n})
 			FILTER_CHRONICLES:
-				b.text = _t("ui.news.bi_su_a_khai_mo", {"p0": annals_n})
+				b.text = ("Uncovered Chronicles (%d)" % annals_n) if en else _t("ui.news.bi_su_a_khai_mo", {"p0": annals_n})
 		_set_btn_icon(b, _filter_icon_id(fid), 15)
 		TooltipLayer.set_tip(b, b.text)
 		b.pressed.connect(func(): select_filter(fid))
 		tabs.add_child(b)
 	header.add_child(tabs)
-	_search.placeholder_text = _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
+	_search.placeholder_text = (
+		"Search news or chronicles... (Ctrl+F)" if en else _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
+	)
 	_search.accessibility_name = _t("ui.news.search_news_and_uncovered_chronicles")
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
@@ -171,10 +191,16 @@ func _build_header(news_n: int, annals_n: int) -> void:
 
 
 func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
+	var en: bool = _is_en()
+	var chron_hdr: String = (
+		("Uncovered Chronicles (%d)" % annals_list.size())
+		if en
+		else ("Bí sử đã giải mật (%d)" % annals_list.size())
+	)
 	var box: VBoxContainer = section_in(
 		parent,
 		"uncovered_chronicles",
-		_t("ui.news.bi_su_a_giai_mat_uncovered_chronicles", {"p0": annals_list.size()}),
+		chron_hdr,
 		true,
 		"sym_chronicle"
 	)
@@ -191,7 +217,9 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var tier_raw: String = str(data.get("tier", "annal"))
 		var tier_tag: String = _chronicle_tier_tag(tier_raw)
 		var display_title: String = (
-			_t("ui.news.bi_su_co_ai") if (title == cid or _looks_like_raw_chronicle_id(title)) else title
+			("Ancient Chronicle" if en else _t("ui.news.bi_su_co_ai"))
+			if (title == cid or _looks_like_raw_chronicle_id(title))
+			else title
 		)
 		var text: String = _loc().render_chronicle(ev)
 		var year_n: int = int(ev.get("year", 0))
@@ -209,10 +237,11 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 			top, "sym_chronicle", tier_tag, Color("#24150E"), Illustrated.BRASS, Illustrated.BONE, 12, 14, "ChronicleIdTag"
 		)
 		_UI.wlbl(top, display_title, 0, null, &"HeadingLabel", "", true)
+		var status_txt: String = "Uncovered" if en else "Bí sử đã giải mật"
 		_UI.icon_pill(
 			top,
 			"status_star",
-			_t("ui.news.bi_su_a_giai_mat"),
+			status_txt,
 			Color("#2E1D13"),
 			Illustrated.BRASS_DIM,
 			Illustrated.BONE,
@@ -228,9 +257,15 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 			)
 			s_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Date only — tier badge (`Annal` / `Biên Niên`) is already shown above, so do not repeat it on line 2.
+		var meta_txt: String = (
+			("Year %d · %s" % [year_n, season_txt])
+			if en
+			else _t("ui.news.nam", {"p0": year_n, "p1": season_txt})
+		)
 		var meta_lbl := _UI.wlbl(
 			meta_row,
-			_t("ui.news.nam_hang_su", {"p0": year_n, "p1": season_txt, "p2": tier_tag}),
+			meta_txt,
 			0,
 			Illustrated.GILT,
 			&"RowLabel",
@@ -245,14 +280,17 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var body_plain := _UI.lbl(col, text, 0, null, false, &"", "ChronicleBodyPlain")
 		body_plain.visible = false
 		body_plain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var id_meta := _UI.lbl(col, cid, 0, null, false, &"", "ChronicleIdMeta")
+		var raw_ev_text: String = str(ev.get("text", ""))
+		var id_meta_txt: String = cid if (raw_ev_text == "" or raw_ev_text == text) else ("%s %s" % [cid, raw_ev_text])
+		var id_meta := _UI.lbl(col, id_meta_txt, 0, null, false, &"", "ChronicleIdMeta")
 		id_meta.visible = false
 		id_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		TooltipLayer.set_tip(
 			card,
 			{
 				"title": display_title,
-				"fact": _t("ui.news.bi_su_a_giai_mat_nam", {"p0": year_n}),
+				"fact":
+				("Uncovered · Year %d" % year_n) if en else _t("ui.news.bi_su_a_giai_mat_nam", {"p0": year_n}),
 				"summary": text
 			}
 		)
@@ -261,8 +299,12 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 
 
 func _build_news_section(parent: Control, news_list: Array) -> void:
+	var en: bool = _is_en()
+	var news_hdr: String = (
+		("World News (%d)" % news_list.size()) if en else ("Tin giang hồ (%d)" % news_list.size())
+	)
 	var box: VBoxContainer = section_in(
-		parent, "world_news", _t("ui.news.tin_giang_ho_world_news", {"p0": news_list.size()}), true, "win_news"
+		parent, "world_news", news_hdr, true, "win_news"
 	)
 	box.get_parent().name = "WorldNewsSection"
 	if news_list.is_empty():
@@ -306,11 +348,18 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 			)
 			s_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var date_lbl := _UI.wlbl(
-			top, _t("ui.news.nam", {"p0": year_n, "p1": season_txt}), 0, Illustrated.GILT, &"RowLabel", "", true
+		var date_txt: String = (
+			("Year %d · %s" % [year_n, season_txt])
+			if en
+			else _t("ui.news.nam", {"p0": year_n, "p1": season_txt})
 		)
+		var date_lbl := _UI.wlbl(top, date_txt, 0, Illustrated.GILT, &"RowLabel", "", true)
 		date_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var tag_txt: String = _t("ui.news.tin_chan_ong_newsworthy") if is_major else _t("ui.news.tin_nguoi_quen")
+		var tag_txt: String = (
+			("Newsworthy" if is_major else "Acquaintance")
+			if en
+			else ("Tin chấn động" if is_major else _t("ui.news.tin_nguoi_quen"))
+		)
 		_UI.icon_pill(
 			top,
 			"status_star" if is_major else "bubble_people",
@@ -336,7 +385,7 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 			nar_r.theme_type_variation = &"PaperRichText"
 		TooltipLayer.set_tip(
 			card,
-			{"title": _t("ui.news.nam", {"p0": year_n, "p1": season_txt}), "fact": tag_txt, "summary": text}
+			{"title": date_txt, "fact": tag_txt, "summary": text}
 		)
 		box.add_child(card)
 		_rows.append([card, TextNorm.fold(text + " " + narration + " " + tag_txt)])

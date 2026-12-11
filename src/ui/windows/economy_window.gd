@@ -42,6 +42,7 @@ const ROW_PAPER_SEL_HOVER := Color("#E5D5AD")
 const AMBER_PAPER := Color("#6E4600")
 const CHEAP_GREEN := Color("#1E5E36")
 const EXPENSIVE_RED := Color("#84191B")
+const ACTIVE_TAB_GOLD := Color("#E8C166")
 
 ## Optional ui_windows.json config (rarity_words).
 var cfg: Dictionary = {}
@@ -603,7 +604,8 @@ func _build_summary_strip(v: Dictionary) -> void:
 			break
 	if player_reg == "":
 		player_reg = _t("ui.economy.summary.unattached")
-	var out_str: String = _t("ui.economy.lt_val", {"v": _fmt_lt(float(sum.get("world_output_lt", 0.0)))})
+	var out_num: String = _fmt_lt(float(sum.get("world_output_lt", 0.0)))
+	var out_str: String = _t("ui.economy.lt_val", {"v": out_num})
 	var stock_str: String = _fmt_lt(float(sum.get("world_stock_lt", 0.0)))
 	var mkt_n: int = int(sum.get("market_count", markets.size()))
 	var link_n: int = int(sum.get("active_links", 0))
@@ -620,7 +622,7 @@ func _build_summary_strip(v: Dictionary) -> void:
 			"icon": "res://assets/icons/trade_goods/class_ore1.png",
 			"trend": "",
 			"label": _t("ui.economy.summary.world_output"),
-			"value": out_str,
+			"value": out_num,
 			"note":
 			_t(
 				"ui.economy.summary.goods_active",
@@ -1110,10 +1112,11 @@ func _make_good_row(g: Dictionary, selected: bool) -> Button:
 			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 		)
 	var price_str: String = _fmt_lt(loc_price) if loc_price > 0.0 else _fmt_lt(w_out)
+	var out_disp: String = ("%s · %s" % [price_str, _fmt_lt(w_out)]) if loc_price > 0.0 else _fmt_lt(w_out)
 	_UI.ctl(
 		_UI.lbl(
 			out_row,
-			"%s · %s" % [price_str, _t("ui.economy.lt_val", {"v": _fmt_lt(w_out)})],
+			out_disp,
 			13,
 			Illustrated.INK,
 			false,
@@ -1143,7 +1146,15 @@ func _make_good_row(g: Dictionary, selected: bool) -> Button:
 func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	var dossier: VBoxContainer = Illustrated.inset(side, _t("ui.economy.dossier.heading"), true, "sym_scroll")
 	dossier.name = "GoodDossier"
-	dossier.add_theme_constant_override(&"separation", 8)
+	dossier.add_theme_constant_override(&"separation", 5)
+	if dossier.get_parent() is PanelContainer:
+		var d_sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 2)
+		d_sb.content_margin_top = 6.0
+		d_sb.content_margin_bottom = 6.0
+		(dossier.get_parent() as PanelContainer).add_theme_stylebox_override(&"panel", d_sb)
+	var frule: Control = dossier.get_node_or_null("FiligreeRule") as Control
+	if frule != null:
+		frule.custom_minimum_size.y = 6.0
 	if g.is_empty():
 		dossier.add_child(_paper_label(_t("ui.economy.dossier.empty"), 15, Color("#5A4329")))
 		return
@@ -1168,9 +1179,9 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 		hero, hero_tex, Vector2(64, 64), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "DossierHeroIcon"
 	)
 	hero_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var hero_col := _UI.vbox(hero, 4, "", true)
+	var hero_col := _UI.vbox(hero, 2, "", true)
 	_UI.wlbl(hero_col, gname, 20, Illustrated.INK, &"HeadingLabel", "DossierTitle")
-	var badges := _UI.hflow(hero_col, 5, 4)
+	var badges := _UI.hflow(hero_col, 5, 3)
 	badges.add_child(_make_mini_badge(cls_disp, PARCHMENT_LIGHT, Illustrated.SEPIA, Illustrated.INK, 12))
 	badges.add_child(_make_mini_badge(_rarity_label(grarity), PARCHMENT_LIGHT, Illustrated.SEPIA, AMBER_PAPER, 12))
 	if gel != "":
@@ -1193,21 +1204,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 			)
 		)
 	var base_val_s: String = _t("ui.economy.dossier.base_val_weight", {"val": _fmt_lt(uval), "weight": _fmt_weight(wt)})
-	var lt_bb14: String = UiSymbols.bb("lt", 14)
-	var base_val_bb: String = UiSymbols.escape_bbcode(base_val_s)
-	if lt_bb14 != "":
-		var clean_s: String = base_val_s.replace(" LT", "")
-		var val_tok: String = _fmt_lt(uval)
-		var v_idx: int = clean_s.find(val_tok)
-		if v_idx >= 0:
-			base_val_bb = "%s%s %s%s" % [
-				UiSymbols.escape_bbcode(clean_s.substr(0, v_idx)),
-				lt_bb14,
-				UiSymbols.escape_bbcode(val_tok),
-				UiSymbols.escape_bbcode(clean_s.substr(v_idx + val_tok.length())),
-			]
-		else:
-			base_val_bb = "%s %s" % [lt_bb14, UiSymbols.escape_bbcode(clean_s)]
+	var base_val_bb: String = _inline_lt_bb(base_val_s, _fmt_lt(uval), 14)
 	_UI.rtxt(hero_col, base_val_bb, 13, Color("#4D3922"), true, "", true)
 	if is_spec and not spec_reg_names.is_empty():
 		_UI.wlbl(
@@ -1220,7 +1217,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 		)
 
 	# Key metrics strip (2x2 compact grid)
-	var metrics: GridContainer = Illustrated.grid(dossier, 2, 6)
+	var metrics: GridContainer = Illustrated.grid(dossier, 2, 4)
 	metrics.name = "DossierMetrics"
 	var w_out: float = float(g.get("world_output", 0.0))
 	var w_stk: float = float(g.get("world_stock", 0.0))
@@ -1228,24 +1225,33 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	var avg_mult: float = float(g.get("avg_price_mult", 1.0))
 	var loc_mult: float = float(g.get("local_price_mult", 1.0))
 	var loc_sf: float = float(g.get("local_scarcity", 1.0))
+	var loc_stk_f: float = float(g.get("local_stock", 0.0))
 	var loc_price: float = float(g.get("local_unit_price", uval))
 	var min_m: Dictionary = Dictionary(g.get("min_market", {}))
 	var max_m: Dictionary = Dictionary(g.get("max_market", {}))
 	var reg_note: String = _producing_regions_text(is_spec, qual_regs, prod_regs)
 	var loc_delta_pct: int = int(round((loc_mult - 1.0) * 100.0))
+	var w_out_s: String = _fmt_lt(w_out)
+	var w_stk_s: String = _fmt_lt(w_stk)
+	var loc_price_s: String = _fmt_lt(loc_price)
+	var loc_stk_s: String = _fmt_lt(loc_stk_f)
+	var scarcity_raw: String = _t(
+		"ui.economy.dossier.scarcity_stock",
+		{"scarcity": _fmt_mult(loc_sf), "stock": loc_stk_s}
+	)
 	metrics.add_child(
 		_make_metric_well(
 			_t("ui.economy.dossier.world_output"),
-			_t("ui.economy.lt_val", {"v": _fmt_lt(w_out)}),
+			_inline_lt_bb(w_out_s, w_out_s, 14),
 			reg_note,
 			Illustrated.INK,
-			"lt"
+			"win_economy"
 		)
 	)
 	metrics.add_child(
 		_make_metric_well(
 			_t("ui.economy.dossier.world_stock"),
-			_t("ui.economy.lt_val", {"v": _fmt_lt(w_stk)}),
+			_inline_lt_bb(w_stk_s, w_stk_s, 14),
 			_t("ui.economy.dossier.avg_index", {"mult": _fmt_mult(avg_mult)}),
 			Illustrated.INK,
 			"win_inventory"
@@ -1254,13 +1260,10 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	metrics.add_child(
 		_make_metric_well(
 			_t("ui.economy.dossier.local_price"),
-			"%s (%s)" % [_fmt_mult(loc_mult), _t("ui.economy.lt_val", {"v": _fmt_lt(loc_price)})],
-			_t(
-				"ui.economy.dossier.scarcity_stock",
-				{"scarcity": _fmt_mult(loc_sf), "stock": _fmt_lt(float(g.get("local_stock", 0.0)))}
-			),
+			"%s (%s)" % [UiSymbols.escape_bbcode(_fmt_mult(loc_mult)), _inline_lt_bb(loc_price_s, loc_price_s, 14)],
+			_inline_lt_bb(scarcity_raw, loc_stk_s, 12),
 			_price_mult_color(loc_mult),
-			"lt",
+			"sym_cost",
 			loc_delta_pct
 		)
 	)
@@ -1286,7 +1289,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	if top_provs.is_empty():
 		dossier.add_child(_paper_label(_t("ui.economy.dossier.no_provinces"), 13, Color("#5A4329")))
 	else:
-		var prov_list := _UI.vbox(dossier, 4, "TopProvincesList")
+		var prov_list := _UI.vbox(dossier, 3, "TopProvincesList")
 		for p_v in top_provs:
 			if not (p_v is Dictionary):
 				continue
@@ -1305,7 +1308,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 				func(): open_requested.emit("provinces", str(pid_i), ""),
 				"ProvJump_%d" % pid_i,
 				&"",
-				Vector2(0, 36),
+				Vector2(0, 34),
 				{
 					"title": pname,
 					"fact": _t("ui.economy.dossier.lt_per_season", {"v": _fmt_lt(pval)}),
@@ -1360,7 +1363,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 					{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 				)
 			_UI.ctl(
-				_UI.lbl(pv_row, "%s ›" % _t("ui.economy.lt_val", {"v": _fmt_lt(pval)}), 13, AMBER_PAPER),
+				_UI.lbl(pv_row, "%s ›" % _fmt_lt(pval), 13, AMBER_PAPER),
 				{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
 			)
 			prov_list.add_child(pb)
@@ -1541,7 +1544,7 @@ func _make_market_card(m: Dictionary, is_focused: bool) -> PanelContainer:
 	_UI.icon_pill(
 		stats_row,
 		"lt",
-		_t("ui.economy.markets.output_badge", {"v": _fmt_lt(tot_out)}),
+		_t("ui.economy.markets.output_badge", {"v": _fmt_lt(tot_out)}).replace(" LT", ""),
 		PARCHMENT_LIGHT,
 		Illustrated.SEPIA,
 		AMBER_PAPER,
@@ -1944,6 +1947,23 @@ static func _make_supply_demand_bar(scarcity: float) -> PanelContainer:
 	return wrap
 
 
+static func _inline_lt_bb(raw: String, val_tok: String, px: int = 14) -> String:
+	var lt_bb: String = UiSymbols.bb("linh_thach", px)
+	var clean_s: String = raw.replace(" LT", "")
+	if lt_bb == "":
+		return UiSymbols.escape_bbcode(clean_s)
+	if val_tok != "":
+		var v_idx: int = clean_s.find(val_tok)
+		if v_idx >= 0:
+			return "%s%s %s%s" % [
+				UiSymbols.escape_bbcode(clean_s.substr(0, v_idx)),
+				lt_bb,
+				UiSymbols.escape_bbcode(val_tok),
+				UiSymbols.escape_bbcode(clean_s.substr(v_idx + val_tok.length())),
+			]
+	return "%s %s" % [lt_bb, UiSymbols.escape_bbcode(clean_s)]
+
+
 static func _make_metric_well(
 	label_txt: String,
 	value_txt: String,
@@ -1952,8 +1972,12 @@ static func _make_metric_well(
 	icon_id: String = "",
 	delta_pct: int = 0
 ) -> PanelContainer:
-	var p := _UI.panel(null, Illustrated.recess(PARCHMENT_LIGHT, Color(Illustrated.SEPIA, 0.65), 1, 6.0, 3), "", true)
-	var col := _UI.vbox(p, 2)
+	var sb: StyleBoxFlat = Illustrated.recess(PARCHMENT_LIGHT, Color(Illustrated.SEPIA, 0.65), 1, 6.0, 3)
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	var p := _UI.panel(null, sb, "", true)
+	p.custom_minimum_size = Vector2(0, 44)
+	var col := _UI.vbox(p, 1)
 	var hdr := _UI.hbox(col, 4)
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if icon_id != "":
@@ -1967,16 +1991,26 @@ static func _make_metric_well(
 		_UI.lbl(hdr, label_txt, 11, Color("#5A4329"), false, &"", "", true),
 		{"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE}
 	)
+	var val_is_bb: bool = value_txt.contains("[img ")
 	if absi(delta_pct) >= 2:
 		var val_flow := _UI.hflow(col, 5, 2)
 		val_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var vl := _UI.lbl(val_flow, value_txt, 15, value_col)
-		vl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if val_is_bb:
+			_UI.rtxt(val_flow, value_txt, 14, value_col, false)
+		else:
+			var vl := _UI.lbl(val_flow, value_txt, 14, value_col)
+			vl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		val_flow.add_child(_make_price_delta_badge(delta_pct))
 	else:
-		_UI.wlbl(col, value_txt, 15, value_col)
+		if val_is_bb:
+			_UI.rtxt(col, value_txt, 14, value_col, true)
+		else:
+			_UI.wlbl(col, value_txt, 14, value_col)
 	if note_txt != "":
-		_UI.wlbl(col, note_txt, 11, Color("#5A4329"))
+		if note_txt.contains("[img "):
+			_UI.rtxt(col, note_txt, 11, Color("#5A4329"), true)
+		else:
+			_UI.wlbl(col, note_txt, 11, Color("#5A4329"))
 	return p
 
 
@@ -1988,6 +2022,25 @@ static func _make_mini_badge(text: String, bg: Color, border: Color, fg: Color, 
 	var l := _UI.lbl(p, text, font_px, fg)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
+
+static func _set_active_bottom_accent(b: Button, active: bool) -> void:
+	var existing: Node = b.get_node_or_null("ActiveTabAccent")
+	if active:
+		if existing == null:
+			var bar := ColorRect.new()
+			bar.name = "ActiveTabAccent"
+			bar.color = ACTIVE_TAB_GOLD
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			bar.offset_left = 2.0
+			bar.offset_right = -2.0
+			bar.offset_top = -2.0
+			bar.offset_bottom = 0.0
+			b.add_child(bar)
+	elif existing != null:
+		b.remove_child(existing)
+		existing.queue_free()
 
 
 static func _style_rosewood_button(b: Button, active: bool) -> void:
@@ -2010,6 +2063,7 @@ static func _style_rosewood_button(b: Button, active: bool) -> void:
 	b.add_theme_color_override(&"font_pressed_color", Color("#FFF4DB"))
 	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF4DB"))
 	b.add_theme_color_override(&"font_focus_color", Color("#FFF4DB") if active else Illustrated.BONE)
+	_set_active_bottom_accent(b, active)
 
 
 static func _style_pill_button(b: Button, active: bool, is_accent: bool = false) -> void:
@@ -2034,6 +2088,7 @@ static func _style_pill_button(b: Button, active: bool, is_accent: bool = false)
 	b.add_theme_color_override(&"font_pressed_color", Color("#FFF4DB"))
 	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF4DB"))
 	b.add_theme_color_override(&"font_focus_color", Illustrated.BONE)
+	_set_active_bottom_accent(b, active)
 
 
 static func _style_parchment_row_button(b: Button, selected: bool) -> void:

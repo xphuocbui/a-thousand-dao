@@ -260,6 +260,8 @@ var _hint_banner := _OnboardingHintBanner.new()
 var _reminder_pip := PanelContainer.new()
 var _reminder_pip_lbl := Label.new()
 var _reminder_pip_icon: TextureRect = null
+var _reminder_pip_sb_norm: StyleBoxFlat = null
+var _reminder_pip_sb_hov: StyleBoxFlat = null
 var _z3 := PanelContainer.new()
 var _z4 := HBoxContainer.new()
 var _z5 := PanelContainer.new()
@@ -292,12 +294,17 @@ var _zones: Array = []  # Z1-Z5 controls: bubbles are hidden under them
 var _trip_key: String = ""
 var _trip_cache: Array = []
 var _end_turn := Button.new()
+var _end_turn_icon_rect: TextureRect = null
+var _end_turn_lbl: Label = null
 var _turn_note := Label.new()
+var _turn_note_panel := PanelContainer.new()
 var _sheet_button := Button.new()
 var _portrait := Button.new()
 var _hud_portrait_src: Texture2D = null
 var _hud_realm_crest_badge: PanelContainer = null
 var _hud_realm_crest: TextureRect = null
+var _portrait_name_ribbon: PanelContainer = null
+var _portrait_name_lbl: Label = null
 var _outliner_portrait_cache: Dictionary = {}
 var _panel := TextPanel.new()
 var _province := ProvinceWindow.new()  # the province window in the host (design/ux/province-panel.md, draft)
@@ -985,8 +992,23 @@ func _build_layout() -> void:
 				desk_vignette.draw_rect(Rect2(0.0, sz.y - off - band, sz.x, band), col)
 				desk_vignette.draw_rect(Rect2(off, 0.0, band, sz.y), col)
 				desk_vignette.draw_rect(Rect2(sz.x - off - band, 0.0, band, sz.y), col)
-			desk_vignette.draw_rect(Rect2(Vector2(2.0, 2.0), sz - Vector2(4.0, 4.0)), Color("#C9A25A", 0.22), false, 1.0)
+			if _continent_grid != null and _map != null:
+				var sc: float = _map.tile_scale()
+				var map_sz := Vector2(float(_continent_grid.width) * sc, float(_continent_grid.height) * sc)
+				if map_sz.x > 32.0 and map_sz.y > 32.0:
+					var tl: Vector2 = _map.tile_to_local(Vector2i.ZERO) - Vector2(0.5, 0.5) * sc
+					var mr := Rect2(tl, map_sz)
+					# Subtle outer drop-shadow so the parchment map sits inset on the lacquer table.
+					desk_vignette.draw_rect(mr.grow(5.0), Color(0.03, 0.02, 0.01, 0.14), false, 3.0)
+					desk_vignette.draw_rect(mr.grow(3.0), Color(0.03, 0.02, 0.01, 0.26), false, 2.5)
+					desk_vignette.draw_rect(mr.grow(1.5), Color(0.04, 0.02, 0.01, 0.50), false, 1.5)
+					# Crisp 2px antique-gold (#9E7C42 @ 55% alpha) inner frame hugging the rendered map bounds.
+					desk_vignette.draw_rect(mr.grow(-1.0), Color("#9E7C42", 0.55), false, 2.0)
+					desk_vignette.draw_rect(mr.grow(-3.5), Color("#D9B368", 0.24), false, 1.0)
+					return
+			desk_vignette.draw_rect(Rect2(Vector2(2.0, 2.0), sz - Vector2(4.0, 4.0)), Color("#9E7C42", 0.42), false, 2.0)
 	)
+	_map.draw.connect(desk_vignette.queue_redraw)
 	add_child(desk_vignette)
 
 	var full_backdrop_host := Control.new()
@@ -1123,8 +1145,8 @@ func _build_layout() -> void:
 	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	note.offset_left = 16
 	note.offset_right = 112
-	note.offset_top = -131
-	note.offset_bottom = -114
+	note.offset_top = -145
+	note.offset_bottom = -128
 	add_child(note)
 
 	# Z2 window buttons + Outliner signals
@@ -1168,14 +1190,14 @@ func _build_layout() -> void:
 	_z3.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_z3.offset_left = 16
 	_z3.offset_bottom = -16
-	_z3.offset_top = -112
+	_z3.offset_top = -126
 	_z3.offset_right = 112
 	_z3.add_theme_stylebox_override(
-		&"panel", _W.sb(Color("#2A1A12"), Color("#C9A25A"), 2, 4, 4.0, -1.0, 6, Color(0.05, 0.03, 0.02, 0.55))
+		&"panel", _W.sb(Color("#2A1A12"), Color("#C9A25A"), 2, 4, 4.0, 4.0, 6, Color(0.05, 0.03, 0.02, 0.55))
 	)
 	add_child(_z3)
 	_zones.append(_z3)
-	var row := _W.hbox(_z3)
+	var z3_col := _W.vbox(_z3, 2, "Z3PortraitCol")
 	_portrait.custom_minimum_size = Vector2(80, 80)
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	TooltipLayer.set_tip(_portrait, _t("ui.map.your_character_click_to_open_the_sheet_c"))
@@ -1206,7 +1228,24 @@ func _build_layout() -> void:
 		"HudRealmCrestIcon"
 	)
 	_hud_realm_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_portrait)
+	z3_col.add_child(_portrait)
+	_portrait_name_ribbon = _W.panel(
+		z3_col,
+		_W.sb(Color("#1A0F0A", 0.96), Color("#B89149", 0.90), 1, 2, 4.0, 1.0),
+		"PortraitNameRibbon",
+		true
+	)
+	_portrait_name_ribbon.custom_minimum_size = Vector2(80, 18)
+	_portrait_name_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_name_ribbon.visible = false
+	_portrait_name_lbl = _W.lbl(
+		_portrait_name_ribbon, "", 12, Color("#F5E7C4"), false, &"", "PortraitNameLabel", true
+	)
+	_portrait_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portrait_name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_portrait_name_lbl.clip_text = true
+	_portrait_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_portrait_name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Z4 map modes & zoom
 	_z4.anchor_left = 0.0
@@ -1235,7 +1274,7 @@ func _build_layout() -> void:
 		b.disabled = not m[1]
 		b.visible = m[1] or _args.has("--show-unbuilt")
 		_apply_z4_icon(b, str(m[3]), "win_economy" if str(m[2]) == "goods" else "")
-		_style_z4_button(b, true)
+		_style_z4_button(b, true, true)
 		if m[1]:
 			b.button_group = modes
 			var mode: String = m[2]
@@ -1247,7 +1286,7 @@ func _build_layout() -> void:
 		_z4.add_child(b)
 	_zoom_button.text = _t("ui.map.region_view")
 	_apply_z4_icon(_zoom_button, "sym_travel")
-	_style_z4_button(_zoom_button, false)
+	_style_z4_button(_zoom_button, false, true)
 	TooltipLayer.set_tip(_zoom_button, _t("ui.map.zoom_in_around_you_to_see_what_you_can_do_ne"))
 	_zoom_button.pressed.connect(_toggle_zoom)
 	_z4.add_child(_zoom_button)
@@ -1359,8 +1398,20 @@ func _build_layout() -> void:
 	focus_row.add_child(_focus)
 	_reminder_pip.name = "Z5ReminderPip"
 	_reminder_pip.visible = false
+	_reminder_pip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_reminder_pip.focus_mode = Control.FOCUS_ALL
 	_reminder_pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_reminder_pip.add_theme_stylebox_override(&"panel", _W.sb(Color("#2B1C11", 0.96), Color("#D9B368"), 1, 10, 7.0, 3.0))
+	_reminder_pip_sb_norm = _W.sb(
+		Color("#331F12", 0.98), Color("#F0C96E"), 1, 11, 8.0, 3.0, 3, Color(0.04, 0.02, 0.01, 0.48)
+	)
+	_reminder_pip_sb_norm.border_width_bottom = 2
+	_reminder_pip_sb_hov = _W.sb_dup(_reminder_pip_sb_norm, Color("#452A18", 0.98), Color("#FFF0BE"))
+	_reminder_pip_sb_hov.border_width_bottom = 2
+	_reminder_pip.add_theme_stylebox_override(&"panel", _reminder_pip_sb_norm)
+	_reminder_pip.mouse_entered.connect(func(): _reminder_pip.add_theme_stylebox_override(&"panel", _reminder_pip_sb_hov))
+	_reminder_pip.mouse_exited.connect(func(): _reminder_pip.add_theme_stylebox_override(&"panel", _reminder_pip_sb_norm))
+	_reminder_pip.focus_entered.connect(func(): _reminder_pip.add_theme_stylebox_override(&"panel", _reminder_pip_sb_hov))
+	_reminder_pip.focus_exited.connect(func(): _reminder_pip.add_theme_stylebox_override(&"panel", _reminder_pip_sb_norm))
 	var pip_row := _W.hbox(_reminder_pip, 4, "Z5ReminderPipRow")
 	pip_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	pip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1369,21 +1420,62 @@ func _build_layout() -> void:
 		pip_tex = UiSymbols.tex("status_star")
 	if pip_tex != null:
 		_reminder_pip_icon = _W.tex_rect(
-			pip_row, pip_tex, Vector2(14, 14), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "Z5ReminderPipIcon"
+			pip_row, pip_tex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "Z5ReminderPipIcon"
 		)
 		_reminder_pip_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_reminder_pip_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reminder_pip_lbl.name = "Z5ReminderPipLabel"
-	_W.ctl(_reminder_pip_lbl, {"fs": 12, "fc": Color("#F6E6BE"), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	_W.ctl(
+		_reminder_pip_lbl,
+		{"fs": 13, "fc": Color("#FFF4D4"), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
 	pip_row.add_child(_reminder_pip_lbl)
 	focus_row.add_child(_reminder_pip)
 	_end_turn.custom_minimum_size = Vector2(296, 48)
 	_end_turn.theme_type_variation = &"CommitButton"
 	_end_turn.pressed.connect(_try_end_turn)
+	var et_center := CenterContainer.new()
+	et_center.name = "EndTurnContentCenter"
+	et_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	et_center.offset_left = 8.0
+	et_center.offset_right = -8.0
+	et_center.clip_contents = true
+	et_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_turn.add_child(et_center)
+	var et_row := _W.hbox(et_center, 8, "EndTurnContentRow")
+	et_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	et_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_turn_icon_rect = _W.tex_rect(
+		et_row, null, Vector2(20, 20), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "EndTurnSeasonIcon"
+	)
+	_end_turn_icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_end_turn_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_turn_icon_rect.visible = false
+	_end_turn_lbl = _W.lbl(et_row, "", 16, Color("#F6EFE0"), false, &"", "EndTurnLabel")
+	_end_turn_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_end_turn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for sig in [_end_turn.mouse_entered, _end_turn.mouse_exited, _end_turn.focus_entered, _end_turn.focus_exited]:
+		sig.connect(_sync_end_turn_visual)
 	turn_box.add_child(_end_turn)
+	# Transient status / error banner anchored cleanly 8px ABOVE Z5 so it never collides with End turn.
+	_turn_note_panel.name = "Z5TurnNoteBanner"
+	_turn_note_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_turn_note_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_turn_note_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_turn_note_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_turn_note_panel.visible = false
+	var note_sb := _W.sb(Color("#22140D", 0.96), Color("#D9B368", 0.92), 1, 5, 10.0, 6.0, 5, Color(0.05, 0.03, 0.02, 0.55))
+	note_sb.border_width_left = 3
+	_turn_note_panel.add_theme_stylebox_override(&"panel", note_sb)
+	_turn_note.name = "Z5TurnNoteLabel"
 	_turn_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_W.ctl(_turn_note, {"min": Vector2(296, 0), "fs": 11, "fc": Color("#D8C6A0", 0.88), "vis": false})
-	turn_box.add_child(_turn_note)
+	_W.ctl(
+		_turn_note,
+		{"min": Vector2(296, 0), "fs": 12, "fc": Color("#F5E7C4"), "mf": Control.MOUSE_FILTER_IGNORE, "vis": false}
+	)
+	_turn_note_panel.add_child(_turn_note)
+	add_child(_turn_note_panel)
+	_z5.resized.connect(_layout_turn_note_banner)
 
 	# Z5 Active Phù Bảo Sealing & Multi-Season Strips
 	for st in [
@@ -1816,24 +1908,30 @@ func _refresh() -> void:
 	_season.text = _t("ui.map.year", {"p0": _loc().fmt.season_name(int(clock.get("season", 0))), "p1": int(clock.year)})
 	_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 94.0)
 	_refresh_boxes(snap)
+	if _portrait_name_lbl != null and _portrait_name_ribbon != null:
+		var p_rec: Dictionary = GameQuery.player(session)
+		var p_name: String = str(p_rec.get("name", "")).strip_edges()
+		if p_name == "":
+			p_name = str(snap.get("realm_label", "")).strip_edges()
+		_portrait_name_lbl.text = p_name
+		_portrait_name_ribbon.visible = p_name != ""
 	_sync_full_header_resources(snap, clock)
 	_refresh_guidance_hud(snap)
 	var s_tex: Texture2D = _season_tex.get(int(clock.season))
 	_season_icon.texture = s_tex
 	_season_icon.visible = s_tex != null
 	var et_tex: Texture2D = s_tex if s_tex != null else UiSymbols.tex("sym_time")
-	if et_tex != null:
-		_end_turn.icon = et_tex
-		_end_turn.expand_icon = false
-		_end_turn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_end_turn.add_theme_constant_override(&"icon_max_width", 20)
-		_end_turn.add_theme_constant_override(&"h_separation", 8)
+	_end_turn.icon = null
+	if _end_turn_icon_rect != null:
+		_end_turn_icon_rect.texture = et_tex
+		_end_turn_icon_rect.visible = et_tex != null
 	turn.set_focus_yield(int(GameQuery.season_focus_yield(session).get("pct", 100)))
 	_refresh_focus()
 	_refresh_outliner()
 	_refresh_map(str(snap.location_id))
 	_refresh_turn_button()
 	_update_hint_banner_visibility()
+	_position_music_player.call_deferred()
 
 
 ## Unified lifespan severity for HUD Z1 Lifespan Box (guidance-layer.md Rule 3, F4, AC-GL-11):
@@ -2050,6 +2148,7 @@ func _apply_topbar(strong: Font) -> void:
 			_season_tex[k] = load(str(seasons[k]))
 		else:
 			push_warning("top bar: missing season icon %d (%s)" % [k, seasons[k]])
+	_position_music_player.call_deferred()
 
 
 func _is_compact() -> bool:
@@ -2067,6 +2166,9 @@ func _refresh_focus() -> void:
 	_focus.add_theme_constant_override(&"icon_max_width", 18)
 	_focus.add_theme_constant_override(&"h_separation", 6)
 	_zoom_button.text = _t("ui.map.continent_view" if _map.is_region_zoom() else "ui.map.region_view")
+	var zoom_accent: Node = _zoom_button.get_node_or_null("ActiveAccentBar")
+	if zoom_accent is Control:
+		(zoom_accent as Control).queue_redraw()
 	_layout_bottom_toolbar.call_deferred()
 
 
@@ -2130,21 +2232,22 @@ func _refresh_turn_button() -> void:
 		_end_turn.disabled = true
 		_focus.disabled = true
 		TooltipLayer.set_tip(_end_turn, _t("ui.map.this_life_has_ended_open_game_menu_for_new_g"))
-		_turn_note.text = _t("ui.map.this_life_has_ended_viewing_chronicle_and_wo")
-		_turn_note.visible = true
+		_set_turn_note(_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo"))
+		_sync_end_turn_visual()
 		return
 	_end_turn.disabled = false
 	_focus.disabled = false
 	if session != null and not _busy() and session.has_pending_mercy() and not session.has_pending_event():
 		_end_turn.text = _t("ui.map.mercy_waiting")
 		TooltipLayer.set_tip(_end_turn, _t("ui.map.decide_whether_to_spare_or_kill_your_defeate"))
-		_turn_note.text = turn.fallback_note
+		_set_turn_note(turn.fallback_note)
+		_sync_end_turn_visual()
 		return
 	_end_turn.text = turn.button_label()
 	var g: Dictionary = turn.gate()
 	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else _t("ui.map.end_the_season_enter"))
-	_turn_note.text = turn.fallback_note
-	_turn_note.visible = _turn_note.text != ""
+	_set_turn_note(turn.fallback_note)
+	_sync_end_turn_visual()
 	var rem_n: int = turn.reminder_count()
 	_reminder_pip.visible = rem_n > 0 and not _is_ended_playthrough()
 	if _reminder_pip.visible:
@@ -3889,8 +3992,7 @@ func _try_end_turn() -> void:
 	if session == null or _job.is_running():
 		return
 	if _is_ended_playthrough():
-		_turn_note.text = _t("ui.map.this_life_has_ended_viewing_chronicle_and_wo")
-		_turn_note.visible = true
+		_set_turn_note(_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo"))
 		return
 	var blk_k: String = str(session.pending_blocker().get("kind", "none"))
 	if blk_k == "perk_pick":
@@ -3901,7 +4003,7 @@ func _try_end_turn() -> void:
 		return
 	if session.has_pending_mercy():
 		_show_event()
-		_turn_note.text = _t("ui.map.decide_whether_to_spare_or_kill_your_defeate")
+		_set_turn_note(_t("ui.map.decide_whether_to_spare_or_kill_your_defeate"))
 		return
 	var g: Dictionary = turn.gate()
 	if g.ok and Time.get_ticks_msec() - _last_turn_msec < int(float(_cfg.get("end_turn_cooldown", 0.5)) * 1000.0):
@@ -3911,8 +4013,7 @@ func _try_end_turn() -> void:
 			_show_event()
 		elif turn.check_focus_reason != "":
 			_open_comparison(turn.focus, turn.destination_id)
-		_turn_note.text = g.reason
-		_turn_note.visible = _turn_note.text != ""
+		_set_turn_note(g.reason)
 		return
 	if turn.focus in [TurnController.FOCUS_CLOSED_DOOR, TurnController.FOCUS_RETREAT_UNTIL_RIPE]:
 		_start_multi_focus()
@@ -4867,17 +4968,18 @@ func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
 	return b
 
 
-## Styles a bottom Z4 toolbar button so active map modes and toggles show a crisp lit antique-brass border & fill.
-func _style_z4_button(b: Button, is_toggle: bool) -> void:
-	var norm := _W.sb(Color("#24160F"), Color("#876738"), 1, 3, 7.0, 4.0)
-	var prs := _W.sb_dup(
-		norm, Color("#4A2D19") if is_toggle else Color("#1C100B"), Color("#D9B368") if is_toggle else Color("#F6DC8A"), 1
-	)
-	if is_toggle:
+## Styles a bottom Z4 toolbar button so active map modes show a vivid 2 px bright antique-gold underline (`#F0C96E`)
+## distinct from inactive buttons and overlay toggles.
+func _style_z4_button(b: Button, is_toggle: bool, is_map_mode: bool = false) -> void:
+	var norm := _W.sb(Color("#22140D"), Color("#7D5F33"), 1, 3, 7.0, 4.0)
+	var prs_bg: Color = Color("#52321A") if is_map_mode else (Color("#362115") if is_toggle else Color("#1C100B"))
+	var prs_bd: Color = Color("#F0C96E") if is_map_mode else (Color("#B68F48") if is_toggle else Color("#F6DC8A"))
+	var prs := _W.sb_dup(norm, prs_bg, prs_bd, 1)
+	if is_map_mode:
 		prs.border_width_left = 1
 		prs.border_width_right = 1
 		prs.border_width_top = 1
-		prs.border_width_bottom = 3
+		prs.border_width_bottom = 2
 	_W.apply_btn_styles(
 		b,
 		norm,
@@ -4885,23 +4987,33 @@ func _style_z4_button(b: Button, is_toggle: bool) -> void:
 		prs,
 		null,
 		false,
-		{"c": Color("#E8D9B5"), "h": Color("#FFF3D0"), "p": Color("#FFF7DC")}
+		{
+			"c": Color("#D8C9A6") if (is_toggle or is_map_mode) else Color("#E8D9B5"),
+			"h": Color("#FFF3D0"),
+			"p": Color("#FFF8E0"),
+			"hp": Color("#FFF8E0"),
+		}
 	)
-	if is_toggle and b.get_node_or_null("ActiveAccentBar") == null:
+	if is_map_mode and b.get_node_or_null("ActiveAccentBar") == null:
 		var accent := Control.new()
 		accent.name = "ActiveAccentBar"
 		accent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		accent.draw.connect(
 			func():
-				if not b.button_pressed or accent.size.x < 8.0 or accent.size.y < 8.0:
+				var is_active: bool = b.button_pressed if b.toggle_mode else (_map != null and _map.is_region_zoom())
+				if not is_active or accent.size.x < 8.0 or accent.size.y < 8.0:
 					return
-				accent.draw_rect(Rect2(3.0, accent.size.y - 3.0, accent.size.x - 6.0, 2.0), Color("#D9B368"))
+				accent.draw_rect(Rect2(2.0, accent.size.y - 2.0, accent.size.x - 4.0, 2.0), Color("#F0C96E"))
 				accent.draw_line(
-					Vector2(4.0, accent.size.y - 3.0), Vector2(accent.size.x - 4.0, accent.size.y - 3.0), Color("#F6DC8A", 0.75), 1.0
+					Vector2(3.0, accent.size.y - 2.5),
+					Vector2(accent.size.x - 3.0, accent.size.y - 2.5),
+					Color("#FFF3B8", 0.85),
+					1.0
 				)
 		)
-		b.toggled.connect(func(_on: bool): accent.queue_redraw())
+		if b.toggle_mode:
+			b.toggled.connect(func(_on: bool): accent.queue_redraw())
 		b.add_child(accent)
 
 
@@ -4975,6 +5087,7 @@ func _layout_bottom_toolbar() -> void:
 		_toast_stack.offset_right = tx + tw
 		_toast_stack.offset_bottom = tb
 		_toast_stack.offset_top = tb
+	_layout_turn_note_banner()
 	_sync_map_blocked_rects()
 
 
@@ -5128,15 +5241,39 @@ func _layout_right_rail() -> void:
 	_sync_map_blocked_rects()
 
 
-## Anchors the HUD Music Player cleanly to the left of the Z2 navigation rail and below Z1/cartouche.
+## Docks the HUD Music Player cleanly centered vertically inside the empty Z1 top-bar fretwork zone
+## just left of the Date/Season cartouche (zero floating widgets over the NE map ocean).
 func _position_music_player() -> void:
-	if not is_inside_tree() or _music_player == null or _z2_box == null:
+	if not is_inside_tree() or _music_player == null:
 		return
+	var vw: float = get_viewport_rect().size.x
+	if vw <= 0.0:
+		return
+	var compact_720: bool = _is_compact()
+	_music_player.set_topbar_docked(true, compact_720)
+	var right_x: float = vw - 16.0 - 290.0
+	if _cartouche != null and _cartouche.is_inside_tree() and _cartouche.size.x > 0.0:
+		right_x = _cartouche.get_global_rect().position.x - 10.0
+	elif _z1 != null:
+		var est_cart_w: float = maxf(170.0, _cartouche.custom_minimum_size.x) if _cartouche != null else 180.0
+		right_x = vw - 16.0 - 8.0 - 88.0 - 6.0 - est_cart_w - 10.0
+	var left_bound: float = 28.0
+	if _z1_boxes != null and _z1_boxes.is_inside_tree() and _z1_boxes.size.x > 0.0:
+		left_bound = _z1_boxes.get_global_rect().end.x + 10.0
+	var avail_gap: float = right_x - left_bound
+	if not compact_720 and avail_gap > 0.0 and avail_gap < MusicPlayerWidget.DOCKED_WIDTH:
+		_music_player.set_topbar_docked(true, true)
 	var w: float = _music_player.preferred_width()
-	var right_off: float = _z2_box.offset_left - 10.0
-	_music_player.offset_top = _z2_box.offset_top
-	_music_player.offset_right = right_off
-	_music_player.offset_left = right_off - w
+	var target_right_x: float = right_x
+	var target_left_x: float = target_right_x - w
+	if target_left_x < left_bound and not _music_player.is_volume_open():
+		target_left_x = left_bound
+		target_right_x = target_left_x + minf(w, maxf(MusicPlayerWidget.DOCKED_HEIGHT, right_x - left_bound))
+	var top_y: float = BAR_TOP + maxf(2.0, (_bar_h - MusicPlayerWidget.DOCKED_HEIGHT) * 0.5)
+	_music_player.offset_top = top_y
+	_music_player.offset_bottom = top_y + MusicPlayerWidget.DOCKED_HEIGHT
+	_music_player.offset_right = target_right_x - vw
+	_music_player.offset_left = target_left_x - vw
 	_music_player.reset_size()
 
 
@@ -5207,8 +5344,13 @@ func _style_z5_end_turn() -> void:
 	_end_turn.add_theme_stylebox_override(&"hover", seal_hov)
 	_end_turn.add_theme_stylebox_override(&"focus", seal_hov)
 	_end_turn.add_theme_stylebox_override(&"pressed", _W.sb_dup(seal_norm, Color("#6B1214"), Color("#C9A25A")))
-	_end_turn.add_theme_color_override(&"font_color", Color("#F6EFE0"))
-	_end_turn.add_theme_color_override(&"font_hover_color", Color("#FFF9EA"))
+	# Native Button text stays transparent while preserving `_end_turn.text` for accessibility & tests;
+	# `EndTurnContentCenter` renders the season blossom icon right beside the centered label.
+	for fk in [
+		&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_disabled_color"
+	]:
+		_end_turn.add_theme_color_override(fk, Color(0, 0, 0, 0))
+	_sync_end_turn_visual()
 	if _end_turn.get_node_or_null("SealBevel") == null:
 		var bevel := Control.new()
 		bevel.name = "SealBevel"
@@ -5228,10 +5370,51 @@ func _style_z5_end_turn() -> void:
 		_end_turn.add_child(bevel)
 
 
-## A short note for a request the screen cannot answer yet (the toast stack is not built: the turn note shows it).
-func _toast_or_note(text: String) -> void:
+## Mirrors `_end_turn.text` and state into the centered icon+label row inside `_end_turn`.
+func _sync_end_turn_visual() -> void:
+	if _end_turn_lbl != null:
+		_end_turn_lbl.text = _end_turn.text
+		var col: Color = (
+			Color("#B8A890")
+			if _end_turn.disabled
+			else (Color("#FFF9EA") if (_end_turn.is_hovered() or _end_turn.has_focus()) else Color("#F6EFE0"))
+		)
+		_end_turn_lbl.add_theme_color_override(&"font_color", col)
+	if _end_turn_icon_rect != null:
+		_end_turn_icon_rect.modulate = Color(1.0, 1.0, 1.0, 0.55) if _end_turn.disabled else Color.WHITE
+
+
+## Updates the transient Z5 status / error banner anchored 8 px above `_z5`.
+func _set_turn_note(text: String) -> void:
 	_turn_note.text = text
-	_turn_note.visible = text != ""
+	var show_note: bool = text != ""
+	_turn_note.visible = show_note
+	_turn_note_panel.visible = show_note and (_z5 == null or _z5.visible)
+	if _turn_note_panel.visible:
+		_layout_turn_note_banner()
+		_layout_turn_note_banner.call_deferred()
+
+
+## Positions `_turn_note_panel` cleanly 8 px above the Z5 End-Turn frame so status messages never collide with it.
+func _layout_turn_note_banner() -> void:
+	if not is_inside_tree() or _turn_note_panel == null or _z5 == null:
+		return
+	var z5_h: float = maxf(
+		maxf(_z5.size.y, _z5.get_combined_minimum_size().y),
+		maxf(108.0, absf(_z5.offset_bottom - _z5.offset_top))
+	)
+	var banner_bottom: float = _z5.offset_bottom - z5_h - 8.0
+	_turn_note_panel.offset_right = _z5.offset_right
+	_turn_note_panel.offset_left = _z5.offset_left
+	var note_h: float = maxf(28.0, _turn_note_panel.get_combined_minimum_size().y)
+	_turn_note_panel.offset_bottom = banner_bottom
+	_turn_note_panel.offset_top = banner_bottom - note_h
+	_turn_note_panel.reset_size()
+
+
+## A short note for a request the screen cannot answer yet (shown in the dark-lacquer brass pill above Z5).
+func _toast_or_note(text: String) -> void:
+	_set_turn_note(text)
 	if text != "":
 		_audio.play_ui("refusal")
 
@@ -5481,6 +5664,7 @@ func _on_locale_changed(new_locale: String) -> void:
 	_refresh_gp_banner_locale()
 	for lc in [_win, _places, _panel, _comparison, _full, _fight, _centre, _tips, _music_player]:
 		lc.refresh_locale()
+	_position_music_player.call_deferred()
 	# CentreWindow.refresh_locale rebuilds the choice cards, which drops the guidance badges and the
 	# talisman / prep bars attached by this screen: re-apply them for an open (non-mercy) event.
 	if live_s and _centre.visible and _centre.showing_event and not _centre.showing_mercy and session.has_pending_event():
@@ -6777,6 +6961,7 @@ func _free_unparented_member_nodes() -> void:
 		_comparison,
 		_end_turn,
 		_turn_note,
+		_turn_note_panel,
 		_sheet_button,
 		_portrait,
 		_panel,
@@ -9274,8 +9459,14 @@ func _set_zones_shown(on: bool) -> void:
 	for z in _zones:
 		if z == _outliner_plate and z is Control:
 			(z as Control).visible = on and (not _rail_compact or _outliner.is_open())
+		elif z == _music_player:
+			_music_player.visible = true
+			if not on:
+				_music_player.set_volume_open(false)
 		elif z != _z1 and z is Control:
 			(z as Control).visible = on
+	if _turn_note_panel != null and is_instance_valid(_turn_note_panel):
+		_turn_note_panel.visible = on and _turn_note.text != ""
 	var note: Node = get_node_or_null("GreyboxNote")
 	if note is Control:
 		(note as Control).visible = on and _show_dev_hud() and (note as Label).text != ""
@@ -9370,7 +9561,8 @@ func _position_alert_row() -> void:
 	if _cartouche != null and _cartouche.is_inside_tree() and _cartouche.size.x > 0.0:
 		limit = minf(limit, _cartouche.get_global_rect().position.x - 8.0)
 	if _music_player != null and _music_player.visible and _music_player.size.x > 0.0:
-		limit = minf(limit, _music_player.get_global_rect().position.x - 8.0)
+		if not _music_player.is_topbar_docked() or _music_player.is_volume_open():
+			limit = minf(limit, _music_player.get_global_rect().position.x - 8.0)
 
 	var left_min: float = 16.0
 	var left_panel_open: bool = false

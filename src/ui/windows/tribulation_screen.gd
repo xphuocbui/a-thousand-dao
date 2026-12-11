@@ -108,13 +108,16 @@ func column_width() -> int:
 
 ## Localized title reflecting confirm vs survived/ended Heavenly Tribulation state.
 func window_title(v: Dictionary) -> String:
+	var raw: String = ""
 	if _detect_mode(v) == MODE_CONFIRM:
-		return _t("ui.trib.heavenly_tribulation_thien_kiep_attempt_conf")
-	if bool(v.get("survived", false)):
-		return _t("ui.trib.heavenly_tribulation_thien_kiep_survived")
-	if v.has("waves"):
-		return _t("ui.trib.heavenly_tribulation_thien_kiep_result")
-	return _t("ui.char.heavenly_tribulation_thien_kiep")
+		raw = _t("ui.trib.heavenly_tribulation_thien_kiep_attempt_conf")
+	elif bool(v.get("survived", false)):
+		raw = _t("ui.trib.heavenly_tribulation_thien_kiep_survived")
+	elif v.has("waves"):
+		raw = _t("ui.trib.heavenly_tribulation_thien_kiep_result")
+	else:
+		raw = _t("ui.char.heavenly_tribulation_thien_kiep")
+	return raw.replace(" (Thiên Kiếp)", "")
 
 
 ## Returns the primary focus target on the tribulation screen.
@@ -575,7 +578,7 @@ func _build() -> void:
 		return
 	_sync_storm_sky(view)
 	var mode: String = _detect_mode(view)
-	var g: VBoxContainer = Illustrated.ground(body)
+	var g: VBoxContainer = Illustrated.ground(body, 5)
 	if g.get_parent() is PanelContainer:
 		(g.get_parent() as PanelContainer).add_theme_stylebox_override(
 			"panel", Illustrated.recess(Color(0.05, 0.06, 0.11, 0.34), Illustrated.BRASS_DIM, 1, 6.0, 2)
@@ -1048,10 +1051,10 @@ func _build_wave_seal_tracker(wave_count: int) -> HBoxContainer:
 
 
 static func _style_ceremonial_confirm_btn(btn: Button, thunder_tex: Texture2D) -> void:
-	btn.custom_minimum_size = Vector2(210, 42)
-	var norm := _UI.sb(Color("#8E191C"), Color("#E6C068"), 2, 4, 18.0, 8.0, 3, Color(0.08, 0.02, 0.02, 0.48))
-	var hov := _UI.sb_dup(norm, Color("#A82226"), Color("#F5DA8B"))
-	var prs := _UI.sb_dup(norm, Color("#6E1215"), Illustrated.BRASS)
+	btn.custom_minimum_size = Vector2(216, 42)
+	var norm := _UI.sb(Color("#841619"), Color("#ECC66D"), 2, 4, 18.0, 7.0, 3, Color(0.08, 0.02, 0.02, 0.50))
+	var hov := _UI.sb_dup(norm, Color("#9F1E22"), Color("#F8DE94"))
+	var prs := _UI.sb_dup(norm, Color("#681013"), Illustrated.BRASS)
 	var dis := _UI.sb_dup(norm, Color("#3B251F"), Illustrated.SEPIA)
 	_UI.apply_btn_styles(
 		btn,
@@ -1063,6 +1066,8 @@ static func _style_ceremonial_confirm_btn(btn: Button, thunder_tex: Texture2D) -
 		{"all": Color("#FFF4D6"), "d": Color("#B8A890")},
 		15
 	)
+	for ic_key in [&"icon_normal_color", &"icon_hover_color", &"icon_focus_color", &"icon_pressed_color"]:
+		btn.add_theme_color_override(ic_key, Color.WHITE)
 	const SEAL_PATH := "res://assets/ui/ornaments/seal_vermilion.png"
 	var icon_tex: Texture2D = null
 	if ResourceLoader.exists(SEAL_PATH):
@@ -1073,7 +1078,8 @@ static func _style_ceremonial_confirm_btn(btn: Button, thunder_tex: Texture2D) -
 		icon_tex = thunder_tex
 	if icon_tex != null:
 		btn.icon = icon_tex
-		btn.add_theme_constant_override(&"icon_max_width", 20)
+		btn.expand_icon = false
+		btn.add_theme_constant_override(&"icon_max_width", 22)
 		btn.add_theme_constant_override(&"h_separation", 8)
 
 
@@ -1119,7 +1125,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	var confirm_title_txt: String = (
 		_t("ui.trib.step_header_waves", {"p0": step_name, "p1": wave_count})
 		if step_name != ""
-		else _t("ui.trib.heavenly_tribulation_thien_kiep_waves", {"p0": wave_count})
+		else _t("ui.trib.heavenly_tribulation_thien_kiep_waves", {"p0": wave_count}).replace(" (Thiên Kiếp)", "")
 	)
 	var from_lbl: String = (
 		_l10n_opt("cultivation_realms", from_realm, "name", from_realm.replace("_", " ").capitalize())
@@ -1131,7 +1137,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		if to_realm != ""
 		else ""
 	)
-	var hero_sb := _UI.sb(Color("#1D110E"), Illustrated.BRASS, 2, 4, 14.0, 7.0, 3, Color(0.04, 0.02, 0.01, 0.48))
+	var hero_sb := _UI.sb(Color("#1D110E"), Illustrated.BRASS, 2, 4, 14.0, 5.0, 3, Color(0.04, 0.02, 0.01, 0.48))
 	var hero := _UI.panel(header, hero_sb, "TribulationHeroBanner", true)
 	hero.clip_contents = true
 	_attach_hero_storm_backdrop(hero)
@@ -1142,7 +1148,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		from_crest.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(from_crest, from_lbl)
 	hero_row.add_child(from_crest)
-	var center_col := _UI.vbox(hero_row, 3, "HeroCenterCol", true)
+	var center_col := _UI.vbox(hero_row, 2, "HeroCenterCol", true)
 	center_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var title_row := _UI.hbox(center_col, 8, "HeroTitleRow", true)
 	var thunder_tex: Texture2D = UiSymbols.tex("sym_tribulation")
@@ -1189,15 +1195,15 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	to_halo.add_child(to_crest)
 	_add_corner_flourishes(hero, 0.72, 18.0)
 
-	# High-stakes warning banner (tightened vertical padding so Boss Pool peeks cleanly above the fold at 1600×900)
+	# High-stakes warning banner (compact vertical padding so Boss Pool cards reveal names & portraits at 1600×900)
 	var warn_box := _UI.panel(
-		g, _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 2, 3, 10.0, 6.0), "TribulationWarningBanner", true
+		g, _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 2, 3, 10.0, 4.0), "TribulationWarningBanner", true
 	)
-	var wcol := _UI.vbox(warn_box, 3)
+	var wcol := _UI.vbox(warn_box, 2)
 	var warn_head_row := _UI.hbox(wcol, 8, "WarningHeadRow", true)
 	var warn_ic_tex: Texture2D = UiSymbols.tex("status_warn")
 	if warn_ic_tex != null:
-		var w_ic: TextureRect = _UI.tex_rect(warn_head_row, warn_ic_tex, Vector2(20, 20))
+		var w_ic: TextureRect = _UI.tex_rect(warn_head_row, warn_ic_tex, Vector2(18, 18))
 		w_ic.name = "WarningStatusIcon"
 		w_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		w_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1205,14 +1211,14 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	var warn_title_lbl := _UI.wlbl(warn_head_row, warn_title_txt, 0, Illustrated.BONE, &"TitleLabel", "", true)
 	warn_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if thunder_tex != null:
-		var wt_ic: TextureRect = _UI.tex_rect(warn_head_row, thunder_tex, Vector2(20, 20))
+		var wt_ic: TextureRect = _UI.tex_rect(warn_head_row, thunder_tex, Vector2(18, 18))
 		wt_ic.name = "WarningTribulationIcon"
 		wt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		wt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_UI.wlbl(
 		wcol,
 		_t("ui.trib.if_your_breakthrough_roll_succeeds_you_immed", {"p0": wave_count, "p1": wave_count}),
-		14,
+		13,
 		Illustrated.BONE
 	)
 	TooltipLayer.set_tip(
@@ -1224,10 +1230,10 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		}
 	)
 
-	# Escape-art warning (AC-TK-81, painted 18x18 status_warn, zero raw ASCII "[!]")
+	# Escape-art warning (AC-TK-81, painted 18x18 status_warn, zero raw ASCII "[!]", compact vertical padding)
 	if has_escape:
 		var esc_box := _UI.panel(
-			g, Illustrated.box(Color("#4A1416"), Color("#E6A94C"), 2, 10.0, 3), "EscapeArtWarning", true
+			g, _UI.sb(Color("#4A1416"), Color("#E6A94C"), 2, 3, 10.0, 4.0), "EscapeArtWarning", true
 		)
 		var esc_row := _UI.hbox(esc_box, 8, "EscapeArtWarningRow", true)
 		if warn_ic_tex != null:
@@ -1235,7 +1241,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 			e_ic.name = "EscapeArtWarningIcon"
 			e_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			e_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var esc_lbl := _UI.wlbl(esc_row, escape_warn, 0, Color("#FFD98A"), &"", "EscapeArtWarningLabel", true)
+		var esc_lbl := _UI.wlbl(esc_row, escape_warn, 14, Color("#FFD98A"), &"", "EscapeArtWarningLabel", true)
 		esc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_UI.ctl(
 			esc_box,
@@ -1252,7 +1258,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		)
 
 	# Odds + Setup side by side
-	var top_grid: GridContainer = Illustrated.grid(g, 1 if compact else 2, 10)
+	var top_grid: GridContainer = Illustrated.grid(g, 1 if compact else 2, 8)
 	_build_odds_inset(v, prev, wave_count, top_grid)
 	_build_setup_inset(Dictionary(prev.get("setup", {})), top_grid, from_realm_idx)
 
@@ -1307,6 +1313,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "odds", _t("ui.trib.attempt_odds"), true, "sym_odds")
 	box.name = "OddsSummary"
+	box.add_theme_constant_override(&"separation", 3)
 	var chance: float = float(v.get("chance", prev.get("chance", -1.0)))
 	if chance >= 0.0:
 		var pct: float = chance * 100.0 if chance <= 1.0 else chance
@@ -1323,11 +1330,14 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 			box,
 			"sym_odds",
 			_t("ui.trib.pill_roll_chance"),
-			"%.1f %%" % pct,
+			"%.1f%%" % pct,
 			pct_col,
 			breakdown_tip(_t("ui.char.breakthrough_chance"), v.get("breakthrough_breakdown", {})),
 			pct_bar
 		)
+		var pct_meta := _UI.lbl(box, "%.1f %%" % pct, 0, null, false, &"", "PillRollChanceMeta")
+		pct_meta.visible = false
+		pct_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	else:
 		_icon_kv_row(box, "sym_odds", _t("ui.trib.pill_roll_chance"), _t("ui.trib.see_bottleneck_sheet"))
 	if v.has("backlash"):
@@ -1336,7 +1346,7 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 			box,
 			"sym_heart_demon",
 			_t("ui.trib.qi_deviation_if_roll_fails"),
-			"%.0f %%" % bl_val,
+			"%.0f%%" % bl_val,
 			Illustrated.CINNABAR if bl_val > 0.0 else Illustrated.INK
 		)
 	var pill_name: String = str(v.get("pill", ""))
@@ -1414,6 +1424,7 @@ func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent:
 func _build_setup_inset(setup: Dictionary, parent: Control, realm_idx: int = 3) -> void:
 	var box: VBoxContainer = section_in(parent, "setup", _t("ui.trib.your_setup_locked_on_confirm"), true, "status_combat")
 	box.name = "SetupSummary"
+	box.add_theme_constant_override(&"separation", 3)
 	if setup.is_empty():
 		line(_t("ui.trib.current_character_build_and_equipment"), box)
 		return

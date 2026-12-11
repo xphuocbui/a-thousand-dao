@@ -197,6 +197,121 @@ static func style_tab_active(
 	)
 
 
+## Styles a window tab [Button] with a crisp 2 px bright antique-gold (`#E8C166`) bottom border and warm gold-bone
+## text (`#F7E7BE`) when [param active], or muted dark rosewood when inactive so active tabs pop across all windows.
+static func style_active_tab(btn: Button, active: bool) -> void:
+	if btn == null:
+		return
+	var norm: StyleBoxFlat
+	var hov: StyleBoxFlat
+	var prs: StyleBoxFlat
+	var cols: Dictionary
+	if active:
+		norm = sb(Color("#3D2617"), Color("#E8C166"), 1, 3, 10.0, 4.0)
+		norm.border_width_bottom = 2
+		hov = sb_dup(norm, Color("#4B2F1D"), Color("#F5D684"))
+		hov.border_width_bottom = 2
+		prs = sb_dup(norm, Color("#362114"), Color("#E8C166"))
+		prs.border_width_bottom = 2
+		cols = {
+			"c": Color("#F7E7BE"),
+			"h": Color("#FFF4D4"),
+			"f": Color("#F7E7BE"),
+			"p": Color("#FFF4D4"),
+			"hp": Color("#FFF4D4"),
+		}
+	else:
+		norm = sb(Color("#21140D"), Color(Illustrated.BRASS_DIM, 0.55), 1, 3, 10.0, 4.0)
+		hov = sb_dup(norm, Color("#311E14"), Color("#C9A25A"))
+		prs = sb_dup(norm, ROSEWOOD_BG, Color("#C9A25A"))
+		cols = {
+			"c": Color("#C4B494"),
+			"h": Color("#EFE0BE"),
+			"f": Color("#DFCFAF"),
+			"p": Color("#F7E7BE"),
+			"hp": Color("#FFF4D4"),
+		}
+	apply_btn_styles(btn, norm, hov, prs, null, true, cols, 0, hov)
+
+
+## Attaches a lightweight 18 px `MOUSE_FILTER_IGNORE` bottom parchment gradient fade to [param sc] that hides
+## automatically when content fits without scrolling or once scrolled to the bottom (internal child: zero orphan leaks).
+static func add_scroll_fade(sc: ScrollContainer, tint: Color = Color("#E8D9B5")) -> void:
+	if sc == null or not is_instance_valid(sc):
+		return
+	const FADE_H: float = 18.0
+	var grad := Gradient.new()
+	grad.set_color(0, Color(tint.r, tint.g, tint.b, 0.0))
+	grad.set_color(1, Color(tint.r, tint.g, tint.b, 0.90))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 4
+	tex.height = int(FADE_H)
+	tex.fill = GradientTexture2D.FILL_LINEAR
+	tex.fill_from = Vector2(0.0, 0.0)
+	tex.fill_to = Vector2(0.0, 1.0)
+
+	if sc.has_meta(&"_scroll_fade_overlay"):
+		var existing: Variant = sc.get_meta(&"_scroll_fade_overlay")
+		if existing is TextureRect and is_instance_valid(existing):
+			(existing as TextureRect).texture = tex
+			sync_scroll_fade(sc)
+			return
+
+	var fade := TextureRect.new()
+	fade.name = "ScrollFadeOverlay"
+	fade.texture = tex
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.stretch_mode = TextureRect.STRETCH_SCALE
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.visible = false
+	sc.add_child(fade, false, Node.INTERNAL_MODE_BACK)
+	sc.set_meta(&"_scroll_fade_overlay", fade)
+
+	var sync_fn := func() -> void:
+		if not is_instance_valid(sc) or not is_instance_valid(fade):
+			return
+		var sz: Vector2 = sc.size
+		if sz.x <= 2.0 or sz.y <= FADE_H + 4.0:
+			fade.visible = false
+			return
+		var vbar: VScrollBar = sc.get_v_scroll_bar()
+		if vbar == null:
+			fade.visible = false
+			return
+		var scrollable: float = vbar.max_value - vbar.page
+		var has_more: bool = vbar.visible and scrollable > 2.0 and vbar.value < scrollable - 2.0
+		if not has_more:
+			fade.visible = false
+			return
+		var vbar_w: float = vbar.size.x if vbar.visible else 0.0
+		var w: float = maxf(0.0, sz.x - vbar_w)
+		if w <= 2.0:
+			fade.visible = false
+			return
+		fade.position = Vector2(0.0, sz.y - FADE_H)
+		fade.size = Vector2(w, FADE_H)
+		fade.visible = true
+
+	sc.set_meta(&"_scroll_fade_sync", sync_fn)
+	sc.resized.connect(sync_fn)
+	sc.sort_children.connect(sync_fn)
+	var vbar_init: VScrollBar = sc.get_v_scroll_bar()
+	if vbar_init != null:
+		vbar_init.value_changed.connect(func(_v: float): sync_fn.call())
+		vbar_init.changed.connect(sync_fn)
+	sync_fn.call_deferred()
+
+
+## Refreshes the visibility and geometry of the bottom scroll-fade overlay attached by [method add_scroll_fade].
+static func sync_scroll_fade(sc: ScrollContainer) -> void:
+	if sc == null or not is_instance_valid(sc) or not sc.has_meta(&"_scroll_fade_sync"):
+		return
+	var cb: Variant = sc.get_meta(&"_scroll_fade_sync")
+	if cb is Callable and (cb as Callable).is_valid():
+		(cb as Callable).call_deferred()
+
+
 ## Styles a carved rosewood action/tab button (MarketWindow / BarterWindow / AuctionHouse).
 static func style_wood_btn(b: Button, active: bool) -> void:
 	var norm := sb(

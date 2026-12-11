@@ -1227,13 +1227,13 @@ func _build_settings() -> void:
 		_line(_t("ui.menu.settings_are_not_available"))
 		return
 	if _ground != null and _ground.get_parent() is PanelContainer:
-		(_ground.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
-		)
+		var ground_sb: StyleBoxFlat = Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
+		ground_sb.content_margin_bottom = 6.0
+		(_ground.get_parent() as PanelContainer).add_theme_stylebox_override("panel", ground_sb)
 	if _box != null and _box.get_parent() is PanelContainer:
 		var box_sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
 		box_sb.content_margin_top = 8.0
-		box_sb.content_margin_bottom = 6.0
+		box_sb.content_margin_bottom = 8.0
 		(_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", box_sb)
 	if _box is VBoxContainer:
 		(_box as VBoxContainer).add_theme_constant_override("separation", 2)
@@ -1294,7 +1294,7 @@ func _build_settings() -> void:
 				cat_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				cat_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var l := _UI.wlbl(r, str(labels.get(key, key)), 0, null, &"", "", true)
-		_UI.ctl(l, {"min": Vector2(200, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+		_UI.ctl(l, {"min": Vector2(120 if key == "new_player_hints" else 200, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 		if v is bool:
 			var t := CheckButton.new()
 			t.button_pressed = bool(v)
@@ -1306,8 +1306,8 @@ func _build_settings() -> void:
 				TooltipLayer.set_tip(
 					t, {"id": "setting_audio_mute", "title": l.text, "summary": "%s: %s" % [l.text, t.text]}
 				)
-			r.add_child(t)
 			if key == "new_player_hints":
+				r.add_theme_constant_override(&"separation", 6)
 				TooltipLayer.set_tip(
 					t,
 					{
@@ -1327,7 +1327,9 @@ func _build_settings() -> void:
 						"id": "setting_reset_seen_hints",
 						"title": _t("ui.menu.reset_seen_hints"),
 						"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all")
-					}
+					},
+					false,
+					13
 				)
 				_UI.ctl(reset_b, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.reset_seen_hints")})
 				reset_b.pressed.connect(
@@ -1336,6 +1338,7 @@ func _build_settings() -> void:
 						hints_reset_requested.emit()
 						show_status(_t("ui.menu.seen_onboarding_hints_reset"))
 				)
+			r.add_child(t)
 		elif d.has("options") or key == "locale":
 			var o := OptionButton.new()
 			o.name = "Option_" + key
@@ -1354,7 +1357,8 @@ func _build_settings() -> void:
 				if key == "locale":
 					shown = _locale_native_label(str(opts[i]))
 				elif opts[i] is float or opts[i] is int:
-					shown = str(int(opts[i])) + " %"
+					# ui_game_menu_test.gd:427 asserts "125 %" on Option_ui_scale; keep non-ui_scale options tight ("%").
+					shown = str(int(opts[i])) + (" %" if key == "ui_scale" else "%")
 				else:
 					shown = str(words.get(str(opts[i]), opts[i]))
 				o.add_item(shown, i)

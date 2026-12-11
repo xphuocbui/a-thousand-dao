@@ -514,7 +514,11 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 		)
 		for i in deltas.size():
 			var d: Dictionary = deltas[i]
-			flow.add_child(_make_delta_chip(i, str(d.get("text", "")), str(d.get("tone", "ink")), enabled))
+			flow.add_child(
+				_make_delta_chip(
+					i, str(d.get("text", "")), str(d.get("tone", "ink")), enabled, str(d.get("icon", ""))
+				)
+			)
 		col.add_child(flow)
 	if not enabled and reason_text != "":
 		var reason_row := _UI.hbox(col, 5, "OptionReasonRow", true)
@@ -903,9 +907,9 @@ static func _make_current_badge(loc_override: Loc = null) -> PanelContainer:
 	return pill
 
 
-static func _make_delta_chip(index: int, text: String, tone: String, enabled: bool) -> PanelContainer:
-	var pill := _UI.panel(null, null, "DeltaChip_%d" % index)
-	_UI.ctl(pill, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+static func _make_delta_chip(
+	index: int, text: String, tone: String, enabled: bool, icon_override: String = ""
+) -> PanelContainer:
 	var fg: Color = TONE_INK
 	var bg: Color = Illustrated.PAPER_TILE
 	var edge: Color = Color(CARD_BORDER, 0.65)
@@ -930,17 +934,31 @@ static func _make_delta_chip(index: int, text: String, tone: String, enabled: bo
 		fg = RosewoodTheme.DISABLED_PAPER_INK
 		bg = Color("#CFC09C")
 		edge = Color(CARD_BORDER, 0.45)
-	var sb := _UI.sb(bg, edge, 1, 3, 7.0, 2.0)
-	pill.add_theme_stylebox_override(&"panel", sb)
-	var bbcode: String = _decorate_delta_bbcode(text, tone, enabled)
-	var r: RichTextLabel = _UI.rtxt(pill, bbcode, 12, fg, false, "DeltaRichText", false, text)
-	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# Hidden compatibility Label retains DeltaLabel node name & semantic font_color for tests without adding layout size.
-	var compat_lbl := _UI.lbl(pill, text, 12, fg, false, &"RowLabel", "DeltaLabel")
-	compat_lbl.visible = false
-	compat_lbl.custom_minimum_size = Vector2.ZERO
-	compat_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.accessibility_name = text
+	var sym_id: String = icon_override if icon_override != "" else _delta_fallback_symbol(text, tone)
+	if sym_id == "sym_tu_vi":
+		sym_id = "tu_vi"
+	var has_icon: bool = sym_id != "" and UiSymbols.tex(sym_id) != null
+	var display_text: String = _strip_risk_glyph_prefix(text) if has_icon else text.strip_edges()
+	var pill: PanelContainer = _UI.icon_pill(
+		null,
+		sym_id if has_icon else "",
+		display_text,
+		bg,
+		edge,
+		fg,
+		12,
+		14,
+		"DeltaChip_%d" % index
+	)
+	if not enabled:
+		for ch in pill.find_children("*", "TextureRect", true, false):
+			(ch as TextureRect).modulate = Color(1.0, 1.0, 1.0, 0.55)
+	for ch in pill.find_children("*", "Label", true, false):
+		var lbl := ch as Label
+		lbl.name = "DeltaLabel"
+		lbl.theme_type_variation = &"RowLabel"
+		break
+	pill.accessibility_name = display_text
 	return pill
 
 
@@ -1014,40 +1032,35 @@ static func _wrap_talisman_toggle(
 	return row
 
 
-static func _decorate_delta_bbcode(text: String, tone: String, enabled: bool) -> String:
-	var px: int = UiSymbols.icon_px(12)
-	if not enabled:
-		var dis_sym: String = _delta_fallback_symbol(text, tone)
-		var dis_ic: String = UiSymbols.bb(dis_sym, px) if dis_sym != "" else ""
-		var esc: String = UiSymbols.escape_bbcode(text)
-		return ("%s %s" % [dis_ic, esc]) if dis_ic != "" else esc
-	var decorated: String = UiSymbols.auto_decorate_line(text, 12, true, false)
-	if not decorated.contains("[img"):
-		var sym_id: String = _delta_fallback_symbol(text, tone)
-		if sym_id != "":
-			var ic: String = UiSymbols.bb(sym_id, px)
-			if ic != "":
-				decorated = "%s %s" % [ic, decorated]
-	return decorated
+static func _strip_risk_glyph_prefix(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	var changed: bool = true
+	while changed:
+		changed = false
+		for glyph in ["◇", "◆", "▲", "△", "○", "●", "✗", "✕", "⚠", "[!]"]:
+			if s.begins_with(glyph):
+				s = s.substr(glyph.length()).strip_edges()
+				changed = true
+	return s
 
 
 static func _delta_fallback_symbol(text: String, tone: String) -> String:
-	var low: String = text.to_lower()
+	var low: String = _strip_risk_glyph_prefix(text).to_lower()
 	if low.contains("tu vi") or low.contains("cultivat") or low.contains("breakthrough"):
-		return "cultivation"
+		return "tu_vi"
 	if low.contains("linh thạch") or low.contains("stone") or low.contains(" lt"):
 		return "linh_thach"
 	if low.contains("contribution") or low.contains("công hiến") or low.contains("sect"):
 		return "sect_contrib"
-	if low.contains("lifespan") or low.contains("thọ") or low.contains(" y ") or low.ends_with(" y"):
+	if low.contains("lifespan") or low.contains("thọ") or low.contains(" y ") or low.ends_with(" y") or low.ends_with("y life"):
 		return "lifespan"
 	if low.contains("journey") or low.contains("hành trình") or low.contains("road"):
 		return "status_warn" if (low.contains("risk") or low.contains("hazard") or low.contains("nguy")) else "sym_travel"
-	if low.contains("season") or low.contains("mùa") or low.contains("year") or low.contains("năm"):
+	if low.contains("season") or low.contains("mùa") or low.contains("year") or low.contains("năm") or low.contains(" yr"):
 		return "sym_time"
 	if low.contains("safe") or low.contains("an toàn") or low.contains("low risk"):
 		return "status_shield"
-	if low.contains("risk") or low.contains("hazard") or low.contains("danger") or low.contains("nguy") or low.contains("hiểm"):
+	if low.contains("risk") or low.contains("hazard") or low.contains("danger") or low.contains("nguy") or low.contains("hiểm") or low.contains("can kill"):
 		return "status_warn"
 	if low.contains("herb") or low.contains("discovery") or low.contains("khám phá") or low.contains("dược"):
 		return "sym_herb"
@@ -1071,11 +1084,86 @@ static func _strip_warn_prefix(raw: String) -> String:
 	return s
 
 
+static func _fmt_qty(v: float) -> String:
+	if absf(v - roundf(v)) < 0.05:
+		return "%d" % roundi(v)
+	return "%.1f" % v
+
+
+static func _collect_option_sources(o: Dictionary) -> Array:
+	var srcs: Array = [o]
+	for k in ["preview", "travel_talismans", "retreat_preview", "detail"]:
+		var sub: Variant = o.get(k, null)
+		if sub is Dictionary and not (sub as Dictionary).is_empty():
+			srcs.append(sub as Dictionary)
+	return srcs
+
+
+static func _collect_option_text(o: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for k in ["label", "note", "summary", "detail", "yield", "gain", "duration", "risk"]:
+		var v: Variant = o.get(k, null)
+		if v is String and str(v).strip_edges() != "":
+			parts.append(str(v))
+	return " | ".join(parts)
+
+
+static func _extract_years_from_option(o: Dictionary) -> int:
+	for src in _collect_option_sources(o):
+		var d: Dictionary = src as Dictionary
+		for yk in ["years", "closed_door_years", "duration_years"]:
+			if d.has(yk) and int(d.get(yk, 0)) > 0:
+				return int(d.get(yk, 0))
+	var re := RegEx.new()
+	re.compile("(?i)(\\d+)\\s*(?:yr|yrs|year|years|năm)\\b")
+	var m: RegExMatch = re.search(_collect_option_text(o))
+	if m != null:
+		return int(m.get_string(1))
+	return 0
+
+
+static func _extract_seasons_from_option(o: Dictionary) -> float:
+	for src in _collect_option_sources(o):
+		var d: Dictionary = src as Dictionary
+		for sk in ["seasons_spent", "base_seasons", "travel_seasons", "seasons", "duration_seasons"]:
+			var raw: Variant = d.get(sk, null)
+			if raw is int or raw is float:
+				if float(raw) > 0.0:
+					return float(raw)
+	var blob: String = _collect_option_text(o)
+	var re := RegEx.new()
+	re.compile("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:season|seasons|mùa)\\b")
+	var m: RegExMatch = re.search(blob)
+	if m != null:
+		var fv: float = float(m.get_string(1))
+		if fv > 0.0:
+			return fv
+	var low: String = blob.to_lower()
+	if low.contains("two seasons"):
+		return 2.0
+	if low.contains("one season") or low.contains("for a season"):
+		return 1.0
+	return 0.0
+
+
+static func _extract_hazard_pct_from_option(o: Dictionary) -> float:
+	for src in _collect_option_sources(o):
+		var d: Dictionary = src as Dictionary
+		for hk in ["base_hazard_pct", "travel_hazard_pct", "hazard_pct", "risk_pct"]:
+			if d.has(hk) and float(d.get(hk, -1.0)) >= 0.0:
+				return float(d.get(hk, -1.0))
+	var re := RegEx.new()
+	re.compile("(?i)(?:hazard\\s*(\\d+(?:\\.\\d+)?)%|(\\d+(?:\\.\\d+)?)%\\s*hazard)")
+	var m: RegExMatch = re.search(_collect_option_text(o))
+	if m != null:
+		var s: String = m.get_string(1) if m.get_string(1) != "" else m.get_string(2)
+		if s != "":
+			return float(s)
+	return -1.0
+
+
 static func _extract_cultivate_gain_text(o: Dictionary) -> String:
-	var src_list: Array = [o]
-	if o.get("preview") is Dictionary and not (o.get("preview") as Dictionary).is_empty():
-		src_list.append(o.get("preview") as Dictionary)
-	for src in src_list:
+	for src in _collect_option_sources(o):
 		var d: Dictionary = src as Dictionary
 		for pct_key in ["tu_vi_pct", "gain_pct", "cultivation_pct"]:
 			if d.has(pct_key) and float(d.get(pct_key, 0.0)) > 0.0:
@@ -1083,7 +1171,21 @@ static func _extract_cultivate_gain_text(o: Dictionary) -> String:
 		for rate_key in ["tu_vi_gain", "cultivation_gain", "tu_vi_per_season", "cultivation_rate", "tu_vi_rate", "rate"]:
 			if d.has(rate_key) and float(d.get(rate_key, 0.0)) > 0.0:
 				var rv: float = float(d.get(rate_key, 0.0))
-				return ("+%.1f Tu vi / season" % rv) if rv >= 10.0 else ("+%.2f Tu vi / season" % rv)
+				return ("+%.1f Tu vi/season" % rv) if rv >= 10.0 else ("+%.2f Tu vi/season" % rv)
+		for y_key in ["yield_pct", "focus_yield_pct"]:
+			if d.has(y_key) and float(d.get(y_key, 0.0)) > 0.0:
+				return "%.0f%% Tu vi yield" % float(d.get(y_key, 0.0))
+	var blob: String = _collect_option_text(o)
+	var re_tv := RegEx.new()
+	re_tv.compile("(?i)([+]\\d+(?:\\.\\d+)?%?)\\s*tu\\s*vi")
+	var mtv: RegExMatch = re_tv.search(blob)
+	if mtv != null:
+		return "%s Tu vi" % mtv.get_string(1)
+	var re_y := RegEx.new()
+	re_y.compile("(?i)(\\d+)%\\s*yield")
+	var my: RegExMatch = re_y.search(blob)
+	if my != null:
+		return "%s%% Tu vi yield" % my.get_string(1)
 	return ""
 
 
@@ -1100,7 +1202,9 @@ static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = nul
 					var val: String = str(d.get("value", "")).strip_edges()
 					txt = ("%s %s" % [lbl, val]).strip_edges()
 				if txt != "":
-					out.append({"text": txt, "tone": str(d.get("tone", _infer_tone(txt)))})
+					out.append(
+						{"text": txt, "tone": str(d.get("tone", _infer_tone(txt))), "icon": str(d.get("icon", ""))}
+					)
 			else:
 				var s: String = str(raw).strip_edges()
 				if s != "":
@@ -1110,54 +1214,119 @@ static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = nul
 	var has_gain_chip: bool = false
 	var has_time_chip: bool = false
 	var has_risk_chip: bool = false
-	for spec in [["gain", "jade"], ["yield", "jade"], ["seasons", "gilt"], ["lifespan", "gilt"], ["risk", "cinnabar"]]:
+	for spec in [["gain", "jade"], ["yield", "jade"], ["seasons", "gilt"], ["duration", "gilt"], ["lifespan", "gilt"], ["risk", "cinnabar"]]:
 		var k: String = spec[0]
-		var val: String = str(o.get(k, "")).strip_edges()
+		var raw_v: Variant = o.get(k, "")
+		if raw_v is Dictionary or raw_v is Array:
+			continue
+		var val: String = str(raw_v).strip_edges()
 		if val != "":
+			if k == "seasons" and val.is_valid_float():
+				var sv: float = float(val)
+				val = "1 season" if absf(sv - 1.0) < 0.01 else ("%s seasons" % _fmt_qty(sv))
 			var tone: String = _infer_tone(val, spec[1])
 			out.append({"text": val, "tone": tone})
 			if k in ["gain", "yield"]:
 				has_gain_chip = true
-			elif k == "seasons":
+			elif k in ["seasons", "duration"]:
 				has_time_chip = true
 			elif k == "risk":
 				has_risk_chip = true
 	var id: String = str(o.get("id", ""))
-	if not has_gain_chip and id == TurnController.FOCUS_CULTIVATE:
-		var concrete_gain: String = _extract_cultivate_gain_text(o)
-		if concrete_gain != "":
-			out.push_front({"text": concrete_gain, "tone": "jade"})
-			has_gain_chip = true
 	var rb_key: String = str(o.get("risk_band", "")).strip_edges()
 	var rb_chip: Dictionary = {}
 	if rb_key != "":
 		var rb: Dictionary = HudReadouts.format_risk_band(rb_key, l)
-		rb_chip = {"text": str(rb.label), "tone": str(rb.tone)}
+		var rb_clean: String = _strip_risk_glyph_prefix(str(rb.label))
+		var rb_icon: String = "status_shield" if rb_key.to_lower() in ["none", "low"] else "status_warn"
+		rb_chip = {"text": rb_clean, "tone": str(rb.tone), "icon": rb_icon}
 		has_risk_chip = true
 	var tr_key := func(key: String) -> String: return l.t(key) if l != null else key
-	if enabled and out.is_empty():
+	if enabled:
 		if id == TurnController.FOCUS_CULTIVATE:
-			out.append({"text": tr_key.call("ui.focus.cultivation_gain"), "tone": "jade"})
-			out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+			if not has_gain_chip:
+				var concrete_gain: String = _extract_cultivate_gain_text(o)
+				if concrete_gain == "":
+					concrete_gain = "100% Tu vi yield"
+				out.push_front({"text": concrete_gain, "tone": "jade", "icon": "tu_vi"})
+				has_gain_chip = true
+			if not has_time_chip:
+				var c_s: float = _extract_seasons_from_option(o)
+				var c_dur: String = (
+					tr_key.call("ui.focus.n_1_season")
+					if (c_s <= 0.0 or absf(c_s - 1.0) < 0.01)
+					else ("%s seasons" % _fmt_qty(c_s))
+				)
+				out.append({"text": c_dur, "tone": "gilt", "icon": "sym_time"})
+				has_time_chip = true
 			if not has_risk_chip:
-				out.append({"text": tr_key.call("ui.focus.low_risk"), "tone": "ink"})
+				out.append({"text": tr_key.call("ui.focus.low_risk"), "tone": "ink", "icon": "status_shield"})
 		elif id == TurnController.FOCUS_EXPLORE:
-			out.append({"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade"})
-			out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+			if not has_gain_chip:
+				out.append({"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade", "icon": "sym_herb"})
+			if not has_time_chip:
+				out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt", "icon": "sym_time"})
 			if not has_risk_chip:
-				out.append({"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar"})
+				out.append({"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar", "icon": "status_warn"})
 		elif id == TurnController.FOCUS_MISSION:
-			out.append({"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade"})
-			out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
+			if not has_gain_chip:
+				out.append({"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade", "icon": "linh_thach"})
+			if not has_time_chip:
+				out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt", "icon": "sym_time"})
 			if not has_risk_chip:
-				out.append({"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar"})
+				out.append({"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar", "icon": "status_warn"})
 		elif id.begins_with(TurnController.FOCUS_TRAVEL):
-			out.append({"text": tr_key.call("ui.focus.journey"), "tone": "gilt"})
+			var has_tt: bool = (
+				o.get("travel_talismans") is Dictionary and not (o.get("travel_talismans") as Dictionary).is_empty()
+			)
+			if not has_time_chip and not has_tt:
+				var tr_s: float = _extract_seasons_from_option(o)
+				var tr_dur: String = (
+					("1 season" if absf(tr_s - 1.0) < 0.01 else ("%s seasons" % _fmt_qty(tr_s)))
+					if tr_s > 0.0
+					else "1+ seasons"
+				)
+				out.append({"text": tr_dur, "tone": "gilt", "icon": "sym_time"})
+				has_time_chip = true
+			if not has_tt:
+				var haz_p: float = _extract_hazard_pct_from_option(o)
+				if haz_p >= 0.0:
+					var haz_tone: String = "cinnabar" if haz_p >= 35.0 else ("gilt" if haz_p >= 15.0 else "jade")
+					var haz_ic: String = "status_warn" if haz_p >= 15.0 else "status_shield"
+					out.append({"text": "Hazard %.0f%%" % haz_p, "tone": haz_tone, "icon": haz_ic})
+					has_risk_chip = true
+					rb_chip = {}
+			if out.is_empty():
+				out.append({"text": tr_key.call("ui.focus.journey"), "tone": "gilt", "icon": "sym_travel"})
 			if not has_risk_chip:
-				out.append({"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar"})
-	elif enabled and id == TurnController.FOCUS_CULTIVATE and not has_time_chip:
-		out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"})
-	if not rb_chip.is_empty():
+				out.append({"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar", "icon": "status_warn"})
+		elif id == TurnController.FOCUS_CLOSED_DOOR:
+			var cd_yr: int = _extract_years_from_option(o)
+			var cd_seasons: int = cd_yr * 4 if cd_yr > 0 else roundi(_extract_seasons_from_option(o))
+			if not has_gain_chip:
+				var cd_gain: String = _extract_cultivate_gain_text(o)
+				if cd_gain == "":
+					cd_gain = ("%d× Tu vi" % cd_seasons) if cd_seasons > 0 else "Seclusion Tu vi"
+				out.append({"text": cd_gain, "tone": "jade", "icon": "tu_vi"})
+			if not has_time_chip:
+				var cd_dur: String = (
+					("%d yr (%d seasons)" % [cd_yr, cd_seasons])
+					if cd_yr > 0
+					else (("%d seasons" % cd_seasons) if cd_seasons > 0 else "Multi-season")
+				)
+				out.append({"text": cd_dur, "tone": "gilt", "icon": "sym_time"})
+			if cd_yr > 0:
+				out.append({"text": "-%dy life" % cd_yr, "tone": "gilt", "icon": "lifespan"})
+		elif id == TurnController.FOCUS_RETREAT_UNTIL_RIPE:
+			var r_s: float = _extract_seasons_from_option(o)
+			if not has_time_chip and r_s > 0.0:
+				out.append({"text": "%s seasons" % _fmt_qty(r_s), "tone": "gilt", "icon": "sym_time"})
+			if r_s > 0.0:
+				out.append({"text": "-%.2fy life" % (r_s * 0.25), "tone": "gilt", "icon": "lifespan"})
+		elif id in ["draw_talisman_open", "seal_phu_bao_open"]:
+			if not has_time_chip:
+				out.append({"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt", "icon": "sym_time"})
+	if not rb_chip.is_empty() and (enabled or not out.is_empty()):
 		out.append(rb_chip)
 	return out
 

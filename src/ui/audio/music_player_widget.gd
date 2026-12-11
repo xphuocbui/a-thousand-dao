@@ -13,6 +13,12 @@ const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 ## Expanded single-line HUD pill width in layout pixels (keeps NE coastline clear at 1280x720 and 1920x1080).
 const EXPANDED_WIDTH: float = 216.0
+## Docked top-bar pill width on desktop (1600x900+) so full track titles fit without mid-word truncation.
+const DOCKED_WIDTH: float = 268.0
+## Docked top-bar ultra-compact icon-strip width at 1280x720 (`[♪ ⏸ ⏭ 🔊 ▾]`).
+const DOCKED_COMPACT_WIDTH: float = 116.0
+## Single-line pill height in layout pixels when docked into the Z1 top-bar fretwork.
+const DOCKED_HEIGHT: float = 28.0
 ## Collapsed icon pill width/height in layout pixels.
 const COLLAPSED_SIZE: float = 32.0
 ## Music volume increment/decrement applied by the `-` and `+` buttons.
@@ -35,6 +41,8 @@ var loc: Loc = null
 var _audio: AudioManager = null
 var _settings: PlayerSettings = null
 var _expanded: bool = true
+var _docked: bool = false
+var _compact_720p: bool = false
 var _volume_open: bool = false
 var _paused: bool = false
 var _muted: bool = false
@@ -50,6 +58,7 @@ var _vol_drawer := HBoxContainer.new()
 var _toggle_btn := Button.new()
 var _toggle_glyph := Control.new()
 var _track_label := Label.new()
+var _popover_track_label := Label.new()
 var _play_pause_btn := Button.new()
 var _play_pause_glyph := Control.new()
 var _skip_btn := Button.new()
@@ -64,6 +73,8 @@ var _vol_up_btn := Button.new()
 var _vol_pct_label := Label.new()
 var _sb_expanded: StyleBoxFlat = null
 var _sb_collapsed: StyleBoxFlat = null
+var _sb_docked: StyleBoxFlat = null
+var _sb_docked_collapsed: StyleBoxFlat = null
 
 
 func _init() -> void:
@@ -160,9 +171,35 @@ func toggle_volume_open() -> void:
 	set_volume_open(not _volume_open)
 
 
-## Returns the target horizontal width in layout pixels for the current expanded/collapsed state.
+## Returns the target horizontal width in layout pixels for the current expanded/collapsed and docked state.
 func preferred_width() -> float:
-	return EXPANDED_WIDTH if _expanded else COLLAPSED_SIZE
+	if not _expanded:
+		return DOCKED_HEIGHT if _docked else COLLAPSED_SIZE
+	if _docked:
+		if _compact_720p:
+			return EXPANDED_WIDTH if _volume_open else DOCKED_COMPACT_WIDTH
+		return DOCKED_WIDTH
+	return EXPANDED_WIDTH
+
+
+## Switches between standalone floating mode (`docked = false`, default for unit tests) and sleek Z1 top-bar
+## fretwork docking (`docked = true`), with an ultra-compact icon strip when [param compact_720p] is true.
+func set_topbar_docked(docked: bool, compact_720p: bool = false) -> void:
+	if _docked == docked and _compact_720p == compact_720p:
+		return
+	_docked = docked
+	_compact_720p = compact_720p
+	_apply_expanded_state(false)
+
+
+## Returns true when the music player is docked into the Z1 top-bar fretwork.
+func is_topbar_docked() -> bool:
+	return _docked
+
+
+## Returns true when top-bar docking is in compact 1280x720 icon-strip mode.
+func is_compact_720p() -> bool:
+	return _compact_720p
 
 
 ## Returns the currently rendered track title line text.
@@ -212,6 +249,10 @@ func _build_ui() -> void:
 	_sb_expanded.border_width_top = 2
 	_sb_collapsed = _W.sb(_COL_WOOD_BG, _COL_BRASS, 1, 14, 3.0, 3.0, 5, Color(0.05, 0.03, 0.02, 0.52))
 	_sb_collapsed.border_width_top = 2
+	_sb_docked = _W.sb(Color("#1A0F0A", 0.94), Color("#B89149", 0.90), 1, 14, 6.0, 2.0, 4, Color(0.04, 0.02, 0.01, 0.45))
+	_sb_docked_collapsed = _W.sb(
+		Color("#1A0F0A", 0.94), Color("#B89149", 0.90), 1, 14, 2.0, 2.0, 4, Color(0.04, 0.02, 0.01, 0.45)
+	)
 
 	_root_vbox.name = "MusicPlayerVBox"
 	_root_vbox.add_theme_constant_override("separation", 4)
@@ -282,6 +323,18 @@ func _build_ui() -> void:
 	_vol_drawer_btn.pressed.connect(toggle_volume_open)
 	_volume_row.add_child(_vol_drawer_btn)
 
+	# Popover track title line (visible only when compact 720p top-bar strip expands its click popover)
+	_popover_track_label.name = "MusicPopoverTrackLabel"
+	_popover_track_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_popover_track_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_popover_track_label.clip_text = true
+	_popover_track_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_popover_track_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_popover_track_label.add_theme_font_size_override(&"font_size", 11)
+	_popover_track_label.add_theme_color_override(&"font_color", _COL_BONE)
+	_popover_track_label.visible = false
+	_root_vbox.add_child(_popover_track_label)
+
 	# Collapsible Row 2 drawer (hidden by default): Volume Down (-) + HSlider (0..100) + Volume Up (+) + %
 	_vol_drawer.name = "MusicVolumeDrawer"
 	_vol_drawer.add_theme_constant_override("separation", 4)
@@ -327,20 +380,43 @@ func _build_ui() -> void:
 
 
 func _apply_expanded_state(emit_sig: bool) -> void:
-	_track_label.visible = _expanded
+	var hide_inline_track: bool = _docked and _compact_720p
+	_track_label.visible = _expanded and not hide_inline_track
 	_play_pause_btn.visible = _expanded
 	_skip_btn.visible = _expanded
 	_volume_row.visible = _expanded
 	_vol_drawer.visible = _expanded and _volume_open
+	_popover_track_label.visible = _expanded and _volume_open and hide_inline_track
 	_vol_drawer_btn.set_pressed_no_signal(_volume_open)
-	if _sb_expanded != null:
-		var r: int = 8 if _vol_drawer.visible else 14
-		_sb_expanded.corner_radius_top_left = r
-		_sb_expanded.corner_radius_top_right = r
-		_sb_expanded.corner_radius_bottom_left = r
-		_sb_expanded.corner_radius_bottom_right = r
-	add_theme_stylebox_override(&"panel", _sb_expanded if _expanded else _sb_collapsed)
-	custom_minimum_size = Vector2(EXPANDED_WIDTH, 0.0) if _expanded else Vector2(COLLAPSED_SIZE, COLLAPSED_SIZE)
+	var icon_side: float = 20.0 if _docked else 22.0
+	for b in [_toggle_btn, _play_pause_btn, _skip_btn, _mute_btn]:
+		(b as Button).custom_minimum_size = Vector2(icon_side, icon_side)
+	_vol_drawer_btn.custom_minimum_size = Vector2(14.0 if _docked else 16.0, icon_side)
+	_top_row.add_theme_constant_override("separation", 2 if hide_inline_track else 3)
+	var r: int = 8 if _vol_drawer.visible else 14
+	for sb_exp in [_sb_expanded, _sb_docked]:
+		if sb_exp != null:
+			(sb_exp as StyleBoxFlat).corner_radius_top_left = r
+			(sb_exp as StyleBoxFlat).corner_radius_top_right = r
+			(sb_exp as StyleBoxFlat).corner_radius_bottom_left = r
+			(sb_exp as StyleBoxFlat).corner_radius_bottom_right = r
+	if _sb_docked != null:
+		var pad_x: float = 4.0 if (hide_inline_track and not _volume_open) else 6.0
+		_sb_docked.content_margin_left = pad_x
+		_sb_docked.content_margin_right = pad_x
+	var active_sb: StyleBoxFlat = (
+		(_sb_docked if _expanded else _sb_docked_collapsed)
+		if _docked
+		else (_sb_expanded if _expanded else _sb_collapsed)
+	)
+	add_theme_stylebox_override(&"panel", active_sb)
+	var target_w: float = preferred_width()
+	var target_h: float = (
+		(DOCKED_HEIGHT if not _vol_drawer.visible else 0.0)
+		if _docked
+		else (0.0 if _expanded else COLLAPSED_SIZE)
+	)
+	custom_minimum_size = Vector2(target_w, target_h)
 	_toggle_glyph.queue_redraw()
 	_vol_drawer_glyph.queue_redraw()
 	_sync_tooltips_and_a11y()
@@ -450,12 +526,16 @@ func _sync_playback_controls() -> void:
 	if _paused:
 		_track_label.text = _t("ui.audio.paused_track", {"title": raw_title}) if raw_title != "" else _t("ui.audio.paused")
 		_track_label.add_theme_color_override(&"font_color", _COL_BONE_MUTED)
+		_popover_track_label.add_theme_color_override(&"font_color", _COL_BONE_MUTED)
 	elif raw_title != "":
 		_track_label.text = raw_title
 		_track_label.add_theme_color_override(&"font_color", _COL_BONE)
+		_popover_track_label.add_theme_color_override(&"font_color", _COL_BONE)
 	else:
 		_track_label.text = _t("ui.audio.idle")
 		_track_label.add_theme_color_override(&"font_color", _COL_BONE_MUTED)
+		_popover_track_label.add_theme_color_override(&"font_color", _COL_BONE_MUTED)
+	_popover_track_label.text = _track_label.text
 	_play_pause_glyph.queue_redraw()
 	_skip_glyph.queue_redraw()
 
@@ -475,6 +555,7 @@ func _sync_volume_readout() -> void:
 
 
 func _sync_tooltips_and_a11y() -> void:
+	TooltipLayer.set_tip(self, _build_track_tooltip)
 	var toggle_a11y: String = _t("ui.audio.collapse") if _expanded else _t("ui.audio.expand")
 	_toggle_btn.accessibility_name = toggle_a11y
 	TooltipLayer.set_tip(_toggle_btn, _build_toggle_tooltip)
@@ -511,6 +592,12 @@ func _sync_tooltips_and_a11y() -> void:
 
 func _build_toggle_tooltip(_local_pos: Vector2) -> Dictionary:
 	if _expanded:
+		if _docked and _compact_720p:
+			var compact_tip: Dictionary = _build_track_tooltip(Vector2.ZERO)
+			var prev_s: String = str(compact_tip.get("summary", ""))
+			var col_line: String = _t("ui.audio.collapse")
+			compact_tip["summary"] = (prev_s + "\n" + col_line) if prev_s != "" else col_line
+			return compact_tip
 		return {"title": _t("ui.audio.collapse")}
 	var tip: Dictionary = _build_track_tooltip(Vector2.ZERO)
 	var prev_summary: String = str(tip.get("summary", ""))

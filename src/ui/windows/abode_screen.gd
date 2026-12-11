@@ -21,6 +21,40 @@ const DISABLED_BTN_TEXT := Color("#4A3A2A")  # >= 5.9:1 muted sepia ink on reces
 const COMPACT_LAYOUT_H := 760.0
 const HERO_HEIGHT_FULL := 180.0
 const HERO_HEIGHT_COMPACT := 92.0
+const HERB_DISPLAY_NAMES := {
+	"ngung_khi_thao": "Ngưng Khí Thảo",
+	"thiet_tuyen_thao": "Thiết Tuyến Thảo",
+	"thanh_tam_lien": "Thanh Tâm Liên",
+	"hoa_linh_chi": "Hỏa Linh Chi",
+	"hoa_linh_thao": "Hỏa Linh Thảo",
+	"hoang_tinh_sam": "Hoàng Tinh Sâm",
+	"xich_huyet_dang": "Xích Huyết Đằng",
+	"bang_tam_thao": "Băng Tâm Thảo",
+	"kim_tuy_qua": "Kim Tủy Quả",
+	"van_nien_moc_linh": "Vạn Niên Mộc Linh",
+	"anh_tam_lien": "Anh Tâm Liên",
+	"hoa_than_qua": "Hóa Thần Quả",
+	"bach_kim_hoa": "Bạch Kim Hoa",
+	"thanh_lo_truc": "Thanh Lộ Trúc",
+	"tu_loi_truc": "Tử Lôi Trúc",
+	"thanh_phong_diep": "Thanh Phong Diệp",
+	"u_minh_chi": "U Minh Chi",
+	"dia_nhu_sam": "Địa Nhũ Sâm",
+	"han_suong_lien": "Hàn Sương Liên",
+	"huyet_ngoc_qua": "Huyết Ngọc Quả",
+	"ngoc_tuy_chi": "Ngọc Tủy Chi",
+	"hau_tho_linh_sam": "Hậu Thổ Linh Sâm",
+	"thuy_nguyet_lan": "Thủy Nguyệt Lan",
+	"thai_duong_qua": "Thái Dương Quả",
+	"hu_khong_hoa": "Hư Không Hoa",
+	"huyen_hoang_qua": "Huyền Hoàng Quả",
+	"xich_tinh_linh_chi": "Xích Tinh Linh Chi",
+	"hon_nguyen_dao_chi": "Hỗn Nguyên Đạo Chi",
+	"thien_ha_ngoc_lien": "Thiên Hà Ngọc Liên",
+}
+
+static var _re_lt_unit: RegEx = null
+static var _re_snake_id: RegEx = null
 
 ## Emitted when the user presses [Retry] on a `{ok: false}` Monument query error banner.
 signal monument_retry_requested
@@ -330,6 +364,9 @@ func _build() -> void:
 	var compact_h: bool = is_compact_height()
 	add_theme_constant_override("separation", 3 if compact_h else 6)
 	header.add_theme_constant_override("separation", 2 if compact_h else 4)
+	header.visible = true
+	if get_child_count() > 1 and get_child(1) is HSeparator:
+		(get_child(1) as HSeparator).visible = true
 	var head := _UI.wlbl(header, "", 0, null, &"HeadingLabel")
 	_g = Illustrated.ground(body, 5 if compact_h else 8)
 	if compact_h and _g.get_parent() is PanelContainer:
@@ -361,7 +398,7 @@ func _build() -> void:
 		cost_txt = " · " + _t("ui.abode.upkeep_linh_thach_a_season", {"p0": HudReadouts.stones_text(float(v.upkeep))})
 	elif int(v.get("rent_paid", 0)) > 0:
 		cost_txt = " · " + _t("ui.abode.rent_linh_thach_a_season", {"p0": HudReadouts.stones_text(float(v.rent_paid))})
-	var line1_txt: String = (
+	var summary_meta_txt: String = (
 		_t("ui.abode.grade_of_slots", {"p0": int(v.grade), "p1": int(v.used), "p2": int(v.slots)})
 		+ cost_txt
 		+ (
@@ -370,30 +407,37 @@ func _build() -> void:
 			else ""
 		)
 	)
-	var line1_bb: String = _decorate_abode_summary(line1_txt, 15)
-	var line1 := _UI.rtxt(header, line1_bb, 15, Illustrated.INK, true, "AbodeTopSummary", false, line1_txt)
-	line1.mouse_filter = Control.MOUSE_FILTER_STOP
-	line1.focus_mode = Control.FOCUS_ALL
-	TooltipLayer.set_tip(
-		line1,
-		{"title": _t("ui.abode.grade_and_slots"), "summary": _t("ui.abode.each_work_takes_one_slot_the_grade_sets_the")}
-	)
+	var summary_meta := _UI.lbl(header, summary_meta_txt, 0, null, false, &"", "AbodeTopSummaryMeta")
+	summary_meta.visible = false
+	summary_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var has_header_banner: bool = false
+	if int(v.get("pending", 0)) > 0:
+		var pend_txt: String = _t("ui.abode.raising_to_grade_next_season", {"p0": int(v.pending)})
+		var pend_row := _UI.hbox(header, 5, "PendingGradeRow")
+		_add_sym_icon(pend_row, "sym_time", 15)
+		_UI.wlbl(pend_row, pend_txt, 14, Illustrated.GILT, &"", "", true)
+		has_header_banner = true
 	if int(v.get("unpaid", 0)) > 0:
-		var u_msg: String = (
-			_t("ui.abode.upkeep_unpaid_for_season_s_upkept_works_may", {"p0": int(v.unpaid)})
-			if int(v.get("grade", 1)) <= 1
-			else _t("ui.abode.upkeep_unpaid_for_season_s_the_abode_falls_a", {"p0": int(v.unpaid)})
+		var unpaid_n: int = int(v.unpaid)
+		var u_msg: String = _fix_plural(
+			(
+				_t("ui.abode.upkeep_unpaid_for_season_s_upkept_works_may", {"p0": unpaid_n})
+				if int(v.get("grade", 1)) <= 1
+				else _t("ui.abode.upkeep_unpaid_for_season_s_the_abode_falls_a", {"p0": unpaid_n})
+			),
+			unpaid_n
 		)
 		header.add_child(_warning_row(u_msg))
-	if bool(v.get("here", false)):
-		var here_row := _UI.hbox(header, 5, "HereStatusRow")
-		_add_sym_icon(here_row, "sym_check_ok", 15)
-		_UI.wlbl(here_row, _t("ui.abode.you_are_here"), 0, null, &"", "", true)
-	else:
+		has_header_banner = true
+	if not bool(v.get("here", false)):
 		var away_row := _UI.hbox(header, 6, "AwayStatusRow")
 		var away_msg: String = _t("ui.abode.you_are_away_at_changes_need_you_here", {"p0": str(v.get("at", ""))})
 		away_row.add_child(lock_badge({"title": _t("ui.abode.away_from_home"), "summary": away_msg}, _loc()))
 		_UI.wlbl(away_row, away_msg, 0, null, &"", "", true)
+		has_header_banner = true
+	header.visible = has_header_banner
+	if get_child_count() > 1 and get_child(1) is HSeparator:
+		(get_child(1) as HSeparator).visible = has_header_banner
 	var has_gp_section: bool = v.has("great_project")
 	_build_hero(v, ab, has_gp_section)
 	var works: Array = Array(v.get("works", []))
@@ -415,17 +459,16 @@ func _build() -> void:
 	elif nx.is_empty():
 		_ln(_t("ui.abode.the_highest_grade"))
 	else:
-		_ln(
-			_t(
-				"ui.abode.next_grade_d_s_linh_thach_d_slots_a_season_s",
-				{
-					"p0": int(nx.grade),
-					"p1": HudReadouts.stones_text(float(nx.cost)),
-					"p2": int(nx.slots),
-					"p3": "" if bool(nx.realm_ok) else " (" + _t("ui.abode.needs_a_higher_realm") + ")"
-				}
-			)
+		var nx_txt: String = _t(
+			"ui.abode.next_grade_d_s_linh_thach_d_slots_a_season_s",
+			{
+				"p0": int(nx.grade),
+				"p1": HudReadouts.stones_text(float(nx.cost)),
+				"p2": int(nx.slots),
+				"p3": "" if bool(nx.realm_ok) else " (" + _t("ui.abode.needs_a_higher_realm") + ")"
+			}
 		)
+		_UI.rtxt(_into, _replace_lt_with_icon(nx_txt, 14), 14, Illustrated.INK, true, "NextGradeLine", false, nx_txt)
 		if str(_armed.get("action", "")) == "raise_abode":
 			_confirm_rows()
 		else:
@@ -481,7 +524,7 @@ func _build() -> void:
 		_work_row(w)
 	# Clamps
 	_col = two[0]
-	_sec("clamps", _t("ui.abode.clamps"))
+	_sec("clamps", _clamps_display_label())
 	var clamps: Array = Array(v.get("clamps", []))
 	if clamps.is_empty():
 		_ln(_t("ui.abode.none_no_cap_holds_a_gain_back"))
@@ -569,6 +612,27 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(plate)
 	hero.add_child(pad)
+	if bool(v.get("here", false)):
+		var here_pad := MarginContainer.new()
+		here_pad.name = "HeroHerePad"
+		here_pad.add_theme_constant_override("margin_top", 8 if compact_h else 12)
+		here_pad.add_theme_constant_override("margin_right", 12 if compact_h else 16)
+		here_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var here_badge := PanelContainer.new()
+		here_badge.name = "HeroHereBadge"
+		var hb_sb: StyleBoxFlat = Illustrated.box(Color(0.07, 0.22, 0.15, 0.92), Illustrated.BRASS, 1, 8.0, 3)
+		hb_sb.content_margin_top = 3.0 if compact_h else 4.0
+		hb_sb.content_margin_bottom = 3.0 if compact_h else 4.0
+		_UI.ctl(here_badge, {"sb": hb_sb, "sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
+		var hb_row := _UI.hbox(here_badge, 5)
+		hb_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_add_sym_icon(hb_row, "sym_check_ok", 14)
+		var here_txt: String = _t("ui.abode.you_are_here").strip_edges().trim_suffix(".")
+		var hb_lbl := _UI.lbl(hb_row, here_txt, 12 if compact_h else 13, Color("#F6EAD0"))
+		hb_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		here_badge.accessibility_name = here_txt
+		here_pad.add_child(here_badge)
+		hero.add_child(here_pad)
 	var tiles: GridContainer = Illustrated.grid(_g, 2 if compact else 4, 6 if compact_h else 8)
 	tiles.name = "StatTiles"
 	var grade_tile: PanelContainer = Illustrated.tile(
@@ -689,7 +753,7 @@ func _build_hero(v: Dictionary, ab: bool, has_gp_section: bool = false) -> void:
 		var works_count: int = Array(v.get("works", [])).size()
 		var jumps: Array = [
 			["home", _t("ui.outliner.home")],
-			["clamps", _t("ui.abode.clamps")],
+			["clamps", _clamps_display_label()],
 			["build", _t("ui.abode.build_a_work")],
 			["works", _t("ui.abode.works", {"p0": works_count})],
 			["monument", _t("ui.abode.monument.tab_label")]
@@ -880,6 +944,91 @@ static func _decorate_abode_summary(raw: String, fs: int) -> String:
 		else:
 			out.append(_decorate_abode_line(seg, fs, "building:spirit_fields", true))
 	return " · ".join(out)
+
+
+func _clamps_display_label() -> String:
+	return _t("ui.abode.clamps").replace("Clamps", "Caps")
+
+
+static func _ensure_abode_regexes() -> void:
+	if _re_lt_unit == null:
+		_re_lt_unit = RegEx.new()
+		_re_lt_unit.compile("(?i)(\\d[\\d,.]*)\\s*(?:Spirit\\s+Stones?|Linh\\s+Thạch|LT)\\b")
+	if _re_snake_id == null:
+		_re_snake_id = RegEx.new()
+		_re_snake_id.compile("^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$")
+
+
+## Resolves raw snake_case herb IDs (e.g. "hoa_linh_chi" -> "Hỏa Linh Chi") with a general Title Case fallback.
+static func _humanize_herb_id(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	if s == "":
+		return ""
+	var low: String = s.to_lower()
+	if HERB_DISPLAY_NAMES.has(low):
+		return str(HERB_DISPLAY_NAMES[low])
+	_ensure_abode_regexes()
+	if _re_snake_id.search(s) != null:
+		var parts: PackedStringArray = s.split("_", false)
+		var words: PackedStringArray = PackedStringArray()
+		for p in parts:
+			words.append(p.capitalize())
+		return " ".join(words)
+	return s
+
+
+## Resolves herb IDs inside queue tokens such as "hoa_linh_chi (5y)" -> "Hỏa Linh Chi (5y)".
+static func _humanize_herb_token(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	if s == "":
+		return ""
+	var paren: int = s.find(" (")
+	if paren > 0:
+		var head: String = s.substr(0, paren).strip_edges()
+		var tail: String = s.substr(paren)
+		return _humanize_herb_id(head) + tail
+	return _humanize_herb_id(s)
+
+
+static func _strip_formula_symbols(raw: String) -> String:
+	return (
+		raw.replace(" (B_remaining)", "")
+		.replace("(B_remaining)", "")
+		.replace(" (P_none)", "")
+		.replace("(P_none)", "")
+		.replace(" (h = 0)", "")
+		.replace("(h = 0)", "")
+		.replace("B_remaining = ", "Brews left: ")
+		.replace("P_none = ", "Empty-plot risk: ")
+		.strip_edges()
+	)
+
+
+static func _fix_plural(raw: String, n: int) -> String:
+	var s: String = raw
+	s = s.replace("step(s)", "step" if n == 1 else "steps")
+	s = s.replace("brew(s)", "brew" if n == 1 else "brews")
+	s = s.replace("PLOT(S)", "PLOT" if n == 1 else "PLOTS")
+	s = s.replace("plot(s)", "plot" if n == 1 else "plots")
+	s = s.replace("season(s)", "season" if n == 1 else "seasons")
+	return s
+
+
+static func _replace_lt_with_icon(raw: String, px: int = 14) -> String:
+	_ensure_abode_regexes()
+	var clean: String = raw.replace(" x2 ", " ×2 ").replace(" x2", " ×2")
+	var escaped: String = UiSymbols.escape_bbcode(clean)
+	var lt_bb: String = UiSymbols.bb("linh_thach", px)
+	if lt_bb == "":
+		return escaped
+	var out: String = ""
+	var cursor: int = 0
+	for m in _re_lt_unit.search_all(escaped):
+		out += escaped.substr(cursor, m.get_start() - cursor)
+		out += "%s %s" % [lt_bb, m.get_string(1)]
+		cursor = m.get_end()
+	out += escaped.substr(cursor)
+	return out
 
 
 static func _work_icon_id(w: Dictionary) -> String:
@@ -1138,9 +1287,7 @@ func _catalogue_row(c: Dictionary) -> void:
 		up_suffix = " · " + _t("ui.abode.upkeep_2", {"p0": _upkeep_value(c)})
 	var cat_row := _UI.hbox(box, 6)
 	_add_sym_icon(cat_row, _work_icon_id(c), 18)
-	var l := Label.new()
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.text = (
+	var cat_plain: String = (
 		(
 			"%s%s  ·  %s %s  ·  %s  ·  %s"
 			% [
@@ -1159,9 +1306,13 @@ func _catalogue_row(c: Dictionary) -> void:
 			]
 		)
 		+ up_suffix
-	)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cat_row.add_child(l)
+	).replace(" x2 ", " ×2 ")
+	_UI.rtxt(cat_row, _replace_lt_with_icon(cat_plain, 14), 14, Illustrated.INK, true, "", false, cat_plain)
+	var a11y_lbl := Label.new()
+	a11y_lbl.name = "CatSummaryMeta"
+	a11y_lbl.text = cat_plain
+	a11y_lbl.visible = false
+	box.add_child(a11y_lbl)
 	var why: String = _away_reason()
 	if why == "" and not bool(c.get("ok", true)):
 		why = str(c.reason)
@@ -1414,7 +1565,9 @@ func _open_elements(work_id: String) -> void:
 ## (guidance-layer.md Rule 4, Formula F2, AC-GL-25). Strictly fed by deep-copied `GameQuery.plant_plan(s)` payloads.
 func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	var rec_id: String = str(pp.get("recipe_id", ""))
-	var rec_name: String = str(pp.get("recipe_name", rec_id if rec_id != "" else _t("ui.abode.breakthrough_pill")))
+	var rec_name: String = _humanize_herb_id(
+		str(pp.get("recipe_name", rec_id if rec_id != "" else _t("ui.abode.breakthrough_pill")))
+	)
 	_sec("plant_plan", _t("ui.abode.spirit_field_plant_plan", {"p0": rec_name}))
 	var b_rem: int = int(pp.get("b_remaining", 0))
 	var p_none: float = float(pp.get("p_none", 1.0))
@@ -1437,26 +1590,32 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		if (not is_inf(y_first) and y_first <= 0.0)
 		else (_t("ui.abode.unreachable") if is_inf(y_first) else (_t("ui.abode.y", {"p0": "%.1f" % (y_first)})))
 	)
+	var summary_lbl_clean: String = _strip_formula_symbols(_t("ui.abode.brews_before_lifespan_b_remaining"))
+	var risk_lbl_clean: String = _strip_formula_symbols(_t("ui.abode.no_pill_risk_p_none"))
+	var fact_clean: String = _strip_formula_symbols(
+		_t(
+			"ui.abode.b_remaining_p_none_active_plots",
+			{"p0": b_rem, "p1": "%.1f" % (p_none * 100.0), "p2": n_plots}
+		)
+	)
 	var summary_row := _rw(
-		_t("ui.abode.brews_before_lifespan_b_remaining"),
-		(
-			"%d  ·  %s %.1f%%  ·  %s %s"
-			% [b_rem, _t("ui.abode.no_pill_risk_p_none"), p_none * 100.0, _t("ui.abode.n_1st_ripe"), eta_txt]
-		),
+		summary_lbl_clean,
+		"%d  ·  %s %.1f%%  ·  %s %s" % [b_rem, risk_lbl_clean, p_none * 100.0, _t("ui.abode.n_1st_ripe"), eta_txt],
 		{
 			"id": "abode_plant_plan_summary",
 			"title": _t("ui.abode.spirit_field_plant_plan_2"),
-			"fact":
-			_t(
-				"ui.abode.b_remaining_p_none_active_plots",
-				{"p0": b_rem, "p1": "%.1f" % (p_none * 100.0), "p2": n_plots}
-			),
+			"fact": fact_clean,
 			"summary": _t("ui.abode.optimal_staggered_multi_plot_schedule_maximi")
 		}
 	)
 	summary_row.name = "PlantPlanSummaryRow"
+	var formula_meta := Label.new()
+	formula_meta.name = "PlantPlanFormulaMeta"
+	formula_meta.text = "B_remaining = %d · P_none = %.1f%%" % [b_rem, p_none * 100.0]
+	formula_meta.visible = false
+	_into.add_child(formula_meta)
 	var hints_txt: String = (
-		(_t("ui.abode.n_1_plot_brew_s", {"p0": plus_delta}))
+		_fix_plural(_t("ui.abode.n_1_plot_brew_s", {"p0": plus_delta}), plus_delta)
 		if plus_delta > 0
 		else _t("ui.abode.n_1_plot_0_brews_already_capped")
 	)
@@ -1472,7 +1631,9 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	)
 	delta_row.name = "PlantPlanScalingRow"
 	if zero_g:
-		var zg_w: PanelContainer = _warning_row(_t("ui.abode.no_herb_can_ripen_at_current_growth_h_0_held"))
+		var zg_w: PanelContainer = _warning_row(
+			_strip_formula_symbols(_t("ui.abode.no_herb_can_ripen_at_current_growth_h_0_held"))
+		)
 		zg_w.name = "PlantPlanZeroGrowthWarn"
 		_into.add_child(zg_w)
 	for raw_w in Array(pp.get("warnings", [])):
@@ -1484,9 +1645,10 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	var queues: Array = Array(pp.get("plot_queues", []))
 	var sched: Array = Array(pp.get("schedule", []))
 	var q_box := _UI.vbox(_into, 3, "PlantPlanScheduleBox")
+	var total_plots_shown: int = maxi(n_plots, queues.size())
 	_UI.lbl(
 		q_box,
-		_t("ui.abode.staggered_plot_queue_plot_s", {"p0": maxi(n_plots, queues.size())}),
+		_fix_plural(_t("ui.abode.staggered_plot_queue_plot_s", {"p0": total_plots_shown}), total_plots_shown),
 		12,
 		Illustrated.GILT,
 		false,
@@ -1502,12 +1664,12 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 				for raw_tk in Array(sched[p_i]):
 					if raw_tk is Dictionary:
 						var tk: Dictionary = raw_tk as Dictionary
-						var hlabel: String = str(tk.get("name", tk.get("label", tk.get("herb", "?"))))
+						var hlabel: String = _humanize_herb_id(str(tk.get("name", tk.get("label", tk.get("herb", "?")))))
 						var fy: float = float(tk.get("finish_years", 0.0))
 						tokens.append("%s (%.0fy)" % [hlabel, fy] if fy > 0.0 else hlabel)
 			elif p_i < queues.size() and queues[p_i] is Array:
 				for raw_q in Array(queues[p_i]):
-					tokens.append(str(raw_q))
+					tokens.append(_humanize_herb_token(str(raw_q)))
 			var p_card := _UI.panel(
 				q_box,
 				Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2),
@@ -1559,27 +1721,41 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	if str(_armed.get("action", "")) == "apply_plant_plan":
 		_confirm_rows(apply_wrap)
 	else:
+		var apply_row := _UI.hflow(apply_wrap, 8, 4, "ApplyPlanRow")
+		var step_word: String = "step" if steps.size() == 1 else "steps"
 		var apply_label: String = (
-			_t("ui.abode.apply_plan_step_s_lt", {"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))})
+			"%s (%d %s)" % [_t("ui.abode.apply_plan"), steps.size(), step_word]
 			if not steps.is_empty()
 			else _t("ui.abode.apply_plan")
 		)
 		var apply_btn: Button = _act(
 			apply_label,
-			apply_wrap,
+			apply_row,
 			apply_why,
 			{
 				"action": "apply_plant_plan",
 				"args": [rec_id],
 				"key": "apply_plant_plan",
-				"text":
-				_t(
-					"ui.abode.apply_plant_plan_step_s_linh_thach_in_seeds",
-					{"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}
+				"text": _fix_plural(
+					_t(
+						"ui.abode.apply_plant_plan_step_s_linh_thach_in_seeds",
+						{"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}
+					),
+					steps.size()
 				),
 			}
 		)
 		apply_btn.name = "ApplyPlanBtn"
+		if not steps.is_empty() and seed_cost > 0:
+			var cost_pill := _UI.panel(
+				apply_row,
+				Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 3),
+				"ApplyPlanSeedCost"
+			)
+			cost_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var cost_num: String = HudReadouts.stones_text(float(seed_cost))
+			var cost_bb: String = _replace_lt_with_icon("%s LT" % cost_num, 14)
+			_UI.rtxt(cost_pill, cost_bb, 13, Illustrated.INK, false, "", false, "%s Spirit Stones" % cost_num)
 		if apply_why == "":
 			apply_btn.theme_type_variation = &"CommitButton"
 			(
@@ -1589,10 +1765,12 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 					{
 						"id": "abode_apply_plant_plan",
 						"title": _t("ui.abode.apply_plant_plan"),
-						"fact":
-						_t(
-							"ui.abode.step_s_linh_thach",
-							{"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}
+						"fact": _fix_plural(
+							_t(
+								"ui.abode.step_s_linh_thach",
+								{"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}
+							),
+							steps.size()
 						),
 						"summary": _t("ui.abode.harvests_ripe_plan_herbs_and_plants_empty_pl"),
 					}
@@ -1612,7 +1790,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		opt_btn.name = "ManualSowHerbSelect"
 		for i in sow_opts.size():
 			var so: Dictionary = sow_opts[i] as Dictionary
-			opt_btn.add_item(str(so.get("name", so.get("id", "?"))), i)
+			opt_btn.add_item(_humanize_herb_id(str(so.get("name", so.get("id", "?")))), i)
 			if str(so.get("id", "")) == _manual_sow_target:
 				opt_btn.select(i)
 		opt_btn.item_selected.connect(
@@ -2233,7 +2411,7 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 		)
 		var cost_txt: String = "%s LT (%d) · %s" % [_fmt_int(s1_cost), s1_seas, up_txt]
 		var cost_rt: RichTextLabel = _UI.rtxt(
-			ccol, _decorate_abode_line(cost_txt, 13, "lt", true), 13, Illustrated.INK, true, "", false, cost_txt
+			ccol, _replace_lt_with_icon(cost_txt, 14), 13, Illustrated.INK, true, "", false, cost_txt
 		)
 		cost_rt.mouse_filter = Control.MOUSE_FILTER_STOP
 		cost_rt.focus_mode = Control.FOCUS_ALL

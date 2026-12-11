@@ -60,7 +60,7 @@ var _search_text: String = ""
 var _spin_edit_active: SpinBox = null
 
 var _title_lbl := Label.new()
-var _sub_lbl := Label.new()
+var _sub_lbl: RichTextLabel = null
 var _req_box := VBoxContainer.new()
 var _bar: ProgressBar = null
 var _bar_lbl := Label.new()
@@ -307,13 +307,9 @@ func _build_shell() -> void:
 		var tic: TextureRect = _UI.tex_rect(sub_row, time_t, Vector2(16, 16))
 		tic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sub_lbl.name = "SpendsSeasonBanner"
-	_sub_lbl.theme_type_variation = &"RowLabel"
-	_sub_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-	_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sub_lbl = _UI.rtxt(sub_row, "", 14, Illustrated.CINNABAR, true, "SpendsSeasonBanner", true)
+	_sub_lbl.theme_type_variation = &"PaperRichText"
 	_sub_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sub_row.add_child(_sub_lbl)
 	_UI.filigree_rule(root, 8.0)
 	_req_box.name = "RequirementsBox"
 	_req_box.add_theme_constant_override(&"separation", 4)
@@ -415,9 +411,19 @@ func _populate() -> void:
 		)
 		_commit_btn.text = _t("ui.mat_pick.devouring_evolution")
 	var fuel: int = int(_data.get("fuel_lt", 0))
-	_sub_lbl.text = _clean_picker_text(
-		_t("ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(fuel))})
+	var fuel_s: String = HudReadouts.stones_text(float(fuel))
+	var sub_clean: String = _clean_picker_text(
+		_t("ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": fuel_s})
 	)
+	var sub_bb: String = UiSymbols.escape_bbcode(sub_clean)
+	var lt_bb: String = UiSymbols.bb("lt", 15, colourblind)
+	if lt_bb != "":
+		var target_tok: String = UiSymbols.escape_bbcode("%s linh thạch" % fuel_s)
+		if sub_bb.contains(target_tok):
+			sub_bb = sub_bb.replace(target_tok, "%s %s" % [lt_bb, UiSymbols.escape_bbcode(fuel_s)])
+		elif sub_bb.contains("linh thạch"):
+			sub_bb = sub_bb.replace("linh thạch", lt_bb)
+	_sub_lbl.text = sub_bb
 
 	# Requirements strip
 	var min_r: int = int(_data.get("min_rarity", 1))
@@ -723,8 +729,9 @@ func _sync_totals() -> void:
 		if en_bar
 		else ("Giá trị đột phá" if is_beast_bar else "Giá trị tiến hóa")
 	)
+	var raw_bar_txt: String = ""
 	if delta >= 0:
-		_bar_lbl.text = _t(
+		raw_bar_txt = _t(
 			"ui.mat_pick.material_value_overshoot",
 			{
 				"p0": bar_kind,
@@ -734,7 +741,7 @@ func _sync_totals() -> void:
 			}
 		)
 	else:
-		_bar_lbl.text = _t(
+		raw_bar_txt = _t(
 			"ui.mat_pick.material_value_needs_more",
 			{
 				"p0": bar_kind,
@@ -743,6 +750,7 @@ func _sync_totals() -> void:
 				"p3": HudReadouts.stones_text(float(-delta))
 			}
 		)
+	_bar_lbl.text = raw_bar_txt.replace("Material Value (%s)" % bar_kind, bar_kind)
 	var cat_pill: PanelContainer = _req_box.find_child("CatalystCheckPill", true, false) as PanelContainer
 	if cat_pill != null:
 		var clbl: Label = cat_pill.find_child("PillLabel", true, false) as Label

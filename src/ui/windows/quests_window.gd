@@ -300,9 +300,10 @@ func _build_nav(
 
 	# Compact active stories overview in sidebar so story budget left stays visible alongside Journal (AC-QS-81).
 	if not stories_list.is_empty():
-		var sb: VBoxContainer = Illustrated.inset(
-			parent, _t("ui.quests.chuoi_su_kien_ang_chay"), true, "sym_chronicle"
+		var stories_hdr: String = (
+			"Active Story Chains" if _is_en() else _t("ui.quests.chuoi_su_kien_ang_chay")
 		)
+		var sb: VBoxContainer = Illustrated.inset(parent, stories_hdr, true, "sym_chronicle")
 		sb.get_parent().name = "SidebarStories"
 		for raw_s in stories_list:
 			if not (raw_s is Dictionary):
@@ -313,7 +314,9 @@ func _build_nav(
 			)
 			_UI.wlbl(item_col, str(st.get("name", "")), 13, Illustrated.INK, &"RowLabel", "", true)
 			var st_lbl: String = str(st.get("stage_label", st.get("stage", "")))
-			var st_budget_txt: String = "Quỹ còn: %d LT" % int(st.get("budget_left", 0))
+			var st_budget_txt: String = (
+				("Budget: %d LT" if _is_en() else "Quỹ còn: %d LT") % int(st.get("budget_left", 0))
+			)
 			var rail_bb: String = (
 				"%s  ·  %s"
 				% [UiSymbols.escape_bbcode(st_lbl), UiSymbols.auto_decorate_line(st_budget_txt, 13, true)]
@@ -627,14 +630,71 @@ func _add_offer_card(
 	)
 	var col := _UI.vbox(card, 5)
 
-	# Header: Portrait/Emblem + Name + Tier + Deadline
+	# Precompute reward & duration metadata so both decision pills sit cleanly in the top header strip.
+	var b_val: int = int(budget.get("B", 0))
+	var stage_pays: Array = Array(budget.get("stage_pays", []))
+	var final_pay: int = int(budget.get("final_pay", 0))
+	var cash_max: int = int(budget.get("cash_max", 0))
+	var deliver_max: int = int(budget.get("deliver_max", 0))
+	var s_plan: int = int(budget.get("S_plan", 0))
+	var sp_strs: PackedStringArray = PackedStringArray()
+	for sp in stage_pays:
+		sp_strs.append("%d LT" % int(sp))
+	var bd_lines: Array = [
+		_t("ui.quests.tong_ngan_sach_b_lt_s_plan_mua", {"p0": b_val, "p1": s_plan}),
+		_t("ui.quests.thuong_cac_buoc", {"p0": ", ".join(sp_strs) if not sp_strs.is_empty() else "—"}),
+		_t("ui.quests.thuong_chot_final_lt", {"p0": final_pay}),
+		_t("ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt", {"p0": cash_max, "p1": deliver_max}),
+	]
+
+	# Header: Portrait/Emblem + Name + Reward + Duration + Tier + Deadline (all 1-second glanceable, zero clip)
 	var top := _UI.hbox(col, 8)
 	top.add_child(_make_quest_emblem(q, false))
-	var title_lbl: Label = _UI.wlbl(top, str(q.get("name", qid)), 0, null, &"HeadingLabel", "", true)
+	var head_col: VBoxContainer = _UI.vbox(top, 4, "", true) if compact else null
+	var title_lbl: Label = _UI.wlbl(
+		head_col if compact else top, str(q.get("name", qid)), 0, null, &"HeadingLabel", "", true
+	)
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title_lbl.custom_minimum_size = Vector2(120, 0)
-	var badges := _UI.hbox(top, 5)
+	var badges: Control = _UI.hflow(head_col, 5, 4, "HeaderPills_" + qid) if compact else _UI.hbox(top, 4, "HeaderPills_" + qid)
 	badges.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bd_panel := _UI.panel(
+		badges,
+		_UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 7.0, 2.0),
+		"BudgetBreakdown_" + qid
+	)
+	_UI.ctl(
+		bd_panel,
+		{"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfh": Control.SIZE_SHRINK_BEGIN, "sfv": Control.SIZE_SHRINK_CENTER}
+	)
+	var bd_row := _UI.hbox(bd_panel, 4)
+	bd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lt_tex: Texture2D = UiSymbols.tex("linh_thach")
+	if lt_tex != null:
+		var lt_ic := _UI.tex_rect(bd_row, lt_tex, Vector2(15, 15))
+		lt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rew_lbl := _UI.lbl(bd_row, "%d" % b_val, 13, Color("#F5E6C4"), false, &"RowLabel", "RewardPillValue_" + qid)
+	rew_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TooltipLayer.set_tip(
+		bd_panel,
+		{
+			"title": "Reward Breakdown" if _is_en() else "Chi tiết ngân sách ủy thác",
+			"fact": "%d LT" % b_val,
+			"summary": _t("ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"),
+			"lines": bd_lines
+		}
+	)
+	if s_plan > 0:
+		badges.add_child(
+			_icon_badge_pill(
+				"sym_time",
+				("%d seasons" % s_plan) if _is_en() else ("%d mùa" % s_plan),
+				Illustrated.PAPER_TILE,
+				Illustrated.BRASS_DIM,
+				Illustrated.INK
+			)
+		)
 	badges.add_child(
 		_icon_badge_pill(
 			"status_star",
@@ -653,6 +713,9 @@ func _add_offer_card(
 			Illustrated.INK
 		)
 	)
+	var rew_meta := _UI.lbl(col, "%d LT" % b_val, 0, null, false, &"", "RewardMeta_" + qid)
+	rew_meta.visible = false
+	rew_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Secondary offers (when not pinned in footer bar) show Accept/Decline above the lore wall so they never hide below fold.
 	if not pin_in_footer:
@@ -728,61 +791,6 @@ func _add_offer_card(
 				true
 			)
 			oc_r.theme_type_variation = &"PaperRichText"
-
-	# Clean Reward Pill (full step-by-step economy breakdown tucked into TooltipLayer.set_tip)
-	var b_val: int = int(budget.get("B", 0))
-	var stage_pays: Array = Array(budget.get("stage_pays", []))
-	var final_pay: int = int(budget.get("final_pay", 0))
-	var cash_max: int = int(budget.get("cash_max", 0))
-	var deliver_max: int = int(budget.get("deliver_max", 0))
-	var s_plan: int = int(budget.get("S_plan", 0))
-	var sp_strs: PackedStringArray = PackedStringArray()
-	for sp in stage_pays:
-		sp_strs.append("%d LT" % int(sp))
-	var bd_lines: Array = [
-		_t("ui.quests.tong_ngan_sach_b_lt_s_plan_mua", {"p0": b_val, "p1": s_plan}),
-		_t("ui.quests.thuong_cac_buoc", {"p0": ", ".join(sp_strs) if not sp_strs.is_empty() else "—"}),
-		_t("ui.quests.thuong_chot_final_lt", {"p0": final_pay}),
-		_t("ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt", {"p0": cash_max, "p1": deliver_max}),
-	]
-	var reward_strip := _UI.hflow(col, 8, 4, "RewardStrip_" + qid)
-	var bd_panel := _UI.panel(
-		reward_strip,
-		_UI.sb(Color("#24150E"), Illustrated.BRASS, 1, 3, 10.0, 4.0),
-		"BudgetBreakdown_" + qid
-	)
-	_UI.ctl(
-		bd_panel,
-		{"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfh": Control.SIZE_SHRINK_BEGIN}
-	)
-	var bd_row := _UI.hbox(bd_panel, 6)
-	bd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lt_tex: Texture2D = UiSymbols.tex("linh_thach")
-	if lt_tex != null:
-		var lt_ic := _UI.tex_rect(bd_row, lt_tex, Vector2(16, 16))
-		lt_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lt_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rew_lbl_txt: String = ("%s · %d LT" % ["Reward" if _is_en() else "Thưởng", b_val])
-	var rew_lbl := _UI.lbl(bd_row, rew_lbl_txt, 14, Color("#F5E6C4"), false, &"RowLabel", "RewardPillValue_" + qid)
-	rew_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if s_plan > 0:
-		var sp_pill := _icon_badge_pill(
-			"sym_time",
-			("%d seasons" % s_plan) if _is_en() else ("%d mùa dự kiến" % s_plan),
-			Illustrated.PAPER_TILE,
-			Illustrated.BRASS_DIM,
-			Illustrated.INK
-		)
-		reward_strip.add_child(sp_pill)
-	TooltipLayer.set_tip(
-		bd_panel,
-		{
-			"title": "Reward Breakdown" if _is_en() else "Chi tiết ngân sách ủy thác",
-			"fact": "%d LT" % b_val,
-			"summary": _t("ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"),
-			"lines": bd_lines
-		}
-	)
 
 	# Stage 1 in full + Later stages as kind & place ONLY (AC-QS-79)
 	if not stage_1.is_empty():

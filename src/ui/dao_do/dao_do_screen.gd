@@ -750,15 +750,22 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 		for wl in _way_graph_view.pending_plan_stat_lines().slice(0, 6):
 			lines.append("  " + str(wl))
 	var bt: Dictionary = Dictionary(v.get("bt_tree_summary", {}))
+	var k_str: String = "%.0f" % float(bt.get("k", 8.0))
 	var bt_line: String = _t(
 		"ui.dao_do.breakthrough_curve_bt_tree_raw_curved_k",
 		{
 			"p0": "%.1f" % float(bt.get("raw_sum", 0.0)),
 			"p1": "%.1f" % float(bt.get("curved_bt_tree", 0.0)),
-			"p2": "%.0f" % float(bt.get("k", 8.0))
+			"p2": k_str
 		}
 	)
-	lines.append(bt_line.replace(" (bt_tree)", "").replace("(bt_tree)", ""))
+	bt_line = (
+		bt_line
+		. replace(" (bt_tree)", "")
+		. replace("(bt_tree)", "")
+		. replace("(k = %s)" % k_str, "(diminishing returns)")
+	)
+	lines.append(bt_line)
 	var caps: Array = Array(v.get("capabilities", []))
 	if caps.is_empty():
 		lines.append(_t("ui.dao_do.capabilities_none_held_yet"))
@@ -773,7 +780,7 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 				(
 					("  {sym:status_lock} %s — {bad:SUPPRESSED}: %s" % [cname, str(cap_d.get("reason", _t("ui.dao_do.suppressed")))])
 					if bool(cap_d.get("suppressed", false))
-					else ("  • %s: %s" % [cname, str(cap_d.get("rule_text", ""))])
+					else ("  %s: %s" % [cname, str(cap_d.get("rule_text", ""))])
 				)
 			)
 	var next_line: String = str(v.get("next_points", ""))

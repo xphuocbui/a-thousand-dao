@@ -794,6 +794,17 @@ func armed() -> bool:
 	return _armed
 
 
+## Focuses the active section tab on open rather than the bottom action bar so `[Inventory >]` never shows a stuck
+## focus outline box on initial open while keeping full keyboard/gamepad navigation from the top tab strip.
+func first_focus() -> Control:
+	if not is_inside_tree() or not visible:
+		return null
+	var active_tab: Control = header.find_child("Tab_" + _tab, true, false) as Control
+	if active_tab != null and active_tab.visible and active_tab.focus_mode != Control.FOCUS_NONE:
+		return active_tab
+	return null
+
+
 ## Clears cross-session character tab, chooser, verb picker, and confirm state on Load / New Game.
 func reset_session() -> void:
 	_chooser_slot.clear()
@@ -900,18 +911,19 @@ func _build() -> void:
 		line(_t("ui.char.this_window_s_subject_is_gone"))
 		return
 	var mid_h: bool = _is_mid_height()
-	add_theme_constant_override("separation", 3 if compact else (4 if mid_h else 6))
-	header.add_theme_constant_override("separation", 3 if compact else (4 if mid_h else 6))
+	add_theme_constant_override("separation", 1 if compact else (4 if mid_h else 6))
+	header.add_theme_constant_override("separation", 1 if compact else (4 if mid_h else 6))
 	_build_header(v)
 	var dead: bool = not bool(v.get("alive", true))
 	_event_locked = locked
 	locked = locked or dead or not bool(v.get("is_player", true))  # another person's sheet is look-only
 	_build_tabs()
-	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else (5 if mid_h else 8))
+	var g: VBoxContainer = Illustrated.ground(body, 2 if compact else (5 if mid_h else 8))
 	if compact and g.get_parent() is PanelContainer:
-		(g.get_parent() as PanelContainer).add_theme_stylebox_override(
-			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
-		)
+		var cgsb := Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
+		cgsb.content_margin_top = 2.0
+		cgsb.content_margin_bottom = 2.0
+		(g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", cgsb)
 	elif mid_h and g.get_parent() is PanelContainer:
 		var gsb := Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 6.0, 2)
 		gsb.content_margin_top = 4.0
@@ -958,7 +970,7 @@ func _build() -> void:
 	left.add_child(plq)
 	_build_talents(v, left)
 	# right: standing and cultivation, traits, roots and vitals side by side, công pháp below
-	var right := _UI.vbox(top, 3 if compact else (4 if mid_h else 6), "RightColumn", true)
+	var right := _UI.vbox(top, 2 if compact else (4 if mid_h else 6), "RightColumn", true)
 	_build_cultivation(v, right)
 	_build_traits(v, right)
 	var mid := _UI.hbox(right, 4 if compact else (6 if mid_h else 8), "RootsAndVitals")
@@ -2003,18 +2015,42 @@ func _build_tabs() -> void:
 		var tkey: String = str(t[0])
 		if tkey == "interact" and not shows_other():
 			continue
+		var is_active: bool = tkey == _tab
 		var b := _UI.btn(row, _t_dyn(str(t[1])), open_tab.bind(tkey), "Tab_" + tkey)
-		_UI.ctl(b, {"toggle": true, "pressed": tkey == _tab})
+		_UI.ctl(b, {"toggle": true, "pressed": is_active})
 		b.accessibility_name = b.text + ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
-		_style_tab_button(b, compact)
+		_style_tab_button(b, compact, is_active)
 		if compact:
 			b.add_theme_font_size_override(&"font_size", 13)
 		_set_btn_icon(b, str(TAB_ICONS.get(tkey, "")), 14 if compact else 16, colourblind, 4 if compact else 5)
+		if is_active:
+			var ul := ColorRect.new()
+			ul.name = "ActiveTabUnderline"
+			ul.color = Color("#E8C166")
+			ul.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			ul.offset_top = -2.0
+			ul.offset_bottom = 0.0
+			ul.offset_left = 2.0
+			ul.offset_right = -2.0
+			ul.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ul)
 
 
-## Styles a section tab toggle so the active tab shows a crisp 2 px antique-brass (#C9A25A) border and lit wood fill.
-static func _style_tab_button(b: Button, is_compact: bool = false) -> void:
+## Styles a section tab toggle so the active tab shows a crisp 2 px antique-brass (#C9A25A) border, lit wood fill,
+## warm gold-bone text, and vivid #E8C166 bottom underline.
+static func _style_tab_button(b: Button, is_compact: bool = false, is_active: bool = false) -> void:
 	_UI.style_tab_toggle(b, is_compact)
+	if is_compact:
+		for st in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			var sb: StyleBoxFlat = b.get_theme_stylebox(st) as StyleBoxFlat
+			if sb != null:
+				sb.content_margin_top = 2.0
+				sb.content_margin_bottom = 2.0
+	b.add_theme_color_override(&"font_pressed_color", Color("#F9E4A6"))
+	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF2C2"))
+	if is_active:
+		# Suppress the stark focus outline on the already-highlighted active tab when focused on initial open.
+		b.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2200,12 +2236,15 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	var mid_h: bool = _is_mid_height()
 	var box: VBoxContainer = section_in(parent, "cultivation", _t("ui.hud.box.cultivation"), true, "cultivation")
 	if compact:
-		box.add_theme_constant_override("separation", 2)
+		box.add_theme_constant_override("separation", 1)
 		if box.get_parent() is PanelContainer:
-			var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 6.0, 2)
-			sb.content_margin_top = 4.0
-			sb.content_margin_bottom = 4.0
+			var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
+			sb.content_margin_top = 2.0
+			sb.content_margin_bottom = 2.0
 			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
+		var crule: Control = box.find_child("FiligreeRule", true, false) as Control
+		if crule != null:
+			crule.custom_minimum_size.y = 3.0
 	elif mid_h:
 		box.add_theme_constant_override("separation", 3)
 		if box.get_parent() is PanelContainer:
@@ -2213,10 +2252,10 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			sb.content_margin_top = 5.0
 			sb.content_margin_bottom = 5.0
 			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
-	var hero_row := _UI.hbox(box, 8 if compact else 10, "RealmHeroRow")
-	var crest_px: float = 40.0 if compact else (46.0 if mid_h else 54.0)
+	var hero_row := _UI.hbox(box, 6 if compact else 10, "RealmHeroRow")
+	var crest_px: float = 34.0 if compact else (46.0 if mid_h else 54.0)
 	hero_row.add_child(Illustrated.realm_crest(_resolve_realm_index(v), crest_px, true))
-	var hero_col := _UI.vbox(hero_row, 1 if compact else 2, "RealmHeroText", true)
+	var hero_col := _UI.vbox(hero_row, 0 if compact else 2, "RealmHeroText", true)
 	hero_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var realm := _UI.lbl(
 		null,
@@ -2231,11 +2270,11 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		&"HeadingLabel" if (compact or mid_h) else &"TitleLabel"
 	)
 	if compact:
-		realm.add_theme_font_size_override("font_size", 16)
+		realm.add_theme_font_size_override("font_size", 15)
 	hero_col.add_child(realm)
 	var standing_l: Label = line(_standing_rest(v), hero_col)
 	if compact:
-		standing_l.add_theme_font_size_override("font_size", 13)
+		standing_l.add_theme_font_size_override("font_size", 12)
 	_build_tribulation_buff_badge(v, box)
 	var cu: Dictionary = v.get("cultivation", {})
 	var bds: Dictionary = v.get("breakdowns", {})
@@ -2245,14 +2284,14 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	var req: float = float(cu.get("requirement", 0.0))
 	var share: float = HudReadouts.cultivation_share(float(cu.get("tu_vi", 0.0)), req)
 	var bar_box: ProgressBar = Illustrated.gauge(
-		share, Illustrated.BRASS, 10.0 if compact else (12.0 if mid_h else 15.0)
+		share, Illustrated.BRASS, 8.0 if compact else (12.0 if mid_h else 15.0)
 	)
 	bar_box.accessibility_name = _t(
 		"ui.char.cultivation_percent_of", {"p0": int(share * 100.0), "p1": num(float(cu.tu_vi)), "p2": num(req)}
 	)
 	box.add_child(bar_box)
 	# tu vi and rate on one line under the bar (weak-point review 2026-11-24 #2: two rows pushed the sections below off
-	# screen): "[cult] Tu vi 120 / 400 (30 %) · +12 a season here · [time] next level in 24 seasons"
+	# screen): "[cult] Tu vi 120 / 400 (30%) · +12 a season here · [time] next level in 24 seasons"
 	var is_held: bool = bool(cu.get("held", false))
 	var rate_part: String = (
 		("+" + num(float(cu.get("rate", 0.0))) + " " + _t("ui.char.a_season_here"))
@@ -2264,12 +2303,12 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		_t("ui.char.next_level_in_seasons", {"p0": nxt}) if (nxt > 0 and not is_held) else ""
 	)
 	var tuvi_base: String = (
-		_t("ui.char.tu_vi") + " %s / %s (%d %%)" % [num(float(cu.tu_vi)), num(req), int(share * 100.0)]
+		_t("ui.char.tu_vi") + " %s / %s (%d%%)" % [num(float(cu.tu_vi)), num(req), int(share * 100.0)]
 	)
 	var tuvi_plain: String = (
 		"%s · %s%s" % [tuvi_base, rate_part, (" · " + next_part) if next_part != "" else ""]
 	)
-	var tuvi_fs: int = 13 if compact else (14 if mid_h else 15)
+	var tuvi_fs: int = 12 if compact else (14 if mid_h else 15)
 	var tuvi_ic_px: int = UiSymbols.icon_px(tuvi_fs)
 	var cult_bb: String = UiSymbols.bb("cult", tuvi_ic_px, colourblind)
 	var rate_hex: String = UiSymbols.gilt_hex(true) if is_held else UiSymbols.good_hex(true, colourblind)
@@ -2433,7 +2472,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	var risk: float = float(bn.get("backlash", 0.0))
 	var bt_attempt_row: HBoxContainer = _icon_row(
 		_t("ui.char.this_attempt"),
-		"%.1f %% " % chance + _t("ui.char.success"),
+		"%.1f%% " % chance + _t("ui.char.success"),
 		"sym_breakthrough",
 		breakthrough_breakdown_tip(_t("ui.char.breakthrough_chance"), bds.get("breakthrough", {}), "", _loc()),
 		block,
@@ -2442,7 +2481,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	bt_attempt_row.name = "BreakthroughAttemptRow"
 	_icon_row(
 		_t("ui.char.qi_deviation"),
-		"%.0f %% " % risk + _t("ui.char.if_it_fails"),
+		"%.0f%% " % risk + _t("ui.char.if_it_fails"),
 		"sym_heart_demon",
 		breakdown_tip(_t("ui.char.qi_deviation_chance"), bds.get("backlash", {}), "", _loc()),
 		block,
@@ -2753,10 +2792,10 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "traits", _t("ui.char.traits"), true, "status_star")
 	var ts: Array = Array(v.get("traits", []))
 	if ts.is_empty():
-		box.add_theme_constant_override("separation", 2 if (compact or mid_h) else 3)
+		box.add_theme_constant_override("separation", 0 if compact else (2 if mid_h else 3))
 		if box.get_parent() is PanelContainer:
 			var sb := Illustrated.box(
-				Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 3.0 if compact else (4.0 if mid_h else 5.0), 2
+				Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 1.0 if compact else (4.0 if mid_h else 5.0), 2
 			)
 			sb.content_margin_left = 6.0 if compact else 8.0
 			sb.content_margin_right = 6.0 if compact else 8.0
@@ -2773,9 +2812,12 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 				if hc is Label:
 					(hc as Label).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 					(hc as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
-			var slim := _UI.hbox(box, 6, "EmptyTraitsRow")
+					(hc as Label).add_theme_font_size_override("font_size", 11)
+				elif hc is TextureRect:
+					(hc as TextureRect).custom_minimum_size = Vector2(14, 14)
+			var slim := _UI.hbox(box, 5, "EmptyTraitsRow")
 			slim.add_child(heading)
-			var empty := _UI.lbl(slim, "·  " + note_text, 12, Color(Illustrated.INK, 0.72), false, &"", "", true)
+			var empty := _UI.lbl(slim, "·  " + note_text, 11, Color(Illustrated.INK, 0.72), false, &"", "", true)
 			_UI.ctl(
 				empty,
 				{
@@ -2788,16 +2830,26 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 		var empty: Label = line(note_text, box)
 		_UI.ctl(empty, {"fs": 14, "fc": Color(Illustrated.INK, 0.72)})
 		return
-	if mid_h:
+	if compact:
+		box.add_theme_constant_override("separation", 1)
+		if box.get_parent() is PanelContainer:
+			var tsb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
+			tsb.content_margin_top = 2.0
+			tsb.content_margin_bottom = 2.0
+			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", tsb)
+		var trule: Control = box.find_child("FiligreeRule", true, false) as Control
+		if trule != null:
+			trule.custom_minimum_size.y = 3.0
+	elif mid_h:
 		box.add_theme_constant_override("separation", 3)
 		if box.get_parent() is PanelContainer:
 			var tsb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 2)
 			tsb.content_margin_top = 4.0
 			tsb.content_margin_bottom = 4.0
 			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", tsb)
-	var flow := _UI.hflow(box, 6, 4 if mid_h else 6)
+	var flow := _UI.hflow(box, 5 if compact else 6, 3 if compact else (4 if mid_h else 6))
 	for t in ts:  # icons only; hover (or Q) shows the trait (user 2026-11-24: "much like in ck")
-		flow.add_child(_trait_chip(_localize_trait_row(t), 36.0 if compact else (38.0 if mid_h else 44.0)))
+		flow.add_child(_trait_chip(_localize_trait_row(t), 32.0 if compact else (38.0 if mid_h else 44.0)))
 
 
 func _localize_trait_row(raw_t: Variant) -> Dictionary:
@@ -2902,11 +2954,14 @@ func _build_roots(v: Dictionary, parent: Control) -> void:
 		"sym_dao_mark"
 	)
 	if compact and box.get_parent() is PanelContainer:
-		var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2)
-		sb.content_margin_top = 4.0
-		sb.content_margin_bottom = 4.0
+		var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 4.0, 2)
+		sb.content_margin_top = 2.0
+		sb.content_margin_bottom = 2.0
 		(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
-		box.add_theme_constant_override("separation", 2)
+		box.add_theme_constant_override("separation", 1)
+		var rrule: Control = box.find_child("FiligreeRule", true, false) as Control
+		if rrule != null:
+			rrule.custom_minimum_size.y = 3.0
 	elif mid_h and box.get_parent() is PanelContainer:
 		var sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 8.0, 2)
 		sb.content_margin_top = 5.0
@@ -3135,16 +3190,23 @@ static func _compact_vital_num(val: float) -> String:
 	return num(val)
 
 
+static func _clean_vital_note(key: String, raw_note: String, val: float) -> String:
+	var s: String = raw_note.replace(" %", "%")
+	if (key == "dan_doc" and absf(val) < 0.05) or s.contains("−0%") or s.contains("-0%") or s.contains("−0.0%") or s.contains("-0.0%"):
+		s = s.replace("−0.0%", "0%").replace("-0.0%", "0%").replace("−0%", "0%").replace("-0%", "0%")
+	return s
+
+
 func _build_vitals(v: Dictionary, parent: Control) -> void:
 	var mid_h: bool = _is_mid_height()
 	var box: VBoxContainer = section_in(parent, "vitals", _t("ui.char.vitals"), true, "sym_hp")
 	if box.get_parent() is PanelContainer:
 		if compact:
 			var sb := Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 4.0, 2)
-			sb.content_margin_top = 3.0
-			sb.content_margin_bottom = 3.0
+			sb.content_margin_top = 2.0
+			sb.content_margin_bottom = 2.0
 			(box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
-			box.add_theme_constant_override("separation", 2)
+			box.add_theme_constant_override("separation", 1)
 		elif mid_h:
 			var sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0, 2)
 			sb.content_margin_top = 3.0
@@ -3159,64 +3221,71 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 			box.add_theme_constant_override("separation", 3)
 		var vrule: Control = box.find_child("FiligreeRule", true, false) as Control
 		if vrule != null:
-			vrule.custom_minimum_size.y = 5.0 if compact else 6.0
+			vrule.custom_minimum_size.y = 3.0 if compact else 6.0
 	var bds: Dictionary = v.get("breakdowns", {})
 	var icons: Dictionary = style.get("vital_icons", {})
 	var g: GridContainer = Illustrated.grid(box, 2, 2 if compact else (3 if mid_h else 4))
+	if compact:
+		g.add_theme_constant_override("v_separation", 1)
+		g.add_theme_constant_override("h_separation", 2)
 	for st in Array(v.get("vitals", [])):
 		var key: String = str(st.key)
 		var full_label: String = _t_dyn(str(st.label))
 		var short_label: String = _vital_short_label(key, str(st.label))
-		var exact_text: String = num(float(st.value))
+		var val_f: float = float(st.value)
+		var exact_text: String = num(val_f)
 		var shown_text: String = exact_text
 		if st.has("max"):
-			exact_text = "%s / %s" % [num(float(st.value)), num(float(st.max))]
+			exact_text = "%s / %s" % [num(val_f), num(float(st.max))]
 			shown_text = (
 				exact_text
 				if exact_text.length() <= 15
-				else ("%s / %s" % [_compact_vital_num(float(st.value)), _compact_vital_num(float(st.max))])
+				else ("%s / %s" % [_compact_vital_num(val_f), _compact_vital_num(float(st.max))])
 			)
 		if str(st.get("unit", "")) != "":
-			exact_text = "%d %s" % [int(float(st.value)), str(st.unit)]
+			var u: String = str(st.unit)
+			exact_text = ("%d%%" % int(roundf(val_f))) if u == "%" else ("%d %s" % [int(val_f), u])
 			shown_text = exact_text
+		var clean_note: String = _clean_vital_note(key, str(st.get("note", "")), val_f)
 		var sym_id: String = str(VITAL_SYM_IDS.get(key, ""))
 		var v_tex: Texture2D = UiSymbols.tex(sym_id, colourblind) if sym_id != "" else null
 		if v_tex == null:
 			v_tex = Illustrated.tex(_icon_path(str(icons.get(key, ""))))
-		var tl: PanelContainer = Illustrated.tile(v_tex, short_label, shown_text, str(st.get("note", "")), 0.0)
+		var tl: PanelContainer = Illustrated.tile(v_tex, short_label, shown_text, clean_note, 0.0)
 		tl.name = "Vital_" + key
 		var outer_vb: VBoxContainer = tl.get_child(0) as VBoxContainer if tl.get_child_count() > 0 else null
 		if outer_vb != null:
-			outer_vb.add_theme_constant_override("separation", 1)
+			outer_vb.add_theme_constant_override("separation", 0 if compact else 1)
 		var vl: Label = tl.find_child("TileValue", true, false) as Label
 		if vl != null:
 			var vfs: int = (
-				13 if compact else (15 if shown_text.length() >= 11 else (17 if shown_text.length() >= 8 else 18))
+				12 if compact else (15 if shown_text.length() >= 11 else (17 if shown_text.length() >= 8 else 18))
 			)
 			_UI.ctl(vl, {"fs": vfs, "overrun": TextServer.OVERRUN_NO_TRIMMING})
-			if key in ["dan_doc", "backlash"] and float(st.value) > 0.0:
+			if key in ["dan_doc", "backlash"] and val_f > 0.0:
 				vl.add_theme_color_override(
 					"font_color", RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
 				)
 		var ll: Label = tl.find_child("TileLabel", true, false) as Label
 		if ll != null:
-			_UI.ctl(ll, {"fs": 11 if compact else (12 if mid_h else 13), "overrun": TextServer.OVERRUN_NO_TRIMMING})
+			_UI.ctl(ll, {"fs": 10 if compact else (12 if mid_h else 13), "overrun": TextServer.OVERRUN_NO_TRIMMING})
 		if compact:
 			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 3.0, 2)
-			vsb.content_margin_top = 2.0
-			vsb.content_margin_bottom = 2.0
+			vsb.content_margin_top = 1.0
+			vsb.content_margin_bottom = 1.0
 			tl.add_theme_stylebox_override("panel", vsb)
-			tl.custom_minimum_size = Vector2(0.0, 46.0)
+			tl.custom_minimum_size = Vector2(0.0, 36.0)
 			var ic: Control = tl.find_child("TileIcon", true, false) as Control
 			if ic != null:
-				ic.custom_minimum_size = Vector2(18, 18)
+				ic.custom_minimum_size = Vector2(16, 16)
 				if ic.get_parent() is HBoxContainer:
-					(ic.get_parent() as HBoxContainer).add_theme_constant_override("separation", 4)
+					(ic.get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 				elif ic.get_parent() != null and ic.get_parent().get_parent() is HBoxContainer:
-					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 4)
+					(ic.get_parent().get_parent() as HBoxContainer).add_theme_constant_override("separation", 3)
 			var nl: Label = tl.find_child("TileNote", true, false) as Label
 			if nl != null:
 				nl.add_theme_font_size_override("font_size", 10)
+				nl.add_theme_constant_override("line_spacing", -2)
 		elif mid_h:
 			var vsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 4.0, 2)
 			vsb.content_margin_top = 2.0
@@ -3247,7 +3316,7 @@ func _build_vitals(v: Dictionary, parent: Control) -> void:
 		if bds.has(key):
 			TooltipLayer.set_tip(tl, breakdown_tip(full_label, bds.get(key, {}), exact_text))
 		else:
-			TooltipLayer.set_tip(tl, {"title": full_label, "fact": exact_text, "summary": str(st.get("note", ""))})
+			TooltipLayer.set_tip(tl, {"title": full_label, "fact": exact_text, "summary": clean_note})
 		g.add_child(tl)
 
 
@@ -3433,9 +3502,34 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		}
 	)
 	var a_mode_txt: String = _t("ui.char.carried_70_50_0_lt") if not ambush_cur.is_empty() else _t("ui.char.plain_0_lt")
-	a_btn.text = _t("ui.char.ambush_blind", {"p0": ambush_nm, "p1": a_mode_txt})
+	var a_full_txt: String = _t("ui.char.ambush_blind", {"p0": ambush_nm, "p1": a_mode_txt})
+	a_btn.text = ""
+	a_btn.accessibility_name = a_full_txt
 	_style_combat_button(a_btn, 34.0, is_ambush_slot, 13)
-	_set_btn_icon(a_btn, "status_warn", 15, colourblind)
+	var a_inner := _UI.hbox(a_btn, 5, "AmbushPresetInner")
+	a_inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	a_inner.offset_left = 10
+	a_inner.offset_right = -10
+	a_inner.alignment = BoxContainer.ALIGNMENT_CENTER
+	a_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_sym_icon(a_inner, "status_warn", 15, colourblind, "AmbushPresetIcon")
+	var a_lt_ic: String = UiSymbols.bb("linh_thach", 14, colourblind)
+	var a_bb: String = UiSymbols.escape_bbcode(a_full_txt)
+	if a_lt_ic != "":
+		a_bb = a_bb.replace("0 LT", "%s 0" % a_lt_ic).replace("0 lt", "%s 0" % a_lt_ic)
+	var a_rtl: RichTextLabel = _UI.rtxt(
+		a_inner,
+		a_bb,
+		13,
+		Color("#FFF5D6") if is_ambush_slot else Illustrated.BONE,
+		false,
+		"AmbushPresetLabel",
+		false,
+		a_full_txt
+	)
+	a_rtl.theme_type_variation = &"WoodRichText"
+	a_rtl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	a_rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	TooltipLayer.set_tip(
 		a_btn,
 		{
@@ -3868,7 +3962,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	var t_res: PanelContainer = Illustrated.tile(
 		res_ic_tex,
 		_t("ui.char.linh_luc_reserved"),
-		"%.0f %%" % (active_reserved * 100.0),
+		"%.0f%%" % (active_reserved * 100.0),
 		_t("ui.char.cap_with_wards", {"p0": "%.0f" % (reserve_cap * 100.0)}),
 		0.0
 	)
@@ -3956,20 +4050,28 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		"LayTitle"
 	)
 	_UI.ctl(lay_title, {"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE})
-	var lay_status := _UI.lbl(
-		lay_col,
-		(
-			_t("ui.char.carried_0_lt")
-			if is_ambush_slot
-			else (_t("ui.char.on_100_laid") if lay_on else _t("ui.char.off_70_carried"))
-		),
-		16,
-		Color("#1B5E20") if lay_on else Color("#4E4234"),
-		false,
-		&"",
-		"LayStatus"
-	)
-	_UI.ctl(lay_status, {"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE})
+	if is_ambush_slot:
+		var amb_st_raw: String = _t("ui.char.carried_0_lt")
+		var amb_lt_ic: String = UiSymbols.bb("linh_thach", 14, colourblind)
+		var amb_st_bb: String = UiSymbols.escape_bbcode(amb_st_raw)
+		if amb_lt_ic != "":
+			amb_st_bb = amb_st_bb.replace("0 LT", "%s 0" % amb_lt_ic).replace("0 lt", "%s 0" % amb_lt_ic)
+		var lay_status_r: RichTextLabel = _UI.rtxt(
+			lay_col, amb_st_bb, 16, Color("#4E4234"), false, "LayStatus", false, amb_st_raw
+		)
+		lay_status_r.theme_type_variation = &"PaperRichText"
+		lay_status_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		var lay_status := _UI.lbl(
+			lay_col,
+			_t("ui.char.on_100_laid") if lay_on else _t("ui.char.off_70_carried"),
+			16,
+			Color("#1B5E20") if lay_on else Color("#4E4234"),
+			false,
+			&"",
+			"LayStatus"
+		)
+		_UI.ctl(lay_status, {"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE})
 	var lay_hint := _UI.lbl(
 		lay_col,
 		(
@@ -5221,12 +5323,14 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 		for k in keys:
 			var st: Dictionary = by_key[k]
 			var val: float = float(st.value)
-			var shown: String = ("%.0f %%" % (val * 100.0)) if k in COMBAT_SHARES else num(val)
+			var shown: String = ("%.0f%%" % (val * 100.0)) if k in COMBAT_SHARES else num(val)
 			if k == "crit_mult":
 				shown = "x%.2f" % val
 			var label: String = _t_dyn(str(st.label)).trim_prefix(_t("ui.char.resistance"))
 			var st_tex: Texture2D = UiSymbols.tex(_combat_stat_sym_id(str(k)), colourblind)
 			var tl: PanelContainer = Illustrated.tile(st_tex, label, shown, "", 0.0)
+			if k in COMBAT_SHARES:
+				tl.accessibility_name = "%s %.0f %%" % [label, val * 100.0]
 			_polish_xuan_tile(tl, 0.0, 7.0)
 			var st_ic: Control = tl.find_child("TileIcon", true, false) as Control
 			if st_ic != null:
@@ -5521,9 +5625,10 @@ func _craft_label(cid: String) -> String:
 func _build_gear(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "gear", _t("ui.char.gear"), true, "win_inventory")
 	var gear: Array = Array(v.get("gear", []))
-	if gear.is_empty():
-		line(_t("ui.fight.none"), box)
+	var occupied_counts: Dictionary = {}
 	for g in gear:
+		var g_slot_k: String = str(g.get("slot", "")).strip_edges().to_lower()
+		occupied_counts[g_slot_k] = int(occupied_counts.get(g_slot_k, 0)) + 1
 		var g_card: Variant = g.get("card")
 		var tip: Dictionary = (
 			{"id": str(g.get("id", g.name)), "title": str(g.name), "item_card": g_card}
@@ -5663,6 +5768,88 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 			var g_bb: String = UiSymbols.auto_decorate_line(g_summary, 13, true, colourblind)
 			var g_rtl: RichTextLabel = _UI.rtxt(g_pad, g_bb, 13, Color(Illustrated.INK, 0.80), true, "", true)
 			g_rtl.theme_type_variation = &"PaperRichText"
+	# Render etched RPG paper-doll silhouettes for unoccupied slots so Equipment never sits as a blank parchment slab.
+	var slot_specs: Array = [
+		["weapon", 0, _gear_slot_label("weapon"), "sym_artifact"],
+		["armour", 0, _gear_slot_label("armour"), "sym_def"],
+		["ring", 0, "%s 1" % _gear_slot_label("ring"), "sym_rarity_star"],
+		["ring", 1, "%s 2" % _gear_slot_label("ring"), "sym_rarity_star"],
+		["necklace", 0, _gear_slot_label("necklace"), "sym_rarity_star"],
+		["extra", 0, _gear_slot_label("extra"), "sym_ward"],
+	]
+	var empty_specs: Array = []
+	for sp in slot_specs:
+		var sk: String = str(sp[0])
+		var idx: int = int(sp[1])
+		if int(occupied_counts.get(sk, 0)) <= idx:
+			empty_specs.append(sp)
+	if not empty_specs.is_empty():
+		var empty_grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 6)
+		empty_grid.name = "EmptyGearSlotsGrid"
+		var can_open_inv: bool = not shows_other()
+		var hint_txt: String = "Empty slot — equip from Inventory" if can_open_inv else _t("ui.fight.none")
+		var etch_col := Color(0.45, 0.35, 0.24, 0.58)
+		for sp in empty_specs:
+			var sk: String = str(sp[0])
+			var idx: int = int(sp[1])
+			var sl_title: String = str(sp[2])
+			var sym_id: String = str(sp[3])
+			var slot_node_name: String = "EmptyGearSlot_%s_%d" % [sk, idx]
+			var card_sb := Illustrated.recess(Color("#D9CAA6"), Color(Illustrated.SEPIA, 0.55), 1, 6.0, 3)
+			var card: Control
+			if can_open_inv:
+				var btn := Button.new()
+				btn.name = slot_node_name
+				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn.custom_minimum_size = Vector2(0.0, 48.0 if compact else 54.0)
+				_UI.apply_btn_styles(
+					btn,
+					card_sb,
+					Illustrated.recess(Color("#E3D5B4"), Illustrated.BRASS, 1, 6.0, 3),
+					Illustrated.recess(Color("#D1C098"), Illustrated.BRASS, 1, 6.0, 3)
+				)
+				btn.pressed.connect(func(): open_requested.emit("inventory", "", "artifact"))
+				card = btn
+			else:
+				var pnl := _UI.panel(null, card_sb, slot_node_name, true)
+				pnl.custom_minimum_size = Vector2(0.0, 46.0)
+				card = pnl
+			_UI.ctl(
+				card,
+				{
+					"a11y": "%s: %s" % [sl_title, hint_txt],
+					"tip": {"title": sl_title, "summary": hint_txt}
+				}
+			)
+			var row := _UI.hbox(card, 8, "EmptySlotRow", true)
+			if card is Button:
+				row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				row.offset_left = 8
+				row.offset_right = -8
+				row.offset_top = 4
+				row.offset_bottom = -4
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sock := _UI.panel(row, Illustrated.box(Color("#C9B890"), Illustrated.BRASS_DIM, 1, 0.0, 3), "EmptySlotSocket")
+			sock.custom_minimum_size = Vector2(30, 30)
+			sock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var stex: Texture2D = UiSymbols.tex(sym_id, colourblind)
+			if stex != null:
+				var sic := _UI.tex_rect(
+					sock, stex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "EmptySlotIcon"
+				)
+				sic.modulate = etch_col
+				sic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				sic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				sic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var tcol := _UI.vbox(row, 1, "", true)
+			tcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var t_lbl := _UI.lbl(tcol, sl_title, 13, Color(Illustrated.INK, 0.85), false, &"RowLabel")
+			t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var h_lbl := _UI.wlbl(tcol, hint_txt, 11, Color(Illustrated.INK, 0.62), &"", "", true)
+			h_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			empty_grid.add_child(card)
 
 
 func _effective_layout_h() -> float:
@@ -5806,6 +5993,61 @@ static func breakthrough_breakdown_tip(
 	return structured_breakdown_tip(title, bd, summary, loc_override, {"probability_pct": true})
 
 
+## Resolves the golden emblem symbol ID for a Destiny Perk (matching PerkPickerOverlay._perk_emblem_icon_id).
+static func _destiny_perk_sym_id(pd: Dictionary) -> String:
+	var pid: String = str(pd.get("id", "")).strip_edges().to_lower()
+	match pid:
+		"dao_cot":
+			return "sym_breakthrough"
+		"bat_diet_dao_tam":
+			return "tp_dao_tam"
+		"to_truyen_linh_dien":
+			return "sym_herb"
+		"co_ngoc_tan_hon":
+			return "tp_ngo_tinh"
+		"thien_do_ky_duyen":
+			return "tp_khi_van"
+		"dan_tam":
+			return "sym_alchemy"
+		"tho_nguyen":
+			return "lifespan"
+		"linh_can_thuan_tinh":
+			return "sym_dao_mark"
+	var blob_parts: PackedStringArray = PackedStringArray([pid, str(pd.get("name", "")), str(pd.get("text", ""))])
+	for raw_fx in Array(pd.get("lines", pd.get("effects", []))):
+		blob_parts.append(str(raw_fx))
+	var blob: String = TextNorm.fold(" ".join(blob_parts))
+	if blob.contains("can cot") or blob.contains("can_cot") or blob.contains("physique"):
+		return "tp_can_cot"
+	if blob.contains("ngo tinh") or blob.contains("ngo_tinh") or blob.contains("comprehension"):
+		return "tp_ngo_tinh"
+	if blob.contains("than hon") or blob.contains("than_hon") or blob.contains("soul"):
+		return "tp_than_hon"
+	if blob.contains("dao tam") or blob.contains("dao_tam") or blob.contains("dao heart"):
+		return "tp_dao_tam"
+	if blob.contains("khi van") or blob.contains("khi_van") or blob.contains("fortune") or blob.contains("co duyen"):
+		return "tp_khi_van"
+	if blob.contains("mi luc") or blob.contains("mi_luc") or blob.contains("presence") or blob.contains("charm"):
+		return "tp_mi_luc"
+	if blob.contains("tho nguyen") or blob.contains("tho_nguyen") or blob.contains("lifespan"):
+		return "lifespan"
+	if blob.contains("breakthrough") or blob.contains("dot pha"):
+		return "sym_breakthrough"
+	if blob.contains("cultivation") or blob.contains("tu vi"):
+		return "cultivation"
+	if blob.contains("dao mark") or blob.contains("dao_mark") or blob.contains("linh can") or blob.contains("root"):
+		return "sym_dao_mark"
+	if blob.contains("alchemy") or blob.contains("luyen dan") or blob.contains("pill"):
+		return "sym_alchemy"
+	if blob.contains("herb") or blob.contains("linh dien") or blob.contains("spirit field"):
+		return "sym_herb"
+	if blob.contains("forge") or blob.contains("craft") or blob.contains("artifact"):
+		return "sym_forge"
+	if blob.contains("beast") or blob.contains("linh thu"):
+		return "win_beasts"
+	return "status_star"
+
+
 func _build_destiny_perk_card(pd: Dictionary, parent: Control) -> PanelContainer:
 	var pid: String = str(pd.get("id", ""))
 	var pname: String = str(pd.get("name", pid))
@@ -5830,7 +6072,8 @@ func _build_destiny_perk_card(pd: Dictionary, parent: Control) -> PanelContainer
 	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var prow := _UI.hbox(plaque, 6, "DestinyPerkPlaqueRow", true)
 	prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_add_sym_icon(prow, "status_star", 16, colourblind, "DestinyPerkStar")
+	var perk_sym_id: String = _destiny_perk_sym_id(pd)
+	_add_sym_icon(prow, perk_sym_id, 16, colourblind, "DestinyPerkStar")
 	var title_lbl := _UI.wlbl(prow, pname, 15, Illustrated.BONE, &"RowLabel", "DestinyPerkTitle", true)
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5839,7 +6082,7 @@ func _build_destiny_perk_card(pd: Dictionary, parent: Control) -> PanelContainer
 	tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tag_lbl := _UI.lbl(tag_pill, _t("ui.char.thien_menh"), 11, Color("#F0D99E"), false, &"RowLabel")
 	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Parchment body with 40x40 perk medallion + effect bullets
+	# Parchment body with 40x40 golden perk medallion + effect lines
 	var body_pad := _UI.margin(col, 10, 8, 10, 8, true)
 	body_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var brow := _UI.hbox(body_pad, 10, "DestinyPerkBodyRow", true)
@@ -5847,10 +6090,10 @@ func _build_destiny_perk_card(pd: Dictionary, parent: Control) -> PanelContainer
 	var med_frame := _UI.panel(brow, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 2, 4, 2.0, 2.0), "DestinyPerkMedallionFrame")
 	_UI.ctl(med_frame, {"min": Vector2(44, 44), "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
 	var med_tex: Texture2D = _load_icon_tex(str(pd.get("icon", "")))
+	if med_tex == null:
+		med_tex = UiSymbols.tex(perk_sym_id, colourblind)
 	if med_tex == null and pid != "":
 		med_tex = UiSymbols.tex("trait:" + pid, colourblind)
-	if med_tex == null:
-		med_tex = UiSymbols.tex("sym_karma", colourblind)
 	if med_tex == null:
 		med_tex = UiSymbols.tex("status_star", colourblind)
 	var med_ic := _UI.tex_rect(
@@ -5865,21 +6108,28 @@ func _build_destiny_perk_card(pd: Dictionary, parent: Control) -> PanelContainer
 	for raw_el in Array(pd.get("lines", pd.get("effects", []))):
 		var es: String = str(raw_el).strip_edges()
 		if es != "":
-			effect_lines.append(es)
+			effect_lines.append({"text": es, "is_effect": true})
 	if ptext != "":
 		for seg in ptext.split("\n", false):
 			var ss: String = seg.strip_edges()
-			if ss != "" and not effect_lines.has(ss):
-				effect_lines.append(ss)
+			if ss != "":
+				var dup: bool = false
+				for existing in effect_lines:
+					if str((existing as Dictionary).get("text", "")) == ss:
+						dup = true
+						break
+				if not dup:
+					effect_lines.append({"text": ss, "is_effect": false})
 	if effect_lines.is_empty():
-		effect_lines.append(_t("ui.char.destiny_perk_thien_menh"))
+		effect_lines.append({"text": _t("ui.char.destiny_perk_thien_menh"), "is_effect": false})
 	for i in effect_lines.size():
-		var raw_line: String = str(effect_lines[i])
-		var bb: String = UiSymbols.auto_decorate_line(raw_line, 13, true, colourblind)
-		if not bb.begins_with("[img "):
-			var star_bb: String = UiSymbols.bb("status_star", UiSymbols.icon_px(13), colourblind)
-			if star_bb != "":
-				bb = "%s %s" % [star_bb, bb]
+		var entry: Dictionary = effect_lines[i] as Dictionary
+		var raw_line: String = str(entry.get("text", ""))
+		var bb: String = (
+			UiSymbols.auto_decorate_line(raw_line, 13, true, colourblind)
+			if bool(entry.get("is_effect", false))
+			else UiSymbols.escape_bbcode(raw_line)
+		)
 		var rtxt: RichTextLabel = _UI.rtxt(bullets_col, bb, 13, Illustrated.INK, true, "DestinyPerkLine_%d" % i, true)
 		rtxt.theme_type_variation = &"PaperRichText"
 	# Brass corner flourishes overlay
@@ -6066,6 +6316,16 @@ static func _make_meridian_gradient_sb(cb: bool = false) -> StyleBoxTexture:
 	return sbt
 
 
+## Canonical realm longevity ceilings matching `assets/data/cultivation_realms.json` (no FileAccess in UI, ADR-0012).
+const REALM_LONGEVITY_MILESTONES := [
+	{"idx": 0, "name": "Qi Refining (Luyện Khí)", "short": "Luyện Khí", "years": 120},
+	{"idx": 1, "name": "Foundation (Trúc Cơ)", "short": "Trúc Cơ", "years": 200},
+	{"idx": 2, "name": "Core Formation (Kết Đan)", "short": "Kết Đan", "years": 500},
+	{"idx": 3, "name": "Nascent Soul (Nguyên Anh)", "short": "Nguyên Anh", "years": 1000},
+	{"idx": 4, "name": "Deity Transformation (Hóa Thần)", "short": "Hóa Thần", "years": 2000},
+]
+
+
 func _build_lifespan(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "lifespan", _t("ui.hud.box.lifespan"), true, "lifespan")
 	var bd: Dictionary = v.get("breakdowns", {}).get("lifespan", {})
@@ -6074,21 +6334,18 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 	var warn: bool = HudReadouts.lifespan_warning(age_v, life_v, lifespan_warn_share)
 	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
 	var bad_col: Color = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else Illustrated.CINNABAR
-	_icon_row(
-		_t("ui.hud.box.lifespan"),
-		(
-			_t("ui.char.years", {"p0": int(life_v)})
-			+ " · "
-			+ _t("ui.char.age_3", {"p0": int(age_v)})
-		),
-		"lifespan",
-		null,
-		box,
-		bad_col if warn else null
-	)
-	# Visual Lifespan Meridian Bar card (jade -> gold -> cinnabar gradient + realm longevity milestone)
+	# Single deduplicated Lifespan Meridian Bar card (jade -> gold -> cinnabar gradient + current realm header)
 	var mer_card := _UI.panel(
 		box, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 8.0, 3), "LifespanMeridianCard", true
+	)
+	TooltipLayer.set_tip(
+		mer_card,
+		breakdown_tip(
+			_t("ui.map.lifespan_tho_nguyen"),
+			bd,
+			_t("ui.map.when_age_reaches_lifespan_this_life_ends"),
+			_loc()
+		)
 	)
 	var mer_col := _UI.vbox(mer_card, 5, "LifespanMeridianCol", true)
 	var mer_hdr := _UI.hbox(mer_col, 6, "LifespanMeridianHeader", true)
@@ -6131,53 +6388,141 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var realm_lbl: String = str(v.get("realm_label", "")).strip_edges()
-	var mile_txt: String = (
-		("%s · %s" % [realm_lbl, _t("ui.char.years", {"p0": int(life_v)})])
-		if realm_lbl != ""
-		else _t("ui.char.years", {"p0": int(life_v)})
-	)
+	var mile_txt: String = realm_lbl if realm_lbl != "" else str(REALM_LONGEVITY_MILESTONES[clampi(r_idx, 0, 4)].name)
 	_UI.wlbl(mile_row, mile_txt, 12, Color(Illustrated.INK, 0.78), &"", "LifespanMilestoneLabel", true)
 	var bd_lines: Array = Array(bd.get("lines", []))
-	if bd_lines.is_empty():
-		return
-	var div := ColorRect.new()
-	div.color = Color(Illustrated.BRASS_DIM, 0.42)
-	div.custom_minimum_size = Vector2(0, 1)
-	box.add_child(div)
-	var rows_col := _UI.vbox(box, 3, "LifespanBreakdown")
-	for i in bd_lines.size():
-		var parsed: Dictionary = parse_breakdown_line(str(bd_lines[i]))
-		var r := _UI.hbox(null, 8, "LifespanBreakdownRow_%d" % i)
-		var is_step: bool = bool(parsed.get("is_step", false))
-		var lbl_wrap: Control = null
-		var lbl := _UI.wlbl(null, str(parsed.get("label", "")), 0, null, &"", "BreakdownLabel", true)
-		if not is_step:
-			_add_sym_icon(r, "lifespan", 15, colourblind)
-			lbl.theme_type_variation = &"RowLabel"
-			lbl.add_theme_color_override("font_color", Illustrated.INK)
-		else:
-			lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
-			var pad := MarginContainer.new()
-			pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pad.add_theme_constant_override("margin_left", 14)
-			pad.add_child(lbl)
-			lbl_wrap = pad
-		r.add_child(lbl_wrap if lbl_wrap != null else lbl)
-		var val_s: String = str(parsed.get("value", ""))
-		if val_s != "":
-			var val := _UI.lbl(null, val_s, 0, null, false, &"", "BreakdownValue")
-			_UI.ctl(val, {"halign": HORIZONTAL_ALIGNMENT_RIGHT, "sfh": Control.SIZE_SHRINK_END, "min": Vector2(76, 0)})
+	var has_modifiers: bool = bd_lines.size() > 2
+	if not has_modifiers:
+		for raw_l in bd_lines:
+			var sl: String = str(raw_l)
+			if sl.contains("->") or sl.contains("+") or sl.contains("×") or sl.contains(" x"):
+				has_modifiers = true
+				break
+	if has_modifiers and not bd_lines.is_empty():
+		var div := ColorRect.new()
+		div.color = Color(Illustrated.BRASS_DIM, 0.42)
+		div.custom_minimum_size = Vector2(0, 1)
+		box.add_child(div)
+		var rows_col := _UI.vbox(box, 3, "LifespanBreakdown")
+		for i in bd_lines.size():
+			var parsed: Dictionary = parse_breakdown_line(str(bd_lines[i]))
+			var r := _UI.hbox(null, 8, "LifespanBreakdownRow_%d" % i)
+			var is_step: bool = bool(parsed.get("is_step", false))
+			var lbl_wrap: Control = null
+			var lbl := _UI.wlbl(null, str(parsed.get("label", "")), 0, null, &"", "BreakdownLabel", true)
 			if not is_step:
-				val.theme_type_variation = &"RowLabel"
-				val.add_theme_color_override("font_color", Illustrated.GILT)
-			elif val_s.begins_with("+") or val_s.begins_with("×"):
-				val.add_theme_color_override("font_color", good_col)
-			elif val_s.begins_with("-") or val_s.begins_with("−"):
-				val.add_theme_color_override("font_color", bad_col)
+				_add_sym_icon(r, "lifespan", 15, colourblind)
+				lbl.theme_type_variation = &"RowLabel"
+				lbl.add_theme_color_override("font_color", Illustrated.INK)
 			else:
-				val.add_theme_color_override("font_color", Illustrated.INK)
-			r.add_child(val)
-		rows_col.add_child(r)
+				lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
+				var pad := MarginContainer.new()
+				pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				pad.add_theme_constant_override("margin_left", 14)
+				pad.add_child(lbl)
+				lbl_wrap = pad
+			r.add_child(lbl_wrap if lbl_wrap != null else lbl)
+			var val_s: String = str(parsed.get("value", ""))
+			if val_s != "":
+				var val := _UI.lbl(null, val_s, 0, null, false, &"", "BreakdownValue")
+				_UI.ctl(val, {"halign": HORIZONTAL_ALIGNMENT_RIGHT, "sfh": Control.SIZE_SHRINK_END, "min": Vector2(76, 0)})
+				if not is_step:
+					val.theme_type_variation = &"RowLabel"
+					val.add_theme_color_override("font_color", Illustrated.GILT)
+				elif val_s.begins_with("+") or val_s.begins_with("×"):
+					val.add_theme_color_override("font_color", good_col)
+				elif val_s.begins_with("-") or val_s.begins_with("−"):
+					val.add_theme_color_override("font_color", bad_col)
+				else:
+					val.add_theme_color_override("font_color", Illustrated.INK)
+				r.add_child(val)
+			rows_col.add_child(r)
+	# Next Realm Longevity Milestone card filling the lower Lifespan panel purposefully
+	var next_card := _UI.panel(
+		box,
+		Illustrated.recess(Color("#E8DCBC"), Illustrated.BRASS, 1, 8.0, 3),
+		"NextRealmMilestoneCard",
+		true
+	)
+	var next_col := _UI.vbox(next_card, 6, "NextRealmMilestoneCol", true)
+	var next_hdr := _UI.hbox(next_col, 5, "NextRealmMilestoneHeader", true)
+	_add_sym_icon(next_hdr, "sym_breakthrough", 15, colourblind, "NextRealmMilestoneIcon")
+	_UI.lbl(next_hdr, "NEXT REALM LONGEVITY MILESTONE", 11, Illustrated.GILT, false, &"RowLabel")
+	var cur_base_y: int = int(REALM_LONGEVITY_MILESTONES[clampi(r_idx, 0, 4)].years)
+	if r_idx < REALM_LONGEVITY_MILESTONES.size() - 1:
+		var next_idx: int = r_idx + 1
+		var nm: Dictionary = REALM_LONGEVITY_MILESTONES[next_idx]
+		var next_y: int = int(nm.years)
+		var bonus_y: int = maxi(0, next_y - cur_base_y)
+		var hero := _UI.hbox(next_col, 10, "NextRealmMilestoneHero", true)
+		var crest_box := _UI.panel(hero, _UI.sb(Color("#1A0F0A"), Illustrated.BRASS, 2, 4, 2.0, 2.0), "NextRealmCrestFrame")
+		crest_box.custom_minimum_size = Vector2(40, 40)
+		crest_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var nr_tex: Texture2D = UiSymbols.realm_tex(next_idx)
+		if nr_tex != null:
+			var nric := _UI.tex_rect(
+				crest_box, nr_tex, Vector2(34, 34), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "NextRealmCrest"
+			)
+			nric.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			nric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			nric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ncol := _UI.vbox(hero, 2, "", true)
+		ncol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_UI.wlbl(ncol, str(nm.name), 14, Illustrated.INK, &"RowLabel", "NextRealmName", true)
+		var ceiling_txt: String = "%s years · +%sy lifespan" % [
+			HudReadouts.stones_text(float(next_y), _loc()),
+			HudReadouts.stones_text(float(bonus_y), _loc())
+		]
+		var pills_row := _UI.hflow(ncol, 6, 3, "NextRealmPills")
+		_UI.icon_pill(
+			pills_row,
+			"lifespan",
+			ceiling_txt,
+			Color("#D3DFCE"),
+			Color("#4E7D5E", 0.78),
+			good_col,
+			12,
+			14,
+			"NextRealmBonusPill",
+			colourblind
+		)
+		# Compact longevity ladder for realms ahead
+		if next_idx < REALM_LONGEVITY_MILESTONES.size() - 1:
+			var lad_div := ColorRect.new()
+			lad_div.color = Color(Illustrated.BRASS_DIM, 0.36)
+			lad_div.custom_minimum_size = Vector2(0, 1)
+			next_col.add_child(lad_div)
+			var ladder := _UI.hflow(next_col, 8, 4, "LongevityLadder")
+			for li in range(next_idx + 1, REALM_LONGEVITY_MILESTONES.size()):
+				var lm: Dictionary = REALM_LONGEVITY_MILESTONES[li]
+				var lrow := _UI.hbox(ladder, 4, "LadderRealm_%d" % li)
+				var ltex: Texture2D = UiSymbols.realm_tex(li)
+				if ltex != null:
+					var lic := _UI.tex_rect(lrow, ltex, Vector2(15, 15), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+					lic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					lic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_UI.lbl(
+					lrow,
+					"%s: %sy" % [str(lm.short), HudReadouts.stones_text(float(lm.years), _loc())],
+					11,
+					Color(Illustrated.INK, 0.76)
+				)
+	else:
+		var peak_row := _UI.hbox(next_col, 8, "PeakLongevityRow", true)
+		var ptex: Texture2D = UiSymbols.realm_tex(4)
+		if ptex != null:
+			var pic := _UI.tex_rect(peak_row, ptex, Vector2(28, 28), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_UI.wlbl(
+			peak_row,
+			"Deity Transformation (Hóa Thần) · %s years peak mortal longevity" % HudReadouts.stones_text(2000.0, _loc()),
+			13,
+			Illustrated.GILT,
+			&"RowLabel",
+			"PeakLongevityLabel",
+			true
+		)
 
 
 ## Synthetic dual-preset formations payload for tests and evidence fixtures (Foreseen laid + Ambush/Blind carried + fuel-short notice).

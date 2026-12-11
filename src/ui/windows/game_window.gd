@@ -121,6 +121,8 @@ func _init() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
+	_UI.add_scroll_fade(scroll)
+	_UI.add_scroll_fade(_side_scroll)
 	# Reply strip (pattern): recessed rosewood-rimmed parchment callout with status icon and non-stretching dismiss button.
 	_reply.visible = false
 	_reply.add_theme_constant_override(&"separation", 4)
@@ -205,6 +207,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		jump_to.call_deferred(section)
 	else:
 		scroll.scroll_vertical = 0
+	_UI.sync_scroll_fade(scroll)
+	if _side_scroll.visible:
+		_UI.sync_scroll_fade(_side_scroll)
 
 
 ## Clears cached session view and transient widgets when swapping saves or starting a new game.
@@ -222,6 +227,8 @@ func reset_session() -> void:
 	_reply.visible = false
 	_reply_text.text = ""
 	scroll.scroll_vertical = 0
+	_UI.sync_scroll_fade(scroll)
+	_UI.sync_scroll_fade(_side_scroll)
 
 
 ## The row holding the scrolling body and the side pane: a window that replaces the body with its own canvas (the

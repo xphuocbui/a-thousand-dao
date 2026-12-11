@@ -32,7 +32,7 @@ signal mercy_chosen(kill: bool)
 
 const MODAL_WIDTH := 720.0
 const BODY_WIDTH := 660.0
-const BODY_MIN_HEIGHT := 80.0
+const BODY_MIN_HEIGHT := 56.0
 const BODY_MAX_HEIGHT_1080 := 420.0
 const BODY_MAX_HEIGHT_720 := 320.0
 const COMPACT_LAYOUT_H := 780.0
@@ -75,6 +75,7 @@ var _last_event: Dictionary = {}
 var _last_odds: Array = []
 var _last_mercy: Dictionary = {}
 var _fit_queued: bool = false
+var _fit_pass: int = 0
 var _open_serial: int = 0
 var _preserve_scroll_serial: int = -1
 
@@ -118,6 +119,7 @@ func refresh_locale() -> void:
 func _init() -> void:
 	visible = false
 	custom_minimum_size = Vector2(MODAL_WIDTH, 0)
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var box := _UI.vbox(null, 8)
 	add_child(box)
 
@@ -492,10 +494,15 @@ func fit_height(layout_h: float = 0.0) -> void:
 	var scene_h: float = (_scene_banner.get_combined_minimum_size().y + 8.0) if _scene_banner.visible else 0.0
 	var header_h: float = maxf(54.0, _header_banner.get_combined_minimum_size().y) + 8.0
 	var chrome_budget: float = maxf(190.0, header_h + scene_h + 76.0)
-	# Rich special-branch cards are far taller than one row: measure the real stack, and bound it so the
-	# body keeps room (the stack scrolls inside ButtonsScroll once it would exceed its viewport budget).
-	var measured_h: float = _buttons.get_combined_minimum_size().y
-	var buttons_full_h: float = maxf(float(_choice_count) * CHOICE_ROW_H, measured_h + 6.0)
+	# Rich special-branch cards are far taller than one row: measure the real stack once laid out, and bound it so
+	# short events wrap snugly without blank bottom voids while long stacks scroll cleanly inside ButtonsScroll.
+	var btns_laid_out: bool = _buttons.size.x >= BODY_WIDTH * 0.7
+	var measured_h: float = (
+		_buttons.get_combined_minimum_size().y
+		if btns_laid_out
+		else float(_choice_count) * (CHOICE_ROW_H + 10.0)
+	)
+	var buttons_full_h: float = maxf(float(_choice_count) * CHOICE_ROW_H, measured_h + 4.0)
 	var btn_frac: float = (
 		BUTTONS_MAX_VIEWPORT_FRACTION if vh <= COMPACT_LAYOUT_H else BUTTONS_MAX_VIEWPORT_FRACTION_WIDE
 	)
@@ -504,16 +511,22 @@ func fit_height(layout_h: float = 0.0) -> void:
 		maxf(140.0, safe_vh - chrome_budget - BODY_MIN_HEIGHT - bars_h)
 	)
 	var buttons_h: float = minf(buttons_full_h, scroll_cap)
-	_buttons_scroll.custom_minimum_size = Vector2(0.0, buttons_h)
+	_buttons_scroll.custom_minimum_size = Vector2(BODY_WIDTH, buttons_h)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	var cap: float = BODY_MAX_HEIGHT_720 if vh <= COMPACT_LAYOUT_H else BODY_MAX_HEIGHT_1080
 	var max_h: float = clampf(safe_vh - chrome_budget - buttons_h - bars_h, BODY_MIN_HEIGHT, cap)
-	var content_h: float = float(_body.get_content_height())
-	if content_h <= 0.0:
-		var parsed: String = _body.get_parsed_text()
-		content_h = _estimate_body_height(parsed if parsed != "" else _body.text)
-	if showing_mercy and not _effects_box.get_children().is_empty():
-		content_h = maxf(content_h, 260.0)
-	var target_h: float = clampf(content_h + 12.0, BODY_MIN_HEIGHT, max_h)
+	var body_laid_out: bool = _body.size.x >= BODY_WIDTH * 0.7
+	var body_content_h: float = float(_body.get_content_height()) if body_laid_out else 0.0
+	var parsed: String = _body.get_parsed_text()
+	var est_h: float = _estimate_body_height(parsed if parsed != "" else _body.text)
+	var content_h: float = body_content_h if body_content_h > 0.0 else est_h
+	if _check_banner.visible:
+		content_h += _check_banner.get_combined_minimum_size().y + 8.0
+	if _effects_box.visible:
+		content_h += maxf(_effects_box.get_combined_minimum_size().y, 160.0 if showing_mercy else 0.0) + 8.0
+	if body_laid_out and _content.size.x >= BODY_WIDTH * 0.7:
+		content_h = maxf(content_h, _content.get_combined_minimum_size().y)
+	var target_h: float = clampf(content_h + 24.0, BODY_MIN_HEIGHT, max_h)
 	_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
 	# Overflow safety guard: trim BodyScroll first so choices #1-#4 stay unclipped, then ButtonsScroll only if needed.
 	var total_h: float = get_combined_minimum_size().y
@@ -528,7 +541,13 @@ func fit_height(layout_h: float = 0.0) -> void:
 			var btn_trim: float = minf(excess, maxf(0.0, buttons_h - 110.0))
 			if btn_trim > 0.0:
 				buttons_h -= btn_trim
-				_buttons_scroll.custom_minimum_size = Vector2(0.0, buttons_h)
+				_buttons_scroll.custom_minimum_size = Vector2(BODY_WIDTH, buttons_h)
+	# Clamp modal height snugly to minf(needed_h, safe_vh) so short events never leave a tall empty parchment void.
+	custom_minimum_size = Vector2(MODAL_WIDTH, 0.0)
+	reset_size()
+	var parent_c: Container = get_parent() as Container
+	if parent_c != null:
+		parent_c.queue_sort()
 
 
 ## Schedules a single deferred [method fit_height] pass for the current frame, coalescing duplicate calls.
@@ -546,6 +565,9 @@ func _flush_fit_height() -> void:
 		if _preserve_scroll_serial != _open_serial:
 			_scroll.scroll_vertical = 0
 			_buttons_scroll.scroll_vertical = 0
+		if _fit_pass < 2 and (_body.size.x < BODY_WIDTH * 0.7 or _buttons.size.x < BODY_WIDTH * 0.7):
+			_fit_pass += 1
+			queue_fit_height()
 
 
 ## Rebuilds the modal Tab focus ring over all visible, enabled controls (including attached external bars).
@@ -635,15 +657,18 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		card_bw = 2
 	elif is_special:
 		card_border = Illustrated.GILT
-	var card_sb: StyleBoxFlat = Illustrated.box(card_bg, card_border, card_bw, 8.0, 3)
+	var card_sb: StyleBoxFlat = _UI.sb(card_bg, card_border, card_bw, 3, 7.0, 6.0)
 	if affordable and card_bw == 1:
 		card_sb.border_width_bottom = 2
 	var card := _UI.panel(null, card_sb, "ChoiceCard_%d" % index)
 	if not affordable:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.86 if is_locked else 0.84)
 	var col := _UI.vbox(card, 4)
-	var top := _UI.hbox(col, 8)
+	var top := _UI.hbox(col, 5)
 	var is_en: bool = _loc() != null and _loc().active_locale().strip_edges().to_lower().begins_with("en")
+	var ev_is_vi: bool = _looks_vietnamese_sentence(
+		str(_last_event.get("title", "")) + " " + str(_last_event.get("text", ""))
+	)
 	var trait_badge: String = str(ch.get("trait_badge", ""))
 	var trait_display: String = str(ch.get("trait_label", trait_badge)).strip_edges()
 	var raw_label: String = str(ch.get("label", ""))
@@ -667,8 +692,8 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			Color("#3A2614"),
 			Illustrated.BRASS,
 			Color("#F2D89B"),
-			12,
-			14,
+			11,
+			13,
 			"TraitBadge_%d" % index
 		)
 		trait_pill.focus_mode = Control.FOCUS_NONE
@@ -719,21 +744,22 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			"lines": f_lines
 		}
 		var is_ambush: bool = sit_key in ["ambush", "blind"]
+		var f_cols: Dictionary = _odds_colors(f_chance, is_ambush)
 		var pill := _odds_pill(
 			pill_txt,
-			Illustrated.CINNABAR if is_ambush else Illustrated.GILT,
+			f_cols.fg as Color,
 			tip_payload,
 			"status_combat",
-			Color("#F0DDD3") if is_ambush else Color("#EFE5CC"),
-			Illustrated.CINNABAR if is_ambush else Illustrated.BRASS
+			f_cols.bg as Color,
+			f_cols.border as Color
 		)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
 	elif not is_locked and (not check_bd.is_empty() or float(o.get("chance", -1.0)) >= 0.0):
 		var s_chance: float = float(check_bd.get("chance", o.get("chance", 0.0)))
 		var cstat: String = str(check_bd.get("stat", Dictionary(ch.get("check", {})).get("stat", "")))
-		var active_loc: String = _loc().active_locale() if _loc() != null else "vi"
-		var stat_lbl: String = _stat_label(cstat, active_loc)
+		var stat_loc: String = "vi" if ev_is_vi else (_loc().active_locale() if _loc() != null else "vi")
+		var stat_lbl: String = _stat_label(cstat, stat_loc)
 		var pill_txt: String = "%d%%" % roundi(s_chance * 100.0)
 		if stat_lbl != "":
 			pill_txt += " · " + stat_lbl
@@ -746,8 +772,9 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			"lines": bd_lines,
 		}
 		var stat_sym: String = _stat_symbol_id(cstat)
+		var s_cols: Dictionary = _odds_colors(s_chance, false)
 		var pill := _odds_pill(
-			pill_txt, Illustrated.GILT, tip_payload, stat_sym, Color("#EFE5CC"), Illustrated.BRASS
+			pill_txt, s_cols.fg as Color, tip_payload, stat_sym, s_cols.bg as Color, s_cols.border as Color
 		)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
@@ -755,8 +782,8 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			var bd_joined: String = _t("ui.centre.chi_tiet_kiem_tra") + " · ".join(
 				bd_lines.map(func(x): return str(x))
 			)
-			var bd_bb: String = _prefixed_bb(stat_sym, bd_joined, 13)
-			_UI.rtxt(col, bd_bb, 13, Color(Illustrated.INK, 0.80), true, "CheckBreakdown_%d" % index)
+			var bd_bb: String = _prefixed_bb(stat_sym, bd_joined, 12)
+			_UI.rtxt(col, bd_bb, 12, Color(Illustrated.INK, 0.80), true, "CheckBreakdown_%d" % index)
 
 	if is_special and not is_locked and affordable and unlock_reason != "":
 		var unlock_bb: String = _prefixed_bb("status_star", _unlocked_by_text(unlock_reason), 13)
@@ -764,10 +791,14 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 
 	# Always costs line (AC-EV-42) with Paradox inline symbols & WCAG polarity.
 	var always_costs: Array = Array(ch.get("always_costs", ch.get("always", [])))
-	var cost_loc: String = _loc().active_locale() if _loc() != null else "vi"
+	var cost_loc: String = "vi" if ev_is_vi else (_loc().active_locale() if _loc() != null else "vi")
 	var cost_txt: String = _format_always_costs(always_costs, cost_loc)
 	if cost_txt != "" and not is_locked:
-		var cost_line: String = _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt})
+		var cost_line: String = (
+			("Guaranteed cost: %s" % cost_txt)
+			if (is_en and not ev_is_vi)
+			else _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt})
+		)
 		_UI.rtxt(
 			col,
 			_decorate_event_line(cost_line, 13, "sym_cost"),
@@ -778,6 +809,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		)
 
 	# Outcome summary / Hidden / Deadly hidden warning (AC-EV-42).
+	# Hidden/Deadly pills right-align in `top` beside the choice button (same scanning column as Choices #1/#2).
 	var is_hidden: bool = bool(ch.get("hidden", false))
 	var is_deadly: bool = bool(ch.get("deadly", false))
 	var out_summary: String = str(ch.get("outcome_summary", "")).strip_edges()
@@ -788,30 +820,32 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			var raw_deadly: String = _t("ui.centre.co_the_tu_vong")
 			var clean_deadly: String = raw_deadly.replace("[!] ", "").replace("[!]", "").strip_edges()
 			var warn_chip: PanelContainer = _UI.icon_pill(
-				col,
+				top,
 				"status_warn",
 				clean_deadly,
-				Color("#EFE0CF"),
+				Color("#F2D9D2"),
 				Illustrated.CINNABAR,
 				Illustrated.CINNABAR,
-				13,
-				16,
+				12,
+				14,
 				"DeadlyWarn_%d" % index
 			)
-			warn_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			warn_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			warn_chip.focus_mode = Control.FOCUS_NONE
 		else:
 			var hid_chip: PanelContainer = _UI.icon_pill(
-				col,
+				top,
 				"sym_odds",
 				_t("ui.centre.ket_qua_an"),
-				Color("#DDD1B5"),
+				Color("#E6DAC0"),
 				Illustrated.BRASS_DIM,
-				Color(Illustrated.INK, 0.80),
-				13,
-				15,
+				Color(Illustrated.INK, 0.84),
+				12,
+				14,
 				"HiddenOutcome_%d" % index
 			)
-			hid_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			hid_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hid_chip.focus_mode = Control.FOCUS_NONE
 	elif out_summary != "":
 		var clean_summary: String = _sanitize_chronicle_ids(out_summary, is_en)
 		_UI.rtxt(
@@ -829,7 +863,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		b.focus_mode = Control.FOCUS_NONE
 		var why_lock: String = lock_reason if lock_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		var formatted_why: String = (
-			_requires_text(why_lock) if is_special else _t("ui.centre.khong_the_chon", {"p0": why_lock})
+			_requires_text(why_lock) if is_special else _cannot_choose_line(why_lock, is_en)
 		)
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": formatted_why})
 		top.add_child(
@@ -849,7 +883,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
 		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why, _loc()))
-		var unavail_line: String = _t("ui.centre.khong_the_chon", {"p0": why})
+		var unavail_line: String = _cannot_choose_line(why, is_en)
 		_UI.rtxt(
 			col,
 			_prefixed_bb("status_lock", unavail_line, 13),
@@ -960,6 +994,15 @@ func _special_branch_pill(
 	return pill
 
 
+static func _odds_colors(chance: float, force_danger: bool = false) -> Dictionary:
+	var pct: int = roundi(chance * 100.0)
+	if force_danger or pct < 40:
+		return {"bg": Color("#F2D9D2"), "border": Illustrated.CINNABAR, "fg": Illustrated.CINNABAR}
+	if pct >= 70:
+		return {"bg": Color("#DCEAD8"), "border": Color("#2E6F4E"), "fg": Color("#1B4D33")}
+	return {"bg": Color("#F1E4C5"), "border": Color("#A97B2E"), "fg": Color("#6B4510")}
+
+
 func _odds_pill(
 	text: String,
 	fg: Color,
@@ -968,16 +1011,16 @@ func _odds_pill(
 	bg: Color = Illustrated.PAPER,
 	border: Color = Illustrated.BRASS
 ) -> PanelContainer:
-	var p := _UI.panel(null, Illustrated.box(bg, border, 1, 5.0, 3))
+	var p := _UI.panel(null, _UI.sb(bg, border, 1, 3, 6.0, 3.0))
 	_UI.ctl(p, {"fm": Control.FOCUS_NONE, "mf": Control.MOUSE_FILTER_STOP, "sfv": Control.SIZE_SHRINK_CENTER})
 	var row := _UI.hbox(p, 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sym_tex: Texture2D = UiSymbols.tex(sym_id) if sym_id != "" else null
 	if sym_tex != null:
-		var ic := _UI.tex_rect(row, sym_tex, Vector2(16, 16))
+		var ic := _UI.tex_rect(row, sym_tex, Vector2(14, 14))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lbl := _UI.lbl(row, text, 0, fg, false, &"RowLabel", "OddsLabel")
+	var lbl := _UI.lbl(row, text, 12, fg, false, &"RowLabel", "OddsLabel")
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	TooltipLayer.set_tip(p, tip)
 	return p
@@ -1067,6 +1110,7 @@ func _close() -> void:
 
 func _open(focus_target: Control) -> void:
 	visible = true
+	_fit_pass = 0
 	fit_height()
 	if _preserve_scroll_serial != _open_serial:
 		_scroll.scroll_vertical = 0
@@ -1328,17 +1372,52 @@ static func _extract_bracket_trait(raw_label: String) -> Dictionary:
 	return {"trait": "", "label": raw_label}
 
 
+static func _is_english_sentence(raw: String) -> bool:
+	var s: String = raw.strip_edges()
+	if s == "":
+		return false
+	for pfx in ["Requires ", "Requires:", "Locked:", "Cannot ", "Need ", "Needs ", "Must ", "Missing ", "Not enough ", "Only "]:
+		if s.begins_with(pfx):
+			return true
+	var low: String = " " + s.to_lower() + " "
+	for kw in [" or higher", " realm ", " and ", " the ", " your ", " cannot ", " requires "]:
+		if low.contains(kw):
+			return true
+	return false
+
+
+static func _looks_vietnamese_sentence(raw: String) -> bool:
+	var s: String = raw.strip_edges()
+	if s == "" or _is_english_sentence(s):
+		return false
+	const VI_CHARS := "ăâđêôơưĂÂĐÊÔƠƯàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵằắẳẵặầấẩẫậềếểễệồốổỗộờớởỡợừứửữự"
+	for i in s.length():
+		if VI_CHARS.contains(s.substr(i, 1)):
+			return true
+	var low: String = s.to_lower()
+	return low.contains("tu vi") or low.contains("linh thach") or low.contains("khi huyet")
+
+
+func _cannot_choose_line(why: String, is_en: bool) -> String:
+	if is_en and (_is_english_sentence(why) or not _looks_vietnamese_sentence(why)):
+		if why.begins_with("Requires") or why.begins_with("Need"):
+			return "Locked: %s" % why
+		return "Cannot choose: %s" % why
+	return _t("ui.centre.khong_the_chon", {"p0": why})
+
+
 static func _sanitize_chronicle_ids(raw: String, is_en: bool) -> String:
 	if raw == "" or not raw.contains("-"):
 		return raw
+	var use_en: bool = is_en and not _looks_vietnamese_sentence(raw)
 	var out: String = raw
 	var re_clue := RegEx.new()
 	re_clue.compile("(?i)(mở manh mối|manh mối|uncover(?:s|ed)?\\s+chronicle|chronicle\\s+clue|clue)\\s+[A-Z]-[a-z0-9_]+-\\d+")
-	var repl_clue: String = "Uncover Chronicle" if is_en else "mở manh mối bí sử"
+	var repl_clue: String = "Uncover Chronicle" if use_en else "Khai mở Bí Sử"
 	out = re_clue.sub(out, repl_clue, true)
 	var re_id := RegEx.new()
 	re_id.compile("\\b[A-Z]-[a-z0-9_]+-\\d+\\b")
-	out = re_id.sub(out, "Chronicle" if is_en else "bí sử", true)
+	out = re_id.sub(out, "Chronicle" if use_en else "Bí Sử", true)
 	return out
 
 
