@@ -2736,7 +2736,7 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "variants": 8,
         "realms": 5,
         "perks": 8,
-        "achievements": 40,
+        "achievements": 48,
         "masteries": 19,
         "mastery_choices": 95,
         "lineage_stories": 10,

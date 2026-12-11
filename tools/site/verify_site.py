@@ -1543,11 +1543,15 @@ def check_dist_dry_run(v: Verifier) -> None:
             if im_tile.size != (1968, 1968) or r_tile["downscaled"]:
                 sample_errs.append(f"tile {tile_rel}: got {im_tile.size}, downscaled={r_tile['downscaled']}")
 
-        # 2. PNG symbol icon: exact native 128x128 preserved, never downscaled
+        # 2. PNG symbol icon: exact native size (e.g. 256x256) preserved, never downscaled
+        with Image.open(ASSETS_DIR / icon_rel) as src_icon:
+            native_icon_size = src_icon.size
         r_icon = optimize_media_file(ASSETS_DIR / icon_rel, tmp_root / icon_rel, icon_rel, fullres_portraits)
         with Image.open(tmp_root / icon_rel) as im_icon:
-            if im_icon.size != (128, 128) or r_icon["downscaled"]:
-                sample_errs.append(f"icon {icon_rel}: got {im_icon.size}, downscaled={r_icon['downscaled']}")
+            if im_icon.size != native_icon_size or native_icon_size[0] < 128 or r_icon["downscaled"]:
+                sample_errs.append(
+                    f"icon {icon_rel}: got {im_icon.size} (expected {native_icon_size}), downscaled={r_icon['downscaled']}"
+                )
 
         # 3. Tier-A portrait: full native 1024x1536 preserved, never downscaled
         r_ta = optimize_media_file(ASSETS_DIR / tier_a_rel, tmp_root / tier_a_rel, tier_a_rel, fullres_portraits)
