@@ -239,7 +239,8 @@ func test_an_authored_technique_brings_its_unlocked_arts_and_scoped_passives() -
 func test_a_stand_in_template_without_abilities_gets_one_common_art() -> void:
 	var gd := game_data()
 	var items := ItemFactory.new(gd)
-	var t: Dictionary = gd.cong_phap_file().templates.filter(func(x): return x.id == "dia_kim")[0]
+	var t: Dictionary = gd.cong_phap_file().templates.filter(func(x): return x.id == "dia_kim")[0].duplicate(true)
+	t["abilities"] = []
 	assert_true(Array(t.abilities).is_empty(), "the stand-in has none of its own")
 	var m: Dictionary = items.manual_from_template(t)
 	assert_eq(m.abilities.size(), 1, "one art")

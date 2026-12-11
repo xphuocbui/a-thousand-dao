@@ -628,6 +628,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var realm_index: int = int(p["realm_index"])
 			var stage: int = int(p.get("stage", 0))
 			var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
+			if not is_beast and new_age >= 0.92 * maxf(1.0, base_life):
+				p["aged_old"] = true
 			var lb_v: Variant = p.get("lifespan_bonus")
 			var lifespan: float = (
 				base_life

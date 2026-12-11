@@ -321,6 +321,10 @@ static func _apply_mutations(
 						realm_upgraded = req_ri > cur_ri
 						stage_upgraded = req_ri == cur_ri and req_st > cur_st
 						target_st = req_st
+						if realm_upgraded and not bool(prec.get("is_beast", false)):
+							var cur_r_life: float = maxf(1.0, float(gd.realm(cur_ri).get("lifespan", 120.0)))
+							if float(prec.get("age", 0.0)) >= 0.92 * cur_r_life:
+								prec["aged_old"] = true
 						prec["realm_index"] = req_ri
 						prec["stage"] = req_st
 						new_lv = Ladder.stage_first_level(gd, req_ri, req_st)

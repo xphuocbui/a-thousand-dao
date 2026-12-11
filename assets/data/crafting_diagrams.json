@@ -22,7 +22,7 @@
    0.007,
    0.01
   ],
-  "fuel_growth": 1.6
+  "fuel_growth": 1.35
  },
  "share": {
   "laid": 1.0,
@@ -32,13 +32,13 @@
  "fit_min": 16.0,
  "node_cost_min_pct": -50.0,
  "cost_lt": [
-  160,
-  1200,
-  10000,
-  80000,
-  600000
+  80,
+  600,
+  4500,
+  35000,
+  220000
  ],
- "cost_growth": 2.5,
+ "cost_growth": 1.8,
  "diagrams": [
   {
    "id": "truong_xa",

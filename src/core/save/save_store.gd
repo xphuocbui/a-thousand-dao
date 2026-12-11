@@ -5,11 +5,22 @@ extends RefCounted
 const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
 const _TextNorm := preload("res://src/core/text_norm.gd")
 
-## Hard defensive read cap (`64 MiB`) checked before calling `get_as_text()` or `JSON.parse()`.
+## Hard defensive read cap (`64 MiB`) checked on both raw file size and decompressed gzip payload
+## before calling `get_buffer()`, `get_as_text()`, or `JSON.parse()`.
 const MAX_READ_BYTES: int = 67108864
+## Minimum UTF-8 payload byte size (`1024 B`) for transparent gzip compression on write.
+## Tiny payloads (such as `meta/<slot>.json` sidecars) remain plain UTF-8 JSON because RFC 1952
+## framing overhead outweighs any savings.
+const GZIP_MIN_BYTES: int = 1024
+## RFC 1952 gzip header magic bytes (`0x1F 0x8B`).
+const GZIP_MAGIC_0: int = 0x1F
+const GZIP_MAGIC_1: int = 0x8B
 
 ## Directory that holds the save files.
 var root: String = "user://saves"
+## When true (default), payloads at or above [constant GZIP_MIN_BYTES] are written transparently as
+## gzip-compressed JSON while [method read] accepts both gzip and legacy plain-text UTF-8 JSON.
+var compress_saves: bool = true
 
 var _file_ops: RefCounted = null
 
@@ -24,15 +35,30 @@ static func normalize_slot(slot: String) -> String:
 	return _TextNorm.safe_slot_stem(slot)
 
 
-## Writes [param data] as compact, unsorted-key, full-precision JSON (`full_precision = true`)
+## True if [param bytes] starts with the RFC 1952 gzip magic header (`0x1F 0x8B`).
+static func is_gzip_bytes(bytes: PackedByteArray) -> bool:
+	return bytes.size() >= 2 and bytes[0] == GZIP_MAGIC_0 and bytes[1] == GZIP_MAGIC_1
+
+
+## Writes [param data] as compact, unsorted-key, full-precision JSON (`full_precision = true`).
+## Payloads at or above [constant GZIP_MIN_BYTES] are transparently gzip-compressed using the same
+## Windows-safe `<dst>.tmp` -> `<dst>.swap` atomic backup-swap protocol as [AtomicFileStore].
 func write(slot: String, data: Variant) -> int:
 	var payload: String = JSON.stringify(data, "", false, true)
+	if compress_saves:
+		var utf8: PackedByteArray = payload.to_utf8_buffer()
+		if utf8.size() >= GZIP_MIN_BYTES:
+			var gz: PackedByteArray = utf8.compress(FileAccess.COMPRESSION_GZIP)
+			if not gz.is_empty():
+				return _write_bytes_atomic(_path(slot), gz, _file_ops, payload)
 	return _AtomicFileStore.write_text(_path(slot), payload, _file_ops)
 
 
-## Reads `<root>/<canonical_slot>.json` with orphan `<dst>.swap` recovery and [constant MAX_READ_BYTES]
+## Reads `<root>/<canonical_slot>.json` with orphan `<dst>.swap` recovery, [constant MAX_READ_BYTES]
+## enforcement on both raw and decompressed bytes, and transparent gzip (`0x1F 0x8B`) or legacy
+## plain-text UTF-8 JSON auto-detection.
 func read(slot: String) -> Variant:
-	var res: Dictionary = _AtomicFileStore.read_text(_path(slot), _file_ops, MAX_READ_BYTES)
+	var res: Dictionary = _read_payload_text(_path(slot), _file_ops, MAX_READ_BYTES)
 	if str(res.get("status", "")) != "ok":
 		return null
 	var json := JSON.new()
@@ -107,3 +133,121 @@ static func _has_alnum_stem(slot: String) -> bool:
 		if (cp >= 0x61 and cp <= 0x7A) or (cp >= 0x30 and cp <= 0x39) or cp >= 0x80:
 			return true
 	return false
+
+
+## Writes raw [param payload] bytes to [param dst] using the same Windows-safe `<dst>.tmp` ->
+## `<dst>.swap` backup-swap protocol and zero double-deletion invariant as [AtomicFileStore].
+static func _write_bytes_atomic(
+	dst: String, payload: PackedByteArray, file_ops: RefCounted = null, fallback_text: String = ""
+) -> int:
+	if dst == "":
+		return ERR_INVALID_PARAMETER
+	var ops: RefCounted = _AtomicFileStore.resolve_ops(file_ops)
+	var abs_dst: String = ops.globalize_path(dst)
+	if ops.dir_exists(abs_dst):
+		return ERR_FILE_CANT_WRITE
+	var parent_dir: String = abs_dst.get_base_dir()
+	if parent_dir != "" and not ops.dir_exists(parent_dir):
+		var mk_err: int = ops.make_dir_recursive(parent_dir)
+		if mk_err != OK and not ops.dir_exists(parent_dir):
+			return mk_err
+	var abs_tmp: String = abs_dst + ".tmp"
+	var abs_swap: String = abs_dst + ".swap"
+	var f: Variant = ops.open_write(abs_tmp)
+	if f == null:
+		var open_err: int = ops.get_open_error()
+		return open_err if open_err != OK else ERR_FILE_CANT_OPEN
+	var wrote: bool = false
+	if f is FileAccess or f.has_method("store_buffer"):
+		wrote = f.store_buffer(payload)
+	elif f.has_method("store_string") and fallback_text != "":
+		wrote = f.store_string(fallback_text)
+	else:
+		f.close()
+		if ops.file_exists(abs_tmp):
+			ops.remove(abs_tmp)
+		return ERR_FILE_CANT_WRITE
+	var stage_err: int = OK
+	if not wrote:
+		stage_err = f.get_error()
+		if stage_err == OK:
+			stage_err = ERR_FILE_CANT_WRITE
+	else:
+		f.flush()
+		stage_err = f.get_error()
+	f.close()
+	if stage_err != OK:
+		if ops.file_exists(abs_tmp):
+			ops.remove(abs_tmp)
+		return stage_err
+	var had_dst: bool = ops.file_exists(abs_dst)
+	if had_dst:
+		if ops.file_exists(abs_swap):
+			var rm_swap_err: int = ops.remove(abs_swap)
+			if rm_swap_err != OK:
+				if ops.file_exists(abs_tmp):
+					ops.remove(abs_tmp)
+				return rm_swap_err
+		var bak_err: int = ops.rename(abs_dst, abs_swap)
+		if bak_err != OK:
+			if ops.file_exists(abs_tmp):
+				ops.remove(abs_tmp)
+			return bak_err
+	var commit_err: int = ops.rename(abs_tmp, abs_dst)
+	if commit_err == OK:
+		if ops.file_exists(abs_swap):
+			ops.remove(abs_swap)
+		return OK
+	if had_dst and ops.file_exists(abs_swap) and not ops.file_exists(abs_dst):
+		ops.rename(abs_swap, abs_dst)
+	return commit_err
+
+
+## Reads a save file from [param dst] with directory refusal, orphan `<dst>.swap` recovery,
+## [param max_bytes] enforcement, and transparent gzip (`0x1F 0x8B`) or plain UTF-8 decoding.
+static func _read_payload_text(dst: String, file_ops: RefCounted = null, max_bytes: int = -1) -> Dictionary:
+	if dst == "":
+		return {"status": "missing", "path": "", "text": "", "recovered_from_swap": false}
+	var ops: RefCounted = _AtomicFileStore.resolve_ops(file_ops)
+	var abs_dst: String = ops.globalize_path(dst)
+	if ops.dir_exists(abs_dst):
+		return {"status": "is_dir", "path": abs_dst, "text": "", "recovered_from_swap": false}
+	var read_path: String = abs_dst
+	var recovered: bool = false
+	if not ops.file_exists(abs_dst):
+		var abs_swap: String = abs_dst + ".swap"
+		if ops.file_exists(abs_swap):
+			var restore_err: int = ops.rename(abs_swap, abs_dst)
+			recovered = true
+			if restore_err == OK and ops.file_exists(abs_dst):
+				read_path = abs_dst
+			else:
+				read_path = abs_swap
+		else:
+			return {"status": "missing", "path": abs_dst, "text": "", "recovered_from_swap": false}
+	var f: Variant = ops.open_read(read_path)
+	if f == null:
+		return {"status": "open_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+	var file_len: int = int(f.get_length())
+	if max_bytes >= 0 and file_len > max_bytes:
+		f.close()
+		return {"status": "too_large", "path": read_path, "text": "", "recovered_from_swap": recovered}
+	if not (f is FileAccess) and not f.has_method("get_buffer"):
+		var mock_text: String = f.get_as_text()
+		var mock_err: int = f.get_error()
+		f.close()
+		if mock_err != OK and mock_err != ERR_FILE_EOF:
+			return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+		return {"status": "ok", "path": read_path, "text": mock_text, "recovered_from_swap": recovered}
+	var raw: PackedByteArray = f.get_buffer(file_len) if file_len > 0 else PackedByteArray()
+	var read_err: int = f.get_error()
+	f.close()
+	if read_err != OK and read_err != ERR_FILE_EOF:
+		return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+	if is_gzip_bytes(raw):
+		var cap: int = max_bytes if max_bytes >= 0 else MAX_READ_BYTES
+		var plain: PackedByteArray = raw.decompress_dynamic(cap, FileAccess.COMPRESSION_GZIP)
+		if plain.is_empty() or (max_bytes >= 0 and plain.size() > max_bytes):
+			return {"status": "corrupt_gzip", "path": read_path, "text": "", "recovered_from_swap": recovered}
+		return {"status": "ok", "path": read_path, "text": plain.get_string_from_utf8(), "recovered_from_swap": recovered}
+	return {"status": "ok", "path": read_path, "text": raw.get_string_from_utf8(), "recovered_from_swap": recovered}

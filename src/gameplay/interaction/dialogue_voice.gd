@@ -375,8 +375,18 @@ static func pick_line(
 			try_world = allow_reactive
 		elif verb_id == "about" and not has_person_lines:
 			try_bond = str(locale_opts.get("target_cast_key", "")).strip_edges() != ""
-		elif verb_id == "news" and not has_person_lines:
-			try_world = not _has_sub(subs, "rumour")
+		elif verb_id == "news":
+			if not _has_sub(subs, "rumour"):
+				var who_key_n: String = str(npc.get("id", cast_key))
+				try_world = (
+					(not has_person_lines)
+					or (
+						RngUtils.keyed_index(
+							TextNorm.to_nfc("react_slot|%d|%d|%s|%s" % [seed_val, season_idx, who_key_n, verb_id]), 2
+						)
+						== 1
+					)
+				)
 	if try_bond:
 		var bond_reply: Dictionary = pick_bond_reaction(
 			gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts

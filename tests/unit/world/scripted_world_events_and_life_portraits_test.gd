@@ -39,20 +39,22 @@ func test_portrait_fields_include_realm_and_age_backward_compatibly() -> void:
 
 
 func test_portrait_picker_phase_for_thresholds_and_legacy_fallback() -> void:
-	# Phase 0: youth / low realm / legacy dict without realm or age
-	assert_eq(PortraitPicker.phase_for({"cast": "bnl"}), 0, "legacy dict without realm/age defaults to phase 0")
+	# Stage 0: Young (age < 24, not old) or legacy dict without age/look/aged_old
+	assert_eq(PortraitPicker.phase_for({"cast": "bnl"}), 0, "legacy dict without age/look/aged_old defaults to stage 0")
 	assert_eq(PortraitPicker.phase_for({"realm": 0, "age": 16, "look": "youth"}), 0)
-	assert_eq(PortraitPicker.phase_for({"realm": 1, "age": 24, "look": "youth"}), 0)
+	assert_eq(PortraitPicker.phase_for({"realm": 1, "age": 23, "look": "youth"}), 0)
 
-	# Phase 1: Core Formation (realm >= 2), age >= 32, or non-youth Foundation Establishment
-	assert_eq(PortraitPicker.phase_for({"realm": 2, "age": 28, "look": "youth"}), 1)
-	assert_eq(PortraitPicker.phase_for({"realm": 0, "age": 32, "look": "youth"}), 1)
-	assert_eq(PortraitPicker.phase_for({"realm": 1, "age": 26, "look": "prime"}), 1)
+	# Stage 1: Prime (age >= 24 and < 92% of lifespan, not old)
+	assert_eq(PortraitPicker.phase_for({"realm": 0, "age": 24, "lifespan_frac": 0.20, "look": "prime"}), 1)
+	assert_eq(PortraitPicker.phase_for({"realm": 2, "age": 85, "lifespan_frac": 0.17, "look": "prime"}), 1, "age 85 at Kết Đan (17% lifespan) stays Prime, NOT Old")
+	assert_eq(PortraitPicker.phase_for({"realm": 2, "age": 450, "lifespan_frac": 0.90, "look": "prime"}), 1, "90% lifespan stays Prime")
+	assert_eq(PortraitPicker.phase_for({"look": "prime"}), 1, "look='prime' without age maps to stage 1")
 
-	# Phase 2: Nascent Soul+ (realm >= 3), elder Core Formation, or age >= 85
-	assert_eq(PortraitPicker.phase_for({"realm": 3, "age": 45, "look": "prime"}), 2)
-	assert_eq(PortraitPicker.phase_for({"realm": 2, "age": 60, "look": "elder"}), 2)
-	assert_eq(PortraitPicker.phase_for({"realm": 0, "age": 85, "look": "youth"}), 2)
+	# Stage 2: Old (>= 92% lifespan, aged_old == true, or look == 'elder')
+	assert_eq(PortraitPicker.phase_for({"realm": 0, "age": 111, "lifespan_frac": 0.925, "look": "elder"}), 2)
+	assert_eq(PortraitPicker.phase_for({"realm": 1, "age": 112, "lifespan_frac": 0.56, "aged_old": true}), 2, "sticky aged_old=true keeps stage 2 even after breakthrough")
+	assert_eq(PortraitPicker.phase_for({"realm": 2, "age": 60, "look": "elder"}), 2, "look='elder' maps to stage 2")
+	assert_eq(PortraitPicker.phase_for({"realm": 0, "age": 20, "aged_old": null}), 0, "null aged_old is handled safely without error")
 
 
 func test_portrait_picker_key_for_life_phases_fallbacks_and_non_cast() -> void:
@@ -62,27 +64,149 @@ func test_portrait_picker_key_for_life_phases_fallbacks_and_non_cast() -> void:
 			"hero_full", "hero_full__p1", "hero_full__p2",
 			"hero_two", "hero_two__p1",
 			"hero_base_only",
+			"trieu_xich_ha", "trieu_xich_ha__p1", "trieu_xich_ha__p2",
+			"han_tu_nguu", "han_tu_nguu__p2",
+			"mac_quy_khu",
 		],
 		"type": ["f_youth_loose_low_0", "m_prime_loose_low_0"],
 	}
 
-	# Full 3-phase cast character
-	assert_eq(PortraitPicker.key_for({"cast": "hero_full", "realm": 0, "age": 16, "look": "youth"}), "cast/hero_full")
-	assert_eq(PortraitPicker.key_for({"cast": "hero_full", "realm": 2, "age": 38, "look": "prime"}), "cast/hero_full__p1")
-	assert_eq(PortraitPicker.key_for({"cast": "hero_full", "realm": 3, "age": 95, "look": "prime"}), "cast/hero_full__p2")
+	# Full 3-phase Young-starting cast character (base_stage = 0)
+	assert_eq(PortraitPicker.key_for({"cast": "hero_full", "realm": 0, "age": 16, "look": "youth", "base_stage": 0}), "cast/hero_full")
+	assert_eq(PortraitPicker.key_for({"cast": "hero_full", "realm": 2, "age": 38, "lifespan_frac": 0.076, "look": "prime", "base_stage": 0}), "cast/hero_full__p1")
+	assert_eq(PortraitPicker.key_for({"cast": "hero_full", "realm": 0, "age": 112, "lifespan_frac": 0.933, "look": "elder", "aged_old": true, "base_stage": 0}), "cast/hero_full__p2")
 
-	# Missing __p2 falls back to __p1 when phase == 2
-	assert_eq(PortraitPicker.key_for({"cast": "hero_two", "realm": 3, "age": 95, "look": "elder"}), "cast/hero_two__p1")
+	# Missing __p2 falls back to __p1 for Young-starting cast (base_stage == 0) when stage == 2
+	assert_eq(PortraitPicker.key_for({"cast": "hero_two", "realm": 2, "age": 465, "lifespan_frac": 0.93, "look": "elder", "base_stage": 0}), "cast/hero_two__p1")
 
 	# Missing both __p1 and __p2 falls back to base cast key
-	assert_eq(PortraitPicker.key_for({"cast": "hero_base_only", "realm": 3, "age": 100, "look": "elder"}), "cast/hero_base_only")
-	assert_eq(PortraitPicker.key_for({"cast": "hero_base_only", "realm": 2, "age": 40, "look": "prime"}), "cast/hero_base_only")
+	assert_eq(PortraitPicker.key_for({"cast": "hero_base_only", "realm": 2, "age": 465, "lifespan_frac": 0.93, "look": "elder", "base_stage": 0}), "cast/hero_base_only")
+	assert_eq(PortraitPicker.key_for({"cast": "hero_base_only", "realm": 2, "age": 40, "lifespan_frac": 0.08, "look": "prime", "base_stage": 0}), "cast/hero_base_only")
 
 	# Named character without any painting still returns "" (PlaceholderArt rule)
-	assert_eq(PortraitPicker.key_for({"cast": "missing_named", "realm": 3, "age": 100, "look": "elder"}), "")
+	assert_eq(PortraitPicker.key_for({"cast": "missing_named", "realm": 3, "age": 950, "lifespan_frac": 0.95, "look": "elder"}), "")
 
 	# Non-cast NPCs remain strictly on type set
-	assert_eq(PortraitPicker.key_for({"id": "p_npc", "cast": "", "sex": "f", "look": "youth", "dress": "loose", "tier": "low", "realm": 3, "age": 90}), "type/f_youth_loose_low_0")
+	assert_eq(PortraitPicker.key_for({"id": "p_npc", "cast": "", "sex": "f", "look": "youth", "dress": "loose", "tier": "low", "realm": 0, "age": 18}), "type/f_youth_loose_low_0")
+
+
+func test_three_stage_cast_aging_and_sticky_old_breakthrough_rules() -> void:
+	var gd: GameData = game_data()
+	PortraitPicker.reset()
+	PortraitPicker._index = {
+		"cast": [
+			"trieu_xich_ha", "trieu_xich_ha__p1", "trieu_xich_ha__p2",
+			"han_tu_nguu", "han_tu_nguu__p1", "han_tu_nguu__p2",
+			"mac_quy_khu", "mac_quy_khu__p1", "mac_quy_khu__p2",
+		],
+		"type": ["m_youth_loose_low_0", "m_prime_loose_low_0", "m_elder_loose_low_0"],
+	}
+
+	# 1. Young-starting cast (trieu_xich_ha, born_year=1183 -> base_stage=0): <24 base, 24..91% __p1, >=92% __p2
+	var txh_young: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_txh", "cast_key": "trieu_xich_ha", "born_year": 1183, "gender": "female", "realm_index": 0, "age": 23.5,
+	}, {})
+	assert_eq(int(txh_young.base_stage), 0)
+	assert_eq(str(txh_young.look), "youth")
+	assert_eq(PortraitPicker.phase_for(txh_young), 0)
+	assert_eq(PortraitPicker.key_for(txh_young), "cast/trieu_xich_ha")
+
+	var txh_prime: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_txh", "cast_key": "trieu_xich_ha", "born_year": 1183, "gender": "female", "realm_index": 0, "age": 24.0,
+	}, {})
+	assert_eq(str(txh_prime.look), "prime")
+	assert_eq(PortraitPicker.phase_for(txh_prime), 1)
+	assert_eq(PortraitPicker.key_for(txh_prime), "cast/trieu_xich_ha__p1")
+
+	var txh_prime_hi: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_txh", "cast_key": "trieu_xich_ha", "born_year": 1183, "gender": "female", "realm_index": 0, "age": 109.2,
+	}, {})
+	assert_eq(str(txh_prime_hi.look), "prime", "91% of Luyện Khí lifespan (109.2/120) stays Prime")
+	assert_eq(PortraitPicker.key_for(txh_prime_hi), "cast/trieu_xich_ha__p1")
+
+	var txh_old: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_txh", "cast_key": "trieu_xich_ha", "born_year": 1183, "gender": "female", "realm_index": 0, "age": 110.4,
+	}, {})
+	assert_true(bool(txh_old.aged_old))
+	assert_eq(str(txh_old.look), "elder")
+	assert_eq(PortraitPicker.phase_for(txh_old), 2)
+	assert_eq(PortraitPicker.key_for(txh_old), "cast/trieu_xich_ha__p2")
+
+	# 2. Prime-starting cast (han_tu_nguu, born_year=380 -> base_stage=1, Hóa Thần lifespan=2000):
+	#    shows base cast/han_tu_nguu during Prime (even though __p1 is in index!), switches to __p2 at >=92% (1840).
+	var htn_prime: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_htn", "cast_key": "han_tu_nguu", "born_year": 380, "gender": "male", "realm_index": 4, "age": 820.0,
+	}, {})
+	assert_eq(int(htn_prime.base_stage), 1)
+	assert_eq(str(htn_prime.look), "prime")
+	assert_false(bool(htn_prime.aged_old))
+	assert_eq(PortraitPicker.phase_for(htn_prime), 1)
+	assert_eq(PortraitPicker.key_for(htn_prime), "cast/han_tu_nguu", "Prime-starting cast stays on canon base portrait during Prime")
+
+	var htn_still_prime: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_htn", "cast_key": "han_tu_nguu", "born_year": 380, "gender": "male", "realm_index": 4, "age": 1839.0,
+	}, {})
+	assert_eq(PortraitPicker.key_for(htn_still_prime), "cast/han_tu_nguu", "just under 92% of 2000 stays on base portrait")
+
+	var htn_old: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_htn", "cast_key": "han_tu_nguu", "born_year": 380, "gender": "male", "realm_index": 4, "age": 1840.0,
+	}, {})
+	assert_true(bool(htn_old.aged_old))
+	assert_eq(str(htn_old.look), "elder")
+	assert_eq(PortraitPicker.phase_for(htn_old), 2)
+	assert_eq(PortraitPicker.key_for(htn_old), "cast/han_tu_nguu__p2", "at 92% (1840/2000) switches to __p2")
+
+	# 3. Old-starting cast (mac_quy_khu, born_year=-240 -> base_stage=2): stays on canon base cast/mac_quy_khu
+	var mqk: Dictionary = GameQuery.portrait_fields(gd, {
+		"id": "p_mqk", "cast_key": "mac_quy_khu", "born_year": -240, "gender": "male", "realm_index": 4, "age": 1440.0,
+	}, {})
+	assert_eq(int(mqk.base_stage), 2)
+	assert_true(bool(mqk.aged_old))
+	assert_eq(str(mqk.look), "elder")
+	assert_eq(PortraitPicker.phase_for(mqk), 2)
+	assert_eq(PortraitPicker.key_for(mqk), "cast/mac_quy_khu")
+
+	# 4. Sticky 'turned old before breakthrough': Luyện Khí crosses 92% (age=112), latches aged_old=true,
+	#    then breaks through to Trúc Cơ (lifespan=200, frac=56%) -> STAYS stage 2 (Old)!
+	var c_sticky := Character.new()
+	c_sticky.is_player = true
+	c_sticky.realm_index = 0
+	c_sticky.age = 112.0
+	var pre_bt: Dictionary = GameQuery.portrait_fields(gd, c_sticky.to_dict(), {})
+	assert_true(bool(pre_bt.aged_old))
+	assert_eq(PortraitPicker.phase_for(pre_bt), 2)
+	c_sticky.aged_old = true
+	c_sticky.realm_index = 1  # Trúc Cơ (lifespan=200, frac=56%)
+	var roundtrip: Character = Character.from_dict(c_sticky.to_dict())
+	assert_true(roundtrip.aged_old, "Character.to_dict/from_dict preserves aged_old")
+	var post_bt: Dictionary = GameQuery.portrait_fields(gd, roundtrip.to_dict(), {})
+	assert_true(bool(post_bt.aged_old))
+	assert_float(float(post_bt.lifespan_frac)).is_less(0.92)
+	assert_eq(str(post_bt.look), "elder")
+	assert_eq(PortraitPicker.phase_for(post_bt), 2, "turned old before breakthrough stays stage 2 (Old)")
+
+	# 5. Early breakthrough before turning old: Trúc Cơ (200) at age 35 (17.5%) breaks through to Kết Đan (500)
+	#    -> stays Prime (stage 1) at age 85 and up to 459, switches to Old (stage 2) at 460 (92%).
+	var c_early := Character.new()
+	c_early.is_player = true
+	c_early.realm_index = 1
+	c_early.age = 35.0
+	c_early.aged_old = false
+	c_early.realm_index = 2  # Kết Đan (lifespan=500)
+	c_early.age = 85.0
+	var early_85: Dictionary = GameQuery.portrait_fields(gd, c_early.to_dict(), {})
+	assert_false(bool(early_85.aged_old))
+	assert_eq(str(early_85.look), "prime")
+	assert_eq(PortraitPicker.phase_for(early_85), 1, "early breakthrough character stays Prime at age 85")
+	c_early.age = 459.0
+	var early_459: Dictionary = GameQuery.portrait_fields(gd, c_early.to_dict(), {})
+	assert_false(bool(early_459.aged_old))
+	assert_eq(PortraitPicker.phase_for(early_459), 1, "stays Prime at 459/500 (91.8%)")
+	c_early.age = 460.0
+	var early_460: Dictionary = GameQuery.portrait_fields(gd, c_early.to_dict(), {})
+	assert_true(bool(early_460.aged_old))
+	assert_eq(str(early_460.look), "elder")
+	assert_eq(PortraitPicker.phase_for(early_460), 2, "turns Old at 460/500 (92%)")
 
 
 # --- Pillar 2: Scripted Living-World Events Engine ------------------------------------------------

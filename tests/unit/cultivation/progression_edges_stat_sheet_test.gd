@@ -4,7 +4,7 @@ extends DaoTestSuite
 ##   (parity with `GameSession.sheet()`, zero double injection, `r = 4` / `r = -1` / `has_edge = false`
 ##   guards, pre-Phase-B1 save fallback, and immediate `has_edge = true` after `succeed_heir` / `succeed_rebirth`).
 ## - AC-2: Itemized `KIND_PERK` Breakdown lines in `CultivationRules.breakthrough_chance()`
-##   (Formula F2 Gate 0 `0.4525` & Gate 2 `0.0872`, outside `q_extras_ceiling_pp`, bare attempt skip,
+##   (Formula F2 Gate 0 `0.4525` & Gate 2 `0.1384`, outside `q_extras_ceiling_pp`, bare attempt skip,
 ##   3 distinct lines for stacked heir perks + protagonist bonus).
 ## - AC-3: Retired `Talismans.apply_for_check(..., "breakthrough", ...)` (`[]`, 0 mods), `p_keep`
 ##   `player.talisman_used = true` lock blocking a second talisman in the same realm, bare/opt-out
@@ -270,7 +270,7 @@ func test_ac2_itemized_kind_perk_breakdown_formula_f2_and_bare_skip() -> void:
 	assert_near(b0_cap.total, 0.49, 1e-6, "both KIND_PERK lines remain outside q_extras_ceiling_pp")
 
 	# Gate 2 (CF -> NS): pill_chance=0.02, extras=0.0625 => base+extras=0.0825,
-	# dao_cot=+0.12, protag(2)=+0.02, talisman=+0.05, gate_factor=0.32 => 0.2725 * 0.32 = 0.0872.
+	# dao_cot=+0.12, protag(2)=+0.18, talisman=+0.05, gate_factor=0.32 => 0.4325 * 0.32 = 0.1384.
 	var c2 := Character.new()
 	c2.realm_index = 2
 	c2.has_edge = true
@@ -280,10 +280,10 @@ func test_ac2_itemized_kind_perk_breakdown_formula_f2_and_bare_skip() -> void:
 	var sh2: StatSheet = StatSheet.build(c2, gd, null, null)
 
 	var b2: Breakdown = CultivationRules.breakthrough_chance(c2, gd, sh2, 0, true)
-	assert_near(b2.total, 0.0872, 1e-6, "Formula F2 Gate 2 total == 0.0872")
+	assert_near(b2.total, 0.1384, 1e-6, "Formula F2 Gate 2 total == 0.1384")
 	var steps2: Array = b2.to_dict().steps
 	assert_near(float(_step_by_label(steps2, "Thiên mệnh: Đạo Cốt Thiên Sinh").get("value", 0.0)), 0.12, 1e-6, "Gate 2 dao_cot == +0.12")
-	assert_near(float(_step_by_label(steps2, "Thiên mệnh: nhân vật chính").get("value", 0.0)), 0.02, 1e-6, "Gate 2 protagonist == +0.02")
+	assert_near(float(_step_by_label(steps2, "Thiên mệnh: nhân vật chính").get("value", 0.0)), 0.18, 1e-6, "Gate 2 protagonist == +0.18")
 
 	# Bare attempt (pill_rank < 0): skips all KIND_PERK lines and Phá Cảnh Phù cleanly.
 	var bare: Breakdown = CultivationRules.breakthrough_chance(c0, gd, sh0, -1, true)

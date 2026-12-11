@@ -44,6 +44,13 @@
         "value": 25,
         "realm_scale": "luyen_khi"
       },
+      "combat_belt": {
+        "trigger": "qi_below",
+        "threshold": 0.35,
+        "effect": "gain_qi_pct",
+        "value": 0.22,
+        "dan_doc": 3
+      },
       "desc": "Basic Qi Refining cultivation pill; gently gathers qi with light Pill Toxicity."
     },
     {
@@ -65,6 +72,13 @@
       "effect": {
         "type": "dan_doc",
         "value": -25
+      },
+      "combat_belt": {
+        "trigger": "debuffs_gte",
+        "threshold": 2,
+        "effect": "cleanse_debuffs",
+        "value": 6,
+        "dan_doc": 0
       },
       "desc": "Washes away accumulated Pill Toxicity from the meridians without adding toxicity."
     },
@@ -92,6 +106,13 @@
       "effect": {
         "type": "heal_pct",
         "value": 50
+      },
+      "combat_belt": {
+        "trigger": "hp_below",
+        "threshold": 0.4,
+        "effect": "heal_hp_pct",
+        "value": 0.18,
+        "dan_doc": 2
       },
       "desc": "Restores 50% lost Vitality and eases bodily wounds after combat."
     },
@@ -121,6 +142,13 @@
         "value": 150,
         "realm_scale": "truc_co"
       },
+      "combat_belt": {
+        "trigger": "qi_below",
+        "threshold": 0.35,
+        "effect": "gain_qi_pct",
+        "value": 0.35,
+        "dan_doc": 4
+      },
       "desc": "Foundation Establishment cultivation pill; steadily advances cultivation base with moderate Pill Toxicity."
     },
     {
@@ -142,6 +170,13 @@
       "effect": {
         "type": "tam_ma",
         "value": -25
+      },
+      "combat_belt": {
+        "trigger": "hp_below",
+        "threshold": 0.55,
+        "effect": "soul_shield_pct",
+        "value": 0.16,
+        "dan_doc": 1
       },
       "desc": "Calms the Dao Heart and eases accumulated Heart Demons with minimal Pill Toxicity."
     },
@@ -779,6 +814,13 @@
       "effect": {
         "type": "heal_pct",
         "value": 100
+      },
+      "combat_belt": {
+        "trigger": "hp_below",
+        "threshold": 0.4,
+        "effect": "heal_hp_pct",
+        "value": 0.34,
+        "dan_doc": 3
       },
       "desc": "Fully restores lost Vitality and mends severe meridian wounds after fierce combat."
     },

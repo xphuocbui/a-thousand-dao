@@ -218,6 +218,12 @@ static func _compile_controlled_items_into(
 				if sc_a is Array and not (sc_a as Array).is_empty():
 					line["scope"] = (sc_a as Array).duplicate()
 				lines.append(line)
+		# MP-17: compile authored arts rolled onto Grade-3+ masterwork non-named artifacts (`item["arts"]`).
+		for raw_aid in Array(rec.get("arts", [])):
+			var aids_mw: String = str(raw_aid)
+			if aids_mw != "" and lib.arts.has(aids_mw) and arts.size() < slots and not art_seen.has(aids_mw):
+				art_seen[aids_mw] = true
+				arts.append({"lib": aids_mw})
 		# Item Database rule 21 + 0.1 Elemental Base Weapon Tag Inheritance:
 		# a rolled weapon gives its base's common attack art (flagged is_common_rolled=true)
 		# and inherits its weapon element onto the compiled art's element/extra_elements and tags.
@@ -322,6 +328,162 @@ static func _apply_sheet_convert_tags(
 		patch_list.call(d["arts"] as Array)
 	if d.get("alt_arts") is Array:
 		patch_list.call(d["alt_arts"] as Array)
+
+
+## Returns the `combat_belt` spec Dictionary from `items_recipes.json` for [param recipe_id], or `{}` if not belt-eligible.
+static func combat_belt_recipe_spec(gd: GameData, recipe_id: String) -> Dictionary:
+	if gd == null or recipe_id == "":
+		return {}
+	var rec: Dictionary = gd.recipe(recipe_id)
+	if rec.is_empty():
+		return {}
+	var cb: Variant = rec.get("combat_belt", null)
+	return (cb as Dictionary).duplicate(true) if cb is Dictionary else {}
+
+
+## Pure read-only list of Combat Belt-eligible brewed pills currently held by [param c] in [param db] (MP-30).
+static func held_combat_belt_pills(c: Character, gd: GameData, db: WorldDB) -> Array:
+	var out: Array = []
+	if c == null or gd == null or db == null:
+		return out
+	var items: Array = db.items_of(c.id)
+	for raw_it in items:
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		if str(it.get("kind", "")) != "pill" or bool(it.get("reserved", false)):
+			continue
+		var qty: int = int(it.get("qty", 0))
+		if qty <= 0:
+			continue
+		var rid: String = str(it.get("template", ""))
+		var cb: Dictionary = combat_belt_recipe_spec(gd, rid)
+		if cb.is_empty():
+			continue
+		var rdef: Dictionary = gd.recipe(rid)
+		out.append(
+			{
+				"item_id": str(it.get("id", "")),
+				"recipe_id": rid,
+				"name": str(it.get("name", rdef.get("name", rid))),
+				"quality": clampi(int(it.get("quality", 0)), 0, 3),
+				"qty": qty,
+				"trigger": str(cb.get("trigger", "")),
+				"threshold": float(cb.get("threshold", 0.0)),
+				"effect": str(cb.get("effect", "")),
+				"value": float(cb.get("value", 0.0)),
+				"dan_doc": int(cb.get("dan_doc", 0)),
+			}
+		)
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var ra: String = str(a.get("recipe_id", ""))
+			var rb: String = str(b.get("recipe_id", ""))
+			if ra != rb:
+				return ra < rb
+			return int(a.get("quality", 0)) > int(b.get("quality", 0))
+	)
+	return out
+
+
+## Compiles the armed 1-slot Combat Belt Pill from [param fight_prep] into an inline combat Effect (MP-30).
+## Skipped in Blind encounters, Power Rankings (`for_ranking`), or when `exclude_consumables` is set.
+static func compile_combat_belt_pill(
+	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, fight_prep: Dictionary
+) -> Dictionary:
+	if c == null or gd == null or fight_prep.is_empty():
+		return {}
+	if bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false)):
+		return {}
+	if str(fight_prep.get("situation", "foreseen")).strip_edges().to_lower() == "blind":
+		return {}
+	var raw_bp: Variant = fight_prep.get("combat_belt_pill", null)
+	if not (raw_bp is Dictionary) or (raw_bp as Dictionary).is_empty():
+		return {}
+	var bp: Dictionary = raw_bp as Dictionary
+	var item_id: String = str(bp.get("item_id", "")).strip_edges()
+	var rid: String = str(bp.get("recipe_id", bp.get("template", ""))).strip_edges()
+	var quality: int = clampi(int(bp.get("quality", 0)), 0, 3)
+	var pill_name: String = ""
+	if db != null:
+		var matched: Dictionary = {}
+		if item_id != "":
+			var rec_it: Dictionary = db.peek_record("items", item_id)
+			if (
+				not rec_it.is_empty()
+				and str(rec_it.get("owner_id", "")) == c.id
+				and str(rec_it.get("kind", "")) == "pill"
+				and not bool(rec_it.get("reserved", false))
+				and int(rec_it.get("qty", 0)) > 0
+			):
+				matched = rec_it
+		if matched.is_empty() and rid != "":
+			var best_q: int = -1
+			for raw_it in db.items_of(c.id):
+				if not (raw_it is Dictionary):
+					continue
+				var it: Dictionary = raw_it as Dictionary
+				if (
+					str(it.get("kind", "")) == "pill"
+					and str(it.get("template", "")) == rid
+					and not bool(it.get("reserved", false))
+					and int(it.get("qty", 0)) > 0
+				):
+					var iq: int = int(it.get("quality", 0))
+					if iq > best_q:
+						best_q = iq
+						matched = it
+		if matched.is_empty():
+			return {}
+		item_id = str(matched.get("id", item_id))
+		rid = str(matched.get("template", rid))
+		quality = clampi(int(matched.get("quality", quality)), 0, 3)
+		pill_name = str(matched.get("name", ""))
+	var cb: Dictionary = combat_belt_recipe_spec(gd, rid)
+	if cb.is_empty():
+		return {}
+	var rdef: Dictionary = gd.recipe(rid)
+	if pill_name == "":
+		pill_name = str(rdef.get("name", rid))
+	var trigger_k: String = str(cb.get("trigger", "")).strip_edges().to_lower()
+	var threshold: float = float(cb.get("threshold", 0.0))
+	var eff_kind: String = str(cb.get("effect", "")).strip_edges().to_lower()
+	var base_val: float = float(cb.get("value", 0.0))
+	var pill_eff_pct: float = sheet.total("pill_effect_pct") if sheet != null else 0.0
+	var scale: float = (1.0 + 0.15 * float(quality)) * maxf(0.5, 1.0 + pill_eff_pct / 100.0)
+	var eff_val: float = base_val * scale
+	if eff_kind == "cleanse_debuffs":
+		eff_val = float(maxi(1, roundi(eff_val)))
+	var conds: Array = []
+	match trigger_k:
+		"hp_below":
+			conds.append({"read": "own.hp_share", "op": "<=", "value": threshold})
+		"qi_below":
+			conds.append({"read": "own.qi_share", "op": "<=", "value": threshold})
+		"debuffs_gte":
+			conds.append({"read": "own.cleansable", "op": ">=", "value": threshold})
+		_:
+			return {}
+	var inline_eff := {
+		"id": "combat_belt:" + rid,
+		"on": "pulse",
+		"once": true,
+		"if": conds,
+		"do": [{"burn_pill": {"belt_effect": eff_kind, "value": eff_val}}],
+	}
+	return {
+		"ok": true,
+		"item_id": item_id,
+		"recipe_id": rid,
+		"name": pill_name,
+		"quality": quality,
+		"dan_doc": int(cb.get("dan_doc", 0)),
+		"trigger": trigger_k,
+		"threshold": threshold,
+		"effect_kind": eff_kind,
+		"value": eff_val,
+		"effect": inline_eff,
+	}
 
 
 ## 0.6 SYS-A07: NPC Combat Pill Belt auto-preload (2 realm-appropriate default pills when carrying pill-smoke,
@@ -629,6 +791,9 @@ static func character_build_file(
 			d["companions"] = comps_rank.slice(0, max_companions)
 	if not for_ranking:
 		_compile_talismans_and_prep(c, gd, db, sheet, d, slots, inline_effects, fight_prep)
+		var belt_pill: Dictionary = compile_combat_belt_pill(c, gd, db, sheet, fight_prep)
+		if bool(belt_pill.get("ok", false)) and belt_pill.get("effect") is Dictionary:
+			inline_effects.append(belt_pill.effect)
 	_apply_typical_kit_fallback(d, had_own_arts, base.arts, slots, report)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
@@ -1913,11 +2078,16 @@ static func compile_companions(
 				"share_dr_applied": true,
 			}
 		)
+		# Resolve canonical Beast Family & authored species for presentation VFX/SFX and inline hooks.
+		var fid: String = BeastKeeper.beast_family_id(gd, rec)
+		var b_species: String = str(rec.get("species", ""))
 		(out["side_info_companions"] as Array).append(
 			{
 				"id": comp_id,
 				"name": display_name,
 				"kind": "beast",
+				"family": fid,
+				"species": b_species,
 				"dtype": dtype,
 				"cd": cd_base,
 				"count": 1,
@@ -1925,7 +2095,6 @@ static func compile_companions(
 			}
 		)
 		# Compile innate Beast Family inline Effects (2-Effect cooldown split, sub-0.10 skip).
-		var fid: String = BeastKeeper.beast_family_id(gd, rec)
 		var fdef: Dictionary = cfg_b.get("beast_families", {}).get(fid, {})
 		if not fdef.is_empty():
 			var primary_el: String = BeastKeeper.beast_primary_element(gd, rec)
@@ -2005,6 +2174,8 @@ static func compile_companions(
 					"id": comp_id,
 					"name": sname,
 					"kind": "swarm",
+					"family": "insect_swarm",
+					"species": sid,
 					"dtype": dtype,
 					"cd": cd_base,
 					"count": n_eff,

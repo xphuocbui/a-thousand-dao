@@ -7,6 +7,7 @@ on:
       - "site/**"
       - "tools/site/**"
       - "assets/data/**"
+      - "assets/map/**"
   workflow_dispatch:
 
 permissions:

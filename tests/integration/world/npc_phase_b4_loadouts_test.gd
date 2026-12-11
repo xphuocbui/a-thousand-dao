@@ -883,7 +883,7 @@ func test_ac3_bounded_procedural_companions_conserved_upkeep_and_save_v3_roundtr
 	for b in Array(live_gd.file("world_history").get("beasts", [])):
 		if b is Dictionary and bool((b as Dictionary).get("alive", true)):
 			authored_living_beasts += 1
-	assert_eq(authored_living_beasts, 36, "world_history.json defines strictly 36 living authored beasts")
+	assert_eq(authored_living_beasts, 44, "world_history.json defines 44 living authored beasts (36 bonded + 8 wild)")
 
 	# Helper to build a cap-stress fixture DB with 140 eligible procedural ngu_thu/beast_tamer NPCs,
 	# 5 cast beast_tamers, and 15 ineligible procedural NPCs.

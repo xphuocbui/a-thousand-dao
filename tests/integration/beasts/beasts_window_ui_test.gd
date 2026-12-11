@@ -439,7 +439,7 @@ func test_character_inventory_sect_abode_touchpoints() -> void:
 	hatch_btn.pressed.emit()
 	assert_object(_find_label_containing(iw, "Spends 1 season")).is_not_null()
 	assert_object(_find_label_containing(iw, "35 insects")).is_not_null()
-	assert_object(_find_label_containing(iw, "Cap #17")).is_not_null()
+	assert_object(_find_label_containing(iw, "Beast Soul Union")).is_not_null()
 
 	# 3) SectWindow: Sect Beast Hall offers + confirm-in-place
 	var sw: SectWindow = _add_to_tree(SectWindow.new()) as SectWindow

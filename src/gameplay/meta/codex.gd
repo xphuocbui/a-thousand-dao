@@ -347,17 +347,49 @@ func _authored_catalogue(book: String) -> Dictionary:
 		BOOK_SECRETS:
 			if _gd.registry.has_file("world_history"):
 				var wh: Dictionary = _gd.file("world_history")
+				var reg_names: Dictionary = _region_name_map()
+				var ev_texts: Dictionary = _history_event_text_map(wh)
 				for s in wh.get("hidden_slots", []):
 					var sid: String = str(s.get("slot", ""))
-					out[sid] = {"title": "%s (%s)" % [sid, str(s.get("kind", ""))], "desc": str(s.get("origin", ""))}
+					var kind: String = str(s.get("kind", ""))
+					var kind_lbl: String = _secret_kind_label(kind)
+					var reg_lbl: String = _secret_region_label(s, reg_names)
+					var origin_id: String = str(s.get("origin", "")).strip_edges()
+					var origin_desc: String = str(ev_texts.get(origin_id, "")).strip_edges()
+					if origin_desc == "":
+						origin_desc = _secret_fallback_desc(kind, reg_lbl)
+					out[sid] = {
+						"title": "%s — %s" % [kind_lbl, reg_lbl] if reg_lbl != "" else kind_lbl,
+						"desc": _strip_internal_refs(origin_desc),
+					}
 				for ts in wh.get("tile_secrets", []):
 					var tsid: String = str(ts.get("slot", ""))
-					out[tsid] = {"title": "%s (%s)" % [tsid, str(ts.get("kind", ""))], "desc": ""}
+					var tkind: String = str(ts.get("kind", ""))
+					var tkind_lbl: String = _secret_kind_label(tkind)
+					var treg_lbl: String = _secret_region_label(ts, reg_names)
+					out[tsid] = {
+						"title": "%s — %s" % [tkind_lbl, treg_lbl] if treg_lbl != "" else tkind_lbl,
+						"desc": _secret_fallback_desc(tkind, treg_lbl),
+					}
 		BOOK_CAST:
 			if _gd.registry.has_file("world_history"):
 				for p in _gd.file("world_history").get("people", []):
 					var pk: String = str(p.get("key", ""))
-					out[pk] = {"title": str(p.get("name", pk)), "desc": str(p.get("role", p.get("gloss", "")))}
+					var pname: String = str(p.get("name", pk)).strip_edges()
+					var role_txt: String = _strip_internal_refs(str(p.get("role", "")))
+					var bio_txt: String = _strip_internal_refs(str(p.get("appearance", "")))
+					var gloss_txt: String = _strip_internal_refs(str(p.get("gloss", "")))
+					var parts: PackedStringArray = PackedStringArray()
+					if role_txt != "":
+						parts.append(role_txt)
+					if bio_txt != "" and bio_txt != role_txt:
+						parts.append(bio_txt)
+					elif parts.is_empty() and gloss_txt != "":
+						parts.append(gloss_txt)
+					out[pk] = {
+						"title": pname if pname != "" else pk,
+						"desc": " — ".join(parts) if not parts.is_empty() else "",
+					}
 		BOOK_HISTORY:
 			if _gd.registry.has_file("world_history"):
 				for e in _gd.file("world_history").get("events", []):
@@ -391,24 +423,159 @@ func _authored_catalogue(book: String) -> Dictionary:
 			if _gd.registry.has_file("world_history"):
 				for b in _gd.file("world_history").get("beasts", []):
 					var bk: String = str(b.get("key", ""))
-					out[bk] = {
-						"title": str(b.get("name_hv", bk)), "desc": str(b.get("species", b.get("appearance", "")))
-					}
+					var bname: String = str(b.get("name_hv", bk)).strip_edges()
+					var bgloss: String = _strip_internal_refs(str(b.get("gloss", "")))
+					var btitle: String = (
+						"%s — %s" % [bname, bgloss]
+						if (bgloss != "" and bgloss.to_lower() != bname.to_lower())
+						else bname
+					)
+					var bdesc: String = _strip_internal_refs(str(b.get("backstory", "")))
+					if bdesc == "":
+						bdesc = _strip_internal_refs(str(b.get("appearance", "")))
+					if bdesc == "":
+						var bond_v: Variant = b.get("bond", {})
+						if bond_v is Dictionary:
+							bdesc = _strip_internal_refs(str((bond_v as Dictionary).get("rule", "")))
+					out[bk] = {"title": btitle, "desc": bdesc}
 			if _gd.registry.has_file("creatures_linh_thu"):
 				var fams: Dictionary = _gd.file("creatures_linh_thu").get("beast_families", {})
 				for fid in fams:
 					var fd: Dictionary = fams[fid]
 					var fkey: String = "family:" + str(fid)
-					out[fkey] = {"title": str(fd.get("name_vi", fd.get("name", fid))), "desc": str(fd.get("name", fid))}
+					var fname_vi: String = str(fd.get("name_vi", "")).strip_edges()
+					var fname_en: String = str(fd.get("name", "")).strip_edges()
+					var ftitle: String = (
+						"%s — %s" % [fname_vi, fname_en]
+						if (fname_vi != "" and fname_en != "" and fname_vi != fname_en)
+						else (fname_vi if fname_vi != "" else (fname_en if fname_en != "" else str(fid)))
+					)
+					var fel_id: String = str(fd.get("default_element", "")).strip_edges()
+					var fel_lbl: String = _gd.element_label(fel_id) if fel_id != "" else ""
+					var mount_note: String = ", mount-capable" if bool(fd.get("mount_eligible", false)) else ""
+					var fdesc: String = (
+						"Spirit Beast lineage (%s affinity%s)." % [fel_lbl, mount_note]
+						if fel_lbl != ""
+						else "Spirit Beast lineage%s." % (" (mount-capable)" if mount_note != "" else "")
+					)
+					out[fkey] = {"title": ftitle, "desc": fdesc}
 			if _gd.registry.has_file("creatures_linh_trung"):
 				var sp_map: Dictionary = _gd.file("creatures_linh_trung").get("species", {})
 				for sid in sp_map:
 					var sd: Dictionary = sp_map[sid]
 					var skey: String = "insect:" + str(sid)
-					out[skey] = {"title": str(sd.get("name_vi", sd.get("name", sid))), "desc": str(sd.get("name", sid))}
+					var sname_vi: String = str(sd.get("name_vi", "")).strip_edges()
+					var sname_en: String = str(sd.get("name", "")).strip_edges()
+					var stitle: String = (
+						"%s — %s" % [sname_vi, sname_en]
+						if (sname_vi != "" and sname_en != "" and sname_vi != sname_en)
+						else (sname_vi if sname_vi != "" else (sname_en if sname_en != "" else str(sid)))
+					)
+					var sel_id: String = str(sd.get("element", "")).strip_edges()
+					var sel_lbl: String = _gd.element_label(sel_id) if sel_id != "" else ""
+					var sdesc: String = (
+						"Spirit Insect colony species (%s affinity)." % sel_lbl
+						if sel_lbl != ""
+						else "Spirit Insect colony species."
+					)
+					out[skey] = {"title": stitle, "desc": sdesc}
 		BOOK_HERBS:
 			for h in _gd.herbs():
 				var hid: String = str(h.get("id", ""))
 				out[hid] = {"title": str(h.get("name", hid)), "desc": str(h.get("desc", ""))}
 	out.erase("")
 	return out
+
+
+static func _history_event_text_map(wh: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for e in wh.get("events", []):
+		if not (e is Dictionary):
+			continue
+		var ed: Dictionary = e
+		var eid: String = str(ed.get("id", "")).strip_edges()
+		if eid == "":
+			continue
+		var txt: String = str(ed.get("text_en", "")).strip_edges()
+		if txt == "":
+			txt = str(ed.get("text_vi", "")).strip_edges()
+		if txt != "":
+			out[eid] = txt
+	return out
+
+
+static func _secret_kind_label(kind: String) -> String:
+	match kind.strip_edges().to_lower():
+		"secret_realm":
+			return "Secret Realm (Bí Cảnh)"
+		"ruin":
+			return "Ancient Ruin (Cổ Di Tích)"
+		"abode":
+			return "Hidden Cave Abode (Ẩn Động Phủ)"
+		"blessed_large":
+			return "Great Blessed Land (Đại Phúc Địa)"
+		"blessed_small":
+			return "Blessed Land (Phúc Địa)"
+		"pocket vein":
+			return "Pocket Spirit Vein (Tán Linh Mạch)"
+		"rare herb patch":
+			return "Rare Spirit Herb Patch (Linh Thảo Ẩn Mạch)"
+		"buried cache":
+			return "Buried Cultivator Cache (Cổ Tàng Bảo)"
+		"hidden spring":
+			return "Hidden Spirit Spring (Ẩn Linh Tuyền)"
+	return kind.replace("_", " ").capitalize()
+
+
+static func _secret_region_label(rec: Dictionary, region_names: Dictionary) -> String:
+	var seen: Dictionary = {}
+	var names: PackedStringArray = PackedStringArray()
+	var regs: Array = Array(rec.get("regions", []))
+	if regs.is_empty() and rec.has("region"):
+		regs = [rec.get("region")]
+	for raw_r in regs:
+		var rid: int = int(raw_r)
+		if rid <= 0 or seen.has(rid):
+			continue
+		seen[rid] = true
+		var rname: String = str(region_names.get(rid, "")).strip_edges()
+		if rname != "":
+			names.append(rname)
+	return ", ".join(names)
+
+
+static func _secret_fallback_desc(kind: String, region_label: String) -> String:
+	var where: String = ("within %s" % region_label) if region_label != "" else "across the continent"
+	match kind.strip_edges().to_lower():
+		"secret_realm":
+			return "A sealed pocket realm rumoured to open %s." % where
+		"ruin":
+			return "Weathered remnants of an elder sect or stronghold hidden %s." % where
+		"abode":
+			return "A concealed cultivator's cave abode tucked away %s." % where
+		"blessed_large":
+			return "A major spirit-vein blessed land hidden %s." % where
+		"blessed_small":
+			return "A quiet minor blessed land sheltered %s." % where
+		"pocket vein":
+			return "A concealed pocket spirit vein rumoured %s." % where
+		"rare herb patch":
+			return "A wild cluster of rare spirit herbs growing unseen %s." % where
+		"buried cache":
+			return "A forgotten cultivator's cache buried %s." % where
+		"hidden spring":
+			return "A secluded spirit spring welling up %s." % where
+	return "A hidden site rumoured %s." % where
+
+
+static var _internal_ref_re: RegEx = null
+
+
+static func _strip_internal_refs(text: String) -> String:
+	var s: String = text.strip_edges()
+	if s == "":
+		return ""
+	if _internal_ref_re == null:
+		_internal_ref_re = RegEx.new()
+		_internal_ref_re.compile("\\s*\\((?:[A-Z]\\d{3}|N-[a-z0-9_]+-\\d+|[a-z0-9_]+\\.md[^)]*)\\)")
+	return _internal_ref_re.sub(s, "", true).strip_edges()

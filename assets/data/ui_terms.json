@@ -114,6 +114,62 @@
       "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
       "summary_key": "wiki.cave_abode.summary",
       "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+    },
+    "heavenly_tribulation": {
+      "title": "Heavenly Tribulation (Thiên Kiếp)",
+      "title_key": "wiki.heavenly_tribulation.title",
+      "summary": "Survive two-step Heavenly Tribulations when crossing into Nascent Soul (Nguyên Anh) and Deity Transformation (Hóa Thần).",
+      "summary_key": "wiki.heavenly_tribulation.summary",
+      "body": "Major late-game [[dot_pha|breakthroughs]] summon a Heavenly Tribulation (Thiên Kiếp) — a two-step ordeal pitting your build against authored tribulation manifestations drawn from a previewable boss pool. Inspect the tribulation preview before committing: stock defensive talismans, wards, and healing elixirs, watch your Soul Integrity alongside health, and remember that escape arts carry strict penalties under Heaven's gaze."
+    },
+    "talismans_phu_bao": {
+      "title": "Talismans & Phù Bảo",
+      "title_key": "wiki.talismans_phu_bao.title",
+      "summary": "Inscribe single-use talismans for fights and travel, or seal a senior art into a Phù Bảo over multiple seasons.",
+      "summary_key": "wiki.talismans_phu_bao.summary",
+      "body": "Talismans (phù lục) offer flexible bursts outside your main technique bar: slot offensive or defensive seals in Fight Prep, or carry utility seals for travel speed and mind steadiness during events. A Sealed Treasure Talisman (Phù Bảo) stores a high-realm strike sealed across several [[mua|seasons]] and can be armed with a Safety Latch so it triggers only when a duel turns perilous."
+    },
+    "spirit_beasts_insects": {
+      "title": "Spirit Beasts & Insects (Linh Thú & Linh Trùng)",
+      "title_key": "wiki.spirit_beasts_insects.title",
+      "summary": "Hatch, tame, and rear Spirit Beasts and Insect Colonies to fight alongside you as bonded companions.",
+      "summary_key": "wiki.spirit_beasts_insects.summary",
+      "body": "Spirit Beasts (Linh Thú) and Spirit Insect colonies (Linh Trùng) grow in your [[dong_phu|cave abode]] beast pens when fed matching spirit foods and raised across [[mua|seasons]]. Bonded companions strike independently during combat with species-specific attacks and status effects, and a trusted beast can be sworn as a Natal Spirit Beast to share your cultivation path across [[canh_gioi|realms]]."
+    },
+    "artifact_refining": {
+      "title": "Artifact Refining (Luyện Bảo)",
+      "title_key": "wiki.artifact_refining.title",
+      "summary": "Forge custom magic artifacts from bases, spirit ores, and inlays to unlock high-grade stats and combat arts.",
+      "summary_key": "wiki.artifact_refining.summary",
+      "body": "Open the Refining Furnace to forge weapons, armors, and ornaments from an artifact base, core spirit materials, and optional inlays paid in [[linh_thach|spirit stones]]. Balancing furnace heat and stability raises grade and affix quality — Grade 3 and higher masterworks can awaken rare combat arts — while overheating risks a safe failure or cracked billet."
+    },
+    "combat_stances_wards": {
+      "title": "Combat Stances & Wards",
+      "title_key": "wiki.combat_stances_wards.title",
+      "summary": "Pair compatible martial stances with the right ward architecture and check Build Pre-Flight before dueling.",
+      "summary_key": "wiki.combat_stances_wards.summary",
+      "body": "Combat flows through rhythmic exchanges rather than spatial grids: stances shape tempo (Composed vs Pressing) and either coexist across distinct groups or overwrite clashing stances. Wards come in five architectures — Reserved Anchor, Drain Veil, Cast Ward, Reflect/Thorns, and break-payoff Canopy — protecting both Health and Soul Integrity, so check Build Pre-Flight before tough fights to catch stance clashes or zero-offense bars."
+    },
+    "great_projects": {
+      "title": "Great Projects (Kỳ Công)",
+      "title_key": "wiki.great_projects.title",
+      "summary": "Multi-stage continental and abode monuments that reshape regional qi, trade, and sect prestige.",
+      "summary_key": "wiki.great_projects.summary",
+      "body": "Great Projects (Kỳ Công) are monumental multi-stage works raised by Great Sects, wealthy cities, or a cultivator's own [[dong_phu|cave abode]]. Backing a project with [[linh_thach|spirit stones]] and materials advances its stages over the years, unlocking lasting regional bonuses to [[linh_khi|spiritual qi]], trade, and renown — while setbacks or wars can stall construction unless patrons intervene."
+    },
+    "ties_mercy_duels": {
+      "title": "Relationships, Ties & Mercy Duels",
+      "title_key": "wiki.ties_mercy_duels.title",
+      "summary": "Forge lasting bonds with mentors, companions, and rivals — and weigh Spare vs Execute after every duel.",
+      "summary_key": "wiki.ties_mercy_duels.summary",
+      "body": "Every notable cultivator remembers how you treat them. Building attitude unlocks pinned Ties — Mentor, Dao Companion (Đạo Lữ), Sworn Ally, or Rival — granting favors, barter access, and build hooks. After winning a serious duel, your Mercy choice echoes across the realm: sparing a defeated foe earns grace and future debts, while executing them claims spoils at the price of blood feuds and sect enmity."
+    },
+    "succession_karma_codex": {
+      "title": "Succession, Karma & Codex",
+      "title_key": "wiki.succession_karma_codex.title",
+      "summary": "Carry discoveries and Karmic Points across lives in Continue mode, or test yourself in One-Life Ironman.",
+      "summary_key": "wiki.succession_karma_codex.summary",
+      "body": "When [[tho_nguyen|lifespan]] ends or a battle proves fatal, your deeds are inscribed into the persistent Codex (books of items, recipes, realms, beasts, secrets, and legends). In Continue mode, accrued Karma from Codex milestones and achievements funds Destiny Perks and lineage carryover for your successor, while One-Life mode records your journey as an unassisted ironman chronicle."
     }
   }
 }

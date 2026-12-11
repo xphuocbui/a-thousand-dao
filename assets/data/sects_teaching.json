@@ -807,5 +807,37 @@
     "rank": "truong_lao"
    }
   ]
+ },
+ "cong_phap": {
+  "bang_tam": [
+   {
+    "id": "north-wind-cold-light-sword",
+    "rank": "noi_mon"
+   }
+  ],
+  "phat_y": [
+   {
+    "id": "khoi_minh_quang_quyet",
+    "rank": "ngoai_mon"
+   }
+  ],
+  "lac_ha": [
+   {
+    "id": "khoi_minh_quang_quyet",
+    "rank": "ngoai_mon"
+   }
+  ],
+  "thien_xu": [
+   {
+    "id": "formless-ruin-canon",
+    "rank": "noi_mon"
+   }
+  ],
+  "thai_chi": [
+   {
+    "id": "formless-ruin-canon",
+    "rank": "noi_mon"
+   }
+  ]
  }
 }

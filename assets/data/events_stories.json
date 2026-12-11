@@ -45791,7 +45791,7 @@
         "key": "tham_trung_binh"
       },
       "title": "Quả Cân Bị Giũa Ở Thiên Quyền Thị",
-      "text": "Trên bậc đá công khai của Cầu Đá Công Đường tại {place}, Thẩm Trọng Bình ({other_realm}) đang mở phiên xét vụ kiện ồn ào từ Thiên Quyền Thị: một thương đoàn quặng biên giới bị tố dùng quả cân giũa mòn để ăn gian tỷ lệ linh khoáng. Trưởng lão Ngọc Hành Đường La Trọng Tín đặt hòm cân mẫu ngay trước án, gõ nhẹ đá thử kim rồi mời các nhân chứng có mặt cùng đối chiếu.",
+      "text": "Trên bậc đá công khai của Cầu Đá Công Đường tại {place}, {other} ({other_realm}) đang mở phiên xét vụ kiện ồn ào từ Thiên Quyền Thị: một thương đoàn quặng biên giới bị tố dùng quả cân giũa mòn để ăn gian tỷ lệ linh khoáng. Trưởng lão Ngọc Hành Đường La Trọng Tín đặt hòm cân mẫu ngay trước án, gõ nhẹ đá thử kim rồi mời các nhân chứng có mặt cùng đối chiếu.",
       "log": "{root} dự phiên xử vụ cân quặng thiếu lượng cùng {other} tại {place}.",
       "choices": [
         {
@@ -46211,7 +46211,7 @@
         "key": "khuat_dinh_cuong"
       },
       "title": "Vết Rạn Dưới Chân Giới Bi Phong",
-      "text": "Trên triền đá gió lộng gần {place}, một trong 129 tấm Giới Bi của Bắc Thần Ước đang rung lên từng hồi trầm đục bất thường. Thủ Bi Trưởng Lão Khuất Định Cương ({other_realm}) cùng Chấp Sự Nghiêm Thạch Trụ đang quỳ bên chân bệ đá: có kẻ đã lén đóng ba chiếc đinh hút mạch vào khe rễ để làm yếu trận tuyến nối về Tinh Tủy Mạch.",
+      "text": "Trên triền đá gió lộng gần {place}, một trong 129 tấm Giới Bi của Bắc Thần Ước đang rung lên từng hồi trầm đục bất thường. Thủ Bi Trưởng Lão {other} ({other_realm}) cùng Chấp Sự Nghiêm Thạch Trụ đang quỳ bên chân bệ đá: có kẻ đã lén đóng ba chiếc đinh hút mạch vào khe rễ để làm yếu trận tuyến nối về Tinh Tủy Mạch.",
       "log": "{root} bắt gặp {other} kiểm tra tấm Giới Bi rạn nứt gần {place}.",
       "choices": [
         {
@@ -46991,7 +46991,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Băng Đạo",
+          "lock_hint_en": "Requires Way: Ice Dao"
         }
       ]
     },
@@ -47663,7 +47665,9 @@
             "scope": "root",
             "value": "thien_xu"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: môn hạ Thiên Xu Tông",
+          "lock_hint_en": "Requires: Thiên Xu Tông member"
         }
       ]
     },
@@ -48318,7 +48322,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Đan Đạo",
+          "lock_hint_en": "Requires Way: Alchemy Dao"
         }
       ]
     },
@@ -48850,7 +48856,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Kim Đạo",
+          "lock_hint_en": "Requires Way: Metal Dao"
         }
       ]
     },
@@ -49644,7 +49652,7 @@
             ]
           },
           "failure": {
-            "text": "Đường thủy châm của nàng vẫn nhanh hơn ngươi đúng nửa nhịp mưa rơi, nhưng ánh nhìn tím đá sáng rực lên ý chí tranh tài bền bỉ suốt những năm tháng phía trước.",
+            "text": "Đường thủy châm của nàng vẫn nhanh hơn ngươi đúng nửa nhịp mưa rơi, nhưng ánh nhìn tím đá của {other} sáng rực lên ý chí tranh tài bền bỉ suốt những năm tháng phía trước.",
             "effects": [
               {
                 "type": "tie_add",
@@ -52355,7 +52363,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Thủy Đạo hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Water Dao or sect at war"
         }
       ]
     },
@@ -53024,7 +53034,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Phượng Đạo",
+          "lock_hint_en": "Requires Way: Vermilion Phoenix Dao"
         }
       ],
       "story_id": "story_her_to_cam_loan"
@@ -53768,7 +53780,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Tinh Đạo",
+          "lock_hint_en": "Requires Way: Stars Dao"
         }
       ],
       "story_id": "story_her_ve_tinh_han"
@@ -54512,7 +54526,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Cầm Đạo",
+          "lock_hint_en": "Requires Way: Music Dao"
         }
       ],
       "story_id": "story_her_tan_tuyet_cam"
@@ -55224,7 +55240,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Mộc Đạo",
+          "lock_hint_en": "Requires Way: Wood Dao"
         }
       ],
       "story_id": "story_her_hua_thanh_dao"
@@ -55793,7 +55811,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Kiếm Đạo",
+          "lock_hint_en": "Requires Way: Sword Dao"
         }
       ],
       "story_id": "story_her_tieu_lac_anh"
@@ -56505,7 +56525,9 @@
             "type": "tie_kind",
             "value": "friend"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Bằng Hữu",
+          "lock_hint_en": "Requires: Friend bond"
         }
       ],
       "story_id": "story_her_tham_tich_vu"
@@ -57041,7 +57063,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Thú Đạo",
+          "lock_hint_en": "Requires Way: Beasts Dao"
         }
       ],
       "story_id": "story_her_lam_thuy_uyen"
@@ -57577,7 +57601,9 @@
             "type": "player_has_way",
             "way_id": "thai_am"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Thái Âm Đạo",
+          "lock_hint_en": "Requires Way: Great Moon Dao"
         }
       ],
       "story_id": "story_her_ngu_tich_nguyet"
@@ -58123,7 +58149,9 @@
             "type": "player_has_way",
             "way_id": "tu_bao"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Tụ Bảo Đạo",
+          "lock_hint_en": "Requires Way: Commerce & Hoards Dao"
         }
       ],
       "story_id": "story_her_kim_ngoc_khe"
@@ -58865,7 +58893,9 @@
             "type": "tie_kind",
             "value": "ket_nghia"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Kết Nghĩa",
+          "lock_hint_en": "Requires: Sworn Sibling bond"
         }
       ],
       "story_id": "story_her_lang_hong_tieu"
@@ -59415,7 +59445,9 @@
             "type": "tie_kind",
             "value": "dao_lu"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đạo Lữ",
+          "lock_hint_en": "Requires: Dao Companion bond"
         }
       ],
       "story_id": "story_her2_to_cam_loan"
@@ -60144,7 +60176,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chức vị Nội Môn trở lên hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Inner Disciple+ rank or sect at war"
         }
       ],
       "story_id": "story_her2_ve_tinh_han"
@@ -66310,7 +66344,9 @@
             "scope": "root",
             "value": "bang_tam"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: môn hạ Băng Tâm Các",
+          "lock_hint_en": "Requires: Băng Tâm Các member"
         }
       ]
     },
@@ -68353,7 +68389,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Kim Đạo hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Metal Dao or sect at war"
         }
       ]
     },
@@ -73606,7 +73644,9 @@
             "type": "sect_rank_min",
             "value": "noi_mon"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chức vị Nội Môn trở lên",
+          "lock_hint_en": "Requires: Inner Disciple+ rank"
         }
       ],
       "story_id": "story_ens_ice_fire_vein"
@@ -74545,7 +74585,9 @@
             "type": "realm_min",
             "value": 2
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Kết Đan trở lên",
+          "lock_hint_en": "Requires: Core Formation+ realm"
         }
       ],
       "story_id": "story_ens_eclipse_altar"
@@ -75401,7 +75443,9 @@
             "type": "sect_rank_min",
             "value": "truong_lao"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chức vị Trưởng Lão trở lên",
+          "lock_hint_en": "Requires: Elder+ rank"
         }
       ],
       "story_id": "story_ens_thirteen_pavilions"
@@ -77062,7 +77106,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Thủy Đạo",
+          "lock_hint_en": "Requires Way: Water Dao"
         }
       ],
       "story_id": "story_ens_southern_storm_sea"
@@ -77240,7 +77286,7 @@
             }
           ],
           "success": {
-            "text": "Thương lái cảng tranh nhau trả giá hậu hĩnh cho phần chiến lợi phẩm của ngươi; cả nhóm nâng bát rượu nóng dưới ánh đèn bến, hẹn ngày tái ngộ ngoài khơi.",
+            "text": "Thương lái cảng tranh nhau trả giá hậu hĩnh cho phần chiến lợi phẩm của ngươi; ngươi nâng bát rượu nóng cùng {other}, Sa Kình Nhi và cả đoàn dưới ánh đèn bến, hẹn ngày tái ngộ ngoài khơi.",
             "effects": [
               {
                 "type": "linh_thach",
@@ -79935,7 +79981,9 @@
             "type": "realm_min",
             "value": 3
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Nguyên Anh trở lên",
+          "lock_hint_en": "Requires: Nascent Soul+ realm"
         }
       ],
       "story_id": "story_ens_century_promise"
@@ -80851,7 +80899,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Sương Đạo",
+          "lock_hint_en": "Requires Way: Hoarfrost Dao"
         }
       ],
       "story_id": "story_arr_01_to_ngan_tuyet"
@@ -81552,7 +81602,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Trận Đạo",
+          "lock_hint_en": "Requires Way: Arrays Dao"
         }
       ],
       "story_id": "story_arr_02_tieu_thien_chi"
@@ -82240,7 +82292,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Hỏa Đạo",
+          "lock_hint_en": "Requires Way: Fire Dao"
         }
       ],
       "story_id": "story_arr_03_chu_hoa_linh"
@@ -82931,7 +82985,9 @@
             "scope": "root",
             "value": "tung_dao"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: môn hạ Tùng Đào Cung",
+          "lock_hint_en": "Requires: Tùng Đào Cung member"
         }
       ],
       "story_id": "story_arr_04_mai_nhu_suong"
@@ -84179,7 +84235,9 @@
             "type": "player_has_way",
             "way_id": "giam_thach"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Giám Thạch Đạo",
+          "lock_hint_en": "Requires Way: Ore-Appraisal Dao"
         }
       ],
       "story_id": "story_arr_06_khang_kim_uyen"
@@ -84889,7 +84947,9 @@
             "type": "player_has_way",
             "way_id": "loi"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Lôi Đạo",
+          "lock_hint_en": "Requires Way: Thunder Dao"
         }
       ],
       "story_id": "story_arr_07_le_tu_vu"
@@ -85576,7 +85636,9 @@
             "type": "player_has_way",
             "way_id": "tra"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Trà Đạo",
+          "lock_hint_en": "Requires Way: Tea Ceremony Dao"
         }
       ],
       "story_id": "story_arr_08_nguyet_thanh_tra"
@@ -86111,7 +86173,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Thiên Cơ Đạo",
+          "lock_hint_en": "Requires Way: Celestial Mechanisms Dao"
         }
       ],
       "story_id": "story_a5_01_celestial_observatory"
@@ -86792,7 +86856,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Y Đạo",
+          "lock_hint_en": "Requires Way: Medicine Dao"
         }
       ],
       "story_id": "story_a5_02_western_drought_rain"
@@ -87532,7 +87598,9 @@
             "type": "sect_rank_min",
             "value": "truong_lao"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chức vị Trưởng Lão trở lên",
+          "lock_hint_en": "Requires: Elder+ rank"
         }
       ],
       "story_id": "story_a5_03_dynastic_wedding_intrigue"
@@ -88960,7 +89028,9 @@
             "type": "realm_min",
             "value": 3
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Nguyên Anh trở lên",
+          "lock_hint_en": "Requires: Nascent Soul+ realm"
         }
       ],
       "story_id": "story_a5_05_thien_dia_awakening"
@@ -88979,7 +89049,7 @@
       },
       "title": "Bình Minh Kỷ Nguyên Linh Mạch Mới",
       "text": "Đợt thủy triều linh khí đầu tiên cuối cùng cũng lắng thành dòng suối sáng trong uốn quanh thung lũng gần {place}, nhuộm xanh ngắt từng ngọn thông già lẫn cánh đồng trung nguyên. Trên mỏm đá đón gió sớm, {other} ({other_realm}) đặt bàn tay thô ráp lên vai tảng đá rêu, mỉm cười thanh thản cạnh Doãn Ngọc Hành vốn hiếm khi buông lỏng nét mày. Cả hai đại tông gác lại hiềm khích trăm năm, ký ước bảo hộ chung thay vì xâu xé tân linh mạch.",
-      "log": "{root} chứng kiến Đàm Tùng Lại và Doãn Ngọc Hành lập ước bảo hộ tân mạch sau Thiên Địa Phục Tô tại {place}.",
+      "log": "{root} chứng kiến {other} và Doãn Ngọc Hành lập ước bảo hộ tân mạch sau Thiên Địa Phục Tô tại {place}.",
       "choices": [
         {
           "label": "Hòa hơi thở vào tân linh mạch, ngộ một tia Sinh Đạo",
@@ -90221,7 +90291,9 @@
             "type": "sect_rank_min",
             "value": "truong_lao"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chức vị Trưởng Lão trở lên",
+          "lock_hint_en": "Requires: Elder+ rank"
         }
       ],
       "story_id": "story_a5_07_rogue_free_academy"
@@ -91297,7 +91369,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Trận Đạo",
+          "lock_hint_en": "Requires Way: Arrays Dao"
         }
       ]
     },
@@ -91519,7 +91593,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Kiếm Đạo",
+          "lock_hint_en": "Requires Way: Sword Dao"
         }
       ]
     },
@@ -91744,7 +91820,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Băng Đạo hoặc Hỏa Đạo",
+          "lock_hint_en": "Requires Way: Ice Dao or Fire Dao"
         }
       ]
     },
@@ -92212,7 +92290,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Âm Dương Đạo hoặc Quang Đạo",
+          "lock_hint_en": "Requires Way: Yin and Yang Dao or Radiance Dao"
         }
       ]
     },
@@ -93378,7 +93458,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Cầm Đạo hoặc Trà Đạo",
+          "lock_hint_en": "Requires Way: Music Dao or Tea Ceremony Dao"
         }
       ]
     },
@@ -94032,7 +94114,9 @@
             "type": "player_has_way",
             "way_id": "tran_array"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Trận Đạo",
+          "lock_hint_en": "Requires Way: Arrays Dao"
         },
         {
           "label": "Bỏ tiến độ đổ vữa, cạy nắp vòm đá xuống mật thất cổ",
@@ -94235,7 +94319,9 @@
             "scope": "root",
             "value": 2
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Kết Đan trở lên",
+          "lock_hint_en": "Requires: Core Formation+ realm"
         },
         {
           "label": "Đứng về phe tài vụ, khóa giếng sao dồn tiền dựng đài",
@@ -94442,7 +94528,9 @@
             "type": "player_has_way",
             "way_id": "dan"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Đan Đạo",
+          "lock_hint_en": "Requires Way: Alchemy Dao"
         },
         {
           "label": "Hủy ước khe đá, đoạt rương thuốc chở thẳng ra đàn cầu vũ",
@@ -94653,7 +94741,9 @@
             "type": "player_has_way",
             "way_id": "thuy"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Thủy Đạo",
+          "lock_hint_en": "Requires Way: Water Dao"
         },
         {
           "label": "Rút khỏi đàn cầu vũ, quay lại chia mạch hổ phách sa mạc",
@@ -94862,7 +94952,9 @@
             "type": "player_has_way",
             "way_id": "doc"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Độc Đạo",
+          "lock_hint_en": "Requires Way: Poison Dao"
         },
         {
           "label": "Bắt kín thị tỳ hạ độc, chuyển sang đòi chuộc sau lễ đường",
@@ -95067,7 +95159,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chức vị Nội Môn trở lên hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Inner Disciple+ rank or sect at war"
         },
         {
           "label": "Hủy kế đòi chuộc, nộp thẳng mật ước lên lễ đường",
@@ -95268,7 +95362,9 @@
             "value": "friend",
             "cast_key": "tong_hong_tu"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Bằng Hữu với Tống Hồng Tụ",
+          "lock_hint_en": "Requires: Friend with Tống Hồng Tụ"
         },
         {
           "label": "Đoạt phiến kinh thật, bọc bùn sông thoát ra bến liễu tối",
@@ -95479,7 +95575,9 @@
             "type": "player_has_way",
             "way_id": "am"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Ám Đạo",
+          "lock_hint_en": "Requires Way: Darkness Dao"
         },
         {
           "label": "Cập bến lộ diện, tự bỏ tiền đóng thuế hợp thức phiến kinh",
@@ -95689,7 +95787,9 @@
             "type": "player_has_way",
             "category": "craft"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Công Nghệ",
+          "lock_hint_en": "Requires: a Craft Way"
         },
         {
           "label": "Đóng bễ dừng rèn, nhận ba chiêu tranh lõi sao (Căn cốt)",
@@ -95770,7 +95870,7 @@
       },
       "title": "Ba Môn Giương Kiếm Trên Miệng Hố",
       "text": "Lời tuyên bố bước vào vòng tỷ thí tranh mảnh lõi sao khiến không khí quanh miệng hố bốc hơi gần {place} căng như dây cung sắp đứt. Đệ tử Chân Kim Các đồng loạt rút đoản kiếm giữ ranh phía đông, đám thợ rèn Thối Tinh Môn siết búa chắn lối bờ đá—{other} ({other_realm}) híp mắt nhìn ngươi giữa màn hơi trắng mà vẫn giơ tay giữ đệ tử không manh động. Giữa vòng đá ẩm ướt, Vệ Tinh Hàn đội miện thất tinh rút nửa tấc kiếm pháp lệnh Thiên Xu, tuyên bố ai giữ vững ba chiêu mà không làm vấy máu lên mảnh lõi sẽ được đóng ấn sở hữu chính danh.",
-      "log": "{root} bước vào thế giương kiếm giữa ba môn phái quanh miệng hố thiên thiết gần {place}.",
+      "log": "{root} cùng {other} bước vào thế giương kiếm giữa ba môn phái quanh miệng hố thiên thiết gần {place}.",
       "choices": [
         {
           "label": "Đón ba chiêu thử sức không lùi nửa bước (Căn cốt)",
@@ -95919,7 +96019,9 @@
             "type": "player_has_way",
             "way_id": "kiem"
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần Đạo: Kiếm Đạo",
+          "lock_hint_en": "Requires Way: Sword Dao"
         },
         {
           "label": "Bỏ quyền tranh lõi riêng, ép ba phái dựng lò cộng rèn",
@@ -96749,7 +96851,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Phượng Đạo hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Vermilion Phoenix Dao or sect at war"
         }
       ]
     },
@@ -97348,7 +97452,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Tinh Đạo hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Stars Dao or sect at war"
         }
       ]
     },
@@ -97940,7 +98046,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Nghệ Đạo",
+          "lock_hint_en": "Requires: an Arts Way"
         }
       ]
     },
@@ -98531,7 +98639,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Công Nghệ",
+          "lock_hint_en": "Requires: a Craft Way"
         }
       ]
     },
@@ -99130,7 +99240,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Binh Khí hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: an Arms Way or sect at war"
         }
       ]
     },
@@ -99727,7 +99839,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Ám Đạo hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Darkness Dao or sect at war"
         }
       ]
     },
@@ -100321,7 +100435,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Công Nghệ",
+          "lock_hint_en": "Requires: a Craft Way"
         }
       ]
     },
@@ -100912,7 +101028,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Nguyên Anh trở lên",
+          "lock_hint_en": "Requires: Nascent Soul+ realm"
         }
       ]
     },
@@ -101508,7 +101626,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Công Nghệ",
+          "lock_hint_en": "Requires: a Craft Way"
         }
       ]
     },
@@ -102105,7 +102225,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Binh Khí hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: an Arms Way or sect at war"
         }
       ]
     },
@@ -102693,7 +102815,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Nguyên Anh trở lên",
+          "lock_hint_en": "Requires: Nascent Soul+ realm"
         }
       ]
     },
@@ -103287,7 +103411,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: cảnh giới Nguyên Anh trở lên",
+          "lock_hint_en": "Requires: Nascent Soul+ realm"
         }
       ]
     },
@@ -103877,7 +104003,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Nguyên Tố",
+          "lock_hint_en": "Requires: an Element Way"
         }
       ]
     },
@@ -104475,7 +104603,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Hỏa Đạo hoặc tông môn đang chiến tranh",
+          "lock_hint_en": "Requires: Fire Dao or sect at war"
         }
       ]
     },
@@ -105072,7 +105202,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Binh Khí",
+          "lock_hint_en": "Requires: an Arms Way"
         }
       ]
     },
@@ -105665,7 +105797,9 @@
               }
             ]
           },
-          "visible_when_locked": true
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: một Đạo Nghệ Đạo",
+          "lock_hint_en": "Requires: an Arts Way"
         }
       ]
     },

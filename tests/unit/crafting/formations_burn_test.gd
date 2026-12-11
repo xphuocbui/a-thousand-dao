@@ -24,8 +24,8 @@ func test_laying_burns_the_fuel_only_in_a_foreseen_fight_that_can_pay_ac_fo_08_0
 	rec["is_player"] = true   # the player pays from the purse on the Character
 	db.put("people", rec)
 	var r: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.FORESEEN)
-	assert_eq([bool(r.laid), float(r.share), int(r.fuel), c.linh_thach], [true, 1.0, 288, 712], "288 burnt, full strength")
-	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 288.0, 1e-9, "booked as burn_formation")
+	assert_eq([bool(r.laid), float(r.share), int(r.fuel), c.linh_thach], [true, 1.0, 206, 794], "206 burnt, full strength")
+	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 206.0, 1e-9, "booked as burn_formation")
 	var a: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.AMBUSH)
 	assert_eq([bool(a.laid), float(a.share), int(a.fuel)], [false, 0.7, 0], "an ambush: carried, nothing burnt")
 	assert_eq(float(Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.BLIND).share), 0.5, "blind")
@@ -61,8 +61,8 @@ func test_an_npc_lays_from_its_own_purse_ac_fo_12() -> void:
 	ledger.mint("npc:p7", 300.0, "mine")
 	var c := Character.from_dict({"id": "p7", "realm_index": 2})
 	var r: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.FORESEEN)
-	assert_eq([bool(r.laid), int(r.fuel)], [true, 288], "laid from its purse")
-	assert_near(MoneyLedger.new(db).balance("npc:p7"), 12.0, 1e-9, "300 - 288")
+	assert_eq([bool(r.laid), int(r.fuel)], [true, 206], "laid from its purse")
+	assert_near(MoneyLedger.new(db).balance("npc:p7"), 94.0, 1e-9, "300 - 206")
 	var r2: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.FORESEEN)
 	assert_eq([bool(r2.laid), float(r2.share)], [false, 0.7], "its purse below the fuel: it carries")
 
@@ -76,11 +76,11 @@ func test_diagram_always_lays_and_burns_fuel_in_ambush_and_blind_rule9() -> void
 	db.put("people", rec)
 	# Direct prepare() checks with diagram_always = true
 	var amb: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.AMBUSH, true, true, true)
-	assert_eq([bool(amb.laid), float(amb.share), int(amb.fuel), c.linh_thach], [true, 1.0, 288, 712], "ambush laid at 100%, 288 burnt")
-	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 288.0, 1e-9, "ambush burn booked as burn_formation")
+	assert_eq([bool(amb.laid), float(amb.share), int(amb.fuel), c.linh_thach], [true, 1.0, 206, 794], "ambush laid at 100%, 206 burnt")
+	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 206.0, 1e-9, "ambush burn booked as burn_formation")
 	var bl: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.BLIND, true, true, true)
-	assert_eq([bool(bl.laid), float(bl.share), int(bl.fuel), c.linh_thach], [true, 1.0, 288, 424], "blind laid at 100%, 288 burnt")
-	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 576.0, 1e-9, "blind burn booked as burn_formation")
+	assert_eq([bool(bl.laid), float(bl.share), int(bl.fuel), c.linh_thach], [true, 1.0, 206, 588], "blind laid at 100%, 206 burnt")
+	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 412.0, 1e-9, "blind burn booked as burn_formation")
 	# Fuel short falls back to carried share (0.7 ambush, 0.5 blind) with 0 burnt
 	c.linh_thach = 100
 	var short_amb: Dictionary = Diagrams.prepare(gd, db, c, _diagram(5), 3, FightRequest.Situation.AMBUSH, true, true, true)
@@ -112,7 +112,7 @@ func test_diagram_always_lays_and_burns_fuel_in_ambush_and_blind_rule9() -> void
 	c.diagram = {"record": _diagram(5), "level": 3, "placement": [], "lay": true}
 	var due: Array = []
 	var info: Dictionary = Diagrams.compile_for_info(gd, db, c, p3, null, FightRequest.Situation.BLIND, 5, due)
-	assert_eq([bool(info.laid), float(info.share), int(info.fuel), due.size()], [true, 1.0, 288, 1], "blind fight with mf-carried-array lays at 100% and queues fuel")
+	assert_eq([bool(info.laid), float(info.share), int(info.fuel), due.size()], [true, 1.0, 206, 1], "blind fight with mf-carried-array lays at 100% and queues fuel")
 	Diagrams.pay_fuel(db, due[0][0], int(due[0][1]))
-	assert_eq(c.linh_thach, 712, "deferred blind lay fuel paid once fight runs")
-	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 864.0, 1e-9, "queued blind burn booked as burn_formation")
+	assert_eq(c.linh_thach, 794, "deferred blind lay fuel paid once fight runs")
+	assert_near(float(MoneyLedger.new(db, c)._books().burned.get("formation", 0.0)), 618.0, 1e-9, "queued blind burn booked as burn_formation")

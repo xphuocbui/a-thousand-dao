@@ -11,6 +11,9 @@ const KIND_COMPANION := &"companion"
 const KIND_TRIGGER := &"trigger"
 ## How long fired arts stay in the fire log (the horizon of fired_within reads), matching the Python sim.
 const FIRE_LOG_MS := 30000
+## MP-15 (SB-06 Phase 1): initial CD multiplier applied to each fighter's fastest active non-escape art at t = 0
+## (implemented in single-source-of-truth native/fight_core/src/fight_engine.hpp:open()).
+const FIRST_ART_OPENING_CD_MULT := 0.45
 ## The layer mod keys, x1..x5.
 const LAYER_KEYS := ["L1", "L2", "L3", "L4", "L5"]
 

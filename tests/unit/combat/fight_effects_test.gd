@@ -264,7 +264,8 @@ func test_art_scoped_speed_and_cost_reach_only_their_art() -> void:
 		{"mod": {"cost_red": 0.5, "element": "fire"}}]}]
 	var p := _probe(_dummy({"effects": fx}, [{"name": "fire", "c": 1.0, "cost": 0.05, "cd": 4.0, "element": "fire"},
 			{"name": "other", "c": 1.0, "cost": 0.05, "cd": 4.0}]), _dummy())
-	assert_eq(Array(p.get_side_field(SIDE_A, "ready")), [2000, 4000], "a Fire-scoped art speed halves only the Fire art's opening")
+	# MP-15 (SB-06 Phase 1): fastest active art (Fire, 2000 ms after +100% speed) opens at 0.45x CD (900 ms).
+	assert_eq(Array(p.get_side_field(SIDE_A, "ready")), [900, 4000], "a Fire-scoped art speed halves only the Fire art's opening")
 	p.set_qi(SIDE_A, p.get_qi_max(SIDE_A))
 	var q0: float = p.get_qi(SIDE_A)
 	p.pay(SIDE_A, 0)

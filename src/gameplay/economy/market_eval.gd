@@ -1538,6 +1538,54 @@ static func eval_stage2b(
 	return 0.0
 
 
+## Auction-only sect-treasury / disciple-gift valuation for active Sect Elders (`truong_lao` / `tong_chu`)
+## bidding on Great-Seat T4 artifacts (`realm == tier - 1`), `beast_egg`s, or non-market-bought `cong_phap`
+## manuals (`MP-29` / `SB-10`). Pure read-only; returns `g_eval ∈ [0.0, 0.85]` (`0.0` when ineligible).
+static func sect_treasury_gift_g_eval(
+	_gd: GameData,
+	_db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	fit_raw: float,
+	is_great_seat: bool,
+	consignor_sect_id: String = ""
+) -> float:
+	if npc.is_empty() or item.is_empty() or Market.is_npc_trade_banned(item):
+		return 0.0
+	var rank: String = str(npc.get("sect_rank", ""))
+	if rank != "truong_lao" and rank != "tong_chu":
+		return 0.0
+	var sid: String = str(npc.get("sect_id", ""))
+	if sid == "" or (consignor_sect_id != "" and sid == consignor_sect_id):
+		return 0.0
+	if bool(item.get("shelf_origin", false)):
+		return 0.0
+	var kind: String = str(item.get("kind", ""))
+	var npc_realm: int = int(npc.get("realm_index", 0))
+	match kind:
+		"artifact":
+			var tier: int = int(item.get("tier", 0))
+			if not is_great_seat or tier < 4 or npc_realm < tier - 1 or fit_raw < 0.0:
+				return 0.0
+			return clampf(0.45 + 0.25 * fit_raw, 0.45, 0.80)
+		"beast_egg":
+			var egg_r: int = int(item.get("realm_index", 0))
+			var rar: int = int(item.get("rarity", 1))
+			if rar < 2:
+				return 0.0
+			if npc_realm < egg_r and not (is_great_seat and npc_realm >= maxi(2, egg_r - 1)):
+				return 0.0
+			return clampf(0.45 + 0.15 * maxf(0.0, fit_raw) + 0.10 * float(maxi(0, rar - 2)), 0.40, 0.85)
+		"cong_phap":
+			if bool(item.get("market_bought", false)):
+				return 0.0
+			var cp_tier: int = int(item.get("tier", 0))
+			if npc_realm < maxi(1, cp_tier - 1):
+				return 0.0
+			return clampf(0.42 + 0.14 * float(clampi(cp_tier, 0, 4)) + 0.12 * maxf(0.0, fit_raw), 0.42, 0.85)
+	return 0.0
+
+
 static func _check_heir_eligible(
 	gd: GameData,
 	db: WorldDB,

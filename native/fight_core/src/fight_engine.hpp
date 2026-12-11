@@ -5781,6 +5781,7 @@ private:
 		s.in_more = false;
 		s.next_summon_id = 1;
 		s.pills_left = p.has_pill ? std::max(1, p.pill_count) : 0;
+		s.belt_pill_used = false;
 		s.soul_bar_share = 1.0;
 		s.dealt_soul = false;
 		s.held_rest_charge = 0.0;
@@ -5799,6 +5800,8 @@ private:
 	void open(Side &s) {
 		const Profile &p = *s.p;
 		const auto &sarts = s.arts();
+		double min_first = 1e30;
+		size_t fastest_idx = sarts.size();
 		for (size_t i = 0; i < sarts.size(); i++) {
 			const ArtDef &art = sarts[i];
 			double hz = (m(s, MK_SPEED_LOCKED, nullptr) > 0.0)
@@ -5812,6 +5815,14 @@ private:
 			double first = fmax_(k.cooldown_min,
 					cd / (1.0 + (p.opening_haste_pct + m(s, MK_OPENING_HASTE, nullptr)) / 100.0));
 			s.ready[i] = ms(first);
+			if (art.escape <= 0.0 && first < min_first) {
+				min_first = first;
+				fastest_idx = i;
+			}
+		}
+		// MP-15 (SB-06 Phase 1): start each fighter's fastest active non-escape art at 0.45x initial CD.
+		if (fastest_idx < sarts.size()) {
+			s.ready[fastest_idx] = ms(fmax_(k.cooldown_min, min_first * 0.45));
 		}
 		s.basic_ready = ms(basic_cd(s));
 		double cs_open = fmax_(0.01, 1.0 + m(s, MK_COMPANION_SPEED, nullptr) / 100.0);

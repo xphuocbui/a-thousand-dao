@@ -106,9 +106,9 @@ func test_ac1_pure_peek_invariance_deep_copy_start_menu_and_latency() -> void:
 	assert_str(str(Dictionary(v.get("notice_params", {})).get("message", ""))).is_equal("sample notice")
 
 	# Core snapshot shape
-	assert_int(int(v.get("total", -1))).is_equal(40)
+	assert_int(int(v.get("total", -1))).is_equal(48)
 	assert_int(int(v.get("earned_count", -1))).is_equal(3)
-	assert_float(float(v.get("pct", -1.0))).is_equal_approx(7.5, 0.001)
+	assert_float(float(v.get("pct", -1.0))).is_equal_approx(6.25, 0.001)
 	assert_int(Array(v.get("categories", [])).size()).is_equal(6)
 	assert_that(Array(v.get("hoa_than_root_tiers", []))).is_equal([1, 3])
 
@@ -145,7 +145,7 @@ func test_ac1_pure_peek_invariance_deep_copy_start_menu_and_latency() -> void:
 	# Start-menu support: s == null with explicit standalone book
 	var standalone := _Achievements.new(gd, store)
 	var v_menu: Dictionary = GameQuery.achievements_view(null, standalone)
-	assert_int(int(v_menu.get("total", -1))).is_equal(40)
+	assert_int(int(v_menu.get("total", -1))).is_equal(48)
 	assert_int(int(v_menu.get("earned_count", -1))).is_equal(3)
 	assert_int(Array(v_menu.get("categories", [])).size()).is_equal(6)
 	assert_str(str(v_menu.get("notice", ""))).is_equal("sample notice")
@@ -251,11 +251,11 @@ func test_ac2_formula_f5_orphan_id_clamping_category_rollups_and_tier_progress()
 	var s := _load_session(store)
 	var v: Dictionary = GameQuery.achievements_view(s)
 
-	assert_int(int(v.get("total", -1))).is_equal(40)
+	assert_int(int(v.get("total", -1))).is_equal(48)
 	assert_int(int(v.get("earned_count", -1))).is_equal(3)
-	assert_float(float(v.get("pct", -1.0))).is_equal_approx(7.5, 0.001)
+	assert_float(float(v.get("pct", -1.0))).is_equal_approx(6.25, 0.001)
 
-	# Category totals [11, 11, 4, 6, 4, 4] (sum 40) and category earned_counts sum to 3
+	# Category totals [11, 16, 6, 7, 4, 4] (sum 48) and category earned_counts sum to 3
 	var cats: Array = Array(v.get("categories", []))
 	assert_int(cats.size()).is_equal(6)
 	var cat_totals: Array = []
@@ -271,8 +271,8 @@ func test_ac2_formula_f5_orphan_id_clamping_category_rollups_and_tier_progress()
 		cat_totals.append(ct)
 		sum_total += ct
 		sum_earned += ce
-	assert_that(cat_totals).is_equal([11, 11, 4, 6, 4, 4])
-	assert_int(sum_total).is_equal(40)
+	assert_that(cat_totals).is_equal([11, 16, 6, 7, 4, 4])
+	assert_int(sum_total).is_equal(48)
 	assert_int(sum_earned).is_equal(3)
 
 	# ngu_can_hoa_than structured tier progress (2 / 5, completed [1, 3], remaining [2, 4, 5])
@@ -294,14 +294,14 @@ func test_ac2_formula_f5_orphan_id_clamping_category_rollups_and_tier_progress()
 	assert_bool(reloaded.has("mod_custom_2")).is_true()
 	assert_int(reloaded.earned.size()).is_equal(5)
 
-	# Edge case: all 40 valid + 2 unknown -> earned_count == 40, pct == 100.0 (never 105.0)
+	# Edge case: all 48 valid + 2 unknown -> earned_count == 48, pct == 100.0 (never > 100.0)
 	for raw_a in s.achievements.all():
 		var aid: String = str(Dictionary(raw_a).get("id", ""))
 		store.earn(aid, {"life": "Full", "year": 1400, "age": 120})
-	assert_int(store.earned.size()).is_equal(42)
+	assert_int(store.earned.size()).is_equal(50)
 	var v_full: Dictionary = GameQuery.achievements_view(s)
-	assert_int(int(v_full.get("total", -1))).is_equal(40)
-	assert_int(int(v_full.get("earned_count", -1))).is_equal(40)
+	assert_int(int(v_full.get("total", -1))).is_equal(48)
+	assert_int(int(v_full.get("earned_count", -1))).is_equal(48)
 	assert_float(float(v_full.get("pct", -1.0))).is_equal_approx(100.0, 0.0001)
 
 	# Edge case: empty catalogue (total == 0) -> pct == 0.0 (no divide-by-zero)
@@ -364,11 +364,11 @@ func test_ac3_synthetic_11th_codex_book_and_zero_karma_isolation() -> void:
 	assert_bool(bool(book11.get("counts_for_karma", true))).is_false()
 	assert_bool(bool(book11.get("has_known_tier", true))).is_false()
 	assert_int(int(book11.get("earned", -1))).is_equal(5)
-	assert_int(int(book11.get("total", -1))).is_equal(40)
+	assert_int(int(book11.get("total", -1))).is_equal(48)
 
 	var embedded_av: Dictionary = Dictionary(cv.get("achievements", {}))
 	assert_int(int(embedded_av.get("earned_count", -1))).is_equal(5)
-	assert_int(int(embedded_av.get("total", -1))).is_equal(40)
+	assert_int(int(embedded_av.get("total", -1))).is_equal(48)
 	assert_bool(Dictionary(cv.get("by_book", {})).has("achievements")).is_false()
 
 	# Zero-Karma & CodexStore / meta_codex.json isolation

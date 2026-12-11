@@ -187,7 +187,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	var consts: Dictionary = DaoWay.constants(gd)
 	assert_eq(int(consts["dao_node_cost"]), 2, "Locked Ruling A1 dao_node_cost == 2")
 	assert_near(float(consts["dao_premium"]), 1.0, 1e-6, "Locked Ruling A1 dao_premium == 1.0")
-	assert_eq(int(consts["dao_open_min"]), 6, "dao_open_min == 6")
+	assert_eq(int(consts["dao_open_min"]), 8, "dao_open_min == 8")
 
 	var open_ids: Array = []
 	for wid in ids:
@@ -510,16 +510,16 @@ func test_ac2_shipped_catalog_passes_and_negative_fixtures_fail() -> void:
 			break
 	_expect_validation_fail(self, gd, cap_raise, "AC-DAO-22", "forbidden_cap_raise")
 
-	# 14. < 6 open Ways fails (AC-DAO-21)
-	var open5: Dictionary = base.duplicate(true)
+	# 14. < 8 open Ways fails (AC-DAO-21)
+	var open7: Dictionary = base.duplicate(true)
 	var kept_open: int = 0
-	for wv in open5["ways"]:
+	for wv in open7["ways"]:
 		var w: Dictionary = wv as Dictionary
 		if (w["req"] as Dictionary).is_empty():
 			kept_open += 1
-			if kept_open > 5:
+			if kept_open > 7:
 				w["req"] = {"elements": {"kim": 30}}
-	_expect_validation_fail(self, gd, open5, "AC-DAO-21", "open_ways_lt_6")
+	_expect_validation_fail(self, gd, open7, "AC-DAO-21", "open_ways_lt_8")
 
 
 # --- AC-3: Graph Queries, Weak Cache & Sparse Fallback ------------------------------------------

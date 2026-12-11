@@ -8,7 +8,7 @@
   "templates": [
     {
       "id": "lao_gia_ban_thao",
-      "weight": 10,
+      "weight": 6,
       "npc": {
         "mode": "new",
         "archetype": "linh_thuc_su",
@@ -122,7 +122,7 @@
     },
     {
       "id": "cuop_tu_chan_duong",
-      "weight": 10,
+      "weight": 6,
       "npc": {
         "mode": "new",
         "archetype": "tan_tu",
@@ -248,7 +248,7 @@
     },
     {
       "id": "linh_thao_hoang_da",
-      "weight": 12,
+      "weight": 6,
       "npc": {
         "mode": "none"
       },
@@ -349,7 +349,7 @@
     },
     {
       "id": "dong_phu_co",
-      "weight": 6,
+      "weight": 5,
       "npc": {
         "mode": "none"
       },
@@ -462,7 +462,7 @@
     },
     {
       "id": "yeu_thu",
-      "weight": 10,
+      "weight": 6,
       "npc": {
         "mode": "beast",
         "realm_offset": 0
@@ -553,7 +553,7 @@
     },
     {
       "id": "don_ngo",
-      "weight": 5,
+      "weight": 4,
       "cooldown_seasons": 8,
       "tags": [
         "co_duyen"
@@ -656,7 +656,7 @@
     },
     {
       "id": "dong_mon_nho_giup",
-      "weight": 8,
+      "weight": 6,
       "requires_sect": true,
       "npc": {
         "mode": "existing_sect"
@@ -818,7 +818,7 @@
     },
     {
       "id": "dau_gia_nho",
-      "weight": 6,
+      "weight": 5,
       "npc": {
         "mode": "none"
       },
@@ -887,7 +887,7 @@
     },
     {
       "id": "tam_ma_xam_nhap",
-      "weight": 6,
+      "weight": 5,
       "npc": {
         "mode": "none"
       },
@@ -952,7 +952,7 @@
     },
     {
       "id": "co_nhan",
-      "weight": 6,
+      "weight": 5,
       "npc": {
         "mode": "existing_any"
       },
@@ -1013,7 +1013,7 @@
     },
     {
       "id": "thuong_nhan_bi_nan",
-      "weight": 7,
+      "weight": 5,
       "npc": {
         "mode": "new",
         "archetype": "tan_tu",
@@ -1102,7 +1102,7 @@
     },
     {
       "id": "linh_can_qua_chin",
-      "weight": 2,
+      "weight": 3,
       "cooldown_seasons": 12,
       "tags": [
         "co_duyen"
@@ -1671,7 +1671,7 @@
     {
       "id": "dao_an_co_vat",
       "kind": "pulse",
-      "weight": 2,
+      "weight": 3,
       "cooldown_seasons": 8,
       "tags": [
         "co_duyen"
@@ -1764,7 +1764,7 @@
     {
       "id": "loan_collection",
       "hook": "interaction",
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -1894,7 +1894,7 @@
       "hook": "interaction",
       "situation": "foreseen",
       "mercy_choice": true,
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -1971,7 +1971,7 @@
       "id": "threat_ambush",
       "hook": "interaction",
       "situation": "ambush",
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -2071,7 +2071,7 @@
         "mac_quy_khu"
       ],
       "once": true,
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -2162,7 +2162,7 @@
         "thoi_khinh_hong"
       ],
       "once": true,
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -2239,7 +2239,7 @@
         "so_ngoc_ho"
       ],
       "once": true,
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -2319,7 +2319,7 @@
         "phan_vat_hoa"
       ],
       "once": true,
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -2399,7 +2399,7 @@
         "spared_by"
       ],
       "once": true,
-      "weight": 10,
+      "weight": 6,
       "place_types": [],
       "npc": {
         "mode": "bound"
@@ -2460,7 +2460,7 @@
     {
       "id": "tien_kiep_co_nhan",
       "requires_past_ties": true,
-      "weight": 12,
+      "weight": 6,
       "npc": {
         "mode": "past_tie"
       },
@@ -2530,7 +2530,7 @@
     {
       "id": "tien_kiep_cuu_thu",
       "requires_past_ties": true,
-      "weight": 10,
+      "weight": 5,
       "npc": {
         "mode": "past_tie"
       },
@@ -2601,7 +2601,7 @@
     {
       "id": "tien_kiep_di_vat",
       "requires_past_ties": true,
-      "weight": 10,
+      "weight": 5,
       "npc": {
         "mode": "past_tie"
       },
@@ -2654,7 +2654,7 @@
       "id": "ev_dao_glimpse_natural_pulse",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 8,
+      "weight": 6,
       "place_kinds": [
         "any"
       ],
@@ -2754,7 +2754,7 @@
       "id": "ev_a7p_01",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "abode",
         "sect_hall",
@@ -2877,7 +2877,7 @@
       "id": "ev_a7p_02",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "abode",
         "sect_hall",
@@ -3016,7 +3016,7 @@
       "id": "ev_a7p_03",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "sect_hall",
@@ -3134,7 +3134,7 @@
       "id": "ev_a7p_04",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "spirit_vein",
         "blessed_land",
@@ -3257,7 +3257,7 @@
       "id": "ev_a7p_05",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "peak",
@@ -3400,7 +3400,7 @@
       "id": "ev_a7p_06",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -3510,7 +3510,7 @@
       "id": "ev_a7p_07",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "sect_hall",
@@ -3631,7 +3631,7 @@
       "id": "ev_a7p_08",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "sect_hall",
         "great_seat",
@@ -3748,7 +3748,7 @@
       "id": "ev_a7p_09",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "sect_hall",
@@ -3887,7 +3887,7 @@
       "id": "ev_a7p_10",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "hot_spring",
         "lake",
@@ -4003,7 +4003,7 @@
       "id": "ev_a7p_11",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "city",
@@ -4132,7 +4132,7 @@
       "id": "ev_a7p_12",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "sect_hall",
@@ -4264,7 +4264,7 @@
       "id": "ev_a7p_13",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "abode",
@@ -4364,7 +4364,7 @@
       "id": "ev_a7p_14",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lightning_wood",
         "peak",
@@ -4462,7 +4462,7 @@
       "id": "ev_a7p_15",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "gorge",
@@ -4579,7 +4579,7 @@
       "id": "ev_a7p_16",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "spirit_vein",
@@ -4682,7 +4682,7 @@
       "id": "ev_a7p_17",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "gorge",
         "forest",
@@ -4809,7 +4809,7 @@
       "id": "ev_a7p_18",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "secret_realm",
@@ -4922,7 +4922,7 @@
       "id": "ev_a7p_19",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "village",
         "town",
@@ -5044,7 +5044,7 @@
       "id": "ev_a7p_20",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -5170,7 +5170,7 @@
       "id": "ev_a7p_21",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "beast_lair",
@@ -5282,7 +5282,7 @@
       "id": "ev_a7p_22",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "market",
         "city",
@@ -5402,7 +5402,7 @@
       "id": "ev_a7p_23",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "gorge",
@@ -5521,7 +5521,7 @@
       "id": "ev_a7p_24",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "beast_lair",
@@ -5642,7 +5642,7 @@
       "id": "ev_a7p_25",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "gorge",
@@ -5783,7 +5783,7 @@
       "id": "ev_a7p_26",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "ruin",
@@ -5904,7 +5904,7 @@
       "id": "ev_a7p_27",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "gorge",
         "lake",
@@ -6025,7 +6025,7 @@
       "id": "ev_a7p_28",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "volcano",
         "lava_vent",
@@ -6139,7 +6139,7 @@
       "id": "ev_a7p_29",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "secret_realm",
@@ -6260,7 +6260,7 @@
       "id": "ev_a7p_30",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "island",
         "lake",
@@ -6381,7 +6381,7 @@
       "id": "ev_a7p_31",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -6516,7 +6516,7 @@
       "id": "ev_a7p_32",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lightning_wood",
         "peak",
@@ -6622,7 +6622,7 @@
       "id": "ev_a7p_33",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -6778,7 +6778,7 @@
       "id": "ev_a7p_34",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "gorge",
@@ -6918,7 +6918,7 @@
       "id": "ev_a7p_35",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "blessed_land",
         "spirit_vein",
@@ -7025,7 +7025,7 @@
       "id": "ev_a7p_36",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "island",
@@ -7147,7 +7147,7 @@
       "id": "ev_a7p_37",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -7275,7 +7275,7 @@
       "id": "ev_a7p_38",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "gorge",
@@ -7417,7 +7417,7 @@
       "id": "ev_a7p_39",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "beast_lair",
         "peak",
@@ -7539,7 +7539,7 @@
       "id": "ev_a7p_40",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "ruin",
         "secret_realm",
@@ -7658,7 +7658,7 @@
       "id": "ev_a7p_41",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "gorge",
@@ -7797,7 +7797,7 @@
       "id": "ev_a7p_42",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "ruin",
@@ -7937,7 +7937,7 @@
       "id": "ev_a7p_43",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -8020,7 +8020,7 @@
       "id": "ev_a7p_44",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "gorge",
@@ -8152,7 +8152,7 @@
       "id": "ev_a7p_45",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "gorge",
@@ -8280,7 +8280,7 @@
       "id": "ev_a7p_46",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "hot_spring",
         "lava_vent",
@@ -8390,7 +8390,7 @@
       "id": "ev_a7p_47",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "abode",
@@ -8488,7 +8488,7 @@
       "id": "ev_a7p_48",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "great_seat",
@@ -8595,7 +8595,7 @@
       "id": "ev_a7p_49",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "forest",
@@ -8714,7 +8714,7 @@
       "id": "ev_a7p_50",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "island",
         "lake",
@@ -8824,7 +8824,7 @@
       "id": "ev_a7p_51",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -8928,7 +8928,7 @@
       "id": "ev_a7p_52",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "market",
@@ -9030,7 +9030,7 @@
       "id": "ev_a7p_53",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "gorge",
@@ -9121,7 +9121,7 @@
       "id": "ev_a7p_54",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "beast_lair",
         "ruin",
@@ -9208,7 +9208,7 @@
       "id": "ev_a7p_55",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -9300,7 +9300,7 @@
       "id": "ev_a7p_56",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "ruin",
@@ -9403,7 +9403,7 @@
       "id": "ev_a7p_57",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -9545,7 +9545,7 @@
       "id": "ev_a7p_58",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "gorge",
@@ -9673,7 +9673,7 @@
       "id": "ev_a7p_59",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "gorge",
@@ -9793,7 +9793,7 @@
       "id": "ev_a7p_60",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "hot_spring",
@@ -9904,7 +9904,7 @@
       "id": "ev_a7p_61",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "lava_vent",
@@ -10029,7 +10029,7 @@
       "id": "ev_a7p_62",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "market",
@@ -10151,7 +10151,7 @@
       "id": "ev_a7p_63",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "forest",
@@ -10283,7 +10283,7 @@
       "id": "ev_a7p_64",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "lake",
@@ -10419,7 +10419,7 @@
       "id": "ev_a7p_65",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "market",
@@ -10550,7 +10550,7 @@
       "id": "ev_a7p_66",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "peak",
@@ -10677,7 +10677,7 @@
       "id": "ev_a7p_67",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "ruin",
@@ -10799,7 +10799,7 @@
       "id": "ev_a7p_68",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "forest",
@@ -10926,7 +10926,7 @@
       "id": "ev_a7p_69",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "peak",
@@ -11073,7 +11073,7 @@
       "id": "ev_a7p_70",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "abode",
         "peak",
@@ -11190,7 +11190,7 @@
       "id": "ev_a7p_71",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "village",
@@ -11309,7 +11309,7 @@
       "id": "ev_a7p_72",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -11437,7 +11437,7 @@
       "id": "ev_a7p_73",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "village",
@@ -11559,7 +11559,7 @@
       "id": "ev_a7p_74",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "village",
@@ -11679,7 +11679,7 @@
       "id": "ev_a7p_75",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "forest",
@@ -11794,7 +11794,7 @@
       "id": "ev_a7p_76",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -11935,7 +11935,7 @@
       "id": "ev_a7p_77",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "forest",
@@ -12051,7 +12051,7 @@
       "id": "ev_a7p_78",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "peak",
@@ -12186,7 +12186,7 @@
       "id": "ev_a7p_79",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lightning_wood",
         "forest",
@@ -12299,7 +12299,7 @@
       "id": "ev_a7p_80",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "city",
@@ -12439,7 +12439,7 @@
       "id": "ev_a7p_81",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "gorge",
@@ -12555,7 +12555,7 @@
       "id": "ev_a7p_82",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "beast_lair",
         "forest",
@@ -12683,7 +12683,7 @@
       "id": "ev_a7p_83",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "village",
@@ -12806,7 +12806,7 @@
       "id": "ev_a7p_84",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "peak",
@@ -12936,7 +12936,7 @@
       "id": "ev_a7p_85",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "gorge",
@@ -13073,7 +13073,7 @@
       "id": "ev_a7p_86",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -13201,7 +13201,7 @@
       "id": "ev_a7p_87",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -13327,7 +13327,7 @@
       "id": "ev_a7p_88",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "peak",
@@ -13443,7 +13443,7 @@
       "id": "ev_a7p_89",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -13568,7 +13568,7 @@
       "id": "ev_a7p_90",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "ruin",
@@ -13706,7 +13706,7 @@
       "id": "ev_a7p_91",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "peak",
@@ -13827,7 +13827,7 @@
       "id": "ev_a7p_92",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "gorge",
@@ -13960,7 +13960,7 @@
       "id": "ev_a7p_93",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "island",
@@ -14080,7 +14080,7 @@
       "id": "ev_a7p_94",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -14205,7 +14205,7 @@
       "id": "ev_a7p_95",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "island",
@@ -14340,7 +14340,7 @@
       "id": "ev_a7p_96",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "village",
         "town",
@@ -14454,7 +14454,7 @@
       "id": "ev_a7p_97",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "forest",
@@ -14575,7 +14575,7 @@
       "id": "ev_a7p_98",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "gorge",
@@ -14713,7 +14713,7 @@
       "id": "ev_a7p_99",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "gorge",
@@ -14846,7 +14846,7 @@
       "id": "ev_a7p_100",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "island",
         "lake",
@@ -14979,7 +14979,7 @@
       "id": "ev_a7p_101",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "gorge",
@@ -15110,7 +15110,7 @@
       "id": "ev_a7p_102",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "lake",
@@ -15228,7 +15228,7 @@
       "id": "ev_a7p_103",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "mine",
@@ -15351,7 +15351,7 @@
       "id": "ev_a7p_104",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "forest",
@@ -15477,7 +15477,7 @@
       "id": "ev_a7p_105",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "island",
@@ -15607,7 +15607,7 @@
       "id": "ev_a7p_106",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -15728,7 +15728,7 @@
       "id": "ev_a7p_107",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "spirit_vein",
         "ruin",
@@ -15855,7 +15855,7 @@
       "id": "ev_a7p_108",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "ruin",
         "peak",
@@ -15974,7 +15974,7 @@
       "id": "ev_a7p_109",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -16116,7 +16116,7 @@
       "id": "ev_a7p_110",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "village",
@@ -16235,7 +16235,7 @@
       "id": "ev_a7p_111",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "city",
@@ -16360,7 +16360,7 @@
       "id": "ev_a7p_112",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "forest",
@@ -16476,7 +16476,7 @@
       "id": "ev_a7p_113",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lightning_wood",
         "forest",
@@ -16602,7 +16602,7 @@
       "id": "ev_a7p_114",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "village",
         "town",
@@ -16740,7 +16740,7 @@
       "id": "ev_a7p_115",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "blessed_land",
@@ -16861,7 +16861,7 @@
       "id": "ev_a7p_116",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "town",
@@ -16985,7 +16985,7 @@
       "id": "ev_a7p_117",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "town",
         "village",
@@ -17107,7 +17107,7 @@
       "id": "ev_a7p_118",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -17238,7 +17238,7 @@
       "id": "ev_a7p_119",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "town",
@@ -17356,7 +17356,7 @@
       "id": "ev_a7p_120",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "village",
         "town",
@@ -17484,7 +17484,7 @@
       "id": "ev_a7p_121",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "village",
@@ -17601,7 +17601,7 @@
       "id": "ev_a7p_122",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "ruin",
         "peak",
@@ -17722,7 +17722,7 @@
       "id": "ev_a7p_123",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -17842,7 +17842,7 @@
       "id": "ev_a7p_124",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "village",
@@ -17969,7 +17969,7 @@
       "id": "ev_a7p_125",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "village",
         "town",
@@ -18098,7 +18098,7 @@
       "id": "ev_a7p_126",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "gorge",
         "forest",
@@ -18221,7 +18221,7 @@
       "id": "ev_a7p_127",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "gorge",
         "forest",
@@ -18340,7 +18340,7 @@
       "id": "ev_a7p_128",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lake",
         "island",
@@ -18461,7 +18461,7 @@
       "id": "ev_a7p_129",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "market",
         "city",
@@ -18576,7 +18576,7 @@
       "id": "ev_a7p_130",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "island",
         "lake",
@@ -18702,7 +18702,7 @@
       "id": "ev_a7p_131",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "city",
         "town",
@@ -18825,7 +18825,7 @@
       "id": "ev_a7p_132",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "gorge",
@@ -18954,7 +18954,7 @@
       "id": "ev_a7p_133",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "lava_vent",
         "mine",
@@ -19085,7 +19085,7 @@
       "id": "ev_a7p_134",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "mine",
         "peak",
@@ -19206,7 +19206,7 @@
       "id": "ev_a7p_135",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "peak",
         "ruin",
@@ -19326,7 +19326,7 @@
       "id": "ev_a7p_136",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 2,
+      "weight": 5,
       "place_kinds": [
         "forest",
         "peak",
@@ -19447,7 +19447,7 @@
       "id": "ev_a7p_137",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "gorge",
@@ -19577,7 +19577,7 @@
       "id": "ev_a7p_138",
       "kind": "pulse",
       "npc_capable": false,
-      "weight": 3,
+      "weight": 6,
       "place_kinds": [
         "peak",
         "blessed_land",
@@ -22516,6 +22516,613 @@
               {
                 "type": "tam_ma",
                 "amount": -6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_insect_swarm_01",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "place_kinds": [
+        "mine",
+        "gorge",
+        "ruin"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đàn Thiết Khải Giáp Trùng Ở Mạch Quặng",
+      "text": "Từ một khe đá ẩm lạnh gần {place}, tiếng lách cách như trăm mảnh sắt nhỏ va vào nhau vang lên dồn dập. Soi linh quang xuống hốc quặng, ngươi thấy cả một ổ Thiết Khải Giáp Trùng đang gặm lớp tinh thiết mới lộ ra, vỏ cánh ánh lên sắc xám trầm như thép rèn.",
+      "log": "{root} bắt gặp đàn Thiết Khải Giáp Trùng hoang dã tại {place}.",
+      "choices": [
+        {
+          "label": "Rải thần thức dẫn dụ một ổ Thiết Khải Giáp Trùng vào túi linh trùng",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Con đầu đàn khựng râu trước áp lực thần thức ôn hòa rồi kéo cả bầy non chui vào hộp ngọc. Lớp giáp sắt trên lưng chúng khẽ rung, nhận lấy ấn ký dẫn dụ.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "thiet_khai",
+                "tier": 0
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bầy giáp trùng đồng loạt khép cánh lao lên cắn nát lớp hộ thể linh lực; ngươi vội thu tay lui lại với vài vết trầy sắc lạnh trên cổ tay.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chờ đàn trùng rút sâu vào khe rồi nhặt lớp vỏ lột ánh kim",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Mớ vỏ xác lột trộn lẫn vụn khoáng tinh kim tuy không còn linh tính sống nhưng vẫn là phụ liệu tốt cho lò luyện khí.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng ngoài khe quan sát cách đàn trùng tụ kim khí rồi rời đi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhịp thở ăn quặng nhả khí của bầy linh trùng gợi cho ngươi vài ý niệm về cách giữ chân nguyên rắn chắc trước khi bước tiếp.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_insect_swarm_02",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "place_kinds": [
+        "lake",
+        "peak",
+        "forest"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tổ Hàn Tằm Trong Lớp Sương Giá",
+      "text": "Dưới tán cổ thụ phủ sương trắng gần {place}, từng chùm tơ mảnh như băng sợi giăng kín hốc cây. Giữa kén sương trong suốt, hàng chục con Hàn Tằm thân trắng muốt đang nhả hơi lạnh làm mặt đá xung quanh kết một lớp băng mỏng.",
+      "log": "{root} phát hiện ổ Hàn Tằm hoang dã trong sương lạnh tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng linh khí ôn hòa bóc lấy một ổ Hàn Tằm non đem về dưỡng",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thuận theo luồng hàn khí của đàn tằm mà cắt gọn một nhánh kén non; bầy Hàn Tằm không hề kinh động, ngoan ngoãn cuộn mình trong hộp ngọc lạnh.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "han_tam",
+                "tier": 0
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chỉ một chút chân nguyên lệch nhịp đã khiến đàn tằm phun ra một làn băng vụn buốt tận xương, buộc ngươi lùi bước điều tức.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chỉ gom lớp băng tơ rụng ngoài mép tổ mang đi bán",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nắm tơ lạnh nhặt dưới gốc cây ánh sắc lam dịu, đủ để đổi lấy linh tài hay lót tay áo chắn hỏa khí.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi tĩnh tọa ngoài vòng sương cảm nhận hàn ý thanh minh rồi đi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hơi lạnh tĩnh lặng tỏa ra từ ổ Hàn Tằm gột sạch tạp niệm, giúp kinh mạch thông suốt hơn một phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_insect_swarm_03",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "place_kinds": [
+        "volcano",
+        "lava_vent",
+        "hot_spring",
+        "peak"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đàn Xích Diệm Nga Trên Khe Hỏa Khí",
+      "text": "Ánh lửa bập bùng hắt lên từ khe địa hỏa gần {place}, nơi một đám mây đốm đỏ xoay tròn không dứt. Nhìn kỹ, đó là đàn Xích Diệm Nga cánh đốm than hồng đang hút hỏa linh khí bốc lên từ đá nóng, mỗi nhịp vỗ cánh lại rắc xuống một làn tro sáng rực.",
+      "log": "{root} chạm trán đàn Xích Diệm Nga bên khe hỏa khí tại {place}.",
+      "choices": [
+        {
+          "label": "Chịu sức nóng khe đá, dùng linh hỏa dẫn dụ một bầy Xích Diệm Nga",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Khí huyết vững vàng giúp ngươi đứng yên giữa luồng nhiệt gắt; đàn Xích Diệm Nga say mùi linh hỏa liền nối đuôi nhau đậu kín vào bình ngọc chịu nhiệt.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "xich_diem",
+                "tier": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bụi cánh bùng cháy gặp gió nóng hóa thành vòng lửa quét qua vai áo; ngươi đành lăn khỏi miệng khe với vài vết bỏng rát.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu lấy lớp phấn cánh kết tinh trên đá nguội ven khe",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Những hạt tinh hỏa đóng vảy trên đá đen chứa hỏa tính thuần khiết, rất được thợ luyện đan và luyện khí ưa chuộng.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng ngoài luồng nhiệt ngắm quỹ đạo tụ hỏa của bầy nga rồi rời bước",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cách đàn Xích Diệm Nga đón gió nóng để nâng thân khiến ngươi ngộ ra vài phép dẫn khí nhẹ nhàng hơn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.13
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_insect_swarm_04",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "place_kinds": [
+        "lightning_wood",
+        "peak",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tổ Lôi Châm Phong Dưới Thân Cổ Mộc Bị Sét Đánh",
+      "text": "Một thân cổ thụ cháy sém nửa bên gần {place} vẫn vang tiếng vo ve trầm đục như sấm xa. Dưới hốc gỗ ám mùi khét lẹt, đàn Lôi Châm Phong thân sọc tím đen đang bám quanh tổ nhựa thông tích điện, đầu kim đuôi thỉnh thoảng tóe ra tia lôi quang bé xíu.",
+      "log": "{root} bắt gặp tổ Lôi Châm Phong tích điện gần {place}.",
+      "choices": [
+        {
+          "label": "Định chặt thần hồn, tách lấy ong chúa cùng bầy Lôi Châm Phong non",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Thần thức sắc bén của ngươi khóa chặt ong chúa trước khi cả tổ kịp nổi loạn; đàn Lôi Châm Phong lập tức thu kim, ngoan ngoãn bay vào ống trúc phong lôi.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "loi_cham",
+                "tier": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài con ong thợ xẹt qua lớp hộ thể như mũi kim sét, làm nửa cánh tay ngươi tê dại suốt nửa canh giờ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 18
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đợi đàn ong bay đi kiếm mật rồi lấy khối nhựa thông ngấm lôi khí",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khối nhựa hổ phách ám tia sét ở rìa tổ tuy nhỏ nhưng chứa lôi tính cô đọng, đáng giá không ít linh thạch.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lùi ra ngoài tầm tuần tra của đàn ong, mượn dư âm lôi ý mà điều tức",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng rung trầm đục của cả đàn ong kích thích thần thức tỉnh táo, giúp tu vi nhích thêm một bước nhỏ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.13
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_insect_swarm_05",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "place_kinds": [
+        "beast_lair",
+        "gorge",
+        "forest",
+        "ruin"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Huyết Sát Duệ Và Bích Độc Trùng Tranh Xác Yêu Thú",
+      "text": "Trong một hẻm đá phủ chướng khí mờ xanh gần {place}, hai đàn linh trùng hoang dã đang giằng xé quanh bộ xương yêu thú chưa tan linh huyết. Phía trên là màn sương đỏ rực của Huyết Sát Duệ rít gió, còn dưới đất là đàn Bích Độc Trùng vỏ ngọc lục bảo bò kín tảng đá ướt.",
+      "log": "{root} chứng kiến Huyết Sát Duệ và Bích Độc Trùng tranh mồi tại {place}.",
+      "choices": [
+        {
+          "label": "Nhân lúc hỗn loạn, dùng thần thức thu lấy một bầy Huyết Sát Duệ",
+          "tags": [
+            "bold",
+            "aggressive"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhỏ một giọt tinh huyết giả trộn linh khí làm mồi rồi đóng nắp bình ngọc đúng lúc; bầy Huyết Sát Duệ bị cắt rời khỏi đàn chính đành chịu khuất phục.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "huyet_sat",
+                "tier": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đám muỗi huyết quay ngoắt mũi nhọn lao thẳng vào hộ thể, rút đi một mảng khí huyết trước khi ngươi kịp vung tay xua tan.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "pct": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nín thở hộ thể, lùa một ổ Bích Độc Trùng đang phân tán vào hộp đá",
+          "tags": [
+            "pragmatic",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Nhờ căn cốt vững chống lại chướng độc, ngươi nhanh tay gạt trọn một nhóm Bích Độc Trùng vỏ bích vào hộp phong ấn mà không dính giọt nọc nào.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "bich_doc",
+                "tier": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một luồng chướng khí xanh rì bốc lên từ vết cắn của đàn bọ độc, làm đan điền ngươi âm ỉ mùi độc tạp phải tốn công hóa giải.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lách ngược chiều gió tránh xa cả hai đàn trùng độc",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận rõ dấu hiệu tụ độc dưới đáy hẻm, ghi nhớ kỹ thế tương sinh tương khắc của loài linh trùng rồi bình an rời khỏi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.11
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_insect_swarm_06",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 7,
+      "place_kinds": [
+        "spirit_vein",
+        "blessed_land",
+        "forest",
+        "ruin"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thôn Linh Thiền Và U Ảnh Điệp Lúc Chạng Vạng",
+      "text": "Khi nắng chiều vừa khuất sau linh mạch gần {place}, tiếng ve trong vắt bất chợt vang lên, hút cả sương linh quanh gốc tùng thành từng vòng xoáy nhỏ: đó là đàn Thôn Linh Thiền hiếm gặp. Dưới bóng râm bên cạnh, một bầy U Ảnh Điệp cánh đen lặng lẽ lượn sát mặt đất, gần như tan vào bóng tối.",
+      "log": "{root} bắt gặp Thôn Linh Thiền và U Ảnh Điệp tụ hội lúc chạng vạng tại {place}.",
+      "choices": [
+        {
+          "label": "Nương nhịp linh khí, dùng ngộ tính dẫn dụ một ổ Thôn Linh Thiền",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi điều chỉnh hơi thở đồng điệu với tiếng ve hút linh; cả ổ Thôn Linh Thiền tưởng gặp nhánh linh mộc cổ liền lần lượt bám vào cành ngọc trong tay ngươi.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "thon_linh",
+                "tier": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tiếng ve đột ngột rít cao làm linh lực quanh thân ngươi rối loạn, mất một hồi tĩnh tâm mới gom lại được.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tỏa thần thức xuyên bóng tối, vây bắt một bầy U Ảnh Điệp",
+          "tags": [
+            "cautious",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Không bị lớp ảo ảnh đánh lừa, thần thức ngươi khóa đúng thân thật của bầy U Ảnh Điệp và thu gọn chúng vào hộp hắc ngọc.",
+            "effects": [
+              {
+                "type": "insect_brood",
+                "species_id": "u_anh",
+                "tier": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phấn cánh U Ảnh Điệp khuấy động bóng tối thành muôn lớp hư ảnh khiến tâm thần ngươi chao đảo, để cả đàn tan biến vào đêm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi im nghe tiếng ve và ngắm cánh điệp dưới trăng lên",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Một bên nuốt linh thành thanh, một bên ẩn hình vào bóng; khoảnh khắc chạng vạng ấy khiến đạo tâm thêm sáng tỏ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
               }
             ]
           }

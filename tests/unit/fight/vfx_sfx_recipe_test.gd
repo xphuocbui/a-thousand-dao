@@ -124,7 +124,7 @@ func test_recipe_ci_coverage_masks_tiers_and_intra_group_uniqueness() -> void:
 	var vfx_arts: Dictionary = vfx_doc.get("arts", {}) as Dictionary
 	var sfx_arts: Dictionary = sfx_doc.get("arts", {}) as Dictionary
 
-	assert_eq(live_arts.size(), 664, "combat_library has 664 live arts")
+	assert_eq(live_arts.size(), 668, "combat_library has 668 live arts")
 	assert_eq(vfx_arts.size(), live_arts.size(), "vfx_recipes.arts covers 100%% of live arts (%d)" % live_arts.size())
 	assert_eq(sfx_arts.size(), live_arts.size(), "sfx_recipes.arts covers 100%% of live arts (%d)" % live_arts.size())
 
@@ -1502,8 +1502,8 @@ func test_non_attack_cast_roles_stance_aura_curses_and_playback_events() -> void
 	var vfx_arts: Dictionary = vfx_recipes.get("arts", {}) as Dictionary
 	var valid_roles: Array[String] = ["attack", "self_buff", "self_stance", "self_heal", "self_cleanse", "debuff_curse"]
 
-	# 1. All 664 arts in vfx_recipes.json have valid cast_role aligned with c_art
-	assert_eq(vfx_arts.size(), 664, "vfx_recipes.json has all 664 arts")
+	# 1. All 668 arts in vfx_recipes.json have valid cast_role aligned with c_art
+	assert_eq(vfx_arts.size(), 668, "vfx_recipes.json has all 668 arts")
 	var role_counts: Dictionary = {}
 	for aid in vfx_arts:
 		var rec: Dictionary = vfx_arts[aid] as Dictionary
@@ -2303,8 +2303,8 @@ func test_tier_c_six_axis_signatures_assets_talismans_preload_pips_rigs_and_impa
 		"vortex_implosion", "seal_stamp", "radial_bloom",
 	]
 
-	# 1. All 664/664 arts have valid 6-axis signatures, 0 same-school collisions, and 100% on-disk assets
-	assert_eq(vfx_arts.size(), 664, "664 arts checked for Tier-C 6-axis signatures")
+	# 1. All 668/668 arts have valid 6-axis signatures, 0 same-school collisions, and 100% on-disk assets
+	assert_eq(vfx_arts.size(), 668, "668 arts checked for Tier-C 6-axis signatures")
 	var props_seen: Dictionary = {}
 	var rigs_seen: Dictionary = {}
 	var heals_seen: Dictionary = {}
@@ -2643,7 +2643,7 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	var vfx_doc: Dictionary = gd.file("vfx_recipes")
 	var vfx_arts: Dictionary = vfx_doc.get("arts", {}) as Dictionary
 	var vfx_tals: Dictionary = vfx_doc.get("talismans", {}) as Dictionary
-	assert_eq(vfx_arts.size(), 664, "664 arts checked for signature.mandala")
+	assert_eq(vfx_arts.size(), 668, "668 arts checked for signature.mandala")
 	assert_eq(vfx_tals.size(), 27, "27 talismans/Phu Bao checked for signature.mandala")
 
 	var valid_syms := {3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true, 10: true, 12: true}
@@ -2822,7 +2822,7 @@ func test_unique_per_art_mandalas_and_telescoping_magnifier_rings() -> void:
 	# Rare & iconic mandala stage distribution checks (2- and 3-ring telescoping mandalas are rare)
 	var total_stage2: int = int(t2_stages.get(2, 0)) + int(t3_stages.get(2, 0))
 	var total_stage3: int = int(t3_stages.get(3, 0))
-	assert_eq(int(t0_stages.get(0, 0)), 166, "Tier-0 arts are 100% stages == 0")
+	assert_eq(int(t0_stages.get(0, 0)), 167, "Tier-0 arts are 100% stages == 0")
 	assert_true(int(t1_stages.get(0, 0)) >= 245 and int(t1_stages.get(1, 0)) >= 20 and int(t1_stages.get(1, 0)) <= 40, "Tier-1 selective stages (20-40 get 1): %s" % JSON.stringify(t1_stages))
 	assert_true(int(t2_stages.get(0, 0)) >= 40 and int(t2_stages.get(1, 0)) >= 50 and int(t2_stages.get(2, 0)) >= 8 and int(t2_stages.get(2, 0)) <= 16, "Tier-2 rare stages==2 (8-16) across 0/1/2: %s" % JSON.stringify(t2_stages))
 	assert_true(int(t3_stages.get(0, 0)) >= 10 and int(t3_stages.get(1, 0)) >= 20 and int(t3_stages.get(2, 0)) >= 8 and int(t3_stages.get(2, 0)) <= 14 and int(t3_stages.get(3, 0)) == 6, "Tier-3 ultra-rare stages==3 (exactly 6) across 0/1/2/3: %s" % JSON.stringify(t3_stages))
@@ -3027,7 +3027,7 @@ func test_living_duel_projectile_sprites_and_resources_exist() -> void:
 	var vfx_arts: Dictionary = vfx_doc.get("arts", {}) as Dictionary
 	var vfx_tals: Dictionary = vfx_doc.get("talismans", {}) as Dictionary
 	var vfx_special: Dictionary = vfx_doc.get("special", {}) as Dictionary
-	assert_eq(vfx_arts.size(), 664, "664 arts checked for signature.projectile_sprite")
+	assert_eq(vfx_arts.size(), 668, "668 arts checked for signature.projectile_sprite")
 	assert_eq(vfx_tals.size(), 27, "27 talismans checked for signature.projectile_sprite")
 	assert_eq(vfx_special.size(), 4, "4 special entries checked for signature.projectile_sprite")
 

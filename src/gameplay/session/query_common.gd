@@ -211,12 +211,33 @@ static func beast_portrait_path(rec: Dictionary, icon_cache: Dictionary = {}) ->
 	return ""
 
 
+const PORTRAIT_YOUNG_MAX_AGE := 24.0
+const PORTRAIT_OLD_LIFESPAN_FRAC := 0.92
+const CANON_OLD_CAST := {"mac_quy_khu": true, "thoi_khinh_hong": true, "ngu_tran_bac": true}
+
+
 ## What a portrait is chosen from ([PortraitPicker], user decision 2026-11-24 "Set + special characters"),
 ## from raw data alone: [param p] a person record (or the player's [code]to_dict[/code]), [param sect]
 ## their sect record ([code]{}[/code] when loose). Returns a fresh Dictionary copy.
 static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Dictionary:
+	var cast_key: String = str(p.get("cast_key", ""))
 	var ri: int = int(p.get("realm_index", 0))
-	var frac: float = float(p.get("age", 16.0)) / maxf(1.0, float(gd.realm(ri).get("lifespan", 120.0)))
+	var lifespan: float = maxf(1.0, float(gd.realm(ri).get("lifespan", 120.0)))
+	var age: float = float(p.get("age", 16.0))
+	var frac: float = age / lifespan
+	var ao_v: Variant = p.get("aged_old", false)
+	var aged_old: bool = (
+		(ao_v is bool and (ao_v as bool))
+		or CANON_OLD_CAST.has(cast_key)
+		or frac >= PORTRAIT_OLD_LIFESPAN_FRAC
+	)
+	var look: String = "elder" if aged_old else ("youth" if age < PORTRAIT_YOUNG_MAX_AGE else "prime")
+	var base_stage: int = 0
+	if cast_key != "":
+		if CANON_OLD_CAST.has(cast_key):
+			base_stage = 2
+		elif p.has("born_year"):
+			base_stage = 0 if (1200 - int(p.get("born_year", 1184))) < int(PORTRAIT_YOUNG_MAX_AGE) else 1
 	var dress: String = (
 		"loose"
 		if sect.is_empty()
@@ -226,16 +247,21 @@ static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Di
 			else "minor_" + str(sect.get("alignment", "trung"))
 		)
 	)
+	var alive_v: Variant = p.get("alive", true)
+	var alive_b: bool = true if alive_v == null else (alive_v is bool and (alive_v as bool))
 	return {
 		"id": str(p.get("id", "")),
-		"cast": str(p.get("cast_key", "")),
+		"cast": cast_key,
 		"sex": "f" if str(p.get("gender", "male")) == "female" else "m",
-		"look": "youth" if frac < 0.3 else ("elder" if frac > 0.75 else "prime"),
+		"look": look,
 		"dress": dress,
 		"tier": "high" if ri >= 2 else "low",
-		"alive": bool(p.get("alive", true)),
+		"alive": alive_b,
 		"realm": ri,
-		"age": int(p.get("age", 16)),
+		"age": int(age),
+		"lifespan_frac": frac,
+		"aged_old": aged_old,
+		"base_stage": base_stage,
 	}
 
 

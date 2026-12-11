@@ -203,7 +203,7 @@ func test_organic_natural_pulse_to_pending_way_glimpse_and_pick() -> void:
 		"ev_dao_glimpse_natural_pulse eligible at Foundation Establishment with fresh glimpse")
 
 	var expected_offer: Array = DaoWay.roll_glimpse_offer(s.player, gd, str(s.seed_value))
-	assert_eq(expected_offer.size(), 3, "Expected plain offer has 3 distinct Ways")
+	assert_eq(expected_offer.size(), 5, "Expected plain offer has 5 distinct Ways (MP-16)")
 
 	# Materialize & resolve organic pulse through GameSession
 	var banner: Array = s.start_event("ev_dao_glimpse_natural_pulse")
@@ -268,7 +268,7 @@ func test_way_trials_kiem_open_and_hoa_purity_gated_glimpse_resonance_and_fallba
 	assert_true(bool(ch_k1.get("ok", false)), "Kiem trial glimpse choice resolves cleanly")
 	assert_true(s_k1.has_pending_way_glimpse(), "Kiem trial opens pending_way_glimpse")
 	var k1_offer: Array = Array(s_k1.pending_way_glimpse.get("offer", []))
-	assert_eq(k1_offer.size(), 3, "Kiem trial glimpse offers 3 distinct Ways")
+	assert_eq(k1_offer.size(), 5, "Kiem trial glimpse offers 5 distinct Ways (MP-16)")
 	assert_eq(str(k1_offer[0]), "kiem", "Kiem trial pins 'kiem' as Card #1")
 
 	var pick_k: Dictionary = s_k1.way_pick_glimpse("kiem")
@@ -481,7 +481,7 @@ func test_dao_slip_end_to_end_trial_appraisal_gates_glimpse_resonance_and_save_v
 	assert_true(s.has_pending_way_glimpse(), "dao_slip opens pending_way_glimpse")
 	assert_eq(str(s.pending_way_glimpse.get("source_event", "")), "dao_slip:kiem")
 	var slip_offer: Array = Array(s.pending_way_glimpse.get("offer", []))
-	assert_eq(slip_offer.size(), 3, "Themed dao_slip offer has 3 distinct Ways")
+	assert_eq(slip_offer.size(), 5, "Themed dao_slip offer has 5 distinct Ways (MP-16)")
 	assert_eq(str(slip_offer[0]), "kiem", "Themed dao_slip pins 'kiem' as Card #1")
 
 	# Pick 'kiem' -> unlocks Way and spends realm 2 glimpse
@@ -600,7 +600,7 @@ func test_lineage_story_arms_two_stage_resolution_with_preferred_category_glimps
 	assert_true(s.has_pending_way_glimpse(), "Stage 2 opens pending_way_glimpse")
 
 	var offer: Array = Array(s.pending_way_glimpse.get("offer", []))
-	assert_eq(offer.size(), 4, "Stage 2 offer_bonus=1 yields 4 offered Ways (base 3 + 1)")
+	assert_eq(offer.size(), 6, "Stage 2 offer_bonus=1 yields 6 offered Ways (base 5 + 1; MP-16)")
 	for wid in offer:
 		assert_eq(str(DaoWay.way(gd, str(wid)).get("category", "")), "arms",
 			"Lineage arms glimpse offered card '%s' belongs to category 'arms'" % str(wid))

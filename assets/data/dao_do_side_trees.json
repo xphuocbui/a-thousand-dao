@@ -51,6 +51,20 @@
     "thuan": "item_defence"
   },
   "min_item_grade_for_tree": 2,
+  "free_mastery_allowance": {
+    "by_tech_layer": {
+      "3": 1,
+      "6": 2
+    },
+    "max_per_tree": 2
+  },
+  "respec_cost_lt_by_realm": [
+    20,
+    120,
+    800,
+    5000,
+    30000
+  ],
   "templates": {
     "tech_kim": {
       "id": "tech_kim",

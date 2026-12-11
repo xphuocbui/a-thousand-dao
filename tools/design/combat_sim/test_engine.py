@@ -1312,7 +1312,8 @@ def t_scoped_art_reads():  # 2026-11-13: art speed, cost and soul reads use the 
     fx = [{"id": "fast-fire", "on": "always", "do": [{"mod": {"art_speed": 100, "element": "fire"}},
                                                      {"mod": {"cost_red": 0.5, "element": "fire"}}]}]
     f, A, B = setup(a=dummy(arts=[fire, other], effects=fx))
-    check("a Fire-scoped art speed halves only the Fire art's opening cooldown", A.ready == [2000, 4000], str(A.ready))
+    # MP-15 (SB-06 Phase 1): fastest active art (Fire, 2000 ms after +100% speed) opens at 0.45x CD (900 ms).
+    check("a Fire-scoped art speed halves only the Fire art's opening cooldown", A.ready == [900, 4000], str(A.ready))
     A.qi = A.qi_max()
     q0 = A.qi
     f.pay(A, fire)
@@ -2736,7 +2737,8 @@ def t_m2_nb_004_standalone_beast_compile_parity():
     with open(os.path.join(assets_dir, "world_history.json"), encoding="utf-8") as fh:
         wh = json.load(fh)
     beasts = wh.get("beasts", [])
-    check("m2-nb-004 AC-3: world_history.json has all 36 authored beasts", len(beasts) == 36, "got=%d" % len(beasts))
+    # MP-31 expanded authored beasts beyond the original 36 (seeding wild authored Spirit Beasts).
+    check("m2-nb-004 AC-3: world_history.json has at least 36 authored beasts", len(beasts) >= 36, "got=%d" % len(beasts))
 
     allowed_bfc_keys = {
         "name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "purity", "effects", "stage_mult",

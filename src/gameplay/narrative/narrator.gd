@@ -137,6 +137,17 @@ static func stray_numbers(text: String, facts: String) -> Array:
 	return stray
 
 
+## Returns the gender-aware Vietnamese third-person pronoun for [param npc] ("Nàng" for female,
+## "Hắn" for male, "Người ấy" when gender/sex is unspecified or neutral), matching [DialogueVoice].
+static func third_person_pronoun_vi(npc: Dictionary) -> String:
+	var raw: String = str(npc.get("gender", npc.get("sex", ""))).strip_edges().to_lower()
+	if raw == "female" or raw == "f" or raw == "nữ" or raw == "nu":
+		return "Nàng"
+	if raw == "male" or raw == "m" or raw == "nam":
+		return "Hắn"
+	return "Người ấy"
+
+
 func _talk_template(npc: Dictionary, rng: RandomNumberGenerator, error: String) -> Dictionary:
 	var att: int = int(npc.get("attitude", 0))
 	var greeting: String
@@ -150,7 +161,7 @@ func _talk_template(npc: Dictionary, rng: RandomNumberGenerator, error: String) 
 	var pool: Array = _db.events_of(npc.id) + _db.events_of(str(npc.sect_id))
 	if not pool.is_empty() and att > -30:
 		var e: Dictionary = RngUtils.pick(rng, pool)
-		greeting += ' Hắn kể: "%s"' % str(e.text)
+		greeting += ' %s kể: "%s"' % [third_person_pronoun_vi(npc), str(e.text)]
 		rumor_id = str(e.id)
 	return {
 		"reply": greeting,

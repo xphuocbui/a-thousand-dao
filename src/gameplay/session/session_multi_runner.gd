@@ -1,5 +1,5 @@
 extends RefCounted
-## Stepped multi-season commands (`seal_phu_bao`, `retreat_until_ripe`), boundary safety stops,
+## Stepped multi-season commands (`closed_door`, `seal_phu_bao`, `retreat_until_ripe`), boundary safety stops,
 ## and seclusion digest compiler (time-and-turn.md Rules 7-8, ADR-0006).
 ##
 ## Extracted collaborator behind [GameSession]. Zero back-references to [GameSession] or [Advisor].
@@ -128,9 +128,11 @@ static func _retreat_step_result(
 	return out
 
 
-## Starts a stepped multi-season command (`seal_phu_bao` or `retreat_until_ripe`).
+## Starts a stepped multi-season command (`closed_door`, `seal_phu_bao`, or `retreat_until_ripe`).
 ## Action. Returns {ok, planned_seasons, preview, lines, events, ...}; a frontend calls it through run() (ADR-0006).
 static func multi_begin(s: Object, kind: String, params: Dictionary = {}) -> Dictionary:
+	if kind == "closed_door":
+		return _multi_begin_closed_door(s, params)
 	if kind == "retreat_until_ripe":
 		return _multi_begin_retreat_until_ripe(s, params)
 	if kind != "seal_phu_bao":
@@ -235,6 +237,8 @@ static func multi_step(s: Object, opts: Dictionary = {}) -> Dictionary:
 	if not bool(g.ok):
 		var gr: String = s._guard_reason(g)
 		return _multi_fail(gr, gr, Array(g.get("lines", [])), {"done": true})
+	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "closed_door":
+		return _multi_step_closed_door(s, opts)
 	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "retreat_until_ripe":
 		return _multi_step_retreat_until_ripe(s, opts)
 	if (
@@ -341,6 +345,8 @@ static func multi_continue(s: Object) -> Dictionary:
 			[str(blk.get("reason", "Resolve the pending decision before continuing."))],
 			{"done": false, "paused": true}
 		)
+	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "closed_door":
+		return _multi_continue_closed_door(s)
 	if not s._multi_run.is_empty() and str(s._multi_run.get("kind", "")) == "retreat_until_ripe":
 		return _multi_continue_retreat_until_ripe(s)
 	if not (s.player.sealing_job is Dictionary):
@@ -501,6 +507,273 @@ static func _evaluate_multi_boundary_stops(s: Object, realm_before: int, opts: D
 		stop_reason = "player_stop"
 		s._multi_stop_latched = false
 	return {"stop_reason": stop_reason, "lifespan_warn_triggered": ls_triggered, "lifespan_warn_reset": ls_reset}
+
+
+# --- Stepped Closed-Door Cultivation (`closed_door`, time-and-turn.md Rule 7, MP-03) --
+
+
+static func _closed_door_step_result(
+	s: Object,
+	ev_start: int,
+	done: bool,
+	paused: bool,
+	stop_reason: String,
+	done_reason: String,
+	elapsed: int,
+	planned: int,
+	start_age: float,
+	total_tu_vi: float,
+	total_stages: int,
+	seasons_spent: int,
+	digest: Dictionary,
+	lines: Array,
+	bchk: Dictionary = {},
+	include_ls: bool = true
+) -> Dictionary:
+	var out := {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"kind": "closed_door",
+		"done": done,
+		"paused": paused,
+		"stop_reason": stop_reason,
+		"done_reason": done_reason,
+		"elapsed_seasons": elapsed,
+		"seasons_elapsed": elapsed,
+		"years_elapsed": s.player.age - start_age,
+		"planned_seasons": planned,
+		"seasons_spent": seasons_spent,
+		"total_tu_vi": total_tu_vi,
+		"total_stages": total_stages,
+		"digest": digest,
+		"events": s._events.slice(ev_start).duplicate(true) if ev_start >= 0 else [],
+		"lines": lines,
+	}
+	if include_ls:
+		out["lifespan_warn_triggered"] = bool(bchk.get("lifespan_warn_triggered", false))
+		out["lifespan_warn_reset"] = bool(bchk.get("lifespan_warn_reset", false))
+	return out
+
+
+static func _closed_door_summary_line(s: Object, elapsed: int, total_tu_vi: float, total_stages: int) -> String:
+	var spy: float = float(maxi(1, int(s.gd.cultivation_rules().seasons_per_year)))
+	return (
+		"Bế quan %.1f năm: +%.0f tu vi (x%s efficiency)%s. Now %s, age %d."
+		% [
+			float(elapsed) / spy,
+			total_tu_vi,
+			str(s.gd.cultivation_rules().closed_door_efficiency),
+			(", +%d stage(s)" % total_stages) if total_stages > 0 else "",
+			s.gd.realm_label(s.player.realm_index, s.player.stage),
+			int(s.player.age),
+		]
+	)
+
+
+static func _multi_begin_closed_door(s: Object, params: Dictionary) -> Dictionary:
+	if s.db == null or s.player == null or s.gd == null:
+		return _multi_fail("no_game", "no_game", ["No game in progress."])
+	var g: Dictionary = s._guard(true)
+	if not bool(g.ok):
+		var gr: String = s._guard_reason(g)
+		return _multi_fail(gr, gr, Array(g.get("lines", ["Cannot enter closed-door seclusion now."])))
+	if not s._multi_run.is_empty() or s.player.sealing_job != null:
+		return _multi_fail(
+			"multi_already_active",
+			"a multi-season job is already active",
+			["A multi-season job is already in progress."]
+		)
+	if not s.is_safe_seclusion_location():
+		return _multi_fail(
+			"unsafe_location",
+			"unsafe_location",
+			["You cannot enter closed-door seclusion here; return to your home, a settled town/city, or your sect seat."]
+		)
+	var f_yield: float = InteractionRules.focus_yield_share(s.season_time_used)
+	if f_yield < 0.50 - 1e-9:
+		return _multi_fail(
+			"insufficient_focus_time",
+			"insufficient_focus_time",
+			["Insufficient focus time left this season (%.0f%%; requires at least 50%%)." % (f_yield * 100.0)]
+		)
+	var spy: int = maxi(1, int(s.gd.cultivation_rules().seasons_per_year))
+	var max_y: int = maxi(1, int(s.gd.session().closed_door.max_years))
+	var req_years: int = clampi(int(params.get("years", 5)), 1, max_y)
+	var planned: int = clampi(int(params.get("seasons", req_years * spy)), 1, max_y * spy)
+	s._bulk_begin(planned)
+	_init_multi_run(
+		s,
+		"closed_door",
+		planned,
+		0,
+		bool(params.get("lifespan_warn_acknowledged", false)),
+		{
+			"years": req_years,
+			"start_age": s.player.age,
+			"total_tu_vi": 0.0,
+			"total_stages": 0,
+			"suppress_bottleneck_stop": false,
+		}
+	)
+	s._bump_state_revision()
+	var intro: String = "Entering closed-door seclusion for %d year(s) (%d seasons)." % [req_years, planned]
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"kind": "closed_door",
+		"years": req_years,
+		"planned_seasons": planned,
+		"elapsed_seasons": 0,
+		"seasons_spent": 0,
+		"done": false,
+		"paused": false,
+		"stop_reason": "",
+		"done_reason": "",
+		"events": [],
+		"lines": [intro],
+	}
+
+
+static func _multi_step_closed_door(s: Object, opts: Dictionary) -> Dictionary:
+	if bool(s._multi_run.get("paused", false)):
+		return _multi_fail(
+			"multi_paused",
+			"stepped seclusion is paused; call multi_continue() or multi_end()",
+			["Stepped seclusion is paused; continue or end first."],
+			{
+				"done": false,
+				"paused": true,
+				"stop_reason": str(s._multi_run.get("stop_reason", "")),
+				"done_reason": str(s._multi_run.get("done_reason", ""))
+			}
+		)
+	var blk: Dictionary = s.pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return _multi_fail(
+			"look_only_lock",
+			str(blk.get("kind", "event")),
+			[str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+			{"done": false, "paused": true, "stop_reason": "blocking_event", "done_reason": ""}
+		)
+	if bool(opts.get("player_stop", false)):
+		s._multi_stop_latched = true
+
+	var ev_start: int = s._events.size()
+	var realm_before: int = s.player.realm_index
+	var elapsed_before: int = int(s._multi_run.get("elapsed_seasons", 0))
+	var planned_now: int = maxi(1, int(s._multi_run.get("planned_seasons", elapsed_before + 1)))
+	var p: Dictionary = s._pass_season("closed_door", -1.0, elapsed_before == 0)
+	var elapsed_now: int = elapsed_before + 1
+	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0)) + float(p.get("tu_vi", 0.0))
+	var total_stages: int = int(s._multi_run.get("total_stages", 0)) + int(p.get("stages", 0))
+	s._multi_run["elapsed_seasons"] = elapsed_now
+	s._multi_run["total_tu_vi"] = total_tu_vi
+	s._multi_run["total_stages"] = total_stages
+	var digest_ids: Array = Array(s._multi_run.get("digest_event_ids", []))
+	digest_ids.append_array(Array(p.get("news", [])))
+	s._multi_run["digest_event_ids"] = digest_ids
+	var lines: Array = s._news_lines(Array(p.get("news", [])))
+	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
+
+	if bool(p.get("died", false)) or s.life_over or not s.player.alive:
+		var digest_d: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		s._multi_run = {}
+		s._multi_stop_latched = false
+		s._bulk_end()
+		lines.push_front(_closed_door_summary_line(s, elapsed_now, total_tu_vi, total_stages))
+		lines.append_array(s.death_lines())
+		return _closed_door_step_result(
+			s, ev_start, true, false, "death", "death", elapsed_now, planned_now, start_age,
+			total_tu_vi, total_stages, 1, digest_d, lines
+		)
+
+	lines.append_array(_drain_seclusion_wakeups(s, opts))
+	var bchk: Dictionary = _evaluate_multi_boundary_stops(s, realm_before, opts)
+	var stop_reason: String = str(bchk.stop_reason)
+	var c_stops: Array = Array(p.get("closed_door_stops", []))
+	if stop_reason == "" and not c_stops.is_empty():
+		stop_reason = "companion_alert"
+	if stop_reason != "" and elapsed_now < planned_now:
+		s._multi_run["paused"] = true
+		s._multi_run["stop_reason"] = stop_reason
+		var digest_p: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		lines.append("Seclusion paused (%s) after %d season(s)." % [stop_reason, elapsed_now])
+		if not digest_p.is_empty():
+			lines.append_array(Array(digest_p.get("lines", [])))
+		s.sync_player()
+		s._bump_state_revision()
+		return _closed_door_step_result(
+			s, ev_start, false, true, stop_reason, "", elapsed_now, planned_now, start_age,
+			total_tu_vi, total_stages, 1, digest_p, lines, bchk
+		)
+
+	if elapsed_now >= planned_now:
+		var digest_done: Dictionary = _compile_seclusion_digest(s, digest_ids) if elapsed_now >= 2 else {}
+		s._multi_run = {}
+		s._multi_stop_latched = false
+		_end_bulk_replan(s, true)
+		lines.push_front(_closed_door_summary_line(s, elapsed_now, total_tu_vi, total_stages))
+		if CultivationRules.at_bottleneck(s.player, s.gd):
+			lines.append("  You reached a bình cảnh during seclusion; excess tu vi was lost.")
+		if not digest_done.is_empty():
+			lines.append_array(Array(digest_done.get("lines", [])))
+		s._bump_state_revision()
+		return _closed_door_step_result(
+			s, ev_start, true, false, "done", "completed", elapsed_now, planned_now, start_age,
+			total_tu_vi, total_stages, 1, digest_done, lines, bchk
+		)
+
+	s._bump_state_revision()
+	return _closed_door_step_result(
+		s, ev_start, false, false, "", "", elapsed_now, planned_now, start_age,
+		total_tu_vi, total_stages, 1, {}, lines, bchk
+	)
+
+
+static func _multi_continue_closed_door(s: Object) -> Dictionary:
+	var elapsed_now: int = int(s._multi_run.get("elapsed_seasons", 0))
+	var planned_now: int = maxi(1, int(s._multi_run.get("planned_seasons", elapsed_now)))
+	var start_age: float = float(s._multi_run.get("start_age", s.player.age))
+	var total_tu_vi: float = float(s._multi_run.get("total_tu_vi", 0.0))
+	var total_stages: int = int(s._multi_run.get("total_stages", 0))
+	if elapsed_now >= planned_now:
+		var digest_done: Dictionary = (
+			_compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
+		)
+		s._multi_run = {}
+		s._multi_stop_latched = false
+		_end_bulk_replan(s, true)
+		s._bump_state_revision()
+		var done_lines: Array = [_closed_door_summary_line(s, elapsed_now, total_tu_vi, total_stages)]
+		if not digest_done.is_empty():
+			done_lines.append_array(Array(digest_done.get("lines", [])))
+		return _closed_door_step_result(
+			s, -1, true, false, "done", "completed", elapsed_now, planned_now, start_age,
+			total_tu_vi, total_stages, 0, digest_done, done_lines, {}, false
+		)
+	s._multi_run["paused"] = false
+	s._multi_run["stop_reason"] = ""
+	s._multi_run["done_reason"] = ""
+	s._multi_stop_latched = false
+	s._bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"kind": "closed_door",
+		"done": false,
+		"paused": false,
+		"stop_reason": "",
+		"done_reason": "",
+		"elapsed_seasons": elapsed_now,
+		"seasons_elapsed": elapsed_now,
+		"planned_seasons": planned_now,
+		"seasons_spent": 0,
+		"events": [],
+		"lines": ["Resumed closed-door seclusion (%d/%d seasons)." % [elapsed_now, planned_now]],
+	}
 
 
 # --- Stepped Retreat Until Ripe (time-and-turn.md Rule 8, AC-TT-28) -----------------

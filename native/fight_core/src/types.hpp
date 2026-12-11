@@ -1020,6 +1020,7 @@ struct Side {
 	bool pill_used = false;
 	int pills_left = 0;
 	bool pill_doubled = false;
+	bool belt_pill_used = false;
 	// 0.3 / 0.4 runtime state: Soul-bar share, non-rolled payoff flag, Held Rest charge
 	double soul_bar_share = 1.0;
 	bool dealt_soul = false;

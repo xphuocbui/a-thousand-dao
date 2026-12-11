@@ -172,17 +172,17 @@ func test_ac2_glimpse_realm_gate_purity_keyed_rng_and_decline() -> void:
 	assert_true(Array(elig_30).has("hoa"), "Fire Way eligible at purity 30")
 	assert_eq(elig_30.size(), 276, "270 open + 6 fire-gated (dan, dung_nham, hoa, kim_o, nhat_duong, thai_duong) = 276 eligible Ways at purity 30")
 
-	# Deterministic keyed-RNG offer: 3 distinct Ways, identical across calls, 0 session.rng draws (AC-DAO-05)
+	# Deterministic keyed-RNG offer: 5 distinct Ways, identical across calls, 0 session.rng draws (AC-DAO-05, MP-16)
 	var rng_before: int = s.rng.state
 	var offer_a: PackedStringArray = DaoWay.roll_glimpse_offer(c, gd, str(s.seed_value))
 	var offer_b: PackedStringArray = DaoWay.roll_glimpse_offer(c, gd, str(s.seed_value))
-	assert_eq(offer_a.size(), 3, "Offer draws min(3, |E|) = 3 Ways")
+	assert_eq(offer_a.size(), 5, "Offer draws min(5, |E|) = 5 Ways")
 	assert_eq(Array(offer_a), Array(offer_b), "Keyed glimpse offer is deterministic for same seed/cid/realm")
 	assert_eq(s.rng.state, rng_before, "Keyed glimpse consumes 0 draws from session.rng")
 	var distinct_chk: Dictionary = {}
 	for oid in offer_a:
 		distinct_chk[oid] = true
-	assert_eq(distinct_chk.size(), 3, "Offer has 3 distinct Ways")
+	assert_eq(distinct_chk.size(), 5, "Offer has 5 distinct Ways")
 
 	# |E| == 2 returns 2 Ways
 	for i in range(elig_30.size() - 2):

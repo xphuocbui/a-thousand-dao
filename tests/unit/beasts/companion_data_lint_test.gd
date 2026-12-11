@@ -573,9 +573,9 @@ func test_ac3_static_companion_and_economy_data_lint_ac_sb_24a() -> void:
 	# Explicit han_tam check: uses DEBUFF.ice, never DEBUFF.water
 	assert_eq(str(species_map["han_tam"].hooks[0].do[0].stacks.el), "ice", "han_tam uses DEBUFF.ice")
 
-	# 4. Validate ALL 36 authored beasts in world_history.json (family inference, dtype, FE-DT legal inputs)
+	# 4. Validate ALL 44 authored beasts in world_history.json (36 bonded + 8 wild; family inference, dtype, FE-DT legal inputs)
 	var authored_beasts: Array = Array(wh.get("beasts", []))
-	assert_eq(authored_beasts.size(), 36, "world_history.json contains exactly 36 authored beasts")
+	assert_eq(authored_beasts.size(), 44, "world_history.json contains 44 authored beasts (36 bonded + 8 wild)")
 	var expected_beast_families := {
 		"tieu_loan": "spirit_bird",
 		"que_tuoc": "spirit_bird",
@@ -614,6 +614,15 @@ func test_ac3_static_companion_and_economy_data_lint_ac_sb_24a() -> void:
 		"truy_van_ky": "spirit_steed",
 		"sa_diem_linh_mieu": "lynx_tiger",
 		"suong_ngai_nga": "spirit_bird",
+		# MP-31 wild authored Spirit Beasts (8)
+		"bach_ho_vuong": "lynx_tiger",
+		"han_suong_lang": "wolf_hound",
+		"thanh_phong_bang": "crane_raptor",
+		"xich_diem_loan": "spirit_bird",
+		"huyen_bang_quy": "cattle_turtle",
+		"thuong_hai_giao": "seal_aquatic",
+		"loi_van_ky": "spirit_steed",
+		"bich_lam_dieu": "sable_marten",
 	}
 	var var_const: Dictionary = bt.variant_constituents
 	var min_r_beast: Array = _int_array(bt.min_rarity)

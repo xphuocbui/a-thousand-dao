@@ -92,6 +92,23 @@ static func world_seed(s: GameSession) -> int:
 	return s.seed_value
 
 
+static func _portrait_for_character(s: GameSession, c: Character) -> Dictionary:
+	var db_rec: Dictionary = s.db.peek_record("people", c.id) if (s.db != null and c.id != "") else {}
+	var pdict: Dictionary = {
+		"id": c.id,
+		"cast_key": str(db_rec.get("cast_key", "")),
+		"gender": c.gender,
+		"age": c.age,
+		"aged_old": c.aged_old,
+		"alive": c.alive,
+		"realm_index": c.realm_index,
+		"sect_id": c.sect_id,
+	}
+	if db_rec.has("born_year"):
+		pdict["born_year"] = db_rec["born_year"]
+	return portrait_of(s, pdict)
+
+
 ## The player's essentials a screen needs beside StateSnapshot: {id, name, location_id, home_id, realm_label}.
 static func player(s: GameSession) -> Dictionary:
 	var c: Character = s.player
@@ -105,7 +122,15 @@ static func player(s: GameSession) -> Dictionary:
 		"realm_label": s.gd.realm_label(c.realm_index, c.stage),
 		"portrait":
 		portrait_of(
-			s, {"id": c.id, "gender": c.gender, "age": c.age, "realm_index": c.realm_index, "sect_id": c.sect_id}
+			s,
+			{
+				"id": c.id,
+				"gender": c.gender,
+				"age": c.age,
+				"aged_old": c.aged_old,
+				"realm_index": c.realm_index,
+				"sect_id": c.sect_id
+			}
 		)
 	}
 
@@ -264,9 +289,21 @@ static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> D
 		return {}
 	if s.pending_event.is_empty() and s.has_pending_mercy():
 		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
-		var m_name: String = (
-			str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else m_tid
+		var m_rec: Dictionary = s.db.peek_record("people", m_tid) if s.db != null and m_tid != "" else {}
+		var m_name: String = str(m_rec.get("name", m_tid))
+		var t_sect_id: String = str(m_rec.get("sect_id", ""))
+		var t_sect_name: String = (
+			str(s.db.peek_record("sects", t_sect_id).get("name", ""))
+			if (s.db != null and t_sect_id != "")
+			else ""
 		)
+		var close_ties: int = 0
+		if s.db != null and m_tid != "":
+			for raw_t in s.db.ties_of(m_tid):
+				if raw_t is Dictionary:
+					var tk: String = str((raw_t as Dictionary).get("kind", ""))
+					if tk in ["kin", "master", "disciple", "dao_lu", "ket_nghia"]:
+						close_ties += 1
 		return {
 			"title": str(s.pending_mercy.get("title", "Định đoạt sinh tử")),
 			"text": "%s đã gục ngã. Bạn chọn tha mạng hay kết liễu?" % m_name,
@@ -278,6 +315,15 @@ static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> D
 			"mercy_pending": true,
 			"mercy_target_id": m_tid,
 			"mercy_target_name": m_name,
+			"mercy_consequences":
+			{
+				"target_id": m_tid,
+				"target_name": m_name,
+				"target_sect_id": t_sect_id,
+				"target_sect_name": t_sect_name,
+				"target_close_ties": close_ties,
+				"kill_feud_risk": t_sect_name != "" or close_ties > 0,
+			},
 			"choices": [],
 		}
 	var ev: Dictionary = s.pending_event.duplicate(true)
@@ -1647,12 +1693,9 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		"realm_label": gd.realm_label(c.realm_index, c.stage),
 		"level": c.level,
 		"layer": Ladder.layer_of_level(gd, c.level),
-		# the record's cast_key (Character.to_dict drops it): a named character wears their own painting, never a type
-		# face (fixed 2026-11-26, world-depth Stage 7 screenshots)
-		"portrait":
-		portrait_of(
-			s, c.to_dict().merged({"cast_key": str(s.db.peek_record("people", c.id).get("cast_key", ""))}, true)
-		),
+		# the record's cast_key and born_year (Character.to_dict drops them): a named character wears their own
+		# painting and starting life-stage, never a type face (fixed 2026-11-26, world-depth Stage 7 screenshots)
+		"portrait": _portrait_for_character(s, c),
 		"gender": c.gender,
 		"traits": traits_view(gd, c.npc_traits, icon_cache),
 		"sect": str(sect.get("name", "")),
@@ -1770,19 +1813,69 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		},
 		true
 	)
+	var derived_cfg: Dictionary = Dictionary(gd.attributes().get("derived", {}))
+	var vit_rec_rate: float = maxf(0.01, float(derived_cfg.get("injury_recovery_frac_per_season", 0.25)))
+	var vit_rec_seasons: int = int(ceil((1.0 - c.vitality) / vit_rec_rate)) if c.vitality < 0.995 else 0
+	var dd_decay_rate: float = maxf(0.1, float(dd.total))
+	var dd_rec_seasons: int = int(ceil(c.dan_doc / dd_decay_rate)) if c.dan_doc > 0.05 else 0
+	var tm_calm_rate: float = maxf(0.05, float(derived_cfg.get("tam_ma_natural_decay", 0.25)))
+	var tm_rec_seasons: int = int(ceil(c.tam_ma / tm_calm_rate)) if c.tam_ma > 0.05 else 0
 	out.vitals = [
 		{"key": "health", "label": "Health (khí huyết)", "value": kh.total * c.vitality, "max": kh.total},
 		{"key": "linh_luc", "label": "Linh lực", "value": ll.total},
 		{"key": "than_thuc", "label": "Thần thức", "value": tt.total},
-		{"key": "vitality", "label": "Vitality", "value": c.vitality * 100.0, "unit": "%"},
+		{
+			"key": "vitality",
+			"label": "Vitality",
+			"value": c.vitality * 100.0,
+			"unit": "%",
+			"recovery_seasons": vit_rec_seasons,
+		},
 		{
 			"key": "dan_doc",
 			"label": "Pill toxicity (đan độc)",
 			"value": c.dan_doc,
-			"note": "pills −%d %%" % int(c.dan_doc)
+			"note": "pills −%d %%" % int(c.dan_doc),
+			"recovery_seasons": dd_rec_seasons,
 		},
-		{"key": "backlash", "label": "Heart demon (tâm ma)", "value": c.tam_ma, "note": "backlash %.0f %%" % bl.total},
+		{
+			"key": "backlash",
+			"label": "Heart demon (tâm ma)",
+			"value": c.tam_ma,
+			"note": "backlash %.0f %%" % bl.total,
+			"recovery_seasons": tm_rec_seasons,
+		},
 	]
+	if is_me:
+		var q_pills: Array = []
+		var seen_vk: Dictionary = {}
+		if c.vitality < 0.99 or c.dan_doc > 0.05 or c.tam_ma > 0.05:
+			for it in s.db.items_of(c.id):
+				if str(it.get("kind", "")) != "pill" or bool(it.get("reserved", false)) or int(it.get("qty", 1)) <= 0:
+					continue
+				var tpl_p: String = str(it.get("template", ""))
+				var rec_p: Dictionary = gd.recipe(tpl_p)
+				var eff_p: Dictionary = Dictionary(rec_p.get("effect", {}))
+				var etype_p: String = str(eff_p.get("type", ""))
+				var match_vk: String = ""
+				if c.vitality < 0.99 and etype_p == "heal_pct" and not seen_vk.has("vitality"):
+					match_vk = "vitality"
+				elif c.dan_doc > 0.05 and etype_p in ["dan_doc", "dual_cleanse"] and not seen_vk.has("dan_doc"):
+					match_vk = "dan_doc"
+				elif c.tam_ma > 0.05 and etype_p in ["tam_ma", "dual_cleanse"] and not seen_vk.has("backlash"):
+					match_vk = "backlash"
+				if match_vk != "":
+					seen_vk[match_vk] = true
+					q_pills.append(
+						{
+							"item_id": str(it.get("id", "")),
+							"name": str(it.get("name", rec_p.get("name", tpl_p))),
+							"vital_key": match_vk,
+							"effect_type": etype_p,
+							"qty": int(it.get("qty", 1)),
+						}
+					)
+		out["quick_heal_pills"] = q_pills
 	var prof: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh)
 	if prof != null:
 		Diagrams.compile_read(gd, s.db, c, prof, sh)  # the sheet's fighter carries its formation (reservation, arts)
@@ -2587,6 +2680,85 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 	return out.duplicate(true)
 
 
+## Pure read-only check for whether [param sid] currently has any active war in [SectPolitics].
+static func _sect_is_at_war(db: WorldDB, sid: String, srec: Dictionary) -> bool:
+	if sid == "" or srec.is_empty():
+		return false
+	var sw: Variant = srec.get("wars", null)
+	if sw is Array and not (sw as Array).is_empty():
+		return true
+	if db == null:
+		return false
+	var wrec: Dictionary = db.get_record("world", SectPolitics.WARS)
+	if wrec.is_empty():
+		return false
+	for wv in Array(wrec.get("wars", [])):
+		if wv is Dictionary:
+			var wd: Dictionary = wv as Dictionary
+			if str(wd.get("a", "")) == sid or str(wd.get("d", "")) == sid:
+				return true
+	return false
+
+
+## Pure read-only check for whether a continental calamity or major world crisis is currently active
+## (System #38 Audio / MP-05). Reads `"world"`-scope [EventStore] flags without mutating state.
+## Permanent scripted-era crisis flags are bounded to a finite year window (`[year, year + 3]`) so
+## Calamity music never permanently locks out Great Sect or overworld themes in later decades.
+static func in_calamity(s: GameSession) -> bool:
+	if s == null or s.db == null:
+		return false
+	var db: WorldDB = s.db
+	var now_s: int = s.season_index()
+	var yr: int = s.year
+	for cf in ["calamity_active", "world_calamity", "in_calamity"]:
+		if _EventStore.has_flag(db, "world", cf, now_s):
+			return true
+	# Scripted continental crises (world_scripted_events.json sets permanent world flags; bound to active crisis window).
+	for era_spec in [
+		["geo_23_tribute_crisis", 1240, 1243, ""],
+		["arc_solar_eclipse_1242", 1242, 1245, "arc_eclipse_compact_held"],
+		["ov_act7_era_1303_iron_frost_famine", 1303, 1306, ""],
+		["ov_act7_era_1315_thunder_ridge_rift", 1315, 1318, ""],
+		["ov_cr_1325_eclipse_stalemate", 1325, 1328, ""],
+		["ov_cr_1325_demonic_tide_surged", 1325, 1328, "ov_cr_1325_demonic_truce_held"],
+	]:
+		var flag_id: String = str(era_spec[0])
+		var y_lo: int = int(era_spec[1])
+		var y_hi: int = int(era_spec[2])
+		var clear_flag: String = str(era_spec[3])
+		if yr >= y_lo and yr <= y_hi and _EventStore.has_flag(db, "world", flag_id, now_s):
+			if clear_flag == "" or not _EventStore.has_flag(db, "world", clear_flag, now_s):
+				return true
+	var flag_recs: Array = []
+	if WorldDB.TABLES.has(_EventStore.TABLE_FLAGS):
+		flag_recs = db.all(_EventStore.TABLE_FLAGS)
+	else:
+		var bucket: Dictionary = db.get_record("world", "w_" + _EventStore.TABLE_FLAGS)
+		if not bucket.is_empty():
+			flag_recs = Dictionary(bucket.get("rows", {})).values()
+	for raw_rec in flag_recs:
+		if not (raw_rec is Dictionary):
+			continue
+		var rec: Dictionary = raw_rec as Dictionary
+		if str(rec.get("scope_id", "")) != "world" or str(rec.get("kind", "")) != "flag":
+			continue
+		var exp_s: int = int(rec.get("expires_season", -1))
+		if exp_s >= 0 and now_s >= exp_s:
+			continue
+		var val: Variant = rec.get("value", true)
+		var is_set: bool = bool(val) if typeof(val) == TYPE_BOOL else (val != null and str(val) != "")
+		if not is_set:
+			continue
+		var fname: String = str(rec.get("name", "")).strip_edges().to_lower()
+		if fname == "":
+			continue
+		if fname.ends_with("_resolved") or fname.ends_with("_ended") or fname.ends_with("_cleared"):
+			continue
+		if fname.contains("calamity") or fname.contains("cataclysm"):
+			return true
+	return false
+
+
 ## The sect window's view (design/ux/sect-window.md; sects.md rules 19-22): [param sect_id] "" for the player's sect,
 ## or the sect seated at the player's place when they have none. mode: member (the player's own), loose (no sect),
 ## other (another sect). Built with SectMembers' pure reads (standing, contribution, promotion_needs, can_join), never
@@ -2614,9 +2786,12 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 			if str(r.get("holder", "")) == str(srec.id):
 				held.append(str(r.get("name", "")))
 		var spec_s: String = str(srec.get("specialty", ""))
+		var sect_at_war: bool = _sect_is_at_war(db, str(srec.id), srec)
 		sect_view = {
 			"id": str(srec.id),
+			"key": str(srec.get("key", "")),
 			"name": str(srec.get("name", "")),
+			"at_war": sect_at_war,
 			"name_han": str(srec.get("name_han", "")),
 			"gloss": str(srec.get("gloss", "")),
 			"kind": str(srec.get("kind", "")),
@@ -2654,6 +2829,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, 
 		"mode": mode,
 		"sect": sect_view,
 		"in_sect": c.sect_id != "",
+		"at_war": bool(sect_view.get("at_war", false)),
 		"event_waiting": s.has_pending_event(),
 		"you": {},
 		"ladder": [],
@@ -2821,7 +2997,10 @@ static func abode(s: GameSession) -> Dictionary:
 		"catalogue": [],
 		"rent": [],
 		"claim": {},
-		"density": {}
+		"density": {},
+		"alchemy_brew_count": int(s.alchemy_brew_count),
+		"alchemy_brew_completed": int(s.alchemy_brew_count) > 0 and int(s.last_alchemy_brew_season) == s.season_index(),
+		"alchemy_brew_crit": bool(s.last_alchemy_brew_crit),
 	}
 	if not rec.is_empty():
 		var g: int = CaveAbode.grade_of(rec)
@@ -3034,6 +3213,333 @@ static func abode(s: GameSession) -> Dictionary:
 			"works": kept
 		}
 	return out
+
+
+## Pure read-only Spirit Field (Linh điền) snapshot for [AbodeScreen] (`MP-02`, ADR-0006):
+## active & frozen plot cards, ripe count, plantable seed catalog for the current realm, and
+## unplanted inventory herbs available for transplanting. Never mutates session or WorldDB.
+static func field_plots(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null or s.field == null:
+		return {}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var sh: StatSheet = s.sheet()
+	var home: Dictionary = db.peek_record("places", c.home_id) if c.home_id != "" else {}
+	var n_plots: int = maxi(0, s.field.plot_count(c, sh))
+	var growth_mult: float = maxf(0.0, CharacterRules.herb_growth(c, gd, sh).total)
+	var must_home: bool = bool(gd.session().field.must_be_home)
+	var can_work: bool = (not must_home) or c.location_id == c.home_id or c.has_capability(14)
+	var planted_map: Dictionary = s.field.planted(c)
+	var max_idx: int = n_plots
+	for pk in planted_map.keys():
+		max_idx = maxi(max_idx, int(pk) + 1)
+	var plots: Array = []
+	var ripe_count: int = 0
+	var occupied_active: int = 0
+	for idx in max_idx:
+		var frozen: bool = idx >= n_plots
+		if planted_map.has(idx):
+			var it: Dictionary = planted_map[idx] as Dictionary
+			var tpl: String = str(it.get("template", ""))
+			var hdef: Dictionary = gd.herb(tpl)
+			var age_y: float = float(it.get("age", 0.0))
+			var mat_y: float = float(hdef.get("mature_years", 1.0))
+			var ripe: bool = age_y >= mat_y - 1e-9
+			var hf: Dictionary = HerbFit.fit(gd, hdef, home, db) if not home.is_empty() else {"fit": 1.0, "growth": 1.0, "label": "normal", "plantable": true}
+			var fg: float = maxf(0.0, float(hf.get("growth", 0.0)))
+			if ripe:
+				ripe_count += 1
+			if not frozen:
+				occupied_active += 1
+			plots.append(
+				{
+					"index": idx,
+					"occupied": true,
+					"frozen": frozen,
+					"item_id": str(it.get("id", "")),
+					"template": tpl,
+					"name": str(it.get("name", hdef.get("name", tpl))),
+					"age": age_y,
+					"mature_years": mat_y,
+					"ripe": ripe,
+					"fit": float(hf.get("fit", 0.0)),
+					"fit_label": str(hf.get("label", "")),
+					"growth_per_year": 0.0 if frozen else growth_mult * fg,
+					"elements": ItemFactory.herb_elements(hdef).duplicate(),
+				}
+			)
+		elif not frozen:
+			plots.append(
+				{
+					"index": idx,
+					"occupied": false,
+					"frozen": false,
+					"item_id": "",
+					"template": "",
+					"name": "",
+					"age": 0.0,
+					"mature_years": 0.0,
+					"ripe": false,
+					"fit": 0.0,
+					"fit_label": "",
+					"growth_per_year": 0.0,
+					"elements": [],
+				}
+			)
+	var free_plots: int = maxi(0, n_plots - occupied_active)
+	var seeds: Array = []
+	for raw_h in s.field.seed_catalog(c.realm_index):
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h as Dictionary
+		var hid: String = str(h.get("id", ""))
+		var price: int = int(h.get("seed_price", 0))
+		var hf_s: Dictionary = HerbFit.fit(gd, h, home, db) if not home.is_empty() else {"fit": 1.0, "growth": 1.0, "label": "normal", "plantable": true}
+		var plantable: bool = bool(hf_s.get("plantable", false))
+		var affordable: bool = c.linh_thach >= price
+		var why: String = ""
+		if not can_work:
+			why = "must_be_home"
+		elif free_plots <= 0:
+			why = "no_free_plot"
+		elif not plantable:
+			why = "unsuitable_land"
+		elif not affordable:
+			why = "insufficient_stones"
+		seeds.append(
+			{
+				"id": hid,
+				"name": str(h.get("name", hid)),
+				"rarity": int(h.get("rarity", 1)),
+				"seed_price": price,
+				"mature_years": float(h.get("mature_years", 1.0)),
+				"elements": ItemFactory.herb_elements(h).duplicate(),
+				"fit": float(hf_s.get("fit", 0.0)),
+				"fit_label": str(hf_s.get("label", "")),
+				"plantable": plantable,
+				"affordable": affordable,
+				"can_plant": why == "",
+				"reason": why,
+			}
+		)
+	var bag_herbs: Array = []
+	for it in db.items_of(c.id):
+		if (
+			str(it.get("kind", "")) != "herb"
+			or int(it.get("plot", -1)) >= 0
+			or bool(it.get("reserved", false))
+			or int(it.get("qty", 1)) <= 0
+		):
+			continue
+		var tpl_b: String = str(it.get("template", ""))
+		var hb: Dictionary = gd.herb(tpl_b)
+		var hf_b: Dictionary = HerbFit.fit(gd, hb, home, db) if not home.is_empty() else {"fit": 1.0, "growth": 1.0, "label": "normal", "plantable": true}
+		bag_herbs.append(
+			{
+				"item_id": str(it.get("id", "")),
+				"template": tpl_b,
+				"name": str(it.get("name", hb.get("name", tpl_b))),
+				"age": float(it.get("age", 0.0)),
+				"mature_years": float(hb.get("mature_years", 1.0)),
+				"elements": ItemFactory.herb_elements(hb).duplicate(),
+				"fit": float(hf_b.get("fit", 0.0)),
+				"fit_label": str(hf_b.get("label", "")),
+				"plantable": bool(hf_b.get("plantable", false)),
+				"can_transplant": can_work and free_plots > 0 and bool(hf_b.get("plantable", false)),
+			}
+		)
+	bag_herbs.sort_custom(func(a, b): return float(a.age) > float(b.age))
+	return {
+		"plot_count": n_plots,
+		"occupied_count": occupied_active,
+		"free_plots": free_plots,
+		"ripe_count": ripe_count,
+		"growth_mult": growth_mult,
+		"can_work_here": can_work,
+		"linh_thach": c.linh_thach,
+		"plots": plots,
+		"seed_catalog": seeds,
+		"bag_herbs": bag_herbs,
+	}
+
+
+static func _recipe_category(rec: Dictionary) -> String:
+	if Alchemy.is_breakthrough(rec):
+		return "breakthrough"
+	var eff: Dictionary = Dictionary(rec.get("effect", {}))
+	var kind_s: String = str(eff.get("type", eff.get("kind", ""))).to_lower()
+	if kind_s.contains("tu_vi") or kind_s.contains("cultiv") or eff.has("tu_vi"):
+		return "cultivation"
+	if (
+		kind_s.contains("heal")
+		or kind_s.contains("vital")
+		or kind_s.contains("cleanse")
+		or kind_s.contains("dan_doc")
+		or kind_s.contains("tam_ma")
+		or kind_s.contains("lifespan")
+		or eff.has("heal")
+		or eff.has("vitality")
+		or eff.has("dan_doc")
+		or eff.has("tam_ma")
+		or eff.has("lifespan")
+	):
+		return "recovery"
+	return "utility"
+
+
+## Pure read-only Alchemy Cauldron (Luyện Đan) snapshot for [AbodeScreen] (`MP-02`, ADR-0006):
+## all 34 recipes with ingredient readiness, fuel cost, success breakdown, and Capability #10
+## dual-furnace eligibility. Never mutates session or WorldDB.
+static func alchemy_view(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null or s.alchemy == null:
+		return {}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var sh: StatSheet = s.sheet()
+	var skill_lv: int = c.skill_level(Alchemy.SKILL)
+	var recipes_out: Array = []
+	var ready_count: int = 0
+	for raw_r in gd.recipes():
+		if not (raw_r is Dictionary):
+			continue
+		var rec: Dictionary = raw_r as Dictionary
+		var rid: String = str(rec.get("id", ""))
+		if rid == "":
+			continue
+		var min_lv: int = int(rec.get("min_level", 1))
+		var skill_ok: bool = skill_lv + 1 >= min_lv
+		var fuel_lt: int = s.alchemy.fuel(rec, c)
+		var fuel_ok: bool = c.linh_thach >= fuel_lt
+		var plan: Dictionary = s.alchemy.find_ingredients(c, rec)
+		var ing_ok: bool = bool(plan.get("ok", false))
+		var can_craft: bool = skill_ok and fuel_ok and ing_ok
+		if can_craft:
+			ready_count += 1
+		var ch_bd: Breakdown = s.alchemy.success_chance(c, sh, rec)
+		var ing_labels: Array = []
+		for ing in Array(rec.get("ingredients", [])):
+			if ing is Dictionary:
+				ing_labels.append(Alchemy.entry_label(gd, ing as Dictionary))
+		var codex_lv: String = ""
+		if s.codex_store != null:
+			codex_lv = s.codex_store.level_of(Codex.BOOK_RECIPES, rid)
+		var why: String = ""
+		if not skill_ok:
+			why = "Đan Đạo Lv.%d required (have %d)" % [min_lv, skill_lv]
+		elif not ing_ok:
+			why = "Missing: %s" % ", ".join(PackedStringArray(Array(plan.get("missing", []))))
+		elif not fuel_ok:
+			why = "Needs %d LT fuel (have %d)" % [fuel_lt, c.linh_thach]
+		recipes_out.append(
+			{
+				"id": rid,
+				"name": str(rec.get("name", rid)),
+				"category": _recipe_category(rec),
+				"is_breakthrough": Alchemy.is_breakthrough(rec),
+				"min_level": min_lv,
+				"difficulty": int(rec.get("difficulty", 50)),
+				"yield": int(rec.get("yield", 1)) + int(sh.total("alchemy_yield")),
+				"fuel": fuel_lt,
+				"success_pct": float(ch_bd.total),
+				"success_breakdown": ch_bd.to_dict(),
+				"skill_ok": skill_ok,
+				"fuel_ok": fuel_ok,
+				"ingredients_ok": ing_ok,
+				"can_craft": can_craft,
+				"missing": Array(plan.get("missing", [])).duplicate(),
+				"ingredients_summary": ing_labels,
+				"desc": str(rec.get("desc", rec.get("note", ""))),
+				"codex_level": codex_lv,
+				"reason": why,
+			}
+		)
+	return {
+		"skill_level": skill_lv,
+		"linh_thach": c.linh_thach,
+		"dual_furnace_unlocked": c.has_capability(10),
+		"ready_count": ready_count,
+		"total_count": recipes_out.size(),
+		"alchemy_brew_count": int(s.alchemy_brew_count),
+		"alchemy_brew_crit": bool(s.last_alchemy_brew_crit),
+		"recipes": recipes_out,
+	}
+
+
+## Pure read-only Blink Mark (Đạo Đồ Capability #21) status for [param dest_id] (MP-18, ADR-0006).
+static func blink_status(s: GameSession, dest_id: String = "") -> Dictionary:
+	if s == null or s.player == null:
+		return {"unlocked": false, "ready": false, "visited": false, "can_blink": false, "reason": "no_game"}
+	var c: Character = s.player
+	var unlocked: bool = c.has_capability(21)
+	var ready: bool = unlocked and c.blink_year != s.year
+	var visited: bool = dest_id != "" and dest_id != c.location_id and c.visited.has(dest_id)
+	var why: String = ""
+	if not unlocked:
+		why = "no_capability"
+	elif not ready:
+		why = "used_this_year"
+	elif dest_id != "" and not visited:
+		why = "not_visited"
+	return {
+		"unlocked": unlocked,
+		"ready": ready,
+		"visited": visited,
+		"can_blink": unlocked and ready and (dest_id == "" or visited),
+		"reason": why,
+	}
+
+
+## Pure read-only preview of opening a Cave Abode on wilderness tile ([param x], [param y]) (MP-18, ADR-0006).
+static func open_abode_preview(s: GameSession, x: int, y: int) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"ok": false, "cost": 0, "affordable": false, "reason": "no_game"}
+	var c: Character = s.player
+	var here: Dictionary = s.db.peek_record("places", c.location_id)
+	var tg: TravelGrid = TravelGrid.of(s.gd)
+	if s.knowledge == null or not here.has("tile") or not tg.errors.is_empty():
+		return {"ok": false, "cost": 0, "affordable": false, "reason": "no_continent"}
+	var t := Vector2i(x, y)
+	var passable: bool = tg.passable(t)
+	var has_place: bool = (
+		s.db.find("places", func(p): return p.has("tile") and int(p.tile[0]) == x and int(p.tile[1]) == y).size() > 0
+	)
+	var cost: int = int(
+		round(
+			float(s.gd.realm_budget(c.realm_index).get("linh_thach_max", 0))
+			* float(MapWorks.cfg(s.gd).get("abode_cost_frac", 0.05))
+		)
+	)
+	var affordable: bool = c.linh_thach >= cost
+	var why: String = ""
+	if not passable or has_place:
+		why = "not_wilderness"
+	elif not affordable:
+		why = "insufficient_stones"
+	return {
+		"ok": passable and not has_place,
+		"passable": passable,
+		"has_place": has_place,
+		"cost": cost,
+		"affordable": affordable,
+		"reason": why,
+	}
+
+
+## Pure read-only check whether the player holds at least one unfound clue in their current region (MP-18).
+static func has_clues_in_current_region(s: GameSession) -> bool:
+	if s == null or s.player == null or s.db == null or s.knowledge == null:
+		return false
+	var here: Dictionary = s.db.peek_record("places", s.player.location_id)
+	var rid: String = str(here.get("region_id", ""))
+	if rid == "":
+		return false
+	for raw_c in s.knowledge.clues:
+		if raw_c is Dictionary:
+			var cd: Dictionary = raw_c as Dictionary
+			if str(cd.get("region", "")) == rid and not s.knowledge.found.has(str(cd.get("slot", ""))):
+				return true
+	return false
 
 
 ## The outliner's view (design/ux/outliner.md; hud.md element 6) for the pinned person ids [param pins]: each pinned
@@ -3928,14 +4434,6 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			"ok": false,
 			"reason": compile_errs[0] if not compile_errs.is_empty() else "A fighter could not be compiled."
 		}
-	var dinfo := {
-		"a": Diagrams.compile_read_info(s.gd, s.db, s.player, a, player_sheet),
-		"b": Diagrams.compile_read_info(s.gd, s.db, foe, b, foe_sheet)
-	}
-	var cinfo := {
-		"a": FighterCompiler.compile_companions(s.player, s.gd, s.db, player_sheet, fight_prep),
-		"b": FighterCompiler.compile_companions(foe, s.gd, s.db, foe_sheet)
-	}
 	var req := FightRequest.new()
 	req.a = a
 	req.b = b
@@ -3944,6 +4442,33 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 	var r: FightResult = CombatService.new(CombatConstants.from_game_data(s.gd)).resolve(req)
 	if r == null:
 		return {"ok": false, "reason": "The fight did not run."}
+	return serialize_fight_view(s, s.player, foe, a, b, player_sheet, foe_sheet, r, fight_prep)
+
+
+## Pure read-only serializer building the canonical [FightScreen] DTO from any resolved [FightResult]
+## (shared by [method practice_fight] and live Event/Quest combat via [method fight_view_from_snapshot]; MP-01).
+static func serialize_fight_view(
+	s: GameSession,
+	a_char: Character,
+	b_char: Character,
+	a: FighterProfile,
+	b: FighterProfile,
+	player_sheet: StatSheet,
+	foe_sheet: StatSheet,
+	r: FightResult,
+	fight_prep: Dictionary = {},
+	extra: Dictionary = {}
+) -> Dictionary:
+	if s == null or s.gd == null or s.db == null or a_char == null or b_char == null or a == null or b == null or r == null:
+		return {"ok": false, "reason": "Fight snapshot incomplete."}
+	var dinfo := {
+		"a": Diagrams.compile_read_info(s.gd, s.db, a_char, a, player_sheet),
+		"b": Diagrams.compile_read_info(s.gd, s.db, b_char, b, foe_sheet)
+	}
+	var cinfo := {
+		"a": FighterCompiler.compile_companions(a_char, s.gd, s.db, player_sheet, fight_prep),
+		"b": FighterCompiler.compile_companions(b_char, s.gd, s.db, foe_sheet)
+	}
 	var rows: Array = []
 	for row in r.log_rows:
 		rows.append(
@@ -3962,7 +4487,7 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 	var icon_cache: Dictionary = _icon_cache(s)
 	var lib: Dictionary = s.gd.file("combat_library").get("arts", {})
 	var side_info := func(c: Character, prof: FighterProfile) -> Dictionary:
-		var is_a: bool = c == s.player
+		var is_a: bool = c == a_char
 		var side_k: String = "a" if is_a else "b"
 		var arts: Array = []
 		var effect_info := {}
@@ -4146,18 +4671,7 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			"roots_list": roots_list,
 			"sect_name": str(s.db.get_record("sects", c.sect_id).get("name", "")) if c.sect_id != "" else "",
 			"techniques": techniques,
-			"portrait":
-			portrait_of(
-				s,
-				{
-					"id": c.id,
-					"cast_key": str(s.db.peek_record("people", c.id).get("cast_key", "")),
-					"gender": c.gender,
-					"age": c.age,
-					"realm_index": c.realm_index,
-					"sect_id": c.sect_id
-				}
-			),
+			"portrait": _portrait_for_character(s, c),
 			"diagram": dview,
 			"diagram_lines": Array(di.get("lines", [])),
 			"arts": arts,
@@ -4197,11 +4711,11 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 	)
 	var place_cid: int = int(loc_place.get("continent_id", -1)) if not loc_place.is_empty() else -1
 	var place_reg: String = str(loc_place.get("region_id", "")) if not loc_place.is_empty() else ""
-	return {
+	var out := {
 		"ok": true,
 		"rows": rows,
-		"a": side_info.call(s.player, a),
-		"b": side_info.call(foe, b),
+		"a": side_info.call(a_char, a),
+		"b": side_info.call(b_char, b),
 		"winner": r.win_code(),
 		"ending": FightResult.Ending.keys()[r.ending].to_lower(),
 		"seconds": r.seconds,
@@ -4210,6 +4724,102 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 		"region_id": place_reg,
 		"is_tribulation": false,
 	}
+	if not extra.is_empty():
+		out.merge(extra, true)
+	return out
+
+
+## Builds a live-fight [FightScreen] DTO from [method EventResolver.last_fight_snapshot] with zero recomputation (MP-01).
+static func fight_view_from_snapshot(s: GameSession, snap: Dictionary) -> Dictionary:
+	if s == null or snap.is_empty():
+		return {"ok": false, "reason": "No fight snapshot."}
+	var r: FightResult = snap.get("result", null) as FightResult
+	var a_char: Character = snap.get("a_char", null) as Character
+	var b_char: Character = snap.get("b_char", null) as Character
+	var a_prof: FighterProfile = snap.get("a_profile", null) as FighterProfile
+	var b_prof: FighterProfile = snap.get("b_profile", null) as FighterProfile
+	var a_sheet: StatSheet = snap.get("a_sheet", null) as StatSheet
+	var b_sheet: StatSheet = snap.get("b_sheet", null) as StatSheet
+	if r == null or a_char == null or b_char == null or a_prof == null or b_prof == null:
+		return {"ok": false, "reason": "Incomplete fight snapshot."}
+	if a_sheet == null:
+		a_sheet = s.sheet()
+	if b_sheet == null:
+		b_sheet = s.builds.sheet_of(b_char)
+	var extra := {
+		"is_live_fight": true,
+		"auto_play": true,
+		"situation": str(snap.get("situation", "foreseen")),
+		"situation_raw": str(snap.get("situation_raw", snap.get("situation", "foreseen"))),
+		"blind": bool(snap.get("blind", false)),
+		"belt_pill_used": Dictionary(snap.get("belt_pill_used", {})).duplicate(true),
+	}
+	return serialize_fight_view(
+		s, a_char, b_char, a_prof, b_prof, a_sheet, b_sheet, r, Dictionary(snap.get("fight_prep_a", {})), extra
+	)
+
+
+## Pure read-only inspection of whether pending-event choice [param index] triggers a combat check
+## and whether FightPrepOverlay should be shown (MP-01, ADR-0006).
+static func inspect_event_combat_choice(s: GameSession, index: int) -> Dictionary:
+	if s == null or s.player == null or not s.has_pending_event() or s.resolver == null:
+		return {"is_combat": false, "skip_prep": true}
+	if s.resolver.has_method(&"inspect_combat_choice"):
+		var res: Variant = s.resolver.call(&"inspect_combat_choice", s.player, s.pending_event, index)
+		if res is Dictionary:
+			return (res as Dictionary).duplicate(true)
+	var choices: Array = Array(s.pending_event.get("choices", []))
+	if index < 0 or index >= choices.size() or not (choices[index] is Dictionary):
+		return {"is_combat": false, "skip_prep": true}
+	var chk: Dictionary = Dictionary((choices[index] as Dictionary).get("check", {}))
+	if str(chk.get("type", "")) != "combat":
+		return {"is_combat": false, "skip_prep": true}
+	var sit: String = str(chk.get("situation", "foreseen")).strip_edges().to_lower()
+	return {
+		"is_combat": true,
+		"enemy_id": str(chk.get("enemy", "")),
+		"situation": sit,
+		"situation_raw": sit,
+		"ground_tags": Array(chk.get("ground_tags", [])).duplicate(),
+		"no_heal": bool(chk.get("no_heal", false)),
+		"skip_prep": sit == "blind",
+		"alarm_stepped": false,
+	}
+
+
+## Pure read-only Fight Preparation overlay payload for [method FightScreen.open_fight_prep]
+## including talismans, Phù Bảo Safety Latch, R8 Dao Prep choices, and Combat Belt Pills (MP-01 & MP-30, ADR-0006).
+static func fight_prep_context(
+	s: GameSession, choice_index: int = -1, situation_override: String = "", odds_preview: Dictionary = {}
+) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {}
+	var ci: Dictionary = inspect_event_combat_choice(s, choice_index) if choice_index >= 0 else {}
+	var sit: String = (
+		situation_override.strip_edges().to_lower()
+		if situation_override.strip_edges() != ""
+		else str(ci.get("situation", "foreseen")).strip_edges().to_lower()
+	)
+	if sit == "":
+		sit = "foreseen"
+	var pouch: Dictionary = talisman_pouch(s)
+	var held_belt: Array = FighterCompiler.held_combat_belt_pills(s.player, s.gd, s.db).duplicate(true)
+	var out := {
+		"situation": sit,
+		"realm_index": s.player.realm_index,
+		"choice_index": choice_index,
+		"enemy_id": str(ci.get("enemy_id", "")),
+		"alarm_stepped": bool(ci.get("alarm_stepped", false)),
+		"held_prep": Array(pouch.get("held_prep", [])).duplicate(true),
+		"held_belt_pills": held_belt,
+		"slotted_phu_bao": Dictionary(pouch.get("slotted_phu_bao", {})).duplicate(true),
+		"has_slotted_shield_ward": bool(pouch.get("has_slotted_shield_ward", false)),
+		"fight_prep": Dictionary(pouch.get("fight_prep", {})).duplicate(true),
+		"dao_prep_choices": prep_choices(s, sit),
+	}
+	if not odds_preview.is_empty():
+		out["odds_preview"] = Dictionary(odds_preview.get("fight_odds", odds_preview)).duplicate(true)
+	return out
 
 
 ## A combat diagram for drawing (the Combat tab editor, its thumbnails, the fight screen; Formations rules 1-7):
@@ -5139,6 +5749,25 @@ static func codex_view(s: GameSession) -> Dictionary:
 	ov["books"] = books
 	ov["by_book"] = by_book
 	ov["achievements"] = av
+	if s != null and s.gd != null:
+		ov["playthrough_mode"] = s.playthrough_mode
+		ov["karma"] = s.karma
+		ov["k_new_this_life"] = s.k_new_this_life
+		ov["known_per_karma"] = maxi(1, int(KarmicRules.config(s.gd).get("known_per_karma", 6)))
+		ov["accrued_karma_this_life"] = (
+			KarmicRules.karma_earned(
+				s.gd,
+				s.playthrough_mode,
+				s.player.birth_mode,
+				s.cheated,
+				s.player.realm_index,
+				s.is_heir_life,
+				s.start_realm_this_life,
+				s.k_new_this_life
+			)
+			if s.player != null
+			else 0
+		)
 	return ov.duplicate(true)
 
 
@@ -5240,26 +5869,212 @@ static func event_stories(s: GameSession) -> Array:
 	return out
 
 
-## Read-only. Recent player-relevant news and uncovered chronicles: {news: Array, annals_uncovered: Array}.
+static func _news_gp_id(ev: Dictionary) -> String:
+	var data: Dictionary = Dictionary(ev.get("data", {}))
+	for k in ["gp_id", "project_id", "great_project_id"]:
+		var v: String = str(data.get(k, "")).strip_edges()
+		if v != "":
+			return v
+	var ev_type: String = str(ev.get("type", "")).to_lower()
+	var tkey: String = str(data.get("text_key", "")).to_lower()
+	if ev_type.begins_with("great_project_") or tkey.begins_with("history.great_project_"):
+		var pl_d: String = str(data.get("place_id", "")).strip_edges()
+		if pl_d != "":
+			return pl_d
+		var pls: Array = Array(ev.get("places", []))
+		if not pls.is_empty():
+			return str(pls[0]).strip_edges()
+	return ""
+
+
+static func _classify_news_category(s: GameSession, ev: Dictionary) -> String:
+	var data: Dictionary = Dictionary(ev.get("data", {}))
+	var explicit: String = str(data.get("category", "")).strip_edges().to_lower()
+	if explicit in ["world", "sects", "cast", "personal"]:
+		return explicit
+	var ev_type: String = str(ev.get("type", "")).to_lower()
+	var tkey: String = str(data.get("text_key", "")).to_lower()
+	var gp_id: String = _news_gp_id(ev)
+	var is_swe: bool = str(data.get("scripted_event_id", "")).strip_edges() != "" or ev_type == "scripted_world_event"
+	if gp_id != "" or is_swe:
+		return "world"
+	var player_id: String = s.player.id if (s != null and s.player != null) else ""
+	var people_arr: Array = Array(ev.get("people", []))
+	var involves_player: bool = player_id != "" and people_arr.has(player_id)
+	if involves_player or not bool(data.get("newsworthy", false)):
+		return "personal"
+	if bool(data.get("cast_life", false)) or ev_type == "cast_life":
+		return "cast"
+	if (
+		str(data.get("sect_id", "")).strip_edges() != ""
+		or str(data.get("sect_key", "")).strip_edges() != ""
+		or str(data.get("war_id", "")).strip_edges() != ""
+		or ev_type.contains("sect")
+		or ev_type.contains("war")
+		or ev_type.contains("truce")
+		or ev_type.contains("auction")
+		or tkey.contains("sect")
+		or tkey.contains("war")
+		or tkey.contains("truce")
+		or tkey.contains("auction")
+	):
+		return "sects"
+	var folded: String = TextNorm.fold(
+		"%s %s %s" % [ev_type, str(ev.get("text", "")), str(data.get("narration", ""))]
+	)
+	if (
+		folded.contains("tong mon")
+		or folded.contains("tong phai")
+		or folded.contains("truong lao")
+		or folded.contains("chuong mon")
+		or folded.contains("mon chu")
+		or folded.contains("dau gia")
+		or folded.contains("sect")
+		or folded.contains("war")
+		or folded.contains("truce")
+		or folded.contains("treaty")
+		or folded.contains("alliance")
+		or folded.contains("auction")
+	):
+		return "sects"
+	if str(data.get("cast_key", "")).strip_edges() != "":
+		return "cast"
+	if s != null and s.db != null:
+		for raw_pid in people_arr:
+			var pid: String = str(raw_pid).strip_edges()
+			if pid == "" or pid == player_id:
+				continue
+			var p_rec: Dictionary = s.db.peek_record("people", pid)
+			if str(p_rec.get("cast_key", "")).strip_edges() != "":
+				return "cast"
+	return "world"
+
+
+static func _enrich_news_event(s: GameSession, ev: Dictionary) -> Dictionary:
+	var copy: Dictionary = ev.duplicate(true)
+	var data: Dictionary = Dictionary(copy.get("data", {}))
+	var player_id: String = s.player.id if (s != null and s.player != null) else ""
+	var cat: String = _classify_news_category(s, copy)
+	var gp_id: String = _news_gp_id(copy)
+
+	var person_ids: Array[String] = []
+	var person_chips: Array = []
+	var seen_p: Dictionary = {}
+	var raw_people: Array = Array(copy.get("people", [])).duplicate()
+	var data_pid: String = str(data.get("person_id", "")).strip_edges()
+	if data_pid != "":
+		raw_people.append(data_pid)
+	for raw_pid in raw_people:
+		var pid: String = str(raw_pid).strip_edges()
+		if pid == "" or pid == player_id or seen_p.has(pid):
+			continue
+		seen_p[pid] = true
+		person_ids.append(pid)
+		if person_chips.size() < 3 and s != null and s.db != null:
+			var prec: Dictionary = s.db.peek_record("people", pid)
+			var pname: String = str(prec.get("name", "")).strip_edges()
+			if pname != "":
+				person_chips.append({"id": pid, "name": pname})
+
+	var place_ids: Array[String] = []
+	var place_chips: Array = []
+	var seen_pl: Dictionary = {}
+	var raw_places: Array = Array(copy.get("places", [])).duplicate()
+	var data_plid: String = str(data.get("place_id", "")).strip_edges()
+	if data_plid != "":
+		raw_places.append(data_plid)
+	for raw_plid in raw_places:
+		var plid: String = str(raw_plid).strip_edges()
+		if plid == "" or seen_pl.has(plid):
+			continue
+		seen_pl[plid] = true
+		place_ids.append(plid)
+		if place_chips.size() < 2 and s != null and s.db != null:
+			var plrec: Dictionary = s.db.peek_record("places", plid)
+			var plname: String = str(plrec.get("name", "")).strip_edges()
+			if plname != "":
+				place_chips.append({"id": plid, "name": plname})
+
+	copy["category"] = cat
+	copy["person_ids"] = person_ids
+	copy["person_chips"] = person_chips
+	copy["place_ids"] = place_ids
+	copy["place_chips"] = place_chips
+	copy["gp_id"] = gp_id
+	return copy
+
+
+## Read-only. Player-relevant news and uncovered chronicles with pagination, category filtering,
+## and structured metadata ({news, annals_uncovered, total_count, annals_total_count, page, limit,
+## total_pages, category, category_counts, latest_event_id}).
 ## Strictly excludes hidden chronicles where [method EventEngine.is_hidden_chronicle] is true (AC-WG-56).
-static func event_news(s: GameSession, limit: int = 50) -> Dictionary:
+## Backward-compatible default signature: callers passing `(session)` receive up to 250 items on page 0.
+static func event_news(
+	s: GameSession, limit: int = 250, page: int = 0, category: String = "all"
+) -> Dictionary:
+	var cat_norm: String = category.strip_edges().to_lower()
+	if not (cat_norm in ["all", "world", "sects", "cast", "personal"]):
+		cat_norm = "all"
+	var eff_page: int = maxi(0, page)
+	var empty_counts: Dictionary = {"all": 0, "world": 0, "sects": 0, "cast": 0, "personal": 0}
 	if s == null or s.player == null or s.db == null:
-		return {"news": [], "annals_uncovered": []}
-	var news: Array = []
-	var annals: Array = []
+		return {
+			"news": [],
+			"annals_uncovered": [],
+			"total_count": 0,
+			"annals_total_count": 0,
+			"page": eff_page,
+			"limit": limit,
+			"total_pages": 1,
+			"category": cat_norm,
+			"category_counts": empty_counts,
+			"latest_event_id": "",
+		}
+	var matched_news: Array = []
+	var all_annals: Array = []
+	var cat_counts: Dictionary = empty_counts.duplicate()
+	var latest_id: String = ""
 	var all_ev: Array = s.db.all("events")
-	var cap: int = maxi(0, limit)
 	for i in range(all_ev.size() - 1, -1, -1):
 		var ev: Dictionary = all_ev[i]
 		if _EventEngine.is_hidden_chronicle(ev):
 			continue
-		if bool(Dictionary(ev.get("data", {})).get("uncovered", false)) and annals.size() < cap:
-			annals.append(ev.duplicate(true))
-		if news.size() < cap and _EventEngine.is_news_for_player(s.db, ev, s.player.id):
-			news.append(ev.duplicate(true))
-		if news.size() >= cap and annals.size() >= cap:
-			break
-	return {"news": news, "annals_uncovered": annals}
+		if bool(Dictionary(ev.get("data", {})).get("uncovered", false)):
+			all_annals.append(ev.duplicate(true))
+		if _EventEngine.is_news_for_player(s.db, ev, s.player.id):
+			if latest_id == "":
+				latest_id = str(ev.get("id", ""))
+			var ev_cat: String = _classify_news_category(s, ev)
+			cat_counts["all"] = int(cat_counts["all"]) + 1
+			cat_counts[ev_cat] = int(cat_counts.get(ev_cat, 0)) + 1
+			if cat_norm == "all" or ev_cat == cat_norm:
+				matched_news.append(ev)
+	var total_news: int = matched_news.size()
+	var total_annals: int = all_annals.size()
+	var sliced_news: Array = []
+	var total_pages: int = 1
+	if limit < 0:
+		for raw_ev in matched_news:
+			sliced_news.append(_enrich_news_event(s, raw_ev as Dictionary))
+	elif limit > 0:
+		total_pages = maxi(1, int(ceili(float(total_news) / float(limit))))
+		var start_idx: int = eff_page * limit
+		var end_idx: int = mini(total_news, start_idx + limit)
+		for idx in range(start_idx, end_idx):
+			sliced_news.append(_enrich_news_event(s, matched_news[idx] as Dictionary))
+	var sliced_annals: Array = all_annals if limit < 0 else all_annals.slice(0, maxi(0, limit))
+	return {
+		"news": sliced_news,
+		"annals_uncovered": sliced_annals,
+		"total_count": total_news,
+		"annals_total_count": total_annals,
+		"page": eff_page,
+		"limit": limit,
+		"total_pages": total_pages,
+		"category": cat_norm,
+		"category_counts": cat_counts,
+		"latest_event_id": latest_id,
+	}
 
 
 static func _later_stages(s: GameSession, stages: Array, from_idx: int) -> Array:

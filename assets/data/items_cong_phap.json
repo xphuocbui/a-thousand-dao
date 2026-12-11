@@ -258,7 +258,20 @@
           "value": 8
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "quench",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "last-stitch",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "writ-of-reckoning",
+          "unlock_layer": 8
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -285,7 +298,24 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "quench",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "ledger-reckoning",
+          "unlock_layer": 5
+        },
+        {
+          "ability_id": "thorn-chorus",
+          "unlock_layer": 9
+        },
+        {
+          "ability_id": "lustral-bell",
+          "unlock_layer": 12
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -308,7 +338,20 @@
           "value": 8
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "shedding-bark",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "banyan-shade",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "venom-drinking-root",
+          "unlock_layer": 8
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -335,7 +378,20 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "green-poultice",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "withering-touch",
+          "unlock_layer": 5
+        },
+        {
+          "ability_id": "bark-mantle",
+          "unlock_layer": 9
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -358,7 +414,16 @@
           "value": 8
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "well-mouth-spring",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "ebb-and-flow",
+          "unlock_layer": 5
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -385,7 +450,20 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "well-mouth-spring",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "ebb-and-flow",
+          "unlock_layer": 5
+        },
+        {
+          "ability_id": "ninth-weight-lance",
+          "unlock_layer": 10
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -408,7 +486,20 @@
           "value": 8
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "feed-the-fire",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "red-lotus-ring",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "flare-up",
+          "unlock_layer": 8
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -463,7 +554,20 @@
           "value": 8
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "staff-ridge-parry",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "stone-rebuke",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "bedrock-breath",
+          "unlock_layer": 8
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -490,7 +594,20 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "staff-earth-pin",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "stone-rebuke",
+          "unlock_layer": 5
+        },
+        {
+          "ability_id": "iron-mountain-shield",
+          "unlock_layer": 10
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -513,7 +630,20 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "far-flash",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "forking-verdict",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "ice-breaking-peal",
+          "unlock_layer": 9
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -532,7 +662,20 @@
           "value": 15
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "threshing-rain",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "riding-the-gust",
+          "unlock_layer": 3
+        },
+        {
+          "ability_id": "gale-veil",
+          "unlock_layer": 6
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -553,7 +696,20 @@
           "value": 8
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "staff-sweep-arc",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "shattering-fist",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "chain-sword",
+          "unlock_layer": 2
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -574,7 +730,20 @@
           "value": 10
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "ability_id": "haft-sweep",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "shattering-fist",
+          "unlock_layer": 5
+        },
+        {
+          "ability_id": "staff-sky-breaker",
+          "unlock_layer": 9
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -976,6 +1145,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "staff-sweep-arc",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "marrow-tithe-strike",
           "unlock_layer": 1
         },
@@ -1095,6 +1268,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "staff-sweep-arc",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "mountain-root-stance",
           "unlock_layer": 2
@@ -2122,6 +2299,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "first-petal",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "iron-hide-stance",
           "unlock_layer": 3
         }
@@ -2161,6 +2342,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "call-down",
           "unlock_layer": 1
@@ -2629,6 +2814,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "gravel-strike",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "warm-hands",
           "unlock_layer": 1
         }
@@ -2672,7 +2861,7 @@
         },
         {
           "ability_id": "chance-meeting",
-          "unlock_layer": 2
+          "unlock_layer": 1
         }
       ],
       "seal_clusters": [],
@@ -3857,6 +4046,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "reed-bed",
           "unlock_layer": 1
         }
@@ -4155,6 +4348,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "whistle-in",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "thorn-lullaby",
           "unlock_layer": 1
@@ -4591,6 +4788,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "chance-meeting",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "gathering-wave",
           "unlock_layer": 1
@@ -5175,6 +5376,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "rooted-form",
           "unlock_layer": 1
         },
@@ -5520,6 +5725,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "iron-fist",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "hold-the-fume",
           "unlock_layer": 1
         }
@@ -5862,6 +6071,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "rekindle",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "brazier-form",
           "unlock_layer": 1
         },
@@ -6044,6 +6257,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "rekindle",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "skimming-the-broth",
           "unlock_layer": 1
@@ -6370,6 +6587,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "chance-meeting",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "ferry-breath",
           "unlock_layer": 1
         }
@@ -6406,6 +6627,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "rekindle",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "hearth-ember-breath",
           "unlock_layer": 1
@@ -6993,6 +7218,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "morning-dew",
           "unlock_layer": 1
         },
@@ -7208,6 +7437,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "iron-fist",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "pill-smoke",
           "unlock_layer": 1
@@ -7625,6 +7858,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "gravel-strike",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "fired-mould",
           "unlock_layer": 1
@@ -9226,6 +9463,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "seed-of-spring",
           "unlock_layer": 1
         },
@@ -9933,6 +10174,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "seed-of-spring",
           "unlock_layer": 1
         },
@@ -10394,6 +10639,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "brook-rinse",
           "unlock_layer": 1
         }
@@ -10780,6 +11029,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "chance-meeting",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "clock-breath",
           "unlock_layer": 1
@@ -11555,6 +11808,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "chance-meeting",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "cistern-draw",
           "unlock_layer": 1
         }
@@ -11592,6 +11849,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "stoke-the-embers",
           "unlock_layer": 1
@@ -11941,6 +12202,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "seed-of-spring",
           "unlock_layer": 1
@@ -12495,6 +12760,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "first-petal",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "iron-hide-stance",
           "unlock_layer": 1
@@ -13199,6 +13468,10 @@
       ],
       "abilities": [
         {
+          "ability_id": "reel-in",
+          "unlock_layer": 1
+        },
+        {
           "ability_id": "seed-of-spring",
           "unlock_layer": 1
         },
@@ -13455,6 +13728,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "rekindle",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "simmered-broth",
           "unlock_layer": 1
@@ -14941,6 +15218,10 @@
         }
       ],
       "abilities": [
+        {
+          "ability_id": "forked-light",
+          "unlock_layer": 1
+        },
         {
           "ability_id": "overload-form",
           "unlock_layer": 1

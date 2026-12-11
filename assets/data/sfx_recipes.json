@@ -22760,6 +22760,134 @@
           "lowpass_hz": 15500
         }
       ]
+    },
+    "staff-sweep-arc": {
+      "tier": 0,
+      "group": "",
+      "element": "phys",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/heavy_swing",
+          "delay_ms": 0,
+          "pitch_scale": 1.091,
+          "gain_db": -3.5,
+          "lowpass_hz": 12500
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/palm_thud",
+          "delay_ms": 112,
+          "pitch_scale": 1.063,
+          "gain_db": -1.5,
+          "lowpass_hz": 14000
+        }
+      ]
+    },
+    "staff-ridge-parry": {
+      "tier": 1,
+      "group": "",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/heavy_swing",
+          "delay_ms": 0,
+          "pitch_scale": 0.971,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_rumble",
+          "delay_ms": 58,
+          "pitch_scale": 1.013,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/seal_thump",
+          "delay_ms": 152,
+          "pitch_scale": 0.947,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "staff-earth-pin": {
+      "tier": 1,
+      "group": "",
+      "element": "earth",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/heavy_swing",
+          "delay_ms": 0,
+          "pitch_scale": 0.917,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/earth_crack",
+          "delay_ms": 62,
+          "pitch_scale": 0.943,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/stone_crush",
+          "delay_ms": 166,
+          "pitch_scale": 0.893,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
+    },
+    "staff-sky-breaker": {
+      "tier": 1,
+      "group": "",
+      "element": "metal",
+      "hero_clip": "",
+      "music_duck_db": 0.0,
+      "music_duck_ms": 0,
+      "layers": [
+        {
+          "role": "cast",
+          "stem": "combat/cast/heavy_swing",
+          "delay_ms": 0,
+          "pitch_scale": 0.889,
+          "gain_db": -3.0,
+          "lowpass_hz": 13500
+        },
+        {
+          "role": "elem",
+          "stem": "combat/elem/metal_ring",
+          "delay_ms": 64,
+          "pitch_scale": 0.961,
+          "gain_db": -2.5,
+          "lowpass_hz": 15000
+        },
+        {
+          "role": "impact",
+          "stem": "combat/impact/heavy_cleave",
+          "delay_ms": 174,
+          "pitch_scale": 0.871,
+          "gain_db": -1.0,
+          "lowpass_hz": 15500
+        }
+      ]
     }
   },
   "wards": {

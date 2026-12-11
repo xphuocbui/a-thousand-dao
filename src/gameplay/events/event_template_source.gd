@@ -1799,6 +1799,47 @@ func _joined(pid: String, ctx: Dictionary) -> String:
 	return pid
 
 
+## Picks a living wild authored Spirit Beast (`is_beast == true`, `owner_id == ""`, `cast_key != ""`)
+## for player `"beast"` encounters before falling back to procedural creation. Prefers exact `place_id`,
+## then same `region_id`, within ±1 realm of the target `realm`, sorted deterministically by id.
+func _pick_wild_authored_beast(place_id: String, realm: int, root_id: String, rng: RandomNumberGenerator) -> String:
+	if _db == null or _season_cache_active:
+		return ""
+	if root_id != "":
+		var root_rec: Dictionary = _db.peek_record("people", root_id)
+		if not root_rec.is_empty() and not bool(root_rec.get("is_player", false)):
+			return ""
+	var cur_reg: String = ""
+	if place_id != "":
+		var cur_place: Dictionary = _db.peek_record("places", place_id)
+		cur_reg = str(cur_place.get("region_id", ""))
+	var at_place: Array = []
+	var in_region: Array = []
+	for p_v in _db.living_raw():
+		var p: Dictionary = p_v
+		if not bool(p.get("alive", false)) or not bool(p.get("is_beast", false)):
+			continue
+		if str(p.get("owner_id", "")) != "" or str(p.get("cast_key", "")) == "":
+			continue
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or pid == root_id:
+			continue
+		if absi(int(p.get("realm_index", 0)) - realm) > 1:
+			continue
+		var bloc: String = str(p.get("location_id", ""))
+		if place_id != "" and bloc == place_id:
+			at_place.append(pid)
+		elif cur_reg != "" and bloc != "":
+			var bp: Dictionary = _db.peek_record("places", bloc)
+			if str(bp.get("region_id", "")) == cur_reg:
+				in_region.append(pid)
+	var pool: Array = at_place if not at_place.is_empty() else in_region
+	if pool.is_empty():
+		return ""
+	pool.sort()
+	return str(RngUtils.pick(rng, pool))
+
+
 func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String = "") -> String:
 	var mode: String = str(spec.get("mode", "none"))
 	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
@@ -1834,6 +1875,9 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				new_opts["gender"] = spec_gender
 			return _joined(_builds.create_person(rng, new_opts), ctx)
 		"beast":
+			var wild_id: String = _pick_wild_authored_beast(place_id, realm, root_id, rng)
+			if wild_id != "":
+				return wild_id
 			return _joined(
 				_builds.create_person(
 					rng, {"realm_index": realm, "is_beast": true, "location_id": place_id, "created_by": "event"}

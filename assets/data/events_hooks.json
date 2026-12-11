@@ -74077,7 +74077,7 @@
           }
         },
         {
-          "label": "Rót nốt tuần trà cuối rồi chúc ngủ ngon",
+          "label": "Rót nốt tuần trà cuối rồi chúc {other} ngủ ngon",
           "tags": [
             "humble",
             "cautious"
@@ -74494,7 +74494,7 @@
           }
         },
         {
-          "label": "Chỉ tiệm ngọc khéo tay trong thành rồi ngồi trò chuyện thêm",
+          "label": "Chỉ tiệm ngọc khéo tay trong thành rồi ngồi trò chuyện thêm cùng {other}",
           "tags": [
             "cautious",
             "social"
@@ -74771,7 +74771,7 @@
           }
         },
         {
-          "label": "Cùng dạo một vòng chợ hội rồi chúc bình an",
+          "label": "Cùng {other} dạo một vòng chợ hội rồi chúc bình an",
           "tags": [
             "humble",
             "cautious"

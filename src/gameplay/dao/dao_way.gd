@@ -22,6 +22,72 @@ const AVATAR_GLIMPSE_KEY: String = "avatar"
 const AVATAR_STAT_SCALE: float = 0.5
 ## R30 Two Guards (`ky_go` capstone *Every Move Was Planned*).
 const TWO_GUARDS_EFFECT: String = "Every Move Was Planned"
+## Bonus glimpse offer notable (*Innate Understanding* in `hon_don`).
+const INNATE_UNDERSTANDING_EFFECT: String = "Innate Understanding"
+## Effects handled directly in GDScript (exempt from blank-mods dead-node checks).
+const GDSCRIPT_HANDLED_EFFECTS := {
+	AVATAR_CAPSTONE_EFFECT: true,
+	TWO_GUARDS_EFFECT: true,
+	INNATE_UNDERSTANDING_EFFECT: true,
+}
+## Curated sect signature Ways for the 1-slot Sect Signature glimpse draw (`MP-16`).
+const SECT_SIGNATURE_WAYS := {
+	"thien_xu": ["tran_array", "tinh_tu", "kiem", "bat_quai", "thien_co"],
+	"tung_dao": ["moc", "dan", "an_tinh", "tieu_dao", "thu"],
+	"lac_ha": ["kiem", "hoa", "quang", "nhat_duong", "thien_dao"],
+	"thinh_vu": ["thuy", "phong", "kiem", "am", "am_khi"],
+	"bang_tam": ["bang", "thuy", "kiem", "tam", "chan_nga"],
+	"thuy_vi": ["moc", "dan", "doc", "thu", "duong_sinh"],
+	"phuong_minh": ["hoa", "phung_hoa", "quang", "dan", "nhat_duong"],
+	"hong_lo": ["ky_craft", "hoa", "kim", "dan"],
+	"da_quang": ["am", "quang", "am_khi", "kiem"],
+	"thien_bao": ["ky_craft", "can_khon", "dan", "tran_array"],
+	"thai_chi": ["moc", "dan", "doc", "an_tinh"],
+	"van_hac": ["tho", "thuan_bash", "kiem", "chan_nga"],
+	"cung_tinh": ["tinh_tu", "menh", "bat_quai", "thien_co"],
+	"phat_y": ["quang", "bo_de", "tam", "an_tinh"],
+	"cuu_cao": ["phong", "kiem", "tieu_dao", "thien_co"],
+	"ham_nguyet": ["thuy", "am", "bang", "tam"],
+	"lang_dao": ["thuy", "kiem", "tieu_dao", "thuong"],
+}
+## Element/tag -> matching Dao Way IDs & categories for the 2-slot Build-Affinity glimpse draw (`MP-16`).
+const _AFFINITY_TAG_WAYS := {
+	"kim": ["kim", "kiem", "ky_craft", "am_khi", "thuong"],
+	"metal": ["kim", "kiem", "ky_craft", "am_khi", "thuong"],
+	"moc": ["moc", "dan", "doc", "duong_sinh", "thu"],
+	"wood": ["moc", "dan", "doc", "duong_sinh", "thu"],
+	"thuy": ["thuy", "bang", "bich_thuy", "tam", "an_tinh"],
+	"water": ["thuy", "bang", "bich_thuy", "tam", "an_tinh"],
+	"hoa": ["hoa", "phung_hoa", "dan", "nhat_duong", "ky_craft"],
+	"fire": ["hoa", "phung_hoa", "dan", "nhat_duong", "ky_craft"],
+	"tho": ["tho", "thuan_bash", "chan_quake", "kien_abode", "an_dat"],
+	"earth": ["tho", "thuan_bash", "chan_quake", "kien_abode", "an_dat"],
+	"bang": ["bang", "thuy", "tam", "chan_nga"],
+	"ice": ["bang", "thuy", "tam", "chan_nga"],
+	"cold": ["bang", "thuy", "tam", "chan_nga"],
+	"loi": ["loi", "van_kiep", "kiep", "thien_dao"],
+	"thunder": ["loi", "van_kiep", "kiep", "thien_dao"],
+	"lightning": ["loi", "van_kiep", "kiep", "thien_dao"],
+	"phong": ["phong", "tieu_dao", "bien_huyen", "kiem"],
+	"wind": ["phong", "tieu_dao", "bien_huyen", "kiem"],
+	"hon_don": ["hon_don", "nghich", "can_khon", "luan_hoi"],
+	"chaos": ["hon_don", "nghich", "can_khon", "luan_hoi"],
+	"am": ["am", "am_tinh", "am_khi", "ma"],
+	"quang": ["quang", "nhat_duong", "bo_de", "thien_dao"],
+	"light": ["quang", "nhat_duong", "bo_de", "thien_dao"],
+	"sword": ["kiem", "kim", "nhat_khi"],
+	"spear": ["thuong", "con", "dai_dung"],
+	"staff": ["con", "thuong", "thuan_bash"],
+	"fist": ["dai_dung", "chan_nga", "tho"],
+	"palm": ["tam", "chan_nga", "bich_thuy"],
+	"ward": ["thuan_bash", "bao_ho", "tran_array", "tho"],
+	"heal": ["dan", "duong_sinh", "moc", "bo_de"],
+	"poison": ["doc", "moc", "am_khi"],
+	"curse": ["am", "doc", "ma", "cam_che"],
+	"soul": ["hon_phach", "bo_de", "tam", "bi_ai"],
+	"companion": ["thu", "bach_ho", "bao_ho", "phan_than"],
+	"song": ["cam", "ba_hi", "tam"],
+}
 ## Canonical Way category IDs across `assets/data/dao.json` (10 categories).
 const VALID_CATEGORIES := {
 	"arms": true,
@@ -1443,7 +1509,176 @@ static func eligible_ways(c: Character, gd: GameData) -> Array:
 	return out
 
 
-## Performs exact `k = min(dao_offer_size + offer_bonus, |E|)` Fisher-Yates draws over [method eligible_ways]
+## Audits every purchasable (`notable`/`capstone`) Way node in `dao.json` against `combat_effects.json`.
+## Returns an Array of `{way_id, node_id, kind, effect}` for any node that grants neither stat mods,
+## nor an art, nor a live combat effect (`records`/`static`/`reserve`/`free_slots`/`pool_more`/`unscoped_to_scope`),
+## nor a GDScript-handled effect (`MP-04` zero-dead-node guard).
+static func audit_dead_nodes(gd: GameData) -> Array:
+	var dead: Array = []
+	if gd == null or gd.registry == null or not gd.registry.has_file(DATA_FILE):
+		return dead
+	var ce_map: Dictionary = {}
+	if gd.registry.has_file("combat_effects"):
+		ce_map = Dictionary(gd.file("combat_effects").get("effects", {}))
+	for wid in way_ids(gd):
+		for raw_n in way_nodes(gd, wid):
+			if not (raw_n is Dictionary):
+				continue
+			var nd: Dictionary = raw_n as Dictionary
+			var kind: String = str(nd.get("kind", ""))
+			if kind != "notable" and kind != "capstone":
+				continue
+			var mods_v: Variant = nd.get("mods", [])
+			if mods_v is Array and not (mods_v as Array).is_empty():
+				continue
+			var art_v: Variant = nd.get("art", "")
+			if art_v != null and str(art_v).strip_edges() != "":
+				continue
+			var eff: String = str(nd.get("effect", "")).strip_edges()
+			if eff != "" and GDSCRIPT_HANDLED_EFFECTS.has(eff):
+				continue
+			var live_ce: bool = false
+			if eff != "" and ce_map.has(eff) and ce_map[eff] is Dictionary:
+				var rec: Dictionary = ce_map[eff] as Dictionary
+				if not bool(rec.get("not_run", false)):
+					var has_rec: bool = rec.get("records", null) is Array and not (rec["records"] as Array).is_empty()
+					var has_static: bool = rec.get("static", null) is Dictionary and not (rec["static"] as Dictionary).is_empty()
+					var has_reserve: bool = rec.get("reserve", null) is Dictionary and not (rec["reserve"] as Dictionary).is_empty()
+					var has_special: bool = rec.has("free_slots") or rec.has("pool_more") or rec.has("unscoped_to_scope")
+					live_ce = has_rec or has_static or has_reserve or has_special
+			if not live_ce:
+				dead.append({"way_id": wid, "node_id": int(nd.get("id", -1)), "kind": kind, "effect": eff})
+	return dead
+
+
+## Returns eligible Ways from [param pool] whose element, req, or build tags match [param c]'s
+## active Công Pháp elements/arts and strongest Linh Căn roots (`MP-16` build-affinity slots).
+static func affinity_ways(c: Character, gd: GameData, pool: Array) -> Array:
+	if c == null or gd == null or pool.is_empty():
+		return []
+	var tags: Dictionary = {}
+	var elems: Dictionary = {}
+	# 1. Active Công Pháp elements and art tags
+	var arts_lib: Dictionary = {}
+	if gd.registry != null and gd.registry.has_file("combat_library"):
+		arts_lib = Dictionary(gd.file("combat_library").get("arts", {}))
+	for tech_key in CongPhap.slotted(c):
+		var tk: String = str(tech_key)
+		if not c.techniques.has(tk):
+			continue
+		var entry: Variant = c.techniques[tk]
+		if not (entry is Dictionary):
+			continue
+		var def: Dictionary = Dictionary((entry as Dictionary).get("def", {}))
+		for raw_el in Array(def.get("names", [])):
+			var el_s: String = str(raw_el)
+			if el_s != "":
+				elems[el_s] = true
+				tags[el_s] = true
+		for raw_ab in Array(def.get("abilities", [])):
+			if raw_ab is Dictionary:
+				var aid: String = str((raw_ab as Dictionary).get("ability_id", ""))
+				if aid != "" and arts_lib.has(aid) and arts_lib[aid] is Dictionary:
+					var adef: Dictionary = arts_lib[aid] as Dictionary
+					var ael: String = str(adef.get("element", ""))
+					if ael != "":
+						tags[ael] = true
+					for t in Array(adef.get("tags", [])):
+						tags[str(t)] = true
+	# 2. Strongest Linh Căn elements & variants
+	if c.linh_can != null:
+		for raw_el in c.linh_can.elements.keys():
+			var ek: String = str(raw_el)
+			if c.linh_can.purity(ek) >= 35.0:
+				elems[ek] = true
+				tags[ek] = true
+		for raw_vk in c.linh_can.variants.keys():
+			var vk: String = str(raw_vk)
+			if c.linh_can.purity(vk) >= 30.0:
+				elems[vk] = true
+				tags[vk] = true
+	# 3. Collect candidate Ways from tag map + Way req matching
+	var preferred_set: Dictionary = {}
+	for tk in tags.keys():
+		if _AFFINITY_TAG_WAYS.has(tk):
+			for raw_wid in _AFFINITY_TAG_WAYS[tk] as Array:
+				preferred_set[str(raw_wid)] = true
+	var out: Array = []
+	for raw_wid in pool:
+		var wid: String = str(raw_wid)
+		if preferred_set.has(wid):
+			out.append(wid)
+			continue
+		var w: Dictionary = way(gd, wid)
+		var req_v: Variant = w.get("req", null)
+		if req_v is Dictionary and not (req_v as Dictionary).is_empty():
+			var req_d: Dictionary = req_v as Dictionary
+			var matched: bool = false
+			for grp in ["elements", "elements_any", "variants", "variant"]:
+				var gv: Variant = req_d.get(grp, null)
+				if gv is Dictionary:
+					for rk in (gv as Dictionary).keys():
+						if elems.has(str(rk)):
+							matched = true
+							break
+				if matched:
+					break
+			if matched:
+				out.append(wid)
+	return out
+
+
+## Returns eligible Sect Signature Ways from [param pool] for [param c]'s sect (`MP-16`).
+static func sect_signature_ways(c: Character, gd: GameData, pool: Array, db: WorldDB = null) -> Array:
+	if c == null or gd == null or pool.is_empty():
+		return []
+	var elig_set: Dictionary = {}
+	for raw_wid in pool:
+		elig_set[str(raw_wid)] = true
+	var skey: String = ""
+	if c.sect_id != "":
+		if db != null:
+			var srec: Dictionary = db.get_record("sects", c.sect_id)
+			if not srec.is_empty():
+				skey = str(srec.get("key", ""))
+		if skey == "" and SECT_SIGNATURE_WAYS.has(c.sect_id):
+			skey = c.sect_id
+	var cands: Array = []
+	if skey != "" and SECT_SIGNATURE_WAYS.has(skey):
+		for raw_wid in SECT_SIGNATURE_WAYS[skey] as Array:
+			var ws: String = str(raw_wid)
+			if elig_set.has(ws) and not cands.has(ws):
+				cands.append(ws)
+	elif c.sect_id != "":
+		# Generic / generated sect fallback: orthodox sect disciplines
+		for ws in ["tran_array", "kiem", "dan", "su", "hieu", "tam"]:
+			if elig_set.has(ws) and not cands.has(ws):
+				cands.append(ws)
+	else:
+		# Rogue / clan cultivator signature discovery Ways
+		for ws in ["tieu_dao", "an_dat", "ky_craft", "thau", "hong_tran"]:
+			if elig_set.has(ws) and not cands.has(ws):
+				cands.append(ws)
+	return cands
+
+
+static func _keyed_shuffle(arr: Array, hash_key: String) -> Array:
+	var out: Array = arr.duplicate()
+	if out.size() <= 1:
+		return out
+	var r := RandomNumberGenerator.new()
+	r.seed = RngUtils.stable_hash(hash_key)
+	for i in out.size() - 1:
+		var j: int = i + r.randi_range(0, out.size() - 1 - i)
+		var tmp: Variant = out[i]
+		out[i] = out[j]
+		out[j] = tmp
+	return out
+
+
+## Performs exact `k = min(dao_offer_size + offer_bonus, |E|)` deterministic keyed draws over [method eligible_ways]
+## (`0` draws on `session.rng`). Standard cultivation glimpses (`preferred_ways` empty & `preferred_category == ""`)
+## use affinity-slotted offers (`MP-16`: 2 build-affinity, 1 sect-signature, remainder wild-card discovery).
 static func roll_glimpse_offer(
 	c: Character,
 	gd: GameData,
@@ -1451,14 +1686,16 @@ static func roll_glimpse_offer(
 	offer_bonus: int = 0,
 	preferred_ways: Variant = [],
 	preferred_category: String = "",
-	slot_key_override: String = ""
+	slot_key_override: String = "",
+	db: WorldDB = null
 ) -> Array:
 	if c == null or gd == null:
 		return []
 	var pool: Array = eligible_ways(c, gd)
 	if pool.is_empty():
 		return []
-	var sz: int = maxi(1, offer_size(gd) + maxi(0, offer_bonus))
+	var innate_bonus: int = 1 if held_effects(c, gd).has(INNATE_UNDERSTANDING_EFFECT) else 0
+	var sz: int = maxi(1, offer_size(gd) + maxi(0, offer_bonus) + innate_bonus)
 	var k: int = mini(sz, pool.size())
 	var eff_slot_override: String = slot_key_override.strip_edges()
 	var raw_pref_ways: Array = []
@@ -1486,14 +1723,49 @@ static func roll_glimpse_offer(
 	if slot_k == "":
 		slot_k = str(c.realm_index)
 	if clean_pref_ways.is_empty() and pref_cat == "":
-		var offer_rng := RandomNumberGenerator.new()
-		offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, slot_k])
-		for i in k:
-			var j: int = i + offer_rng.randi_range(0, pool.size() - 1 - i)
-			var tmp: Variant = pool[i]
-			pool[i] = pool[j]
-			pool[j] = tmp
-		return pool.slice(0, k)
+		# Affinity-slotted glimpse offer (MP-16): 2 build-matched, 1 sect-signature, rest wild-card.
+		var offer_aff: Array = []
+		var picked: Dictionary = {}
+		var aff_quota: int = mini(2, k)
+		var aff_cands: Array = _keyed_shuffle(
+			affinity_ways(c, gd, pool),
+			"dao_offer_aff:%s:%s:%s" % [game_seed_str, c.id, slot_k]
+		)
+		for raw_wid in aff_cands:
+			if offer_aff.size() >= aff_quota:
+				break
+			var ws: String = str(raw_wid)
+			if not picked.has(ws):
+				picked[ws] = true
+				offer_aff.append(ws)
+		if offer_aff.size() < k:
+			var sect_cands: Array = _keyed_shuffle(
+				sect_signature_ways(c, gd, pool, db),
+				"dao_offer_sect:%s:%s:%s" % [game_seed_str, c.id, slot_k]
+			)
+			for raw_wid in sect_cands:
+				var ws: String = str(raw_wid)
+				if not picked.has(ws):
+					picked[ws] = true
+					offer_aff.append(ws)
+					break
+		var need_wild: int = k - offer_aff.size()
+		if need_wild > 0:
+			var wild_pool: Array = []
+			for raw_wid in pool:
+				var ws: String = str(raw_wid)
+				if not picked.has(ws):
+					wild_pool.append(ws)
+			var wild_rng := RandomNumberGenerator.new()
+			wild_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, slot_k])
+			var draw_n: int = mini(need_wild, wild_pool.size())
+			for i in draw_n:
+				var j: int = i + wild_rng.randi_range(0, wild_pool.size() - 1 - i)
+				var tmp: Variant = wild_pool[i]
+				wild_pool[i] = wild_pool[j]
+				wild_pool[j] = tmp
+				offer_aff.append(wild_pool[i])
+		return offer_aff
 	# Themed path: pin eligible preferred Ways (authored order) + keyed-shuffled category Ways to front.
 	var elig_set: Dictionary = {}
 	for raw_wid in pool:
@@ -1548,6 +1820,66 @@ static func roll_glimpse_offer(
 		for i in fill_k:
 			offer.append(rem_pool[i])
 	return offer
+
+
+## Rolls a fresh affinity-slotted glimpse offer for the `1×` glimpse reroll (`MP-16`), excluding
+## previously offered Ways in [param exclude_ways] whenever enough other eligible Ways exist (`0` session.rng draws).
+static func reroll_glimpse_offer(
+	c: Character,
+	gd: GameData,
+	game_seed_str: String,
+	slot_key: String,
+	exclude_ways: Array = [],
+	offer_bonus: int = 0,
+	reroll_index: int = 1,
+	db: WorldDB = null
+) -> Array:
+	if c == null or gd == null:
+		return []
+	var full_pool: Array = eligible_ways(c, gd)
+	if full_pool.is_empty():
+		return []
+	var innate_bonus: int = 1 if held_effects(c, gd).has(INNATE_UNDERSTANDING_EFFECT) else 0
+	var sz: int = maxi(1, offer_size(gd) + maxi(0, offer_bonus) + innate_bonus)
+	var k: int = mini(sz, full_pool.size())
+	var excl: Dictionary = {}
+	for raw_e in exclude_ways:
+		excl[str(raw_e)] = true
+	var fresh_pool: Array = []
+	for raw_w in full_pool:
+		var ws: String = str(raw_w)
+		if not excl.has(ws):
+			fresh_pool.append(ws)
+	var work_pool: Array = fresh_pool if fresh_pool.size() >= k else full_pool
+	var reroll_slot: String = "%s:reroll:%d" % [slot_key if slot_key != "" else str(c.realm_index), maxi(1, reroll_index)]
+	var offer_out: Array = []
+	var picked: Dictionary = {}
+	var aff_quota: int = mini(2, k)
+	for raw_w in _keyed_shuffle(affinity_ways(c, gd, work_pool), "dao_offer_aff:%s:%s:%s" % [game_seed_str, c.id, reroll_slot]):
+		if offer_out.size() >= aff_quota:
+			break
+		var ws: String = str(raw_w)
+		if not picked.has(ws):
+			picked[ws] = true
+			offer_out.append(ws)
+	if offer_out.size() < k:
+		for raw_w in _keyed_shuffle(sect_signature_ways(c, gd, work_pool, db), "dao_offer_sect:%s:%s:%s" % [game_seed_str, c.id, reroll_slot]):
+			var ws: String = str(raw_w)
+			if not picked.has(ws):
+				picked[ws] = true
+				offer_out.append(ws)
+				break
+	var need_wild: int = k - offer_out.size()
+	if need_wild > 0:
+		var wild_pool: Array = []
+		for raw_w in work_pool:
+			var ws: String = str(raw_w)
+			if not picked.has(ws):
+				wild_pool.append(ws)
+		var shuffled_wild: Array = _keyed_shuffle(wild_pool, "dao_offer:%s:%s:%s" % [game_seed_str, c.id, reroll_slot])
+		for i in mini(need_wild, shuffled_wild.size()):
+			offer_out.append(shuffled_wild[i])
+	return offer_out
 
 
 ## Returns all capstones currently held by [param c] across all unlocked Ways: `{by_ref: {"way:id" -> info}, by_effect: {"Effect Name" -> info}}`.

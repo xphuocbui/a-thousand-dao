@@ -97,14 +97,18 @@ func test_local_price_follows_formula_l1() -> void:
 
 
 func test_treasury_rule_follows_formula_h() -> void:
+	# GDD worked example inline fixture (reserve_mult 4, inv_frac 0.5; shipped economy.json uses Candidate #9).
+	var cfg := _cfg()
+	cfg.money.reserve_mult = 4
+	cfg.money.inv_frac = 0.5
 	# R 40,000 (Cost 10,000), treasury 60,000, Inc = Cost
-	var t := EconomyRules.treasury_invest(_cfg(), 60000.0, 10000.0, 10000.0)
+	var t := EconomyRules.treasury_invest(cfg, 60000.0, 10000.0, 10000.0)
 	assert_eq(t.invest, 10000.0, "0.5 x 20,000")
 	assert_eq(t.missions, 5000.0, "reserved for missions")
 	assert_eq(t.track_cash, 2500.0, "burned")
 	assert_eq(t.track_kind, 2500.0, "in kind")
 	assert_eq(60000.0 - t.cash_out, 52500.0, "the treasury ends at 52,500")
-	assert_eq(EconomyRules.treasury_invest(_cfg(), 40000.0, 10000.0, 10000.0).invest, 0.0, "at the reserve nothing is invested")
+	assert_eq(EconomyRules.treasury_invest(cfg, 40000.0, 10000.0, 10000.0).invest, 0.0, "at the reserve nothing is invested")
 
 
 func test_sect_income_follows_formula_i() -> void:

@@ -57266,6 +57266,83 @@
           ]
         }
       ]
+    },
+    "staff-sweep-arc": {
+      "c_art": 1.05,
+      "cooldown": 2.2,
+      "cost_share": 0.025,
+      "element": "",
+      "id": "staff-sweep-arc",
+      "kind": "phys",
+      "tags": [
+        "physical",
+        "staff",
+        "quick"
+      ],
+      "name": "Sweeping Staff Arc (Hoành Côn Tảo)",
+      "rule": "A brisk low staff sweep dealing Physical damage with a short recovery window.",
+      "source": "part_common"
+    },
+    "staff-ridge-parry": {
+      "c_art": 1.55,
+      "cooldown": 4.5,
+      "cost_share": 0.045,
+      "buff": [
+        2,
+        8
+      ],
+      "element": "earth",
+      "id": "staff-ridge-parry",
+      "kind": "phys",
+      "tags": [
+        "earth",
+        "staff",
+        "ward"
+      ],
+      "name": "Ridge-Pole Parry (Sơn Tích Giá Côn)",
+      "rule": "Braces the staff across the body to deflect and counter-strike for Physical damage, gaining 2 Earth buff stacks for 8 s.",
+      "source": "part_authored"
+    },
+    "staff-earth-pin": {
+      "c_art": 2.05,
+      "cooldown": 5.0,
+      "cost_share": 0.055,
+      "debuff": [
+        3,
+        8
+      ],
+      "element": "earth",
+      "id": "staff-earth-pin",
+      "kind": "phys",
+      "tags": [
+        "earth",
+        "staff",
+        "heavy"
+      ],
+      "name": "Earth-Pinning Ferrule (Định Địa Côn)",
+      "rule": "Drives the iron-shod ferrule down like a mountain pillar for Physical damage and lays 3 Earth debuff stacks for 8 s.",
+      "source": "part_authored"
+    },
+    "staff-sky-breaker": {
+      "c_art": 2.45,
+      "cooldown": 6.0,
+      "cost_share": 0.06,
+      "debuff": [
+        3,
+        8
+      ],
+      "element": "metal",
+      "id": "staff-sky-breaker",
+      "kind": "phys",
+      "tags": [
+        "metal",
+        "staff",
+        "heavy",
+        "pierce"
+      ],
+      "name": "Cloud-Parting Staff (Phá Vân Trường Côn)",
+      "rule": "An overhead iron-banded staff smash dealing heavy Physical damage and laying 3 Metal debuff stacks (+Physical damage taken) for 8 s.",
+      "source": "part_authored"
     }
   },
   "items": {

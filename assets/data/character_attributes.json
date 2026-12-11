@@ -77,7 +77,7 @@
   },
   "origins": [
     {"id": "tan_tu", "name": "Tán tu", "desc": "Nobody. Free, poor, no sect obligations.", "linh_thach": 30, "starting_herbs": [{"herb": "ngung_khi_thao", "age": 0.0, "qty": 2}], "cong_phap_tier": "hoang", "sect": false, "khi_van_bonus": 5},
-    {"id": "tong_mon", "name": "Đệ tử tông môn", "desc": "Outer disciple of a generated sect: stipend, sect missions, a better công pháp.", "linh_thach": 50, "starting_herbs": [{"herb": "ngung_khi_thao", "age": 0.0, "qty": 1}], "cong_phap_tier": "hoang", "sect": true, "stipend_per_year": 12},
+    {"id": "tong_mon", "name": "Đệ tử tông môn", "desc": "Outer disciple of a generated sect: stipend, sect missions, a better công pháp.", "linh_thach": 65, "starting_herbs": [{"herb": "ngung_khi_thao", "age": 0.0, "qty": 1}], "cong_phap_tier": "huyen", "sect": true, "stipend_per_year": 18},
     {"id": "gia_toc", "name": "Con cháu gia tộc", "desc": "Minor clan heir: more linh thạch and a field already growing.", "linh_thach": 120, "starting_herbs": [{"herb": "ngung_khi_thao", "age": 1.0, "qty": 2}, {"herb": "hoang_tinh_sam", "age": 8.0, "qty": 1}], "cong_phap_tier": "hoang", "sect": false}
   ]
 }

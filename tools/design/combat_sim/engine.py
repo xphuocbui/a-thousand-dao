@@ -40,6 +40,8 @@ EVENT_ALIAS = dict(_C.get("EVENT_ALIAS", {}))
 MOD_KEYS = set(_C["MOD_KEYS"])
 ACTIONS = set(_C["ACTIONS"])
 MAX_EFFECT_DEPTH = 64
+# MP-15 (SB-06 Phase 1): fastest active non-escape art opens at 0.45x initial CD (enforced in native/fight_core).
+FIRST_ART_OPENING_CD_MULT = 0.45
 
 
 class EngineError(Exception):

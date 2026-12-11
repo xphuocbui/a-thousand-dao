@@ -269,7 +269,7 @@ func test_carried_array_ambush_lays_diagram_burns_fuel_and_persists_fight_meters
 		var iid: String = s.db.add("items", item)
 		s.player.equipped.append(iid)
 
-	# Set a 5-node grade-2 diagram at level 3 (F2 lay fuel at Core Formation = 288 linh thạch).
+	# Set a 5-node grade-2 diagram at level 3 (F2 lay fuel at Core Formation = 206 linh thạch).
 	var nodes: Array = []
 	for i in 5:
 		nodes.append({"polarity": "+", "rule": {}})
@@ -287,7 +287,7 @@ func test_carried_array_ambush_lays_diagram_burns_fuel_and_persists_fight_meters
 	s.db.put("people", enemy.to_dict())
 
 	var expected_fuel: int = Diagrams.fuel(gd, 5, 2, 3, 2)
-	assert_eq(expected_fuel, 288, "F2 lay fuel for 5-node grade-2 L3 diagram at realm 2 is 288")
+	assert_eq(expected_fuel, 206, "F2 lay fuel for 5-node grade-2 L3 diagram at realm 2 is 206")
 	var burn_before: float = float(MoneyLedger.new(s.db, s.player)._books().burned.get("formation", 0.0))
 	var lt_before: int = s.player.linh_thach
 

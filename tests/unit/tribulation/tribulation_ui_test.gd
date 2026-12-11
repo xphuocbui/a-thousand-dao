@@ -303,7 +303,12 @@ func test_ac_tk_83_tribulation_screen_survival_buff_and_reward_choice_signal() -
 	assert_true(_find(sc, "RewardPicker") != null, "reward choice picker shown")
 	var txt: String = _all_label_text(sc)
 	assert_true(txt.contains("tribulation_tempered") and txt.contains("60 W"), "buff source and 60 W shown")
-	assert_true(txt.contains("+30%") and txt.contains("attack_pct") and txt.contains("defense_pct"), "buff stat mods shown")
+	assert_true(
+		txt.contains("+30%")
+		and (txt.contains("Attack") or txt.contains("Công kích"))
+		and (txt.contains("Defense") or txt.contains("Phòng ngự")),
+		"buff stat mods shown"
+	)
 	assert_true(txt.contains("Lôi Kích Mộc") and txt.contains("Địa Hỏa Tinh") and txt.contains("Linh Căn Quả"), "all 3 reward choices shown")
 
 	var picked: Array = []
@@ -869,7 +874,7 @@ func test_tribulation_screen_boss_portraits_render_cleanly_with_and_without_text
 		var bp1: Control = _find(sc_cf, "BossPortrait_tk_kim_loi_ton") as Control
 		var bp2: Control = _find(sc_cf, "BossPortrait_tk_thien_hoa_kiem") as Control
 		assert_true(bp1 is TextureRect and bp2 is TextureRect, "confirm pool boss portraits rendered when textures exist")
-		var exp_pool_sz: float = 48.0 if is_compact else 52.0
+		var exp_pool_sz: float = 50.0 if is_compact else 56.0
 		assert_eq(bp1.custom_minimum_size, Vector2(exp_pool_sz, exp_pool_sz))
 		assert_true(_find(sc_cf, "BossPortrait_tk_tam_ma_loi_anh") == null, "boss without texture cleanly omits medallion")
 		for ctrl in sc_cf.find_children("*", "Control", true, false):

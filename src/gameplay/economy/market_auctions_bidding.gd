@@ -191,7 +191,28 @@ static func compile_mirror_pair(
 	)
 
 
-## Selects `T-2` Stage-2A combat-artifact finalists (`<= K_bidders = 8`) over living regional NPCs.
+## Continent-wide living high-realm bidding pool (`realm_index >= 4` cultivators plus `realm_index >= min_realm`
+## Sect Elders) for Great-Seat supreme lots (`T4` artifacts, rare `beast_egg`, high-tier `cong_phap`),
+## deterministically sorted by `id` (`MP-29` / `SB-10`).
+static func _continent_high_tier_pool(db: WorldDB, exclude_id: String, min_realm: int = 3) -> Array:
+	var out: Array = []
+	if db == null:
+		return out
+	for p in db.living_raw():
+		if not _Pool._is_living_npc(p):
+			continue
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or (exclude_id != "" and pid == exclude_id):
+			continue
+		var r: int = int(p.get("realm_index", 0))
+		if r >= 4 or (r >= min_realm and _Pool._is_elder_rank(p.get("sect_rank", ""))):
+			out.append(p)
+	_Pool.sort_npcs_by_id(out)
+	return out
+
+
+## Selects `T-2` Stage-2A combat-artifact finalists (`<= K_bidders = 8`) over living regional NPCs
+## (expanding to continent-wide `realm_index >= 4` cultivators on Great-Seat `T4+` artifacts).
 static func select_stage2a_finalists(
 	gd: GameData,
 	db: WorldDB,
@@ -273,13 +294,16 @@ static func select_stage2a_finalists(
 						"budget": cash_max + s_est
 					}
 				)
+		var seen_art_ids: Dictionary = {}
 		if use_bidx:
 			var sb_dict: Dictionary = eff_sect_budgets as Dictionary if eff_sect_budgets is Dictionary else {}
 			for row in _Pool.affordable_from_budget_idx(
 				budget_idx as Dictionary, afford_floor, is_gs, consignor_id, consignor_sect_id, sb_dict
 			):
 				if item_tier <= int(row[4]):
-					push_art.call(row[0] as Dictionary, str(row[1]), int(row[2]), int(row[3]))
+					var rid: String = str(row[1])
+					seen_art_ids[rid] = true
+					push_art.call(row[0] as Dictionary, rid, int(row[2]), int(row[3]))
 		else:
 			for npc in pool:
 				var nid: String = str(npc.id)
@@ -288,7 +312,18 @@ static func select_stage2a_finalists(
 				var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
 				var s_est: int = _Pool.sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, eff_sect_budgets)
 				if cash_max + s_est >= afford_floor:
+					seen_art_ids[nid] = true
 					push_art.call(npc, nid, cash_max, s_est)
+		if is_gs and item_tier >= 4:
+			for npc in _continent_high_tier_pool(db, consignor_id, 4):
+				var nid_c: String = str(npc.id)
+				if seen_art_ids.has(nid_c) or item_tier > int(npc.get("realm_index", 0)):
+					continue
+				var cash_max_c: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+				var s_est_c: int = _Pool.sect_support_est_of(gd, db, npc, true, consignor_sect_id, eff_sect_budgets)
+				if cash_max_c + s_est_c >= afford_floor:
+					seen_art_ids[nid_c] = true
+					push_art.call(npc, nid_c, cash_max_c, s_est_c)
 		pre_cands.sort_custom(sort_cands)
 		var out_art: Array = []
 		for pc in pre_cands:
@@ -677,7 +712,8 @@ static func select_lot_finalists(
 		fit_raw: float,
 		dominated: bool,
 		slot: String,
-		disp: String
+		disp: String,
+		stored_g_eval: float
 	) -> int:
 		var wtp: Dictionary = _MarketEval.compute_wtp(
 			gd,
@@ -702,12 +738,15 @@ static func select_lot_finalists(
 		var wtp_eff: int = mini(v_npc, cash_max + s_sup)
 		if wtp_eff < reserve:
 			return -1
+		var fin_g: float = stored_g_eval if stored_g_eval >= 0.0 else g_eval
 		entries.append(
-			_make_finalist(npc, nid, wtp_eff, v_npc, cash_max, s_sup, g_eval, fit_raw, dominated, slot, disp)
+			_make_finalist(npc, nid, wtp_eff, v_npc, cash_max, s_sup, fin_g, fit_raw, dominated, slot, disp)
 		)
 		return wtp_eff
 
 	if kind == "artifact":
+		var art_tier: int = int(item.get("tier", 0))
+		var seen_art_fins: Dictionary = {}
 		var cached_npcs: Array = []
 		if not eval_cache.is_empty():
 			for npc in pool:
@@ -717,6 +756,7 @@ static func select_lot_finalists(
 		if not cached_npcs.is_empty():
 			for npc in cached_npcs:
 				var nid: String = str(npc.id)
+				seen_art_fins[nid] = true
 				var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
 				var s_est: int = _Pool.sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, sect_budgets_rem)
 				if cash_max + s_est < reserve:
@@ -745,7 +785,8 @@ static func select_lot_finalists(
 					fit_raw,
 					dominated,
 					str(s1.get("target_slot", "")),
-					str(s1.get("displaced_id", ""))
+					str(s1.get("displaced_id", "")),
+					-1.0
 				)
 		else:
 			for fin in select_stage2a_finalists(
@@ -763,6 +804,8 @@ static func select_lot_finalists(
 				npc_combat_cache,
 				budget_idx
 			):
+				var fid_s: String = str(fin.npc_id)
+				seen_art_fins[fid_s] = true
 				var cash_max: int = int(fin.cash_max)
 				var s_est: int = int(fin.sect_support_est)
 				if cash_max + s_est < reserve:
@@ -773,15 +816,70 @@ static func select_lot_finalists(
 					continue
 				push_wtp.call(
 					fin.npc,
-					str(fin.npc_id),
+					fid_s,
 					cash_max,
 					s_est,
 					g_eval,
 					fit_raw,
 					false,
 					str(fin.target_slot),
-					str(fin.displaced_id)
+					str(fin.displaced_id),
+					-1.0
 				)
+		# Great-Seat T4+ supreme artifacts draw continent-wide Hoa Than wielders and Nguyen Anh Sect Elders
+		# (sect-treasury heirloom acquisition, strictly zero-sum via conserved cash_max + sect_budgets_rem).
+		if is_gs and art_tier >= 4 and not is_prov_clamped:
+			var item_named_t4: String = str(item.get("named", ""))
+			var item_set_t4: String = _MarketEval._ItemSets.set_of(gd, item_named_t4) if item_named_t4 != "" else ""
+			for npc in _continent_high_tier_pool(db, consignor_id, 3):
+				var nid_t4: String = str(npc.id)
+				if seen_art_fins.has(nid_t4):
+					continue
+				seen_art_fins[nid_t4] = true
+				var cash_max_t4: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+				var s_est_t4: int = _Pool.sect_support_est_of(gd, db, npc, true, consignor_sect_id, sect_budgets_rem)
+				if cash_max_t4 + s_est_t4 < reserve:
+					continue
+				var npc_r_t4: int = int(npc.get("realm_index", 0))
+				if npc_r_t4 >= art_tier:
+					var s1_t4: Dictionary = _MarketEval.stage1_usability_and_fit(
+						gd, db, npc, item, builds, item_tags, true, npc_tags_cache, npc_combat_cache
+					)
+					if not bool(s1_t4.get("eligible", false)):
+						continue
+					var fit_t4: float = float(s1_t4.get("fit_raw", 0.0))
+					var ck_t4: String = "%s|%s" % [nid_t4, item_id]
+					var g_t4: float = (
+						float((eval_cache[ck_t4] as Dictionary).get("g_eval", 0.0))
+						if (eval_cache.has(ck_t4) and eval_cache[ck_t4] is Dictionary)
+						else clampf(fit_t4 * 0.50, 0.0, 0.70)
+					)
+					if g_t4 <= 0.0 or fit_t4 < 0.0:
+						continue
+					push_wtp.call(
+						npc,
+						nid_t4,
+						cash_max_t4,
+						s_est_t4,
+						g_t4,
+						fit_t4,
+						false,
+						str(s1_t4.get("target_slot", "")),
+						str(s1_t4.get("displaced_id", "")),
+						-1.0
+					)
+				else:
+					var fit_gift: float = _MarketEval.stage1_artifact_fit_raw(
+						gd, db, npc, item, item_tags, item_named_t4, item_set_t4, item_id, npc_tags_cache
+					)
+					var g_gift: float = _MarketEval.sect_treasury_gift_g_eval(
+						gd, db, npc, item, fit_gift, true, consignor_sect_id
+					)
+					if g_gift <= 0.0:
+						continue
+					# Pass stored_g_eval = 0.0 so _settle_lot stores the T4 heirloom in inventory without
+					# force-equipping an over-realm artifact onto a realm-3 elder.
+					push_wtp.call(npc, nid_t4, cash_max_t4, s_est_t4, g_gift, fit_gift, false, "", "", 0.0)
 	else:
 		if not non_upgrade_can_pass and Market.is_npc_trade_banned(item):
 			return []
@@ -897,6 +995,26 @@ static func select_lot_finalists(
 				var se_a: int = _Pool.sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, sect_budgets_rem)
 				if cm_a + se_a >= reserve:
 					affordable.append([npc, nid_a, cm_a, se_a, int(npc.get("realm_index", 0))])
+		if (
+			is_gs
+			and not is_prov_clamped
+			and (
+				(kind == "beast_egg" and int(item.get("rarity", 1)) >= 3)
+				or (kind == "cong_phap" and int(item.get("tier", 0)) >= 2)
+			)
+		):
+			var seen_aff: Dictionary = {}
+			for row_a in affordable:
+				seen_aff[str(row_a[1])] = true
+			for npc_ht in _continent_high_tier_pool(db, consignor_id, 3):
+				var nid_ht: String = str(npc_ht.id)
+				if seen_aff.has(nid_ht):
+					continue
+				var cm_ht: int = _MarketEval.npc_cash_max(gd, db, npc_ht, reserve_arr)
+				var se_ht: int = _Pool.sect_support_est_of(gd, db, npc_ht, true, consignor_sect_id, sect_budgets_rem)
+				if cm_ht + se_ht >= reserve:
+					seen_aff[nid_ht] = true
+					affordable.append([npc_ht, nid_ht, cm_ht, se_ht, int(npc_ht.get("realm_index", 0))])
 
 		if kind == "diagram_manual" and not non_upgrade_can_pass:
 			var diag_cands: Array = []
@@ -937,7 +1055,7 @@ static func select_lot_finalists(
 				if g_eval <= 0.0 or fit_raw < 0.0:
 					continue
 				var wtp_eff: int = push_wtp.call(
-					dc.npc as Dictionary, str(dc.nid), int(dc.cash_max), int(dc.s_est), g_eval, fit_raw, false, "", ""
+					dc.npc as Dictionary, str(dc.nid), int(dc.cash_max), int(dc.s_est), g_eval, fit_raw, false, "", "", -1.0
 				)
 				if wtp_eff >= reserve and (top_wtps.size() < k_max or wtp_eff > kth_wtp):
 					top_wtps.append(wtp_eff)
@@ -986,11 +1104,14 @@ static func select_lot_finalists(
 								continue
 						"cong_phap":
 							if (
-								cp_tier > npc_r + 1
-								or (
-									cp_tech_id != ""
-									and npc.get("techniques") is Dictionary
-									and (npc["techniques"] as Dictionary).has(cp_tech_id)
+								not (not is_prov_clamped and _Pool._is_elder_rank(npc.get("sect_rank", "")))
+								and (
+									cp_tier > npc_r + 1
+									or (
+										cp_tech_id != ""
+										and npc.get("techniques") is Dictionary
+										and (npc["techniques"] as Dictionary).has(cp_tech_id)
+									)
 								)
 							):
 								continue
@@ -1004,7 +1125,10 @@ static func select_lot_finalists(
 							):
 								continue
 						"beast_egg":
-							if egg_realm > npc_r:
+							if (
+								egg_realm > npc_r
+								and not (is_gs and not is_prov_clamped and _Pool._is_elder_rank(npc.get("sect_rank", "")))
+							):
 								continue
 						"insect_brood":
 							if brood_tier > npc_r:
@@ -1013,8 +1137,6 @@ static func select_lot_finalists(
 					gd, db, npc, item, builds, item_tags, not non_upgrade_can_pass, npc_tags_cache, npc_combat_cache
 				)
 				var is_elig: bool = bool(s1.get("eligible", false))
-				if not is_elig and not non_upgrade_can_pass:
-					continue
 				var fit_raw: float = float(s1.get("fit_raw", 0.0))
 				var g_eval: float = 0.0
 				if is_elig:
@@ -1024,6 +1146,20 @@ static func select_lot_finalists(
 						g_eval = 0.65
 					else:
 						g_eval = _MarketEval.eval_stage2b(gd, db, npc, item, fit_raw, builds, npc_combat_cache)
+				if (
+					(kind == "beast_egg" or kind == "cong_phap")
+					and not is_prov_clamped
+					and (not is_elig or g_eval <= 0.0 or fit_raw < 0.0)
+				):
+					var g_gift_2b: float = _MarketEval.sect_treasury_gift_g_eval(
+						gd, db, npc, item, fit_raw, is_gs, consignor_sect_id
+					)
+					if g_gift_2b > 0.0:
+						g_eval = g_gift_2b
+						fit_raw = maxf(0.0, fit_raw)
+						is_elig = true
+				if not is_elig and not non_upgrade_can_pass:
+					continue
 				var is_upg_2b: bool = g_eval > 0.0 and fit_raw >= 0.0
 				if not is_upg_2b and (not non_upgrade_can_pass or cash_max < reserve):
 					continue
@@ -1047,7 +1183,7 @@ static func select_lot_finalists(
 						< reserve
 					):
 						continue
-				push_wtp.call(npc, nid, cash_max, s_est, g_eval, fit_raw, false, "", "")
+				push_wtp.call(npc, nid, cash_max, s_est, g_eval, fit_raw, false, "", "", -1.0)
 
 	entries.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:

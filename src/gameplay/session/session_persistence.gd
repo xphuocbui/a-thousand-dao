@@ -616,6 +616,14 @@ static func _validate_way_glimpse(
 	if not (wg_src_v is String):
 		return {"ok": false, "error": "Save field 'pending_way_glimpse.source_event' must be a String."}
 	var out: Dictionary = {"realm": int(wg_realm_v), "offer": clean_offer, "source_event": str(wg_src_v)}
+	if raw_wg.has("rerolls_used"):
+		var wg_rr_v: Variant = raw_wg["rerolls_used"]
+		if not DataRegistry.is_json_int(wg_rr_v) or int(wg_rr_v) < 0:
+			return {
+				"ok": false,
+				"error": "Save field 'pending_way_glimpse.rerolls_used' must be a non-negative integer.",
+			}
+		out["rerolls_used"] = int(wg_rr_v)
 	if raw_wg.has("slot_key"):
 		var wg_sk_v: Variant = raw_wg["slot_key"]
 		if not (wg_sk_v is String):

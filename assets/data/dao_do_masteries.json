@@ -8,7 +8,7 @@
     4,
     8
   ],
-  "allow_reallocate": false,
+  "allow_reallocate": true,
   "reallocate_cost_lt_by_realm": [
     0,
     500,

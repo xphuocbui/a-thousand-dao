@@ -242,13 +242,13 @@
   "stack_alias": {}
  },
  "stats": {
-  "mean_t": 64.5943,
+  "mean_t": 64.611,
   "share": {
    "A": 0.0,
    "B": 0.0,
-   "draw": 0.5943,
+   "draw": 0.611,
    "time": 0.0,
-   "flight": 0.4057
+   "flight": 0.389
   }
  },
  "rows": [

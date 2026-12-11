@@ -2094,6 +2094,21 @@ inline bool unpack_action(const Constants &k, const std::unordered_map<std::stri
 		case V_BURN_PILL: {
 			out.n = has_arg_dict ? r.num_or(arg, "stacks_per_grade", 4.0) : 4.0;
 			out.dur = has_arg_dict ? r.num_or(arg, "for", 6.0) : 6.0;
+			if (has_arg_dict) {
+				std::string bmode = r.str_or(arg, "belt_effect");
+				if (bmode == "heal_hp_pct") {
+					out.belt_pill_mode = 1;
+				} else if (bmode == "gain_qi_pct") {
+					out.belt_pill_mode = 2;
+				} else if (bmode == "cleanse_debuffs") {
+					out.belt_pill_mode = 3;
+				} else if (bmode == "soul_shield_pct") {
+					out.belt_pill_mode = 4;
+				}
+				if (out.belt_pill_mode > 0) {
+					out.belt_pill_val = r.num_or(arg, "value", 0.0);
+				}
+			}
 			return true;
 		}
 		case V_BURN_LIFE: {

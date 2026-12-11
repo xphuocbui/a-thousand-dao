@@ -212,10 +212,11 @@ static func fuel(gd: GameData, n: int, grade: int, level: int, realm: int) -> in
 	)
 
 
-## F3: linh thạch to raise a diagram of [param grade] to level [param level], cost_lt[g] × cost_growth^(L−1).
+## F3: linh thạch to raise a diagram of [param grade] to level [param level], cost_lt[g] × cost_growth^max(0, L−2).
 static func raise_cost(gd: GameData, grade: int, level: int) -> int:
 	var c: Dictionary = cfg(gd)
-	return int(round(float(c.cost_lt[clampi(grade, 0, c.cost_lt.size() - 1)]) * pow(float(c.cost_growth), level - 1)))
+	var exp_pow: int = maxi(0, level - 2)
+	return int(round(float(c.cost_lt[clampi(grade, 0, c.cost_lt.size() - 1)]) * pow(float(c.cost_growth), exp_pow)))
 
 
 ## F6: the share of maximum linh lực the diagram holds, reserve_share × (1 − min(efficiency, 50) / 100); never scaled.

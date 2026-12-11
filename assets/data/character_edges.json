@@ -23,7 +23,7 @@
     "perk_choices": 3,
     "starting_items": [{"talisman": "pha_canh", "qty": 2}],
     "co_duyen_bottleneck_event_bonus": 0.25,
-    "breakthrough_bonus_by_gate": [18, 9, 2, 4],
+    "breakthrough_bonus_by_gate": [18, 9, 18, 16],
     "co_duyen_per_realm": [3, 3, 2, 2],
     "safe_failure_tam_ma_mult": 0.5,
     "plan_herb_age_search_cap": 500.0

@@ -155,6 +155,7 @@ var _s2_ctx_place_to_idx: Dictionary = {}
 var _s2_ctx_place_ridx: Dictionary = {}
 var _s2_ctx_place_idx_to_ridx := PackedInt32Array()
 var _s2_ctx_r_count: int = 5
+var _s2_ctx_realm_lifespans := PackedFloat64Array()
 var _s2_ctx_n_cap: int = 5
 var _s2_ctx_innate_vars: Dictionary = {}
 var _s2_ctx_perk_life_pct: Dictionary = {}
@@ -309,7 +310,13 @@ func sync_age_slot(sl: int) -> void:
 	if _any_age_dirty and sl >= 0 and sl < _s2_age_dirty.size() and _s2_age_dirty[sl] == 1:
 		var rec: Variant = _slot_recs[sl]
 		if rec is Dictionary:
-			(rec as Dictionary)["age"] = _s2_age[sl]
+			var d_rec: Dictionary = rec as Dictionary
+			var a_val: float = _s2_age[sl]
+			d_rec["age"] = a_val
+			if not bool(d_rec.get("is_beast", false)):
+				var r_idx: int = int(d_rec.get("realm_index", 0))
+				if r_idx >= 0 and r_idx < _s2_ctx_realm_lifespans.size() and a_val >= 0.92 * _s2_ctx_realm_lifespans[r_idx]:
+					d_rec["aged_old"] = true
 		_s2_age_dirty[sl] = 0
 
 
@@ -317,11 +324,18 @@ func sync_age_slot(sl: int) -> void:
 func flush_all_ages() -> void:
 	if not _any_age_dirty:
 		return
+	var rl_sz: int = _s2_ctx_realm_lifespans.size()
 	for sl in _s2_age_dirty.size():
 		if _s2_age_dirty[sl] == 1:
 			var rec: Variant = _slot_recs[sl]
 			if rec is Dictionary:
-				(rec as Dictionary)["age"] = _s2_age[sl]
+				var d_rec: Dictionary = rec as Dictionary
+				var a_val: float = _s2_age[sl]
+				d_rec["age"] = a_val
+				if not bool(d_rec.get("is_beast", false)):
+					var r_idx: int = int(d_rec.get("realm_index", 0))
+					if r_idx >= 0 and r_idx < rl_sz and a_val >= 0.92 * _s2_ctx_realm_lifespans[r_idx]:
+						d_rec["aged_old"] = true
 			_s2_age_dirty[sl] = 0
 	_any_age_dirty = false
 
@@ -692,6 +706,10 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 func _load_s2_gd_luts(gd: GameData) -> void:
 	var r_arr: Array = gd.realms()
 	_s2_ctx_r_count = r_arr.size() if not r_arr.is_empty() else 5
+	var rl_n: int = r_arr.size()
+	_s2_ctx_realm_lifespans.resize(rl_n)
+	for ri_l in rl_n:
+		_s2_ctx_realm_lifespans[ri_l] = maxf(1.0, float(gd.realm(ri_l).get("lifespan", 120.0)))
 	var attr: Dictionary = gd.attributes()
 	_s2_ctx_n_cap = int(Dictionary(attr.get("linh_can", {})).get("n_cap", 5)) if not attr.is_empty() else 5
 	var ivars: Dictionary = {}

@@ -115,16 +115,33 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 		(ce_v as Dictionary).get("CHARACTER_MODS", {}).get("scope_element", {}) if ce_v is Dictionary else {}
 	)
 	var common_by_elem: Dictionary = {}
+	var authored_by_elem: Dictionary = {}
+	var authored_staff: Array = []
+	var authored_all: Array = []
 	for id in arts:
 		var a: Dictionary = arts[id]
-		if str(a.get("source", "")) == "part_common":
-			var el: String = str(a.get("element", ""))
+		var src_s: String = str(a.get("source", ""))
+		var el: String = str(a.get("element", ""))
+		if src_s == "part_common":
 			if not common_by_elem.has(el):
 				common_by_elem[el] = [str(id)]
 			else:
 				(common_by_elem[el] as Array).append(str(id))
+		elif src_s == "part_authored":
+			var sid: String = str(id)
+			authored_all.append(sid)
+			if not authored_by_elem.has(el):
+				authored_by_elem[el] = [sid]
+			else:
+				(authored_by_elem[el] as Array).append(sid)
+			if Array(a.get("tags", [])).has("staff"):
+				authored_staff.append(sid)
 	for el_k in common_by_elem:
 		(common_by_elem[el_k] as Array).sort()
+	for el_k in authored_by_elem:
+		(authored_by_elem[el_k] as Array).sort()
+	authored_staff.sort()
+	authored_all.sort()
 
 	var art_cfg: Dictionary = art_v as Dictionary if art_v is Dictionary else {}
 	var affix_by_base: Dictionary = {}
@@ -175,6 +192,9 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 		"src_art": art_v,
 		"src_cp": cp_v,
 		"common_by_elem": common_by_elem,
+		"authored_by_elem": authored_by_elem,
+		"authored_staff": authored_staff,
+		"authored_all": authored_all,
 		"to_engine": to_engine,
 		"affix_by_base": affix_by_base,
 		"grades_le": grades_le,
@@ -361,8 +381,55 @@ func artifact(
 		"owner_id": "",
 		"value": maxi(1, round_half_up(float(base.base_value) * float(g.value_mult) * float(tier.value_scale))),
 	}
+	if int(g.rank) >= 3 and (float(base.get("attack", 0.0)) > 0.0 or float(base.get("defense", 0.0)) > 0.0):
+		var mw_tag: String = "%s:%d:%d:%s:%d" % [str(base.id), realm_tier, int(g.rank), elem, affixes.size()]
+		if not affixes.is_empty() and affixes[0] is Dictionary:
+			mw_tag += ":%s:%.1f" % [str((affixes[0] as Dictionary).get("id", "")), float((affixes[0] as Dictionary).get("value", 0.0))]
+		var mw_art: String = masterwork_authored_art(str(base.id), elem, realm_tier, int(g.rank), mw_tag)
+		if mw_art != "":
+			item["arts"] = [mw_art]
 	item["name"] = flavor_name.substr(0, 40) if flavor_name != "" else _artifact_name(base, elem, affixes)
 	return item
+
+
+## Returns the sorted pool of `source == "part_authored"` Combat Art IDs matching [param element]
+## (engine or game element id; empty returns all `part_authored` arts; `MP-17`).
+func part_authored_pool(element: String = "") -> Array:
+	var caches: Dictionary = _caches()
+	if element == "":
+		return Array(caches.get("authored_all", [])).duplicate()
+	var by_elem: Dictionary = caches.get("authored_by_elem", {}) as Dictionary
+	var eng: String = str((caches.get("to_engine", {}) as Dictionary).get(element, element))
+	var pool: Array = []
+	if by_elem.has(eng):
+		pool.append_array(by_elem[eng] as Array)
+	if eng != "" and by_elem.has(""):
+		pool.append_array(by_elem[""] as Array)
+	if pool.is_empty():
+		return Array(caches.get("authored_all", [])).duplicate()
+	pool.sort()
+	return pool
+
+
+## Deterministically rolls one `part_authored` Combat Art for a Grade-3+ masterwork artifact (`MP-17`)
+## using a keyed sub-stream (`0` draws on caller `rng`). Staff (`con`) bases draw preferentially from
+## Staff-tagged `part_authored` arts (`B8`).
+func masterwork_authored_art(
+	base_id: String, element: String, realm_tier: int, grade: int, seed_tag: String = ""
+) -> String:
+	if grade < 3:
+		return ""
+	var caches: Dictionary = _caches()
+	var pool: Array = []
+	if base_id == "con":
+		pool = Array(caches.get("authored_staff", [])).duplicate()
+	if pool.is_empty():
+		pool = part_authored_pool(element)
+	if pool.is_empty():
+		return ""
+	var r := RandomNumberGenerator.new()
+	r.seed = RngUtils.stable_hash("mw_art:%s:%s:%d:%d:%s" % [base_id, element, realm_tier, grade, seed_tag])
+	return str(pool[r.randi_range(0, pool.size() - 1)])
 
 
 ## Rolls [param count] distinct affixes for [param base_id] / [param element] using F4 effective weights
@@ -665,11 +732,20 @@ func cong_phap(
 	var cfg: Dictionary = _gd.cong_phap_file()
 	var caches: Dictionary = _caches()
 	var kind: String = str(opts.get("kind", "main"))
-	if not (caches.commons_set as Dictionary).has(tier_rank):
+	var force_generated: bool = bool(opts.get("force_generated", false))
+	var has_special_elem: bool = false
+	if not force_generated and not names.is_empty():
+		var base_cycle: Array = _gd.element_cycle()
+		for raw_e in names:
+			if not base_cycle.has(str(raw_e)):
+				has_special_elem = true
+				break
+	if has_special_elem or not (caches.commons_set as Dictionary).has(tier_rank):
 		var t: Dictionary = _catalogue_pick(rng, tier_rank, kind, names)
 		if not t.is_empty():
 			return manual_from_template(t)
-		tier_rank = int(cfg.commons_tiers[-1])
+		if not (caches.commons_set as Dictionary).has(tier_rank):
+			tier_rank = int(cfg.commons_tiers[-1])
 	var tier: Dictionary = _gd.cong_phap_tier(tier_rank)
 	var elems: Array = (
 		[]
@@ -797,6 +873,33 @@ func diagram_manual(diagram_id: String) -> Dictionary:
 		"value": diagram_manual_base_value(g),
 		"owner_id": ""
 	}
+
+
+## Returns the authored Công Pháp manual items taught by fixed sect [param sect_key] at or below
+## [param rank] (reading `sects_teaching.json["cong_phap"]`; `MP-17`).
+func sect_cong_phap_manuals(sect_key: String, rank: String = "tong_chu") -> Array:
+	var out: Array = []
+	if _gd == null or sect_key == "" or _gd.registry == null or not _gd.registry.has_file(Diagrams.TEACH_FILE):
+		return out
+	var cp_map: Dictionary = Dictionary(_gd.file(Diagrams.TEACH_FILE).get("cong_phap", {}))
+	var entries: Array = Array(cp_map.get(sect_key, []))
+	if entries.is_empty():
+		return out
+	var tpl_by_id: Dictionary = {}
+	for raw_t in Array(_gd.cong_phap_file().get("templates", [])):
+		if raw_t is Dictionary:
+			tpl_by_id[str((raw_t as Dictionary).get("id", ""))] = raw_t
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		var need_rank: String = str(ed.get("rank", "ngoai_mon"))
+		if not Diagrams.rank_reaches(rank, need_rank):
+			continue
+		var cid: String = str(ed.get("id", ""))
+		if cid != "" and tpl_by_id.has(cid):
+			out.append(manual_from_template(tpl_by_id[cid] as Dictionary))
+	return out
 
 
 ## Builds an authored Công Pháp manual item dictionary from template [param t].

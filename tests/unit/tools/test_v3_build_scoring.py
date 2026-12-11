@@ -599,7 +599,7 @@ class TestV31BuildScoring(unittest.TestCase):
     def test_world_history_build_levels_match_and_backward_compat_exports(self) -> None:
         errors = abl.check_build_levels(REPO_ROOT, self.metrics)
         self.assertEqual(errors, [], f"world_history.json drift: {errors[:5]}")
-        self.assertEqual(len(self.metrics), 2030)
+        self.assertEqual(len(self.metrics), 2038)
 
         # Verify required module exports & keys for export_characters.py / verify_site.py
         self.assertEqual(len(abl.BUILD_LEVEL_RUBRIC), 11)

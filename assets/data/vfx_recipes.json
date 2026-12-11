@@ -48748,7 +48748,7 @@
       "icon_primary_hex": "#A2B1D1",
       "icon_highlight_hex": "#CBD3E3",
       "icon_shadow_hex": "#29303F",
-      "cast_role": "debuff_curse",
+      "cast_role": "attack",
       "signature": {
         "path_style": "ground_up",
         "volley_pattern": "staggered_echo",
@@ -49736,6 +49736,285 @@
           "core_hex": "#FFF4D4"
         },
         "projectile_sprite": "res://assets/vfx/projectiles/proj_golden_palm.webp"
+      }
+    },
+    "staff-sweep-arc": {
+      "tier": 0,
+      "group": "",
+      "element": "phys",
+      "archetype": "crescent_wave",
+      "duration_ms": 272,
+      "accent_hue_shift": -4.5,
+      "scale": 1.08,
+      "ribbon": false,
+      "domain_mask": "",
+      "hit_stop_ms": 0,
+      "shake_px": 0.0,
+      "beats": [
+        {
+          "delay_ms": 0,
+          "duration_ms": 152,
+          "kind": "strike",
+          "stroke_style": "ink_slash",
+          "scale": 1.08,
+          "rotation_deg": -24.0,
+          "intensity": 0.92
+        },
+        {
+          "delay_ms": 108,
+          "duration_ms": 164,
+          "kind": "impact",
+          "stroke_style": "ring_pulse",
+          "scale": 0.96,
+          "rotation_deg": 18.0,
+          "intensity": 0.86
+        }
+      ],
+      "icon_path": "res://assets/icons/arts/art_haft_sweep.png",
+      "icon_primary_hex": "#C3B094",
+      "icon_highlight_hex": "#E6D7BD",
+      "icon_shadow_hex": "#393129",
+      "cast_role": "attack",
+      "signature": {
+        "path_style": "low_sweep",
+        "volley_pattern": "triple_burst",
+        "projectile_count": 2,
+        "head_style": "crescent_slash",
+        "prop_id": "bamboo_leaf",
+        "impact_style": "ink_ring_ripple",
+        "support_rig": "",
+        "impact_flipbook": "",
+        "heal_flipbook": "",
+        "mandala": {
+          "symmetry_n": 3,
+          "inner_motif": 0,
+          "outer_band_style": 0,
+          "ring_count": 2,
+          "spin_speed": 1.24,
+          "stages": 0,
+          "complexity": 0.62,
+          "sub_circles": 0.42,
+          "primary_hex": "#C3B094",
+          "accent_hex": "#E6D7BD",
+          "core_hex": "#FFF4D4"
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
+      }
+    },
+    "staff-ridge-parry": {
+      "tier": 1,
+      "group": "",
+      "element": "earth",
+      "archetype": "palm_imprint_slam",
+      "duration_ms": 422,
+      "accent_hue_shift": 6.5,
+      "scale": 1.16,
+      "ribbon": false,
+      "domain_mask": "",
+      "hit_stop_ms": 0,
+      "shake_px": 0.0,
+      "beats": [
+        {
+          "delay_ms": 0,
+          "duration_ms": 150,
+          "kind": "cast_sigil",
+          "stroke_style": "ring_pulse",
+          "scale": 1.02,
+          "rotation_deg": -6.0,
+          "intensity": 0.88
+        },
+        {
+          "delay_ms": 72,
+          "duration_ms": 205,
+          "kind": "strike",
+          "stroke_style": "ink_slash",
+          "scale": 1.16,
+          "rotation_deg": 14.0,
+          "intensity": 1.04
+        },
+        {
+          "delay_ms": 268,
+          "duration_ms": 154,
+          "kind": "impact",
+          "stroke_style": "ring_pulse",
+          "scale": 1.12,
+          "rotation_deg": -10.0,
+          "intensity": 0.94
+        }
+      ],
+      "icon_path": "res://assets/icons/arts/art_fixed_pole.png",
+      "icon_primary_hex": "#CC8630",
+      "icon_highlight_hex": "#EEC077",
+      "icon_shadow_hex": "#3C2A1B",
+      "cast_role": "attack",
+      "signature": {
+        "path_style": "ground_up",
+        "volley_pattern": "single_heavy",
+        "projectile_count": 1,
+        "head_style": "seismic_spike",
+        "prop_id": "stone_seal",
+        "impact_style": "seal_stamp",
+        "support_rig": "",
+        "impact_flipbook": "",
+        "heal_flipbook": "",
+        "mandala": {
+          "symmetry_n": 3,
+          "inner_motif": 0,
+          "outer_band_style": 0,
+          "ring_count": 3,
+          "spin_speed": 0.82,
+          "stages": 0,
+          "complexity": 0.72,
+          "sub_circles": 0.52,
+          "primary_hex": "#CC8630",
+          "accent_hex": "#EEC077",
+          "core_hex": "#FFF4D4"
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_spear_lance.webp"
+      }
+    },
+    "staff-earth-pin": {
+      "tier": 1,
+      "group": "",
+      "element": "earth",
+      "archetype": "meteor_stone_drop",
+      "duration_ms": 448,
+      "accent_hue_shift": 11.5,
+      "scale": 1.24,
+      "ribbon": false,
+      "domain_mask": "",
+      "hit_stop_ms": 0,
+      "shake_px": 0.0,
+      "beats": [
+        {
+          "delay_ms": 0,
+          "duration_ms": 150,
+          "kind": "cast_sigil",
+          "stroke_style": "ring_pulse",
+          "scale": 1.06,
+          "rotation_deg": 4.0,
+          "intensity": 0.88
+        },
+        {
+          "delay_ms": 74,
+          "duration_ms": 224,
+          "kind": "travel",
+          "stroke_style": "plunge",
+          "scale": 1.24,
+          "rotation_deg": -8.0,
+          "intensity": 1.08
+        },
+        {
+          "delay_ms": 292,
+          "duration_ms": 156,
+          "kind": "impact",
+          "stroke_style": "ring_pulse",
+          "scale": 1.18,
+          "rotation_deg": 6.0,
+          "intensity": 0.98
+        }
+      ],
+      "icon_path": "res://assets/icons/arts/art_earth_mooring_drop.png",
+      "icon_primary_hex": "#C9812E",
+      "icon_highlight_hex": "#EFBC6B",
+      "icon_shadow_hex": "#3B281B",
+      "cast_role": "attack",
+      "signature": {
+        "path_style": "sky_rain",
+        "volley_pattern": "single_heavy",
+        "projectile_count": 1,
+        "head_style": "seismic_spike",
+        "prop_id": "stone_seal",
+        "impact_style": "earth_fissure",
+        "support_rig": "",
+        "impact_flipbook": "",
+        "heal_flipbook": "",
+        "mandala": {
+          "symmetry_n": 3,
+          "inner_motif": 0,
+          "outer_band_style": 0,
+          "ring_count": 4,
+          "spin_speed": 0.66,
+          "stages": 0,
+          "complexity": 0.78,
+          "sub_circles": 0.58,
+          "primary_hex": "#C9812E",
+          "accent_hex": "#EFBC6B",
+          "core_hex": "#FFF4D4"
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_earth_meteor.webp"
+      }
+    },
+    "staff-sky-breaker": {
+      "tier": 1,
+      "group": "",
+      "element": "metal",
+      "archetype": "giant_descending_blade",
+      "duration_ms": 462,
+      "accent_hue_shift": -11.5,
+      "scale": 1.28,
+      "ribbon": false,
+      "domain_mask": "",
+      "hit_stop_ms": 0,
+      "shake_px": 0.0,
+      "beats": [
+        {
+          "delay_ms": 0,
+          "duration_ms": 150,
+          "kind": "cast_sigil",
+          "stroke_style": "ring_pulse",
+          "scale": 1.08,
+          "rotation_deg": -12.0,
+          "intensity": 0.9
+        },
+        {
+          "delay_ms": 78,
+          "duration_ms": 230,
+          "kind": "strike",
+          "stroke_style": "plunge",
+          "scale": 1.28,
+          "rotation_deg": 18.0,
+          "intensity": 1.12
+        },
+        {
+          "delay_ms": 302,
+          "duration_ms": 160,
+          "kind": "impact",
+          "stroke_style": "mote_burst",
+          "scale": 1.2,
+          "rotation_deg": -14.0,
+          "intensity": 1.02
+        }
+      ],
+      "icon_path": "res://assets/icons/arts/art_mountain_cleave.png",
+      "icon_primary_hex": "#A79677",
+      "icon_highlight_hex": "#D8C9AE",
+      "icon_shadow_hex": "#342D22",
+      "cast_role": "attack",
+      "signature": {
+        "path_style": "high_arc",
+        "volley_pattern": "single_heavy",
+        "projectile_count": 1,
+        "head_style": "heavy_orb",
+        "prop_id": "rune_mote",
+        "impact_style": "shatter_burst",
+        "support_rig": "",
+        "impact_flipbook": "",
+        "heal_flipbook": "",
+        "mandala": {
+          "symmetry_n": 3,
+          "inner_motif": 0,
+          "outer_band_style": 1,
+          "ring_count": 2,
+          "spin_speed": 0.74,
+          "stages": 0,
+          "complexity": 0.8,
+          "sub_circles": 0.6,
+          "primary_hex": "#A79677",
+          "accent_hex": "#D8C9AE",
+          "core_hex": "#FFF4D4"
+        },
+        "projectile_sprite": "res://assets/vfx/projectiles/proj_thunder_hammer.webp"
       }
     }
   },

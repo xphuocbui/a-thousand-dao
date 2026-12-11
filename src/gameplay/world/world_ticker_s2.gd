@@ -270,6 +270,9 @@ func _s2_apply_breakthrough(
 	var pid_s: String = str(p["id"])
 	var old_rl: int = int(p["realm_index"])
 	var old_st: int = int(p.get("stage", 0))
+	if not bool(p.get("is_beast", false)) and old_rl >= 0 and old_rl < realm_lifespans.size():
+		if float(p.get("age", 0.0)) >= 0.92 * maxf(1.0, realm_lifespans[old_rl]):
+			p["aged_old"] = true
 	var st_stride: int = stage_stride
 	if not p.has("level_peak"):
 		p["level_peak"] = int(p.get("level", stage_first_lv[old_rl * st_stride + clampi(old_st, 0, st_stride - 1)]))

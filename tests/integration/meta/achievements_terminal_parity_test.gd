@@ -192,12 +192,12 @@ func test_ac4_start_menu_achievements_and_terminal_views_categories_tags_warning
 	# Start menu access (`session == null`) via both `achievements` and `thanhtuu`.
 	app.execute("achievements")
 	var out_start: String = io.joined()
-	assert_bool(out_start.contains("0 / 40 earned across lives")).is_true()
+	assert_bool(out_start.contains("0 / 48 earned across lives")).is_true()
 	assert_bool(out_start.contains("No life in progress")).is_false()
 
 	io.lines.clear()
 	app.execute("thanhtuu")
-	assert_bool(io.joined().contains("0 / 40 earned across lives")).is_true()
+	assert_bool(io.joined().contains("0 / 48 earned across lives")).is_true()
 	assert_bool(io.joined().contains("No life in progress")).is_false()
 
 	# Build a corrupt achievements file to test one-shot take_notice() in TerminalViews.achievements().
@@ -233,7 +233,7 @@ func test_ac4_start_menu_achievements_and_terminal_views_categories_tags_warning
 	assert_bool(second_joined.contains("unreadable")).is_false()
 
 	# 2. Header count, all 6 categories, earned age (`tuổi 39`), and `[One Life]` / `[Tribulation]` tags.
-	assert_bool(joined.contains("1 / 40 earned across lives")).is_true()
+	assert_bool(joined.contains("1 / 48 earned across lives")).is_true()
 	for cat in book.categories():
 		assert_bool(joined.contains(str(cat.name))).override_failure_message("Missing category header: %s" % str(cat.name)).is_true()
 	assert_bool(joined.contains("Bạch Vân, năm 1240, tuổi 39")).is_true()

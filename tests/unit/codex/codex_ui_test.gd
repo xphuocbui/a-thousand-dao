@@ -294,7 +294,7 @@ func test_codex_window_supports_synthetic_11th_achievements_scroll() -> void:
 	add_child(w)
 	w.show_view(v, "", false)
 	var ach_btn: Button = _find(w, "Book_achievements") as Button
-	assert_true(ach_btn != null and ach_btn.text.contains("1/40"), "11th synthetic Achievements tab displays earned/total (1/40)")
+	assert_true(ach_btn != null and ach_btn.text.contains("1/48"), "11th synthetic Achievements tab displays earned/total (1/48)")
 	w.select_book("achievements")
 	assert_eq(w.selected_book(), "achievements", "switched to 11th Achievements scroll")
 	assert_true(_find(w, "AchievementsHeader") != null, "AchievementsHeader rendered")

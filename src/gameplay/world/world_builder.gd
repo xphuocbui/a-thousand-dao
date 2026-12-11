@@ -373,6 +373,12 @@ func _step_cast() -> void:
 			c.sect_id = sect
 			c.sect_rank = str(ranks.get(str(p.get("rank", "")), ""))
 			c.age = float(int(p.get("died", 0)) - int(p.born))
+			var dead_r_life: float = maxf(1.0, float(_gd.realm(c.realm_index).get("lifespan", 120.0)))
+			if (
+				str(p.key) in ["mac_quy_khu", "thoi_khinh_hong", "ngu_tran_bac"]
+				or c.age >= 0.92 * dead_r_life
+			):
+				c.aged_old = true
 			var rec: Dictionary = c.to_dict()
 			rec.merge(
 				{
@@ -425,6 +431,12 @@ func _step_cast() -> void:
 		rec["cast_key"] = str(p.key)
 		rec["born_year"] = int(p.born)
 		rec["role"] = str(p.get("role", ""))
+		var cast_r_life: float = maxf(1.0, float(_gd.realm(int(rec.get("realm_index", 0))).get("lifespan", 120.0)))
+		if (
+			str(p.key) in ["mac_quy_khu", "thoi_khinh_hong", "ngu_tran_bac"]
+			or float(rec.get("age", 16.0)) >= 0.92 * cast_r_life
+		):
+			rec["aged_old"] = true
 		if p.has("fates") and p.fates != null:
 			rec["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 		var sec_txt: String = (
@@ -463,18 +475,25 @@ func _step_beasts() -> void:
 	var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
 	var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
 	for b in _hist.get("beasts", []):
-		var owner_id: String = str(person_ids.get(str(b.owner_id), ""))
+		var raw_owner: String = str(b.get("owner_id", ""))
+		var is_wild: bool = raw_owner == ""
+		var owner_id: String = "" if is_wild else str(person_ids.get(raw_owner, ""))
 		var owner: Dictionary = _db.get_record("people", owner_id) if owner_id != "" else {}
-		if owner.is_empty() or not bool(owner.get("alive", false)):
+		if not is_wild and (owner.is_empty() or not bool(owner.get("alive", false))):
+			continue
+		if is_wild and not bool(b.get("alive", true)):
 			continue
 		var pid: String = _db.add("people", {"name": str(b.name_hv), "alive": false, "pending": true})
 		var crng := RandomNumberGenerator.new()
 		crng.seed = RngUtils.stable_hash("beast:" + str(b.key))
+		var fallback_loc: String = "" if is_wild else str(owner.get("location_id", ""))
 		var home: String = (
-			place_ids.get(int(b.home), str(owner.get("location_id", "")))
+			place_ids.get(int(b.home), fallback_loc)
 			if b.get("home") != null
-			else str(owner.get("location_id", ""))
+			else fallback_loc
 		)
+		if home == "" and not place_ids.is_empty():
+			home = str(place_ids.values()[0])
 		var opts := {
 			"realm_index": _realm_index(str(b.realm)),
 			"is_beast": true,
@@ -502,7 +521,7 @@ func _step_beasts() -> void:
 				"cast_key": str(b.key),
 				"born_year": int(b.born),
 				"owner_id": owner_id,
-				"loyalty": int(b.get("loyalty", 50)),
+				"loyalty": 0 if is_wild else int(b.get("loyalty", 50)),
 				"species": str(b.get("species", "")),
 				"tags": btags,
 				"family_id": fid,
@@ -513,33 +532,37 @@ func _step_beasts() -> void:
 				"injured_this_season": false,
 				"hatched_this_season": false,
 				"advance_insight_pp": 0.0,
-				"active_in_combat": true,
+				"active_in_combat": not is_wild,
 				"nickname": ""
 			},
 			true
 		)
+		var ppath: String = str(b.get("portrait_path", ""))
+		if ppath != "":
+			rec["portrait_path"] = ppath
 		for dk in ["root", "combat", "bond"]:
 			if b.has(dk) and b[dk] is Dictionary:
 				rec[dk] = Dictionary(b[dk]).duplicate(true)
 		_db.put("people", rec)
 		person_ids[str(b.key)] = pid
-		var owned: Array = Array(owner.get("beasts", []))
-		if not owned.has(pid):
-			owned.append(pid)
-		owner["beasts"] = owned
-		var nt_floor: int = clampi(lv_base + int(owner.get("realm_index", 0)), lv_min, lv_max)
-		var owner_skills: Dictionary = owner.get("skills", {}) if owner.get("skills") is Dictionary else {}
-		var cur_nt_v: Variant = owner_skills.get("ngu_thu", null)
-		var cur_nt_lv: int = (
-			int((cur_nt_v as Dictionary).get("level", 0))
-			if cur_nt_v is Dictionary
-			else (int(cur_nt_v) if (cur_nt_v is int or cur_nt_v is float) else 0)
-		)
-		if cur_nt_lv < nt_floor:
-			owner_skills["ngu_thu"] = {"level": nt_floor, "xp": 0.0}
-			owner["skills"] = owner_skills
-		_db.put("people", owner)
-		_builds.refresh_power(owner_id)
+		if not is_wild:
+			var owned: Array = Array(owner.get("beasts", []))
+			if not owned.has(pid):
+				owned.append(pid)
+			owner["beasts"] = owned
+			var nt_floor: int = clampi(lv_base + int(owner.get("realm_index", 0)), lv_min, lv_max)
+			var owner_skills: Dictionary = owner.get("skills", {}) if owner.get("skills") is Dictionary else {}
+			var cur_nt_v: Variant = owner_skills.get("ngu_thu", null)
+			var cur_nt_lv: int = (
+				int((cur_nt_v as Dictionary).get("level", 0))
+				if cur_nt_v is Dictionary
+				else (int(cur_nt_v) if (cur_nt_v is int or cur_nt_v is float) else 0)
+			)
+			if cur_nt_lv < nt_floor:
+				owner_skills["ngu_thu"] = {"level": nt_floor, "xp": 0.0}
+				owner["skills"] = owner_skills
+			_db.put("people", owner)
+			_builds.refresh_power(owner_id)
 
 
 func _step_ties() -> void:

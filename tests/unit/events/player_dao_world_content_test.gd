@@ -494,36 +494,33 @@ func test_roll_glimpse_offer_determinism_and_zero_rng_draws_plain_and_themed() -
 	c.linh_can = LinhCan.new()
 	c.linh_can.elements = {"hoa": 45.0, "kim": 45.0}
 
-	# 1. Plain offer: bit-identical across calls and legacy 5-arg signature, 0 session_rng draws
+	# 1. Plain offer: 5 affinity-slotted distinct Ways, bit-identical across calls and legacy 5-arg signature, 0 session_rng draws (MP-16)
 	var plain_1: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2")
 	var plain_2: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 0, [], "", "")
 	var plain_legacy_5: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 0, "2")
-	assert_eq(plain_1.size(), 3, "plain offer draws 3 Ways")
+	assert_eq(plain_1.size(), 5, "plain offer draws 5 Ways (MP-16)")
 	assert_eq(plain_1, plain_2, "plain offer deterministic across repeated calls")
 	assert_eq(plain_1, plain_legacy_5, "plain offer bit-identical with legacy 5-arg slot_key_override")
 	assert_eq(session_rng.state, rng_state_start, "plain offer draws 0 from session.rng")
 
-	# Verify exact bit-identity against legacy keyed Fisher-Yates formula
-	var expected_pool: Array = DaoWay.eligible_ways(c, gd)
-	var legacy_rng := RandomNumberGenerator.new()
-	legacy_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % ["seed_exp2", c.id, c.realm_index])
-	for i in 3:
-		var j: int = i + legacy_rng.randi_range(0, expected_pool.size() - 1 - i)
-		var tmp: Variant = expected_pool[i]
-		expected_pool[i] = expected_pool[j]
-		expected_pool[j] = tmp
-	assert_eq(plain_1, expected_pool.slice(0, 3), "plain offer is bit-identical to legacy keyed Fisher-Yates")
+	# Verify affinity-slotted distinctness and build-matching first 2 slots (MP-16)
+	var plain_uniq: Dictionary = {}
+	for pw in plain_1:
+		plain_uniq[str(pw)] = true
+	assert_eq(plain_uniq.size(), 5, "plain affinity-slotted offer has 5 distinct Ways")
+	var aff_pool: Array = DaoWay.affinity_ways(c, gd, DaoWay.eligible_ways(c, gd))
+	assert_true(aff_pool.has(str(plain_1[0])) and aff_pool.has(str(plain_1[1])), "first 2 slots draw from build-affinity pool")
 
 	# 2. Themed preferred_ways: pins target Way as Card #1, respects authored order & purity gate
 	var themed_kiem_1: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 0, ["kiem"])
 	var themed_kiem_2: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 0, ["kiem"])
-	assert_eq(themed_kiem_1.size(), 3, "preferred_ways=['kiem'] returns 3 distinct Ways")
+	assert_eq(themed_kiem_1.size(), 5, "preferred_ways=['kiem'] returns 5 distinct Ways (MP-16)")
 	assert_eq(str(themed_kiem_1[0]), "kiem", "Card #1 pinned to 'kiem'")
 	assert_eq(themed_kiem_1, themed_kiem_2, "preferred_ways offer is strictly deterministic")
 	var distinct_k: Dictionary = {}
 	for wid in themed_kiem_1:
 		distinct_k[str(wid)] = true
-	assert_eq(distinct_k.size(), 3, "preferred_ways offer has 3 distinct Ways")
+	assert_eq(distinct_k.size(), 5, "preferred_ways offer has 5 distinct Ways")
 
 	var themed_pair: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 0, ["kiem", "hoa"])
 	assert_eq(str(themed_pair[0]), "kiem", "multi preferred_ways preserves authored order #1")
@@ -535,10 +532,10 @@ func test_roll_glimpse_offer_determinism_and_zero_rng_draws_plain_and_themed() -
 	assert_false(themed_blocked.has("hoa"), "preferred_ways strictly obeys meets_requirement (Fire purity 20 excludes 'hoa')")
 	c.linh_can.elements["hoa"] = 45.0
 
-	# 3. Themed preferred_category (including offer_bonus=1 -> 4 cards, all from 'arms')
+	# 3. Themed preferred_category (including offer_bonus=1 -> 6 cards, all from 'arms')
 	var themed_arms_1: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 1, [], "arms")
 	var themed_arms_2: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 1, [], "arms")
-	assert_eq(themed_arms_1.size(), 4, "preferred_category='arms' with offer_bonus=1 returns 4 cards")
+	assert_eq(themed_arms_1.size(), 6, "preferred_category='arms' with offer_bonus=1 returns 6 cards (MP-16)")
 	assert_eq(themed_arms_1, themed_arms_2, "preferred_category offer is strictly deterministic")
 	var distinct_arms: Dictionary = {}
 	for wid in themed_arms_1:
@@ -546,7 +543,7 @@ func test_roll_glimpse_offer_determinism_and_zero_rng_draws_plain_and_themed() -
 		distinct_arms[ws] = true
 		assert_eq(str(DaoWay.way(gd, ws).get("category", "")), "arms",
 			"preferred_category='arms' card '%s' belongs to category 'arms'" % ws)
-	assert_eq(distinct_arms.size(), 4, "all 4 category cards are distinct")
+	assert_eq(distinct_arms.size(), 6, "all 6 category cards are distinct")
 
 	# Avatar slot_key_override determinism
 	var av_offer_1: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_exp2", 0, ["kiem"], "", DaoWay.AVATAR_GLIMPSE_KEY)

@@ -58,7 +58,7 @@ func test_all_863_clusters_classify_to_19_valid_groups_and_43_keystones_empty() 
 	var raw: Dictionary = gd.dao_do_masteries()
 	assert_eq(int(raw.get("schema_version", 0)), 1, "schema_version == 1")
 	assert_eq(DaoDoMastery.budget_by_realm(gd), [0, 1, 2, 4, 8], "budget_by_realm == [0, 1, 2, 4, 8]")
-	assert_false(DaoDoMastery.allow_reallocate(gd), "allow_reallocate defaults to false")
+	assert_true(DaoDoMastery.allow_reallocate(gd), "allow_reallocate ships enabled (true; MP-16)")
 	assert_true(DaoDoMastery.npc_use(gd), "npc_use ships enabled (true)")
 	assert_eq(DaoDoMastery.npc_budget_by_realm(gd), [0, 0, 1, 2, 3], "npc_budget_by_realm == [0, 0, 1, 2, 3]")
 
@@ -214,10 +214,21 @@ func test_unlock_gate_global_uniqueness_and_transactional_rollback() -> void:
 	assert_eq(int(r1.mastery_points_left), 3, "3 points left at R3")
 	assert_eq(str(c.dao_do_masteries.get(str(cid_a), "")), "vitality_blood_sea", "stored on cid_a")
 
-	# Second pick on already-allocated cluster rejected (allow_reallocate == false).
-	var chk_dup_cluster: Dictionary = DaoDoMastery.can_allocate(c, gd, t, cid_a, "vitality_steady_regen")
+	# Second pick on already-allocated cluster rejected when allow_reallocate == false (inline override),
+	# and permitted on live gd (allow_reallocate == true; MP-16).
+	var locked_files: Dictionary = {}
+	for fk in gd.registry.files().keys():
+		locked_files[str(fk)] = gd.registry.files()[fk]
+	var locked_m: Dictionary = (locked_files[DaoDoMastery.DATA_FILE] as Dictionary).duplicate(true)
+	locked_m["allow_reallocate"] = false
+	locked_files[DaoDoMastery.DATA_FILE] = locked_m
+	var gd_locked := GameData.new()
+	gd_locked.setup(DataRegistry.from_files(locked_files))
+	var chk_dup_cluster: Dictionary = DaoDoMastery.can_allocate(c, gd_locked, t, cid_a, "vitality_steady_regen")
 	assert_false(bool(chk_dup_cluster.ok), "cannot overwrite allocated cluster when allow_reallocate == false")
 	assert_eq(str(chk_dup_cluster.reason_code), "cluster_already_allocated", "reason_code == cluster_already_allocated")
+	var chk_realloc_live: Dictionary = DaoDoMastery.can_allocate(c, gd, t, cid_a, "vitality_steady_regen")
+	assert_true(bool(chk_realloc_live.ok), "live gd allows cluster mastery reallocation (MP-16)")
 
 	# Same mastery_id on second cluster of same group blocked by global uniqueness.
 	var chk_dup_opt: Dictionary = DaoDoMastery.can_allocate(c, gd, t, cid_b, "vitality_blood_sea")
@@ -716,8 +727,8 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	assert_true(RatingService.cast_asset_files(shipped).has(DaoDoMastery.DATA_FILE), "cast_asset_files includes dao_do_masteries while npc_use == true")
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
 	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "cast_ratings.json asset_digest matches shipped data under npc_use: true")
-	assert_eq(int(pre.get("count", 0)), 1869, "cast_ratings.json count == 1,869")
-	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1869, "cast_ratings.json has 1,869/1,869 entries")
+	assert_eq(int(pre.get("count", 0)), 1877, "cast_ratings.json count == 1,877")
+	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1877, "cast_ratings.json has 1,877/1,877 entries")
 
 	# Verify toggling npc_use -> false in a cloned GameData excludes dao_do_masteries and changes cast_asset_digest.
 	var files_off: Dictionary = shipped.registry.files().duplicate()

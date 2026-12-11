@@ -25,6 +25,11 @@ const EFFECT_BURNING_LIFESPAN := "Burning Lifespan"
 const SUN_DAO_TAM_PER_REALM_CAP := 10
 ## Capability #20 (Concealed Breath), suppressed while Sun That Never Sets is held.
 const CAP_CONCEALED_BREATH := 20
+## Default Linh Thạch cost per refunded Đạo Đồ leaf node by realm index (`R0..R4`; `MP-16`).
+const RESPEC_COST_LT_BY_REALM := [20, 120, 800, 5000, 30000]
+## Meridian / Marrow Cleansing Pill template IDs accepted for leaf-node respec (`tay_tuy_dan` is craftable in `items_recipes.json`).
+const RESPEC_PILL_ID := "tay_tuy_dan"
+const RESPEC_PILL_IDS := ["tay_tuy_dan", "tay_mach_dan"]
 ## Domain stat-family classification table used by [method start_preview_9pt] when no caller override is supplied.
 const DEFAULT_STAT_FAMILIES := {
 	"offence":
@@ -722,6 +727,192 @@ func open_node(c: Character, node_id: int, gd: GameData) -> Dictionary:
 	if cap > 0:
 		c.grant_capability(cap)
 	return {"road": gained, "cap": cap}
+
+
+## Returns the Linh Thạch cost to unallocate one connectivity-safe Đạo Đồ node at [param c]'s realm (`MP-16`).
+static func respec_cost_lt(c: Character, gd: GameData = null) -> int:
+	if c == null:
+		return 0
+	var arr: Array = RESPEC_COST_LT_BY_REALM
+	if gd != null and gd.registry != null and gd.registry.has_file(SideTree.DATA_FILE):
+		var raw: Variant = gd.file(SideTree.DATA_FILE).get("respec_cost_lt_by_realm", null)
+		if raw is Array and not (raw as Array).is_empty():
+			arr = raw as Array
+	var r: int = clampi(int(c.realm_index), 0, arr.size() - 1)
+	return maxi(0, int(arr[r]))
+
+
+## Checks whether [param node_id] can be safely unallocated from [param c] without disconnecting the
+## remaining Đạo Đồ subgraph from [method start_of_character] (BFS connectivity check) or orphaning
+## an allocated Cluster Mastery (`MP-16`). Returns `{ok, reason, reason_code, cost_lt}`.
+func can_unallocate_node(c: Character, node_id: int, gd: GameData = null) -> Dictionary:
+	if c == null:
+		return {"ok": false, "reason": "No character available.", "reason_code": "no_character", "cost_lt": 0}
+	if not nodes.has(node_id):
+		return {"ok": false, "reason": "No such đạo văn #%d." % node_id, "reason_code": "unknown_node", "cost_lt": 0}
+	if not c.tree_nodes.has(node_id):
+		return {"ok": false, "reason": "Dao mark #%d is not allocated." % node_id, "reason_code": "not_allocated", "cost_lt": 0}
+	var start_id: int = start_of_character(c)
+	if start_id < 0 and not c.tree_nodes.is_empty():
+		start_id = int(c.tree_nodes[0])
+	if node_id == start_id:
+		return {
+			"ok": false,
+			"reason": "The starting Dao Source cannot be unallocated.",
+			"reason_code": "root_node",
+			"cost_lt": 0
+		}
+	# Check Cluster Mastery dependency: do not orphan a cluster mastery if this is its last open notable
+	var nd: Dictionary = nodes[node_id] as Dictionary
+	if nd.has("cluster") and nd["cluster"] != null and str(nd.get("kind", "")) == "notable":
+		var cid: int = int(nd["cluster"])
+		var ckey: String = str(cid)
+		if c.dao_do_masteries.has(ckey):
+			var other_notable: bool = false
+			for raw_oid in c.tree_nodes:
+				var oid: int = int(raw_oid)
+				if oid == node_id or not nodes.has(oid):
+					continue
+				var ond: Dictionary = nodes[oid] as Dictionary
+				if ond.has("cluster") and ond["cluster"] != null and int(ond["cluster"]) == cid and str(ond.get("kind", "")) == "notable":
+					other_notable = true
+					break
+			if not other_notable:
+				return {
+					"ok": false,
+					"reason": "Cluster #%d holds an active Mastery requiring this notable." % cid,
+					"reason_code": "would_orphan_mastery",
+					"cost_lt": 0
+				}
+	# BFS connectivity check from start_id over (c.tree_nodes \ {node_id})
+	var remain_set: Dictionary = {}
+	for raw_id in c.tree_nodes:
+		var aid: int = int(raw_id)
+		if aid != node_id:
+			remain_set[aid] = true
+	if start_id >= 0 and remain_set.has(start_id):
+		var visited: Dictionary = {start_id: true}
+		var queue: Array[int] = [start_id]
+		var qh: int = 0
+		while qh < queue.size():
+			var cur: int = queue[qh]
+			qh += 1
+			for raw_nb in neighbors(cur):
+				var nb: int = int(raw_nb)
+				if remain_set.has(nb) and not visited.has(nb):
+					visited[nb] = true
+					queue.append(nb)
+		var disconnected: int = remain_set.size() - visited.size()
+		if disconnected > 0:
+			return {
+				"ok": false,
+				"reason": "Unallocating #%d would disconnect %d downstream Dao mark(s)." % [node_id, disconnected],
+				"reason_code": "would_disconnect",
+				"disconnected": disconnected,
+				"cost_lt": 0
+			}
+	return {"ok": true, "reason": "", "reason_code": "", "cost_lt": respec_cost_lt(c, gd)}
+
+
+## Consumes one unreserved respec pill (`tay_tuy_dan` / `tay_mach_dan`) owned by [param c] in [param db] if available.
+static func _consume_respec_pill(c: Character, db: WorldDB) -> bool:
+	if c == null or db == null or c.id == "":
+		return false
+	for raw_it in db.items_of(c.id):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		if bool(it.get("reserved", false)):
+			continue
+		var tpl: String = str(it.get("template", ""))
+		if str(it.get("kind", "")) == "pill" and RESPEC_PILL_IDS.has(tpl) and int(it.get("qty", 0)) >= 1:
+			var iid: String = str(it.get("id", ""))
+			var q: int = int(it.get("qty", 1))
+			if q > 1:
+				it["qty"] = q - 1
+				db.put("items", it)
+			elif iid != "":
+				db.remove("items", iid)
+			return true
+	return false
+
+
+## Unallocates one connectivity-safe Đạo Đồ leaf node [param node_id] for [param c], refunding `+1`
+## point to `c.tree_points` and reversing road purity/unique capabilities. Charges either one
+## unreserved *Tẩy Tủy Đan* (`use_pill = true`; fails closed with `no_respec_pill` if none held)
+## or `respec_cost_lt(c, gd)` through `MoneyLedger.player_pay(..., "burn_respec")`.
+func unallocate_node(
+	c: Character, node_id: int, gd: GameData = null, db: WorldDB = null, use_pill: bool = false
+) -> Dictionary:
+	var chk: Dictionary = can_unallocate_node(c, node_id, gd)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var fee_lt: int = int(chk.get("cost_lt", 0))
+	var paid_with_pill: bool = false
+	if use_pill:
+		if not _consume_respec_pill(c, db):
+			return {
+				"ok": false,
+				"reason": "No unreserved Tẩy Tủy Đan available for respec.",
+				"reason_code": "no_respec_pill",
+				"cost_lt": fee_lt
+			}
+		paid_with_pill = true
+		fee_lt = 0
+	elif fee_lt > 0:
+		if c.linh_thach < fee_lt:
+			return {
+				"ok": false,
+				"reason": "Unallocating this Dao mark costs %d linh thạch; you have %d." % [fee_lt, c.linh_thach],
+				"reason_code": "insufficient_linh_thach",
+				"cost_lt": fee_lt
+			}
+		if db != null:
+			MoneyLedger.player_pay(db, c, "", float(fee_lt), "burn_respec")
+		else:
+			c.linh_thach -= fee_lt
+	var nd: Dictionary = nodes[node_id] as Dictionary
+	c.tree_nodes.erase(node_id)
+	c.tree_points += 1
+	if nd.has("grants") and gd != null and c.linh_can != null:
+		var rp: float = float(gd.tree_config().road_purity)
+		for id in nd.grants:
+			var eid: String = str(id)
+			var amount: float = float(nd.grants[id]) * rp
+			c.linh_can.add_road_purity(gd, eid, -amount)
+			if float(c.linh_can.road.get(eid, 0.0)) < 1e-6:
+				c.linh_can.road.erase(eid)
+				c.linh_can.recompute_derived(gd)
+	var cap: int = int(nd.get("cap", 0))
+	if cap > 0 and c.capabilities.has(cap):
+		var kept_elsewhere: bool = false
+		for raw_oid in c.tree_nodes:
+			var oid: int = int(raw_oid)
+			if nodes.has(oid) and int((nodes[oid] as Dictionary).get("cap", 0)) == cap:
+				kept_elsewhere = true
+				break
+		if not kept_elsewhere:
+			c.capabilities.erase(cap)
+	var line: String = (
+		"Unallocated Dao mark %s (+1 pt, used Tẩy Mạch Đan)." % str(nd.get("name", "#%d" % node_id))
+		if paid_with_pill
+		else (
+			"Unallocated Dao mark %s (+1 pt, -%d linh thạch)." % [str(nd.get("name", "#%d" % node_id)), fee_lt]
+			if fee_lt > 0
+			else "Unallocated Dao mark %s (+1 pt)." % str(nd.get("name", "#%d" % node_id))
+		)
+	)
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"node_id": node_id,
+		"refunded_points": 1,
+		"cost_lt": fee_lt,
+		"paid_with_pill": paid_with_pill,
+		"points_left": c.tree_points,
+		"lines": [line]
+	}
 
 
 ## Distance in unopened nodes from the open set to every reachable node.

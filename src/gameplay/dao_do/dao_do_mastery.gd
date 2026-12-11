@@ -77,6 +77,18 @@ static func allow_reallocate(gd: GameData) -> bool:
 	return bool(data(gd).get("allow_reallocate", false))
 
 
+## Returns the Linh Thạch fee to reallocate one Cluster Mastery at [param c]'s realm (`burn_respec`).
+static func reallocate_cost_lt(c: Character, gd: GameData) -> int:
+	if c == null or gd == null:
+		return 0
+	var arr: Variant = data(gd).get("reallocate_cost_lt_by_realm", null)
+	if not (arr is Array) or (arr as Array).is_empty():
+		return 0
+	var costs: Array = arr as Array
+	var r: int = clampi(int(c.realm_index), 0, costs.size() - 1)
+	return maxi(0, int(costs[r]))
+
+
 ## True if NPC builds are allowed to allocate Cluster Masteries (default `false` to protect R4 ladder headroom).
 static func npc_use(gd: GameData) -> bool:
 	return bool(data(gd).get("npc_use", false))
@@ -767,6 +779,7 @@ static func validate_allocations(c: Character, gd: GameData, tree: DaoDoTree, pi
 	var sim: Dictionary = Character.normalize_dao_do_masteries(c.dao_do_masteries)
 	var batch_clusters: Dictionary = {}
 	var spent: int = 0
+	var reallocated_count: int = 0
 	var steps: Array = []
 	for p in norm_picks:
 		var pd_i: Dictionary = p as Dictionary
@@ -787,8 +800,11 @@ static func validate_allocations(c: Character, gd: GameData, tree: DaoDoTree, pi
 				{"failed_cluster_id": cid, "failed_mastery_id": mid}
 			)
 		batch_clusters[ckey] = true
-		if not sim.has(ckey):
+		var is_reallocate: bool = sim.has(ckey)
+		if not is_reallocate:
 			spent += 1
+		else:
+			reallocated_count += 1
 		sim[ckey] = mid
 		var opt: Dictionary = chk["option"] as Dictionary
 		steps.append(
@@ -796,17 +812,44 @@ static func validate_allocations(c: Character, gd: GameData, tree: DaoDoTree, pi
 				"cluster_id": cid,
 				"group_id": str(chk.get("group_id", "")),
 				"mastery_id": mid,
-				"name": str(opt.get("name", mid))
+				"name": str(opt.get("name", mid)),
+				"reallocated": is_reallocate
 			}
 		)
-	return {"ok": true, "reason": "", "reason_code": "", "spent": spent, "steps": steps, "final_masteries": sim}
+	var reallocate_fee_lt: int = reallocated_count * reallocate_cost_lt(c, gd)
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"spent": spent,
+		"reallocated_count": reallocated_count,
+		"reallocate_fee_lt": reallocate_fee_lt,
+		"steps": steps,
+		"final_masteries": sim
+	}
 
 
 ## Transactionally commits [param picks] (`[{cluster_id, mastery_id}]` or `{cluster_id: mastery_id}`)
-static func apply_masteries(c: Character, gd: GameData, tree: DaoDoTree, picks: Variant) -> Dictionary:
+## charging `reallocate_cost_lt_by_realm` per overwritten cluster through `MoneyLedger.player_pay(..., "burn_respec")`.
+static func apply_masteries(
+	c: Character, gd: GameData, tree: DaoDoTree, picks: Variant, db: WorldDB = null
+) -> Dictionary:
 	var v: Dictionary = validate_allocations(c, gd, tree, picks)
 	if not bool(v.get("ok", false)):
 		return v
+	var fee_lt: int = int(v.get("reallocate_fee_lt", 0))
+	var realloc_n: int = int(v.get("reallocated_count", 0))
+	if fee_lt > 0:
+		if c.linh_thach < fee_lt:
+			return _val_err(
+				"Reallocating %d Cluster Mastery option(s) costs %d linh thạch; you have %d." % [realloc_n, fee_lt, c.linh_thach],
+				"insufficient_linh_thach",
+				{"reallocate_fee_lt": fee_lt, "reallocated_count": realloc_n}
+			)
+		if db != null:
+			MoneyLedger.player_pay(db, c, "", float(fee_lt), "burn_respec")
+		else:
+			c.linh_thach -= fee_lt
 	var final_map: Dictionary = Character.normalize_dao_do_masteries(v["final_masteries"])
 	c.dao_do_masteries = final_map
 	var spent: int = int(v.get("spent", 0))
@@ -814,12 +857,19 @@ static func apply_masteries(c: Character, gd: GameData, tree: DaoDoTree, picks: 
 	var lines: Array = []
 	for st_v in steps:
 		var sd: Dictionary = st_v as Dictionary
-		lines.append("Đạo Đồ Mastery #%d: %s (-1 Mastery pt)." % [int(sd["cluster_id"]), str(sd["name"])])
+		if bool(sd.get("reallocated", false)):
+			lines.append("Đạo Đồ Mastery #%d reallocated: %s." % [int(sd["cluster_id"]), str(sd["name"])])
+		else:
+			lines.append("Đạo Đồ Mastery #%d: %s (-1 Mastery pt)." % [int(sd["cluster_id"]), str(sd["name"])])
+	if fee_lt > 0:
+		lines.append("Mastery reallocation fee: -%d linh thạch." % fee_lt)
 	return {
 		"ok": true,
 		"reason": "",
 		"reason_code": "",
 		"spent": spent,
+		"reallocated_count": realloc_n,
+		"reallocate_fee_lt": fee_lt,
 		"mastery_points_left": points_unspent(c, gd),
 		"applied": steps,
 		"lines": lines
@@ -827,8 +877,10 @@ static func apply_masteries(c: Character, gd: GameData, tree: DaoDoTree, picks: 
 
 
 ## Alias for [method apply_masteries] mirroring `SideTree.apply_allocations` & `DaoWay.apply_allocations`.
-static func apply_allocations(c: Character, gd: GameData, tree: DaoDoTree, picks: Variant) -> Dictionary:
-	return apply_masteries(c, gd, tree, picks)
+static func apply_allocations(
+	c: Character, gd: GameData, tree: DaoDoTree, picks: Variant, db: WorldDB = null
+) -> Dictionary:
+	return apply_masteries(c, gd, tree, picks, db)
 
 
 static func _parse_cluster_id(raw: Variant) -> int:

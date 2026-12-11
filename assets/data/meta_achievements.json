@@ -33,9 +33,16 @@
     {"id": "linh_trung_dan", "category": "crafts_abode", "name": "Ngự Trùng Sư", "desc": "Raise and own a bred Spirit Insect Colony (linh trùng).", "condition": {"type": "insect_colonies", "count": 1}},
     {"id": "huyet_khe_ban_menh", "category": "crafts_abode", "name": "Huyết Khế Bản Mệnh", "desc": "Bind a Natal Spirit Beast through a Blood-Soul Contract (Huyết Khế).", "condition": {"type": "milestone", "milestone": "natal_beast_bound"}},
     {"id": "thien_phu_ngu_giai", "category": "crafts_abode", "name": "Ngũ Giai Động Phủ", "desc": "Hold or raise a Grade-5 Cave Abode (Động Phủ).", "condition": {"type": "abode_grade", "grade": 5}},
+    {"id": "linh_thuc_tong_su", "category": "crafts_abode", "name": "Linh Thực Tông Sư", "desc": "Reach Spirit Gardening (Linh Thực) level 5.", "condition": {"type": "skill", "skill": "linh_thuc", "level": 5}},
+    {"id": "dao_gian_cam_ung", "category": "crafts_abode", "name": "Đạo Giản Cảm Ứng", "desc": "Resonate with a Dao Comprehension Slip treasure (Đạo Giản).", "condition": {"type": "milestone", "milestone": "dao_slip_resonance"}},
+    {"id": "van_thu_chi_chu", "category": "crafts_abode", "name": "Vạn Thú Chi Chủ", "desc": "Tame and keep three Spirit Beasts (linh thú) at once.", "condition": {"type": "beasts", "count": 3}},
+    {"id": "linh_thu_dot_pha", "category": "crafts_abode", "name": "Linh Thú Đột Phá", "desc": "Guide an owned Spirit Beast through a successful realm advancement.", "condition": {"type": "milestone", "milestone": "player_beast_advance"}},
+    {"id": "trung_vuong_thuc_tinh", "category": "crafts_abode", "name": "Trùng Vương Thức Tỉnh", "desc": "Awaken a Swarm Sovereign (Trùng Vương) through Spirit Insect colony evolution.", "condition": {"type": "milestone", "milestone": "player_swarm_sovereign"}},
 
     {"id": "vuot_cap_chien_thang", "category": "combat_rankings", "name": "Vượt Cấp Nghịch Chiến", "desc": "Win a real combat encounter against an opponent at least one major realm above you.", "condition": {"type": "milestone", "milestone": "cross_realm_win"}},
     {"id": "do_kiep_thanh_cong", "category": "combat_rankings", "name": "Độ Kiếp Thành Công", "desc": "Survive a Heavenly Tribulation (Thiên Kiếp).", "requires_tribulation": true, "condition": {"type": "milestone", "milestone": "player_tribulation_survived"}},
+    {"id": "do_kiep_nguyen_anh", "category": "combat_rankings", "name": "Độ Kiếp Kết Anh", "desc": "Survive the Step-1 Heavenly Tribulation (Kết Đan -> Nguyên Anh) with Tribulation enabled.", "requires_tribulation": true, "condition": {"type": "realm", "realm": "nguyen_anh"}},
+    {"id": "do_kiep_hoa_than", "category": "combat_rankings", "name": "Lôi Kiếp Hóa Thần", "desc": "Survive the Step-2 Heavenly Tribulation (Nguyên Anh -> Hóa Thần) with Tribulation enabled.", "requires_tribulation": true, "condition": {"type": "realm", "realm": "hoa_than"}},
     {"id": "van_dinh_thap_cuong", "category": "combat_rankings", "name": "Vấn Đỉnh Thập Cường", "desc": "Reach Top 10 on the Vấn Đỉnh Bảng rankings while rated.", "condition": {"type": "ranking", "list": "van_dinh", "max_rank": 10}},
     {"id": "van_dinh_de_nhat", "category": "combat_rankings", "name": "Thiên Hạ Đệ Nhất", "desc": "Claim Rank #1 on the Vấn Đỉnh Bảng rankings while rated.", "condition": {"type": "ranking", "list": "van_dinh", "max_rank": 1}},
 
@@ -45,6 +52,7 @@
     {"id": "truyen_thuyet_ky_duyen", "category": "world_ties", "name": "Truyền Thuyết Lưu Danh", "desc": "Complete a Legendary Quest (Truyền Thuyết).", "condition": {"type": "milestone", "milestone": "legendary_quest_completed"}},
     {"id": "ke_thua_tam_dai", "category": "world_ties", "name": "Tam Thế Truyền Thừa", "desc": "Reach three Fated (Thiên Định) generations in one Continue playthrough.", "condition": {"type": "continue_generation", "min_gen": 3}},
     {"id": "hong_tran_huu_ban", "category": "world_ties", "name": "Hồng Trần Hữu Bạn", "desc": "Form a Dao Companion bond (Đạo Lữ) or take a personal disciple (Sư Đồ) as master.", "condition": {"type": "milestone", "milestone": "bond_companion_or_disciple"}},
+    {"id": "ky_quan_hoan_thanh", "category": "world_ties", "name": "Kỳ Quan Hoàn Thành", "desc": "See a Great Project you own or patronize through to completion.", "condition": {"type": "milestone", "milestone": "great_project_completed"}},
 
     {"id": "khai_mo_dao_an", "category": "dao_do_builds", "name": "Khai Mở Đạo Ấn", "desc": "Inscribe any Keystone Dao Seal (Đạo Ấn) on the Đạo Đồ.", "condition": {"type": "dao_do", "keystones": 1}},
     {"id": "pha_cua_hon_don", "category": "dao_do_builds", "name": "Khởi Nguyên Hỗn Độn", "desc": "Open a non-starting Chaos-gated Dao mark on the Đạo Đồ.", "condition": {"type": "milestone", "milestone": "dao_do_chaos_opened"}},

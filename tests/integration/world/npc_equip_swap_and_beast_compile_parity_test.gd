@@ -485,7 +485,7 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 			beasts.append(rec)
 			if str(rec.get("cast_key", "")) == "ngoc_dieu":
 				ngoc_rec = rec
-	assert_eq(beasts.size(), 36, "AC-3: all 36 authored living Spirit Beasts instantiated by WorldBuilder._step_beasts")
+	assert_eq(beasts.size(), 44, "AC-3: all 44 authored living Spirit Beasts instantiated by WorldBuilder._step_beasts")
 	assert_false(ngoc_rec.is_empty(), "AC-3: ngoc_dieu present in WorldDB")
 
 	# Verify canonical tags (NEVER beast_tags) and compile all 36 beasts cleanly with exact Python fight.py parity (<= 1e-4)
@@ -526,6 +526,15 @@ func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> vo
 		"truy_van_ky": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 3.250886, "wp": 472.344014, "arts": 2, "eff": 1},
 		"sa_diem_linh_mieu": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 1.732051, "wp": 472.344014, "arts": 2, "eff": 1},
 		"suong_ngai_nga": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.146224, "wp": 448.024634, "arts": 2, "eff": 1},
+		# MP-31 wild authored Spirit Beasts (8)
+		"bach_ho_vuong": {"M": 5.480424, "nb": 8.429936, "nq": 1.053000, "sm": 10.611974, "wp": 506.596662, "arts": 2, "eff": 1},
+		"han_suong_lang": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 3.250886, "wp": 472.344014, "arts": 2, "eff": 2},
+		"thanh_phong_bang": {"M": 7.370570, "nb": 34.415068, "nq": 1.053000, "sm": 31.622777, "wp": 556.605528, "arts": 2, "eff": 1},
+		"xich_diem_loan": {"M": 7.370570, "nb": 34.415068, "nq": 1.053000, "sm": 43.323204, "wp": 556.605528, "arts": 2, "eff": 1},
+		"huyen_bang_quy": {"M": 5.480424, "nb": 8.429936, "nq": 1.053000, "sm": 14.538405, "wp": 506.596662, "arts": 2, "eff": 2},
+		"thuong_hai_giao": {"M": 5.480424, "nb": 8.429936, "nq": 1.053000, "sm": 7.745967, "wp": 506.596662, "arts": 2, "eff": 2},
+		"loi_van_ky": {"M": 4.190324, "nb": 1.884991, "nq": 1.053000, "sm": 2.372910, "wp": 472.344014, "arts": 2, "eff": 1},
+		"bich_lam_dieu": {"M": 3.273253, "nb": 0.910537, "nq": 1.053000, "sm": 1.570327, "wp": 448.024634, "arts": 2, "eff": 2},
 	}
 	var lib: Dictionary = gd.file(FighterCompiler.LIBRARY_FILE)
 	var typical: Array = lib.get("typical", [])

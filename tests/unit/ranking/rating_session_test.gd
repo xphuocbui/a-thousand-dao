@@ -73,7 +73,7 @@ func test_world_generation_rates_the_player_and_the_load_set_ac_pr_26() -> void:
 				gen_stale += 1
 			if int(p.realm_index) >= 2:
 				gen_high.append(p)
-	assert_eq(cast_rated, 1869, "all 1,833 living authored cast + 36 beasts loaded as Rated")
+	assert_eq(cast_rated, 1877, "all 1,833 living authored cast + 44 beasts loaded as Rated")
 	assert_true(gen_total > 0, "generated non-cast NPCs exist (%d)" % gen_total)
 	if not gen_high.is_empty():
 		gen_high.sort_custom(func(x, y): return int(x.realm_index) > int(y.realm_index) or (int(x.realm_index) == int(y.realm_index) and RatingService.id_less(x.id, y.id)))

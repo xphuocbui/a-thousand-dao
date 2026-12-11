@@ -864,6 +864,10 @@ struct ActionDef {
 	// V_LAST_ACT_WINDOW
 	LastActWindowSpec window_spec;
 
+	// V_BURN_PILL active Combat Belt Pill (MP-30; 0 = legacy smoke, 1 = heal_hp_pct, 2 = gain_qi_pct, 3 = cleanse_debuffs, 4 = soul_shield_pct)
+	uint8_t belt_pill_mode = 0;
+	double belt_pill_val = 0.0;
+
 	// V_GROUND_TAG (R9)
 	int32_t ground_tag_id = TAG_NONE;
 	double cost_qi_share = 0.0;
@@ -2727,6 +2731,49 @@ struct EffectRunner {
 					break;
 				}
 				case V_BURN_PILL: {
+					if (a.belt_pill_mode > 0) {
+						if (s.belt_pill_used) {
+							continue;
+						}
+						s.belt_pill_used = true;
+						double bval = fmax_(0.0, a.belt_pill_val * n);
+						if (a.belt_pill_mode == 1) {
+							f.heal(s, s.hp_max * bval, "", false);
+						} else if (a.belt_pill_mode == 2) {
+							double amt_q = f.qi_max(s) * bval;
+							double q_cap = f.qi_use(s);
+							double room = fmax_(0.0, q_cap - s.qi);
+							s.qi = fmin_(q_cap, s.qi + amt_q);
+							if (amt_q > room && f.listens(s, EV_OVERFLOW)) {
+								double ov_q = amt_q - room;
+								Context oev;
+								oev.amount = ov_q;
+								oev.share = ov_q / f.qi_max(s);
+								f.fire_event(s, EV_OVERFLOW, oev);
+							}
+						} else if (a.belt_pill_mode == 3) {
+							int n_cl = std::max(1, static_cast<int>(std::floor(bval + 0.5)));
+							f.cleanse(s, n_cl, -1);
+							for (int i = 0; i < s.n_order; i++) {
+								int sid = at_checked(s.order, static_cast<size_t>(i));
+								const auto &stt = at_checked(s.sts, static_cast<size_t>(sid));
+								if (stt.present && !stt.fast && at_checked(k.status, static_cast<size_t>(sid)).is_curse) {
+									f.erase_status_no_lockout(s, sid);
+									break;
+								}
+							}
+						} else if (a.belt_pill_mode == 4) {
+							double add_b = s.hp_max * bval * f.shield_hold(s);
+							if (add_b > 0.0) {
+								s.body_bar += add_b;
+								s.has_body_shield = true;
+							}
+							if (s.soul_bar_share < 1.0) {
+								s.soul_bar_share = fmin_(1.0, s.soul_bar_share + bval);
+							}
+						}
+						break;
+					}
 					if (!s.p->has_pill || s.pills_left <= 0) {
 						continue;
 					}

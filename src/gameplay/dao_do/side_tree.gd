@@ -8,6 +8,10 @@ const KIND_TECHNIQUE := "technique"
 const KIND_ITEM := "item"
 const TREE_PREFIX_TECH := "tech:"
 const TREE_PREFIX_ITEM := "item:"
+## Reserved positive-int metadata key inside `c.side_tree_ranks[tree_id]` tracking actual free
+## Technique Mastery points consumed in that tree (persisted cleanly by `Character.normalize_side_tree_ranks`
+## without touching `SAVE_VERSION`; ensures Layer 1–2 shared points are never burned when reaching Layer 3/6).
+const META_FREE_SPENT := "__free_spent__"
 
 
 ## Returns the frozen `dao_do_side_trees.json` root dictionary from [param gd], or `{}` if absent.
@@ -93,7 +97,7 @@ static func resolve_item_template_id(gd: GameData, item: Dictionary) -> String:
 	return "item_vessel" if templates.has("item_vessel") else ""
 
 
-## Total Đạo Đồ points spent across all side trees on [param c].
+## Total Đạo Đồ points spent across all side trees on [param c] (node ranks only; excludes metadata keys).
 static func points_spent_total(c: Character) -> int:
 	if c == null:
 		return 0
@@ -102,11 +106,13 @@ static func points_spent_total(c: Character) -> int:
 		var rm: Variant = c.side_tree_ranks[tid]
 		if rm is Dictionary:
 			for nid in rm as Dictionary:
+				if str(nid).begins_with("__"):
+					continue
 				total += maxi(0, int((rm as Dictionary)[nid]))
 	return total
 
 
-## Total points spent inside one side tree [param tree_id] on [param c].
+## Total points spent inside one side tree [param tree_id] on [param c] (node ranks only).
 static func points_spent_in(c: Character, tree_id: String) -> int:
 	if c == null or not c.side_tree_ranks.has(tree_id):
 		return 0
@@ -115,7 +121,90 @@ static func points_spent_in(c: Character, tree_id: String) -> int:
 		return 0
 	var total: int = 0
 	for nid in rm as Dictionary:
+		if str(nid).begins_with("__"):
+			continue
 		total += maxi(0, int((rm as Dictionary)[nid]))
+	return total
+
+
+## Actual free Technique Mastery points spent inside [param tree_id] (clamped to `points_spent_in`).
+static func free_spent_in(c: Character, tree_id: String) -> int:
+	if c == null or not c.side_tree_ranks.has(tree_id):
+		return 0
+	var rm: Variant = c.side_tree_ranks[tree_id]
+	if not (rm is Dictionary):
+		return 0
+	var raw_free: int = maxi(0, int((rm as Dictionary).get(META_FREE_SPENT, 0)))
+	return mini(raw_free, points_spent_in(c, tree_id))
+
+
+## Returns the dedicated free Technique Mastery point allowance for [param tree_id] on [param c] (`MP-31`).
+## Technique side trees earn `1` free point at layer `>= 3` and `2` free points at layer `>= 6`
+## (configured in `dao_do_side_trees.json:free_mastery_allowance`); item side trees return `0`.
+static func free_allowance_for_tree(c: Character, gd: GameData, tree_id: String) -> int:
+	if c == null or gd == null or not tree_id.begins_with(TREE_PREFIX_TECH):
+		return 0
+	var tech_key: String = tree_id.substr(TREE_PREFIX_TECH.length())
+	if not c.techniques.has(tech_key):
+		return 0
+	var entry_v: Variant = c.techniques.get(tech_key, null)
+	if not (entry_v is Dictionary):
+		return 0
+	var layer: int = int((entry_v as Dictionary).get("layer", 0))
+	var cfg: Dictionary = Dictionary(data(gd).get("free_mastery_allowance", {}))
+	if cfg.is_empty():
+		return 0
+	var max_per: int = maxi(0, int(cfg.get("max_per_tree", 2)))
+	var by_layer: Dictionary = Dictionary(cfg.get("by_tech_layer", {}))
+	var grant: int = 0
+	for raw_k in by_layer:
+		var req_layer: int = int(str(raw_k).to_int())
+		if req_layer > 0 and layer >= req_layer:
+			grant = maxi(grant, int(by_layer[raw_k]))
+	return mini(grant, max_per)
+
+
+## Remaining unused free Technique Mastery points on [param tree_id] for [param c].
+static func free_remaining_in(c: Character, gd: GameData, tree_id: String) -> int:
+	return maxi(0, free_allowance_for_tree(c, gd, tree_id) - free_spent_in(c, tree_id))
+
+
+## Number of shared Đạo Đồ points actually paid inside [param tree_id] (excluding free Technique Mastery points).
+static func shared_points_spent_in(c: Character, gd: GameData, tree_id: String) -> int:
+	var _unused_gd := gd
+	return maxi(0, points_spent_in(c, tree_id) - free_spent_in(c, tree_id))
+
+
+## Total free Technique Mastery points earned across all cultivated techniques on [param c].
+static func free_allowance_total(c: Character, gd: GameData) -> int:
+	if c == null or gd == null:
+		return 0
+	var total: int = 0
+	for tech_key in c.techniques:
+		total += free_allowance_for_tree(c, gd, TREE_PREFIX_TECH + str(tech_key))
+	return total
+
+
+## Total free Technique Mastery points already spent across all side trees on [param c].
+static func free_points_spent_total(c: Character, gd: GameData) -> int:
+	var _unused_gd := gd
+	if c == null:
+		return 0
+	var total: int = 0
+	for raw_tid in c.side_tree_ranks:
+		total += free_spent_in(c, str(raw_tid))
+	return total
+
+
+## Shared Đạo Đồ points spent across all side trees on [param c] (total ranks minus free Technique Mastery points).
+static func shared_points_spent_total(c: Character, gd: GameData) -> int:
+	if c == null:
+		return 0
+	if gd == null:
+		return points_spent_total(c)
+	var total: int = 0
+	for raw_tid in c.side_tree_ranks:
+		total += shared_points_spent_in(c, gd, str(raw_tid))
 	return total
 
 
@@ -136,7 +225,7 @@ static func shared_point_budget(c: Character, tree: DaoDoTree = null, gd: GameDa
 			open_marks += 1
 	if start_id < 0 and not c.tree_nodes.is_empty():
 		open_marks = maxi(0, c.tree_nodes.size() - 1)
-	var side_spent: int = points_spent_total(c)
+	var side_spent: int = shared_points_spent_total(c, gd)
 	var way_spent: int = DaoWay.points_spent_total(c, gd)
 	var unspent: int = maxi(0, c.tree_points)
 	var total: int = unspent + open_marks + side_spent + way_spent
@@ -189,7 +278,12 @@ static func trees_for(c: Character, gd: GameData, db: WorldDB = null) -> Array:
 			)
 		)
 		var tech_name: String = str(def.get("name", tech_key))
-		out.append(_build_tree_descriptor(c, tree_id, KIND_TECHNIQUE, tech_key, tech_name, slot_label, true, "", tmpl))
+		var td_tech: Dictionary = _build_tree_descriptor(c, tree_id, KIND_TECHNIQUE, tech_key, tech_name, slot_label, true, "", tmpl)
+		var free_tot: int = free_allowance_for_tree(c, gd, tree_id)
+		var free_rem: int = free_remaining_in(c, gd, tree_id)
+		td_tech["free_allowance"] = free_tot
+		td_tech["free_remaining"] = free_rem
+		out.append(td_tech)
 	# 2. Tree-bearing items owned by `c` (equipped first, then sorted by item id)
 	if db != null and c.id != "":
 		var owned: Array = db.items_of(c.id)
@@ -247,9 +341,12 @@ static func _build_tree_descriptor(
 	var ranks_src: Dictionary = {}
 	if c.side_tree_ranks.has(tree_id) and c.side_tree_ranks[tree_id] is Dictionary:
 		for k in c.side_tree_ranks[tree_id] as Dictionary:
+			var ks: String = str(k)
+			if ks.begins_with("__"):
+				continue
 			var r: int = maxi(0, int((c.side_tree_ranks[tree_id] as Dictionary)[k]))
 			if r > 0:
-				ranks_src[str(k)] = r
+				ranks_src[ks] = r
 	var nodes_arr: Array = []
 	var max_pts: int = 0
 	var spent: int = 0
@@ -340,9 +437,12 @@ static func validate_allocations(
 	if td.is_empty():
 		var msg: String = "Side tree '%s' is not available on this character." % tree_id
 		return {"ok": false, "reason": msg, "lines": [msg]}
-	var cost: int = allocations.size()
-	if cost > c.tree_points:
-		var msg: String = "Plan costs %d points; you have %d." % [cost, c.tree_points]
+	var total_steps: int = allocations.size()
+	var free_rem: int = free_remaining_in(c, gd, tree_id)
+	var free_used: int = mini(total_steps, free_rem)
+	var shared_cost: int = total_steps - free_used
+	if shared_cost > c.tree_points:
+		var msg: String = "Plan costs %d shared points (%d free); you have %d." % [shared_cost, free_used, c.tree_points]
 		return {"ok": false, "reason": msg, "lines": [msg]}
 	var node_map: Dictionary = {}
 	for raw_n in Array(td.get("nodes", [])):
@@ -376,10 +476,20 @@ static func validate_allocations(
 		var next_rank: int = cur_rank + 1
 		sim_ranks[nid] = next_rank
 		steps.append({"node_id": nid, "name": str(target.get("name", nid)), "rank": next_rank, "max_rank": max_rank})
-	return {"ok": true, "reason": "", "cost": cost, "final_ranks": sim_ranks, "steps": steps, "tree": td}
+	return {
+		"ok": true,
+		"reason": "",
+		"cost": shared_cost,
+		"free_used": free_used,
+		"total_ranks": total_steps,
+		"final_ranks": sim_ranks,
+		"steps": steps,
+		"tree": td
+	}
 
 
-## Applies [param allocations] atomically (all-or-nothing) on [param c], deducting from the shared
+## Applies [param allocations] atomically (all-or-nothing) on [param c], consuming any dedicated
+## free Technique Mastery allowance first and deducting the remainder from the shared pool.
 static func apply_allocations(
 	c: Character, gd: GameData, db: WorldDB, tree_id: String, allocations: Array
 ) -> Dictionary:
@@ -387,18 +497,29 @@ static func apply_allocations(
 	if not bool(v.get("ok", false)):
 		return v
 	var cost: int = int(v.get("cost", 0))
-	var final_ranks: Dictionary = Dictionary(v.get("final_ranks", {}))
-	c.side_tree_ranks[tree_id] = final_ranks.duplicate(true)
+	var free_used: int = int(v.get("free_used", 0))
+	var prev_free: int = free_spent_in(c, tree_id)
+	var final_ranks: Dictionary = Dictionary(v.get("final_ranks", {})).duplicate(true)
+	var new_free: int = prev_free + free_used
+	if new_free > 0:
+		final_ranks[META_FREE_SPENT] = new_free
+	else:
+		final_ranks.erase(META_FREE_SPENT)
+	c.side_tree_ranks[tree_id] = final_ranks
 	c.tree_points -= cost
 	var td: Dictionary = Dictionary(v.get("tree", {}))
 	var tname: String = str(td.get("name", tree_id))
 	var lines: Array = []
+	var free_left_for_msg: int = free_used
 	for st in Array(v.get("steps", [])):
 		var sd: Dictionary = st as Dictionary
+		var pt_lbl: String = "free mastery pt" if free_left_for_msg > 0 else "-1 pt"
+		if free_left_for_msg > 0:
+			free_left_for_msg -= 1
 		lines.append(
 			(
-				"Side-Tree %s: %s R%d/%d (-1 pt)."
-				% [tname, str(sd.get("name", "")), int(sd.get("rank", 1)), int(sd.get("max_rank", 1))]
+				"Side-Tree %s: %s R%d/%d (%s)."
+				% [tname, str(sd.get("name", "")), int(sd.get("rank", 1)), int(sd.get("max_rank", 1)), pt_lbl]
 			)
 		)
 	return {
@@ -406,9 +527,177 @@ static func apply_allocations(
 		"reason": "",
 		"tree_id": tree_id,
 		"spent": cost,
+		"free_spent": free_used,
 		"points_left": c.tree_points,
+		"free_remaining": free_remaining_in(c, gd, tree_id),
 		"steps": Array(v.get("steps", [])),
 		"lines": lines
+	}
+
+
+## Returns the Linh Thạch cost to unallocate one Side-Tree rank at [param c]'s realm (`MP-16`).
+static func respec_cost_lt(c: Character, gd: GameData) -> int:
+	return DaoDoTree.respec_cost_lt(c, gd)
+
+
+## Validates whether dropping 1 rank of [param node_id] in [param tree_id] preserves root-to-node
+## DAG connectivity for every remaining allocated node (BFS from root nodes; `MP-16`).
+static func can_unallocate_step(
+	c: Character, gd: GameData, db: WorldDB, tree_id: String, node_id: String
+) -> Dictionary:
+	if c == null or gd == null:
+		return {"ok": false, "reason": "No character or data available.", "reason_code": "no_context", "cost_lt": 0}
+	var td: Dictionary = tree_for(c, gd, db, tree_id)
+	if td.is_empty():
+		return {"ok": false, "reason": "Side tree '%s' is not available." % tree_id, "reason_code": "unknown_tree", "cost_lt": 0}
+	var ranks: Dictionary = Dictionary(td.get("ranks", {})).duplicate(true)
+	var cur_rank: int = maxi(0, int(ranks.get(node_id, 0)))
+	if cur_rank <= 0:
+		return {"ok": false, "reason": "Node '%s' has no allocated ranks." % node_id, "reason_code": "not_allocated", "cost_lt": 0}
+	var node_map: Dictionary = {}
+	var children_map: Dictionary = {}
+	var roots: Array[String] = []
+	for raw_n in Array(td.get("nodes", [])):
+		var nd: Dictionary = raw_n as Dictionary
+		var nid: String = str(nd.get("id", ""))
+		node_map[nid] = nd
+		var ps: Array = Array(nd.get("parents", []))
+		if ps.is_empty():
+			roots.append(nid)
+		for p in ps:
+			var ps_id: String = str(p)
+			if not children_map.has(ps_id):
+				children_map[ps_id] = []
+			(children_map[ps_id] as Array).append(nid)
+	if not node_map.has(node_id):
+		return {"ok": false, "reason": "Unknown side-tree node '%s'." % node_id, "reason_code": "unknown_node", "cost_lt": 0}
+	# Dropping rank > 1 -> rank - 1 keeps node allocated, so connectivity is always preserved.
+	if cur_rank == 1:
+		var remain: Dictionary = {}
+		for k in ranks:
+			var ks: String = str(k)
+			if ks != node_id and int(ranks[k]) >= 1:
+				remain[ks] = true
+		if not remain.is_empty():
+			var visited: Dictionary = {}
+			var queue: Array[String] = []
+			for rid in roots:
+				if remain.has(rid) and not visited.has(rid):
+					visited[rid] = true
+					queue.append(rid)
+			var qh: int = 0
+			while qh < queue.size():
+				var cur: String = queue[qh]
+				qh += 1
+				for raw_ch in Array(children_map.get(cur, [])):
+					var ch: String = str(raw_ch)
+					if remain.has(ch) and not visited.has(ch):
+						visited[ch] = true
+						queue.append(ch)
+			var disconnected: int = remain.size() - visited.size()
+			if disconnected > 0:
+				return {
+					"ok": false,
+					"reason": "Unallocating '%s' would disconnect %d downstream side-tree node(s)." % [node_id, disconnected],
+					"reason_code": "would_disconnect",
+					"disconnected": disconnected,
+					"cost_lt": 0
+				}
+	var refunds_shared: bool = shared_points_spent_in(c, gd, tree_id) > 0
+	var fee_lt: int = respec_cost_lt(c, gd) if refunds_shared else 0
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"cost_lt": fee_lt,
+		"refunds_shared": refunds_shared,
+		"next_rank": cur_rank - 1,
+		"node": node_map[node_id],
+		"tree": td
+	}
+
+
+## Unallocates 1 connectivity-safe rank from [param node_id] in [param tree_id] (`MP-16`).
+## Refunds `+1` to `c.tree_points` when the rank was paid from the shared pool (charging scaled
+## Linh Thạch via `MoneyLedger.player_pay(..., "burn_respec")` or 1 *Tẩy Mạch Đan*), or frees
+## a free Technique Mastery slot at `0` cost when only free allowance points are spent in the tree.
+static func unallocate_node(
+	c: Character, gd: GameData, db: WorldDB, tree_id: String, node_id: String, use_pill: bool = false
+) -> Dictionary:
+	var chk: Dictionary = can_unallocate_step(c, gd, db, tree_id, node_id)
+	if not bool(chk.get("ok", false)):
+		return chk
+	var fee_lt: int = int(chk.get("cost_lt", 0))
+	var refunds_shared: bool = bool(chk.get("refunds_shared", false))
+	var paid_with_pill: bool = false
+	if refunds_shared:
+		if use_pill:
+			if not DaoDoTree._consume_respec_pill(c, db):
+				return {
+					"ok": false,
+					"reason": "No unreserved Tẩy Tủy Đan available for respec.",
+					"reason_code": "no_respec_pill",
+					"cost_lt": fee_lt
+				}
+			paid_with_pill = true
+			fee_lt = 0
+		elif fee_lt > 0:
+			if c.linh_thach < fee_lt:
+				return {
+					"ok": false,
+					"reason": "Unallocating this side-tree rank costs %d linh thạch; you have %d." % [fee_lt, c.linh_thach],
+					"reason_code": "insufficient_linh_thach",
+					"cost_lt": fee_lt
+				}
+			if db != null:
+				MoneyLedger.player_pay(db, c, "", float(fee_lt), "burn_respec")
+			else:
+				c.linh_thach -= fee_lt
+	var ranks_now: Dictionary = {}
+	if c.side_tree_ranks.has(tree_id) and c.side_tree_ranks[tree_id] is Dictionary:
+		ranks_now = (c.side_tree_ranks[tree_id] as Dictionary).duplicate(true)
+	var next_rank: int = int(chk.get("next_rank", 0))
+	if next_rank <= 0:
+		ranks_now.erase(node_id)
+	else:
+		ranks_now[node_id] = next_rank
+	if not refunds_shared:
+		var prev_free: int = maxi(0, int(ranks_now.get(META_FREE_SPENT, 0)))
+		if prev_free > 1:
+			ranks_now[META_FREE_SPENT] = prev_free - 1
+		else:
+			ranks_now.erase(META_FREE_SPENT)
+	var has_any_rank: bool = false
+	for rk_k in ranks_now:
+		if not str(rk_k).begins_with("__") and int(ranks_now[rk_k]) > 0:
+			has_any_rank = true
+			break
+	if not has_any_rank:
+		c.side_tree_ranks.erase(tree_id)
+	else:
+		c.side_tree_ranks[tree_id] = ranks_now
+	if refunds_shared:
+		c.tree_points += 1
+	var td: Dictionary = Dictionary(chk.get("tree", {}))
+	var nd: Dictionary = Dictionary(chk.get("node", {}))
+	var line: String = (
+		"Side-Tree %s: unallocated %s to R%d (+1 pt)." % [str(td.get("name", tree_id)), str(nd.get("name", node_id)), next_rank]
+		if refunds_shared
+		else "Side-Tree %s: unallocated %s to R%d (free mastery pt returned)." % [str(td.get("name", tree_id)), str(nd.get("name", node_id)), next_rank]
+	)
+	return {
+		"ok": true,
+		"reason": "",
+		"reason_code": "",
+		"tree_id": tree_id,
+		"node_id": node_id,
+		"next_rank": next_rank,
+		"refunded_shared": refunds_shared,
+		"cost_lt": fee_lt,
+		"paid_with_pill": paid_with_pill,
+		"points_left": c.tree_points,
+		"free_remaining": free_remaining_in(c, gd, tree_id),
+		"lines": [line]
 	}
 
 

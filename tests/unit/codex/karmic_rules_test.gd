@@ -25,17 +25,18 @@ func test_ac_ck_07_successor_perks_edge_and_starting_talismans() -> void:
 
 func test_ac_ck_08_karma_earned_formula_a() -> void:
 	var gd := game_data()
-	# Trúc Cơ (1) + 25 newly known entries -> 1 + floor(25/10) = 3.
-	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 1, false, 0, 25), 3, "AC-CK-08: Trúc Cơ + 25 new = 3")
+	# MP-32: known_per_karma eased 10 -> 6.
+	# Trúc Cơ (1) + 25 newly known entries -> 1 + floor(25/6) = 5.
+	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 1, false, 0, 25), 5, "AC-CK-08: Trúc Cơ + 25 new = 5")
 	# Same life with 0 newly known entries (already known in earlier life) -> 1.
 	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 1, false, 0, 0), 1, "AC-CK-08: Trúc Cơ + 0 new = 1")
-	# Nguyên Anh (3) + 30 newly known -> 4 + 3 = 7.
-	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 3, false, 0, 30), 7, "Formulas A example: NA + 30 = 7")
-	# Hóa Thần (4) + 60 newly known -> 6 + 6 = 12.
-	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 4, false, 0, 60), 12, "Formulas A max example: HT + 60 = 12")
+	# Nguyên Anh (3) + 30 newly known -> 4 + floor(30/6) = 9.
+	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 3, false, 0, 30), 9, "Formulas A example: NA + 30 = 9")
+	# Hóa Thần (4) + 60 newly known -> 6 + floor(60/6) = 16.
+	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 4, false, 0, 60), 16, "Formulas A max example: HT + 60 = 16")
 	# Heir who gains no realm earns 0 from realm_karma (strict loss on paid heir).
 	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 2, true, 2, 0), 0, "Formulas A: heir with no realm gain earns 0 realm karma")
-	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 2, true, 2, 15), 1, "heir with no realm gain still earns discovery karma")
+	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 2, true, 2, 15), 2, "heir with no realm gain still earns discovery karma")
 	# Heir who climbs past start_realm earns realm_karma for r_max.
 	assert_eq(KarmicRules.karma_earned(gd, "continue", "thien_dinh", false, 3, true, 2, 0), 4, "heir climbing KD -> NA earns NA realm karma (4)")
 	# Self-made or cheated Continue life earns 0 (Rule 6 + Rule 9 gate).

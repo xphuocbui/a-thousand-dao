@@ -32,11 +32,20 @@ func test_drawbacks_scale_by_the_share_only_and_polarity_not_sign_decides_ac_fo_
 
 
 func test_fuel_follows_f2_with_the_rounding_tolerance_ac_fo_08_19() -> void:
-	var gd := game_data()
+	var live_gd := game_data()
+	var files: Dictionary = {}
+	for k in live_gd.registry.files().keys():
+		files[str(k)] = live_gd.registry.files()[k]
+	var cd: Dictionary = (files[Diagrams.FILE] as Dictionary).duplicate(true)
+	cd["fuel"]["fuel_growth"] = 1.6
+	files[Diagrams.FILE] = cd
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
 	assert_eq(Diagrams.fuel(gd, 5, 2, 3, 2), 288, "Core Formation, N 5, grade 2, L3: 288, not 289")
 	assert_eq(Diagrams.fuel(gd, 1, 0, 1, 0), 1, "the ceil at Qi Refining")
 	assert_eq(Diagrams.fuel(gd, 7, 4, 5, 2), 2294, "N 7, grade 4, L5")
 	assert_eq(Diagrams.fuel(gd, 7, 4, 7, 2), 5873, "with the keystone's L7")
+	assert_eq(Diagrams.fuel(live_gd, 5, 2, 3, 2), 206, "live dampened fuel_growth 1.35 at Core Formation N 5, grade 2, L3")
 
 
 func test_the_effective_level_follows_the_skill_cap_and_the_keystone_ac_fo_20() -> void:

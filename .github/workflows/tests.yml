@@ -23,6 +23,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Validate Studio Registries
         shell: bash
         run: |
@@ -51,6 +61,49 @@ jobs:
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick
           FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/export_combat_library.py --check
+
+      - name: Run L10n Static CI Gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f export_presets.cfg ]; then
+            python3 -I tools/l10n/run_l10n_ci.py --skip-godot
+          else
+            # export_presets.cfg is gitignored on clean CI checkouts; enforce every other L10n gate strictly.
+            python3 -I - <<'PY'
+          import json, subprocess, sys
+          proc = subprocess.run(
+              [sys.executable, "-I", "tools/l10n/run_l10n_ci.py", "--skip-godot", "--json"],
+              capture_output=True, text=True, encoding="utf-8",
+          )
+          if not proc.stdout.strip():
+              print(proc.stderr, file=sys.stderr)
+              sys.exit(proc.returncode or 1)
+          rep = json.loads(proc.stdout)
+          viols = [v for v in rep.get("violations", []) if v.get("rule") != "EXPORT_PRESETS_MISSING"]
+          print(
+              f"L10N STATIC CI GATE: C_ui={rep['C_ui_vi']:.4f}/{rep['C_ui_en']:.4f} "
+              f"P0={rep['C_data_vi_p0']:.4f}/{rep['C_data_en_p0']:.4f} "
+              f"P1={rep['C_data_vi_p1']:.4f}/{rep['C_data_en_p1']:.4f} "
+              f"K_collision={rep['K_collision']} violations={len(viols)}"
+          )
+          for v in viols:
+              print(f"FAIL [{v['gate']}:{v.get('rule', '?')}] {v.get('location', '')}: {v.get('message', '')}", file=sys.stderr)
+          sys.exit(0 if not viols else 1)
+          PY
+          fi
+
+      - name: Run Compiled Build Linter Gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tools/design/world/lint_compiled_builds.py --check --fail-on-p0
+
+      - name: Run WASM Combat Parity Gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          FC_NO_AUTOBUILD=1 node native/fight_core/wasm/verify_wasm.cjs
 
   godot-gdunit4:
     name: Run GdUnit4 Tests (Godot 4.7.1)
@@ -231,6 +284,12 @@ jobs:
         run: |
           set -euo pipefail
           bash tools/run-tests-parallel.sh
+
+      - name: Run Headless UI Crawl Gate (crawl_ui.gd)
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/qa/crawl_ui.gd
 
       - name: Verify Missing-Library Explicit Error (No Parse Errors)
         shell: bash

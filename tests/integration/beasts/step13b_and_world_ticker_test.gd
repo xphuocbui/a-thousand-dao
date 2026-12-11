@@ -424,7 +424,7 @@ func test_ac3_world_builder_preserves_all_21_authored_beasts() -> void:
 	var gd: GameData = _gd_small()
 	var hist: Dictionary = gd.file(WorldBuilder.HISTORY_FILE)
 	var authored_beasts: Array = Array(hist.get("beasts", []))
-	assert_eq(authored_beasts.size(), 36, "world_history.json holds all 36 authored beasts")
+	assert_eq(authored_beasts.size(), 44, "world_history.json holds all 44 authored beasts (36 bonded + 8 wild)")
 
 	var wb := WorldBuilder.new(gd, TestFixtures.tree())
 	var db: WorldDB = wb.generate(rng(505), "505")
@@ -458,7 +458,7 @@ func test_ac3_world_builder_preserves_all_21_authored_beasts() -> void:
 		for vk in a_vars:
 			assert_near(float(lc.variants.get(vk, -1.0)), float(a_vars[vk]), 1e-6, "%s variant %s matches" % [key, vk])
 		verified += 1
-	assert_eq(verified, 36, "all 36 authored beasts verified verbatim")
+	assert_eq(verified, 44, "all 44 authored beasts verified verbatim")
 
 
 func test_ac3_world_ticker_s2_deaths_lifespan_cap_and_s6_conserved_npc_upkeep() -> void:

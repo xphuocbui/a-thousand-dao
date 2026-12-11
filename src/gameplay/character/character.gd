@@ -9,6 +9,8 @@ var name: String = ""
 var gender: String = "male"
 ## Age in years (fractional; one season = 0.25).
 var age: float = 16.0
+## Sticky monotonic portrait-aging lock: latched true once a character crosses >= 92% of their current realm's lifespan; stays true even after a later breakthrough.
+var aged_old: bool = false
 var alive: bool = true
 ## Free-text cause of death, empty while alive.
 var death_cause: String = ""
@@ -339,6 +341,7 @@ func to_dict() -> Dictionary:
 			"name": name,
 			"gender": gender,
 			"age": age,
+			"aged_old": aged_old,
 			"alive": alive,
 			"death_cause": death_cause,
 			"is_player": true,
@@ -631,6 +634,8 @@ func to_dict() -> Dictionary:
 		d["perks"] = perks.duplicate()
 	if has_edge:
 		d["has_edge"] = true
+	if aged_old:
+		d["aged_old"] = true
 	if background != "":
 		d["background"] = background
 	if last_talk_season != -1:
@@ -1229,6 +1234,8 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'ever_joined_sect' must be a bool."
 	if data.has("has_edge") and not (data["has_edge"] is bool):
 		return "Character 'has_edge' must be a bool."
+	if data.has("aged_old") and not (data["aged_old"] is bool):
+		return "Character 'aged_old' must be a bool."
 	if data.has("breakthrough_ages"):
 		var bta: Dictionary = data["breakthrough_ages"] as Dictionary
 		for bk in bta.keys():
@@ -1383,6 +1390,8 @@ static func from_dict(d: Dictionary) -> Character:
 	c.name = _as_str(d, "name", "")
 	c.gender = _as_str(d, "gender", "male")
 	c.age = _as_float(d, "age", 16.0)
+	var ao_v: Variant = d.get("aged_old", false)
+	c.aged_old = ao_v is bool and (ao_v as bool)
 	c.alive = _as_bool(d, "alive", true)
 	c.death_cause = _as_str(d, "death_cause", "")
 	c.is_player = _as_bool(d, "is_player", false)

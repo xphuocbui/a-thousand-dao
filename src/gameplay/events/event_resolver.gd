@@ -18,6 +18,10 @@ var _service: CombatService
 ## The last event fight, with its timeline log (the debug terminal's `fightlog`), or null; its two sides' names.
 var last_fight: FightResult
 var last_fight_names: Array = []
+## Monotonic counter incremented every time [method fight_check] runs a real fight (MP-01).
+var last_fight_seq: int = 0
+## Self-contained live fight snapshot for [GameQuery] / [FightScreen] replay serialization (MP-01).
+var last_fight_meta: Dictionary = {}
 ## Metadata of the last fight request passed to Combat (situation per side, ground_tags, no_heal, alarm_stepped).
 var last_fight_request: Dictionary = {}
 ## Power Rankings rule 12: when set and enabled, a fight against a rated NPC moves both offsets at once (Formulas D).
@@ -870,6 +874,114 @@ func _compile_fight_prep_for(c: Character, sit_int: int, opts: Dictionary) -> Di
 	return fp
 
 
+## True when [method fight_check] produced a new real fight after [param seq_before] (MP-01).
+func has_last_fight_since(seq_before: int) -> bool:
+	return last_fight != null and last_fight_seq > seq_before
+
+
+## Returns the self-contained snapshot of the last live fight run by [method fight_check], or `{}` if none (MP-01).
+func last_fight_snapshot() -> Dictionary:
+	return last_fight_meta if last_fight != null else {}
+
+
+## Pure read-only inspection of whether choice [param index] on [param event] triggers a live combat check,
+## including Alarm Array situation stepping and whether Fight Preparation should be skipped (`Blind`) (MP-01).
+func inspect_combat_choice(c: Character, event: Dictionary, index: int) -> Dictionary:
+	var choices: Array = Array(event.get("choices", []))
+	if index < 0 or index >= choices.size() or not (choices[index] is Dictionary):
+		return {"is_combat": false, "enemy_id": "", "situation": "foreseen", "situation_raw": "foreseen", "ground_tags": [], "no_heal": false, "skip_prep": true, "alarm_stepped": false}
+	var ch: Dictionary = choices[index] as Dictionary
+	var chk: Dictionary = Dictionary(ch.get("check", {}))
+	if str(chk.get("type", "")) != "combat":
+		return {"is_combat": false, "enemy_id": "", "situation": "foreseen", "situation_raw": "foreseen", "ground_tags": [], "no_heal": false, "skip_prep": true, "alarm_stepped": false}
+	var raw_sit_s: String = str(chk.get("situation", event.get("situation", "foreseen")))
+	var raw_sit: int = _parse_situation(raw_sit_s)
+	var gtags: Array = Array(chk.get("ground_tags", event.get("ground_tags", [])))
+	var no_heal: bool = bool(chk.get("no_heal", event.get("no_heal", false)))
+	var place_id: String = str(event.get("place_id", c.location_id if c != null else ""))
+	var sits: Dictionary = effective_situations(c, _db, raw_sit, gtags, place_id)
+	var eff_sit_s: String = situation_name(int(sits.a))
+	return {
+		"is_combat": true,
+		"enemy_id": str(chk.get("enemy", event.get("npc_id", ""))),
+		"situation": eff_sit_s,
+		"situation_raw": situation_name(raw_sit),
+		"ground_tags": gtags.duplicate(),
+		"no_heal": no_heal,
+		"skip_prep": int(sits.a) == FightRequest.Situation.BLIND,
+		"alarm_stepped": bool(sits.get("alarm_stepped", false)),
+	}
+
+
+## Consumes the armed Combat Belt Pill and applies minor post-fight `dan_doc` ONLY if its effect actually fired (MP-30).
+func _settle_combat_belt_pill(c: Character, sheet: StatSheet, r: FightResult, fp_a: Dictionary) -> Dictionary:
+	if c == null or r == null or fp_a.is_empty():
+		return {}
+	if bool(fp_a.get("for_ranking", false)) or bool(fp_a.get("exclude_consumables", false)):
+		return {}
+	var raw_bp: Variant = fp_a.get("combat_belt_pill", null)
+	if not (raw_bp is Dictionary) or (raw_bp as Dictionary).is_empty():
+		return {}
+	var triggered_rid: String = ""
+	for row in r.log_rows:
+		if row != null and row.side == "A" and str(row.art_id).begins_with("combat_belt:"):
+			triggered_rid = str(row.art_id).substr("combat_belt:".length())
+			break
+	if triggered_rid == "":
+		return {}
+	var bp: Dictionary = raw_bp as Dictionary
+	var item_id: String = str(bp.get("item_id", "")).strip_edges()
+	var consumed_id: String = ""
+	var pill_name: String = str(_gd.recipe(triggered_rid).get("name", triggered_rid))
+	if _db != null:
+		var target_rec: Dictionary = {}
+		if item_id != "":
+			var rec: Dictionary = _db.get_record("items", item_id)
+			if (
+				not rec.is_empty()
+				and str(rec.get("owner_id", "")) == c.id
+				and str(rec.get("kind", "")) == "pill"
+				and str(rec.get("template", "")) == triggered_rid
+				and not bool(rec.get("reserved", false))
+				and int(rec.get("qty", 0)) > 0
+			):
+				target_rec = rec
+		if target_rec.is_empty():
+			var best_q: int = -1
+			for raw_it in _db.items_of(c.id):
+				if not (raw_it is Dictionary):
+					continue
+				var it: Dictionary = raw_it as Dictionary
+				if (
+					str(it.get("kind", "")) == "pill"
+					and str(it.get("template", "")) == triggered_rid
+					and not bool(it.get("reserved", false))
+					and int(it.get("qty", 0)) > 0
+				):
+					var iq: int = int(it.get("quality", 0))
+					if iq > best_q:
+						best_q = iq
+						target_rec = it
+		if not target_rec.is_empty():
+			consumed_id = str(target_rec.get("id", ""))
+			pill_name = str(target_rec.get("name", pill_name))
+			var cur_qty: int = int(target_rec.get("qty", 1))
+			if cur_qty <= 1:
+				_db.remove("items", consumed_id)
+			else:
+				target_rec["qty"] = cur_qty - 1
+	var cb: Dictionary = FighterCompiler.combat_belt_recipe_spec(_gd, triggered_rid)
+	var dd_base: float = float(cb.get("dan_doc", 0))
+	var dd_applied: float = CharacterRules.add_dan_doc(c, _gd, sheet, dd_base) if dd_base > 0.0 else 0.0
+	return {
+		"used": true,
+		"recipe_id": triggered_rid,
+		"item_id": consumed_id,
+		"name": pill_name,
+		"dan_doc": dd_applied,
+	}
+
+
 ## The fight engine's combat check (ADR-0001 step 4; Event Engine Rule 17, AC-EV-29, AC-EV-31):
 func fight_check(
 	c: Character,
@@ -964,8 +1076,28 @@ func fight_check(
 		var erec_lc: Dictionary = _db.get_record("people", enemy.id)
 		if not erec_lc.is_empty():
 			erec_lc["age"] = enemy.age
+	var belt_pill_used: Dictionary = _settle_combat_belt_pill(c, sheet, r, fp_a)
 	last_fight = r
 	last_fight_names = [c.name, enemy.name]
+	last_fight_seq += 1
+	last_fight_meta = {
+		"seq": last_fight_seq,
+		"result": r,
+		"a_char": c,
+		"b_char": enemy,
+		"a_profile": req.a,
+		"b_profile": req.b,
+		"a_sheet": sheet,
+		"b_sheet": enemy_sheet,
+		"fight_prep_a": fp_a.duplicate(true),
+		"diagram_a": diag_a.duplicate(true),
+		"diagram_b": diag_b.duplicate(true),
+		"situation": situation_name(int(sits.a)),
+		"situation_raw": situation_name(situation),
+		"blind": int(sits.a) == FightRequest.Situation.BLIND,
+		"names": [c.name, enemy.name],
+		"belt_pill_used": belt_pill_used.duplicate(true),
+	}
 	var code: String = r.win_code()
 	if rated:
 		var score: float = {"A": 1.0, "B": 0.0}.get(code, 0.5)
@@ -983,6 +1115,14 @@ func fight_check(
 		)
 	)
 	var burn_note: String = ("; burned %.1f years of lifespan" % burned_a) if burned_a > 0.0 else ""
+	var belt_note: String = ""
+	if bool(belt_pill_used.get("used", false)):
+		var dd_v: float = float(belt_pill_used.get("dan_doc", 0.0))
+		belt_note = (
+			"; belt pill %s (+%.1f đan độc)" % [str(belt_pill_used.get("name", "")), dd_v]
+			if dd_v > 0.0
+			else "; belt pill %s" % str(belt_pill_used.get("name", ""))
+		)
 	return {
 		"ran": true,
 		"win": code == "A",
@@ -991,7 +1131,9 @@ func fight_check(
 		"life_costs": r.life_costs.duplicate(),
 		"life_cost_a": burned_a,
 		"life_cost_b": burned_b,
-		"line": "Combat: fight against %s, %.1f s -> %s%s" % [enemy.name, r.seconds, word, burn_note],
+		"belt_pill_used": belt_pill_used,
+		"fight_seq": last_fight_seq,
+		"line": "Combat: fight against %s, %.1f s -> %s%s%s" % [enemy.name, r.seconds, word, burn_note, belt_note],
 	}
 
 

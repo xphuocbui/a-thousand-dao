@@ -44,9 +44,9 @@ const _EXPECTED_CATEGORIES: PackedStringArray = [
 
 const _EXPECTED_CATEGORY_COUNTS: Dictionary = {
 	"realms_roots": 11,
-	"crafts_abode": 11,
-	"combat_rankings": 4,
-	"world_ties": 6,
+	"crafts_abode": 16,
+	"combat_rankings": 6,
+	"world_ties": 7,
 	"dao_do_builds": 4,
 	"one_life_prestige": 4,
 }
@@ -247,9 +247,9 @@ func test_ac1_catalogue_40_badges_categories_legacy_ids_and_zero_rewards() -> vo
 		assert_eq(cid, _EXPECTED_CATEGORIES[i], "category %d matches canonical order" % i)
 		assert_true(str(c_entry.get("name", "")).strip_edges() != "", "category %s has non-empty name" % cid)
 
-	# 40 achievements with unique snake_case IDs and 11/11/4/6/4/4 category counts
+	# 48 achievements with unique snake_case IDs and 11/16/6/7/4/4 category counts
 	var entries: Array = cat.get("achievements", [])
-	assert_eq(entries.size(), 40, "exactly 40 achievements")
+	assert_eq(entries.size(), 48, "exactly 48 achievements")
 
 	var snake_re := RegEx.new()
 	snake_re.compile("^[a-z][a-z0-9_]*$")
@@ -313,8 +313,10 @@ func test_ac1_catalogue_40_badges_categories_legacy_ids_and_zero_rewards() -> vo
 	assert_true(bool(tan_tu_cond.get("sectless_life", false)), "tan_tu_ket_dan carries sectless_life == true")
 	assert_false(tan_tu_cond.has("origin"), "tan_tu_ket_dan drops legacy origin check")
 
-	assert_eq(trib_ids.size(), 2, "exactly 2 badges carry requires_tribulation")
+	assert_eq(trib_ids.size(), 4, "exactly 4 badges carry requires_tribulation")
 	assert_true(trib_ids.has("do_kiep_thanh_cong"), "do_kiep_thanh_cong requires_tribulation")
+	assert_true(trib_ids.has("do_kiep_nguyen_anh"), "do_kiep_nguyen_anh requires_tribulation")
+	assert_true(trib_ids.has("do_kiep_hoa_than"), "do_kiep_hoa_than requires_tribulation")
 	assert_true(trib_ids.has("one_life_hoa_than"), "one_life_hoa_than requires_tribulation")
 
 	assert_eq(one_life_ids.size(), 4, "exactly 4 Category 6 badges carry one_life")

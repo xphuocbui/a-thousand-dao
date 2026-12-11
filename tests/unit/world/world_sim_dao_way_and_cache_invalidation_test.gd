@@ -40,7 +40,7 @@ func test_ac1_dao_way_roll_glimpse_offer_hashes_custom_slot_key() -> void:
 
 	var base_default: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_ac1")
 	var explicit_realm: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_ac1", 0, [], "", "1")
-	assert_eq(base_default.size(), 3, "default realm offer yields 3 Ways")
+	assert_eq(base_default.size(), 5, "default realm offer yields 5 Ways (MP-16)")
 	assert_eq(base_default, explicit_realm, "empty slot_key_override matches canonical realm key")
 
 	var av_offer: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_ac1", 0, [], "", DaoWay.AVATAR_GLIMPSE_KEY)
@@ -58,7 +58,7 @@ func test_ac1_dao_way_roll_glimpse_offer_hashes_custom_slot_key() -> void:
 
 	var themed_alpha: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_ac1", 0, [], "arms", "quest_alpha")
 	var themed_beta: Array = DaoWay.roll_glimpse_offer(c, gd, "seed_ac1", 0, [], "arms", "quest_beta")
-	assert_eq(themed_alpha.size(), 3, "themed offer returns 3 Ways")
+	assert_eq(themed_alpha.size(), 5, "themed offer returns 5 Ways (MP-16)")
 	assert_true(themed_alpha != themed_beta, "themed category offers hash slot_k rather than c.realm_index")
 
 

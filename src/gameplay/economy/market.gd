@@ -328,7 +328,12 @@ func ensure_stock(
 		for av_v in seat_acc_vars:
 			var av_tier: int = int(RngUtils.pick(srng, cp_tiers))
 			var av_kind: String = "secret" if RngUtils.chance(srng, sec_chance) else "main"
-			_add_stock_item(_items.cong_phap(srng, av_tier, [str(av_v)], "", {"kind": av_kind, "root": root}), owner)
+			_add_stock_item(
+				_items.cong_phap(
+					srng, av_tier, [str(av_v)], "", {"kind": av_kind, "root": root, "force_generated": true}
+				),
+				owner
+			)
 
 	# 5-10. Chance-gated specialty shelf pools (preserving exact RNG draw order).
 	_stock_chance_pool(

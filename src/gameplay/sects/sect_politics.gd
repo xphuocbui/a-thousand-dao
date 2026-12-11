@@ -567,14 +567,23 @@ static func friction(gd: GameData, db: WorldDB, a: Dictionary, b: Dictionary) ->
 	return _fr_mat[cell] if cell >= 0 else 0.0
 
 
-static func _head_trait_counts(db: WorldDB, lid: String) -> Vector2i:
-	var nt: Dictionary = db.peek_record("people", lid).get("npc_traits", {}) if lid != "" else {}
-	var gv: Variant = nt.get("gained", null)
-	var hv: Variant = nt.get("health", null)
-	return Vector2i(
-		(gv as Array).size() if gv is Array else 0,
-		(hv as Array).size() if hv is Array else (1 if hv is String and str(hv) != "" else 0)
-	)
+static func _head_trait_sig(db: WorldDB, lid: String) -> String:
+	if lid == "":
+		return ""
+	var head: Dictionary = db.peek_record("people", lid)
+	if head.is_empty() or not bool(head.get("alive", false)):
+		return "dead"
+	var nt_v: Variant = head.get("npc_traits", null)
+	if not (nt_v is Dictionary) or (nt_v as Dictionary).is_empty():
+		return "alive:empty"
+	var ids: Array = NpcTraits.held(head)
+	if ids.is_empty():
+		return "alive:empty"
+	var parts := PackedStringArray()
+	parts.resize(ids.size())
+	for i in ids.size():
+		parts[i] = str(ids[i])
+	return "alive:" + "|".join(parts)
 
 
 ## A sect's leader's Sects F15 pulls (NPC Traits), cached across seasons until leader or leader traits change.
@@ -588,16 +597,16 @@ static func pulls_of(gd: GameData, db: WorldDB, s: Dictionary) -> Dictionary:
 	if same_db and _pulls.get(sid) is Array:
 		var ca: Array = _pulls[sid]
 		if str(ca[0]) == lid:
-			var tc: Vector2i = _head_trait_counts(db, lid)
-			if int(ca[1]) == tc.x and int(ca[2]) == tc.y:
-				var res_c: Dictionary = ca[3]
+			var sig: String = _head_trait_sig(db, lid)
+			if str(ca[1]) == sig:
+				var res_c: Dictionary = ca[2]
 				if _in_season_db == db_id:
 					_season_pulls[sid] = res_c
 				return res_c
 	var p := NpcTraits.leader_pulls(gd, db, s) if gd.registry.has_file(NpcTraits.FILE) else {}
 	if same_db:
-		var tc2: Vector2i = _head_trait_counts(db, lid)
-		_pulls[sid] = [lid, tc2.x, tc2.y, p]
+		var sig2: String = _head_trait_sig(db, lid)
+		_pulls[sid] = [lid, sig2, p]
 	if _in_season_db == db_id:
 		_season_pulls[sid] = p
 	return p
@@ -1832,7 +1841,11 @@ static func _resolve_wars(
 			end = "won"
 		elif int(w.ws) <= -thr:
 			end = "failed"
-		elif (int(w.ws) > 0 and float(w.w_a) >= tr_a) or (int(w.ws) < 0 and float(w.w_d) >= tr_d):
+		elif (
+			(int(w.ws) > 0 and float(w.w_a) >= tr_a)
+			or (int(w.ws) < 0 and float(w.w_d) >= tr_d)
+			or (int(w.ws) == 0 and (float(w.w_a) >= tr_a or float(w.w_d) >= tr_d))
+		):
 			end = "truce"
 		elif int(w.ws) > 0 and float(w.w_d) >= lim_d and absi(int(w.ws)) * 2 >= thr:
 			end = "won"
@@ -2160,7 +2173,9 @@ static func _grant_leader(gd: GameData, db: WorldDB, s: Dictionary, id: String, 
 	var head: Dictionary = db.get_record("people", str(s.get("leader_id", "")))
 	if not head.is_empty() and bool(head.get("alive", false)):
 		NpcTraits.grant(gd, head, id, MapChange.abs_season(year, season_i))
-		_season_pulls.erase(str(s.get("id", "")))
+		var sid: String = str(s.get("id", ""))
+		_season_pulls.erase(sid)
+		_pulls.erase(sid)
 
 
 static func _end_war(_db: WorldDB, _w: Dictionary, a: Dictionary, d: Dictionary, rel: String, truce: int) -> void:
